@@ -13,7 +13,7 @@
  */
 
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
-import {bodyMoments, dungDiet, momentSeconds, type BodyMoment, type MomentKind} from "@/ark-scene/dung";
+import {bodyMoments, dungDiet, momentPose, momentSeconds, sexOf, type BodyMoment, type MomentKind} from "@/ark-scene/dung";
 import {bodyClassOf} from "@/ark-control/species";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 
@@ -66,4 +66,18 @@ export function momentBits(kind: MomentKind | null): {dung: boolean; urine: bool
 /** The kind the two bits say, or null. */
 export function momentOfBits(dung: boolean, urine: boolean): MomentKind | null {
     return dung && urine ? "mark" : dung ? "dung" : urine ? "urine" : null;
+}
+
+/**
+ * A steered animal's stance `s` seconds into its moment (`seconds` long), live and practice alike: dung a squat (a grazer
+ * barely, the rest more), urine and marks by `dung.ts` momentPose (a male canid's leg lifted, a cat's spray, a grazer's
+ * stretch), eased in and out over 0.6 s. Its body's pitch and roll to add (rad); null outside its moment.
+ */
+export function heldStance(kind: MomentKind, s: number, seconds: number, slug: string, id: string, length: number): {pitch: number; roll: number} | null {
+    if (s < 0 || s >= seconds) return null;
+    const diet = dungDiet(behaviourProfile(slug).diet);
+    const k = Math.max(0, Math.min(s / 0.6, 1, (seconds - s) / 0.6));
+    if (kind === "dung") return {pitch: (diet === "plants" ? -0.03 : -0.16) * k, roll: 0};
+    const pose = momentPose(kind, {x: 0, z: 0}, 0, 0, diet, length, slug, sexOf(id, null), Math.min(s, momentSeconds(kind, length) - 1e-3));
+    return pose ? {pitch: pose.pitch * k, roll: pose.roll * k} : null;
 }

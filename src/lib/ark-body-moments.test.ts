@@ -8,7 +8,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {DUNG_LIFE_SECONDS, URINE_LIFE_SECONDS, bodyMoments, dungDrops, dungSize, markerOf, momentIsDung, momentPose, momentSeconds, sexOf, urineDrying, urineSize} from "@/ark-scene/dung";
-import {calmForMoment, hasMoments, momentBits, momentDue, momentOfBits, MOMENT_WAIT_S, nextMoment} from "@/ark-control/moments";
+import {PracticeRoom} from "@/ark-practice/room";
+import {calmForMoment, heldStance, hasMoments, momentBits, momentDue, momentOfBits, MOMENT_WAIT_S, nextMoment} from "@/ark-control/moments";
 import {abilitiesOf} from "@/ark-control/species";
 import {HELD_GRACE_MS, newMotion, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
 import {decodeBinary, encodePose, ENTITY_FLAG, POSE_FLAG, type PoseMessage, type WirePose} from "@/ark-control/protocol";
@@ -186,4 +187,56 @@ test("the wire: a pose's moment bits reach the server, and the watchers' flags s
     const lifted = ids.map((id) => remoteStance({x: 0, z: 0, yaw: 0, moving: false} as {x: number; z: number; yaw: number; moving: boolean; pitch?: number; roll?: number}, {kind: "mark", since: Date.now() / 1000 - 1}, "gray-wolf", id, 1.4)).filter((p) => (p.roll ?? 0) > 0.1);
     assert.ok(lifted.length > 0 && lifted.length < ids.length, "males lift a leg, females squat");
     assert.equal(remoteStance({x: 0, z: 0, yaw: 0, moving: true} as {x: number; z: number; yaw: number; moving: boolean; pitch?: number; roll?: number}, {kind: "dung", since: 0}, "red-deer", "d", 1.8).pitch, undefined, "moving: as it is");
+});
+
+test("practice as live: its moment holds it on its world clock, the stick ignored, then control returns; stance eased", () => {
+    // (The first moment of the deer's day, and the world's clock just after it came.)
+    let t = EPOCH;
+    let next = nextMoment("deer-1", "red-deer", 1.8, t, -Infinity);
+    while (!next) next = nextMoment("deer-1", "red-deer", 1.8, (t += 5), -Infinity);
+    let clockMs = t * 1000;
+    const room = new PracticeRoom({animal: {id: "deer-1", slug: "red-deer", zone: "grassland", area: null}, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, clock: () => clockMs});
+    const push = {...NO_INPUT, dirX: 0, dirZ: 1, amount: 1};
+    let now = 0;
+    let f = room.step(push, 1 / 30, (now += 33));
+    assert.equal(f.moment?.kind, next.kind);
+    assert.ok(Math.abs(f.moment!.until - f.moment!.start - next.seconds) < 1e-9);
+    const z0 = f.z;
+    for (let i = 0; i < 30 * (next.seconds - 0.5); i++) {
+        clockMs += 33;
+        f = room.step(push, 1 / 30, (now += 33));
+        assert.ok(f.moment, `held at ${i}`);
+    }
+    assert.ok(Math.abs(f.z - z0) < 0.05, `stayed put: moved ${f.z - z0}`);
+    // Its time over: the stick moves it again, and the same moment is not taken twice.
+    for (let i = 0; i < 60; i++) {
+        clockMs += 33;
+        f = room.step(push, 1 / 30, (now += 33));
+    }
+    assert.ok(!f.moment || f.moment.key !== next.key, "not the same moment again");
+    assert.ok(f.z - z0 > 0.5, `walks on: ${f.z - z0}`);
+    // The stance: nothing before or after, eased at its ends, the most in its middle.
+    assert.equal(heldStance(next.kind, -0.1, next.seconds, "red-deer", "deer-1", 1.8), null);
+    assert.equal(heldStance(next.kind, next.seconds, next.seconds, "red-deer", "deer-1", 1.8), null);
+    const mid = heldStance("dung", 2, 5, "red-deer", "deer-1", 1.8)!;
+    const edge = heldStance("dung", 0.1, 5, "red-deer", "deer-1", 1.8)!;
+    assert.ok(Math.abs(mid.pitch) > Math.abs(edge.pitch) && mid.pitch < 0);
+});
+
+test("practice: no moment begins while it runs, and a running one waits till it walks", () => {
+    let t = EPOCH;
+    let next = nextMoment("deer-1", "red-deer", 1.8, t, -Infinity);
+    while (!next) next = nextMoment("deer-1", "red-deer", 1.8, (t += 5), -Infinity);
+    let clockMs = (t - 5) * 1000;
+    const room = new PracticeRoom({animal: {id: "deer-1", slug: "red-deer", zone: "grassland", area: null}, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, clock: () => clockMs});
+    const run = {...NO_INPUT, dirX: 0, dirZ: 1, amount: 1, run: true};
+    let now = 0;
+    // (Up to speed before it comes.)
+    for (let i = 0; i < 90; i++) room.step(run, 1 / 30, (now += 33));
+    clockMs = (t + 1) * 1000;
+    for (let i = 0; i < 30; i++) assert.equal(room.step(run, 1 / 30, (now += 33)).moment ?? null, null, "not while running");
+    // Let go: it slows to a walk, then the moment that waited comes.
+    let f = room.step(NO_INPUT, 1 / 30, (now += 33));
+    for (let i = 0; i < 120 && !f.moment; i++) f = room.step(NO_INPUT, 1 / 30, (now += 33));
+    assert.equal(f.moment?.key, next.key);
 });

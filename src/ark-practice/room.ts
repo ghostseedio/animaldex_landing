@@ -49,6 +49,8 @@ import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/per
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import huntActs from "@/ark-scene/hunt-acts.json";
+import {calmForMoment, nextMoment} from "@/ark-control/moments";
+import type {MomentKind} from "@/ark-scene/dung";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -132,7 +134,15 @@ export type PracticeFrame = {
     ride: {host: string; s: number; phi: number} | null;
     /** PC-FEEL item 4: what the automation is doing or why it can't (the HUD's word): "Too high to jump", "Perched". */
     hint?: string | null;
+    /**
+     * Resume14 item 5c, practice as live: its dung, urine or marking moment now (`moments.ts`: its id and the world's clock,
+     * as a wild one's), control held for it till `until` (epoch s); where it stands (world frame) for its mark. Null: none.
+     */
+    moment?: PracticeMoment | null;
 };
+
+/** A steered animal's moment in practice (`PracticeFrame.moment`): times in epoch seconds on the world's clock. */
+export type PracticeMoment = {kind: MomentKind; key: string; start: number; until: number; x: number; z: number; yaw: number};
 
 /** The stick's own tilt (x right, y up, length 0–1), before the camera's heading: steering on a host is in its own frame. */
 export type PracticeLook = {tilt: {x: number; y: number}};
@@ -183,6 +193,8 @@ export type PracticeOptions = {
     waterSurface?: ((x: number, z: number) => number) | null;
     /** ms; the room's clock. */
     now: number;
+    /** Resume14 item 5c: the world's clock (epoch ms; the scene's, as the wild ones' moments read it); absent: no moments. */
+    clock?: () => number;
     log?: (line: string) => void;
     /** Its rig has this clip (the buttons keep only behaviours it can play); absent: all of its kind's. */
     hasClip?: (name: string) => boolean;
@@ -538,6 +550,9 @@ export class PracticeRoom {
     private readonly log: (line: string) => void;
     /** The stick pushed in the last step (an act pressed while it is keeps playing till a new push). */
     private pushed = false;
+    /** Resume14 item 5c: its moment now (control held), and when the last it took came (epoch s). */
+    private moment: PracticeMoment | null = null;
+    private momentTakenAt = -Infinity;
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
@@ -839,6 +854,8 @@ export class PracticeRoom {
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
     step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
+        // (Resume14 item 5c, as live: its moment, held for it: the stick ignored till it is over.)
+        if (this.stepMoment()) input = NO_INPUT;
         if (this.hunt) input = this.huntInput(input, now);
         else if (this.raid) input = this.raidInput(input, now);
         else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
@@ -973,8 +990,30 @@ export class PracticeRoom {
             clip: next.clip,
             surface: null,
             ride: null,
-            hint: this.hint?.text ?? null
+            hint: this.hint?.text ?? null,
+            moment: this.moment
         };
+    }
+
+    /**
+     * Resume14 item 5c (live's `LiveDriver.stepMoment`, by the same rule): over at its end; a new one only when one has
+     * come and it is calm: on the ground, no faster than a walk, not leaping, and not hunting, raiding, in an act, riding,
+     * clinging, up a tree or crossing to one. Pure in its id and the world's clock.
+     */
+    private stepMoment(): PracticeMoment | null {
+        // (No clock, no moments: the sweeps and tests steer on their own time.)
+        if (!this.o.clock) return null;
+        const epochS = this.o.clock() / 1000;
+        if (this.moment && epochS >= this.moment.until) this.moment = null;
+        if (this.moment) return this.moment;
+        const busy = Boolean(this.hunt || this.raid || this.active || this.ride || this.cling || this.canopy || this.crossing || this.perchTo) || this.rangeRest >= 0 || this.descent.busy();
+        if (busy || !calmForMoment(this.mover, this.a.walk, false)) return null;
+        const next = nextMoment(this.o.animal.id, this.o.animal.slug, this.a.D, epochS, this.momentTakenAt);
+        if (!next) return null;
+        this.moment = {kind: next.kind, key: next.key, start: epochS, until: epochS + next.seconds, x: this.mover.x, z: this.mover.z, yaw: this.mover.yaw};
+        this.momentTakenAt = next.at;
+        this.log(`[ark practice] ${next.kind}: control held ${next.seconds} s (nothing recorded)`);
+        return this.moment;
     }
 
     /**

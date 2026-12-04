@@ -21,6 +21,8 @@ import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInp
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
+import {heldStance} from "@/ark-control/moments";
+import {HUD_WORDS} from "@/ark-scene/control/hud";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
@@ -144,6 +146,8 @@ function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPract
         start: at,
         terrain,
         now: performance.now(),
+        // (Resume14 item 5c: its dung and urine moments on the world's clock, as the wild ones' and live's.)
+        clock: handle.worldNow ?? (() => Date.now()),
         log,
         hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
         // (The town's as the server's solids have them: each raised pool's rim as drawn, `practiceTownPens`.)
@@ -182,7 +186,7 @@ export function buttonLabel(b: PracticeButton): string {
     return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : b.kind === "eggs" ? "Eat eggs" : b.kind === "challenge" ? "Challenge" : "Court";
 }
 
-type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null};
+type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null; /** Resume14 item 5c: the last moment whose mark it left. */ marked?: string};
 
 export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null}: PracticePanelProps) {
     const [open, setOpen] = useState(false);
@@ -278,6 +282,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water: "wade" | "surface" | "under" | null = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
                     const drawn = {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.clip === "slither" ? {sliding: true} : {}), ...(f.clip === "run" || f.clip === "sprint" ? {hurrying: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
+                    // (Resume14 item 5c: in its moment, its stance: a squat, a leg lifted, a cat's spray, as live's.)
+                    const m = f.moment;
+                    const held = m && !f.moving ? heldStance(m.kind, (handle.worldNow?.() ?? Date.now()) / 1000 - m.start, m.until - m.start, animal.model_slug, animal.id, room.a.D) : null;
+                    if (held) return {...drawn, pitch: (f.grounded ? 0 : f.pitch) + held.pitch, roll: (f.grounded ? 0 : f.roll ?? 0) + held.roll};
                     if (!hangs) return drawn;
                     const nowS = performance.now() / 1000;
                     return hangFromBranch(drawn, turn.step(f.mode === "climb" && Boolean(f.surface) && !f.moving, nowS), Math.max(room.a.D, 0.03), nowS, seed);
@@ -518,6 +526,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             if (run.forest) syncForest(run.forest, scene()?.forestNow?.());
             // (Lane CLIMB: on a host the stick steers in the rider's own frame: its tilt as it is.)
             run.frame = run.room.step(input, dt, now, {tilt});
+            // (Resume14 item 5c: its moment leaves its mark where it stands, once, drawn as the wild ones' are.)
+            const moment = run.frame.moment;
+            if (moment && run.marked !== moment.key) {
+                run.marked = moment.key;
+                scene()?.leaveMark?.(`practice:${moment.key}`, {x: moment.x, z: moment.z, yaw: moment.yaw, length: run.room.a.D, slug: run.animal.model_slug, kind: moment.kind, at: moment.start});
+            }
             // (Development: the room's frame now, for the probes.)
             if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeFrame?: unknown}).__arkPracticeFrame = run.frame;
             if (now - hudAt > 250) {
@@ -537,7 +551,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (eats !== null && run.room.setEatsEggs(eats)) setButtons(run.room.buttons);
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
-                setHud({stamina: f.stamina, habitat: f.habitat, bars: withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                setHud({stamina: f.stamina, habitat: f.habitat, bars: withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();

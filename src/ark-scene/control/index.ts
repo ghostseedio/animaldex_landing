@@ -25,9 +25,8 @@ import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
-import {calmForMoment, nextMoment} from "@/ark-control/moments";
-import {dungDiet, momentPose, sexOf, type MomentKind} from "@/ark-scene/dung";
-import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {calmForMoment, heldStance, nextMoment} from "@/ark-control/moments";
+import type {MomentKind} from "@/ark-scene/dung";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
@@ -915,13 +914,9 @@ function momentStance<P extends {pitch?: number; roll?: number; yaw: number; x: 
     const m = driver.momentNow?.();
     const a = driver.abilities();
     if (!p || !m || !a || !slug || p.moving) return p;
-    const nowS = (driver as {net?: {serverNow: () => number}}).net?.serverNow?.() ?? Date.now();
-    const s = nowS / 1000 - m.start;
-    const kind = m.kind;
-    const stance = kind === "dung" ? {pitch: dungDiet(behaviourProfile(slug).diet) === "plants" ? -0.03 : -0.16, roll: 0} : momentPose(kind, p, p.yaw, 0, dungDiet(behaviourProfile(slug).diet), a.D, slug, sexOf(driver.animalId, null), s);
-    if (!stance) return p;
-    const k = Math.max(0, Math.min(s / 0.6, 1, (m.until - m.start - s) / 0.6));
-    return {...p, pitch: (p.pitch ?? 0) + stance.pitch * (kind === "dung" ? k : 1), roll: (p.roll ?? 0) + stance.roll * (kind === "dung" ? k : 1)};
+    const nowMs = (driver as {net?: {serverNow: () => number}}).net?.serverNow?.() ?? Date.now();
+    const stance = heldStance(m.kind, nowMs / 1000 - m.start, m.until - m.start, slug, driver.animalId, a.D);
+    return stance ? {...p, pitch: (p.pitch ?? 0) + stance.pitch, roll: (p.roll ?? 0) + stance.roll} : p;
 }
 
 /** One session's input, view, camera, HUD and puppet over a driver. */

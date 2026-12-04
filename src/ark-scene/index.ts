@@ -15345,6 +15345,8 @@ const walkOf = (slug: string): number => {
             if (!heldMarks.has(key)) heldMarks.set(key, m);
             dungListedAt = -Infinity;
         },
+        /** Resume14 item 5c: the world's clock (epoch ms) the wild ones' moments read: practice's steered moments read it too. */
+        worldNow: () => worldMs(),
         /** Where the camera looks, the island it is over and the town's origin (the watcher's view, `scene-watch.ts`). */
         watchView: () => {
             const t = controls.target;

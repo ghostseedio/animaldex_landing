@@ -624,6 +624,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     groundAt?: (x: number, z: number) => number;
     /** Resume14 item 5c: a steered animal's moment leaves its mark where it stands (the world frame; `control/scene-live.ts`, `scene-watch.ts`). */
     leaveMark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: "dung" | "urine" | "mark"; at: number}) => void;
+    /** Resume14 item 5c: the world's clock (epoch ms), as the wild ones' dung and urine read it (practice's steered moments too). */
+    worldNow?: () => number;
     /** Practice: where an animal is drawn now, to start steering it from. */
     puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
     /** Practice: whether its kind's rig has a clip (null until the rig is in). */
