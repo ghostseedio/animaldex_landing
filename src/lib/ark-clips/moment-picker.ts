@@ -37,10 +37,11 @@ export type ArkMomentLight = "golden" | "day" | "dusk" | "night";
 
 export function arkMomentLight(ms: number): ArkMomentLight {
     const hour = (((ms / 3_600_000) % 24) + 24) % 24;
-    // Golden hour: the sun under ~15° (an hour each side of the horizon, as the scene's sun curve has it).
-    if ((hour >= 5.75 && hour < 7.25) || (hour >= 16.75 && hour < 18.25)) return "golden";
+    // Golden hour: the sun low but up (under ~15°). v2 (the otters at 18:01 were dark): it ends about 6 minutes before
+    // sunset and starts about 6 after sunrise; the last minutes round the horizon are dusk.
+    if ((hour >= 6.1 && hour < 7.25) || (hour >= 16.75 && hour < 17.9)) return "golden";
     if (hour >= 7.25 && hour < 16.75) return "day";
-    if ((hour >= 5.25 && hour < 5.75) || (hour >= 18.25 && hour < 18.9)) return "dusk";
+    if ((hour >= 5.25 && hour < 6.1) || (hour >= 17.9 && hour < 18.9)) return "dusk";
     return "night";
 }
 

@@ -59,6 +59,9 @@ test("the island's light from the hour (UTC)", () => {
     assert.equal(arkMomentLight(Date.parse("2026-11-18T06:30:00Z")), "golden");
     assert.equal(arkMomentLight(Date.parse("2026-11-18T12:00:00Z")), "day");
     assert.equal(arkMomentLight(Date.parse("2026-11-18T18:30:00Z")), "dusk");
+    // (v2: the minutes round sunset are dusk: the otters at 18:01 were dark.)
+    assert.equal(arkMomentLight(Date.parse("2026-11-18T18:01:00Z")), "dusk");
+    assert.equal(arkMomentLight(Date.parse("2026-11-18T06:00:00Z")), "dusk");
     assert.equal(arkMomentLight(Date.parse("2026-11-18T02:00:00Z")), "night");
 });
 
