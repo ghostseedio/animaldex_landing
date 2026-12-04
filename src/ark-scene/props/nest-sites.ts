@@ -149,14 +149,16 @@ export function nestSpots(plan: NestPlan, radius: number, placeOf: (id: string) 
         case "shore": {
             const shore = plan.profile.site === "shore";
             const suits = (x: number, z: number) => {
-                const dry = dryAt(x, z, shore ? 0.2 : 0.3);
-                if (!dry) return null;
-                if (shore) {
-                    const s = surfaceAt(x, z);
-                    const sandy = (s.weights.sand ?? 0) + (s.weights.wet_sand ?? 0) + (s.weights.mud ?? 0);
-                    if (sandy < 0.35 || s.height > 2.2) return null;
-                }
-                return dry;
+                if (!shore) return dryAt(x, z, 0.3);
+                // `dryAt(x, z, 0.2)` and then sandy and low (<= 2.2 m): the one-sample tests first, then one whole surface
+                // for the slope and the sand (PERF 12-04: the same answers, not a second ground normal).
+                const water = surfaceWater(x, z);
+                if (water.waterDepth > 0 || water.height < 0.18 || water.cliff > 0.4 || water.height > 2.2) return null;
+                const s = surfaceAt(x, z);
+                if (1 - s.normal.y > 0.2) return null;
+                const sandy = (s.weights.sand ?? 0) + (s.weights.wet_sand ?? 0) + (s.weights.mud ?? 0);
+                if (sandy < 0.35) return null;
+                return {y: s.height, normal: s.normal};
             };
             // Under the sitter when it stands where it nests.
             const atSitter = sitter && !sitter.water && !sitter.micro && !sitter.canopy ? suits(sitter.x, sitter.z) : null;
