@@ -1492,6 +1492,7 @@
             "habitat": "Môi trường sống",
             "sharedOnly": "chỉ ở chế độ chung",
             "keysHint": "WASD hoặc phím mũi tên để di chuyển · Shift để chạy · Space trên cạn: bay hoặc nhảy, tùy loài · E/Space lên, Q/C xuống · 1-6 các nút của nó · kéo để nhìn quanh · Esc để dừng",
+            "keysHintSeahorse": "WASD hoặc phím mũi tên để bơi, thẳng đứng và chậm · Shift để lao ngắn · E/Space nổi lên, Q/C chìm xuống, nhờ bong bóng bơi · F: bám bằng đuôi · 1-6 các nút của nó · kéo để nhìn quanh · Esc để dừng",
             "actions": {
                 "hunt": "Săn",
                 "court": "Tán tỉnh",

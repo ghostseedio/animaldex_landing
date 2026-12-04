@@ -1492,6 +1492,7 @@
             "habitat": "Siedlisko",
             "sharedOnly": "tylko tryb wspólny",
             "keysHint": "WASD lub strzałki — ruch · Shift — bieg · Space na lądzie: lot albo skok, zależnie od gatunku · E/Space — w górę, Q/C — w dół · 1-6 — przyciski zwierzęcia · przeciągnij, by się rozejrzeć · Esc — zatrzymaj",
+            "keysHintSeahorse": "WASD lub strzałki — pływanie, pionowo i powoli · Shift — krótki zryw · E/Space — w górę, Q/C — w dół, pęcherzem pławnym · F — przytrzymaj się ogonem · 1-6 — przyciski zwierzęcia · przeciągnij, by się rozejrzeć · Esc — zatrzymaj",
             "actions": {
                 "hunt": "Poluj",
                 "court": "Zalecaj się",

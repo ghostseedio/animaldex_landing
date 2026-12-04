@@ -1492,6 +1492,7 @@
             "habitat": "生息地",
             "sharedOnly": "共有モードのみ",
             "keysHint": "WASDまたは矢印キーで移動 · Shiftでダッシュ · 地上でSpace：種類に応じて飛ぶ／ジャンプ · E/Spaceで上昇、Q/Cで下降 · 1-6でその動物のボタン · ドラッグで見回す · Escで停止",
+            "keysHintSeahorse": "WASDまたは矢印キーで泳ぐ（立ったまま、ゆっくり） · Shiftで短いダッシュ · E/Spaceで浮上、Q/Cで沈む（浮き袋で） · F：尾でつかまる · 1-6でその動物のボタン · ドラッグで見回す · Escで停止",
             "actions": {
                 "hunt": "狩る",
                 "court": "求愛",

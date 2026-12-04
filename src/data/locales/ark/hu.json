@@ -1492,6 +1492,7 @@
             "habitat": "Élőhely",
             "sharedOnly": "csak közös módban",
             "keysHint": "WASD vagy nyilak — mozgás · Shift — futás · Space szárazföldön: repülés vagy ugrás, fajtól függően · E/Space — fel, Q/C — le · 1-6 — az állat gombjai · húzással nézelődhetsz · Esc — leállítás",
+            "keysHintSeahorse": "WASD vagy nyilak — úszás, egyenesen és lassan · Shift — rövid iramodás · E/Space — emelkedés, Q/C — süllyedés, az úszóhólyagjával · F — kapaszkodás a farkával · 1-6 — az állat gombjai · húzással nézelődhetsz · Esc — leállítás",
             "actions": {
                 "hunt": "Vadászat",
                 "court": "Udvarlás",

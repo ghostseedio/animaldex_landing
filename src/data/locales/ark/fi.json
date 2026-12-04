@@ -1492,6 +1492,7 @@
             "habitat": "Elinympäristö",
             "sharedOnly": "vain jaetussa tilassa",
             "keysHint": "WASD tai nuolet liikkumiseen · Shift juoksemiseen · Space maalla: lennä tai hyppää lajin mukaan · E/Space ylös, Q/C alas · 1-6 sen painikkeet · vedä katsoaksesi ympärillesi · Esc pysäyttää",
+            "keysHintSeahorse": "WASD tai nuolet uimiseen, pystyssä ja hitaasti · Shift lyhyeen syöksyyn · E/Space nouse, Q/C laskeudu, uimarakon avulla · F: pidä kiinni hännällä · 1-6 sen painikkeet · vedä katsoaksesi ympärillesi · Esc pysäyttää",
             "actions": {
                 "hunt": "Saalista",
                 "court": "Kosiskele",

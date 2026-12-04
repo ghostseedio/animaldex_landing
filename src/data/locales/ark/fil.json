@@ -1492,6 +1492,7 @@
             "habitat": "Tirahan",
             "sharedOnly": "shared mode lang",
             "keysHint": "WASD o mga arrow para gumalaw · Shift para tumakbo · Space sa lupa: lumipad o tumalon, depende sa uri nito · E/Space pataas, Q/C pababa · 1-6 ang mga button nito · i-drag para tumingin sa paligid · Esc para huminto",
+            "keysHintSeahorse": "WASD o mga arrow para lumangoy, nakatayo at mabagal · Shift para sa maikling arangkada · E/Space pataas, Q/C pababa, gamit ang swim bladder nito · F: kumapit gamit ang buntot nito · 1-6 ang mga button nito · i-drag para tumingin sa paligid · Esc para huminto",
             "actions": {
                 "hunt": "Manghuli",
                 "court": "Manligaw",

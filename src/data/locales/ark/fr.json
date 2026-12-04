@@ -1492,6 +1492,7 @@
             "habitat": "Habitat",
             "sharedOnly": "mode partagé uniquement",
             "keysHint": "WASD ou flèches pour se déplacer · Shift pour courir · Space au sol : voler ou sauter, selon l'espèce · E/Space pour monter, Q/C pour descendre · 1-6 ses boutons · glisser pour regarder autour · Esc pour arrêter",
+            "keysHintSeahorse": "WASD ou flèches pour nager, droit et lentement · Shift pour un court élan · E/Space pour monter, Q/C pour descendre, grâce à sa vessie natatoire · F : s'accrocher avec la queue · 1-6 ses boutons · glisser pour regarder autour · Esc pour arrêter",
             "actions": {
                 "hunt": "Chasser",
                 "court": "Courtiser",

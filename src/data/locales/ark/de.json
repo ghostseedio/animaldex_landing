@@ -1492,6 +1492,7 @@
             "habitat": "Lebensraum",
             "sharedOnly": "nur im gemeinsamen Modus",
             "keysHint": "WASD oder Pfeiltasten zum Bewegen · Shift zum Rennen · Space an Land: fliegen oder springen, je nach Art · E/Space nach oben, Q/C nach unten · 1-6 seine Tasten · Ziehen zum Umsehen · Esc zum Stoppen",
+            "keysHintSeahorse": "WASD oder Pfeiltasten zum Schwimmen, aufrecht und langsam · Shift für einen kurzen Sprint · E/Space steigen, Q/C sinken, mit der Schwimmblase · F: mit dem Schwanz festhalten · 1-6 seine Tasten · Ziehen zum Umsehen · Esc zum Stoppen",
             "actions": {
                 "hunt": "Jagen",
                 "court": "Balzen",

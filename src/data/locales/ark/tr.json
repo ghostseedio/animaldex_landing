@@ -1492,6 +1492,7 @@
             "habitat": "Habitat",
             "sharedOnly": "yalnızca ortak modda",
             "keysHint": "WASD veya oklarla hareket et · Shift ile koş · Space karada: türüne göre uç ya da zıpla · E/Space yukarı, Q/C aşağı · 1-6 onun düğmeleri · etrafa bakmak için sürükle · Esc ile durdur",
+            "keysHintSeahorse": "WASD veya oklarla yüz, dik ve yavaş · Shift ile kısa bir atılış · E/Space yüksel, Q/C alçal, yüzme kesesiyle · F: kuyruğuyla tutun · 1-6 onun düğmeleri · etrafa bakmak için sürükle · Esc ile durdur",
             "actions": {
                 "hunt": "Avla",
                 "court": "Kur yap",

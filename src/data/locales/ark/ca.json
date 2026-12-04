@@ -1492,6 +1492,7 @@
             "habitat": "Hàbitat",
             "sharedOnly": "només en mode compartit",
             "keysHint": "WASD o fletxes per moure't · Shift per córrer · Space a terra: vola o salta, segons l'espècie · E/Space amunt, Q/C avall · 1-6 els seus botons · arrossega per mirar al voltant · Esc per aturar",
+            "keysHintSeahorse": "WASD o fletxes per nedar, dret i a poc a poc · Shift per a una arrencada curta · E/Space puja, Q/C baixa, amb la bufeta natatòria · F: agafa't amb la cua · 1-6 els seus botons · arrossega per mirar al voltant · Esc per aturar",
             "actions": {
                 "hunt": "Caça",
                 "court": "Festeja",

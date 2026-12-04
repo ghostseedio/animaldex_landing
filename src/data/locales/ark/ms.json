@@ -1492,6 +1492,7 @@
             "habitat": "Habitat",
             "sharedOnly": "mod dikongsi sahaja",
             "keysHint": "WASD atau anak panah untuk bergerak · Shift untuk berlari · Space di darat: terbang atau melompat, ikut jenisnya · E/Space naik, Q/C turun · 1-6 butangnya · seret untuk melihat sekeliling · Esc untuk berhenti",
+            "keysHintSeahorse": "WASD atau anak panah untuk berenang, tegak dan perlahan · Shift untuk meluru sekejap · E/Space naik, Q/C turun, dengan pundi renangnya · F: berpaut dengan ekornya · 1-6 butangnya · seret untuk melihat sekeliling · Esc untuk berhenti",
             "actions": {
                 "hunt": "Buru",
                 "court": "Pikat",

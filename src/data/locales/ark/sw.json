@@ -1492,6 +1492,7 @@
             "habitat": "Makazi",
             "sharedOnly": "hali ya pamoja pekee",
             "keysHint": "WASD au mishale kusogea · Shift kukimbia · Space ardhini: kupaa au kuruka, kulingana na aina yake · E/Space juu, Q/C chini · 1-6 vitufe vyake · buruta kutazama pande zote · Esc kusimama",
+            "keysHintSeahorse": "WASD au mishale kuogelea, wima na polepole · Shift kwa msukumo mfupi · E/Space kupanda, Q/C kuzama, kwa kibofu chake cha kuogelea · F: kushikilia kwa mkia wake · 1-6 vitufe vyake · buruta kutazama pande zote · Esc kusimama",
             "actions": {
                 "hunt": "Winda",
                 "court": "Chumbia",

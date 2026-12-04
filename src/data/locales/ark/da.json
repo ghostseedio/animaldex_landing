@@ -1492,6 +1492,7 @@
             "habitat": "Levested",
             "sharedOnly": "kun delt tilstand",
             "keysHint": "WASD eller piletaster for at bevæge dig · Shift for at løbe · Space på land: flyv eller hop, alt efter art · E/Space op, Q/C ned · 1-6 dens knapper · træk for at se dig omkring · Esc for at stoppe",
+            "keysHintSeahorse": "WASD eller piletaster for at svømme, opret og langsomt · Shift for et kort spurt · E/Space stig, Q/C synk, med svømmeblæren · F: hold fast med halen · 1-6 dens knapper · træk for at se dig omkring · Esc for at stoppe",
             "actions": {
                 "hunt": "Jag",
                 "court": "Kurtiser",

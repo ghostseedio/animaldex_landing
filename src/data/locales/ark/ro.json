@@ -1492,6 +1492,7 @@
             "habitat": "Habitat",
             "sharedOnly": "doar în modul comun",
             "keysHint": "WASD sau săgeți pentru mișcare · Shift pentru alergat · Space pe uscat: zbor sau salt, după felul lui · E/Space în sus, Q/C în jos · 1-6 butoanele lui · trage ca să te uiți în jur · Esc ca să te oprești",
+            "keysHintSeahorse": "WASD sau săgeți pentru înot, drept și încet · Shift pentru o țâșnire scurtă · E/Space în sus, Q/C în jos, cu vezica înotătoare · F: se ține cu coada · 1-6 butoanele lui · trage ca să te uiți în jur · Esc ca să te oprești",
             "actions": {
                 "hunt": "Vânează",
                 "court": "Curtează",

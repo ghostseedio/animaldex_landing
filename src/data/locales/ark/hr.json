@@ -1492,6 +1492,7 @@
             "habitat": "Stanište",
             "sharedOnly": "samo zajednički način",
             "keysHint": "WASD ili strelice — kretanje · Shift — trčanje · Space na kopnu: let ili skok, ovisno o vrsti · E/Space — gore, Q/C — dolje · 1-6 — tipke životinje · povuci za pogled uokolo · Esc — zaustavi",
+            "keysHintSeahorse": "WASD ili strelice — plivanje, uspravno i polako · Shift — kratak trzaj · E/Space — gore, Q/C — dolje, plivaćim mjehurom · F — uhvati se repom · 1-6 — tipke životinje · povuci za pogled uokolo · Esc — zaustavi",
             "actions": {
                 "hunt": "Lovi",
                 "court": "Udvaraj se",

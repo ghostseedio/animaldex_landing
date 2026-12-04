@@ -1492,6 +1492,7 @@
             "habitat": "Leefgebied",
             "sharedOnly": "alleen in gedeelde modus",
             "keysHint": "WASD of pijltjes om te bewegen · Shift om te rennen · Space op het land: vliegen of springen, afhankelijk van de soort · E/Space omhoog, Q/C omlaag · 1-6 zijn knoppen · slepen om rond te kijken · Esc om te stoppen",
+            "keysHintSeahorse": "WASD of pijltjes om te zwemmen, rechtop en langzaam · Shift voor een korte sprint · E/Space stijgen, Q/C zakken, met zijn zwemblaas · F: vasthouden met zijn staart · 1-6 zijn knoppen · slepen om rond te kijken · Esc om te stoppen",
             "actions": {
                 "hunt": "Jagen",
                 "court": "Baltsen",

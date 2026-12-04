@@ -1492,6 +1492,7 @@
             "habitat": "Leveområde",
             "sharedOnly": "bare i delt modus",
             "keysHint": "WASD eller piltaster for å bevege deg · Shift for å løpe · Space på land: fly eller hopp, avhengig av art · E/Space opp, Q/C ned · 1-6 dens knapper · dra for å se deg rundt · Esc for å stoppe",
+            "keysHintSeahorse": "WASD eller piltaster for å svømme, oppreist og sakte · Shift for et kort rykk · E/Space stig, Q/C synk, med svømmeblæren · F: hold fast med halen · 1-6 dens knapper · dra for å se deg rundt · Esc for å stoppe",
             "actions": {
                 "hunt": "Jakt",
                 "court": "Kurtiser",

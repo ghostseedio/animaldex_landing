@@ -1492,6 +1492,7 @@
             "habitat": "Livsmiljö",
             "sharedOnly": "bara i delat läge",
             "keysHint": "WASD eller piltangenter för att röra dig · Shift för att springa · Space på land: flyg eller hoppa, beroende på art · E/Space upp, Q/C ner · 1-6 dess knappar · dra för att se dig omkring · Esc för att stoppa",
+            "keysHintSeahorse": "WASD eller piltangenter för att simma, upprätt och långsamt · Shift för en kort rusning · E/Space stig, Q/C sjunk, med simblåsan · F: håll fast med svansen · 1-6 dess knappar · dra för att se dig omkring · Esc för att stoppa",
             "actions": {
                 "hunt": "Jaga",
                 "court": "Uppvakta",

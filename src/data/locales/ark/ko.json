@@ -1492,6 +1492,7 @@
             "habitat": "서식지",
             "sharedOnly": "공유 모드 전용",
             "keysHint": "WASD 또는 방향키로 이동 · Shift로 달리기 · 땅에서 Space: 종류에 따라 날기 또는 점프 · E/Space 위로, Q/C 아래로 · 1-6 동물의 버튼 · 드래그해서 둘러보기 · Esc로 중지",
+            "keysHintSeahorse": "WASD 또는 방향키로 헤엄치기, 꼿꼿이 천천히 · Shift로 짧게 돌진 · E/Space 떠오르기, Q/C 가라앉기, 부레로 · F: 꼬리로 붙잡기 · 1-6 동물의 버튼 · 드래그해서 둘러보기 · Esc로 중지",
             "actions": {
                 "hunt": "사냥",
                 "court": "구애",

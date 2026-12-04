@@ -1492,6 +1492,7 @@
             "habitat": "Prostředí",
             "sharedOnly": "jen ve společném režimu",
             "keysHint": "WASD nebo šipky — pohyb · Shift — běh · Space na souši: let nebo skok, podle druhu · E/Space — nahoru, Q/C — dolů · 1-6 — tlačítka zvířete · tažením se rozhlédneš · Esc — zastavit",
+            "keysHintSeahorse": "WASD nebo šipky — plavání, vzpřímeně a pomalu · Shift — krátký výpad · E/Space — stoupat, Q/C — klesat, plynovým měchýřem · F — přidržet se ocasem · 1-6 — tlačítka zvířete · tažením se rozhlédneš · Esc — zastavit",
             "actions": {
                 "hunt": "Lovit",
                 "court": "Dvořit se",

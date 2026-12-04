@@ -1492,6 +1492,7 @@
             "habitat": "棲息地",
             "sharedOnly": "僅限共享模式",
             "keysHint": "WASD 或方向鍵移動 · Shift 奔跑 · 在陸地上按 Space：飛行或跳躍，視物種而定 · E/Space 上升，Q/C 下降 · 1-6 對應牠的按鈕 · 拖曳環顧四周 · Esc 停止",
+            "keysHintSeahorse": "WASD 或方向鍵游動，身體直立、緩慢 · Shift 短暫衝刺 · E/Space 上浮，Q/C 下沉，靠牠的魚鰾 · F：用尾巴纏住 · 1-6 對應牠的按鈕 · 拖曳環顧四周 · Esc 停止",
             "actions": {
                 "hunt": "捕獵",
                 "court": "求偶",
