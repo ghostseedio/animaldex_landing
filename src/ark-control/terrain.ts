@@ -178,6 +178,11 @@ export interface Terrain {
     /** Whether `height` is the ground as drawn (`GroundMesh`), a deck's drawn surface included (the town's). */
     readonly drawnGround?: boolean;
     /**
+     * The drawn ground without what is drawn on it (`GroundMesh.tops`: no road, pavement or bridge deck), or absent (then
+     * `height`): the bed a swimmer under a bridge's deck has (lane SURFACES, the canal item, 12-05).
+     */
+    bedHeight?(x: number, z: number): number;
+    /**
      * The pen a container answers to (`PenInfo.keys`: a zoo enclosure's key, a farm's or field's id, a household's or one
      * of its displays' or rooms'), or null when this island has none by that key.
      */
@@ -271,7 +276,7 @@ export type GroundMesh = {
 };
 
 /** The drawn ground's height at a point (m), exactly as the mesh has it; null off the mesh (`drawnGroundHeight`'s rule). */
-export function meshHeight(mesh: GroundMesh, x: number, z: number): number | null {
+export function meshHeight(mesh: GroundMesh, x: number, z: number, withTops = true): number | null {
     const {half, segments} = mesh;
     if (x <= -half || z <= -half || x >= half || z >= half) return null;
     const segment = (half * 2) / segments;
@@ -290,7 +295,7 @@ export function meshHeight(mesh: GroundMesh, x: number, z: number): number | nul
         const c = mesh.vertex(c0 + 1, r0 + 1);
         tile = c + (mesh.vertex(c0, r0 + 1) - c) * (1 - u) + (mesh.vertex(c0 + 1, r0) - c) * (1 - v);
     }
-    if (!mesh.tops) return tile;
+    if (!mesh.tops || !withTops) return tile;
     const top = mesh.tops.top(x, z);
     return top > tile ? top : tile;
 }
@@ -579,10 +584,14 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
     // (On its feet, wading, paddling or swimming: the water where it is drawn, its surface and its depth at the point,
     // not a whole metre at a time: a town zoo pool's (`poolAtPoint`), else the island's own (`waterAtPoint`).)
     if (cell && WATER_POINT_MODES.has(mode) && !(cell.flags & CELL.DECK) && !terrain.exactWater && ((terrain.island === "wild" && terrain.solids) || terrain.island === "town")) {
-        const edge = (terrain.pools ? poolAtPoint(terrain, x, z, cell) : null) ?? waterAtPoint(terrain, x, z, cell);
+        const edge = (terrain.pools ? poolAtPoint(terrain, x, z, cell) : null) ?? waterAtPoint(terrain, x, z, cell, mode === "paddle" || mode === "swim");
         if (edge) return {cell: edge, ground: edge.height};
     }
-    if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
+    if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined) return {cell, ground: terrain.height(x, z)};
+    // (In the water under a deck, a swimmer's or a paddler's ground is the bed: the drawn ground there is the deck's own
+    // surface (a bridge's road is one of the town's walk surfaces), and a duck paddling down the canal stopped at every
+    // bridge, its ground 3.2 m up on the deck: "steep". Lane SURFACES, coordinator 70's canal item, 12-05.)
+    if (!STANDS_ON_DECK.has(mode)) return {cell, ground: (mode === "paddle" || mode === "swim") && cell.depth > 0 ? (terrain.bedHeight ? Math.min(terrain.bedHeight(x, z), surfaceOf(cell)) : cell.height) : terrain.height(x, z)};
     // (Where the ground is known as drawn, the deck's drawn surface at the point (lane SURFACES: the town's bridges and
     // walkways are among its walk surfaces), not the cell's middle's; off its drawn surface, the cell's.)
     const drawn = terrain.drawnGround ? terrain.height(x, z) : NaN;
@@ -678,7 +687,7 @@ export const SHORE_DRY_M = 0.005;
  * ground there: dry where the ground stands over it, wet (that deep) where it is under. Null where the cell is already
  * right (dry land away from the water).
  */
-export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
+export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell, inWater = false): TerrainCell | null {
     const o = terrain.centre ?? ORIGIN;
     // (A town zoo pool's water is its own, `poolAtPoint`: never blended with the ground or the water beside its rim.)
     if (poolCell(terrain, x, z)) return null;
@@ -714,7 +723,9 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
     // (Dry land away from the water: as the cell has it.)
     if (!wet || (cell.depth <= 0 && !dry)) return null;
     const level = weight > 1e-9 ? sum / weight : top;
-    const ground = terrain.height(x, z);
+    // (In the water, a swimmer's or a paddler's: the bed, not a bridge's deck drawn over it, `bedHeight`; on foot, what is
+    // drawn there: a fox on the deck's edge over a wet cell stands on the deck.)
+    const ground = inWater && terrain.bedHeight ? terrain.bedHeight(x, z) : terrain.height(x, z);
     const depth = level - ground;
     if (depth <= SHORE_DRY_M) {
         if (cell.depth <= 0) return null;
@@ -1234,6 +1245,11 @@ export class Atlas implements Terrain {
         return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.height_[j * this.n + i]);
     }
 
+    bedHeight(x: number, z: number): number {
+        const drawn = this.ground ? meshHeight(this.ground.mesh, x, z, false) : null;
+        return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.height_[j * this.n + i]);
+    }
+
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
         const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {}), ...(this.rocks ? {rocks: this.rocks.stored()} : {}), ...(this.ground ? {ground: {half: this.ground.half, segments: this.ground.segments, ...(this.ground.tops ? {tops: this.ground.tops.length / 9} : {})}} : {})};
@@ -1494,6 +1510,11 @@ export class LazyTerrain implements Terrain {
 
     height(x: number, z: number): number {
         const drawn = this.source.ground ? meshHeight(this.source.ground, x, z) : null;
+        return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.cellOf(i, j).height);
+    }
+
+    bedHeight(x: number, z: number): number {
+        const drawn = this.source.ground ? meshHeight(this.source.ground, x, z, false) : null;
         return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.cellOf(i, j).height);
     }
 

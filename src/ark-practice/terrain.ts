@@ -185,10 +185,19 @@ export class CentredTerrain implements Terrain {
         return Boolean(this.ground);
     }
 
+    /** The drawn ground without its tops (no bridge deck): the server's `bedHeight`, a swimmer's under a deck. */
+    bedHeight(x: number, z: number): number {
+        const drawn = this.ground ? meshHeight(this.ground, x - this.centre.x, z - this.centre.z, false) : null;
+        return drawn ?? this.cellsHeight(x, z);
+    }
+
     /** The ground's height: the drawn ground's where it is known (as the server's), else bilinear between cell middles. */
     height(x: number, z: number): number {
         const drawn = this.ground ? meshHeight(this.ground, x - this.centre.x, z - this.centre.z) : null;
-        if (drawn !== null) return drawn;
+        return drawn ?? this.cellsHeight(x, z);
+    }
+
+    private cellsHeight(x: number, z: number): number {
         const fx = (x - this.centre.x + this.half) / CELL_SIZE - 0.5;
         const fz = (z - this.centre.z + this.half) / CELL_SIZE - 0.5;
         const i = Math.max(0, Math.min(this.n - 2, Math.floor(fx)));

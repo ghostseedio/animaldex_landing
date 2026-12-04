@@ -381,6 +381,20 @@ export function rockClimb(a: Abilities, terrain: Terrain, cell: TerrainCell | nu
     return a.canClimb || !cell.rockNormal || g - terrain.height(x, z) <= up;
 }
 
+/**
+ * Up a drawn walk surface's edge in a step (m): a pavement's kerb over the road (10 cm) or over the verge at its back
+ * (16 cm), a bridge's footway. The town's server ground is the drawn ground with its walk surfaces (`GroundMesh.tops`),
+ * so every kerb was a sheer rise: no steered walker, a fox, a cat or a mouse, could get onto a pavement, live or in
+ * practice (lane SURFACES, found on coordinator 70's canal item, 12-05). Only where the higher side is a drawn top (its
+ * ground over the bed under it, `Terrain.bedHeight`): the wild island's slopes are as they were.
+ */
+export const KERB_STEP_M = 0.2;
+export function kerbStep(a: Abilities, terrain: Terrain, x: number, z: number, g: number, prevH: number): boolean {
+    if (!a.land || !terrain.bedHeight) return false;
+    const rise = g - prevH;
+    return rise > 0 && rise <= KERB_STEP_M && g > terrain.bedHeight(x, z) + 0.01;
+}
+
 /** The paddle limit for a non-swimmer (m of deep water per crossing). */
 export function paddleLimit(a: Abilities): number {
     // (PERF 12-04: a wolf's, a tiger's, an elephant's, a white-tailed deer's measured reach, `paddle-reach.json`.)
@@ -498,7 +512,8 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
             const run = Math.hypot(x - prevX, z - prevZ);
             // (Up onto a rock's top: a climb, by `rockStepUp`, not a slope: `rockClimb`.)
             // (PC-FEEL: over a room's threshold, in or out of its door: a step, `indoors.ts`.)
-            const climb = rockClimb(a, terrain, c, x, z, g, prevH) || overThreshold(c?.indoor !== undefined, prevIndoor, g, prevH);
+            // (Up a kerb onto a pavement: a step, `kerbStep`.)
+            const climb = rockClimb(a, terrain, c, x, z, g, prevH) || overThreshold(c?.indoor !== undefined, prevIndoor, g, prevH) || kerbStep(a, terrain, x, z, g, prevH);
             if (!climb && run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
                 fail = "terrain";
                 return false;
