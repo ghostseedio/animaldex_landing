@@ -127,13 +127,15 @@ COPY src ./src
 COPY scripts ./scripts
 COPY ark-control ./ark-control
 COPY data/ark/signature-holds.json ./data/ark/signature-holds.json
+# The town's atlas is baked for the zoo's open set the page draws (`ark-control/atlas-open-town.json`, `areas.ts`
+# enclosuresIn of the snapshot's town animals; PC-FEEL 12-04): its pens, tanks and homes are the page's.
 RUN node scripts/build-ark-bundle.mjs \
   && tr -d '[:space:]' < public/ark/ark-version.txt > ark-control/STAMP \
   && test -s ark-control/STAMP \
   && ARK_CONTROL_STAMP="$(cat ark-control/STAMP)" node ark-control/build.mjs \
-  && node scripts/ark-control-bake-atlas.mjs --out ark-control/atlas \
+  && node scripts/ark-control-bake-atlas.mjs --out ark-control/atlas --open-file ark-control/atlas-open-town.json \
   && test -s ark-control/atlas/atlas-wild.bin && test -s ark-control/atlas/atlas-town.bin \
-  && node scripts/ark-control-bake-atlas.mjs --world v3 --out ark-control/atlas \
+  && node scripts/ark-control-bake-atlas.mjs --world v3 --out ark-control/atlas --open-file ark-control/atlas-open-town.json \
   && test -s ark-control/atlas/atlas-wild-v3.bin && test -s ark-control/atlas/atlas-town-v3.bin \
   && cat ark-control/dist/server.mjs ark-control/atlas/atlas-wild.bin ark-control/atlas/atlas-town.bin \
      ark-control/atlas/atlas-wild-v3.bin ark-control/atlas/atlas-town-v3.bin \

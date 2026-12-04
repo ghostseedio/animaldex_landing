@@ -22,7 +22,7 @@ import {cellAllows, standingStart} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
 import type {IslandId} from "@/ark-control/islands";
 import type {ControlDeniedReason, Mode, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
-import type {Terrain, TerrainCell} from "@/ark-control/terrain";
+import {standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
@@ -123,7 +123,9 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
     const terrain = controlWorld.terrain(world.island);
     if (!terrain) return deny("not_here", "no terrain");
     const local = controlWorld.toLocal(world.island, drawn.x, drawn.z);
-    const fit = startPoseFor(abilitiesOf(ask.slug), terrain.cell(local.x, local.z), terrain.height(local.x, local.z));
+    // (PC-FEEL: drawn in a tank, in its water, as the server starts it: `water-tanks.ts`.)
+    const inTank = drawn.y !== undefined && terrain.tanks?.tankAt(local.x, local.z, drawn.y) ? standingCell(terrain, local.x, local.z, "swim", drawn.y) : null;
+    const fit = startPoseFor(abilitiesOf(ask.slug), inTank ? inTank.cell : terrain.cell(local.x, local.z), inTank ? inTank.ground : terrain.height(local.x, local.z));
     if (!fit) return deny("not_here", "its kind can't be where it stands");
     // (PC-FEEL gap 3: drawn up a tree, it starts there, holding on (the mover takes the place it is at), not on the ground
     // under it with its drawn body hanging where it was. A flyer drawn in the air starts flying there. The server checks

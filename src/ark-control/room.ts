@@ -52,7 +52,7 @@ import {
     MAX_EGG_KINDS
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
-import type {Terrain} from "@/ark-control/terrain";
+import {standingCell, type Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
@@ -914,9 +914,11 @@ export class Room {
 
     private plausibleStart(start: StartPose, a: Abilities, facts: AnimalFacts, home: HomeDisc, kept: {x: number; z: number} | null = null): WirePose | null {
         const terrain = this.o.terrain;
-        const cell = terrain.cell(start.x, start.z);
+        // (PC-FEEL: drawn in a tank, in its water: `water-tanks.ts`.)
+        const inTank = terrain.tanks?.tankAt(start.x, start.z, start.y) ? standingCell(terrain, start.x, start.z, "swim", start.y) : null;
+        const cell = inTank ? inTank.cell : terrain.cell(start.x, start.z);
         if (!cell) return null;
-        const ground = terrain.height(start.x, start.z);
+        const ground = inTank ? inTank.ground : terrain.height(start.x, start.z);
         const asked: Mode = ["ground", "wade", "paddle", "swim", "air", "climb"].includes(start.mode) ? start.mode : "ground";
         // The ground's own mode where the asked one doesn't fit (a perched bird asked as air near the ground).
         const fits = (m: Mode, y: number) => cellAllows(a, facts, m, cell, y, ground).ok;

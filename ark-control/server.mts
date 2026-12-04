@@ -39,6 +39,7 @@
  */
 
 import {townIndoors} from "@/ark-control/indoors-town";
+import {townTanks} from "@/ark-control/water-tanks-town";
 import {existsSync, readFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {join, resolve} from "node:path";
@@ -151,6 +152,8 @@ function loadTerrain(island: IslandId): Terrain {
     configureIsland(island, {half: atlas.half});
     // (PC-FEEL: the town's rooms indoors, from its plan, as the page's terrain has them: `indoors-town.ts`.)
     if (island === "town") atlas.indoors = townIndoors();
+    // (PC-FEEL: the town's tanks' water, for the atlas's open set, as the page's terrain has them: `water-tanks-town.ts`.)
+    if (island === "town") atlas.tanks = townTanks(atlas.open);
     log(`atlas ${island}: ${atlas.n} × ${atlas.n} cells, version ${atlas.version.slice(0, 60)}`);
     return atlas;
 }

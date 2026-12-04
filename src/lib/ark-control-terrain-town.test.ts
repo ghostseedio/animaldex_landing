@@ -413,3 +413,19 @@ test("town EDGES: the core mover leaning on each edge (shores, walls, solids, st
     for (const edge of ["wall", "solid", "shore", "paddle", "fish", "air", "fence"]) assert.ok(cases.some((c) => c.edge === edge), `an edge case for ${edge}`);
     assert.deepEqual(runEdges(cases, lazy), []);
 });
+
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04): the image bakes the town's atlas for the open set the page draws
+ * (`ark-control/atlas-open-town.json`, `areas.ts` enclosuresIn of the snapshot's town animals), so its pens, tanks and
+ * homes are the page's. Every name in it is an enclosure the zoo lays out, in name order, and the dome is among them.
+ */
+test("town: the image's open set names enclosures the zoo lays out", async () => {
+    const {readFileSync} = await import("node:fs");
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {DOME_ID} = await import("@/ark-scene/islands/town/dome");
+    const names = JSON.parse(readFileSync("ark-control/atlas-open-town.json", "utf8")) as string[];
+    assert.deepEqual(names, [...names].sort(), "in name order (the bake's key)");
+    const laid = new Set(zooLayout(names).enclosures.map((e) => e.id));
+    assert.deepEqual(names.filter((n) => !laid.has(n)), [], "each one laid out");
+    assert.ok(names.includes(DOME_ID), "the dome open, as the page draws it");
+});

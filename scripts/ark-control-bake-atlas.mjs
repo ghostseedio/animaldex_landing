@@ -13,7 +13,9 @@
  * - The wild island is world v2's (no hamlet); the town is `townWorldSampler` with `setIslandWater`, at its own origin.
  * - The cache key is the island, the code's own version (the first 12 hex of the sha256 of this bake's esbuild bundle:
  *   any change to a sampler, the town's data, the rules or the atlas's format makes a new key) and, for the town, the
- *   zoo's open set (default: the launch set; the live server passes its own). A matching atlas is kept unless --force.
+ *   zoo's open set (default: the launch set; the live server passes its own: the image bakes
+ *   `--open-file ark-control/atlas-open-town.json`, the open set the page draws, `areas.ts` enclosuresIn of the
+ *   snapshot's town animals). A matching atlas is kept unless --force.
  * - Next to each atlas, atlas-<island>.json: the key, sha256, bytes, cells, the bake's and a fresh process's load
  *   times, RSS, and a parity report of the baked cells against the samplers at --points random points.
  */

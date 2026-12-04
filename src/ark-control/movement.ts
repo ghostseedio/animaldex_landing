@@ -540,7 +540,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     // length as before. (Lane SURFACES, coordinator 70, 2026-12-03: "a paddling sea lion dives on vertical -1"; its 2 m
     // length was deeper than the penguins' 1.6 m pool, so it never dived there, live or in practice.)
     if (next.mode === "paddle" && a.canSwim && input.vertical < -0.3) {
-        const cell = standingCell(terrain, next.x, next.z, "swim").cell;
+        const cell = standingCell(terrain, next.x, next.z, "swim", next.y).cell;
         if (cell && cell.depth > Math.max(Math.min(a.D, fishWater(a)), 0.6)) {
             next.mode = "swim";
             next.clip = "dive";
@@ -551,7 +551,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     // A porpoiser hurrying at the surface slips just under it to swim fast and leap (`finishSwim`): a penguin is no
     // paddler on top when it hurries.
     if (next.mode === "paddle" && a.porpoise && (input.run || input.sprint) && input.amount > 0.05) {
-        const cell = standingCell(terrain, next.x, next.z, "swim").cell;
+        const cell = standingCell(terrain, next.x, next.z, "swim", next.y).cell;
         if (cell && cell.depth > Math.max(a.D, 0.6)) {
             next.mode = "swim";
             next.clip = "swim";
@@ -951,7 +951,7 @@ function hopOut(next: MoverState, s: MoverState, input: ControlInput, dt: number
     if (input.amount <= 0.05 || sig?.noRun || next.t < (s.leapReady ?? 0)) return null;
     const j = exitJumpOf(a);
     if (!j) return null;
-    const water = standingCell(terrain, s.x, s.z, "swim").cell;
+    const water = standingCell(terrain, s.x, s.z, "swim", s.y).cell;
     if (!water || water.depth <= 0) return null;
     const level = surfaceY(water);
     // (At the surface: paddling, or swimming just under it. Wading, or on its feet on a pool's bed: from its feet, as a
@@ -1054,7 +1054,8 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     const nz = onGrid(end.z, unit);
     const place = () => placeOnGrid(next, end.x, end.z, unit);
     // (The water at its point, as drawn: its surface and its depth there, `terrain.ts` waterAtPoint.)
-    const {cell, ground} = standingCell(terrain, nx, nz, "swim");
+    // (At its height: in a tank, the tank's water, `water-tanks.ts`.)
+    const {cell, ground} = standingCell(terrain, nx, nz, "swim", s.y);
     if (!cell) {
         next.speed = 0;
         next.blocked = "terrain";

@@ -9,6 +9,7 @@
  */
 
 import {IndoorIndex, THRESHOLD_M} from "@/ark-control/indoors";
+import {TankIndex} from "@/ark-control/water-tanks";
 import {onWallFace, wallFaceNear, wallHold, WALL_SLACK_M} from "@/ark-control/wall-cling";
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
@@ -434,6 +435,8 @@ export type PathEnd = {x: number; y: number; z: number; mode: Mode};
 export type PathFail = "terrain" | "depth" | "altitude" | "mode" | "enclosure" | "bounds";
 
 const GROUNDED = new Set<Mode>(["ground", "wade", "paddle", "burrow"]);
+/** The modes a body is in a tank's water in (`terrain.ts` standingCell). */
+const TANK_PATH = new Set<Mode>(["swim", "paddle"]);
 
 /** Its feet's height at a point of a path in this mode (the server's own for grounded modes). */
 function baseAt(a: Abilities, terrain: Terrain, mode: Mode, x: number, z: number, y: number): number {
@@ -505,6 +508,19 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         return true;
     });
     if (fail) return fail;
+    // (PC-FEEL: in a tank, its glass is its wall, whole: never out of it nor into it; what it stands in (a building, a
+    // garden room, its display, the hall) is no wall to it there. `water-tanks.ts`.)
+    const tanks = terrain.tanks;
+    if (tanks) {
+        const tf = TANK_PATH.has(from.mode) ? tanks.tankAt(from.x, from.z, from.y) : null;
+        const tt = TANK_PATH.has(to.mode) ? tanks.tankAt(to.x, to.z, to.y) : null;
+        if (tf || tt) {
+            if (tf !== tt || !tt || !tf) return "terrain";
+            const rr = Math.min(a.radius + pad, tt.hw * 0.5, tt.hd * 0.5);
+            if (!TankIndex.inside(tt, to.x, to.z, rr) && TankIndex.inside(tf, from.x, from.z, rr)) return "terrain";
+            return null;
+        }
+    }
     const solids = terrain.solids;
     if (!solids || a.radius <= 0) return null;
     // (`pad`: the mover keeps this much further off every solid than the server asks, so its poses pass after the
@@ -659,6 +675,19 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
         return true;
     });
     if (fail) return fail;
+    // (PC-FEEL: in a tank, its glass is its wall, whole: never out of it nor into it; what it stands in (a building, a
+    // garden room, its display, the hall) is no wall to it there. `water-tanks.ts`.)
+    const tanks = terrain.tanks;
+    if (tanks) {
+        const tf = TANK_PATH.has(from.mode) ? tanks.tankAt(from.x, from.z, from.y) : null;
+        const tt = TANK_PATH.has(to.mode) ? tanks.tankAt(to.x, to.z, to.y) : null;
+        if (tf || tt) {
+            if (tf !== tt || !tt || !tf) return "terrain";
+            const rr = Math.min(a.radius + pad, tt.hw * 0.5, tt.hd * 0.5);
+            if (!TankIndex.inside(tt, to.x, to.z, rr) && TankIndex.inside(tf, from.x, from.z, rr)) return "terrain";
+            return null;
+        }
+    }
     const solids = terrain.solids;
     if (!solids || a.radius <= 0) return null;
     const body = {radius: a.radius + pad, height: a.height};

@@ -25,6 +25,7 @@ import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 import type {IndoorIndex} from "@/ark-control/indoors";
+import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
@@ -153,6 +154,8 @@ export type TerrainCell = {
     onRoof?: boolean;
     /** PC-FEEL: on the floor of a room indoors (`indoors.ts`: a home's storey, a garden room, an apartment), its id. Never stored. */
     indoor?: string;
+    /** PC-FEEL: in a tank's water (`water-tanks.ts`: a home's display tank or garden pond, an aquarium's tank), its id. Never stored. */
+    tank?: string;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
     onRock?: boolean;
     /** On a drawn rock (`rock-surfaces.ts`): the surface's normal under its feet (unit, world). Never stored. */
@@ -186,6 +189,8 @@ export interface Terrain {
     readonly roofs?: RoofIndex | null;
     /** PC-FEEL: the town's rooms indoors (`indoors.ts`, `indoors-town.ts`); absent or null: none (a building's inside is blocked). */
     readonly indoors?: IndoorIndex | null;
+    /** PC-FEEL: the town's tanks (`water-tanks.ts`, `water-tanks-town.ts`); absent or null: none. */
+    readonly tanks?: TankIndex | null;
     /** The drawn trees' places (`trees.ts`: leaves, branches, bark); absent or null: none known. */
     readonly trees?: TreeIndex | null;
     /** The town zoo's pools as drawn (`pools.ts`): their water read at a point; absent or null: none known. */
@@ -228,6 +233,8 @@ export interface CellSource {
     readonly roofs?: RoofIndex;
     /** PC-FEEL: the town's rooms indoors (`indoors-town.ts`); absent: none. */
     readonly indoors?: IndoorIndex;
+    /** PC-FEEL: the town's tanks (`water-tanks-town.ts`); absent: none. */
+    readonly tanks?: TankIndex;
     /** The drawn trees' places (`trees.ts`), as the atlas keeps them; absent: none. */
     readonly trees?: TreeIndex;
     /** The town zoo's pools as drawn (`pools.ts`; `poolAt` reads them); absent: none. */
@@ -522,8 +529,17 @@ function legacySource(sampler: ArkWorldSampler): CellSource {
  * climber's or a digger's is the deck (dry, walkable, at the deck's height); a swimmer's and a flyer's is the cell as it
  * is (the water under the deck; the deck is in the flight floor). Both sides read every cell through it.
  */
+/** The modes a body is in a tank's water in (`standingCell`). */
+const TANK_MODES = new Set(["swim", "paddle"]);
+
 export function standingCell(terrain: Terrain, x: number, z: number, mode: string, y?: number): {cell: TerrainCell | null; ground: number} {
     const cell = terrain.cell(x, z);
+    // (PC-FEEL: in a tank's water, a swimmer or a paddler: its bed and its surface, `water-tanks.ts`.)
+    const tank = cell && terrain.tanks && TANK_MODES.has(mode) ? terrain.tanks.tankAt(x, z, y) : null;
+    if (cell && tank) {
+        const flags = (cell.flags & ~(CELL.WALK | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WATER;
+        return {cell: {...cell, height: tank.floor, depth: tank.top - tank.floor, water: tank.salt ? WATER_KIND.SALT : WATER_KIND.FRESH, surface: tank.top, floor: tank.top, slope: 0, climbTop: 0, flags, tank: tank.id}, ground: tank.floor};
+    }
     if (cell && y !== undefined && mode === "ground") {
         // (PC-FEEL: indoors, on its room's floor: a home's storey, a garden room, an apartment, `indoors.ts`.)
         const room = terrain.indoors ? terrain.indoors.roomAt(x, z, y) : null;
@@ -964,6 +980,8 @@ export function storedCell(c: TerrainCell): TerrainCell {
 export class Atlas implements Terrain {
     /** PC-FEEL: the town's rooms indoors, set by its loader from the plan (`indoors-town.ts`); not stored. */
     indoors: IndoorIndex | null = null;
+    /** PC-FEEL: the town's tanks, set by its loader from the plan for its open set (`water-tanks-town.ts`); not stored. */
+    tanks: TankIndex | null = null;
     readonly n: number;
     readonly height_: Float32Array;
     readonly flags: Uint8Array;
@@ -1336,6 +1354,7 @@ export class LazyTerrain implements Terrain {
     readonly pools: PoolIndex | null;
     readonly rocks: RockSurfaces | null;
     readonly indoors: IndoorIndex | null;
+    readonly tanks: TankIndex | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -1355,6 +1374,7 @@ export class LazyTerrain implements Terrain {
         this.pools = this.source.pools ?? null;
         this.rocks = this.source.rocks ?? null;
         this.indoors = this.source.indoors ?? null;
+        this.tanks = this.source.tanks ?? null;
         roofedTops(this.solids, this.roofs, this.rocks);
     }
 

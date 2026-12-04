@@ -236,7 +236,9 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // 2. The mode graph (on a deck, a body on its feet stands on it; on a town roof, a flyer on its feet at the roof's
     // height, never in a jump's arc: `standingCell`).
     const onFeetY = p.mode === "ground" && p.clip !== "leap" ? p.y : undefined;
-    let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode, onFeetY);
+    // (In a tank's water at its height: `water-tanks.ts`; on its feet, on what it stands on.)
+    const atY = onFeetY ?? (p.mode === "swim" || p.mode === "paddle" ? p.y : undefined);
+    let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode, atY);
     if (!cell) return reject("bounds", true);
     // (A climber held on a drawn rock's face at its height, up or down it a pace at a time: `terrain.ts` rockFaceAt.)
     if (onFeetY !== undefined && a.canClimb && onFeetY > ground + FACE_OVER && rockFaceAt(terrain, p.x, p.z, onFeetY)) {
@@ -271,7 +273,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if (!leapFrom) {
             if ((last.mode !== "ground" && !exit) || t < m.leapReady) return reject("mode");
             if (exit) {
-                const water = standingCell(terrain, last.x, last.z, "swim").cell;
+                const water = standingCell(terrain, last.x, last.z, "swim", last.y).cell;
                 if (!water || water.depth <= 0) return reject("mode");
                 leapFrom = {y: surfaceY(water), t: last.t, exit: true};
             } else leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
@@ -375,7 +377,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         // short of.)
         const clamp = clampAlong(last, p, (to) => pathTo(to, 0), ISLANDS[terrain.island]?.unit ?? 0.01);
         if (!clamp || Math.hypot(p.x - clamp.x, p.z - clamp.z) > CLAMP_M) return reject(pathFail, true);
-        const at = standingCell(terrain, clamp.x, clamp.z, p.mode, onFeetY === undefined ? undefined : clamp.y);
+        const at = standingCell(terrain, clamp.x, clamp.z, p.mode, atY === undefined ? undefined : clamp.y);
         if (!at.cell) return reject("bounds", true);
         ({x, z} = clamp);
         yIn = clamp.y;
