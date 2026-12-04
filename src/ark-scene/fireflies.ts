@@ -94,6 +94,7 @@ uniform float arkTime;
 uniform float amount;
 uniform float pixelScale;
 varying float vFlash;
+varying float vSize;
 void main() {
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     // Its rhythm: a flash every 2-5 s, rising and dying over about half a second (Photinus), some doubled (a second
@@ -104,18 +105,24 @@ void main() {
     flash += step(0.55, fract(seed * 3.7)) * smoothstep(0.8, 1.0, t) * (1.0 - smoothstep(1.15, 1.5, t));
     // Most of them out at all only as many as the hour, the season and the weather allow.
     vFlash = flash * shown * step(fract(seed * 13.1), amount);
-    gl_PointSize = clamp(pixelScale * 0.16 / max(-view.z, 0.5), 2.5, 12.0) * step(0.001, vFlash);
+    // A glow sprite: a 2-4 px core and a faint halo round it, larger at the flash's peak; far ones stay small points.
+    vSize = clamp(pixelScale * 0.5 / max(-view.z, 0.5), 7.0, 22.0) * (0.75 + 0.25 * min(vFlash, 1.0));
+    gl_PointSize = vSize * step(0.001, vFlash);
     gl_Position = projectionMatrix * view;
 }`,
             fragmentShader: `
+uniform float pixelScale;
 varying float vFlash;
+varying float vSize;
 void main() {
     vec2 c = gl_PointCoord - 0.5;
     float r = length(c) * 2.0;
     if (r > 1.0 || vFlash < 0.001) discard;
-    // A small hot core and a soft halo, yellow-green (kept under the tone curve's shoulder, so it stays its colour).
-    float glow = 0.35 * exp(-r * r * 6.0) + exp(-r * r * 40.0);
-    vec3 colour = vec3(0.7, 1.0, 0.22) * glow * vFlash * 2.0;
+    // The core (radius 1-2 px at 900 px tall, more on a denser screen; by the flash) and the halo (the sprite's whole size, faint).
+    float px = r * vSize * 0.5;
+    float core = exp(-pow(px / ((1.0 + 0.8 * min(vFlash, 1.0)) * max(pixelScale / 900.0, 1.0)), 2.0));
+    float halo = 0.22 * exp(-r * r * 4.0) * (1.0 - r);
+    vec3 colour = (vec3(0.82, 1.0, 0.35) * core * 2.2 + vec3(0.6, 1.0, 0.15) * halo) * vFlash;
     #ifdef TONE_MAPPING
     colour *= 0.6;
     #endif

@@ -32,7 +32,10 @@ test("they live over meadows, the woodland floor, mud and the edges of fresh wat
 test("drawn on every tier, blinking yellow-green, and wired into the scene's evening", () => {
     const source = readFileSync("src/ark-scene/fireflies.ts", "utf8");
     assert.match(source, /const TIER_COUNT: Record<QualityTier, number> = \{low: 200, medium: 400, high: 600\};/);
-    assert.match(source, /vec3 colour = vec3\(0\.7, 1\.0, 0\.22\)/);
+    // A glow sprite (coordinator 70: tiny dots read as nothing): a 1-2 px core (more on a denser screen), a faint halo,
+    // the sprite 7-22 px (far ones small).
+    assert.match(source, /vSize = clamp\(pixelScale \* 0\.5 \/ max\(-view\.z, 0\.5\), 7\.0, 22\.0\)/);
+    assert.match(source, /vec3 colour = \(vec3\(0\.82, 1\.0, 0\.35\) \* core \* 2\.2 \+ vec3\(0\.6, 1\.0, 0\.15\) \* halo\) \* vFlash;/);
     assert.match(source, /blending: AdditiveBlending/);
     const live = readFileSync("src/ark-scene/liveliness-scene.ts", "utf8");
     assert.match(live, /const fireflies = underwater \? 0 : firefliesAtHour\(\{hours, cold: this\.weather\.cold, insects: this\.weather\.insects, wind: this\.environment\.wind, rain: this\.environment\.rain\}\);/);

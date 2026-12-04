@@ -1200,7 +1200,7 @@ void main() {
         float murk = 1.0 - exp(-0.42 * depth / max(facing, 0.22));
         // The far bank mirrored (coordinator 70, 12-04: at golden hour from low the pond read as beige mud, all horizon
         // glow): along the reflected ray, how far the water runs before its far shore (six taps of the depth map, 2 to
-        // 64 m); the bank and its trees (a ragged crown line 2.5-11 m high) fill the reflection below the angle they stand
+        // 64 m); the bank (a grassy lip 1 m) and, along most of it, its trees (a ragged crown line to 11 m) fill the reflection below the angle they stand
         // at, dark, lit only where the low sun is behind the eye; just above them the bright horizon, then the sky's
         // gradient. Past 64 m of open water, no bank: the sky, as the sea.
         float rFlat = max(length(r.xz), 1e-3);
@@ -1212,7 +1212,7 @@ void main() {
             if (shoreAt == 0.0 && (ahead.b < 0.5 || ahead.r < 0.004)) shoreAt = s;
         }
         vec2 shorePoint = vWorld.xz + rDir * shoreAt;
-        float crown = 2.5 + 8.5 * smoothstep(0.25, 0.75, arkNoise(shorePoint * 0.09)) + 1.5 * arkNoise(shorePoint * 0.6);
+        float crown = 1.0 + 9.5 * smoothstep(0.2, 0.62, arkNoise(shorePoint * 0.09)) * (0.85 + 0.3 * arkNoise(shorePoint * 0.6));
         float rise = r.y / rFlat;
         float bankAngle = crown / max(shoreAt, 1.0);
         float bank = shoreAt > 0.0 ? 1.0 - smoothstep(bankAngle * 0.85, bankAngle * 1.05, rise) : 1.0 - smoothstep(0.0, 0.2, r.y);
