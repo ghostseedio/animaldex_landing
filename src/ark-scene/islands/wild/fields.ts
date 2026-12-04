@@ -71,6 +71,71 @@ function segmentDistance(px: number, pz: number, ax: number, az: number, bx: num
     return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
 
+/**
+ * PERF audit 12-05 (phone first animal): which of a polyline's segments can be the nearest anywhere in a 16 m cell, built
+ * lazily per cell. A segment whose box is farther from the cell than the best segment's farthest corner (distance to a
+ * segment is convex, so its most over the cell is at a corner), by more than a millimetre, is never the nearest there.
+ * The nearest-segment loops (`nearestOn`, `spineDistance`) run over a cell's candidates only, in the same ascending order
+ * with the same strict `<`, so the segment chosen, its distance and its `t` are the full loop's to the bit; ~80 box tests
+ * a river call became a few (`riverAt` and the spine are asked at every ground point: ~5 s of a phone's prewarm).
+ */
+const SEGMENT_CELL = 16;
+const SEGMENT_SLACK = 1e-3;
+let segmentCellsOn = true;
+/** Tests: the full loops, to hold the cells' answers to them. */
+export function setSegmentCellsForTest(on: boolean) {
+    segmentCellsOn = on;
+}
+class SegmentCells {
+    private readonly cells = new Map<number, Int32Array>();
+    private readonly box: Float64Array;
+    constructor(private readonly xs: Float64Array, private readonly zs: Float64Array) {
+        const n = Math.max(xs.length - 1, 0);
+        this.box = new Float64Array(n * 4);
+        for (let k = 0; k < n; k++) {
+            this.box[k * 4] = Math.min(xs[k], xs[k + 1]);
+            this.box[k * 4 + 1] = Math.max(xs[k], xs[k + 1]);
+            this.box[k * 4 + 2] = Math.min(zs[k], zs[k + 1]);
+            this.box[k * 4 + 3] = Math.max(zs[k], zs[k + 1]);
+        }
+    }
+    /** The candidates (ascending) for the cell holding (x, z), or null where the cells do not reach (the loops do all). */
+    at(x: number, z: number): Int32Array | null {
+        if (!segmentCellsOn) return null;
+        const cx = Math.floor(x / SEGMENT_CELL);
+        const cz = Math.floor(z / SEGMENT_CELL);
+        if (!(Math.abs(cx) < 30000 && Math.abs(cz) < 30000)) return null;
+        const key = (cx + 30000) * 60000 + (cz + 30000);
+        let list = this.cells.get(key);
+        if (!list) {
+            list = this.build(cx * SEGMENT_CELL, (cx + 1) * SEGMENT_CELL, cz * SEGMENT_CELL, (cz + 1) * SEGMENT_CELL);
+            this.cells.set(key, list);
+        }
+        return list;
+    }
+    private build(x0: number, x1: number, z0: number, z1: number): Int32Array {
+        const {xs, zs, box} = this;
+        const n = Math.max(xs.length - 1, 0);
+        let worst = Infinity;
+        for (let k = 0; k < n; k++) {
+            const far = Math.max(
+                segmentDistance(x0, z0, xs[k], zs[k], xs[k + 1], zs[k + 1]),
+                segmentDistance(x1, z0, xs[k], zs[k], xs[k + 1], zs[k + 1]),
+                segmentDistance(x0, z1, xs[k], zs[k], xs[k + 1], zs[k + 1]),
+                segmentDistance(x1, z1, xs[k], zs[k], xs[k + 1], zs[k + 1])
+            );
+            if (far < worst) worst = far;
+        }
+        const keep: number[] = [];
+        for (let k = 0; k < n; k++) {
+            const ox = Math.max(box[k * 4] - x1, 0, x0 - box[k * 4 + 1]);
+            const oz = Math.max(box[k * 4 + 2] - z1, 0, z0 - box[k * 4 + 3]);
+            if (Math.hypot(ox, oz) <= worst + SEGMENT_SLACK) keep.push(k);
+        }
+        return Int32Array.from(keep);
+    }
+}
+
 // MARK: - The coast
 
 /** How far the land reaches from the middle at a bearing (m), before the coast's small noise and the cove. */
@@ -247,6 +312,19 @@ let spineCrest = 0;
 function spineDistance(x: number, z: number): number {
     let best = Infinity;
     let crest = 0;
+    const cells = spineCells(SPINE)?.at(x, z);
+    if (cells) {
+        for (let c = 0; c < cells.length; c++) {
+            const i = cells[c] + 1;
+            const d = segmentDistance(x, z, SPINE[i - 1][0], SPINE[i - 1][1], SPINE[i][0], SPINE[i][1]);
+            if (d < best) {
+                best = d;
+                crest = lerp(CREST[i - 1], CREST[i], segmentT);
+            }
+        }
+        spineCrest = crest;
+        return best;
+    }
     for (let i = 1; i < SPINE.length; i++) {
         const d = segmentDistance(x, z, SPINE[i - 1][0], SPINE[i - 1][1], SPINE[i][0], SPINE[i][1]);
         if (d < best) {
@@ -256,6 +334,17 @@ function spineDistance(x: number, z: number): number {
     }
     spineCrest = crest;
     return best;
+}
+/** The spine's cells (`SegmentCells`), by the spine in use (the world's switch sets another). */
+const spineCellsOf = new WeakMap<object, SegmentCells>();
+function spineCells(spine: ReadonlyArray<readonly [number, number]>): SegmentCells | null {
+    if (spine.length < 2) return null;
+    let cells = spineCellsOf.get(spine);
+    if (!cells) {
+        cells = new SegmentCells(Float64Array.from(spine, (p) => p[0]), Float64Array.from(spine, (p) => p[1]));
+        spineCellsOf.set(spine, cells);
+    }
+    return cells;
 }
 
 /** The mountains' height above the lowland at a point (m), before the coast eases it down. */
@@ -332,7 +421,7 @@ const lowerNearest: Nearest = {d: Infinity, i: 0, t: 0, before: 0, seg: 0, lengt
  * their boxes. A segment whose box is no nearer than the best so far cannot be the nearest (the choice is by a strict
  * `<`), so it is skipped: the same answer to the bit, at a fraction of the cost on v3's meandering reaches (WORLD-ART).
  */
-type ReachTable = {length: number; n: number; seg: Float64Array; before: Float64Array; box: Float64Array};
+type ReachTable = {length: number; n: number; seg: Float64Array; before: Float64Array; box: Float64Array; cells: SegmentCells};
 const reachTables = new WeakMap<readonly RiverPoint[], ReachTable>();
 function reachTable(list: readonly RiverPoint[]): ReachTable {
     let table = reachTables.get(list);
@@ -355,18 +444,21 @@ function reachTable(list: readonly RiverPoint[]): ReachTable {
         box[(i - 1) * 4 + 2] = Math.min(a.z, b.z);
         box[(i - 1) * 4 + 3] = Math.max(a.z, b.z);
     }
-    table = {length, n, seg, before, box};
+    table = {length, n, seg, before, box, cells: new SegmentCells(Float64Array.from(list, (p) => p.x), Float64Array.from(list, (p) => p.z))};
     reachTables.set(list, table);
     return table;
 }
 
 function nearestOn(list: readonly RiverPoint[], x: number, z: number, total: {length: number}, out: Nearest): Nearest {
-    const {length, n, seg, before, box} = reachTable(list);
+    const {length, n, seg, before, box, cells} = reachTable(list);
     total.length = length;
     out.d = Infinity;
     out.i = 0;
     out.length = length;
-    for (let k = 0; k < n; k++) {
+    const only = cells.at(x, z);
+    const count = only ? only.length : n;
+    for (let c = 0; c < count; c++) {
+        const k = only ? only[c] : c;
         const ox = Math.max(box[k * 4] - x, 0, x - box[k * 4 + 1]);
         const oz = Math.max(box[k * 4 + 2] - z, 0, z - box[k * 4 + 3]);
         // (A millimetre's margin: rounding never skips the true nearest.)
