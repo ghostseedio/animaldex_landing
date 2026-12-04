@@ -60,7 +60,10 @@ const SPECIES: Record<string, Species> = {
     limpkin: {id: "0000b1d0-0000-4000-8000-00000000000b", name: "Limpkin", zone: "wetland", activity: "diurnal", sociality: null},
     "black-swan": {id: "0000b1d0-0000-4000-8000-00000000000c", name: "Black Swan", zone: "river_lake", activity: "diurnal", sociality: "group"},
     "emu": {id: "0000b1d0-0000-4000-8000-00000000000e", name: "Emu", zone: "grassland", activity: "diurnal", sociality: "group"},
-    "white-throated-kingfisher": {id: "0000b1d0-0000-4000-8000-00000000000d", name: "White-throated Kingfisher", zone: "grassland", activity: "diurnal", sociality: null}
+    "white-throated-kingfisher": {id: "0000b1d0-0000-4000-8000-00000000000d", name: "White-throated Kingfisher", zone: "grassland", activity: "diurnal", sociality: null},
+    // PLAY (lane ARK-FOOD 12-04): a wolf pair's bout, an otter's slide.
+    "gray-wolf": {id: "59f1a1a9-cf08-4418-9baf-b20ddd00ceb3", name: "Gray Wolf", zone: "grassland", activity: "diurnal", sociality: "group"},
+    "north-american-river-otter": {id: "9cc564b7-8823-499e-a416-cfeb89e5a7df", name: "North American River Otter", zone: "river_lake", activity: "diurnal", sociality: "group"}
 };
 
 type Moment = {start: number; seconds: number; step: number; /** Signature wave 2 (birds): the world times (epoch s) of the frames, where uniform steps would miss a second-long swoop: the recorder takes these in place of `step`. */ times?: number[]; view: ArkCameraView; note: string; follow?: string | null; /** Signature wave 2 (birds): the camera follows this animal (its place each frame, the view's distance and angles kept). */ track?: string | null; /** A replay to play from the start (a meal's chase). */ play?: ArkAct[]; /** Closer than the scene's 4 m (a grasshopper's chase): the view held each frame, the near limit lowered. */ close?: boolean};
@@ -122,6 +125,29 @@ const CLIPS: Record<string, Clip> = {
             return null;
         }
     },
+    // PLAY: two wolves' bout (a bow, a rush, a play-fight, the roles swapped), seen from the side.
+    wolfplay: {
+        cast: [["wo", "gray-wolf", 4]],
+        hours: 10,
+        date: Date.UTC(2026, 6, 14, 10) / 1000,
+        find: (ctx) => {
+            for (const a of ctx.animals) {
+                for (const w of pairWindows(a.animal, a.slug, ctx.date, ctx.date + 2 * 86400)) {
+                    if (!w.template.startsWith("play")) continue;
+                    for (let t = w.start; t < w.end; t += 1) {
+                        const pa = poseOnTrip(ctx.world, tripAt(ctx.world, a.profile, a.animal, t, ctx.hoursAt, a.activity), t) as RecipePose;
+                        if (pa.act?.block !== "play_bow" && pa.act?.block !== "play_fight") continue;
+                        const b = ctx.animals.find((x) => x.id === w.other)!;
+                        const pb = poseOnTrip(ctx.world, tripAt(ctx.world, b.profile, b.animal, t, ctx.hoursAt, b.activity), t);
+                        const across = Math.atan2(pb.z - pa.z, -(pb.x - pa.x));
+                        return {start: w.start - 1, seconds: Math.min(w.end - w.start, 60), step: 1 / 8, view: view((pa.x + pb.x) / 2, pa.y + 0.5, (pa.z + pb.z) / 2, 6, 0.85, across), note: `${a.id} and ${w.other}: ${w.template} window ${w.start}, ${pa.act.block} at ${t}`};
+                    }
+                }
+            }
+            return null;
+        }
+    },
+    otterslide: {cast: [["ot", "north-american-river-otter", 3]], hours: 10, date: Date.UTC(2026, 6, 14, 10) / 1000, find: (ctx) => blockMoment(ctx, "play_slide", "slide_in", 4, 10)},
     murmuration: {
         cast: [["st", "european-starling", 16]],
         hours: 17.8,

@@ -15,6 +15,7 @@ import {GROUP_TEMPLATES} from "@/ark-scene/behaviour-group-templates";
 import {REPTILE_TEMPLATES} from "@/ark-scene/recipe-templates-reptiles";
 import {SMALL_TEMPLATES} from "@/ark-scene/recipe-small";
 import {DOMESTIC_TEMPLATES} from "@/ark-scene/recipe-templates-domestic";
+import {PLAY_TEMPLATES} from "@/ark-scene/recipe-templates-play";
 
 /**
  * Where a step goes:
@@ -95,6 +96,8 @@ export type Template = {
     airTurns?: boolean;
     /** Only males (a display), or the pair's sexes (pair templates: "males" both male, "mixed" a male and a female, "any"). */
     sex?: "male" | "female" | "males" | "mixed" | "any";
+    /** PLAY: only a young one takes it (locomotor play is juvenile: Byers 1984). */
+    young?: boolean;
     steps: TemplateStep[];
     /** Steps from this index repeat while time allows. */
     loop?: number;
@@ -1187,6 +1190,7 @@ for (const t of GROUP_TEMPLATES) TEMPLATES[t.id] = t;
 for (const template of REPTILE_TEMPLATES) TEMPLATES[template.id] = template;
 // (Lane SIG5: the most-seen species' own acts, `recipe-templates-domestic.ts`.)
 for (const template of DOMESTIC_TEMPLATES) TEMPLATES[template.id] = template;
+for (const template of PLAY_TEMPLATES) TEMPLATES[template.id] = template; // PLAY (lane ARK-FOOD, 2026-12-04)
 
 /** Land-water crossings: the way in, the way out, and what follows (the schedule's enter and exit legs). */
 export const ENTRY_STYLES = ["wade", "slide", "slip", "dive", "launch"] as const;

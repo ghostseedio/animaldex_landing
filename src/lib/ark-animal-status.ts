@@ -138,6 +138,13 @@ const RECIPE_ACTIVITY: Record<string, ArkActivityKey> = {
     knead_settle: "resting",
     scratch_feed: "food",
     "play_run~bow": "playing",
+    // PLAY (lane ARK-FOOD, 2026-12-04)
+    "play_bout~bow": "playing",
+    "play_bout~pounce": "playing",
+    play_bout: "playing",
+    play_box: "playing",
+    play_frisk: "playing",
+    play_slide: "playing",
     "stretch_yawn~cat": "resting",
     "tail_wave~still": "resting"
 };

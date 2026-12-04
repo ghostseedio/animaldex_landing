@@ -90,7 +90,7 @@ import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, 
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
-import {arkCourtsRecorded, setArkCourtTimes, applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
+import {arkCourtsRecorded, setArkCourtTimes, applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setPlayWeather, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
 import {nestSites, nestStage} from "@/ark-scene/props/nest-growth";
 import {fishSchoolsNear} from "@/ark-scene/fish-schools";
 import {setFishChasers} from "@/ark-scene/fish-render";
@@ -181,7 +181,7 @@ import {SeaLookView} from "@/ark-scene/sea-look-render";
 import {TalkingActor, talkingSource, TextMouth, type TalkingModelSource} from "@/ark-scene/talking";
 import {isAwake} from "@/lib/ark-daylight";
 import {arkAwakeAtHour, arkSleepOf, type Sleep} from "@/ark-scene/sleep-hours";
-import {ARK_DAY_MS, hash32, islandHours, unit} from "@/lib/ark-clock";
+import {ARK_DAY_MS, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
 import {ArkLiveliness, type LiveAnimal, type LivePin} from "@/ark-scene/liveliness-scene";
 import {attachVary, setVary, setVaryPower} from "@/ark-scene/ark-variation";
 import type {ArkPowerCandidate, ArkPowerFrame, ArkPowerShow} from "@/ark-scene/power-show";
@@ -11409,6 +11409,8 @@ const walkOf = (slug: string): number => {
     // (LAYING-DELAY: a parent whose brood's eggs are not laid yet plays its kind's nesting recipe until the laying day: a
     // bird builds the brood's own nest, a sea turtle hauls out up the beach. `live-broods.ts` preLayCue, buildSite.)
     setSignatureCues((id, start) => signatureCues.get(id)?.find((c) => start >= c.from && start < c.to)?.recipe ?? broods?.layer.preLayCue(id, start) ?? null); // SIG-EVENTS
+    // PLAY: no play while the island's weather sends animals to cover (the shared clock's weather: the same for every viewer).
+    setPlayWeather((epochSeconds) => weatherAt(epochSeconds * 1000, {voyageStartMs: voyageStart, offsetHours: ISLAND_OFFSET_HOURS}).hints.seekCover);
     const propsNests = options.props === false ? null : nestSourceFromProps({sites: nestSites, stage: nestStage, arkDayAt: (epoch) => arkDayNow(current, epoch * 1000) ?? 0});
     setNestSource(propsNests ? (id, epoch) => propsNests(id, epoch) ?? broods?.layer.buildSite(id, epoch) ?? null : null);
     // And the recipes' seasons on the Ark's year, from the same Ark day (lane ark-activities: not the calendar month).
@@ -16358,6 +16360,7 @@ const walkOf = (slug: string): number => {
             recipeScene.dispose();
             setNestSource(null);
             setSignatureCues(null);
+            setPlayWeather(null);
             signatureCues.clear();
             setRecipeArkDay(null);
             setFishSource(null);

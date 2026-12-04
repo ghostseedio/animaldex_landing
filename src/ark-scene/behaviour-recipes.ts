@@ -24,6 +24,8 @@ import {onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
 import table from "@/ark-scene/recipes.json";
 import groupRecipes from "@/ark-scene/group-recipes.json";
+import playTable from "@/ark-scene/play.json";
+import {playRecipesFor} from "@/ark-scene/recipe-templates-play";
 import {BLOCKS, type BlockDef} from "@/ark-scene/behaviour-blocks";
 import {AFTER_BLOCKS, ENTRY_BLOCKS, EXIT_BLOCKS, TEMPLATES, type AfterStyle, type CarryAt, type EntryStyle, type ExitStyle, type Posture, type PreyKind, type Target, type Template, type TemplateStep} from "@/ark-scene/recipe-templates";
 import {arthropodPace, behaviourProfile, groundLengthsPerSecond, groundRunFactor, hasBehaviourProfile, freeBodyLengthsPerSecond, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -70,6 +72,33 @@ const SYSTEMS: Record<string, SexSystem> = {s: "separate", w: "workers", h: "her
 const MONTH_LETTERS = "abcdefghijkl";
 const ROWS = (table as {species: Record<string, string>}).species;
 const EXTRA = (groupRecipes as {species: Record<string, string>}).species;
+
+// MARK: Play (lane ARK-FOOD, owner 2026-12-04; recipe-templates-play.ts; docs/ark/play.md)
+
+/** A kind's play (`play.json`: who plays, its forms), or null for a kind that does not play. */
+export function playOf(slug: string): {young: boolean; forms: string[]; pair: string | null; stays: string[]} | null {
+    const row = (playTable as Record<string, string>)[slug];
+    if (!row) return null;
+    const [who, forms = ""] = row.split("|");
+    const list = forms.split(",").filter(Boolean);
+    return {young: who === "y", forms: list, ...playRecipesFor(list)};
+}
+
+/** Whether the island's weather sends animals to cover at a world time (`ark-clock` weatherAt's seekCover; set by the scene). */
+let coverAt: ((epochSeconds: number) => boolean) | null = null;
+export function setPlayWeather(source: ((epochSeconds: number) => boolean) | null) {
+    coverAt = source;
+    pairEpisodes.clear();
+}
+/** No play within this of a predator that is awake (an Ark estimate: well beyond a wary distance for most prey). */
+export const PLAY_SAFE_M = 40;
+/** A play pair's windows: young ones in one period of two, adults in one of four (play is a few % of a day: Fagen 1981). */
+const PLAY_EVERY = {young: 2, grown: 4};
+
+/** Safe to play: fed (not hungry), no weather to shelter from (the shared clock's). The pair's predator check is pairBuild's. */
+function playSafe(animal: ScheduleAnimal, epochSeconds: number): boolean {
+    return animal.condition !== "hungry" && !(coverAt?.(epochSeconds) ?? false);
+}
 /** A row with more recipes (id.weight, comma-joined) added to its first field; those it already has keep their weight. */
 function joinRecipes(row: string, extra: string): string {
     const fields = row.split("|");
@@ -118,7 +147,10 @@ export function speciesRecipes(slug: string): SpeciesRecipes {
     const row = ROWS[slug];
     // (Group life, lane SIG-GROUP: existing recipes a species' own group-life text states but its row lacked, `group-recipes.json`.)
     const extra = EXTRA[slug];
-    const out = row ? nectarAtFlowers(decodeRecipeRow(slug, extra ? joinRecipes(row, extra) : row)) : {slug, ...NONE};
+    const base = row ? nectarAtFlowers(decodeRecipeRow(slug, extra ? joinRecipes(row, extra) : row)) : {slug, ...NONE};
+    // PLAY: a kind that plays gets its play stays (a frisk, a slide), at an ordinary weight.
+    const stays = (playOf(slug)?.stays ?? []).filter((id) => !base.has.has(id));
+    const out = stays.length ? {...base, recipes: [...base.recipes, ...stays.map((id) => ({id, weight: 5 / 9}))], has: new Set([...Array.from(base.has), ...stays])} : base;
     decoded.set(slug, out);
     return out;
 }
@@ -378,6 +410,8 @@ export function recipeIntent(input: RecipeIntentInput): RecipeIntent | null {
         if (!hourOk(template, input.hours) && !(id === "nest_build" && species.ownNest && input.profile.activity === "nocturnal")) continue;
         if (template.sex === "male" && sex === "female") continue;
         if (template.sex === "female" && sex !== "female") continue; // 3.3 batch (D): a female's alone (egg-laying)
+        if (template.young && !input.animal.young) continue; // PLAY: a young one's frisk
+        if (template.doing === "play" && !playSafe(input.animal, input.start)) continue; // PLAY: fed, no weather to shelter from
         if (courtshipRecipe(id) && !arkHasCourtPartner(input.animal.id)) continue; // (SEE-IT: no one to court)
         if (recordedRecipe(id) && arkCourtsRecorded(input.start)) continue; // (STRUGGLE: the record's courtships instead)
         // With the props' nests wired, it builds while its nest is growing (their stage), whatever the months say; once
@@ -2036,7 +2070,7 @@ function stayEpisode(world: ScheduleWorld, trip: Trip, owner: TripOwner, kit: Sc
 
 // MARK: Pairs
 
-type PairLink = {template: string; other: ScheduleAnimal; otherProfile: ArkBehaviourProfile; otherSlug: string; otherActivity: ArkBehaviourProfile["activity"] | null | undefined; role: "a" | "b"; key: string};
+type PairLink = {template: string; other: ScheduleAnimal; otherProfile: ArkBehaviourProfile; otherSlug: string; otherActivity: ArkBehaviourProfile["activity"] | null | undefined; role: "a" | "b"; key: string; /** PLAY: its windows run one period in this many. */ every?: number};
 const links = new WeakMap<ScheduleAnimal, PairLink[]>();
 
 /** How often a pair may meet (world seconds), in season; and the longest a pair episode can run. */
@@ -2068,14 +2102,14 @@ export function wireRecipes(animals: WireInput[]) {
             courtable.set(a.animal.id, !a.animal.young && grown.some((b, k) => b !== a && (own === null || sexes[k] === null || sexes[k] !== own)));
         }
     }
-    const link = (a: WireInput, b: WireInput, template: string) => {
+    const link = (a: WireInput, b: WireInput, template: string, every?: number) => {
         const key = a.animal.id < b.animal.id ? `${template}#${a.animal.id}#${b.animal.id}` : `${template}#${b.animal.id}#${a.animal.id}`;
         // Role "a": the male in a courtship; the dominant (then the id) in a contest.
         const aIsMale = sexLook(a.animal.id, a.slug).sex === "male";
         const roleA: "a" | "b" = TEMPLATES[template].sex === "mixed" ? (aIsMale ? "a" : "b") : (a.profile.dominance ?? 0) * 1000 + unit(`${a.animal.id}#rank`) >= (b.profile.dominance ?? 0) * 1000 + unit(`${b.animal.id}#rank`) ? "a" : "b";
         const add = (x: WireInput, y: WireInput, role: "a" | "b") => {
             const list = links.get(x.animal) ?? [];
-            list.push({template, other: y.animal, otherProfile: y.profile, otherSlug: y.slug, otherActivity: y.activity, role, key});
+            list.push({template, other: y.animal, otherProfile: y.profile, otherSlug: y.slug, otherActivity: y.activity, role, key, ...(every ? {every} : {})});
             links.set(x.animal, list);
         };
         add(a, b, roleA);
@@ -2129,6 +2163,23 @@ export function wireRecipes(animals: WireInput[]) {
             }
         }
     }
+    // PLAY: two of a kind that plays, near each other (each in one play pair; its other pairs keep their windows), play now and then: young with young (a
+    // young-only kind; nearest first, so littermates), or anyone with anyone in a kind whose adults play too.
+    for (const [slug, list] of Array.from(bySpecies)) {
+        const play = playOf(slug);
+        if (!play?.pair || list.length < 2) continue;
+        const dist = (a: WireInput, b: WireInput) => Math.hypot(a.animal.home.x - b.animal.home.x, a.animal.home.z - b.animal.home.z);
+        const pool = list.filter((a) => !play.young || a.animal.young).sort((a, b) => a.animal.id.localeCompare(b.animal.id));
+        const taken = new Set<string>();
+        for (const a of pool) {
+            if (taken.has(a.animal.id)) continue;
+            const b = pool.filter((c) => c !== a && !taken.has(c.animal.id) && dist(a, c) < 25).sort((m, n) => dist(a, m) - dist(a, n) || m.animal.id.localeCompare(n.animal.id))[0];
+            if (!b) continue;
+            taken.add(a.animal.id);
+            taken.add(b.animal.id);
+            link(a, b, play.pair, a.animal.young && b.animal.young ? PLAY_EVERY.young : PLAY_EVERY.grown);
+        }
+    }
     wireMixed(animals);
 }
 
@@ -2145,6 +2196,7 @@ export function pairWindows(animal: ScheduleAnimal, slug: string, from: number, 
         for (let period = Math.floor(from / PAIR_PERIOD); period * PAIR_PERIOD < to; period++) {
             const factor = seasonFactor(species, template.season, period * PAIR_PERIOD);
             if (!factor || (factor < 1 && hashString(`${l.key}#on#${period}`) % 4 !== 0)) continue;
+            if (l.every && hashString(`${l.key}#play#${period}`) % l.every !== 0) continue;
             const start = period * PAIR_PERIOD + (hashString(`${l.key}#${period}`) % (PAIR_PERIOD - PAIR_MAX));
             if (start + PAIR_MAX >= from && start < to) out.push({template: l.template, start, end: start + PAIR_MAX, other: l.other.id});
         }
@@ -2165,6 +2217,18 @@ function pairBuild(world: ScheduleWorld, kit: ScheduleKit, owner: TripOwner, oth
     const onLand = (p: TripPose) => !p.aloft && world.sampler.heightAt(p.x, p.z) > waterSurfaceOf(world.sampler, p.x, p.z) + 0.03 && p.y < topOf(world.sampler, p.x, p.z) + 0.3;
     const awake = (t: Trip) => t.doing !== "sleep" && t.doing !== "to_roost";
     if (!(hourOk(template, hours) && onLand(own) && onLand(there) && awake(ownTrip) && awake(otherTrip) && Math.hypot(own.x - there.x, own.z - there.z) < 40)) return null;
+    // PLAY: only in a safe moment for both: fed, no weather to shelter from, no awake predator within PLAY_SAFE_M.
+    if (template.doing === "play") {
+        if (!playSafe(owner.animal, start) || !playSafe(other, start)) return null;
+        for (const [who, at] of [[owner.animal, own], [other, there]] as const) {
+            for (const threat of who.threats ?? []) {
+                const trip = kit.tripAt(world, threat.profile, threat.animal, start, owner.hoursAt, threat.activity);
+                if (!awake(trip)) continue;
+                const p = kit.basePose(world, trip, start);
+                if (Math.hypot(p.x - at.x, p.z - at.z) < PLAY_SAFE_M) return null;
+            }
+        }
+    }
     const clips = {n: 0};
     const episode = buildEpisode({
         world,
@@ -2193,6 +2257,7 @@ function pairWindowStart(species: SpeciesRecipes, l: PairLink, period: number): 
     const factor = seasonFactor(species, TEMPLATES[l.template].season, period * PAIR_PERIOD);
     // Out of a stored season, a quarter as often: one period in four.
     if (!factor || (factor < 1 && hashString(`${l.key}#on#${period}`) % 4 !== 0)) return null;
+    if (l.every && hashString(`${l.key}#play#${period}`) % l.every !== 0) return null; // PLAY: now and then
     return period * PAIR_PERIOD + (hashString(`${l.key}#${period}`) % (PAIR_PERIOD - PAIR_MAX));
 }
 

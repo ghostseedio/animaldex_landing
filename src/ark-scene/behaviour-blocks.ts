@@ -125,6 +125,11 @@ export const BLOCKS: Record<string, BlockDef> = Object.fromEntries(
         B({id: "clash", label: "run at a rival and clash", motion: "travel", curve: "ground", states: ["charge", "clash"], beat: "run", pitch: 0.35, fx: "dust", fxAt: "end"}),
         B({id: "rear", label: "rear up", motion: "hold", states: ["rear"], beat: "play", pitch: -0.7}),
         B({id: "box", label: "box or kick standing up", motion: "hold", states: ["box"], beat: "play", pitch: -0.6, surge: 0.08, rate: 2.4}),
+        // PLAY (lane ARK-FOOD, owner 2026-12-04; recipe-templates-play.ts): the same bodies in a play tone, never a real
+        // strike: lower, slower, rocking (Bekoff 1995: play is exaggerated and self-handicapped; Pellis & Pellis 2009).
+        B({id: "play_bow", label: "play bow (front down, rump up: an invitation to play)", motion: "hold", states: ["display"], beat: "play", pitch: 0.38, heave: -0.08, rate: 1.4}),
+        B({id: "play_fight", label: "play-fight (wrestle gently, no bites)", motion: "hold", states: ["fight"], beat: "play", surge: 0.05, pitch: 0.18, rollWave: 0.18, rate: 0.7, fx: "dust", fxAt: "during"}),
+        B({id: "play_box", label: "play-box (spar standing, gently)", motion: "hold", states: ["box"], beat: "play", pitch: -0.5, surge: 0.04, rate: 1.5}),
         B({id: "scent_mark", label: "scent mark (rub, scrape)", motion: "hold", states: ["mark"], beat: "peck", sway: 0.08, rate: 1.2, fx: "dirt", fxAt: "during"}),
         // Comfort
         B({id: "groom", label: "groom or preen itself", motion: "hold", states: ["groom"], beat: "preen"}),
