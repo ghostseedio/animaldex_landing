@@ -30,14 +30,13 @@ const FINAL_LISTEN_HELD = [
  * free-text search matched by a word, which the final listen let through (lane CALLS audit 2026-12-05,
  * ~/AnimalDex-work/calls/stage-2/published-audit.md). Held until each is rebuilt from its own species' recordings.
  */
-// 12-05: 24 of the 48 were rebuilt from their own species' recordings (stage-2-fix, published) and play again.
+// 12-05: 24 of the 48 were rebuilt from their own species' recordings (stage-2-fix, published) and play again; the green
+// peafowl and the termite have their habitat's shared pointer (ambient only, never a call) since the same day.
 const WRONG_RECORDINGS_HELD = [
     "31df92dc-8e74-4ac4-b7ec-0afbf47c467d", // Domestic Pig: guinea pig
     "4dfb9fa4-af14-4ee4-ba7f-4a1c8cdc08df", // Drill: a power drill
     "28bd225b-11cf-4135-b380-4ca757d4bfb5", // Domestic Goat: a man imitating a goat
-    "e24a55c4-6f42-4bf3-9914-3eb74d149ddb", // Green Peafowl: a spoken joke
     "15a82600-ad8a-4773-adef-31e77f2874a8", // Rhinoceros: rhinoceros hornbill
-    "70907582-ca24-5f74-bdd6-8e0563101882", // Termite: an ant, Megaponera analis
     "076f0266-83fe-4af3-827e-ce6f158a6be2", // Sword-billed Hummingbird: a katydid, Common Conehead
     "64f95cbc-ffaa-4de0-87a9-55fafe3a82e6", // American Marten: European green woodpecker
     "faf6acad-2897-475d-b155-9fc923b9f22c", // Bank Swallow: black-headed gull
