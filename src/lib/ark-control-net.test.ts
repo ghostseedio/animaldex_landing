@@ -245,9 +245,12 @@ test("watch: a remote's card says a player steers it and what it is doing live, 
     assert.equal(remoteDoing({...d, mode: "air", clip: "flap", speed: 5}), "Flying");
     assert.equal(remoteDoing({...d, mode: "swim", clip: "dive", speed: 2, pitch: -0.8}), "Diving");
     assert.equal(remoteDoing({...d, mode: "climb", clip: "hang"}), "Hanging");
-    assert.equal(SHOW_STEERER_NAME, false);
-    assert.equal(steererName({label: "Sam", named: true}), null, "no name until the owner approves the privacy line");
-    assert.equal(remoteLine(d, "Sam"), "Steered by Sam · Standing", "the hook, once approved");
+    assert.equal(SHOW_STEERER_NAME, true, "decision 547, owner-approved 12-04");
+    assert.equal(steererName({label: "@sam", named: true}), "@sam", "named: its presence label");
+    assert.equal(steererName({label: "Voyager 12", named: false}), null, "not named (Show my name off, under 18, no username): a player");
+    assert.equal(steererName({label: "", named: true}), null);
+    assert.equal(remoteLine(d, steererName({label: "@sam", named: true})), "Steered by @sam · Standing");
+    assert.equal(remoteLine({...d, clip: "strike", speed: 6}, steererName({label: "Voyager 12", named: false})), "Steered by a player · Hunting");
 });
 
 test("net: a strike shows nothing until the engine's outcome; a not_now refusal then a late outcome: the outcome is shown", async () => {

@@ -86,12 +86,14 @@ export type SceneWatch = {stop: () => void; /** For tests and the probe: the ids
 const ACT_CLIPS: ReadonlySet<string> = new Set(["strike", "plunge", "shake_off", "lie", "rest", "dig", "burrow", "emerge"]);
 
 /**
- * Who steers it, on its card. No name until the owner approves the privacy line (decision 547, pending): the room's
- * presence label (`ControlledAnimal.label`, where `named`) goes here once it is approved, through `steererName`.
+ * Who steers it, on its card ("Steered by @fern · Hunting"): the room's presence label (`ControlledAnimal.label`) where
+ * `named` (the "Show my name on my Ark animals" setting; under-18s, unknown ages, no username and system accounts are never
+ * named: "a player"). Decision 547, owner-approved 12-04, with the privacy policy's line (`privacy-policy.md`, the
+ * shared Ark item 7).
  */
-export const SHOW_STEERER_NAME = false;
+export const SHOW_STEERER_NAME = true;
 
-/** The name a remote's card shows for its player: none yet (`SHOW_STEERER_NAME`), so "a player". */
+/** The name a remote's card shows for its player: its presence label where named, else null ("a player"). */
 export function steererName(who: {label: string; named: boolean}): string | null {
     return SHOW_STEERER_NAME && who.named && who.label ? who.label : null;
 }
