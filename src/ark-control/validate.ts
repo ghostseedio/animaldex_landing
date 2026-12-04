@@ -34,11 +34,11 @@ import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type R
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
 import {angleDelta, POSE_FLAG, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
-import {CELL_SIZE, FACE_OVER, rockFaceAt, standingCell, type Terrain} from "@/ark-control/terrain";
+import {CELL_SIZE, FACE_OVER, ROCK_STAND_BELOW, rockFaceAt, standingCell, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
 import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
-import {exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
+import {GRAVITY, exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
 import {momentDue, momentOfBits} from "@/ark-control/moments";
@@ -311,7 +311,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
             } else leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
         }
         if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
-        if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");
+        // Past its arc's time it is only coming down, as a body falls: off a bank to the water, a rock's edge, a drop it hopped
+        // over (PC-FEEL, the owner 12-05: a steered common frog "hops but then flashes back a step": its hop off a bank was
+        // still falling past its flat ground's arc time, refused, and put back where it left from). Never held up there: no
+        // higher than a fall from the arc's top since then, and lower each pose.
+        const over = (t - leapFrom.t) / 1000 - (bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S);
+        if (over > 0 && (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M - 0.5 * GRAVITY * over * over || p.y >= last.y)) return reject("altitude");
     } else if (leapFrom) {
         leapFrom = null;
         leapReady = t + leapCooldownOf(a.slug) * LEAP_COOLDOWN_SHARE * 1000;
@@ -410,7 +415,17 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // (Out of the water in a leap: up a lip within its exit leap, `rules.ts` arcVerdict's `scramble`.)
     const out = leapFrom ?? m.leapFrom;
     const scramble = arc && out?.exit ? out.y + (exitJumpOf(a)?.height ?? 0) : null;
-    const pathTo = (to: PoseMessage, minRun?: number) => (arc ? arcVerdict(a, facts, terrain, last, to, 0, scramble) : pathVerdict(a, facts, terrain, last, to, 0, minRun));
+    // (A landing, the leap's end on its feet: the arc came down onto where it stands, checked to a point over it by what a
+    // body stands on a rock's top from (`ROCK_STAND_BELOW`). The straight line from the last leap pose dipped into a drawn
+    // rock's rising top it landed on, a wall to it: a frog hopping on a boulder put back each hop, PC-FEEL 12-05.)
+    const landing = (to: PoseMessage): PoseMessage => (to.clip !== "leap" && to.mode === "ground" ? {...to, y: to.y + ROCK_STAND_BELOW} : to);
+    // (And on from where it came down on its feet, a walk: the mover's own split, its arc then its steps, `movement.ts`
+    // finishLeap then finishSurface: a frog landing at a boulder's foot walks along its face as any small body does.)
+    const pathTo = (to: PoseMessage, minRun?: number) => {
+        if (!arc) return pathVerdict(a, facts, terrain, last, to, 0, minRun);
+        const air = arcVerdict(a, facts, terrain, last, landing(to), 0, scramble);
+        return air && to.clip !== "leap" && to.mode === "ground" && !pathVerdict(a, facts, terrain, last, to, 0, minRun) ? null : air;
+    };
     const pathFail = pathTo(p);
     let x = p.x;
     let z = p.z;
