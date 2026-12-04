@@ -454,3 +454,29 @@ test("streaming islands: the town expected from the mount gives the fog both isl
     streamer.registerIsland({id: "town", offset: TOWN_OFFSET, reach: 210.25, grid: TOWN_GRID, spans: townSpans, content: new Uint8Array(chunkCount(TOWN_GRID)).fill(1)});
     assert.deepEqual({near: fog.near, far: fog.far}, expected, "no change when the town registers");
 });
+
+test("streaming places (PERF 12-04): stateOfPlace(placeKey(x, z)) is stateAt(x, z) wherever the eye goes, keys kept while placesVersion is", async () => {
+    const {streamer} = await twoIslands("medium");
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const points = Array.from({length: 4000}, () => ({x: -300 + rnd() * 1100, z: -500 + rnd() * 800}));
+    let version = streamer.placesVersion;
+    let keys = points.map((p) => streamer.placeKey(p.x, p.z));
+    const eyes = [{x: 12, y: 108.5, z: 207.4}, {x: 100, y: 8, z: 0}, {x: 198.6, y: 80, z: 40}, {x: 508, y: 60, z: -150}, {x: 0, y: 20, z: 0}];
+    let t = 0;
+    for (const eye of eyes) {
+        for (let k = 0; k < 20; k++, t += 0.1) streamer.update(eye, 60 + k * 10, 38, 1.6, t, {x: eye.x, z: eye.z - 20});
+        if (streamer.placesVersion !== version) {
+            version = streamer.placesVersion;
+            keys = points.map((p) => streamer.placeKey(p.x, p.z));
+        }
+        points.forEach((p, i) => assert.equal(streamer.stateOfPlace(keys[i]), streamer.stateAt(p.x, p.z)));
+    }
+    // An island let go: the keys are made again (the version moved).
+    const before = streamer.placesVersion;
+    streamer.unregisterIsland("town");
+    assert.notEqual(streamer.placesVersion, before);
+    keys = points.map((p) => streamer.placeKey(p.x, p.z));
+    for (let k = 0; k < 10; k++, t += 0.1) streamer.update(eyes[1], 80, 38, 1.6, t, {x: 110, z: -10});
+    points.forEach((p, i) => assert.equal(streamer.stateOfPlace(keys[i]), streamer.stateAt(p.x, p.z)));
+});

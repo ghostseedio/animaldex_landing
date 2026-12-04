@@ -32,6 +32,17 @@ import {behindSheet} from "@/ark-scene/islands/wild/falls";
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
 type Level = typeof LEVELS[number];
 type Instance = {x: number; y: number; z: number; matrix: Matrix4; tint: Color};
+/**
+ * PERF 12-04: each instance's distance level (0, 1, 2 by d0 and d1) as last worked out, how far the camera may travel
+ * before it could change (its distance to the nearer of d0 and d1: a camera that has travelled less cannot have crossed
+ * either), and the camera's travel then.
+ */
+type RockNear = {raw: Int8Array; slack: Float64Array; travelled: Float64Array; d0: number; d1: number};
+/**
+ * PERF 12-04: the drawn test by place (`Streamer.placeKey`): a point's key, valid while `version()` is the same, and
+ * whether a key's chunk is drawn now; the same answers as the `drawn(x, z)` it stands for, without finding the chunk.
+ */
+export type DrawnPlaces = {key: (x: number, z: number) => number; version: () => number; drawn: (key: number) => boolean};
 
 /** Rock above this height (m) carries a dusting of snow on its upward faces, full by `ROCK_DUST_FULL` (the high crags). */
 export const ROCK_DUST_FROM = 20;
@@ -314,7 +325,7 @@ export class AssetInstances {
         return depth;
     }
 
-    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; distances: [number, number, number]; info: AssetInfo; levels?: Int8Array}>();
+    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; distances: [number, number, number]; info: AssetInfo; levels?: Int8Array; near?: RockNear; keys?: {of: DrawnPlaces; version: number; keys: Float64Array}}>();
     private reach = 1;
     private shadows = true;
     private lastAt = new Vector3(Infinity, 0, 0);
@@ -433,13 +444,21 @@ export class AssetInstances {
 
     /** Part B (docs/ark/streaming.md): whether a point's chunk is drawn (null: everywhere). */
     private drawnAt: ((x: number, z: number) => boolean) | null = null;
-    setDrawn(drawn: ((x: number, z: number) => boolean) | null) {
+    private drawnPlaces: DrawnPlaces | null = null;
+    /** `places`: the same test by place (PERF 12-04), used instead of `drawn` when given. */
+    setDrawn(drawn: ((x: number, z: number) => boolean) | null, places: DrawnPlaces | null = null) {
         this.drawnAt = drawn;
+        this.drawnPlaces = drawn ? places : null;
         this.lastAt.set(Infinity, 0, 0);
     }
+    /** PERF 12-04: the camera's path length so far (m), summed at every `update`. */
+    private travel = 0;
+    private readonly lastCamera = new Vector3(Infinity, 0, 0);
 
     /** Re-sort the levels when the camera has moved (or every half second). */
     update(camera: Vector3) {
+        if (Number.isFinite(this.lastCamera.x)) this.travel += camera.distanceTo(this.lastCamera);
+        this.lastCamera.copy(camera);
         if (!this.ready) return;
         this.framesSince++;
         if (camera.distanceToSquared(this.lastAt) < 2.25 && this.framesSince < 30) return;
@@ -454,13 +473,37 @@ export class AssetInstances {
             // Mobile performance lane: each instance's level first; when none moved to another (the camera moved a little,
             // or nothing for half a second), what was written last time stands, exactly: nothing is written or uploaded.
             const levels = (entry.levels ??= new Int8Array(entry.instances.length).fill(-2));
+            // (PERF 12-04: the same levels with less asked. An instance's chunk found once while the islands are the same
+            // (`DrawnPlaces`), and its distance worked out again only once the camera has travelled far enough for its
+            // level to change: finding every rock's chunk and distance at every pass was most of a drag's scenery time.)
+            const count = entry.instances.length;
+            const places = this.drawnPlaces;
+            let keys: Float64Array | null = null;
+            if (places) {
+                const version = places.version();
+                if (!entry.keys || entry.keys.of !== places || entry.keys.version !== version) {
+                    const made = new Float64Array(count);
+                    for (let i = 0; i < count; i++) made[i] = places.key(entry.instances[i].x, entry.instances[i].z);
+                    entry.keys = {of: places, version, keys: made};
+                }
+                keys = entry.keys.keys;
+            }
+            let near = entry.near;
+            if (forced || !near || near.d0 !== d0 || near.d1 !== d1) near = entry.near = {raw: new Int8Array(count).fill(-1), slack: new Float64Array(count), travelled: new Float64Array(count), d0, d1};
             let moved = forced;
-            for (let i = 0; i < entry.instances.length; i++) {
+            for (let i = 0; i < count; i++) {
                 const instance = entry.instances[i];
                 let index = -1;
-                if (!this.drawnAt || this.drawnAt(instance.x, instance.z)) {
-                    const d = Math.hypot(instance.x - camera.x, instance.y - camera.y, instance.z - camera.z);
-                    index = d < d0 ? 0 : d < d1 ? 1 : 2;
+                if (!this.drawnAt || (keys ? places!.drawn(keys[i]) : this.drawnAt(instance.x, instance.z))) {
+                    let raw = near.raw[i];
+                    // (A margin over the travel for the sums' rounding: asked again a hair early, never late.)
+                    if (raw < 0 || this.travel - near.travelled[i] + 1e-6 >= near.slack[i]) {
+                        const d = Math.hypot(instance.x - camera.x, instance.y - camera.y, instance.z - camera.z);
+                        raw = near.raw[i] = d < d0 ? 0 : d < d1 ? 1 : 2;
+                        near.slack[i] = Math.min(Math.abs(d - d0), Math.abs(d - d1));
+                        near.travelled[i] = this.travel;
+                    }
+                    index = raw;
                     while (index < LEVELS.length - 1 && !entry.meshes[LEVELS[index]]) index++;
                     while (index > 0 && !entry.meshes[LEVELS[index]]) index--;
                     if (!entry.meshes[LEVELS[index]]) index = -1;

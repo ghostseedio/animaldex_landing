@@ -1620,6 +1620,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const drawnAny = (chunk: number) => streamer.stateOf(chunk) !== STATE_OUT;
     const atIn = (x: number, z: number) => streamer.stateAt(x, z) === STATE_IN;
     const atAny = (x: number, z: number) => streamer.stateAt(x, z) !== STATE_OUT;
+    // (PERF 12-04: the same tests by place, for the rocks' and the floor's thousands of fixed instances: `asset-rocks.ts`.)
+    const placesIn = {key: (x: number, z: number) => streamer.placeKey(x, z), version: () => streamer.placesVersion, drawn: (key: number) => streamer.stateOfPlace(key) === STATE_IN};
+    const placesAny = {key: placesIn.key, version: placesIn.version, drawn: (key: number) => streamer.stateOfPlace(key) !== STATE_OUT};
     let streamAll = true;
     /** The scenery's owners told what is drawn: the streamer's chunks (all of them when `all`), and on v3 the view's. */
     const applyDrawn = (all: boolean) => {
@@ -1627,8 +1630,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!viewCull) {
             vegetation?.setDrawn(all ? null : drawnAny, all ? null : drawnIn);
             assetTrees?.setDrawn(all ? null : atAny);
-            assetRocks?.setDrawn(all ? null : atAny);
-            assetFloor?.setDrawn(all ? null : atIn);
+            assetRocks?.setDrawn(all ? null : atAny, placesAny);
+            assetFloor?.setDrawn(all ? null : atIn, placesIn);
             return;
         }
         const seen = (chunk: number) => viewCull.inView(chunk);

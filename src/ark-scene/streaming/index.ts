@@ -30,6 +30,8 @@ import {ARK_STREAM_TIERS, forcedMapDistance, forcedRenderDistance, MAP_VIEW_FROM
 
 export {STATE_IN, STATE_MAP, STATE_OUT} from "@/ark-scene/streaming/chunks";
 
+/** `placeKey`: an island's index times this, plus the chunk's. */
+const PLACE_SPAN = 1 << 22;
 /** Re-check the states when the eye has moved this far (m), or after `RECHECK_SECONDS`. */
 const RECHECK_MOVE = 2;
 const RECHECK_SECONDS = 0.5;
@@ -129,6 +131,8 @@ export class ArkStreamer {
     private readonly lastEye = {x: Infinity, y: Infinity, z: Infinity};
     private lastTarget: {x: number; z: number} | null = null;
     private changes = 0;
+    /** PERF 12-04: bumped whenever an island is registered or let go (what `placeKey` answers depends on nothing else). */
+    private layoutVersion = 0;
     private reading: MemoryReading | null = null;
     private allInNow = true;
     private fogReach = {...CLEAR_FOG};
@@ -192,6 +196,7 @@ export class ArkStreamer {
      * camera is over it, and `apply` is told at once. The base fog is pushed out so the islands read side by side.
      */
     registerIsland(spec: StreamIslandSpec) {
+        this.layoutVersion++;
         this.unregisterIsland(spec.id, false);
         const island: StreamIsland = {...spec, states: new Uint8Array(chunkCount(spec.grid)).fill(STATE_MAP), allIn: false};
         if (spec.id === this.primary.id) {
@@ -222,6 +227,7 @@ export class ArkStreamer {
         const at = this.islands.findIndex((island) => island.id === id);
         if (at < 0) return;
         this.islands.splice(at, 1);
+        this.layoutVersion++;
         if (this.active?.id === id) this.active = this.primary;
         this.updateFog();
         if (recheck) this.lastCheck = -Infinity;
@@ -259,6 +265,26 @@ export class ArkStreamer {
         if (this.allInNow) return STATE_IN;
         const island = this.islandFor(x, z);
         return island.states[chunkOf(island.grid, x - island.offset.x, z - island.offset.z)];
+    }
+
+    /**
+     * PERF 12-04, for owners of many fixed points (`asset-rocks.ts`): a point's island and chunk as one number, the same
+     * `stateAt` reads, valid while `placesVersion` is unchanged; `stateOfPlace(key)` is then `stateAt(x, z)`, exactly,
+     * without finding the island again.
+     */
+    placeKey(x: number, z: number): number {
+        const island = this.islandFor(x, z);
+        return this.islands.indexOf(island) * PLACE_SPAN + chunkOf(island.grid, x - island.offset.x, z - island.offset.z);
+    }
+
+    get placesVersion(): number {
+        return this.layoutVersion;
+    }
+
+    stateOfPlace(key: number): number {
+        if (this.allInNow) return STATE_IN;
+        const island = this.islands[Math.floor(key / PLACE_SPAN)];
+        return island.states[key % PLACE_SPAN];
     }
 
     /** The island a world point is on (inside its grid's square), or null (the strait, the open sea). */
