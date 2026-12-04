@@ -27,6 +27,8 @@
  *   ARK_CONTROL_STATS_TOKEN                /stats answers only `Authorization: Bearer <token>` (absent: /stats is off)
  *   ARK_CONTROL_METER_FILE                 where the month's byte count is kept (default /var/lib/ark-control/meter.json)
  *   ARK_CONTROL_EGRESS_CAP_USD (25), ARK_CONTROL_EGRESS_USD_PER_GIB (0.19)
+ *   ARK_CONTROL_ALERT_SUPABASE_URL, _KEY, _TOKEN, _USER   the owner's warning at 80% of the month's cap, once a month
+ *                                          (`cap-alert.ts`: send-admin-notification, an inbox row and a push; unset: off)
  *   ARK_CONTROL_WATCHER_HZ                 a watcher's snapshot rate cap, 1-10 (default: its tier's, 10 Hz on high; decision 556)
  *   ARK_CANOPY_RANGE=0                     kill switch: no canopy ranges (lane ARBOREAL's tree crossings, PC-FEEL item 6;
  *                                          on by default, as voyage_config.canopy_range is: the page crosses only while it is)
@@ -47,6 +49,7 @@ import {Gate} from "./ws";
 import {HttpEngine} from "./engine-client";
 import {PgStore, pgQuery} from "./store-pg";
 import {EgressMeter} from "./meter";
+import {CapAlert, capAlertConfig} from "./cap-alert";
 import {readConfig} from "./config";
 import {ControlApp} from "./app";
 import {Room, type Store} from "@/ark-control/room";
@@ -139,6 +142,10 @@ if (config.engine) {
 const meter = new EgressMeter({capUsd: config.capUsd, usdPerGib: config.usdPerGib, file: config.meterFile, log});
 if (meter.loadError && !config.dev) fail(`the byte meter's kept count is unreadable (${meter.loadError}); fix or move the file, never zero it`);
 if (config.meterFile && !config.dev && !meter.canKeep()) fail(`the byte meter cannot keep its count in ${config.meterFile} (mount a writable directory)`);
+const alertSettings = capAlertConfig(process.env);
+if (alertSettings.problem) log(alertSettings.problem);
+else if (!alertSettings.config) log("cap alert: off (no ARK_CONTROL_ALERT_* settings)");
+const capAlert = alertSettings.config ? new CapAlert({config: alertSettings.config, file: config.meterFile ? `${config.meterFile}.alert.json` : null, log}) : null;
 
 // MARK: Rooms
 
@@ -203,6 +210,7 @@ const app = new ControlApp({
     rooms,
     gate: new Gate({origins: config.origins, allowNoOrigin: config.allowNoOrigin, maxSockets: config.maxSockets, perAddress: config.perAddress}),
     meter,
+    capAlert,
     trustRealIp: config.trustRealIp,
     statsToken: config.statsToken,
     stamp: STAMP,

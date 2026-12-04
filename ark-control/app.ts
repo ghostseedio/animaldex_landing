@@ -15,6 +15,7 @@
  * it holds control, and is closed 4003 if it doesn't within `meteredGraceMs`.
  */
 
+import type {CapAlert} from "./cap-alert";
 import {createServer, type IncomingMessage, type Server, type ServerResponse} from "node:http";
 import type {AddressInfo} from "node:net";
 import type {Duplex} from "node:stream";
@@ -30,6 +31,8 @@ export type AppOptions = {
     rooms: Map<IslandId, Room>;
     gate: Gate;
     meter: EgressMeter;
+    /** The owner's warning at 80% of the month's cap (`cap-alert.ts`), checked with the meter's minute save. */
+    capAlert?: CapAlert | null;
     trustRealIp: boolean;
     statsToken: string | null;
     stamp: string;
@@ -103,7 +106,11 @@ export class ControlApp {
         this.tickStart = Date.now();
         this.scheduleTick();
         this.sweepTimer = setInterval(() => this.sweep(), sweepMs);
-        this.saveTimer = setInterval(() => this.o.meter.save(), 60_000);
+        this.saveTimer = setInterval(() => {
+            this.o.meter.save();
+            const state = this.o.meter.state();
+            void this.o.capAlert?.check({month: state.month, usd: state.usd, capUsd: state.capUsd}).catch(() => false);
+        }, 60_000);
     }
 
     socketCount(): number {
