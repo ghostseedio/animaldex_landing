@@ -41,6 +41,7 @@
  * circle the porch light at night.
  */
 
+import {BEE_HOME_FORM, beeHomeOf, beeTripPose} from "@/ark-scene/bee-colonies";
 import COURTSHIPS from "@/ark-scene/court.json";
 import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
 import {practiceCaughtLine} from "@/lib/ark-control-end";
@@ -7001,6 +7002,19 @@ const walkOf = (slug: string): number => {
                 const yaw = host.yawNow ?? place.yaw;
                 const base = rider ? (host.place.water ? host.middle.y - host.drawnHeight * 0.55 : host.middle.y + host.drawnHeight * 0.45) : heightAt(host.middle.x + place.host.dx, host.middle.z + place.host.dz);
                 return {x: host.middle.x + place.host.dx, z: host.middle.z + place.host.dz, base, yaw, pitch: 0, roll: 0, afloat: rider};
+            }
+        }
+        // BEE HOMES (the owner, 12-05: "do bees have hives?"): a bee whose kind has a home on its island lives there, on
+        // foraging trips from it to the flowers and back by day, at its entrance between them and all night
+        // (`bee-colonies.ts`: the same for every viewer).
+        if (!entry.visitor && BEE_HOME_FORM[entry.animal.model_slug]) {
+            const onTown = Boolean(island?.townPlace(entry.animal.id));
+            const home = onTown && island!.held(entry.animal.id) ? null : beeHomeOf(entry.animal.model_slug, onTown ? "town" : "wild");
+            if (home) {
+                const bee = beeTripPose(entry.animal.id, home, worldMs() / 1000, reducedMotion ? 0 : hoursNow());
+                entry.recipeFlock = null;
+                entry.recipeAct = null;
+                return {x: bee.x, z: bee.z, base: bee.y, yaw: bee.yaw, pitch: bee.pitch, roll: 0, afloat: true};
             }
         }
         if (scheduled(entry) && entry.sched!.pose && !(entry.depth && waterMotion(entry.depth) === "hole")) {
@@ -16533,6 +16547,10 @@ const walkOf = (slug: string): number => {
         puppetStart: (id: string) => {
             const entry = findEntry(id);
             if (!entry?.middle) return null;
+            // (BEE HOMES, 12-05: a bee with a home starts at its entrance, facing out: steered from home, as its trips are.)
+            const beeHome = BEE_HOME_FORM[entry.animal.model_slug] ? beeHomeOf(entry.animal.model_slug, island?.townPlace(id) ? "town" : "wild") : null;
+            const door = beeHome?.entrances[0];
+            if (door) return {x: door.x + door.nx * 0.12, z: door.z + door.nz * 0.12, yaw: Math.atan2(door.nx, door.nz), y: door.y};
             // (Its height as drawn: a bird on a perch or in the air starts there, not on the ground under it.)
             return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? entry.yawNow ?? 0, y: entry.middle.y - entry.drawnHeight * 0.5}; // (LOCATION M5: its drawn facing, rigged or not)
         },

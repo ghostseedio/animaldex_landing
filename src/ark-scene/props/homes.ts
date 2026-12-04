@@ -18,12 +18,13 @@
  */
 
 import {hostIndex, parseHost} from "@/ark-scene/host-ids";
-import {BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Vector3} from "three";
+import {BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, Group, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Vector3} from "three";
 import {COTTAGE} from "@/ark-scene/micro-decor";
 import {noHamlet} from "@/ark-scene/no-hamlet";
+import {BEE_HOME_FORM, setBeeHomes, type BeeHome} from "@/ark-scene/bee-colonies";
 import type {Placement} from "@/ark-scene/placement";
 import {forestFill, worldDecor} from "@/ark-scene/decor";
-import {LodBatch, merge, paint, propMaterial, runSteps, type PropInstance, type PropsTier} from "@/ark-scene/props/kit";
+import {LodBatch, merge, paint, place, propMaterial, runSteps, type PropInstance, type PropsTier} from "@/ark-scene/props/kit";
 import type {Presence} from "@/ark-scene/props/presence";
 import {eggLength, eggLook, nestRadius, type NestForm, type NestProfile, type NestSite} from "@/ark-scene/props/nest-kinds";
 import {buildOf, nestStage, registerNestSites, type NestSiteInfo} from "@/ark-scene/props/nest-growth";
@@ -193,6 +194,52 @@ const birdBody = (slug: string): BirdBody => {
     const body = arkBody({model_slug: slug}, "bird");
     return {drawn: body.display, metres: body.metres};
 };
+
+/**
+ * A dead standing snag (a stub of a dead tree, broken off at about 2 m), weathered grey, its bark gone in patches, and
+ * its bores: round holes about 1.3 cm across (drawn 2.4 cm, the props' larger-than-life), 0.8–1.7 m up round it, each
+ * with a little pale sawdust on the ground below (Gerling et al. 1989).
+ */
+function carpenterSnag(bores: number): {geometry: BufferGeometry; bores: Array<{x: number; y: number; z: number; nx: number; nz: number}>} {
+    const random = propRandom("carpenter-snag");
+    const height = 2.0;
+    const r = 0.13;
+    const trunk = new CylinderGeometry(r * 0.8, r * 1.15, height, 12, 6);
+    // (Its top broken off: the top ring's vertices pulled down unevenly.)
+    const position = trunk.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+        if (position.getY(i) > height / 2 - 0.01) position.setY(i, height / 2 - 0.25 * Math.abs(Math.sin(Math.atan2(position.getZ(i), position.getX(i)) * 2.5 + 0.7)));
+    }
+    const parts = [paint(place(trunk, 0, height / 2, 0), new Color("#8f877a"), (y, i) => (0.78 + 0.25 * Math.abs(Math.sin(y * 9 + i * 0.37))) * (i % 7 === 0 ? 0.7 : 1))];
+    const out: Array<{x: number; y: number; z: number; nx: number; nz: number}> = [];
+    for (let k = 0; k < bores; k++) {
+        const a = (k / bores) * Math.PI * 2 + (random() - 0.5) * 0.6;
+        const y = 0.8 + random() * 0.9;
+        const rr = r * (1.15 - 0.35 * (y / height)) + 0.003;
+        const nx = Math.sin(a);
+        const nz = Math.cos(a);
+        const hole = new CircleGeometry(0.012, 10);
+        parts.push(paint(place(hole, nx * rr, y, nz * rr, a), new Color("#0d0905")));
+        const dust = new CircleGeometry(0.035, 8);
+        dust.rotateX(-Math.PI / 2);
+        parts.push(paint(place(dust, nx * (rr + 0.08), 0.06, nz * (rr + 0.08)), new Color("#d8c39a")));
+        out.push({x: nx * (rr + 0.01), y, z: nz * (rr + 0.01), nx, nz});
+    }
+    return {geometry: merge(parts), bores: out};
+}
+
+/**
+ * The flowers a wild colony works: the sampler's flower heads within 25 m of its home (the drawn flowers), and its own
+ * bees' places within 60 m (each was placed at a flower: `micro.ts`), nearest first, at most eight.
+ */
+function beeFlowers(near: {x: number; z: number}, bees: readonly {id: string}[], placeOf?: (id: string) => Placement | null): Array<{x: number; y: number; z: number}> {
+    const heads = propsPoints("flower_head", {x: near.x, z: near.z, radius: 25}).slice(0, 8).map((p) => ({x: p.x, y: p.y, z: p.z}));
+    if (heads.length >= 3 || !placeOf) return heads;
+    const d = (p: {x: number; z: number}) => Math.hypot(p.x - near.x, p.z - near.z);
+    const own = bees.map((b) => placeOf(b.id)).filter((p): p is Placement => Boolean(p) && d(p!) < 60).sort((a, b) => d(a) - d(b));
+    const out = [...heads, ...own.map((p) => ({x: p.x, y: p.ground + 0.05, z: p.z}))].slice(0, 8);
+    return out.length ? out : heads;
+}
 
 /** All the homes at once (the tests, a small Ark): `buildHomesSteps` run to its end. */
 export function buildHomes(presence: Presence, placeOf: (id: string) => Placement | null, tier: PropsTier, bodyOf: (slug: string) => BirdBody = birdBody): Homes {
@@ -401,8 +448,14 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
 
     yield;
     // MARK: Bees: comb in a tree hollow, and a hive in the garden
-    if (has("bees")) {
-        const bees = first("bees")!;
+    // BEE HOMES (the owner, 12-05): islands mode, the town's bees live in the town's homes (`islands/town/bee-homes.ts`);
+    // here the wild's: the social bees' comb in a hollow, the carpenter bees' bores in a dead log by their flowers.
+    const wildBees = (presence.groups.get("bees") ?? []).filter((a) => !noHamlet() || !(a.island === "town" || (!a.island && (a.area === "house" || a.area === "farm" || a.area === "zoo"))));
+    const borers = wildBees.filter((a) => BEE_HOME_FORM[a.model_slug] === "bores");
+    const socialBees = wildBees.filter((a) => BEE_HOME_FORM[a.model_slug] !== "bores");
+    const wildHomes: BeeHome[] = [];
+    if (socialBees.length) {
+        const bees = socialBees[0];
         const corner = zoneCorner(bees.zone === "farm_garden" ? "woodland" : bees.zone);
         // A hollow in a trunk: a drawn `tree_hollow` (the comb hung inside its mouth), else a split cut at a `bark` point,
         // one to five metres up, facing open ground.
@@ -420,6 +473,10 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
             add(new LodBatch("bee-hollow", [{x: hollow.x - hollow.normal.x * inset, y: hollow.y, z: hollow.z - hollow.normal.z * inset, turn, scale}], combNest, null, warm, {cap: 2, reach: 1}));
             marks.beesHollow = {x: hollow.x, y: hollow.y, z: hollow.z};
             marks.beesFacing = {x: hollow.normal.x, y: 0, z: hollow.normal.z};
+            const flowers = beeFlowers({x: hollow.x, z: hollow.z}, socialBees, placeOf);
+            for (const slug of Array.from(new Set(socialBees.map((a) => a.model_slug)))) {
+                if (BEE_HOME_FORM[slug]) wildHomes.push({slug, form: "cavity", island: "wild", entrances: [{x: hollow.x + hollow.normal.x * 0.05, y: hollow.y, z: hollow.z + hollow.normal.z * 0.05, nx: hollow.normal.x, nz: hollow.normal.z}], flowers});
+            }
         }
         // The keeper's hive box in the cottage's garden (islands mode: no garden, the wild comb only).
         if (!noHamlet()) {
@@ -429,6 +486,34 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
             add(new LodBatch("hive-box", [{x: hiveX, y: groundAt(hiveX, hiveZ), z: hiveZ, turn: 0.3, scale: 1}], shapes.hiveBox(), null, warm, {cap: 2, reach: 1.2, shadow: true}));
         }
     }
+    if (borers.length) {
+        // Carpenter bees (solitary, Gerling et al. 1989): each female's own round bore in dead wood, several in one good
+        // piece. Here a dead standing snag on a clear spot by the flowers they were placed at, its bores a metre or so
+        // up (over the understorey, seen).
+        const spots = borers.map((a) => placeOf(a.id)).filter((p): p is Placement => Boolean(p));
+        const cx = spots.length ? spots.reduce((s, p) => s + p.x, 0) / spots.length : zoneCorner(borers[0].zone).x;
+        const cz = spots.length ? spots.reduce((s, p) => s + p.z, 0) / spots.length : zoneCorner(borers[0].zone).z;
+        const solidNear = [...worldDecor(), ...forestFill()].filter((item) => item.kind !== "flower" && item.kind !== "leaf" && item.kind !== "lily" && Math.hypot(item.x - cx, item.z - cz) < 40);
+        const site = spiralSearch(cx + 2, cz, 30, 0.7, (x, z) => {
+            if (solidNear.some((item) => Math.hypot(item.x - x, item.z - z) < 1.4)) return null;
+            const ground = sampleGround(x, z);
+            const g = groundAt(x, z);
+            return ground.land < 0.99 || ground.river < 4 || g < 0.4 ? null : {x, z, y: g};
+        });
+        if (site) {
+            const turn = propRandom(`carpenter-snag|${site.x.toFixed(1)}|${site.z.toFixed(1)}`)() * Math.PI * 2;
+            const snag = carpenterSnag(6);
+            add(new LodBatch("carpenter-bee-snag", [{x: site.x, y: site.y - 0.05, z: site.z, turn, scale: 1}], snag.geometry, null, warm, {cap: 1, reach: 1.6, shadow: true}));
+            marks.carpenterSnag = {x: site.x, y: site.y + 1.2, z: site.z};
+            const c = Math.cos(turn);
+            const sn = Math.sin(turn);
+            // (`place` turns +z by `turn` about y: x' = x cos + z sin, z' = −x sin + z cos.)
+            const entrances = snag.bores.map((b) => ({x: site.x + b.x * c + b.z * sn, y: site.y - 0.05 + b.y, z: site.z - b.x * sn + b.z * c, nx: b.nx * c + b.nz * sn, nz: -b.nx * sn + b.nz * c}));
+            const flowers = beeFlowers({x: site.x, z: site.z}, borers, placeOf);
+            for (const slug of Array.from(new Set(borers.map((a) => a.model_slug)))) wildHomes.push({slug, form: "bores", island: "wild", entrances, flowers});
+        }
+    }
+    if (noHamlet()) setBeeHomes("wild", wildHomes);
 
     yield;
     // MARK: Wasps: a paper nest under the back eave

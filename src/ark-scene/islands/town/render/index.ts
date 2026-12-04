@@ -8,6 +8,8 @@
  * the market's stalls, the street lamps, the church clock's hands.
  */
 
+import {drawBeeHomes} from "@/ark-scene/bee-homes-draw";
+import {townBeeHomes} from "@/ark-scene/islands/town/bee-homes";
 import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, TOWN_SURFACES, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
@@ -840,6 +842,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     const near = buildTownNear(plan, scenery.trees);
     near.setShare(NEAR_SHARE[tier]);
     root.add(near.group);
+    // BEE HOMES (the owner, 12-05): the apiary at the allotments, the giant honey bees' comb, the cavities' mouths, and
+    // each colony's own bees round its home near the camera (`islands/town/bee-homes.ts`, `bee-homes-draw.ts`).
+    const beeHomesTown = townBeeHomes(plan);
+    const beeHomes = drawBeeHomes(beeHomesTown.homes, beeHomesTown.hives);
+    root.add(beeHomes.group);
     const binColours = ["#2b4a2f", "#3a3d40", "#2a4a7a", "#7a4a2a"];
     const ground = (x: number, z: number) => sampleTownGround(x, z).height;
 
@@ -864,6 +871,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         trucks.update(((clock.day - 4) * 24 + clock.hours) * 3600, clock.hours);
         askVehicles();
         detail.update(vehicles.eye, typeof performance !== "undefined" ? performance.now() : 0, drawn);
+        beeHomes.update(vehicles.eye, ((clock.day - 4) * 24 + clock.hours) * 3600, clock.hours);
         // The town's frame in the world, for the paving and the lamps (`materials.ts` TOWN_LIGHT.origin).
         TOWN_LIGHT.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[14]);
         TOWN_GROUND.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[13], root.matrixWorld.elements[14], 0);
@@ -1062,6 +1070,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             disposed = true;
             vehicles.dispose();
             trucks.dispose();
+            beeHomes.dispose();
             detail.dispose();
             if (TOWN_GROUND.map.value === groundMap) {
                 TOWN_GROUND.map.value = null;

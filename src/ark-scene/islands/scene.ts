@@ -326,6 +326,11 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     }
     if (sliced) await pause();
     town.root.position.set(origin.x, 0, origin.z);
+    // BEE HOMES (the owner, 12-05): the colonies' homes in the world's frame, for the bees' trips (`bee-colonies.ts`).
+    {
+        const [{setBeeHomes}, {townBeeHomes, worldBeeHomes}] = await Promise.all([import("@/ark-scene/bee-colonies"), import("@/ark-scene/islands/town/bee-homes")]);
+        setBeeHomes("town", worldBeeHomes(townBeeHomes(townPlan()).homes, origin));
+    }
     // Lane TB: the drawn ground's grid (the prebuild's, when there is one) and its walk surfaces: every decal the town
     // draws, the zoo's included (and, as they change, the zoo's and the displays' floors: `walkSurfacesNow`).
     primeTownDrawnGrid(prepared?.built?.grid.heights ?? null);
