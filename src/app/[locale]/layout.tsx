@@ -9,6 +9,7 @@ import NavigationProgress from "@/app/[locale]/_components/navigation-progress";
 import {loadLocaleMessages} from "@/loaders/locale";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
 import CampaignAttribution from "@/app/[locale]/_components/campaign-attribution";
+import AppLocaleSync from "@/app/[locale]/_components/app-locale-sync";
 import {getMetadataLocale, getSiteUrl} from "@/lib/site";
 import {ARK_RENDER_IMAGE} from "@/lib/seo/ark-pages";
 import {appStoreUrl, googlePlayUrl} from "@/lib/store-links";
@@ -56,6 +57,7 @@ export default async function RootLayout(
         <body className={`${fontClassName} font-sans font-medium overscroll-none`} style={fontCssVariables}>
             <GoogleAnalytics />
             <CampaignAttribution />
+            <AppLocaleSync locale={locale} />
             <Cursor />
             <NavigationProgress />
             <AiChatGateProvider words={gateWords}>
