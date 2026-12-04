@@ -37,11 +37,22 @@ type SolidBase = {
  * (`tree-climb.ts` placedTrunk, fitted to the asset's own bark). A body meets it where its height span reaches it.
  */
 export type TrunkCone = {y: number; lx: number; lz: number; taper: number};
+/**
+ * A drawn ball (lane SURFACES 12-04: a shrub's leafy core, `vegetation.ts` shrubCore): its circle's radius is its
+ * widest, at height `y`; above and below it narrows as the ball does, to nothing `rv` up or down.
+ */
+export type SolidBall = {y: number; rv: number};
+
+/** The widest a ball is over heights `lo` to `hi` (m): its full radius where the span holds its middle. */
+export function ballRadius(r: number, ball: SolidBall, lo: number, hi: number): number {
+    const h = ball.y < lo ? lo - ball.y : ball.y > hi ? ball.y - hi : 0;
+    return h >= ball.rv ? 0 : r * Math.sqrt(1 - (h / ball.rv) ** 2);
+}
 /** The thinnest a drawn trunk's collider gets up its height (m). */
 export const CONE_MIN_R = 0.03;
 
 export type Solid =
-    | (SolidBase & {shape: "circle"; x: number; z: number; r: number; cone?: TrunkCone})
+    | (SolidBase & {shape: "circle"; x: number; z: number; r: number; cone?: TrunkCone; ball?: SolidBall})
     /** An oriented box: local x = dx cos − dz sin, local z = dx sin + dz cos (the scene's `BoxCollider`). */
     | (SolidBase & {shape: "box"; x: number; z: number; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number})
     /** A thick line: every point within `r` of a–b. */
@@ -70,6 +81,7 @@ export type ColliderLike = {
     bx?: number;
     bz?: number;
     cone?: TrunkCone;
+    ball?: SolidBall;
 };
 
 const KINDS = new Set<SolidKind>(["fence", "building", "trunk", "rock", "log", "hay", "post", "shrub", "pond", "cliff"]);
@@ -83,7 +95,7 @@ export function solidsFromColliders(list: readonly ColliderLike[]): Solid[] {
     for (const c of list) {
         if (c.soft || !KINDS.has(c.kind as SolidKind)) continue;
         const base = {kind: c.kind as SolidKind, id: c.id, y0: cm(c.y0), y1: cm(c.y1), gap: c.gap > 0 ? cm(c.gap) : 0};
-        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0), ...(c.cone ? {cone: {y: cm(c.cone.y), lx: turn(c.cone.lx), lz: turn(c.cone.lz), taper: turn(c.cone.taper)}} : {})});
+        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0), ...(c.cone ? {cone: {y: cm(c.cone.y), lx: turn(c.cone.lx), lz: turn(c.cone.lz), taper: turn(c.cone.taper)}} : {}), ...(c.ball ? {ball: {y: cm(c.ball.y), rv: cm(c.ball.rv)}} : {})});
         else if (c.shape === "box") out.push({...base, shape: "box", x: cm(c.cx), z: cm(c.cz), cos: turn(c.cos ?? 1), sin: turn(c.sin ?? 0), hx0: cm(c.hx0 ?? 0), hx1: cm(c.hx1 ?? 0), hz0: cm(c.hz0 ?? 0), hz1: cm(c.hz1 ?? 0)});
         else out.push({...base, shape: "segment", ax: cm(c.ax ?? 0), az: cm(c.az ?? 0), bx: cm(c.bx ?? 0), bz: cm(c.bz ?? 0), r: cm(c.r ?? 0)});
     }
@@ -118,6 +130,7 @@ export function solidDistance(s: Solid, x: number, z: number, base = -Infinity, 
     switch (s.shape) {
         case "circle":
             if (s.cone && Number.isFinite(base)) return coneDistance(s.x, s.z, s.r, s.cone, x, z, Math.max(base, s.y0), Math.min(base + Math.max(height, 0), s.y1));
+            if (s.ball && Number.isFinite(base)) return Math.hypot(x - s.x, z - s.z) - ballRadius(s.r, s.ball, base, base + Math.max(height, 0));
             return Math.hypot(x - s.x, z - s.z) - s.r;
         case "box": {
             const dx = x - s.x;

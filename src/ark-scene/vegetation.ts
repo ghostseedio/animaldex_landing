@@ -340,9 +340,22 @@ function palm(): BufferGeometry {
  * under twice the leaf cards, smaller and reaching further out: a ragged, leafy mound, lighter at the top and the
  * tips. About 270 triangles, was about 150: there are thousands of bushes and they have no far level.)
  */
+/** The shrub's leafy blobs and how its canopy draws them (`canopy`: a core sphere a blob, leaf cards round it). */
+const SHRUB_LEAFY = {core: 0.5, cards: 2.2, size: 0.62, reach: 1.12};
+const shrubBlobs = (): Blob[] => randomBlobs(seeded(441), 5, 0.42, 0.48, 0.38, 0.72);
+
 function shrub(): BufferGeometry {
-    const random = seeded(441);
-    return canopy(randomBlobs(random, 5, 0.42, 0.48, 0.38, 0.72), 0, true, {core: 0.5, cards: 2.2, size: 0.62, reach: 1.12});
+    return canopy(shrubBlobs(), 0, true, SHRUB_LEAFY);
+}
+
+/**
+ * The shrub's solid part as drawn, in its own frame (before its instance's turn, scale and place): the dense core of each
+ * leafy blob, a 20-faced ball of radius `r` (`canopy`'s IcosahedronGeometry at detail 0) squashed to `r · squash` high,
+ * its middle at (x, y, z). Its leaf cards round it are soft (lane SURFACES, the owner 12-04: "the woody solid part as
+ * solid, leaves soft").
+ */
+export function shrubCore(): Array<{x: number; y: number; z: number; r: number; squash: number}> {
+    return shrubBlobs().map((b) => ({x: b.x, y: b.y, z: b.z, r: b.r * 0.82 * SHRUB_LEAFY.core, squash: b.squash ?? 0.82}));
 }
 
 function cactus(): BufferGeometry {

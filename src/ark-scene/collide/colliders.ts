@@ -27,7 +27,7 @@ import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
 import {assetTreePlacement, assetTrunk} from "@/ark-scene/tree-assets";
 import {placedTrunk, type Trunk} from "@/ark-scene/tree-climb";
-import {trunkOf} from "@/ark-scene/vegetation";
+import {shrubCore, trunkOf} from "@/ark-scene/vegetation";
 import {canopyTree, COTTAGE, DECOR_SINK} from "@/ark-scene/micro-decor";
 import {drawnRocks} from "@/ark-scene/map/rocks";
 import {rockParts} from "@/ark-scene/collide/rock-parts";
@@ -39,7 +39,7 @@ import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {columnTalus, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
-import {coneDistance, CONE_MIN_R, type TrunkCone} from "@/ark-control/solids";
+import {ballRadius, coneDistance, CONE_MIN_R, type SolidBall, type TrunkCone} from "@/ark-control/solids";
 
 export type ColliderKind = "fence" | "building" | "trunk" | "rock" | "log" | "hay" | "post" | "shrub" | "pond" | "cliff";
 
@@ -61,7 +61,7 @@ type ColliderBase = {
 };
 
 /** A vertical cylinder; a drawn trunk's leans and tapers up its height (`cone`: `solids.ts` TrunkCone, the foot at (cx, cz)). */
-export type CircleCollider = ColliderBase & {shape: "circle"; r: number; cone?: TrunkCone};
+export type CircleCollider = ColliderBase & {shape: "circle"; r: number; cone?: TrunkCone; ball?: SolidBall};
 /** An oriented box (`map/rocks.ts` DrawnRock's frame: local x = dx cos − dz sin, local z = dx sin + dz cos). */
 export type BoxCollider = ColliderBase & {shape: "box"; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number};
 /** A thick line (a fence's rails, a picket run): every point within `r` of the segment a–b. */
@@ -75,6 +75,9 @@ export const PICKET_GAP = 0.06;
  * a small bird; a cat, a dog, a fox, a hen or a horse goes round (the owner: "I just saw a horse go through a bush").
  */
 export const BUSH_GAP = 0.16;
+
+/** The shrub's drawn core blobs (`vegetation.ts` shrubCore), its own frame. */
+const SHRUB_CORE = shrubCore();
 /** A rail fence's lowest rail's underside over the ground (m): anything lower walks under the rails. */
 export const RAIL_CLEAR = 0.4;
 
@@ -96,6 +99,7 @@ export function colliderDistance(c: Collider, x: number, z: number, span?: BodyS
     switch (c.shape) {
         case "circle":
             if (c.cone && span) return coneDistance(c.cx, c.cz, c.r, c.cone, x, z, Math.max(span.lo, c.y0), Math.min(span.hi, c.y1));
+            if (c.ball && span) return Math.hypot(x - c.cx, z - c.cz) - ballRadius(c.r, c.ball, span.lo, span.hi);
             return Math.hypot(x - c.cx, z - c.cz) - c.r;
         case "box": {
             const dx = x - c.cx;
@@ -116,6 +120,10 @@ export type BodySpan = {lo: number; hi: number};
 
 /** A collider as it stands at height `y`: a drawn trunk's slice there (its axis and radius at that height), else itself. */
 export function colliderAt(c: Collider, y: number): Collider {
+    if (c.shape === "circle" && c.ball) {
+        const r = Math.max(ballRadius(c.r, c.ball, y, y), CONE_MIN_R);
+        return {...c, r, reach: r};
+    }
     if (c.shape !== "circle" || !c.cone) return c;
     const h = Math.max(y - c.cone.y, 0);
     const r = Math.max(c.r + c.cone.taper * h, CONE_MIN_R);
@@ -527,10 +535,26 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         } else if (item.kind === "lamp") {
             out.push(post(`lamp:${n}`, item.x, item.z, 0.1, 2.6));
         } else if (item.kind === "shrub") {
-            // (The walk grid's own shrub: 0.5 m at its scale. p3 (solid): solid to a body wider than its stems' gaps, BUSH_GAP;
-            // it was soft, and a body pushed off its neighbours stood in it.)
-            const r = 0.5 * item.scale;
-            out.push({shape: "circle", kind: "shrub", id: `shrub:${n}`, cx: item.x, cz: item.z, r, reach: r, y0: item.y - 0.2, y1: item.y + 1.2 * item.scale, gap: BUSH_GAP});
+            // (p3 (solid): solid to a body wider than its stems' gaps, BUSH_GAP; it was soft, and a body pushed off its
+            // neighbours stood in it.) Lane SURFACES (the owner 12-04, "shrubs: the woody solid part as solid, leaves soft"):
+            // each leafy blob's dense core as drawn (`vegetation.ts` shrubCore, turned, scaled and placed as its instance is), a
+            // ball (`SolidBall`: as wide as the drawn ball where a body meets it); the leaf cards round it are soft. It was one 0.5 m circle 1.2 m
+            // high at its scale, wider than the drawn core on one side and short of it on another.
+            const s = item.scale;
+            if (arkWorld() !== "v3") {
+                const r = 0.5 * s;
+                out.push({shape: "circle", kind: "shrub", id: `shrub:${n}`, cx: item.x, cz: item.z, r, reach: r, y0: item.y - 0.2, y1: item.y + 1.2 * s, gap: BUSH_GAP});
+                return;
+            }
+            const c = Math.cos(item.rotation);
+            const sn = Math.sin(item.rotation);
+            const base = item.y - DECOR_SINK;
+            SHRUB_CORE.forEach((b, k) => {
+                const r = b.r * s;
+                const y = base + b.y * s;
+                const rv = b.r * b.squash * s;
+                out.push({shape: "circle", kind: "shrub", id: `shrub:${n}:${k}`, cx: item.x + (b.x * c + b.z * sn) * s, cz: item.z + (b.z * c - b.x * sn) * s, r, reach: r, y0: y - rv, y1: y + rv, gap: BUSH_GAP, ball: {y, rv}});
+            });
         }
     });
     // (Islands mode, `no-hamlet.ts`: no garden pond.)
