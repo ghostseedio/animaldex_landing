@@ -103,6 +103,8 @@ import {ARK_TIME} from "@/ark-scene/glsl";
 import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
+import {photoFilter, setPhotoLook} from "@/ark-scene/photo-filters";
+import {fovForLens, lensForFov} from "@/ark-scene/photo-mode";
 import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
 import {ContactShadows, FindDots, footContacts, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
@@ -207,6 +209,8 @@ import {
     type ArkRegion,
     type ArkCastLayer,
     type ArkSceneHandle,
+    type ArkPhotoSettings,
+    type ArkPhotoSubject,
     type ArkPuppet,
     type GrassKey,
     type ArkSceneOptions,
@@ -11397,6 +11401,11 @@ const walkOf = (slug: string): number => {
         const quick = performance.now() - down.time < 500;
         down = null;
         if (moved > 8 || !quick) return;
+        // (Photo mode: a tap picks the subject, the focus and the view's centre; nothing else is chosen.)
+        if (photo.on) {
+            photoApi.pick(event.clientX, event.clientY);
+            return;
+        }
         // (PC-FEEL, the owner 12-03: steering, "the camera does not follow it, the ring is gone, can't focus it". A click
         // on the view while steering (to give the page the keys, a middle click) was a tap on nothing: `select(null)`
         // ended the follow and the steered one walked off the screen. As a drag never does, a tap never takes the view
@@ -14730,6 +14739,174 @@ const walkOf = (slug: string): number => {
         return held;
     };
 
+    // Lane LOOK photo mode (brief 2, coordinator 70, 2026-12-04): the world's drawing held at the instant it began (its
+    // clock goes on underneath: on leaving, everything is where it is by then), a free camera, the look and a capture.
+    // Drawn only when something changes, and a few times as the land streams in after it: no cost while it is still.
+    const photo = {
+        on: false,
+        dirty: false,
+        settleUntil: 0,
+        drawnAt: 0,
+        settings: {filter: "natural", stops: 0, hours: null, aperture: 0.45, lensMm: 35, roll: 0} as ArkPhotoSettings,
+        subject: null as Entry | null,
+        saved: null as {fov: number; minDistance: number; autoRotate: boolean} | null,
+        seed: 0,
+        listener: null as ((subject: ArkPhotoSubject | null) => void) | null
+    };
+    const photoSubjectOf = (entry: Entry | null): ArkPhotoSubject | null => (entry ? {id: entry.animal.id, name: entry.animal.name, slug: entry.animal.model_slug ?? null} : null);
+    const photoFocusDistance = () => (photo.subject?.middle ? camera.position.distanceTo(photo.subject.middle) : camera.position.distanceTo(controls.target));
+    const applyPhotoLook = () => {
+        const settings = photo.settings;
+        setPhotoLook(photoFilter(settings.filter), settings.stops, photo.seed);
+        camera.fov = photo.on ? fovForLens(settings.lensMm) : (photo.saved?.fov ?? FOV);
+        camera.updateProjectionMatrix();
+        // The hour: the light, sky, air, grade and sun glow of that hour for this picture only (`lighting.setHours`); the
+        // world's own clock, and everyone else's view, untouched.
+        lighting.setHours(photo.on && settings.hours !== null ? settings.hours : hoursNow(), fog);
+        lighting.step(performance.now() / 1000);
+        photo.dirty = true;
+    };
+    const drawPhoto = (now: number) => {
+        photo.drawnAt = now;
+        streamer.update(camera.position, camera.position.distanceTo(controls.target), FOV, width / Math.max(height, 1), now, controls.target);
+        if (viewCull?.update(camera)) applyDrawn(streamAll);
+        if (canvasStale) sizeCanvas();
+        post.setPhotoFocus({distance: photoFocusDistance(), aperture: photo.settings.aperture});
+        if (photo.settings.roll) camera.rotateZ((photo.settings.roll * Math.PI) / 180);
+        post.render();
+    };
+    const stepPhoto = (now: number) => {
+        const moved = controls.update();
+        keepInWorld();
+        runtime.collide(controls.target, 1 / 60, controls.minDistance < 1);
+        // (Never under the ground: a free-fly camera stays a hand above it.)
+        const floor = heightAt(camera.position.x, camera.position.z) + 0.12;
+        if (camera.position.y < floor) camera.position.y = floor;
+        if (moved || photo.dirty) {
+            photo.dirty = false;
+            photo.settleUntil = now + 2;
+            drawPhoto(now);
+        } else if (now < photo.settleUntil && now - photo.drawnAt > 0.25) drawPhoto(now);
+    };
+    const photoApi = {
+        enter: () => {
+            if (photo.on || disposed) return;
+            photo.on = true;
+            photo.saved = {fov: camera.fov, minDistance: controls.minDistance, autoRotate: controls.autoRotate};
+            photo.settings.lensMm = Math.round(lensForFov(camera.fov));
+            controls.autoRotate = false;
+            controls.minDistance = 0.3;
+            labelLayer.style.visibility = "hidden";
+            post.setTiltShift(0);
+            post.setPhoto({dof: true});
+            applyPhotoLook();
+            runtime.onWake?.();
+        },
+        exit: () => {
+            if (!photo.on) return;
+            photo.on = false;
+            const saved = photo.saved;
+            photo.saved = null;
+            if (saved) {
+                controls.minDistance = saved.minDistance;
+                controls.autoRotate = saved.autoRotate;
+            }
+            photo.subject = null;
+            labelLayer.style.visibility = "";
+            post.setPhoto(null);
+            setPhotoLook(photoFilter("natural"));
+            camera.fov = saved?.fov ?? FOV;
+            camera.updateProjectionMatrix();
+            lighting.setHours(hoursNow(), fog);
+            lastTouch = performance.now() / 1000;
+        },
+        active: () => photo.on,
+        set: (next: Partial<ArkPhotoSettings>) => {
+            const s = photo.settings;
+            if (typeof next.filter === "string") s.filter = photoFilter(next.filter).id;
+            if (typeof next.stops === "number" && Number.isFinite(next.stops)) s.stops = Math.min(Math.max(next.stops, -2), 2);
+            if (next.hours === null || (typeof next.hours === "number" && Number.isFinite(next.hours))) s.hours = next.hours === null ? null : ((next.hours % 24) + 24) % 24;
+            if (typeof next.aperture === "number" && Number.isFinite(next.aperture)) s.aperture = Math.min(Math.max(next.aperture, 0), 1);
+            if (typeof next.lensMm === "number" && Number.isFinite(next.lensMm)) s.lensMm = Math.min(Math.max(next.lensMm, 16), 200);
+            if (typeof next.roll === "number" && Number.isFinite(next.roll)) s.roll = Math.min(Math.max(next.roll, -30), 30);
+            if (photo.on) applyPhotoLook();
+        },
+        settings: () => ({...photo.settings}),
+        pick: (clientX: number, clientY: number) => {
+            const hit = pick(clientX, clientY);
+            photo.subject = hit;
+            // (The view turns to it and turns about it; the camera stays where it is.)
+            if (hit?.middle) controls.target.copy(hit.middle);
+            photo.dirty = true;
+            const subject = photoSubjectOf(hit);
+            photo.listener?.(subject);
+            return subject;
+        },
+        subject: () => photoSubjectOf(photo.subject),
+        listen: (listener: ((subject: ArkPhotoSubject | null) => void) | null) => {
+            photo.listener = listener;
+        },
+        animalEye: () => {
+            const at = photo.subject?.middle ?? controls.target;
+            const size = photo.subject ? Math.max(photo.subject.length, 0.15) : 2;
+            const eye = heightAt(at.x, at.z) + Math.max(size * 0.35, 0.12);
+            const away = new Vector3(camera.position.x - at.x, 0, camera.position.z - at.z);
+            if (away.lengthSq() < 1e-6) away.set(0, 0, 1);
+            away.normalize().multiplyScalar(Math.max(size * 3.5, 1.2));
+            controls.target.set(at.x, eye, at.z);
+            camera.position.set(at.x + away.x, eye, at.z + away.z);
+            photo.dirty = true;
+        },
+        fly: (right: number, up: number, forward: number) => {
+            const ahead = new Vector3();
+            camera.getWorldDirection(ahead);
+            ahead.y = 0;
+            if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, -1);
+            ahead.normalize();
+            const side = new Vector3().crossVectors(ahead, camera.up).normalize();
+            const move = side.multiplyScalar(right).add(ahead.multiplyScalar(forward));
+            move.y += up;
+            camera.position.add(move);
+            controls.target.add(move);
+            photo.dirty = true;
+        },
+        depthOfField: () => post.photoDepthOfField,
+        capture: (options: {aspect: number | null; scale: number}) => {
+            // Drawn once at up to `scale` times the screen's pixels (no more than 4096 across, nor the device's largest
+            // texture), read in the same task (the drawing buffer is still there), and the screen's size put back.
+            const ratio = drawRatio();
+            const longest = Math.max(width, height) * ratio;
+            const scale = Math.max(1, Math.min(options.scale, 4096 / longest, renderer.capabilities.maxTextureSize / longest));
+            const r = ratio * scale;
+            renderer.setPixelRatio(r);
+            renderer.setSize(width, height, false);
+            post.setSize(width, height, r);
+            motes.setPixelRatio(r);
+            dust.setPixelRatio(r);
+            liveliness.setPixelRatio(r);
+            photo.seed += 1;
+            setPhotoLook(photoFilter(photo.settings.filter), photo.settings.stops, photo.seed);
+            drawPhoto(performance.now() / 1000);
+            const source = renderer.domElement;
+            const w = source.width;
+            const h = source.height;
+            let cw = w;
+            let ch = h;
+            if (options.aspect && options.aspect > 0) {
+                if (w / h > options.aspect) cw = Math.round(h * options.aspect);
+                else ch = Math.round(w / options.aspect);
+            }
+            const out = document.createElement("canvas");
+            out.width = cw;
+            out.height = ch;
+            out.getContext("2d")?.drawImage(source, Math.round((w - cw) / 2), Math.round((h - ch) / 2), cw, ch, 0, 0, cw, ch);
+            canvasFor = "";
+            sizeCanvas();
+            photo.dirty = true;
+            return out;
+        }
+    };
+
     const frame = (stamp?: number) => {
         if (disposed) return;
         // Runtime: hidden, the loop stops until visible again (onWake); idle-capped or warming shaders, this display frame is skipped.
@@ -14741,6 +14918,11 @@ const walkOf = (slug: string): number => {
         }
         raf = requestAnimationFrame(frame);
         if (step === "skip" || !onScreen || document.hidden) return;
+        // Lane LOOK photo mode: the world held still, drawn on demand (`stepPhoto`).
+        if (photo.on) {
+            stepPhoto(performance.now() / 1000);
+            return;
+        }
         arkServerClock.markShown(); // (LOCATION: from now on a clock correction is slewed, never stepped)
         const startedAt = performance.now();
         perf.begin(startedAt);
@@ -15497,6 +15679,7 @@ const walkOf = (slug: string): number => {
     let liveStarting = false;
     const sceneHandle = {
         ...runtime.handle,
+        photo: () => photoApi,
         startControl: async (ask: import("@/ark-scene/control/scene-live").ArkControlAsk): Promise<boolean> => {
             const live = options.live;
             if (!live || disposed || liveStarting || liveControl?.running()) return false;

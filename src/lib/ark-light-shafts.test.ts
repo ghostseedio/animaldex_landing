@@ -49,7 +49,8 @@ test("on the screen where the sun is, strongest facing it, none behind the camer
 
 test("the pass is the high tier's only, after the grade and before SMAA; lighting sets the sun's own height", () => {
     const post = readFileSync(path.join(process.cwd(), "src/ark-scene/post.ts"), "utf8");
-    assert.match(post, /if \(this\.tier === "high"\) \{\s+\/\/ Lane LOOK item 6[^\n]*\n\s+this\.shafts = new ShaderPass\(LightShaftShader\);\s+this\.shafts\.enabled = false;\s+composer\.addPass\(this\.shafts\);\s+composer\.addPass\(new SMAAPass/);
+    assert.match(post, /if \(this\.tier === "high"\) \{\s+\/\/ Lane LOOK item 6[^\n]*\n\s+this\.shafts = new ShaderPass\(LightShaftShader\);\s+this\.shafts\.enabled = false;\s+composer\.addPass\(this\.shafts\);(\s+if \(this\.photo\) composer\.addPass\(new ShaderPass\(PhotoShader\)\);)?\s+composer\.addPass\(new SMAAPass/);
+    // (Lane LOOK photo mode: its filter pass, only while a photo is framed, after the shafts so a B&W photo stays B&W.)
     assert.ok(post.indexOf("new ShaderPass(GradeShader)") < post.indexOf("new ShaderPass(LightShaftShader)"));
     assert.match(readFileSync(path.join(process.cwd(), "src/ark-scene/lighting.ts"), "utf8"), /SHAFT_SUN\.elevation = day\.elevation;/);
 });

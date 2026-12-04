@@ -50,6 +50,7 @@ import {arkPerfCountRender} from "@/ark-scene/runtime/perf";
 import {ArkRecoveringCard} from "@/app/[locale]/(composited)/ark/ark-lives";
 import {arkAgeRisk, decodeArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {controlEndMoment, ANIMAL_END_REASONS, END_HOLD_MS, type ControlEndMoment} from "@/lib/ark-control-end";
+import dynamic from "next/dynamic";
 import {arkHeartsForScene, arkHeartsWords, arkRecoveringAnimals, arkTrueArrivals, arkWithHearts, decodeArkOwnerHearts, type ArkOwnerHearts} from "@/lib/ark-hearts";
 
 export type {ArkWords} from "@/lib/ark-words";
@@ -256,6 +257,9 @@ function sameAnimals(a: ArkSnapshot | null, b: ArkSnapshot | null): boolean {
     return a.animals.every((animal, i) => animal.id === b.animals[i].id && animal.mine === b.animals[i].mine);
 }
 
+/** Lane LOOK photo mode: its own chunk, loaded when the Photo button is first pressed. */
+const ArkPhotoMode = dynamic(() => import("@/app/[locale]/(composited)/ark/ark-photo-mode"), {ssr: false});
+
 export default function ArkView({locale, initial, summary: pageSummary = null, founders: initialFounders = ARK_NO_FOUNDERS, growFrom, fixture, local = false, signedIn, words: wordsGiven, talkTitles, modelBase, rigBase, focus: focusOn = null, follow: followAsked = false, arrival: arrivalAsked = false, island: islandAsked = null, fixtureLife = null, hours = null, since = null, publicStory = false, shareLocalePath = "/ark", liveFeed = false, newest: newestAboard = null, fixtureHearts = null}: Props) {
     arkPerfCountRender();
     // AGE-RISK (the server's `age_risk`, read with the hearts rule from /api/ark/rules): while a free animal's end is a risk, not a date,
@@ -320,6 +324,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [loadGaveUp, setLoadGaveUp] = useState(false);
     /** The world's first good frame (the second drawn: `arkWhenSettled`): the poster gives way to it. */
     const [settled, setSettled] = useState(false);
+    /** Lane LOOK photo mode: open (every other control hidden: the section's `data-ark-photo`). */
+    const [photoOn, setPhotoOn] = useState(false);
     const marked = useRef(new Set<string>());
     const stepLoad = useCallback((step: ArkLoadStep | "animals") => {
         if (!marked.current.has(step)) {
@@ -1125,6 +1131,19 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         soundRemembered.current = false;
     };
     /** The first tap on the world, when sound was left on last time: it comes back on with that tap. */
+    // Lane LOOK photo mode: P opens it (and closes it) on a keyboard, as the toolbar's camera does.
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.code !== "KeyP" || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+            const target = event.target as HTMLElement | null;
+            if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+            if (!ready || !sceneRef.current?.photo?.()) return;
+            setPhotoOn((on) => !on);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [ready]);
+
     const worldTapped = () => {
         if (soundRemembered.current && !soundOn) setSound(true);
     };
@@ -1464,8 +1483,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             ) : null}
 
             {/* The world, edge to edge and as tall as the screen under the header; who is aboard over it. */}
-            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4]">
-                {snapshot && !failed ? <div ref={mountRef} className="absolute inset-0" onPointerUp={worldTapped} /> : null}
+            <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible">
+                {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
+                {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
                 {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} /> : null}
 
@@ -1527,6 +1547,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                     setBloodOn(!bloodOn);
                                 }
                             }}
+                            photo={ready && sceneRef.current?.photo?.() ? {onOpen: () => setPhotoOn(true)} : null}
                             lines={selected ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                         />
 

@@ -31,7 +31,18 @@ type Props = {
     blood?: {on: boolean; onToggle: () => void} | null;
     /** "Around it" lines (lane ARK-SIMPLE: the card's switch moved here, beside sound), while an animal's card is open; else null. */
     lines?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
+    /** Lane LOOK photo mode's camera (P on a keyboard); null: not ready. */
+    photo?: {onOpen: () => void; label?: string; hint?: string} | null;
 };
+
+function CameraIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z" />
+            <circle cx="12" cy="13.2" r="3.4" />
+        </svg>
+    );
+}
 
 function LinesIcon() {
     // Three lines fanning out from a dot: who is around it.
@@ -101,7 +112,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
     );
 }
 
-export function ArkWorldTools({words, locale, islands, lite, sound, blood = null, lines = null}: Props) {
+export function ArkWorldTools({words, locale, islands, lite, sound, blood = null, lines = null, photo = null}: Props) {
     return (
         <div className="pointer-events-none col-span-2 row-start-1 flex min-w-0 items-center gap-1.5 md:col-span-1">
             {islands ? (
@@ -135,6 +146,13 @@ export function ArkWorldTools({words, locale, islands, lite, sound, blood = null
                     <IconSwitch on={blood.on} label={words.blood?.label ?? "Show blood"} hint={words.blood?.hint ?? "A small mark where a hunter bites, and where a carcass is eaten."} onClick={blood.onToggle}>
                         <BloodIcon on={blood.on} />
                     </IconSwitch>
+                ) : null}
+                {photo ? (
+                    <span className="inline-flex" data-testid="ark-photo-open">
+                        <IconSwitch on={false} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onClick={photo.onOpen}>
+                            <CameraIcon />
+                        </IconSwitch>
+                    </span>
                 ) : null}
                 {lines ? (
                     <span className="rows-in inline-flex" data-testid="ark-lines-toggle">

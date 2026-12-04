@@ -547,6 +547,11 @@ export type ArkPuppet = {
 };
 
 export type ArkSceneHandle = ArkRuntimeHandle & {
+    /**
+     * Lane LOOK photo mode (`photo-mode.ts`): the world held still, a free camera, the look and a capture. A function, as
+     * the archipelago's handle forwards calls only (`islands/archipelago.ts`): undefined until the scene is up.
+     */
+    photo?: () => ArkPhotoApi | undefined;
     /** Part C: fly to an island's whole view (the switch, decision 141: a camera flight across the strait). */
     flyToIsland?: (island: ArkIsland) => void;
     /** Part C: the island the view is over now. */
@@ -1070,3 +1075,42 @@ export type ArkLiveActs = {
 
 /** A pet's own coat colours (`ArkAnimal.coat`): its main colour, a second (patches) or null, the white share 0-1. */
 export type ArkCoat = {base: string; second: string | null; white: number};
+
+/** Lane LOOK photo mode's settings: everything local to this viewer's picture (never the shared world). */
+export type ArkPhotoSettings = {
+    /** `photo-filters.ts` id. */
+    filter: string;
+    /** Exposure in stops (-2 … +2). */
+    stops: number;
+    /** The hour shown (0-24), or null for the world's own. */
+    hours: number | null;
+    /** The depth of field's strength (0 none … 1). */
+    aperture: number;
+    /** The lens, in full-frame millimetres (16-200). */
+    lensMm: number;
+    /** The picture turned about the view, in degrees (-30 … 30). */
+    roll: number;
+};
+
+export type ArkPhotoSubject = {id: string; name: string; slug: string | null};
+
+export type ArkPhotoApi = {
+    enter: () => void;
+    exit: () => void;
+    active: () => boolean;
+    set: (settings: Partial<ArkPhotoSettings>) => void;
+    settings: () => ArkPhotoSettings;
+    /** The animal under a screen point becomes the subject (the focus, and the view's centre); null clears it. */
+    pick: (clientX: number, clientY: number) => ArkPhotoSubject | null;
+    subject: () => ArkPhotoSubject | null;
+    /** Told when a tap picks (or clears) the subject. */
+    listen: (listener: ((subject: ArkPhotoSubject | null) => void) | null) => void;
+    /** The camera down at the subject's eye height (or the view's centre's), a little way off. */
+    animalEye: () => void;
+    /** Moves the view: metres right, up and forward of where it looks (a free-fly step). */
+    fly: (right: number, up: number, forward: number) => void;
+    /** The tier draws a depth of field. */
+    depthOfField: () => boolean;
+    /** The photo, drawn once at up to `scale` times the screen's pixels and cut to `aspect` (width / height; null: as is). */
+    capture: (options: {aspect: number | null; scale: number}) => HTMLCanvasElement;
+};

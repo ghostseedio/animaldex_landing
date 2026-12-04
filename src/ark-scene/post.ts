@@ -25,6 +25,7 @@ import {chooseTier, desktopStartTier, deviceSignals, tierOnTrial} from "@/ark-sc
 import {TierTrial, type TrialStore, type TrialWhy} from "@/ark-scene/runtime/trial";
 import {arkCpuScore, tierForCpu} from "@/ark-scene/runtime/pace";
 import {SUN_GLOW} from "@/ark-scene/sun-glow";
+import {PhotoScenePass, PhotoShader, type PhotoFocus} from "@/ark-scene/photo-post";
 import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
 import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
@@ -175,6 +176,9 @@ export class ArkPost {
     /** Lane LOOK item 6: the light shafts (high only; off while the sun is high, set or behind the camera). */
     private shafts: ShaderPass | null = null;
     private bloom: UnrealBloomPass | null = null;
+    /** Lane LOOK photo mode: framing a photo (`setPhoto`), with or without its depth of field. */
+    private photo: {dof: boolean} | null = null;
+    private photoScene: PhotoScenePass | null = null;
     private width = 1;
     private height = 1;
     private pixelRatio = 1;
@@ -199,17 +203,25 @@ export class ArkPost {
         this.composer = null;
         this.tiltH = this.tiltV = this.fxaa = this.shafts = null;
         this.bloom = null;
+        this.photoScene = null;
         // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
         GRADE_IN_LIGHTS.on = this.tier === "low";
         // Lane LOOK item 7: the low mist on the high and medium tiers (`mist.ts`).
         MIST_TIER.on = this.tier !== "low";
-        if (this.tier === "low") return;
+        if (this.tier === "low") {
+            if (this.photo) this.buildLowPhoto();
+            return;
+        }
         // (SHADOWS lane round 2: a stencil in the scene's target, so a planar shadow is laid on the ground once, `planar-shadows.ts`.)
         const size = this.renderer.getSize(new Vector2());
         const target = new WebGLRenderTarget(size.width * this.renderer.getPixelRatio(), size.height * this.renderer.getPixelRatio(), {type: HalfFloatType, stencilBuffer: true});
         target.texture.name = "EffectComposer.rt1";
         const composer = new EffectComposer(this.renderer, target);
-        composer.addPass(new RenderPass(this.scene, this.camera));
+        // (Photo mode with a depth of field: the scene drawn with its depth kept and blurred by it, `photo-post.ts`.)
+        if (this.photo?.dof) {
+            this.photoScene = new PhotoScenePass(this.scene, this.camera);
+            composer.addPass(this.photoScene);
+        } else composer.addPass(new RenderPass(this.scene, this.camera));
         if (this.tier === "high") {
             const gtao = new GTAOPass(this.scene, this.camera, this.width, this.height);
             gtao.blendIntensity = 0.85;
@@ -239,14 +251,51 @@ export class ArkPost {
             this.shafts = new ShaderPass(LightShaftShader);
             this.shafts.enabled = false;
             composer.addPass(this.shafts);
+            if (this.photo) composer.addPass(new ShaderPass(PhotoShader));
             composer.addPass(new SMAAPass(this.width * this.pixelRatio, this.height * this.pixelRatio));
         } else {
+            if (this.photo) composer.addPass(new ShaderPass(PhotoShader));
             this.fxaa = new ShaderPass(FXAAShader);
             composer.addPass(this.fxaa);
         }
         this.composer = composer;
         this.setSize(this.width, this.height, this.pixelRatio);
         this.setTiltShift(this.tilt);
+    }
+
+    /**
+     * Photo mode's chain on the low tier, built only while a photo is framed (drawn on demand, so no frame's cost): the
+     * scene, its encoding and the filter, no depth of field. No grade pass: the low tier's grade is in its lights.
+     */
+    private buildLowPhoto() {
+        const size = this.renderer.getSize(new Vector2());
+        const target = new WebGLRenderTarget(size.width * this.renderer.getPixelRatio(), size.height * this.renderer.getPixelRatio(), {type: HalfFloatType, stencilBuffer: true});
+        const composer = new EffectComposer(this.renderer, target);
+        composer.addPass(new RenderPass(this.scene, this.camera));
+        composer.addPass(new OutputPass());
+        composer.addPass(new ShaderPass(PhotoShader));
+        this.fxaa = new ShaderPass(FXAAShader);
+        composer.addPass(this.fxaa);
+        this.composer = composer;
+        this.setSize(this.width, this.height, this.pixelRatio);
+    }
+
+    /** Lane LOOK photo mode: on (with or without the depth of field: medium and high only) or off. Rebuilds the chain. */
+    setPhoto(photo: {dof: boolean} | null) {
+        const next = photo ? {dof: photo.dof && this.tier !== "low"} : null;
+        if (JSON.stringify(next) === JSON.stringify(this.photo)) return;
+        this.photo = next;
+        this.build();
+    }
+
+    /** Where the photo is sharp, and how much the rest blurs (no effect without the depth of field). */
+    setPhotoFocus(focus: PhotoFocus) {
+        if (this.photoScene) this.photoScene.focus = focus;
+    }
+
+    /** The tier has a depth of field in photo mode. */
+    get photoDepthOfField(): boolean {
+        return this.tier !== "low";
     }
 
     setSize(width: number, height: number, pixelRatio: number) {
