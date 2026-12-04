@@ -75,7 +75,9 @@ test("jump: a fox can't walk over a log, but jumps it and lands; every pose pass
     let landedAt: number | null = null;
     for (let i = 1; i <= 240; i++) {
         const t = (i * 1000) / 60;
-        const jump = !wasLeaping && landedAt === null && s.z > -27.6 - Math.max(s.speed * 0.25, 0.3);
+        // (Taken half a metre short of the log: the leap goes at its own pace (3.1 m/s for a fox), not the run's, which is
+        // the gallop's cover since the gallop covers (8.9 m/s); a quarter second of that run short, it landed on the log's face.)
+        const jump = !wasLeaping && landedAt === null && s.z > -28.1;
         s = stepMover(s, {...NO_INPUT, dirZ: 1, amount: 1, run: true, jump}, 1 / 60, ctx);
         if (s.leaping) wasLeaping = true;
         if (wasLeaping && !s.leaping && landedAt === null) landedAt = t;

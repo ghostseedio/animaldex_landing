@@ -55,6 +55,8 @@ export const STEP_PAD_M = 0.05;
 export const WINDOW_MS = 1000;
 export const WINDOW_SLACK = 1.2;
 export const WINDOW_PAD_M = 0.3;
+/** The most the time a second's steps cover runs over the second (s): a busy phone's frame. */
+export const WINDOW_HITCH_S = 0.25;
 export const CLOCK_BEHIND_MS = 1000;
 export const CLOCK_AHEAD_MS = 250;
 export const MAX_PACKETS_PER_S = 12;
@@ -84,7 +86,8 @@ export type Accepted = WirePose & {seq: number; t: number; received: number};
 export type Motion = {
     last: Accepted;
     /** Accepted steps in the last second (server receipt time, distance, and the cap each was allowed). */
-    window: Array<{at: number; d: number; cap: number}>;
+    /** The last second's steps: when each came in, how far, its cap, and the time it covered by its poses (s). */
+    window: Array<{at: number; d: number; cap: number; dt?: number}>;
     /** Receipt times of packets in the last second (the rate limit). */
     packets: number[];
     /** When a pose that moved wrongly was rejected: the stumble's and the end's count (an edge's never counts). */
@@ -325,6 +328,13 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         for (const mode of Array.from(surfaceModesAlong(a, terrain, last, p))) cap = Math.max(cap, capFor(a, mode, p.clip, capSig), capFor(a, mode, last.clip, capSig));
     }
     if (bounds) cap = Math.max(cap, bounds.vh);
+    // (The step a leap lands in began in the leap: its arc's speed counts, as a last pose's gait's does. Its braking
+    // allowance used to cover it; with the gallop covers a cat's sprint (10.5 m/s) brakes it to a walk's cap in that step,
+    // and a hurdle's landing was corrected. Lane SURFACES 12-05.)
+    else if (last.clip === "leap" && m.leapFrom) {
+        const was = m.leapFrom.exit ? exitJumpOf(a) : jumpOf(a);
+        if (was) cap = Math.max(cap, jumpBounds(was).vh);
+    }
     // (Out of the water in a leap: its arc's own speed, `bounds`, not a switch's crawl.)
     if (inSwitch && !(leap && leapFrom?.exit)) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
@@ -357,7 +367,11 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const windowD = m.window.reduce((sum, w) => sum + w.d, 0) + flatD;
     // (Each step's own cap counts: a second that began at a run and ends at a walk may cover a run's worth.)
     const windowCap = m.window.reduce((most, w) => Math.max(most, w.cap), Math.max(cap, capFor(a, last.mode, last.clip, capSig)));
-    if (windowD > windowCap * WINDOW_SLACK + WINDOW_PAD_M) return reject("speed");
+    // (Over the time its steps cover: the second's first step began before the second did, by up to a busy phone's quarter
+    // second hitch. At a run's cap over 6 m/s that quarter second's distance was over the pad: the gallop covers' fox
+    // running round a trunk was corrected. Lane SURFACES 12-05.)
+    const spanS = Math.min(Math.max(m.window.reduce((sum, w) => sum + (w.dt ?? 0), 0) + dt, WINDOW_MS / 1000), WINDOW_MS / 1000 + WINDOW_HITCH_S);
+    if (windowD > windowCap * spanS * WINDOW_SLACK + WINDOW_PAD_M) return reject("speed");
     // The bucket: a burst over its mode's base (a sprint over its run, a flight over its cruise, a swim over its pace) is
     // paid for from a 3 s bucket that refills a second every five, each step the least time over its base its distance
     // needs at its top (review finding 2; the mover pays every moment over its base, never less).
@@ -437,7 +451,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     else if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
     const pose: Accepted = {x, y, z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
-    m.window.push({at: now, d: flatD, cap});
+    m.window.push({at: now, d: flatD, cap, dt});
     m.lastCap = cap;
     m.lastClaimed = Number.isFinite(p.speed) ? p.speed : 0;
     m.resyncUntil = 0;

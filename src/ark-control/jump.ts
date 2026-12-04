@@ -180,7 +180,10 @@ function ruleJump(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land"
 
 /** The arc from its speed now: its height, length, take-off climb (m/s), forward speed (m/s) and time in the air (s). */
 export function jumpArc(j: Jump, speed: number, run: number): {height: number; length: number; vy: number; vh: number; time: number} {
-    const k = Math.min(Math.max(speed / Math.max(run, 0.1), 0), 1);
+    // (Its full running jump from its run, or from the arc's own forward speed where its run is faster: a dog galloping at
+    // 9.4 m/s (the gallop covers, lane SURFACES 12-05) needs no more than its 1.83 m jump's own 2.6 m/s to make it.)
+    const own = j.length / ((2 * Math.sqrt(2 * GRAVITY * j.height)) / GRAVITY);
+    const k = Math.min(Math.max(speed / Math.max(Math.min(run, own), 0.1), 0), 1);
     const height = j.height * (STANDING.height + (1 - STANDING.height) * k);
     const length = j.length * (STANDING.length + (1 - STANDING.length) * k);
     const vy = Math.sqrt(2 * GRAVITY * height);

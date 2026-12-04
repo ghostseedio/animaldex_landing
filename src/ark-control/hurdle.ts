@@ -91,19 +91,29 @@ export function hurdleAhead(s: MoverState, input: ControlInput, ctx: MoveContext
     // (It passes by the side of it, only grazing it: the slide's.)
     if (e0 < 0) return {input, solid: hit, say: null};
     if (top > arc.height + a.height / 3 + 0.05) return say(`Too high to jump: going round the ${name}`);
-    const tried = tryLeap(s, input, ctx, ux, uz, e1 + r);
+    const tried = tryLeap(s, input, ctx, ux, uz, e1 + r, hit.y1);
     if (tried === "clears") return {input: {...input, jump: true}, solid: hit, say: `Over the ${name}`};
     // (Not from here: nearer it may (a jump's best take-off is close in); at it, it can't.)
     // (Unless it is held where it is: nearer it can't get, so it goes round.)
-    if (e0 - r > 0.08 && !s.blocked) return {input, solid: hit, say: null};
+    // (Galloping at it, it eases to a take-off pace, 1.6 times its arc's own: at a gallop (a dog's 9.4 m/s since the gallop
+    // covers) a frame's 16 cm passes over a take-off a few centimetres wide, and at the hurdle it can only go round.)
+    if (e0 - r > 0.08 && !s.blocked) return {input: easeTo(input, a, jumpArc(j!, Infinity, 1).vh * 1.6), solid: hit, say: null};
     return say(tried === "short" ? `Too wide to jump: going round the ${name}` : `Too high to jump: going round the ${name}`);
+}
+
+/** Its steering with its push eased so its gait's cap comes to `pace` (m/s) at most. */
+function easeTo(input: ControlInput, a: MoveContext["a"], pace: number): ControlInput {
+    const cap = input.sprint && a.sprint > 0 ? a.sprint : input.run && a.run > 0 ? a.run : a.walk;
+    return cap > pace ? {...input, amount: Math.min(input.amount, Math.max(pace / cap, 0.31))} : input;
 }
 
 /**
  * The jump Space would start now, stepped ahead through the core (nothing is changed): "clears" when it comes down with
- * its middle `past` m on along (ux, uz); "short" when it comes down before that; "stopped" when the hurdle held it.
+ * its middle `past` m on along (ux, uz), or on the hurdle's top `onTop` (a dog bounds onto a boulder and off it: lane
+ * SURFACES 12-05, a 0.4 m boulder's take-off for a dog's 1.83 m jump was narrower than a frame's stride, met by chance);
+ * "short" when it comes down before that; "stopped" when the hurdle held it.
  */
-export function tryLeap(from: MoverState, input: ControlInput, ctx: MoveContext, ux: number, uz: number, past: number): "clears" | "short" | "stopped" {
+export function tryLeap(from: MoverState, input: ControlInput, ctx: MoveContext, ux: number, uz: number, past: number, onTop?: number): "clears" | "short" | "stopped" {
     let s = from;
     const dt = 1 / 60;
     for (let i = 0; i < TRY_STEPS; i++) {
@@ -113,6 +123,7 @@ export function tryLeap(from: MoverState, input: ControlInput, ctx: MoveContext,
         s = next;
         if (!s.leaping && i > 0) break;
     }
+    if (onTop !== undefined && !s.leaping && s.mode === "ground" && Math.abs(s.y - onTop) < 0.03) return "clears";
     return (s.x - from.x) * ux + (s.z - from.z) * uz >= past ? "clears" : "short";
 }
 

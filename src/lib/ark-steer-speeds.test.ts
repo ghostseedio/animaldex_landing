@@ -57,7 +57,8 @@ test("the run by the stat: a faster kind keeps up more of its top; never under i
 });
 
 test("a rig's cover: the faster of its run and gallop, by distance at most 3.5 times the clip and the cadence cap; none without a rig clip", () => {
-    // (The zebra's run clip: 3.02 body lengths a second, 0.316 s a cycle; 6 cycles a second at its size: 3.02 x 1.896 lengths a second.)
-    assert.ok(Math.abs(runCover("plains-zebra", 2, 1.5)! - 3.02 * Math.min(3.5, 0.316 * 6) * 2) < 1e-9);
+    // (The zebra's run clip: 3.02 body lengths a second, 0.317 s a cycle; its gallop (STRUGGLE): 8.468, 0.3322 s; 6 cycles a
+    // second at its size: the gallop's 8.468 x 1.993 lengths a second, the faster.)
+    assert.ok(Math.abs(runCover("plains-zebra", 2, 1.5)! - 8.468 * Math.min(3.5, 0.3322 * 6) * 2) < 1e-9);
     assert.equal(runCover("no-such-kind", 2, 1.5), null);
 });
