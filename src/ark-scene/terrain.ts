@@ -959,8 +959,9 @@ float arkPuddle = 0.0;`)
             vec3 stone = mix(${linearVec3("#6f6a60")}, ${linearVec3("#9a8f7c")}, stoneId) * mix(0.75, 1.15, arkHash(ci + 9.7));
             stone = mix(stone, ${linearVec3("#5b4a3a")}, step(0.82, stoneId) * 0.6);
             vec3 gravel = mix(${linearVec3("#5a5044")} * (0.85 + 0.3 * arkNoise(p * 6.0)), stone * (0.8 + 0.3 * (1.0 - sqrt(d1) / radius)), seam);
-            // Silt deeper down: dark, soft, with sunken leaves.
-            vec3 silt = ${linearVec3("#3e3428")} * (0.85 + 0.3 * arkFbm(p * 0.6));
+            // Silt deeper down: soft olive-brown, with sunken leaves (LOOK, the owner 12-04: a real lake's bed in the light,
+            // not the near-black it read as through the water).
+            vec3 silt = ${linearVec3("#6b5b42")} * (0.85 + 0.3 * arkFbm(p * 0.6));
             float leaf = smoothstep(0.78, 0.86, arkNoise(p * 3.1 + 7.0)) * smoothstep(0.4, 1.4, bedDepth2);
             silt = mix(silt, ${linearVec3("#5a3d22")}, leaf * 0.8);
             // Where the gravel gives way to silt: the shallows (and the faster river) keep their stones.
@@ -968,7 +969,7 @@ float arkPuddle = 0.0;`)
             vec3 bedTone2 = mix(silt, mix(silt, gravel, near), stony);
             // Algae: green patches on the stones and the silt, thicker where it is shallow and lit.
             float algae = smoothstep(0.5, 0.75, arkFbm(p * 0.45 + 11.0)) * (1.0 - smoothstep(1.5, 4.0, bedDepth2));
-            bedTone2 = mix(bedTone2, ${linearVec3("#4d6a2a")} * (0.8 + 0.4 * arkNoise(p * 4.0)), algae * 0.65);
+            bedTone2 = mix(bedTone2, ${linearVec3("#4d6a2a")} * (0.8 + 0.4 * arkNoise(p * 4.0)), algae * 0.45);
             // At sea, where there is no sand: dark rock with weed instead of drowned grass.
             vec3 seaRock = mix(${linearVec3("#5d5a52")}, ${linearVec3("#3f4a32")}, smoothstep(0.45, 0.7, arkFbm(p * 0.3 + 2.0))) * (0.85 + 0.25 * arkNoise(p * 2.2));
             bedTone2 = mix(seaRock, bedTone2, fresh);
@@ -996,7 +997,10 @@ float arkPuddle = 0.0;`)
     // blue-green and darker the deeper it lies (never blown out white), with sand ripples on the bed.
     float depthBelow = mix(envSeaLevel, ${FRESH}, step(0.5, vArkRock.z)) - world.y;
     if (depthBelow > 0.0) {
-        vec3 absorb = exp(-depthBelow * vec3(0.45, 0.15, 0.1)) * mix(1.0, 0.8, smoothstep(0.0, 2.0, depthBelow));
+        // (Fresh water, LOOK 12-04: its own, milder and greener: the light to a pond's bed and back loses some red and
+        // some blue to what is dissolved in it; the water over it adds its own colour with the path, \`WATER_FRAGMENT\`.)
+        float freshBedHere = step(0.5, vArkRock.z);
+        vec3 absorb = exp(-depthBelow * mix(vec3(0.45, 0.15, 0.1), vec3(0.24, 0.1, 0.17), freshBedHere)) * mix(1.0, mix(0.8, 0.92, freshBedHere), smoothstep(0.0, 2.0, depthBelow));
         float bedRipple = sin(dot(p, vec2(0.6, 0.8)) * 5.5 + arkNoise(p * 0.7) * 4.0) * 0.5 + 0.5;
         diffuseColor.rgb *= absorb * (0.92 + 0.12 * bedRipple * (1.0 - smoothstep(-2.0, 0.0, -depthBelow + 2.0) * 0.0));
     }
@@ -1165,7 +1169,9 @@ void main() {
     vec3 coralThrough = living * mix(vec3(0.95, 0.9, 0.85), vec3(0.35, 0.65, 0.8), smoothstep(1.5, 9.0, depth));
     body = mix(body, body * 1.2 + vec3(0.03, 0.035, 0.025), halo * 0.4);
     body = mix(body, coralThrough, coralSeen * 0.78);
-    body = mix(body, lake * mix(1.0, 0.8, smoothstep(0.5, 3.0, depth)), fresh);
+    // (Fresh water: the colour deep water of the lake's own kind shows, green-teal deepening to a dark green-blue; how
+    // much of it is seen over the bed is the path the light travels in it, below.)
+    body = mix(body, mix(lake * 0.62, vec3(0.03, 0.095, 0.09), smoothstep(1.5, 6.0, depth)), fresh);
     // p5 (crater): fresh water deeper than the lake's and the river's (the crater lake's middle, 9 m): a deep blue-green.
     body = mix(body, vec3(0.012, 0.085, 0.13), 0.82 * smoothstep(4.0, 8.5, depth) * fresh);
     body *= arkCloudShade(vWorld) * mix(0.1, 1.0, daylight * daylight);
@@ -1179,6 +1185,19 @@ void main() {
     vec3 r = reflect(-view, n);
     vec3 skyColour = mix(skyHorizon, skyZenith, pow(clamp(r.y, 0.0, 1.0), 0.35));
     vec3 colour = mix(body, skyColour, clamp(fresnel * 1.1, 0.0, 0.72));
+    // LOOK (the owner, 2026-12-04: rivers and ponds, "whichever's most realistic"): fresh water as a clear lake or river
+    // is seen. The bed shows through where it is shallow or looked into from above; the water's own colour takes over with
+    // the path the light travels in it (the depth over the view's steepness: more at a glance across it, less straight
+    // down; never black); over that, by Fresnel, the sky mirrored, and at a low glance the banks.
+    float freshAlpha = 1.0;
+    if (fresh > 0.001) {
+        float murk = 1.0 - exp(-0.42 * depth / max(facing, 0.22));
+        vec3 banks = vec3(0.035, 0.06, 0.03) * mix(0.12, 1.0, daylight) * arkCloudShade(vWorld);
+        vec3 mirrored = mix(banks, skyColour, smoothstep(0.0, 0.2, r.y));
+        float mirror = clamp(fresnel, 0.0, 0.8);
+        freshAlpha = mirror + (1.0 - mirror) * murk;
+        colour = mix(colour, (mirror * mirrored + (1.0 - mirror) * murk * body) / max(freshAlpha, 1e-3), fresh);
+    }
     float glint = pow(max(dot(r, sunDirection), 0.0), 220.0);
     // A tight glint and a broader sheen, broken by the ripples.
     float sheen = pow(max(dot(r, sunDirection), 0.0), 28.0) * 0.12;
@@ -1225,7 +1244,8 @@ void main() {
     alpha = max(alpha, max(fresnel, foam));
     // Fresh water (the owner, 2026-11-30: rivers and ponds "more ultra realistic"): clear at the edges so the bed shows,
     // darkening with depth; it was held 82% opaque everywhere, a flat sheet with nothing under it.
-    alpha = mix(alpha, max(mix(0.14, 0.9, smoothstep(0.2, 3.2, depth)), max(fresnel * 0.9, foam)), fresh);
+    // (LOOK 12-04: its share over the bed is the mirror and the path in it, above; the sun's glint and the foam on top.)
+    alpha = mix(alpha, max(freshAlpha, max(foam, clamp(sunOnWater * sunLit * 0.6, 0.0, 1.0))), fresh);
     // Seen from under the water (graphics pass): the bright Snell's window overhead, rippling, and outside it the
     // surface mirrors the dim blue-green below (total internal reflection). Opaque, never a hole to the sky.
     if (cameraPosition.y < seaLevel - 0.02) {
