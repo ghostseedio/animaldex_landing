@@ -31,7 +31,7 @@ import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
-import {arkBarTone, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
+import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
@@ -70,6 +70,8 @@ export interface ControlDriver {
     limits?(): {sessionLeft: number; dayLeft: number} | null;
     /** PC-FEEL: its Fed bar from the server (live), or null: not known (the scene's own bar, if any, stands). */
     fed?(): ArkStatusBar | null;
+    /** Lane SURFACES: its Energy bar from the server (control-ok's `energy`), null when the server doesn't know. */
+    energy?(): ArkStatusBar | null;
     /** PC-FEEL (resume12): what to do now, one prompt at a time (`LiveDriver.prompt`); none: nothing to say. */
     prompt?(): SteerPrompt | null;
     /** An engine act has the body (live; practice never has one). */
@@ -213,10 +215,14 @@ export type {SteerPrompt};
 /** The Fed bar's fill when the server says hungry (a state, not a measure: empty means hungry, `bar-set.ts`). */
 const HUNGRY_BAR = 0.1;
 
-/** Its bars with the server's Fed over the scene's (the server is what Hunt reads); unchanged when the server doesn't know. */
-export function withFed(bars: ArkStatusBars | null, fed: ArkStatusBar | null): ArkStatusBars | null {
-    if (!fed) return bars;
-    return {fed, health: bars?.health ?? null, energy: bars?.energy ?? null, age: bars?.age ?? null};
+/**
+ * Its bars with the server's Fed over the scene's (the server is what Hunt reads), and the server's Energy where the scene
+ * has none (lane SURFACES: control-ok's `energy`); unchanged when the server doesn't know.
+ */
+export function withFed(bars: ArkStatusBars | null, fed: ArkStatusBar | null, energy: ArkStatusBar | null = null): ArkStatusBars | null {
+    const ownEnergy = bars?.energy ?? energy;
+    if (!fed && ownEnergy === (bars?.energy ?? null)) return bars;
+    return {fed: fed ?? bars?.fed ?? null, health: bars?.health ?? null, energy: ownEnergy, age: bars?.age ?? null};
 }
 
 export type LiveTargets = {
@@ -263,6 +269,8 @@ export class LiveDriver implements ControlDriver {
     private searchM: number | null = null;
     /** The server knows its hunger (control-ok's `hunger`): only then does the METER's HUNGRY flag say fed or hungry. */
     private hungerKnown = false;
+    /** The server's energy for it at control-ok (lane SURFACES), null when it doesn't know its kind's activity. */
+    private energyKnown: ArkEnergy | null = null;
     /** PC-FEEL (egg raids): the autopilot on its way to a clutch, and the raids in flight by their seq. */
     private nestHunt: SteerNest | null = null;
     private nestProgress: RaidProgress = {best: Infinity, since: 0};
@@ -316,6 +324,7 @@ export class LiveDriver implements ControlDriver {
         if (this.island === "wild" && session.rangeAt && this.canopy) this.rangeAt = session.rangeAt;
         this.searchM = session.searchM ?? null;
         this.hungerKnown = session.hunger === true;
+        this.energyKnown = session.energy ?? null;
         this.emit({kind: "started", session});
     }
 
@@ -546,6 +555,11 @@ export class LiveDriver implements ControlDriver {
         return null;
     }
 
+    /** Lane SURFACES: its Energy bar from the server's energy (null: not known). */
+    energy(): ArkStatusBar | null {
+        return this.energyKnown ? arkEnergyBar(this.energyKnown) : null;
+    }
+
     actions(): ActionState[] {
         const waiting = this.pending.size > 0;
         return this.buttons.map((b, index) => {
@@ -755,7 +769,7 @@ export class PlayerControl {
             // (PC-FEEL resume12: one prompt, and the button it points to glows.)
             const prompt = frame ? (this.driver.prompt?.() ?? null) : null;
             const actions = this.driver.actions().map((action) => (prompt?.glow && action.id === prompt.glow && action.enabled ? {...action, glow: true} : action));
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: withFed(this.o.bars?.() ?? null, this.driver.fed?.() ?? null), notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: withFed(this.o.bars?.() ?? null, this.driver.fed?.() ?? null, this.driver.energy?.() ?? null), notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
         }
         return {frame, camera: this.cameraPose};
     }

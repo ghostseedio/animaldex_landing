@@ -61,6 +61,9 @@ import {forestAt} from "@/ark-control/forest-live";
 import {arkDayAt} from "@/lib/ark-clock";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
+import {decodeAtlas, sheetOf} from "@/ark-scene/positions/positions";
+import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
+import positionsAtlasV3 from "@/ark-scene/positions/atlas-v3.json";
 
 declare const __ARK_CONTROL_STAMP__: string | undefined;
 
@@ -176,13 +179,18 @@ const voyageStart = Date.parse(process.env.ARK_VOYAGE_START ?? "");
 const forestOn = process.env.ARK_FORESTRY_FROM_DAY !== undefined && Number.isFinite(forestFrom) && Number.isFinite(voyageStart);
 log(forestOn ? `forestry on from Ark day ${forestFrom}` : "forestry off (set ARK_FORESTRY_FROM_DAY and ARK_VOYAGE_START as voyage_config has them)");
 
+// Lane SURFACES (control-ok `energy`): each kind's activity as the engine reads it when none is stored, the positions
+// atlas sheet's (`awake.ts` activityOf), from the world's own atlas (its kind's wild sheet on the town: the atlas has the wild's).
+const positionsAtlas = decodeAtlas(process.env.ARK_WORLD === "v3" ? positionsAtlasV3 : positionsAtlasV2);
+const activityOn = (island: IslandId) => (slug: string): string | null => (sheetOf(positionsAtlas, slug, island) ?? sheetOf(positionsAtlas, slug, "wild"))?.activity || null;
+
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
 const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island)}));
 }
 
 const app = new ControlApp({

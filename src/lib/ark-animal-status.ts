@@ -558,6 +558,11 @@ export function arkEnergy(awake: (epochSeconds: number) => boolean, epoch: numbe
     return {value: round(value), awake: now, since: snap ? snap(first) : first};
 }
 
+/** The energy bar for an energy (the card's; the steering HUD's from the server's, `ark-day-energy.ts`). */
+export function arkEnergyBar(energy: ArkEnergy | null): ArkStatusBar | null {
+    return energyBar(energy);
+}
+
 function energyBar(energy: ArkEnergy | null): ArkStatusBar | null {
     if (!energy || !Number.isFinite(energy.value)) return null;
     const value = Math.min(Math.max(energy.value, ARK_ENERGY_FLOOR), 1);

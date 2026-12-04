@@ -63,6 +63,8 @@ import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/
 import {ZONE_SITES} from "@/ark-scene/world";
 import {RELEASE_HOLD_S, RELEASE_WALK_MAX_S} from "@/ark-scene/positions/release-path";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
+import {arkDayEnergy} from "@/lib/ark-day-energy";
+import type {ArkEnergy} from "@/lib/ark-animal-status";
 
 export interface ClientLink {
     send(data: ArrayBuffer | string): void;
@@ -164,6 +166,12 @@ export type RoomOptions = {
     homeOf?: HomeLookup;
     /** The Ark day at a moment (epoch ms), for the HUNGRY flag from the session check's `dueFrom`. Absent: never set. */
     arkDay?: (nowMs: number) => number;
+    /**
+     * Its kind's activity (diurnal, nocturnal, crepuscular, cathemeral, any) by slug on this island, as the engine reads it
+     * when none is stored (the positions atlas sheet's, `awake.ts` activityOf): control-ok's `energy` is worked out from it.
+     * Absent, or null for a kind: its energy is not sent (the page says not known).
+     */
+    activityOf?: (slug: string) => string | null;
     /** A watcher's snapshot rate cap (Hz; lane PC-LIVE-SERVER's scope says 5). Absent: its tier's rate (contract §6.5). */
     watcherHz?: number;
     /** The room's cap on controlled animals (contract §6.5: `MAX_CONTROLLERS_PER_ROOM`; tests set others). */
@@ -310,6 +318,8 @@ export type Session = {
     behaviourAt: Record<string, number>;
     /** When this session's last behaviour puts were made (M2 records at most `BEHAVIOUR_MOST` a minute). */
     behaviourPuts: number[];
+    /** What its energy over its day is worked out from (`lib/ark-day-energy.ts`): its ids and its kind's activity; null: not known. */
+    sleeper: {id: string; species: string | null; kind: string | null; activity: string} | null;
 };
 
 const randomToken = (): string => {
@@ -349,6 +359,22 @@ export function homeRadius(a: Abilities): number {
 export function defaultHomeOf(facts: AnimalFacts, a: Abilities): HomeDisc {
     const site = facts.area ? ZONE_SITES.farm_garden : ZONE_SITES[facts.zone] ?? ZONE_SITES.grassland;
     return {x: site.x, z: site.z, r: Math.max(site.clearing, homeRadius(a))};
+}
+
+/** What its energy is worked out from: its ids and its kind's activity (null without one). */
+function sleeperOf(animal: Pick<StoreAnimal, "id" | "species_profile_id" | "kind_species_profile_id">, activity: string | null): Session["sleeper"] {
+    return activity ? {id: animal.id, species: animal.species_profile_id ?? null, kind: animal.kind_species_profile_id ?? null, activity} : null;
+}
+
+/**
+ * control-ok's `energy` (lane SURFACES, coordinator 70, 12-04: the steering panel's Energy "not known"): its energy over
+ * its day now, from its sleep and its kind's activity on the island's clock (`lib/ark-day-energy.ts`, the engine's own
+ * awake rule); nothing when it is not known (no activity, or it never sleeps in a day).
+ */
+function energyField(s: Pick<Session, "sleeper">, nowMs: number): {energy?: ArkEnergy} {
+    if (!s.sleeper) return {};
+    const energy = arkDayEnergy({id: s.sleeper.id, species_profile_id: s.sleeper.species, kind_species_profile_id: s.sleeper.kind}, s.sleeper.activity, nowMs / 1000);
+    return energy ? {energy} : {};
 }
 
 export class Room {
@@ -664,7 +690,7 @@ export class Room {
                 client.sessionId = s.id;
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
-                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now())});
                 this.sendEggs(client, s);
                 return;
             }
@@ -831,7 +857,8 @@ export class Room {
             lastBeatOkAt: calledAt,
             kind: engineCheck.kind ?? animal.kind_species_profile_id ?? animal.species_profile_id ?? null,
             behaviourAt: {},
-            behaviourPuts: []
+            behaviourPuts: [],
+            sleeper: sleeperOf(animal, this.o.activityOf?.(animal.slug) ?? null)
         };
         this.sessions.set(s.id, s);
         this.byAnimal.set(s.animalId, s.id);
@@ -842,7 +869,7 @@ export class Room {
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now())});
         this.sendEggs(client, s);
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
