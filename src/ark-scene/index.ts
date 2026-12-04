@@ -300,6 +300,7 @@ import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders,
 import {airFloorOf, setAirFloor} from "@/ark-scene/air-clear";
 import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
+import {trunkFace, trunkGap} from "@/ark-scene/control/trunk-face";
 import {roomFrame, wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand";
@@ -7416,28 +7417,24 @@ const walkOf = (slug: string): number => {
      * PC-FEEL #9: the bark of the trunk a live climber is on (off its crown's wood: its mover's climb up or down a trunk),
      * by the scene's own colliders (a watcher has no control terrain): the nearest trunk within `reach` of it at its
      * height, its belly to the bark, its body along the trunk, head up (or head down: `down`). Null: none there.
+     * (The trunk as drawn at its height, leaning and tapering, `trunk-face.ts`: read at its foot, a climber a metre or
+     * two up a leaning trunk was past its reach and drawn level, parallel to the floor.)
      */
     const steeredTrunkFace = (x: number, y: number, z: number, down: boolean, reach: number): SurfacePoint | null => {
         const set = world ? sceneColliders(world, townWorld) : null;
         if (!set) return null;
-        let best: Collider | null = null;
+        let best: Extract<Collider, {shape: "circle"}> | null = null;
         let bestD = Infinity;
         for (const c of set.near(x, z, reach + 1)) {
             if (c.kind !== "trunk" || c.shape !== "circle" || y < c.y0 - 0.1 || y > c.y1 + 0.3) continue;
-            const d = Math.hypot(x - c.cx, z - c.cz) - c.r;
+            const d = trunkGap(c, x, y, z);
             if (d < bestD) {
                 bestD = d;
                 best = c;
             }
         }
-        if (!best || best.shape !== "circle" || bestD > reach) return null;
-        const l = Math.hypot(x - best.cx, z - best.cz);
-        if (l < 1e-6) return null;
-        const nx = (x - best.cx) / l;
-        const nz = (z - best.cz) / l;
-        // (Its feet a centimetre out of the bark as drawn, never in it: `tree-climb.ts` BARK_SKIN.)
-        const r = best.r + 0.01;
-        return {x: best.cx + nx * r, y, z: best.cz + nz * r, nx, ny: 0, nz, tx: 0, ty: down ? -1 : 1, tz: 0};
+        if (!best || bestD > reach) return null;
+        return trunkFace(best, x, y, z, down);
     };
     const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const steeredBy = entry.steered ? puppetFor(entry.animal.id) : null;
