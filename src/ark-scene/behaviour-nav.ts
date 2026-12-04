@@ -20,6 +20,7 @@ import {onHamletSwitch} from "@/ark-scene/no-hamlet";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {colliderDistance, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {chunked, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
+import {navGroundKey, takeNavGround, type NavGroundAnswer} from "@/ark-scene/nav-ground";
 import {onArkWorld, TERRAIN_HALF} from "@/ark-scene/world";
 
 export type NavPoint = {x: number; z: number};
@@ -113,13 +114,29 @@ export type NavCells = {version: string; size: number; walk: Uint8Array; steep: 
  * The grid's cells as tasks, a row at a time (`behaviour-build.ts`): heights and depths first, then each inner
  * cell's slope and whether it can be walked. The same numbers in the same order as the build all at once.
  */
-export function navCellTasks(sampler: ArkWorldSampler): {tasks: BuildTask[]; cells: NavCells} {
+export function navCellTasks(sampler: ArkWorldSampler, fromWorker = true): {tasks: BuildTask[]; cells: NavCells} {
     const {size, x0, z0} = extentOf(sampler);
     const cells: NavCells = {version: sampler.version, size: size, walk: new Uint8Array(size * size), steep: new Float32Array(size * size), depth: new Float32Array(size * size), height: new Float32Array(size * size)};
     const {walk, steep, depth, height} = cells;
     // (Part C, v2: the sampler's own water depth, whose lake and river stand above the sea; absent: the sea's, below 0.)
     const waterDepth = sampler.waterDepth?.bind(sampler) ?? null;
+    // PERF 12-04: the rows the heights worker has answered for are copied from it, once a check of it passes
+    // (`nav-ground.ts`); the rows before its answer are worked out here, as all of them were.
+    const key = fromWorker && sampler.half !== undefined ? navGroundKey(sampler.half, sampler.centre) : null;
+    let worked: NavGroundAnswer | null = null;
+    const cellGround = (i: number, j: number): [number, number] => {
+        const x = x0 + (i + 0.5) * CELL;
+        const z = z0 + (j + 0.5) * CELL;
+        const h = sampler.heightAt(x, z);
+        return [Math.fround(h), Math.fround(waterDepth ? Math.max(waterDepth(x, z), 0) : h < 0 ? -h : 0)];
+    };
     const heights = chunked(() => size, 1, (j) => {
+        if (key && !worked) worked = takeNavGround(key, size, cellGround);
+        if (worked) {
+            height.set(worked.height.subarray(j * size, (j + 1) * size), j * size);
+            depth.set(worked.depth.subarray(j * size, (j + 1) * size), j * size);
+            return;
+        }
         for (let i = 0; i < size; i++) {
             const x = x0 + (i + 0.5) * CELL;
             const z = z0 + (j + 0.5) * CELL;

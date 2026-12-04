@@ -167,7 +167,7 @@ await build({
 });
 // The prebuild workers (`--prebuild`), the town's worker (`--islands`: the page builds the town in it, as the app does),
 // and the scale populations (`--population 1x`, from scripts/ark-scale-fixture.mts).
-for (const [entry, out] of [["runtime/prebuild-worker.ts", "ark-prebuild-worker.js"], ["runtime/prebuild-places-worker.ts", "ark-prebuild-places-worker.js"], ["islands/town/prebuild-worker.ts", "ark-town-worker.js"], ["islands/wild/render/ground-worker.ts", "ark-ground-worker.js"]]) {
+for (const [entry, out] of [["runtime/prebuild-worker.ts", "ark-prebuild-worker.js"], ["runtime/prebuild-places-worker.ts", "ark-prebuild-places-worker.js"], ["islands/town/prebuild-worker.ts", "ark-town-worker.js"], ["islands/wild/render/ground-worker.ts", "ark-ground-worker.js"], ["runtime/nav-ground-worker.ts", "ark-nav-worker.js"]]) {
     await build({entryPoints: [path.join(root, "src/ark-scene", entry)], outfile: path.join(site, out), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify(buildEnv)}, logLevel: "warning"});
 }
 for (const scale of ["1x", "3x"]) {

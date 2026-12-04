@@ -41,6 +41,7 @@ export function forWorld(url: string): string {
 }
 import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
 import {setGroundWorkerUrl} from "@/ark-scene/islands/wild/render/ground-stream";
+import {setNavGroundWorkerUrl} from "@/ark-scene/nav-ground";
 import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
@@ -130,6 +131,8 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     if (typeof Worker === "undefined") return {where: "skipped", ms: 0, error: "no workers"};
     // WORLD-LAYOUT streaming (a): the ground worker beside the scenery's (the v3 ground's tiles by view).
     setGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-ground-worker.js")));
+    // PERF 12-04: and the walk grids' heights worker, asked by the mount (`nav-ground.ts`).
+    setNavGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-nav-worker.js")));
     const animals = options.snapshot?.animals ?? null;
     const timeout = options.timeoutMs ?? 60_000;
     const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild}, timeout);

@@ -255,36 +255,52 @@ const UP = {nx: 0, ny: 1, nz: 0};
  * than the drawn terrain mesh).
  */
 class HeightLattice {
-    private static readonly STEP = 0.5;
-    private readonly n = Math.ceil((TERRAIN_HALF * 2) / HeightLattice.STEP) + 2;
+    static readonly STEP = 0.5;
+    private readonly n = latticeSize();
     // Doubles: a value read back must be the value first worked out (float32 would round only after the first read).
     private readonly cache = new Float64Array(this.n * this.n).fill(Number.NaN);
-    private corner(i: number, j: number): number {
+    private readonly corner = (i: number, j: number): number => {
         const k = j * this.n + i;
         let h = this.cache[k];
-        if (Number.isNaN(h)) h = this.cache[k] = groundHeight(-TERRAIN_HALF + i * HeightLattice.STEP, -TERRAIN_HALF + j * HeightLattice.STEP);
+        if (Number.isNaN(h)) h = this.cache[k] = latticeCorner(i, j);
         return h;
-    }
-    readonly at = (x: number, z: number): number => {
-        const fx = (x + TERRAIN_HALF) / HeightLattice.STEP;
-        const fz = (z + TERRAIN_HALF) / HeightLattice.STEP;
-        const i = Math.floor(fx);
-        const j = Math.floor(fz);
-        if (i < 0 || j < 0 || i >= this.n - 1 || j >= this.n - 1) return groundHeight(x, z);
-        const u = fx - i;
-        const v = fz - j;
-        // (PERF 12-04: on a corner the blend is the corner itself, to the bit, so its neighbours are not worked out for
-        // it: the walk grid's cell middles all fall on corners. A ±0 corner takes the blend, whose sum may turn -0 to 0.)
-        if (u === 0 && v === 0) {
-            const at = this.corner(i, j);
-            if (at !== 0) return at;
-        }
-        const a = this.corner(i, j);
-        const b = this.corner(i + 1, j);
-        const c = this.corner(i, j + 1);
-        const d = this.corner(i + 1, j + 1);
-        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
     };
+    readonly at = (x: number, z: number): number => latticeRead(x, z, this.n, this.corner);
+}
+const latticeSize = () => Math.ceil((TERRAIN_HALF * 2) / HeightLattice.STEP) + 2;
+/** A lattice corner's ground height (`world.ts` heightAt). */
+const latticeCorner = (i: number, j: number) => groundHeight(-TERRAIN_HALF + i * HeightLattice.STEP, -TERRAIN_HALF + j * HeightLattice.STEP);
+/** The lattice's read: between the corners `corner` gives, bilinearly; off the lattice, the ground itself. */
+function latticeRead(x: number, z: number, n: number, corner: (i: number, j: number) => number): number {
+    const fx = (x + TERRAIN_HALF) / HeightLattice.STEP;
+    const fz = (z + TERRAIN_HALF) / HeightLattice.STEP;
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return groundHeight(x, z);
+    const u = fx - i;
+    const v = fz - j;
+    // (PERF 12-04: on a corner the blend is the corner itself, to the bit, so its neighbours are not worked out for
+    // it: the walk grid's cell middles all fall on corners. A ±0 corner takes the blend, whose sum may turn -0 to 0.)
+    if (u === 0 && v === 0) {
+        const at = corner(i, j);
+        if (at !== 0) return at;
+    }
+    const a = corner(i, j);
+    const b = corner(i + 1, j);
+    const c = corner(i, j + 1);
+    const d = corner(i + 1, j + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/**
+ * PERF 12-04: the wild island's ground as the walk grid reads it from the scene's sampler (its `heightAt`, the lattice's
+ * read, here without the lattice's store; its `waterDepth` and square on v2), for the walk grid's heights worked out in
+ * a worker (`nav-ground.ts`). Null on v1 (its sampler has no square of its own).
+ */
+export function wildNavGround(): {half: number; centre: {x: number; z: number}; heightAt: (x: number, z: number) => number; waterDepth: (x: number, z: number) => number} | null {
+    if (!arkWildWorld()) return null;
+    const n = latticeSize();
+    return {half: TERRAIN_HALF, centre: {x: 0, z: 0}, heightAt: (x, z) => latticeRead(x, z, n, latticeCorner), waterDepth: wildWaterDepth};
 }
 
 /**
