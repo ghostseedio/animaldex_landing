@@ -8,8 +8,9 @@
  * The homes by kind, from the literature:
  * - western honey bee (Apis mellifera): kept in wooden hives (the Langstroth box, Langstroth 1853), several in an apiary;
  *   the entrance at the foot of the front, a landing board under it, guards on it (Butler & Free 1952).
- * - giant honey bee (Apis dorsata): one huge open comb, up to 1.5 m across, hung under a high branch, a cliff or a
- *   building's ledge, covered by a living curtain of bees several deep; at a threat the curtain sends "shimmering"
+ * - giant honey bee (Apis dorsata): a single flat, vertical comb, half an ellipse up to 1.5–2 m across and about 1 m
+ *   deep, hung from the underside of a high branch, a cliff or a building's ledge, often several colonies side by side;
+ *   both its faces covered by a living curtain of bees several deep, thickest where they cluster; at a threat the curtain sends "shimmering"
  *   waves across it, bees flipping their abdomens up in turn (Kastberger et al. 2008); its dances are on the comb's
  *   open face (Oldroyd & Wongsiri 2006).
  * - Asian honey bee (Apis cerana): parallel combs in a cavity (a tree hollow, a gap in a wall) or a small hive
@@ -60,6 +61,9 @@ export const BEE_HOME_FORM: Readonly<Record<string, BeeHomeForm>> = {
 
 type P = {x: number; y: number; z: number};
 
+/** An open comb: its top edge's middle, its half width and its depth (m), its front face's way (unit, level). */
+export type BeeComb = P & {half: number; drop: number; nx: number; nz: number};
+
 /** A colony's home in the world frame: its entrances (each hive's, each bore's, the comb's face) and the way they face. */
 export type BeeHome = {
     slug: string;
@@ -69,8 +73,11 @@ export type BeeHome = {
     entrances: Array<P & {nx: number; nz: number}>;
     /** The flowering plants its foragers visit (world frame, the flower heads' height). */
     flowers: P[];
-    /** An open comb's middle, its half width and depth (m) and the way its face looks (`open_comb` only). */
-    comb?: P & {half: number; drop: number; nx: number; nz: number};
+    /**
+     * An open nest's combs (`open_comb` only): each hung from its top edge's middle (x, y, z), its half width and depth
+     * (m), the way its front face looks; giant honey bees' colonies often hang side by side under one limb.
+     */
+    combs?: Array<BeeComb>;
 };
 
 // (On the global object, as the world's switch (`world.ts`): a loader holding two copies of the scene's modules still

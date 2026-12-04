@@ -4,14 +4,14 @@
  * trips and the sources).
  * - western honey bees: an apiary of four Langstroth hives along the back strip of the allotments, two in each gap
  *   between the sheds, their entrances to the beds (allotment holders keep bees; the beans and the flower beds feed them);
- * - giant honey bees: one open comb hung under the highest branch of the town's tallest tree;
+ * - giant honey bees: two or three flat combs side by side under one low limb of the town's tallest tree;
  * - Asian honey bees: a cavity in a garden tree's trunk, at climbing height;
  * - stingless bees: a hollow in a tree in the wood, its entrance drawn out into a resin tube.
  * Flowers: the flower beds (`solids.ts` townFlowerBeds: the park's round beds, the beds by the doors, the zoo's planters)
  * and the allotments' beds, nearest the home first, those within the kind's flight range (honey bees forage over
  * kilometres, Seeley 1995; here the nearest beds within 250 m, so the trips are seen).
  */
-import type {BeeHome} from "@/ark-scene/bee-colonies";
+import type {BeeComb, BeeHome} from "@/ark-scene/bee-colonies";
 import {allotmentShedsOf, townAllotmentBeds} from "@/ark-scene/islands/town/allotments";
 import {centroid, inBox, inPoly, local} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -24,6 +24,9 @@ const ground = (x: number, z: number) => Math.max(townHeight(x, z), townTileHeig
 
 /** A Langstroth hive as drawn (`render/bee-homes.ts`): its stand, the boxes, the entrance's height over the ground. */
 export const HIVE = {w: 0.5, d: 0.52, stand: 0.36, boxes: 2, box: 0.25, roof: 0.08, entrance: 0.39};
+
+/** The giant honey bees' combs: half their width and their depth (m): about 1.4 m across and 0.9 m deep. */
+export const GIANT_COMB = {half: 0.7, drop: 0.9};
 
 /** An apiary hive (town frame): its foot, its turn (its front, the entrance, faces +z turned by `rot`). */
 export type TownHive = {x: number; y: number; z: number; rot: number};
@@ -129,25 +132,30 @@ export function townBeeHomes(plan: TownPlan): TownBeeHomes {
         homes.push({slug: "western-honey-bee", form: "hives", island: "town", entrances, flowers: flowersNear(plan, c.x, c.z, 8, 250)});
     }
 
-    // Giant honey bees: one open comb hung in the open under the crown of the tallest park or wood tree (else any): under
-    // its lowest leaves, out from the trunk on its highest branch's side (A. dorsata hangs its comb under a stout limb,
-    // in the open below the leaves, where it is seen from afar: Oldroyd & Wongsiri 2006).
+    // Giant honey bees: two or three colonies' combs side by side along the underside of one limb of the tallest park
+    // or wood tree, its lowest drawn branch 4.5 m up or more (A. dorsata hangs its combs under stout limbs, several
+    // colonies to a tree, Oldroyd & Wongsiri 2006). The first hangs under the drawn branch's point; the others in along
+    // the limb toward the trunk, the limb rising outward about 1 in 3 as the drawn ones do. Each comb runs along its
+    // limb, its faces to either side.
     const tall = [...treesIn(plan, ["park", "wood", "churchyard"], trees), ...trees.filter((t) => !t.low).sort((a, b) => b.height - a.height)];
     for (const tree of tall) {
-        if (tree.crownBase < 4.5) continue;
-        const branch = townTreePerches(tree).filter((p) => p.tag === "branch").sort((a, b) => b.y - a.y)[0];
-        let nx = branch ? branch.x - tree.x : 1;
-        let nz = branch ? branch.z - tree.z : 0;
-        const m = Math.hypot(nx, nz);
-        if (m < 0.05) continue;
-        nx /= m;
-        nz /= m;
+        const limb = townTreePerches(tree)
+            .filter((p) => p.tag === "branch" && p.y - tree.y >= GIANT_COMB.drop + 3.6 && Math.hypot(p.x - tree.x, p.z - tree.z) > tree.trunk + GIANT_COMB.half * 2 + 0.4)
+            .sort((a, b) => a.y - b.y)[0];
+        if (!limb) continue;
         taken.add(tree.id);
-        // (Its top along the limb, a metre and a bit out from the bark, a hand under the lowest leaves; its face across.)
-        const out = tree.trunk + 1.2;
-        const comb = {x: tree.x + nx * out, y: tree.y + tree.crownBase - 0.15, z: tree.z + nz * out, half: 0.55, drop: 0.75, nx: -nz, nz: nx};
-        const face = {x: comb.x + comb.nx * 0.06, y: comb.y - comb.drop * 0.5, z: comb.z + comb.nz * 0.06, nx: comb.nx, nz: comb.nz};
-        homes.push({slug: "giant-honey-bee", form: "open_comb", island: "town", entrances: [face], flowers: flowersNear(plan, tree.x, tree.z, 8, 250), comb});
+        const reach = Math.hypot(limb.x - tree.x, limb.z - tree.z);
+        const ux = (limb.x - tree.x) / reach;
+        const uz = (limb.z - tree.z) / reach;
+        const combs: BeeComb[] = [];
+        for (let k = 0; k < 3; k++) {
+            const d = reach - GIANT_COMB.half * 0.4 - k * (GIANT_COMB.half * 2 + 0.25);
+            if (d - GIANT_COMB.half < tree.trunk + 0.3) break;
+            const y = limb.y - (reach - d) / 3 - 0.14;
+            combs.push({x: tree.x + ux * d, y, z: tree.z + uz * d, half: GIANT_COMB.half, drop: GIANT_COMB.drop, nx: -uz, nz: ux});
+        }
+        const entrances = combs.map((c) => ({x: c.x + c.nx * 0.1, y: c.y - c.drop * 0.5, z: c.z + c.nz * 0.1, nx: c.nx, nz: c.nz}));
+        homes.push({slug: "giant-honey-bee", form: "open_comb", island: "town", entrances, flowers: flowersNear(plan, tree.x, tree.z, 8, 250), combs});
         break;
     }
 
@@ -181,5 +189,5 @@ export function townBeeHomes(plan: TownPlan): TownBeeHomes {
 /** The homes moved into the world (the town's origin). */
 export function worldBeeHomes(homes: readonly BeeHome[], origin: {x: number; z: number}): BeeHome[] {
     const at = <T extends {x: number; z: number}>(p: T): T => ({...p, x: p.x + origin.x, z: p.z + origin.z});
-    return homes.map((h) => ({...h, entrances: h.entrances.map(at), flowers: h.flowers.map(at), comb: h.comb ? at(h.comb) : undefined}));
+    return homes.map((h) => ({...h, entrances: h.entrances.map(at), flowers: h.flowers.map(at), combs: h.combs?.map(at)}));
 }

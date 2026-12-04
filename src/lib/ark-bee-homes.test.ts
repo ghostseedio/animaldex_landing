@@ -82,10 +82,20 @@ test("bee homes: the town's apiary, comb, cavity and hollow (the plan's own allo
     }
     assert.equal(by.get("western-honey-bee")!.entrances.length, 4);
     for (const e of by.get("western-honey-bee")!.entrances) assert.ok(Math.abs(e.y - (hives[0].y + HIVE.entrance)) < 0.5);
-    // The giant honey bees' open comb hangs high under a branch, its face out from the trunk.
+    // The giant honey bees' combs: side by side under one limb of one tree, high up, along the limb (faces across it).
     const giant = by.get("giant-honey-bee")!;
     assert.equal(giant.form, "open_comb");
-    assert.ok(giant.comb && giant.comb.y > 4, "high up");
+    const combs = giant.combs!;
+    assert.ok(combs.length >= 1 && combs.length <= 3, `${combs.length} combs`);
+    for (let i = 1; i < combs.length; i++) assert.ok(Math.hypot(combs[i].x - combs[i - 1].x, combs[i].z - combs[i - 1].z) > combs[i].half * 2, "side by side, clear");
+    const tree = townTrees(plan).find((t) => combs.every((c) => Math.hypot(c.x - t.x, c.z - t.z) < 12))!;
+    assert.ok(tree, "one tree");
+    for (const c of combs) {
+        assert.ok(c.y - c.drop - tree.y > 3, "high over the ground");
+        const radial = Math.atan2(c.x - tree.x, c.z - tree.z);
+        assert.ok(Math.abs(Math.sin(Math.atan2(c.nx, c.nz) - radial)) > 0.99, "faces across its limb");
+    }
+    assert.equal(giant.entrances.length, combs.length);
     // The cavities are in trunks (on a drawn tree's bark, at climbing height).
     const trees = townTrees(plan);
     for (const slug of ["asian-honey-bee", "australian-stingless-bee"]) {
@@ -107,7 +117,7 @@ test("bee homes: the town's apiary, comb, cavity and hollow (the plan's own allo
 });
 
 test("bee homes: the colony's own bees: guards on the landing, the curtain's shimmering wave, dancers on the comb", () => {
-    const comb: BeeHome = {slug: "giant-honey-bee", form: "open_comb", island: "town", entrances: [{x: 0, y: 9.6, z: 0.06, nx: 0, nz: 1}], flowers: [], comb: {x: 0, y: 10, z: 0, half: 0.55, drop: 0.75, nx: 0, nz: 1}};
+    const comb: BeeHome = {slug: "giant-honey-bee", form: "open_comb", island: "town", entrances: [{x: 0, y: 9.6, z: 0.06, nx: 0, nz: 1}], flowers: [], combs: [{x: 0, y: 10, z: 0, half: 0.55, drop: 0.75, nx: 0, nz: 1}]};
     // The curtain covers the comb's face, out of the sheet; a wave lifts a band of it, then it settles.
     let lifted = 0;
     let most = 0;
@@ -115,7 +125,9 @@ test("bee homes: the colony's own bees: guards on the landing, the curtain's shi
         let up = 0;
         for (let i = 0; i < COLONY_BEES.open_comb.curtain; i++) {
             const b = colonyBee(comb, "curtain", i, t);
-            assert.ok(b.z > 0 && b.z < 0.1 && b.y <= 10.01 && b.y >= 10 - 0.76 && Math.abs(b.x) <= 0.56);
+            // (On either face, out of the sheet: a layer or two over its drawn face.)
+            assert.ok(Math.abs(b.z) > 0.005 && Math.abs(b.z) < 0.14 && b.y <= 10.01 && b.y >= 10 - 0.76 && Math.abs(b.x) <= 0.56);
+            assert.equal(Math.sign(b.z), Math.sign(b.nz));
             if (b.lift > 0.5) up++;
         }
         if (up) lifted++;

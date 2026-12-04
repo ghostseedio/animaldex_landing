@@ -7,7 +7,7 @@
  */
 import {BufferGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, Object3D, SphereGeometry, type Material} from "three";
 import {beeFlies, type BeeHome} from "@/ark-scene/bee-colonies";
-import {COLONY_BEES, colonyBee} from "@/ark-scene/bee-colony-bees";
+import {COLONY_BEES, colonyBee, combFace} from "@/ark-scene/bee-colony-bees";
 import {merge, paint, place, propMaterial} from "@/ark-scene/props/kit";
 import {hiveBox, hollow} from "@/ark-scene/props/shapes";
 
@@ -15,21 +15,28 @@ import {hiveBox, hollow} from "@/ark-scene/props/shapes";
 export const COLONY_REACH = {bees: 40, curtain: 32, dancers: 16};
 
 /**
- * The giant honey bees' comb under its curtain: a single sheet hung from its top edge (`half` either side, `drop`
- * deep), its face +z; the bees' backs mottled amber and brown over it, the comb's pale wax showing at the rim.
+ * A giant honey bees' comb under its curtain: one flat, vertical sheet, half an ellipse hung from its top edge (`half`
+ * either side, `drop` deep), both faces a golden-brown carpet of bees several deep (a lens, thickest where they
+ * cluster low in the middle: `combFace`), its face +z. Lumpy with bodies; the comb's pale wax only at the very top.
  */
 export function openCombGeometry(half: number, drop: number): BufferGeometry {
-    const sheet = new SphereGeometry(1, 22, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-    sheet.scale(half, drop, 0.05);
-    const curtain = paint(sheet, new Color("#7a5420"), (y, i, x) => {
-        const rim = Math.max(0, Math.hypot(x / half, y / drop) - 0.9) * 4;
-        const mottle = 0.75 + 0.3 * Math.abs(Math.sin(x * 61 + y * 47 + (i % 7))) * Math.abs(Math.sin(x * 23 - y * 71));
-        return mottle * (1 + rim * 0.5);
+    const sheet = new SphereGeometry(1, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    const position = sheet.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+        const across = position.getX(i);
+        const down = -position.getY(i);
+        const side = Math.sign(position.getZ(i)) || 1;
+        // (The carpet of bodies: a fine lumpiness over the lens.)
+        const lumps = 0.006 * Math.sin(across * 57 + down * 23) * Math.sin(down * 61 - across * 19);
+        position.setXYZ(i, across * half, -down * drop, side * (combFace(across, down) + (Math.abs(position.getZ(i)) > 0.02 ? lumps : 0)));
+    }
+    sheet.computeVertexNormals();
+    return paint(sheet, new Color("#a8782c"), (y, i, x) => {
+        // (Bodies packed head up: amber and dark bands down the carpet, broken up bee by bee.)
+        const mottle = 0.7 + 0.22 * Math.sin(y * 140 + Math.sin(x * 37) * 3) + 0.14 * Math.sin(x * 211 + y * 23) * Math.sin(y * 173 - x * 41) + 0.06 * ((i * 7) % 3);
+        // (The top edge where the comb is fixed: old wax, darker.)
+        return y > -0.04 ? 0.55 : mottle;
     });
-    // The comb's foot along the branch, old dark wax.
-    const top = new CylinderGeometry(0.035, 0.035, half * 2, 8);
-    top.rotateZ(Math.PI / 2);
-    return merge([curtain, paint(top, new Color("#5a3f1c"))]);
 }
 
 /** A stingless bees' entrance: a short tube of resin and wax out of a small hole, its axis along +z. */
@@ -94,7 +101,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
         const door = home.entrances[0];
         if (!door) continue;
         const turn = Math.atan2(door.nx, door.nz);
-        if (home.form === "open_comb" && home.comb) add(openCombGeometry(home.comb.half, home.comb.drop), home.comb.x, home.comb.y, home.comb.z, Math.atan2(home.comb.nx, home.comb.nz), true);
+        if (home.form === "open_comb") for (const comb of home.combs ?? []) add(openCombGeometry(comb.half, comb.drop), comb.x, comb.y, comb.z, Math.atan2(comb.nx, comb.nz), true);
         else if (home.form === "cavity") add(hollow(0.06, true), door.x, door.y, door.z, turn);
         else if (home.form === "resin_hollow") add(resinTubeGeometry(), door.x - door.nx * 0.1, door.y, door.z - door.nz * 0.1, turn);
     }
@@ -115,7 +122,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
         let n = 0;
         if (!Number.isNaN(eye.x)) {
             for (const home of homes) {
-                const at = home.comb ?? home.entrances[0];
+                const at = home.combs?.[0] ?? home.entrances[0];
                 if (!at) continue;
                 const d = Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z);
                 if (d > COLONY_REACH.bees) continue;
@@ -130,9 +137,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
                 for (const [role, count] of roles) {
                     for (let i = 0; i < count; i++) {
                         const b = colonyBee(home, role, i, epoch);
-                        const nx = home.comb?.nx ?? 0;
-                        const nz = home.comb?.nz ?? 0;
-                        o.position.set(b.x + nx * b.lift * 0.025, b.y, b.z + nz * b.lift * 0.025);
+                        o.position.set(b.x + b.nx * b.lift * 0.025, b.y, b.z + b.nz * b.lift * 0.025);
                         // (On the comb a bee's head is up the comb, its back to the camera's side: pitched to the face.)
                         if (role === "curtain" || role === "dancer") o.rotation.set(-Math.PI / 2 + b.lift * 0.9, b.yaw, Math.PI, "YXZ");
                         else o.rotation.set(0, b.yaw, 0);

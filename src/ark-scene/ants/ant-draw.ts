@@ -31,8 +31,9 @@ import {
     TorusGeometry,
     CylinderGeometry,
     PlaneGeometry,
+    Matrix4,
     type Material,
-    type Vector3
+    Vector3
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -57,12 +58,14 @@ import {
     searchers,
     seedOf,
     standoff,
+    tendsHost,
     trailNow,
     trailPath,
     trailWorkers,
     u01,
     weaverChains,
     type AntFood,
+    type AntKind,
     type AntLoad,
     type AntSink,
     type CanopyPoint,
@@ -214,6 +217,7 @@ export class AntColonies {
     private readonly finder = new Float32Array(9);
     private colonies: ColonyState[] = [];
     private membersKey = "";
+    private hostsKey = "";
     private foods: AntFood[] = [];
     private tier: AntTier = "high";
     private reduced = false;
@@ -221,8 +225,10 @@ export class AntColonies {
     private leafCount = 0;
     private blobCount = 0;
     private readonly materials: Material[] = [];
-    private readonly ribbonMaterialScent = new MeshStandardMaterial({color: 0x2c2418, roughness: 1, transparent: true, opacity: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
+    // (A worn trail through the litter reads as a paler line of bare soil, its dark ants on it.)
+    private readonly ribbonMaterialScent = new MeshStandardMaterial({color: 0x8a7354, roughness: 1, transparent: true, opacity: 0.15, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
     private readonly ribbonMaterialCleared = new MeshStandardMaterial({color: 0x6f5a40, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2});
+    private readonly speckMaterial = new MeshStandardMaterial({color: 0x1a120c, roughness: 0.8});
     private stats = {drawn: 0, colonies: 0, trails: 0, ms: 0};
 
     constructor(private readonly host: AntHost) {
@@ -291,8 +297,11 @@ export class AntColonies {
         this.colonies = [];
         for (const [k, list] of Array.from(groups)) {
             list.sort((a, b) => (a.id < b.id ? -1 : 1));
-            const first = list[0];
-            const kind = antKindOf(first.slug)!;
+            const kind = antKindOf(list[0].slug)!;
+            // (A colony that tends sap-suckers nests by its herd (carpenter ants by the aphids and cicadas of their own
+            // tree's crown, Hölldobler & Wilson 1990): its nest at the member nearest a host it tends on the island, when
+            // one is aboard; else its first member's place. A real member's place either way; the same for every viewer.)
+            const first = herdAnchor(list, kind, this.foods) ?? list[0];
             const seed = seedOf(k);
             let nest = {x: first.x, y: this.host.groundY(first.x, first.z), z: first.z};
             let trunk: Colony["trunk"] = null;
@@ -335,6 +344,12 @@ export class AntColonies {
     /** Real food the record has: bodies lying where they died, sap-sucking Ark animals (`colony.ts`). */
     setFoods(foods: readonly AntFood[]) {
         this.foods = foods.slice();
+        // (The herds a colony nests by: a host coming or going re-sites the colonies at the next members' call.)
+        const hosts = foods.filter((f) => f.kind === "honeydew").map((f) => f.key).sort().join(",");
+        if (hosts !== this.hostsKey) {
+            this.hostsKey = hosts;
+            this.membersKey = "";
+        }
     }
 
     private foodsOf(c: ColonyState): AntFood[] {
@@ -389,6 +404,7 @@ export class AntColonies {
         const budget = this.budget;
         const sink = this.sink;
         const ground = this.host.groundY;
+        const specked: Array<{c: ColonyState; path: Path; distance: number; skip: View | null}> = [];
         for (const c of this.colonies) {
             const near = Math.hypot(c.nest.x - target.x, c.nest.z - target.z);
             const kind = c.kind;
@@ -399,9 +415,11 @@ export class AntColonies {
             this.ensureNest(c, near < 60 && viewDistance < 40);
             c.plan = trailNow(c, this.foodsOf(c), at);
             if (c.plan) trails++;
-            // The trail's line: a scent line close up; a leafcutters' cleared highway further.
-            // The line only while it is shown (made then, freed when it is not): the ants themselves show the trail.
-            const show = c.plan !== null && (kind.form === "leafcut" ? viewDistance < 30 : viewDistance < kind.length * 250) && near < kind.reach + reachView + 1;
+            // The trail's line by the TRAIL's own distance from the camera (the owner, 12-05: "ant trails are invisible"):
+            // a faint worn path out to TRAIL_SEEN m, its ants as moving specks where they are not drawn one by one; a
+            // leafcutters' cleared highway the same. Made while shown, freed when not.
+            const trailDistance = c.plan ? this.trailDistance(this.pathOf(c, c.plan.food).path, camera) : Infinity;
+            const show = c.plan !== null && trailDistance < TRAIL_SEEN;
             c.paths.forEach((p, key) => {
                 if (p.ribbon && (!show || key !== c.plan!.food.key)) {
                     this.dropRibbon(p.ribbon);
@@ -412,7 +430,10 @@ export class AntColonies {
                 const p = this.pathOf(c, c.plan.food);
                 if (!p.ribbon) p.ribbon = this.makeRibbon(c, p.path);
                 p.ribbon.visible = true;
-                if (kind.form !== "leafcut") (p.ribbon.material as MeshStandardMaterial).opacity = 0.02 + 0.06 * c.plan.strength;
+                if (kind.form !== "leafcut") (p.ribbon.material as MeshStandardMaterial).opacity = trailOpacity(c.plan.strength, trailDistance);
+                // (Its ants as specks along it wherever they are not drawn one by one: all of it from afar, the far part
+                // when the camera is close; by day or night as its kind is about.)
+                if (awake) specked.push({c, path: p.path, distance: trailDistance, skip: close && near <= kind.reach + reachView + 1 ? view : null});
             }
             if (kind.form === "column") {
                 c.raid = raidNow(c, this.foods, at, ground);
@@ -464,6 +485,7 @@ export class AntColonies {
             const edge = rivalEdge(a, b);
             if (edge && this.host.awake(a.activity, at) && this.host.awake(b.activity, at)) standoff(a, b, edge, at, {x: target.x, z: target.z, r: Math.min(Math.max(viewDistance * 1.3, 0.12), 6)}, ground, sink);
         }
+        this.drawSpecks(specked, at);
         if (pool) {
             pool.ants.count = this.count;
             pool.leaves.count = this.leafCount;
@@ -562,8 +584,73 @@ export class AntColonies {
     }
 
     /** A trail's mark: a very faint scent line one ant wide, or a leafcutters' cleared highway. */
+    /** The trail's nearest point to the camera (m): its path's points, every few. */
+    private trailDistance(path: Path, camera: Vector3): number {
+        let best = Infinity;
+        const step = Math.max(1, Math.floor(path.n / 48));
+        for (let i = 0; i < path.n; i += step) best = Math.min(best, Math.hypot(path.p[i * 3] - camera.x, path.p[i * 3 + 1] - camera.y, path.p[i * 3 + 2] - camera.z));
+        const last = path.n - 1;
+        return Math.min(best, Math.hypot(path.p[last * 3] - camera.x, path.p[last * 3 + 1] - camera.y, path.p[last * 3 + 2] - camera.z));
+    }
+
+    /**
+     * The trails' ants as specks (cheap: one instanced set for all), each trail's stream both ways at its kind's walking
+     * speed, one every TRAIL_SPECK_GAP m while busy, fewer as it forms or fades; about a pixel across at their distance.
+     * Pure in the clock: the same for every viewer.
+     */
+    private drawSpecks(trails: ReadonlyArray<{c: ColonyState; path: Path; distance: number; skip: View | null}>, at: number) {
+        let n = 0;
+        const specks = trails.length ? (this.specks ??= this.makeSpecks()) : this.specks;
+        if (!specks) return;
+        const o = this.speckAt;
+        const m = this.speckMatrix;
+        for (const {c, path, distance, skip} of trails) {
+            if (!c.plan || path.length < 0.05) continue;
+            const gap = TRAIL_SPECK_GAP / Math.max(c.plan.strength, 0.15);
+            const each = Math.min(Math.floor(path.length / gap), TRAIL_SPECKS_EACH);
+            const size = Math.max(c.kind.length * 1.6, distance * 0.0011);
+            for (let k = 0; k < each * 2 && n < TRAIL_SPECKS; k++) {
+                const out = k % 2 === 0;
+                const u = u01(c.seed, k, 31);
+                const s = (((Math.floor(k / 2) + u * 0.6) * gap + (out ? 1 : -1) * c.kind.speed * at) % path.length + path.length) % path.length;
+                pathAt(path, s, o);
+                if (skip && Math.hypot(o[0] - skip.x, o[2] - skip.z) < skip.r) continue;
+                const side = (u - 0.5) * TRAIL_WIDTH * 0.6;
+                // (Beside the line's middle, on it, a few millimetres up, heading along it out or home.)
+                const sx = o[4] * o[8] - o[5] * o[7];
+                const sz = o[3] * o[7] - o[4] * o[6];
+                const yaw = Math.atan2(out ? o[3] : -o[3], out ? o[5] : -o[5]);
+                m.makeRotationY(yaw);
+                m.scale(this.speckScale.set(size, size, size));
+                m.setPosition(o[0] + sx * side + o[6] * 0.004, o[1] + o[7] * 0.004, o[2] + sz * side + o[8] * 0.004);
+                specks.setMatrixAt(n++, m);
+            }
+        }
+        specks.count = n;
+        specks.visible = n > 0;
+        if (n) specks.instanceMatrix.needsUpdate = true;
+    }
+
+    private specks: InstancedMesh | null = null;
+    private readonly speckAt = new Float32Array(9);
+    private readonly speckMatrix = new Matrix4();
+    private readonly speckScale = new Vector3();
+
+    private makeSpecks(): InstancedMesh {
+        // (A unit speck, a body's length 1: scaled to each trail's.)
+        const geo = new BoxGeometry(0.55, 0.35, 1);
+        const mesh = new InstancedMesh(geo, this.speckMaterial, TRAIL_SPECKS);
+        mesh.name = "ant-trail-specks";
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.count = 0;
+        this.group.add(mesh);
+        return mesh;
+    }
+
     private makeRibbon(c: ColonyState, path: Path): Mesh {
-        const width = c.kind.form === "leafcut" ? 0.045 : c.kind.length;
+        // (A scent trail as the worn path it shows from a stride off: TRAIL_WIDTH; a leafcutters' highway its own.)
+        const width = c.kind.form === "leafcut" ? 0.045 : TRAIL_WIDTH;
         const ribbon = new Mesh(ribbonGeometry(path, width), c.kind.form === "leafcut" ? this.ribbonMaterialCleared : this.ribbonMaterialScent.clone());
         ribbon.renderOrder = 1;
         ribbon.frustumCulled = false;
@@ -646,6 +733,8 @@ export class AntColonies {
         for (const m of this.materials) m.dispose();
         this.ribbonMaterialScent.dispose();
         this.ribbonMaterialCleared.dispose();
+        if (this.specks) this.specks.geometry.dispose();
+        this.speckMaterial.dispose();
         this.group.removeFromParent();
     }
 }
@@ -662,6 +751,42 @@ function samplePathOf(p: Path): Array<{x: number; y: number; z: number}> {
 }
 
 /** A flat strip along the path, `width` across, on its surface. */
+/** How far a trail is seen from (m: its own nearest point to the camera), its worn path's width (m). */
+export const TRAIL_SEEN = 30;
+export const TRAIL_WIDTH = 0.07;
+/** Its ants as specks: one every this many metres each way while busy; at most this many a trail and in all. */
+const TRAIL_SPECK_GAP = 0.09;
+const TRAIL_SPECKS_EACH = 220;
+const TRAIL_SPECKS = 1400;
+
+/**
+ * A scent trail's worn path's opacity by its strength (0–1) and its distance from the camera (m): about 0.3–0.4 at
+ * the middle distances; lighter within a stride (its ants show it there); fading out over its last 6 m.
+ */
+export function trailOpacity(strength: number, distance: number): number {
+    const busy = 0.22 + 0.18 * Math.min(Math.max(strength, 0), 1);
+    const close = distance < 1.5 ? 0.45 + 0.55 * (distance / 1.5) : 1;
+    const far = distance > TRAIL_SEEN - 6 ? Math.max(0, (TRAIL_SEEN - distance) / 6) : 1;
+    return busy * close * far;
+}
+
+/** The member nearest a honeydew host its kind tends (within twice its reach), or null: the colony's nest anchor. */
+export function herdAnchor<M extends {id: string; x: number; z: number}>(members: readonly M[], kind: AntKind, foods: readonly AntFood[]): M | null {
+    let best: M | null = null;
+    let bestD = kind.reach * 2;
+    for (const f of foods) {
+        if (f.kind !== "honeydew" || !f.host || !tendsHost(kind, f.host)) continue;
+        for (const m of members) {
+            const d = Math.hypot(m.x - f.x, m.z - f.z);
+            if (d < bestD || (d === bestD && best && m.id < best.id)) {
+                bestD = d;
+                best = m;
+            }
+        }
+    }
+    return best;
+}
+
 function ribbonGeometry(path: Path, width: number): BufferGeometry {
     const n = path.n;
     const pos = new Float32Array(n * 2 * 3);
