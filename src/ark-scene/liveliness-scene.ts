@@ -149,7 +149,7 @@ export type LiveOptions = {
 };
 
 /** A pinned environment (golden shots, clips): any field pins it; the rest follow the clock. */
-export type LivePin = Partial<{seaLevel: number; wetness: number; snow: number; wind: number; storm: number; windDirection: number; cloud: number; rain: number; fog: number}>;
+export type LivePin = Partial<{seaLevel: number; wetness: number; snow: number; wind: number; storm: number; windDirection: number; cloud: number; rain: number; fog: number; rainbow: number; puddles: number}>;
 
 /** The longest walk to shelter (ms): cover is within 22 m and the slowest pace is 0.45 m/s. */
 const SHELTER_LONGEST_MS = (22 / 0.45 + 2) * 1000;
@@ -185,7 +185,7 @@ export class ArkLiveliness {
     shore: ArkShore;
     seaLevel = 0;
     /** The environment the shaders and the sampler read (after any pin). */
-    environment: ArkEnvironment & {windDirection: number; cloud: number; rain: number; fog: number};
+    environment: ArkEnvironment & {windDirection: number; cloud: number; rain: number; fog: number; rainbow?: number; puddles?: number};
     private readonly flips: WeatherFlips;
     private pinnedCover: FlipState | null = null;
     private readonly shelters = new Map<string, Shelter>();
@@ -293,7 +293,9 @@ export class ArkLiveliness {
             windDirection: this.weather.windDirection,
             cloud: this.weather.cloud,
             rain: this.weather.rain,
-            fog: this.weather.fog
+            fog: this.weather.fog,
+            rainbow: this.weather.rainbow,
+            puddles: this.weather.puddles
         };
         const env = {...live, ...(pin ?? {})};
         // A pin with no rain of its own: rain follows a pinned storm (a storm pinned is a wet one).

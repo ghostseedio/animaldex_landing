@@ -751,7 +751,7 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * island clock with null. Any field left out keeps following the clock. `rain` (0–1, falling now): coats soak in it
      * (the animal-look pass) and animals shelter from it (liveliness); a pinned `wetness` without it means no rain.
      */
-    setEnvironment: (environment: Partial<{seaLevel: number; wetness: number; snow: number; wind: number; storm: number; windDirection: number; cloud: number; /** Rain falling, 0–1 (animals shelter above 0.45). */ rain: number; fog: number}> | null) => void;
+    setEnvironment: (environment: Partial<{seaLevel: number; wetness: number; snow: number; wind: number; storm: number; windDirection: number; cloud: number; /** Rain falling, 0–1 (animals shelter above 0.45). */ rain: number; fog: number; /** The rainbow after rain and the puddles, 0–1 (lane LOOK). */ rainbow: number; puddles: number}> | null) => void;
     /**
      * Sound on or off (liveliness wiring, `ark-audio.ts`). Call it only from the viewer's tap (the handler itself):
      * the audio is made there and nowhere else, so nothing sounds before a tap, on the web or in the apps.

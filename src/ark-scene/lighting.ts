@@ -35,6 +35,7 @@ import {
 import {Sky} from "three/examples/jsm/objects/Sky.js";
 import {SHAFT_SUN} from "@/ark-scene/light-shafts";
 import {NIGHT_FRAGMENT, starFrameAt, yearShare} from "@/ark-scene/night-sky";
+import {ArkRainbowMesh, rainbowAt} from "@/ark-scene/rainbow";
 import {moonAt} from "@/lib/ark-clock";
 import {readUntilIn} from "@/ark-scene/model-files";
 import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
@@ -242,6 +243,9 @@ export class ArkLighting {
     private moonIllumination = 1;
     /** Lane LOOK: the glow round the sun (`sun-glow.ts`). */
     private readonly sunGlow = new ArkSunGlowMesh();
+    /** Lane LOOK brief 3: the rainbow after rain (`rainbow.ts`). */
+    private readonly rainbow = new ArkRainbowMesh();
+    private readonly rainbowLight = new Color();
 
     constructor(private readonly renderer: WebGLRenderer, private readonly scene: Scene, hours = 17) {
         this.current = daylightAt(hours);
@@ -314,7 +318,7 @@ export class ArkLighting {
         this.fill = new HemisphereLight(new Color("#c9dbe8"), new Color("#6f6248"), 0.55);
 
         this.environment = this.pmrem.fromScene(this.skyScene, 0, 0.1, 6000).texture;
-        scene.add(this.sky, this.nightDome, this.clouds, this.sunGlow.mesh, this.sun, this.sun.target, this.fill);
+        scene.add(this.sky, this.nightDome, this.clouds, this.sunGlow.mesh, this.rainbow.mesh, this.sun, this.sun.target, this.fill);
         scene.environment = this.environment;
         scene.environmentIntensity = 0.75;
         this.apply(this.current, null);
@@ -478,6 +482,8 @@ export class ArkLighting {
         // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
         setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure, 0, GRADE_IN_LIGHTS.on ? grade.balance : undefined);
         this.sunGlow.set(this.underwater ? null : sunGlowAt(day, ARK_ENV.cloud.value), sunDirection);
+        // LOOK brief 3: the rainbow after rain, opposite the sun, in its light.
+        this.rainbow.set(this.underwater ? 0 : rainbowAt(ARK_ENV.rainbow.value, day.elevation), sunDirection, this.rainbowLight.set(day.light.color));
 
         // The sky's light. By day the photographed sky: real clouds and sky, turned so its sun is ours. At dusk, dawn and
         // night the generated sky, a picture of it made again each degree the sun moves while it is low (its colours turn
@@ -610,6 +616,7 @@ export class ArkLighting {
         this.clouds.geometry.dispose();
         this.cloudMaterial.dispose();
         this.sunGlow.dispose();
+        this.rainbow.dispose();
         this.sky.geometry.dispose();
         this.sky.material.dispose();
         this.skyCopy.geometry.dispose();
