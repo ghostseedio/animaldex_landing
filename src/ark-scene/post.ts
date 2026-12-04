@@ -24,6 +24,7 @@ import {VerticalTiltShiftShader} from "three/examples/jsm/shaders/VerticalTiltSh
 import {chooseTier, desktopStartTier, deviceSignals, tierOnTrial} from "@/ark-scene/streaming/tiers";
 import {TierTrial, type TrialStore, type TrialWhy} from "@/ark-scene/runtime/trial";
 import {arkCpuScore, tierForCpu} from "@/ark-scene/runtime/pace";
+import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -104,13 +105,15 @@ export function lowerTier(tier: QualityTier): QualityTier {
     return tier === "high" ? "medium" : "low";
 }
 
-/** Warm highlights, cool shadows, a touch more colour, and a soft vignette (on the sRGB picture). */
+/**
+ * The hour's grade (`grade.ts`: by day warm highlights, cool shadows, a touch more colour; a cool soft dawn, a warm
+ * golden hour, the blue hour, a deep blue night) and a soft vignette, on the sRGB picture.
+ */
 const GradeShader = {
     uniforms: {
         tDiffuse: {value: null},
         vignette: {value: 0.07},
-        saturation: {value: 1.1},
-        contrast: {value: 1.04}
+        arkGrade: ARK_GRADE
     },
     vertexShader: `
 varying vec2 vUv;
@@ -121,17 +124,13 @@ void main() {
     fragmentShader: `
 uniform sampler2D tDiffuse;
 uniform float vignette;
-uniform float saturation;
-uniform float contrast;
+uniform vec4 arkGrade[3];
 varying vec2 vUv;
 void main() {
     vec4 texel = texture2D(tDiffuse, vUv);
     vec3 c = texel.rgb;
-    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c = mix(vec3(l), c, saturation);
-    c = (c - 0.5) * contrast + 0.5;
-    c += vec3(0.028, 0.012, -0.022) * smoothstep(0.45, 1.0, l);
-    c += vec3(-0.012, 0.0, 0.018) * (1.0 - smoothstep(0.0, 0.45, l));
+    float l;
+    ${GRADE_GLSL}
     vec2 d = (vUv - 0.5) * vec2(1.15, 1.0);
     c *= mix(1.0, 1.0 - vignette, smoothstep(0.3, 0.85, length(d)));
     // Dither (graphics pass): a sub-step of noise so sky and water gradients don't band on 8-bit screens.
@@ -189,6 +188,8 @@ export class ArkPost {
         this.composer?.dispose();
         this.composer = null;
         this.tiltH = this.tiltV = this.fxaa = null;
+        // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
+        GRADE_IN_LIGHTS.on = this.tier === "low";
         if (this.tier === "low") return;
         // (SHADOWS lane round 2: a stencil in the scene's target, so a planar shadow is laid on the ground once, `planar-shadows.ts`.)
         const size = this.renderer.getSize(new Vector2());

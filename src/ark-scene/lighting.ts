@@ -42,6 +42,7 @@ import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-lig
 import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
 import {airAt, setAir} from "@/ark-scene/air";
+import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/grade";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -196,6 +197,7 @@ export class ArkLighting {
     /** A frame has been drawn (`step` runs once a frame). */
     private drawn = false;
     private readonly nightHorizon = new Color();
+    private readonly gradeBalance = new Color();
     private readonly nightZenith = new Color();
     /** The photographed sky's own picture, kept for the cross-fade (256 × 128, a quarter of a megabyte), and its dome. */
     private dayPicture: Texture | null = null;
@@ -399,6 +401,17 @@ export class ArkLighting {
         this.fill.color.set(day.fill.sky).lerp(CLEAR_SKY_BLUE, (tune.blue ?? 0) * shade);
         this.fill.groundColor.set(day.fill.ground);
         this.fill.intensity = day.fill.intensity * this.lift * (1 - tune.fill * shade);
+        // Lane LOOK: the hour's colour grade (`grade.ts`): the post chain's pass reads it; the low tier, with no pass, takes its
+        // white balance in the lights.
+        // (Development: __arkGradeOff for a before and after in one page: the day's grade at every hour, as before.)
+        const grade = process.env.NODE_ENV !== "production" && (globalThis as {__arkGradeOff?: boolean}).__arkGradeOff === true ? DAY_GRADE : gradeAt(day, ARK_ENV.cloud.value);
+        setGrade(grade);
+        if (GRADE_IN_LIGHTS.on) {
+            const [r, g, b] = grade.balance;
+            this.sun.color.multiply(this.gradeBalance.setRGB(r, g, b));
+            this.fill.color.multiply(this.gradeBalance);
+            this.fill.groundColor.multiply(this.gradeBalance);
+        }
         this.horizon.set(day.fog);
         if (fog) fog.color.copy(this.horizon);
         // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
