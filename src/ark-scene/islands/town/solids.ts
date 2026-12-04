@@ -13,6 +13,8 @@
  */
 
 import {townScenerySolids} from "@/ark-scene/islands/town/scenery-solids";
+import {aquariumHallSolids, zooHouseSolids} from "@/ark-scene/islands/town/zoo-house-solids";
+import {aquariumHall, inAquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
 import {arkWorld} from "@/ark-scene/world";
 import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {corners, hashText, inBox, inPoly, local, rng, type Box} from "@/ark-scene/islands/town/geom";
@@ -178,6 +180,8 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
     const hit = plan === townPlan() ? memo.get(key) : undefined;
     if (hit) return hit;
     const out: TownSolid[] = [];
+    const v3 = arkWorld() === "v3";
+    let hallDone = false;
     for (const e of zooLayout(open, plan).enclosures) {
         if (e.shared) continue;
         const s = e.slot.at;
@@ -217,6 +221,15 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
         if (form === "house" && ZOO_HOUSE_TYPES.has(e.type) && e.type !== "aquarium") {
             const plot = hall(e, {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo()});
             if (plot) plotSolids(out, plot, `zoo:${e.id}`);
+        }
+        // (Lane SURFACES 12-04, world v3: the houses' walls, glass fronts, canopies, roofs and the aquarium's tanks, as
+        // drawn, `zoo-house-solids.ts`; the two aquarium plots are one hall, its solids once.)
+        if (v3 && ZOO_HOUSE_TYPES.has(e.type)) {
+            if (inAquariumHall(e, plan)) {
+                const aqua = aquariumHall(plan);
+                if (aqua && !hallDone) out.push(...aquariumHallSolids(aqua));
+                hallDone = true;
+            } else out.push(...zooHouseSolids(e));
         }
     }
     const dead = townDeadwood(plan);
