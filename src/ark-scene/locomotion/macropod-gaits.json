@@ -1,0 +1,35 @@
+{
+ "about": "Macropod gaits by genus and family from the stored taxonomy (scripts/ark-macropod-gaits.mts): pentapedal = Macropus, Osphranter, Notamacropus (Dawson & Taylor 1973; Dawson et al. 2015); hop = the other Macropodidae and the Potoroidae.",
+ "why": {
+  "agile-wallaby": "Macropodidae, Notamacropus agilis: a large kangaroo or wallaby: five legs slow, hops fast",
+  "dusky-pademelon": "Macropodidae, Thylogale brunii: a slow bound on all fours, hops fast",
+  "eastern-bettong": "Potoroidae, Bettongia gaimardi: a slow bound on all fours, hops fast",
+  "goodfellows-tree-kangaroo": "Macropodidae, Dendrolagus goodfellowi: a slow bound on all fours, hops fast",
+  "long-nosed-potoroo": "Potoroidae, Potorous tridactylus: a slow bound on all fours, hops fast",
+  "matschies-tree-kangaroo": "Macropodidae, Dendrolagus matschiei: a slow bound on all fours, hops fast",
+  "parma-wallaby": "Macropodidae, Notamacropus parma: a large kangaroo or wallaby: five legs slow, hops fast",
+  "quokka": "Macropodidae, Setonix brachyurus: a slow bound on all fours, hops fast",
+  "red-kangaroo": "Macropodidae, Osphranter rufus: a large kangaroo or wallaby: five legs slow, hops fast",
+  "red-necked-wallaby": "Macropodidae, Macropus rufogriseus: a large kangaroo or wallaby: five legs slow, hops fast",
+  "tasmanian-pademelon": "Macropodidae, Thylogale billardierii: a slow bound on all fours, hops fast",
+  "tenkile": "Macropodidae, Dendrolagus scottae: a slow bound on all fours, hops fast",
+  "woylie": "Potoroidae, Bettongia penicillata: a slow bound on all fours, hops fast",
+  "yellow-footed-rock-wallaby": "Macropodidae, Petrogale xanthopus: a slow bound on all fours, hops fast"
+ },
+ "species": {
+  "agile-wallaby": "pentapedal",
+  "dusky-pademelon": "hop",
+  "eastern-bettong": "hop",
+  "goodfellows-tree-kangaroo": "hop",
+  "long-nosed-potoroo": "hop",
+  "matschies-tree-kangaroo": "hop",
+  "parma-wallaby": "pentapedal",
+  "quokka": "hop",
+  "red-kangaroo": "pentapedal",
+  "red-necked-wallaby": "pentapedal",
+  "tasmanian-pademelon": "hop",
+  "tenkile": "hop",
+  "woylie": "hop",
+  "yellow-footed-rock-wallaby": "hop"
+ }
+}

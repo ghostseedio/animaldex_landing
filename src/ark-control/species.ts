@@ -45,6 +45,7 @@ import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {floatLine, speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
 import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
+import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
@@ -252,9 +253,15 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const pace = (profile.creep ?? bodyLengthsPerSecond(profile) * Math.max(D, 0.05)) * PACE_CAP;
     // (PC-FEEL: an arthropod's walk, run and sprint held to its measured lengths a second, `arthropodPace`.)
     const real = arthropodPace(slug);
-    const walk = walks ? (real ? Math.min(pace, real.walk * D) : pace) : 0;
+    const walkOwn = walks ? (real ? Math.min(pace, real.walk * D) : pace) : 0;
     const rf = runFactor(profile);
-    const run = walks && rf > 1 ? (real ? Math.min(walk * rf, real.run * D) : walk * rf) : 0;
+    const runOwn = walks && rf > 1 ? (real ? Math.min(walkOwn * rf, real.run * D) : walkOwn * rf) : 0;
+    // (Lane SURFACES, resume14 item 2.2: a kangaroo or wallaby walks on five legs under its hop's switch speed and hops
+    // over it, `locomotion/macropod.ts`; a rig whose only travelling clip is its bound has no run of its own.)
+    const macropod = walks ? macropodGait(slug) : null;
+    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
+    const walk = paces?.walk ?? walkOwn;
+    const run = paces?.run ?? runOwn;
     // The sprint: L1's top speed for this body (the scene's chases), never under its run. (PC-FEEL: an arthropod's
     // never over its measured top run; a creeper's is its run: L1's 2.3 m/s had a giant African land snail sprinting.)
     const top = sprintPace({plan, slug, length: D, speedStat});

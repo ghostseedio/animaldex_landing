@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import test from "node:test";
 import {abilitiesOf, arthropodPace, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
 import {capFor, topSpeed} from "@/ark-control/rules";
@@ -30,9 +31,14 @@ function expected(slug: string) {
     const speedStat = arkStats({model_slug: slug}).speed;
     // (PC-FEEL: an arthropod's held to its measured lengths a second, `arthropod-paces.json`; a creeper's sprint its run.)
     const real = arthropodPace(slug);
-    const walk = Math.min((p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP, real ? real.walk * D : Infinity);
+    const walkOwn = Math.min((p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP, real ? real.walk * D : Infinity);
     const rf = runFactor(p);
-    const run = rf > 1 ? Math.min(walk * rf, real ? real.run * D : Infinity) : 0;
+    const runOwn = rf > 1 ? Math.min(walkOwn * rf, real ? real.run * D : Infinity) : 0;
+    // (Lane SURFACES: a kangaroo or wallaby walks on five legs and hops, `locomotion/macropod.ts`.)
+    const macropod = macropodGait(slug);
+    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
+    const walk = paces?.walk ?? walkOwn;
+    const run = paces?.run ?? runOwn;
     const top = Math.min(sprintPace({plan, slug, length: D, speedStat}), real ? real.run * D : Infinity);
     const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, top)) : 0;
     const style = locoStyle(slug, plan).swim;

@@ -1291,6 +1291,8 @@ export type RigState = {
     loco?: LocoAnimal;
     /** Lane SURFACES: the gait on its ladder its clip was last chosen for (`locomotion/gait-clip.ts`; held near the edges). */
     ladderGait?: GaitName | null;
+    /** Lane SURFACES: a kangaroo or wallaby hopping (past its switch speed), else on five legs (`locomotion/macropod.ts`). */
+    macropodHop?: boolean;
 };
 
 export const RIG_FADE_SECONDS = 0.25;

@@ -111,6 +111,7 @@ import {buildMicroScene} from "@/ark-scene/micro-scene";
 import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
 import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
+import {macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
@@ -7152,6 +7153,21 @@ const walkOf = (slug: string): number => {
             state.ladderGait = choice.gait;
             return choice;
         };
+        // (Lane SURFACES, resume14 item 2.2, `locomotion/macropod.ts`: a kangaroo's or wallaby's clip, its bound on all fours
+        // with its tail down slow (five legs: the bound's own footfalls, forelimbs then the hind legs swung together, at
+        // Dawson & Taylor's short stride), its hop past the switch speed (the two-legged hop clip where its rig has one,
+        // else its bound at its own stride); null for any other animal or a rig with no bound.)
+        let strideM: number | null = null;
+        const macropodClip = (pace: number): RigClipData | null => {
+            const gait = macropodGait(slug);
+            const bound = clip("bound");
+            if (!gait || !bound) return null;
+            const hops = macropodHops(gait, pace * modelScale, entry.length, state.macropodHop ?? false);
+            state.macropodHop = hops;
+            if (hops) return clip("gallop") ?? bound;
+            if (gait === "pentapedal") strideM = pentapedalStride(entry.length);
+            return bound;
+        };
         let want: string | null = null;
         let mode: "distance" | "time" | "sync" = "time";
         let sync = 0;
@@ -7438,7 +7454,9 @@ const walkOf = (slug: string): number => {
             const byFroude = froudeChoice(speed, ownStrides);
             const pool = byFroude ? gaits.filter((c) => (ownStrides && byFroude.tier === "slow" ? BAKED_SLOW_CLIPS.has(c.name) : !FAST_ONLY_CLIPS.has(c.name) || byFroude.tier === "fast")) : gaits;
             const fromFroude = byFroude?.clip ? clip(byFroude.clip) : null;
-            const pick = fromFroude ?? (ownStrides ? bakedPaceClip(speed, pool.length ? pool : gaits, state.now.name, Boolean(state.from)) : paceClip(speed, pool, state.now.name));
+            // (Lane SURFACES, resume14 item 2.2: a kangaroo or wallaby on five legs, or hopping, `locomotion/macropod.ts`.)
+            const macropod = macropodClip(speed);
+            const pick = macropod ?? fromFroude ?? (ownStrides ? bakedPaceClip(speed, pool.length ? pool : gaits, state.now.name, Boolean(state.from)) : paceClip(speed, pool, state.now.name));
             if (moving(pick)) {
                 want = pick.name;
                 mode = "distance";
@@ -7463,6 +7481,8 @@ const walkOf = (slug: string): number => {
         // (STRUGGLE, coordinator 70: a run asked for by a flee, a hunt's chase or a charge is its gallop once the pace is
         // nearer the gallop's own than the run's (`paceClip`): a real stride at a chase's speed, the paws planted.)
         const runOrGallop = (name: string): string => {
+            // (Lane SURFACES: a kangaroo's or wallaby's flight from danger is its hop past the switch speed.)
+            if (name === "bound" && macropodGait(slug)) return macropodClip(speed)?.name ?? name;
             const run = clip("run");
             const gallop = clip("gallop");
             if (name !== "run" || !run || !gallop) return name;
@@ -7667,7 +7687,7 @@ const walkOf = (slug: string): number => {
         if (mode === "sync") state.now.phase = sync;
         else if (dead) {
             // (held)
-        } else if (mode === "distance") state.now.phase += Math.min(cyclesFor(playing, moved), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
+        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
         else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
         if (state.from) {
@@ -14742,7 +14762,7 @@ const walkOf = (slug: string): number => {
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
     // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
-    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 && e.rig.ladderGait ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait, clip: e.rig.now.name, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
