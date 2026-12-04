@@ -11132,6 +11132,7 @@ const walkOf = (slug: string): number => {
      */
     const selectHuman = (chosen: ChosenHuman<ArkAnimal>, flyTo: boolean, wait = true) => {
         select(null, false);
+        humanTrack = null;
         heldHuman = chosen.at?.face !== undefined ? chosen.human.id : null; // humans visible: looked at up in their flat
         options.onSelect?.({...chosen.human, model_slug: "human"});
         if (!flyTo) return;
@@ -11142,7 +11143,15 @@ const walkOf = (slug: string): number => {
         if (chosen.at) {
             // (Humans visible: someone at home or asleep is seen from outside their flat's open front, near level with it.)
             if (chosen.at.face !== undefined) fly(new Vector3(chosen.at.x, chosen.at.y, chosen.at.z), 8, reducedMotion ? 0 : 1.6, 1.42, chosen.at.face);
-            else fly(new Vector3(chosen.at.x, chosen.at.y, chosen.at.z), 9, reducedMotion ? 0 : 1.6, CLOSE_POLAR);
+            else {
+                // GROWTH (SURFACES' find, 2026-12-04: `?focus=<a human>` left the camera over the strait's water): one
+                // out and about (at a boat's helm, in a car, walking) is flown to where they are as the flight lands and
+                // kept in view after it (`stepHumanTrack`), not left at where they were when chosen.
+                const id = chosen.human.id;
+                fly(new Vector3(chosen.at.x, chosen.at.y, chosen.at.z), 9, reducedMotion ? 0 : 1.6, CLOSE_POLAR);
+                if (flight) flight.aim = () => (humanTrack?.id === id ? humanAimNow(id) : null);
+                humanTrack = {id, last: null};
+            }
             return;
         }
         // Humans visible: no one drawn yet (the town still joining): the flight waits for the first person drawn
@@ -11157,6 +11166,39 @@ const walkOf = (slug: string): number => {
     };
     /** Humans visible: a person chosen at home or asleep up in a tower's flat: the view stays up there with them. */
     let heldHuman: string | null = null;
+    /** A person chosen out of doors: kept in view as they go (`stepHumanTrack`), until a touch or another choice. */
+    let humanTrack: {id: string; last: Vector3 | null} | null = null;
+    /** Where a drawn person is looked at now (their chest), or null when they are not drawn. */
+    const humanAimNow = (id: string): Vector3 | null => {
+        const person = townHumans.out.find((h) => h.id === id);
+        return person ? new Vector3(person.x, person.y + 1, person.z) : null;
+    };
+    /** The frame loop's: the tracked person's move since the last frame, given to the view (a jump of 6 m or more is a cut: let go). */
+    const stepHumanTrack = () => {
+        if (!humanTrack || flight || pointers > 0) {
+            if (humanTrack) humanTrack.last = null;
+            return;
+        }
+        const at = humanAimNow(humanTrack.id);
+        if (!at) {
+            humanTrack = null;
+            return;
+        }
+        const last = humanTrack.last;
+        humanTrack.last = at;
+        if (!last) return;
+        const dx = at.x - last.x, dy = at.y - last.y, dz = at.z - last.z;
+        if (Math.abs(dx) + Math.abs(dz) >= 6) return;
+        controls.target.x += dx;
+        controls.target.y += dy;
+        controls.target.z += dz;
+        camera.position.x += dx;
+        camera.position.y += dy;
+        camera.position.z += dz;
+    };
+    controls.addEventListener("start", () => {
+        humanTrack = null;
+    });
     /** Humans visible: a human chosen before anyone was drawn: flown to once someone is (or the town's view at `until`). */
     let pendingHuman: {id: string; until: number} | null = null;
     const stepPendingHuman = () => {
@@ -11240,6 +11282,7 @@ const walkOf = (slug: string): number => {
             id = parent && aboard.has(parent) ? parent : null;
         }
         heldHuman = null;
+        humanTrack = null;
         if (id !== null) pendingHuman = null;
         const human = chosenHuman(id, humansAboard, townHumans.out, townHumans.nightNow);
         if (human) {
@@ -14050,6 +14093,12 @@ const walkOf = (slug: string): number => {
             if (back) back.aim = () => (watchOn && followId === id ? findEntry(id)?.middle ?? null : null);
         }
     };
+    /**
+     * GROWTH (SURFACES' find, 2026-12-04): a selection the archipelago holds until the town has joined (`?focus=` to a
+     * town animal or person, every clip's link): the idle Watch started meanwhile and flew the view off to the wild
+     * island's animals. Not while one is awaited.
+     */
+    let selectionAwaited = false;
     const stepWatch = (nowS: number) => {
         // (SEE-IT: not while a seen act is watched: the idle start cut to other animals mid-act, their cards over it.)
         if (options.recording || reducedMotion || seenOn) return;
@@ -14058,7 +14107,7 @@ const walkOf = (slug: string): number => {
             // measurement pages or the audits, whose untouched views must stay as they were.)
             // (`?watch=1` starts it once: a touch that stops it is not undone a moment later.)
             const idle = (watchParam === "on" && !watchParamUsed) || (watchParam !== "off" && options.watchIdle === true && nowS - lastTouch > ARK_WATCH_IDLE);
-            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden) return;
+            if (!idle || !ready || selectedId || followId || selectedHerd || opening || replay || flight || document.hidden || selectionAwaited) return;
             watchParamUsed = true;
             startWatch();
         }
@@ -15203,6 +15252,7 @@ const walkOf = (slug: string): number => {
             humanTVs.setFrame(townHumans.tvs, islandMs / 1000); // humans visible
             sleepCovers.setFrame(townHumans.covers, camera.position); // humans polish
             stepPendingHuman(); // humans visible
+            stepHumanTrack(); // GROWTH: a chosen person out of doors kept in view
             beachProps.setFrame(townHumans.beach); // p5 (humans, quality pass)
             stepDogWalks(now); // p5 (humans, dogs)
         } else if (humanFigures.drawn.near + humanFigures.drawn.far + humanFigures.drawn.dots + sleepCovers.drawn) {
@@ -16507,6 +16557,10 @@ const walkOf = (slug: string): number => {
             return entry ? practiceStateOf(entry.animal) : null;
         },
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
+        awaitSelection: (on: boolean) => {
+            selectionAwaited = on;
+            if (on && !directing) stopWatch();
+        },
         // SEE-IT: a seen act watched (or not, null): the director holds off, and the card shows the act's animal (told to
         // the page only: a selection's own camera would pull away from the shot's).
         seenWatch: (id: string | null) => {

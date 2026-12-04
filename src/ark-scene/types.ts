@@ -741,6 +741,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceState?: (id: string) => ArkPracticeState | null;
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
+    /** GROWTH: a selection held until the town has joined (the archipelago's `?focus=` to the town): the idle Watch waits. */
+    awaitSelection?: (on: boolean) => void;
     watching?: () => boolean;
     /** SEE-IT: a seen act's watch began on this animal (its card shown, the director held off), or ended (null). */
     seenWatch?: (id: string | null) => void;

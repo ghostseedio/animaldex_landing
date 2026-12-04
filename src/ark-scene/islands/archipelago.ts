@@ -179,6 +179,7 @@ export function mountArchipelago(el: HTMLElement, options: ArkArchipelagoOptions
             if (pendingSelect && scene) {
                 const {id, closeUp} = pendingSelect;
                 pendingSelect = null;
+                scene.awaitSelection?.(false);
                 scene.select(id, closeUp);
             }
         });
@@ -307,8 +308,12 @@ export function mountArchipelago(el: HTMLElement, options: ArkArchipelagoOptions
             // (A town animal before the town is in: chosen now, flown to once it is.)
             if (!scene || (two && !joined && animal && arkIslandOf(animal, true) === "town")) {
                 pendingSelect = id ? {id, closeUp} : null;
+                // (The idle Watch waits for it: it flew the view off to the wild island's animals meanwhile.)
+                scene?.awaitSelection?.(Boolean(pendingSelect));
                 return;
             }
+            if (pendingSelect) scene.awaitSelection?.(false);
+            pendingSelect = null;
             scene.select(id, closeUp);
         },
         dispose: () => {
