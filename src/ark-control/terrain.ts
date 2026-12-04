@@ -24,7 +24,7 @@ import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
-import type {IndoorIndex} from "@/ark-control/indoors";
+import {DOOR_HEIGHT, IndoorIndex} from "@/ark-control/indoors";
 import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
@@ -545,8 +545,11 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
         const flags = (cell.flags & ~(CELL.WALK | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WATER;
         return {cell: {...cell, height: tank.floor, depth: tank.top - tank.floor, water: tank.salt ? WATER_KIND.SALT : WATER_KIND.FRESH, surface: tank.top, floor: tank.top, slope: 0, climbTop: 0, flags, tank: tank.id}, ground: tank.floor};
     }
-    // (PC-FEEL: in the air under a roof's overhang, outside its walls: its own air, the roof over it: `underEave`.)
+    // (PC-FEEL: in the air in a room (`roomAir`), or under a roof's overhang outside its walls (`underEave`): its own
+    // air there, the room's ceiling or the roof over it.)
     if (cell && y !== undefined && mode === "air") {
+        const room = roomAir(terrain, cell, x, z, y);
+        if (room) return room;
         const eave = underEave(terrain, cell, x, z, y);
         if (eave) return {cell: eave, ground: terrain.height(x, z)};
     }
@@ -623,6 +626,27 @@ export function underEave(terrain: Terrain, cell: TerrainCell, x: number, z: num
     const {roof: _roof, ...rest} = cell;
     return {...rest, flags: cell.flags & ~(CELL.BLOCKED | CELL.ROOF), floor: below, ...(roof === null ? {} : {eaveCeiling: ceiling})};
 }
+/**
+ * PC-FEEL #10 (coordinator 70, 2026-12-04: "a bird starting indoors must not rise through floors"): in the air in a room
+ * indoors (`indoors.ts`: a home's storey, a garden room, an apartment), a flyer flies between its floor and its ceiling,
+ * `ROOM_AIR_UNDER` under it (in a doorway, under the door's head). Before, a flyer indoors read the building's cell (its
+ * roof's): flapping up from a sill it rose through the storeys over it on the page, and the server corrected it. Its
+ * ceiling is `eaveCeiling` (one ceiling for every flyer under something: `rules.ts` cellAllows, `movement.ts` airStep);
+ * its walls are the room's, whole but for its doors (`rules.ts` pathVerdict). Null when the point is in no room.
+ */
+export function roomAir(terrain: Terrain, cell: TerrainCell, x: number, z: number, y: number): {cell: TerrainCell; ground: number} | null {
+    const room = terrain.indoors ? terrain.indoors.roomAt(x, z, y) : null;
+    if (!room) return null;
+    const {lx, lz} = IndoorIndex.local(room, x, z);
+    const inside = Math.abs(lx) <= room.hw && Math.abs(lz) <= room.hd;
+    const top = (inside ? room.ceiling : room.floor + DOOR_HEIGHT) - ROOM_AIR_UNDER;
+    const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WALK;
+    const {roof: _roof, ...rest} = cell;
+    return {cell: {...rest, height: room.floor, depth: 0, water: WATER_KIND.NONE, surface: room.floor, floor: room.floor, flags, slope: 0, climbTop: 0, indoor: room.id, eaveCeiling: top}, ground: room.floor};
+}
+/** A flyer indoors keeps this far (m) under its room's ceiling (or its doorway's head): a hand. */
+export const ROOM_AIR_UNDER = 0.15;
+
 /** A flyer under an overhang keeps this far (m) under the drawn roof's top: its slab (the town's ~0.15 m, a ridge's cap) and a hand. */
 export const EAVE_UNDER = 0.4;
 const eaveScratch: Solid[] = [];

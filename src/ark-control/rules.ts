@@ -554,10 +554,11 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // (On a town roof at both ends, the building under it is its floor: from the eave, where a wall clinger comes up onto
     // it, it starts just outside the building's box, PC-FEEL #10.)
     const roofed = from.mode === "ground" && to.mode === "ground" && Boolean(standingCell(terrain, from.x, from.z, "ground", from.y).cell?.onRoof) && Boolean(standingCell(terrain, to.x, to.z, "ground", to.y).cell?.onRoof);
-    // (PC-FEEL: indoors, a room's walls are its own, whole but for its doors; its building is no wall to it there.)
+    // (PC-FEEL: indoors, a room's walls are its own, whole but for its doors; its building is no wall to it there. On its
+    // feet or in the air (#10: a bird indoors flies in its room, out of its door, never up through a storey).)
     const rooms = terrain.indoors;
     let roomSkip: ReadonlySet<string> | null = null;
-    if (rooms && from.mode === "ground" && to.mode === "ground") {
+    if (rooms && ROOM_MODES.has(from.mode) && ROOM_MODES.has(to.mode)) {
         const rf = rooms.roomAt(from.x, from.z, from.y);
         const rt = rooms.roomAt(to.x, to.z, to.y);
         // (In front of a doorway, outside it: its body reaches into the doorway, not the wall.)
@@ -577,6 +578,9 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     if (hit) return "terrain";
     return drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius) ? "terrain" : null;
 }
+
+/** The modes a room's walls hold (`pathVerdict`): on its feet and in the air. */
+const ROOM_MODES: ReadonlySet<string> = new Set(["ground", "air"]);
 
 /** The terrain's drawn rocks, walls as drawn (the wild island's; the town zoo's, lane SURFACES 2026-12-04), else null. */
 function drawnRocksOf(terrain: Terrain) {
