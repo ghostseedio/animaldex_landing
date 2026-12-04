@@ -228,6 +228,32 @@ if (arkBurrowFine > 0.5 && propTexReady > 0.5) {
 };
 
 /**
+ * A crack or crevice in rock has a bottom (the owner 12-04, the leopard gecko's crack in its boulder: "a black patch on
+ * the boulder"): with none, a crack seen into from almost anywhere carried the eye past where the sky reaches and was
+ * drawn (0, 0, 0), a hole cut in the rock to nowhere. A rock's (the cracks in a rock's face and the dens at its foot,
+ * the rock material's) ends `ROCK_HOLE_BOTTOM` half-widths in, and the sky seen in it falls off gently (it is never deep):
+ * its walls and bottom are its own stone in shade, the sun on them where it reaches in. A burrow dug in the ground keeps
+ * its tunnel into black.
+ */
+export const ROCK_HOLE_BOTTOM = 1.3;
+/** The light in a rock's crack at its lip (a share of the open sky's on the indirect light; the rock's own bounce in it). */
+export const ROCK_HOLE_LIGHT = 3.6;
+const HOLE_ROCK: PropInject = {
+    ...HOLE,
+    key: `${HOLE.key}-rock`,
+    surface: HOLE.surface!
+        .replace("    float holeT = holeLam * holeDown;", `    if (holeLam * holeDown > ${ROCK_HOLE_BOTTOM.toFixed(2)}) {
+        holeLam = ${ROCK_HOLE_BOTTOM.toFixed(2)} / holeDown;
+        holeFloor = 2.0;
+    }
+    float holeT = holeLam * holeDown;`)
+        .replace("    vec3 holeN = holeFloor > 0.5 ?", "    vec3 holeN = holeFloor > 1.5 ? vec3(0.0, 1.0, 0.0) : holeFloor > 0.5 ?")
+        // (The light in a crack falls off gently: it is never deep. Its walls and bottom take the sky and the light the rock
+        // throws back into it, `ROCK_HOLE_LIGHT` at its lip, seven tenths of that at its bottom: stone in shade, not a void.)
+        .replace("    holeSky = holeDark * (0.42 + 0.4 * clamp(holeN.y * 1.6 + 0.3, 0.0, 1.0)) / (1.0 + 1.5 * holeDeep * holeDeep);", `    holeSky = ${ROCK_HOLE_LIGHT.toFixed(2)} * (0.42 + 0.4 * clamp(holeN.y * 1.6 + 0.3, 0.0, 1.0)) * (1.0 - 0.3 * smoothstep(0.0, 1.6, holeDeep));`)
+};
+
+/**
  * The burrows' material: the kit's (the ground's soil texture, darker and shinier when wet) with the hole and the
  * crumbled edges. It sits a hair in front of the ground it lies in, so the opening and the thin skirts never
  * fight it.
@@ -235,7 +261,7 @@ if (arkBurrowFine > 0.5 && propTexReady > 0.5) {
 export function burrowMaterial(rock = false): MeshStandardMaterial {
     // (A rock den's is the ground's rock layer on faceted blocks; the hole is the same.)
     // (Not the kit's cold kind: the ground a burrow is dug in takes no frost at dawn, so its turned earth takes none either.)
-    const material = rock ? propMaterial({roughness: 0.95, texture: 5, textureScale: 0.9, textureStrength: 0.8, growth: true, inject: HOLE}) : propMaterial({roughness: 1, texture: 2, textureScale: 1.5, textureStrength: 0.75, growth: true, inject: HOLE});
+    const material = rock ? propMaterial({roughness: 0.95, texture: 5, textureScale: 0.9, textureStrength: 0.8, growth: true, inject: HOLE_ROCK}) : propMaterial({roughness: 1, texture: 2, textureScale: 1.5, textureStrength: 0.75, growth: true, inject: HOLE});
     material.polygonOffset = true;
     material.polygonOffsetFactor = -1;
     material.polygonOffsetUnits = -2;
