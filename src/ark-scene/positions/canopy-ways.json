@@ -112,6 +112,11 @@
    0.85,
    0
   ],
+  "american-marten": [
+   "run",
+   0.5,
+   0
+  ],
   "american-red-squirrel": [
    "run",
    0.7,
@@ -138,6 +143,11 @@
    0
   ],
   "banded-linsang": [
+   "run",
+   0.7,
+   0
+  ],
+  "banded-palm-civet": [
    "run",
    0.7,
    0
@@ -212,6 +222,11 @@
    0.99,
    0
   ],
+  "cacomistle": [
+   "run",
+   0.4,
+   0
+  ],
   "caiman-lizard": [
    "slow",
    0.75,
@@ -245,6 +260,11 @@
   "clouded-leopard": [
    "run",
    0.75,
+   0
+  ],
+  "common-genet": [
+   "run",
+   0.5,
    0
   ],
   "common-marmoset": [
@@ -312,6 +332,11 @@
    0.97,
    0
   ],
+  "eastern-gray-squirrel": [
+   "run",
+   0.7,
+   0
+  ],
   "eastern-green-mamba": [
    "run",
    0.75,
@@ -325,6 +350,11 @@
   "eastern-rat-snake": [
    "run",
    0.75,
+   0
+  ],
+  "emerald-tree-boa": [
+   "run",
+   0.85,
    0
   ],
   "emerald-tree-skink": [
@@ -432,6 +462,11 @@
    0.95,
    0
   ],
+  "golden-snub-nosed-monkey": [
+   "leap",
+   0.9,
+   0
+  ],
   "goodfellows-tree-kangaroo": [
    "run",
    0.85,
@@ -497,6 +532,11 @@
    0.95,
    0
   ],
+  "japanese-macaque": [
+   "run",
+   0.6,
+   0
+  ],
   "japanese-marten": [
    "run",
    0.5,
@@ -516,6 +556,11 @@
    "run",
    0.85,
    1
+  ],
+  "kipunji": [
+   "run",
+   0.6,
+   0
   ],
   "koala": [
    "slow",

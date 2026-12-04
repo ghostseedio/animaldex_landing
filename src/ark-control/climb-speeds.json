@@ -71,13 +71,33 @@
   ]
  },
  "climbs": {
+  "ackie-monitor": [
+   null,
+   "a rock-dwelling monitor that climbs rock faces (Wikipedia 'Spiny-tailed monitor'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "african-lion": [
+   null,
+   "climbs trees in some populations (Wikipedia 'Lion', behaviour); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
   "american-curl-cat": [
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
+  "american-marten": [
+   null,
+   "climbs well and hunts in the trees and on the ground (Wikipedia 'American marten'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
   "american-shorthair-cat": [
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "banded-palm-civet": [
+   null,
+   "arboreal as well as terrestrial (Wikipedia 'Banded palm civet'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "bay-cat": [
+   null,
+   "forest cat, climbs (Wikipedia 'Bay cat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
   "bengal-cat": [
    1.0,
@@ -87,83 +107,67 @@
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
+  "black-and-white-colobus": [
+   null,
+   "lives almost entirely in the trees, leaping between crowns (Wikipedia 'Black-and-white colobus', genus Colobus); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "boa-constrictor": [
+   null,
+   "semi-arboreal, climbs (Wikipedia 'Boa constrictor'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "brown-rat": [
+   null,
+   "climbs well (Wikipedia 'Brown rat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
   "burmese-cat": [
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "burmese-python": [
+   null,
+   "young are semi-arboreal (Wikipedia 'Burmese python'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "cacomistle": [
+   null,
+   "climbs trees at night and rests in tree holes by day (Wikipedia 'Cacomistle'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "canada-lynx": [
+   null,
+   "climbs trees (Wikipedia 'Canada lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "capuchin-monkey": [
+   null,
+   "lives mostly in the canopy, at times on the ground (Wikipedia 'Capuchin monkey'; the catalogue's generic group, family Cebidae); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "caracal": [
+   null,
+   "climbs trees, caches prey there (Wikipedia 'Caracal'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "common-genet": [
+   null,
+   "climbs well and rests in trees (Wikipedia 'Common genet'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "common-madagascar-cat-snake": [
+   null,
+   "arboreal (Madagascar cat snakes, Madagascarophis: nocturnal, partly arboreal); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "common-raccoon": [
+   null,
+   "an agile climber, descends head-first (Wikipedia 'Raccoon', locomotion); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "common-wolf-snake": [
+   null,
+   "climbs walls and trees (Wikipedia 'Lycodon capucinus'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
   "cornish-rex-cat": [
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
+  "cougar": [
+   null,
+   "climbs trees, e.g. treed by dogs (Wikipedia 'Cougar'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
   "devon-rex-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "domestic-longhair-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "exotic-shorthair-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "maine-coon-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "manx-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "norwegian-forest-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "oriental-shorthair-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "persian-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "ragdoll-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "russian-blue-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "savannah-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "scottish-fold-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "selkirk-rex-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "siamese-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "siberian-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "sphynx-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "tonkinese-cat": [
-   1.0,
-   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
-  ],
-  "turkish-van-cat": [
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
@@ -195,121 +199,173 @@
    1.0,
    "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
-  "geoffroys-cat": [
-   null,
-   "a skilled climber, rests in trees (Wikipedia 'Geoffroy's cat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  "domestic-longhair-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
-  "bay-cat": [
+  "eastern-gray-squirrel": [
    null,
-   "forest cat, climbs (Wikipedia 'Bay cat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "cougar": [
-   null,
-   "climbs trees, e.g. treed by dogs (Wikipedia 'Cougar'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "jaguar": [
-   null,
-   "climbs trees, drags prey up (Wikipedia 'Jaguar'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "eurasian-lynx": [
-   null,
-   "climbs trees (Wikipedia 'Eurasian lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "canada-lynx": [
-   null,
-   "climbs trees (Wikipedia 'Canada lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "iberian-lynx": [
-   null,
-   "climbs trees (Wikipedia 'Iberian lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "serval": [
-   null,
-   "can climb trees (Wikipedia 'Serval'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "caracal": [
-   null,
-   "climbs trees, caches prey there (Wikipedia 'Caracal'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "african-lion": [
-   null,
-   "climbs trees in some populations (Wikipedia 'Lion', behaviour); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "common-raccoon": [
-   null,
-   "an agile climber, descends head-first (Wikipedia 'Raccoon', locomotion); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "brown-rat": [
-   null,
-   "climbs well (Wikipedia 'Brown rat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "house-mouse": [
-   null,
-   "climbs well (Wikipedia 'House mouse'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "giant-panda": [
-   null,
-   "climbs trees (Wikipedia 'Giant panda'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "sloth-bear": [
-   null,
-   "climbs trees for honey and fruit (Wikipedia 'Sloth bear'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "least-weasel": [
-   null,
-   "climbs (Wikipedia 'Least weasel'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "stoat": [
-   null,
-   "climbs trees (Wikipedia 'Stoat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "wolverine": [
-   null,
-   "climbs trees (Wikipedia 'Wolverine'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "banded-palm-civet": [
-   null,
-   "arboreal as well as terrestrial (Wikipedia 'Banded palm civet'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "veiled-chameleon": [
-   null,
-   "arboreal (Wikipedia 'Veiled chameleon'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "giant-chameleon": [
-   null,
-   "arboreal (Wikipedia 'Oustalet's chameleon'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
-  ],
-  "ackie-monitor": [
-   null,
-   "a rock-dwelling monitor that climbs rock faces (Wikipedia 'Spiny-tailed monitor'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+   "a tree squirrel: climbs trunks, head first down (Wikipedia 'Eastern gray squirrel'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
   "emerald-tree-boa": [
    null,
    "arboreal (Wikipedia 'Emerald tree boa'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
-  "boa-constrictor": [
+  "eurasian-lynx": [
    null,
-   "semi-arboreal, climbs (Wikipedia 'Boa constrictor'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+   "climbs trees (Wikipedia 'Eurasian lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
-  "common-madagascar-cat-snake": [
+  "exotic-shorthair-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "geoffroys-cat": [
    null,
-   "arboreal (Madagascar cat snakes, Madagascarophis: nocturnal, partly arboreal); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+   "a skilled climber, rests in trees (Wikipedia 'Geoffroy's cat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "giant-chameleon": [
+   null,
+   "arboreal (Wikipedia 'Oustalet's chameleon'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "giant-panda": [
+   null,
+   "climbs trees (Wikipedia 'Giant panda'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "golden-snub-nosed-monkey": [
+   null,
+   "mainly in the trees of mountain forest (Wikipedia 'Golden snub-nosed monkey'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "honey-possum": [
+   null,
+   "climbs among flowering shrubs with grasping feet and a prehensile tail (Wikipedia 'Honey possum'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "house-mouse": [
+   null,
+   "climbs well (Wikipedia 'House mouse'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "iberian-lynx": [
+   null,
+   "climbs trees (Wikipedia 'Iberian lynx'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "jaguar": [
+   null,
+   "climbs trees, drags prey up (Wikipedia 'Jaguar'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "japanese-macaque": [
+   null,
+   "semi-terrestrial; feeds and sleeps in trees (Wikipedia 'Japanese macaque', behaviour); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "kipunji": [
+   null,
+   "lives in the trees of montane forest (Wikipedia 'Kipunji'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "ladder-snake": [
+   null,
+   "climbs (Wikipedia 'Ladder snake'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "least-weasel": [
+   null,
+   "climbs (Wikipedia 'Least weasel'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "maine-coon-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "manx-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "norwegian-forest-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "oriental-shorthair-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "persian-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "ragdoll-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
   "reticulated-python": [
    null,
    "climbs (Wikipedia 'Reticulated python'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ],
-  "burmese-python": [
-   null,
-   "young are semi-arboreal (Wikipedia 'Burmese python'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  "russian-blue-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
-  "common-wolf-snake": [
-   null,
-   "climbs walls and trees (Wikipedia 'Lycodon capucinus'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  "savannah-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
   ],
-  "ladder-snake": [
+  "scottish-fold-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "selkirk-rex-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "serval": [
    null,
-   "climbs (Wikipedia 'Ladder snake'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+   "can climb trees (Wikipedia 'Serval'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "siamese-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "siberian-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "sloth-bear": [
+   null,
+   "climbs trees for honey and fruit (Wikipedia 'Sloth bear'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "slow-loris": [
+   null,
+   "climbs slowly with a strong grip and does not leap (Wikipedia 'Slow loris'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "sphynx-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "spider-monkey": [
+   null,
+   "lives in the upper canopy, a prehensile tail gripping branches (Wikipedia 'Spider monkey'; the catalogue's generic group, family Atelidae); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "stoat": [
+   null,
+   "climbs trees (Wikipedia 'Stoat'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "three-toed-sloth": [
+   null,
+   "hangs and climbs slowly in the canopy, coming down about once a week (Wikipedia 'Three-toed sloth'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "tonkinese-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "turkish-van-cat": [
+   1.0,
+   "climbs trees and fences (Wikipedia 'Cat', locomotion: retractable claws, climbs); speed est.: no measured climbing speed found (searched; Zhang et al. 2022 J Bionic Eng on Dragon-Li cats' wall climbing gives mechanics, no speed)"
+  ],
+  "uakari": [
+   null,
+   "lives in the canopy of flooded forest, seldom coming to the ground (Wikipedia 'Uakari'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "veiled-chameleon": [
+   null,
+   "arboreal (Wikipedia 'Veiled chameleon'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
+  ],
+  "wolverine": [
+   null,
+   "climbs trees (Wikipedia 'Wolverine'); speed: no measured climbing speed found, the rule (0.6 of its walk)"
   ]
  }
 }

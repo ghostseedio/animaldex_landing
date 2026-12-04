@@ -83,6 +83,13 @@
    "Amazon rainforest canopy, tree holes, bromeliads, humid trunks, and water-filled cavities.",
    "Amazon rainforest canopy, tree holes, bromeliads, humid trunks, and water-filled cavities."
   ],
+  "american-marten": [
+   "run",
+   0.5,
+   0,
+   "family Mustelidae: martens hunt in the trees and on the ground",
+   "family Mustelidae: martens hunt in the trees and on the ground"
+  ],
   "american-red-squirrel": [
    "run",
    0.7,
@@ -119,6 +126,13 @@
    "family Pitheciidae: sakis, uakaris and titis leap through the middle and upper canopy"
   ],
   "banded-linsang": [
+   "run",
+   0.7,
+   0,
+   "family Viverridae: palm civets and binturongs climb and run along branches",
+   "family Viverridae: palm civets and binturongs climb and run along branches"
+  ],
+  "banded-palm-civet": [
    "run",
    0.7,
    0,
@@ -223,6 +237,13 @@
    "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week",
    "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week"
   ],
+  "cacomistle": [
+   "run",
+   0.4,
+   0,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest"
+  ],
   "caiman-lizard": [
    "slow",
    0.75,
@@ -271,6 +292,13 @@
    0,
    "Clouded Leopards live in tropical and subtropical forests, including dense canopy, hill forest, and forest edges.",
    "Clouded Leopards live in tropical and subtropical forests, including dense canopy, hill forest, and forest edges."
+  ],
+  "common-genet": [
+   "run",
+   0.5,
+   0,
+   "family Viverridae: palm civets and binturongs climb and run along branches",
+   "Woodland, scrub, rocky areas, farms, tree cover, and forest edges fit Common Genets because they need routes above and below ground."
   ],
   "common-marmoset": [
    "run",
@@ -363,6 +391,13 @@
    "Travelling groups move by running along branches and leaping between tree crowns, and they rarely come down to the ground.",
    "Travelling groups move by running along branches and leaping between tree crowns, and they rarely come down to the ground."
   ],
+  "eastern-gray-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
   "eastern-green-mamba": [
    "run",
    0.75,
@@ -383,6 +418,13 @@
    0,
    "It rests in tree hollows, under boards or in buildings, and in colder areas winters in rock crevices or burrows, sometimes sharing them with other snakes.",
    "It rests in tree hollows, under boards or in buildings, and in colder areas winters in rock crevices or burrows, sometimes sharing them with other snakes."
+  ],
+  "emerald-tree-boa": [
+   "run",
+   0.85,
+   0,
+   "Emerald Tree Boa usually lives in humid rainforest canopy and tree branches near forest openings.",
+   "Emerald Tree Boa usually lives in humid rainforest canopy and tree branches near forest openings."
   ],
   "emerald-tree-skink": [
    "run",
@@ -531,6 +573,13 @@
    "genus Leontopithecus: runs and bounds along the limbs",
    "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
   ],
+  "golden-snub-nosed-monkey": [
+   "leap",
+   0.9,
+   0,
+   "genus Rhinopithecus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "genus Rhinopithecus: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
   "goodfellows-tree-kangaroo": [
    "run",
    0.85,
@@ -622,6 +671,13 @@
    "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
    "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
   ],
+  "japanese-macaque": [
+   "run",
+   0.6,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
   "japanese-marten": [
    "run",
    0.5,
@@ -649,6 +705,13 @@
    1,
    "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
    "Tropical rainforest canopy, fruiting trees, forest edges, vines, and flowering night trees."
+  ],
+  "kipunji": [
+   "run",
+   0.6,
+   0,
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
   ],
   "koala": [
    "slow",

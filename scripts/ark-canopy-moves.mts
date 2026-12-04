@@ -36,7 +36,10 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const rows = (JSON.parse(readFileSync(source, "utf8")) as {rows: Array<{name: string; behaviour: string; quote: string}>}).rows;
 const profiles = (JSON.parse(readFileSync(path.join(root, "src/ark-scene/behaviours.json"), "utf8")) as {species: Record<string, string>}).species;
 const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// (Lane PC-FEEL: a climber its behaviour data leaves without the climb move, cited in climb-speeds.json `climbs`, as species.ts.)
+const CLIMBS = (JSON.parse(readFileSync(path.join(root, "src/ark-control/climb-speeds.json"), "utf8")) as {climbs: Record<string, [number | null, string]>}).climbs;
 const climbs = (slug: string) => {
+    if (slug in CLIMBS) return true;
     const row = profiles[slug];
     if (!row) return false;
     const [move, moves] = row.split("|");
@@ -90,6 +93,8 @@ function sentences(row: ExportRow): string[] {
 
 /** Up in the trees at all (one sentence says so). */
 const ARBOREAL = /\b((rest|sleep|feed|forage)s?\b[^.]{0,40}\btrees|arboreal|canopy|canopies|treetops?|tree crowns|tree-dwelling|tree squirrel|in (the )?trees|among (the )?branches|along (the )?branches|on tree trunks|tree trunks and|climb(s|ing)? (trees|trunks)|between trees|from tree to tree|tree hollows)\b/i;
+/** A cited climbing that puts its life in the trees (lives, rests, feeds, hunts there), not only "climbs trees" (a stoat, a wolverine). */
+const LIVES_UP = /\b(arboreal|canopy|tree squirrel|tree holes|(lives?|rests?|sleeps?|feeds?|hunts?|mainly|almost entirely)\b[^.;]{0,30}\b(in|among) (the )?trees)\b/i;
 /** Its way, strongest first (a glider glides though it also runs; a swinger swings though it also leaps). */
 const MODE_RULES: Array<[Mode, RegExp]> = [
     ["glide", /\bglid(e|es|er|ing)\b[^.]{0,80}\b(between|from|across|tree|trees|trunk|membrane|metres)\b|gliding membrane|patagium/i],
@@ -156,7 +161,9 @@ function rangeRows(exp: {rows: ExportRow[]}, sci: Map<string, string>): Record<s
         const family = FAMILY[row.family_name ?? ""];
         const text = [...sentences(row), ...(sig.get(row.slug) ?? [])];
         // (Not a sentence about its young alone: a young Komodo dragon's tree life is not its kind's.)
-        const up = text.find((t) => ARBOREAL.test(t) && !/\b(young|juveniles?|hatchlings?)\b/i.test(t));
+        // (Else, for a kind of a tree family, its cited climbing where that puts it in the trees: climb-speeds.json climbs.)
+        const cited = CLIMBS[row.slug]?.[1].split("; speed")[0];
+        const up = text.find((t) => ARBOREAL.test(t) && !/\b(young|juveniles?|hatchlings?|cubs?)\b/i.test(t)) ?? (family && cited && LIVES_UP.test(cited) ? `climb-speeds.json: ${cited}` : undefined);
         // (In the trees by its profile and its text, or by its family; a family that lives on the ground, none.)
         if (!((climbs(row.slug) && up) || (family && family[1] >= 0.85))) continue;
         // (A family of the ground, the great apes: only a genus that lives in the trees, the orangutans.)
