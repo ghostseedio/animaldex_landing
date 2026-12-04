@@ -24,8 +24,8 @@
  */
 
 import {createHash, createHmac, randomUUID} from "node:crypto";
-import type {BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
-import {CHALLENGE_RESULTS, CONTEST_SYSTEMS, ENGINE_MOVES, HUNT_RESULTS, REFUSAL_CODES, type ChallengeResult, type ContestSystemName, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
+import type {BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import {CHALLENGE_RESULTS, CONTEST_SYSTEMS, ENGINE_MOVES, HUNT_RESULTS, MAX_HOST_KINDS, REFUSAL_CODES, type ChallengeResult, type ContestSystemName, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
 import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
 import {ARK_ZONES, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
@@ -71,7 +71,7 @@ export type EngineClientOptions = {
     log?: (line: string) => void;
 };
 
-type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move" | "/v1/challenge";
+type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move" | "/v1/challenge" | "/v1/bite";
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -128,7 +128,10 @@ function readCheck(b: Obj): SessionCheck | null {
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
     // (PLAY's `young`, CHALLENGE's `contest` and SENSES' `senses`: an older engine-live sends none of them.)
     const contest = (CONTEST_SYSTEMS as readonly unknown[]).includes(b.contest) ? (b.contest as ContestSystemName) : null;
-    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {}), ...(isObj(b.senses) ? {senses: {wind: b.senses.wind === true, trails: b.senses.trails === true, calls: b.senses.calls === true}} : {})};
+    // (BITE's `bite` and a female's `hosts`: an older engine-live sends neither.)
+    const bite = b.bite === "female" || b.bite === "male" ? b.bite : null;
+    const hosts = bite === "female" && Array.isArray(b.hosts) ? b.hosts.filter(isId).slice(0, MAX_HOST_KINDS) : [];
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {}), ...(isObj(b.senses) ? {senses: {wind: b.senses.wind === true, trails: b.senses.trails === true, calls: b.senses.calls === true}} : {}), ...(bite ? {bite} : {}), ...(hosts.length ? {hosts} : {})};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
@@ -148,6 +151,12 @@ function readChallenge(b: Obj): {ok: true; act: ChallengeAct} | null {
     const a = b.act;
     if (!isObj(a) || !isId(a.id) || a.kind !== "challenge" || !(CHALLENGE_RESULTS as readonly unknown[]).includes(a.result) || !isId(a.rivalId) || !isId(a.femaleId) || !isNum(a.step) || !isNum(a.at)) return null;
     return {ok: true, act: {id: a.id, kind: "challenge", result: a.result as ChallengeResult, rivalId: a.rivalId, femaleId: a.femaleId, step: a.step, at: a.at}};
+}
+
+function readBite(b: Obj): {ok: true; act: BiteAct} | null {
+    const a = b.act;
+    if (!isObj(a) || !isId(a.id) || a.kind !== "bite" || !isId(a.hostId) || !isNum(a.step) || !isNum(a.at)) return null;
+    return {ok: true, act: {id: a.id, kind: "bite", hostId: a.hostId, step: a.step, at: a.at}};
 }
 
 function readMove(b: Obj): {ok: true; act: MoveAct} | null {
@@ -192,6 +201,10 @@ export class HttpEngine implements EngineClient {
 
     challenge(request: ChallengeRequest): Promise<{ok: true; act: ChallengeAct} | EngineRefusal> {
         return this.post("/v1/challenge", request, this.actWait(request), readChallenge, this.resendUntil(request));
+    }
+
+    bite(request: BiteRequest): Promise<{ok: true; act: BiteAct} | EngineRefusal> {
+        return this.post("/v1/bite", request, this.actWait(request), readBite, this.resendUntil(request));
     }
 
     /** An act is sent again only before its `notAfter` (engine-live starts no put at or after it, live-intents §3.1). */

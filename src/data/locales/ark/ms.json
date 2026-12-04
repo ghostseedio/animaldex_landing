@@ -1496,7 +1496,8 @@
                 "hunt": "Buru",
                 "court": "Pikat",
                 "eggs": "Makan telur",
-                "challenge": "Cabar"
+                "challenge": "Cabar",
+                "bite": "Gigit"
             },
             "buttons": {
                 "run": "Lari",
@@ -1562,7 +1563,9 @@
                 "noRival": "Tiada pesaing di sini",
                 "notSeason": "Bukan musimnya",
                 "noFemale": "Tiada betina berdekatan",
-                "tooYoung": "Terlalu muda untuk mencabar"
+                "tooYoung": "Terlalu muda untuk mencabar",
+                "noHost": "Tiada perumah dalam jangkauan",
+                "fed": "Kenyang: ia mencerna sebelum gigitan seterusnya"
             },
             "huntOn": "Memburu: tekan lagi untuk membatalkan",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Seorang pesaing mengalahkan anda: berundur",
                 "lost": "Anda bertahan"
             },
+            "bite": {
+                "mine": "Ia menghisap darah",
+                "bitten": "Digigit nyamuk",
+                "onlyFemales": "Hanya betina yang menggigit"
+            },
             "prompts": {
                 "threat": "{name} berdekatan: menjauh",
                 "prey": "{name} dalam jangkauan: tekan Buru",
@@ -1591,7 +1599,8 @@
                 "hungry": "Lapar: ikut garisan biru ke makanan",
                 "eggs": "Telur berdekatan: tekan Buru",
                 "eatEggs": "Telur berdekatan: tekan Makan telur",
-                "rival": "{name} pesaing bersedia menyerang: Bertahan (Cabar) atau Berundur"
+                "rival": "{name} pesaing bersedia menyerang: Bertahan (Cabar) atau Berundur",
+                "host": "{name} dalam jangkauan: tekan Gigit"
             },
             "nest": {
                 "going": "Menuju telur: kemudi untuk mengambil alih",

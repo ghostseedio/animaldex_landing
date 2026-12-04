@@ -1496,7 +1496,8 @@
                 "hunt": "Winda",
                 "court": "Chumbia",
                 "eggs": "Kula mayai",
-                "challenge": "Changamoto"
+                "challenge": "Changamoto",
+                "bite": "Uma"
             },
             "buttons": {
                 "run": "Kimbia",
@@ -1562,7 +1563,9 @@
                 "noRival": "Hakuna mpinzani hapa",
                 "notSeason": "Si msimu",
                 "noFemale": "Hakuna jike karibu",
-                "tooYoung": "Mdogo mno kupewa changamoto"
+                "tooYoung": "Mdogo mno kupewa changamoto",
+                "noHost": "Hakuna mwenyeji karibu",
+                "fed": "Ameshiba: anayeyusha kabla ya kuuma tena"
             },
             "huntOn": "Anawinda: bonyeza tena kusitisha",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Mpinzani amekushinda: rudi nyuma",
                 "lost": "Ulishikilia msimamo"
             },
+            "bite": {
+                "mine": "Amenyonya damu",
+                "bitten": "Umeumwa na mbu",
+                "onlyFemales": "Majike pekee ndio huuma"
+            },
             "prompts": {
                 "threat": "{name} yuko karibu: kimbia",
                 "prey": "{name} yuko karibu kufikika: bonyeza Winda",
@@ -1591,7 +1599,8 @@
                 "hungry": "Ana njaa: fuata mstari wa buluu hadi chakula",
                 "eggs": "Mayai yako karibu: bonyeza Winda",
                 "eatEggs": "Mayai yako karibu: bonyeza Kula mayai",
-                "rival": "{name} mpinzani anajiweka tayari: Shikilia msimamo (Changamoto) au Rudi nyuma"
+                "rival": "{name} mpinzani anajiweka tayari: Shikilia msimamo (Changamoto) au Rudi nyuma",
+                "host": "{name} yuko karibu kufikika: bonyeza Uma"
             },
             "nest": {
                 "going": "Anaelekea kwenye mayai: elekeza ili kuchukua usukani",

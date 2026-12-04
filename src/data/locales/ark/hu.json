@@ -1496,7 +1496,8 @@
                 "hunt": "Vadászat",
                 "court": "Udvarlás",
                 "eggs": "Tojásevés",
-                "challenge": "Kihívás"
+                "challenge": "Kihívás",
+                "bite": "Csípés"
             },
             "buttons": {
                 "run": "Futás",
@@ -1562,7 +1563,9 @@
                 "noRival": "Itt nincs rivális",
                 "notSeason": "Nincs szezon",
                 "noFemale": "Nincs a közelben nőstény",
-                "tooYoung": "Túl fiatal a kihíváshoz"
+                "tooYoung": "Túl fiatal a kihíváshoz",
+                "noHost": "Nincs gazda a közelben",
+                "fed": "Jóllakott: emészt a következő csípés előtt"
             },
             "huntOn": "Vadászat folyamatban: nyomd meg újra a lefújáshoz",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Egy rivális legyőzött: hátrálj",
                 "lost": "Megtartottad a helyed"
             },
+            "bite": {
+                "mine": "Vért szívott",
+                "bitten": "Megcsípett egy szúnyog",
+                "onlyFemales": "Csak a nőstények csípnek"
+            },
             "prompts": {
                 "threat": "{name} van a közelben: tűnj el",
                 "prey": "{name} elérhető közelségben: nyomd meg a „Vadászat” gombot",
@@ -1591,7 +1599,8 @@
                 "hungry": "Éhes: kövesd a kék vonalat az élelemhez",
                 "eggs": "Tojások a közelben: nyomd meg a „Vadászat” gombot",
                 "eatEggs": "Tojások a közelben: nyomd meg a „Tojásevés” gombot",
-                "rival": "{name} rivális szembeszáll veled: tartsd a helyed („Kihívás”) vagy hátrálj"
+                "rival": "{name} rivális szembeszáll veled: tartsd a helyed („Kihívás”) vagy hátrálj",
+                "host": "{name} elérhető közelségben: nyomd meg a „Csípés” gombot"
             },
             "nest": {
                 "going": "A tojásokhoz tart: vedd át az irányítást",

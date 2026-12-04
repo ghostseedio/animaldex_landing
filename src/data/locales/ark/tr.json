@@ -1496,7 +1496,8 @@
                 "hunt": "Avla",
                 "court": "Kur yap",
                 "eggs": "Yumurta ye",
-                "challenge": "Meydan oku"
+                "challenge": "Meydan oku",
+                "bite": "Sok"
             },
             "buttons": {
                 "run": "Koş",
@@ -1562,7 +1563,9 @@
                 "noRival": "Burada rakip yok",
                 "notSeason": "Mevsimi değil",
                 "noFemale": "Yakında dişi yok",
-                "tooYoung": "Meydan okumak için çok genç"
+                "tooYoung": "Meydan okumak için çok genç",
+                "noHost": "Menzilde konak yok",
+                "fed": "Tok: bir sonraki sokmadan önce sindiriyor"
             },
             "huntOn": "Avlanıyor: vazgeçmek için tekrar bas",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Bir rakip seni yendi: geri çekil",
                 "lost": "Yerini korudun"
             },
+            "bite": {
+                "mine": "Kan emdi",
+                "bitten": "Sivrisinek soktu",
+                "onlyFemales": "Yalnızca dişiler sokar"
+            },
             "prompts": {
                 "threat": "{name} yakında: uzaklaş",
                 "prey": "{name} menzilde: Avla düğmesine bas",
@@ -1591,7 +1599,8 @@
                 "hungry": "Aç: yemeğe giden mavi çizgiyi izle",
                 "eggs": "Yakında yumurta var: Avla düğmesine bas",
                 "eatEggs": "Yakında yumurta var: Yumurta ye düğmesine bas",
-                "rival": "Rakip bir {name} karşına dikildi: yerini koru (Meydan oku) ya da geri çekil"
+                "rival": "Rakip bir {name} karşına dikildi: yerini koru (Meydan oku) ya da geri çekil",
+                "host": "{name} menzilde: Sok düğmesine bas"
             },
             "nest": {
                 "going": "Yumurtalara gidiyor: devralmak için yönlendir",

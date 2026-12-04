@@ -1496,7 +1496,8 @@
                 "hunt": "Săn",
                 "court": "Tán tỉnh",
                 "eggs": "Ăn trứng",
-                "challenge": "Thách đấu"
+                "challenge": "Thách đấu",
+                "bite": "Đốt"
             },
             "buttons": {
                 "run": "Chạy",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ở đây không có đối thủ",
                 "notSeason": "Chưa đến mùa",
                 "noFemale": "Gần đây không có con cái",
-                "tooYoung": "Còn quá nhỏ để thách đấu"
+                "tooYoung": "Còn quá nhỏ để thách đấu",
+                "noHost": "Không có vật chủ trong tầm",
+                "fed": "No rồi: nó tiêu hóa trước lần đốt sau"
             },
             "huntOn": "Đang săn: nhấn lần nữa để hủy",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Một đối thủ đã đánh bại bạn: lùi lại",
                 "lost": "Bạn đã giữ vững vị trí"
             },
+            "bite": {
+                "mine": "Nó đã hút máu",
+                "bitten": "Bị muỗi đốt",
+                "onlyFemales": "Chỉ con cái mới đốt"
+            },
             "prompts": {
                 "threat": "{name} ở gần: tránh xa",
                 "prey": "{name} trong tầm: nhấn Săn",
@@ -1591,7 +1599,8 @@
                 "hungry": "Đói: đi theo đường xanh dương tới thức ăn",
                 "eggs": "Có trứng gần đây: nhấn Săn",
                 "eatEggs": "Có trứng gần đây: nhấn Ăn trứng",
-                "rival": "Đối thủ {name} đang thủ thế: Giữ vững (Thách đấu) hoặc Lùi lại"
+                "rival": "Đối thủ {name} đang thủ thế: Giữ vững (Thách đấu) hoặc Lùi lại",
+                "host": "{name} trong tầm: nhấn Đốt"
             },
             "nest": {
                 "going": "Đang tới chỗ trứng: điều khiển để tiếp quản",

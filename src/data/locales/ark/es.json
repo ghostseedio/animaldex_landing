@@ -1496,7 +1496,8 @@
                 "hunt": "Cazar",
                 "court": "Cortejar",
                 "eggs": "Comer huevos",
-                "challenge": "Desafiar"
+                "challenge": "Desafiar",
+                "bite": "Picar"
             },
             "buttons": {
                 "run": "Correr",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ningún rival aquí",
                 "notSeason": "No es la temporada",
                 "noFemale": "Ninguna hembra cerca",
-                "tooYoung": "Demasiado joven para desafiar"
+                "tooYoung": "Demasiado joven para desafiar",
+                "noHost": "Ningún huésped al alcance",
+                "fed": "Saciada: digiere antes de la próxima picadura"
             },
             "huntOn": "Cazando: pulsa de nuevo para cancelarlo",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Un rival te ganó: retrocede",
                 "lost": "Mantuviste tu posición"
             },
+            "bite": {
+                "mine": "Tomó una comida de sangre",
+                "bitten": "Te picó un mosquito",
+                "onlyFemales": "Solo pican las hembras"
+            },
             "prompts": {
                 "threat": "{name} cerca: aléjate",
                 "prey": "{name} a tu alcance: pulsa Cazar",
@@ -1591,7 +1599,8 @@
                 "hungry": "Tiene hambre: sigue la línea azul hasta la comida",
                 "eggs": "Huevos cerca: pulsa Cazar",
                 "eatEggs": "Huevos cerca: pulsa Comer huevos",
-                "rival": "Un rival ({name}) se te planta: mantén tu posición (Desafiar) o retrocede"
+                "rival": "Un rival ({name}) se te planta: mantén tu posición (Desafiar) o retrocede",
+                "host": "{name} a tu alcance: pulsa Picar"
             },
             "nest": {
                 "going": "Va hacia los huevos: dirígelo para tomar el mando",

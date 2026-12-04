@@ -1496,7 +1496,8 @@
                 "hunt": "Poluj",
                 "court": "Zalecaj się",
                 "eggs": "Jedz jaja",
-                "challenge": "Wyzwij"
+                "challenge": "Wyzwij",
+                "bite": "Ukąś"
             },
             "buttons": {
                 "run": "Biegnij",
@@ -1562,7 +1563,9 @@
                 "noRival": "Nie ma tu rywala",
                 "notSeason": "To nie sezon",
                 "noFemale": "W pobliżu nie ma samicy",
-                "tooYoung": "Za młode, by rzucić wyzwanie"
+                "tooYoung": "Za młode, by rzucić wyzwanie",
+                "noHost": "Brak żywiciela w zasięgu",
+                "fed": "Najedzona: trawi przed kolejnym ukłuciem"
             },
             "huntOn": "Trwa polowanie: naciśnij ponownie, by je odwołać",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Rywal cię pokonał: wycofaj się",
                 "lost": "Pozycja obroniona"
             },
+            "bite": {
+                "mine": "Napiła się krwi",
+                "bitten": "Ugryzł cię komar",
+                "onlyFemales": "Kłują tylko samice"
+            },
             "prompts": {
                 "threat": "{name} jest blisko: uciekaj",
                 "prey": "{name} w zasięgu: naciśnij „Poluj”",
@@ -1591,7 +1599,8 @@
                 "hungry": "Głód: idź za niebieską linią do jedzenia",
                 "eggs": "Jaja w pobliżu: naciśnij „Poluj”",
                 "eatEggs": "Jaja w pobliżu: naciśnij „Jedz jaja”",
-                "rival": "Rywal {name} staje do starcia: stój twardo („Wyzwij”) albo się wycofaj"
+                "rival": "Rywal {name} staje do starcia: stój twardo („Wyzwij”) albo się wycofaj",
+                "host": "{name} w zasięgu: naciśnij „Ukąś”"
             },
             "nest": {
                 "going": "Idzie po jaja: przejmij sterowanie",

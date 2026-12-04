@@ -5944,7 +5944,8 @@
         "hunt": "Hunt",
         "court": "Court",
         "eggs": "Eat eggs",
-        "challenge": "Challenge"
+        "challenge": "Challenge",
+        "bite": "Bite"
       },
       "buttons": {
         "run": "Run",
@@ -6010,7 +6011,9 @@
         "noRival": "No rival here",
         "notSeason": "Not the season",
         "noFemale": "No female near",
-        "tooYoung": "Too young to challenge"
+        "tooYoung": "Too young to challenge",
+        "noHost": "No host within reach",
+        "fed": "Fed: she digests before the next bite"
       },
       "huntOn": "Hunting: press again to call it off",
       "goal": {
@@ -6029,6 +6032,11 @@
         "won": "A rival beat you: back off",
         "lost": "You held your ground"
       },
+      "bite": {
+        "mine": "She took a blood meal",
+        "bitten": "Bitten by a mosquito",
+        "onlyFemales": "Only females bite"
+      },
       "prompts": {
         "threat": "A {name} is near: get away",
         "prey": "{name} in reach: press Hunt",
@@ -6039,7 +6047,8 @@
         "hungry": "Hungry: follow the blue line to food",
         "eggs": "Eggs nearby: press Hunt",
         "eatEggs": "Eggs nearby: press Eat eggs",
-        "rival": "A rival {name} squares up: Hold ground (Challenge) or Back off"
+        "rival": "A rival {name} squares up: Hold ground (Challenge) or Back off",
+        "host": "{name} in reach: press Bite"
       },
       "nest": {
         "going": "Going for the eggs: steer to take over",

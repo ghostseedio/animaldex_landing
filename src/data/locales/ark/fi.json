@@ -1496,7 +1496,8 @@
                 "hunt": "Saalista",
                 "court": "Kosiskele",
                 "eggs": "Syö munia",
-                "challenge": "Haasta"
+                "challenge": "Haasta",
+                "bite": "Pistä"
             },
             "buttons": {
                 "run": "Juokse",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ei kilpailijaa täällä",
                 "notSeason": "Ei ole oikea vuodenaika",
                 "noFemale": "Ei naarasta lähellä",
-                "tooYoung": "Liian nuori haastamaan"
+                "tooYoung": "Liian nuori haastamaan",
+                "noHost": "Ei isäntää ulottuvilla",
+                "fed": "Kylläinen: se sulattaa ennen seuraavaa pistoa"
             },
             "huntOn": "Saalistus käynnissä: peru painamalla uudelleen",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Kilpailija voitti sinut: peräänny",
                 "lost": "Pidit pintasi"
             },
+            "bite": {
+                "mine": "Se sai veriaterian",
+                "bitten": "Hyttynen pisti",
+                "onlyFemales": "Vain naaraat pistävät"
+            },
             "prompts": {
                 "threat": "Lähellä: {name}. Pakene",
                 "prey": "Ulottuvilla: {name}. Paina Saalista",
@@ -1591,7 +1599,8 @@
                 "hungry": "Nälkäinen: seuraa sinistä viivaa ruoan luo",
                 "eggs": "Munia lähellä: paina Saalista",
                 "eatEggs": "Munia lähellä: paina Syö munia",
-                "rival": "Kilpailija ({name}) asettuu vastakkain: Pidä pintasi (Haasta) tai Peräänny"
+                "rival": "Kilpailija ({name}) asettuu vastakkain: Pidä pintasi (Haasta) tai Peräänny",
+                "host": "Ulottuvilla: {name}. Paina Pistä"
             },
             "nest": {
                 "going": "Se menee munien luo: ohjaa ottaaksesi vallan",

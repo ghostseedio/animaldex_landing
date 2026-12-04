@@ -1496,7 +1496,8 @@
                 "hunt": "Chasser",
                 "court": "Courtiser",
                 "eggs": "Manger les œufs",
-                "challenge": "Défier"
+                "challenge": "Défier",
+                "bite": "Piquer"
             },
             "buttons": {
                 "run": "Courir",
@@ -1562,7 +1563,9 @@
                 "noRival": "Aucun rival ici",
                 "notSeason": "Ce n'est pas la saison",
                 "noFemale": "Aucune femelle à proximité",
-                "tooYoung": "Trop jeune pour défier"
+                "tooYoung": "Trop jeune pour défier",
+                "noHost": "Aucun hôte à portée",
+                "fed": "Repue : elle digère avant la prochaine piqûre"
             },
             "huntOn": "Chasse en cours : appuyez à nouveau pour l'annuler",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Un rival vous a battu : reculez",
                 "lost": "Vous avez tenu bon"
             },
+            "bite": {
+                "mine": "Elle a pris un repas de sang",
+                "bitten": "Piqué par un moustique",
+                "onlyFemales": "Seules les femelles piquent"
+            },
             "prompts": {
                 "threat": "{name} est tout près : éloignez-vous",
                 "prey": "{name} à portée : appuyez sur Chasser",
@@ -1591,7 +1599,8 @@
                 "hungry": "Il a faim : suivez la ligne bleue jusqu'à la nourriture",
                 "eggs": "Œufs à proximité : appuyez sur Chasser",
                 "eatEggs": "Œufs à proximité : appuyez sur Manger les œufs",
-                "rival": "Un rival ({name}) vous fait face : tenez bon (Défier) ou reculez"
+                "rival": "Un rival ({name}) vous fait face : tenez bon (Défier) ou reculez",
+                "host": "{name} à portée : appuyez sur Piquer"
             },
             "nest": {
                 "going": "Il va vers les œufs : prenez le contrôle",

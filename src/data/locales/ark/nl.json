@@ -1496,7 +1496,8 @@
                 "hunt": "Jagen",
                 "court": "Baltsen",
                 "eggs": "Eieren eten",
-                "challenge": "Uitdagen"
+                "challenge": "Uitdagen",
+                "bite": "Steken"
             },
             "buttons": {
                 "run": "Rennen",
@@ -1562,7 +1563,9 @@
                 "noRival": "Hier geen rivaal",
                 "notSeason": "Niet het seizoen",
                 "noFemale": "Geen vrouwtje in de buurt",
-                "tooYoung": "Te jong om uit te dagen"
+                "tooYoung": "Te jong om uit te dagen",
+                "noHost": "Geen gastheer binnen bereik",
+                "fed": "Verzadigd: ze verteert eerst voor de volgende steek"
             },
             "huntOn": "Jagen bezig: druk nogmaals om af te breken",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Een rivaal versloeg je: trek je terug",
                 "lost": "Je hield stand"
             },
+            "bite": {
+                "mine": "Ze nam een bloedmaaltijd",
+                "bitten": "Gestoken door een mug",
+                "onlyFemales": "Alleen vrouwtjes steken"
+            },
             "prompts": {
                 "threat": "{name} in de buurt: maak dat je wegkomt",
                 "prey": "{name} binnen bereik: druk op Jagen",
@@ -1591,7 +1599,8 @@
                 "hungry": "Hongerig: volg de blauwe lijn naar voedsel",
                 "eggs": "Eieren in de buurt: druk op Jagen",
                 "eatEggs": "Eieren in de buurt: druk op Eieren eten",
-                "rival": "Een rivaal, {name}, zet zich schrap: Standhouden (Uitdagen) of Terugtrekken"
+                "rival": "Een rivaal, {name}, zet zich schrap: Standhouden (Uitdagen) of Terugtrekken",
+                "host": "{name} binnen bereik: druk op Steken"
             },
             "nest": {
                 "going": "Hij gaat op de eieren af: bestuur hem om het over te nemen",

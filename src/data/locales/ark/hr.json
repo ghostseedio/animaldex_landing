@@ -1496,7 +1496,8 @@
                 "hunt": "Lovi",
                 "court": "Udvaraj se",
                 "eggs": "Jedi jaja",
-                "challenge": "Izazovi"
+                "challenge": "Izazovi",
+                "bite": "Ubodi"
             },
             "buttons": {
                 "run": "Trči",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ovdje nema suparnika",
                 "notSeason": "Nije sezona",
                 "noFemale": "U blizini nema ženke",
-                "tooYoung": "Premlada za izazov"
+                "tooYoung": "Premlada za izazov",
+                "noHost": "Nema domaćina u dosegu",
+                "fed": "Sita: probavlja prije sljedećeg uboda"
             },
             "huntOn": "Lov traje: pritisni ponovno da ga prekineš",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Suparnik te svladao: povuci se",
                 "lost": "Položaj obranjen"
             },
+            "bite": {
+                "mine": "Napila se krvi",
+                "bitten": "Ubo te komarac",
+                "onlyFemales": "Bodu samo ženke"
+            },
             "prompts": {
                 "threat": "{name} je blizu: bježi",
                 "prey": "{name} na dohvat: pritisni „Lovi“",
@@ -1591,7 +1599,8 @@
                 "hungry": "Glad: slijedi plavu liniju do hrane",
                 "eggs": "Jaja u blizini: pritisni „Lovi“",
                 "eatEggs": "Jaja u blizini: pritisni „Jedi jaja“",
-                "rival": "Suparnik {name} staje u stav: drži položaj („Izazovi“) ili se povuci"
+                "rival": "Suparnik {name} staje u stav: drži položaj („Izazovi“) ili se povuci",
+                "host": "{name} na dohvat: pritisni „Ubodi“"
             },
             "nest": {
                 "going": "Ide po jaja: preuzmi upravljanje",

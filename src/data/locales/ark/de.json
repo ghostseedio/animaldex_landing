@@ -1496,7 +1496,8 @@
                 "hunt": "Jagen",
                 "court": "Balzen",
                 "eggs": "Eier fressen",
-                "challenge": "Herausfordern"
+                "challenge": "Herausfordern",
+                "bite": "Stechen"
             },
             "buttons": {
                 "run": "Rennen",
@@ -1562,7 +1563,9 @@
                 "noRival": "Kein Rivale hier",
                 "notSeason": "Nicht die richtige Jahreszeit",
                 "noFemale": "Kein Weibchen in der Nähe",
-                "tooYoung": "Zu jung zum Herausfordern"
+                "tooYoung": "Zu jung zum Herausfordern",
+                "noHost": "Kein Wirt in Reichweite",
+                "fed": "Satt: Sie verdaut vor dem nächsten Stich"
             },
             "huntOn": "Jagd läuft: Drücke erneut, um sie abzubrechen",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Ein Rivale hat dich besiegt: Weiche zurück",
                 "lost": "Du hast dich behauptet"
             },
+            "bite": {
+                "mine": "Sie hat Blut gesaugt",
+                "bitten": "Von einer Mücke gestochen",
+                "onlyFemales": "Nur Weibchen stechen"
+            },
             "prompts": {
                 "threat": "{name} in der Nähe: Weg hier",
                 "prey": "{name} in Reichweite: Drücke „Jagen“",
@@ -1591,7 +1599,8 @@
                 "hungry": "Hungrig: Folge der blauen Linie zum Futter",
                 "eggs": "Eier in der Nähe: Drücke „Jagen“",
                 "eatEggs": "Eier in der Nähe: Drücke „Eier fressen“",
-                "rival": "Rivale {name} baut sich auf: Standhalten (Herausfordern) oder Zurückweichen"
+                "rival": "Rivale {name} baut sich auf: Standhalten (Herausfordern) oder Zurückweichen",
+                "host": "{name} in Reichweite: Drücke „Stechen“"
             },
             "nest": {
                 "going": "Es geht zu den Eiern: Steuere, um zu übernehmen",

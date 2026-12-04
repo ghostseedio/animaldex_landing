@@ -135,6 +135,8 @@ import type {SteeredRecord} from "@/ark-scene/live/steered-lines";
 import type {SteeredActIn} from "@/ark-scene/control/scene-watch";
 /** Steered acts kept for a log that has not asked (a closed tab's beat): the latest. */
 const STEERED_QUEUE_MAX = 32;
+/** BITE (app DECISIONS 639): a steered female's reach to a host beyond its half-length (m): an estimate, slack for the poses' lag (she lands on it). */
+const BITE_REACH_M = 2;
 import {isSeahorse, seahorsePaces, wildDriftClock, wildDrifting, wildLoopRadius} from "@/ark-control/seahorse";
 import {WILD_SEAHORSE_PACE} from "@/ark-scene/behaviour-profile";
 import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatLine, floatPitch, floatsOnSurface, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
@@ -16619,7 +16621,7 @@ const walkOf = (slug: string): number => {
                 applySteerWords(steerWords);
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => {
                         // GROWTH: today's steering used: the Pro line in the page (never a wall; never for Pro).
@@ -16971,6 +16973,26 @@ const walkOf = (slug: string): number => {
                 bd = d;
             }
             return best ? {kind: "animal" as const, id: best.animal.id} : null;
+        },
+        // BITE (app DECISIONS 639): the nearest animal of a host kind of hers (the session's `hosts`, her kind's hosts and
+        // people) within a bite's reach: she lands on it, so its half-length plus BITE_REACH_M (2 m, an estimate: slack for
+        // the poses' lag). engine-live re-checks reach on its own discs (or the room's poses, or a town home).
+        liveHost: (id: string, kinds: readonly string[]) => {
+            const me = findEntry(id);
+            if (!me?.middle || !kinds.length) return null;
+            const set = new Set(kinds.map((k) => k.toLowerCase()));
+            let best: Entry | null = null;
+            let bd = Infinity;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
+                const kind = (e.animal.kind_species_profile_id || e.animal.species_profile_id || "").toLowerCase();
+                if (!set.has(kind) && !set.has((e.animal.species_profile_id || "").toLowerCase())) continue;
+                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                if (d > BITE_REACH_M + 0.5 * e.length || d >= bd) continue;
+                best = e;
+                bd = d;
+            }
+            return best ? {id: best.animal.id, name: best.animal.name} : null;
         },
         practicePreyAt: (id: string) => {
             const e = findEntry(id);

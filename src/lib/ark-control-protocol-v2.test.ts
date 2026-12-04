@@ -105,7 +105,7 @@ test("protocol v2: v1's dropped messages and modes are refused; the vocabularies
     assert.equal(CLIPS.indexOf("strike"), 29);
     assert.equal(CLIPS.indexOf("plunge"), 30);
     // The challenge outcome (DECISIONS 614), additive in protocol 2.
-    assert.deepEqual([...ACT_KINDS], ["hunt", "bond", "move", "challenge"]);
+    assert.deepEqual([...ACT_KINDS], ["hunt", "bond", "move", "challenge", "bite"]);
     assert.deepEqual([...REFUSAL_CODES], ["not_due", "cooling_down", "cap_reached", "not_here", "not_now"]);
     assert.deepEqual([...VOID_REASONS], ["off", "late", "hunter_gone", "prey_gone", "island_changed", "hunter_fed", "too_few"]);
     assert.deepEqual(RELEASE_REASONS.slice(0, 20), ["player", "session_limit", "daily_limit", "silence", "disconnect", "cover", "sign_out", "died", "lying_up", "left", "moved", "carried", "dormant", "island", "caught", "rejections", "slow", "replaced", "shutdown", "off"]);

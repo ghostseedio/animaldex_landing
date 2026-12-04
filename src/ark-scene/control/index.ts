@@ -37,7 +37,7 @@ import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type Came
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
-import {behaviourClipsAt, behavioursOf, buttonsOf, contestDisplayOf, courtDisplayOf, PLAY_ID, withChallengeButton, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, buttonsOf, contestDisplayOf, courtDisplayOf, PLAY_ID, withBiteButton, withChallengeButton, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -262,6 +262,8 @@ export type LiveTargets = {
     rival?: () => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
     /** CHALLENGE: pressed (`result` null: the rival squares up), then the engine's result (the loser leaves). */
     contest?: (rivalId: string, femaleId: string, result: ChallengeResult | null) => void;
+    /** BITE (app DECISIONS 639): the nearest animal of a host kind of hers (`kinds`, the session's `hosts`) in a bite's reach, or null. */
+    host?: (kinds: readonly string[]) => {id: string; name: string} | null;
     /** PC-FEEL (egg raids): the nearest clutch it may raid (`kinds` the server's egg kinds, `within` its search), where a nest is, and the parent's defence played. */
     nest?: (kinds: readonly string[], within?: number) => SteerNest | null;
     nestAt?: (broodId: string) => {x: number; z: number} | null;
@@ -274,6 +276,9 @@ export type LiveTargets = {
     mark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
 };
 
+/** BITE (app DECISIONS 639): one bite a gonotrophic cycle, as engine-live holds it: 3.5 Ark days (blood-meals.ts GONOTROPHIC_DAYS) of 14/365 real days each. */
+const BITE_COOLDOWN_MS = 3.5 * (14 / 365) * 86_400_000;
+
 export class LiveDriver implements ControlDriver {
     readonly kind = "live" as const;
     readonly animalId: string;
@@ -283,7 +288,12 @@ export class LiveDriver implements ControlDriver {
     /** PC-FEEL steering item 2: the live hunt's autopilot (practice's `huntStep`), till it strikes, the prey goes, or it is called off. */
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
-    private readonly pending = new Map<number, "hunt" | "court" | "move" | "challenge">();
+    private readonly pending = new Map<number, "hunt" | "court" | "move" | "challenge" | "bite">();
+    /** BITE (app DECISIONS 639): control-ok's `bite` (a female bites; a male is told once that only females do) and her host kinds. */
+    private biter: "female" | "male" | null = null;
+    private hostKinds: readonly string[] = [];
+    /** BITE: her last blood meal (ms): one a gonotrophic cycle, as engine-live holds it (3.5 Ark days, about 3.2 hours). */
+    private bitAt = -Infinity;
     /** CHALLENGE: a contest asked, its display playing, the engine's result to come. */
     private challenging: {seq: number; rivalId: string; femaleId: string} | null = null;
     /** CHALLENGE: its kind's males contest (control-ok's `contest`): a grown male gets Challenge. */
@@ -295,7 +305,7 @@ export class LiveDriver implements ControlDriver {
     private readonly kindButtons: readonly KindButton[];
     /** Hunting allowed (the own answer's `hunting`; no flags given: allowed): Eat eggs is a strike too. */
     private readonly huntingOn: boolean;
-    private eggButtons: {kinds: number; young: boolean; contest: boolean; buttons: readonly KindButton[]} | null = null;
+    private eggButtons: {kinds: number; young: boolean; contest: boolean; bite: boolean; buttons: readonly KindButton[]} | null = null;
     /** PLAY: not grown yet (control-ok's `young`, the engine's life stage): Play shows for a kind whose young play. */
     private young = false;
     /**
@@ -305,8 +315,9 @@ export class LiveDriver implements ControlDriver {
     get buttons(): readonly KindButton[] {
         const kinds = this.net.eggKinds().length;
         const contest = this.contestOn && !this.young;
-        if (this.eggButtons?.kinds !== kinds || this.eggButtons.young !== this.young || this.eggButtons.contest !== contest) {
-            this.eggButtons = {kinds, young: this.young, contest, buttons: withChallengeButton(withPlayFor(withEggButton(this.kindButtons, this.huntingOn && kinds > 0), this.animal.slug, this.young), contest)};
+        const bite = this.biter === "female" && !this.young;
+        if (this.eggButtons?.kinds !== kinds || this.eggButtons.young !== this.young || this.eggButtons.contest !== contest || this.eggButtons.bite !== bite) {
+            this.eggButtons = {kinds, young: this.young, contest, bite, buttons: withBiteButton(withChallengeButton(withPlayFor(withEggButton(this.kindButtons, this.huntingOn && kinds > 0), this.animal.slug, this.young), contest), bite)};
         }
         return this.eggButtons.buttons;
     }
@@ -389,6 +400,11 @@ export class LiveDriver implements ControlDriver {
         this.young = session.young === true;
         // (CHALLENGE: Court is on and its kind's males contest; the engine is the judge of the rest.)
         this.contestOn = Boolean(session.contest);
+        // (BITE: a female of a blood-feeding kind bites her hosts; a male is told at once, the one time, that only females bite.)
+        const toldMale = this.biter === "male";
+        this.biter = session.bite ?? null;
+        this.hostKinds = session.hosts ?? [];
+        if (this.biter === "male" && !toldMale) this.emit({kind: "line", line: HUD_WORDS.bite.onlyFemales});
         // (SENSES: what it senses, as the engine finds: the engine's switches, all off when the server sent none.)
         this.targets.senses?.(session.senses ?? {wind: false, trails: false, calls: false});
         this.emit({kind: "started", session});
@@ -410,6 +426,7 @@ export class LiveDriver implements ControlDriver {
                     if (act.result === "missed") this.targets.defended?.(raid.broodId);
                 }
                 const outcome: ControlEvent = {kind: "outcome", act, mine: act.seq !== undefined, ...(raid ? {nest: true} : {})};
+                if (act.kind === "bite" && act.seq !== undefined) this.bitAt = this.now();
                 if (act.kind === "challenge") {
                     // (CHALLENGE: the engine's result; the loser leaves (the scene), and the line says who won.)
                     if (this.challenging && act.seq === this.challenging.seq) this.challenging = null;
@@ -426,6 +443,7 @@ export class LiveDriver implements ControlDriver {
             }
             case "refusal":
                 this.raids.delete(act.seq);
+                if (this.pending.get(act.seq) === "bite") this.pending.delete(act.seq);
                 if (this.challenging && this.challenging.seq === act.seq) {
                     this.challenging = null;
                     this.active = null;
@@ -536,6 +554,14 @@ export class LiveDriver implements ControlDriver {
                 this.nestProgress = {best: Infinity, since: nowMs / 1000};
                 this.emit({kind: "line", line: HUD_WORDS.nest.going});
             }
+        } else if (button.kind === "bite") {
+            // BITE (app DECISIONS 639): her bite of the host in reach; engine-live decides it, and its 'blood_meal' event plays
+            // the bite on every screen (the CALLS lane's scene).
+            const gate = this.biteGate();
+            if ("why" in gate) return;
+            const seq = this.net.bite(gate.hostId);
+            if (seq === null) return;
+            this.pending.set(seq, "bite");
         } else if (button.kind === "challenge") {
             // CHALLENGE (app DECISIONS 614): its kind's contest plays at once, here and on every watcher's screen (relayed
             // like Court's display); the rival squares up; the engine decides by the wild contest rule.
@@ -568,6 +594,14 @@ export class LiveDriver implements ControlDriver {
             this.pending.set(seq, "court");
             this.courting = {seq, partnerId: partner.id, name: partner.name, display, since: nowMs};
         }
+    }
+
+    /** BITE's gate: the host in reach, or why not (busy, fed this cycle, none near). */
+    private biteGate(): {hostId: string; name: string} | {why: string} {
+        if (this.pending.size > 0 || this.challenging || this.courting) return {why: HUD_WORDS.refusal.not_now};
+        if (this.now() - this.bitAt < BITE_COOLDOWN_MS) return {why: HUD_WORDS.greyed.fed};
+        const host = this.targets.host?.(this.hostKinds) ?? null;
+        return host ? {hostId: host.id, name: host.name} : {why: HUD_WORDS.greyed.noHost};
     }
 
     /** CHALLENGE's gate: the rival and the female, or why not (busy, spent, out of season, none near). */
@@ -782,6 +816,11 @@ export class LiveDriver implements ControlDriver {
                 const why = waiting || this.courting ? HUD_WORDS.refusal.not_now : !this.targets.partner?.() ? HUD_WORDS.greyed.noPartner : null;
                 return {...base, enabled: why === null, why};
             }
+            if (b.kind === "bite") {
+                const gate = this.biteGate();
+                const why = "why" in gate ? gate.why : null;
+                return {...base, enabled: why === null, why};
+            }
             if (b.kind === "challenge") {
                 const gate = this.challengeGate();
                 const why = "why" in gate ? gate.why : null;
@@ -816,6 +855,11 @@ export class LiveDriver implements ControlDriver {
         }
         if (hasEggs && free && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
         if (hasCourt && this.courting) return {tone: "court", text: HUD_WORDS.prompts.courting(this.courting.display.label, this.courting.name), glow: null};
+        // (BITE: a host of hers in reach.)
+        if (this.buttons.some((b) => b.kind === "bite")) {
+            const gate = this.biteGate();
+            if (!("why" in gate)) return {tone: "hunt", text: HUD_WORDS.prompts.host(gate.name), glow: "bite"};
+        }
         // (CHALLENGE: a rival beside her squares up: hold ground (Challenge) or back off (walk away: nothing is sent).)
         if (this.buttons.some((b) => b.kind === "challenge")) {
             const gate = this.challengeGate();
@@ -868,6 +912,7 @@ export class LiveDriver implements ControlDriver {
         if (nest && act.kind === "hunt") return act.result === "caught" ? (act.ate === false ? HUD_WORDS.nest.destroyed : HUD_WORDS.nest.ate) : HUD_WORDS.nest.drove;
         if (act.kind === "hunt" && act.result === "caught" && act.ate === false) return HUD_WORDS.caughtSated;
         if (act.kind === "challenge") return outcomeLine({kind: "challenge", result: act.result as ChallengeResult, mine: true});
+        if (act.kind === "bite") return HUD_WORDS.bite.mine;
         return act.kind === "hunt" ? outcomeLine({kind: "hunt", result: act.result as HuntResult}) : act.kind === "bond" ? outcomeLine({kind: "bond"}) : outcomeLine({kind: "move"});
     }
 
@@ -1019,6 +1064,8 @@ export class PlayerControl {
         }
         // (CHALLENGE: another player's male challenged this one: its result, from this side.)
         else if (event.kind === "outcome" && event.act.kind === "challenge" && event.act.preyId === this.driver.animalId) this.say(outcomeLine({kind: "challenge", result: event.act.result as ChallengeResult, mine: false}));
+        // (BITE: another player's mosquito bit this one: harmless, said.)
+        else if (event.kind === "outcome" && event.act.kind === "bite" && event.act.preyId === this.driver.animalId) this.say(HUD_WORDS.bite.bitten);
         else if (event.kind === "refused" || event.kind === "void") this.say(event.line);
         // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
         // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).

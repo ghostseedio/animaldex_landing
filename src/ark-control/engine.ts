@@ -57,6 +57,10 @@ export type SessionCheck = CheckFacts & {
     contest?: ContestSystemName;
     /** SENSES (owner 12-04; app DECISIONS 601-603): voyage_config wind_scent, scent_trails, long_calls as engine-live reads them. Absent: all off. */
     senses?: {wind?: boolean; trails?: boolean; calls?: boolean};
+    /** BITE (app DECISIONS 639): its kind takes blood (Culicidae) with blood_meals and player_hunting on: a `female` bites, a `male` is told only females bite. Absent: neither. */
+    bite?: "female" | "male";
+    /** BITE: a female's host kinds (her kind's hosts and people), at most `MAX_HOST_KINDS`. Absent: none. */
+    hosts?: string[];
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
@@ -83,12 +87,21 @@ export type MoveAct = {id: string; kind: "move"; move: EngineMove; step: number;
 export type ChallengeRequest = SessionEnvelope & {rivalId: string; femaleId: string};
 export type ChallengeAct = {id: string; kind: "challenge"; result: ChallengeResult; rivalId: string; femaleId: string; step: number; at: number};
 
+/**
+ * `/v1/bite` (app DECISIONS 639): a steered female mosquito's bite, decided whole by engine-live and put applied (it also
+ * writes the 'blood_meal' event every viewer's scene plays). `evidence` is the room's: `pose` a steered host in reach on
+ * the room's own poses, `home` her pose indoors on the town (a house-kept host), else `disc` (engine-live's own discs).
+ */
+export type BiteRequest = SessionEnvelope & {hostId: string; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "home"};
+export type BiteAct = {id: string; kind: "bite"; hostId: string; step: number; at: number};
+
 export interface EngineClient {
     sessionCheck(request: SessionCheckRequest): Promise<SessionCheck | EngineRefusal>;
     hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal>;
     bond(request: BondRequest): Promise<BondAnswer>;
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal>;
     challenge(request: ChallengeRequest): Promise<{ok: true; act: ChallengeAct} | EngineRefusal>;
+    bite(request: BiteRequest): Promise<{ok: true; act: BiteAct} | EngineRefusal>;
 }
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
@@ -99,5 +112,6 @@ export const noEngine: EngineClient = {
     hunt: async () => NOT_NOW,
     bond: async () => NOT_NOW,
     move: async () => NOT_NOW,
-    challenge: async () => NOT_NOW
+    challenge: async () => NOT_NOW,
+    bite: async () => NOT_NOW
 };

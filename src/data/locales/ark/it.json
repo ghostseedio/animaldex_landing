@@ -1496,7 +1496,8 @@
                 "hunt": "Caccia",
                 "court": "Corteggia",
                 "eggs": "Mangia uova",
-                "challenge": "Sfida"
+                "challenge": "Sfida",
+                "bite": "Pungi"
             },
             "buttons": {
                 "run": "Corri",
@@ -1562,7 +1563,9 @@
                 "noRival": "Nessun rivale qui",
                 "notSeason": "Non è la stagione",
                 "noFemale": "Nessuna femmina vicino",
-                "tooYoung": "Troppo giovane per sfidare"
+                "tooYoung": "Troppo giovane per sfidare",
+                "noHost": "Nessun ospite a portata",
+                "fed": "Sazia: digerisce prima della prossima puntura"
             },
             "huntOn": "Caccia in corso: premi di nuovo per annullarla",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Un rivale ti ha battuto: fatti indietro",
                 "lost": "Hai tenuto la posizione"
             },
+            "bite": {
+                "mine": "Ha fatto un pasto di sangue",
+                "bitten": "Punto da una zanzara",
+                "onlyFemales": "Pungono solo le femmine"
+            },
             "prompts": {
                 "threat": "{name} qui vicino: allontanati",
                 "prey": "{name} a portata: premi Caccia",
@@ -1591,7 +1599,8 @@
                 "hungry": "Ha fame: segui la linea blu fino al cibo",
                 "eggs": "Uova vicine: premi Caccia",
                 "eatEggs": "Uova vicine: premi Mangia uova",
-                "rival": "Un rivale ({name}) ti affronta: tieni la posizione (Sfida) o fatti indietro"
+                "rival": "Un rivale ({name}) ti affronta: tieni la posizione (Sfida) o fatti indietro",
+                "host": "{name} a portata: premi Pungi"
             },
             "nest": {
                 "going": "Sta andando verso le uova: guidalo per prendere il controllo",

@@ -1496,7 +1496,8 @@
                 "hunt": "Caça",
                 "court": "Festeja",
                 "eggs": "Menja ous",
-                "challenge": "Desafia"
+                "challenge": "Desafia",
+                "bite": "Picar"
             },
             "buttons": {
                 "run": "Corre",
@@ -1562,7 +1563,9 @@
                 "noRival": "Cap rival aquí",
                 "notSeason": "No és l'època",
                 "noFemale": "Cap femella a prop",
-                "tooYoung": "Massa jove per desafiar"
+                "tooYoung": "Massa jove per desafiar",
+                "noHost": "Cap hoste a l'abast",
+                "fed": "Tipa: digereix abans de la propera picada"
             },
             "huntOn": "Caçant: prem de nou per cancel·lar-ho",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Un rival t'ha derrotat: retrocedeix",
                 "lost": "Has mantingut la posició"
             },
+            "bite": {
+                "mine": "Ha pres un àpat de sang",
+                "bitten": "T'ha picat un mosquit",
+                "onlyFemales": "Només piquen les femelles"
+            },
             "prompts": {
                 "threat": "{name} a prop: allunya't",
                 "prey": "{name} a l'abast: prem Caça",
@@ -1591,7 +1599,8 @@
                 "hungry": "Té gana: segueix la línia blava fins al menjar",
                 "eggs": "Ous a prop: prem Caça",
                 "eatEggs": "Ous a prop: prem Menja ous",
-                "rival": "Un rival, {name}, es planta davant: Resisteix (Desafia) o Retrocedeix"
+                "rival": "Un rival, {name}, es planta davant: Resisteix (Desafia) o Retrocedeix",
+                "host": "{name} a l'abast: prem Picar"
             },
             "nest": {
                 "going": "Va cap als ous: dirigeix-lo per prendre'n el control",

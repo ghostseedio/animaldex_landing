@@ -1496,7 +1496,8 @@
                 "hunt": "Jaga",
                 "court": "Uppvakta",
                 "eggs": "Ät ägg",
-                "challenge": "Utmana"
+                "challenge": "Utmana",
+                "bite": "Stick"
             },
             "buttons": {
                 "run": "Spring",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ingen rival här",
                 "notSeason": "Inte säsong",
                 "noFemale": "Ingen hona i närheten",
-                "tooYoung": "För ung för att utmana"
+                "tooYoung": "För ung för att utmana",
+                "noHost": "Ingen värd inom räckhåll",
+                "fed": "Mätt: hon smälter maten före nästa stick"
             },
             "huntOn": "Jakt pågår: tryck igen för att avbryta",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "En rival slog dig: backa",
                 "lost": "Du stod på dig"
             },
+            "bite": {
+                "mine": "Hon tog ett blodmål",
+                "bitten": "Stucken av en mygga",
+                "onlyFemales": "Bara honor sticks"
+            },
             "prompts": {
                 "threat": "{name} är nära: ta dig därifrån",
                 "prey": "{name} inom räckhåll: tryck på Jaga",
@@ -1591,7 +1599,8 @@
                 "hungry": "Hungrig: följ den blå linjen till mat",
                 "eggs": "Ägg i närheten: tryck på Jaga",
                 "eatEggs": "Ägg i närheten: tryck på Ät ägg",
-                "rival": "En rival, {name}, gör sig redo: Stå på dig (Utmana) eller Backa"
+                "rival": "En rival, {name}, gör sig redo: Stå på dig (Utmana) eller Backa",
+                "host": "{name} inom räckhåll: tryck på Stick"
             },
             "nest": {
                 "going": "Den går mot äggen: styr för att ta över",

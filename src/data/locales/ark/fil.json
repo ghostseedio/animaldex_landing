@@ -1496,7 +1496,8 @@
                 "hunt": "Manghuli",
                 "court": "Manligaw",
                 "eggs": "Kumain ng itlog",
-                "challenge": "Hamunin"
+                "challenge": "Hamunin",
+                "bite": "Kagat"
             },
             "buttons": {
                 "run": "Takbo",
@@ -1562,7 +1563,9 @@
                 "noRival": "Walang karibal dito",
                 "notSeason": "Hindi pa panahon",
                 "noFemale": "Walang babae sa malapit",
-                "tooYoung": "Masyado pang bata para humamon"
+                "tooYoung": "Masyado pang bata para humamon",
+                "noHost": "Walang host na maaabot",
+                "fed": "Busog: tinutunaw muna niya bago ang susunod na kagat"
             },
             "huntOn": "Nangangaso: pindutin ulit para itigil",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Natalo ka ng karibal: umatras ka",
                 "lost": "Nanindigan ka"
             },
+            "bite": {
+                "mine": "Nakasipsip siya ng dugo",
+                "bitten": "Kinagat ng lamok",
+                "onlyFemales": "Babae lang ang nangangagat"
+            },
             "prompts": {
                 "threat": "May {name} sa malapit: lumayo",
                 "prey": "{name} sa abot: pindutin ang Manghuli",
@@ -1591,7 +1599,8 @@
                 "hungry": "Gutom: sundan ang asul na linya papunta sa pagkain",
                 "eggs": "May itlog sa malapit: pindutin ang Manghuli",
                 "eatEggs": "May itlog sa malapit: pindutin ang Kumain ng itlog",
-                "rival": "Humaharap ang karibal na {name}: Manindigan (Hamunin) o Umatras"
+                "rival": "Humaharap ang karibal na {name}: Manindigan (Hamunin) o Umatras",
+                "host": "{name} sa abot: pindutin ang Kagat"
             },
             "nest": {
                 "going": "Papunta sa mga itlog: ikaw na ang magpatakbo",

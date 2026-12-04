@@ -1496,7 +1496,8 @@
                 "hunt": "Vânează",
                 "court": "Curtează",
                 "eggs": "Mănâncă ouă",
-                "challenge": "Provoacă"
+                "challenge": "Provoacă",
+                "bite": "Înțeapă"
             },
             "buttons": {
                 "run": "Aleargă",
@@ -1562,7 +1563,9 @@
                 "noRival": "Niciun rival aici",
                 "notSeason": "Nu e sezonul",
                 "noFemale": "Nicio femelă în apropiere",
-                "tooYoung": "Prea tânăr ca să provoace"
+                "tooYoung": "Prea tânăr ca să provoace",
+                "noHost": "Nicio gazdă în apropiere",
+                "fed": "Sătulă: digeră înainte de următoarea înțepătură"
             },
             "huntOn": "Vânătoare în curs: apasă din nou ca s-o oprești",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Un rival te-a învins: dă-te înapoi",
                 "lost": "Ți-ai ținut poziția"
             },
+            "bite": {
+                "mine": "A luat o masă de sânge",
+                "bitten": "Înțepat de un țânțar",
+                "onlyFemales": "Doar femelele înțeapă"
+            },
             "prompts": {
                 "threat": "{name} e aproape: fugi",
                 "prey": "{name} la îndemână: apasă Vânează",
@@ -1591,7 +1599,8 @@
                 "hungry": "Îi e foame: urmează linia albastră spre mâncare",
                 "eggs": "Ouă în apropiere: apasă Vânează",
                 "eatEggs": "Ouă în apropiere: apasă Mănâncă ouă",
-                "rival": "Un rival ({name}) i se pune în față: ține-ți poziția (Provoacă) sau dă-te înapoi"
+                "rival": "Un rival ({name}) i se pune în față: ține-ți poziția (Provoacă) sau dă-te înapoi",
+                "host": "{name} la îndemână: apasă Înțeapă"
             },
             "nest": {
                 "going": "Se duce spre ouă: preia controlul",

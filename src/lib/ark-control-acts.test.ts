@@ -684,3 +684,36 @@ test("Challenge: only where the session check says its kind contests; engine-liv
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 5, code: "not_here"});
     assert.equal(engine.of("challenge").length, 3);
 });
+
+// MARK: BITE (app DECISIONS 639)
+
+test("BITE: a female's bite goes to engine-live with the room's evidence (disc, or pose for a steered host in contact); the outcome reaches the host's player; a male is refused before engine-live", async () => {
+    const {store, engine, room} = world();
+    engine.check = {ok: true, until: 100.5, hunter: null, court: false, moves: [], bite: "female", hosts: [RABBIT_KIND]};
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    assert.equal(fox.link.last("control-ok")!.bite, "female");
+    assert.deepEqual(fox.link.last("control-ok")!.hosts, [RABBIT_KIND]);
+    act(room, fox.id, {act: "bite", seq: 1, hostId: FAR_RABBIT});
+    await settle(5);
+    const [first] = engine.of("bite");
+    assert.equal(first.evidence, "disc");
+    assert.equal(first.hostId, FAR_RABBIT);
+    assert.ok(first.contact && typeof (first.contact as {x: number}).x === "number");
+    const out1 = fox.link.acts("outcome").at(-1)!;
+    assert.deepEqual([out1.kind, out1.result, out1.preyId, out1.seq], ["bite", "bit", FAR_RABBIT, 1]);
+    const rabbit = await control(room, store, USER_B, RABBIT, IN_REACH);
+    act(room, fox.id, {act: "bite", seq: 2, hostId: RABBIT});
+    await settle(5);
+    assert.equal(engine.of("bite")[1].evidence, "pose", "a steered host in contact");
+    const seen = rabbit.link.acts("outcome").at(-1)!;
+    assert.deepEqual([seen.kind, seen.result, seen.preyIdx, seen.seq], ["bite", "bit", rabbit.idx, undefined], "the host's player sees it (no seq: not theirs)");
+
+    const males = world();
+    males.engine.check = {ok: true, until: 100.5, hunter: null, court: false, moves: [], bite: "male"};
+    const male = await control(males.room, males.store, USER_A, FOX, FOX_START);
+    assert.equal(male.link.last("control-ok")!.hosts, undefined);
+    act(males.room, male.id, {act: "bite", seq: 1, hostId: FAR_RABBIT});
+    await settle(5);
+    assert.deepEqual(male.link.acts("refusal"), [{t: "act", act: "refusal", seq: 1, code: "not_here"}]);
+    assert.equal(males.engine.of("bite").length, 0);
+});

@@ -748,6 +748,7 @@ export class PracticeRoom {
         }
         // (CHALLENGE is a live act: the engine decides it; practice has none.)
         if (button.kind === "challenge") return "Challenge: shared mode only";
+        if (button.kind === "bite") return "Bite: shared mode only";
         return actRefusal(button.behaviour, this.place(touch));
     }
 
@@ -852,6 +853,7 @@ export class PracticeRoom {
             return {kind: "court", behaviour: this.courtShow, partner: this.courtNow.partner};
         }
         if (button.kind === "challenge") return {kind: "refused", why: "Challenge: shared mode only"};
+        if (button.kind === "bite") return {kind: "refused", why: "Bite: shared mode only"};
         const why = this.refusal(button, touch);
         if (why) {
             this.log(`[ark practice] ${button.behaviour.id}: ${why}`);

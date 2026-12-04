@@ -1496,7 +1496,8 @@
                 "hunt": "Jag",
                 "court": "Kurtiser",
                 "eggs": "Spis æg",
-                "challenge": "Udfordr"
+                "challenge": "Udfordr",
+                "bite": "Stik"
             },
             "buttons": {
                 "run": "Løb",
@@ -1562,7 +1563,9 @@
                 "noRival": "Ingen rival her",
                 "notSeason": "Ikke sæsonen",
                 "noFemale": "Ingen hun i nærheden",
-                "tooYoung": "For ung til at udfordre"
+                "tooYoung": "For ung til at udfordre",
+                "noHost": "Ingen vært inden for rækkevidde",
+                "fed": "Mæt: hun fordøjer før næste stik"
             },
             "huntOn": "Jagt i gang: tryk igen for at afbryde",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "En rival slog dig: træk dig tilbage",
                 "lost": "Du stod fast"
             },
+            "bite": {
+                "mine": "Hun tog et blodmåltid",
+                "bitten": "Stukket af en myg",
+                "onlyFemales": "Kun hunner stikker"
+            },
             "prompts": {
                 "threat": "{name} er tæt på: kom væk",
                 "prey": "{name} inden for rækkevidde: tryk på Jag",
@@ -1591,7 +1599,8 @@
                 "hungry": "Sulten: følg den blå linje til føde",
                 "eggs": "Æg i nærheden: tryk på Jag",
                 "eatEggs": "Æg i nærheden: tryk på Spis æg",
-                "rival": "En rival, {name}, gør sig klar: Stå fast (Udfordr) eller Træk dig tilbage"
+                "rival": "En rival, {name}, gør sig klar: Stå fast (Udfordr) eller Træk dig tilbage",
+                "host": "{name} inden for rækkevidde: tryk på Stik"
             },
             "nest": {
                 "going": "Den går efter æggene: styr for at tage over",

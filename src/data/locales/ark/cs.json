@@ -1496,7 +1496,8 @@
                 "hunt": "Lovit",
                 "court": "Dvořit se",
                 "eggs": "Sníst vejce",
-                "challenge": "Vyzvat"
+                "challenge": "Vyzvat",
+                "bite": "Štípnout"
             },
             "buttons": {
                 "run": "Běžet",
@@ -1562,7 +1563,9 @@
                 "noRival": "Tady není žádný sok",
                 "notSeason": "Není sezona",
                 "noFemale": "Poblíž není samice",
-                "tooYoung": "Příliš mladé na vyzvání"
+                "tooYoung": "Příliš mladé na vyzvání",
+                "noHost": "Žádný hostitel v dosahu",
+                "fed": "Nasycená: tráví před dalším štípnutím"
             },
             "huntOn": "Lov běží: stiskni znovu a zrušíš ho",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Sok tě porazil: ustup",
                 "lost": "Místo obhájeno"
             },
+            "bite": {
+                "mine": "Nasála se krve",
+                "bitten": "Štípl tě komár",
+                "onlyFemales": "Štípou jen samičky"
+            },
             "prompts": {
                 "threat": "{name} je blízko: uteč",
                 "prey": "{name} v dosahu: stiskni „Lovit“",
@@ -1591,7 +1599,8 @@
                 "hungry": "Hlad: následuj modrou čáru k jídlu",
                 "eggs": "Vejce poblíž: stiskni „Lovit“",
                 "eatEggs": "Vejce poblíž: stiskni „Sníst vejce“",
-                "rival": "Sok {name} se staví do pozice: vytrvej („Vyzvat“) nebo ustup"
+                "rival": "Sok {name} se staví do pozice: vytrvej („Vyzvat“) nebo ustup",
+                "host": "{name} v dosahu: stiskni „Štípnout“"
             },
             "nest": {
                 "going": "Míří k vejcím: převezmi řízení",

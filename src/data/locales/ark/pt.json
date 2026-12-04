@@ -1496,7 +1496,8 @@
                 "hunt": "Caçar",
                 "court": "Cortejar",
                 "eggs": "Comer ovos",
-                "challenge": "Desafiar"
+                "challenge": "Desafiar",
+                "bite": "Picar"
             },
             "buttons": {
                 "run": "Correr",
@@ -1562,7 +1563,9 @@
                 "noRival": "Nenhum rival aqui",
                 "notSeason": "Não é a época",
                 "noFemale": "Nenhuma fêmea por perto",
-                "tooYoung": "Jovem demais para desafiar"
+                "tooYoung": "Jovem demais para desafiar",
+                "noHost": "Nenhum hospedeiro ao alcance",
+                "fed": "Saciada: digere antes da próxima picada"
             },
             "huntOn": "Caçando: aperte de novo para cancelar",
             "goal": {
@@ -1581,6 +1584,11 @@
                 "won": "Um rival venceu você: recue",
                 "lost": "Você manteve sua posição"
             },
+            "bite": {
+                "mine": "Tomou uma refeição de sangue",
+                "bitten": "Picado por um mosquito",
+                "onlyFemales": "Só as fêmeas picam"
+            },
             "prompts": {
                 "threat": "{name} por perto: afaste-se",
                 "prey": "{name} ao alcance: aperte Caçar",
@@ -1591,7 +1599,8 @@
                 "hungry": "Com fome: siga a linha azul até a comida",
                 "eggs": "Ovos por perto: aperte Caçar",
                 "eatEggs": "Ovos por perto: aperte Comer ovos",
-                "rival": "Um rival ({name}) se planta na sua frente: segure a posição (Desafiar) ou recue"
+                "rival": "Um rival ({name}) se planta na sua frente: segure a posição (Desafiar) ou recue",
+                "host": "{name} ao alcance: aperte Picar"
             },
             "nest": {
                 "going": "Indo atrás dos ovos: controle-o para assumir",

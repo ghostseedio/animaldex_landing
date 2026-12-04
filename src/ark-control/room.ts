@@ -61,7 +61,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import type {BiteRequest, CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -377,6 +377,12 @@ function sleeperOf(animal: Pick<StoreAnimal, "id" | "species_profile_id" | "kind
  * its day now, from its sleep and its kind's activity on the island's clock (`lib/ark-day-energy.ts`, the engine's own
  * awake rule); nothing when it is not known (no activity, or it never sleeps in a day).
  */
+/** BITE (app DECISIONS 639): control-ok's `bite` and a female's `hosts`, from the session check; absent: neither. */
+function biteFields(check: SessionCheck): {bite?: "female" | "male"; hosts?: string[]} {
+    if (!check.bite) return {};
+    return check.bite === "female" && check.hosts?.length ? {bite: "female", hosts: check.hosts} : {bite: check.bite};
+}
+
 /** SENSES: control-ok's `senses` from the session check's (each switch a strict true), absent when engine-live sent none. */
 export function sensesField(senses: SessionCheck["senses"]): {senses?: SenseSwitches} {
     return senses ? {senses: {wind: senses.wind === true, trails: senses.trails === true, calls: senses.calls === true}} : {};
@@ -702,7 +708,7 @@ export class Room {
                 client.sessionId = s.id;
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
-                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {}), ...sensesField(s.check.senses)});
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {}), ...sensesField(s.check.senses), ...biteFields(s.check)});
                 this.sendEggs(client, s);
                 return;
             }
@@ -888,7 +894,7 @@ export class Room {
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {}), ...sensesField(s.check.senses)});
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {}), ...sensesField(s.check.senses), ...biteFields(s.check)});
         this.sendEggs(client, s);
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
@@ -1061,6 +1067,7 @@ export class Room {
         if (m.act === "strike") return this.strike(s, m);
         if (m.act === "court") return this.court(s, m);
         if (m.act === "challenge") return this.challenge(s, m);
+        if (m.act === "bite") return this.bite(s, m);
         if (m.act === "move") return this.move(s, m);
     }
 
@@ -1392,6 +1399,36 @@ export class Room {
                 if (act.result === "lost") s.meters = payContestLoss(s.meters);
                 else if (rival) rival.meters = payContestLoss(rival.meters);
                 this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "challenge", result: act.result, hunterIdx: s.idx, preyId: act.rivalId, ...(rival ? {preyIdx: rival.idx} : {}), femaleId: act.femaleId, at: act.at});
+            }
+        );
+    }
+
+    /**
+     * BITE (app DECISIONS 639): a steered female mosquito's bite. engine-live decides it whole (her kind and sex, grown, the
+     * host one of her kind's, once a gonotrophic cycle) and puts it applied with its 'blood_meal' event. Here, the reach on
+     * the room's own poses: a steered host in contact (`pose`); her pose in a room indoors on the town (`home`, a house-kept
+     * host); else her pose for engine-live's discs (`disc`). The outcome goes to her and the area (the host's player sees it
+     * was bitten). Harmless: no stamina is paid or taken.
+     */
+    private bite(s: Session, m: Extract<ClientAct, {act: "bite"}>): void {
+        if (s.check.bite !== "female" || m.hostId === s.animalId) return this.refuse(s, m.seq, "not_here");
+        const p = s.motion.last;
+        const contact = {x: round2(p.x), z: round2(p.z), y: round2(p.y), at: p.received};
+        const host = this.sessionFor(m.hostId);
+        let evidence: BiteRequest["evidence"] = "disc";
+        if (host) {
+            if (!this.touching(s, host, this.o.now())) return this.refuse(s, m.seq, "not_here");
+            evidence = "pose";
+        } else if (this.island === "town" && this.o.terrain.indoors?.roomAt(p.x, p.z, p.y)) evidence = "home";
+        this.ask(
+            s,
+            m.seq,
+            (engineSeq) => this.o.engine.bite({...this.sessionEnvelope(s, engineSeq), hostId: m.hostId, contact, evidence}),
+            (answer) => {
+                if (!answer.ok) return;
+                const act = answer.act;
+                const bitten = this.sessionFor(act.hostId);
+                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "bite", result: "bit", hunterIdx: s.idx, preyId: act.hostId, ...(bitten ? {preyIdx: bitten.idx} : {}), at: act.at});
             }
         );
     }

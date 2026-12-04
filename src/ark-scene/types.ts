@@ -673,6 +673,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** CHALLENGE (ARK-FOOD, app DECISIONS 614): a steered male's rival beside the female near it (or why not), and its contest played. */
     liveRival?: (id: string) => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
     liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
+    /** BITE (app DECISIONS 639): the nearest animal of a host kind of hers (`kinds`, the session's `hosts`) within a bite's reach, or null. */
+    liveHost?: (id: string, kinds: readonly string[]) => {id: string; name: string} | null;
     /** Another player's steered animal's act, named for the live log (`control/scene-watch.ts`, `live/steered-lines.ts`). */
     steeredAct?: (r: import("@/ark-scene/control/scene-watch").SteeredActIn) => void;
     /** The steered acts named since last asked (the live log drains them). */
