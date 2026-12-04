@@ -25,7 +25,8 @@
 import {hostNames} from "@/ark-scene/host-ids";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
-import {moundFoot, moundTop, savannaMounds} from "@/ark-scene/mounds";
+import {moundTop, savannaMounds} from "@/ark-scene/mounds";
+import {drawnMoundReach} from "@/ark-scene/collide/mound-reach";
 import {assetTreePlacement, assetTrunk} from "@/ark-scene/tree-assets";
 import {placedTrunk, type Trunk} from "@/ark-scene/tree-climb";
 import {shrubCore, trunkOf} from "@/ark-scene/vegetation";
@@ -621,11 +622,13 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             }
         });
         // Lane SURFACES 12-04 (the owner: "'termite mound' tall props: fix label and collider"): the savanna's old termite
-        // mounds had none; each its foot's circle to its drawn top, `mound:<k>` (the walkers': its drawn shape,
-        // `rock-surfaces.ts` drawnMoundPlaces, which replaces it). World v3 only.
+        // mounds had none; each a circle to its drawn top, `mound:<k>` (the walkers': its drawn shape,
+        // `rock-surfaces.ts` drawnMoundPlaces, which replaces it). World v3 only. (12-04, a wild zebra in a slumped mound:
+        // the circle is the mound's drawn reach over a shin's height, `mound-reach.ts`, not its site's smaller foot, so
+        // the wild walkers' paths go round it as drawn.)
         if (arkWorld() === "v3") {
             savannaMounds().forEach((m, k) => {
-                const r = moundFoot(m);
+                const r = drawnMoundReach(m);
                 out.push({shape: "circle", kind: "rock", id: `mound:${k}`, cx: m.x, cz: m.z, r, reach: r, y0: m.y - 0.2, y1: m.y + moundTop(m), gap: 0});
             });
         }
