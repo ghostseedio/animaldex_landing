@@ -14405,13 +14405,18 @@ const walkOf = (slug: string): number => {
      * Mobile performance lane: on a touch device the sun's shadow map is drawn again every other frame while its box
      * stands still (the view drifting or turning round what it looks at), and every frame whenever the box moves (a pan,
      * a zoom, the sun's hour), so no shadow ever swims; elsewhere every frame as before. The shadow pass is a second draw
-     * of everything that casts one: on the medium tier about a quarter of the frame's draw calls.
+     * of everything that casts one: on the medium tier about a quarter of the frame's draw calls. PERF 12-04 r3
+     * (coordinator 70): a desktop's medium tier too (2.7 ms of a mid laptop's 33 ms frame at CPU x2 is the shadow pass);
+     * the high tier and a recording every frame, as before.
      */
     const shadowKey = new Float64Array(4).fill(Number.NaN);
     let shadowFrames = 0;
     const stepShadowMap = () => {
-        if (!pacer) return;
         const map = renderer.shadowMap;
+        if (!pacer && (tier !== "medium" || options.recording)) {
+            map.autoUpdate = true;
+            return;
+        }
         if (!map.enabled) {
             map.autoUpdate = true;
             return;

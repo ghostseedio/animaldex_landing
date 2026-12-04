@@ -35,7 +35,7 @@
  * the chosen animal under the sea (ARK-CONTACT, the owner's Cunner at night).
  */
 
-import {Color, CustomBlending, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp, RGBADepthPacking, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor, type Camera, type Mesh, type Texture} from "three";
+import {Color, CustomBlending, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp, RGBADepthPacking, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor, type Camera, type Mesh, type OrthographicCamera, type Texture} from "three";
 import {ARK_PLANAR, planarAttribute, planarDrawn} from "@/ark-scene/planar-shadows";
 import type {RigLookChain} from "@/ark-scene/rig-player";
 import {LIVE_DECLARATIONS, LIVE_FETCH} from "@/ark-scene/locomotion/pose-texture";
@@ -994,11 +994,61 @@ export function castPosedShadow(mesh: Mesh) {
     if ((mesh as InstancedMesh).isInstancedMesh) attachPlanarShadow(mesh as InstancedMesh);
     const depth = animalDepthMaterial(mesh.material as MeshStandardMaterial);
     if (depth) mesh.customDepthMaterial = depth;
-    mesh.onBeforeShadow = (_renderer, _scene, camera: Camera) => {
+    // PERF 12-04 r3: a species none of whose animals is in the map's box is left out of the shadow pass (its draw would
+    // put nothing in the map: the box is what the sun's camera sees), its count given back straight after.
+    let held = 0;
+    mesh.onBeforeShadow = (_renderer, _scene, camera: Camera, shadowCamera: Camera) => {
         const e = camera.matrixWorld.elements;
         ARK_SHADOW_EYE.value.set(e[12], e[13], e[14]);
         // (A material swapped since: its own depth from the next shadow pass.)
         const next = animalDepthMaterial(mesh.material as MeshStandardMaterial);
         if (next && mesh.customDepthMaterial !== next) mesh.customDepthMaterial = next;
+        const instanced = mesh as InstancedMesh;
+        if (instanced.isInstancedMesh && instanced.count > 0 && !anyInShadowBox(instanced, shadowCamera as OrthographicCamera)) {
+            held = instanced.count;
+            instanced.count = 0;
+        }
     };
+    mesh.onAfterShadow = () => {
+        if (held) (mesh as InstancedMesh).count = held;
+        held = 0;
+    };
+}
+
+/**
+ * Whether any of a mesh's instances (as placed: its matrix's translation, with its body's reach: the geometry's bounding
+ * radius at the instance's scale, half again for a pose's stretch, and half a metre) is inside the sun's camera's box
+ * (across its rays: what is out of it there is never drawn into the map).
+ */
+export function anyInShadowBox(mesh: InstancedMesh, shadowCamera: OrthographicCamera): boolean {
+    if (!shadowCamera.isOrthographicCamera) return true;
+    const geometry = mesh.geometry;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const radius = geometry.boundingSphere?.radius ?? 0;
+    if (!Number.isFinite(radius)) return true;
+    const l = shadowCamera.matrixWorldInverse.elements;
+    const w = mesh.matrixWorld.elements;
+    const zoom = shadowCamera.zoom || 1;
+    const cx = (shadowCamera.left + shadowCamera.right) / 2;
+    const cy = (shadowCamera.top + shadowCamera.bottom) / 2;
+    const hx = (shadowCamera.right - shadowCamera.left) / (2 * zoom);
+    const hy = (shadowCamera.top - shadowCamera.bottom) / (2 * zoom);
+    const m = mesh.instanceMatrix.array;
+    for (let i = 0, n = Math.min(mesh.count, mesh.instanceMatrix.count); i < n; i++) {
+        const o = i * 16;
+        const sx = m[o] * m[o] + m[o + 1] * m[o + 1] + m[o + 2] * m[o + 2];
+        const sy = m[o + 4] * m[o + 4] + m[o + 5] * m[o + 5] + m[o + 6] * m[o + 6];
+        const sz = m[o + 8] * m[o + 8] + m[o + 9] * m[o + 9] + m[o + 10] * m[o + 10];
+        const reach = radius * Math.sqrt(Math.max(sx, sy, sz)) * 1.5 + 0.5;
+        // (The instance's place in the world, then in the sun's camera's frame; the animals' meshes are at the scene's root,
+        // unscaled, so the reach needs no more.)
+        const ix = m[o + 12], iy = m[o + 13], iz = m[o + 14];
+        const x = w[0] * ix + w[4] * iy + w[8] * iz + w[12];
+        const y = w[1] * ix + w[5] * iy + w[9] * iz + w[13];
+        const z = w[2] * ix + w[6] * iy + w[10] * iz + w[14];
+        const lx = l[0] * x + l[4] * y + l[8] * z + l[12];
+        const ly = l[1] * x + l[5] * y + l[9] * z + l[13];
+        if (Math.abs(lx - cx) <= hx + reach && Math.abs(ly - cy) <= hy + reach) return true;
+    }
+    return false;
 }
