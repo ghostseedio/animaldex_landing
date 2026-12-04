@@ -182,7 +182,8 @@ import {SeaLookView} from "@/ark-scene/sea-look-render";
 import {TalkingActor, talkingSource, TextMouth, type TalkingModelSource} from "@/ark-scene/talking";
 import {isAwake} from "@/lib/ark-daylight";
 import {arkAwakeAtHour, arkSleepOf, type Sleep} from "@/ark-scene/sleep-hours";
-import {ARK_DAY_MS, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
+import {ARK_DAY_MS, arkDayAt, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
+import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable, longCallOf, mediumOf, searchKindOf, searchRange, senseOf, trailRadius, tracks, TRAIL_STEPS_PER_DAY, type Sense, type SensePurpose} from "@/ark-scene/senses";
 import {ArkLiveliness, type LiveAnimal, type LivePin} from "@/ark-scene/liveliness-scene";
 import {attachVary, setVary, setVaryPower} from "@/ark-scene/ark-variation";
 import type {ArkPowerCandidate, ArkPowerFrame, ArkPowerShow} from "@/ark-scene/power-show";
@@ -2490,6 +2491,54 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const hunting = new HuntingLayer();
     /** resume12: the positions atlas for the steered animal's threat and Court checks (loaded on its first ask). */
     let steerAtlas: Atlas | null = null;
+    // SENSES (owner 12-04; senses-real.md items 3 and 4): the engine's switches as the steering session has them
+    // (live: control-ok's `senses`, from engine-live's session check; practice: all on, nothing is recorded there).
+    let senseSwitches = {wind: false, trails: false, calls: false};
+    let senseTableAsked = false;
+    const kindIdOf = (a: ArkAnimal) => a.kind_species_profile_id || a.species_profile_id || null;
+    /**
+     * Which of the steered animal's senses finds `e` now (`senses.ts` senseOf: the engine's search range, its wind cone,
+     * an own kind's long call, a tracker's trail; sight needs a clear line over the ground), or null: it can't, so no
+     * line and no prompt. Its kind's senses come from the engine's table (fetched once; until then, the generic range).
+     */
+    const senseNow = (me: Entry, e: Entry, purpose: SensePurpose): Sense | null => {
+        if (!senseTableAsked) {
+            senseTableAsked = true;
+            void loadSenseTable();
+        }
+        if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+        const at = me.middle;
+        const there = e.middle;
+        if (!at || !there) return null;
+        const a = me.animal;
+        const kind = searchKindOf(kindIdOf(a));
+        const mySheet = steerAtlas ? sheetOf(steerAtlas, a.model_slug, a.island ?? "wild") : null;
+        const medium = mySheet ? mediumOf(mySheet) : "ground";
+        const eye = heightAt(at.x, at.z) + Math.max(me.drawnHeight * 0.85, 0.05);
+        const top = heightAt(there.x, there.z) + Math.max(e.drawnHeight * 0.8, 0.05);
+        const ms = worldMs();
+        const weather = (senseSwitches.wind || senseSwitches.trails) && voyageStart !== null ? weatherAt(ms, {voyageStartMs: voyageStart, offsetHours: ISLAND_OFFSET_HOURS}) : null;
+        // (Long calls: an own kind's, over the island at most: its mask's diagonal, as the engine's islandSpan.)
+        const mask = steerAtlas?.islands[a.island ?? "wild"]?.mask;
+        const span = mask ? Math.hypot(mask.nx, mask.nz) * mask.cell : Infinity;
+        const call = purpose === "mate" && senseSwitches.calls && kindIdOf(e.animal) === kindIdOf(a) ? callReach(longCallOf(kindIdOf(e.animal)), span) : 0;
+        // (Trails: a tracker on the ground follows a walker's fresh trail, laid round its home, the engine's points.)
+        let trail = null;
+        if (purpose === "prey" && senseSwitches.trails && weather && steerAtlas && tracks(kind, medium) && (e.animal.island ?? "wild") === "wild" && voyageStart !== null) {
+            const home = homeOf(steerAtlas, {island: "wild", zone: e.animal.zone, slug: e.animal.model_slug, speciesId: e.animal.species_profile_id, slot: e.animal.slot ?? 0, rank: e.animal.slot_rank ?? 0});
+            if (home && laysTrail(home.sheet)) {
+                const R = trailRadius(searchKindOf(kindIdOf(e.animal)), home.sheet.hr);
+                const range = searchRange(kind, "prey", medium, me.length);
+                if (Math.hypot(home.x - at.x, home.z - at.z) <= range + R) {
+                    const k = Math.floor(arkDayAt(ms, voyageStart) * TRAIL_STEPS_PER_DAY);
+                    trail = freshestTrail(e.animal.id, home.x, home.z, R, k, halfLife(weather.kind), at.x, at.z, range);
+                }
+            }
+        }
+        return senseOf({kind, len: me.length, medium, x: at.x, z: at.z, eye}, {x: there.x, z: there.z, top, call, trail}, {purpose, wind: senseSwitches.wind && weather ? {strength: weather.wind, dir: weather.windDirection} : null, clear: clearOver(heightAt)});
+    };
+    /** The farthest anything is sensed (m): the wind's cone at its cap, a trail's reach; a loop's bound, never a range. */
+    const SENSE_LOOP_M = 320;
     /** PC-FEEL (egg raids): the egg kinds and search the steered hunter's driver last asked with (`liveNest`), for its egg lines. */
     let steerEggs: {id: string; kinds: readonly string[]; within?: number} | null = null;
     /**
@@ -15334,7 +15383,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15384,6 +15433,14 @@ const walkOf = (slug: string): number => {
         },
         /** Resume14 item 5c: the world's clock (epoch ms) the wild ones' moments read: practice's steered moments read it too. */
         worldNow: () => worldMs(),
+        senseOf: (steeredId: string, targetId: string, purpose: SensePurpose) => {
+            const me = findEntry(steeredId);
+            const e = findEntry(targetId);
+            return me && e ? senseNow(me, e, purpose) : null;
+        },
+        setSenses: (on: {wind: boolean; trails: boolean; calls: boolean}) => {
+            senseSwitches = {wind: on.wind === true, trails: on.trails === true, calls: on.calls === true};
+        },
         /** Where the camera looks, the island it is over and the town's origin (the watcher's view, `scene-watch.ts`). */
         watchView: () => {
             const t = controls.target;
@@ -15607,20 +15664,25 @@ const walkOf = (slug: string): number => {
             const rig = rigs.get(me.animal.model_slug);
             const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
             let best: Entry | null = null;
-            // (ARK-FOOD: within its kind's prey detection range when the session check gave one (`searchM`), else 80 m.)
-            let bd = within ?? 80;
+            let sense: Sense | null = null;
+            // (SENSES: the nearest it senses now (`senseNow`: its search range, the wind's cone, a trail), never one it
+            // can't. `within` (the session check's `searchM`) is its range in still air; the senses reach past it.)
+            let bd = Math.max(within ?? 80, SENSE_LOOP_M);
             for (const e of allEntries()) {
                 if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
                 const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
                 if (d >= bd || (e.air > 0.5 && !flies)) continue;
                 const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
                 if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) continue;
+                const found = senseNow(me, e, "prey");
+                if (!found) continue;
                 best = e;
                 bd = d;
+                sense = found;
             }
             if (!best) return null;
             const prey = intelProfile(best.animal.model_slug, null, best.stats.intelligence);
-            return {id: best.animal.id, name: encounterName(best), length: best.length, flight: prey.flight};
+            return {id: best.animal.id, name: encounterName(best), length: best.length, flight: prey.flight, sense};
         },
         // (PC-FEEL item 3, live: what Hunt strikes: the nearest animal its kind eats (practicePrey's rule) drawn within a
         // strike's reach of its mouth (ark-control's contact: `MOUTH_SHARE` of its length ahead, then 0.35·its length +
@@ -15696,6 +15758,7 @@ const walkOf = (slug: string): number => {
             const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
             let best: Entry | null = null;
             let bd = Infinity;
+            let sense: Sense | null = null;
             for (const e of allEntries()) {
                 if (e === me || !e.middle || e.visitor || e.held || e.animal.enclosure || e.animal.area || (e.sleepNow?.t ?? 0) > 0.3) continue;
                 const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
@@ -15704,10 +15767,14 @@ const walkOf = (slug: string): number => {
                 if (!sheet || d > detectionRange(sheet)) continue;
                 const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
                 if (!canEat(theirs, mine, e.sched?.profile.size ?? null, me.sched?.profile.size ?? null)) continue;
+                // (SENSES: only a hunter it senses: one it can't see, smell or hear comes unannounced.)
+                const found = senseNow(me, e, "prey");
+                if (!found) continue;
                 best = e;
                 bd = d;
+                sense = found;
             }
-            return best ? {id: best.animal.id, name: best.animal.name, distance: bd} : null;
+            return best ? {id: best.animal.id, name: best.animal.name, distance: bd, sense} : null;
         },
         liveCourt: (id: string) => {
             const me = findEntry(id);
@@ -15725,6 +15792,7 @@ const walkOf = (slug: string): number => {
             const kind = arkSpeciesKey(a);
             let best: Entry | null = null;
             let bd = Infinity;
+            let sense: Sense | null = null;
             for (const e of allEntries()) {
                 const b = e.animal;
                 if (e === me || e.visitor || arkSpeciesKey(b) !== kind || (b.island ?? "wild") !== "wild" || b.enclosure || b.area || !b.sex || b.sex === a.sex || !adult(e)) continue;
@@ -15732,11 +15800,15 @@ const walkOf = (slug: string): number => {
                 if (!theirs || Math.hypot(theirs.x - mine.x, theirs.z - mine.z) > theirs.r + mine.r) continue;
                 const d = e.middle ? Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z) : Infinity;
                 if (d >= bd) continue;
+                // (SENSES: a partner it senses: seen, smelt, or heard (an own kind's long call).)
+                const found = senseNow(me, e, "mate");
+                if (!found) continue;
                 best = e;
                 bd = d;
+                sense = found;
             }
             if (!best) return null;
-            return {id: best.animal.id, name: best.animal.name, inSeason: !dormantKinds.has(a.kind_species_profile_id || a.species_profile_id || "")};
+            return {id: best.animal.id, name: best.animal.name, inSeason: !dormantKinds.has(a.kind_species_profile_id || a.species_profile_id || ""), sense};
         },
         livePlaymate: (id: string) => playmateOf(id),
         livePlay: (id: string, partnerId: string) => startPlay(id, partnerId),

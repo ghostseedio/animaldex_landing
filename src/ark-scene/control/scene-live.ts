@@ -91,6 +91,8 @@ export type SceneForControl = {
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
     /** Resume14 item 5c: its moment's mark, where it stands (the world frame). */
     leaveMark?: import("@/ark-scene/control/index").LiveTargets["mark"];
+    /** SENSES: the engine's sense switches for the session (the scene senses by them). */
+    setSenses?: (on: {wind: boolean; trails: boolean; calls: boolean}) => void;
 };
 
 export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
@@ -255,7 +257,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             nest: (kinds, within) => scene.liveNest?.(id, kinds, within) ?? null,
             nestAt: (broodId) => scene.liveNestAt?.(broodId) ?? null,
             defended: (broodId) => scene.liveNestDefended?.(broodId, id),
-            mark: (key, m) => scene.leaveMark?.(key, m)
+            mark: (key, m) => scene.leaveMark?.(key, m),
+        senses: (on) => scene.setSenses?.(on)
         },
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},

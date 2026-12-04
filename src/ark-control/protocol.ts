@@ -426,6 +426,13 @@ export type ChallengeResult = (typeof CHALLENGE_RESULTS)[number];
 export type ActKind = (typeof ACT_KINDS)[number];
 /** The mating systems whose males contest for females (app courtship-choice.ts SYSTEMS). */
 export const CONTEST_SYSTEMS = ["contest", "rut", "lek", "harem"] as const;
+
+/** SENSES (owner 12-04; app DECISIONS 601-603): the engine's switches for what an animal senses: the wind's scent cone, scent trails, long calls. */
+export type SenseSwitches = {wind: boolean; trails: boolean; calls: boolean};
+/** A text frame's `senses`, each switch a strict true. */
+export function senseSwitchesOf(v: Record<string, unknown>): SenseSwitches {
+    return {wind: v.wind === true, trails: v.trails === true, calls: v.calls === true};
+}
 export type ContestSystemName = (typeof CONTEST_SYSTEMS)[number];
 
 /**
@@ -506,7 +513,7 @@ export type TextToClient =
     | {t: "joined"; idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean}
     | {t: "left"; idx: number}
     | {t: "presence"; idx: number; label: string; named: boolean}
-    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number; /** PC-FEEL: the server knows its hunger (a hunter's check and the Ark day): METER's HUNGRY flag is then its Fed, set or clear. Absent: not known (no "not hungry" claim). */ hunger?: true; /** Lane SURFACES: its energy over its day at the start (`lib/ark-day-energy.ts`, from its sleep and its kind's activity). Absent: not known. */ energy?: ArkEnergy; /** PLAY (ARK-FOOD 12-04): not grown yet (the session check's `young`): Play shows for a kind whose young play. Absent: grown or not known. */ young?: true; /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's males contest for females (engine-live's mating system), Court on. Absent: no Challenge. */ contest?: ContestSystemName}
+    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number; /** PC-FEEL: the server knows its hunger (a hunter's check and the Ark day): METER's HUNGRY flag is then its Fed, set or clear. Absent: not known (no "not hungry" claim). */ hunger?: true; /** Lane SURFACES: its energy over its day at the start (`lib/ark-day-energy.ts`, from its sleep and its kind's activity). Absent: not known. */ energy?: ArkEnergy; /** PLAY (ARK-FOOD 12-04): not grown yet (the session check's `young`): Play shows for a kind whose young play. Absent: grown or not known. */ young?: true; /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's males contest for females (engine-live's mating system), Court on. Absent: no Challenge. */ contest?: ContestSystemName; /** SENSES (owner 12-04): the engine's sense switches as engine-live reads them (voyage_config wind_scent, scent_trails, long_calls), so the page senses as the engine finds. Absent: all off. */ senses?: SenseSwitches}
     | {t: "control-denied"; reason: ControlDeniedReason}
     | {t: "released"; reason: ReleaseReason}
     | {t: "notice"; key: NoticeKey}
@@ -709,7 +716,7 @@ export function parseServerText(text: unknown): TextToClient | null {
             const isRangeAt = (v: unknown): v is {x: number; z: number} => typeof v === "object" && v !== null && isFiniteNum((v as {x: unknown}).x) && isFiniteNum((v as {z: unknown}).z);
             const start = readStartPose(m.start);
             return isUuid(m.sessionId) && typeof m.resumeToken === "string" && TOKEN.test(m.resumeToken) && isIdx(m.idx) && isUuid(m.animalId) && typeof m.slug === "string" && m.slug.length <= 120 && start && isFiniteNum(m.sessionLeft) && isFiniteNum(m.dayLeft) && isFiniteNum(m.stamina)
-                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {}), ...(typeof m.searchM === "number" && Number.isFinite(m.searchM) && m.searchM > 0 && m.searchM <= 2000 ? {searchM: m.searchM} : {}), ...(m.hunger === true ? {hunger: true as const} : {}), ...(isArkEnergy(m.energy) ? {energy: {value: m.energy.value, awake: m.energy.awake, since: m.energy.since}} : {}), ...(m.young === true ? {young: true as const} : {}), ...(oneOf(CONTEST_SYSTEMS, m.contest) ? {contest: m.contest} : {})}
+                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {}), ...(typeof m.searchM === "number" && Number.isFinite(m.searchM) && m.searchM > 0 && m.searchM <= 2000 ? {searchM: m.searchM} : {}), ...(m.hunger === true ? {hunger: true as const} : {}), ...(isArkEnergy(m.energy) ? {energy: {value: m.energy.value, awake: m.energy.awake, since: m.energy.since}} : {}), ...(m.young === true ? {young: true as const} : {}), ...(oneOf(CONTEST_SYSTEMS, m.contest) ? {contest: m.contest} : {}), ...(m.senses && typeof m.senses === "object" ? {senses: senseSwitchesOf(m.senses as Record<string, unknown>)} : {})}
                 : null;
         }
         case "control-denied":

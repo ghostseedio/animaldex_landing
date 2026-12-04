@@ -259,6 +259,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const terrain = practiceTerrain(world, pens);
             try {
                 room = practiceRoom(handle, animal, world, terrain, at, (line) => console.info(line));
+                // (SENSES, owner 12-04: practice senses as the engine would with every sense switch on: nothing is recorded.)
+                handle.setSenses?.({wind: true, trails: true, calls: true});
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)
                 console.error("[ark practice] refused", animal.model_slug, at, world.island, error);

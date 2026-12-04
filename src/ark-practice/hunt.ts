@@ -33,7 +33,7 @@ export function huntStyleOf(hunt: readonly ArkHunt[], o: {length: number; canFly
     return o.length < 0.5 ? "ambush" : "pursuit";
 }
 
-export type HuntTarget = {id: string; name: string; length: number; /** Its flight distance (m): a stalker rushes from about there. */ flight: number};
+export type HuntTarget = {id: string; name: string; length: number; /** Its flight distance (m): a stalker rushes from about there. */ flight: number; /** SENSES: the steered hunter's sense that found it (the prompt's icon). */ sense?: "sight" | "smell" | "hearing" | "trail" | null};
 export type HuntPhase = "approach" | "rush";
 export type Hunt = {target: HuntTarget; style: HuntStyle; phase: HuntPhase; since: number; rushAt: number | null; rushFrom: number; takenOver: boolean; jumped: boolean};
 

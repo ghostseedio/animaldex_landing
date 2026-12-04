@@ -248,9 +248,9 @@ export type LiveTargets = {
     preyAt?: (id: string) => {x: number; z: number} | null;
     court?: () => string | null;
     /** PC-FEEL (resume12): the nearest animal near enough to hunt it (its detection range, a kind that eats it). */
-    threat?: () => {id: string; name: string; distance: number} | null;
+    threat?: () => {id: string; name: string; distance: number; sense?: SteerPrompt["sense"]} | null;
     /** PC-FEEL (resume12): the nearest it could court as the engine gates it, and whether its kind is in season. `court` is it only in season. */
-    partner?: () => {id: string; name: string; inSeason: boolean} | null;
+    partner?: () => {id: string; name: string; inSeason: boolean; sense?: SteerPrompt["sense"]} | null;
     /** PLAY: the nearest of its kind it could play with now (near, awake, its kind's age that plays, nothing hunting near it), or null. */
     playmate?: () => {id: string; name: string} | null;
     /** PLAY: pressed: the partner comes and plays (the scene's live act; every watcher's scene does the same from the relay). */
@@ -268,6 +268,8 @@ export type LiveTargets = {
     defended?: (broodId: string) => void;
     /** The species' moves by slot (6–9): an engine move or a narration recipe. */
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
+    /** SENSES (owner 12-04): the engine's sense switches for this session (control-ok's `senses`): the scene senses by them. */
+    senses?: (on: {wind: boolean; trails: boolean; calls: boolean}) => void;
     /** Resume14 item 5c: its moment's mark, where it stands (world frame), drawn as the wild ones' are. */
     mark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
 };
@@ -385,6 +387,8 @@ export class LiveDriver implements ControlDriver {
         this.young = session.young === true;
         // (CHALLENGE: Court is on and its kind's males contest; the engine is the judge of the rest.)
         this.contestOn = Boolean(session.contest);
+        // (SENSES: what it senses, as the engine finds: the engine's switches, all off when the server sent none.)
+        this.targets.senses?.(session.senses ?? {wind: false, trails: false, calls: false});
         this.emit({kind: "started", session});
     }
 
@@ -799,11 +803,11 @@ export class LiveDriver implements ControlDriver {
         const hasCourt = this.buttons.some((b) => b.kind === "court");
         const hasEggs = this.buttons.some((b) => b.kind === "eggs");
         const threat = this.targets.threat?.() ?? null;
-        if (threat) return {tone: "danger", text: HUD_WORDS.prompts.threat(threat.name), glow: null};
+        if (threat) return {tone: "danger", text: HUD_WORDS.prompts.threat(threat.name), glow: null, ...(threat.sense ? {sense: threat.sense} : {})};
         const free = this.pending.size === 0 && !this.hunt;
         if (hasHunt && free && !this.spent()) {
             const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
-            if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt"};
+            if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt", ...(prey.sense ? {sense: prey.sense} : {})};
             if (this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eggs, glow: "hunt"};
         }
         if (hasEggs && free && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
@@ -815,8 +819,8 @@ export class LiveDriver implements ControlDriver {
         }
         if (hasCourt && this.pending.size === 0) {
             const partner = this.targets.partner?.() ?? null;
-            if (partner?.inSeason && this.targets.court?.()) return {tone: "court", text: HUD_WORDS.prompts.partner(partner.name), glow: "court"};
-            if (partner && !partner.inSeason) return {tone: "info", text: HUD_WORDS.prompts.outOfSeason(partner.name), glow: null};
+            if (partner?.inSeason && this.targets.court?.()) return {tone: "court", text: HUD_WORDS.prompts.partner(partner.name), glow: "court", ...(partner.sense ? {sense: partner.sense} : {})};
+            if (partner && !partner.inSeason) return {tone: "info", text: HUD_WORDS.prompts.outOfSeason(partner.name), glow: null, ...(partner.sense ? {sense: partner.sense} : {})};
         }
         // (Below the exhausted line it can no longer run, nor strike: meters.ts `STRIKE_MIN_STAMINA`.)
         if (this.meter && this.meter.stamina < STRIKE_MIN_STAMINA) return {tone: "info", text: HUD_WORDS.prompts.rest, glow: null};

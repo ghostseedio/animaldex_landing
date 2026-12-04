@@ -136,7 +136,18 @@ export function buttonLabel(b: KindButton): string {
 export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null; /** PC-FEEL (resume12): the prompt points to it. */ glow?: boolean};
 
 /** PC-FEEL (resume12): the one prompt the HUD shows while steering; `glow` the button it points to. */
-export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | "eggs" | "challenge" | null};
+export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | "eggs" | "challenge" | null; /** SENSES (owner 12-04): the sense that found what it names: an icon before it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null};
+
+/**
+ * SENSES: each sense's icon (14 px, the text's colour), the relation lines' own shapes (`relation-lines.ts` drawSense):
+ * an eye, three wisps, sound waves, a line of prints. Its title says it in words.
+ */
+export const SENSE_ICON: Record<NonNullable<SteerPrompt["sense"]>, {svg: string; title: string}> = {
+    sight: {title: "Seen", svg: '<path d="M2 8 Q8 2.5 14 8 Q8 13.5 2 8 Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/>'},
+    smell: {title: "Smelt", svg: '<path d="M4 14 Q2 11 4 8 Q6 5 4 2 M8 14 Q6 11 8 8 Q10 5 8 2 M12 14 Q10 11 12 8 Q14 5 12 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'},
+    hearing: {title: "Heard", svg: '<circle cx="4" cy="8" r="1.6" fill="currentColor"/><path d="M7.5 4.5 A5 5 0 0 1 7.5 11.5 M10.5 2.5 A8 8 0 0 1 10.5 13.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'},
+    trail: {title: "On its trail", svg: '<circle cx="3.5" cy="12" r="1.7" fill="currentColor"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/><circle cx="12.5" cy="4" r="1.7" fill="currentColor"/>'}
+};
 
 function cap(name: string): string {
     return name ? name[0].toUpperCase() + name.slice(1) : name;
@@ -436,7 +447,21 @@ export class ControlHud {
         this.line.textContent = s.line ?? "";
         this.line.classList.toggle("hidden", !s.line);
         const prompt = s.prompt?.text ?? "";
-        if (this.prompt.textContent !== prompt) this.prompt.textContent = prompt;
+        const sense = s.prompt?.sense ?? null;
+        // (SENSES: the icon of the sense that found it, before the words; its title for a screen reader.)
+        if (this.prompt.textContent !== prompt || (this.prompt.dataset.sense ?? "") !== (sense ?? "")) {
+            this.prompt.textContent = prompt;
+            this.prompt.dataset.sense = sense ?? "";
+            if (sense) {
+                const icon = document.createElement("span");
+                icon.className = "mr-1.5 inline-block align-[-2px]";
+                icon.setAttribute("role", "img");
+                icon.setAttribute("aria-label", SENSE_ICON[sense].title);
+                icon.title = SENSE_ICON[sense].title;
+                icon.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">${SENSE_ICON[sense].svg}</svg>`;
+                this.prompt.prepend(icon);
+            }
+        }
         this.prompt.classList.toggle("hidden", !prompt);
         this.prompt.dataset.tone = s.prompt?.tone ?? "";
         this.prompt.style.borderColor = s.prompt ? PROMPT_COLOUR[s.prompt.tone] : "";

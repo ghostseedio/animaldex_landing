@@ -25,6 +25,9 @@ const FAINT = 0.45;
 /** Egg lines drawn while steering (the nearest clutches it may raid). */
 const EGG_LINES = 3;
 
+/** SENSES: what a line's sense icon says to a screen reader (the steering HUD's words are English: contract §8). */
+const SENSE_WORDS = {sight: "seen", smell: "smelt", hearing: "heard", trail: "on its trail"} as const;
+
 /** The lines' opacity at a speed (m/s): full at a walk, lighter as it runs. */
 export function steerLinesAlpha(speed: number): number {
     if (!(speed > FAST_MS)) return 1;
@@ -107,16 +110,27 @@ export default function ArkSteerLines({animal, snapshot, scene, words}: Props) {
     useEffect(() => {
         const lines = linesRef.current;
         if (!lines) return;
+        const handle = scene();
         if (!on || !value) return lines.set(null, []);
         lines.set(
             animal.id,
             [
-                ...ARK_RELATION_KINDS.flatMap((kind) =>
-                    arkRelationShown(value[kind]).shown.map((target) => ({kind, id: target.id, label: `${w[kind]}: ${target.name}`, at: target.at, strong: kind === "predator" && target.id === pulse.threat && pulse.beat}))
-                ),
+                ...ARK_RELATION_KINDS.flatMap((kind) => {
+                    // (SENSES, owner 12-04: only what it senses now, each with the sense that found it; eggs as before.)
+                    const purpose = kind === "partner" ? "mate" : kind === "eggs" || kind === "eggThreat" ? null : "prey";
+                    // (A scene without senses (an older bundle) keeps every line, with no icon.)
+                    const ask = handle?.senseOf;
+                    const sensed = value[kind].all.map((target) => ({target, sense: purpose && ask ? ask(animal.id, target.id, purpose) : undefined})).filter((x) => x.sense !== null);
+                    const shown = arkRelationShown({...value[kind], all: sensed.map((x) => x.target)}).shown;
+                    const senseOf = new Map(sensed.map((x) => [x.target.id, x.sense ?? null]));
+                    return shown.map((target) => {
+                        const sense = senseOf.get(target.id) ?? null;
+                        return {kind, id: target.id, label: `${w[kind]}: ${target.name}${sense ? ` (${SENSE_WORDS[sense]})` : ""}`, at: target.at, strong: kind === "predator" && target.id === pulse.threat && pulse.beat, sense};
+                    });
+                }),
                 ...nests.map((n) => ({kind: "eggs" as const, id: n.broodId, label: `${w.eggs}: ${n.name}`, at: {x: n.x, y: n.y, z: n.z}}))
             ]
         );
-    }, [on, value, nests, animal.id, ready, w, pulse]);
+    }, [on, value, nests, animal.id, ready, w, pulse, scene]);
     return null;
 }

@@ -20,7 +20,57 @@ import {ARK_DISTANCE_MAX_LABELS, arkDistanceChipAt, arkHorizontalDistance, arkNe
 import {ARK_RELATION_STYLE, type ArkRelationKind} from "@/lib/ark-relations";
 
 /** A line's end: an animal (where the scene has it now), or a clutch at its nest (`at`); `id` is selected on its tap. */
-export type ArkRelationLine = {kind: ArkRelationKind; id: string; label: string; at?: {x: number; y: number; z: number}; /** Highlighted (a kind tapped in the card's food chain): drawn bolder, the rest faded. */ strong?: boolean};
+export type ArkRelationLine = {kind: ArkRelationKind; id: string; label: string; at?: {x: number; y: number; z: number}; /** Highlighted (a kind tapped in the card's food chain): drawn bolder, the rest faded. */ strong?: boolean; /** SENSES (steering): the sense that found it, an icon on its chip (eye, nose, ear, trail). */ sense?: ArkSense | null};
+
+/** SENSES (owner 12-04): the steered animal's sense that found a line's animal (`ark-scene/senses.ts`). */
+export type ArkSense = "sight" | "smell" | "hearing" | "trail";
+/** The sense icon's width on a chip (px). */
+const SENSE_W = 13;
+
+/**
+ * A sense's icon, 10 px, in the chip's text colour: an eye (sight), three rising wisps (smell), sound waves from a point
+ * (hearing), a line of three prints (a trail). Shape, not colour, tells them apart.
+ */
+function drawSense(ctx: CanvasRenderingContext2D, sense: ArkSense, cx: number, cy: number): void {
+    ctx.save();
+    ctx.strokeStyle = "#f2f4ee";
+    ctx.fillStyle = "#f2f4ee";
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    if (sense === "sight") {
+        ctx.moveTo(cx - 5, cy);
+        ctx.quadraticCurveTo(cx, cy - 4.5, cx + 5, cy);
+        ctx.quadraticCurveTo(cx, cy + 4.5, cx - 5, cy);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (sense === "smell") {
+        for (const dx of [-3.2, 0, 3.2]) {
+            ctx.moveTo(cx + dx, cy + 4.5);
+            ctx.quadraticCurveTo(cx + dx - 2, cy + 1.5, cx + dx, cy);
+            ctx.quadraticCurveTo(cx + dx + 2, cy - 1.5, cx + dx, cy - 4.5);
+        }
+        ctx.stroke();
+    } else if (sense === "hearing") {
+        ctx.arc(cx - 3.5, cy, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx - 3.5, cy, 4, -0.8, 0.8);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx - 3.5, cy, 7, -0.7, 0.7);
+        ctx.stroke();
+    } else {
+        for (const [dx, dy] of [[-3.5, 3], [0, 0], [3.5, -3]] as const) {
+            ctx.moveTo(cx + dx + 1.3, cy + dy);
+            ctx.arc(cx + dx, cy + dy, 1.3, 0, Math.PI * 2);
+        }
+        ctx.fill();
+    }
+    ctx.restore();
+}
 
 type Scene = Pick<ArkSceneHandle, "locate" | "relationView" | "screenOf">;
 
@@ -300,7 +350,8 @@ export function mountArkRelationLines(scene: Scene, options: {onPick: (id: strin
             for (let i = 0; i < n; i++) {
                 if (!endState[i] || !labelled[i] || !distText[i]) continue;
                 if (!distWidth[i]) distWidth[i] = Math.ceil(ctx.measureText(distText[i]).width) + CHIP_PAD * 2;
-                const cw2 = distWidth[i];
+                const sense = lines[i].sense ?? null;
+                const cw2 = distWidth[i] + (sense ? SENSE_W : 0);
                 if (!arkDistanceChipAt(a.x, a.y, endX[i], endY[i], cw2, CHIP_H, END_R + 1.5, chip)) continue;
                 let clash = false;
                 for (let j = 0; j < placed && !clash; j++) {
@@ -318,7 +369,8 @@ export function mountArkRelationLines(scene: Scene, options: {onPick: (id: strin
                 ctx.fillStyle = "rgba(10, 14, 10, 0.78)";
                 ctx.fillRect(left, top, cw2, CHIP_H);
                 ctx.fillStyle = "#f2f4ee";
-                ctx.fillText(distText[i], left + cw2 / 2, top + CHIP_H / 2 + 0.5);
+                if (sense) drawSense(ctx, sense, left + CHIP_PAD + 4.5, top + CHIP_H / 2);
+                ctx.fillText(distText[i], left + (sense ? SENSE_W : 0) + (cw2 - (sense ? SENSE_W : 0)) / 2, top + CHIP_H / 2 + 0.5);
                 ctx.globalAlpha = 1;
                 dirty.x0 = Math.min(dirty.x0, left);
                 dirty.y0 = Math.min(dirty.y0, top);

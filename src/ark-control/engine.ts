@@ -55,6 +55,8 @@ export type SessionCheck = CheckFacts & {
     young?: true;
     /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's mating system where males contest for females, with player_mating on. Absent: none. */
     contest?: ContestSystemName;
+    /** SENSES (owner 12-04; app DECISIONS 601-603): voyage_config wind_scent, scent_trails, long_calls as engine-live reads them. Absent: all off. */
+    senses?: {wind?: boolean; trails?: boolean; calls?: boolean};
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */

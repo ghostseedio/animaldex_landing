@@ -626,6 +626,13 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     leaveMark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: "dung" | "urine" | "mark"; at: number}) => void;
     /** Resume14 item 5c: the world's clock (epoch ms), as the wild ones' dung and urine read it (practice's steered moments too). */
     worldNow?: () => number;
+    /**
+     * SENSES (owner 12-04): which sense of the steered animal `steeredId` finds `targetId` now (`senses.ts` senseOf), or
+     * null (it can't: its line is not drawn). `purpose` "prey" for food and danger, "mate" for a partner.
+     */
+    senseOf?: (steeredId: string, targetId: string, purpose: "prey" | "mate") => "sight" | "smell" | "hearing" | "trail" | null;
+    /** SENSES: the engine's switches for this steering session (live: control-ok's `senses`; practice: all on). */
+    setSenses?: (on: {wind: boolean; trails: boolean; calls: boolean}) => void;
     /** Practice: where an animal is drawn now, to start steering it from. */
     puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
     /** Practice: whether its kind's rig has a clip (null until the rig is in). */
@@ -638,20 +645,20 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceCourt?: (id: string, clips: readonly string[]) => {line: string} | null;
     /** Practice (PC-FEEL item 3): the nearest prey the steered one's kind eats (food links and size), or null: none near. */
     /** `within` (m): ARK-FOOD's `searchM`, its kind's prey detection range (absent: 80 m). */
-    practicePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number} | null;
+    practicePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number; /** SENSES: which sense found it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null} | null;
     /** Live (PC-FEEL item 3): what Hunt strikes now: the nearest animal its kind eats within a strike's reach, or null. */
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
     /**
      * Live (resume12, guidance while steering): the nearest awake wild predator of its kind's (the food links' rule,
      * `canEat`) within that predator's detection range (the engine's `detectionRange`, positions atlas), or null.
      */
-    liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
+    liveThreat?: (id: string) => {id: string; name: string; distance: number; /** SENSES: which sense found it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null} | null;
     /**
      * Live (resume12): the nearest possible partner by the engine's Court gates the page can check (its kind, wild, not
      * kept, both adults, the other recorded sex, the same breeding place, their home discs touching), and whether its
      * kind is in season (not dormant); null: none.
      */
-    liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
+    liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean; /** SENSES: which sense found it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null} | null;
     /** PLAY (docs/ark/play.md): the nearest of its kind a steered animal could play with now (`livePlay`'s partner), or null. */
     livePlaymate?: (id: string) => {id: string; name: string} | null;
     /** PLAY: a steered animal pressed Play: its partner comes and plays (the actor plays its own clips). */

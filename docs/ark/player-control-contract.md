@@ -339,6 +339,10 @@ Server → client:
   interest, with its controller's presence label (§7). `{t: "left", idx}`.
 - `{t: "presence", idx, label, named}`: the label changed (Show my name turned off, or the kill switch).
 - `{t: "control-ok", sessionId, resumeToken, idx, animalId, slug, start, sessionLeft, dayLeft, stamina}`.
+  - Optional `senses: {wind, trails, calls}` (2026-12-04, lane SURFACES, SENSES items 2–4): engine-live's session
+    check's sense switches (DECISIONS 601–603), passed through. The page shows lines and prompts only for what the
+    steered animal senses by the same rule (`src/ark-scene/senses.ts`). Absent means all three off (sight, smell in
+    range and hearing in range still count). Additive; older pages ignore it.
 - `{t: "control-denied", reason}`: a ticket reason (§3.1), `moved` (the start's: the animal changed island after its
   ticket was minted; decision 540), or `bad_ticket`, `expired`, `used`, `wrong_island`, `start_pose`, `full`, `store`,
   `slow`, `rate`, `not_now` (engine-live's session check).
