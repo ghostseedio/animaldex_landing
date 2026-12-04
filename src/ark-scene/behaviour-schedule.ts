@@ -31,6 +31,9 @@ import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength,
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {hopAt, leapOver, type Hop} from "@/ark-scene/wild-hurdles";
+import {abilitiesOf} from "@/ark-control/species";
+import {jumpOf} from "@/ark-control/jump";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
@@ -144,6 +147,8 @@ export type Leg = {
     lead0?: {x: number; y: number; z: number};
     /** p5 (monkeys): a climb leg of a kind that comes down a trunk head first (`tree-climb.ts` descendsHeadFirst); else tail first. */
     headFirst?: boolean;
+    /** Ground legs (lane PC-FEEL): the low logs and rocks it jumps on its way (`wild-hurdles.ts`), along its path. */
+    hops?: Hop[];
 };
 
 /** One beat of its time at its destination: from `at` seconds after it arrives, it does `beat` at (x, z) facing yaw (a step walks there). */
@@ -2893,10 +2898,14 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
         const region = world.nav.region(a.x, a.z, slope, bodyR);
         return kept(region >= 0 && region === world.nav.region(b.x, b.z, slope, bodyR) ? world.nav.path(a, b, "walk", 0.5, 12000, slope, bodyR, onto) : path);
     };
+    // (Lane PC-FEEL: the low logs and rocks its kind can jump it jumps, as a steered one does, not always round them.)
+    const jump = jumpOf(abilitiesOf(profile.slug));
+    const leaps = (path: NavPoint[]) => leapOver(world.nav, (x, z) => world.sampler.heightAt(x, z), path, jump, bodyR, maxSlopeOf(animal));
     const ground = (a: Spot, b: Spot, beat: ArkBeat = "walk") => {
-        const path = walkPath(a, b, 900);
-        const last = path[path.length - 1];
-        if (Math.hypot(last.x - b.x, last.z - b.z) > 0.01) path.push({x: b.x, z: b.z});
+        const path0 = walkPath(a, b, 900);
+        const last = path0[path0.length - 1];
+        if (Math.hypot(last.x - b.x, last.z - b.z) > 0.01) path0.push({x: b.x, z: b.z});
+        const {path, hops} = leaps(path0);
         // A varied route: now and then a pause on the way.
         const length = Math.max(pathLength(path), Math.abs(b.y - a.y));
         if (length > 3 && random() < 0.3 && path.length >= 2) {
@@ -2908,12 +2917,17 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
             if (Math.hypot(firstPath[firstPath.length - 1].x - midSpot.x, firstPath[firstPath.length - 1].z - midSpot.z) > 0.01) firstPath.push({x: midSpot.x, z: midSpot.z});
             const secondPath = walkPath(midSpot, b, 400);
             if (Math.hypot(secondPath[secondPath.length - 1].x - b.x, secondPath[secondPath.length - 1].z - b.z) > 0.01) secondPath.push({x: b.x, z: b.z});
-            const l1 = pathLength(firstPath);
-            const l2 = Math.max(pathLength(secondPath), 0.01);
-            legs.push({mode: "ground", from: a, to: midSpot, path: firstPath, length: l1, seconds: l1 / speed, beat});
-            legs.push({mode: "pause", from: midSpot, to: midSpot, path: null, length: 0, seconds: 2 + random() * 4, beat: random() < 0.6 ? "scan" : "pause", yaw: alongPath(firstPath, 1).yaw});
-            legs.push({mode: "ground", from: midSpot, to: b, path: secondPath, length: l2, seconds: l2 / speed, beat});
-        } else legs.push({mode: "ground", from: a, to: b, path, length, seconds: length / speed, beat});
+            const first = leaps(firstPath);
+            const second = leaps(secondPath);
+            const l1 = pathLength(first.path);
+            const l2 = Math.max(pathLength(second.path), 0.01);
+            legs.push({mode: "ground", from: a, to: midSpot, path: first.path, length: l1, seconds: l1 / speed, beat, ...(first.hops ? {hops: first.hops} : {})});
+            legs.push({mode: "pause", from: midSpot, to: midSpot, path: null, length: 0, seconds: 2 + random() * 4, beat: random() < 0.6 ? "scan" : "pause", yaw: alongPath(first.path, 1).yaw});
+            legs.push({mode: "ground", from: midSpot, to: b, path: second.path, length: l2, seconds: l2 / speed, beat, ...(second.hops ? {hops: second.hops} : {})});
+        } else {
+            const l = hops ? Math.max(pathLength(path), Math.abs(b.y - a.y)) : length;
+            legs.push({mode: "ground", from: a, to: b, path, length: l, seconds: l / speed, beat, ...(hops ? {hops} : {})});
+        }
     };
     const water = (a: Spot, b: Spot) => {
         const path = world.nav.path(a, b, "swim", 0.3, 900, MAX_SLOPE, bodyR);
@@ -3698,9 +3712,12 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
         case "ground":
         case "water": {
             const route = leg.path ?? [from, to];
+            const total = pathLength(route);
+            // (Lane PC-FEEL: over a hurdle it jumps, on its arc, in the arc's own time: `wild-hurdles.ts`.)
+            const hop = leg.hops && total > 0 ? hopAt(leg.hops, total, leg.seconds, u) : null;
+            if (hop) u = Math.min(hop.d / total, 1);
             const at = alongPath(route, u);
             // It faces a point a metre and a half on along its way: a corner is turned through, not snapped.
-            const total = pathLength(route);
             if (total > 0.01 && u < 1) {
                 const ahead = alongPath(route, Math.min(u + (leg.look ?? 1.5) / total, 1), total);
                 if (Math.hypot(ahead.x - at.x, ahead.z - at.z) > 0.05) at.yaw = Math.atan2(ahead.x - at.x, ahead.z - at.z);
@@ -3714,7 +3731,7 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             };
             const top = surfaceY(world, at.x, at.z);
             const base = ground > top ? ground : Math.max(Math.min(from.y + (to.y - from.y) * u, top), ground);
-            const y = base + level(from) * (1 - u) + level(to) * u;
+            const y = base + level(from) * (1 - u) + level(to) * u + (hop?.lift ?? 0);
             return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: leg.beat};
         }
         case "enter":
