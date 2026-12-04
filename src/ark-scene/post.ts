@@ -24,6 +24,7 @@ import {VerticalTiltShiftShader} from "three/examples/jsm/shaders/VerticalTiltSh
 import {chooseTier, desktopStartTier, deviceSignals, tierOnTrial} from "@/ark-scene/streaming/tiers";
 import {TierTrial, type TrialStore, type TrialWhy} from "@/ark-scene/runtime/trial";
 import {arkCpuScore, tierForCpu} from "@/ark-scene/runtime/pace";
+import {SUN_GLOW} from "@/ark-scene/sun-glow";
 import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
 import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
@@ -162,6 +163,9 @@ export function gtaoLeavesOut(object: Object3D): boolean {
     return Boolean((object as InstancedMesh).isInstancedMesh && (object as InstancedMesh).geometry?.getAttribute("arkRigA"));
 }
 
+/** The bloom's strength (high tier), as it was before lane LOOK; a low sun adds to it (`SUN_GLOW`). */
+const BLOOM_STRENGTH = 0.22;
+
 export class ArkPost {
     private composer: EffectComposer | null = null;
     private tiltH: ShaderPass | null = null;
@@ -169,6 +173,7 @@ export class ArkPost {
     private fxaa: ShaderPass | null = null;
     /** Lane LOOK item 6: the light shafts (high only; off while the sun is high, set or behind the camera). */
     private shafts: ShaderPass | null = null;
+    private bloom: UnrealBloomPass | null = null;
     private width = 1;
     private height = 1;
     private pixelRatio = 1;
@@ -192,6 +197,7 @@ export class ArkPost {
         this.composer?.dispose();
         this.composer = null;
         this.tiltH = this.tiltV = this.fxaa = this.shafts = null;
+        this.bloom = null;
         // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
         GRADE_IN_LIGHTS.on = this.tier === "low";
         if (this.tier === "low") return;
@@ -216,7 +222,8 @@ export class ArkPost {
                 });
             };
             composer.addPass(gtao);
-            composer.addPass(new UnrealBloomPass(new Vector2(this.width, this.height), 0.22, 0.55, 0.92));
+            this.bloom = new UnrealBloomPass(new Vector2(this.width, this.height), BLOOM_STRENGTH, 0.55, 0.92);
+            composer.addPass(this.bloom);
         }
         this.tiltH = new ShaderPass(HorizontalTiltShiftShader);
         this.tiltV = new ShaderPass(VerticalTiltShiftShader);
@@ -276,6 +283,11 @@ export class ArkPost {
                 u.strength.value = now.strength;
                 u.aspect.value = aspect;
             }
+        }
+        // Lane LOOK item 3: a low sun blooms more (its glow, `sun-glow.ts`; wider, a little stronger).
+        if (this.bloom) {
+            this.bloom.strength = BLOOM_STRENGTH + 0.1 * SUN_GLOW.bloom;
+            this.bloom.radius = 0.55 + 0.15 * SUN_GLOW.bloom;
         }
         if (this.composer) this.composer.render();
         else this.renderer.render(this.scene, this.camera);

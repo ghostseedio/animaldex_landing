@@ -44,6 +44,7 @@ import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
 import {airAt, setAir} from "@/ark-scene/air";
 import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/grade";
+import {ArkSunGlowMesh, sunGlowAt} from "@/ark-scene/sun-glow";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -222,6 +223,8 @@ export class ArkLighting {
     private underwater = false;
     private readonly clouds: Mesh;
     private readonly cloudMaterial: ShaderMaterial;
+    /** Lane LOOK: the glow round the sun (`sun-glow.ts`). */
+    private readonly sunGlow = new ArkSunGlowMesh();
 
     constructor(private readonly renderer: WebGLRenderer, private readonly scene: Scene, hours = 17) {
         this.current = daylightAt(hours);
@@ -293,7 +296,7 @@ export class ArkLighting {
         this.fill = new HemisphereLight(new Color("#c9dbe8"), new Color("#6f6248"), 0.55);
 
         this.environment = this.pmrem.fromScene(this.skyScene, 0, 0.1, 6000).texture;
-        scene.add(this.sky, this.nightDome, this.clouds, this.sun, this.sun.target, this.fill);
+        scene.add(this.sky, this.nightDome, this.clouds, this.sunGlow.mesh, this.sun, this.sun.target, this.fill);
         scene.environment = this.environment;
         scene.environmentIntensity = 0.75;
         this.apply(this.current, null);
@@ -435,6 +438,7 @@ export class ArkLighting {
         if (fog) fog.color.copy(this.horizon);
         // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
         setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure, 0, GRADE_IN_LIGHTS.on ? grade.balance : undefined);
+        this.sunGlow.set(this.underwater ? null : sunGlowAt(day, ARK_ENV.cloud.value), sunDirection);
 
         // The sky's light. By day the photographed sky: real clouds and sky, turned so its sun is ours. At dusk, dawn and
         // night the generated sky, a picture of it made again each degree the sun moves while it is low (its colours turn
@@ -566,6 +570,7 @@ export class ArkLighting {
         this.environment.dispose();
         this.clouds.geometry.dispose();
         this.cloudMaterial.dispose();
+        this.sunGlow.dispose();
         this.sky.geometry.dispose();
         this.sky.material.dispose();
         this.skyCopy.geometry.dispose();
