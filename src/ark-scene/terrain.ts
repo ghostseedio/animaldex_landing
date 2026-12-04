@@ -419,6 +419,7 @@ function groundMaterial(): MeshStandardMaterial {
         groundMeans: {value: GROUND_MEANS.map(([r, g, b]) => new Vector3(r, g, b))},
         groundLite: ARK_GROUND_LITE,
         envWetness: ARK_ENV.wetness,
+        envPuddles: ARK_ENV.puddles,
         envSnow: ARK_ENV.snow,
         envSeaLevel: ARK_ENV.seaLevel,
         envWind: ARK_ENV.wind,
@@ -465,6 +466,7 @@ uniform highp sampler2DArray groundNormal;
 uniform float groundReady;
 uniform float groundLite;
 uniform float envWetness;
+uniform float envPuddles;
 uniform float envSnow;
 uniform float envSeaLevel;
 uniform float envWind;
@@ -523,7 +525,9 @@ float arkSnowy = 0.0;
 // How much bare soil a field shows between its plants (the soil texture's share there).
 float arkFieldSoil = 0.0;
 ${fieldsGlsl()}
-float arkWet = 0.0;`)
+float arkWet = 0.0;
+// LOOK brief 3: standing water after heavy rain (0 none … 1 a puddle).
+float arkPuddle = 0.0;`)
             .replace("#include <color_fragment>", `#include <color_fragment>
 {
     vec3 world = vArkWorld;
@@ -974,6 +978,19 @@ float arkWet = 0.0;`)
     // Rain-wet ground: darker and glossier (sand dries first).
     ground *= mix(1.0, 0.74, envWetness * (1.0 - 0.4 * sandW) * (1.0 - snowW));
     arkWet = max(arkWet, envWetness * 0.75 * (1.0 - snowW));
+    // LOOK brief 3: puddles after heavy rain (the weather's puddles): on flat ground, in the low patches of a slow field,
+    // more and wider the wetter it is; not on sand, snow or under water. Dark (water over soil, a little of the sky's
+    // tint), mirror-smooth and flat (roughness and normal below), so they catch the sky.
+    if (envPuddles > 0.001) {
+        float level = smoothstep(0.93, 0.985, normalize(vArkNormal).y);
+        float field = arkNoise(p * 0.45 + 5.3) * 0.6 + arkNoise(p * 1.6 + 3.1) * 0.4;
+        // Bare ground (mud, a field's soil) holds water more readily than turf.
+        float bare = max(mudW, arkFieldSoil);
+        float edge = 0.84 - 0.12 * envPuddles - 0.08 * bare;
+        arkPuddle = smoothstep(edge, edge + 0.04, field) * level * (1.0 - sandW) * (1.0 - snowW) * smoothstep(0.1, 0.3, world.y - mix(envSeaLevel, ${FRESH}, step(0.5, vArkRock.z))) * min(envPuddles * 3.0, 1.0);
+        ground = mix(ground, ground * 0.5 + ${linearVec3("#1c2228")} * 0.3, arkPuddle);
+        arkWet = max(arkWet, arkPuddle);
+    }
     diffuseColor.rgb = ground * arkCloudShade(world);
     // Under water (graphics pass): the light that reaches the bed is absorbed with depth, red first, so the sand turns
     // blue-green and darker the deeper it lies (never blown out white), with sand ripples on the bed.
@@ -993,7 +1010,9 @@ float arkWet = 0.0;`)
 // Wet ground shines; a bed under the water does not (batch 4: the reef's sand mirrored the sun and read as snow).
 roughnessFactor = mix(roughnessFactor, 0.32, arkWet * (1.0 - smoothstep(0.02, 0.3, mix(envSeaLevel, ${FRESH}, step(0.5, vArkRock.z)) - vArkWorld.y)));
 // Snow has a faint sheen (batch 5).
-roughnessFactor = mix(roughnessFactor, 0.6, arkSnowy);`)
+roughnessFactor = mix(roughnessFactor, 0.6, arkSnowy);
+// LOOK brief 3: a puddle is a mirror.
+roughnessFactor = mix(roughnessFactor, 0.04, arkPuddle);`)
             .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
 if (groundReady > 0.5 && groundLite < 0.5) {
     // The layers' normal maps, in world space round the ground's own normal (u along +x, v along +z), then to view space.
@@ -1003,7 +1022,9 @@ if (groundReady > 0.5 && groundLite < 0.5) {
     vec3 pw = normalize(tw * arkGroundDetailN.x + bw * arkGroundDetailN.y + nw * arkGroundDetailN.z);
     pw = normalize(pw + arkBend);
     normal = normalize((viewMatrix * vec4(pw, 0.0)).xyz);
-}`)
+}
+// LOOK brief 3: a puddle's surface is level.
+if (arkPuddle > 0.0) normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, arkPuddle));`)
             // Snow in shade is blue (batch 4): what lights it there is the sky, so its share of the light leans blue.
             .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.8, 0.94, 1.28), arkSnowy);`);
