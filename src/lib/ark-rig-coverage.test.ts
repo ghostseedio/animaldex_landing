@@ -34,7 +34,8 @@ export const COVERAGE_MOST: Record<string, Record<Gap, number>> = {
     // v3, one of the 5 birds v2 left out that MA2 put in (decision 277, row 10); in v2 it played a v1 file with no
     // flight, so this is coverage that grew, not a lost clip. Its water entry/exit and stroke clips are queued for the
     // next rigging pass.
-    v3: {frozenWings: 1, noTakeoffLanding: 0, fliesUnapproved: 0, swimmersNoStroke: 70, swimmersNoEntry: 109}
+    // (ANIMATIONS item 3, 12-05: the 39 frogs and toads that swim got enter_water / exit_water, published to v3: 142 -> 103.)
+    v3: {frozenWings: 1, noTakeoffLanding: 0, fliesUnapproved: 0, swimmersNoStroke: 70, swimmersNoEntry: 103}
 };
 
 const BIRDISH = new Set(["flying_bird", "walking_bird", "flightless_bird", "bat"]);
