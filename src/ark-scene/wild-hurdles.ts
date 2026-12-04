@@ -187,3 +187,84 @@ export function porpoiseHops(p: Porpoise, total: number, seconds: number, under:
     for (let a = leap.every - leap.length; a + leap.length <= total - 0.5; a += leap.every) hops.push({a, b: a + leap.length, h: leap.height + Math.max(under, 0)});
     return hops.length ? hops : null;
 }
+
+/** A wild dolphin's travel bouts along a water leg (`porpoiseBouts`): stretches by distance (m) and their speeds (m/s), the leaps, and how far under the surface it rides in a burst (m). */
+export type Bouts = {segs: Array<{a: number; b: number; burst: boolean; speed: number}>; hops: Hop[]; ride: number};
+
+/** A travelling leg's glide, as a share of its mean speed (the slower stretches between bursts; Weihs 2002's coast). */
+const GLIDE_SHARE = 0.75;
+
+/**
+ * PC-FEEL signature movement 14, wild (coordinator 70: "keep the leg's start, end and average speed, but shape the speed
+ * into cited travel bouts"): a dolphin's leg as Weihs 2002's porpoising cycle (Integr Comp Biol 42:1071: a burst of
+ * swimming up to a speed over the crossover, a leap, then a coast that loses speed): bursts at its top swim with one
+ * porpoising leap each (the steered mover's leap, `porpoiseLeap`: a third of the burst's way in the air), between slower
+ * glides, the glide speed solved so the leg keeps its length and its time exactly. Only a travelling leg (a mean of at
+ * least 1 m/s, room for a burst); else null and it swims as before. `random` the leg's own seeded draws (the same for
+ * every viewer); `bodyLength` its length (in a burst it rides a third of it under the surface).
+ */
+export function porpoiseBouts(p: Porpoise, total: number, seconds: number, bodyLength: number, random: () => number): Bouts | null {
+    if (p.from <= 0 || seconds <= 0 || total <= 0) return null;
+    const mean = total / seconds;
+    const burst = Math.max(p.speed, p.from);
+    const leap = porpoiseLeap(burst, p);
+    if (mean < 1 || mean >= burst) return null;
+    // Its distance in bursts, the rest gliding at GLIDE_SHARE of its mean: L = Lb + Lg and T = Lb/vb + Lg/vg.
+    const glide0 = mean * GLIDE_SHARE;
+    const share = (seconds - total / glide0) / (total / burst - total / glide0);
+    const n = Math.floor((share * total) / leap.every);
+    if (n < 1) return null;
+    const burstLen = n * leap.every;
+    const glideLen = total - burstLen;
+    const glideTime = seconds - burstLen / burst;
+    if (glideLen <= 0 || glideTime <= 0) return null;
+    const glide = glideLen / glideTime;
+    // The glides between: n + 1 of them, their lengths by seeded weights.
+    const w = Array.from({length: n + 1}, () => 0.5 + random());
+    const sum = w.reduce((s, v) => s + v, 0);
+    const segs: Bouts["segs"] = [];
+    const hops: Hop[] = [];
+    const ride = 0.3 * Math.max(bodyLength, 0.3);
+    let at = 0;
+    for (let i = 0; i <= n; i++) {
+        const g = (glideLen * w[i]) / sum;
+        if (g > 0) segs.push({a: at, b: at + g, burst: false, speed: glide});
+        at += g;
+        if (i === n) break;
+        segs.push({a: at, b: at + leap.every, burst: true, speed: burst});
+        hops.push({a: at + leap.every - leap.length, b: at + leap.every, h: leap.height + ride});
+        at += leap.every;
+    }
+    segs[segs.length - 1].b = total;
+    return {segs, hops, ride};
+}
+
+/**
+ * Where along its leg (m) it is at a share `u` of the leg's time on its bouts, its lift over its line in a leap (m), and
+ * how far it has risen to ride the surface (0 under, 1 at the surface: up in a burst's first stretch, down in the glide after).
+ */
+export function boutAt(b: Bouts, seconds: number, u: number): {d: number; lift: number; rise: number} {
+    let t = Math.min(Math.max(u, 0), 1) * seconds;
+    let d = b.segs[b.segs.length - 1].b;
+    for (const s of b.segs) {
+        const dt = (s.b - s.a) / s.speed;
+        if (t <= dt) {
+            d = s.a + t * s.speed;
+            break;
+        }
+        t -= dt;
+    }
+    let rise = 0;
+    for (let i = 0; i < b.segs.length; i++) {
+        const s = b.segs[i];
+        if (d < s.a || d > s.b) continue;
+        const f = (d - s.a) / Math.max(s.b - s.a, 1e-9);
+        const ease = (v: number) => {
+            const c = Math.min(Math.max(v, 0), 1);
+            return c * c * (3 - 2 * c);
+        };
+        rise = s.burst ? ease(f / 0.3) : i > 0 && b.segs[i - 1].burst ? 1 - ease(f / 0.3) : 0;
+        break;
+    }
+    return {d, lift: liftAt(b.hops, d), rise};
+}

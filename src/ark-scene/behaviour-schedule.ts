@@ -31,7 +31,7 @@ import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength,
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
-import {hopAt, leapOver, porpoiseHops, type Hop} from "@/ark-scene/wild-hurdles";
+import {boutAt, hopAt, leapOver, porpoiseBouts, porpoiseHops, type Bouts, type Hop} from "@/ark-scene/wild-hurdles";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpOf} from "@/ark-control/jump";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
@@ -149,6 +149,8 @@ export type Leg = {
     headFirst?: boolean;
     /** Ground legs (lane PC-FEEL): the low logs and rocks it jumps on its way (`wild-hurdles.ts`), along its path. */
     hops?: Hop[];
+    /** Water legs (lane PC-FEEL, a dolphin's): its travel bouts, bursts with a porpoising leap between glides (`porpoiseBouts`). */
+    bouts?: Bouts;
 };
 
 /** One beat of its time at its destination: from `at` seconds after it arrives, it does `beat` at (x, z) facing yaw (a step walks there). */
@@ -2941,8 +2943,10 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
         }
         if (Math.hypot(last.x - b.x, last.z - b.z) > 0.01) path.push({x: b.x, z: b.z});
         const length = pathLength(path) + Math.abs(b.y - a.y);
-        const hops = porpoise ? porpoiseHops(porpoise, pathLength(path), length / swimSpeed, Math.max(surfaceY(world, a.x, a.z) - a.y, 0)) : null;
-        legs.push({mode: "water", from: a, to: b, path, length, seconds: length / swimSpeed, beat: "swim", ...(hops ? {hops} : {})});
+        // (A dolphin's travelling leg in bouts, bursts with a leap between glides, the leg's own time; a penguin's leaps on a fast leg.)
+        const bouts = porpoise ? porpoiseBouts(porpoise, pathLength(path), length / swimSpeed, animal.length, random) : null;
+        const hops = porpoise && !bouts ? porpoiseHops(porpoise, pathLength(path), length / swimSpeed, Math.max(surfaceY(world, a.x, a.z) - a.y, 0)) : null;
+        legs.push({mode: "water", from: a, to: b, path, length, seconds: length / swimSpeed, beat: "swim", ...(hops ? {hops} : {}), ...(bouts ? {bouts} : {})});
     };
     /** The water's edge to cross at: the drinking and shore points nearest a spot. */
     const edgeNear = (p: Spot): Spot | null => waterEdgeNear(world, profile, animal, p);
@@ -3717,7 +3721,8 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             const route = leg.path ?? [from, to];
             const total = pathLength(route);
             // (Lane PC-FEEL: over a hurdle it jumps, on its arc, in the arc's own time: `wild-hurdles.ts`.)
-            const hop = leg.hops && total > 0 ? hopAt(leg.hops, total, leg.seconds, u) : null;
+            const bout = leg.bouts && total > 0 ? boutAt(leg.bouts, leg.seconds, u) : null;
+            const hop = bout ?? (leg.hops && total > 0 ? hopAt(leg.hops, total, leg.seconds, u) : null);
             if (hop) u = Math.min(hop.d / total, 1);
             const at = alongPath(route, u);
             // It faces a point a metre and a half on along its way: a corner is turned through, not snapped.
@@ -3734,7 +3739,9 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             };
             const top = surfaceY(world, at.x, at.z);
             const base = ground > top ? ground : Math.max(Math.min(from.y + (to.y - from.y) * u, top), ground);
-            const y = base + level(from) * (1 - u) + level(to) * u + (hop?.lift ?? 0);
+            const swum = base + level(from) * (1 - u) + level(to) * u;
+            // (In a dolphin's burst it rides just under the surface, `ride` down, and leaps from there.)
+            const y = (bout && leg.bouts ? swum + (top - leg.bouts.ride - swum) * bout.rise : swum) + (hop?.lift ?? 0);
             return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: leg.beat};
         }
         case "enter":

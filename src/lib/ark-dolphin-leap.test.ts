@@ -10,7 +10,7 @@ import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {abilitiesOf} from "@/ark-control/species";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 import {dolphinLeapOf, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
-import {porpoiseHops} from "@/ark-scene/wild-hurdles";
+import {boutAt, porpoiseBouts, porpoiseHops} from "@/ark-scene/wild-hurdles";
 import {hopAt} from "@/ark-scene/wild-hurdles";
 
 test("dolphin leap: oceanic dolphins by family that can reach the crossover; others none; penguins as before", () => {
@@ -82,4 +82,40 @@ test("dolphin leap, wild: a fast water leg carries the same leaps (seeded by not
     // Placed on its arc in the arc's own time.
     const mid = hopAt(hops, 60, 60 / 5.17, ((hops[0].a + hops[0].b) / 2) / 60);
     assert.ok(mid.lift >= 0);
+});
+
+test("dolphin leap, wild bouts: a travelling leg keeps its length, time and mean speed, in bursts over the crossover with a leap each between slower glides; seeded", () => {
+    const p = abilitiesOf("spinner-dolphin").porpoise!;
+    const seeded = (seed: number) => () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+    };
+    const total = 120;
+    const seconds = total / 2.3;
+    const b = porpoiseBouts(p, total, seconds, 1.9, seeded(7))!;
+    assert.ok(b, "a travelling leg at 2.3 m/s gets bouts");
+    assert.deepEqual(porpoiseBouts(p, total, seconds, 1.9, seeded(7)), b, "the same for every viewer");
+    assert.equal(b.segs[0].a, 0);
+    assert.equal(b.segs[b.segs.length - 1].b, total, "its length");
+    const time = b.segs.reduce((t, s) => t + (s.b - s.a) / s.speed, 0);
+    assert.ok(Math.abs(time - seconds) < 1e-6, `its time: ${time.toFixed(3)} against ${seconds.toFixed(3)}`);
+    const bursts = b.segs.filter((s) => s.burst);
+    assert.ok(bursts.length >= 1 && bursts.length === b.hops.length, `${bursts.length} bursts, a leap each`);
+    assert.ok(bursts.every((s) => s.speed >= 5), "bursts at the crossover or over (Au & Weihs 1980)");
+    assert.ok(b.segs.filter((s) => !s.burst).every((s) => s.speed < 2.3), "glides slower than its mean");
+    // Along it: never back, ends at its end, in the air only in its leaps, and up at the surface in its bursts.
+    let last = -1;
+    let rose = false;
+    for (let i = 0; i <= 2000; i++) {
+        const at = boutAt(b, seconds, i / 2000);
+        assert.ok(at.d >= last - 1e-9);
+        last = at.d;
+        if (at.lift > 0) assert.ok(b.hops.some((h) => at.d >= h.a && at.d <= h.b));
+        if (at.rise > 0.99) rose = true;
+    }
+    assert.ok(Math.abs(boutAt(b, seconds, 1).d - total) < 1e-9);
+    assert.ok(rose, "rides the surface in a burst");
+    // Not travelling (a drift at 0.5 m/s), or a penguin: none.
+    assert.equal(porpoiseBouts(p, 30, 60, 1.9, seeded(7)), null);
+    assert.equal(porpoiseBouts(abilitiesOf("adelie-penguin").porpoise!, total, seconds, 0.7, seeded(7)), null);
 });
