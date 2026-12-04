@@ -33,7 +33,10 @@ export type TownWetland = {wheres: readonly SpotWhere[]; /** Its spot must be in
 /** Where in the town's wetland a wild species lives, or null (its usual niche). */
 export function townWetlandOf(slug: string, zone: string): TownWetland | null {
     if (SEA_ZONES.has(zone)) return null;
-    const water = hasBehaviourProfile(slug) ? behaviourProfile(slug).water : null;
+    const profile = hasBehaviourProfile(slug) ? behaviourProfile(slug) : null;
+    // (A frog or a toad that swims by its order's rule alone, not by its own record, stays where its record has it: a
+    // garden toad in the gardens. Lane SURFACES 2026-12-04: the wild frogs' swim, 1ea9d3aaa, had moved 38 kinds to the ponds.)
+    const water = profile && !(profile.swimsByOrder && profile.water === "amphibian") ? profile.water : null;
     if (water && SWIMMERS.has(water)) return {wheres: TOWN_WETLAND, swims: true, why: `water: ${water}`};
     if (water && EDGE.has(water)) return {wheres: TOWN_WETLAND, swims: false, why: `water: ${water}`};
     // (The table itself, not `micro.ts`: that one brings the wild island's decor and vegetation into the town's worker.)

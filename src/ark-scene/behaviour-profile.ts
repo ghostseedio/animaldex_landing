@@ -53,6 +53,8 @@ export type ArkBehaviourProfile = {
     seabed: boolean;
     /** How it is in the water; null when it neither swims nor wades. */
     water: ArkWaterKind | null;
+    /** It swims by its order's rule (the frogs and toads, Anura), not by its own record's words (the row's flag `o`). */
+    swimsByOrder?: boolean;
     size: number | null;
     speed: number | null;
     dominance: number | null;
@@ -108,6 +110,7 @@ export function decodeBehaviourRow(slug: string, row: string): ArkBehaviourProfi
         breathes: flags.includes("b"),
         seabed: flags.includes("s"),
         water: (water || null) as ArkWaterKind | null,
+        ...(flags.includes("o") ? {swimsByOrder: true} : {}),
         size: number(size),
         speed: number(speed),
         dominance: number(dominance),

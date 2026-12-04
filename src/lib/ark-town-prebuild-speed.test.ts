@@ -278,7 +278,9 @@ const TOWN_DIGESTS = {
     // brick plinth drawn without the glazing's concrete one over it.)
     // (ZOO-GRAPHICS pass 2, m11: round fence posts, morticed rails per bay, field gates on strap hinges, galvanised stock mesh.)
     // (Lane SURFACES: the ground patches, the grass tufts and the enclosures' floor cut out of the waterholes, `waterKeep`.)
-    zoo: "6367194c6e923da8",
+    // (ARK-FOOD 898ede768: the dome snags' broken tops capped, a quad each, `zoo-habitat.ts`; re-pinned by lane SURFACES, 12-04,
+    // with only the zoo's digest changed. SURFACES a05fe83b8's snag and tray solids are not in this digest: it is unchanged by them.)
+    zoo: "2275123212833d6c",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

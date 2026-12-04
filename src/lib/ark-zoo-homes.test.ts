@@ -33,8 +33,9 @@ import {waterOf} from "@/ark-scene/islands/town/tanks";
 import table from "@/ark-scene/islands/town/zoo-homes.json";
 import mapBody from "@/ark-scene/map/body.json";
 
-type Profile = {slug: string; zone: string; plan: string; diet: string; size: number; activity: string; water: string | null; social: string};
-const PROFILES = (JSON.parse(readFileSync(path.join(process.cwd(), "data/ark/behaviour-profiles.json"), "utf8")) as {profiles: Profile[]}).profiles;
+type Profile = {slug: string; zone: string; plan: string; diet: string; size: number; activity: string; water: string | null; social: string; src?: {swim?: {rule?: string}}};
+// (A frog or a toad that swims by its order's rule alone is no water animal for its house: `scripts/ark-zoo-homes.mts`.)
+const PROFILES = (JSON.parse(readFileSync(path.join(process.cwd(), "data/ark/behaviour-profiles.json"), "utf8")) as {profiles: Profile[]}).profiles.map((p) => (p.src?.swim?.rule?.startsWith("order Anura") ? {...p, water: null} : p));
 const BY_SLUG = new Map(PROFILES.map((p) => [p.slug, p]));
 const LINKS = (JSON.parse(readFileSync(path.join(process.cwd(), "data/ark/audit-predator-prey.json"), "utf8")) as {prey: Record<string, string>}).prey;
 const PREY = new Map<string, Profile[]>(Object.entries(LINKS).map(([k, v]) => [k, v.split(".").map((i) => PROFILES[parseInt(i, 36)])]));

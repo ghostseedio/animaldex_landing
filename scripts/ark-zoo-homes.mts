@@ -35,8 +35,10 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-type Profile = {slug: string; zone: string; plan: string; diet: string; diets?: string[] | null; size: number; activity: string; water: string | null; social: string};
-const profiles = (JSON.parse(readFileSync(path.join(root, "data/ark/behaviour-profiles.json"), "utf8")) as {profiles: Profile[]}).profiles;
+type Profile = {slug: string; zone: string; plan: string; diet: string; diets?: string[] | null; size: number; activity: string; water: string | null; social: string; src?: {swim?: {rule?: string}}};
+// (A frog or a toad that swims by its order's rule alone, not by its own record, is not a water animal here: it keeps the
+// house its record gives it, as the town's ponds do, `islands/town/wetland.ts`. Lane SURFACES 2026-12-04.)
+const profiles = (JSON.parse(readFileSync(path.join(root, "data/ark/behaviour-profiles.json"), "utf8")) as {profiles: Profile[]}).profiles.map((p) => (p.src?.swim?.rule?.startsWith("order Anura") ? {...p, water: null} : p));
 const links = (JSON.parse(readFileSync(path.join(root, "data/ark/audit-predator-prey.json"), "utf8")) as {prey: Record<string, string>}).prey;
 const prey = new Map<string, Profile[]>(Object.entries(links).map(([k, v]) => [k, v.split(".").map((i) => profiles[parseInt(i, 36)])]));
 
