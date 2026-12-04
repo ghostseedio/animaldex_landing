@@ -5,6 +5,7 @@ import test from "node:test";
 import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkNewArrivals, arkLiveLineText, arkLiveServerItems, arkSeenItems, arkSeenKind, ARK_LIVE_LOG_DEFAULTS, type ArkLiveItem, type ArkLiveText} from "./ark-live-log";
 import {ArkLiveFixtureFeed} from "./ark-live-fixture";
 import {ARK_LIVE_ENGLISH} from "./ark-live-words";
+import {STEERED_LINES_ENGLISH} from "@/ark-scene/live/steered-lines";
 import {decodeArkEvents} from "./ark-life";
 import {arkPopulation} from "./ark-population";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -19,7 +20,10 @@ function item(partial: Partial<ArkLiveItem> & Pick<ArkLiveItem, "id" | "key">): 
 }
 
 test("English: the live words in en.json are the ones the embed falls back to", () => {
-    assert.deepEqual(english.live, ARK_LIVE_ENGLISH);
+    // (ark.live.steered, the named steered lines, keeps its English in `live/steered-lines.ts`, a lazy chunk's: not the page's.)
+    const {steered, ...live} = english.live as typeof english.live & {steered?: unknown};
+    assert.deepEqual(live, ARK_LIVE_ENGLISH);
+    assert.deepEqual(steered, {...STEERED_LINES_ENGLISH});
 });
 
 test("the Ark's record: a meal names the predator and is one line with its eaten row; a litter is one line", () => {
