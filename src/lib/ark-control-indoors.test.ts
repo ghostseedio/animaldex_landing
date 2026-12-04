@@ -128,3 +128,14 @@ test("a bird drawn on a roof starts on it; a spider drawn a hand off a wall star
     assert.ok(onWallFace(terrain, abilitiesOf("common-house-spider"), spider.x, spider.z, spider.y), "on the face");
     assert.ok(Math.hypot(spider.x - by.x, spider.z - by.z) < 0.25 && Math.abs((spider.x - by.x) * sideZ - (spider.z - by.z) * sideX) < 0.01, "moved only onto the face, along its normal");
 });
+
+test("a gecko on the lamp over the front door starts on the wall's face, not indoors (a doorway is only as tall as its door)", () => {
+    const door = homeDoors(house).find((d) => d.side === "front")!;
+    // (The town's lamp walls: on the front's outer face, 2.4 m over the floor, `areas.ts`; here at the door's own u.)
+    const p = local(house.at, door.u, house.at.d / 2 + 0.01);
+    const y = ground0.floor + 2.4;
+    assert.equal(terrain.indoors!.roomAt(p.x, p.z, y), null, "over the door: not in its doorway");
+    assert.equal(terrain.indoors!.roomAt(p.x, p.z, ground0.floor + 1)?.id, ground0.id, "in the doorway under its top");
+    const gecko = standingStart(abilitiesOf("common-house-gecko"), factsOf("common-house-gecko"), terrain, p.x, p.z, y);
+    assert.ok(!gecko?.indoor, "never dropped onto the floor inside");
+});

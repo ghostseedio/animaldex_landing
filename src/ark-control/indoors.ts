@@ -39,6 +39,11 @@ export type IndoorRoom = {
 
 /** A room holds a body from this far under its floor (a step up its threshold) to its ceiling. */
 export const ROOM_BELOW = 0.3;
+/**
+ * A doorway's height over its room's floor (m): the town's doors are 2.1 m (`render/buildings.ts` door). Over it is the
+ * wall's face (a lamp over the front door, a gecko by it): outside, not in the doorway.
+ */
+export const DOOR_HEIGHT = 2.1;
 /** A rise or a drop up to this (m) between a room's floor and the ground at its door is a threshold, stepped over. */
 export const THRESHOLD_M = 0.35;
 
@@ -82,7 +87,7 @@ export class IndoorIndex {
         return null;
     }
 
-    /** The room a body at (x, y, z) is in (on its floor, or in one of its doorways), or null. */
+    /** The room a body at (x, y, z) is in (on its floor, or in one of its doorways under its door's height), or null. */
     roomAt(x: number, z: number, y: number): IndoorRoom | null {
         const list = this.grid.get(Math.floor(x / BUCKET) * 65536 + Math.floor(z / BUCKET));
         if (!list) return null;
@@ -91,7 +96,7 @@ export class IndoorIndex {
             if (y < r.floor - ROOM_BELOW || y > r.ceiling) continue;
             const {lx, lz} = IndoorIndex.local(r, x, z);
             const inside = Math.abs(lx) <= r.hw && Math.abs(lz) <= r.hd;
-            if (!inside && !IndoorIndex.doorway(r, lx, lz)) continue;
+            if (!inside && !(y <= r.floor + DOOR_HEIGHT && IndoorIndex.doorway(r, lx, lz))) continue;
             if (!best || r.floor > best.floor) best = r;
         }
         return best;

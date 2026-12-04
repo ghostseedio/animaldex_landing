@@ -648,10 +648,11 @@ export class ControlMover {
             speed: s.speed,
             moving: s.speed > 0.05,
             // (On a town roof it stands at its own height, over the ground the scene draws under the building; on a drawn rock
-            // at the rock's, turned onto it: lane SURFACES.)
+            // at the rock's, turned onto it: lane SURFACES. Indoors on its room's floor, PC-FEEL item 1: a storey or an
+            // apartment is no ground the scene draws.)
             grounded: (s.mode === "ground" && !onWallClip(this.a, s.mode, s.clip) && !(() => {
                 const c = standingCell(this.terrain, s.x, s.z, "ground", s.y).cell;
-                return c?.onRoof || c?.rockNormal;
+                return c?.onRoof || c?.rockNormal || c?.indoor !== undefined;
             })()) || s.mode === "wade",
             ...(onWallClip(this.a, s.mode, s.clip) ? {wall: true} : {}),
             blocked: s.blocked

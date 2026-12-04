@@ -69,8 +69,34 @@ float townCloudShade(vec3 world) {
     return 1.0 - 0.2 * smoothstep(0.5, 0.85, townFbm(p));
 }`;
 
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04 item 1: "Camera indoors: a cutaway. Walls and roof between the camera and a
+ * steered or watched indoor animal fade out (the steerer and watchers alike), so you see the animal in its room"):
+ * `xyz` the followed animal's middle (world), `w` its room's floor (m; under −1e4: off). Every town material drops what
+ * lies in a cone from the camera to it, over its floor (the floor it stands on and the ground stay): a wall, a storey's
+ * slab, the roof, a garden room's frame. Per viewer, its own camera's: nothing about the shared world changes.
+ */
+export const TOWN_CUT = {value: new Vector4(0, 0, 0, -1e5)};
+
+/** The cut on a followed animal's middle (world) over its room's floor, or off (null). */
+export function setTownCut(at: {x: number; y: number; z: number} | null, floor = 0): void {
+    if (!at) TOWN_CUT.value.w = -1e5;
+    else TOWN_CUT.value.set(at.x, at.y, at.z, floor);
+}
+
+/** The cut's cone: its radius (m) by the camera and by the animal. */
+export const TOWN_CUT_RADIUS = {camera: 0.7, animal: 1.6};
+
+const TOWN_CUT_GLSL = `
+if (townCut.w > -1.0e4 && vTownWorld.y > townCut.w + 0.04) {
+    vec3 townAx = townCut.xyz - cameraPosition;
+    float townT = dot(vTownWorld - cameraPosition, townAx) / max(dot(townAx, townAx), 1e-4);
+    if (townT > 0.0 && townT < 1.02 && distance(vTownWorld, cameraPosition + townAx * townT) < mix(${TOWN_CUT_RADIUS.camera.toFixed(2)}, ${TOWN_CUT_RADIUS.animal.toFixed(2)}, clamp(townT, 0.0, 1.0))) discard;
+}`;
+
 /** The uniforms the town's GLSL reads (bound to the shared objects: one value for every material). */
 export const TOWN_UNIFORMS = {
+    townCut: TOWN_CUT,
     townTime: ARK_TIME,
     townWind: ARK_WIND,
     townWetness: ARK_ENV.wetness,
@@ -84,6 +110,7 @@ export const TOWN_UNIFORMS = {
 };
 
 export const TOWN_PARS_GLSL = `
+uniform vec4 townCut;
 uniform float townTime;
 uniform vec2 townWind;
 uniform float townWetness;
@@ -208,7 +235,7 @@ export function townWeather<T extends MeshStandardMaterial>(material: T, options
 export function patchTownShader(shader: WebGLProgramParametersWithUniforms, options: {soak: number; wetRoughness: number; lamps: boolean; cloud: boolean; colour?: boolean; roughness?: boolean}) {
     Object.assign(shader.uniforms, TOWN_UNIFORMS);
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>${TOWN_VERTEX_PARS}`).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>${TOWN_VERTEX_BODY}`);
-    let fragment = shader.fragmentShader.replace("#include <common>", `#include <common>${TOWN_PARS_GLSL}`);
+    let fragment = shader.fragmentShader.replace("#include <common>", `#include <common>${TOWN_PARS_GLSL}`).replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>${TOWN_CUT_GLSL}`);
     if (options.colour !== false) {
         fragment = fragment.replace(
             "#include <color_fragment>",

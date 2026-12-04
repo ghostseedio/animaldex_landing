@@ -593,3 +593,11 @@ test("net (PC-FEEL egg raids): the check's egg kinds reach the page; Eggs nearby
     driver.stop();
     await settle(3);
 });
+
+test("watch: a remote on its feet upstairs, in an apartment or on a roof is drawn at its own height, not on the street (PC-FEEL item 1)", () => {
+    const d = {x: 1, y: 37.75, z: 2, yaw: 0, roll: 0, speed: 1, mode: "ground" as const, clip: "walk" as const, phase: 0, flags: 0, extrapolated: false, stale: false};
+    const street = () => 2;
+    assert.equal(remoteAt(d, {x: 100, z: -50}, false, street).base, 37.75, "its apartment's floor, 35 m over the street");
+    assert.equal(remoteAt({...d, y: 2.15}, {x: 0, z: 0}, false, street).base, undefined, "a ground floor's step over the street: grounded by the scene");
+    assert.equal(remoteAt(d, {x: 0, z: 0}).base, undefined, "no ground told: grounded, as before");
+});

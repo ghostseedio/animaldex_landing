@@ -34,7 +34,12 @@ export type SceneForWatch = {
     watchView: () => {island: IslandId; x: number; z: number; townOrigin: {x: number; z: number} | null} | null;
     /** The viewer's own steered animal (drawn by its own session), or null. */
     controlling: () => string | null;
+    /** The ground the scene draws at a point (the world frame), where it has one: a remote over it is at its own height. */
+    groundAt?: (x: number, z: number) => number;
 };
+
+/** A remote on its feet this far (m) over the ground the scene draws is on something the scene does not stand it on: a storey, an apartment, a roof. */
+export const REMOTE_OVER_GROUND_M = 0.35;
 
 export type SceneWatchOptions = {url: string; tier: Tier; appVersion?: string; socket?: NetOptions["socket"]; visibility?: NetOptions["visibility"]; timers?: NetOptions["timers"]; now?: () => number};
 
@@ -84,10 +89,13 @@ export function remoteLine(d: Drawn, name: string | null): string {
 export const WATCH_VIEW_MS = 1000;
 
 /** A remote's puppet pose from its drawn sample (its island's frame), in the world frame. */
-export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false): NonNullable<ReturnType<ArkPuppet["at"]>> {
+export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false, groundAt?: (x: number, z: number) => number): NonNullable<ReturnType<ArkPuppet["at"]>> {
     // (PC-FEEL #10: a clinger on a wall's face by its label, drawn there at its height; the scene finds the face.)
     const wall = onWallClip({clings}, d.mode, d.clip);
-    const grounded = (d.mode === "ground" || d.mode === "wade") && !wall;
+    // (PC-FEEL item 1: on its feet upstairs, in an apartment or on a roof, at its own height, as its steerer sees it: the
+    // scene's ground there is the street's.)
+    const over = d.mode === "ground" && groundAt !== undefined && d.y > groundAt(d.x + origin.x, d.z + origin.z) + REMOTE_OVER_GROUND_M;
+    const grounded = (d.mode === "ground" || d.mode === "wade") && !wall && !over;
     return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, wall, clip: d.clip}), aloft: d.mode === "air"};
 }
 
@@ -136,7 +144,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const at = remoteAt(r.pose, origin, clings);
+                        const at = remoteAt(r.pose, origin, clings, scene.groundAt);
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);

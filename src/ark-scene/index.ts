@@ -70,6 +70,7 @@ import {
     type WebGLRenderTarget,
     Euler,
     BoxGeometry,
+    BackSide,
     CylinderGeometry,
     Group,
     Mesh,
@@ -320,6 +321,9 @@ import {humanRoomHost} from "@/ark-scene/humans/home-rooms-host"; // humans visi
 import {HumanTVs} from "@/ark-scene/humans/tvs"; // humans visible
 import {SleepCovers} from "@/ark-scene/humans/sleep-covers"; // humans polish
 import {towerApartments} from "@/ark-scene/islands/town/home-rooms"; // humans visible
+import {setTownCut, townWeather} from "@/ark-scene/islands/town/render/materials"; // PC-FEEL item 1: the indoor cutaway
+import {townIndoors} from "@/ark-control/indoors-town"; // PC-FEEL item 1: the rooms the server has
+import type {IndoorRoom} from "@/ark-control/indoors";
 import {townPlan} from "@/ark-scene/islands/town/plan"; // humans visible
 import {decodeHumanBonds} from "@/ark-scene/humans/couples"; // p5 (humans, couples)
 import {DogWalks, dogWalkPlaces, isHouseDog, townWalkers} from "@/ark-scene/humans/dog-walks"; // p5 (humans, dogs)
@@ -11810,6 +11814,53 @@ const walkOf = (slug: string): number => {
         setNearCone(null);
     };
     /**
+     * PC-FEEL item 1 (coordinator 70, 2026-12-04: "Camera indoors: a cutaway. Walls and roof between the camera and a
+     * steered or watched indoor animal fade out (the steerer and watchers alike), so you see the animal in its room"):
+     * while the view follows a steered animal (the viewer's own or another player's, `setRemotePuppet`) that is in one of
+     * the town's rooms (`indoors-town.ts`, the server's own), every town material drops what lies between the camera and
+     * it over its floor (`materials.ts` TOWN_CUT). A home's storey has no inside drawn: its floor and its walls' inner
+     * faces are drawn for it then (a box seen from inside: its near walls and ceiling face the camera, so only the floor
+     * and the far walls show). A garden room and an apartment draw their own.
+     */
+    let indoorCutOn = false;
+    let roomShell: Mesh | null = null;
+    let roomShellOf: IndoorRoom | null = null;
+    const indoorCutOff = () => {
+        if (!indoorCutOn) return;
+        indoorCutOn = false;
+        setTownCut(null);
+        if (roomShell) roomShell.visible = false;
+    };
+    const indoorCut = (entry: Entry | null) => {
+        const town = island;
+        const at = entry && entry.steered ? entry.middle : null;
+        if (!entry || !at || !town || !town.contains(at.x, at.z)) return indoorCutOff();
+        // (Its middle: over its floor, under its ceiling.)
+        const o = town.sampler().centre ?? town.origin;
+        const room = townIndoors().roomAt(at.x - o.x, at.z - o.z, at.y);
+        if (!room) return indoorCutOff();
+        indoorCutOn = true;
+        setTownCut(at, room.floor);
+        if (!room.id.includes("~storey")) {
+            if (roomShell) roomShell.visible = false;
+            return;
+        }
+        if (!roomShell) {
+            roomShell = new Mesh(new BoxGeometry(1, 1, 1), townWeather(new MeshStandardMaterial({color: new Color("#d8cfbf"), roughness: 0.92, metalness: 0, side: BackSide}), {soak: 0, cloud: false, lamps: false}));
+            roomShell.receiveShadow = true;
+            roomShell.name = "pc-feel-room-shell";
+            scene.add(roomShell);
+        }
+        if (roomShellOf !== room) {
+            roomShellOf = room;
+            // (A town box's turn: x + lx cos − lz sin, z + lx sin + lz cos, a turn of −rot about y.)
+            roomShell.scale.set(room.hw * 2, room.ceiling - room.floor, room.hd * 2);
+            roomShell.position.set(o.x + room.x, (room.floor + room.ceiling) / 2, o.z + room.z);
+            roomShell.rotation.set(0, -room.rot, 0);
+        }
+        roomShell.visible = true;
+    };
+    /**
      * PC-FEEL item 4: never through a trunk or a wall. Along the line from it out to the camera, the first solid thing
      * (a trunk, a house's wall, a rock, at that height; leaves and bushes are seen through) brings the camera in to just
      * short of it; clear again, it eases back out over a second or two (the framing above).
@@ -14538,6 +14589,7 @@ const walkOf = (slug: string): number => {
             if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
         }
         if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
+        indoorCut(followed); // PC-FEEL item 1
         // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
         const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
         if (pairNow) {
@@ -15157,9 +15209,11 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
+        /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
+        groundAt: (x: number, z: number) => heightAt(x, z),
         /** Where the camera looks, the island it is over and the town's origin (the watcher's view, `scene-watch.ts`). */
         watchView: () => {
             const t = controls.target;
