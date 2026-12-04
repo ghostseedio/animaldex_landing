@@ -79,6 +79,12 @@ const WRONG_RECORDINGS_HELD = [
     "560495da-5aec-4a88-8f7b-ecf1a85146de", // Boat-billed Heron: an unidentified recording
     "83c23040-6ba9-43bd-b2f1-fc9a07b6cf20", // Song Thrush: an unidentified recording
     "d111ba93-9196-4641-9265-6413c89c6165", // Greater Bee Fly: bee sounds
+    // The 'worth a listen' ones with no clean rebuild (stage-2-fix, 12-05): the wrong animal or no call at all.
+    "628d61b3-2cbe-49f3-a811-cea9f9f5dff3", // Markhor: a herd of domestic goats
+    "1db2ad71-ef3d-43dc-b7a2-f341f9dff8c7", // Mouflon: farm sheep (Mudchute)
+    "346e2005-802c-4000-bf9b-722c66506084", // European Wildcat: a house cat meowing and purring
+    "cbdf4dc0-2503-4342-b159-adc5a7cc02c6", // Brown Bear: a grizzly chewing, not a call
+    "9bea2025-e1b9-4ab7-96eb-2bfb90dfcbfc", // Grévy's Zebra: a 'Sound Effects' upload of uncertain origin
 ];
 
 export const HELD_SOUND_BANKS: ReadonlySet<string> = new Set([...FINAL_LISTEN_HELD, ...WRONG_RECORDINGS_HELD]);
