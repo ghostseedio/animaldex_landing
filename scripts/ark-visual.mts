@@ -45,7 +45,7 @@ const command = argv[0] && !argv[0].startsWith("--") ? argv[0] : "check";
 
 type Device = {width: number; height: number; deviceScaleFactor: number; mobile: boolean; quality: "high" | "medium" | "low"};
 type Shot = {device: string; place: string; time: "day" | "dusk" | "night"};
-type Config = {devices: Record<string, Device>; shots: Shot[]; tolerance?: Partial<VisualTolerance>; overrides?: Record<string, Partial<VisualTolerance>>};
+type Config = {devices: Record<string, Device>; shots: Shot[]; tolerance?: Partial<VisualTolerance>; overrides?: Record<string, Partial<VisualTolerance>>; holds?: Record<string, string>};
 type Hook = {name: string; lane?: string; requires: string[]; command: string; artifacts?: string; enabled?: boolean; ci?: boolean; ciNote?: string};
 
 const visualDir = path.join(root, "tests", "ark-visual");
@@ -243,7 +243,7 @@ async function settleRigs(page: Page): Promise<string> {
     }
 }
 
-type Row = {id: string; device: string; place: string; time: string; anchor: string; status: "pass" | "fail" | "new"; diff: VisualDiff | null; tolerance: VisualTolerance; ms: number};
+type Row = {id: string; device: string; place: string; time: string; anchor: string; status: "pass" | "fail" | "held" | "new"; diff: VisualDiff | null; tolerance: VisualTolerance; ms: number};
 const rows: Row[] = [];
 const devices = arg("devices", Object.keys(config.devices).join(",")).split(",").filter((name) => config.devices[name]);
 const shots = config.shots.filter((shot) => devices.includes(shot.device) && (!only || only.has(idOf(shot))));
@@ -310,7 +310,9 @@ for (const deviceName of devices) {
             const b = await raw(baselineFile);
             const mask = new Uint8Array(a.width * a.height);
             diff = a.width === b.width && a.height === b.height ? compareImages(a.data, b.data, a.width, a.height, tolerance, mask) : compareImages(a.data, new Uint8Array(0), a.width, a.height, tolerance);
-            status = diff.pass ? "pass" : "fail";
+            // (A known hold (config.json `holds`: shot -> why): still drawn and compared, reported as held with its reason,
+            // not counted as a failure; one that passes again is reported so the hold can be lifted.)
+            status = diff.pass ? "pass" : config.holds?.[id] ? "held" : "fail";
             if (!diff.pass && !diff.failed.includes("size")) {
                 await sharp(Buffer.from(diffPicture(a.data, mask, a.width, a.height)), {raw: {width: a.width, height: a.height, channels: 4}}).png().toFile(path.join(out, "diff", `${id}.png`));
             }
@@ -327,6 +329,8 @@ server.close();
 
 const fails = rows.filter((row) => row.status === "fail");
 const fresh = rows.filter((row) => row.status === "new");
+const held = rows.filter((row) => row.status === "held");
+const heldPassing = rows.filter((row) => row.status === "pass" && config.holds?.[row.id]);
 let commit = "";
 try {
     commit = execSync("git rev-parse --short HEAD", {cwd: root}).toString().trim();
@@ -335,14 +339,17 @@ try {
 }
 writeFileSync(path.join(out, "report.json"), JSON.stringify({commit, chromium: chromiumVersion, gpu, update, rows, errors}, null, 2));
 const lines = [
-    `# Ark visual check: ${update ? "baselines written" : fails.length ? `${fails.length} of ${rows.length} shots differ` : fresh.length ? `${rows.length - fresh.length} pass, ${fresh.length} without a baseline` : `all ${rows.length} shots pass`}`,
+    `# Ark visual check: ${update ? "baselines written" : fails.length ? `${fails.length} of ${rows.length} shots differ` : fresh.length ? `${rows.length - fresh.length} pass, ${fresh.length} without a baseline` : `all ${rows.length} shots pass`}${held.length ? ` (${held.length} held, known: see below)` : ""}`,
     "",
     `Commit ${commit}, Chromium ${chromiumVersion}, WebGL on ${gpu}. Tolerances: a pixel counts as changed past ${config.tolerance?.pixel ?? 24}/255 in any channel; see tests/ark-visual/config.json. Diff pictures (changed pixels magenta) in \`diff/\`, this run's pictures in \`actual/\` (accept with \`npx tsx scripts/ark-visual.mts accept --from <this folder>\`).`,
     "",
     "| shot | result | changed | mean | worst tile | anchor |",
     "|---|---|---|---|---|---|",
-    ...rows.map((row) => `| ${row.id} | ${row.status === "fail" ? `**fail** (${row.diff?.failed.join(", ")})` : row.status} | ${row.diff ? `${(row.diff.changed * 100).toFixed(2)}% / ${(row.tolerance.changed * 100).toFixed(1)}%` : "–"} | ${row.diff ? `${row.diff.mean} / ${row.tolerance.mean}` : "–"} | ${row.diff ? `${(row.diff.block * 100).toFixed(1)}% / ${(row.tolerance.block * 100).toFixed(0)}%` : "–"} | ${row.anchor} |`),
+    ...rows.map((row) => `| ${row.id} | ${row.status === "fail" ? `**fail** (${row.diff?.failed.join(", ")})` : row.status === "held" ? `**held, known** (${row.diff?.failed.join(", ")})` : row.status} | ${row.diff ? `${(row.diff.changed * 100).toFixed(2)}% / ${(row.tolerance.changed * 100).toFixed(1)}%` : "–"} | ${row.diff ? `${row.diff.mean} / ${row.tolerance.mean}` : "–"} | ${row.diff ? `${(row.diff.block * 100).toFixed(1)}% / ${(row.tolerance.block * 100).toFixed(0)}%` : "–"} | ${row.anchor} |`),
     "",
+    ...held.map((row) => `Held, known (tests/ark-visual/config.json holds): ${row.id}: ${config.holds![row.id]}`),
+    ...heldPassing.map((row) => `Held but passing now: ${row.id}: lift its hold in tests/ark-visual/config.json.`),
+    ...(held.length || heldPassing.length ? [""] : []),
     errors.length ? `Page errors (${errors.length}):\n\n${errors.slice(0, 20).map((e) => `- ${e.split("\n")[0].slice(0, 300)}`).join("\n")}` : "No page errors.",
     ""
 ];

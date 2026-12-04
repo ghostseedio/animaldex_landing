@@ -126,5 +126,8 @@
     "mean": 2.5,
     "block": 0.35
   },
-  "overrides": {}
+  "overrides": {},
+  "holds": {
+    "desktop-river_pond-day": "HELD 2026-12-04 (coordinator 70): since SHADOWS round 2 (93f672da3, the sun's shadow on water, no glint in shade) the river and pond read dark and murky; the owner is asked whether it is wanted. Baseline kept from 2026-11-24 until the answer."
+  }
 }
