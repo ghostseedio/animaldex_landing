@@ -415,6 +415,8 @@ export type PlayerControlOptions = {
     now?: () => number;
     /** Stop pressed, or Esc. */
     onStop?: () => void;
+    /** PC-FEEL (owner 2026-12-04, "merge them"): the steered animal's own bars (its selection box's), drawn first on the HUD. */
+    bars?: () => import("@/lib/ark-animal-status").ArkStatusBars | null;
 };
 
 /** One session's input, view, camera, HUD and puppet over a driver. */
@@ -492,7 +494,7 @@ export class PlayerControl {
             this.hudAt = now;
             const line = this.line && this.line.until > now ? this.line.text : null;
             const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions: this.driver.actions()});
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions: this.driver.actions()});
         }
         return {frame, camera: this.cameraPose};
     }

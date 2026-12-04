@@ -64,6 +64,8 @@ export type SceneForControl = {
     animalBodies?: (exceptId: string) => (x: number, z: number, reach: number) => import("@/ark-control/solids").Solid[];
     /** PC-FEEL item 6: the canopy graph while the server's canopy range switch is on, else null (`canopy-live.ts`). */
     liveCanopy?: () => import("@/ark-control/canopy-live").CanopyRangeSource | null;
+    /** PC-FEEL (owner 2026-12-04, "merge them"): an animal's own bars as its selection box shows them, for the HUD. */
+    animalBars?: (id: string) => import("@/lib/ark-animal-status").ArkStatusBars | null;
     /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
 };
@@ -186,6 +188,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         touch: touchDevice(),
         look: false,
         holdInteraction: scene.holdInteraction,
+        bars: () => scene.animalBars?.(id) ?? null,
         onStop: () => finish("player", "player")
     });
     o.onNote({kind: "connecting", animalId: id});

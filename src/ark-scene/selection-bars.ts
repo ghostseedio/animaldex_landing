@@ -23,17 +23,12 @@
 
 import type {SdRhythmState} from "@/lib/ark-sd-rhythm";
 import {ARK_STATUS_BAR_KEYS, type ArkBarTone, type ArkStatusBarKey, type ArkStatusBars} from "@/lib/ark-animal-status";
+import {ARK_BAR_COLOUR, ARK_BAR_WORDS, arkBarIconSvg} from "@/ark-scene/bar-set";
 
 const FONT = "var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif)";
-const TONE: Record<ArkBarTone, string> = {good: "#8fd694", warn: "#f2c14e", bad: "#ef6f5c"};
+/** (PC-FEEL, owner 2026-12-04 "merge them": the one bar set's colours, icons and names, `bar-set.ts`, as the steering HUD draws them.) */
+const TONE: Record<ArkBarTone, string> = ARK_BAR_COLOUR;
 const RHYTHM: Record<SdRhythmState, string> = {in: TONE.good, slightly: TONE.warn, out: TONE.bad};
-/** The bars' icons: a bowl (fed), a heart (health), a bolt (energy), an hourglass (life left). */
-const ICON: Record<ArkStatusBarKey, string> = {
-    fed: `<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9.5 7.5c0-1.2 1.2-1.6 1.2-3M14 7.5c0-1.2 1.2-1.6 1.2-3"/>`,
-    health: `<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>`,
-    energy: `<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>`,
-    age: `<path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8s8 3 8 8"/>`
-};
 const KEYS = ARK_STATUS_BAR_KEYS;
 /** Clear of the view's edges (CSS px). */
 const EDGE = 8;
@@ -43,7 +38,9 @@ const CHIPS_EVERY_MS = 400;
 /** The icons' size (CSS px): the name is set at it. */
 const ICON_PX = 11;
 /** A bar row's width (icon, gap, track); the name may take two of them before it is cut ("Western Diamondback"). */
-const ROW_PX = ICON_PX + 5 + 54;
+/** Each bar's name beside its icon (PC-FEEL: "Fed", "Life left", as the card and the steering HUD say them). */
+const LABEL_PX = 44;
+const ROW_PX = ICON_PX + 5 + LABEL_PX + 5 + 54;
 const NAME_MAX_PX = ROW_PX * 2;
 
 type Box = {left: number; top: number; right: number; bottom: number};
@@ -260,14 +257,17 @@ export class ArkSelectionBars {
             row.setAttribute("aria-hidden", "true");
             Object.assign(row.style, {display: "none", alignItems: "center", gap: "5px"});
             const icon = document.createElement("span");
-            icon.innerHTML = `<svg viewBox="0 0 24 24" width="${ICON_PX}" height="${ICON_PX}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[key]}</svg>`;
+            icon.innerHTML = arkBarIconSvg(key, ICON_PX);
             Object.assign(icon.style, {display: "inline-flex", flex: "0 0 auto", opacity: "0.85"});
+            const label = document.createElement("span");
+            label.textContent = ARK_BAR_WORDS[key];
+            Object.assign(label.style, {flex: `0 0 ${LABEL_PX}px`, font: `600 ${ICON_PX - 1}px/1 ${FONT}`, color: "rgba(255, 252, 244, 0.8)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"});
             const track = document.createElement("span");
             Object.assign(track.style, {position: "relative", display: "block", width: "54px", height: "5px", borderRadius: "999px", background: "rgba(255, 255, 255, 0.16)", overflow: "hidden"});
             const fill = document.createElement("span");
             Object.assign(fill.style, {position: "absolute", insetInlineStart: "0", top: "0", bottom: "0", width: "0%", borderRadius: "999px", transition: reducedMotion ? "none" : "width 400ms ease, background-color 400ms ease"});
             track.appendChild(fill);
-            row.append(icon, track);
+            row.append(icon, label, track);
             el.appendChild(row);
             this.rows.set(key, {row, fill});
         }

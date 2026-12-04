@@ -19,6 +19,8 @@ import type {HuntResult, Mode, NoticeKey, RefusalCode, VoidReason} from "@/ark-c
 import type {MoverState} from "@/ark-control/movement";
 import type {KindButton} from "@/ark-control/behaviours";
 import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
+import {ARK_BAR_COLOUR, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
+import type {ArkStatusBars} from "@/lib/ark-animal-status";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -105,6 +107,8 @@ export type HudOptions = {
 export type HudState = {
     stamina: number;
     habitat: number;
+    /** PC-FEEL (owner 2026-12-04, "merge them"): the steered animal's own bars, as its selection box shows them (null: none known). */
+    bars?: ArkStatusBars | null;
     notice: string | null;
     /** The last answer's line, until it fades. */
     line: string | null;
@@ -117,7 +121,10 @@ const BTN = "pointer-events-auto rounded-full px-3 py-2 text-[13px] font-semibol
 /** The HUD's DOM, mounted over the scene (`data-ark-control-ui`: the input takes no drag from it). */
 export class ControlHud {
     readonly root: HTMLDivElement;
-    private readonly meters: {stamina: HTMLSpanElement; habitat: HTMLSpanElement};
+    /** The one bar set (`bar-set.ts`): its rows by key, built as they first have data. */
+    private readonly barBox: HTMLDivElement;
+    private readonly barRows = new Map<ArkBarKey, {row: HTMLSpanElement; fill: HTMLSpanElement}>();
+    private barKeys = "";
     private readonly notice: HTMLSpanElement;
     private readonly line: HTMLParagraphElement;
     private readonly buttons: HTMLDivElement;
@@ -150,18 +157,10 @@ export class ControlHud {
         this.root.append(top);
         const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
         panel.append(el("span", "font-semibold", o.name));
-        const meter = (label: string) => {
-            const wrap = el("span", "flex items-center gap-2");
-            wrap.append(el("span", "w-14 text-white/80", label));
-            const track = el("span", "relative h-1.5 w-20 overflow-hidden rounded-full bg-white/20");
-            const fill = el("span", "absolute inset-y-0 left-0 rounded-full bg-emerald-300");
-            fill.style.width = "100%";
-            track.append(fill);
-            wrap.append(track);
-            panel.append(wrap);
-            return fill;
-        };
-        this.meters = {stamina: meter(HUD_WORDS.stamina), habitat: meter(HUD_WORDS.habitat)};
+        // (PC-FEEL: the one bar set, the selection box's rows and the steering two after them: `bar-set.ts`.)
+        this.barBox = el("div", "flex flex-col gap-1");
+        this.barBox.dataset.arkBars = "";
+        panel.append(this.barBox);
         this.notice = el("span", "hidden text-amber-200");
         panel.append(this.notice);
         this.root.append(panel);
@@ -202,10 +201,47 @@ export class ControlHud {
         host.append(this.root);
     }
 
+    /** The bars: the animal's own (as its selection box), then stamina and habitat; rows rebuilt only when the set changes. */
+    private drawBars(s: HudState): void {
+        const rows = arkBarRows(s.bars ?? null, {stamina: s.stamina, habitat: s.habitat});
+        const keys = rows.map((r) => r.key).join(",");
+        if (keys !== this.barKeys) {
+            this.barKeys = keys;
+            this.barBox.replaceChildren();
+            this.barRows.clear();
+            const doc = this.barBox.ownerDocument;
+            for (const r of rows) {
+                const row = doc.createElement("span");
+                row.className = "flex items-center gap-2";
+                row.title = r.hint;
+                row.dataset.arkBar = r.key;
+                const icon = doc.createElement("span");
+                icon.className = "inline-flex shrink-0 text-white/85";
+                icon.innerHTML = arkBarIconSvg(r.key, 12);
+                const label = doc.createElement("span");
+                label.className = "w-16 shrink-0 text-white/85";
+                label.textContent = r.label;
+                const track = doc.createElement("span");
+                track.className = "relative h-1.5 w-20 overflow-hidden rounded-full bg-white/20";
+                const fill = doc.createElement("span");
+                fill.className = "absolute inset-y-0 left-0 rounded-full";
+                track.append(fill);
+                row.append(icon, label, track);
+                this.barBox.append(row);
+                this.barRows.set(r.key, {row, fill});
+            }
+        }
+        for (const r of rows) {
+            const at = this.barRows.get(r.key);
+            if (!at) continue;
+            at.fill.style.width = `${Math.round(Math.max(r.value, 0.04) * 100)}%`;
+            at.fill.style.background = ARK_BAR_COLOUR[r.tone];
+        }
+    }
+
     /** The HUD now (cheap: the buttons are rebuilt only when they change). */
     update(s: HudState): void {
-        this.meters.stamina.style.width = `${Math.round(Math.max(0, Math.min(1, s.stamina)) * 100)}%`;
-        this.meters.habitat.style.width = `${Math.round(Math.max(0, Math.min(1, s.habitat)) * 100)}%`;
+        this.drawBars(s);
         this.notice.textContent = s.notice ?? "";
         this.notice.classList.toggle("hidden", !s.notice);
         this.line.textContent = s.line ?? "";

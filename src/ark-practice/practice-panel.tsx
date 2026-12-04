@@ -9,6 +9,8 @@
  * sends nothing: behaviours are animations logged to the console, Hunt and Court say "shared mode only".
  */
 
+import {ARK_BAR_COLOUR, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
+import type {ArkStatusBars} from "@/lib/ark-animal-status";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
@@ -166,7 +168,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [choices, setChoices] = useState<Choice[]>([]);
     const [nearby, setNearby] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
-    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean; canFly?: boolean; aloft?: boolean; flight?: string | null; encounter?: string | null} | null>(null);
+    const [hud, setHud] = useState<{stamina: number; habitat: number; bars?: ArkStatusBars | null; notice: string | null; water?: boolean; canFly?: boolean; aloft?: boolean; flight?: string | null; encounter?: string | null} | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [touch, setTouch] = useState(false);
     const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
@@ -175,6 +177,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     /** PC-FEEL item 1: why each button can't play here and now (null: it plays), refreshed with the HUD. */
     const [refusals, setRefusals] = useState<ReadonlyArray<string | null>>([]);
     const [jumps, setJumps] = useState(false);
+    /** PC-FEEL: an animal under live control (the scene's `controlling`): the launcher is put away, its HUD panel stands there. */
+    const [liveOn, setLiveOn] = useState(false);
+    useEffect(() => {
+        const timer = window.setInterval(() => setLiveOn(Boolean(scene()?.controlling?.())), 500);
+        return () => window.clearInterval(timer);
+    }, [scene]);
     /** Space on land, or the touch Jump button, since the last frame. */
     const jumpPressed = useRef(false);
     const running = useRef<Running | null>(null);
@@ -493,7 +501,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (met) run.room.setCourt(met.court);
                 // (PC-FEEL item 3: the nearest prey its kind eats, and where a prey is drawn, for Hunt's autopilot.)
                 if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null);
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                setHud({stamina: f.stamina, habitat: f.habitat, bars: handle?.animalStatus?.(run.animal.id)?.bars ?? null, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();
@@ -598,8 +606,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
-                        <Meter label="Stamina" value={hud?.stamina ?? 1} />
-                        <Meter label="Habitat" value={hud?.habitat ?? 1} />
+                        {/* (PC-FEEL, owner 2026-12-04 "merge them": the one bar set, its own bars then stamina and habitat: `bar-set.ts`.) */}
+                        <span className="flex flex-col gap-1" data-ark-bars="">
+                            {arkBarRows(hud?.bars ?? null, {stamina: hud?.stamina ?? 1, habitat: hud?.habitat ?? 1}).map((row) => (
+                                <Meter key={row.key} row={row} />
+                            ))}
+                        </span>
                         {hud?.flight ? <span className="font-semibold text-sky-200">{hud.flight}</span> : null}
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                         {hud?.encounter ? <span className="max-w-[14rem] font-semibold text-sky-100">{hud.encounter}</span> : null}
@@ -655,7 +667,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         </div>
                     ) : null}
                 </>
-            ) : (
+            ) : liveOn ? null : (
                 <div className="absolute left-3 top-40 flex flex-col items-start gap-2">
                     <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open}>
                         {open ? "Close" : "Practice"}
@@ -688,13 +700,15 @@ function ChoiceRow({c, onChoose}: {c: Choice; onChoose: (c: Choice) => void}) {
     );
 }
 
-function Meter({label, value}: {label: string; value: number}) {
-    const pct = Math.round(Math.min(Math.max(value, 0), 1) * 100);
+/** One of the one bar set's rows (`bar-set.ts`), as the selection box and the live HUD draw it. */
+function Meter({row}: {row: ArkBarRow}) {
+    const pct = Math.round(Math.max(row.value, 0.04) * 100);
     return (
-        <span className="flex items-center gap-2">
-            <span className="w-14 text-white/75">{label}</span>
+        <span className="flex items-center gap-2" title={row.hint} data-ark-bar={row.key}>
+            <span className="inline-flex shrink-0 text-white/85" dangerouslySetInnerHTML={{__html: arkBarIconSvg(row.key, 12)}} />
+            <span className="w-16 shrink-0 text-white/85">{row.label}</span>
             <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/20">
-                <span className="block h-full rounded-full bg-emerald-300" style={{width: `${pct}%`}} />
+                <span className="block h-full rounded-full" style={{width: `${pct}%`, background: ARK_BAR_COLOUR[row.tone]}} />
             </span>
         </span>
     );
