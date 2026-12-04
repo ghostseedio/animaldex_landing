@@ -30,7 +30,7 @@ import {islandHours} from "@/lib/ark-clock";
 import {sampleTownGround} from "@/ark-scene/islands/town/ground";
 import {inland, townPlan} from "@/ark-scene/islands/town/plan";
 import {farmOf} from "@/ark-scene/islands/town/areas";
-import {COOP_HOURS, coopPose, coopTick, henHouseOf, FARM_KEEP, PETTING_KEEP, RURAL_BUILDINGS, RURAL_LANE, RURAL_LANE_WIDTH, RURAL_PENS, RURAL_POND, RURAL_TRACKS, ruralKindOf, ruralPenOf, ruralPondNorm, type RuralKind} from "@/ark-scene/islands/town/rural";
+import {COOP_HOURS, COOP_MOST_LENGTH, coopPose, coopTick, henHouseOf, FARM_KEEP, PETTING_KEEP, RURAL_BUILDINGS, RURAL_LANE, RURAL_LANE_WIDTH, RURAL_PENS, RURAL_POND, RURAL_TRACKS, ruralKindOf, ruralPenOf, ruralPondNorm, type RuralKind} from "@/ark-scene/islands/town/rural";
 import residents from "@/ark-scene/islands/town/rural-residents.json";
 import {pickFigure, type Projector} from "@/ark-scene/tap-pick";
 
@@ -309,6 +309,11 @@ test("the hens range by day and are shut in their hen house from dusk to morning
     // The resting figures (still, out of the live budget) are placed again whenever the tick changes: never by day,
     // once when shut in, every half minute of the walks; and it changes wherever a hen's place does.
     assert.equal(coopTick(9), 0);
+    // (Lane SURFACES, resume14 item 3: a turkey or a peafowl, a metre long, stood through a hen house's walls asleep: one
+    // longer than COOP_MOST_LENGTH roosts out in its field. A hen goes in as before.)
+    assert.equal(coopPose("rural-free-range", "turkey-x", 23, range0().x, range0().z, 1.01), null, "a turkey roosts out");
+    assert.equal(coopPose("rural-orchard", "peafowl-x", 2, range0().x, range0().z, COOP_MOST_LENGTH + 0.01), null, "a peafowl roosts out");
+    assert.ok(coopPose("rural-free-range", "hen-y", 23, range0().x, range0().z, 0.47)?.inside, "a hen goes in");
     assert.equal(coopTick(12), coopTick(17.9));
     assert.equal(coopTick(COOP_HOURS.in + 0.01), coopTick(3));
     assert.notEqual(coopTick(COOP_HOURS.in - 0.3), coopTick(COOP_HOURS.in - 0.2));
@@ -381,3 +386,7 @@ test("while the town's animals join a few at a time, each stands in the field th
     const withNew = placeTownAnimals([...list.slice(0, 20), stranger], whole.open);
     assert.match(withNew.town.get(stranger.id)!.place, /^rural-/);
 });
+
+function range0(): {x: number; z: number} {
+    return RURAL_PENS.find((p) => p.id === "rural-free-range")!.at;
+}

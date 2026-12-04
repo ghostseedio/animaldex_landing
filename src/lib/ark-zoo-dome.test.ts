@@ -33,6 +33,7 @@ import {DOME, DOME_BOARDWALK, DOME_FEEDERS, DOME_ID, DOME_LAGOON, DOME_LOBBY, DO
 import {DOME_RINGS, domeLattice} from "@/ark-scene/islands/town/render/dome";
 import {domeZoneOf, zooHomeOf} from "@/ark-scene/islands/town/zoo-homes";
 import {validateTown} from "@/ark-scene/islands/town/validate";
+import {townSolids, type TownSolid} from "@/ark-scene/islands/town/solids";
 
 type Profile = {slug: string; zone: string; plan: string; diet: string; size: number; activity: string; water: string | null; social: string};
 const PROFILES = (JSON.parse(readFileSync(path.join(process.cwd(), "data/ark/behaviour-profiles.json"), "utf8")) as {profiles: Profile[]}).profiles;
@@ -292,4 +293,23 @@ test("the real record (when the local snapshot is here): the dome's birds moved,
     }
     assert.ok(small >= 3, `${small} small aviaries open`);
     console.log(`the dome: ${dome.length} birds of ${slugs.length} kinds, ${((dome.length / (Math.PI * DOME.r * DOME.r)) * 100).toFixed(1)} per 100 m²`);
+});
+
+test("the dome's perches as drawn: a snag's top holds only a small body, its solid narrow up top, a tray's top its board's", () => {
+    // (Lane SURFACES, resume14 item 3, ARK-FOOD's seat audit: a pelican, a pheasant, a kookaburra and a cockatoo asleep on
+    // a snag's broken top, 27 to 37 cm across as drawn, hung off it; the seat pass read a 0.8 m wide trunk to the top.)
+    const open = [...zooLayout().enclosures.map((e) => e.id), DOME_ID];
+    const sampler = townWorldSampler(open, {x: 0, z: 0});
+    const tops = sampler.attachPoints("branch").filter((p) => p.id.startsWith("town:dome:snag") && p.id.endsWith(":top"));
+    assert.equal(tops.length, DOME_SNAGS.length, "every snag's top");
+    for (const p of tops) assert.ok(p.size[1] <= 0.3 && p.size[0] >= 0.02, `${p.id}: ${p.size}`);
+    const limbs = sampler.attachPoints("branch").filter((p) => /^town:dome:snag\d+:\d+$/.test(p.id));
+    assert.ok(limbs.length > 0 && limbs.every((p) => p.size[1] >= 1), "the limbs still take the big birds");
+    for (const t of domePerches().filter((p) => p.kind === "tray")) assert.equal(t.y, 1.23, "on the tray's board (1.17 m, 6 cm thick)");
+    const trunks = townSolids(open).filter((s): s is Extract<TownSolid, {shape: "circle"}> => s.kind === "trunk" && s.shape === "circle");
+    for (const g of DOME_SNAGS) {
+        const own = trunks.filter((s) => Math.hypot(g.x - s.x, g.z - s.z) < 0.01).sort((a, b) => a.top - b.top);
+        assert.equal(own.length, 2, "a snag's lower trunk and its upper");
+        assert.ok(own[1].r <= (0.2 + g.height * 0.012) / 2 + 0.03, `its top ${own[1].r.toFixed(2)} m across the drawn ${((0.2 + g.height * 0.012) / 2).toFixed(2)}`);
+    }
 });

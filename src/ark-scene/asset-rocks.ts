@@ -564,8 +564,12 @@ const SANDSTONE = ["#c89a5e", "#b07a48"] as const;
 
 /** Every decor rock as its asset rock (batch 5). */
 export class AssetRocks extends AssetInstances {
+    /** Rocks drawn set down into a steep slope (`steepSink`), by 8 m cell of their place: where made, how far down, their reach. */
+    private readonly sunk = new Map<number, Array<{x: number; y: number; z: number; sink: number; reach: number}>>();
+
     constructor(base = ASSET_BASE) {
         const placements: AssetPlacement[] = [];
+        const sunk: Array<{x: number; y: number; z: number; sink: number; reach: number}> = [];
         const frac = (value: number) => value - Math.floor(value);
         for (const item of worldDecor()) {
             const placed = rockAssetFor(item);
@@ -573,6 +577,10 @@ export class AssetRocks extends AssetInstances {
             // p4 (waterfall): a rock behind the falls' sheet is left undrawn (it poked through the water); its lists keep it.
             if (arkWildWorld() && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
             const {drawn, foot} = drawnDecorRock(placed);
+            if (placed.y - drawn.y > 0.01) {
+                const b = rockAssetInfo(placed.id).bounds;
+                sunk.push({x: placed.x, y: placed.y, z: placed.z, sink: placed.y - drawn.y, reach: Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * placed.scale * 0.6});
+            }
             // (WORLD-LAYOUT v3, the coordinator 2026-12-02: the desert's boulders sandstone, not grey.)
             const sand = wildV3() && ((sampleGround(item.x, item.z) as {weights?: Record<string, number>}).weights?.desert ?? 0) > 0.5;
             const tint = sand ? (frac(item.x * 1.37 + item.z * 0.71) < 0.5 ? SANDSTONE[0] : SANDSTONE[1]) : undefined;
@@ -580,6 +588,45 @@ export class AssetRocks extends AssetInstances {
         }
         const material = rockMaterial();
         super(placements, rockAssetInfo, {front: material, double: material}, base, "asset-rock");
+        for (const rock of sunk) {
+            const key = stretchCell(rock.x, rock.z);
+            const list = this.sunk.get(key);
+            if (list) list.push(rock);
+            else this.sunk.set(key, [rock]);
+        }
+    }
+
+    /**
+     * Lane SURFACES (resume14 item 3, ARK-FOOD's seat audit: a hermit crab and a periwinkle 1.35 and 1.56 m over their
+     * shore rocks): a rock on a steep slope is drawn set down into it (`rock-assets.ts` steepSink: their two rocks 1.33
+     * and 1.52 m), and the map's points on it (the sampler's, `rockAttachPoints`) are the rock's as placed, which the
+     * cast along the point's normal (40 cm) never reaches. A point on such a rock goes down with it first, then onto
+     * its face as drawn. Only the drawing: the map's points, and so v2, unchanged.
+     */
+    override drawnFace<T extends {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number}>(point: T, out: T): T | null {
+        const sink = this.sinkAt(point.x, point.y, point.z);
+        if (sink <= 0) return super.drawnFace(point, out);
+        const down = {...point, y: point.y - sink};
+        return super.drawnFace(down, out) ?? Object.assign(out, down);
+    }
+
+    /** How far the rock a point made on was drawn set down (m): the nearest sunk rock within its reach, else 0. */
+    private sinkAt(x: number, y: number, z: number): number {
+        if (!this.sunk.size) return 0;
+        let sink = 0;
+        let least = Infinity;
+        const cx = Math.floor(x / 8);
+        const cz = Math.floor(z / 8);
+        for (let a = -1; a <= 1; a++)
+            for (let b = -1; b <= 1; b++)
+                for (const rock of this.sunk.get(stretchKey(cx + a, cz + b)) ?? []) {
+                    const d = Math.hypot(x - rock.x, y - rock.y, z - rock.z);
+                    if (d < rock.reach && d < least) {
+                        least = d;
+                        sink = rock.sink;
+                    }
+                }
+        return sink;
     }
 }
 

@@ -359,12 +359,19 @@ function houseLocal(b: RuralBuilding, lx: number, lz: number): Pt {
 }
 
 /**
+ * The longest bird shut in a hen house (m): the houses are built for hens (3.2 by 2.2 m, 1.15 m high inside; the coop
+ * 2.6 by 2). A turkey or a peafowl, a metre long, stood through its walls (ARK-FOOD's seat audit, lane SURFACES resume14
+ * item 3); they roost out in their field, as free-ranging ones do (on a perch or a tree as a rule).
+ */
+export const COOP_MOST_LENGTH = 0.8;
+
+/**
  * Where a bird is now against its hen house (local frame): null while it ranges (its schedule's pose stands), else the
  * point it walks to or rests at and whether it is inside (shut in: its floor is the house's, `floor` m over the ground).
  */
-export function coopPose(fieldId: string, id: string, hours: number, x: number, z: number): {x: number; z: number; inside: boolean; floor: number} | null {
+export function coopPose(fieldId: string, id: string, hours: number, x: number, z: number, length = 0): {x: number; z: number; inside: boolean; floor: number} | null {
     const house = henHouseOf(fieldId, id);
-    if (!house) return null;
+    if (!house || length > COOP_MOST_LENGTH) return null;
     const {in: shut, out, walk} = COOP_HOURS;
     const h = ((hours % 24) + 24) % 24;
     const door = houseLocal(house, (house.at.w * 0.2), house.at.d / 2 + 0.45);

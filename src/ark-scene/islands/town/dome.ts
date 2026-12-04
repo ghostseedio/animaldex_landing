@@ -163,7 +163,8 @@ export function domePerches(): DomePerch[] {
         const rho = DOME_CLIFF.inner + (k % 2 ? 2.3 : 0.9);
         out.push({id: `ledge${k}`, kind: "ledge", x: DOME.x + Math.cos(a) * rho, y: k % 2 ? 6.2 : 3.4, z: DOME.z + Math.sin(a) * rho});
     }
-    DOME_FEEDERS.forEach((f, i) => out.push({id: `tray${i}`, kind: "tray", x: f.x, y: 1.25, z: f.z}));
+    // (On the tray's top as drawn: its board from 1.17 m, 6 cm thick, `zoo-habitat.ts`. Lane SURFACES, resume14 item 3.)
+    DOME_FEEDERS.forEach((f, i) => out.push({id: `tray${i}`, kind: "tray", x: f.x, y: 1.23, z: f.z}));
     return out;
 }
 

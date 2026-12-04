@@ -102,6 +102,8 @@ const SIZE_BY_TAG: Partial<Record<AttachTag, [number, number]>> = {
     bark: [0.005, 0.8],
     leaf: [0.003, 0.3]
 };
+/** A dome snag's broken top (0.27 to 0.37 m across as drawn, `render/zoo-habitat.ts`): bodies from 2 cm to 0.3 m long. */
+const SNAG_TOP_SIZE: readonly [number, number] = [0.02, 0.3];
 
 const ZONE_BY_SURFACE: Record<TownSurface, ArkZone> = {
     sea: "open_ocean",
@@ -272,8 +274,8 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
     // The places.
     const points: AttachPoint[] = [];
     // (Places are made in the town's own frame and stored in the world's.)
-    const add = (tag: AttachTag, id: string, x: number, y: number, z: number, nx = 0, ny = 1, nz = 0, yaw = 0) => {
-        const size = SIZE_BY_TAG[tag] ?? [0.02, 4];
+    const add = (tag: AttachTag, id: string, x: number, y: number, z: number, nx = 0, ny = 1, nz = 0, yaw = 0, sized?: readonly [number, number]) => {
+        const size = sized ?? SIZE_BY_TAG[tag] ?? [0.02, 4];
         points.push({id, tag, x: x + ox, y, z: z + oz, nx, ny, nz, yaw, size: [size[0], size[1]], zone: localZone(x, z)});
     };
     const localZone = (x: number, z: number): ArkZone => {
@@ -337,7 +339,10 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
     // feeding trays), at their drawn heights over its floor: its birds' places off the ground, to the canopy's height.
     if (zooLayout(open).enclosures.some((e) => e.slot.annex === "dome")) {
         const floor = townHeight(DOME.x, DOME.z);
-        for (const p of domePerches()) add(p.kind === "ledge" ? "rock_top" : "branch", `town:dome:${p.id}`, p.x, floor + p.y, p.z);
+        // (Lane SURFACES, resume14 item 3: a snag's broken top is 0.27 to 0.37 m across: no body over 0.3 m long on it. A
+        // great white pelican, a golden pheasant, a kookaburra and a cockatoo asleep on one overhung it; they take the
+        // snags' limbs and the trees.)
+        for (const p of domePerches()) add(p.kind === "ledge" ? "rock_top" : "branch", `town:dome:${p.id}`, p.x, floor + p.y, p.z, 0, 1, 0, 0, p.id.endsWith(":top") ? SNAG_TOP_SIZE : undefined);
     }
     // p2 (town2): on the dead wood (a log's top and bark, the litter and shade at its foot; a stump's top and side) and
     // on the nettle patches' tops (leaf).

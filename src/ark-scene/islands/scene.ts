@@ -529,6 +529,11 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     };
     /** p3 (solid): a zoo resident's body radius, for its bound (`clearWithin`). */
     const boundRadius = new Map<string, number>();
+    /** A town animal's drawn length (m), for whether it fits its hen house (`rural.ts` COOP_MOST_LENGTH); 0 when unknown. */
+    const coopLength = (id: string): number => {
+        const animal = townAnimals.get(id);
+        return animal ? displayLength(animal) : 0;
+    };
     /** Lane PENKEEP: the collisions' body as the pose faces, its feet at the pose's base (none without a body or a heading). */
     const penBody = (pose: {base?: number; yaw?: number}, body: ResolveBody | null | undefined) => (body && pose.yaw !== undefined ? {...body, yaw: pose.yaw, y: pose.base} : null);
     const STILL_WHERE = new Set(["window", "indoor", "pool"]);
@@ -749,7 +754,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
                 // (Lane PENKEEP: with the collisions' body, so the bound keeps clear as they do and finds their answer kept.)
                 keepInPen(pen, towned.get(id)!.penMargin ?? 0, pose, origin.x, origin.z, collidersMemo?.set, penBody(pose, body));
                 // p5 (rural): a countryside hen to her hen house at dusk, shut in until the morning (`rural.ts` coopPose).
-                const coop = coopPose(towned.get(id)!.place, id, hoursNow, pose.x - origin.x, pose.z - origin.z);
+                const coop = coopPose(towned.get(id)!.place, id, hoursNow, pose.x - origin.x, pose.z - origin.z, coopLength(id));
                 if (coop) {
                     pose.x = coop.x + origin.x;
                     pose.z = coop.z + origin.z;
@@ -837,7 +842,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         },
         roostFigure: (id, x, z) => {
             const info = towned.get(id);
-            const coop = info?.pen ? coopPose(info.place, id, hoursNow, x - origin.x, z - origin.z) : null;
+            const coop = info?.pen ? coopPose(info.place, id, hoursNow, x - origin.x, z - origin.z, coopLength(id)) : null;
             if (coop) return {x: coop.x + origin.x, z: coop.z + origin.z, ground: townHeight(coop.x, coop.z) + coop.floor};
             // Lane ark-sleep: a kept mammal's figure sleeps by its pen's shelter (`stock-beds.ts`): the field shelter, the
             // pig ark, the stable or barn, a garden pet by its home; by day at its own place.
@@ -851,7 +856,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         figureBase: (id, x, z, ground, tall) => {
             const info = towned.get(id);
             // p5 (rural): a hen shut in stands on her hen house's floor (`roostFigure`'s ground), not the grass under it.
-            if (info?.pen && coopPose(info.place, id, hoursNow, x - origin.x, z - origin.z)?.inside) return ground;
+            if (info?.pen && coopPose(info.place, id, hoursNow, x - origin.x, z - origin.z, coopLength(id))?.inside) return ground;
             if (info?.tank) return Math.max(info.tank.floor + 0.05, (info.tank.floor + info.tank.top) / 2 - tall / 2);
             if (info && (info.display || info.where === "indoor" || info.where === "window" || info.where === "pool")) return ground;
             return townDrawnHeight(x - origin.x, z - origin.z, undefined, ground);

@@ -1497,7 +1497,11 @@ function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; s
                 const top = floor + snag.height;
                 const cap = (0.2 + snag.height * 0.012) / 2;
                 solid.quad([snag.x - cap, top, snag.z + cap], [snag.x + cap, top, snag.z + cap], [snag.x + cap, top, snag.z - cap], [snag.x - cap, top, snag.z - cap], [BARK[0] * 1.06, BARK[1] * 1.06, BARK[2] * 1.06]);
-                plot.solids.push({kind: "trunk", shape: "circle", x: snag.x, z: snag.z, r: 0.4, base: foot[1], top: floor + snag.height});
+                // (Lane SURFACES, resume14 item 3: the solid as drawn, its lower trunk and its narrow upper one. One 0.8 m
+                // across to its top had the seat pass seat a kookaburra and a cockatoo asleep on a top the audit, which
+                // reads the drawn snag, found 27 cm across: they hung off it, one pushed 45 cm sideways into the air.)
+                plot.solids.push({kind: "trunk", shape: "circle", x: snag.x, z: snag.z, r: 0.4, base: foot[1], top: half[1]});
+                plot.solids.push({kind: "trunk", shape: "circle", x: snag.x, z: snag.z, r: cap + 0.02, base: half[1], top: floor + snag.height});
                 for (let k = 0; k < 4; k++) {
                     const a = (k / 4) * Math.PI * 2 + i;
                     strut(solid, [snag.x, foot[1] + 0.9, snag.z], [snag.x + Math.cos(a) * 0.8, foot[1] + 0.25, snag.z + Math.sin(a) * 0.8], 0.2, BARK);
@@ -1524,7 +1528,7 @@ function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; s
                 const foot = plot.p(lx, lz, -0.2);
                 solid.cylinder({x: feeder.x, y: foot[1], z: feeder.z, rot: 0}, 0, 0, 0, 0.08, 0.07, floor + 1.2 - foot[1], tone("#6a5038"), 6);
                 solid.box({x: feeder.x, y: floor + 1.17, z: feeder.z, rot: i * 0.7}, 0, 0, 0, 0.95, 0.06, 0.95, tone("#8a6a48"));
-                plot.solids.push({kind: "post", shape: "circle", x: feeder.x, z: feeder.z, r: 0.5, base: foot[1], top: floor + 1.3});
+                plot.solids.push({kind: "post", shape: "circle", x: feeder.x, z: feeder.z, r: 0.5, base: foot[1], top: floor + 1.23});
                 const fruit = ["#e8862e", "#d8442e", "#e8c83a", "#7fae3a"];
                 for (let k = 0; k < 5; k++) solid.blob(feeder.x + (r() - 0.5) * 0.6, floor + 1.29, feeder.z + (r() - 0.5) * 0.6, 0.09, 0.08, 0.09, tone(fruit[(i + k) % 4]), hashText(`${e.id}fruit${i}.${k}`), 0);
             });
