@@ -21,6 +21,7 @@ import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {arkWorld} from "@/ark-scene/world";
 import {landSpace} from "@/ark-control/jump";
 import {hurdleAhead} from "@/ark-control/hurdle";
+import {waterLeapAhead} from "@/ark-control/water-leap";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
 import {CrownDescent} from "@/ark-control/crown-descent";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
@@ -372,6 +373,10 @@ export class ControlMover {
             const call = hurdleAhead(this.s, given, this.ctx());
             given = call.input;
             this.hurdleWord = call.say;
+            // (Lane SURFACES, resume14 item 2.3: a frog or toad on the bank pushed at the water leaps in: `water-leap.ts`.)
+            const leap = waterLeapAhead(this.s, given, this.ctx());
+            given = leap.input;
+            if (leap.say) this.hurdleWord = leap.say;
         } else if (!this.perchAim && !this.landHold) this.hurdleWord = null;
         if (this.miss && this.s.t < this.miss.until && !this.hurdleWord) this.hurdleWord = this.miss.word;
         // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)

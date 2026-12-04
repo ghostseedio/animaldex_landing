@@ -37,6 +37,7 @@ import {solidDistance} from "@/ark-control/solids";
 import {CrownDescent} from "@/ark-control/crown-descent";
 import {tooFarWord} from "@/ark-scene/control/crossing";
 import {hopFlight, hops} from "@/ark-scene/riders";
+import {waterLeapAhead} from "@/ark-control/water-leap";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
@@ -851,6 +852,15 @@ export class PracticeRoom {
         }
         // (PC-FEEL item 4: a hurdle it can clear, a log, a low rock, a fence, is jumped without Space.)
         if (!this.ride && !this.cling && !this.canopy && !this.crossing && this.rangeRest < 0 && !this.hopper) input = this.hurdle(input, now);
+        // (Lane SURFACES, resume14 item 2.3: a frog or toad on the bank pushed at the water leaps in, as live: `water-leap.ts`.)
+        if (!this.ride && !this.cling && !this.canopy && !this.crossing && !this.hopper && !this.kept) {
+            const leap = waterLeapAhead(this.mover, input, this.ctx());
+            if (leap.say) {
+                if (this.hint?.text !== leap.say) this.log(`[ark practice] ${leap.say}`);
+                this.hint = {text: leap.say, until: now + 900};
+            }
+            input = leap.input;
+        }
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);

@@ -46,6 +46,7 @@ import {floatLine, speciesDepth, type DepthBand, type WaterKind} from "@/ark-sce
 import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
+import {frogSwims} from "@/ark-scene/locomotion/frog-swim";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
@@ -240,7 +241,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const sessile = profile.move === "sessile";
     const walks = !sessile && (hasMove(profile, "walk") || hasMove(profile, "crawl") || hasMove(profile, "slither") || hasMove(profile, "hop") || hasMove(profile, "climb"));
     const canFly = !sessile && hasMove(profile, "fly");
-    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim"));
+    // (Lane SURFACES, resume14 item 2.3: every frog and toad swims, `locomotion/frog-swim.ts`.)
+    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim") || frogSwims(slug));
     const gills = canSwim && !walks && !canFly && (body === "f" || (Boolean(depth) && !(depth?.breathes ?? false) && !profile.breathes));
     const breathes = canSwim && !gills;
     // (Lane SURFACES: a climber the behaviour data leaves without its climb move, a cat, a raccoon: `climb-speeds.json` climbs.)

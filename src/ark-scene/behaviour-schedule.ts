@@ -32,6 +32,7 @@ import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {boutAt, hopAt, leapOver, porpoiseBouts, porpoiseHops, type Bouts, type Hop} from "@/ark-scene/wild-hurdles";
+import {waterLeapLeg} from "@/ark-control/water-leap";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpOf} from "@/ark-control/jump";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
@@ -2979,7 +2980,10 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
                     if (toWet) {
                         ground(from, edge);
                         const slide = Math.hypot(offshore.x - edge.x, offshore.z - edge.z);
-                        legs.push({mode: "enter", from: edge, to: offshore, path: [edge, offshore], length: slide, seconds: Math.min(Math.max(2.2, slide / pace), SLIDE_MOST), beat: "enter_water"});
+                        // (Lane SURFACES, resume14 item 2.3: a frog or toad leaps in, on its own jump's arc and in its time, as a
+                        // steered one does at the bank: `water-leap.ts`.)
+                        const leap = waterLeapLeg(abilitiesOf(profile.slug), slide);
+                        legs.push({mode: "enter", from: edge, to: offshore, path: [edge, offshore], length: slide, seconds: leap ? leap.seconds : Math.min(Math.max(2.2, slide / pace), SLIDE_MOST), beat: "enter_water", ...(leap ? {hops: [{a: 0, b: slide, h: leap.height}]} : {})});
                         water(offshore, to);
                     } else {
                         water(from, offshore);
@@ -3750,7 +3754,9 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             const x = from.x + (to.x - from.x) * u;
             const z = from.z + (to.z - from.z) * u;
             const ground = Math.max(world.sampler.heightAt(x, z), Math.min(from.y, to.y));
-            const y = Math.max(from.y + (to.y - from.y) * u, ground);
+            // (Lane SURFACES: a frog's leap in, over the line on its arc: `water-leap.ts` waterLeapLeg.)
+            const lift = leg.mode === "enter" && leg.hops?.length ? 4 * leg.hops[0].h * u * (1 - u) : 0;
+            const y = Math.max(from.y + (to.y - from.y) * u, ground) + lift;
             return {x, y, z, yaw: Math.atan2(to.x - from.x, to.z - from.z), moving, aloft: false, ...up, beat: leg.beat};
         }
         case "air": {

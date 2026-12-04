@@ -4704,7 +4704,27 @@
         "climb": "kabur ke atas",
         "mimicry": "mimikri"
       },
-      "endedUnknown": "Mati, penyebab tidak diketahui"
+      "endedUnknown": "Mati, penyebab tidak diketahui",
+      "practise": {
+        "line": "Latih Kekuatan {animal} agar menjadi pemburu yang lebih tajam dan lebih sulit ditangkap saat kamu tidak mengendalikannya",
+        "hunter": "Latih Kekuatan {animal} agar menjadi pemburu yang lebih tajam saat kamu tidak mengendalikannya",
+        "prey": "Latih Kekuatan {animal} agar lebih sulit ditangkap saat kamu tidak mengendalikannya",
+        "boost": "Terlatih: lebih tajam",
+        "button": "Latih"
+      },
+      "setting": {
+        "wild": "Liar",
+        "zoo": "Kebun binatang",
+        "domestic": "Domestik",
+        "farm": "Peternakan",
+        "freeRanging": "Bebas berkeliaran",
+        "whyItSays": "Mengapa tertulis {setting}",
+        "wildIntro": "AnimalDex menandai ini sebagai Liar karena pemandangannya lebih mirip habitat alami daripada lingkungan yang dikelola manusia.",
+        "zooIntro": "AnimalDex menandai ini sebagai Kebun binatang karena pemandangannya menunjukkan penangkaran atau lingkungan seperti kandang.",
+        "domesticIntro": "AnimalDex menandai ini sebagai Domestik karena fotonya lebih mirip lingkungan yang dipelihara atau dibangun manusia daripada habitat liar terbuka.",
+        "farmIntro": "AnimalDex menandai ini sebagai Peternakan karena pemandangannya tampak dikelola dan berorientasi ternak.",
+        "done": "Selesai"
+      }
     },
     "replay": {
       "title": "Selama kamu pergi",
