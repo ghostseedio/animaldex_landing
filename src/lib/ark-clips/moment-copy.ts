@@ -41,7 +41,11 @@ const plural = arkSpeciesPlural;
  * when the log says nothing more. Every claim is the log's: nothing invented, nothing about any player.
  */
 export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null = null): ArkMomentHook {
-    const {hook, tease} = hookOf(type, replay, facts);
+    const own = hookOf(type, replay, facts);
+    const hook = own.hook;
+    // (Honest lines, coordinator 70 12-05: a moment of a kind with a Power whose act here is not the matched one says
+    // it plainly, "Its Power: X", never the matched act's words.)
+    const tease = type !== "power" && facts?.power ? `Its Power: ${facts.power.name}` : own.tease;
     const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
     return {hook: upper(hook), tease: tease ? upper(tease) : tease};
 }
@@ -113,7 +117,8 @@ function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFac
         }
         case "power": {
             // (POWERS IN THE ARK: its kind's Power, the catalog's name, and how it shows here; else the moment's own words.)
-            if (f.power) return {hook: `This ${f.power.shows === "hunt" ? by("predator") ?? species : species} shows its Power: ${f.power.name}`, tease: f.power.how};
+            if (f.power?.how) return {hook: `This ${f.power.shows === "hunt" ? by("predator") ?? species : species} shows its Power: ${f.power.name}`, tease: f.power.how};
+            if (f.power) return {hook: `This ${species}`, tease: `Its Power: ${f.power.name}`};
             return hookOf("hunt", replay, facts);
         }
         case "extinction":

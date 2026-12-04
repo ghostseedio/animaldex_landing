@@ -1,6 +1,7 @@
 import "server-only";
 import cards from "@/data/ark-species-cards.json";
 import powerShows from "@/ark-scene/power-behaviours.json";
+import {arkPowerHowPlayed} from "@/ark-scene/live/power-moments";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import type {ArkSpeciesCard} from "@/lib/ark-species-card";
@@ -46,14 +47,17 @@ const SHOWS = (powerShows as unknown as {species: Record<string, [string, string
 
 /**
  * POWERS IN THE ARK (coordinator 70, 12-05): how its Power shows on the Ark, one line (English, as the catalog's lesson),
- * for a kind matched to a behaviour the Ark plays (`power-behaviours.json`); none where there is no honest match, or where
- * the catalog's Power is not the one the match was made for.
+ * for a kind matched to a behaviour the Ark plays as its own (`power-behaviours.json`, `arkPowerHowPlayed`); none where
+ * there is no honest match, where it is not played yet (a hunt act the page does not play), or where the catalog's Power
+ * is not the one the match was made for.
  */
 function withShows(card: ArkSpeciesCard | null, slugs: ReadonlyArray<string | null | undefined>): ArkSpeciesCard | null {
     if (!card?.power) return card;
     for (const slug of slugs) {
         const row = slug ? SHOWS[slug] : undefined;
-        if (row && row[0] === card.power.name) return {...card, power: {...card.power, how: row[2]}};
+        // (Only where something matched to it is played as its own: `arkPowerHowPlayed`, the log's rule.)
+        const how = row && row[0] === card.power.name ? arkPowerHowPlayed(slug) : null;
+        if (how) return {...card, power: {...card.power, how}};
     }
     return card;
 }

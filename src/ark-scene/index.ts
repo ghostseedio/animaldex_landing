@@ -12651,6 +12651,8 @@ const walkOf = (slug: string): number => {
      * and the far walls show). A garden room and an apartment draw their own.
      */
     let indoorCutOn = false;
+    /** GROWTH (12-05): the animal a replay films (`setWatchedCut`), cut away as a steered one is. */
+    let cutWatched: string | null = null;
     let roomShell: Mesh | null = null;
     let roomShellOf: IndoorRoom | null = null;
     const indoorCutOff = () => {
@@ -12661,7 +12663,7 @@ const walkOf = (slug: string): number => {
     };
     const indoorCut = (entry: Entry | null) => {
         const town = island;
-        const at = entry && entry.steered ? entry.middle : null;
+        const at = entry && (entry.steered || entry.animal.id === cutWatched) ? entry.middle : null;
         if (!entry || !at || !town || !town.contains(at.x, at.z)) return indoorCutOff();
         // (Its middle: over its floor, under its ceiling.)
         const o = town.sampler().centre ?? town.origin;
@@ -15717,7 +15719,7 @@ const walkOf = (slug: string): number => {
             if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
         }
         if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
-        indoorCut(followed); // PC-FEEL item 1
+        indoorCut(followed?.steered || !cutWatched ? followed : findEntry(cutWatched) ?? followed); // PC-FEEL item 1 (GROWTH: a replay's subject too)
         // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
         const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
         if (pairNow) {
@@ -17228,6 +17230,9 @@ const walkOf = (slug: string): number => {
         },
         // V2 replay: the camera's near plane out to `metres` from it (a cutaway: the roof, the fern or the bush in the
         // first part of the way to a shot's subject is not drawn), or null: the scene's own again.
+        setWatchedCut: (id) => {
+            cutWatched = id;
+        },
         setNearCut: (metres, closest = null) => {
             nearCut = metres !== null && metres > 0 ? metres : null;
             shotClosest = closest !== null && closest > 0 ? closest : null;

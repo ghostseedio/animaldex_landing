@@ -55,3 +55,14 @@ test("the bar's title is the tapped line's own sentence, its time a friendly tra
     assert.match(seen, /return words\.minutesAgo\.replace\("\{n\}", String\(minutes\)\);/);
     assert.match(seen, /return words\.hoursAgo\.replace\("\{n\}", String\(Math\.floor\(minutes \/ 60\)\)\);/);
 });
+
+test("never through walls (12-05): a replay's subject gets the town's indoor cutaway, as a steered animal does", () => {
+    const shot = read("src/ark-scene/replay/shot.ts");
+    const index = read("src/ark-scene/index.ts");
+    assert.match(shot, /function cone\(at: ArkCameraView \| null\) \{\s*indoors\(at\);/);
+    assert.match(shot, /handle\.setWatchedCut\?\.\(id\);/);
+    assert.match(shot, /ended = true;\s*cutOn = null;\s*handle\.setWatchedCut\?\.\(null\);/);
+    assert.match(index, /const at = entry && \(entry\.steered \|\| entry\.animal\.id === cutWatched\) \? entry\.middle : null;/);
+    assert.match(index, /indoorCut\(followed\?\.steered \|\| !cutWatched \? followed : findEntry\(cutWatched\) \?\? followed\);/);
+    assert.match(index, /setWatchedCut: \(id\) => \{\s*cutWatched = id;/);
+});

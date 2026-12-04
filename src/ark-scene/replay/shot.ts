@@ -290,6 +290,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         if (report.keyAt === null) report.keyAt = Math.round((clip + offset) * 100) / 100;
     };
     const cutOnce = new Set<string>();
+    /** The cast member the town's indoor cutaway is on (`indoors`). */
+    let cutOn: string | null = null;
     let playing: {over: boolean} | null = null;
     let lungeGap = Infinity;
     let hatchView = false;
@@ -1210,6 +1212,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         end: () => {
             if (!ended) Object.assign(report, cast.report());
             ended = true;
+            cutOn = null;
+            handle.setWatchedCut?.(null);
             handle.setNearCone?.(null);
             handle.setNearCut?.(null);
             handle.setGroundClear?.(null);
@@ -1227,8 +1231,33 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         }
     };
 
+    /**
+     * GROWTH (coordinator 70, 12-05: "never film through walls"): the town's indoor cutaway on whoever of the cast is
+     * nearest the view's aim (the scene cuts only when it stands in one of the town's rooms), as PC-FEEL's is on a
+     * steered animal; off with the view and at the end. (`cutOn` is declared with the shot's other state, above its
+     * returned handle: a `let` after the return is never initialized.)
+     */
+    function indoors(at: ArkCameraView | null) {
+        let id: string | null = null;
+        if (at) {
+            let best = Infinity;
+            for (const p of located(ids)) {
+                if (p.shown === false) continue;
+                const d = Math.hypot(p.x - at.target.x, p.y - at.target.y, p.z - at.target.z);
+                if (d < best) {
+                    best = d;
+                    id = p.id;
+                }
+            }
+        }
+        if (id === cutOn) return;
+        cutOn = id;
+        handle.setWatchedCut?.(id);
+    }
+
     /** The leaves between the camera and whoever of the cast is in the picture dissolve (`near-fade.ts`). */
     function cone(at: ArkCameraView | null) {
+        indoors(at);
         if (!at) {
             handle.setNearCut?.(null);
             handle.setGroundClear?.(null);

@@ -96,7 +96,7 @@ export type ArkMomentFacts = {
     rebond?: boolean;
     daysAboard?: number;
     /** POWERS IN THE ARK: the kind's Power this moment shows, how it shows (English), and what the moment is (a hunt...). */
-    power?: {name: string; how: string; shows: ArkMomentType};
+    power?: {name: string; how: string | null; shows: ArkMomentType};
 };
 
 export type ArkMomentCandidate = {
@@ -262,8 +262,10 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
         // (POWERS IN THE ARK: a moment that shows its kind's Power is a `power` moment, scored as one; the rest of the
         // reading is the moment's own: its chase, its facts.)
         const shows = finalType === "forage" ? null : arkRowPower(row as Parameters<typeof arkRowPower>[0]);
-        const momentType: ArkMomentType = shows ? "power" : finalType;
-        const why: string[] = [`${momentType}${shows ? ` (${finalType}: ${shows.power.name})` : ""} ${BASE[momentType]}`];
+        // (Honest lines, coordinator 70 12-05: a `power` moment only where the act the scene plays IS the matched one; a
+        // hunt whose kind's own act is not yet played on the page stays a hunt, its tease the plain "Its Power: X".)
+        const momentType: ArkMomentType = shows?.played ? "power" : finalType;
+        const why: string[] = [`${momentType}${shows ? ` (${finalType}: ${shows.power.name}${shows.played ? "" : ", its act not played: plain"})` : ""} ${BASE[momentType]}`];
         let score = BASE[momentType];
         const size = sizePoints(lengthM);
         score += size;
@@ -294,7 +296,7 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
             why.push(`chase +${points}`);
         }
         const facts = arkMomentFacts(finalType, row, replay, index, atMs);
-        if (shows) facts.power = {name: shows.power.name, how: shows.power.how, shows: finalType};
+        if (shows) facts.power = {name: shows.power.name, how: shows.played ? shows.power.how : null, shows: finalType};
         // A stand-in (an animal gone since) is drawn from its record: fine, but a live one is likelier to act cleanly.
         if (replay.cast.some((member) => !member.aboard) && finalType !== "hunt" && finalType !== "extinction") {
             score -= 4;

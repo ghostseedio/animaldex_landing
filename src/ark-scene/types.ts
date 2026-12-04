@@ -963,6 +963,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * its lines begin there. `closest`: the nearest the shot asks to stand (the camera's least distance follows it).
      */
     setNearCut?: (metres: number | null, closest?: number | null) => void;
+    /**
+     * GROWTH (coordinator 70, 12-05: "never film through walls"): the town's indoor cutaway (PC-FEEL item 1, `materials.ts`
+     * TOWN_CUT) on the animal a replay films, as on a steered one: the walls and roof between the camera and it, in one of
+     * the town's rooms, are not drawn on this screen. null: off (the steered animal's own cut goes on as before).
+     */
+    setWatchedCut?: (id: string | null) => void;
     /** V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis (`tan`: its half angle's tangent) as far as `end` metres from the camera; null: none. */
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */

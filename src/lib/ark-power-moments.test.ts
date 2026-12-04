@@ -3,7 +3,9 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import full from "../../data/ark/power-behaviours.json";
 import compact from "@/ark-scene/power-behaviours.json";
-import {arkKindPower, arkPowerShownBy, arkRowPower, powerItems, powerMomentOf, powerText, POWER_ENGLISH} from "@/ark-scene/live/power-moments";
+import {arkKindPower, arkPowerHowPlayed, arkPowerShownBy, arkRowPower, powerItems, powerMomentOf, powerText, POWER_ENGLISH} from "@/ark-scene/live/power-moments";
+import {huntActOf, LIVE_HUNT_ACTS} from "@/ark-scene/hunt-acts";
+import {arkMomentHook} from "@/lib/ark-clips/moment-copy";
 import type {ArkLiveText} from "@/lib/ark-live-log";
 import en from "@/data/locales/en.json";
 
@@ -96,4 +98,31 @@ test("lazy: the map is reached only through import() from the live log, steering
     assert.match(read("src/ark-practice/practice-panel.tsx"), /import\("@\/ark-scene\/live\/power-moments"\)/);
     assert.match(read("src/ark-scene/control/index.ts"), /import\("@\/ark-scene\/live\/power-moments"\)/);
     assert.match(read("src/data/ark-species-card.ts"), /power-behaviours\.json/);
+});
+
+test("honest lines (12-05): a hunt whose kind's own act the page does not play says the plain line; one it plays says how", () => {
+    const hunters = Object.keys(table).filter((slug) => table[slug][1].split(",").includes("hunt"));
+    const played = hunters.find((slug) => {
+        const act = huntActOf(slug);
+        return act !== null && LIVE_HUNT_ACTS.has(act);
+    });
+    const unplayed = hunters.find((slug) => {
+        const act = huntActOf(slug);
+        return !act || !LIVE_HUNT_ACTS.has(act);
+    })!;
+    assert.ok(played && unplayed);
+    const meal = (slug: string) => ({id: 11, kind: "meal", at: "2026-12-05T00:00:00Z", animal: {id: "a", name: "Hunter", model_slug: slug}, other: {id: "b", name: "Prey", model_slug: "x"}});
+    assert.equal(arkRowPower(meal(played!))!.played, true);
+    assert.equal(powerItems([meal(played!)], 0, () => false)[0].power?.how, table[played!][2]);
+    const plain = powerItems([meal(unplayed)], 0, () => false)[0];
+    assert.equal(plain.power?.how, null);
+    assert.equal(powerText(plain, english, "en"), `A Hunter shows its Power: ${table[unplayed][0]}`);
+    // (The card's "how it shows here" likewise: none for a kind whose only match is a hunt not yet played.)
+    const onlyHunt = hunters.find((slug) => table[slug][1] === "hunt" && !LIVE_HUNT_ACTS.has(huntActOf(slug) ?? ("none" as never)));
+    if (onlyHunt) assert.equal(arkPowerHowPlayed(onlyHunt), null);
+    assert.equal(arkPowerHowPlayed(played!), table[played!][2]);
+    // (A clip of such a moment: its own hook, the tease plain.)
+    const replay = {cast: [], species: {name: "Common Buzzard"}, feed: {}} as unknown as Parameters<typeof arkMomentHook>[1];
+    assert.equal(arkMomentHook("hunt", replay, {power: {name: "Soaring Perspective", how: null, shows: "hunt"}}).tease, "Its Power: Soaring Perspective");
+    assert.equal(arkMomentHook("power", replay, {power: {name: "Poise", how: "stands still, then strikes", shows: "hunt"}}).tease, "Stands still, then strikes");
 });

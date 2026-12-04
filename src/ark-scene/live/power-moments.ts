@@ -15,6 +15,7 @@
  */
 
 import table from "@/ark-scene/power-behaviours.json";
+import {huntActOf, LIVE_HUNT_ACTS} from "@/ark-scene/hunt-acts";
 import {arkWithArticle, type ArkLiveItem, type ArkLiveText} from "@/lib/ark-live-log";
 import {fillArkWords} from "@/lib/ark-words";
 
@@ -47,6 +48,26 @@ export function arkPowerShownBy(slug: string | null | undefined, trigger: ArkPow
     return null;
 }
 
+/**
+ * Honest lines (coordinator 70, 12-05: "the Power's own line only when the act shown IS the matched act; otherwise
+ * plain 'Its Power: X'"): whether the Ark plays this matched behaviour as the kind's own, so that its "how" is what is
+ * seen. A recipe, a courtship, a contest, an escape and a defence move are played as themselves; a hunt only where its
+ * kind's own hunt act is one the page plays (`hunt-acts.ts` LIVE_HUNT_ACTS: the others are the generic chase until
+ * their frames read), so a hover-hunter's "hangs in the wind" is never said over a chase on the ground.
+ */
+export function arkPowerActPlayed(slug: string | null | undefined, trigger: ArkPowerTrigger): boolean {
+    if (trigger !== "hunt") return true;
+    const act = slug ? huntActOf(slug) : null;
+    return act !== null && LIVE_HUNT_ACTS.has(act);
+}
+
+/** The card's "how it shows here": its line where some behaviour matched to its Power is played as its own, else null. */
+export function arkPowerHowPlayed(slug: string | null | undefined): string | null {
+    const power = arkKindPower(slug);
+    if (!power) return null;
+    return power.on.some((key) => key !== "hunt" || arkPowerActPlayed(slug, "hunt")) ? power.how : null;
+}
+
 /** How many kinds have a Power matched (the coverage the report counts). */
 export function arkPowerKindsMatched(): number {
     return Object.keys(SPECIES).length;
@@ -74,12 +95,13 @@ export function arkRowTrigger(row: Row): ArkPowerTrigger | null {
 }
 
 /** The kind's Power that a server row shows, or null (with the trigger it matched). */
-export function arkRowPower(row: Row): {power: ArkKindPower; trigger: ArkPowerTrigger} | null {
+export function arkRowPower(row: Row): {power: ArkKindPower; trigger: ArkPowerTrigger; played: boolean} | null {
     const trigger = arkRowTrigger(row);
     const slug = typeof row.animal?.model_slug === "string" ? row.animal.model_slug : null;
     if (!trigger || !slug) return null;
     const power = arkPowerShownBy(slug, trigger);
-    return power ? {power, trigger} : null;
+    // (`played`: the act the scene plays for this row is the matched one, so its "how" may be said.)
+    return power ? {power, trigger, played: arkPowerActPlayed(slug, trigger)} : null;
 }
 
 /** The rows' Power moments as log items, oldest first, each after its event's own line (`power:<event id>`). */
@@ -97,7 +119,7 @@ export function powerItems(raw: unknown, from: number, said: (key: string) => bo
         const speciesId = speciesOf(a);
         items.push({
             id, kind: "doing", say: "power", source: "server", key: `power:${speciesId}`, animal: name, other: null, count: 1, eggs: null,
-            power: {name: hit.power.name, how: hit.power.how},
+            power: {name: hit.power.name, how: hit.played ? hit.power.how : null},
             focus: {animalId: typeof a.id === "string" ? a.id : null, speciesId, zone: typeof a.zone === "string" ? (a.zone as ArkLiveItem["focus"]["zone"]) : null}
         });
     }
