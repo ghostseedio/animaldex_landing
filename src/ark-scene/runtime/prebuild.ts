@@ -26,7 +26,7 @@ import type {ArkZone} from "@/ark-scene/types";
 import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
 import {prewarmWorld, type ArkPrewarm} from "@/ark-scene/runtime/prewarm";
-import {loadArkWorldData} from "@/ark-scene/runtime/world-data";
+import {loadArkWorldData, reportArkWorldData} from "@/ark-scene/runtime/world-data";
 
 /**
  * A prebuild worker's URL for the world in use (docs/ark/wild-island.md §Integration): a v2 world's worker is told so in
@@ -172,6 +172,8 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     } catch {
         // (No User Timing detail here.)
     }
+    // (Which engines' files the visitors need: a count once a session, `reportArkWorldData`.)
+    reportArkWorldData(primedWorld);
     try {
         applyArkPrebuild({...(a.data && !primedScenery ? a.data : {}), places: b.data?.places ?? null, capacities: b.data?.capacities ?? null}, animals);
     } catch (error) {

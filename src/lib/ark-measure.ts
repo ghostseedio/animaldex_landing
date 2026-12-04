@@ -37,7 +37,10 @@ export const ARK_MEASURE_EVENTS = [
     "ark_pro_offer_tap",
     "ark_clip_saved",
     "ark_photo_taken",
-    "ark_photo_shared"
+    "ark_photo_shared",
+    // PERF (Dec 2026, landing migration 20261205120000): whether this browser's engine could use the world's builds as
+    // data (`src/ark-scene/runtime/world-data.ts`), with its math fingerprint: which files the phones need.
+    "ark_world_data"
 ] as const;
 export type ArkMeasureEvent = (typeof ARK_MEASURE_EVENTS)[number];
 
@@ -58,6 +61,18 @@ export type ArkStepOutcome = (typeof ARK_STEP_OUTCOMES)[number];
 export const ARK_MEASURE_DETAILS = ["steer_limit", "upkeep_export", "pair_full", "photo_filter", "photo_watermark", "shared", "downloaded", "server"] as const;
 export type ArkMeasureDetail = (typeof ARK_MEASURE_DETAILS)[number];
 
+/**
+ * `ark_world_data`'s detail: the world's file primed; skipped for another engine's math, another code version, another
+ * world or an unreadable file; missing (no file at its address: no file for this engine); failed (a network error or the
+ * time limit).
+ */
+export const ARK_WORLD_DATA_DETAILS = ["primed", "skipped_math", "skipped_version", "skipped_world", "skipped_format", "missing", "failed"] as const;
+export type ArkWorldDataDetail = (typeof ARK_WORLD_DATA_DETAILS)[number];
+
+/** The coarse platform of a user agent (`ark_world_data` only): its family, nothing finer. */
+export const ARK_PLATFORMS = ["android", "ios", "mac", "windows", "linux", "other"] as const;
+export type ArkPlatform = (typeof ARK_PLATFORMS)[number];
+
 /** A session longer than this is a tab left open: it is capped, not dropped. */
 export const ARK_SESSION_MAX_SECONDS = 6 * 60 * 60;
 
@@ -70,7 +85,9 @@ export type ArkMeasureProps = {
     skipped?: boolean;
     outcome?: ArkStepOutcome;
     target?: ArkShareTarget;
-    detail?: ArkMeasureDetail;
+    detail?: ArkMeasureDetail | ArkWorldDataDetail;
+    /** An engine's math fingerprint (`arkMathFingerprint`: 14 hex digits, the same on every browser of one engine build). */
+    math?: string;
 };
 
 /** The properties each event may carry; anything else is dropped before it leaves the browser or reaches the table. */
@@ -88,7 +105,8 @@ const ALLOWED: Record<ArkMeasureEvent, {required: Array<keyof ArkMeasureProps>; 
     ark_pro_offer_tap: {required: ["detail"], optional: []},
     ark_clip_saved: {required: [], optional: ["detail"]},
     ark_photo_taken: {required: [], optional: []},
-    ark_photo_shared: {required: [], optional: ["detail"]}
+    ark_photo_shared: {required: [], optional: ["detail"]},
+    ark_world_data: {required: ["detail"], optional: ["math"]}
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -106,8 +124,8 @@ function wholeNumber(value: unknown, max: number): number | undefined {
     return Math.min(Math.round(value), max);
 }
 
-/** One property, checked against its own vocabulary: undefined when it is off. */
-function cleanProp(key: keyof ArkMeasureProps, value: unknown): ArkMeasureProps[keyof ArkMeasureProps] {
+/** One property, checked against its own vocabulary (the event's, for `detail`): undefined when it is off. */
+function cleanProp(key: keyof ArkMeasureProps, value: unknown, event: ArkMeasureEvent): ArkMeasureProps[keyof ArkMeasureProps] {
     switch (key) {
         case "source":
             return isArkSource(value) ? value : undefined;
@@ -124,8 +142,12 @@ function cleanProp(key: keyof ArkMeasureProps, value: unknown): ArkMeasureProps[
             return typeof value === "string" && (ARK_STEP_OUTCOMES as readonly string[]).includes(value) ? value as ArkStepOutcome : undefined;
         case "target":
             return typeof value === "string" && (ARK_SHARE_TARGETS as readonly string[]).includes(value) ? value as ArkShareTarget : undefined;
-        case "detail":
-            return typeof value === "string" && (ARK_MEASURE_DETAILS as readonly string[]).includes(value) ? value as ArkMeasureDetail : undefined;
+        case "detail": {
+            const words: readonly string[] = event === "ark_world_data" ? ARK_WORLD_DATA_DETAILS : ARK_MEASURE_DETAILS;
+            return typeof value === "string" && words.includes(value) ? (value as ArkMeasureDetail | ArkWorldDataDetail) : undefined;
+        }
+        case "math":
+            return typeof value === "string" && /^[0-9a-f]{14}$/.test(value) ? value : undefined;
     }
 }
 
@@ -134,12 +156,12 @@ export function arkMeasureProps(event: ArkMeasureEvent, raw: Record<string, unkn
     const allowed = ALLOWED[event];
     const props: Record<string, unknown> = {};
     for (const key of allowed.required) {
-        const value = cleanProp(key, raw[key]);
+        const value = cleanProp(key, raw[key], event);
         if (value === undefined) return null;
         props[key] = value;
     }
     for (const key of allowed.optional) {
-        const value = cleanProp(key, raw[key]);
+        const value = cleanProp(key, raw[key], event);
         if (value !== undefined) props[key] = value;
     }
     return props as ArkMeasureProps;
@@ -157,6 +179,18 @@ export function arkDeviceOf(userAgent: string | null | undefined): ArkDevice | n
     return "desktop";
 }
 
+/** The platform family a user agent names (iPadOS's desktop agent reads as mac). */
+export function arkPlatformOf(userAgent: string | null | undefined): ArkPlatform | null {
+    const agent = userAgent?.toLowerCase() ?? "";
+    if (!agent) return null;
+    if (/android/.test(agent)) return "android";
+    if (/iphone|ipad|ipod/.test(agent)) return "ios";
+    if (/windows/.test(agent)) return "windows";
+    if (/macintosh|mac os x/.test(agent)) return "mac";
+    if (/linux|x11|cros/.test(agent)) return "linux";
+    return "other";
+}
+
 /**
  * `visitorId`: a random id the browser keeps for itself (localStorage), so
  * opens can be counted as people. It names a browser, never an account.
@@ -168,6 +202,8 @@ export type ArkMeasureContext = {
     device: ArkDevice | null;
     /** The operator's own browser (it has opened /admin): kept, but left out of the dashboard. */
     internal: boolean;
+    /** The platform family (`ark_world_data` rows only). */
+    platform?: ArkPlatform | null;
 };
 
 /** One event as the browser sent it to /api/ark-events, or null when anything about it is off. */
@@ -197,6 +233,8 @@ export function arkMeasureRow(report: ArkMeasureReport, context?: ArkMeasureCont
         target: props.target ?? null,
         // (Only GROWTH's events carry it: before migration 20261204180000 only they fail to write.)
         ...(props.detail ? {detail: props.detail} : {}),
+        // (Only `ark_world_data` carries these: before migration 20261205120000 only it fails to write.)
+        ...(report.event === "ark_world_data" ? {math: props.math ?? null, platform: context?.platform ?? null} : {}),
         signed_in: report.signedIn
     };
 }

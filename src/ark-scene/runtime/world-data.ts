@@ -233,3 +233,43 @@ export async function loadArkWorldData(scriptUrl: string, timeoutMs = 8000): Pro
         clearTimeout(timer);
     }
 }
+
+/**
+ * What `loadArkWorldData` came to, as the counts name it (`ark_world_data`'s detail, `src/lib/ark-measure.ts`): null
+ * where this world has no file to ask for (not reported).
+ */
+export function arkWorldDataOutcome(result: {primed: string[]; skipped?: string}): "primed" | "skipped_math" | "skipped_version" | "skipped_world" | "skipped_format" | "missing" | "failed" | null {
+    if (result.primed.length) return "primed";
+    const why = result.skipped ?? "";
+    if (why === "no file for this world" || why === "no fetch") return null;
+    if (why === "math") return "skipped_math";
+    if (why === "version" || why === "unversioned") return "skipped_version";
+    if (why.startsWith("world")) return "skipped_world";
+    if (why === "format" || why === "no data") return "skipped_format";
+    if (why === "HTTP 404") return "missing";
+    return "failed";
+}
+
+/**
+ * Coordinator 70, 12-05: which engines' files the visitors need. Once a browser session, a count to the site's Ark
+ * events (`/api/ark-events`, `ark_world_data`): the outcome and this engine's math fingerprint (14 hex digits, the
+ * same for every browser of one engine build), no visitor id; the server adds only the platform's family. Production
+ * pages over http(s) only, never an automated browser; never throws.
+ */
+export function reportArkWorldData(result: {primed: string[]; skipped?: string}): void {
+    try {
+        if (process.env.NODE_ENV !== "production" || typeof window === "undefined" || typeof navigator === "undefined") return;
+        if (navigator.webdriver || !/^https?:$/.test(window.location.protocol)) return;
+        const detail = arkWorldDataOutcome(result);
+        if (!detail) return;
+        const KEY = "animaldex:ark:world-data-reported";
+        if (window.sessionStorage.getItem(KEY)) return;
+        window.sessionStorage.setItem(KEY, "1");
+        const body = JSON.stringify({event: "ark_world_data", props: {detail, math: arkMathFingerprint()}});
+        const url = new URL("/api/ark-events", window.location.href).toString();
+        if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon(url, new Blob([body], {type: "application/json"}))) return;
+        void fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body, keepalive: true}).catch(() => undefined);
+    } catch {
+        // (Counts never break the Ark: storage blocked, no beacon.)
+    }
+}

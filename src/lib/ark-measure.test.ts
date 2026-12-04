@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     ARK_MEASURE_EVENTS,
     arkDeviceOf,
+    arkPlatformOf,
     arkMeasureProps,
     arkMeasureRow,
     arkPageSource,
@@ -20,7 +21,9 @@ test("events: the owner's names, in the owner's order", () => {
         "ark_open", "ark_session_seconds", "ark_animal_tap", "ark_follow_animal", "ark_replay_viewed",
         "step_offered", "step_completed", "ark_arrival_seen", "ark_share",
         // GROWTH (landing migration 20261204180000).
-        "ark_pro_offer_seen", "ark_pro_offer_tap", "ark_clip_saved", "ark_photo_taken", "ark_photo_shared"
+        "ark_pro_offer_seen", "ark_pro_offer_tap", "ark_clip_saved", "ark_photo_taken", "ark_photo_shared",
+        // PERF (landing migration 20261205120000).
+        "ark_world_data"
     ]);
     for (const name of ARK_MEASURE_EVENTS) assert.ok(name.length <= 40 && /^[a-z][a-z0-9_]*$/.test(name), name);
 });
@@ -248,4 +251,28 @@ test("audience: rows from before the migration (no visitor fields) still count a
     assert.equal(summary.audience.visitors, 0);
     assert.equal(summary.audience.opensWithoutVisitor, 1);
     assert.equal(summary.weeks.reduce((sum, row) => sum + row.opensTotal, 0), 1);
+});
+
+test("world data: an outcome and an engine's math fingerprint, the platform's family from the server, nothing else", () => {
+    assert.deepEqual(arkMeasureProps("ark_world_data", {detail: "skipped_math", math: "13d47ad23a02ad", ua: "x", visitor: "y"}), {detail: "skipped_math", math: "13d47ad23a02ad"});
+    assert.deepEqual(arkMeasureProps("ark_world_data", {detail: "primed", math: "not-hex"}), {detail: "primed"});
+    assert.equal(arkMeasureProps("ark_world_data", {detail: "steer_limit"}), null, "another event's detail");
+    assert.equal(arkMeasureProps("ark_pro_offer_seen", {detail: "primed"}), null, "and the other way");
+    assert.equal(arkMeasureProps("ark_world_data", {}), null);
+    const report = normalizeArkMeasureReport({event: "ark_world_data", props: {detail: "missing", math: "082ec7b8e4d9e0"}})!;
+    const row = arkMeasureRow(report, {device: "phone", internal: false, platform: "android"});
+    assert.equal(row.math, "082ec7b8e4d9e0");
+    assert.equal(row.platform, "android");
+    assert.equal(row.detail, "missing");
+    // (Every other event's row is as before: no math or platform column for it to fail on.)
+    const open = arkMeasureRow(normalizeArkMeasureReport({event: "ark_open", props: {source: "ark_page"}})!, {device: "phone", internal: false, platform: "android"});
+    assert.equal("math" in open || "platform" in open, false);
+    assert.equal(arkPlatformOf("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/153.0.0.0 Mobile Safari/537.36"), "android");
+    assert.equal(arkPlatformOf("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"), "ios");
+    assert.equal(arkPlatformOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36"), "mac");
+    assert.equal(arkPlatformOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36"), "windows");
+    assert.equal(arkPlatformOf("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36"), "linux");
+    assert.equal(arkPlatformOf("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36"), "linux");
+    assert.equal(arkPlatformOf("SomethingElse/1.0"), "other");
+    assert.equal(arkPlatformOf(""), null);
 });

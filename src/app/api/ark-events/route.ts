@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {checkRateLimit, getRequestIdentifier} from "@/lib/rate-limit";
-import {arkDeviceOf, normalizeArkMeasureReport} from "@/lib/ark-measure";
+import {arkDeviceOf, arkPlatformOf, normalizeArkMeasureReport} from "@/lib/ark-measure";
 import {recordArkMeasureEvent} from "@/lib/ark-measure-server";
 import {isNonHumanAgent} from "@/lib/web-funnel";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const internal = jar.get(INTERNAL_VISITOR_COOKIE)?.value === "1" || verifySupportAdminSession(jar.get(supportAdminCookieName)?.value);
     const result = await recordArkMeasureEvent(
         {...parsed, signedIn: requestHasSupabaseAuthCookie(jar.getAll())},
-        {device: arkDeviceOf(request.headers.get("user-agent")), internal}
+        {device: arkDeviceOf(request.headers.get("user-agent")), internal, platform: parsed.event === "ark_world_data" ? arkPlatformOf(request.headers.get("user-agent")) : null}
     );
     return answer({ok: true, recorded: result.recorded});
 }

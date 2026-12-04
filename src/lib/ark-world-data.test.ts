@@ -11,7 +11,7 @@ import {wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {maskWalkable, primeWalkMask} from "@/ark-scene/map/walk-mask";
 import {navGrid, WALK_MASK_SLOPES} from "@/ark-scene/behaviour-nav";
 import {worldSampler} from "@/ark-scene/world-sampler";
-import {arkWorldDataDecode, arkWorldDataEncode, arkWorldDataWorld, primeArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
+import {arkWorldDataDecode, arkWorldDataEncode, arkWorldDataOutcome, arkWorldDataWorld, primeArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
 
 test("world data: the v3 builds round-trip, prime, and answer as the modules do", () => {
     setArkWorld("v3");
@@ -55,4 +55,18 @@ test("world data: the v3 builds round-trip, prime, and answer as the modules do"
     assert.equal(maskWalkable(0, 0, WALK_MASK_SLOPES[0]), null);
     setNoHamlet(true);
     primeWalkMask(null);
+});
+
+test("world data: what a load came to, as the visitors' counts name it", () => {
+    assert.equal(arkWorldDataOutcome({primed: ["jungle"]}), "primed");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "math"}), "skipped_math");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "version"}), "skipped_version");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "unversioned"}), "skipped_version");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "world v3|town=v3|islands"}), "skipped_world");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "format"}), "skipped_format");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "no data"}), "skipped_format");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "HTTP 404"}), "missing");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "HTTP 500"}), "failed");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "The operation was aborted."}), "failed");
+    assert.equal(arkWorldDataOutcome({primed: [], skipped: "no file for this world"}), null);
 });

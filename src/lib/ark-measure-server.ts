@@ -50,7 +50,9 @@ export async function recordArkMeasureEvent(report: ArkMeasureReport, context?: 
         if (response.ok) return {recorded: true};
         const text = await response.text().catch(() => "");
         // PGRST204: a column the table does not have. Write the older row rather than lose the event.
-        if (context && !visitorColumnsMissing && /PGRST204|visitor_id|"device"|"internal"/.test(text)) {
+        // (Not for `ark_world_data`: its own columns, `math` and `platform`, are missing before landing migration
+        // 20261205120000, and only its rows fail then.)
+        if (context && !visitorColumnsMissing && report.event !== "ark_world_data" && /PGRST204|visitor_id|"device"|"internal"/.test(text)) {
             visitorColumnsMissing = true;
             console.warn("[ark-measure] visitor columns missing: apply landing migration 20261126120000");
             return recordArkMeasureEvent(report);
