@@ -1,0 +1,12 @@
+{
+ "about": "PERF lane (coordinator 70 for the owner, 2026-12-04: 'wolf running into the water, also does it swim? ... most land mammals can swim: canids, cervids, felids incl. tigers, ursids, elephants; fix the data rule, cited'). A land mammal with no swim of its own (behaviours.json) paddles across deep water at the surface, PADDLE_LIMIT_M (15 m) per crossing (est., design 4.3); the species here swim farther across open water by measurement, each row its reach (m) and source. Paddling only (at the surface, half its walk): never under water. Anything not here keeps 15 m.",
+ "species": {
+  "gray-wolf": [13000, "Canis lupus: coastal British Columbia wolves 'swim up to 13 km among landmasses' (Stronen et al. 2014, BMC Ecology 14:11, doi:10.1186/1472-6785-14-11); farthest record 12 km to an archipelago (Darimont, National Geographic 2016)"],
+  "eurasian-wolf": [13000, "Canis lupus (the same species as gray-wolf): Stronen et al. 2014, BMC Ecology 14:11"],
+  "bengal-tiger": [600, "Panthera tigris: Sundarbans tigers routinely swim 50-70 m channels (NTCA Sundarbans brief) and rarely cross rivers wider than 400 m in India and 600 m in Bangladesh (Naha et al. 2016, PLoS ONE 11:e0152119; Barlow 2009)"],
+  "indochinese-tiger": [600, "Panthera tigris: as bengal-tiger (Naha et al. 2016; Barlow 2009)"],
+  "malayan-tiger": [600, "Panthera tigris: as bengal-tiger (Naha et al. 2016; Barlow 2009)"],
+  "asian-elephant": [16000, "Elephas maximus: Andaman elephants swam between the islands carrying logs; one swept into the sea off Sri Lanka in 2017 was rescued swimming 16 km from land (Sri Lanka Navy; National Geographic 2017)"],
+  "white-tailed-deer": [1000, "Odocoileus virginianus: a fawn swam across a lake of 500 to 1,100 yards (Minnesota DNR study, via the National Deer Association, 'How far can a deer swim?')"]
+ }
+}

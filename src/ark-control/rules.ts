@@ -383,7 +383,8 @@ export function rockClimb(a: Abilities, terrain: Terrain, cell: TerrainCell | nu
 
 /** The paddle limit for a non-swimmer (m of deep water per crossing). */
 export function paddleLimit(a: Abilities): number {
-    return a.canSwim ? Infinity : a.paddles ? PADDLE_LIMIT_M : 0;
+    // (PERF 12-04: a wolf's, a tiger's, an elephant's, a white-tailed deer's measured reach, `paddle-reach.json`.)
+    return a.canSwim ? Infinity : a.paddles ? a.paddleReach ?? PADDLE_LIMIT_M : 0;
 }
 
 /** The mode a point's cell calls for, for a walker coming onto it (ground, wade, or the water's surface). */

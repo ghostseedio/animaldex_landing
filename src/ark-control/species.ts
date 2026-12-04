@@ -35,6 +35,7 @@
  */
 
 import climbSpeeds from "@/ark-control/climb-speeds.json";
+import paddleReaches from "@/ark-control/paddle-reach.json";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
 import {arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 /** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
@@ -110,6 +111,8 @@ const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burro
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** PC-FEEL: a swimmer's cruise under control from measurements, cited per row (`swim-speeds.json`); else the schedule's pace. */
 const SWIM_SPEEDS = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+/** PERF 12-04: how far a paddler swims across open water by measurement (m), cited per row (`paddle-reach.json`). */
+const PADDLE_REACH = (paddleReaches as unknown as {species: Record<string, [number, string]>}).species;
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
 const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
@@ -190,6 +193,8 @@ export type Abilities = {
     hover: boolean;
     /** Non-swimmers that may paddle a short way (quadruped mammals). */
     paddles: boolean;
+    /** How far a paddler may paddle across deep water per crossing (m): `PADDLE_LIMIT_M`, or its measured reach. */
+    paddleReach: number;
     /**
      * The deepest it may wade (m): the scene's own (`grounding/contact.ts` wadeDepth, lane SURFACES water): a wader (a
      * heron, a flamingo) to half its drawn height, its legs; anything else to its belly, 0.28 of it.
@@ -373,6 +378,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         seabird: canFly && SEABIRD.test(slug),
         hover: canFly && (/hummingbird|kestrel|hoverfly|sunbird|hawk-moth|hawkmoth/.test(slug) || body === "i"),
         paddles,
+        paddleReach: paddles ? PADDLE_REACH[slug]?.[0] ?? PADDLE_LIMIT_M : 0,
         wadeDepth: drawnWadeDepth(shape.height, profile.water),
         floatSink: floatLine(profile.water ?? (body === "b" ? "bird" : "mammal")) * shape.height,
         altitude,

@@ -370,16 +370,19 @@ test("validate: a non-swimmer's paddle count starts again where its step touches
     const c = ctx("gray-wolf");
     assert.ok(lastShallow(c.a, terrain, {x: 30.5, z: 0}, {x: 31.5, z: 0})! > 0.2, "the wading cell is on the way");
     assert.equal(lastShallow(c.a, terrain, {x: 31.5, z: 0}, {x: 32.5, z: 0}), null, "all deep");
-    // Far over its limit, from the wading cell's edge out to a deeper one: its count is the step past the shallows.
+    // Far over its limit (PERF 12-04: a wolf's own reach, `paddle-reach.json`), from the wading cell's edge out to a
+    // deeper one: its count is the step past the shallows.
+    const over = c.a.paddleReach + 25;
+    assert.ok(c.a.paddleReach > 1000, "a wolf swims kilometres");
     const m = newMotion(start(30.95, 0, "paddle", -0.05, Math.PI / 2), T0);
-    m.paddled = 40;
+    m.paddled = over;
     const v = validatePose(m, pose(m, 0.15, 0, 400, {mode: "paddle", clip: "paddle"}), T0 + 400, c);
     assert.equal(v.kind, "accept", JSON.stringify(v));
     assert.ok(m.paddled < 0.2, `counted from the shallows (${m.paddled.toFixed(2)} m)`);
     // Past its limit, further out into deeper water: corrected each time, an edge, never toward a stumble.
     const far = newMotion(start(31.95, 0, "paddle", -0.05, Math.PI / 2), T0);
     for (let i = 0; i < 4; i++) {
-        far.paddled = 40;
+        far.paddled = over;
         far.resyncUntil = 0;
         const r = validatePose(far, pose(far, 0.15, 0, 400, {mode: "paddle", clip: "paddle"}), far.last.t + 400, c);
         assert.ok(r.kind === "reject" && r.reason === "depth" && !r.stumble, `push ${i}: ${JSON.stringify(r)}`);
