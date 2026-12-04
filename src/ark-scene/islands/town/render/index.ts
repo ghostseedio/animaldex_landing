@@ -93,6 +93,8 @@ export type TownIsland = {
     assetsReady: () => Promise<void>;
     /** Resolves once the nearer levels the camera has asked for so far are in (they are read as it comes near). */
     assetsSettled: () => Promise<void>;
+    /** A still: the buildings' near detail round the camera built whole now (`BuildingDetail.settle`), not ~2 ms a frame. */
+    settleDetail: () => void;
     stats: () => {chunks: number; drawnChunks: number; triangles: number; drawCalls: number; instances: Record<string, number>; windows: number; litWindows: number; zooOpen: number};
     dispose: () => void;
 };
@@ -1054,6 +1056,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         heightAt: ground,
         assetsReady: () => assetsReady,
         assetsSettled: () => assets.settled(),
+        settleDetail: () => detail.settle(vehicles.eye, typeof performance !== "undefined" ? performance.now() : 0, drawn),
         stats,
         dispose: () => {
             disposed = true;

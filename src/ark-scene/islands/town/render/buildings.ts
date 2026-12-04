@@ -1802,6 +1802,8 @@ export class BuildingDetail {
     private job: {key: number; list: readonly Building[]; next: number; geo: Geo} | null = null;
     triangles = 0;
     built = 0;
+    /** A frame's time for building (ms); `settle` lifts it for a still. */
+    private budgetMs = 2;
 
     constructor(
         private readonly plan: TownPlan,
@@ -1863,7 +1865,7 @@ export class BuildingDetail {
         const sink = new NullGeo();
         while (job.next < job.list.length) {
             buildBuilding({solid: sink, glass: sink, windows: [], panes: sink, detail: job.geo}, job.list[job.next++]);
-            if (started && performance.now() - started > 2) return;
+            if (started && performance.now() - started > this.budgetMs) return;
         }
         boundaryDetail(this.plan, job.key, job.geo);
         this.job = null;
@@ -1877,6 +1879,25 @@ export class BuildingDetail {
         this.made.set(job.key, {mesh, hiddenAt: now});
         this.triangles += job.geo.triangles;
         this.built++;
+    }
+
+    /**
+     * A still (the visual check, a lane's before/after): every chunk the camera is near built now, whole, nearest first,
+     * not ~2 ms a frame. (Before, the shot's three frames built as many chunks as the machine's speed allowed, so a
+     * shop's awning was striped in one run and plain in the next: housekeeping 51.)
+     */
+    settle(eye: Vector3, now: number, drawn: ((chunk: number) => boolean) | null) {
+        const budget = this.budgetMs;
+        this.budgetMs = Infinity;
+        try {
+            for (let i = 0; i < TOWN_CHUNK_COUNT + 1; i++) {
+                const before = this.built;
+                this.update(eye, now, drawn);
+                if (this.built === before && !this.job) break;
+            }
+        } finally {
+            this.budgetMs = budget;
+        }
     }
 
     /** Chunks with their detail drawn now. */

@@ -94,6 +94,10 @@ type Device = {width: number; height: number; scale: number; mobile: boolean};
 async function open(quality: string, device: Device, extra = "") {
     const context = await browser.newContext({viewport: {width: device.width, height: device.height}, deviceScaleFactor: device.scale, isMobile: device.mobile, hasTouch: device.mobile});
     const page = await context.newPage();
+    // `--cpu-throttle N`: the page's CPU N times slower (Chrome's own throttle), as on GitHub's small runners: a still
+    // must come out the same however fast the machine (housekeeping 51).
+    const throttle = Number(arg("cpu-throttle", "0"));
+    if (throttle > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", {rate: throttle});
     // SwiftShader on the shared Mac under load: a frame of the town can take minutes.
     page.setDefaultTimeout(900_000);
     page.on("pageerror", (error) => log("page error:", error.message));

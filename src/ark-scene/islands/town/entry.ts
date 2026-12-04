@@ -331,8 +331,15 @@ export function mountTown(el: HTMLElement) {
             view(s.eye, s.target, s.hours, day ?? s.day ?? clock.day, s.fov);
             frame();
             await town.assetsSettled();
+            // (The near detail round the camera, whole: a shop's awning striped in every run, however fast the machine.)
+            frame();
+            town.settleDetail();
         },
-        settle: () => town.assetsSettled(),
+        settle: async () => {
+            await town.assetsSettled();
+            frame();
+            town.settleDetail();
+        },
         render: (frames = 1) => {
             for (let i = 0; i < frames; i++) frame();
         },
