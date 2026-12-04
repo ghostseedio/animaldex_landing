@@ -767,6 +767,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     soundStream?: () => MediaStream | null;
     /** GROWTH item 3: the renderer's canvas (the clip films it as presented). */
     canvas?: () => HTMLCanvasElement;
+    /**
+     * GROWTH (moments v2): the recorder's lens: a depth of field focused this far (m) with this aperture (0-1, photo mode's
+     * own, `photo-post.ts`), or null for none. Medium and high tiers; ignored while photo mode is on.
+     */
+    filmFocus?: (focus: {distance: number; aperture: number} | null) => void;
     /** Pin the hour (0–24), or back to the island's shared clock with null. */
     /** Development: run the world's time this many times faster (a day-night recording); 1 for the clock. */
     setClockScale: (scale: number, atMs?: number) => void;

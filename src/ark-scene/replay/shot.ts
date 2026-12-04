@@ -121,6 +121,20 @@ const LUNGE_LEAST = 3.2;
 const POLAR_LUNGE = 0.82;
 /** V1: two that share the picture are kept inside this share of its half width and half height (`holdIn`). */
 const HOLD_IN = 0.84;
+/**
+ * GROWTH moments v2 (`look: "cinematic"`): the camera low, near the animals' own eye height (the polar angle asked,
+ * lowered toward level: 0.9 → 1.32, a chase's 0.6 → 1.2; still raised by the lines of sight when a plant or a rock
+ * stands between), one alone from its front quarter (`CINE_QUARTER` round from its facing, the "meet" view's) and never
+ * farther than `CINE_MOST` times its own close-up distance (at least `CINE_MOST_M`): the subject large in the picture,
+ * the other one coming into it for the strike rather than two specks held from far off.
+ */
+const CINE_LEVEL = 1.32;
+const CINE_LOWEST = 1.06;
+const CINE_HIGHEST = 1.36;
+const CINE_QUARTER = 0.6;
+const CINE_MOST = 2.6;
+const CINE_MOST_M = 7;
+const cinePolar = (polar: number) => Math.min(Math.max(CINE_LEVEL - (POLAR - polar) * 0.4, CINE_LOWEST), CINE_HIGHEST);
 /** V1: an act in a tank, a cage or a room is filmed from this high (the angle from straight above): down through its top. */
 const POLAR_HOUSED = 0.34;
 /** V1: a birth's picture once a young is out, as a share of the pair framing's distance. */
@@ -159,6 +173,8 @@ export type ArkReplayShotOptions = {
      */
     live?: boolean;
     cast?: ArkCast;
+    /** GROWTH moments v2: low and close, from the front quarter (`CINE_*`); absent, the shot as before. */
+    look?: "cinematic";
 };
 
 export type ArkReplayShotReport = {
@@ -225,6 +241,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     const t0 = replay.t0;
     const key = `replay:${replay.eventId}`;
     const live = Boolean(options.live);
+    const cine = options.look === "cinematic";
     const cast: ArkCast = options.cast ?? attachArkCast(handle);
     const ids = replay.cast.map((member) => member.record.id);
     const byRole = (role: string) => replay.cast.filter((member) => member.role === role).map((member) => member.record.id);
@@ -314,9 +331,13 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         hold?: Array<Point & {r: number}>;
         /** The farthest the camera stands for them (m). */
         most?: number;
+        /** GROWTH moments v2: the farthest a cinematic camera stands for them (m), held frames too. */
+        cineMost?: number;
     };
     /** A framing at a distance and height of the shot's own (a pull back, a push in): no fitting. */
-    const held = (frame: Frame, distance: number, polar: number): Frame => ({...frame, distance, polar, fit: undefined});
+    const held = (frame: Frame, distance: number, polar: number): Frame =>
+        // (Cinematic: a pull back or a push in at the camera's low height and within its reach as well.)
+        cine && frame.cineMost !== undefined ? {...frame, distance: Math.min(distance, frame.cineMost), polar: frame.under > 0.12 ? polar : cinePolar(polar), fit: undefined} : {...frame, distance, polar, fit: undefined};
 
     const located = (list: string[]): Array<ArkLocated & {id: string}> => list.map((id) => ({id, at: handle.locate(id)})).filter((item): item is {id: string; at: ArkLocated} => Boolean(item.at)).map((item) => ({...item.at, id: item.id}));
 
@@ -348,10 +369,11 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const tall = Math.max(...who.map((p) => p.height), 0.0005);
         const tangent = Math.tan((FOV * Math.PI) / 360);
         const single = Math.max(length / (2 * FILL_WIDE * tangent * Math.max(aspect, 0.3)), tall / (2 * FILL_TALL * tangent), length * NEAREST_LENGTHS, NEAREST);
-        const max = style.max ?? 150;
+        const max = cine ? Math.min(style.max ?? 150, Math.max(single * CINE_MOST, CINE_MOST_M)) : style.max ?? 150;
         // (Swimmers under the surface: level with them, the camera in the water too.)
         const under = Math.min(...who.map((p) => (p.under ?? 0) - p.height / 2));
-        const polar = style.seabed ? POLAR_SEABED : under > 0.12 ? POLAR_UNDER : style.polar ?? (length < 0.3 ? POLAR_SMALL : POLAR);
+        const asked = style.polar ?? (length < 0.3 ? POLAR_SMALL : POLAR);
+        const polar = style.seabed ? POLAR_SEABED : under > 0.12 ? POLAR_UNDER : cine ? cinePolar(asked) : asked;
         const apartNow = far > Math.max(length * 0.5, 0.2);
         const centre = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2};
         // The least distance that holds the two from a bearing and a height: across the picture, the part of the line
@@ -362,17 +384,20 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const line = Math.atan2(b.x - a.x, b.z - a.z);
         const widen = style.widen ?? 1;
         const fit = (azimuth: number, height: number) => {
-            if (!apartNow) return single * widen;
+            // (Cinematic: within its reach whatever the widening asks, a flyer's five times included.)
+            if (!apartNow) return cine ? Math.min(single * widen, max) : single * widen;
             const across = (far * Math.abs(Math.sin(azimuth - line))) / 2 + length * 0.6;
             const along = (far * Math.abs(Math.cos(azimuth - line)) * Math.cos(height)) / 2 + length * 0.7;
-            return Math.min(Math.max(single, across / (0.7 * half * Math.max(aspect, 0.3)), along / (0.62 * half)), max) * widen;
+            const d = Math.min(Math.max(single, across / (0.7 * half * Math.max(aspect, 0.3)), along / (0.62 * half)), max) * widen;
+            return cine ? Math.min(d, max) : d;
         };
         const sideOn = Math.atan2(b.z - a.z, -(b.x - a.x));
         // (Close together, side on: along the line the nearer one would stand in front of the other.)
         const upright = apartNow && far > length * 3 && fit(line, polar) < fit(sideOn, polar) * 0.85;
-        const across = !apartNow ? outward(centre) : upright ? line + Math.PI : sideOn;
+        const across = !apartNow ? (cine ? who[0].yaw + CINE_QUARTER : outward(centre)) : upright ? line + Math.PI : sideOn;
         const out = outward(centre);
-        const side = Math.cos(across - out) >= 0 ? across : across + Math.PI;
+        // (Cinematic, one alone: its front quarter whichever side of the island that is.)
+        const side = cine && !apartNow ? across : Math.cos(across - out) >= 0 ? across : across + Math.PI;
         const distance = fit(side, polar);
         const holds = `${who.map((p) => p.id).sort().join(",")}${upright ? "|along" : ""}${under > 0.12 ? "|under" : ""}`;
         if (holds !== framed) {
@@ -389,7 +414,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             if (p.length < 0.3) continue;
             for (const end of [1, -1]) sight.push({x: p.x + Math.sin(p.yaw) * p.length * 0.3 * end, y: p.y, z: p.z + Math.cos(p.yaw) * p.length * 0.3 * end, slack});
         }
-        return {target: {x: centre.x, y: centre.y, z: centre.z}, distance, azimuth: side, polar: polar - raised, places: who.map((p) => ({x: p.x, y: p.y, z: p.z})), sight, under: Math.max(under, 0), body: Math.max(length, tall) * 0.6 + 0.02 + (apartNow ? far / 2 : 0), fit, ...(who.length > 1 ? {hold: who.map((p) => ({x: p.x, y: p.y, z: p.z, r: Math.max(p.length, p.height) * 0.55})), most: max} : {})};
+        return {target: {x: centre.x, y: centre.y, z: centre.z}, distance, azimuth: side, polar: polar - raised, places: who.map((p) => ({x: p.x, y: p.y, z: p.z})), sight, under: Math.max(under, 0), body: Math.max(length, tall) * 0.6 + 0.02 + (apartNow ? far / 2 : 0), fit, ...(cine ? {cineMost: max} : {}), ...(who.length > 1 ? {hold: who.map((p) => ({x: p.x, y: p.y, z: p.z, r: Math.max(p.length, p.height) * 0.55})), most: max} : {})};
     };
     /**
      * V1: where a point is in the picture from a view, as shares of its half width and half height (0: the middle, 1:
@@ -497,7 +522,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const search = (from: number) => {
             searchedAt = clip;
             sights.searches++;
-            const tilts = [0, -0.3, -0.6, 0.14 - want.polar, 0.3, 0.52].filter((tilt, index, all) => all.findIndex((other) => Math.abs(tilted(want.polar, other) - tilted(want.polar, tilt)) < 0.08) === index);
+            // (Cinematic: level first and a little lower, then a little higher, before over the top.)
+            const tilts = (cine ? [0, 0.08, -0.15, -0.3, -0.5, 0.14 - want.polar] : [0, -0.3, -0.6, 0.14 - want.polar, 0.3, 0.52]).filter((tilt, index, all) => all.findIndex((other) => Math.abs(tilted(want.polar, other) - tilted(want.polar, tilt)) < 0.08) === index);
             let best: {turn: number; tilt: number; near: number; clear: boolean} | null = null;
             let least = Infinity;
             let fresh = true;
@@ -512,7 +538,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                             least = n;
                             best = {turn: from + turn - want.azimuth, tilt, near, clear: n === 0};
                         }
-                        if (n === 0) return best!;
+                        // (Cinematic: leaves only in the way is clear enough: the near cone dissolves them.)
+                        if (n === 0 || (cine && n < 1)) return best!;
                     }
                 }
             }

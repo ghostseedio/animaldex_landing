@@ -8,8 +8,15 @@ import {arkEventRows} from "@/lib/ark-life";
  *
  * A moment is one row of the public event log (`/api/ark/events`) that the recorder can film at its own time
  * (`ark-scene/replay`: the record decides, nothing ahead of now). This file only ranks: what a person scrolling past
- * would stop for. A hunt with a chase above a birth above a courtship; big animals above specks; golden hour above
- * noon above night; a species with few aboard above a common one. Then a mix: no species twice, at most two of a type.
+ * would stop for. v2 (coordinator 70's review of the first six: specks, night, low charisma, generic words):
+ * - ACTION: a hunt with a chase (the strike) above an escape above a courtship above a birth with its parents;
+ * - CHARISMA weighs heavily: big cats, wolves, bears, elephants, apes, otters, dolphins, eagles, crocodiles, foxes,
+ *   raptors first; insects, spiders and anything under ~20 cm are dropped (`small`) unless it is the last of its kind;
+ * - LIGHT: golden hour first, then day; dusk loses, night all but drops (`night -40`);
+ * - and what the record says about them (`arkMomentFacts`: hungry for how long, the how-manieth try, the litter, the
+ *   generation born aboard) for a hook of their own, never a generic one (`moment-copy.ts`).
+ * (A contest's clash and play are not in the replay's kinds: `event-replay.ts`. When they are, they slot in here.)
+ * Then a mix: no species twice, at most two of a type.
  *
  * Words on screen and in captions name species only (`replay/README.md` rule 4): nothing here reads `bringers`.
  */
@@ -23,7 +30,7 @@ export function isArkMomentType(value: unknown): value is ArkMomentType {
 }
 
 /** What each type is worth before the animals and the light. */
-const BASE: Record<ArkMomentType, number> = {hunt: 50, escape: 42, extinction: 36, birth: 32, hatch: 26, courtship: 20, forage: 12, death: 6};
+const BASE: Record<ArkMomentType, number> = {hunt: 48, escape: 42, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
 
 /** The light of the island's hour (UTC: `ark-scene/index.ts` ISLAND_OFFSET_HOURS = 0): sunrise 6:00, sunset 18:00. */
 export type ArkMomentLight = "golden" | "day" | "dusk" | "night";
@@ -37,7 +44,53 @@ export function arkMomentLight(ms: number): ArkMomentLight {
     return "night";
 }
 
-const LIGHT_POINTS: Record<ArkMomentLight, number> = {golden: 12, day: 4, dusk: 0, night: -16};
+const LIGHT_POINTS: Record<ArkMomentLight, number> = {golden: 20, day: 8, dusk: -12, night: -40};
+
+/** Who people stop for: the head noun of the name (its last word) as the Ark has it. */
+const CHARISMA_TOP = /^(lions?|tigers?|leopards?|jaguars?|cheetahs?|cougars?|pumas?|lynx|bobcats?|caracals?|servals?|ocelots?|wolf|wolves|dingo|coyotes?|jackals?|dholes?|hyenas?|fox|foxes|bears?|pandas?|elephants?|gorillas?|chimpanzees?|bonobos?|orangutans?|dolphins?|orcas?|whales?|porpoises?|sharks?|crocodiles?|alligators?|caimans?|gharials?|eagles?|otters?|hippopotamus|hippos?|rhinoceros|rhinos?|giraffes?|komodo)$/i;
+const CHARISMA_HIGH = /^(hawks?|falcons?|kestrels?|owls?|osprey|kites?|buzzards?|harriers?|vultures?|condors?|deer|stags?|elk|moose|reindeer|caribou|bison|buffalo|zebras?|horses?|wildebeest|antelopes?|gazelles?|monkeys?|baboons?|macaques?|lemurs?|gibbons?|seals?|walrus|penguins?|herons?|storks?|cranes?|flamingos?|pelicans?|swans?|pythons?|anacondas?|boas?|cobras?|mambas?|vipers?|rattlesnakes?|monitors?|iguanas?|kangaroos?|wallabies|wallaby|badgers?|wolverines?|beavers?|raccoons?|boars?|warthogs?|camels?|llamas?|ostrich|emus?|cassowary|peafowl|peacocks?|octopus|manta|tapirs?|sloths?|anteaters?|armadillos?|meerkats?|mongooses?|capybaras?)$/i;
+/** Insects, spiders and their kind: dropped unless the last of its kind (a speck on a phone however it is filmed). */
+const CREEPY_SMALL = /^(beetles?|fly|flies|ants?|bees?|wasps?|hornets?|moths?|butterfly|butterflies|crickets?|bush-crickets?|grasshoppers?|locusts?|aphids?|bugs?|mantis|insects?|caterpillars?|larvae?|spiders?|scorpions?|ticks?|mites?|worms?|snails?|slugs?|lice|louse|fleas?|cockroach(es)?|termites?|dragonfly|dragonflies|damselfly|cicadas?|centipedes?|millipedes?|woodlice|woodlouse|shrimps?|krill|isopods?|weevils?|earwigs?|silverfish|midges?|gnats?|mosquito(es)?)$/i;
+/** Smaller than this (m) is too small for a short, whatever it is (a small bird, a mouse). */
+const SMALLEST = 0.2;
+
+export type ArkMomentCharisma = "top" | "high" | "plain" | "small";
+
+/** How much a species draws a viewer: by its name (whole words) and its true size. */
+export function arkMomentCharisma(name: string, lengthM: number): ArkMomentCharisma {
+    // By the name's head noun, its last word ("Fox Squirrel" is a squirrel, "Leopard Slug" a slug, "Sun Bear" a bear,
+    // "Smooth-coated Otter" an otter).
+    const head = (name.trim().split(/[\s-]+/).pop() ?? "").replace(/[^a-z]/gi, "");
+    if (CREEPY_SMALL.test(head) && lengthM < 0.3) return "small";
+    if (lengthM < SMALLEST) return "small";
+    if (CHARISMA_TOP.test(head)) return "top";
+    if (CHARISMA_HIGH.test(head)) return "high";
+    return "plain";
+}
+
+const CHARISMA_POINTS: Record<ArkMomentCharisma, number> = {top: 30, high: 16, plain: 0, small: -60};
+
+/**
+ * What the record says about the moment's animals, for the hook (only what the log shows; absent when it does not):
+ * - `hungryHours`: the hunter hungry this long before its meal (its first "hungry" row since it last ate);
+ * - `sinceMealHours`: since the hunter last ate, when the log reaches back to it;
+ * - `preyDays`: the prey's age in days, when it was born on the Ark within the month;
+ * - `generation`: the subject's generation born aboard (1: its parents came aboard);
+ * - `litter`: a birth's young;
+ * - `attempts`: a pair's courtship tries before this one mated (the "courting" rows of the two);
+ * - `rebond`: the two had been a pair before;
+ * - `daysAboard`: the subject's days on the Ark.
+ */
+export type ArkMomentFacts = {
+    hungryHours?: number;
+    sinceMealHours?: number;
+    preyDays?: number;
+    generation?: number;
+    litter?: number;
+    attempts?: number;
+    rebond?: boolean;
+    daysAboard?: number;
+};
 
 export type ArkMomentCandidate = {
     eventId: string;
@@ -54,6 +107,9 @@ export type ArkMomentCandidate = {
     aboard: number;
     /** A recorded chase (the server's encounter step). */
     chase: boolean;
+    charisma: ArkMomentCharisma;
+    /** What the record says (`ArkMomentFacts`), for the hook. */
+    facts: ArkMomentFacts;
     score: number;
     /** The score, line by line: why this one. */
     why: string[];
@@ -95,6 +151,61 @@ function rarityPoints(aboard: number): number {
     return 0;
 }
 
+type Indexed = {byAnimal: Map<string, Row[]>};
+const animalIdOf = (row: Row): string => String(rowOf(row.animal)?.id ?? "");
+const msOf = (row: Row): number => (typeof row.at === "string" ? Date.parse(row.at) : NaN);
+const HOUR = 3_600_000;
+
+function indexRows(rows: readonly Row[]): Indexed {
+    const byAnimal = new Map<string, Row[]>();
+    for (const row of rows) {
+        const id = animalIdOf(row);
+        if (!id) continue;
+        const list = byAnimal.get(id) ?? [];
+        list.push(row);
+        byAnimal.set(id, list);
+    }
+    byAnimal.forEach((list) => list.sort((a, b) => msOf(a) - msOf(b)));
+    return {byAnimal};
+}
+
+const ATE = new Set(["fed", "meal", "ate_dung"]);
+
+/** The record's facts about a moment (`ArkMomentFacts`): from the log's own rows before it, nothing guessed. */
+export function arkMomentFacts(type: ArkMomentType, row: Row, replay: ArkEventReplay, index: Indexed, atMs: number): ArkMomentFacts {
+    const facts: ArkMomentFacts = {};
+    const subject = rowOf(row.animal);
+    const arrived = typeof subject?.arrived_at === "string" ? Date.parse(subject.arrived_at) : NaN;
+    if (Number.isFinite(arrived) && atMs > arrived) facts.daysAboard = Math.floor((atMs - arrived) / (24 * HOUR));
+    const generation = Number(subject?.generation);
+    if (subject?.origin === "born" && Number.isFinite(generation) && generation >= 1) facts.generation = generation;
+    const before = (id: string) => (index.byAnimal.get(id) ?? []).filter((other) => msOf(other) < atMs - 1000);
+    if (type === "hunt" || type === "escape") {
+        const hunterId = String(replay.cast.find((member) => member.role === "predator")?.record.id ?? "");
+        const rows = hunterId ? before(hunterId) : [];
+        const lastAte = [...rows].reverse().find((other) => ATE.has(String(other.kind)));
+        const lastAteMs = lastAte ? msOf(lastAte) : NaN;
+        if (Number.isFinite(lastAteMs)) facts.sinceMealHours = Math.floor((atMs - lastAteMs) / HOUR);
+        const hungry = rows.find((other) => other.kind === "hungry" && (!Number.isFinite(lastAteMs) || msOf(other) > lastAteMs));
+        if (hungry) facts.hungryHours = Math.floor((atMs - msOf(hungry)) / HOUR);
+        const prey = rowOf(row.other);
+        const preyArrived = typeof prey?.arrived_at === "string" ? Date.parse(prey.arrived_at) : NaN;
+        if (type === "hunt" && prey?.origin === "born" && Number.isFinite(preyArrived) && atMs - preyArrived < 30 * 24 * HOUR) facts.preyDays = Math.max(Math.floor((atMs - preyArrived) / (24 * HOUR)), 0);
+    }
+    if (type === "birth" || type === "hatch") {
+        const young = replay.cast.filter((member) => member.role === "young").length;
+        if (young) facts.litter = young;
+    }
+    if (type === "courtship") {
+        const a = animalIdOf(row);
+        const b = String(rowOf(row.other)?.id ?? "");
+        const tries = a ? before(a).filter((other) => other.kind === "courting" && String(rowOf(other.other)?.id ?? "") === b) : [];
+        if (tries.length) facts.attempts = tries.length + 1;
+        if (tries.some((other) => rowOf(other.court)?.rebond === true)) facts.rebond = true;
+    }
+    return facts;
+}
+
 /**
  * Every filmable moment of the log in `[since, now]`, scored, best first. `raw`: the event log as the server answers
  * it (it must reach back past `since` for a hunt's or a birth's own records); `snapshot`: the Ark's read now.
@@ -104,7 +215,9 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
     for (const animal of snapshot?.animals ?? []) bySpecies.set(animal.species_profile_id, (bySpecies.get(animal.species_profile_id) ?? 0) + 1);
     const out: ArkMomentCandidate[] = [];
     const seenLitters = new Set<string>();
-    for (const item of arkEventRows(raw)) {
+    const rows = arkEventRows(raw).map(rowOf).filter((row): row is Row => Boolean(row));
+    const index = indexRows(rows);
+    for (const item of rows) {
         const row = rowOf(item);
         if (!row) continue;
         const atMs = typeof row.at === "string" ? Date.parse(row.at) : NaN;
@@ -139,21 +252,36 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
         why.push(`size ${lengthM.toFixed(2)} m ${size >= 0 ? "+" : ""}${size.toFixed(1)}`);
         score += LIGHT_POINTS[light];
         why.push(`${light} ${LIGHT_POINTS[light] >= 0 ? "+" : ""}${LIGHT_POINTS[light]}`);
+        const name = replay.species.name || subject?.name || "";
+        const charisma = arkMomentCharisma(name, lengthM);
+        // (The last of a kind stays in however small: that is the story.)
+        const charismaPoints = charisma === "small" && finalType === "extinction" ? 0 : CHARISMA_POINTS[charisma];
+        if (charismaPoints) {
+            score += charismaPoints;
+            why.push(`${charisma} ${charismaPoints >= 0 ? "+" : ""}${charismaPoints}`);
+        }
+        // (A birth with its parents there to be seen: the mother in the picture.)
+        if ((finalType === "birth" || finalType === "hatch") && replay.cast.some((member) => member.role === "parent")) {
+            score += 4;
+            why.push("parent seen +4");
+        }
         const rare = rarityPoints(aboard);
         if (rare) {
             score += rare;
             why.push(`${aboard} aboard +${rare}`);
         }
         if (chase && (finalType === "hunt" || finalType === "escape")) {
-            score += 8;
-            why.push("chase +8");
+            const points = finalType === "hunt" ? 14 : 8;
+            score += points;
+            why.push(`chase +${points}`);
         }
+        const facts = arkMomentFacts(finalType, row, replay, index, atMs);
         // A stand-in (an animal gone since) is drawn from its record: fine, but a live one is likelier to act cleanly.
         if (replay.cast.some((member) => !member.aboard) && finalType !== "hunt" && finalType !== "extinction") {
             score -= 4;
             why.push("stand-in -4");
         }
-        out.push({eventId: replay.eventId, type: finalType, at: replay.at, species: replay.species.name || subject?.name || "", other: finalType === "hunt" || finalType === "escape" ? other : null, lengthM, light, aboard, chase, score: Math.round(score * 10) / 10, why});
+        out.push({eventId: replay.eventId, type: finalType, at: replay.at, species: replay.species.name || subject?.name || "", other: finalType === "hunt" || finalType === "escape" ? other : null, lengthM, light, aboard, chase, charisma, facts, score: Math.round(score * 10) / 10, why});
     }
     return out.sort((a, b) => b.score - a.score || Date.parse(b.at) - Date.parse(a.at));
 }

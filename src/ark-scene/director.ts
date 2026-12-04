@@ -213,6 +213,7 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             Object.assign(marks, {start: 0, act: next.lead, actEnd: next.lead, end: 0, total: 0});
             shot?.end();
             shot = null;
+            handle.filmFocus?.(null);
             home = handle.homeView();
             if (next.replay) {
                 // A recorded event at its own time: the island's own light then (unless pinned), the cast's models first
@@ -223,7 +224,7 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
                 shot = createArkReplayShot({handle, replay: next.replay, aspect: () => {
                     const canvas = options.canvas();
                     return canvas && canvas.height ? canvas.width / canvas.height : 9 / 16;
-                }, lead: next.lead, mount: next.mount, nightGain: next.nightGain, hour: next.replayHour ?? null});
+                }, lead: next.lead, mount: next.mount, nightGain: next.nightGain, hour: next.replayHour ?? null, ...(next.look ? {look: next.look} : {})});
                 shot.begin();
             } else {
                 handle.setHours(next.hours.from);
@@ -305,6 +306,8 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             const length = total();
             if (shot) {
                 if (replayView) handle.setView(replayView);
+                // GROWTH moments v2: the lens focused on the shot's subject (the view's target), a shallow depth of field.
+                if (replayView && d.focus) handle.filmFocus?.({distance: replayView.distance, aperture: d.focus});
             } else if (!playing) {
                 const view = viewAt(d, t, Number.isFinite(length) ? length : plannedTotal(d));
                 if (view) handle.setView(view);

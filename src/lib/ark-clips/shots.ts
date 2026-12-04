@@ -101,6 +101,10 @@ export type ArkDirection = {
     mount?: "cutaway" | "show";
     /** A replay at night: the scale of the camera's lift of the dark (1, the default; 0: the night as the Ark shows it). */
     nightGain?: number;
+    /** GROWTH moments v2: a replay's camera low and close (`replay/shot.ts` `look`). */
+    look?: "cinematic";
+    /** GROWTH moments v2: a depth of field focused on the subject, at this aperture (0-1, photo mode's scale); absent: none. */
+    focus?: number;
 };
 
 export type ArkShotPlan = {

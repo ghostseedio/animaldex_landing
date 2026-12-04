@@ -1,7 +1,7 @@
 import {arkReplayModels, planArkEventReplay, type ArkEventReplay, type ArkReplayKind} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
 import {arkMomentCues, arkMomentHook} from "@/lib/ark-clips/moment-copy";
-import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {END_SECONDS, MIN_CLIP_SECONDS, slugify, type ArkClipInput, type ArkCue, type ArkMark, type ArkShotPlan} from "@/lib/ark-clips/shots";
 
 /**
@@ -29,7 +29,12 @@ export type ArkReplayShotInput = Pick<ArkClipInput, "snapshot" | "fixture" | "no
     nightGain?: number | null;
     /** GROWTH: an Ark moment (`moment-picker.ts`): the story's words (`moment-copy.ts`) and a `moment-` slug. */
     moment?: ArkMomentType | null;
+    /** GROWTH moments v2: the record's facts for the hook (`arkMomentFacts`). */
+    momentFacts?: ArkMomentFacts | null;
 };
+
+/** GROWTH moments v2: the lens's depth of field for a moment (photo mode's aperture scale, 0-1). */
+export const ARK_MOMENT_APERTURE = 0.55;
 
 /** The replay clip's plan. Throws `ArkReplayUnavailable` (unknown event, not released yet, a kind that is not replayed). */
 export function planArkReplayShot(eventId: string | number, input: ArkReplayShotInput): ArkShotPlan {
@@ -49,8 +54,9 @@ export function planArkReplayShot(eventId: string | number, input: ArkReplayShot
     });
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
     const moment = input.moment ?? null;
-    const momentHook = moment ? arkMomentHook(moment, replay).hook : null;
-    if (moment) cues.splice(0, cues.length, ...arkMomentCues(moment, replay, text));
+    const facts = input.momentFacts ?? null;
+    const momentHook = moment ? arkMomentHook(moment, replay, facts).hook : null;
+    if (moment) cues.splice(0, cues.length, ...arkMomentCues(moment, replay, text, facts));
     const first = replay.cast[0]?.record ?? null;
     const sample = input.fixture || replay.provisional;
     const slug = `${sample ? "sample-" : ""}${moment ? `moment-${moment}` : "replay"}-${replay.kind.replace(/_/g, "-")}-${slugify(replay.species.name || first?.name || "ark")}-${replay.eventId}`.slice(0, 120);
@@ -72,7 +78,9 @@ export function planArkReplayShot(eventId: string | number, input: ArkReplayShot
             replay,
             replayHour: input.hour ?? null,
             ...(input.mount ? {mount: input.mount} : {}),
-            ...(typeof input.nightGain === "number" && input.nightGain !== 1 ? {nightGain: input.nightGain} : {})
+            ...(typeof input.nightGain === "number" && input.nightGain !== 1 ? {nightGain: input.nightGain} : {}),
+            // (A moment: low and close from the front quarter, the subject sharp against a soft ground.)
+            ...(moment ? {look: "cinematic" as const, focus: ARK_MOMENT_APERTURE} : {})
         },
         cues,
         facts: [],

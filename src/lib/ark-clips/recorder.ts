@@ -15,8 +15,8 @@ import {decodeArkEvents} from "@/lib/ark-life";
 import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
 import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
-import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
-import {arkTrimCuts, cutsFilter, marksAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
+import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import {ARK_MOMENT_PACE, arkTrimCuts, cutsFilter, marksAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
 import {parseSoundManifest, soundAudioUrl, soundManifestUrl} from "@/lib/ark-sound";
 
 /**
@@ -60,6 +60,8 @@ export type RecordOptions = {
     sound?: "music" | "ark";
     /** GROWTH: a replay filmed as an Ark moment of this type (its story's words, `moment-copy.ts`). */
     moment?: ArkMomentType | null;
+    /** GROWTH moments v2: what the record says about these animals (`arkMomentFacts`), for a hook of its own. */
+    momentFacts?: ArkMomentFacts | null;
     /** Cut the filmed clip down to this length (`trim.ts`: the wait before the act, then the act's middle). */
     maxSeconds?: number | null;
     /** A replay's event log read from this many days back (the page's `&logDays=`; default 30). */
@@ -262,7 +264,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             }
         }
         const plan = options.replay
-            ? planArkReplayShot(options.replay, {snapshot, rawEvents: info.events, fixture: info.fixture, now: new Date(), mount: options.mount, hour: options.hour ?? null, nightGain: options.nightGain ?? null, moment: options.moment ?? null})
+            ? planArkReplayShot(options.replay, {snapshot, rawEvents: info.events, fixture: info.fixture, now: new Date(), mount: options.mount, hour: options.hour ?? null, nightGain: options.nightGain ?? null, moment: options.moment ?? null, momentFacts: options.momentFacts ?? null})
             : planArkShot(options.shot!, {snapshot, events, fieldGuide, fixture: info.fixture, now: new Date(), species: options.species});
         if (plan.direction.replay) {
             const replay = plan.direction.replay;
@@ -300,7 +302,8 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         await encoded;
         const filmedMarks = await page.evaluate(() => (window as unknown as {__arkDirector: {marks: () => ArkMarks}}).__arkDirector.marks());
         // A short's length: the filmed clip cut (jump cuts in the wait and the chase), the marks moved up with it.
-        const cuts: ArkCut[] = options.maxSeconds ? arkTrimCuts(filmedMarks, options.maxSeconds) : [];
+        // (An Ark moment: its pace too, the wait always cut so the act is on screen by about two seconds in.)
+        const cuts: ArkCut[] = options.maxSeconds ? arkTrimCuts(filmedMarks, options.maxSeconds, options.moment ? ARK_MOMENT_PACE : null) : [];
         const marks = marksAfterCuts(filmedMarks, cuts);
         let rawPath = rawFilmed;
         if (cuts.length) {

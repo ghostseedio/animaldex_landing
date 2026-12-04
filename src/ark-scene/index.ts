@@ -16691,6 +16691,11 @@ const walkOf = (slug: string): number => {
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
         soundStream: () => liveliness.audio.captureStream(),
         canvas: () => canvas,
+        filmFocus: (focus) => {
+            if (photo.on) return;
+            post.setPhoto(focus ? {dof: true} : null);
+            if (focus) post.setPhotoFocus(focus);
+        },
         setEnvironment: (environment) => {
             pinnedEnvironment = environment;
             applyEnvironment(true);

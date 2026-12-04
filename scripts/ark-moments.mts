@@ -1,6 +1,7 @@
 /**
  * Ark moments (GROWTH lane, item 1): the last day's best moments of the live Ark's record, each filmed at its own time
- * as a vertical short (1080×1920, 15–25 s), with the Ark's own sound (ambient beds and the animals' own calls, credited;
+ * as a vertical short (1080×1920, 15–20 s; v2: a low, close camera from the front quarter with a shallow depth of
+ * field, the act on screen by about two seconds in, a hook from the record's own facts), with the Ark's own sound (ambient beds and the animals' own calls, credited;
  * never music), the story in plain words, the AnimalDex mark and the animaldex.app/ark end card.
  *
  *   npm run dev -- -p 3620       # a site serving /ark?record=1 (dev, or `next start` with ARK_RECORD_ENABLED=1)
@@ -13,8 +14,9 @@
  *   --count        clips to make (default 6)
  *   --out          where the MP4s, posters, plans and summary.json go (default ./ark-moments/<date>)
  *   --list         print the ranked moments and the picks, render nothing
+ *   --only         these event ids only (comma-separated, from the ranked list), in that order
  *   --lean         lean the ranking toward the moment types the hook lab finds watched (reads the lab: service role)
- *   --max-seconds  the longest clip (default 25; the recorder's floor is 15)
+ *   --max-seconds  the longest clip (default 20; the recorder's floor is 15)
  *   --upload       upload each finished clip to the content-videos bucket as an unpublished `ark` row (the admin's
  *                  Publish in /admin/story-videos is the approval; an unpublished row is never auto-shared)
  *
@@ -27,6 +29,8 @@ import {parseArgs} from "node:util";
 import {readArkEventLog} from "@/ark-scene/replay/event-log";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {pickArkMoments, scoreArkMoments, type ArkMomentCandidate, type ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import {arkMomentHook} from "@/lib/ark-clips/moment-copy";
+import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {recordArkClip} from "@/lib/ark-clips/recorder";
 
 const {values} = parseArgs({
@@ -36,6 +40,7 @@ const {values} = parseArgs({
         count: {type: "string", default: "6"},
         out: {type: "string"},
         list: {type: "boolean", default: false},
+        only: {type: "string"},
         lean: {type: "boolean", default: false},
         upload: {type: "boolean", default: false},
         "max-seconds": {type: "string", default: "25"}
@@ -46,7 +51,7 @@ const now = Date.now();
 const base = values.base!.replace(/\/$/, "");
 const hours = Math.min(Math.max(Number(values.hours) || 24, 1), 72);
 const count = Math.min(Math.max(Math.round(Number(values.count) || 6), 1), 12);
-const maxSeconds = Math.min(Math.max(Number(values["max-seconds"]) || 25, 15), 45);
+const maxSeconds = Math.min(Math.max(Number(values["max-seconds"]) || 20, 15), 45);
 const outDir = path.resolve(values.out ?? path.join("ark-moments", new Date(now).toISOString().slice(0, 10)));
 
 const voyage = await (await fetch(`${base}/api/ark/voyage`, {cache: "no-store"})).json() as {snapshot?: unknown};
@@ -75,8 +80,16 @@ const types = new Map<ArkMomentType, number>();
 for (const candidate of scored) types.set(candidate.type, (types.get(candidate.type) ?? 0) + 1);
 console.log(`${scored.length} filmable moments in the last ${hours} h: ${Array.from(types).map(([type, n]) => `${type} ${n}`).join(", ")}`);
 // Twice as many as wanted: a moment the scene does not act (a pair in a tank, a mother on the wing) gives way to the next.
-const picks = pickArkMoments(scored, count * 2);
-const line = (c: ArkMomentCandidate) => `${c.score.toFixed(1).padStart(5)}  ${c.eventId.padEnd(7)} ${c.type.padEnd(10)} ${c.at.slice(5, 16).replace("T", " ")}  ${c.species}${c.other ? ` / ${c.other}` : ""}  (${c.why.join("; ")})`;
+const only = values.only ? values.only.split(",").map((id) => id.trim()).filter(Boolean) : null;
+const picks = only ? only.map((id) => scored.find((candidate) => candidate.eventId === id)).filter((candidate): candidate is ArkMomentCandidate => Boolean(candidate)) : pickArkMoments(scored, count * 2);
+const hookOf = (c: ArkMomentCandidate) => {
+    try {
+        return arkMomentHook(c.type, planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), c.facts).hook;
+    } catch {
+        return "?";
+    }
+};
+const line = (c: ArkMomentCandidate) => `${c.score.toFixed(1).padStart(5)}  ${c.eventId.padEnd(7)} ${c.type.padEnd(10)} ${c.at.slice(5, 16).replace("T", " ")}  ${c.species}${c.other ? ` / ${c.other}` : ""}  (${c.why.join("; ")})\n         “${hookOf(c)}”`;
 console.log("\nPicks (best first; the rest are backups):");
 for (const pick of picks) console.log(line(pick));
 if (values.list) process.exit(0);
@@ -94,6 +107,7 @@ for (const pick of picks) {
             shot: null,
             replay: pick.eventId,
             moment: pick.type,
+            momentFacts: pick.facts,
             sound: "ark",
             maxSeconds,
             push: 0.05,

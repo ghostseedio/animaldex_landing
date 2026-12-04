@@ -1,6 +1,6 @@
 import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import type {ArkReplayText} from "@/ark-scene/replay/text";
-import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {END_SECONDS, type ArkCue, type ArkMark} from "@/lib/ark-clips/shots";
 
 /**
@@ -18,48 +18,90 @@ const at = (mark: ArkMark, offset: number) => ({mark, offset});
 
 /** "Eastern Gray Squirrel" → "squirrel" is not safe across 600 species: the name as it is, lower-cased after "a". */
 function aName(name: string): string {
-    const article = /^[aeiou]/i.test(name) ? "an" : "a";
+    const article = /^[aeiou]/i.test(name) && !/^(uni|eu|one|use|usu|ura)/i.test(name) ? "an" : "a";
     return `${article} ${name}`;
 }
 
 export type ArkMomentHook = {hook: string; tease: string | null};
 
-/** The first three seconds' words (upper-case on screen) and the line under them as the act begins. */
-export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay): ArkMomentHook {
+const ordinal = (n: number) => {
+    const tens = n % 100;
+    const suffix = tens >= 11 && tens <= 13 ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th";
+    return `${n}${suffix}`;
+};
+/** "20 hours", "2 days" (whole days from 36 h). */
+const span = (hours: number) => (hours >= 36 ? `${Math.floor(hours / 24)} days` : `${hours} hours`);
+/** The species in the plural, as the Ark's other words make it ("Grey Herons"; "Indian Peafowl" kept). */
+const plural = (name: string) => (/(s|fowl|deer|sheep|moose|bison|fish|elk|reindeer|buffalo)$/i.test(name) ? name : `${name}s`);
+
+/**
+ * The first seconds' words (upper-case on screen) and the line under them as the act begins. v2 (coordinator 70: "specific
+ * and curious ... from the record's real facts ... never generic"): the record's facts first (`ArkMomentFacts`: hungry
+ * for how long, the how-manieth try, the generation born aboard, the litter), the species always named; a plain line only
+ * when the log says nothing more. Every claim is the log's: nothing invented, nothing about any player.
+ */
+export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null = null): ArkMomentHook {
+    const {hook, tease} = hookOf(type, replay, facts);
+    return {hook: hook.charAt(0).toUpperCase() + hook.slice(1), tease};
+}
+
+function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null): ArkMomentHook {
     const by = (role: string) => replay.cast.find((member) => member.role === role)?.record.name ?? null;
     const first = replay.cast[0]?.record.name ?? replay.species.name;
-    const young = replay.cast.filter((member) => member.role === "young").length;
+    const species = replay.species.name || first;
+    const f = facts ?? {};
     switch (type) {
-        case "hunt":
-            return {hook: `${by("predator") ?? first} on the hunt`, tease: by("prey") ? `Its target: ${aName(by("prey")!)}` : null};
-        case "escape":
-            return {hook: `${by("prey") ?? first} vs ${by("predator") ?? "a hunter"}`, tease: "Can it get away?"};
+        case "hunt": {
+            const hunter = by("predator") ?? first;
+            const prey = by("prey");
+            const tease = prey ? `Its target: ${aName(prey)}` : null;
+            if ((f.hungryHours ?? 0) >= 12) return {hook: `This ${hunter} has been hungry for ${span(f.hungryHours!)}`, tease};
+            if ((f.sinceMealHours ?? 0) >= 12) return {hook: `${span(f.sinceMealHours!)} since this ${hunter} last ate`, tease};
+            if (prey && f.preyDays !== undefined) return {hook: `${aName(hunter)} and a ${f.preyDays <= 1 ? "day-old" : `${f.preyDays}-day-old`} ${prey}`, tease: null};
+            if (f.generation) return {hook: `Born on the Ark. Now this ${hunter} hunts`, tease};
+            return {hook: prey ? `${aName(hunter)} picks out ${aName(prey)}` : `${aName(hunter)} on the hunt`, tease: prey ? "Watch the strike" : null};
+        }
+        case "escape": {
+            const prey = by("prey") ?? first;
+            const hunter = by("predator") ?? "a hunter";
+            if ((f.hungryHours ?? 0) >= 12) return {hook: `A ${hunter}, hungry for ${span(f.hungryHours!)}, spots ${aName(prey)}`, tease: "Can it get away?"};
+            return {hook: `Can this ${prey} outrun ${aName(hunter)}?`, tease: null};
+        }
         case "forage":
-            return {hook: `${first} finds a meal`, tease: null};
+            return {hook: `${aName(first)} finds a meal`, tease: null};
         case "birth":
-            return {hook: `New life on the Ark`, tease: young > 1 ? `${young} young ${replay.species.name || first}s` : `A young ${replay.species.name || first}`};
-        case "hatch":
-            return {hook: `Hatching day`, tease: `${replay.species.name || first} eggs are hatching`};
-        case "courtship":
-            return {hook: `Two ${replay.species.name || first}s meet`, tease: "A pair on the Ark"};
+        case "hatch": {
+            const young = f.litter ?? replay.cast.filter((member) => member.role === "young").length;
+            const what = type === "hatch" ? "hatched" : "born";
+            if (f.generation && f.generation >= 2) return {hook: `The ${ordinal(f.generation + 1)} generation of ${plural(species)} ${what} on the Ark`, tease: young > 1 ? `${young} young, with their parents` : null};
+            if (young > 1) return {hook: `${young} baby ${plural(species)}, ${what} on the Ark`, tease: null};
+            return {hook: `A baby ${species}, ${what} on the Ark`, tease: null};
+        }
+        case "courtship": {
+            if (f.rebond) return {hook: `Two ${plural(species)} find each other again`, tease: null};
+            if ((f.attempts ?? 0) >= 2) return {hook: `Will the ${ordinal(f.attempts!)} try work for these ${plural(species)}?`, tease: null};
+            if (f.generation && f.generation >= 2) return {hook: `${plural(species)} born on the Ark, ${ordinal(f.generation)} generation, pair up`, tease: null};
+            return {hook: `Two ${plural(species)} court on the Ark`, tease: null};
+        }
         case "extinction":
-            return {hook: `The last ${replay.species.name || first}`, tease: "The last of its kind on the Ark"};
+            return {hook: `The last ${species} on the Ark`, tease: "The last of its kind"};
         case "death":
-            return {hook: `The end of a long life`, tease: null};
+            return {hook: f.daysAboard ? `${aName(species)}, ${f.daysAboard} days on the Ark` : `The end of a long life`, tease: null};
     }
 }
 
 /**
- * The moment's cues: hook, the tease as the act begins, the record's sentence as it ends, the "real animals" line,
- * the end card (THE ARK · animaldex.app/ark). `text`: `arkReplayText` of the replay (its headline is the record's).
+ * The moment's cues, at v2's pace (a hook in the first second and a half, the act on screen by about two seconds in,
+ * `trim.ts` ARK_MOMENT_PACE): the hook; the tease as the act begins; the record's own sentence as it ends (the payoff:
+ * what happened is the record's, never invented); the "real animals" line; the end card (THE ARK · animaldex.app/ark).
+ * `text`: `arkReplayText` of the replay (its headline is the record's).
  */
-export function arkMomentCues(type: ArkMomentType, replay: ArkEventReplay, text: ArkReplayText): ArkCue[] {
-    const {hook, tease} = arkMomentHook(type, replay);
-    const cues: ArkCue[] = [{kind: "hook", text: hook.toUpperCase(), from: at("start", 0), to: at("start", 3.2)}];
-    if (tease) cues.push({kind: "caption", text: tease, from: at("act", -0.6), to: at("act", 3.6)});
-    // The record's own sentence, as the act ends (an escape: "… got away from …"; a hunt: "… ate …").
-    cues.push({kind: "caption", label: "From the Ark’s record", text: text.headline, from: at("actEnd", -3.4), to: at("actEnd", 0.6)});
-    cues.push({kind: "caption", text: ARK_MOMENT_REAL_LINE, from: at("actEnd", 0.9), to: at("end", 0)});
+export function arkMomentCues(type: ArkMomentType, replay: ArkEventReplay, text: ArkReplayText, facts: ArkMomentFacts | null = null): ArkCue[] {
+    const {hook, tease} = arkMomentHook(type, replay, facts);
+    const cues: ArkCue[] = [{kind: "hook", text: hook.toUpperCase(), from: at("start", 0), to: at("start", 2.2)}];
+    if (tease) cues.push({kind: "caption", text: tease, from: at("act", -0.3), to: at("act", 2.6)});
+    cues.push({kind: "caption", label: "From the Ark’s record", text: text.headline, from: at("actEnd", -2.6), to: at("actEnd", 0.8)});
+    cues.push({kind: "caption", text: ARK_MOMENT_REAL_LINE, from: at("actEnd", 1.0), to: at("end", 0)});
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
     return cues;
 }

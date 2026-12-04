@@ -21,20 +21,28 @@ const KEEP_ACT_END = 4.6;
 /** Shorter cuts than this are not made (a jump of a few frames looks like a glitch). */
 const MIN_CUT = 0.8;
 
-export function arkTrimCuts(marks: ArkMarks, maxSeconds: number): ArkCut[] {
+/**
+ * Moments v2's pace (coordinator 70: "a 1 s hook, the action, a payoff, then the end card"): the wait always cut, the
+ * act on screen by about two seconds in, never shorter than `least` seconds in all.
+ */
+export type ArkTrimPace = {keepStart: number; keepBeforeAct: number; least: number};
+export const ARK_MOMENT_PACE: ArkTrimPace = {keepStart: 1.2, keepBeforeAct: 0.8, least: 15};
+
+export function arkTrimCuts(marks: ArkMarks, maxSeconds: number, pace: ArkTrimPace | null = null): ArkCut[] {
     let over = marks.total - maxSeconds;
-    if (!(over > 0.05)) return [];
+    const keepStart = pace?.keepStart ?? KEEP_START;
     const cuts: ArkCut[] = [];
-    const take = (from: number, to: number) => {
-        const length = Math.min(to - from, over);
+    const take = (from: number, to: number, most = over) => {
+        const length = Math.min(to - from, most);
         if (length < MIN_CUT) return;
         cuts.push({from: round(from), to: round(from + length)});
         over -= length;
     };
-    // 1. The wait before the act.
-    take(KEEP_START, marks.act - KEEP_BEFORE_ACT);
+    // 1. The wait before the act (with a pace: always, as far as the clip may shorten).
+    if (pace) take(keepStart, marks.act - pace.keepBeforeAct, marks.total - pace.least);
+    else if (over > 0.05) take(keepStart, marks.act - KEEP_BEFORE_ACT);
     // 2. The middle of the act (a long chase, a long walk to a mate).
-    if (over > 0.05) take(Math.max(marks.act + KEEP_ACT_START, KEEP_START), marks.actEnd - KEEP_ACT_END);
+    if (over > 0.05) take(Math.max(marks.act + KEEP_ACT_START, keepStart), marks.actEnd - KEEP_ACT_END);
     return cuts;
 }
 
