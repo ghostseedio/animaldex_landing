@@ -133,7 +133,7 @@ function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
     const a = b.act;
     if (!isObj(a) || !isId(a.id) || !isNum(a.step) || !isNum(a.at) || !isNum(a.t) || !(HUNT_RESULTS as readonly unknown[]).includes(a.result)) return null;
     if (!(a.preyId === null || isId(a.preyId))) return null;
-    return {ok: true, act: {id: a.id, step: a.step, at: a.at, t: a.t, result: a.result as HuntAct["result"], preyId: (a.preyId as string | null) ?? null}};
+    return {ok: true, act: {id: a.id, step: a.step, at: a.at, t: a.t, result: a.result as HuntAct["result"], preyId: (a.preyId as string | null) ?? null, ...(a.ate === false ? {ate: false} : {})}};
 }
 
 function readBond(b: Obj): BondAnswer | null {

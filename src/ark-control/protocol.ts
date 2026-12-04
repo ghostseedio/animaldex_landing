@@ -463,6 +463,8 @@ export type ServerAct =
           at: number;
           /** A bond: the Ark day of the next daily breeding. */
           decidesAt?: number;
+          /** A hunt `caught` by a sated hunter: false (it killed, didn't eat; the carcass stays). Absent: it ate. */
+          ate?: boolean;
       }
     | {t: "act"; act: "void"; actId: string; reason: VoidReason}
     | {t: "act"; act: "refusal"; seq: number; code: RefusalCode}
@@ -619,6 +621,10 @@ function readServerAct(m: Obj): ServerAct | null {
             if (m.decidesAt !== undefined) {
                 if (!isFiniteNum(m.decidesAt)) return null;
                 out.decidesAt = m.decidesAt;
+            }
+            if (m.ate !== undefined) {
+                if (m.ate !== false || out.result !== "caught") return null;
+                out.ate = false;
             }
             return out;
         }

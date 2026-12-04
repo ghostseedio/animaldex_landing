@@ -182,7 +182,7 @@ const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry}));
 }
 
 const app = new ControlApp({

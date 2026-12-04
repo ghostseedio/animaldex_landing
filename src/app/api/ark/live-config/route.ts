@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
-import {LIVE_OFF, liveConfigOf, liveDev, liveDevUser, readReachable} from "@/lib/ark-live-config";
+import {LIVE_OFF, liveConfigOf, liveDev, liveDevActs, liveDevUser, readReachable} from "@/lib/ark-live-config";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supabase/server";
 
@@ -23,13 +23,13 @@ const PUBLIC = {"Cache-Control": "public, max-age=30, s-maxage=30"} as const;
  */
 export async function GET() {
     const reachable = await readReachable();
-    if (liveDevUser()) return NextResponse.json(liveConfigOf(reachable, {on: false}, {allowed: true}), {headers: PRIVATE});
+    if (liveDevUser()) return NextResponse.json(liveConfigOf(reachable, {on: false}, {allowed: true, ...liveDevActs()}), {headers: PRIVATE});
     const signedIn = requestHasSupabaseAuthCookie(cookies().getAll());
     if (signedIn) {
         const supabase = createSupabaseServerClient();
         const user = supabase ? (await supabase.auth.getUser().catch(() => null))?.data.user ?? null : null;
         if (supabase && user) {
-            if (liveDev()) return NextResponse.json(liveConfigOf(reachable, {on: false}, {allowed: true}), {headers: PRIVATE});
+            if (liveDev()) return NextResponse.json(liveConfigOf(reachable, {on: false}, {allowed: true, ...liveDevActs()}), {headers: PRIVATE});
             const [status, own] = await Promise.all([supabase.rpc("voyage_player_status_v1"), supabase.rpc("voyage_control_allowed_v1")]);
             if (status.error || own.error) return NextResponse.json({...LIVE_OFF, reachable, allowed: false, reason: "off"}, {headers: PRIVATE});
             return NextResponse.json(liveConfigOf(reachable, status.data, own.data), {headers: PRIVATE});

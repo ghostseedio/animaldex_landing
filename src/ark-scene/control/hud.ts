@@ -43,6 +43,10 @@ export const HUD_WORDS = {
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
     /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
     greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats within reach", noPartner: "No partner within reach"},
+    /** Hunt while not hungry (owner: "if their animal has no hunger it won't eat but it can still hunt"). */
+    sated: "Not hungry: it can kill but won't eat",
+    /** A sated hunter's kill (`ate: false`): it leaves the carcass for scavengers. */
+    caughtSated: "Caught, but it isn't hungry: it leaves the carcass",
     bond: "They paired: the Ark decides at the next breeding",
     made: "Done"
 } as const;
@@ -265,6 +269,14 @@ export class ControlHud {
             b.type = "button";
             b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"}`;
             b.textContent = action.label;
+            // Its reason in the button, not only its tooltip (owner: no greyed button without a reason shown; touch has none).
+            if (action.why) {
+                const why = doc.createElement("span");
+                why.className = "block text-[10px] font-normal leading-tight opacity-85";
+                why.textContent = action.why;
+                why.dataset.arkButtonWhy = "";
+                b.append(why);
+            }
             b.dataset.arkButton = action.id;
             const key = this.o.touch ? null : keyForButton(action.index);
             const title = [action.why, key ? `Key ${key}` : null].filter(Boolean).join(" · ");

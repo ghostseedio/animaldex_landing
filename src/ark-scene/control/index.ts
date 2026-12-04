@@ -23,6 +23,7 @@ import {jumpOf} from "@/ark-control/jump";
 import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
+import {METER_FLAG} from "@/ark-control/protocol";
 import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
@@ -342,6 +343,11 @@ export class LiveDriver implements ControlDriver {
         return this.meter !== null && this.meter.stamina < STRIKE_MIN_STAMINA;
     }
 
+    /** Not hungry by the server's last METER (its HUNGRY flag, from engine-live's dueFrom). */
+    private sated(): boolean {
+        return this.meter !== null && (this.meter.flags & METER_FLAG.HUNGRY) === 0;
+    }
+
     actions(): ActionState[] {
         const waiting = this.pending.size > 0;
         return this.buttons.map((b, index) => {
@@ -349,7 +355,8 @@ export class LiveDriver implements ControlDriver {
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
                 const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() ? HUD_WORDS.greyed.noPrey : null;
-                return {...base, enabled: why === null, why};
+                // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
+                return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
             if (b.kind === "court") {
                 const why = waiting ? HUD_WORDS.refusal.not_now : !this.targets.court?.() ? HUD_WORDS.greyed.noPartner : null;
@@ -388,6 +395,7 @@ export class LiveDriver implements ControlDriver {
 
     /** The line for an outcome the actor gets (`HUD_WORDS`): only the engine's result. */
     static outcomeText(act: Extract<ServerAct, {act: "outcome"}>): string {
+        if (act.kind === "hunt" && act.result === "caught" && act.ate === false) return HUD_WORDS.caughtSated;
         return act.kind === "hunt" ? outcomeLine({kind: "hunt", result: act.result as HuntResult}) : act.kind === "bond" ? outcomeLine({kind: "bond"}) : outcomeLine({kind: "move"});
     }
 

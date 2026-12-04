@@ -244,6 +244,7 @@ function perchLimb(perchId: string | null): {radius: number} | null {
     return radius > 0 ? {radius} : null;
 }
 // Grounding (motion 100x pass, lane L3): true bases, the drawn ground, perches on real branches, the runtime check.
+import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
 import {benthicCreep, edgeBase, inPlaceLift, livesUnderWater, shadowFootprint, wadeBase} from "@/ark-scene/grounding/contact";
 import {placedTrunk} from "@/ark-scene/tree-climb";
 import {attachPoint, drawnContactGap, gripSoleDrop, groundedLevelBase, groundedStand, groundingCheck, groundingRules, hangPointAt, scheduledPerch, standsOnGround, surfaceContactGap} from "@/ark-scene/grounding/hook";
@@ -14827,7 +14828,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15021,6 +15022,29 @@ const walkOf = (slug: string): number => {
             if (!best) return null;
             const prey = intelProfile(best.animal.model_slug, null, best.stats.intelligence);
             return {id: best.animal.id, name: encounterName(best), length: best.length, flight: prey.flight};
+        },
+        // (PC-FEEL item 3, live: what Hunt strikes: the nearest animal its kind eats (practicePrey's rule) drawn within a
+        // strike's reach of its mouth (ark-control's contact: `MOUTH_SHARE` of its length ahead, then 0.35·its length +
+        // 0.25·the prey's, measured here from its middle in any direction; the server checks the real contact).)
+        liveStrike: (id: string) => {
+            const me = findEntry(id);
+            if (!me?.middle) return null;
+            const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
+            const rig = rigs.get(me.animal.model_slug);
+            const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
+            let best: Entry | null = null;
+            let bd = Infinity;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
+                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                const reach = MOUTH_SHARE * me.length + strikeReach(me.length, e.length) + 0.5 * e.length;
+                if (d > reach || d >= bd || (e.air > 0.5 && !flies)) continue;
+                const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
+                if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) continue;
+                best = e;
+                bd = d;
+            }
+            return best ? {kind: "animal" as const, id: best.animal.id} : null;
         },
         practicePreyAt: (id: string) => {
             const e = findEntry(id);

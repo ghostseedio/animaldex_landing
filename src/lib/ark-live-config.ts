@@ -97,6 +97,14 @@ export function liveDevUser(): string | null {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : null;
 }
 
+/**
+ * Development only (with `liveDev`): `ARK_LIVE_DEV_ACTS=1` answers the act flags on (Hunt, the kind's buttons, Court,
+ * PvP), so the act buttons can be tried on localhost against a local ark-control. Never read in a production build.
+ */
+export function liveDevActs(): {hunting?: boolean; pvp?: boolean; signatures?: boolean; mating?: boolean} {
+    return liveDev() && process.env.ARK_LIVE_DEV_ACTS === "1" ? {hunting: true, pvp: true, signatures: true, mating: true} : {};
+}
+
 /** Where the server reads ark-control's health: `ARK_CONTROL_HEALTH_URL`, else the site's own `/live/health` (dev: the local server). */
 export function healthUrl(): string {
     const given = process.env.ARK_CONTROL_HEALTH_URL;

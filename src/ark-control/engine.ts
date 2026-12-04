@@ -53,7 +53,8 @@ export type SessionCheck = CheckFacts & {
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
 export type HuntRequest = SessionEnvelope & {target: StrikeTarget; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "pen"};
-export type HuntAct = {id: string; step: number; at: number; t: number; result: HuntResult; preyId: string | null};
+/** `ate: false`: a sated hunter's kill (owner 2026-12-04, ARK-FOOD): caught, not eaten, the carcass left. Absent: it ate (a replay leaves it out). */
+export type HuntAct = {id: string; step: number; at: number; t: number; result: HuntResult; preyId: string | null; ate?: boolean};
 
 /** `/v1/bond` (§3.5): `check` before an offer, `record` after consent (or at once for an offline partner). */
 export type BondRequest = SessionEnvelope & {mode: "check" | "record"; partnerId: string; consent?: {partnerSessionId: string; acceptedAt: number}};

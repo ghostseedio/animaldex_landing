@@ -1152,6 +1152,8 @@ export class Room {
         const outcome: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: act.id, kind: "hunt", result: act.result, hunterIdx: s.idx, at: act.at};
         if (prey) outcome.preyIdx = prey.idx;
         if (act.preyId) outcome.preyId = act.preyId;
+        // A sated hunter's kill (ARK-FOOD): caught, not eaten; the page says it leaves the carcass.
+        if (act.result === "caught" && act.ate === false) outcome.ate = false;
         this.sendOutcome(s, seq, outcome);
         // A controlled prey caught or spared loses control at once (live-intents §3.4); a bite leaves it.
         if (prey && act.result === "caught") void this.release(prey, "caught");

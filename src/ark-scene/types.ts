@@ -621,6 +621,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceCourt?: (id: string, clips: readonly string[]) => {line: string} | null;
     /** Practice (PC-FEEL item 3): the nearest prey the steered one's kind eats (food links and size), or null: none near. */
     practicePrey?: (id: string) => {id: string; name: string; length: number; flight: number} | null;
+    /** Live (PC-FEEL item 3): what Hunt strikes now: the nearest animal its kind eats within a strike's reach, or null. */
+    liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
     /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
     practicePreyAt?: (id: string) => {x: number; z: number} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
