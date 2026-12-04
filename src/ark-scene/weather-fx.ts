@@ -37,7 +37,7 @@ import {
     type PerspectiveCamera,
     type WebGLRenderer
 } from "three";
-import {ARK_DAYLIGHT, ARK_TIME} from "@/ark-scene/glsl";
+import {ARK_DAYLIGHT, ARK_LIGHTNING, ARK_TIME} from "@/ark-scene/glsl";
 import {keepFrameAlpha} from "@/ark-scene/traces";
 import type {QualityTier} from "@/ark-scene/post";
 
@@ -50,6 +50,8 @@ export type WeatherFxInput = {
     storm: number;
     /** 0–1 this frame's lightning (`lightningAt`). */
     lightning: number;
+    /** Where this frame's flash is (`lightningPlace`: the thunder's bearing and distance); none, overhead and near. */
+    lightningPlace?: {bearing: number; distanceKm: number} | null;
     seaLevel: number;
     underwater: boolean;
     /** The drawn ground's height (m): rain rings only where water lies over it, never on the grass. */
@@ -415,11 +417,23 @@ export class WeatherFx {
             this.fogColour.lerpColors(horizon, this.fogColour, 0.45 * haze);
             fog.color.copy(this.fogColour);
         }
-        // Lightning: the whole picture flashes (no flash with reduced motion).
-        const flash = this.reducedMotion ? 0 : Math.min(Math.max(input.lightning, 0), 1);
+        // Lightning (no flash with reduced motion): the cloud lit where it struck (LOOK brief 3: `ARK_LIGHTNING`, at the
+        // thunder's bearing, the cloud base 2 km up: a far flash low on the horizon, a near one high and wide), and the
+        // whole picture flashes, a far one much less.
+        // (Development: `__arkFlash` holds one flash for a still.)
+        const held = process.env.NODE_ENV !== "production" ? (globalThis as {__arkFlash?: {strength: number; bearing: number; distanceKm: number}}).__arkFlash : undefined;
+        const flash = this.reducedMotion ? 0 : Math.min(Math.max(held?.strength ?? input.lightning, 0), 1);
+        const place = held ?? input.lightningPlace ?? null;
+        const near = place ? Math.min(Math.max(1.8 / place.distanceKm, 0.2), 1) : 1;
+        if (flash > 0 && !input.underwater) {
+            const km = place?.distanceKm ?? 1;
+            const up = Math.atan2(2, km);
+            const bearing = place?.bearing ?? 0;
+            ARK_LIGHTNING.value.set(Math.sin(bearing) * Math.cos(up), Math.sin(up), Math.cos(bearing) * Math.cos(up), flash);
+        } else ARK_LIGHTNING.value.w = 0;
         // Under rain the day is duller (the sun's own dimming is the lighting's, by the cloud); a flash lights it all.
         const dull = Math.min(0.32 * rain + 0.12 * input.storm, 0.38);
-        renderer.toneMappingExposure = this.baseExposure * (1 - dull) * (1 + 1.6 * flash);
+        renderer.toneMappingExposure = this.baseExposure * (1 - dull) * (1 + 1.6 * flash * (0.3 + 0.7 * near));
         this.now.rain = showRain ? rain : 0;
         this.now.haze = haze;
         this.now.flash = flash;

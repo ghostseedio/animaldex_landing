@@ -43,7 +43,7 @@ import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
 /** The CC0 sky (docs/ark-credits.md): where its sun is, as a bearing round y (atan2(z, x)), to turn it onto the scene's sun. */
 const HDRI_SUN_BEARING = 0.59;
 import {cloudGlowAt} from "@/ark-scene/cloud-glow";
-import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_LIGHTNING, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
 import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
@@ -135,6 +135,7 @@ uniform float daylight;
 uniform vec3 realSun;
 uniform vec3 glow;
 uniform float glowStrength;
+uniform vec4 lightning;
 varying vec3 vDirection;
 ${NOISE_GLSL}
 void main() {
@@ -162,7 +163,18 @@ void main() {
         colour = colour * (1.0 - 0.55 * s) + glow * s * 0.95;
     }
     float fade = smoothstep(0.0, 0.12, d.y);
-    gl_FragColor = vec4(colour, density * fade * mix(0.55, 0.95, cover));
+    float alpha = density * fade * mix(0.55, 0.95, cover);
+    // LOOK brief 3: lightning lights the cloud from inside where it struck (ARK_LIGHTNING: the thunder's bearing; a near
+    // one high and wide, a far one a low glow on the horizon), the thick cloud most, the thin a little.
+    if (lightning.w > 0.0) {
+        float reach = mix(0.16, 0.95, lightning.y);
+        float off = acos(clamp(dot(d, lightning.xyz), -1.0, 1.0)) / reach;
+        float lit = lightning.w * exp(-off * off * 2.0) * smoothstep(-0.02, 0.06, d.y);
+        float inside = 0.35 + 0.65 * smoothstep(thresh - 0.1, thresh + 0.3, base);
+        colour += vec3(0.78, 0.82, 1.0) * lit * inside * 2.4;
+        alpha = max(alpha, lit * inside * 0.75 * fade);
+    }
+    gl_FragColor = vec4(colour, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
 }`;
@@ -272,7 +284,7 @@ export class ArkLighting {
         this.cloudMaterial = new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: CLOUD_FRAGMENT,
-            uniforms: {arkTime: ARK_TIME, arkWind: ARK_WIND, sunDirection: ARK_SUN, sunColour: {value: new Color("#fff4e0")}, skyTint: {value: new Color("#9fb6cc")}, cover: ARK_ENV.cloud, daylight: ARK_DAYLIGHT, realSun: {value: new Vector3(0, 1, 0)}, glow: {value: new Color()}, glowStrength: {value: 0}},
+            uniforms: {arkTime: ARK_TIME, arkWind: ARK_WIND, sunDirection: ARK_SUN, sunColour: {value: new Color("#fff4e0")}, skyTint: {value: new Color("#9fb6cc")}, cover: ARK_ENV.cloud, daylight: ARK_DAYLIGHT, realSun: {value: new Vector3(0, 1, 0)}, glow: {value: new Color()}, glowStrength: {value: 0}, lightning: ARK_LIGHTNING},
             side: BackSide,
             transparent: true,
             depthWrite: false,

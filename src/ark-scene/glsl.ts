@@ -3,7 +3,7 @@
  * shadows, and value noise in world space.
  */
 
-import {Color, Vector2, Vector3} from "three";
+import {Color, Vector2, Vector3, Vector4} from "three";
 // Lane LOOK: the air (aerial perspective) rides in three's fog chunks, installed before any material is made.
 import "@/ark-scene/air";
 
@@ -30,6 +30,12 @@ export const ARK_WIND = {value: new Vector2(0.8, 0.35)};
  * `ArkSceneHandle.setEnvironment` pins them): sea level (m), ground wetness, snow cover, wind and storm (0–1), rain.
  */
 export const ARK_ENV = {seaLevel: {value: 0}, wetness: {value: 0}, snow: {value: 0}, wind: {value: 0.35}, storm: {value: 0}, cloud: {value: 0.3}, /** Rain falling now, 0–1 (the town's puddles ripple). */ rain: {value: 0}, /** Lane LOOK brief 3: the weather's rainbow and its puddles (0–1, `weatherAt`). */ rainbow: {value: 0}, puddles: {value: 0}};
+
+/**
+ * Lane LOOK brief 3: this frame's lightning in the sky: xyz the way to where it lit the cloud (unit), w how bright (0 none).
+ * Set by the weather effects (`weather-fx.ts`, none with reduced motion), read by the cloud deck (`lighting.ts`).
+ */
+export const ARK_LIGHTNING = {value: new Vector4(0, 1, 0, 0)};
 
 export const NOISE_GLSL = `
 float arkHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

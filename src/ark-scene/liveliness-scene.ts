@@ -13,7 +13,7 @@
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {Color, Group, Vector3, type Fog, type PerspectiveCamera, type WebGLRenderer} from "three";
 import {ArkAudio, type ArkAudioAnimal, type ArkAudioBed} from "@/ark-scene/ark-audio";
-import {ambientCredits, AMBIENT_THUNDER, bedUrl, selectAmbientBeds, thunderClaps, type AmbientInput} from "@/ark-scene/ambient-beds";
+import {ambientCredits, AMBIENT_THUNDER, bedUrl, LIGHTNING_SLOT_MS, lightningPlace, selectAmbientBeds, thunderClaps, type AmbientInput} from "@/ark-scene/ambient-beds";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {sizeOf} from "@/ark-scene/ark-variation";
@@ -1020,7 +1020,7 @@ export class ArkLiveliness {
         const underwater = camera.position.y < waterLevelAt(camera.position.x, camera.position.z, this.seaLevel) - 0.02;
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
-        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
+        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
         this.traces.step(elapsed);
         // Sound: the animals heard this frame, the beds round the camera (a few times a second).
         if (this.audio.playing) {

@@ -461,6 +461,19 @@ const FLASH_SLOT_MS = 2300;
 /** Kilometres a second. */
 const SOUND_SPEED_KM_S = 0.343;
 const THUNDER_MAX_KM = 8;
+/** `lightningAt`'s grid (ms): the slot a moment's flash is in. */
+export const LIGHTNING_SLOT_MS = FLASH_SLOT_MS;
+
+/**
+ * Where a slot's flash is: a seeded bearing (radians, world x = sin, z = cos) and distance (0.6–8 km, mostly far). The
+ * thunder's (below) and the sky's flash (lane LOOK brief 3: the cloud lit at that bearing, `weather-fx.ts`), so they agree.
+ */
+export function lightningPlace(slot: number, seed = "ark"): {bearing: number; distanceKm: number} {
+    return {
+        bearing: unit(seed, "thunder-dir", slot) * Math.PI * 2,
+        distanceKm: Math.round((0.6 + (THUNDER_MAX_KM - 0.6) * Math.pow(unit(seed, "thunder-km", slot), 1.4)) * 100) / 100
+    };
+}
 
 /**
  * The lightning flashes between `fromMs` and `toMs`, as `lightningAt` draws
@@ -508,11 +521,10 @@ export function thunderClaps(input: {fromMs: number; toMs: number; storm: number
     const lead = (THUNDER_MAX_KM / SOUND_SPEED_KM_S) * 1000;
     return lightningFlashes(input.fromMs - lead, input.toMs, storm, seed)
         .map(({at, slot}) => {
-            const distanceKm = Math.round((0.6 + (THUNDER_MAX_KM - 0.6) * Math.pow(unit(seed, "thunder-km", slot), 1.4)) * 100) / 100;
+            const {distanceKm, bearing} = lightningPlace(slot, seed);
             const near = distanceKm < def.nearKm;
             const id = near ? def.near.id : def.far.id;
             const gain = Math.round(def.level * Math.min(Math.max(1.8 / distanceKm, 0.12), 1) * (0.6 + 0.4 * storm) * 1000) / 1000;
-            const bearing = unit(seed, "thunder-dir", slot) * Math.PI * 2;
             const clap: AmbientThunderClap = {
                 id,
                 url: bedUrl(id, format, base),
