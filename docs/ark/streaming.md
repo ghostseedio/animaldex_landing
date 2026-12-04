@@ -45,11 +45,11 @@ The badges, labels, HUD counts and population are data and are always there.
 
 | Tier | Render distance | Hysteresis | Haze (radial distance → depth) | JS heap budget | GPU budget |
 |---|---|---|---|---|---|
-| high | 960 m | 40 m | 0.7 → 1.0 of the distance | 768 MB | 512 MB |
-| medium | 640 m | 32 m | 0.7 → 1.0 | 512 MB | 320 MB |
-| low (and the lighter view) | 440 m | 26 m | 0.7 → 1.0 | 384 MB | 192 MB |
+| high | 960 m | 40 m | 0.7 → 1.0 of the distance | 1,120 MB | 512 MB |
+| medium | 640 m | 32 m | 0.7 → 1.0 | 750 MB | 320 MB |
+| low (and the lighter view) | 440 m | 26 m | 0.7 → 1.0 | 560 MB | 192 MB |
 
-The budgets are about twice the peaks measured on the real Ark (§7), so today's island never pulls its distance in.
+The budgets are about twice the peaks measured on the real Ark (§7), so today's island never pulls its distance in. Re-based ×1.46 on 2026-12-05: Chrome's `usedJSHeapSize` now counts typed arrays' backing stores (a mid Android on low reads 446 MB at rest: 201 MB JS heap + 244 MB backing stores), and a budget may reach 0.75 of `jsHeapSizeLimit` (was 0.5).
 
 - **Sized for Part C.** On today's island (land within about 112 m of the middle, and an eye at most about 460 m out), every chunk is `in` from every view the camera can take on medium and high. The test sweeps targets, distances, polar angles and azimuths. The low tier's 440 m covers both home views: the phone's far shore is about 415 m off. So **the default view is unchanged on every tier**, and the visual CI is unchanged.
 - **The haze is the scene's own fog, pulled in** (`haze.ts`). The fog's `near` and `far` become accessors: whoever sets them (the scene, the weather) sets the base, and three reads the nearer of the base and the haze.

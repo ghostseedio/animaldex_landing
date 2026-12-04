@@ -195,15 +195,15 @@ test("streaming: the tier from what the device says", () => {
     assert.equal(tierOnTrial({coarse: true, cores: 6, coresHidden: false, memoryGB: null, heapLimitMB: null}), false);
     // (A count nobody gave and nobody hides is still four: an unknown browser on a touch device starts low.)
     assert.equal(chooseTier({coarse: true, cores: null, memoryGB: null, heapLimitMB: null}), "low");
-    // The heap budget is never over half the heap's own limit.
-    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, 512), 256);
+    // The heap budget is never over 0.75 of the heap's own limit (the reading counts backing stores outside it, 12-05).
+    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, 512), 384);
     assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, null), ARK_STREAM_TIERS.medium.memory.heapMB);
 });
 
 test("streaming: memory pressure pulls the distance in, to a floor, then asks for a lower tier; calm lets it out", () => {
     const tier = ARK_STREAM_TIERS.medium;
     let state = {scale: 1, calmFor: 0, drop: false};
-    state = stepRenderScale(state.scale, {heapMB: 600, gpuMB: 10}, tier, 0);
+    state = stepRenderScale(state.scale, {heapMB: 800, gpuMB: 10}, tier, 0);
     assert.ok(Math.abs(state.scale - 0.85) < 1e-9);
     for (let i = 0; i < 5; i++) state = stepRenderScale(state.scale, {heapMB: 10, gpuMB: 400}, tier, 0);
     assert.equal(state.scale, MIN_RENDER_SCALE);
@@ -223,15 +223,19 @@ test("streaming: a desktop pointer never starts on the high tier, and gets a des
     assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, 4096, true), DESKTOP_HEAP_MOST_MB);
     assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, 2048, true), 2048 * 0.4);
     // Never under the tier's own budget, and nothing changes where the browser does not say its heap.
-    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.high, 1024, true), 512);
+    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.high, 1024, true), 768);
     assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, null, true), ARK_STREAM_TIERS.medium.memory.heapMB);
     // Phones (and recordings) keep today's budgets.
     assert.equal(heapBudgetMB(ARK_STREAM_TIERS.medium, 4096), ARK_STREAM_TIERS.medium.memory.heapMB);
-    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.low, 1024), 384);
-    // The desktop world's 700 MB heap floor on medium: no pull-in, no drop; the same reading on a phone pulls in.
-    const desk = stepRenderScale(1, {heapMB: 700, gpuMB: 10}, ARK_STREAM_TIERS.medium, 0, 4096, true);
+    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.low, 1024), 560);
+    // (A 2 GB phone's 512 MB heap limit: 0.75 of it, 384.)
+    assert.equal(heapBudgetMB(ARK_STREAM_TIERS.low, 512), 384);
+    // Re-based on what the reading counts (12-05): a mid Android at rest on low reads 446 MB; that is no pressure.
+    assert.deepEqual(stepRenderScale(1, {heapMB: 446, gpuMB: 10}, ARK_STREAM_TIERS.low, 0, 4096), {scale: 1, calmFor: 0, drop: false});
+    // The desktop world's 800 MB heap floor on medium: no pull-in, no drop; the same reading on a phone pulls in.
+    const desk = stepRenderScale(1, {heapMB: 800, gpuMB: 10}, ARK_STREAM_TIERS.medium, 0, 4096, true);
     assert.deepEqual(desk, {scale: 1, calmFor: 0, drop: false});
-    const phone = stepRenderScale(1, {heapMB: 700, gpuMB: 10}, ARK_STREAM_TIERS.medium, 0, 4096);
+    const phone = stepRenderScale(1, {heapMB: 800, gpuMB: 10}, ARK_STREAM_TIERS.medium, 0, 4096);
     assert.ok(phone.scale < 1);
 });
 

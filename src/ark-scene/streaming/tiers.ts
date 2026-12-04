@@ -29,9 +29,13 @@ export type StreamTier = {
 export const ARK_STREAM_TIERS: Record<StreamTierName, StreamTier> = {
     // Budgets: about twice the peaks measured on the real Ark (3,137 animals, docs/ark/streaming.md §7), so today's
     // island never pulls its distance in; a bigger island reaches them only where it holds more than this one does.
-    high: {renderDistance: 960, hysteresis: 40, mapDistance: 3000, hazeStart: 0.7, memory: {heapMB: 768, gpuMB: 512}},
-    medium: {renderDistance: 640, hysteresis: 32, mapDistance: 2200, hazeStart: 0.7, memory: {heapMB: 512, gpuMB: 320}},
-    low: {renderDistance: 440, hysteresis: 26, mapDistance: 1600, hazeStart: 0.7, memory: {heapMB: 384, gpuMB: 192}}
+    // Re-based ×1.46 (PERF audit, coordinator 70, 12-05): Chrome's `usedJSHeapSize`, the reading these are held to, now
+    // counts typed arrays' backing stores too (geometry, grids): a mid Android on low reads 446 MB at rest after the
+    // load (201 MB of JS heap + 244 MB of backing stores), over the old 384, so the cut fired on every healthy phone.
+    // Low is that rest plus ~25%; medium and high scaled the same. The cut stays the safety net above it.
+    high: {renderDistance: 960, hysteresis: 40, mapDistance: 3000, hazeStart: 0.7, memory: {heapMB: 1120, gpuMB: 512}},
+    medium: {renderDistance: 640, hysteresis: 32, mapDistance: 2200, hazeStart: 0.7, memory: {heapMB: 750, gpuMB: 320}},
+    low: {renderDistance: 440, hysteresis: 26, mapDistance: 1600, hazeStart: 0.7, memory: {heapMB: 560, gpuMB: 192}}
 };
 
 /** The camera this far (m) or more from what it looks at is the map view: no haze at all there. */
@@ -154,15 +158,22 @@ export const DESKTOP_HEAP_SHARE = 0.4;
 export const DESKTOP_HEAP_MOST_MB = 1536;
 
 /**
- * The tier's heap budget, never more than half the heap's own limit where the browser says it.
+ * The share of the heap's own limit (`jsHeapSizeLimit`) a budget may reach. The limit is the JS heap's alone while the
+ * reading also counts backing stores outside it (12-05), so a page legitimately reads more against it than the JS heap
+ * holds: 0.75, where it was 0.5 when the reading was the JS heap only.
+ */
+export const HEAP_LIMIT_SHARE = 0.75;
+
+/**
+ * The tier's heap budget, never more than `HEAP_LIMIT_SHARE` of the heap's own limit where the browser says it.
  *
  * A desktop (PERF-WEB, 2026-11-27): at least `DESKTOP_HEAP_SHARE` of the heap's limit, to `DESKTOP_HEAP_MOST_MB`. The
  * tiers' budgets are a phone's measure: the real world's heap floor on a desktop is 640-746 MB, over the medium tier's
  * 512, so every desktop Chrome was pulled in to the smallest distance and dropped to the low tier at ~75 s (no shadows,
- * no anti-aliasing), and the drop freed nothing. Phones keep their budgets (the 384 MB low gate).
+ * no anti-aliasing), and the drop freed nothing. Phones keep their budgets (the 560 MB low gate).
  */
 export function heapBudgetMB(tier: StreamTier, heapLimitMB: number | null, desktop = false): number {
-    const own = heapLimitMB && heapLimitMB > 0 ? Math.min(tier.memory.heapMB, heapLimitMB * 0.5) : tier.memory.heapMB;
+    const own = heapLimitMB && heapLimitMB > 0 ? Math.min(tier.memory.heapMB, heapLimitMB * HEAP_LIMIT_SHARE) : tier.memory.heapMB;
     if (!desktop || !(heapLimitMB && heapLimitMB > 0)) return own;
     return Math.max(own, Math.min(heapLimitMB * DESKTOP_HEAP_SHARE, DESKTOP_HEAP_MOST_MB));
 }
