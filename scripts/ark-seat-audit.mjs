@@ -241,8 +241,10 @@ const settle = async () => {
                 // (Not seated yet, on its way to its seat, seated before the scenery last changed, or waiting to see whether what it is held on is drawn.)
                 if (!s.solved || s.x !== s.tx || s.y !== s.ty || s.z !== s.tz || s.seen !== window.__arkSeat.solids.version || (s.doubt > 0 && s.doubt < 0.8) || s.gap !== s.gap) moving++;
             }
-            // (The models and the rigs on their way: an animal is its marker until its model is in.)
-            const loading = (window.__arkDebug.library?.busy ? 1 : 0) + (window.__arkDebug.rigs?.busy ? 1 : 0);
+            // (The models the view draws and the rigs on their way: an animal is its marker until its model is in. Not the
+            // whole library: the far models asked up front for animals out of view, PERF 12-04 r3.)
+            const viewLoading = window.__arkSeatProbe.viewLoading ? window.__arkSeatProbe.viewLoading() : Boolean(window.__arkDebug.library?.busy);
+            const loading = (viewLoading ? 1 : 0) + (window.__arkDebug.rigs?.busy ? 1 : 0);
             return {key: `${rows.length}|${rows.filter((r) => r.level !== "far").length}`, moving, loading, pending: window.__arkSeat.solids.stats().pending, frames: window.__arkSeat.frames};
         }), "settling").catch(() => null);
         if (!now) return;

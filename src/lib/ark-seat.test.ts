@@ -487,3 +487,15 @@ test("seat: on its feet it rests on its feet, not on a head at the ground", () =
     // Lying, nothing of it is under the ground: lifted until its lowest point is on it.
     assert.ok(holder.seat!.y > 0.08, `lying, its lowest under the ground: ${holder.seat!.y}`);
 });
+
+test("seat audit: each stop waits for the models the view draws, not the whole library (PERF 12-04 r3)", async () => {
+    // (ARK-FOOD's bisect of the town's 11 h audit: the far models asked up front for animals out of view kept the
+    // library busy, and every stop waited its whole 60 looks.)
+    const {readFileSync} = await import("node:fs");
+    const audit = readFileSync("scripts/ark-seat-audit.mjs", "utf8");
+    const settle = audit.slice(audit.indexOf("const settle = async"), audit.indexOf("const SEATED ="));
+    assert.match(settle, /window\.__arkSeatProbe\.viewLoading\(\)/);
+    assert.match(settle, /const loading = \(viewLoading \? 1 : 0\) \+ \(window\.__arkDebug\.rigs\?\.busy \? 1 : 0\);/);
+    const scene = readFileSync("src/ark-scene/index.ts", "utf8");
+    assert.match(scene, /viewLoading: \(\) => \{\s+const now = runtime\.handle\.runtime\(\);\s+return now\.viewKinds > 0 && !now\.viewComplete;/);
+});

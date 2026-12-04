@@ -5395,6 +5395,16 @@ const walkOf = (slug: string): number => {
                 begin: () => probe.begin(),
                 end: () => probe.end(),
                 frame: () => seat.frames,
+                /**
+                 * Whether a model the view draws is still on its way (the runtime's `viewComplete`: the far models of the
+                 * kinds in view, the near ones close by); false where the view draws none. The audit waits for this, not
+                 * for the whole library: the far models asked up front for animals out of view kept it busy at every stop
+                 * (PERF 12-04 r3, ARK-FOOD's bisect of the town's 11 h audit).
+                 */
+                viewLoading: () => {
+                    const now = runtime.handle.runtime();
+                    return now.viewKinds > 0 && !now.viewComplete;
+                },
                 /** The animals drawn in the last `within` frames as a model (near, far or a rig). */
                 drawn: (within = 2) => allEntries().filter((e) => { const d = drawnOf(e); return d !== null && seat.frames - d.frame <= within; }).map((e) => { const d = drawnOf(e)!; return {id: e.animal.id, slug: e.animal.model_slug, island: e.animal.island ?? null, kind: d.kind, level: d.level, length: e.length, plan: library.get(e.animal.model_slug)?.behaviour?.plan ?? null, x: d.m[12], y: d.m[13], z: d.m[14]}; }),
                 measure: (id: string) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? {...probe.measure(d), seat: e!.seat ? {x: e!.seat.x, y: e!.seat.y, z: e!.seat.z, gap: e!.seat.gap, on: e!.seat.on, inside: e!.seat.inside, pushes: e!.seat.pushes, fell: e!.seat.fell, solved: e!.seat.solved} : null, own: ownOf(e!)} : null; }
