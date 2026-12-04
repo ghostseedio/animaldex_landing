@@ -739,8 +739,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         },
 
         /** The far models to ask for up front: all, or (a big Ark) the tier's number of kinds nearest the view. */
-        upfrontFar(slugs: string[], where: ReadonlyArray<{slug: string; x: number; z: number}>, always: readonly string[] = []): string[] {
-            const limit = FAR_UPFRONT[ctx.animalTier?.() ?? ctx.tier()];
+        upfrontFar(slugs: string[], where: ReadonlyArray<{slug: string; x: number; z: number}>, always: readonly string[] = [], nearestOnly?: number): string[] {
+            // (PERF audit 12-04: a touch device asks for its `always` and only this many more, the opening view's nearest.)
+            const limit = nearestOnly === undefined ? FAR_UPFRONT[ctx.animalTier?.() ?? ctx.tier()] : new Set(always).size + nearestOnly;
             if (slugs.length <= limit) return slugs;
             const keep = new Set(always);
             for (const slug of always) upfront.add(slug);

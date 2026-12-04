@@ -25,6 +25,7 @@ import {primeWildScenery} from "@/ark-scene/islands/wild/scenery";
 import type {ArkZone} from "@/ark-scene/types";
 import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
+import {prewarmWorld, type ArkPrewarm} from "@/ark-scene/runtime/prewarm";
 
 /**
  * A prebuild worker's URL for the world in use (docs/ark/wild-island.md §Integration): a v2 world's worker is told so in
@@ -88,7 +89,7 @@ export function applyArkPrebuild(data: Partial<ArkPrebuild>, animals: ArkAnimal[
     if (data.capacities) primeZoneCapacities(data.capacities);
 }
 
-export type ArkPrepared = {where: "worker" | "skipped"; ms: number; workerMs?: number; places?: "worker" | "main"; error?: string};
+export type ArkPrepared = {where: "worker" | "skipped"; ms: number; workerMs?: number; places?: "worker" | "main"; error?: string; prewarm?: Promise<ArkPrewarm>};
 
 /** One worker's answer (null on any failure or timeout). */
 function ask<T>(make: () => Worker, message: unknown, timeoutMs: number): Promise<{data: T | null; error?: string}> {
@@ -122,7 +123,7 @@ function ask<T>(make: () => Worker, message: unknown, timeoutMs: number): Promis
  * run by `npm run build`'s prebuild; the same files the apps' embed loads). Missing (`next dev` without
  * `npm run build:ark`): the worker fails and the mount computes as before. Resolves (never rejects).
  */
-export async function prepareArk(options: {snapshot?: ArkSnapshot | null; workerUrl?: string; placesWorkerUrl?: string; timeoutMs?: number} = {}): Promise<ArkPrepared> {
+export async function prepareArk(options: {snapshot?: ArkSnapshot | null; workerUrl?: string; placesWorkerUrl?: string; timeoutMs?: number; prewarm?: boolean} = {}): Promise<ArkPrepared> {
     const started = performance.now();
     // Islands mode (`no-hamlet.ts`, decision 148): the wild island without its hamlet when the read has two islands
     // (T3's `arkTwoIslands`). Set here first, so what is primed is the world `mountArk` (which sets the same) builds.
@@ -140,9 +141,29 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     const places = big
         ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js")), {animals, noHamlet: wild}, timeout)
         : Promise.resolve({data: null as {places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>} | null, error: undefined});
-    const [a, b] = await Promise.all([scenery, places]);
+    // PERF audit 12-04 (`prewarm.ts`, the archipelago's mount): the scenery primed as soon as its worker answers, and the
+    // world's cached builds done on the main thread while it waits for the places (on a phone the longer of the two).
+    let placesIn = false;
+    let primedScenery = false;
+    let prewarm: Promise<ArkPrewarm> | undefined;
+    const sceneryIn = options.prewarm
+        ? scenery.then((answer) => {
+              if (!answer.data || placesIn) return answer;
+              try {
+                  applyArkPrebuild(answer.data, null);
+                  primedScenery = true;
+              } catch {
+                  // (Primed with the places below, as before; its error reported there.)
+                  return answer;
+              }
+              prewarm = prewarmWorld(() => placesIn);
+              return answer;
+          })
+        : scenery;
+    const [a, b] = await Promise.all([sceneryIn, places.finally(() => (placesIn = true))]);
+    placesIn = true;
     try {
-        applyArkPrebuild({...(a.data ?? {}), places: b.data?.places ?? null, capacities: b.data?.capacities ?? null}, animals);
+        applyArkPrebuild({...(a.data && !primedScenery ? a.data : {}), places: b.data?.places ?? null, capacities: b.data?.capacities ?? null}, animals);
     } catch (error) {
         return {where: "skipped", ms: Math.round(performance.now() - started), error: String(error)};
     }
@@ -151,7 +172,8 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
         ms: Math.round(performance.now() - started),
         workerMs: a.data?.ms,
         places: big && b.data ? "worker" : "main",
-        error: a.error ?? b.error
+        error: a.error ?? b.error,
+        ...(prewarm ? {prewarm} : {})
     };
 }
 

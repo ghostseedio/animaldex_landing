@@ -460,6 +460,8 @@ export * from "@/ark-scene/types";
 export {arkThriveOf, arkThriveRank} from "@/ark-scene/thrive";
 export {decodeArkSnapshot} from "@/ark-scene/snapshot";
 
+/** A touch device's far models asked for up front beyond the herds' kinds: this many kinds nearest the opening view. */
+const PHONE_OPENING_KINDS = 6;
 /** Near level within this distance (m), far beyond it. */
 const NEAR_DISTANCE = 25;
 const HYSTERESIS = 2.5;
@@ -4455,7 +4457,11 @@ const walkOf = (slug: string): number => {
         // (Payload lane: a touch device, on a phone's link and its data plan, asks up front only for the herds' kinds,
         // whose figures are drawn from afar; every other kind when it comes into view, as the rest always were. The
         // opening view's own models come first either way: they are the ones it draws.)
-        const firstFar = pacer ? Array.from(new Set(herds.map((herd) => herd.slug))) : runtime.upfrontFar(byDistance, next.map((entry) => ({slug: entry.animal.model_slug, x: entry.place.x, z: entry.place.z})), herds.map((herd) => herd.slug));
+        // (PERF audit 12-04: and the few kinds nearest the opening view, `PHONE_OPENING_KINDS`. They were asked for only
+        // once drawn, after the behaviour world's build: on a mid phone their download began 25 s after the first frame.
+        // Asked now, it runs beside that build; they are the models the view asks for first anyway.)
+        const where = next.map((entry) => ({slug: entry.animal.model_slug, x: entry.place.x, z: entry.place.z}));
+        const firstFar = runtime.upfrontFar(byDistance, where, herds.map((herd) => herd.slug), pacer ? PHONE_OPENING_KINDS : undefined);
         library.ready().then(() => {
             for (const slug of firstFar) if (library.has(slug)) library.request(slug, "far");
         });

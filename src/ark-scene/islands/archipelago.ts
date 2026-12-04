@@ -228,7 +228,8 @@ export function mountArchipelago(el: HTMLElement, options: ArkArchipelagoOptions
             );
         }
         // The wild island's heavy seeded work (decor, forest, grass, places) in the runtime's worker first (runtime.md §7).
-        await prepareArk({snapshot: wild, ...(options.workers?.scenery ? {workerUrl: options.workers.scenery} : {}), ...(options.workers?.places ? {placesWorkerUrl: options.workers.places} : {})}).catch(() => undefined);
+        // (PERF audit 12-04: and the world's cached builds while it waits for the places, `runtime/prewarm.ts`.)
+        await prepareArk({snapshot: wild, prewarm: true, ...(options.workers?.scenery ? {workerUrl: options.workers.scenery} : {}), ...(options.workers?.places ? {placesWorkerUrl: options.workers.places} : {})}).catch(() => undefined);
         wildPrepared = true;
         wildPreparedAt = performance.now();
         if (disposed) return;
