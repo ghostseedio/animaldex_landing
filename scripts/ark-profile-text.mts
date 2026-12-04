@@ -15,6 +15,8 @@ export type TextRow = {
     signature_traits: string[] | null;
     interesting_facts: string[] | null;
     species_spotlight: string | null;
+    /** The offspring notes (`species_field_guide.female_offspring_notes`), where the export has them. */
+    female_offspring_notes?: string | null;
     class_name: string | null;
     order_name: string | null;
     family_name: string | null;
@@ -103,6 +105,25 @@ export function find(row: Row, fields: TextField[], pattern: RegExp, veto?: (bef
             if (vetoAfter?.(text.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
             return {field, phrase: clause(text, m.index, m[0].length), match: m[0].toLowerCase()};
         }
+    }
+    return null;
+}
+
+/** Frogs and toads that never need the water: no tadpole stage (direct development), in the kind's own words. */
+const NO_TADPOLE = /\b(?:there is no (?:free-swimming |typical )?tadpole stage|no (?:free-swimming |typical )?tadpole stage|without a free-swimming tadpole stage|develop directly rather than as (?:free-)?swimming tadpoles)\b/i;
+
+/**
+ * Lane SURFACES (coordinator 70, 2026-12-04, "frogs and toads swim, from that family prior, except kinds whose own text
+ * says they avoid water"): a frog or toad swims (both hind legs kicked together, as it jumps: Nauwelaerts, Stevens &
+ * Aerts 2007, J. Exp. Biol. 210:3009) unless its own text says it develops with no tadpole stage (the desert rain frog,
+ * Hamilton's frog, the turtle frog: eggs on land, never a pond). The phrase that says so, or null. Read on the whole
+ * text: the tadpole sentences are the ones `adult` leaves out.
+ */
+export function anuranNoWater(r: Pick<TextRow, "signature_traits" | "interesting_facts" | "species_spotlight" | "typical_habitat" | "female_offspring_notes">): {field: Field; phrase: string} | null {
+    const fields: Array<[Field, string | null | undefined]> = [["facts", (r.interesting_facts ?? []).join(" ")], ["traits", (r.signature_traits ?? []).join(". ")], ["spotlight", r.species_spotlight], ["habitat", r.typical_habitat], ["facts", r.female_offspring_notes]];
+    for (const [field, text] of fields) {
+        const m = text ? NO_TADPOLE.exec(text) : null;
+        if (m && text) return {field, phrase: clause(text, m.index, m[0].length)};
     }
     return null;
 }

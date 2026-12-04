@@ -17,7 +17,7 @@
  *          sp.display_name name, sp.canonical_game_stats stats, t.realm, t.realm_phrase, t.activity, t.activity_phrase,
  *          t.sociality, t.sociality_phrase, t.ambient, t.ambient_phrases, t.length_m, t.length_phrase, t.dominance, t.speed,
  *          t.size, t.pet, t.brackish, t.hosts, fg.sleep_pattern, fg.best_time_of_day, fg.typical_habitat, fg.where_to_look,
- *          fg.diet_summary, fg.signature_traits, fg.interesting_facts, fg.species_spotlight, tx.class_name, tx.order_name,
+ *          fg.diet_summary, fg.signature_traits, fg.interesting_facts, fg.species_spotlight, fg.female_offspring_notes, tx.class_name, tx.order_name,
  *          tx.family_name
  *          from voyage_species vs join species_profiles sp on sp.id=vs.species_profile_id
  *          left join voyage_species_traits t on t.species_profile_id=vs.species_profile_id
@@ -43,7 +43,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import {ALL, BEHAVIOUR_TEXT, clause, FIELD_OF, find, HOP_PLANS, hopOf, insectFlyOf, LARVA_SLUG, NOT_ITS_OWN, YOUNG, type Field, type Source, type TextField} from "./ark-profile-text.mts";
+import {ALL, anuranNoWater, BEHAVIOUR_TEXT, clause, FIELD_OF, find, HOP_PLANS, hopOf, insectFlyOf, LARVA_SLUG, NOT_ITS_OWN, YOUNG, type Field, type Source, type TextField} from "./ark-profile-text.mts";
 
 type Row = {
     id: string;
@@ -72,6 +72,7 @@ type Row = {
     diet_summary: string | null;
     signature_traits: string[] | null;
     interesting_facts: string[] | null;
+    female_offspring_notes?: string | null;
     species_spotlight: string | null;
     class_name: string | null;
     order_name: string | null;
@@ -453,6 +454,16 @@ function movesOf(row: Row, plan: string, layer: string, mode: string, zone: stri
     if (swim && primary !== "swim" && primary !== "sessile") {
         also.add("swim");
         src.swim = {field: swim.field, phrase: swim.phrase};
+    }
+    // Lane SURFACES (coordinator 70, 2026-12-04): frogs and toads swim, by their order (Anura: both hind legs kicked
+    // together, as they jump; Nauwelaerts, Stevens & Aerts 2007), the ones with no tadpole stage in their own words aside
+    // (`anuranNoWater`). Before this only those whose text said so swam, and wild frogs never went into the water.
+    if (!also.has("swim") && primary !== "swim" && primary !== "sessile" && row.order_name === "Anura") {
+        const dry = anuranNoWater(row);
+        if (!dry) {
+            also.add("swim");
+            src.swim = {rule: "order Anura: frogs and toads swim (Nauwelaerts, Stevens & Aerts 2007, J. Exp. Biol. 210:3009)"};
+        } else src.dry = dry;
     }
     const climb = find(row, BEHAVIOUR_TEXT, /\b(climb(s|ing|er)?|arboreal|clambers?)\b/i);
     if (climb && !["climb", "swim", "sessile"].includes(primary)) {

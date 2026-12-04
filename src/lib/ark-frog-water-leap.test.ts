@@ -6,6 +6,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {abilitiesOf} from "@/ark-control/species";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {amphibious} from "@/ark-scene/behaviour-schedule";
 import {waterLeapAhead, waterLeapLeg, waterLeaper, frogSwims} from "@/ark-control/water-leap";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
@@ -46,6 +48,16 @@ test("frogs and toads swim and leap in; nobody else leaps in", () => {
         assert.ok(waterLeaper(abilitiesOf(slug)), `${slug} leaps in`);
     }
     for (const slug of ["red-fox", "green-iguana", "mallard"]) assert.equal(waterLeaper(abilitiesOf(slug)), null, slug);
+    // (No tadpole stage, in their own words: they stay on land, steered or wild.)
+    for (const slug of ["desert-rain-frog", "hamiltons-frog", "turtle-frog"]) assert.equal(frogSwims(slug), false, slug);
+});
+
+test("wild frogs and toads swim by their profiles (order Anura), the ones with no tadpole stage aside", () => {
+    for (const slug of ["common-frog", "american-bullfrog", "cane-toad", "wood-frog", "golden-poison-frog"]) {
+        const p = behaviourProfile(slug);
+        assert.ok(p.moves.includes("swim") && p.water === "amphibian" && amphibious(p), slug);
+    }
+    for (const slug of ["desert-rain-frog", "hamiltons-frog", "turtle-frog"]) assert.ok(!behaviourProfile(slug).moves.includes("swim"), slug);
 });
 
 test("steered at the pond from its bank, a frog leaps in on its own (no Space) and swims; every pose the server's", () => {
