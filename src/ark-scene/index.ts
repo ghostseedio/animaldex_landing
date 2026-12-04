@@ -3873,7 +3873,9 @@ const walkOf = (slug: string): number => {
         const entry = selectedId ? findEntry(selectedId) : null;
         const middle = entry?.middle;
         // (SEE-IT: not while Watching: the camera is close on it, and the name tag covered its head.)
-        if (!entry || !middle || entry.held || selectedStatus?.id !== entry.animal.id || watchOn) return selectionBars.hide();
+        // (Nor over the animal being steered, practice or live (owner via coordinator 70, 12-05: no hover cards while
+        // steering): the steering panel shows the same bars.)
+        if (!entry || !middle || entry.held || selectedStatus?.id !== entry.animal.id || watchOn || puppet?.id === entry.animal.id) return selectionBars.hide();
         // (Just over its back: 10 cm over a big animal, a fifth of its height over a small one. A cunner 8 cm tall,
         // framed from a metre, had its bars 150 px over it: ARK-CONTACT, the owner's Cunner.)
         barsPoint.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + (swimFixOff() ? 0.1 : Math.min(0.1, entry.drawnHeight * 0.2))).project(camera);

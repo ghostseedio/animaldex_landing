@@ -41,3 +41,10 @@ test("selection bars: clear of every box at once, not one at a time (the phone's
     // Whatever order the boxes come in.
     assert.deepEqual(clearOfBoxes({left: 118, top: 8}, bars, [aboard, lines, ticker, sound], phone), at);
 });
+
+test("selection bars: never over the animal being steered, practice or live (owner via coordinator 70, 12-05: no hover cards while steering)", async () => {
+    const {readFileSync} = await import("node:fs");
+    const text = readFileSync("src/ark-scene/index.ts", "utf8");
+    const hide = text.split("\n").find((l) => l.includes("return selectionBars.hide()") && l.includes("watchOn"));
+    assert.ok(hide?.includes("puppet?.id === entry.animal.id"), "the bars hide over the steered animal");
+});
