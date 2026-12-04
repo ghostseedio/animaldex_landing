@@ -132,7 +132,7 @@ import type {SteeredRecord} from "@/ark-scene/live/steered-lines";
 import type {SteeredActIn} from "@/ark-scene/control/scene-watch";
 /** Steered acts kept for a log that has not asked (a closed tab's beat): the latest. */
 const STEERED_QUEUE_MAX = 32;
-import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
+import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatLine, floatPitch, floatsOnSurface, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
 import {leapAt, leapBoutsIn, leapPose, leapShown, leapSplashes, sailDelay, sailTail, tailEnd, type LeapBody, type LeapStep, type LeapStyle} from "@/ark-scene/water-leaps";
@@ -424,6 +424,7 @@ import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarg
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
+import {heldAt, loadMouths, mouthOf, mouthWorld, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
@@ -3056,6 +3057,8 @@ const walkOf = (slug: string): number => {
     const sharedPins = new Map<string, (epoch: number) => Partial<TripPose & {doing: ArkDoing}>>();
     /** Development only (the head-look probe): a fixed `arkLook` (yaw, pitch, weight) for an animal, over the reactive layer's. */
     const forcedLooks = new Map<string, [number, number, number]>();
+    /** EATING: each eater's mouth as last drawn near (`meal-mouth.ts`, world; `t` its world ms), for its catch (`atMouth`). */
+    const mouthsDrawn = new Map<string, MouthWorld & {t: number}>();
     /** Development only (the tail lab): a fixed social strength (0-1) for an animal's tail posture. */
     const forcedTailSocial = new Map<string, number>();
     /** Development only (the look-state lab): a fixed look-state strength (0-1) for an animal, and a fixed Ark month, over the real ones. */
@@ -6829,6 +6832,18 @@ const walkOf = (slug: string): number => {
             if (act.webCatch && spiderWebs) spiderWebs.act(entry.animal.id, catchAt(act.webCatch.run.g, act.webCatch.run.times, act.webCatch.run.seed, act.webCatch.t, act.webCatch.run.miss), worldMs() / 1000, Math.max(act.webCatch.run.g.preyLength ?? 0.012, 0.004));
             else if (act.surface && spiderWebs) spiderWebs.feeding(entry.animal.id, worldMs() / 1000);
             if (act.surface) return {x: act.x, z: act.z, base: act.base, yaw: act.yaw, pitch: 0, roll: 0, afloat: true, surface: {x: act.x, y: act.base, z: act.z, ...act.surface}};
+            // EATING: held at its eater's mouth as the eater is drawn (`meal-mouth.ts`), its length along the bill or
+            // across it (`atMouth.turn`), eased there from its own place; with no mouth drawn (far, or no table yet) its own.
+            const mouth = act.atMouth && act.with ? mouthsDrawn.get(act.with) : undefined;
+            if (act.atMouth && mouth && worldMs() - mouth.t < 500) {
+                const half = 0.5 * modelHeight * act.scale;
+                const held = heldAt(mouth, act.atMouth, {x: act.x, y: act.base + half, z: act.z});
+                const k = Math.min(Math.max(act.atMouth.k, 0), 1);
+                const turn = act.atMouth.turn;
+                const along = Math.atan2(mouth.fx, mouth.fz) + turn;
+                const pitch = -Math.asin(Math.min(Math.max(mouth.fy, -1), 1)) * Math.cos(turn);
+                return {x: held.x, z: held.z, base: held.y - half, yaw: act.yaw + Math.atan2(Math.sin(along - act.yaw), Math.cos(along - act.yaw)) * k, pitch: act.pitch + (pitch - act.pitch) * k, roll: (act.roll + lying) * (1 - k), afloat: true};
+            }
             return {x: act.x, z: act.z, base: act.base, yaw: act.yaw, pitch: act.pitch, roll: act.roll + lying, afloat: act.base < -0.02 || act.base > Math.max(heightAt(act.x, act.z), 0) + 0.3};
         }
         // ARK-JUNGLE: a carried young rides its mother as she is drawn this frame (up a trunk, swinging, in flight).
@@ -9889,6 +9904,17 @@ const walkOf = (slug: string): number => {
             if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
             // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
             if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse")) lookAttr.setY(index, 0);
+            // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
+            // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
+            if (lookAttr && act?.head && level === "near" && !forcedLook && !reducedMotion) {
+                const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
+                lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(act.head.pitch, -limits.down), limits.up), 1);
+            }
+            if (act?.meal === "eating" && level === "near") {
+                const mouth = mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug);
+                if (!mouth) void loadMouths();
+                else mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null), t: worldMs()});
+            } else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
             // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             look.instance(mesh, index, {
@@ -12947,10 +12973,19 @@ const walkOf = (slug: string): number => {
         const at = stage.catchAt ?? stage.seconds;
         const p = stage.predator(at)!;
         const q = stage.prey(at);
-        const predatorSwims = kind === "dart" || (predatorWater && !FLYERS.has(predator.animal.model_slug));
+        // (EATING: a bird that floats, a pelican, a cormorant, a grebe, a duck, eats a catch from the water afloat where
+        // it caught it, at its float line: a pelican swallows its fish sitting on the water. Its ground was the bed under
+        // it (no deeper than 0.3 m): it ate standing on the lake's floor, under the water.)
+        const floatKind = (predator.sched?.profile ?? behaviourProfile(predator.animal.model_slug, model?.behaviour?.plan ?? null)).water;
+        // (In the water: under the drawn water's surface, a pond's or a lake's as well as the sea's; the sea's 0 alone left
+        // a fish in an upland pond "on land".)
+        const preyWet = preyWater || heightAt(q.x, q.z) < -0.05 || waterTopAt(q.x, q.z) > heightAt(q.x, q.z) + 0.05;
+        const floats = floatsOnSurface(floatKind) && preyWet && waterTopAt(p.x, p.z) > heightAt(p.x, p.z) + 0.05;
+        const predatorSwims = kind === "dart" || floats || (predatorWater && !FLYERS.has(predator.animal.model_slug));
         const catchInfo: Omit<MealCatch, "predator" | "prey" | "kind"> = {
             mouth: mouthOfModel(predator),
-            preyInWater: preyWater || heightAt(q.x, q.z) < -0.05,
+            preyInWater: preyWet,
+            ...(floats ? {float: waterTopAt(p.x, p.z) - floatLine(floatKind) * bodies.predator.height} : {}),
             predatorSwims,
             ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
             clear: (x, z) => heightAt(x, z) >= 0.02 && chaseGround(x, z),

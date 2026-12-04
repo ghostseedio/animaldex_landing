@@ -58,7 +58,8 @@ const embedShims = {
 const lazyData = [
     {module: "collide/rock-meshes-data", json: "collide/rock-meshes.json", out: "rock-meshes.json", define: "ARK_ROCK_MESHES_V"},
     {module: "positions/canopy-graph-data", json: "positions/canopy-graph.json", out: "canopy-graph.json", define: "ARK_CANOPY_GRAPH_V"},
-    {module: "positions/canopy-graph-data", json: "positions/canopy-graph-v3.json", out: "canopy-graph-v3.json", define: "ARK_CANOPY_GRAPH_V3_V"}
+    {module: "positions/canopy-graph-data", json: "positions/canopy-graph-v3.json", out: "canopy-graph-v3.json", define: "ARK_CANOPY_GRAPH_V3_V"},
+    {module: "mouths-data", json: "mouths.json", out: "mouths.json", define: "ARK_MOUTHS_V"}
 ];
 const lazyDefines = Object.fromEntries(lazyData.map((d) => [`process.env.${d.define}`, JSON.stringify(createHash("sha256").update(readFileSync(path.join(root, "src/ark-scene", d.json))).digest("hex").slice(0, 12))]));
 const lazyModules = [...new Set(lazyData.map((d) => d.module))];

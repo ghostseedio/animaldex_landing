@@ -178,7 +178,9 @@ test("a heron swallows a fish whole in seconds; a python takes a rat slowly, hea
     const q0 = {x: 0.4, z: 0.2, base: -0.1, yaw: 1, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false};
     const gone = preyAt(s, s.feedTo + 0.1, q0, s.leaves);
     assert.ok(gone.hidden, "swallowed");
-    const mid = preyAt(s, s.feedFrom + heron.feedSeconds * 0.6, q0, s.leaves);
+    // (EATING: tossed and turned head first over the first half, then down: `swallowBeat` "toss".)
+    const mid = preyAt(s, s.feedFrom + heron.feedSeconds * 0.7, q0, s.leaves);
+    assert.equal(heron.handling, "toss");
     assert.ok(mid.scale < 0.8 && !mid.hidden, "going down");
     const py = mealPlan(PYTHON, RAT, "python");
     const sp = mealScript(py, {kind: "slither", predator: {x: 0, z: 0, base: 0, yaw: 0, length: 5, height: 0.25}, prey: {x: 0, z: 2.6, base: 0, yaw: 0, length: 0.25, height: 0.1}, preyInWater: false, predatorSwims: false, ...flat});

@@ -47,7 +47,7 @@ export {arthropodPace};
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
-import {floatLine, speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
+import {floatLine, floatsOnSurface, speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
 import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
@@ -277,11 +277,8 @@ function hasMove(p: ArkBehaviourProfile, move: ArkMove): boolean {
 
 const cache = new Map<string, Abilities>();
 
-/** The water kinds of the birds the scene floats on the surface (`sea-depth.ts` floatLine): each of them swims. */
-const FLOATING_BIRDS: ReadonlySet<ArkWaterKind> = new Set<ArkWaterKind>(["dabbler", "diver", "swan", "goose", "grebe", "cormorant", "pelican", "coot", "penguin"]);
-function floatsOn(kind: ArkWaterKind | null): boolean {
-    return kind !== null && FLOATING_BIRDS.has(kind);
-}
+/** The birds the scene floats on the surface (`sea-depth.ts` floatsOnSurface, floatLine): each of them swims. */
+const floatsOn = floatsOnSurface;
 
 /**
  * An animal's abilities (cached): from its species alone (a slug: the table's length and stats), or from its own row

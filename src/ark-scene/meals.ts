@@ -79,8 +79,43 @@ export type MealPlan = {
     fallen?: boolean;
     /** STRUGGLE: how the catch is subdued before the meal (`subdue.ts`): the method, its scene seconds, blood or none. */
     subdue: Subdue;
+    /** EATING (coordinator 70 for the owner, 2026-12-04: "eating must look real"): how it handles its catch (`handlingOf`). */
+    handling: Handling;
     seed: string;
 };
+
+/**
+ * How it handles its catch at the mouth (coordinator 70 for the owner, 2026-12-04: "a pelican scoops it into its pouch then
+ * tips its head back and swallows; herons and kingfishers flip the fish head-first; raptors hold it in their talons and
+ * tear with the beak; cats and wolves carry it in their jaws ... snakes swallow whole slowly; insectivores snap"):
+ *
+ * - `pouch`: a pelican: scooped into its pouch, held there while the water drains, its head tipped back, gulped down;
+ * - `toss`: a bird swallowing a fish (a heron, an egret, a kingfisher, a cormorant, a tern...) or anything a beakful:
+ *   held across the bill, tossed and turned head first, swallowed with the head up;
+ * - `talons`: a raptor feeding on what it caught: the catch under its feet, torn with the beak, head down, tugs up;
+ * - `jaws`: a mammal or a reptile feeding on its catch: jaws on it, tearing and chewing;
+ * - `snap`: a mouthful (an insect, a morsel): snapped up and chewed a moment;
+ * - `snake`: a snake taking it whole, slowly, head first (`meal-acts.ts`).
+ */
+export type Handling = "pouch" | "toss" | "talons" | "jaws" | "snap" | "snake";
+
+const PELICANS = /pelican/;
+const RAPTORS = /(eagle|hawk|falcon|kestrel|kite|buzzard|harrier|osprey|owl|owlet|caracara|merlin|hobby|goshawk|sparrowhawk|secretary-bird|shrike)/;
+
+export function handlingOf(predator: MealSide, prey: MealSide, style: MealStyle): Handling {
+    const kind = mealKind(predator);
+    if (kind === "snake") return "snake";
+    if (kind === "bird") {
+        if (style === "feed") return "talons";
+        if (PELICANS.test(predator.slug)) return "pouch";
+        // (A small raptor gulps a mouse in its talons' grip too; the rest take theirs in the bill.)
+        const ratio = prey.massKg / Math.max(predator.massKg, 1e-6);
+        if (RAPTORS.test(predator.slug)) return "talons";
+        return ratio < 0.01 ? "snap" : "toss";
+    }
+    if (style === "feed") return "jaws";
+    return prey.massKg / Math.max(predator.massKg, 1e-6) < 0.01 || kind === "frog" ? "snap" : "jaws";
+}
 
 /**
  * Feeding and resting postures by kind (owner, 2026-11-15: not standing for everyone). Big cats lie prone with the prey
@@ -197,15 +232,19 @@ export function mealPlan(predator: MealSide, prey: MealSide, seed: string, recor
         const rate = 0.012 * Math.pow(M, 0.75) * (kind === "reptile" ? 2 : 1);
         natural = 1 + eaten / rate;
     }
+    const handling = handlingOf(predator, prey, style);
+    // (A pelican drains the water from its pouch before it swallows: under 2 s to scoop the fish, often up to a minute to
+    // drain the pouch and swallow it (Schreiber, Woolfenden & Curtsinger 1975, Auk 92:649, brown pelicans): at least 6 s
+    // here, so the drain and the head tipped back are seen.)
     const scene = (natural * 60) / ARK_TIME_SCALE;
-    const feedSeconds = style === "swallow" ? clamp(scene, 4, 90) : clamp(scene, 20, 300);
+    const feedSeconds = style === "swallow" ? clamp(scene, handling === "pouch" ? 6 : 4, 90) : clamp(scene, 20, 300);
     const share = eaten / M;
     const restSeconds = share < 0.02 ? 0 : clamp(((20 + 900 * Math.min(share, 1)) * 60) / ARK_TIME_SCALE, 15, 360);
     const drinkSeconds = style === "feed" && share >= 0.05 && kind !== "bird" && kind !== "snake" && kind !== "swimmer" ? 12 : 0;
     const trace = traceOf(predator, prey, style);
     // Something worth coming for: a feed on land of a prey of a kilogram or more (two scavengers from ten).
     const scavengers = style === "feed" && !prey.water && !predator.water && m >= 1 ? (m >= 10 ? 2 : 1) : 0;
-    return {style, feedSeconds, naturalMinutes: natural, eatenKg: eaten, restSeconds, drinkSeconds, trace, scavengers, posture: mealPosture(predator), subdue: subdueOf(predator, prey, style, record), seed};
+    return {style, feedSeconds, naturalMinutes: natural, eatenKg: eaten, restSeconds, drinkSeconds, trace, scavengers, posture: mealPosture(predator), subdue: subdueOf(predator, prey, style, record), handling, seed};
 }
 
 /**

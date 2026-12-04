@@ -19,7 +19,7 @@
  */
 
 import type {ActPose, ChaseKind, MealStage} from "@/ark-scene/acts";
-import {feedBeatAt, feedBouts, mealRandom, type MealPlan} from "@/ark-scene/meals";
+import {feedBeatAt, feedBouts, mealRandom, type Handling, type MealPlan} from "@/ark-scene/meals";
 import {downAt, heaveAt, kickAt, resistAt, smooth as ease, type KillMethod} from "@/ark-scene/subdue";
 
 export type MealBody = {x: number; z: number; base: number; yaw: number; length: number; height: number};
@@ -51,6 +51,11 @@ export type MealCatch = {
      * model's foremost point: a coiled python's head is not half its length ahead). Absent: half its length ahead.
      */
     mouth?: {forward: number; side: number; up: number} | null;
+    /**
+     * EATING: a bird that floats (a pelican, a cormorant, a duck) eats a catch from the water afloat where it took it, at
+     * this height (its float line on the water's surface): no carry to the shore, never stood on the bed under it.
+     */
+    float?: number;
 };
 
 /** How far it goes for a drink after a meal (m). */
@@ -118,13 +123,18 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     let feed = {x: p.x, z: p.z, base: p.base, yaw: p.yaw};
     let carry = 0;
     const struckAloft = p.base > c.ground(p.x, p.z) + 0.3;
+    const afloat = c.float !== undefined && c.preyInWater;
     // (SEE-IT v6, coordinator 70: "the cottontail sitting up alive after the feeding": a kestrel lifted a rabbit
     // heavier than itself off the lawn after the subdue and set it down where it was, the rabbit hanging upright under
     // it. A raptor lifts only what is smaller than itself, as the chase's carry (`acts.ts` swoopChase); and a carry that
     // would end where it began is no carry: it mantles where it struck.)
     const lifts = c.preyInWater || q.length < p.length * 0.75;
     const land = c.kind === "swoop" && lifts && (plan.style === "swallow" || c.preyInWater || !c.clear(q.x, q.z)) ? (c.clear(q.x, q.z) && !c.preyInWater ? {x: q.x, z: q.z} : clearSpot(q, p.yaw, Math.max(p.length * 6, 5), c.clear)) : null;
-    if (land && (c.preyInWater || Math.hypot(land.x - p.x, land.z - p.z) > Math.max(p.length, 0.5))) {
+    if (afloat) {
+        // (Down onto the water from its strike, where it struck; at once where it took it swimming.)
+        feed = {x: p.x, z: p.z, base: c.float!, yaw: p.yaw};
+        carry = struckAloft ? 0.6 : 0;
+    } else if (land && (c.preyInWater || Math.hypot(land.x - p.x, land.z - p.z) > Math.max(p.length, 0.5))) {
         const yaw = Math.hypot(land.x - p.x, land.z - p.z) > 0.2 ? heading(land.x - p.x, land.z - p.z) : p.yaw;
         feed = {x: land.x, z: land.z, base: c.ground(land.x, land.z), yaw};
         carry = Math.min(Math.max(Math.hypot(land.x - p.x, land.z - p.z) / 6, 1.2), 3);
@@ -163,7 +173,7 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     const method: KillMethod = S > 0 ? plan.subdue.method : "none";
     const subdue = subdueGrip(c, method, S, Boolean(plan.subdue?.large), carry > 0 ? null : c.water);
     // (Where it feeds is where it held on, when it feeds where it caught it: no jump between the two.)
-    if (S > 0 && carry === 0 && !plan.cache) feed = {x: subdue.grip.x, z: subdue.grip.z, base: c.predatorSwims ? p.base : c.ground(subdue.grip.x, subdue.grip.z), yaw: subdue.grip.yaw};
+    if (S > 0 && carry === 0 && !plan.cache) feed = {x: subdue.grip.x, z: subdue.grip.z, base: c.float ?? (c.predatorSwims ? p.base : c.ground(subdue.grip.x, subdue.grip.z)), yaw: subdue.grip.yaw};
     if (S > 0 && subdue.drag) {
         // (Dragged: it lies where it was dragged to.)
         carcass.x = subdue.drag.x;
@@ -256,7 +266,7 @@ export function subdueAt(s: MealScript, u: number): {predator: MealPose; prey: A
     const heave = s.subdue.large && m !== "constrict" ? heaveAt(seed, u) * E : 0;
     const down = downAt(m, s.subdue.large, k);
     const g = s.subdue.grip;
-    const ground = (x: number, z: number) => (c.predatorSwims ? p.base : c.ground(x, z));
+    const ground = (x: number, z: number) => c.float ?? (c.predatorSwims ? p.base : c.ground(x, z));
     // (Into the hold over its first half second from where the catch left it; out of it into the meal's place at the end.)
     const into = ease(u / 0.5);
     let px = lerp(p.x, g.x, into);
@@ -404,15 +414,16 @@ export type MealPose = ActPose & {doing: MealDoing};
 export function predatorAt(s: MealScript, u: number): MealPose {
     const c = s.c;
     const p = c.predator;
-    const base = (x: number, z: number) => (c.predatorSwims || c.web ? p.base : c.ground(x, z));
+    const base = (x: number, z: number) => (c.web ? p.base : c.float ?? (c.predatorSwims ? p.base : c.ground(x, z)));
     const pose = (x: number, z: number, yaw: number, state: string, pitch: number, speed: number, doing: MealDoing, y?: number): MealPose => ({x, z, base: y ?? base(x, z), yaw, pitch: c.web ? 0 : pitch, roll: 0, scale: 1, dim: 0, hidden: false, state, speed, doing, ...(c.web ? {surface: c.web.surface} : {})});
     if (u < s.subdue.to) return subdueAt(s, u).predator;
     if (u < s.carry) {
         // Up with it (or down from its strike) and onto dry ground.
         const span = Math.max(s.carry - s.carryFrom, 1e-3);
         const k = smooth((u - s.carryFrom) / span);
-        const lift = c.kind === "swoop" ? Math.sin(Math.PI * k) * Math.max(p.length * 2, 1.2) : 0;
-        const y = lerp(p.base, s.feed.base, k) + lift;
+        const lift = c.kind === "swoop" && c.float === undefined ? Math.sin(Math.PI * k) * Math.max(p.length * 2, 1.2) : 0;
+        // (Afloat: down onto the water from no lower than its float line.)
+        const y = lerp(c.float !== undefined && c.preyInWater ? Math.max(p.base, c.float) : p.base, s.feed.base, k) + lift;
         if (c.kind !== "swoop") return pose(lerp(p.x, s.feed.x, k), lerp(p.z, s.feed.z, k), s.feed.yaw, "eat", 0.03, Math.hypot(s.feed.x - p.x, s.feed.z - p.z) / Math.max(span, 0.1), "eating");
         return pose(lerp(p.x, s.feed.x, k), lerp(p.z, s.feed.z, k), s.feed.yaw, k < 0.85 ? "fly" : "land", -0.2 * Math.sin(Math.PI * k), Math.hypot(s.feed.x - p.x, s.feed.z - p.z) / Math.max(span, 0.1), "eating", y);
     }
@@ -436,9 +447,11 @@ export function predatorAt(s: MealScript, u: number): MealPose {
         const v = u - s.feedFrom;
         if (s.plan.style === "swallow" && !c.web) return {...swallowPose(s, v), doing: "eating"};
         const beat = feedBeatAt(s.bouts, v);
+        // (EATING: the head at work in a head-down bout: a raptor tearing, a carnivore's jaws tearing and chewing.)
+        const head = beat.state === "eat" ? feedHead(s.plan.handling, v) : null;
         // A big cat lies prone over it, the prey between its forepaws (its rig's lying pose), looking up now and then.
-        if (s.plan.posture.feed === "prone") return pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look * 0.6, "rest", 0, 0, "eating");
-        return pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look, beat.state, beat.pitch, 0, "eating");
+        if (s.plan.posture.feed === "prone") return {...pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look * 0.6, "rest", 0, 0, "eating"), ...(head ? {head: {pitch: head.pitch - 0.25}} : {})};
+        return {...pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look, beat.state, beat.pitch, 0, "eating"), ...(head ? {head} : {})};
     }
     const walkTo = (from: {x: number; z: number}, to: {x: number; z: number; yaw?: number}, a: number, b: number, w: number, doing: MealDoing): MealPose => {
         const k = b > a ? Math.min(Math.max((w - a) / (b - a), 0), 1) : 1;
@@ -472,24 +485,88 @@ function mouthOf(s: MealScript, up: number): {x: number; z: number; y: number} {
 }
 
 /**
- * A swallow, `v` seconds into it: picked up (head down), lifted (head up, the catch turned head first), and down into
- * the mouth with a few gulps; then a pause. A snake keeps its head on the ground and takes it in slowly.
+ * EATING: the head at work over a carcass, `v` s into the meal (radians, + up): a raptor tearing (head down, a tug up
+ * and back about every 1.4 s), a carnivore's jaws (chewing about twice a second, a tearing pull now and then). Null:
+ * nothing more than its bout's own.
+ */
+export function feedHead(handling: Handling, v: number): {pitch: number} | null {
+    if (handling === "talons") {
+        const c = (v / 1.4) % 1;
+        const tug = c < 0.18 ? Math.sin((c / 0.18) * Math.PI) : 0;
+        return {pitch: -0.35 + 0.45 * tug};
+    }
+    if (handling === "jaws") {
+        const c = (v / 3.1) % 1;
+        const tear = c < 0.12 ? Math.sin((c / 0.12) * Math.PI) : 0;
+        return {pitch: -0.08 + 0.07 * Math.sin(v * 2 * Math.PI * 2) + 0.3 * tear};
+    }
+    return null;
+}
+
+/**
+ * EATING: a swallow's beats by how it handles its catch (`meals.ts` handlingOf), `w` the share of the swallow (0–1):
+ * the eater's head (radians, + up) and its body's state, and the catch at its mouth (`ActPose.atMouth`), its size and
+ * whether it is gone. The same for the eater's pose and its catch's, so the two stay together.
+ *
+ * - pouch (a pelican): scooped (head down), held in the pouch while it drains (head coming up, bill down), the head
+ *   tipped right back, gulped down;
+ * - toss (a heron, a kingfisher...): picked up across the bill, tossed twice and turned head first, swallowed head up;
+ * - snap (a mouthful): snapped up at the tip of the mouth and chewed down;
+ * - jaws or talons (a mammal's or a raptor's small catch gulped): taken up in the mouth, chewed, head a little up.
+ */
+export function swallowBeat(handling: Handling, w: number, v: number): {head: number; state: string; body: number; prey: {k: number; along: number; drop: number; turn: number; scale: number; hidden: boolean} | null} {
+    const pulse = (a: number, b: number) => (w > a && w < b ? Math.sin(((w - a) / (b - a)) * Math.PI) : 0);
+    const gulps = (a: number, b: number, n: number) => (w > a && w < b ? Math.max(Math.sin(((w - a) / (b - a)) * Math.PI * 2 * n), 0) : 0);
+    if (handling === "pouch") {
+        const grab = smooth(w / 0.08);
+        if (w < 0.15) return {head: -0.5 * smooth(w / 0.05), state: "eat", body: 0.12, prey: {k: grab, along: 0.1, drop: 0.35, turn: Math.PI, scale: 1, hidden: false}};
+        if (w < 0.45) {
+            // (Draining: the bill held down a little, the pouch shaken now and then.)
+            const up = smooth((w - 0.15) / 0.3);
+            return {head: -0.5 + 0.35 * up + 0.05 * Math.sin(v * 9), state: "freeze", body: 0.12 * (1 - up), prey: {k: 1, along: 0.1, drop: 0.35 * (1 - 0.3 * up), turn: Math.PI, scale: 1, hidden: false}};
+        }
+        const back = smooth((w - 0.45) / 0.1);
+        const down = smooth((w - 0.58) / 0.27);
+        const level = smooth((w - 0.88) / 0.12);
+        return {head: (-0.15 + 1.05 * back) * (1 - level) + 0.12 * gulps(0.58, 0.85, 3), state: "freeze", body: -0.1 * back * (1 - level), prey: w >= 0.85 ? null : {k: 1, along: 0.1 - 1.3 * down, drop: 0.25 * (1 - down), turn: Math.PI, scale: Math.max(1 - 0.85 * down, 0.05), hidden: false}};
+    }
+    if (handling === "toss") {
+        if (w < 0.12) return {head: -0.35 * smooth(w / 0.05), state: "eat", body: 0.1, prey: {k: smooth((w - 0.06) / 0.06), along: 0.75, drop: 0, turn: Math.PI / 2, scale: 1, hidden: false}};
+        if (w < 0.45) {
+            // (Two tosses: the head flicked up, the catch thrown and caught again; after the second it lies head first.)
+            const flick = pulse(0.18, 0.26) + pulse(0.3, 0.38);
+            const turned = smooth((w - 0.3) / 0.08);
+            return {head: -0.1 + 0.55 * flick, state: "freeze", body: 0.05, prey: {k: 1, along: 0.75 + 0.15 * flick, drop: -0.25 * flick, turn: Math.PI / 2 + (Math.PI / 2) * turned, scale: 1, hidden: false}};
+        }
+        const up = smooth((w - 0.45) / 0.08);
+        const down = smooth((w - 0.5) / 0.32);
+        const level = smooth((w - 0.85) / 0.15);
+        return {head: 0.6 * up * (1 - level) + 0.1 * gulps(0.5, 0.82, 3), state: "freeze", body: -0.05 * up * (1 - level), prey: w >= 0.82 ? null : {k: 1, along: 0.75 - 1.75 * down, drop: 0, turn: Math.PI, scale: Math.max(1 - 0.85 * down, 0.05), hidden: false}};
+    }
+    // snap, jaws, talons: taken up, chewed down.
+    const quick = handling === "snap";
+    const take = quick ? 0.08 : 0.15;
+    const gone = quick ? 0.55 : 0.8;
+    if (w < take) return {head: -0.3 * smooth(w / (take * 0.6)), state: "eat", body: 0.1, prey: {k: smooth((w - take * 0.5) / (take * 0.5)), along: 0.6, drop: 0, turn: Math.PI / 2, scale: 1, hidden: false}};
+    const chew = Math.sin(v * 2 * Math.PI * 2);
+    const down = smooth((w - take) / (gone - take));
+    const level = smooth((w - gone) / (1 - gone));
+    return {head: (0.15 + 0.06 * chew) * (1 - level), state: "freeze", body: 0, prey: w >= gone ? null : {k: 1, along: 0.6 - 1.2 * down, drop: 0, turn: Math.PI / 2 + (Math.PI / 2) * down, scale: Math.max(1 - 0.9 * down, 0.05), hidden: false}};
+}
+
+/**
+ * A swallow, `v` seconds into it, by how it handles its catch (`swallowBeat`). A snake keeps its head on the ground and
+ * takes it in slowly.
  */
 function swallowPose(s: MealScript, v: number): ActPose {
     const S = s.plan.feedSeconds;
     const snake = s.c.kind === "slither";
-    const at = (state: string, pitch: number): ActPose => ({x: s.feed.x, z: s.feed.z, base: s.c.predatorSwims ? s.c.predator.base : s.c.ground(s.feed.x, s.feed.z), yaw: s.feed.yaw, pitch, roll: 0, scale: 1, dim: 0, hidden: false, state, speed: 0});
+    const at = (state: string, pitch: number): ActPose => ({x: s.feed.x, z: s.feed.z, base: s.c.float ?? (s.c.predatorSwims ? s.c.predator.base : s.c.ground(s.feed.x, s.feed.z)), yaw: s.feed.yaw, pitch, roll: 0, scale: 1, dim: 0, hidden: false, state, speed: 0});
     // (PETS-RIG stage 11: and how far through, with the catch's girth over the snake's own (its body as drawn lying is its
     // model's height; the catch's trunk about 0.8 of its standing height), for the bulge down its body: `l2-drivers.ts`.)
     if (snake) return {...at("eat", 0.03 + 0.015 * Math.sin(v * 1.7)), swallow: {u: Math.min(Math.max(v / Math.max(S, 0.1), 0), 1), girth: Math.min((0.8 * s.c.prey.height) / Math.max(s.c.predator.height, 1e-3), 2.2)}};
-    const u = v / S;
-    if (u < 0.2) return at("eat", 0.14 * smooth(u / 0.08));
-    if (u < 0.85) {
-        // Head up and back, a gulp every so often.
-        const k = smooth((u - 0.2) / 0.1);
-        return at("scan", -0.22 * k + 0.05 * Math.max(Math.sin(v * 6), 0) * k);
-    }
-    return at("scan", -0.22 * (1 - smooth((u - 0.85) / 0.15)));
+    const b = swallowBeat(s.plan.handling, v / Math.max(S, 0.1), v);
+    return {...at(b.state, b.body), head: {pitch: b.head}};
 }
 
 /**
@@ -562,13 +639,15 @@ function preyPose(s: MealScript, u: number, atCatch: ActPose, carcassEnd: number
             // (Upright in the jaws, held up off the ground a little: a small catch lying flat is lost in the grass.)
             return {...lying(1), x: mouth.x + Math.sin(s.feed.yaw) * out, z: mouth.z + Math.cos(s.feed.yaw) * out, base: s.feed.base + Math.max(q.height * 0.5, 0.05), yaw: s.feed.yaw + Math.PI, pitch: 0.25, lying: 0, scale: Math.max(1 - 0.92 * k, 0.05), hidden: k >= 0.99};
         }
+        // EATING: at its eater's mouth as the eater is drawn (`atMouth`: the scene puts it there), by how it is handled
+        // (`swallowBeat`); its own place here is where it would be without the drawn mouth (the far level, no model yet).
         const w = v / S;
-        if (w < 0.2) return {...lying(smooth(w / 0.06)), x: mouthOf(s, 0).x, z: mouthOf(s, 0).z};
-        // Lifted in the bill or jaws (turned head first), then down: smaller and into the mouth.
-        const lift = smooth((w - 0.2) / 0.12);
-        const gulp = smooth((w - 0.35) / 0.5);
-        const mouth = mouthOf(s, lift);
-        return {x: mouth.x - Math.sin(s.feed.yaw) * q.length * 0.3 * gulp, z: mouth.z - Math.cos(s.feed.yaw) * q.length * 0.3 * gulp, base: mouth.y - q.height * 0.5, yaw: s.feed.yaw + Math.PI * (1 - lift) * 0.5, pitch: -0.5 * lift, roll: 0, scale: Math.max(1 - 0.9 * gulp, 0.05), dim: 0, hidden: w >= 0.85, state: "lie", speed: 0, lying: 0};
+        const b = swallowBeat(s.plan.handling, w, v);
+        if (!b.prey) return {...lying(1), hidden: true, scale: 0.05};
+        const lift = b.prey.k;
+        const mouth = mouthOf(s, Math.max(b.head, 0) * lift);
+        const yaw = s.feed.yaw + b.prey.turn;
+        return {x: mouth.x, z: mouth.z, base: lift > 0.5 ? mouth.y - q.height * 0.5 : s.feed.base, yaw, pitch: 0, roll: 0, scale: b.prey.scale, dim: 0, hidden: b.prey.hidden, state: "lie", speed: 0, lying: lift > 0.5 ? 0 : s.side * (1 - lift), atMouth: {k: lift, along: b.prey.along, drop: b.prey.drop, turn: b.prey.turn}};
     }
     // Fed on: down onto its side over the first moment after the catch (from the height it was caught at), and it stays.
     const down = Math.max(smooth((u - s.carry) / 0.8), downFrom);

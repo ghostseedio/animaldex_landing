@@ -107,6 +107,19 @@ export type ActPose = {
     /** SEE-IT (the owner, 2026-12-03): dead (a meal's prey once its subdue is over, a carcass): no living clip or idle
      *  (no chewing, breathing, blinking, tail), and never moved by anything but its act (no glide, guard or pen). */
     dead?: boolean;
+    /**
+     * EATING (coordinator 70 for the owner, 2026-12-04): the eater's head on top of its body (radians: + up, + to its
+     * left), through the head look's channel (`arkLook`, within its chain's limits): a pelican's head tipped back to
+     * swallow, a heron's toss, a raptor's tearing tug, chewing.
+     */
+    head?: {pitch: number; yaw?: number};
+    /**
+     * EATING: held at its eater's mouth (`with`), as the eater is drawn (its mouth on its model, `meal-mouth.ts`): how far
+     * there (0–1, from its own x, z, base), how far along the mouth from the cavity's middle (shares of the cavity's half
+     * length: + toward the tip, - into the throat), how far below it (the same shares: a pelican's pouch), and its turn
+     * from the eater's heading (0: facing as it does; pi/2 across the bill; pi head first into the mouth).
+     */
+    atMouth?: {k: number; along: number; drop: number; turn: number};
 };
 
 export type ActBody = {

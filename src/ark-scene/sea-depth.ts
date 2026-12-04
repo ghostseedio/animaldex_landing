@@ -176,6 +176,12 @@ export function liesAwash(kind: ArkWaterKind | null | undefined): boolean {
 }
 
 /** Its float line (a share of its drawn height under the surface): its kind's, else the old one for every floater. */
+/** The water kinds of the birds floated on the surface (`floatLine`): each swims there, and eats a catch there. */
+const FLOATING_BIRDS: ReadonlySet<ArkWaterKind> = new Set<ArkWaterKind>(["dabbler", "diver", "swan", "goose", "grebe", "cormorant", "pelican", "coot", "penguin"]);
+export function floatsOnSurface(kind: ArkWaterKind | null | undefined): boolean {
+    return Boolean(kind) && FLOATING_BIRDS.has(kind as ArkWaterKind);
+}
+
 export function floatLine(kind: ArkWaterKind | null | undefined): number {
     return (kind && FLOAT_LINES[kind]) ?? FLOAT_SINK;
 }

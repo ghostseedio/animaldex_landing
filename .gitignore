@@ -62,6 +62,7 @@ next-env.d.ts
 /public/ark/rock-meshes.json
 /public/ark/canopy-graph.json
 /public/ark/canopy-graph-v3.json
+/public/ark/mouths.json
 /public/ark/ark-version.txt
 /.ark-golden
 /.ark-audit
