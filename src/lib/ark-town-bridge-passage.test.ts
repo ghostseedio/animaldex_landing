@@ -78,9 +78,9 @@ test("every canal bridge: a fox crosses its deck and a mallard paddles under its
                 assert.deepEqual(over.refused, [], `${b.street} ${name} deck u ${u.toFixed(1)}`);
                 assert.ok(over.left < 0.5, `${b.street} ${name} deck u ${u.toFixed(1)}: crossed (${over.left.toFixed(1)} m left)`);
             }
-            // Along the canal under the arch, from 12 m before it to 12 m past it.
+            // Along the canal under the arch, from 8 m before it to 8 m past it (harbour_road's lock gates stand 10 m on).
             const along = {x: -b.dz, z: b.dx};
-            const under = walk(t, "mallard", {x: b.x - along.x * 12, z: b.z - along.z * 12}, {x: b.x + along.x * 12, z: b.z + along.z * 12}, "paddle", off);
+            const under = walk(t, "mallard", {x: b.x - along.x * 8, z: b.z - along.z * 8}, {x: b.x + along.x * 8, z: b.z + along.z * 8}, "paddle", off);
             assert.deepEqual(under.refused, [], `${b.street} ${name} under`);
             assert.ok(under.left < 0.5, `${b.street} ${name}: paddled under (${under.left.toFixed(1)} m left)`);
         }

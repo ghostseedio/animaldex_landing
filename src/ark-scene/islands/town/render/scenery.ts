@@ -49,6 +49,7 @@ import {FRESH_DEPTH_SCALE} from "@/ark-scene/islands/town/fresh-depth";
 import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
 import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
 import {bridgeAt, bridgeHeight, canalBridges, canalCulverts, overCulvert, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
+import {LEAF_FOOT, LEAF_HEIGHT, LEAF_THICK, lockGateLeaves, WALKWAY_THICK, WALKWAY_WIDTH} from "@/ark-scene/islands/town/lock-gates";
 import {drawCanalBridge, drawCanalCulvert} from "@/ark-scene/islands/town/render/canal-bridges";
 
 /** A chunk's merged geometry by material; `foliage`: hedges, flower beds and crops (lane GC, `render/nature.ts`). */
@@ -257,61 +258,25 @@ function bridges(out: SceneryOut, plan: TownPlan) {
     for (const c of canalCulverts()) drawCanalCulvert(chunkFor(out, c.x, c.z).solid, c);
 }
 
-/**
- * The lock where the canal meets the harbour (lane GC): a pair of timber mitre gates at each end of the chamber, their
- * balance beams out over the towpath, a walkway on each gate. A pair whose leaves or beams would stand on a street is not
- * drawn (the owner, 2026-12-02: the lower pair lay across the quay, its beams past both kerbs): the quay carries on over
- * the lock's tail on a culvert, the upper pair holds the canal.
- */
-/** The lock's gate pairs as drawn: each pair's middle, the canal's direction there and across it; on a street: none. */
-export function lockGatePairs(plan: TownPlan): Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> {
-    const box = plan.lock;
-    const dir = polylineNearest(CANAL, box.x, box.z).dir;
-    const nx = -dir.z;
-    const nz = dir.x;
-    const out: Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> = [];
-    for (const end of [-1, 1] as const) {
-        const cx = box.x + dir.x * end * 3;
-        const cz = box.z + dir.z * end * 3;
-        if (!lockPairOnStreet(cx, cz, nx, nz)) out.push({end, cx, cz, dir, nx, nz});
-    }
-    return out;
-}
-
-/** The balance beams' outer tips reach this far from the canal's line (m): the wall's face, 2.3 m to the beam's middle, half its 4.6 m, and its cap. */
-export const LOCK_BEAM_REACH = CANAL_WIDTH / 2 - 0.15 + 2.3 + 2.3 + 0.25;
+// The lock's gates: one model for the page and the server (`lock-gates.ts`).
+export {LOCK_BEAM_REACH, lockGatePairs, lockPairOnStreet} from "@/ark-scene/islands/town/lock-gates";
 
 function lock(out: SceneryOut, plan: TownPlan) {
     const timber = tone("#5a4632");
     const beam = tone("#e8e4da");
-    for (const {end, cx, cz, dir, nx, nz} of lockGatePairs(plan)) {
-        const c = chunkFor(out, cx, cz);
-        for (const side of [-1, 1]) {
-            // A leaf from the wall to the middle, angled a little upstream (the mitre).
-            const hx = cx + nx * side * (CANAL_WIDTH / 2 - 0.15);
-            const hz = cz + nz * side * (CANAL_WIDTH / 2 - 0.15);
-            const mx = cx - dir.x * end * 0.6;
-            const mz = cz - dir.z * end * 0.6;
-            const len = Math.hypot(mx - hx, mz - hz);
-            const f: Frame = {x: (hx + mx) / 2, y: CANAL_LEVEL - 1.4, z: (hz + mz) / 2, rot: Math.atan2(-(mx - hx), mz - hz)};
-            c.solid.box(f, 0, 0, 0, 0.32, TOWN_LEVEL - CANAL_LEVEL + 1.55, len, timber);
-            c.solid.box(f, 0, TOWN_LEVEL - CANAL_LEVEL + 1.55, 0, 0.5, 0.08, len, tone("#7a6248"));
-            // The balance beam out over the towpath, white-tipped.
-            const bf: Frame = {x: hx + nx * side * 2.3, y: TOWN_LEVEL + 0.55, z: hz + nz * side * 2.3, rot: Math.atan2(-nx, nz)};
-            c.solid.box(bf, 0, 0, 0, 0.3, 0.3, 4.6, timber);
-            c.solid.box({...bf, x: hx + nx * side * 4.4, z: hz + nz * side * 4.4}, 0, 0, 0, 0.32, 0.32, 0.5, beam);
-        }
+    for (const {pair, side, hx, hz, mx, mz} of lockGateLeaves(plan)) {
+        const {nx, nz} = pair;
+        const c = chunkFor(out, pair.cx, pair.cz);
+        // A leaf from the wall to the middle, angled a little upstream (the mitre), its walkway on top.
+        const len = Math.hypot(mx - hx, mz - hz);
+        const f: Frame = {x: (hx + mx) / 2, y: LEAF_FOOT, z: (hz + mz) / 2, rot: Math.atan2(-(mx - hx), mz - hz)};
+        c.solid.box(f, 0, 0, 0, LEAF_THICK, LEAF_HEIGHT, len, timber);
+        c.solid.box(f, 0, LEAF_HEIGHT, 0, WALKWAY_WIDTH, WALKWAY_THICK, len, tone("#7a6248"));
+        // The balance beam out over the towpath, white-tipped.
+        const bf: Frame = {x: hx + nx * side * 2.3, y: TOWN_LEVEL + 0.55, z: hz + nz * side * 2.3, rot: Math.atan2(-nx, nz)};
+        c.solid.box(bf, 0, 0, 0, 0.3, 0.3, 4.6, timber);
+        c.solid.box({...bf, x: hx + nx * side * 4.4, z: hz + nz * side * 4.4}, 0, 0, 0, 0.32, 0.32, 0.5, beam);
     }
-}
-
-/** Whether a lock gate pair at (cx, cz) (across the canal along (nx, nz)) has a leaf or a balance beam on a street or a bridge. */
-export function lockPairOnStreet(cx: number, cz: number, nx: number, nz: number): boolean {
-    for (const k of [-LOCK_BEAM_REACH, -CANAL_WIDTH / 2, 0, CANAL_WIDTH / 2, LOCK_BEAM_REACH]) {
-        const x = cx + nx * k;
-        const z = cz + nz * k;
-        if (overCulvert(x, z, 0.4) || bridgeAt(x, z)) return true;
-    }
-    return false;
 }
 
 function harbour(out: SceneryOut) {

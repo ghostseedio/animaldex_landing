@@ -279,7 +279,8 @@ const BREAKWATER_BODY = 6.5;
  *   walking surface), in six lengths each as high as its highest part, from just under the town's level so a swimmer
  *   passes under the arch; its deck the street's own height (`bridgeHeight`) over the band;
  * - a breakwater's stone (`HARBOUR_ARMS`, drawn 6.5 m wide from the sea's bed to the town's level) and its walkway
- *   (`BREAKWATER_TOP` wide, 0.3 m over the town's level).
+ *   (`BREAKWATER_TOP` wide, 0.3 m over the town's level);
+ * - the lock's gate leaves (`lock-gates.ts`), each a rim from under the water to its walkway's top.
  */
 async function townMasonry(open: readonly string[]): Promise<{
     solids: ColliderLike[];
@@ -292,6 +293,7 @@ async function townMasonry(open: readonly string[]): Promise<{
     const {raisedPool, RAISED_POOL_WATER} = await import("@/ark-scene/islands/town/raised-pool");
     const {canalBridges, bridgeAt, bridgeHeight, PARAPET} = await import("@/ark-scene/islands/town/canal-bridges");
     const {HARBOUR_ARMS, BREAKWATER_TOP, TOWN_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {lockGateLeaves, LEAF_FOOT, WALKWAY_TOP, WALKWAY_WIDTH} = await import("@/ark-scene/islands/town/lock-gates");
     const {townHeight} = await import("@/ark-scene/islands/town/ground");
     const {local, toLocal} = await import("@/ark-scene/islands/town/geom");
     const {isPenguinPool, penguinPool, penguinFloorAt, plotGround} = await import("@/ark-scene/islands/town/penguin-pool");
@@ -396,6 +398,11 @@ async function townMasonry(open: readonly string[]): Promise<{
                 solids.push({kind: "fence", id: `town:bridge:${b.street}:${side > 0 ? "l" : "r"}:${k}`, shape: "segment", cx: (a.x + c.x) / 2, cz: (a.z + c.z) / 2, ax: a.x, az: a.z, bx: c.x, bz: c.z, r: PARAPET.thick / 2, y0: TOWN_LEVEL - 0.2, y1: top, gap: 0});
             }
         }
+    }
+    // The lock's gate leaves as drawn (`lock-gates.ts`), each from under the water to its walkway's top: stood on from the
+    // towpath across the lock (a rim's top, `terrain.ts` standsOnTop), never swum through. Lane SURFACES, 12-05.
+    for (const l of lockGateLeaves(townPlan())) {
+        solids.push({kind: "pond", id: `town:lock:gate:${l.pair.end}:${l.side}:rim`, shape: "segment", cx: (l.hx + l.mx) / 2, cz: (l.hz + l.mz) / 2, ax: l.hx, az: l.hz, bx: l.mx, bz: l.mz, r: WALKWAY_WIDTH / 2, y0: LEAF_FOOT, y1: WALKWAY_TOP, gap: 0});
     }
     HARBOUR_ARMS.forEach(([a, e], i) => {
         solids.push({kind: "fence", id: `town:breakwater:${i}`, shape: "segment", cx: (a.x + e.x) / 2, cz: (a.z + e.z) / 2, ax: a.x, az: a.z, bx: e.x, bz: e.z, r: BREAKWATER_BODY / 2, y0: -6, y1: TOWN_LEVEL, gap: 0});
