@@ -23,7 +23,7 @@ import {ASSET_BASE} from "@/ark-scene/tree-pick";
 import {wildHeight} from "@/ark-scene/islands/wild/ground";
 import {RIVER_BARS} from "@/ark-scene/islands/wild/fields";
 import {rillPaths, steamVents} from "@/ark-scene/islands/wild/crater";
-import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {fallsWaterMaterial} from "@/ark-scene/islands/falls-water";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {basaltDressing, cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
@@ -554,6 +554,9 @@ function barMaterial(): MeshStandardMaterial {
 
 // MARK: - Mist and spray
 
+/** A vent's puffs (LOOK 4: a plume some 50 m up needs more than the old wisp's 9 to read as one column). */
+const VENT_PUFFS: Record<FallsTier, number> = {low: 6, medium: 12, high: 18};
+
 const MIST_VERTEX = /* glsl */ `
 attribute vec4 aSeed;
 uniform float uFallsTime;
@@ -561,6 +564,7 @@ uniform vec3 uStrike;
 uniform float uWidth;
 uniform float uVent;
 uniform float uHug;
+uniform vec2 uWind;
 varying vec2 vCorner;
 varying float vAlpha;
 varying vec3 vWorld;
@@ -579,9 +583,13 @@ void main() {
     // (The plume climbs past the lip and over the trees, leaning out from the face: the falls' mark from the island view.)
     vec3 centre = uStrike + vec3(across * (1.0 + 0.4 * life), 0.3 + life * (2.0 + 5.0 * aSeed.w + high * 36.0) + 0.6 * sin(life * 6.0 + aSeed.x * 20.0), out1 * (1.0 - 0.5 * high) + high * life * 6.0);
     float size = 1.8 + life * (3.0 + 4.0 * aSeed.z + high * 11.0);
-    // (p5: a vent's wisp of steam: small, straight up, gone in a few metres.)
-    centre = mix(centre, uStrike + vec3(across * 0.3 + 0.5 * life * sin(aSeed.x * 20.0), 0.2 + life * (3.5 + 5.0 * aSeed.w), 0.4 * life * cos(aSeed.z * 17.0)), uVent);
-    size = mix(size, 0.5 + life * 2.2, uVent);
+    // (LOOK 4: a fumarole's plume, as a dormant caldera's vents steam (Tangkuban Perahu, Kawah Ijen): a column some 40-65 m
+    // up (well over the rim, 20-45 m above the vents), widening as it rises and bent over by the wind, thinning to nothing. Each puff its own way up, so it reads as one
+    // column, not a stack of balls.)
+    vec3 rise = vec3(across * 0.3 * (1.0 + 3.0 * life) + 0.8 * life * sin(aSeed.x * 20.0), 0.3 + life * (40.0 + 25.0 * aSeed.w), 0.8 * life * cos(aSeed.z * 17.0));
+    rise.xz += uWind * life * life * 16.0;
+    centre = mix(centre, uStrike + rise, uVent);
+    size = mix(size, 1.5 + life * (10.0 + 5.0 * aSeed.z), uVent);
     vAlpha = smoothstep(0.0, 0.18, life) * (1.0 - smoothstep(0.55, 1.0, life)) * (0.5 + 0.5 * aSeed.w);
     // (WORLD-ART v3: the mist hugs the pool and the sheet's foot, spread along the strike, thinning as it rises.)
     centre.y = mix(centre.y, uStrike.y + 0.2 + (centre.y - uStrike.y) * 0.55, uHug);
@@ -606,6 +614,7 @@ uniform vec3 uSun;
 uniform vec3 uGlint;
 uniform float uDensity;
 uniform float uHug;
+uniform float uVent;
 varying vec2 vCorner;
 varying float vAlpha;
 varying vec3 vWorld;
@@ -625,13 +634,28 @@ void main() {
     float r = length(vCorner);
     if (r > 1.0) discard;
     float soft = exp(-r * r * 3.2);
-    float wisps = smoothstep(0.25, 0.9, arkFbm(vCorner * 1.6 + vWorld.xy * 0.11 + aSeedOf * 7.0));
+    // (Where even its densest wisp would not show, nothing more to shade: the noise below is most of a puff's cost.)
+    if (soft * vAlpha * (uDensity * 1.9 + 0.3) < 0.003) discard;
+    vec2 wq = vCorner * 1.6 + vWorld.xy * 0.11 + aSeedOf * 7.0;
+    // (A vent's plume is seen from afar: two octaves of the noise are enough there, at half the cost.)
+    float wn = uVent > 0.5 ? (arkNoise(wq) * 0.62 + arkNoise(wq * 2.03 + vec2(17.3, -9.1)) * 0.38) : arkFbm(wq);
+    float wisps = smoothstep(0.25, 0.9, wn);
     float a = soft * wisps * vAlpha * uDensity;
     if (a < 0.003) discard;
     // Lit as the hour is: white in sun, cool and dim at night.
     vec3 lit = mix(vec3(0.16, 0.19, 0.24), vec3(0.94, 0.96, 0.97) * mix(vec3(1.0), uGlint, 0.25), uDaylight);
-    // The rainbow, where the sun is up and behind the viewer: the mist's own droplets at 42° from the antisolar point.
     vec3 view = normalize(vWorld - cameraPosition);
+    // LOOK 4, sun-lit steam: by day the sun's own light (uGlint, its colour this hour; uSun is the moon's way at night, so
+    // the day gates it). A low sun's light comes in reddened and level, under the puffs: their undersides take its orange
+    // and pink, more at the bottom of each. Looking toward the sun, the steam glows (forward scattering: a silver lining).
+    // At night it stays as it was: the caldera is extinct, a lake, no glow from below.
+    float sunUp = smoothstep(0.5, 0.75, uDaylight);
+    float low = sunUp * (1.0 - smoothstep(0.09, 0.42, uSun.y));
+    vec3 hue = uGlint / max(max(uGlint.r, uGlint.g), 1e-3);
+    float under = 0.55 + 0.45 * clamp(-vCorner.y, 0.0, 1.0);
+    lit = mix(lit, hue * 0.97, low * 0.6 * under);
+    lit = min(lit + uGlint * pow(max(dot(view, uSun), 0.0), 6.0) * 0.45 * sunUp, vec3(1.15));
+    // The rainbow, where the sun is up and behind the viewer: the mist's own droplets at 42° from the antisolar point.
     float deg = degrees(acos(clamp(dot(view, -uSun), -1.0, 1.0)));
     vec3 rainbow = bow(deg) * smoothstep(0.55, 0.85, uDaylight) * step(0.05, uSun.y);
     float bowed = dot(rainbow, vec3(0.5));
@@ -806,7 +830,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     for (let i = 0; i < mistCap; i++) for (let k = 0; k < 4; k++) mistSeeds[i * 4 + k] = hash(i * 4 + k + 100);
     mistGeometry.setAttribute("aSeed", new InstancedBufferAttribute(mistSeeds, 4));
     mistGeometry.instanceCount = MIST[tier];
-    const shared = {uFallsTime: time, uDaylight: ARK_DAYLIGHT, uSun: ARK_SUN, uGlint: ARK_GLINT};
+    const shared = {uFallsTime: time, uDaylight: ARK_DAYLIGHT, uSun: ARK_SUN, uGlint: ARK_GLINT, uWind: ARK_WIND};
     const mistUniforms = {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(strike.x, strike.y, strike.z)}, uWidth: {value: CURTAIN_BOTTOM}, uDensity: {value: wildV3() ? 0.3 : 0.24}, uVent: {value: 0}, uHug: {value: wildV3() ? 1 : 0}, ...shared};
     const mistMaterial = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: mistUniforms, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
     const mist = new Mesh(mistGeometry, mistMaterial);
@@ -816,16 +840,16 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     mist.userData.gtaoSkip = true;
     group.add(mist);
 
-    // p5: the old volcano's steam vents (the same puffs, a few each, small and thin).
+    // p5: the old volcano's steam vents (the same puffs); LOOK 4: each a fumarole's plume, lit by the sun (MIST_FRAGMENT).
     const vents = steamVents(wildHeight).map((vent, k) => {
         const geometry = new InstancedBufferGeometry();
         geometry.setAttribute("position", mistGeometry.getAttribute("position"));
         geometry.setIndex(mistGeometry.getIndex());
-        const seeds = new Float32Array(9 * 4);
+        const seeds = new Float32Array(VENT_PUFFS.high * 4);
         for (let i = 0; i < seeds.length; i++) seeds[i] = hash(i + 3100 + k * 97);
         geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 4));
-        geometry.instanceCount = tier === "low" ? 4 : 9;
-        const material = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.2}, uVent: {value: 1}, uHug: {value: 0}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
+        geometry.instanceCount = VENT_PUFFS[tier];
+        const material = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.32}, uVent: {value: 1}, uHug: {value: 0}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
         const mesh = new Mesh(geometry, material);
         mesh.name = `crater-vent-${k}`;
         mesh.frustumCulled = false;
@@ -884,6 +908,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
         },
         setTier: (next) => {
             mistGeometry.instanceCount = MIST[next];
+            for (const vent of vents) (vent.geometry as InstancedBufferGeometry).instanceCount = VENT_PUFFS[next];
             sprayGeometry.setDrawRange(0, SPRAY[next]);
             spray.visible = SPRAY[next] > 0;
         },
