@@ -577,7 +577,11 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
     const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn || roofed || roomSkip ? {...body, skip} : body);
     if (hit) return "terrain";
-    return drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius) ? "terrain" : null;
+    // (Padded, the mover checks the drawn rock at its own radius too, the server's: the rock check lets a rim point that
+    // starts in a rock leave it, so 2 cm further out its rim started in a face the server's did not, and a frog walking
+    // along a boulder's face on its top slid 1-2 cm into it and was put back, PC-FEEL 12-05. SURFACES.)
+    if (drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius)) return "terrain";
+    return pad > 0 && drawnRockWall(terrain, from, to, baseAtF, a.height, feet, a.radius) ? "terrain" : null;
 }
 
 /** The modes a room's walls hold (`pathVerdict`): on its feet and in the air. */
