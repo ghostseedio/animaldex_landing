@@ -6,7 +6,8 @@
  *
  * Pairs (two of a kind near each other; `wireRecipes`' play pass): close in, play-fight, break apart, close in again; the
  * invite and the role swap are one side's holds while the other faces it (Bekoff 1995: play bows start bouts and come
- * again after a break, and the roles reverse). Never a strike: the play blocks are the contest bodies in a play tone.
+ * again after a break, and the roles reverse; the partner rolls belly-up, handicapping itself: West 1974, Bekoff 1974).
+ * Never a strike: the play blocks are the contest bodies in a play tone.
  * Stays: a young hoofed animal's frisk (locomotor play: Byers 1984), an otter's slide down a bank into the water
  * (Beckel 1991).
  */
@@ -29,6 +30,7 @@ export const PLAY_TEMPLATES: Template[] = [
             {b: "play_bow", s: [1.2, 2.2], face: "other", role: "a"},
             {b: "run", to: "meet", face: "other", fast: true},
             {b: "play_fight", s: [3, 6], face: "other"},
+            {b: "roll", s: [1.2, 2.2], face: "other", role: "b"},
             {b: "run", to: "meet_far", fast: true},
             {b: "play_bow", s: [1, 2], face: "other", role: "b"},
             {b: "run", to: "meet", face: "other", fast: true},
@@ -50,6 +52,7 @@ export const PLAY_TEMPLATES: Template[] = [
             {b: "walk", to: "meet_far", face: "other"},
             {b: "leap", to: "meet", face: "other"},
             {b: "play_fight", s: [3, 6], face: "other"},
+            {b: "roll", s: [1.2, 2.2], face: "other", role: "b"},
             {b: "run", to: "meet_far", fast: true},
             {b: "scan", s: [1, 2], face: "other"}
         ],
@@ -69,6 +72,7 @@ export const PLAY_TEMPLATES: Template[] = [
             {b: "walk", to: "meet_far", face: "other"},
             {b: "run", to: "meet", face: "other", fast: true},
             {b: "play_fight", s: [3, 6], face: "other"},
+            {b: "roll", s: [1.2, 2.2], face: "other", role: "b"},
             {b: "run", to: "meet_far", fast: true},
             {b: "scan", s: [0.8, 1.6], face: "other"}
         ],

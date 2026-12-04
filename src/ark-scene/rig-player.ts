@@ -1652,6 +1652,10 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     probe: {clips: ["strike"], play: "once"},
     tool: {clips: ["strike"], play: "once"},
     fight: {clips: ["fight"], play: "loop"},
+    // (ANIMATIONS 12-04: play-fighting on its own clip where the rig has it: rears and bats, mouth-spars, paw-bats
+    // (West 1974; Henry & Herrero 1974; Bekoff 1974); else the kind's fight as before. The bow likewise, else display.)
+    play_fight: {clips: ["play_wrestle", "fight"], play: "loop"},
+    play_bow: {clips: ["play_bow", "display"], play: "loop"},
     box: {clips: ["fight"], play: "loop"},
     // (Lane SIG5: a goat's rear, kit40: up on its hind legs, horns forward, once.)
     rear: {clips: ["rear", "fight"], play: "loop", playFor: {rear: "once"}},

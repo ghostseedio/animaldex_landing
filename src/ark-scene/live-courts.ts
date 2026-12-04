@@ -192,7 +192,9 @@ export function playPlan(input: {template: string; a: CourtBody; b: CourtBody; w
     const d0 = Math.hypot(b.x - a.x, b.z - a.z);
     const ux = d0 > 1e-6 ? (b.x - a.x) / d0 : Math.sin(a.yaw);
     const uz = d0 > 1e-6 ? (b.z - a.z) / d0 : Math.cos(a.yaw);
-    const meet: Pt = {x: a.x + ux * Math.max(half * 0.55, 0.25), z: a.z + uz * Math.max(half * 0.55, 0.25)};
+    // (ANIMATIONS 12-04: face to face one body length apart, as the wild pairs: the play clips reach 0.51-0.57 L ahead of
+    // the centre, skinned, so the noses meet in the spar; at 0.55 L one ran into the other's shoulders.)
+    const meet: Pt = {x: a.x + ux * Math.max(half, 0.25), z: a.z + uz * Math.max(half, 0.25)};
     const far: Pt = {x: a.x + ux * Math.max(half * 2.4, 1.2), z: a.z + uz * Math.max(half * 2.4, 1.2)};
     const still: Move = {from: {x: a.x, z: a.z}, to: {x: a.x, z: a.z}, state: "scan", face: "other"};
     let pb: Pt = {x: b.x, z: b.z};

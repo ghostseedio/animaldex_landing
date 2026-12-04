@@ -129,7 +129,8 @@ test("safe moments only: no bout while either is hungry, in weather that sends a
 test("Play: a button for every kind that plays with a partner; a wolf's is the bow then the tussle; a young-only kind's only for its young", () => {
     const wolf = behavioursOf("gray-wolf").find((b) => b.id === PLAY_ID)!;
     assert.ok(wolf && wolf.source === "play", "the wolf has Play");
-    assert.deepEqual(wolf.steps.slice(0, 2).map((s) => s.clips[0]), ["display", "fight"], "the bow, then the tussle");
+    assert.deepEqual(wolf.steps.slice(0, 2).map((s) => s.clips), [["play_bow", "display"], ["play_wrestle", "fight"]], "the bow, then the tussle (its own clip, else display and fight)");
+    assert.ok(!wolf.steps.some((s) => s.clips.includes("roll")), "the partner's roll is not the steered one's");
     assert.ok(wolf.seconds <= 8);
     assert.ok(buttonsOf("gray-wolf").some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID), "kept at the button cap");
     assert.ok(buttonsOf("red-fox").some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID));
@@ -148,15 +149,16 @@ test("Play: the partner comes to the steered one, watches its bow, tussles face 
     const plan = playPlan({template: "play_bout~bow", a, b, walkB: 1, runB: 6, seed: "k"});
     assert.ok(plan.seconds > 10 && plan.seconds < 60, `${plan.seconds}`);
     const states = plan.phases.map((p) => p.b.state);
-    assert.ok(states.includes("fight") && states.includes("display"), states.join(","));
+    assert.ok(states.includes("play_fight") && states.includes("play_bow") && states.includes("roll"), states.join(","));
     assert.ok(!states.includes("strike"));
     // Its first bow is the actor's (role a): the partner watches; the second is its own (role b).
-    assert.equal(states.indexOf("scan") < states.indexOf("display"), true);
+    assert.equal(states.indexOf("scan") < states.indexOf("play_bow"), true);
+    assert.ok(states.indexOf("play_fight") < states.indexOf("roll"), "the partner rolls belly-up after the tussle");
     for (let t = 0; t <= plan.seconds; t += 0.5) {
         const pose = courtPoseAt(plan, t, {a, b})!;
         assert.equal(Math.hypot(pose.a.x - a.x, pose.a.z - a.z), 0, "the actor stays where it stands");
-        if (pose.b.state === "fight") {
-            assert.ok(Math.hypot(pose.b.x - a.x, pose.b.z - a.z) < 1.2, "tussling close");
+        if (pose.b.state === "play_fight") {
+            assert.ok(Math.abs(Math.hypot(pose.b.x - a.x, pose.b.z - a.z) - 1.4) < 1e-6, "tussling face to face, one body length apart");
             const toActor = Math.atan2(a.x - pose.b.x, a.z - pose.b.z);
             assert.ok(Math.abs(Math.atan2(Math.sin(pose.b.yaw - toActor), Math.cos(pose.b.yaw - toActor))) < 0.05, "facing it");
         }
@@ -187,7 +189,7 @@ test("Play: the live act moves the partner only, then hands it back to its day",
     let fought = false;
     for (let t = 100; t < 200; t += 0.5) {
         live.step(t);
-        if ((partner.act as {state?: string} | null)?.state === "fight") fought = true;
+        if ((partner.act as {state?: string} | null)?.state === "play_fight") fought = true;
     }
     assert.ok(fought, "the partner tussled");
     assert.deepEqual(Array.from(moved), ["mate"], "the actor is its player's");

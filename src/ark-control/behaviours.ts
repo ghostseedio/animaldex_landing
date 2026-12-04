@@ -93,6 +93,10 @@ export function wordsOf(id: string): string {
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** ANIMATIONS 12-04: a block state that is not itself a clip's name: the clips it plays, the first the rig has (as
+ * `rig-player.ts` RECIPE_CLIPS: play-fighting on its own clip, else the kind's fight; the bow, else display). */
+const STATE_CLIPS: Readonly<Record<string, readonly string[]>> = {play_fight: ["play_wrestle", "fight"], play_bow: ["play_bow", "display"]};
+
 function stepsOf(t: Template): BehaviourStep[] {
     const out: BehaviourStep[] = [];
     for (const step of [...t.steps, ...(t.tail ?? [])]) {
@@ -102,8 +106,10 @@ function stepsOf(t: Template): BehaviourStep[] {
         const leap = block.curve === "leap";
         if (block.motion !== "hold" && !leap) continue;
         if (step.if === "caught") continue;
+        // (A play partner's belly-up roll is the partner's: the steered one stays up over it.)
+        if (step.b === "roll" && step.role === "b" && t.doing === "play") continue;
         const seconds = step.s ? (step.s[0] + step.s[1]) / 2 : leap ? LEAP_S : HOLD_S;
-        out.push({clips: block.states, seconds});
+        out.push({clips: block.states.flatMap((state) => STATE_CLIPS[state] ?? [state]), seconds});
     }
     return out;
 }
