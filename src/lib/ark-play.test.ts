@@ -10,6 +10,8 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {poseOnTrip, scheduleWorld, tripAt, type ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import {sceneSampler} from "@/ark-scene/world-sampler";
 import {arkRecipeActivity} from "@/lib/ark-animal-status";
+import {behavioursOf, buttonsOf, PLAY_ID, playOfKind, withPlayFor} from "@/ark-control/behaviours";
+import {LiveCourts, playPlan, courtPoseAt, type CourtBody} from "@/ark-scene/live-courts";
 
 const world = scheduleWorld(sceneSampler());
 const hoursAt = (epoch: number) => (((epoch / 3600) % 24) + 24) % 24;
@@ -119,4 +121,76 @@ test("safe moments only: no bout while either is hungry, in weather that sends a
     const near = bouts(wa, wb, start, 2);
     assert.ok(PLAY_SAFE_M >= 30);
     assert.ok(near.length < calm, `${near.length} with a tiger near, ${calm} without`);
+});
+
+// MARK: The steered Play button (push 2)
+
+
+test("Play: a button for every kind that plays with a partner; a wolf's is the bow then the tussle; a young-only kind's only for its young", () => {
+    const wolf = behavioursOf("gray-wolf").find((b) => b.id === PLAY_ID)!;
+    assert.ok(wolf && wolf.source === "play", "the wolf has Play");
+    assert.deepEqual(wolf.steps.slice(0, 2).map((s) => s.clips[0]), ["display", "fight"], "the bow, then the tussle");
+    assert.ok(wolf.seconds <= 8);
+    assert.ok(buttonsOf("gray-wolf").some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID), "kept at the button cap");
+    assert.ok(buttonsOf("red-fox").some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID));
+    for (const slug of ["elephant-beetle", "tuatara", "aardvark"]) assert.ok(!behavioursOf(slug).some((b) => b.id === PLAY_ID), slug);
+    // Lions: only the young play (Caro 1981).
+    assert.equal(playOfKind("african-lion")?.youngOnly, true);
+    const lion = buttonsOf("african-lion");
+    assert.ok(!withPlayFor(lion, "african-lion", false).some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID), "a grown lion: no Play");
+    assert.ok(withPlayFor(lion, "african-lion", true).some((b) => b.kind === "behaviour" && b.behaviour.id === PLAY_ID), "a cub: Play");
+    assert.equal(withPlayFor(buttonsOf("gray-wolf"), "gray-wolf", false).length, buttonsOf("gray-wolf").length, "a wolf's grown ones play too");
+});
+
+test("Play: the partner comes to the steered one, watches its bow, tussles face to face, bows in its turn; the actor is never moved", () => {
+    const a: CourtBody = {x: 0, z: 0, base: 0, yaw: 0, length: 1.4};
+    const b: CourtBody = {x: 12, z: 5, base: 0, yaw: 2, length: 1.4};
+    const plan = playPlan({template: "play_bout~bow", a, b, walkB: 1, runB: 6, seed: "k"});
+    assert.ok(plan.seconds > 10 && plan.seconds < 60, `${plan.seconds}`);
+    const states = plan.phases.map((p) => p.b.state);
+    assert.ok(states.includes("fight") && states.includes("display"), states.join(","));
+    assert.ok(!states.includes("strike"));
+    // Its first bow is the actor's (role a): the partner watches; the second is its own (role b).
+    assert.equal(states.indexOf("scan") < states.indexOf("display"), true);
+    for (let t = 0; t <= plan.seconds; t += 0.5) {
+        const pose = courtPoseAt(plan, t, {a, b})!;
+        assert.equal(Math.hypot(pose.a.x - a.x, pose.a.z - a.z), 0, "the actor stays where it stands");
+        if (pose.b.state === "fight") {
+            assert.ok(Math.hypot(pose.b.x - a.x, pose.b.z - a.z) < 1.2, "tussling close");
+            const toActor = Math.atan2(a.x - pose.b.x, a.z - pose.b.z);
+            assert.ok(Math.abs(Math.atan2(Math.sin(pose.b.yaw - toActor), Math.cos(pose.b.yaw - toActor))) < 0.05, "facing it");
+        }
+    }
+    // The same plan on every screen (seeded by the press's key).
+    assert.deepEqual(playPlan({template: "play_bout~bow", a, b, walkB: 1, runB: 6, seed: "k"}), plan);
+});
+
+test("Play: the live act moves the partner only, then hands it back to its day", () => {
+    type E = {id: string; act: unknown};
+    const actor: E = {id: "me", act: null};
+    const partner: E = {id: "mate", act: null};
+    const moved = new Set<string>();
+    const live = new LiveCourts<E>({
+        find: (id) => (id === "me" ? actor : id === "mate" ? partner : null),
+        at: (e) => (e === partner ? {x: 8, z: 0, base: 0, yaw: 0, length: 1.4} : {x: 0, z: 0, base: 0, yaw: 0, length: 1.4}),
+        slug: () => "gray-wolf",
+        ground: () => 0,
+        walk: () => 1,
+        run: () => 6,
+        setAct: (e, pose) => {
+            if (pose) moved.add(e.id);
+            e.act = pose;
+        },
+        busy: () => false
+    });
+    live.addPlays([{key: "play#me#1", t0: 100, actor: "me", partner: "mate", template: "play_bout~bow", at: {x: 0, z: 0, length: 1.4}}]);
+    let fought = false;
+    for (let t = 100; t < 200; t += 0.5) {
+        live.step(t);
+        if ((partner.act as {state?: string} | null)?.state === "fight") fought = true;
+    }
+    assert.ok(fought, "the partner tussled");
+    assert.deepEqual(Array.from(moved), ["mate"], "the actor is its player's");
+    assert.equal(partner.act, null, "back to its day");
+    assert.deepEqual(live.pins(), []);
 });

@@ -35,7 +35,7 @@ import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type Came
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
-import {behaviourClipsAt, behavioursOf, buttonsOf, withEggButton, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, buttonsOf, PLAY_ID, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -141,7 +141,8 @@ export class PracticeDriver implements ControlDriver {
         this.animalId = animal.id;
         this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies, autoJump: true, autoPerch: true});
         this.log = options.log ?? (() => undefined);
-        this.buttons = kindButtons(animal.slug, options.hasClip);
+        // (PLAY: its age isn't known here, so only a kind whose grown ones play too has it.)
+        this.buttons = withPlayFor(kindButtons(animal.slug, options.hasClip), animal.slug, false);
     }
 
     /** A button: a behaviour plays (animation only); Hunt and Court need the shared Ark. */
@@ -236,6 +237,10 @@ export type LiveTargets = {
     threat?: () => {id: string; name: string; distance: number} | null;
     /** PC-FEEL (resume12): the nearest it could court as the engine gates it, and whether its kind is in season. `court` is it only in season. */
     partner?: () => {id: string; name: string; inSeason: boolean} | null;
+    /** PLAY: the nearest of its kind it could play with now (near, awake, its kind's age that plays, nothing hunting near it), or null. */
+    playmate?: () => {id: string; name: string} | null;
+    /** PLAY: pressed: the partner comes and plays (the scene's live act; every watcher's scene does the same from the relay). */
+    play?: (partnerId: string) => void;
     /** PC-FEEL (egg raids): the nearest clutch it may raid (`kinds` the server's egg kinds, `within` its search), where a nest is, and the parent's defence played. */
     nest?: (kinds: readonly string[], within?: number) => SteerNest | null;
     nestAt?: (broodId: string) => {x: number; z: number} | null;
@@ -259,11 +264,16 @@ export class LiveDriver implements ControlDriver {
     private readonly kindButtons: readonly KindButton[];
     /** Hunting allowed (the own answer's `hunting`; no flags given: allowed): Eat eggs is a strike too. */
     private readonly huntingOn: boolean;
-    private eggButtons: {kinds: number; buttons: readonly KindButton[]} | null = null;
-    /** Its kind's buttons, and Eat eggs for an egg eater with no Hunt once the session's egg kinds are in (`withEggButton`). */
+    private eggButtons: {kinds: number; young: boolean; buttons: readonly KindButton[]} | null = null;
+    /** PLAY: not grown yet (control-ok's `young`, the engine's life stage): Play shows for a kind whose young play. */
+    private young = false;
+    /**
+     * Its kind's buttons, and Eat eggs for an egg eater with no Hunt once the session's egg kinds are in (`withEggButton`);
+     * Play only where its kind's grown ones play, or it is young (`withPlayFor`).
+     */
     get buttons(): readonly KindButton[] {
         const kinds = this.net.eggKinds().length;
-        if (this.eggButtons?.kinds !== kinds) this.eggButtons = {kinds, buttons: withEggButton(this.kindButtons, this.huntingOn && kinds > 0)};
+        if (this.eggButtons?.kinds !== kinds || this.eggButtons.young !== this.young) this.eggButtons = {kinds, young: this.young, buttons: withPlayFor(withEggButton(this.kindButtons, this.huntingOn && kinds > 0), this.animal.slug, this.young)};
         return this.eggButtons.buttons;
     }
     /** Its own behaviour, playing at once on the actor's screen (the server relays it to the area). */
@@ -336,6 +346,7 @@ export class LiveDriver implements ControlDriver {
         this.searchM = session.searchM ?? null;
         this.hungerKnown = session.hunger === true;
         this.energyKnown = session.energy ?? null;
+        this.young = session.young === true;
         this.emit({kind: "started", session});
     }
 
@@ -384,9 +395,22 @@ export class LiveDriver implements ControlDriver {
         if (!this.mover || !this.signatures) return null;
         const behaviour = behavioursOf(this.animal.slug).find((b) => b.id === id);
         if (!behaviour) return null;
+        // (PLAY: only with a playmate near, fed and safe: the same gate that lights the button.)
+        const mate = id === PLAY_ID ? this.playGate() : null;
+        if (id === PLAY_ID && (!mate || "why" in mate)) return null;
         const seq = this.net.behaviour(id);
-        if (seq !== null) this.active = {behaviour, since: nowMs};
+        if (seq !== null) {
+            this.active = {behaviour, since: nowMs};
+            if (mate && "id" in mate) this.targets.play?.(mate.id);
+        }
         return seq;
+    }
+
+    /** PLAY's gate: its playmate, or why not (hungry, danger near, none near). */
+    private playGate(): {id: string; name: string} | {why: string} {
+        if (this.hungry()) return {why: HUD_WORDS.greyed.hungryPlay};
+        if (this.targets.threat?.()) return {why: HUD_WORDS.greyed.unsafePlay};
+        return this.targets.playmate?.() ?? {why: HUD_WORDS.greyed.noPlaymate};
     }
 
     act(action: ControlAction, nowMs: number = this.now()): void {
@@ -603,6 +627,11 @@ export class LiveDriver implements ControlDriver {
             }
             if (b.kind === "court") {
                 const why = waiting ? HUD_WORDS.refusal.not_now : !this.targets.court?.() ? HUD_WORDS.greyed.noPartner : null;
+                return {...base, enabled: why === null, why};
+            }
+            if (b.kind === "behaviour" && b.behaviour.source === "play") {
+                const gate = this.playGate();
+                const why = "why" in gate ? gate.why : null;
                 return {...base, enabled: why === null, why};
             }
             return {...base, enabled: true, why: null};

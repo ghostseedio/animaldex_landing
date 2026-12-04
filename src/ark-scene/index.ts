@@ -409,6 +409,7 @@ import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
 import {mealRandom} from "@/ark-scene/meals";
 import {LiveCourts} from "@/ark-scene/live-courts";
+import {playOfKind} from "@/ark-control/behaviours";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn, setArkBlood} from "@/ark-scene/blood-setting";
@@ -13050,6 +13051,43 @@ const walkOf = (slug: string): number => {
      * (that is the later `meal` record's, `when: 'wound'`).
      */
     /**
+     * PLAY (ARK-FOOD 12-04, docs/ark/play.md): a steered animal's playmate: the nearest of its kind within `PLAY_NEAR_M`,
+     * awake, on its day (not steered, not in another act), not hungry, of the age its kind plays at (only the young where
+     * only they play). Nearest first, then by id: the same pick on the actor's screen and every watcher's.
+     */
+    const PLAY_NEAR_M = 25;
+    const playmateOf = (id: string): {id: string; name: string} | null => {
+        const me = findEntry(id);
+        const at = me ? puppetFor(id)?.at() ?? null : null;
+        const centre = at ? {x: at.x, z: at.z} : me?.middle ?? null;
+        if (!me || !centre) return null;
+        const play = playOfKind(me.animal.model_slug);
+        if (!play) return null;
+        const kind = arkSpeciesKey(me.animal);
+        let best: Entry | null = null;
+        let bd = PLAY_NEAR_M;
+        for (const e of allEntries()) {
+            if (e === me || !e.middle || !e.sched || e.visitor || e.held || e.act || puppetFor(e.animal.id) || arkSpeciesKey(e.animal) !== kind || (e.sleepNow?.t ?? 0) > 0.3) continue;
+            if (e.sched.animal.condition === "hungry") continue;
+            const stage = liveliness.ageOf(e)?.stage ?? "adult";
+            if (play.youngOnly && (stage === "adult" || stage === "old")) continue;
+            const d = Math.hypot(e.middle.x - centre.x, e.middle.z - centre.z);
+            if (d > bd || (d === bd && best && e.animal.id > best.animal.id)) continue;
+            best = e;
+            bd = d;
+        }
+        return best ? {id: best.animal.id, name: best.animal.name} : null;
+    };
+    const startPlay = (id: string, partnerId: string) => {
+        const me = findEntry(id);
+        const play = me ? playOfKind(me.animal.model_slug) : null;
+        const at = me ? puppetFor(id)?.at() ?? null : null;
+        const centre = at ? {x: at.x, z: at.z} : me?.middle ?? null;
+        if (!me || !play || !centre) return;
+        const t0 = worldMs() / 1000;
+        liveCourts.addPlays([{key: `play#${id}#${Math.floor(t0 / 4)}`, t0, actor: id, partner: partnerId, template: play.template, at: {x: centre.x, z: centre.z, length: me.length}}]);
+    };
+    /**
      * COURTSHIP and CONTESTS (lane STRUGGLE, `live-courts.ts`): the record's `courting` and `contest` rows, acted in the
      * species' own display or contest recipe: the display, then her acceptance or walk-away; the clash, then the loser
      * leaving. A meal, an escape or a strike under way has the animal first.
@@ -15194,7 +15232,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15229,7 +15267,7 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -15569,6 +15607,12 @@ const walkOf = (slug: string): number => {
             }
             if (!best) return null;
             return {id: best.animal.id, name: best.animal.name, inSeason: !dormantKinds.has(a.kind_species_profile_id || a.species_profile_id || "")};
+        },
+        livePlaymate: (id: string) => playmateOf(id),
+        livePlay: (id: string, partnerId: string) => startPlay(id, partnerId),
+        remotePlay: (id: string) => {
+            const mate = playmateOf(id);
+            if (mate) startPlay(id, mate.id);
         },
         nameOf: (id: string) => findEntry(id)?.animal.name ?? null,
         // (PC-FEEL: its rig in, still loading, or none listed for its kind: the buttons say which.)

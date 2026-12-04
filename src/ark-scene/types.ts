@@ -648,6 +648,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * kind is in season (not dormant); null: none.
      */
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
+    /** PLAY (docs/ark/play.md): the nearest of its kind a steered animal could play with now (`livePlay`'s partner), or null. */
+    livePlaymate?: (id: string) => {id: string; name: string} | null;
+    /** PLAY: a steered animal pressed Play: its partner comes and plays (the actor plays its own clips). */
+    livePlay?: (id: string, partnerId: string) => void;
+    /** PLAY: another player's steered animal pressed Play (the room's relay): its playmate by the same rule joins it. */
+    remotePlay?: (id: string) => void;
     /** An animal's name (its card's), or null. */
     nameOf?: (id: string) => string | null;
     /** PC-FEEL (egg raids): the nearest clutch a steered hunter may raid (`kinds` the session check's egg kinds; `within` its search, m). */

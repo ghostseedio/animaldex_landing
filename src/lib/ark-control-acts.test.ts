@@ -428,6 +428,18 @@ test("behaviour: the fox's own behaviours (behavioursOf) are relayed to the area
     assert.equal(store.behaviours.pop()?.kind, "groom_self");
 });
 
+test("behaviour: Play (docs/ark/play.md) is one of a fox's own (canids play grown too): relayed to the area like the others, so watchers bring its playmate", async () => {
+    assert.ok(behavioursOf("red-fox").some((b) => b.id === "play" && b.source === "play"));
+    const {clock, store, room} = world({release: () => "26c8ccb6bba6"});
+    const near = join(room, "high", {x: HOME.x, z: HOME.z, r: 30});
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    await tickFor(room, clock, 100);
+    act(room, fox.id, {act: "behaviour", seq: 1, behaviour: "play"});
+    await settle(5);
+    assert.deepEqual(near.link.acts("behaviour"), [{t: "act", act: "behaviour", idx: fox.idx, behaviour: "play"}]);
+    assert.equal(fox.link.acts("refusal").length, 0);
+});
+
 test("behaviour: an id the steered kind does not have (538's old share, another kind's, a made-up one) is refused not_now, never relayed nor put", async () => {
     assert.ok(!behavioursOf("red-fox").some((b) => b.id === "dig_burrow"), "the rabbit's, not the fox's");
     const {clock, store, room} = world({release: () => "26c8ccb6bba6"});

@@ -54,8 +54,23 @@ are never a strike, a bite or a real fight. Status label: "playing".
 - Every viewer sees the same bout at the same moment. `src/lib/ark-play.test.ts` rebuilds the bout from scratch and
   checks it matches.
 
-## 5. Next pushes
-- **Push 2: the steered "Play" button.** Only kinds that play. It is lit when a same-kind animal is near and it is safe.
-  It plays the invite (the play bow for canids). The partner joins by its own rules. Steerer and watchers see it.
-- **Engine link (play feeds young skill_growth).** Only if cheap and cited, with a 3-seed forecast; otherwise skipped
-  and said so.
+## 5. The steered "Play" button (push 2)
+- **Who gets it.** Every kind with a play bout gets a behaviour with id `play` (`ark-control/behaviours.ts`). It is kept
+  when the buttons hit their cap. Where only the young play (lions, deer, foals...), it shows only for a young one.
+  - The life stage comes from the server: engine-live's session check says `young` (`isAdult` false), and control-ok
+    carries it.
+  - The room refuses a grown one's press.
+  - In practice mode the age is not known, so only kinds whose grown ones play have it there.
+- **When it is lit.** A playmate is within 25 m: its kind, awake, not hungry, of the age that plays, not steered, not in
+  another act (`livePlaymate`). The player must not be hungry, and nothing that hunts it may be near. Greyed, it says why:
+  "No playmate near", "Too hungry to play", "Not safe to play: danger near".
+- **Pressing it.**
+  - The actor plays its invite and tussle where it stands (a wolf: bow, play-fight, bow; at most 8 s).
+  - The partner joins by its kind's bout (`live-courts.ts` playPlan): it comes in, watches the bow, tussles face to face,
+    breaks off, comes again and bows in its turn. Then it walks back to its day.
+- **Watchers.** The room relays the press to the area, like every behaviour. A watcher's scene plays the actor's clips on
+  its puppet and brings the same playmate, picked by the same rule (nearest, then by id).
+- **No skill_growth link.** Skipped, with citations: Caro 1980 found kitten play did not predict adult predatory skill;
+  Sharpe 2005 found meerkat play-fighting did not predict later fighting success. DECISIONS 612.
+- **Missing clip.** No wolf, cat or bear rig has a wrestle clip yet, so the tussle reads as a nose-to-nose stand-off with a
+  gentle sway. It is on the animations list (LEAN-2026-12-04).

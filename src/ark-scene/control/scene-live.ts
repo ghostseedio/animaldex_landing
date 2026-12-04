@@ -73,6 +73,8 @@ export type SceneForControl = {
     /** PC-FEEL (resume12): the nearest near enough to hunt it, and the nearest it could court (`ArkSceneHandle`). */
     liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
+    livePlaymate?: (id: string) => {id: string; name: string} | null;
+    livePlay?: (id: string, partnerId: string) => void;
     /** PC-FEEL (egg raids): the nearest clutch it may raid, where a nest is, and the parent's defence played. */
     liveNest?: (id: string, kinds: readonly string[], within?: number) => import("@/ark-scene/types").SteerNest | null;
     liveNestAt?: (broodId: string) => {x: number; z: number} | null;
@@ -196,6 +198,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             preyAt: (preyId) => scene.livePreyAt?.(preyId) ?? null,
             threat: () => scene.liveThreat?.(id) ?? null,
             partner: () => scene.liveCourt?.(id) ?? null,
+            playmate: () => scene.livePlaymate?.(id) ?? null,
+            play: (partnerId) => scene.livePlay?.(id, partnerId),
             court: () => {
                 const partner = scene.liveCourt?.(id) ?? null;
                 return partner?.inSeason ? partner.id : null;

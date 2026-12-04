@@ -18,6 +18,7 @@
  */
 
 import {onWallClip} from "@/ark-control/wall-cling";
+import {behaviourClipsAt, behavioursOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
 import {abilitiesOf} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
 import type {Tier} from "@/ark-control/protocol";
@@ -36,6 +37,8 @@ export type SceneForWatch = {
     controlling: () => string | null;
     /** The ground the scene draws at a point (the world frame), where it has one: a remote over it is at its own height. */
     groundAt?: (x: number, z: number) => number;
+    /** PLAY: a steered animal near by pressed Play (the room's relay): its playmate joins it (`remotePlay`). */
+    remotePlay?: (id: string) => void;
 };
 
 /** A remote on its feet this far (m) over the ground the scene draws is on something the scene does not stand it on: a storey, an apartment, a roof. */
@@ -104,7 +107,20 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean}>();
+    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null}>();
+    /**
+     * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
+     * puppet while it lasts, as its player sees them; Play brings its playmate too (`remotePlay`).
+     */
+    const heard = (idx: number, id: string) => {
+        const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === idx) : undefined;
+        // (The viewer's own steered one: its own session plays it and starts its playmate.)
+        if (!who || who.animalId === scene.controlling()) return;
+        const behaviour = behavioursOf(who.slug).find((b) => b.id === id);
+        const rec = drawn.get(who.animalId);
+        if (behaviour && rec) rec.acting = {behaviour, since: performance.now()};
+        if (id === PLAY_ID) scene.remotePlay?.(who.animalId);
+    };
 
     const letGo = (id: string) => {
         drawn.delete(id);
@@ -114,7 +130,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         net?.dispose();
         for (const id of Array.from(drawn.keys())) letGo(id);
         island = next;
-        net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now});
+        net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now}, {onAct: (act) => act.act === "behaviour" && heard(act.idx, act.behaviour)});
     };
     const viewTick = () => {
         const v = scene.watchView();
@@ -149,7 +165,11 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
                     },
-                    clips: () => (r.pose && ACT_CLIPS.has(r.pose.clip) ? [r.pose.clip] : null),
+                    clips: () => {
+                        const playing = r.acting ? behaviourClipsAt(r.acting.behaviour, (performance.now() - r.acting.since) / 1000) : null;
+                        if (!playing) r.acting = null;
+                        return playing ?? (r.pose && ACT_CLIPS.has(r.pose.clip) ? [r.pose.clip] : null);
+                    },
                     // (Its card: who steers it and what it is doing, read as the card refreshes.)
                     get status() {
                         return r.pose ? remoteLine(r.pose, r.name) : undefined;

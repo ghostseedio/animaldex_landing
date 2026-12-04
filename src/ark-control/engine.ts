@@ -51,6 +51,8 @@ export type SessionCheck = CheckFacts & {
     moves: EngineMove[];
     /** PC-FEEL item 4: the `player_pvp` switch as engine-live reads it (voyage_config): a hunter may lock on to a controlled prey. Absent: off. */
     pvp?: boolean;
+    /** PLAY (ARK-FOOD 12-04): not grown yet, by the engine's `isAdult` (its birth and its kind's maturity). Absent: grown, or an older engine-live. */
+    young?: true;
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */

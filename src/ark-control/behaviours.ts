@@ -23,6 +23,8 @@ import huntActs from "@/ark-scene/hunt-acts.json";
 import {TEMPLATES, type Template} from "@/ark-scene/recipe-templates";
 import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import {DEFENCE_ACTS, defenceMoveOf} from "@/ark-scene/defence-moves";
+import playTable from "@/ark-scene/play.json";
+import {playRecipesFor} from "@/ark-scene/recipe-templates-play";
 
 /** About this many buttons at most (behaviours, then Hunt and Court where the kind has them). */
 export const BUTTONS_MOST = 6;
@@ -39,7 +41,7 @@ export type KindBehaviour = {
     label: string;
     /** The data's longer phrase (a tooltip, the log). */
     about: string;
-    source: "signature" | "defence";
+    source: "signature" | "defence" | "play";
     /** Every clip it may play, in order (the rig plays the first it has of each step). */
     clips: readonly string[];
     steps: readonly BehaviourStep[];
@@ -49,6 +51,22 @@ export type KindBehaviour = {
 const RECIPES = (recipeTable as {species: Record<string, string>}).species;
 const PREDATORS = (foodLinks as {links: Record<string, string>}).links;
 const HUNTS = (huntActs as {species: Record<string, string>}).species;
+const PLAYS = playTable as Record<string, string>;
+
+/** PLAY's button id (docs/ark/play.md): one per kind that plays, its bout's invite and tussle. */
+export const PLAY_ID = "play";
+
+/**
+ * PLAY (owner 12-04, docs/ark/play.md): a kind that plays with a partner (`play.json`: cited family priors), its bout's
+ * template, and whether only its young play (then a steered grown one gets no Play: control-ok's `young` says which).
+ */
+export function playOfKind(slug: string): {template: string; youngOnly: boolean} | null {
+    const row = PLAYS[slug];
+    if (!row) return null;
+    const [who, forms] = row.split("|");
+    const template = playRecipesFor(forms ? forms.split(",") : []).pair;
+    return template && TEMPLATES[template] ? {template, youngOnly: who === "y"} : null;
+}
 
 /** Its recipes' ids by weight, heaviest first (`recipes.json` first field: "id.weight" or "id~variant.weight"). */
 export function signatureIds(slug: string): Array<{id: string; weight: number}> {
@@ -110,6 +128,19 @@ export function behavioursOf(slug: string): readonly KindBehaviour[] {
         }
         out.push({id, label: wordsOf(id), about: t.label, source: "signature", clips: Array.from(new Set(kept.flatMap((s) => s.clips))), steps: kept, seconds: Math.min(seconds, MOST_S)});
     }
+    // PLAY: its bout's holds where it stands (a canid's bow, the tussle, the bow again): the partner comes to it.
+    const play = playOfKind(slug);
+    const playSteps = play ? stepsOf(TEMPLATES[play.template]) : [];
+    if (play && playSteps.length) {
+        let seconds = 0;
+        const kept: BehaviourStep[] = [];
+        for (const step of playSteps) {
+            if (seconds >= MOST_S) break;
+            kept.push(step);
+            seconds += step.seconds;
+        }
+        out.push({id: PLAY_ID, label: "Play", about: TEMPLATES[play.template].label, source: "play", clips: Array.from(new Set(kept.flatMap((s) => s.clips))), steps: kept, seconds: Math.min(seconds, MOST_S)});
+    }
     const defence = defenceMoveOf(slug);
     if (defence) {
         const act = DEFENCE_ACTS[defence.move];
@@ -154,8 +185,18 @@ export function withEggButton(buttons: readonly KindButton[], eatsEggs: boolean)
  */
 export function buttonsOf(slug: string, playable: (b: KindBehaviour) => boolean = () => true): KindButton[] {
     const extra: KindButton[] = [...(huntsOf(slug) ? [{kind: "hunt" as const}] : []), ...(courtsOf(slug) ? [{kind: "court" as const}] : [])];
-    const behaviours = behavioursOf(slug).filter(playable).slice(0, BUTTONS_MOST - extra.length);
+    const all = behavioursOf(slug).filter(playable);
+    // (PLAY is kept at the cap: its lightest signature goes first.)
+    const play = all.find((b) => b.source === "play");
+    const rest = all.filter((b) => b !== play).slice(0, BUTTONS_MOST - extra.length - (play ? 1 : 0));
+    const behaviours = play ? [...rest.filter((b) => b.source === "signature"), play, ...rest.filter((b) => b.source !== "signature")] : rest;
     return [...behaviours.map((behaviour) => ({kind: "behaviour" as const, behaviour})), ...extra];
+}
+
+/** Without Play where only its kind's young play and it is grown (or its age is not known: practice, an older server). */
+export function withPlayFor(buttons: readonly KindButton[], slug: string, young: boolean): readonly KindButton[] {
+    if (young || !playOfKind(slug)?.youngOnly) return buttons;
+    return buttons.filter((b) => !(b.kind === "behaviour" && b.behaviour.source === "play"));
 }
 
 /** The clips a behaviour plays `age` seconds in (its step's), or null once it is over. */

@@ -21,6 +21,7 @@
 import {signatureIds} from "@/ark-control/behaviours";
 import type {ActPose} from "@/ark-scene/acts";
 import {TEMPLATES, type TemplateStep} from "@/ark-scene/recipe-templates";
+import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import type {ContestRecord, ContestSystem, CourtRecord} from "@/ark-scene/live/court-lines";
 import {hash32} from "@/lib/ark-clock";
 
@@ -28,7 +29,16 @@ export type CourtBody = {x: number; z: number; base: number; yaw: number; length
 type Pt = {x: number; z: number};
 type Move = {from: Pt; to: Pt; state: string; face: "other" | "move" | "away" | "keep"};
 export type CourtPhase = {start: number; end: number; a: Move; b: Move};
-export type CourtPlan = {kind: "court" | "contest"; recipe: string | null; phases: CourtPhase[]; seconds: number};
+export type CourtPlan = {kind: "court" | "contest" | "play"; recipe: string | null; phases: CourtPhase[]; seconds: number};
+
+/**
+ * PLAY (ARK-FOOD 12-04, docs/ark/play.md): a steered animal pressed Play near a wild one of its kind. The actor plays its
+ * own invite and tussle where it stands (its button's clips); the partner joins by its kind's bout (`template`): it comes
+ * in, watches the actor's bow (role a), tussles, breaks off and comes in again, bows in its turn (role b: the roles swap).
+ * `at`: where the actor was drawn at the press. The same on every screen: the relay's press, the partner the nearest by
+ * the same rule (`livePlaymate`).
+ */
+export type PlayRecord = {key: string; t0: number; actor: string; partner: string; template: string; at: {x: number; z: number; length: number}};
 
 export const COURT_RECIPES = ["court_dance", "court_display", "strut_display"] as const;
 export const CONTEST_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest"] as const;
@@ -156,6 +166,45 @@ export function courtPlan(input: {kind: "court" | "contest"; recipe: string | nu
     return {kind: input.kind, recipe: input.recipe, phases, seconds: t};
 }
 
+/** The partner's side of a play bout (pure): `a` the steered actor where it stands (never moved here), `b` the partner. */
+export function playPlan(input: {template: string; a: CourtBody; b: CourtBody; walkB: number; runB: number; seed: string}): CourtPlan {
+    const {a, b} = input;
+    const random = seeded(input.seed);
+    const template = TEMPLATES[input.template];
+    const half = (a.length + b.length) / 2;
+    const d0 = Math.hypot(b.x - a.x, b.z - a.z);
+    const ux = d0 > 1e-6 ? (b.x - a.x) / d0 : Math.sin(a.yaw);
+    const uz = d0 > 1e-6 ? (b.z - a.z) / d0 : Math.cos(a.yaw);
+    const meet: Pt = {x: a.x + ux * Math.max(half * 0.55, 0.25), z: a.z + uz * Math.max(half * 0.55, 0.25)};
+    const far: Pt = {x: a.x + ux * Math.max(half * 2.4, 1.2), z: a.z + uz * Math.max(half * 2.4, 1.2)};
+    const still: Move = {from: {x: a.x, z: a.z}, to: {x: a.x, z: a.z}, state: "scan", face: "other"};
+    let pb: Pt = {x: b.x, z: b.z};
+    let t = 0;
+    const phases: CourtPhase[] = [];
+    for (const step of template?.steps ?? []) {
+        const block = BLOCKS[step.b];
+        if (!block) continue;
+        if (block.motion !== "hold") {
+            const to = step.to === "meet" ? meet : far;
+            const d = Math.hypot(to.x - pb.x, to.z - pb.z);
+            const pace = step.b === "walk" ? input.walkB : input.runB;
+            const seconds = Math.min(Math.max(d / Math.max(pace, 0.25), 0.6), 25);
+            const state = step.b === "walk" ? "walk" : step.b === "leap" ? "leap" : "run";
+            phases.push({start: t, end: t + seconds, a: still, b: d > 0.05 ? {from: pb, to, state, face: "move"} : {from: pb, to: pb, state: "scan", face: "other"}});
+            t += seconds;
+            pb = to;
+            continue;
+        }
+        const [lo, hi] = step.s ?? [1.5, 3];
+        const seconds = lo + (hi - lo) * random();
+        // (Role a's holds are the actor's (its bow): the partner faces it, watching; role b's are the partner's.)
+        const state = step.role === "a" ? "scan" : block.states[0];
+        phases.push({start: t, end: t + seconds, a: still, b: {from: pb, to: pb, state, face: "other"}});
+        t += seconds;
+    }
+    return {kind: "play", recipe: input.template, phases, seconds: t};
+}
+
 export type CourtPose = {x: number; z: number; yaw: number; state: string; speed: number};
 
 /** The two at `t` (s after the act's start): on their way, displaying, clashing, leaving. Null outside the plan. */
@@ -195,7 +244,7 @@ export type CourtHost<E> = {
 };
 
 /** One record's act: `round` 0 at the record, then an open courtship's repeats and (`final`) her answer at `until`. */
-type Live<E> = {key: string; t0: number; kind: "court" | "contest"; ids: string[]; rec: CourtRecord | ContestRecord; plan: CourtPlan | null; start: {a: CourtBody; b: CourtBody} | null; ends: Map<string, CourtPose>; acting: Set<E>; over: boolean; round: number; at: number; final: boolean; until: number | null};
+type Live<E> = {key: string; t0: number; kind: "court" | "contest" | "play"; ids: string[]; rec: CourtRecord | ContestRecord | PlayRecord; plan: CourtPlan | null; start: {a: CourtBody; b: CourtBody} | null; ends: Map<string, CourtPose>; acting: Set<E>; over: boolean; round: number; at: number; final: boolean; until: number | null};
 
 /** The courtships and contests acted from their records (one at a time per animal: the newest record wins). */
 export class LiveCourts<E> {
@@ -218,8 +267,18 @@ export class LiveCourts<E> {
     addContests(list: ContestRecord[]): void {
         for (const r of list) if (!this.acts.some((x) => x.key === r.key)) this.acts.push({key: r.key, t0: r.t0, kind: "contest", ids: [r.winner, ...r.rivals], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false, round: 0, at: r.t0, final: true, until: null});
     }
+    /** PLAY: a steered animal's Play press (its own client's, or the relay's on a watcher's): the partner comes and plays. */
+    addPlays(list: PlayRecord[]): void {
+        for (const r of list) {
+            if (this.acts.some((x) => x.key === r.key)) continue;
+            // (One bout at a time for a partner: a newer press ends an older one not yet started.)
+            for (const x of this.acts) if (x.kind === "play" && x.ids[1] === r.partner && !x.acting.size) x.over = true;
+            this.acts.push({key: r.key, t0: r.t0, kind: "play", ids: [r.actor, r.partner], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false, round: 0, at: r.t0, final: true, until: null});
+        }
+    }
     pins(): string[] {
-        return this.acts.filter((x) => x.acting.size).flatMap((x) => x.ids);
+        // (A play bout pins its partner only: the actor is its player's.)
+        return this.acts.filter((x) => x.acting.size).flatMap((x) => (x.kind === "play" ? x.ids.slice(1) : x.ids));
     }
     debug(): Array<{key: string; t0: number; kind: string; recipe: string | null; seconds: number | null; ids: string[]; round: number; at: number; final: boolean; until: number | null}> {
         return this.acts.map((x) => ({key: x.key, t0: x.t0, kind: x.kind, recipe: x.plan?.recipe ?? null, seconds: x.plan ? x.plan.seconds : null, ids: x.ids, round: x.round, at: x.at, final: x.final, until: x.until}));
@@ -228,8 +287,18 @@ export class LiveCourts<E> {
         for (const x of this.acts) x.acting.forEach((e) => this.host.setAct(e, null));
         this.acts = [];
     }
-    private build(x: Live<E>, a: E, b: E): boolean {
+    private build(x: Live<E>, a: E | null, b: E): boolean {
         const h = this.host;
+        if (x.kind === "play") {
+            const r = x.rec as PlayRecord;
+            const pb = h.at(b, x.at);
+            if (!pb || pb.aloft || Math.hypot(pb.x - r.at.x, pb.z - r.at.z) > 40) return false;
+            const pa: CourtBody = {x: r.at.x, z: r.at.z, base: pb.base, yaw: Math.atan2(pb.x - r.at.x, pb.z - r.at.z), length: r.at.length};
+            x.start = {a: pa, b: pb};
+            x.plan = playPlan({template: r.template, a: pa, b: pb, walkB: h.walk(b), runB: h.run(b), seed: x.key});
+            return true;
+        }
+        if (!a) return false;
         const pa = h.at(a, x.at);
         const pb = h.at(b, x.at);
         // (One on the wing, or the two far apart on their days (another island): nothing acted, the line says it.)
@@ -263,7 +332,8 @@ export class LiveCourts<E> {
         for (const x of this.acts) {
             const t = epoch - x.at;
             if (t < 0 || x.over) continue;
-            const a = h.find(x.ids[0]);
+            // (PLAY: the actor is its player's: never found here, never moved.)
+            const a = x.kind === "play" ? null : h.find(x.ids[0]);
             const b = h.find(x.ids[1]);
             if (!x.plan) {
                 // (A repeat only while the two are both in view; her answer, and the record's own first act, always.)
@@ -272,7 +342,7 @@ export class LiveCourts<E> {
                     this.next(x, epoch, COURT_LOOK, false);
                     continue;
                 }
-                if (!a || !b || !this.build(x, a, b)) {
+                if ((!a && x.kind !== "play") || !b || !this.build(x, a, b)) {
                     // (Not to be acted now (one on the wing, the two far apart): an open window tries again later.)
                     if (!x.final) this.next(x, epoch, x.round === 0 ? COURT_REPEAT : COURT_LOOK, x.round === 0);
                     else x.over = true;

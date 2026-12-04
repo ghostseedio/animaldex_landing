@@ -101,7 +101,7 @@ export type NetOptions = {
 export type NetStatus = "connecting" | "open" | "closed" | "slow" | "hidden";
 
 /** The viewer's own session, as the server started it. */
-export type OwnSession = {animalId: string; slug: string; sessionId: string; idx: number; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (the server's `rangeAt`; absent from an older server). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its prey detection range (m), from the session check. */ searchM?: number; /** The server knows its hunger (control-ok's `hunger`): the METER's HUNGRY flag is its Fed. */ hunger?: boolean; /** Lane SURFACES: its energy on the island clock when the server knows its kind's activity (control-ok's `energy`). */ energy?: ArkEnergy};
+export type OwnSession = {animalId: string; slug: string; sessionId: string; idx: number; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (the server's `rangeAt`; absent from an older server). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its prey detection range (m), from the session check. */ searchM?: number; /** The server knows its hunger (control-ok's `hunger`): the METER's HUNGRY flag is its Fed. */ hunger?: boolean; /** Lane SURFACES: its energy on the island clock when the server knows its kind's activity (control-ok's `energy`). */ energy?: ArkEnergy; /** PLAY: not grown yet (control-ok's `young`). */ young?: boolean};
 
 /** A controlled animal in this socket's area of interest, and who is exploring with it (contract §7). */
 export type ControlledAnimal = {idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean};
@@ -362,7 +362,7 @@ export class ControlNet {
             case "control-ok": {
                 this.pendingStart = null;
                 const resumed = this.own?.sessionId === m.sessionId;
-                this.own = {animalId: m.animalId, slug: m.slug, sessionId: m.sessionId, idx: m.idx, start: m.start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, rangeAt: m.rangeAt, searchM: m.searchM, hunger: m.hunger === true, energy: m.energy, resumeToken: m.resumeToken, seq: resumed ? this.own!.seq : 0, lastSent: 0};
+                this.own = {animalId: m.animalId, slug: m.slug, sessionId: m.sessionId, idx: m.idx, start: m.start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, rangeAt: m.rangeAt, searchM: m.searchM, hunger: m.hunger === true, energy: m.energy, young: m.young === true, resumeToken: m.resumeToken, seq: resumed ? this.own!.seq : 0, lastSent: 0};
                 this.events.onControl?.(this.ownSession()!);
                 return;
             }
@@ -423,7 +423,7 @@ export class ControlNet {
 
     ownSession(): OwnSession | null {
         const own = this.own;
-        return own ? {animalId: own.animalId, slug: own.slug, sessionId: own.sessionId, idx: own.idx, start: own.start, sessionLeft: own.sessionLeft, dayLeft: own.dayLeft, stamina: own.stamina, ...(own.rangeAt ? {rangeAt: own.rangeAt} : {}), ...(own.searchM ? {searchM: own.searchM} : {}), ...(own.hunger ? {hunger: true} : {}), ...(own.energy ? {energy: own.energy} : {})} : null;
+        return own ? {animalId: own.animalId, slug: own.slug, sessionId: own.sessionId, idx: own.idx, start: own.start, sessionLeft: own.sessionLeft, dayLeft: own.dayLeft, stamina: own.stamina, ...(own.rangeAt ? {rangeAt: own.rangeAt} : {}), ...(own.searchM ? {searchM: own.searchM} : {}), ...(own.hunger ? {hunger: true} : {}), ...(own.energy ? {energy: own.energy} : {}), ...(own.young ? {young: true} : {})} : null;
     }
 
     /** One frame of the own animal (the island's frame): its pose goes out at 10 Hz, 1 Hz when still. True when sent. */
