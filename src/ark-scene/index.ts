@@ -300,7 +300,7 @@ import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import {roomFrame, wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand";
-import {tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
+import {pushesPerMetre, slopeDeg, tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {sandUnder, sidewindNow} from "@/ark-scene/locomotion/sidewind"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
 import {composedSampler, type ArkIslandScene} from "@/ark-scene/islands/scene";
@@ -7731,6 +7731,8 @@ const walkOf = (slug: string): number => {
         // together while the fores and the tail hold the body, plays it slow at the clip's own baked stride; a rig with
         // it needs no bound.)
         let strideM: number | null = null;
+        // (ANIMATIONS item 2: a tobogganing penguin's foot pushes a metre against the flat's (`pushesPerMetre`).)
+        let tobogganPushes = 1;
         const macropodClip = (pace: number): RigClipData | null => {
             const gait = macropodGait(slug);
             const bound = clip("bound");
@@ -8062,6 +8064,19 @@ const walkOf = (slug: string): number => {
                 want = "slither";
                 mode = "distance";
             }
+            // (ANIMATIONS item 2, 12-05: a penguin on its belly (`proneNow`) plays its rig's own `toboggan`, lying head first,
+            // two foot pushes a loop by the distance it slides, fewer down a steeper slope (`pushesPerMetre`, Wilson et al.
+            // 1991), and `toboggan_glide` where it only slides (none from about 18 degrees down). The clip lies itself: the
+            // draw loop's PRONE_PITCH gives way to it.)
+            if ((entry.prone ?? 0) > 0.5 && clip("toboggan") && speed > 1e-3) {
+                const ux = Math.sin(where.yaw);
+                const uz = Math.cos(where.yaw);
+                const deg = slopeDeg(heightAt(where.x - ux, where.z - uz) - heightAt(where.x + ux, where.z + uz), 2);
+                tobogganPushes = pushesPerMetre(deg) / pushesPerMetre(0);
+                const glide = tobogganPushes < 0.1 && clip("toboggan_glide");
+                want = glide ? "toboggan_glide" : "toboggan";
+                mode = glide ? "time" : "distance";
+            }
             // ARK-ANIM (decision 447): a rig with no moving clip at all (a sitting or upright rest pose: wallabies, hares,
             // jerboas, sifakas, the siamang) hops along its way in its pose instead of sliding on its idle (`hop-gait.ts`).
             if (!gaits.length && !clip("slither")) hopAlong();
@@ -8311,7 +8326,7 @@ const walkOf = (slug: string): number => {
         if (mode === "sync") state.now.phase = sync;
         else if (dead) {
             // (held)
-        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
+        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
         else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
         if (state.from) {
@@ -9563,8 +9578,12 @@ const walkOf = (slug: string): number => {
                 }
                 // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
                 const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
-                if (prone > 0.001) where.pitch += PRONE_PITCH * prone;
-                const proneLift = prone > 0.001 ? PRONE_LIFT * modelHeight * prone : 0;
+                // (ANIMATIONS item 2: as much as its rig's own toboggan clip is drawn, the clip lies it down instead.)
+                const tobState = rig ? entry.rig : null;
+                const clipLies = tobState && tobState.now.name.startsWith("toboggan") ? tobState.weight * (tobState.from ? Math.min(Math.max(tobState.fade, 0), 1) : 1) : 0;
+                const pitched = prone * (1 - clipLies);
+                if (pitched > 0.001) where.pitch += PRONE_PITCH * pitched;
+                const proneLift = pitched > 0.001 ? PRONE_LIFT * modelHeight * pitched : 0;
                 euler.set(where.pitch, where.yaw, where.roll);
                 rotation.setFromEuler(euler);
                 // (SIG3: a tortoise wallowing at the water's edge, `wallow~turtle`'s bury: its shell sunk a third of its
