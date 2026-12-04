@@ -23,6 +23,7 @@ import {arkWorld} from "@/ark-scene/world";
 import {landSpace} from "@/ark-control/jump";
 import {hurdleAhead} from "@/ark-control/hurdle";
 import {waterLeapAhead} from "@/ark-control/water-leap";
+import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
 import {CrownDescent} from "@/ark-control/crown-descent";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
@@ -383,6 +384,10 @@ export class ControlMover {
             const leap = waterLeapAhead(this.s, given, this.ctx());
             given = leap.input;
             if (leap.say) this.hurdleWord = leap.say;
+            // (Lane SURFACES, resume14 item 2.6: a goat or an ibex at a face too steep to walk jumps ledge to ledge: `ledge-jump.ts`.)
+            const ledge = ledgeAhead(this.s, given, this.ctx());
+            given = ledge.input;
+            if (ledge.say) this.hurdleWord = ledge.say;
         } else if (!this.perchAim && !this.landHold) this.hurdleWord = null;
         if (this.miss && this.s.t < this.miss.until && !this.hurdleWord) this.hurdleWord = this.miss.word;
         // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)

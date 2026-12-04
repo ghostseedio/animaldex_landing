@@ -97,6 +97,10 @@ export const JUMP_RECORDS: Readonly<Record<string, {height: number; length?: num
     // AKC Agility regulations: a dog jumps the bar for its height at the withers, the top class 24 in (0.61 m) for dogs over
     // 22 in (owner: "a wolf or dog clears about its shoulder height"); the generic dog, the top class's bar.
     "domestic-dog": {height: 0.61, source: "AKC Agility: jump height by withers, top class 24 in"},
+    // Lane SURFACES, resume14 item 2.6 (goats ledge to ledge): "Mountain goats are powerful but nimble and can jump nearly
+    // 12 feet in a single bound" (National Geographic, Mountain goat): a bound's length, 3.5 m; its height by the steep
+    // arc's rule above, a third of it.
+    "mountain-goat": {height: 3.5 / 3, length: 3.5, source: "National Geographic: nearly 12 ft in a single bound"},
     // Southern cassowary, en.wikipedia.org/wiki/Southern_cassowary: "capable of jumping up to 1.5 m".
     "southern-cassowary": {height: 1.5, source: "Wikipedia, Southern cassowary: jumps up to 1.5 m"}
 };

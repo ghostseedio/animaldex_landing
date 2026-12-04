@@ -38,6 +38,7 @@ import {CrownDescent} from "@/ark-control/crown-descent";
 import {tooFarWord} from "@/ark-scene/control/crossing";
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {waterLeapAhead} from "@/ark-control/water-leap";
+import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
@@ -860,6 +861,13 @@ export class PracticeRoom {
                 this.hint = {text: leap.say, until: now + 900};
             }
             input = leap.input;
+            // (Lane SURFACES, resume14 item 2.6: a goat or an ibex at a face too steep to walk jumps ledge to ledge, as live: `ledge-jump.ts`.)
+            const ledge = ledgeAhead(this.mover, input, this.ctx());
+            if (ledge.say) {
+                if (this.hint?.text !== ledge.say) this.log(`[ark practice] ${ledge.say}`);
+                this.hint = {text: ledge.say, until: now + 900};
+            }
+            input = ledge.input;
         }
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();

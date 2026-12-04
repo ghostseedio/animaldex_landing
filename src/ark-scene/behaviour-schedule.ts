@@ -34,7 +34,9 @@ import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-s
 import {boutAt, hopAt, leapOver, porpoiseBouts, porpoiseHops, type Bouts, type Hop} from "@/ark-scene/wild-hurdles";
 import {waterLeapLeg} from "@/ark-control/water-leap";
 import {abilitiesOf} from "@/ark-control/species";
-import {jumpOf} from "@/ark-control/jump";
+import {jumpArc, jumpOf} from "@/ark-control/jump";
+import {ledgeJumper} from "@/ark-control/ledge-kinds";
+import {ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
@@ -2908,10 +2910,30 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     // (PC-FEEL signature movement 14: a porpoiser's leaps on a fast water leg, the steered mover's rule: `wild-hurdles.ts`.)
     const porpoise = abilitiesOf(profile.slug).porpoise;
     const leaps = (path: NavPoint[]) => leapOver(world.nav, (x, z) => world.sampler.heightAt(x, z), path, jump, bodyR, maxSlopeOf(animal));
+    // (Lane SURFACES, resume14 item 2.6: a goat or an ibex takes the steep rock its walk can't, ledge to ledge, each face one
+    // jump within its reach, as a steered one does: `wild-ledges.ts`. Kept only when it saves walking or is the only way.)
+    const ledgeReach = jump && ledgeJumper(profile.slug) ? jumpArc(jump, 1, 1) : null;
+    const ledgeWay = (a: Spot, b: Spot, walked: NavPoint[], reached: boolean): {path: NavPoint[]; hops: Hop[]} | null => {
+        if (!ledgeReach) return null;
+        const slope = maxSlopeOf(animal);
+        const path = world.nav.path(a, b, "walk", 0.5, 900, slope * 2, bodyR, onSurface(b.point));
+        const end = path[path.length - 1];
+        if (path.length < 2 || Math.hypot(end.x - b.x, end.z - b.z) > 0.01) return null;
+        if (reached && pathLength(path) + 0.8 >= pathLength(walked)) return null;
+        const hops = ledgeHops((x, z) => world.sampler.heightAt(x, z), path, {height: ledgeReach.height, length: ledgeReach.length}, slope);
+        return hops ? {path, hops} : null;
+    };
     const ground = (a: Spot, b: Spot, beat: ArkBeat = "walk") => {
         const path0 = walkPath(a, b, 900);
         const last = path0[path0.length - 1];
-        if (Math.hypot(last.x - b.x, last.z - b.z) > 0.01) path0.push({x: b.x, z: b.z});
+        const reached = Math.hypot(last.x - b.x, last.z - b.z) <= 0.01;
+        if (!reached) path0.push({x: b.x, z: b.z});
+        const ledge = ledgeWay(a, b, path0, reached);
+        if (ledge) {
+            const l = Math.max(pathLength(ledge.path), Math.abs(b.y - a.y));
+            legs.push({mode: "ground", from: a, to: b, path: ledge.path, length: l, seconds: l / speed, beat, hops: ledge.hops});
+            return;
+        }
         const {path, hops} = leaps(path0);
         // A varied route: now and then a pause on the way.
         const length = Math.max(pathLength(path), Math.abs(b.y - a.y));
@@ -3747,7 +3769,9 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             const base = ground > top ? ground : Math.max(Math.min(from.y + (to.y - from.y) * u, top), ground);
             const swum = base + level(from) * (1 - u) + level(to) * u;
             // (In a dolphin's burst it rides just under the surface, `ride` down, and leaps from there.)
-            const y = (bout && leg.bouts ? swum + (top - leg.bouts.ride - swum) * bout.rise : swum) + (hop?.lift ?? 0);
+            // (Lane SURFACES: a goat's jump up or down a face, from the ledge it left to the one it lands on: `wild-ledges.ts`.)
+            const line = hop && !bout && leg.hops ? ledgeLine(leg.hops, hop.d) : null;
+            const y = line !== null ? Math.max(line + (hop?.lift ?? 0), ground) : (bout && leg.bouts ? swum + (top - leg.bouts.ride - swum) * bout.rise : swum) + (hop?.lift ?? 0);
             return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: leg.beat};
         }
         case "enter":

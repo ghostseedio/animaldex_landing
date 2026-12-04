@@ -49,6 +49,7 @@ import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import {tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {hurriesAtWalk} from "@/ark-scene/locomotion/sidewind";
 import {frogSwims} from "@/ark-scene/locomotion/frog-swim";
+import {ledgeJumper} from "@/ark-control/ledge-kinds";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
@@ -175,7 +176,7 @@ export type Abilities = {
      * The steepest drawn ground it walks up on its own feet (rise over run), from its data (lane SURFACES, the owner
      * 2026-12-02: banks "refused only where the drawn slope is too steep for that species"): a clinger (its surface "any"
      * or "upside": a gecko, a spider, a snail) or any invertebrate on foot (a centipede, a crab, a beetle) any face short of sheer, `CLING_SLOPE`; a climber (its moves'
-     * climb) a scramble, `CLIMBER_SLOPE`; any other the scene's walk limit, `MAX_SLOPE`. Its home's zone may allow more
+     * climb) and a goat or an ibex (`ledge-kinds.ts`, lane SURFACES item 2.6) a scramble, `CLIMBER_SLOPE`; any other the scene's walk limit, `MAX_SLOPE`. Its home's zone may allow more
      * (`rules.ts` stepLimits: a mountain animal's `MOUNTAIN_SLOPE`).
      */
     maxSlope: number;
@@ -363,7 +364,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         breathes,
         canClimb,
         clings: !sessile && walks && profile.surface !== null,
-        maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : climbs ? CLIMBER_SLOPE : MAX_SLOPE,
+        maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : climbs || ledgeJumper(slug) ? CLIMBER_SLOPE : MAX_SLOPE,
         canBurrow,
         diver,
         seabird: canFly && SEABIRD.test(slug),
