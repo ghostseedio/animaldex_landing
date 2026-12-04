@@ -1684,7 +1684,9 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     upend: {clips: ["dabble", "upend"], play: "loop"},
     scan: {clips: ["scan"], play: "loop"},
     peck: {clips: ["graze"], play: "loop"},
-    eat: {clips: ["graze"], play: "loop"},
+    // (EATING gap A, owner 12-05: a hand-feeder, a squirrel or a rat, sits up and eats its food held to its mouth: its rig's
+    // eat_hold, from the sit where it has one, `baseStep`.)
+    eat: {clips: ["eat_hold", "graze"], play: "loop"},
     pick_up: {clips: ["graze"], play: "loop"},
     place: {clips: ["graze"], play: "loop"},
     perch: {clips: ["perch"], play: "loop"},
@@ -1866,7 +1868,9 @@ export function beatClip(beat: string | null | undefined, doing: string | null |
             // A rig's own drink (lapping, the muzzle at the water), else its graze.
             return has("drink") ? "drink" : has("graze") ? "graze" : null;
         case "peck":
-            return has("graze") ? "graze" : null;
+            // (EATING gap A, owner 12-05: a hand-feeder sits up and eats what it found, held in its forepaws at its mouth:
+            // its rig's eat_hold where it has one, `eat_hold.py` in lane RIG-FIX; the sit it starts from, `baseStep`.)
+            return has("eat_hold") ? "eat_hold" : has("graze") ? "graze" : null;
         case "scan":
             return has("scan") ? "scan" : null;
         case "shake":

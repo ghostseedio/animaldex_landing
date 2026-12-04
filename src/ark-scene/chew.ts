@@ -108,6 +108,8 @@ export function chewNow(i: ChewInput): {style: ChewStyle; gain: number} | null {
     if (i.meal === "eating" || i.meal === "scavenging") return {style, gain: 1};
     // Grazing and browsing: it chews between bites, and crops as it bites.
     if (i.beat === "chew") return {style, gain: 1};
+    // Sitting up with its food held to its mouth (EATING gap A, the rig's eat_hold): it gnaws as it eats.
+    if (i.clip === "eat_hold") return {style, gain: 1};
     if (i.beat === "bite" && (i.doing === "graze" || i.doing === "browse" || i.doing === "forage")) return {style, gain: 0.45};
     // A snail or a slug awake rasps in feeding bouts as it glides (its creep out and back, `microPose`).
     if (style === "rasp") {
