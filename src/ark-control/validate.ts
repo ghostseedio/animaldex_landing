@@ -331,7 +331,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if (tokens < 0) return reject("speed");
     }
     // Turning.
-    const turnCap = a.turnRate * (p.mode === "air" ? 0.8 : 1) * Math.max(dt, 0.05) * 1.3 + 0.15;
+    // (In the air its air rate: a fly's saccade snaps round far faster than its body turns on foot, `insect-paths.ts`.)
+    const turnCap = (p.mode === "air" ? a.airTurnRate ?? a.turnRate * 0.8 : a.turnRate) * Math.max(dt, 0.05) * 1.3 + 0.15;
     if (p.mode === last.mode && p.mode !== "climb" && Math.abs(angleDelta(last.yaw, p.yaw)) > turnCap) return reject("turn");
     // Vertical rates.
     const dy = p.y - last.y;

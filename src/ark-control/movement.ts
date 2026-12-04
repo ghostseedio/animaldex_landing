@@ -24,6 +24,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
@@ -78,6 +79,8 @@ export type MoverState = WirePose & {
     /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). A porpoising
      * swimmer's leap is the same arc out of the water (mode "swim", clip "leap"). */
     leaping?: boolean;
+    /** A flying insect in the middle of a saccade (a snap of heading, `insect-paths.ts`). */
+    saccade?: boolean;
     /** Out of the water in a leap (`hopOut`): the highest top of a rock, a log or a pool's rim it scrambles onto (m). */
     scramble?: number | null;
     /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
@@ -728,15 +731,28 @@ function flyOff(next: MoverState, s: MoverState, fx: number, fz: number, ctx: Mo
 function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
     const {a, terrain, sig} = ctx;
     const moving = input.amount > 0.05;
-    const want = moving ? Math.atan2(input.dirX, input.dirZ) : next.yaw;
+    const stick = moving ? Math.atan2(input.dirX, input.dirZ) : next.yaw;
+    // (Lane PC-FEEL: a flying insect flies its kind's path, `insect-paths.ts`: a mosquito any way at once in jinks, a fly
+    // straight with its turns in snaps, a hoverfly sideways as readily as forwards, a moth zigzagging, a butterfly bobbing.)
+    const insect = a.insectPath && next.t >= next.switchUntil ? insectSteer(a.insectPath, stick, next.yaw, moving, next.t, a.D) : null;
+    const want = insect ? insect.wantYaw : stick;
     let dyaw: number;
-    if (ctx.smooth) {
-        const eased = easedTurn(a, {...s, yaw: next.yaw}, want, dt, 0.8);
+    if (insect && insect.turn === "saccade") {
+        // Straight until the way it wants is more than SACCADE_START off, then a snap round at its saccade rate.
+        const off = angleDelta(next.yaw, want);
+        const snapping = Math.abs(off) > (s.saccade ? 0.03 : SACCADE_START);
+        const most = a.airTurnRate * dt;
+        dyaw = snapping ? Math.max(-most, Math.min(most, off)) : 0;
+        next.saccade = snapping && Math.abs(off - dyaw) > 0.03;
+        next.yaw = wrapAngle(next.yaw + dyaw);
+        next.yawRate = dyaw / Math.max(dt, 1e-3);
+    } else if (ctx.smooth) {
+        const eased = easedTurn(a, {...s, yaw: next.yaw}, want, dt, insect?.turn === "slow" ? 0.3 : 0.8);
         dyaw = eased.dyaw;
         next.yaw = eased.yaw;
         next.yawRate = eased.rate;
     } else {
-        const maxTurn = a.turnRate * 0.8 * dt;
+        const maxTurn = a.turnRate * (insect?.turn === "slow" ? 0.3 : 0.8) * dt;
         dyaw = Math.max(-maxTurn, Math.min(maxTurn, angleDelta(next.yaw, want)));
         next.yaw = wrapAngle(next.yaw + dyaw);
     }
@@ -750,7 +766,7 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     const flapping = input.flap || climbing || bursting || next.t < next.switchUntil;
     const cap = capFor(a, "air", diving ? "plunge" : "flap", sig);
     const cruise = Math.min(a.flyCruise, cap);
-    let target = moving ? Math.min((bursting ? cap : cruise * (flapping ? 1 : 0.85)) * Math.max(input.amount, 0.35), cap) : a.hover ? 0 : cruise * 0.45;
+    let target = moving ? Math.min((bursting ? cap : cruise * (flapping ? 1 : 0.85)) * Math.max(input.amount, 0.35), cap) : insect && insect.idle > 0 ? cruise * insect.idle : a.hover ? 0 : cruise * 0.45;
     if (diving) target = cap;
     if (next.t < next.switchUntil) target = Math.min(target, a.fly * 0.5);
     if (ctx.smooth && input.land) target = Math.min(target, a.fly * 0.5 * Math.min(Math.max(above0(s, terrain) / 3, 0.3), 1));
@@ -776,9 +792,11 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     else vy = flapping ? 0 : -0.15 * next.speed;
     // (Steered: its climb and sink build at most 12 m/s each second and ease off at 30, so no frame jolts it up or down; a stoop is a stoop.)
     if (smooth && !diving) vy = approach(s.vy, vy, (Math.abs(vy) < Math.abs(s.vy) || Math.sign(vy) !== Math.sign(s.vy) ? 30 : 12) * dt);
+    if (insect && !landing && !diving) vy += insect.vy;
     next.vy = vy;
     const step = next.speed * dt;
-    const {x: nx, z: nz} = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
+    const travel = insect ? insect.travel : next.yaw;
+    const {x: nx, z: nz} = stepEnd(s, Math.sin(travel) * step, Math.cos(travel) * step);
     const landed = airStep(next, s, nx, nz, vy, dt, input, diving, landing, ctx);
     if (landed === "landed") return next;
     if (landed === "blocked" || landed === "ceiling") {

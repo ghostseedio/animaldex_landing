@@ -47,6 +47,7 @@ import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
+import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
 import bodyTable from "@/ark-scene/map/body.json";
@@ -196,6 +197,9 @@ export type Abilities = {
     water: WaterKind | null;
     /** Turn rate cap (rad/s). */
     turnRate: number;
+    /** A flying insect's path style (`locomotion/insect-paths.ts`), and its turn rate cap in the air (rad/s): a fly's saccade. */
+    insectPath: InsectPath | null;
+    airTurnRate: number;
     /** First person's horizontal field of view (deg), and its class. */
     fov: number;
     fovClass: FovClass;
@@ -352,6 +356,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         band: depth?.band ?? null,
         water: depth?.water ?? null,
         turnRate,
+        insectPath: canFly ? insectPathOf(slug) : null,
+        airTurnRate: airTurnRateOf(canFly ? insectPathOf(slug) : null, turnRate),
         fov,
         fovClass,
         sight: intel.sight,

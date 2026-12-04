@@ -41,6 +41,7 @@
  * circle the porch light at night.
  */
 
+import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
 import {practiceCaughtLine} from "@/lib/ark-control-end";
 import {catchDistance as practiceCatchDistance} from "@/ark-practice/hunt";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
@@ -7128,6 +7129,21 @@ const walkOf = (slug: string): number => {
         state.flying = gate.flying;
         const oneShot = (name: string) => !leaveOneShot && state.now.name === name && state.now.phase < 1;
         if (state.flying) {
+            // Lane PC-FEEL: a wild flying insect flies its kind's path about the engine's route (`insect-paths.ts`: a
+            // mosquito's loops and jinks, a fly's straight runs and snaps, a hoverfly's darts, a moth's zigzag, a
+            // butterfly's bob), seeded by the animal and the shared clock so every viewer sees the same; faded in off the
+            // ground. A steered one flies it in its mover.
+            const insectPath = entry.steered ? null : insectPathOf(entry.animal.model_slug);
+            if (insectPath) {
+                const fade = state.weight * Math.min(Math.max(agl / Math.max(entry.length * 3, 0.05), 0), 1);
+                const off = insectPathOffset(insectPath, entry.phase * 997, clockNow(), entry.length, groundSpeed);
+                const sin = Math.sin(where.yaw);
+                const cos = Math.cos(where.yaw);
+                where.x += (off.side * cos + off.along * sin) * fade;
+                where.z += (-off.side * sin + off.along * cos) * fade;
+                where.base += off.up * fade;
+                where.yaw += off.yaw * fade;
+            }
             // Lane L2 (`locomotion/flight.ts`): the beat by its size and effort (hard flaps out of a take-off, a flare to
             // land), the downstroke the fuller stroke, its family's rhythm (bounding, flap-gliding, soaring with trims), the
             // bank of a coordinated turn and a heave in time with the beat. Species with no flight style keep `flightClip`.
