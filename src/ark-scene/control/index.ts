@@ -494,6 +494,9 @@ export class PlayerControl {
     heard(event: ControlEvent): void {
         if (event.kind === "outcome" && event.mine) this.say(LiveDriver.outcomeText(event.act));
         else if (event.kind === "refused" || event.kind === "void") this.say(event.line);
+        // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
+        // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).
+        else if (event.kind === "hunted") this.say(HUD_WORDS.hunted);
     }
 
     /** One frame (`dt` s): the input, the driver, the view and the camera. The camera pose is the scene's to apply. */

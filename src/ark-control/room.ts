@@ -56,7 +56,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -169,8 +169,8 @@ export type RoomOptions = {
     maxControllers?: number;
     /**
      * PvP (rule book §8; the `player_pvp` switch): whether a strike at a controlled animal may lock on and warn its player.
-     * Off (the default) until ark-control has a source for that switch: every such strike is then refused `not_now`, with
-     * no hold and no `threat` (contract §6.3: PvP is `not_now` until built).
+     * Given, it decides (tests; a forced off). Absent (the server): engine-live's session check says (`SessionCheck.pvp`,
+     * PC-FEEL item 4), off unless it says on: every such strike is then refused `not_now`, with no hold and no `threat`.
      */
     pvp?: boolean;
     /** engine-live's RELEASE as last read from its `/health` (live-intents §3.2), for the behaviour put. Absent: none. */
@@ -193,6 +193,10 @@ export const ANSWER_MARGIN_MS = 2_000;
 export const ACT_TIMEOUT_MS = ENGINE_DEADLINE_MS + ANSWER_MARGIN_MS;
 /** How long a strike or plunge clip is relayed after its outcome (before one, the room shows the animal's last other clip). */
 export const STRIKE_CLIP_MS = 2_000;
+/** PC-FEEL item 4: a pause in running shorter than this is the same run (its lead stays the one from its start). */
+export const RUN_GAP_MS = 1_500;
+/** PC-FEEL item 4: how far off (m) another controlled animal's lead is noted at a run's start. */
+export const CHASE_LEAD_MAX_M = 150;
 /** One narration relay per session this often; more are dropped quietly (they have no engine effect). */
 export const NARRATE_COOLDOWN_MS = 3_000;
 /** `ark_live_heartbeat_v1` takes at most this many beats a call (M1 raises past it): more sessions go in more calls. */
@@ -281,6 +285,10 @@ export type Session = {
     engineSeq: number;
     inflight: Inflight | null;
     strikeClipUntil: number;
+    /** PC-FEEL item 4: when its current run began (server ms) and where the other controlled animals were then. */
+    run: {at: number; leads: Map<string, number>} | null;
+    /** The last moment it was running (server ms). */
+    ranAt: number;
     plainClip: Clip;
     narrateAt: number;
     lastMeterAt: number;
@@ -803,6 +811,8 @@ export class Room {
             engineSeq: 0,
             inflight: null,
             strikeClipUntil: 0,
+            run: null,
+            ranAt: 0,
             plainClip: "idle",
             narrateAt: 0,
             lastMeterAt: 0,
@@ -1094,7 +1104,8 @@ export class Room {
                 // kind (the session check's `preyKinds`) locks on, in contact at the press, and the press takes its engine
                 // request token there, so threats are bounded as requests are. Then the prey's player is warned (§8.5),
                 // and the contact must hold `CONTACT_HOLD_MS` (what fleeing beats; `stepHolds`).
-                if (!this.o.pvp) return this.refuse(s, m.seq, "not_now");
+                // (The switch: the room's own option where given (tests, a forced off), else engine-live's session check.)
+                if (!(this.o.pvp ?? s.check.pvp === true)) return this.refuse(s, m.seq, "not_now");
                 if (!s.check.hunter || !prey.kind || !s.check.hunter.preyKinds.includes(prey.kind)) return this.refuse(s, m.seq, "not_here");
                 if (!this.touching(s, prey, this.o.now())) return this.refuse(s, m.seq, "not_here");
                 if (!this.takeAsk(s)) return this.refuse(s, m.seq, "not_now");
@@ -1133,11 +1144,45 @@ export class Room {
         }
     }
 
+    /**
+     * PC-FEEL item 4: a run starts when it goes from not running to running (a pause under `RUN_GAP_MS` is the same run):
+     * the distance to each other controlled animal then is its lead, for the chase an escape is judged on.
+     */
+    private noteRun(s: Session, running: boolean, now: number): void {
+        if (!running) {
+            if (s.run && now - s.ranAt > RUN_GAP_MS) s.run = null;
+            return;
+        }
+        if (!s.run) {
+            const me = s.motion.last;
+            const leads = new Map<string, number>();
+            for (const o of Array.from(this.sessions.values())) {
+                if (o === s) continue;
+                const d = Math.hypot(o.motion.last.x - me.x, o.motion.last.z - me.z);
+                if (d <= CHASE_LEAD_MAX_M) leads.set(o.id, d);
+            }
+            s.run = {at: now, leads};
+        }
+        s.ranAt = now;
+    }
+
+    /** The chase on the room's own poses: its run's lead (or the gap now, with no run), both speeds, the prey's stamina. */
+    chaseOf(hunter: Session, prey: Session): HuntChase {
+        const h = hunter.motion.last;
+        const p = prey.motion.last;
+        const lead = hunter.run?.leads.get(prey.id) ?? Math.hypot(p.x - h.x, p.z - h.z);
+        const r2 = (v: number) => Math.round(v * 100) / 100;
+        return {startLead: r2(lead), hunterSpeed: r2(h.speed), preySpeed: r2(p.speed), preyStamina: r2(prey.meters.stamina)};
+    }
+
     private hunt(s: Session, seq: number, target: HuntRequest["target"], contact: HuntRequest["contact"], evidence: HuntRequest["evidence"], paid = false): void {
+        // The hunter's stamina always; a controlled prey's chase with pose evidence (ARK-FOOD's escape odds).
+        const preySession = evidence === "pose" && target.kind === "animal" ? this.sessionFor(target.id) : null;
+        const extra: Pick<HuntRequest, "stamina" | "chase"> = {stamina: Math.round(s.meters.stamina * 100) / 100, ...(preySession ? {chase: this.chaseOf(s, preySession)} : {})};
         this.ask(
             s,
             seq,
-            (engineSeq) => this.o.engine.hunt({...this.sessionEnvelope(s, engineSeq), target, contact, evidence}),
+            (engineSeq) => this.o.engine.hunt({...this.sessionEnvelope(s, engineSeq), target, contact, evidence, ...extra}),
             (answer) => {
                 if (!answer.ok) return;
                 this.huntOutcome(s, seq, answer.act);
@@ -1333,6 +1378,7 @@ export class Room {
             const still = now - p.received > 400 || p.speed < 0.05;
             const kind = still && p.mode !== "air" ? "idle" : drainKind(p.mode, p.clip, p.speed, s.a);
             s.meters = stepMeters(s.meters, {kind, s: suit.s, dt, nowS: now / 1000});
+            this.noteRun(s, kind === "run" || kind === "sprint" || kind === "leap", now);
             const sig = signals(s.meters, now / 1000);
             // Limits. (Exposure no longer ends control: M1 has no end reason for it. The HUD shows IN_DANGER.)
             const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);

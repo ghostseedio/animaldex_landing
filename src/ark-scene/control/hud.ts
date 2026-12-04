@@ -43,6 +43,8 @@ export const HUD_WORDS = {
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
     /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
     greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats within reach", noPartner: "No partner within reach"},
+    /** A controlled hunter locked on to this player's animal (the `threat` act). */
+    hunted: "A hunter is on you: run to break away!",
     /** Hunt while not hungry (owner: "if their animal has no hunger it won't eat but it can still hunt"). */
     sated: "Not hungry: it can kill but won't eat",
     /** A sated hunter's kill (`ate: false`): it leaves the carcass for scavengers. */

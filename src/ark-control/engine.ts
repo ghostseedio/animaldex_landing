@@ -49,10 +49,19 @@ export type SessionCheck = CheckFacts & {
     hunter: {preyKinds: string[]; dueFrom: number; townKind: string | null} | null;
     court: boolean;
     moves: EngineMove[];
+    /** PC-FEEL item 4: the `player_pvp` switch as engine-live reads it (voyage_config): a hunter may lock on to a controlled prey. Absent: off. */
+    pvp?: boolean;
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
-export type HuntRequest = SessionEnvelope & {target: StrikeTarget; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "pen"};
+/**
+ * PC-FEEL item 4 (ARK-FOOD's escape rule, coordinator 70): a controlled prey's chase, from the room's OWN poses (never the
+ * client's word), sent with `pose` evidence. `startLead` (m): hunter to prey when the hunter's run began (or at contact,
+ * with no run); speeds (m/s) at contact; `preyStamina` 0..1 (meters.ts). Absent: the odds as before.
+ */
+export type HuntChase = {startLead: number; hunterSpeed: number; preySpeed: number; preyStamina: number};
+/** `stamina`: the hunter's own meters.ts stamina at the strike (0..1). */
+export type HuntRequest = SessionEnvelope & {target: StrikeTarget; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "pen"; stamina?: number; chase?: HuntChase};
 /** `ate: false`: a sated hunter's kill (owner 2026-12-04, ARK-FOOD): caught, not eaten, the carcass left. Absent: it ate (a replay leaves it out). */
 export type HuntAct = {id: string; step: number; at: number; t: number; result: HuntResult; preyId: string | null; ate?: boolean};
 

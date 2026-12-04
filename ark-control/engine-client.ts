@@ -126,7 +126,7 @@ function readCheck(b: Obj): SessionCheck | null {
         hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null};
     }
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
-    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves};
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {})};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
