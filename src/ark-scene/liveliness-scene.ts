@@ -19,8 +19,7 @@ import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {sizeOf} from "@/ark-scene/ark-variation";
 import type {QualityTier} from "@/ark-scene/post";
 import {attachPoints, surfaceAt, type ArkEnvironment} from "@/ark-scene/sampler";
-import {ArkFireflies, fireflyFit, firefliesAt, type FireflyHabitat} from "@/ark-scene/fireflies";
-import {sunElevation} from "@/lib/ark-daylight";
+import {ArkFireflies, fireflyFit, firefliesAtHour, type FireflyHabitat} from "@/ark-scene/fireflies";
 import {footOf, groundOfSurface, heardWalkers, type ArkFxSound, type StepGround} from "@/lib/ark-footsteps";
 
 /** The trunks (bark attach points) in 10 m cells, built once: an animal's cover is looked up near its home, not over all of them. */
@@ -1033,7 +1032,7 @@ export class ArkLiveliness {
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
         this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
-        const fireflies = underwater ? 0 : firefliesAt({elevation: sunElevation(hours), hours, cold: this.weather.cold, insects: this.weather.insects, wind: this.environment.wind, rain: this.environment.rain});
+        const fireflies = underwater ? 0 : firefliesAtHour({hours, cold: this.weather.cold, insects: this.weather.insects, wind: this.environment.wind, rain: this.environment.rain});
         this.fireflies.update(fireflies, target, this.fireflyHabitat, elapsed, this.options.renderer.domElement.height);
         this.traces.step(elapsed);
         // Sound: the animals heard this frame, the beds round the camera (a few times a second).

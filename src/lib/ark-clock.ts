@@ -483,10 +483,11 @@ export function weatherAt(ms: number, clock: ArkWeatherClock = {}): ArkWeather {
 
     // Cold: the season, the hour and the weather (rain and wind chill).
     const nightChill = elevation < 0 ? 0.15 : 0;
-    const cold = clamp01(0.75 - 0.6 * seasonWarmth(ms) + nightChill + 0.15 * rain + 0.1 * wind - 0.1 * (1 - cloud) * (elevation > 20 ? 1 : 0));
+    const warmth = seasonWarmth(ms);
+    const cold = clamp01(0.75 - 0.6 * warmth + nightChill + 0.15 * rain + 0.1 * wind - 0.1 * (1 - cloud) * (elevation > 20 ? 1 : 0));
     const snowy = smooth((cold - 0.55) / 0.2);
     const mountainSnowfall = clamp01(Math.max(rain, cloud > 0.8 ? 0.2 : 0) * snowy);
-    const mountainSnowCover = clamp01(smooth((0.7 - seasonWarmth(ms)) / 0.5) * 0.85 + mountainSnowfall * 0.15);
+    const mountainSnowCover = clamp01(smooth((0.7 - warmth) / 0.5) * 0.85 + mountainSnowfall * 0.15);
 
     const insects = clamp01((1 - rain * 0.85) * (1 - wind * 0.5) * (1 - fog * 0.3));
     return {
@@ -502,7 +503,7 @@ export function weatherAt(ms: number, clock: ArkWeatherClock = {}): ArkWeather {
         storm: clamp01(storm),
         wetness,
         puddles,
-        rainbow: clamp01(rainbow),
+        rainbow,
         cold,
         mountainSnowfall,
         mountainSnowCover,

@@ -35,6 +35,6 @@ test("drawn on every tier, blinking yellow-green, and wired into the scene's eve
     assert.match(source, /vec3 colour = vec3\(0\.7, 1\.0, 0\.22\)/);
     assert.match(source, /blending: AdditiveBlending/);
     const live = readFileSync("src/ark-scene/liveliness-scene.ts", "utf8");
-    assert.match(live, /const fireflies = underwater \? 0 : firefliesAt\(\{elevation: sunElevation\(hours\), hours, cold: this\.weather\.cold, insects: this\.weather\.insects, wind: this\.environment\.wind, rain: this\.environment\.rain\}\);/);
+    assert.match(live, /const fireflies = underwater \? 0 : firefliesAtHour\(\{hours, cold: this\.weather\.cold, insects: this\.weather\.insects, wind: this\.environment\.wind, rain: this\.environment\.rain\}\);/);
     assert.match(live, /this\.fireflies\.setTier\(tier, lite\);/);
 });

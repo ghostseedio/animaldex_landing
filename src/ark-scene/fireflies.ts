@@ -14,6 +14,7 @@
 import {AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial} from "three";
 import {ARK_TIME} from "@/ark-scene/glsl";
 import type {QualityTier} from "@/ark-scene/post";
+import {sunElevation} from "@/lib/ark-daylight";
 
 const BOX = 44;
 const TIER_COUNT: Record<QualityTier, number> = {low: 200, medium: 400, high: 600};
@@ -38,6 +39,11 @@ export function firefliesAt(input: {elevation: number; hours: number; cold: numb
     return Math.min(Math.max(dusk * warm * calm * dry * input.insects, 0), 1);
 }
 
+/** `firefliesAt` at an hour of the island's day (the sun's height from the hour, as the scene's light). */
+export function firefliesAtHour(input: {hours: number; cold: number; insects: number; wind: number; rain: number}): number {
+    return firefliesAt({...input, elevation: sunElevation(input.hours)});
+}
+
 /** Where fireflies live: 0–1 how much (grass, woodland floor, mud, the edges of fresh water), and the surface they fly over. */
 export type FireflyHabitat = (x: number, z: number) => {fit: number; top: number};
 
@@ -52,43 +58,9 @@ export function fireflyFit(weights: Partial<Record<string, number>>, waterDepth:
     return Math.min(1, w("grass") + w("forest_floor") * 0.8 + w("mud") + w("lakebed") + w("soil") * 0.4 + w("tilled") * 0.2);
 }
 
-const VERTEX = `
-attribute float seed;
-attribute float shown;
-uniform float arkTime;
-uniform float amount;
-uniform float pixelScale;
-varying float vFlash;
-void main() {
-    vec4 view = modelViewMatrix * vec4(position, 1.0);
-    // Its rhythm: a flash every 2-5 s, rising and dying over about half a second (Photinus), some doubled (a second
-    // flash 0.8 s after the first).
-    float period = 2.0 + 3.0 * fract(seed * 7.31);
-    float t = mod(arkTime + seed * 41.0, period);
-    float flash = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.35, 0.7, t));
-    flash += step(0.55, fract(seed * 3.7)) * smoothstep(0.8, 1.0, t) * (1.0 - smoothstep(1.15, 1.5, t));
-    // Most of them out at all only as many as the hour, the season and the weather allow.
-    vFlash = flash * shown * step(fract(seed * 13.1), amount);
-    gl_PointSize = clamp(pixelScale * 0.16 / max(-view.z, 0.5), 2.5, 12.0) * step(0.001, vFlash);
-    gl_Position = projectionMatrix * view;
-}`;
 
-const FRAGMENT = `
-varying float vFlash;
-void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float r = length(c) * 2.0;
-    if (r > 1.0 || vFlash < 0.001) discard;
-    // A small hot core and a soft halo, yellow-green (kept under the tone curve's shoulder, so it stays its colour).
-    float glow = 0.35 * exp(-r * r * 6.0) + exp(-r * r * 40.0);
-    vec3 colour = vec3(0.7, 1.0, 0.22) * glow * vFlash * 2.0;
-    #ifdef TONE_MAPPING
-    colour *= 0.6;
-    #endif
-    gl_FragColor = vec4(colour, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
+
+const fract = (x: number) => x - Math.floor(x);
 
 export class ArkFireflies {
     readonly root: Points;
@@ -115,8 +87,42 @@ export class ArkFireflies {
         geometry.setAttribute("seed", new BufferAttribute(this.seeds, 1));
         geometry.setAttribute("shown", new BufferAttribute(this.shown, 1));
         this.material = new ShaderMaterial({
-            vertexShader: VERTEX,
-            fragmentShader: FRAGMENT,
+            vertexShader: `
+attribute float seed;
+attribute float shown;
+uniform float arkTime;
+uniform float amount;
+uniform float pixelScale;
+varying float vFlash;
+void main() {
+    vec4 view = modelViewMatrix * vec4(position, 1.0);
+    // Its rhythm: a flash every 2-5 s, rising and dying over about half a second (Photinus), some doubled (a second
+    // flash 0.8 s after the first).
+    float period = 2.0 + 3.0 * fract(seed * 7.31);
+    float t = mod(arkTime + seed * 41.0, period);
+    float flash = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.35, 0.7, t));
+    flash += step(0.55, fract(seed * 3.7)) * smoothstep(0.8, 1.0, t) * (1.0 - smoothstep(1.15, 1.5, t));
+    // Most of them out at all only as many as the hour, the season and the weather allow.
+    vFlash = flash * shown * step(fract(seed * 13.1), amount);
+    gl_PointSize = clamp(pixelScale * 0.16 / max(-view.z, 0.5), 2.5, 12.0) * step(0.001, vFlash);
+    gl_Position = projectionMatrix * view;
+}`,
+            fragmentShader: `
+varying float vFlash;
+void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float r = length(c) * 2.0;
+    if (r > 1.0 || vFlash < 0.001) discard;
+    // A small hot core and a soft halo, yellow-green (kept under the tone curve's shoulder, so it stays its colour).
+    float glow = 0.35 * exp(-r * r * 6.0) + exp(-r * r * 40.0);
+    vec3 colour = vec3(0.7, 1.0, 0.22) * glow * vFlash * 2.0;
+    #ifdef TONE_MAPPING
+    colour *= 0.6;
+    #endif
+    gl_FragColor = vec4(colour, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+}`,
             uniforms: {arkTime: ARK_TIME, amount: {value: 0}, pixelScale: {value: 900}},
             blending: AdditiveBlending,
             transparent: true,
@@ -182,8 +188,4 @@ export class ArkFireflies {
         this.root.geometry.dispose();
         this.material.dispose();
     }
-}
-
-function fract(x: number): number {
-    return x - Math.floor(x);
 }
