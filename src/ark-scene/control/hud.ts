@@ -60,6 +60,8 @@ export const HUD_WORDS = {
         threat: (name: string) => `A ${name} is near: get away`,
         prey: (name: string) => `${cap(name)} in reach: press Hunt`,
         partner: (name: string) => `${cap(name)} nearby: press Court`,
+        /** PC-FEEL (owner 12-04): his display playing, her answer to come. */
+        courting: (display: string, name: string) => `${cap(display)} to the ${name.toLowerCase()}`,
         outOfSeason: (name: string) => `${cap(name)} nearby, not in season`,
         rest: "Stamina low: stop and let it rest",
         hungry: "Hungry: follow the blue line to food",

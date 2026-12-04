@@ -18,7 +18,8 @@
  */
 
 import {onWallClip} from "@/ark-control/wall-cling";
-import {behaviourClipsAt, behavioursOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
+import type {ServerAct} from "@/ark-control/protocol";
 import {abilitiesOf} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
 import type {Tier} from "@/ark-control/protocol";
@@ -39,7 +40,24 @@ export type SceneForWatch = {
     groundAt?: (x: number, z: number) => number;
     /** PLAY: a steered animal near by pressed Play (the room's relay): its playmate joins it (`remotePlay`). */
     remotePlay?: (id: string) => void;
+    /** PC-FEEL (owner 12-04): a remote's courtship, as its steerer sees it (`scene-live.ts`). */
+    liveCourtShown?: (by: string, partnerId: string | null) => void;
+    liveCourtAnswer?: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => unknown;
 };
+
+/**
+ * PC-FEEL (owner 12-04): her answer to a remote's display that no bond follows: she walks away this long (s) after the
+ * display ends. The engine's bond reaches every watcher of either animal (`room.ts` sendOutcome) well within it; a
+ * refusal goes to its steerer alone.
+ */
+export const COURT_ANSWER_WAIT_S = 6;
+
+/** What a relayed behaviour (its kind's own, or its courtship's display: `room.ts`) plays on a remote, or null. */
+export function relayedBehaviour(slug: string, id: string): KindBehaviour | null {
+    const court = courtDisplayOf(slug);
+    if (court.id === id) return court;
+    return behavioursOf(slug).find((b) => b.id === id) ?? null;
+}
 
 /** A remote on its feet this far (m) over the ground the scene draws is on something the scene does not stand it on: a storey, an apartment, a roof. */
 export const REMOTE_OVER_GROUND_M = 0.35;
@@ -107,19 +125,39 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}}>();
+    const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     /**
      * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
-     * puppet while it lasts, as its player sees them; Play brings its playmate too (`remotePlay`).
+     * puppet while it lasts, as its player sees them; Play brings its playmate too (`remotePlay`); Court's display (its
+     * kind's courtship, PC-FEEL owner 12-04) marks its partner, and a rival near squares up.
      */
     const heard = (idx: number, id: string) => {
         const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === idx) : undefined;
         // (The viewer's own steered one: its own session plays it and starts its playmate.)
         if (!who || who.animalId === scene.controlling()) return;
-        const behaviour = behavioursOf(who.slug).find((b) => b.id === id);
+        const behaviour = relayedBehaviour(who.slug, id);
         const rec = drawn.get(who.animalId);
         if (behaviour && rec) rec.acting = {behaviour, since: performance.now()};
         if (id === PLAY_ID) scene.remotePlay?.(who.animalId);
+        if (behaviour && rec && behaviour.id === courtDisplayOf(who.slug).id) {
+            rec.court = {until: nowS() + behaviour.seconds + COURT_ANSWER_WAIT_S, clips: behaviour.clips};
+            scene.liveCourtShown?.(who.animalId, null);
+        }
+    };
+    // (PC-FEEL, owner 12-04: a courtship's answer, the bond, to every watcher: she comes to him; none by the display's
+    // end and a while, she walks away: `step`.)
+    const bonded = (act: Extract<ServerAct, {act: "outcome"}>) => {
+        const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === act.hunterIdx) : undefined;
+        const rec = who ? drawn.get(who.animalId) : undefined;
+        if (!who || !rec || who.animalId === scene.controlling()) return;
+        const clips = rec.court?.clips ?? courtDisplayOf(rec.slug).clips;
+        rec.court = undefined;
+        scene.liveCourtAnswer?.(who.animalId, act.preyId ?? null, true, clips);
+    };
+    const onAct = (act: ServerAct) => {
+        if (act.act === "behaviour") heard(act.idx, act.behaviour);
+        else if (act.act === "outcome" && act.kind === "bond") bonded(act);
     };
 
     const letGo = (id: string) => {
@@ -130,7 +168,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         net?.dispose();
         for (const id of Array.from(drawn.keys())) letGo(id);
         island = next;
-        net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now}, {onAct: (act) => act.act === "behaviour" && heard(act.idx, act.behaviour)});
+        net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now}, {onAct});
     };
     const viewTick = () => {
         const v = scene.watchView();
@@ -178,6 +216,10 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             }
             rec.pose = pose;
             rec.name = steererName(who);
+            if (rec.court && nowS() > rec.court.until) {
+                rec.court = undefined;
+                scene.liveCourtAnswer?.(id, null, false, []);
+            }
         });
         for (const id of Array.from(drawn.keys())) if (!seen.has(id)) letGo(id);
     };

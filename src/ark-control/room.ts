@@ -12,7 +12,7 @@
 import {ForestSurfaces, syncForest, type ForestNow} from "@/ark-control/forest";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
-import {behavioursOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
+import {behavioursOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {
     CLOSE,
@@ -1395,6 +1395,16 @@ export class Room {
      * press is answered `not_now` without asking again).
      */
     private behaviour(s: Session, seq: number, behaviour: Behaviour): void {
+        // (PC-FEEL, owner 12-04: Court's display, its kind's courtship (`behaviours.ts` courtDisplayOf), to every watcher
+        // as it plays; shown only, never recorded: the courtship itself is the court act's.)
+        if (behaviour === courtDisplayOf(s.slug).id) {
+            const at = this.o.now();
+            if (at - s.narrateAt >= NARRATE_COOLDOWN_MS) {
+                s.narrateAt = at;
+                this.toArea([s.idx], {t: "act", act: "behaviour", idx: s.idx, behaviour}, this.clientOf(s));
+            }
+            return;
+        }
         if (!behavioursOf(s.slug).some((b) => b.id === behaviour)) return this.refuse(s, seq, "not_now");
         // (PLAY: where only its kind's young play, a grown one doesn't: the session check's life stage.)
         if (behaviour === PLAY_ID && playOfKind(s.slug)?.youngOnly && !s.check.young) return this.refuse(s, seq, "not_now");

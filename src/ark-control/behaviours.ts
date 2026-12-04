@@ -150,6 +150,46 @@ export function behavioursOf(slug: string): readonly KindBehaviour[] {
     return out;
 }
 
+/**
+ * PC-FEEL (the owner, 2026-12-04: "COURT SHOWS THE COURTSHIP"): what pressing Court plays, for its steerer and every
+ * watcher (relayed as a `behaviour` act: `room.ts`). Its kind's own courtship from its recipes (`live-courts.ts`
+ * COURT_RECIPES, its row's heaviest: a crane's or a grebe's dance, a male's display to her, a peacock's or a grouse's
+ * strut), his part of it where he stands (the walk to her is the player's); a kind with none, a plain call (no invented
+ * display). Not a button of its own: Court is.
+ */
+export const COURT_DISPLAY_RECIPES = ["court_dance", "court_display", "strut_display"] as const;
+/** A kind with no courtship recipe: its call. */
+export const COURT_PLAIN = "court_call";
+/** A courtship's display plays at most this long (s): the recipes' display, dance and call, at their middle lengths. */
+const COURT_MOST_S = 16;
+const courtCache = new Map<string, KindBehaviour>();
+
+export function courtDisplayOf(slug: string): KindBehaviour {
+    const hit = courtCache.get(slug);
+    if (hit) return hit;
+    const own = signatureIds(slug).find((r) => (COURT_DISPLAY_RECIPES as readonly string[]).includes(r.id));
+    const t = own ? TEMPLATES[own.id] : undefined;
+    // (His part: a pair recipe's steps for its role "a" and for both, never hers.)
+    const mine = (steps: Template["steps"] | undefined) => steps?.filter((step) => !step.role || step.role === "a");
+    const steps = t ? stepsOf({...t, steps: mine(t.steps) ?? [], tail: mine(t.tail)}) : [];
+    let out: KindBehaviour;
+    if (t && steps.length) {
+        const kept: BehaviourStep[] = [];
+        let seconds = 0;
+        for (const step of steps) {
+            if (seconds >= COURT_MOST_S) break;
+            kept.push(step);
+            seconds += step.seconds;
+        }
+        out = {id: t.id, label: wordsOf(t.id), about: t.label, source: "signature", clips: Array.from(new Set(kept.flatMap((s) => s.clips))), steps: kept, seconds: Math.min(seconds, COURT_MOST_S)};
+    } else {
+        const call = BLOCKS.call?.states ?? ["call"];
+        out = {id: COURT_PLAIN, label: "Call", about: "calls to her", source: "signature", clips: call, steps: [{clips: call, seconds: 2}], seconds: 2};
+    }
+    courtCache.set(slug, out);
+    return out;
+}
+
 /** It hunts: it has prey kinds (the food links) or a hunt act of its own. */
 export function huntsOf(slug: string): boolean {
     return Boolean(PREDATORS[slug]) || Boolean(HUNTS[slug]);

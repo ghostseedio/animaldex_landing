@@ -151,7 +151,7 @@ export class ControlNet {
         return this.eggs;
     }
     private actSeq = 0;
-    private readonly timers: Timers;
+    readonly timers: Timers;
     private readonly now: () => number;
     private readonly random: () => number;
     private readonly onVisibility = () => this.visibilityChanged();

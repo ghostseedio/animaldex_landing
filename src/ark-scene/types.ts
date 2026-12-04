@@ -654,6 +654,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     livePlay?: (id: string, partnerId: string) => void;
     /** PLAY: another player's steered animal pressed Play (the room's relay): its playmate by the same rule joins it. */
     remotePlay?: (id: string) => void;
+    /** PC-FEEL (owner 12-04): Court pressed by `by` (steered here, or a remote): its partner noted (none given: the one near, any season), a rival near squares up. */
+    liveCourtShown?: (by: string, partnerId: string | null) => void;
+    /** PC-FEEL (owner 12-04): her answer to `by`'s display: she comes to him and stays, displaying back with `clips`, or walks away; who she is (null: no partner near). */
+    liveCourtAnswer?: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => {name: string; sex: "male" | "female" | null; paired: boolean} | null;
     /** An animal's name (its card's), or null. */
     nameOf?: (id: string) => string | null;
     /** PC-FEEL (egg raids): the nearest clutch a steered hunter may raid (`kinds` the session check's egg kinds; `within` its search, m). */

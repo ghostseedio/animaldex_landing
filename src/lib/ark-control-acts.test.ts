@@ -9,7 +9,7 @@ import {ACT_BURST, ACT_REFILL_MS, BEHAVIOUR_MOST, CONSENT_MS, homeRadius, OFFER_
 import {MemoryStore} from "@/ark-control/memory-store";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {decodeBinary, encodePose, parseClientText, type StartPose} from "@/ark-control/protocol";
-import {behavioursOf} from "@/ark-control/behaviours";
+import {behavioursOf, courtDisplayOf} from "@/ark-control/behaviours";
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
 import type {IslandId} from "@/ark-control/islands";
 import type {AnimalFacts} from "@/ark-control/rules";
@@ -595,4 +595,39 @@ test("area: the byte meter's blind sockets see only their own animal; a capped w
     room.setWatching(fox.id, false);
     await tickFor(room, clock, 200);
     assert.deepEqual(snapshotIdx(fox.link).pop(), [fox.idx], "a blind controller still gets its own animal");
+});
+
+// MARK: Court's display (PC-FEEL, the owner 12-04: "COURT SHOWS THE COURTSHIP")
+
+test("court display: its kind's courtship recipe (live-courts.ts), his part, at most 16 s; a kind with none, its call (no invented display)", () => {
+    const peafowl = courtDisplayOf("indian-peafowl");
+    assert.equal(peafowl.id, "strut_display");
+    assert.ok(peafowl.steps.every((s) => s.clips.includes("display")), "a peacock's strut is his display");
+    const deer = courtDisplayOf("red-deer");
+    assert.equal(deer.id, "court_display");
+    assert.deepEqual(deer.steps.map((s) => s.clips[0]), ["display", "dance", "call"], "a stag displays to her and roars");
+    for (const d of [peafowl, deer]) {
+        assert.ok(d.seconds > 0 && d.seconds <= 16, `${d.id} ${d.seconds} s`);
+        assert.ok(d.steps.every((s) => !("role" in s) || !s.role || s.role === "a"), "his steps, never hers");
+    }
+    const fox = courtDisplayOf("red-fox");
+    assert.deepEqual([fox.id, fox.seconds, fox.steps.map((s) => s.clips)], ["court_call", 2, [fox.clips]]);
+    assert.ok(!behavioursOf("red-fox").some((b) => b.id === fox.id), "not one of its behaviour buttons: Court is its button");
+});
+
+test("court display: relayed to the area as it plays (narration's 3 s), never put and never refused; another kind's display still is", async () => {
+    const {clock, store, room} = world({release: () => "26c8ccb6bba6"});
+    const near = join(room, "high", {x: HOME.x, z: HOME.z, r: 30});
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    await tickFor(room, clock, 100);
+    act(room, fox.id, {act: "behaviour", seq: 1, behaviour: "court_call"});
+    act(room, fox.id, {act: "behaviour", seq: 2, behaviour: "court_call"});
+    await settle(5);
+    assert.deepEqual(near.link.acts("behaviour"), [{t: "act", act: "behaviour", idx: fox.idx, behaviour: "court_call"}], "once in its 3 s");
+    assert.equal(fox.link.acts("behaviour").length + fox.link.acts("refusal").length, 0);
+    assert.equal(store.behaviours.length, 0, "shown only: the courtship is the court act's");
+    clock.advance(3100);
+    act(room, fox.id, {act: "behaviour", seq: 3, behaviour: "strut_display"});
+    await settle(5);
+    assert.deepEqual(fox.link.acts("refusal").map((r) => [r.seq, r.code]), [[3, "not_now"]], "a peacock's strut is not a fox's");
 });

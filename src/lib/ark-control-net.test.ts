@@ -2,18 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
 import {ControlWorld} from "@/ark-scene/control/mover";
-import {remoteAt, remoteDoing, remoteLine, SHOW_STEERER_NAME, startSceneWatch, steererName} from "@/ark-scene/control/scene-watch";
+import {relayedBehaviour, remoteAt, remoteDoing, remoteLine, SHOW_STEERER_NAME, startSceneWatch, steererName} from "@/ark-scene/control/scene-watch";
+import {courtAnswerLine} from "@/ark-scene/control/scene-live";
 import type {ArkPuppet} from "@/ark-scene/types";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
 import {HUD_WORDS} from "@/ark-scene/control/hud";
 import {homeRadius, Room} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {NO_INPUT} from "@/ark-control/movement";
-import {behaviourClipsAt, buttonsOf} from "@/ark-control/behaviours";
+import {behaviourClipsAt, buttonsOf, courtDisplayOf} from "@/ark-control/behaviours";
 import {decodeBinary, encodePose} from "@/ark-control/protocol";
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
-import {ACT_ID, ANIMAL_FOX, ANIMAL_PREY, FakeClock, FakeEngine, FakeLink, GridTerrain, settle, TEST_KEY, USER_A, USER_B} from "@/lib/ark-control-fixtures";
+import {ACT_ID, ANIMAL_FOX, ANIMAL_FOX2, ANIMAL_PREY, factsFrom, FakeClock, FakeEngine, FakeLink, GridTerrain, settle, TEST_KEY, USER_A, USER_B} from "@/lib/ark-control-fixtures";
 
 // The page's socket against the real room (`src/ark-control/room.ts`, the server's): what it sends is what the room
 // takes, and what the room answers is what it shows.
@@ -450,10 +451,11 @@ test("net (PC-FEEL resume12): the session check's searchM reaches the page; prom
     // A partner the engine would let it court, in season: Court glows, and Court is usable.
     assert.deepEqual(driver.prompt(), {tone: "court", text: "Coyote nearby: press Court", glow: "court"});
     assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, true);
-    // Out of season: said, no press offered, and Court greyed with why (never refused at the press).
+    // Out of season: said, no press offered (no glow); Court stays usable: its display plays and she walks away, "not in
+    // season" (the owner, 12-04: "COURT SHOWS THE COURTSHIP"; the engine is not asked, so never refused at the press).
     partner = {id: "v", name: "coyote", inSeason: false};
     assert.deepEqual(driver.prompt(), {tone: "info", text: "Coyote nearby, not in season", glow: null});
-    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, false);
+    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, true);
     driver.stop();
     await settle(3);
 });
@@ -600,4 +602,93 @@ test("watch: a remote on its feet upstairs, in an apartment or on a roof is draw
     assert.equal(remoteAt(d, {x: 100, z: -50}, false, street).base, 37.75, "its apartment's floor, 35 m over the street");
     assert.equal(remoteAt({...d, y: 2.15}, {x: 0, z: 0}, false, street).base, undefined, "a ground floor's step over the street: grounded by the scene");
     assert.equal(remoteAt(d, {x: 0, z: 0}).base, undefined, "no ground told: grounded, as before");
+});
+
+test("net (PC-FEEL, owner 12-04: COURT SHOWS THE COURTSHIP): Court plays its kind's display at once (relayed), then her answer once it has played: paired, or she walks away and why", async () => {
+    const {clock, store, engine, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    // (A coyote: its kind courts (Court is its button); a wild female near, her id an animal's, recorded with her offline.)
+    store.addAnimal({id: ANIMAL_FOX2, slug: "coyote", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_A]});
+    engine.factsOf = factsFrom(store);
+    const minted = await store.mint(USER_A, ANIMAL_FOX2, "wild", TEST_KEY);
+    let partner = {id: ANIMAL_PREY, name: "coyote", inSeason: true};
+    const driver = new LiveDriver(
+        world,
+        {id: ANIMAL_FOX2, slug: "coyote", zone: "grassland", area: null},
+        minted.ok ? minted.ticket : "",
+        {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"},
+        {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now},
+        {partner: () => partner, court: () => (partner.inSeason ? partner.id : null)},
+        (e) => events.push(e),
+        {},
+        {acts: {hunting: true, mating: true}}
+    );
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    room.tick();
+    await settle(3);
+    const acts = () => sockets[0].sent.filter((d): d is string => typeof d === "string").map((d) => JSON.parse(d)).filter((m) => m.t === "act");
+    const answers = () => events.filter((e): e is Extract<ControlEvent, {kind: "court-answer"}> => e.kind === "court-answer");
+    const press = () => driver.act({kind: "button", index: driver.buttons.findIndex((b) => b.kind === "court")});
+    // (A coyote's courtship recipe: his display to her, a dance and a call, 15 s: `ark-control-acts` courtDisplayOf.)
+    const display = courtDisplayOf("coyote");
+    assert.equal(display.id, "court_display");
+
+    // In season: the display goes first (every watcher sees it), then the courtship; the engine's bond comes back, and
+    // her answer waits for his display to have played.
+    press();
+    await until(() => engine.of("bond").length === 1, "the courtship");
+    await settle(10);
+    assert.deepEqual(acts().map((m) => [m.act, m.behaviour ?? m.partnerId]), [["behaviour", "court_display"], ["court", ANIMAL_PREY]]);
+    const courting = events.find((e): e is Extract<ControlEvent, {kind: "courting"}> => e.kind === "courting")!;
+    assert.deepEqual([courting.partnerId, courting.display.id], [ANIMAL_PREY, "court_display"]);
+    assert.equal(events.filter((e) => e.kind === "refused").length, 0, "its display is never refused (not one of its kind's behaviours)");
+    assert.equal(answers().length + events.filter((e) => e.kind === "outcome").length, 0, "the bond is back; nothing said before his display has played");
+    assert.deepEqual(driver.prompt(), {tone: "court", text: `${display.label} to the coyote`, glow: null}, "what he is doing, not \"press Court\"");
+    clock.advance(display.seconds * 1000);
+    timers.run();
+    assert.deepEqual(answers().map((a) => [a.partnerId, a.accepted, a.why]), [[ANIMAL_PREY, true, null]]);
+    const bond = events.findIndex((e) => e.kind === "outcome");
+    assert.ok(bond > events.findIndex((e) => e.kind === "court-answer"), "then the bond's line (\"They paired: ...\")");
+
+    // Refused by the engine: she walks away, its code the why.
+    engine.bonded = () => ({ok: false, code: "cooling_down"});
+    clock.advance(3000);
+    press();
+    await until(() => engine.of("bond").length === 2, "the second courtship");
+    await settle(10);
+    assert.equal(events.filter((e) => e.kind === "refused").length, 0, "no line over his display: her answer says it");
+    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, false, "Court waits for her answer");
+    clock.advance(display.seconds * 1000);
+    timers.run();
+    assert.deepEqual(answers().slice(1).map((a) => [a.accepted, a.why]), [[false, "cooling_down"]]);
+    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, true, "answered: Court again");
+
+    // Out of season: the display plays, the engine is not asked, and she walks away: not in season.
+    partner = {...partner, inSeason: false};
+    const bonds = engine.of("bond").length;
+    clock.advance(3000);
+    press();
+    await settle(10);
+    assert.equal(acts().at(-1)!.act, "behaviour", "only the display");
+    assert.equal(engine.of("bond").length, bonds);
+    clock.advance(display.seconds * 1000);
+    timers.run();
+    assert.deepEqual(answers().slice(2).map((a) => [a.accepted, a.why]), [[false, "season"]]);
+    driver.stop();
+    await settle(3);
+});
+
+test("court (PC-FEEL): her answer's line, and a watcher plays a relayed courtship display by the steered kind", () => {
+    assert.equal(courtAnswerLine(true, null, {name: "Red fox", sex: "female", paired: false}), "They paired");
+    assert.equal(courtAnswerLine(false, "season", {name: "Red fox", sex: "female", paired: false}), "She wasn't interested: not in season");
+    assert.equal(courtAnswerLine(false, "cooling_down", {name: "Red fox", sex: "female", paired: true}), "She wasn't interested: already paired");
+    assert.equal(courtAnswerLine(false, "not_here", {name: "Red deer", sex: null, paired: false}), "The red deer wasn't interested", "no reason claimed it doesn't know (kin is the engine's)");
+    assert.equal(courtAnswerLine(false, "cooling_down", {name: "Red fox", sex: "female", paired: false}), "She wasn't interested: a pairing is already pending");
+    assert.equal(courtAnswerLine(false, "not_now", {name: "Red fox", sex: "female", paired: false}), "Not just now", "the Ark's refusal (off, behind, busy), never hers");
+    assert.equal(relayedBehaviour("red-deer", "court_display")?.id, "court_display");
+    assert.equal(relayedBehaviour("red-fox", "court_call")?.id, "court_call");
+    assert.equal(relayedBehaviour("red-fox", "pounce")?.id, "pounce", "its kind's own behaviours as before");
+    assert.equal(relayedBehaviour("red-fox", "court_display"), null, "another kind's display: nothing played");
 });

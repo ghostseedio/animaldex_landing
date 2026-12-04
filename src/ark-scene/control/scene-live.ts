@@ -26,6 +26,7 @@ import {standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrai
 import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
+import {HUD_WORDS} from "@/ark-scene/control/hud";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import type {ArkPracticeWorld, ArkPuppet} from "@/ark-scene/types";
 
@@ -75,6 +76,10 @@ export type SceneForControl = {
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
     livePlaymate?: (id: string) => {id: string; name: string} | null;
     livePlay?: (id: string, partnerId: string) => void;
+    /** PC-FEEL (owner 12-04): Court pressed: `by` displays to its partner (none given: the one near), a rival near squares up. */
+    liveCourtShown?: (by: string, partnerId: string | null) => void;
+    /** Her answer: she comes to `by` and stays, displaying back with `clips`, or walks away; who she is, for the line. */
+    liveCourtAnswer?: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => CourtPartner | null;
     /** PC-FEEL (egg raids): the nearest clutch it may raid, where a nest is, and the parent's defence played. */
     liveNest?: (id: string, kinds: readonly string[], within?: number) => import("@/ark-scene/types").SteerNest | null;
     liveNestAt?: (broodId: string) => {x: number; z: number} | null;
@@ -99,6 +104,29 @@ export const DRAWN_WAIT_MS = 6000;
 const touchDevice = () => typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
 
 /** Starts a session; resolves null (with a `denied` note) when it can't start here. */
+/** The partner a courtship was to, as the line names her. */
+export type CourtPartner = {name: string; sex: "male" | "female" | null; paired: boolean};
+
+/**
+ * PC-FEEL (owner 12-04): her answer, said: "They paired", or "She wasn't interested" and why where known (out of her
+ * season by its kind's season; already paired by her state on the record, or a bond already pending for either of them,
+ * the engine's `cooling_down` (~/AnimalDex-work/court-wire.md); never a guessed reason: `not_here` covers kin, season,
+ * place and more, and its reason is not sent). `not_now` is the Ark's, not hers (switched off, behind, busy): said as such,
+ * and she is not walked away (`courtRefusedByHer`).
+ */
+export function courtAnswerLine(accepted: boolean, why: string | null, her: CourtPartner | null): string {
+    if (accepted) return "They paired";
+    if (!courtRefusedByHer(why)) return HUD_WORDS.refusal.not_now;
+    const who = her?.sex === "female" ? "She" : her?.sex === "male" ? "He" : her ? `The ${her.name.toLowerCase()}` : "She";
+    const reason = why === "season" ? "not in season" : her?.paired ? "already paired" : why === "cooling_down" ? "a pairing is already pending" : null;
+    return reason ? `${who} wasn't interested: ${reason}` : `${who} wasn't interested`;
+}
+
+/** A refusal she gives (walks away): every one but `not_now`, the Ark's own (court-wire.md). */
+export function courtRefusedByHer(why: string | null): boolean {
+    return why !== "not_now";
+}
+
 export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk, o: SceneLiveOptions): Promise<SceneLive | null> {
     const id = ask.animalId;
     if (endHold) {
@@ -182,6 +210,19 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             finish(event.reason);
         } else if (event.kind === "refused" || event.kind === "void") {
             o.onNote({kind: "line", animalId: id, text: event.line});
+        } else if (event.kind === "courting") {
+            // (PC-FEEL, owner 12-04: its display to her; a rival of its sex near squares up.)
+            scene.liveCourtShown?.(id, event.partnerId);
+        } else if (event.kind === "court-answer") {
+            // (Her answer: she comes to him and stays, displaying back, or walks away.)
+            // (Accepted, the bond's own outcome line follows at once: "They paired: the Ark decides at the next breeding".)
+            const her = event.accepted || courtRefusedByHer(event.why) ? (scene.liveCourtAnswer?.(id, event.partnerId, event.accepted, event.display.clips) ?? null) : null;
+            if (!event.accepted) {
+                const line = courtAnswerLine(false, event.why, her);
+                // (On the steering HUD's own line, as its other answers are, and the page's note.)
+                control?.say(line);
+                o.onNote({kind: "line", animalId: id, text: line});
+            }
         }
     };
     const driver = new LiveDriver(

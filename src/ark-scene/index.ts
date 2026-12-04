@@ -5586,7 +5586,9 @@ const walkOf = (slug: string): number => {
         const byId = new Map<string, (typeof list)[number]>();
         // PC-FEEL (encounters): with an animal steered, each one near knows its sex, whether it is grown and in season
         // (a rival, a partner), and in practice (local only) a flight from the steered one runs its real length.
-        const steering = puppet;
+        // (PC-FEEL, owner 12-04: or, on a watcher's screen, a remote whose courtship is being answered: her answer and a
+        // rival's squaring up play round it as round the viewer's own.)
+        const steering = puppet ?? courtingRemote();
         const epochNow = worldMs() / 1000;
         encounterNear = [];
         for (const c of list) {
@@ -5735,6 +5737,20 @@ const walkOf = (slug: string): number => {
     const noticedSteered = new Map<string, number>();
     /** PC-FEEL: one the steered animal displayed to, how it answers, till when (world s); the clips it displays back with. */
     const courtedBy = new Map<string, {by: string; answer: "receptive" | "refuse" | "rival"; until: number; clips: readonly string[]}>();
+    /** PC-FEEL (owner 12-04): a live courtship's partner by the one displaying (the viewer's own or a remote), till her answer. */
+    const courtPartnerOf = new Map<string, string>();
+    /** Accepted, she stays with him this long (s) before going back to her day; refused, she walks off this long. */
+    const COURT_STAY_S = 30;
+    const COURT_LEAVE_S = 10;
+    /** A remote (another player's steered animal) whose courtship is being answered now, or null. */
+    const courtingRemote = (): ArkPuppet | null => {
+        const now = worldMs() / 1000;
+        let hit: ArkPuppet | null = null;
+        courtedBy.forEach((v) => {
+            if (!hit && v.until > now) hit = remotes.get(v.by) ?? null;
+        });
+        return hit;
+    };
     /** The HUD's line now (what the animals near are doing about it), and the one it turns its head to. */
     let steeredEncounter: {line: string | null; from: string | null} = {line: null, from: null};
     const ENCOUNTER_LINES: Partial<Record<ReactiveOut["action"], [number, (name: string) => string]>> = {
@@ -5793,13 +5809,13 @@ const walkOf = (slug: string): number => {
         });
     };
     /** PC-FEEL rule C: whether the steered animal may court now, and with whom (or why not). */
-    const courtOf = (steeredId: string): {partner: Entry; rival: Entry | null} | {why: string} => {
+    const courtOf = (steeredId: string, anySeason = false): {partner: Entry; rival: Entry | null} | {why: string} => {
         const me = findEntry(steeredId);
         if (!me) return {why: "Court: no partner nearby"};
         const slug = me.animal.model_slug;
         const now = worldMs() / 1000;
         if ((liveliness.ageOf(me)?.stage ?? "adult") !== "adult") return {why: "Court: too young"};
-        if (seasonFactor(speciesRecipes(slug), "mating", now) <= 0.5) return {why: "Court: out of breeding season"};
+        if (!anySeason && seasonFactor(speciesRecipes(slug), "mating", now) <= 0.5) return {why: "Court: out of breeding season"};
         const sex = sexLook(me.animal.id, slug).sex;
         const at = me.middle ?? null;
         if (!at) return {why: "Court: no partner nearby"};
@@ -5808,8 +5824,10 @@ const walkOf = (slug: string): number => {
         let rival: Entry | null = null;
         let pd = Infinity;
         let rd = Infinity;
-        for (const e of encounterNear) {
-            if (e.animal.model_slug !== slug || !e.middle || (liveliness.ageOf(e)?.stage ?? "adult") !== "adult") continue;
+        // (The animals the reactive layer has near the viewer's own steered one; for another's (a remote's courtship,
+        // PC-FEEL owner 12-04), every one drawn.)
+        for (const e of puppet?.id === steeredId ? encounterNear : allEntries()) {
+            if (e === me || e.animal.model_slug !== slug || !e.middle || (liveliness.ageOf(e)?.stage ?? "adult") !== "adult") continue;
             const d = Math.hypot(e.middle.x - at.x, e.middle.z - at.z);
             if (d > range) continue;
             const other = sexLook(e.animal.id, slug).sex;
@@ -15238,7 +15256,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15273,7 +15291,7 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -15461,6 +15479,24 @@ const walkOf = (slug: string): number => {
         },
         // (PC-FEEL rule C: the steered one displays; its partner answers by realism (in season and not brooding, most do;
         // seeded per partner and Ark day), and a same-sex grown one near squares up. Practice only: nothing is recorded.)
+        liveCourtShown: (by: string, partnerId: string | null) => {
+            const now = worldMs() / 1000;
+            const court = courtOf(by, true);
+            const partner = partnerId ? (findEntry(partnerId) ?? null) : "why" in court ? null : court.partner;
+            if (partner) courtPartnerOf.set(by, partner.animal.id);
+            if (!("why" in court) && court.rival) courtedBy.set(court.rival.animal.id, {by, answer: "rival", until: now + 16, clips: []});
+        },
+        liveCourtAnswer: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => {
+            const now = worldMs() / 1000;
+            const known = partnerId ?? courtPartnerOf.get(by) ?? null;
+            courtPartnerOf.delete(by);
+            const court = known ? null : courtOf(by, true);
+            const partner = known ? (findEntry(known) ?? null) : court && !("why" in court) ? court.partner : null;
+            if (!partner) return null;
+            courtedBy.set(partner.animal.id, {by, answer: accepted ? "receptive" : "refuse", until: now + (accepted ? COURT_STAY_S : COURT_LEAVE_S), clips});
+            const sex = sexLook(partner.animal.id, partner.animal.model_slug).sex;
+            return {name: partner.animal.kind_name ?? partner.animal.name, sex: sex === "male" || sex === "female" ? sex : null, paired: /mate|pair/.test(partner.animal.state?.kind ?? "")};
+        },
         practiceCourt: (id: string, clips: readonly string[]) => {
             if (!puppet || puppet.id !== id || puppet.live) return null;
             const court = courtOf(id);

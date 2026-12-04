@@ -29,13 +29,13 @@ import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import type {Abilities} from "@/ark-control/species";
-import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
+import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, RefusalCode, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
-import {behaviourClipsAt, behavioursOf, buttonsOf, PLAY_ID, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, buttonsOf, courtDisplayOf, PLAY_ID, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -209,7 +209,14 @@ export type ControlEvent =
     | {kind: "offer"; offerId: string; fromIdx: number; expiresIn: number}
     | {kind: "narrate"; idx: number; recipe: NarrateRecipe}
     /** A controlled animal near by plays one of its kind's own behaviours (decision 550; the scene looks it up by slug). */
-    | {kind: "behaviour"; idx: number; behaviour: string};
+    | {kind: "behaviour"; idx: number; behaviour: string}
+    /** PC-FEEL (owner 12-04): Court pressed: its kind's courtship plays (`courtDisplayOf`), to this partner (rivals near square up). */
+    | {kind: "courting"; partnerId: string; display: KindBehaviour}
+    /**
+     * PC-FEEL (owner 12-04): her answer: the engine's bond (she comes to him and stays), or not (she walks away; why where
+     * known: out of season by its kind's season, else the refusal's code).
+     */
+    | {kind: "court-answer"; partnerId: string; accepted: boolean; why: "season" | RefusalCode | null; display: KindBehaviour};
 
 /** What a live act button sends: the scene picks the target (PC-SCENE-ACTS: engine discs, food links). */
 export type {SteerPrompt};
@@ -259,6 +266,8 @@ export class LiveDriver implements ControlDriver {
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
     private readonly pending = new Map<number, "hunt" | "court" | "move">();
+    /** PC-FEEL (owner 12-04): a courtship asked, its display playing, her answer to come. */
+    private courting: {seq: number; partnerId: string; name: string; display: KindBehaviour; since: number} | null = null;
     private lastInput: ControlInput | null = null;
     private readonly island: IslandId;
     private readonly kindButtons: readonly KindButton[];
@@ -364,11 +373,25 @@ export class LiveDriver implements ControlDriver {
                     // (Held off: its parent drives it off the nest, where it is now: `live-broods.ts` defendNow.)
                     if (act.result === "missed") this.targets.defended?.(raid.broodId);
                 }
-                this.emit({kind: "outcome", act, mine: act.seq !== undefined, ...(raid ? {nest: true} : {})});
+                const outcome: ControlEvent = {kind: "outcome", act, mine: act.seq !== undefined, ...(raid ? {nest: true} : {})};
+                if (this.courting && act.seq === this.courting.seq && act.kind === "bond") {
+                    // (She comes to him once his display has played, and the bond's line ("They paired") is said then.)
+                    const c = this.courting;
+                    this.answerCourt({...c, partnerId: act.preyId ?? c.partnerId}, true, null, () => this.emit(outcome));
+                    return;
+                }
+                this.emit(outcome);
                 return;
             }
             case "refusal":
                 this.raids.delete(act.seq);
+                if (this.courting && this.courting.seq === act.seq) {
+                    // (Her answer says it, once his display has played: no line over it meanwhile.)
+                    const c = this.courting;
+                    this.pending.delete(act.seq);
+                    this.answerCourt(c, false, act.code);
+                    return;
+                }
                 this.emit({kind: "refused", seq: act.seq, line: outcomeLine({kind: "refusal", code: act.code})});
                 return;
             case "void":
@@ -469,10 +492,40 @@ export class LiveDriver implements ControlDriver {
                 this.emit({kind: "line", line: HUD_WORDS.nest.going});
             }
         } else {
-            const partner = this.targets.court?.() ?? null;
-            const seq = partner ? this.net.court(partner) : null;
-            if (seq !== null) this.pending.set(seq, "court");
+            // PC-FEEL (owner 12-04: "COURT SHOWS THE COURTSHIP"): its kind's display plays at once, here and on every watcher's
+            // screen (relayed, `room.ts`), to the partner near; in season the courtship goes to the engine, and her answer is
+            // its bond (`onAct`) or its refusal; out of season she walks away, the engine not asked.
+            const partner = this.targets.partner?.() ?? null;
+            if (!partner || this.courting) return;
+            const display = courtDisplayOf(this.animal.slug);
+            this.active = {behaviour: display, since: nowMs};
+            this.net.behaviour(display.id);
+            this.emit({kind: "courting", partnerId: partner.id, display});
+            const id = partner.inSeason ? (this.targets.court?.() ?? null) : null;
+            const seq = id ? this.net.court(id) : null;
+            if (seq === null) {
+                this.answerCourt({partnerId: partner.id, name: partner.name, display, since: nowMs}, false, partner.inSeason ? null : "season");
+                return;
+            }
+            this.pending.set(seq, "court");
+            this.courting = {seq, partnerId: partner.id, name: partner.name, display, since: nowMs};
         }
+    }
+
+    /** PC-FEEL: her answer, said once his display has played (at once when it already has). */
+    private answerCourt(c: {partnerId: string; name: string; display: KindBehaviour; since: number}, accepted: boolean, why: "season" | RefusalCode | null, then?: () => void): void {
+        const {partnerId, display} = c;
+        const wait = Math.max(0, c.since + display.seconds * 1000 - this.now());
+        // (Answered: no act of the engine's is hers now (seq -1), and Court waits until she has said it.)
+        const answering = {...c, seq: -1};
+        this.courting = answering;
+        const say = () => {
+            if (this.courting === answering) this.courting = null;
+            this.emit({kind: "court-answer", partnerId, accepted, why, display});
+            then?.();
+        };
+        if (wait <= 0) say();
+        else this.net.timers.setTimeout(say, wait);
     }
 
     limits(): {sessionLeft: number; dayLeft: number} | null {
@@ -626,7 +679,8 @@ export class LiveDriver implements ControlDriver {
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
             if (b.kind === "court") {
-                const why = waiting ? HUD_WORDS.refusal.not_now : !this.targets.court?.() ? HUD_WORDS.greyed.noPartner : null;
+                // (PC-FEEL, owner 12-04: a partner near, in season or not: the display plays, and out of season she walks away.)
+                const why = waiting || this.courting ? HUD_WORDS.refusal.not_now : !this.targets.partner?.() ? HUD_WORDS.greyed.noPartner : null;
                 return {...base, enabled: why === null, why};
             }
             if (b.kind === "behaviour" && b.behaviour.source === "play") {
@@ -657,6 +711,7 @@ export class LiveDriver implements ControlDriver {
             if (this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eggs, glow: "hunt"};
         }
         if (hasEggs && free && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
+        if (hasCourt && this.courting) return {tone: "court", text: HUD_WORDS.prompts.courting(this.courting.display.label, this.courting.name), glow: null};
         if (hasCourt && this.pending.size === 0) {
             const partner = this.targets.partner?.() ?? null;
             if (partner?.inSeason && this.targets.court?.()) return {tone: "court", text: HUD_WORDS.prompts.partner(partner.name), glow: "court"};
