@@ -13,7 +13,8 @@
  * 2008) and never flies under half its cruise (its floor: about its stall). The round's radius is a coordinated turn's
  * at a 40 degree bank, r = v^2 / (g tan 40), a grey heron's about 11 m, a barn swallow's under 3 m. Only a flyer that
  * can truly hover (`canHover`: hummingbirds and the insects that hang, from L2's styles; kestrels, buzzards, kites and
- * barn owls that hang in the wind, from their hunt act; kingfishers) has no floor, and none stops here either.
+ * barn owls that hang in the wind, from their hunt act; kingfishers, terns and the osprey over water) has no floor,
+ * and none stops here either.
  *
  * Pure in the animal's id, the step and the time: the same for every viewer.
  */
@@ -57,12 +58,15 @@ function unit(key: string): number {
 /**
  * True when the species can hold still in the air: a hovering flight style or an insect that hangs (L2's styles), a
  * hunter that hangs in the wind before it drops (hunt act `hover`: kestrels, buzzards, the black-shouldered kite, the barn
- * owl), or a kingfisher (hovers over water before its plunge). Everything else must keep flying to stay up.
+ * owl), or a plunge-diver that hovers over the water before it drops: a kingfisher, a tern (Arctic terns hover and
+ * plunge, Hatch 2002, The Birds of North America 707; roseate terns hover briefly before plunging, Gochfeld, Burger &
+ * Nisbet 1998, BNA 370) or the osprey (it hovers before many of its dives, Poole, Bierregaard & Martell 2002, BNA 683).
+ * Everything else must keep flying to stay up. Steering's hover is this rule too (`ark-control/species.ts`).
  */
 export function canHover(slug: string, plan?: string | null): boolean {
     const row = locoStyle(slug, plan).flight;
     if (row && (row.style === "hover" || (row.kind === "insect" && row.style !== "flutter"))) return true;
-    return huntActOf(slug) === "hover" || /kingfisher|kestrel/.test(slug);
+    return huntActOf(slug) === "hover" || /kingfisher|kestrel|(^|-)osprey$|(^|-)tern$/.test(slug);
 }
 
 /** Its cruise (m/s): L2's, else a bird's of its length. */

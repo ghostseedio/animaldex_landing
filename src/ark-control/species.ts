@@ -57,6 +57,7 @@ import {frogSwims} from "@/ark-scene/locomotion/frog-swim";
 import {ledgeJumper} from "@/ark-control/ledge-kinds";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
+import {canHover} from "@/ark-scene/hunt-flight";
 import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {dolphinLeapOf, wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
@@ -436,7 +437,11 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         canBurrow,
         diver,
         seabird: canFly && SEABIRD.test(slug),
-        hover: canFly && (/hummingbird|kestrel|hoverfly|sunbird|hawk-moth|hawkmoth/.test(slug) || body === "i"),
+        // (PC-FEEL #8, coordinator 70: "hummingbirds, kestrels and other hoverers hold position in the air with no
+        // forward input": the wild's own rule (`hunt-flight.ts` canHover: the hummingbirds, the insects that hang, the
+        // kestrels, buzzards, kites and barn owls that hang in the wind, the kingfishers, terns and the osprey over water),
+        // and the sunbirds, which hover at a flower a moment (as before).)
+        hover: canFly && (canHover(slug, plan) || /sunbird/.test(slug) || body === "i"),
         paddles,
         paddleReach: paddles ? PADDLE_REACH[slug]?.[0] ?? PADDLE_LIMIT_M : 0,
         wadeDepth: drawnWadeDepth(shape.height, profile.water),
