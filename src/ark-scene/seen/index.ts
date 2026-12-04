@@ -73,6 +73,20 @@ export type ArkSeen = {
 };
 
 /** KILLCAM: the replay's bar (the caption's box, with its buttons). */
+/**
+ * KILLCAM (coordinator 70, 12-05: "Hide the 'Try steering' chip during a replay (it covers the action)"): while a replay's
+ * bar is on the page, the page's steering chip and the panel's launcher are not drawn; nothing to undo when it goes.
+ */
+export const REPLAY_HIDES_CSS = 'html:has([data-ark-replay="1"]) [data-testid="ark-try-steering"],html:has([data-ark-replay="1"]) [data-testid="ark-practice-launcher"]{display:none!important}';
+
+function hideSteeringDuringReplays() {
+    if (typeof document === "undefined" || document.getElementById("ark-replay-hides")) return;
+    const style = document.createElement("style");
+    style.id = "ark-replay-hides";
+    style.textContent = REPLAY_HIDES_CSS;
+    document.head.appendChild(style);
+}
+
 const BAR = "position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top) + var(--ark-inset-top, 0px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(92%,460px);display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px;border:1px solid rgba(255,255,255,.1);background:#0c1422;color:#fffcf4;font:600 12.5px/1.25 var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);pointer-events:auto";
 const BAR_BUTTON = "flex:1 1 auto;min-height:32px;padding:5px 10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fffcf4;font:600 12px/1 inherit;cursor:pointer";
 /** KILLCAM: the replay's clip, filmed from the start of the replay again (s at most: the moment clip's own length). */
@@ -285,6 +299,7 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
         button(words.replayAgain, () => void again());
         const clip = button(words.clip, () => void filmReplay(clip, again));
         bar.append(label, row);
+        hideSteeringDuringReplays();
         options.host!.appendChild(bar);
         return bar;
     }

@@ -20,6 +20,8 @@
  *   --no-bouts     leave out the wild pairs' play bouts and contests (v4: read off a recording page's scene, the
  *                  schedule's own, ranked above everything else; on by default)
  *   --bouts-file   keep the bouts' scan in this file and use it again while it is under an hour old
+ *   --per-type     the most of one moment type in the mix (default 2)
+ *   --skip         leave out these event ids (comma-separated: moments already filmed)
  *   --upload       upload each finished clip to the content-videos bucket as an unpublished `ark` row (the admin's
  *                  Publish in /admin/story-videos is the approval; an unpublished row is never auto-shared)
  *
@@ -48,6 +50,8 @@ const {values} = parseArgs({
         upload: {type: "boolean", default: false},
         "no-bouts": {type: "boolean", default: false},
         "bouts-file": {type: "string"},
+        "per-type": {type: "string"},
+        skip: {type: "string"},
         "max-seconds": {type: "string", default: "20"}
     }
 });
@@ -98,8 +102,10 @@ const types = new Map<ArkMomentType, number>();
 for (const candidate of scored) types.set(candidate.type, (types.get(candidate.type) ?? 0) + 1);
 console.log(`${scored.length} filmable moments in the last ${hours} h: ${Array.from(types).map(([type, n]) => `${type} ${n}`).join(", ")}`);
 // Twice as many as wanted: a moment the scene does not act (a pair in a tank, a mother on the wing) gives way to the next.
+// (`--skip`: moments already filmed, by event id; `--per-type`: how many of a type the mix may hold, default 2.)
+const leftOut = values.skip ? new Set(values.skip.split(",").map((id) => id.trim())) : null;
 const only = values.only ? values.only.split(",").map((id) => id.trim()).filter(Boolean) : null;
-const picks = only ? only.map((id) => scored.find((candidate) => candidate.eventId === id)).filter((candidate): candidate is ArkMomentCandidate => Boolean(candidate)) : pickArkMoments(scored, count * 2);
+const picks = only ? only.map((id) => scored.find((candidate) => candidate.eventId === id)).filter((candidate): candidate is ArkMomentCandidate => Boolean(candidate)) : pickArkMoments(leftOut ? scored.filter((candidate) => !leftOut.has(candidate.eventId)) : scored, count * 2, {perType: Math.max(Number(values["per-type"]) || 2, 1)});
 const hookOf = (c: ArkMomentCandidate) => {
     try {
         return arkMomentHook(c.type, c.bout ? planArkBoutReplay(c.bout, snapshot, {now}) : planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), c.facts).hook;

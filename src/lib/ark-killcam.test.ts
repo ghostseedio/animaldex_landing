@@ -38,3 +38,20 @@ test("its bar: how long ago, Skip, Replay again, Clip; counted as a replay", () 
     assert.match(seen, /await import\("@\/ark-scene\/moment-clip"\)/);
     assert.doesNotMatch(seen, /^import .*moment-clip/m);
 });
+
+test("while a replay's bar is up, the page's 'Try steering' chip and the panel's launcher are hidden (12-05 fix)", () => {
+    assert.match(seen, /bar\.dataset\.arkReplay = "1";/);
+    assert.match(seen, /html:has\(\[data-ark-replay="1"\]\) \[data-testid="ark-try-steering"\]/);
+    assert.match(seen, /html:has\(\[data-ark-replay="1"\]\) \[data-testid="ark-practice-launcher"\]\{display:none!important\}/);
+    assert.match(seen, /hideSteeringDuringReplays\(\);\s*options\.host!\.appendChild\(bar\);/);
+    assert.match(read("src/ark-practice/practice-host.tsx"), /data-testid="ark-try-steering"/);
+    assert.match(read("src/ark-practice/practice-panel.tsx"), /data-testid="ark-practice-launcher"/);
+});
+
+test("the bar's title is the tapped line's own sentence, its time a friendly translated one (12-05 fix)", () => {
+    // (A tap passes the log's sentence, "A Common Kestrel caught a Ruddy Ground Dove", never an internal label.)
+    assert.match(controller, /return this\.lineText\(line as ArkLiveLine\);[\s\S]{0,120}this\.seen\.watch\(eventId, text,/);
+    assert.match(seen, /line\.textContent = text;/);
+    assert.match(seen, /return words\.minutesAgo\.replace\("\{n\}", String\(minutes\)\);/);
+    assert.match(seen, /return words\.hoursAgo\.replace\("\{n\}", String\(Math\.floor\(minutes \/ 60\)\)\);/);
+});
