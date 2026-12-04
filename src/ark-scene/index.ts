@@ -44,6 +44,7 @@
 import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
 import {practiceCaughtLine} from "@/lib/ark-control-end";
 import {catchDistance as practiceCatchDistance} from "@/ark-practice/hunt";
+import {eatsEggsOf, eggGroupOf, raidOdds, readEggEaters, type EggEaters} from "@/ark-practice/egg-raid";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
 import {flowActivity, flowsOn, flowStatus, setFlowWords} from "@/ark-scene/flows/scene-adapter";
 import {
@@ -2427,25 +2428,28 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * a kind the server says it may raid (`kinds`, the session check's), never its own kind's, on its island, of free
      * wildlife, within its search (ARK-FOOD's searchM, else 80 m). engine-live re-checks every rule at the strike.
      */
-    const raidableNests = (id: string, kinds: readonly string[], within?: number): import("@/ark-scene/types").SteerNest[] => {
-        if (!broods || !kinds.length) return [];
+    /** PC-FEEL egg raids, practice: ARK-FOOD's egg-eaters table, once fetched (`practiceNest`). */
+    let eggEaters: EggEaters | null = null;
+    let eggEatersAsked = false;
+    const raidableNests = (id: string, kinds: readonly string[] | ((kind: string, slug: string) => boolean), within?: number): import("@/ark-scene/types").SteerNest[] => {
+        if (!broods || (Array.isArray(kinds) && !kinds.length)) return [];
         const me = findEntry(id);
         if (!me?.middle) return [];
-        const raid = new Set(kinds.map((k) => k.toLowerCase()));
+        const raid = Array.isArray(kinds) ? new Set(kinds.map((k) => k.toLowerCase())) : null;
         const own = (me.animal.kind_species_profile_id || me.animal.species_profile_id || "").toLowerCase();
         const reach = within ?? 80;
         const out: import("@/ark-scene/types").SteerNest[] = [];
         for (const n of broods.layer.nests(worldMs() / 1000)) {
+            // (eggKinds are kind ids, brood.kind's value: ARK-FOOD's wire §5a. Not the laying parent's own profile.)
             const kind = n.kind.toLowerCase();
-            const look = n.speciesProfileId.toLowerCase();
-            if ((!raid.has(kind) && !raid.has(look)) || kind === own || look === own) continue;
+            if (kind === own || (raid ? !raid.has(kind) : !(kinds as (kind: string, slug: string) => boolean)(n.kind, n.slug))) continue;
             if (n.island && me.animal.island && n.island !== me.animal.island) continue;
             if (n.parents.some((p) => {
                 const parent = findEntry(p)?.animal;
                 return Boolean(parent && (parent.area || parent.enclosure));
             })) continue;
             const distance = Math.hypot(n.x - me.middle.x, n.z - me.middle.z);
-            if (distance < reach) out.push({broodId: n.id, name: n.name, x: n.x, y: n.y, z: n.z, guarded: n.carer !== null, distance});
+            if (distance < reach) out.push({broodId: n.id, name: n.name, x: n.x, y: n.y, z: n.z, guarded: n.carer !== null, distance, kind: n.kind});
         }
         return out.sort((a, b) => a.distance - b.distance || a.broodId.localeCompare(b.broodId));
     };
@@ -15136,6 +15140,26 @@ const walkOf = (slug: string): number => {
             return raidableNests(id, kinds, within)[0] ?? null;
         },
         // (PC-FEEL egg raids: the steered hunter's nearest few clutches it may raid, for its egg lines: the kinds its driver last asked with.)
+        // (PC-FEEL egg raids, practice: the nearest drawn nest its kind raids by ARK-FOOD's egg-eaters table (the engine's
+        // eatsEggsOf, by the nest's kind and the group its model's plan gives: `egg-raid.ts`), with the raid's odds; the
+        // raid itself runs in the practice room. The table is fetched here once, on the first ask.)
+        practiceNest: (id: string, within?: number) => {
+            if (!eggEaters) {
+                if (!eggEatersAsked) {
+                    eggEatersAsked = true;
+                    fetch("/ark/engine/egg-eaters.json")
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((t) => (eggEaters = readEggEaters(t)), () => undefined);
+                }
+                return null;
+            }
+            const table = eggEaters;
+            const me = findEntry(id)?.animal;
+            if (!me) return null;
+            const eater = me.kind_species_profile_id || me.species_profile_id;
+            const nest = raidableNests(id, (kind, slug) => eatsEggsOf(table, eater, kind, eggGroupOf(library.get(slug)?.behaviour?.plan ?? null, slug)), within)[0];
+            return nest?.kind ? {...nest, odds: raidOdds(table, nest.kind, nest.guarded)} : null;
+        },
         liveNests: (id: string, count: number) => (steerEggs && steerEggs.id === id ? raidableNests(id, steerEggs.kinds, steerEggs.within).slice(0, count) : []),
         liveNestAt: (broodId: string) => {
             const n = broods?.layer.nests(worldMs() / 1000).find((b) => b.id === broodId);

@@ -41,6 +41,7 @@ import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
@@ -147,7 +148,13 @@ export function flightWord(clip: string, was: FlightWord | null): FlightWord {
 /** A flyer drawn this far over the ground or the water (a perch, a flight in a scene) starts in the air there. */
 export const START_ALOFT_M = 0.5;
 
-export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string} | {kind: "court"; behaviour: KindBehaviour; partner: string} | {kind: "hunt"; target: HuntTarget; line: string} | {kind: "hunt_off"; line: string};
+export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string} | {kind: "court"; behaviour: KindBehaviour; partner: string} | {kind: "hunt"; target: HuntTarget; line: string} | {kind: "hunt_off"; line: string} | {kind: "raid"; line: string};
+
+/** PC-FEEL egg raids, practice: a nest drawn near it that it raids (`egg-raid.ts`), and the odds a raid there gets the eggs. */
+export type PracticeNest = {broodId: string; name: string; x: number; z: number; odds: number};
+
+/** The raid's words, as live's (`control/hud.ts` HUD_WORDS.nest), practice's note added. */
+export const RAID_WORDS = {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs (practice: nothing is eaten)", drove: "The parent drove it off", stuck: "Can't reach the eggs from here"} as const;
 
 /** PC-FEEL: why Hunt or Court does nothing in practice, and what would (item 1's words; Hunt plays from item 3). */
 export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
@@ -499,6 +506,11 @@ export class PracticeRoom {
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
     private preyAt: ((id: string) => {x: number; z: number} | null) | null = null;
+    /** PC-FEEL egg raids: the nearest nest it raids (the scene's word, with no prey near), the raid on, a raid held off to show. */
+    private nestNow: PracticeNest | null = null;
+    private raid: PracticeNest | null = null;
+    private raidProgress: RaidProgress = {best: Infinity, since: 0};
+    private droveOff: string | null = null;
     /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
     huntLine: string | null = null;
     private huntLineUntil = 0;
@@ -670,8 +682,8 @@ export class PracticeRoom {
     /** PC-FEEL item 1: why a button can't play here and now (what would make it work), or null when it plays. */
     refusal(button: PracticeButton, touch = false): string | null {
         if (button.kind === "hunt") {
-            if (this.hunt) return null;
-            if (!this.preyNow) return SHARED_ONLY_WHY.hunt;
+            if (this.hunt || this.raid) return null;
+            if (!this.preyNow && !this.nestNow) return SHARED_ONLY_WHY.hunt;
             // Hunting costs stamina (meters.ts, as live): spent, it rests first.
             if (!canStrike(this.meters, this.lastCheckS())) return SPENT_WHY;
             const at = this.place(touch);
@@ -693,6 +705,18 @@ export class PracticeRoom {
     setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null): void {
         this.preyNow = prey;
         this.preyAt = at;
+    }
+
+    /** PC-FEEL egg raids: the nearest nest it raids now (null: none near), for Hunt with no prey near. */
+    setNest(nest: PracticeNest | null): void {
+        this.nestNow = nest;
+    }
+
+    /** A raid the parent held off just now (its brood id), once, for the scene to play the guard's defence. */
+    takeDroveOff(): string | null {
+        const id = this.droveOff;
+        this.droveOff = null;
+        return id;
     }
 
     /** In a hunt's rush (the scene's prey scatter from it as from a chase). */
@@ -739,9 +763,21 @@ export class PracticeRoom {
                 this.log("[ark practice] hunt called off");
                 return {kind: "hunt_off", line: `Left the ${name} alone`};
             }
+            if (this.raid) {
+                this.raid = null;
+                return {kind: "hunt_off", line: RAID_WORDS.left};
+            }
             const why = this.refusal(button, touch);
-            if (why || !this.preyNow) return {kind: "refused", why: why ?? SHARED_ONLY_WHY.hunt};
-            return {kind: "hunt", target: this.preyNow, line: this.startHunt(this.preyNow, now)};
+            if (why || (!this.preyNow && !this.nestNow)) return {kind: "refused", why: why ?? SHARED_ONLY_WHY.hunt};
+            // (Prey first, as live ranks it; with none near, the eggs.)
+            if (this.preyNow) return {kind: "hunt", target: this.preyNow, line: this.startHunt(this.preyNow, now)};
+            this.raid = this.nestNow;
+            this.raidProgress = {best: Infinity, since: now / 1000};
+            this.active = null;
+            this.huntLine = RAID_WORDS.going;
+            this.huntLineUntil = Infinity;
+            this.log(`[ark practice] raid: the ${this.raid!.name}'s nest, odds ${this.raid!.odds.toFixed(2)} (practice: nothing is eaten or recorded)`);
+            return {kind: "raid", line: RAID_WORDS.going};
         }
         if (button.kind === "court") {
             const why = this.refusal(button, touch);
@@ -763,6 +799,7 @@ export class PracticeRoom {
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
     step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
         if (this.hunt) input = this.huntInput(input, now);
+        else if (this.raid) input = this.raidInput(input, now);
         else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
         // (PC-FEEL item 4: F in the air flies it to the nearest branch in reach and down onto it; SURFACES' `takeBranch`
         // perches it there.)
@@ -905,6 +942,46 @@ export class PracticeRoom {
             if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
         }
         return res.input;
+    }
+
+    /**
+     * PC-FEEL egg raids, practice: the walk to the nest (live's, `egg-raid.ts` raidStep) till the player steers; there,
+     * the engine's odds (a parent on it holds it), a strike's stamina, and the outcome. The nest gone: it stops.
+     */
+    private raidInput(player: ControlInput, now: number): ControlInput {
+        const nest = this.raid!;
+        const end = (line: string) => {
+            this.raid = null;
+            this.huntLine = line;
+            this.huntLineUntil = now + 3500;
+            this.log(`[ark practice] raid: ${line}`);
+        };
+        if (this.nestNow?.broodId === nest.broodId) Object.assign(nest, {x: this.nestNow.x, z: this.nestNow.z, odds: this.nestNow.odds});
+        const m = this.mover;
+        const res = raidStep({x: m.x, z: m.z, D: this.a.D}, nest, player, this.raidProgress, now / 1000);
+        if (res.left) {
+            end(RAID_WORDS.left);
+            return player;
+        }
+        if (res.stuck) {
+            end(RAID_WORDS.stuck);
+            return NO_INPUT;
+        }
+        if (!res.at) return res.input;
+        if (!canStrike(this.meters, this.lastCheckS())) {
+            end(SPENT_WHY);
+            return NO_INPUT;
+        }
+        this.meters = payStrike(this.meters, suitability(this.a, this.home, this.terrain.cell(m.x, m.z)).s);
+        const outcome = raidOutcome(nest.odds, nest.broodId, now / 1000);
+        if (outcome === "caught") {
+            end(RAID_WORDS.ate);
+            if (this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
+        } else {
+            end(RAID_WORDS.drove);
+            this.droveOff = nest.broodId;
+        }
+        return NO_INPUT;
     }
 
     /**

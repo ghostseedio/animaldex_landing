@@ -20,6 +20,7 @@ import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInp
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
+
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
 
@@ -395,7 +396,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const result = run.room.press(button, performance.now(), touch);
             if (result.kind === "shared_only") say(SHARED_ONLY_WHY[result.button]);
             else if (result.kind === "refused") say(result.why);
-            else if (result.kind === "hunt" || result.kind === "hunt_off") say(result.line);
+            else if (result.kind === "hunt" || result.kind === "hunt_off" || result.kind === "raid") say(result.line);
             else if (result.kind === "court") {
                 // (PC-FEEL rule C: its partner answers, or not; a rival may square up. Practice: nothing recorded.)
                 const answer = scene()?.practiceCourt?.(run.animal.id, result.behaviour.clips);
@@ -501,6 +502,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (met) run.room.setCourt(met.court);
                 // (PC-FEEL item 3: the nearest prey its kind eats, and where a prey is drawn, for Hunt's autopilot.)
                 if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null);
+                // (PC-FEEL egg raids: the nearest drawn nest its kind raids, by the engine's table (the scene's); a raid held off plays the guard.)
+                const nest = handle?.practiceNest?.(run.animal.id) ?? null;
+                run.room.setNest(nest && nest.odds !== undefined ? {broodId: nest.broodId, name: nest.name, x: nest.x, z: nest.z, odds: nest.odds} : null);
+                const drove = run.room.takeDroveOff();
+                if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
                 setHud({stamina: f.stamina, habitat: f.habitat, bars: handle?.animalStatus?.(run.animal.id)?.bars ?? null, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {

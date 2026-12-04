@@ -487,7 +487,7 @@ export type ArkCameraView = {target: {x: number; y: number; z: number}; distance
 
 /** Where an animal is drawn now (its middle), the ground under it, its length and height, whether it is awake, and its heading. */
 /** PC-FEEL (egg raids): a clutch a steered hunter may raid. */
-export type SteerNest = {broodId: string; name: string; x: number; y: number; z: number; guarded: boolean; distance: number};
+export type SteerNest = {broodId: string; name: string; x: number; y: number; z: number; guarded: boolean; distance: number; /** Its kind id (brood.kind): the egg-eaters table's key. */ kind?: string; /** Practice: the odds a raid gets the eggs (`egg-raid.ts` raidOdds). */ odds?: number};
 
 export type ArkLocated = {x: number; y: number; z: number; ground: number; length: number; height: number; awake: boolean; /** Which way it faces (radians about up; 0 = +z). */ yaw: number; /** The act it is posed by now (a live layer's or a replay's state: walk, display, mount, lie…), or null: its own day. */ act?: string | null; /** Drawn this frame (not held back, hidden, or outside the drawn set). */ shown?: boolean; /** How far under the water its middle is (m; 0 on land and at the surface). */ under?: number};
 
@@ -644,6 +644,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveNest?: (id: string, kinds: readonly string[], within?: number) => SteerNest | null;
     /** The steered hunter's nearest `count` clutches it may raid (its egg lines), by the egg kinds its driver last asked with. */
     liveNests?: (id: string, count: number) => SteerNest[];
+    /** PC-FEEL egg raids, practice: the nearest drawn nest it raids by the engine's egg-eaters table (with the odds), within (m, default 80); null till the table is in. */
+    practiceNest?: (id: string, within?: number) => SteerNest | null;
     /** Where a brood's nest is now (world frame), or null: gone. */
     liveNestAt?: (broodId: string) => {x: number; z: number} | null;
     /** A raid the parent held off: its guard drives the steered hunter off, now. */

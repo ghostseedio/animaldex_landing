@@ -25,6 +25,7 @@ import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
@@ -264,6 +265,7 @@ export class LiveDriver implements ControlDriver {
     private hungerKnown = false;
     /** PC-FEEL (egg raids): the autopilot on its way to a clutch, and the raids in flight by their seq. */
     private nestHunt: SteerNest | null = null;
+    private nestProgress: RaidProgress = {best: Infinity, since: 0};
     private readonly raids = new Map<number, SteerNest>();
 
     constructor(
@@ -405,6 +407,7 @@ export class LiveDriver implements ControlDriver {
             const nest = this.nestNear();
             if (nest) {
                 this.nestHunt = nest;
+                this.nestProgress = {best: Infinity, since: nowMs / 1000};
                 this.emit({kind: "line", line: HUD_WORDS.nest.going});
             }
         } else {
@@ -435,7 +438,7 @@ export class LiveDriver implements ControlDriver {
      * the eggs (half its length plus a little: the server's town check and engine-live's disc are wider, so the press is
      * never refused for reach). The stick takes over at once.
      */
-    private nestInput(player: ControlInput): ControlInput {
+    private nestInput(player: ControlInput, nowMs: number): ControlInput {
         const nest = this.nestHunt;
         const mover = this.mover;
         if (!nest || !mover) return player;
@@ -452,10 +455,14 @@ export class LiveDriver implements ControlDriver {
         }
         const local = this.world.toLocal(this.island, at.x, at.z);
         const me = mover.state();
-        const dx = local.x - me.x;
-        const dz = local.z - me.z;
-        const d = Math.hypot(dx, dz);
-        if (d <= Math.max(mover.a.D * 0.5, 0.3) + 0.4) {
+        // (The walk practice takes too (`egg-raid.ts`): there within its reach across; no nearer in 4 s, it gives up.)
+        const res = raidStep({x: me.x, z: me.z, D: mover.a.D}, local, player, this.nestProgress, nowMs / 1000);
+        if (res.stuck) {
+            this.nestHunt = null;
+            this.emit({kind: "line", line: HUD_WORDS.nest.stuck});
+            return NO_INPUT;
+        }
+        if (res.at) {
             this.nestHunt = null;
             if (this.pending.size === 0 && !this.spent()) {
                 const seq = this.strikeNow({kind: "nest", broodId: nest.broodId, at: {x: local.x, z: local.z}});
@@ -463,7 +470,7 @@ export class LiveDriver implements ControlDriver {
             }
             return NO_INPUT;
         }
-        return {...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: 1, run: d > 8};
+        return res.input;
     }
 
     /** The live hunt's autopilot on (the practice room's `startHunt`: its kind's style, its rush distance). */
@@ -488,7 +495,7 @@ export class LiveDriver implements ControlDriver {
      * strike as soon as the prey is in a strike's reach (the server judges it). Null: no hunt on (the player's input).
      */
     private huntInput(player: ControlInput, nowMs: number): ControlInput | null {
-        if (this.nestHunt) return this.nestInput(player);
+        if (this.nestHunt) return this.nestInput(player, nowMs);
         const h = this.hunt;
         const mover = this.mover;
         if (!h || !mover) return null;
