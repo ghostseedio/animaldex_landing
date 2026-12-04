@@ -28,6 +28,7 @@ import {SUN_GLOW} from "@/ark-scene/sun-glow";
 import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
 import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
+import {MIST_TIER} from "@/ark-scene/mist";
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -200,6 +201,8 @@ export class ArkPost {
         this.bloom = null;
         // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
         GRADE_IN_LIGHTS.on = this.tier === "low";
+        // Lane LOOK item 7: the low mist on the high and medium tiers (`mist.ts`).
+        MIST_TIER.on = this.tier !== "low";
         if (this.tier === "low") return;
         // (SHADOWS lane round 2: a stencil in the scene's target, so a planar shadow is laid on the ground once, `planar-shadows.ts`.)
         const size = this.renderer.getSize(new Vector2());

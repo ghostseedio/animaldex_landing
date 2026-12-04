@@ -26,8 +26,10 @@ import type {ArkDaylight} from "@/lib/ark-daylight";
  * height (m), the most the air may cover (0-1), unused; [4] and [5] the sky's haze, and the haze with the sun's light
  * full on it, as they are on the screen (tone mapped and encoded here, once, for the tier drawn straight to the screen:
  * three mixes fog in after a material's tone mapping, and doing it per pixel cost a fifth of a millisecond a layer).
+ * [6] and [7]: the low mist's (item 7, `mist.ts` stepMist writes them): its colour, its amount (0: off); its base height,
+ * thickness (m), density at the base (per metre), start (m).
  */
-export const ARK_AIR = {value: new Float32Array(24)};
+export const ARK_AIR = {value: new Float32Array(32)};
 
 export type ArkAir = {
     sky: [number, number, number];
@@ -145,7 +147,7 @@ export function setAir(air: ArkAir | null, sun: {x: number; y: number; z: number
  */
 const VERTEX_PARS = `
 #ifdef USE_FOG
-	uniform vec4 arkAir[ 6 ];
+	uniform vec4 arkAir[ 8 ];
 	varying vec4 vArkAirRay;
 #endif`;
 const VERTEX = `
@@ -164,7 +166,7 @@ const VERTEX = `
 #endif`;
 const FRAGMENT_PARS = `
 #ifdef USE_FOG
-	uniform vec4 arkAir[ 6 ];
+	uniform vec4 arkAir[ 8 ];
 	varying vec4 vArkAirRay;
 #endif`;
 /**
@@ -192,6 +194,23 @@ export const AIR_FRAGMENT = `
 			gl_FragColor.rgb = mix( gl_FragColor.rgb, arkAirLight, arkAirAmount * min( arkAir[ 0 ].w, 1.0 ) );
 		}
 	}
+	#ifndef TONE_MAPPING
+	// Lane LOOK item 7 (mist.ts): the low mist, an exponential layer over its base, its thickness along the ray worked out
+	// for the ray's two ends' heights (the high and medium tiers, into the post chain: linear light; off on the low tier).
+	if ( arkAir[ 6 ].w > 0.0 ) {
+		float arkMistRun = length( vArkAirRay.xyz ) - arkAir[ 7 ].w;
+		if ( arkMistRun > 0.0 ) {
+			float arkMistH = max( arkAir[ 7 ].y, 0.5 );
+			float arkMistY0 = cameraPosition.y - arkAir[ 7 ].x;
+			float arkMistDy = vArkAirRay.y;
+			float arkMistF0 = exp( - max( arkMistY0, 0.0 ) / arkMistH );
+			float arkMistF1 = exp( - max( arkMistY0 + arkMistDy, 0.0 ) / arkMistH );
+			float arkMistMean = abs( arkMistDy ) > 0.05 ? max( ( arkMistF0 - arkMistF1 ) * arkMistH / arkMistDy, min( arkMistF0, arkMistF1 ) ) : arkMistF1;
+			float arkMistAmount = arkAir[ 6 ].w * ( 1.0 - exp( - arkAir[ 7 ].z * arkMistRun * arkMistMean ) );
+			gl_FragColor.rgb = mix( gl_FragColor.rgb, arkAir[ 6 ].rgb, arkMistAmount );
+		}
+	}
+	#endif
 #endif`;
 
 const PATCHED = "/* ark-air */";

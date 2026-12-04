@@ -326,6 +326,7 @@ import {HumanTVs} from "@/ark-scene/humans/tvs"; // humans visible
 import {SleepCovers} from "@/ark-scene/humans/sleep-covers"; // humans polish
 import {towerApartments} from "@/ark-scene/islands/town/home-rooms"; // humans visible
 import {sampleTownGround} from "@/ark-scene/islands/town/ground"; // PERF 12-04: a footfall's ground in the town
+import {mistAt, mistBaseAround, stepMist} from "@/ark-scene/mist"; // Lane LOOK item 7
 import {groundOfTown} from "@/lib/ark-footsteps";
 import {setTownCut, townWeather} from "@/ark-scene/islands/town/render/materials"; // PC-FEEL item 1: the indoor cutaway
 import {townIndoors} from "@/ark-control/indoors-town"; // PC-FEEL item 1: the rooms the server has
@@ -1293,6 +1294,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         WATER_WIND.value = 0.6 + 1.2 * env.wind + 1.6 * env.storm;
     };
     const lighting = new ArkLighting(renderer, scene, hoursNow());
+    // Lane LOOK item 7: the mist's base, eased toward the low surface round the view (`mist.ts`).
+    let mistFrames = 0;
+    let mistBase = Number.NaN;
+    let mistBaseWant = 0;
     const fog = new Fog(lighting.horizon, 420, 1700);
     scene.fog = fog;
     // Part B: the edge haze rides on this fog (whoever sets it sets its base; with the haze off it is exactly that).
@@ -14992,6 +14997,10 @@ const walkOf = (slug: string): number => {
             climbStems.mesh.visible = false;
             micro?.group && (micro.group.visible = false);
         }
+        // Lane LOOK item 7: the low mist for the hour and the weather, over the local low surface round the view (`mist.ts`).
+        if (mistFrames++ % 20 === 0) mistBaseWant = mistBaseAround(controls.target.x, controls.target.z, (x, z) => Math.max(heightAt(x, z), waterTopAt(x, z)));
+        mistBase = Number.isNaN(mistBase) ? mistBaseWant : mistBase + (mistBaseWant - mistBase) * 0.04;
+        stepMist(mistAt(lighting.daylight, {wind: ARK_ENVIRONMENT.wind.value, rain: ARK_ENVIRONMENT.rain.value, wetness: ARK_ENVIRONMENT.wetness.value}), mistBase);
         post.render();
         teleports?.endFrame();
         censusTick?.(startedAt);
