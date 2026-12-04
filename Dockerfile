@@ -143,6 +143,28 @@ RUN node scripts/build-ark-bundle.mjs \
   && echo "ark-control stamp $(cat ark-control/STAMP) build $(cat ark-control/BUILD)"
 
 # -----------------------------------------------------------------------------
+# ark-world-data: the world's builds as data (src/ark-scene/runtime/world-data.ts, PERF 12-05)
+# -----------------------------------------------------------------------------
+# The jungle and the v3 walk grid's answers, worked out once by this build's places worker in headless Chromium (the
+# engine the phones run) and shipped as public/ark/ark-world-<world>-<mode>-<math>.json, which the pages prime from.
+# Beside the Next build (BuildKit runs the stages at once), from the same sources (the bundle's version is the web's, as
+# ark-control-build's is). Never fails the image: without the file the pages build the world as before. Chromium lives
+# in this stage only, never in the runner.
+FROM builder-base AS ark-world-data
+ENV NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=2048
+COPY package.json package-lock.json tsconfig.json tailwind.config.js postcss.config.js globals.d.ts ./
+COPY public/ark ./public/ark
+COPY src ./src
+COPY scripts ./scripts
+COPY data/ark/signature-holds.json ./data/ark/signature-holds.json
+RUN mkdir -p /out \
+  && (npx playwright-core install --with-deps --only-shell chromium \
+      || echo "ark-world-data: no Chromium; pages build the world as before")
+RUN (node scripts/build-ark-bundle.mjs && node scripts/ark-world-data.mjs && cp public/ark/ark-world-*.json /out/) \
+  || echo "ark-world-data: skipped; pages build the world as before"
+
+# -----------------------------------------------------------------------------
 # Runner (minimal standalone)
 # -----------------------------------------------------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime-base
@@ -192,6 +214,8 @@ RUN node -e "const sharp=require('sharp'); console.log('runtime sharp', sharp.ve
 # Static assets and public files required beside standalone
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# The world's builds as data (the ark-world-data stage; empty when it was skipped).
+COPY --from=ark-world-data --chown=nextjs:nodejs /out/ ./public/ark/
 # ark-control (second command: node ark-control/dist/server.mjs). Its stamp must be the web's Ark code version.
 COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/dist ./ark-control/dist
 COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/atlas ./ark-control/atlas
