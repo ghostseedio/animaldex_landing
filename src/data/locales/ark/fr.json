@@ -1330,6 +1330,10 @@
             "start": "Regarder",
             "stop": "Arrêter de regarder"
         },
+        "more": {
+            "label": "Plus",
+            "view": "Affichage"
+        },
         "broods": {
             "eggs": "{start} œufs · {left} restants",
             "eggsAll": "{start} œufs",

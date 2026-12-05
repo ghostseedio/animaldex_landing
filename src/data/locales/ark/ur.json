@@ -1330,6 +1330,10 @@
             "start": "دیکھیں",
             "stop": "دیکھنا بند کریں"
         },
+        "more": {
+            "label": "مزید",
+            "view": "منظر"
+        },
         "broods": {
             "eggs": "{start} انڈے · {left} باقی",
             "eggsAll": "{start} انڈے",

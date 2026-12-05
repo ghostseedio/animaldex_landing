@@ -1330,6 +1330,10 @@
             "start": "ਦੇਖੋ",
             "stop": "ਦੇਖਣਾ ਬੰਦ ਕਰੋ"
         },
+        "more": {
+            "label": "ਹੋਰ",
+            "view": "ਦ੍ਰਿਸ਼"
+        },
         "broods": {
             "eggs": "{start} ਆਂਡੇ · {left} ਬਾਕੀ",
             "eggsAll": "{start} ਆਂਡੇ",

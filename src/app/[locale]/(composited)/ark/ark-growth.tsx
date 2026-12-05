@@ -52,12 +52,14 @@ type Props = {
     track: typeof trackArk;
     /** The page's Ark words: the Clip button's, the Pro offer's and the steering HUD's (`ark.clip`, `proOffer`, `steer`). */
     words?: ArkWords | null;
+    /** /ark's More menu: a new number starts a clip (the button shows only while it films). */
+    clipAsk?: number;
 };
 
 /** The clip button, and the one Pro offer showing (steering's daily limit from the scene's control notes, photo mode,
  * anyone's `openArkProOffer`)
  * after it in the Ark's stack: one line and a button, never a wall. */
-export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words}: Props) {
+export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words, clipAsk}: Props) {
     const [offer, setOffer] = useState<ArkProOfferReason | null>(null);
     setArkProOfferWords(words?.proOffer);
     // The steering HUD and the steered cards in the reader's language (`ark.steer`, English key by key where absent).
@@ -72,7 +74,7 @@ export default function ArkGrowth({scene, subject, locale, fixture, glass, track
     }, [fixture, track]);
     return (
         <>
-            <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} />
+            <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} ask={clipAsk} />
             {offer ? <ArkProOffer reason={offer} locale={locale} onClose={() => setOffer(null)} /> : null}
         </>
     );

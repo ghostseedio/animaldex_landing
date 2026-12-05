@@ -1330,6 +1330,10 @@
             "start": "Guarda",
             "stop": "Smetti di guardare"
         },
+        "more": {
+            "label": "Altro",
+            "view": "Vista"
+        },
         "broods": {
             "eggs": "{start} uova · {left} rimaste",
             "eggsAll": "{start} uova",

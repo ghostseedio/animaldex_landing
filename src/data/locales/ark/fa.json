@@ -1330,6 +1330,10 @@
             "start": "تماشا",
             "stop": "توقف تماشا"
         },
+        "more": {
+            "label": "بیشتر",
+            "view": "نما"
+        },
         "broods": {
             "eggs": "{start} تخم · {left} باقی‌مانده",
             "eggsAll": "{start} تخم",

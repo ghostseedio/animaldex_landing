@@ -1330,6 +1330,10 @@
             "start": "Titta",
             "stop": "Sluta titta"
         },
+        "more": {
+            "label": "Mer",
+            "view": "Visning"
+        },
         "broods": {
             "eggs": "{start} ägg · {left} kvar",
             "eggsAll": "{start} ägg",

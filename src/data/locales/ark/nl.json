@@ -1330,6 +1330,10 @@
             "start": "Kijken",
             "stop": "Stoppen met kijken"
         },
+        "more": {
+            "label": "Meer",
+            "view": "Weergave"
+        },
         "broods": {
             "eggs": "{start} eieren · {left} over",
             "eggsAll": "{start} eieren",

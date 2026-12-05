@@ -1330,6 +1330,10 @@
             "start": "ดู",
             "stop": "หยุดดู"
         },
+        "more": {
+            "label": "เพิ่มเติม",
+            "view": "มุมมอง"
+        },
         "broods": {
             "eggs": "ไข่ {start} ฟอง · เหลือ {left} ฟอง",
             "eggsAll": "ไข่ {start} ฟอง",

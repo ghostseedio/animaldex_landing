@@ -1330,6 +1330,10 @@
             "start": "Tazama",
             "stop": "Acha kutazama"
         },
+        "more": {
+            "label": "Zaidi",
+            "view": "Mwonekano"
+        },
         "broods": {
             "eggs": "Mayai {start} · yamebaki {left}",
             "eggsAll": "Mayai {start}",

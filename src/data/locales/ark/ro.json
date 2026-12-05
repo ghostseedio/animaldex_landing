@@ -1330,6 +1330,10 @@
             "start": "Privește",
             "stop": "Oprește vizionarea"
         },
+        "more": {
+            "label": "Mai mult",
+            "view": "Vizualizare"
+        },
         "broods": {
             "eggs": "Ouă: {start} · rămase: {left}",
             "eggsAll": "Ouă: {start}",

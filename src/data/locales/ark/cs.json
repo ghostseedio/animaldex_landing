@@ -1330,6 +1330,10 @@
             "start": "Sledovat",
             "stop": "Přestat sledovat"
         },
+        "more": {
+            "label": "Více",
+            "view": "Zobrazení"
+        },
         "broods": {
             "eggs": "Vejce: {start} · zbývá: {left}",
             "eggsAll": "Vejce: {start}",

@@ -1330,6 +1330,10 @@
             "start": "Katsele",
             "stop": "Lopeta katselu"
         },
+        "more": {
+            "label": "Lisää",
+            "view": "Näkymä"
+        },
         "broods": {
             "eggs": "{start} munaa · {left} jäljellä",
             "eggsAll": "{start} munaa",

@@ -1330,6 +1330,10 @@
             "start": "જુઓ",
             "stop": "જોવાનું બંધ કરો"
         },
+        "more": {
+            "label": "વધુ",
+            "view": "દૃશ્ય"
+        },
         "broods": {
             "eggs": "{start} ઈંડાં · {left} બાકી",
             "eggsAll": "{start} ઈંડાં",

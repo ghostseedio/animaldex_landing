@@ -1330,6 +1330,10 @@
             "start": "Mira",
             "stop": "Deixa de mirar"
         },
+        "more": {
+            "label": "Més",
+            "view": "Vista"
+        },
         "broods": {
             "eggs": "{start} ous · en queden {left}",
             "eggsAll": "{start} ous",

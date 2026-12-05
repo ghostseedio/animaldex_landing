@@ -5779,6 +5779,10 @@
       "start": "Tonton",
       "stop": "Berhenti menonton"
     },
+    "more": {
+      "label": "Lainnya",
+      "view": "Tampilan"
+    },
     "broods": {
       "eggs": "{start} telur · tersisa {left}",
       "eggsAll": "{start} telur",

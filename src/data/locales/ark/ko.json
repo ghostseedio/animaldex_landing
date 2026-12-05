@@ -1330,6 +1330,10 @@
             "start": "지켜보기",
             "stop": "그만 보기"
         },
+        "more": {
+            "label": "더보기",
+            "view": "보기"
+        },
         "broods": {
             "eggs": "알 {start}개 · {left}개 남음",
             "eggsAll": "알 {start}개",

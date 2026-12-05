@@ -1330,6 +1330,10 @@
             "start": "দেখুন",
             "stop": "দেখা বন্ধ করুন"
         },
+        "more": {
+            "label": "আরও",
+            "view": "দৃশ্য"
+        },
         "broods": {
             "eggs": "{start}টি ডিম · {left}টি বাকি",
             "eggsAll": "{start}টি ডিম",

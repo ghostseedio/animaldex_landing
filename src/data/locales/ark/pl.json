@@ -1330,6 +1330,10 @@
             "start": "Oglądaj",
             "stop": "Przestań oglądać"
         },
+        "more": {
+            "label": "Więcej",
+            "view": "Widok"
+        },
         "broods": {
             "eggs": "Jaja: {start} · pozostało: {left}",
             "eggsAll": "Jaja: {start}",

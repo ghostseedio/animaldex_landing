@@ -1330,6 +1330,10 @@
             "start": "Tonton",
             "stop": "Berhenti menonton"
         },
+        "more": {
+            "label": "Lagi",
+            "view": "Paparan"
+        },
         "broods": {
             "eggs": "{start} telur · {left} berbaki",
             "eggsAll": "{start} telur",

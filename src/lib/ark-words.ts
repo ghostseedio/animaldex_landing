@@ -520,6 +520,8 @@ export type ArkWords = {
     hunt?: ArkHuntWords;
     /** WATCH, the camera director's toggle (`ark.watch`); optional: an older bundle lacks it, and English is said. */
     watch?: {start?: string; stop?: string};
+    /** The toolbar's More menu (`ark.more`, the owner's UI clean-up, 12-05): its button and the View group's heading. */
+    more?: {label?: string; view?: string};
     sound: ArkSoundWords;
     a11y: ArkA11yWords;
     person: ArkPersonWords;

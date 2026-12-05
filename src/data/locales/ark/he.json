@@ -1330,6 +1330,10 @@
             "start": "צפייה",
             "stop": "הפסקת צפייה"
         },
+        "more": {
+            "label": "עוד",
+            "view": "תצוגה"
+        },
         "broods": {
             "eggs": "{start} ביצים · נותרו {left}",
             "eggsAll": "{start} ביצים",

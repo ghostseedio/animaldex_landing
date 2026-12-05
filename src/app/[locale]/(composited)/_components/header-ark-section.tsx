@@ -32,6 +32,21 @@ function useArkMenu() {
     return useSyncExternalStore(subscribe, () => current, () => null);
 }
 
+/** The link to How the Ark works the page handed in (its language's), or null before it has. */
+export function useArkMenuHowHref(): string | null {
+    return useArkMenu()?.howHref ?? null;
+}
+
+/** The xl button's opener while it is on the screen (null: none showing: a narrower window keeps it in the drawer). */
+let opener: (() => boolean) | null = null;
+/**
+ * The /ark toolbar's "More" menu, About the Ark (the owner's UI clean-up, 12-05): opens this panel. False when there is
+ * no button on the screen to open (the caller follows its link to How the Ark works instead).
+ */
+export function openArkMenu(): boolean {
+    return opener?.() ?? false;
+}
+
 /** Rendered by the /ark page: its band's content, in the menu while the page is up. */
 export function ArkMenuFill(props: ArkMenuState) {
     const {title, howHref, how, figures} = props;
@@ -99,6 +114,19 @@ export function HeaderArkButton() {
             document.removeEventListener("keydown", escape);
         };
     }, [open]);
+    useEffect(() => {
+        const open = () => {
+            if (!box.current || box.current.offsetParent === null) return false;
+            setOpen(true);
+            // (The keyboard follows: the More menu that asked has closed.)
+            box.current.querySelector("button")?.focus();
+            return true;
+        };
+        opener = open;
+        return () => {
+            if (opener === open) opener = null;
+        };
+    }, []);
     if (!state) return null;
     return (
         <div ref={box} className="relative">

@@ -1330,6 +1330,10 @@
             "start": "觀看",
             "stop": "停止觀看"
         },
+        "more": {
+            "label": "更多",
+            "view": "檢視"
+        },
         "broods": {
             "eggs": "{start} 顆卵 · 剩餘 {left} 顆",
             "eggsAll": "{start} 顆卵",

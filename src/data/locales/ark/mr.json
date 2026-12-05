@@ -1330,6 +1330,10 @@
             "start": "पाहा",
             "stop": "पाहणे थांबवा"
         },
+        "more": {
+            "label": "अधिक",
+            "view": "दृश्य"
+        },
         "broods": {
             "eggs": "{start} अंडी · {left} शिल्लक",
             "eggsAll": "{start} अंडी",

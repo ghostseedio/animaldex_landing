@@ -1330,6 +1330,10 @@
             "start": "Xem",
             "stop": "Dừng xem"
         },
+        "more": {
+            "label": "Thêm",
+            "view": "Hiển thị"
+        },
         "broods": {
             "eggs": "{start} quả trứng · còn {left}",
             "eggsAll": "{start} quả trứng",

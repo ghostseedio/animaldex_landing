@@ -1330,6 +1330,10 @@
             "start": "Se på",
             "stop": "Slutt å se"
         },
+        "more": {
+            "label": "Mer",
+            "view": "Visning"
+        },
         "broods": {
             "eggs": "{start} egg · {left} igjen",
             "eggsAll": "{start} egg",

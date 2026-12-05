@@ -1330,6 +1330,10 @@
             "start": "İzle",
             "stop": "İzlemeyi bırak"
         },
+        "more": {
+            "label": "Daha fazla",
+            "view": "Görünüm"
+        },
         "broods": {
             "eggs": "{start} yumurta · {left} kaldı",
             "eggsAll": "{start} yumurta",

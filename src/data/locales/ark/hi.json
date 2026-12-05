@@ -1330,6 +1330,10 @@
             "start": "देखें",
             "stop": "देखना बंद करें"
         },
+        "more": {
+            "label": "और",
+            "view": "दृश्य"
+        },
         "broods": {
             "eggs": "{start} अंडे · {left} बचे",
             "eggsAll": "{start} अंडे",

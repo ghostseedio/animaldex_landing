@@ -4,7 +4,8 @@ import {arkIsHuman} from "@/lib/ark-human";
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useHeaderAuth} from "@/app/[locale]/(composited)/_components/header-auth-provider";
-import ArkPopulationHud from "@/app/[locale]/(composited)/ark/ark-population-hud";
+import ArkPopulationHud, {ArkAboardFooter} from "@/app/[locale]/(composited)/ark/ark-population-hud";
+import {openArkMenu, useArkMenuHowHref} from "@/app/[locale]/(composited)/_components/header-ark-section";
 import {ArkPoster, ArkToast, ArkWorldTools, ARK_GLASS} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import {useArkLive} from "@/app/[locale]/(composited)/ark/use-ark-live";
 import ArkLiteLayer from "@/app/[locale]/(composited)/ark/ark-lite-layer";
@@ -14,11 +15,10 @@ import type {ArkPageSummary} from "@/lib/ark-page-summary";
 import {arkNewArrivals} from "@/lib/ark-new-arrivals";
 import {fetchArkHunting} from "@/lib/ark-hunting";
 import {fetchArkCarcasses} from "@/lib/ark-carcasses";
-import {arkHuntLine} from "@/lib/ark-live-hunt";
 import {arkSyncMeals} from "@/ark-scene/live-hunt-feed";
 import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
-import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkLiveHunt, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
+import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
 import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
@@ -363,8 +363,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         if (step !== "animals") setLoad((state) => arkLoadStep(state, step));
     }, []);
     const [arrival, setArrival] = useState<ArkAnimal | null>(null);
-    /** The newest real hunt or meal under way on the island (the marker), from the scene once a second. */
-    const [liveHunt, setLiveHunt] = useState<ArkLiveHunt | null>(null);
+    /** The toolbar's More menu asks the Clip button to film (a new number each time). */
+    const [clipAsk, setClipAsk] = useState(0);
+    const aboutHref = useArkMenuHowHref() ?? "/ark/how-it-works";
     /** Each species' count 24 hours ago, from the event log (decision 239); null until read, or when it can't be. */
     const [then, setThen] = useState<ArkPopulationThen | null>(null);
     const [life, setLife] = useState<LifeState | null>(null);
@@ -1436,16 +1437,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         return () => clearTimeout(timer);
     }, [arrival]);
 
-    // The live hunt marker: the newest real hunt or meal under way anywhere on the island (the scene's, once a second).
-    useEffect(() => {
-        if (!ready) return;
-        const timer = setInterval(() => {
-            const hunt = sceneRef.current?.liveHunt?.() ?? null;
-            setLiveHunt((was) => (was?.id === hunt?.id && was?.phase === hunt?.phase ? was : hunt));
-        }, 1000);
-        return () => clearInterval(timer);
-    }, [ready]);
-
     // MARK: Words
 
     const status = (() => {
@@ -1579,6 +1570,13 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             photo={ready && sceneRef.current?.photo?.() ? {onOpen: () => setPhotoOn(true)} : null}
                             fullscreen={{on: Boolean(full), onToggle: toggleFull, label: full ? words.fullscreen?.exit ?? "Exit full screen" : words.fullscreen?.label ?? "Full screen", hint: words.fullscreen?.hint ?? "The Ark alone on your screen (Esc to leave)."}}
                             lines={selected || controlling || practiceSteering ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
+                            more={{
+                                words: {label: words.more?.label ?? "More", view: words.more?.view ?? "View", watch: words.watch?.start ?? "Watch", about: words.seo.aboutEyebrow},
+                                watch: ready && !replay && !reducedMotion ? {on: watching, label: watching ? words.watch?.stop ?? "Stop watching" : words.watch?.start ?? "Watch", onToggle: () => sceneRef.current?.watch?.(!watching)} : null,
+                                clip: ready && !replay ? {label: words.clip?.label ?? "Clip", onStart: () => setClipAsk((n) => n + 1)} : null,
+                                footer: <ArkAboardFooter words={words} locale={locale} />,
+                                about: {href: aboutHref, onOpen: openArkMenu}
+                            }}
                         />
 
                         <div ref={notesRef} className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">
@@ -1615,8 +1613,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 </ArkToast>
                             ) : null}
 
-                            {/* WATCH: the camera director (any touch of the view stops it too). */}
-                            {ready && !replay && !reducedMotion ? (
+                            {/* WATCH: the camera director (any touch of the view stops it too). Started from the toolbar's More menu; on
+                                the screen only while it runs, to stop it (the owner's UI clean-up, 12-05). */}
+                            {ready && !replay && !reducedMotion && watching ? (
                                 <button
                                     type="button"
                                     data-testid="ark-watch"
@@ -1634,23 +1633,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             {/* GROWTH: Share this moment (a vertical clip with the mark, free), and the Pro offer under it when one shows. */}
                             {ready && !replay ? (
                                 <Suspense fallback={null}>
-                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} words={words} />
+                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} words={words} clipAsk={clipAsk} />
                                 </Suspense>
-                            ) : null}
-
-                            {liveHunt && !replay && selected?.id !== liveHunt.id ? (
-                                <button
-                                    type="button"
-                                    onClick={() => sceneRef.current?.select(liveHunt.id)}
-                                    aria-label={arkHuntLine(words, liveHunt, "label")}
-                                    className={`${ARK_GLASS} pointer-events-auto inline-flex h-9 max-w-full items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold text-white/85 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8fa63] md:h-8`}
-                                >
-                                    <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                                        <span className="absolute inline-flex h-full w-full rounded-full bg-[#f2b25c] opacity-60 motion-safe:animate-ping" />
-                                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#f2b25c]" />
-                                    </span>
-                                    <span className="min-w-0 truncate">{arkHuntLine(words, liveHunt, "line")}</span>
-                                </button>
                             ) : null}
 
                             {arrival && !selected && !herd && !replay && !summary ? (
@@ -1729,6 +1713,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             arrivalKey={arrival ? arkSpeciesKey(arrival) : null}
                             onSpecies={pickSpecies}
                             shareLocalePath={shareLocalePath}
+                            footer={false}
                             filters={twoIslands || showMineToggle || recovering.length ? (
                                 <>
                                     {twoIslands ? (

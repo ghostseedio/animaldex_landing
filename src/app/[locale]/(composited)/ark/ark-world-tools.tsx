@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useId, useState} from "react";
+import React, {Suspense, lazy, useEffect, useId, useRef, useState} from "react";
 import type {ArkIsland, ArkIslandCounts} from "@/ark-scene/types";
 import type {ArkWords} from "@/lib/ark-words";
 import {ARK_POSTER, ARK_POSTER_BLURRED} from "@/lib/ark-poster";
@@ -15,8 +15,12 @@ import {ARK_POSTER, ARK_POSTER_BLURRED} from "@/lib/ark-poster";
  * either site theme. 36 px targets on a phone and a desktop (on a phone one row with who is aboard: LOOK brief 4).
  */
 
+const ArkMorePanel = lazy(() => import("@/app/[locale]/(composited)/ark/ark-more-panel"));
+
 const GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8fa63]";
+
+export type ArkWorldToolsProps = Props;
 
 type Props = {
     words: ArkWords;
@@ -33,6 +37,25 @@ type Props = {
     photo?: {onOpen: () => void; label?: string; hint?: string} | null;
     /** Full screen (owner via coordinator 70, 12-05): the Ark alone on the screen; null: none (the apps' embeds are full already). */
     fullscreen?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
+    /**
+     * The toolbar's "More" menu (/ark; the owner's UI clean-up, coordinator 70's plan, 12-05): on screen only the island
+     * switch, sound and "More"; behind it, grouped, View (the lighter view, the lines, full screen, photo), Watch (Watch,
+     * Clip, then Lost / Alone / Endangered from the list's foot) and About the Ark (the site's Ark menu: the counters and
+     * How the Ark works). Null (the apps' embed): the icon buttons as before.
+     */
+    more?: ArkMoreMenu | null;
+};
+
+export type ArkMoreMenu = {
+    words: {label: string; view: string; watch: string; about: string};
+    /** WATCH, the camera director; null: not now (not ready, a replay, reduced motion). */
+    watch: {on: boolean; label: string; onToggle: () => void} | null;
+    /** Share this moment: films the next seconds (its progress shows in the notices column while it runs); null: not ready. */
+    clip: {label: string; onStart: () => void} | null;
+    /** Lost from the Ark, Alone, Endangered now (`ArkAboardFooter`): kept mounted, so their reads happen once. */
+    footer: React.ReactNode;
+    /** About the Ark: opens the site's Ark menu (from xl up), else follows the link to How the Ark works. */
+    about: {href: string; onOpen: () => boolean};
 };
 
 function FullscreenIcon({on}: {on: boolean}) {
@@ -111,27 +134,119 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
     );
 }
 
-export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null, fullscreen = null}: Props) {
+/** Part C: the two islands, each with its count (the one loaded lit). */
+function IslandSwitch({islands, locale}: {islands: NonNullable<Props["islands"]>; locale: string}) {
+    return (
+        <div role="group" aria-label={islands.names.label} className={`${GLASS} pointer-events-auto flex min-w-0 shrink items-center rounded-full p-0.5`}>
+            {(["wild", "town"] as const).map((id) => (
+                <button
+                    key={id}
+                    type="button"
+                    aria-pressed={islands.island === id}
+                    disabled={islands.crossing}
+                    onClick={() => islands.onCross(id)}
+                    className={`flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
+                >
+                    <span className="truncate">{islands.names[id]}</span>
+                    {/* (Under 380 px the names keep the room; the counts are in who is aboard: `.ark-island-count`, globals.css.) */}
+                    <span className="ark-island-count shrink-0 font-semibold tabular-nums opacity-70">{(id === "wild" ? islands.counts.wild : islands.counts.town).toLocaleString(locale)}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function MenuIcon() {
+    return (
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+    );
+}
+
+/** "More": one button, its panel under it (opaque and square: no blur over the world's glass). */
+function MoreMenu({more, lite, lines, photo, fullscreen, words}: {more: ArkMoreMenu; lite: Props["lite"]; lines: Props["lines"]; photo: Props["photo"]; fullscreen: Props["fullscreen"]; words: ArkWords}) {
+    const [open, setOpen] = useState(false);
+    // The panel's rows load with its first opening (a lazy chunk: the page's first JS budget), then stay (Lost and Alone read once).
+    const [everOpen, setEverOpen] = useState(false);
+    useEffect(() => {
+        if (open) setEverOpen(true);
+    }, [open]);
+    const box = useRef<HTMLSpanElement | null>(null);
+    const button = useRef<HTMLButtonElement | null>(null);
+    const panelId = useId();
+    useEffect(() => {
+        if (!open) return;
+        const outside = (event: PointerEvent) => {
+            if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
+        };
+        const escape = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            setOpen(false);
+            button.current?.focus();
+        };
+        document.addEventListener("pointerdown", outside);
+        document.addEventListener("keydown", escape, true);
+        return () => {
+            document.removeEventListener("pointerdown", outside);
+            document.removeEventListener("keydown", escape, true);
+        };
+    }, [open]);
+    const pick = (action: () => void) => () => {
+        setOpen(false);
+        action();
+    };
+    const t = more.words;
+    return (
+        <span ref={box} className="relative inline-flex shrink-0">
+            <button
+                ref={button}
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                aria-label={t.label}
+                title={t.label}
+                data-testid="ark-more"
+                onClick={() => setOpen((now) => !now)}
+                className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold transition-colors duration-200 motion-reduce:transition-none ${FOCUS} ${open ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0]" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
+            >
+                <MenuIcon />
+                <span>{t.label}</span>
+            </button>
+            <div
+                id={panelId}
+                hidden={!open}
+                data-testid="ark-more-panel"
+                className="absolute start-0 top-full z-20 mt-2 max-h-[calc(100svh-11rem)] w-[18rem] overflow-y-auto overscroll-contain border border-white/[0.14] bg-[#0e140e] text-[#fffcf4] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] [scrollbar-width:thin]"
+            >
+                {everOpen ? (
+                    <Suspense fallback={null}>
+                        <ArkMorePanel more={more} lite={lite} lines={lines} photo={photo} fullscreen={fullscreen} words={words} pick={pick} close={() => setOpen(false)} icons={{lite: <LiteIcon />, lines: <LinesIcon />, fullscreen: <FullscreenIcon on={Boolean(fullscreen?.on)} />, camera: <CameraIcon />}} />
+                    </Suspense>
+                ) : null}
+            </div>
+        </span>
+    );
+}
+
+export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null, fullscreen = null, more = null}: Props) {
+    if (more) {
+        return (
+            <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
+                {islands ? <IslandSwitch islands={islands} locale={locale} /> : null}
+                <span className="pointer-events-auto flex shrink-0 items-center gap-1 md:gap-1.5">
+                    <IconSwitch on={sound.on} label={words.sound.label} hint={words.sound.hint} onClick={sound.onToggle}>
+                        <SoundIcon on={sound.on} />
+                    </IconSwitch>
+                    <MoreMenu more={more} lite={lite} lines={lines} photo={photo} fullscreen={fullscreen} words={words} />
+                </span>
+            </div>
+        );
+    }
     return (
         <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
-            {islands ? (
-                <div role="group" aria-label={islands.names.label} className={`${GLASS} pointer-events-auto flex min-w-0 shrink items-center rounded-full p-0.5`}>
-                    {(["wild", "town"] as const).map((id) => (
-                        <button
-                            key={id}
-                            type="button"
-                            aria-pressed={islands.island === id}
-                            disabled={islands.crossing}
-                            onClick={() => islands.onCross(id)}
-                            className={`flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
-                        >
-                            <span className="truncate">{islands.names[id]}</span>
-                            {/* (Under 380 px the names keep the room; the counts are in who is aboard: `.ark-island-count`, globals.css.) */}
-                            <span className="ark-island-count shrink-0 font-semibold tabular-nums opacity-70">{(id === "wild" ? islands.counts.wild : islands.counts.town).toLocaleString(locale)}</span>
-                        </button>
-                    ))}
-                </div>
-            ) : null}
+            {islands ? <IslandSwitch islands={islands} locale={locale} /> : null}
             <span className="pointer-events-auto flex shrink-0 items-center gap-1 md:gap-1.5">
                 {lite ? (
                     <IconSwitch on={lite.on} label={words.lite.label} hint={lite.auto ? `${words.lite.hint} (${words.lite.auto})` : words.lite.hint} onClick={lite.onToggle} badge={lite.auto}>

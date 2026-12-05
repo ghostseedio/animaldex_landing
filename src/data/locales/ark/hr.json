@@ -1330,6 +1330,10 @@
             "start": "Gledaj",
             "stop": "Prestani gledati"
         },
+        "more": {
+            "label": "Više",
+            "view": "Prikaz"
+        },
         "broods": {
             "eggs": "Jaja: {start} · preostalo: {left}",
             "eggsAll": "Jaja: {start}",

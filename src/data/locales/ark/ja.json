@@ -1330,6 +1330,10 @@
             "start": "見守る",
             "stop": "見守るのをやめる"
         },
+        "more": {
+            "label": "その他",
+            "view": "表示"
+        },
         "broods": {
             "eggs": "卵{start}個 · 残り{left}個",
             "eggsAll": "卵{start}個",

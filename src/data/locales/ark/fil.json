@@ -1330,6 +1330,10 @@
             "start": "Manood",
             "stop": "Itigil ang panonood"
         },
+        "more": {
+            "label": "Higit pa",
+            "view": "Tanaw"
+        },
         "broods": {
             "eggs": "{start} itlog · {left} ang natitira",
             "eggsAll": "{start} itlog",

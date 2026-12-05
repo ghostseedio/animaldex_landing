@@ -26,7 +26,7 @@ test("the existing Pro page, counted seen and tapped, hidden for Pro", () => {
     assert.match(offer, /href=\{arkProOfferHref\(reason, locale\)\}/);
     assert.match(offer, /countArkProOffer\("ark_pro_offer_seen", reason\)/);
     assert.match(offer, /countArkProOffer\("ark_pro_offer_tap", reason\)/);
-    assert.match(view, /track=\{trackArk\} words=\{words\} \/>/);
+    assert.match(view, /track=\{trackArk\} words=\{words\} clipAsk=\{clipAsk\} \/>/);
     // The counter: the Ark page's own (ark-growth), else the counted entry (capture band, notifications' upkeep sheet).
     assert.match(growth, /setArkProOfferCounter\(\(event, reason\) => track\(event, \{detail: reason\}\)\)/);
     assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-pro-offer-counted.tsx", "utf8"), /setArkProOfferCounter\(\(event, reason\) => trackArk\(event, \{detail: reason\}\)\)/);
@@ -40,7 +40,7 @@ test("wired: steering's daily limit, upkeep's sheet, a full pair, and anyone's o
     assert.match(readFileSync("src/ark-scene/index.ts", "utf8"), /\(note\.kind === "denied" \|\| note\.kind === "ended"\) && note\.reason === "daily_limit"\) openArkProOffer\("steer_limit"\);\s*options\.onControl\?\.\(note\);/);
     assert.match(growth, /onArkProOffer\(\(reason\) => setOffer\(reason\)\)/);
     assert.match(view, /<ArkGrowth scene=\{sceneOf\} subject=.* locale=\{locale\}/);
-    assert.match(growth, /<ArkMomentClipButton scene=\{scene\} subject=\{subject\} glass=\{glass\} track=\{track\} words=\{words\?\.clip\} \/>\s*\{offer \? <ArkProOffer reason=\{offer\}/);
+    assert.match(growth, /<ArkMomentClipButton scene=\{scene\} subject=\{subject\} glass=\{glass\} track=\{track\} words=\{words\?\.clip\} ask=\{clipAsk\} \/>\s*\{offer \? <ArkProOffer reason=\{offer\}/);
     assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-upkeep.tsx", "utf8"), /<ArkProOffer reason="upkeep_export"/);
     assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-upkeep.tsx", "utf8"), /setArkPro\(status\.pro\)/);
     assert.match(readFileSync("src/components/animal-detail/ark-capture-band.tsx", "utf8"), /<ArkProOffer reason="pair_full"/);

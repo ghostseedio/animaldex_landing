@@ -1330,6 +1330,10 @@
             "start": "Nézd",
             "stop": "Nézés leállítása"
         },
+        "more": {
+            "label": "Továbbiak",
+            "view": "Nézet"
+        },
         "broods": {
             "eggs": "{start} tojás · {left} maradt",
             "eggsAll": "{start} tojás",

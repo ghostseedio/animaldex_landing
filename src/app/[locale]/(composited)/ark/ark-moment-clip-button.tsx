@@ -41,6 +41,8 @@ type Props = {
     /** The Ark's glass (`ARK_GLASS`) and counter (`trackArk`), handed in: the page's lazy part imports nothing the page loads. */
     glass: string;
     track: typeof trackArk;
+    /** /ark's More menu (12-05): each new number starts a clip, as a tap on the button would; and the button shows only while it films. */
+    ask?: number;
 };
 
 let logoPromise: Promise<HTMLImageElement> | null = null;
@@ -57,7 +59,7 @@ function loadLogo(): Promise<HTMLImageElement> {
     return logoPromise;
 }
 
-export default function ArkMomentClipButton({scene, subject, words: given, glass, track}: Props) {
+export default function ArkMomentClipButton({scene, subject, words: given, glass, track, ask}: Props) {
     // The Ark's tool buttons' look (beside "Watch the hunt").
     const className = `${glass} pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8fa63] md:h-8`;
     const words = {...ARK_MOMENT_CLIP_ENGLISH, ...given};
@@ -114,10 +116,20 @@ export default function ArkMomentClipButton({scene, subject, words: given, glass
         }
     }, [scene, track, state.kind, subject, words.done, words.failed, words.text, words.title]);
 
+    // Asked from the menu: once per new number (never the number it mounted with, never twice).
+    const filmNow = useRef(film);
+    filmNow.current = film;
+    const asked = useRef(ask);
+    useEffect(() => {
+        if (ask === undefined || ask === asked.current) return;
+        asked.current = ask;
+        void filmNow.current();
+    }, [ask]);
+
     const busy = state.kind === "filming" || state.kind === "making";
     return (
         <>
-            <button
+            {ask !== undefined && !busy ? null : <button
                 type="button"
                 data-testid="ark-moment-clip"
                 aria-pressed={busy}
@@ -128,7 +140,7 @@ export default function ArkMomentClipButton({scene, subject, words: given, glass
                     {busy ? <circle cx="12" cy="12" r="5" fill="currentColor" /> : <><rect x="3" y="6" width="13" height="12" rx="1.5" /><path d="m16 10 5-3v10l-5-3z" /></>}
                 </svg>
                 <span>{state.kind === "filming" ? words.filming.replace("{seconds}", String(state.left)) : state.kind === "making" ? words.making : words.label}</span>
-            </button>
+            </button>}
             {state.kind === "note" ? (
                 <p role="status" className="pointer-events-none fixed inset-x-4 top-4 z-[75] mx-auto max-w-md border border-white/10 bg-[#141414] px-4 py-3 text-center text-sm font-semibold text-white shadow-2xl">
                     {state.text}

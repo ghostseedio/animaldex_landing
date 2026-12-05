@@ -215,6 +215,9 @@ export default function Link(
     function handleClick(event: MouseEvent<HTMLAnchorElement>) {
         onClick?.(event);
 
+        // The caller's onClick kept the page (e.g. /ark's About the Ark opens a panel): take down the bar its pointer started.
+        if (event.defaultPrevented && feedbackStartedByPointerRef.current) cancelNavigationFeedback();
+
         feedbackStartedByPointerRef.current = false;
 
         if (shouldStartNavigationFeedback(event, localizedHref, target)) {
