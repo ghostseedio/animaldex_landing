@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "animalul {animal} al lui {name}",
                 "whoPlayer": "animalul {animal} al unui jucător",
+                "whoYours": "animalul tău {animal}",
                 "caught": "{who} a prins {aOther}",
                 "caughtPrey": "{who} și-a prins prada",
                 "killed": "{who} a ucis {aOther}",

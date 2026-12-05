@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} ({name})",
                 "whoPlayer": "pelaajan {animal}",
+                "whoYours": "sinun {animal}",
                 "caught": "{who} sai kiinni: {aOther}",
                 "caughtPrey": "{who} sai saaliinsa kiinni",
                 "killed": "{who} tappoi: {aOther}",

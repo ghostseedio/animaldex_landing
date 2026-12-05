@@ -27,8 +27,6 @@ type Props = {
     /** The Lite switch; null: none (the apps' panel, which has its own way to Lite). */
     lite: {on: boolean; auto: boolean; onToggle: () => void} | null;
     sound: {on: boolean; onToggle: () => void};
-    /** STRUGGLE: "Show blood" (the marks at a bite, the stains where a carcass is fed on); null: none. */
-    blood?: {on: boolean; onToggle: () => void} | null;
     /** "Around it" lines (lane ARK-SIMPLE: the card's switch moved here, beside sound), while an animal's card is open; else null. */
     lines?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
     /** Lane LOOK photo mode's camera (P on a keyboard); null: not ready. */
@@ -53,16 +51,6 @@ function LinesIcon() {
             <path d="M8.4 17H19.5" />
             <path d="M7.4 19 13 21.5" strokeDasharray="1 2.4" />
             <circle cx="19" cy="5.5" r="1.6" />
-        </svg>
-    );
-}
-
-function BloodIcon({on}: {on: boolean}) {
-    // A drop: filled when shown, crossed out when hidden.
-    return (
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3.5c3.2 4.1 5.6 7.4 5.6 10.4a5.6 5.6 0 0 1-11.2 0c0-3 2.4-6.3 5.6-10.4z" fill={on ? "currentColor" : "none"} />
-            {on ? null : <path d="M4.5 4.5l15 15" />}
         </svg>
     );
 }
@@ -112,7 +100,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
     );
 }
 
-export function ArkWorldTools({words, locale, islands, lite, sound, blood = null, lines = null, photo = null}: Props) {
+export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null}: Props) {
     return (
         <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
             {islands ? (
@@ -142,11 +130,6 @@ export function ArkWorldTools({words, locale, islands, lite, sound, blood = null
                 <IconSwitch on={sound.on} label={words.sound.label} hint={words.sound.hint} onClick={sound.onToggle}>
                     <SoundIcon on={sound.on} />
                 </IconSwitch>
-                {blood ? (
-                    <IconSwitch on={blood.on} label={words.blood?.label ?? "Show blood"} hint={words.blood?.hint ?? "A small mark where a hunter bites, and where a carcass is eaten."} onClick={blood.onToggle}>
-                        <BloodIcon on={blood.on} />
-                    </IconSwitch>
-                ) : null}
                 {photo ? (
                     <span className="inline-flex" data-testid="ark-photo-open">
                         <IconSwitch on={false} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onClick={photo.onOpen}>

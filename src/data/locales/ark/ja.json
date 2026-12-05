@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{name}さんの{animal}",
                 "whoPlayer": "あるプレイヤーの{animal}",
+                "whoYours": "あなたの{animal}",
                 "caught": "{who}が{aOther}を捕まえました",
                 "caughtPrey": "{who}が獲物を捕まえました",
                 "killed": "{who}が{aOther}を仕留めました",

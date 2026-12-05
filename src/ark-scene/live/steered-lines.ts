@@ -9,6 +9,7 @@
  *   "@sam's Mallard courted a Mallard and they paired"         (the engine's bond)
  *   "@sam's Mallard is courting a Mallard"                     (its display pressed)
  *   "@sam's Red Fox is playing"                                (Play pressed)
+ *   "Your Western Fence Lizard caught a House Cricket"        (the reader's own, live and practice: the owner, 12-05)
  *
  * The steerer's name is the room's presence label only where the room says `named` (`scene-watch.ts` steererName: the
  * "Show my name on my Ark animals" setting; under-18s, unknown ages, no username and system accounts never), else "A
@@ -24,6 +25,8 @@ export type SteeredRecord = {
     /** Unique per act (the engine's act id, or the press's). */
     id: string;
     by: string | null;
+    /** The reader's own steered animal: "Your …". */
+    mine?: boolean;
     animal: string;
     other: string | null;
     act: SteeredAct;
@@ -32,7 +35,7 @@ export type SteeredRecord = {
 
 /** The lines' English (`ark.live.steered`): `{who}` is `whoNamed` or `whoPlayer`, `{aOther}` the other with its article. */
 export const STEERED_LINES_ENGLISH = {
-    whoNamed: "{name}'s {animal}", whoPlayer: "a player's {animal}",
+    whoNamed: "{name}'s {animal}", whoPlayer: "a player's {animal}", whoYours: "your {animal}",
     caught: "{who} caught {aOther}", caughtPrey: "{who} caught its prey",
     killed: "{who} killed {aOther}", killedPrey: "{who} killed its prey",
     wonAgainst: "{who} won a challenge against {aOther}", won: "{who} won a challenge",
@@ -49,13 +52,13 @@ function fill(template: string, values: Record<string, string>): string {
 }
 
 /** Its sentence. */
-export function steeredLineText(r: Pick<SteeredRecord, "by" | "animal" | "other" | "act">, words: ArkLiveText): string {
+export function steeredLineText(r: Pick<SteeredRecord, "by" | "animal" | "other" | "act" | "mine">, words: ArkLiveText): string {
     const local = (words.live as {steered?: Partial<SteeredLinesWords>} | undefined)?.steered;
     const w = (key: keyof SteeredLinesWords): string => {
         const value = local?.[key];
         return typeof value === "string" && value.trim() ? value : STEERED_LINES_ENGLISH[key];
     };
-    const who = r.by ? fill(w("whoNamed"), {name: r.by, animal: r.animal}) : fill(w("whoPlayer"), {animal: r.animal});
+    const who = r.mine ? fill(w("whoYours"), {animal: r.animal}) : r.by ? fill(w("whoNamed"), {name: r.by, animal: r.animal}) : fill(w("whoPlayer"), {animal: r.animal});
     const aOther = r.other ? arkWithArticle(r.other, words) : null;
     const pick = (withOther: keyof SteeredLinesWords, alone: keyof SteeredLinesWords) => (aOther ? fill(w(withOther), {who, aOther}) : fill(w(alone), {who}));
     let line: string;

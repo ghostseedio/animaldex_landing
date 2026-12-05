@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} ของ {name}",
                 "whoPlayer": "{animal} ของผู้เล่นคนหนึ่ง",
+                "whoYours": "{animal} ของคุณ",
                 "caught": "{who} จับ {aOther} ได้",
                 "caughtPrey": "{who} จับเหยื่อได้",
                 "killed": "{who} ฆ่า {aOther}",

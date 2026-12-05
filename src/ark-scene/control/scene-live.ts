@@ -16,6 +16,8 @@
  * has them all off, so none show and none can be sent.
  */
 
+import type {SteeredActIn} from "@/ark-scene/control/scene-watch";
+import {ARK_STEER_AWAY_EVENT} from "@/ark-scene/control/steer-chrome";
 import {END_HOLD_MS} from "@/lib/ark-control-end";
 import {abilitiesOf, controllable} from "@/ark-control/species";
 import {cellAllows, standingStart} from "@/ark-control/rules";
@@ -57,6 +59,8 @@ export type ArkControlNote =
 /** The parts of the scene a session uses (all practice's handle methods, plus the view in hand). */
 export type SceneForControl = {
     el: HTMLElement;
+    /** The live log's line for its own act ("Your … caught …": `live/steered-lines.ts`). */
+    steeredAct?: (r: SteeredActIn) => void;
     setPuppet: (puppet: ArkPuppet | null) => boolean;
     puppetStart: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
     puppetClips: (slug: string) => ((name: string) => boolean) | null;
@@ -176,9 +180,11 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
     let raf = 0;
     let ended = false;
     let puppeted = false;
+    const away = () => finish("player", "player");
     const finish = (reason: ReleaseReason, page?: PageReleaseReason) => {
         if (ended) return;
         ended = true;
+        window.removeEventListener(ARK_STEER_AWAY_EVENT, away);
         cancelAnimationFrame(raf);
         // (PC-FEEL item 5: a death, a heart spent or a catch: the camera stays on the spot for a beat, the body still
         // where it fell, before it lets go.)
@@ -219,6 +225,11 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             finish(event.reason);
         } else if (event.kind === "refused" || event.kind === "void") {
             o.onNote({kind: "line", animalId: id, text: event.line});
+        } else if (event.kind === "outcome" && event.mine && !event.nest) {
+            // (The owner, 12-05: the steered animal's own acts in the live log too, "Your Western Fence Lizard caught a cricket".)
+            const r = event.act;
+            const act = r.result === "caught" ? {kind: "hunt" as const, ate: r.ate !== false} : r.result === "won" || r.result === "lost" ? {kind: "challenge" as const, won: r.result === "won"} : null;
+            if (act) scene.steeredAct?.({id: r.actId, animalId: id, by: null, mine: true, otherId: r.preyId ?? null, act});
         } else if (event.kind === "courting") {
             // (PC-FEEL, owner 12-04: its display to her; a rival of its sex near squares up.)
             scene.liveCourtShown?.(id, event.partnerId);
@@ -295,6 +306,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
+    // (The owner, 12-05: another animal chosen while this one is steered ends it as Stop does: `steer-chrome.ts`.)
+    window.addEventListener(ARK_STEER_AWAY_EVENT, away);
     return {animalId: id, stop: (reason) => finish(reason ?? "player", reason ?? "player"), running: () => !ended};
 }
 

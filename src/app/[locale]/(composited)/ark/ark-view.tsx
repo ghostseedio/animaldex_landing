@@ -376,8 +376,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [herd, setHerd] = useState<ArkHerdInfo | null>(null);
     // The lighter view (A18): the reader's choice (null: the device decides) and whether it is on now.
     const [liteChoice, setLiteChoice] = useState<boolean | null>(null);
-    /** STRUGGLE: "Show blood" (the scene's `arkBlood`: on unless this browser chose off). */
-    const [bloodOn, setBloodOn] = useState(true);
     const [liteOn, setLiteOn] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(false);
     // Sound (liveliness): always off until a tap. A remembered "on" only means the first tap on the world turns it on.
@@ -498,6 +496,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // is reachable and their own answer allows it (or asks the age first); with player_control off, never.
     const [liveConfig, setLiveConfig] = useState<ArkLiveConfig | null>(null);
     const [controlling, setControlling] = useState<string | null>(null);
+    /** The animal practice steers now (`practice-panel.tsx` onSteering): the toolbar keeps its lines' switch then. */
+    const [practiceSteering, setPracticeSteering] = useState<string | null>(null);
     const [controlNote, setControlNote] = useState<string | null>(null);
     const controlNoteTimer = useRef<number | undefined>(undefined);
     // PC-FEEL item 5: the moment an ended session's animal died, spent a heart or was caught (`ark-control-end.ts`).
@@ -796,7 +796,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         }
                     });
                     sceneRef.current = handle;
-                    if (handle.blood) setBloodOn(handle.blood());
                     // The island's seeded work done in its worker and the scene made (before its first frame).
                     // (A Galaxy A02s, 2026-11-15: an error while the island was made, three's "Error creating WebGL
                     // context" or the mount's own, was swallowed and the card waited for good. Now: the list, as without WebGL.)
@@ -1498,7 +1497,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} hidden={Boolean(controlling)} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} /> : null}
+                {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} hidden={Boolean(controlling)} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1551,15 +1550,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             islands={twoIslands && islandCounts ? {island, counts: islandCounts, crossing, names: islandWords, onCross: crossTo} : null}
                             lite={{on: liteChoice ?? liteOn, auto: liteChoice === null && liteOn, onToggle: toggleLite}}
                             sound={{on: soundOn, onToggle: () => setSound(!soundOn)}}
-                            blood={{
-                                on: bloodOn,
-                                onToggle: () => {
-                                    sceneRef.current?.setBlood?.(!bloodOn);
-                                    setBloodOn(!bloodOn);
-                                }
-                            }}
                             photo={ready && sceneRef.current?.photo?.() ? {onOpen: () => setPhotoOn(true)} : null}
-                            lines={selected ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
+                            lines={selected || controlling || practiceSteering ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                         />
 
                         <div ref={notesRef} className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">

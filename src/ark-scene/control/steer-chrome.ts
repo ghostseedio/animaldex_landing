@@ -1,7 +1,8 @@
 /**
  * The steering card's room on the page, shared by live steering (`hud.ts`) and practice (`practice-panel.tsx`): the card
- * sits under the page's left stack (Watch, Clip, a hunt's line: the Watch button's column) wherever that ends, and the
- * live log (the "happening now" lines, `live/log-view.ts`) is put away while an animal is steered.
+ * sits under the page's left stack (Watch, Clip, a hunt's line: the Watch button's column) wherever that ends. The live
+ * log stays (the owner, 12-05: "why do the logs disappear when I'm steering, they should still show"); a tap on one of
+ * its lines selects that animal, which ends the steering (`ARK_STEER_AWAY_EVENT`).
  *
  * PC-FEEL, the owner (coordinator 70, 2026-12-05): "the steering card overlaps a pill label" (a jackdaw steered on a flat
  * roof, in practice: its card over the Clip button and the log's lines, only "…odile" of one showing). Practice's card had
@@ -30,46 +31,15 @@ export function stackClearTop(root: HTMLElement): number {
     return panelTop(root.getBoundingClientRect(), stack ? Array.from(stack.children, (c) => c.getBoundingClientRect()) : []);
 }
 
-/** Who has the live log put away (live's HUD, practice): it comes back when the last lets go. */
-const holders = new Set<object>();
-
-/** The live log put away while `holder` steers (`on`), back when no one does. */
-export function holdLiveLog(doc: Document, holder: object, on: boolean): void {
-    if (on) holders.add(holder);
-    else holders.delete(holder);
-    const hidden = holders.size > 0;
-    for (const log of Array.from(doc.querySelectorAll<HTMLElement>("[data-ark-live='log']"))) {
-        log.style.visibility = hidden ? "hidden" : "";
-        if (hidden) log.dataset.arkLiveSteering = "";
-        else delete log.dataset.arkLiveSteering;
-    }
-}
-
 /**
- * The page's toolbar items under the steering top row (its label, Stop, Lines), put away while it is there (coordinator 70,
- * 12-05: "check the Lines button is visible in live steering after LOOK's phone chrome pass"): on a phone the row stood on
- * the compacted toolbar (the islands, Lighter, sound, photo, who is aboard), on a desktop over its last buttons. Found as
- * the overlay grid's items (the Watch stack's grid) the row's box meets; back as they were when steering ends.
+ * The owner (coordinator 70, 2026-12-05): "before, I just clicked another animal and it automatically switched". Another
+ * animal chosen while one is steered (a tap in the world, the page's list, the live log, a card's Eats or Eaten by) ends
+ * the steering as Stop does (live: its kept pose) and that animal is selected: the scene says so with this event, its
+ * detail the animal chosen; live's session (`scene-live.ts`) and practice (`practice-panel.tsx`) stop on it.
  */
-const tucked = new Map<object, Set<HTMLElement>>();
+export const ARK_STEER_AWAY_EVENT = "ark:steer-away";
 
-export function tuckUnderRow(row: HTMLElement | null, holder: object, on: boolean): void {
-    const mine = tucked.get(holder) ?? new Set<HTMLElement>();
-    const stack = row?.ownerDocument.querySelector<HTMLElement>("[data-testid='ark-watch']")?.parentElement ?? null;
-    const grid = stack?.parentElement ?? null;
-    const want = new Set<HTMLElement>();
-    if (on && row && grid) {
-        const r = row.getBoundingClientRect();
-        for (const child of Array.from(grid.children) as HTMLElement[]) {
-            if (child === stack) continue;
-            const c = child.getBoundingClientRect();
-            if (c.width > 0 && c.height > 0 && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top) want.add(child);
-        }
-    }
-    // (Once tucked, kept until steering ends: its box no longer tells, hidden in place.)
-    for (const el of Array.from(mine)) if (on) want.add(el);
-    for (const el of Array.from(mine)) if (!want.has(el)) el.style.visibility = "";
-    for (const el of Array.from(want)) el.style.visibility = "hidden";
-    if (want.size) tucked.set(holder, want);
-    else tucked.delete(holder);
+/** The scene's word that `chosen` was chosen while another animal was steered. */
+export function steerAway(win: Pick<Window, "dispatchEvent">, chosen: string): void {
+    win.dispatchEvent(new CustomEvent(ARK_STEER_AWAY_EVENT, {detail: chosen}));
 }

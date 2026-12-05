@@ -20,6 +20,7 @@ export default function PracticeHost({
     recovering,
     ask,
     steerWords,
+    onSteering,
 }: {
     allowed: boolean;
     /** The public "Try steering" (null: off), with whether the reader is signed in (where the capture link goes). */
@@ -33,6 +34,8 @@ export default function PracticeHost({
     ask: {id: string; n: number} | null;
     /** The steering HUD's words in the reader's language (passed through to the panel). */
     steerWords?: Record<string, unknown>;
+    /** The animal practice steers now (null: none), for the page's toolbar (its lines' switch while steering). */
+    onSteering?: (id: string | null) => void;
 }) {
     const scene = useCallback(() => sceneRef.current, [sceneRef]);
     const [Practice, setPractice] = useState<Panel | null>(null);
@@ -51,7 +54,7 @@ export default function PracticeHost({
     }, [allowed, ask, load]);
     // (Every one of the reader's own in the read, both islands: the chooser says which the scene can steer now, and why not.)
     const animals = useMemo(() => all.filter((animal) => animal.mine), [all]);
-    if (Practice) return <Practice scene={scene} animals={animals} recovering={recovering} all={all} ask={ask} trial={trial} openAsk={open} steerWords={steerWords} />;
+    if (Practice) return <Practice scene={scene} animals={animals} recovering={recovering} all={all} ask={ask} trial={trial} openAsk={open} steerWords={steerWords} onSteering={onSteering} />;
     if (!trial || hidden) return null;
     // The chip before the panel is in, where the panel's own launcher will stand (`practice-panel.tsx` TRIAL_SPOT).
     return (

@@ -350,9 +350,10 @@ export class ArkLiveLogView {
         const inset = view ? Number.parseFloat(view.getComputedStyle(this.root.ownerDocument.documentElement).getPropertyValue("--ark-inset-top")) || 0 : 0;
         const box = this.root.getBoundingClientRect();
         let top = this.host.getBoundingClientRect().top + inset + TOP_CLEAR;
-        const bars = this.host.querySelector<HTMLElement>("[data-ark-live=\"bars\"]");
-        if (bars) {
-            const panel = bars.getBoundingClientRect();
+        // (Clear of the population panel and, while one is steered, of its card: the owner, 12-05, "the logs should still
+        // show" while steering, never under the card: `steer-chrome.ts`.)
+        for (const over of Array.from(this.root.ownerDocument.querySelectorAll<HTMLElement>("[data-ark-live=\"bars\"], [data-ark-steer-card]"))) {
+            const panel = over.getBoundingClientRect();
             if (panel.height > 0 && panel.left < box.right && panel.right > box.left) top = Math.max(top, panel.bottom + 8);
         }
         const room = this.chip.getBoundingClientRect().top - CHIP_GAP - top;

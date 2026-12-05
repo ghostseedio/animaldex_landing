@@ -22,22 +22,25 @@ import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import {heldStance} from "@/ark-control/moments";
-import {applySteerWords, firstSteps, HUD_WORDS, PROMPT_COLOUR, SENSE_ICON, steerSteps, type SteerPrompt} from "@/ark-scene/control/hud";
+import {applySteerWords, HUD_WORDS, PROMPT_COLOUR, SENSE_ICON, type SteerPrompt} from "@/ark-scene/control/hud";
 import {practicePrompt} from "@/ark-practice/practice-prompt";
-import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 import type {ArkWords} from "@/lib/ark-words";
-import {holdLiveLog, stackClearTop, tuckUnderRow} from "@/ark-scene/control/steer-chrome";
+import {ARK_STEER_AWAY_EVENT, stackClearTop} from "@/ark-scene/control/steer-chrome";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
 
 /** Live's steering lines (`ark-steer-lines.tsx`), loaded with practice's own steering: the same lines, from the scene. */
+/** The practice note (the owner, 12-05: in the card's "?" and its small tag, not a bar over the world). */
+const PRACTICE_NOTE = "Practice: nothing here affects the shared Ark";
 const SteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** The lines' words: the steering HUD's are English (contract section 8), the relation words' English defaults. */
 const LINE_WORDS = {} as ArkWords;
 
 export type PracticePanelProps = {
+    /** The animal it steers now (null: none), told to the page (its toolbar's lines switch while steering). */
+    onSteering?: (id: string | null) => void;
     /** The scene (null until it is up). */
     scene: () => ArkSceneHandle | null;
     /** The reader's own animals in the read (`mine`), on both islands. */
@@ -247,7 +250,7 @@ export function buttonLabel(b: PracticeButton): string {
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null; /** Resume14 item 5c: the last moment whose mark it left. */ marked?: string};
 
-export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, openAsk = null, steerWords}: PracticePanelProps) {
+export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, openAsk = null, steerWords, onSteering}: PracticePanelProps) {
     useEffect(() => {
         if (steerWords) applySteerWords(steerWords);
     }, [steerWords]);
@@ -265,11 +268,16 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [buttons, setButtons] = useState<readonly PracticeButton[]>([]);
     /** PC-FEEL item 1: why each button can't play here and now (null: it plays), refreshed with the HUD. */
     const [refusals, setRefusals] = useState<ReadonlyArray<string | null>>([]);
-    // (Coordinator 70 for the owner, 12-05: live's guidance in practice: the prompt, the Lines switch, the first-time card.)
+    // (Coordinator 70 for the owner, 12-05: live's guidance in practice: the prompt. The lines' switch is the toolbar's own.)
     const [prompt, setPrompt] = useState<SteerPrompt | null>(null);
-    const [linesOn, setLinesOn] = useState(true);
-    const [steps, setSteps] = useState<string[] | null>(null);
     const [jumps, setJumps] = useState(false);
+    /** The steering card's "?": the controls and the practice note (the owner, 12-05: not a bar over the world). */
+    const [help, setHelp] = useState(false);
+    const steeringId = steering?.id ?? null;
+    useEffect(() => {
+        onSteering?.(steeringId);
+        return () => onSteering?.(null);
+    }, [steeringId, onSteering]);
     /** PC-FEEL: an animal under live control (the scene's `controlling`): the launcher is put away, its HUD panel stands there. */
     const [liveOn, setLiveOn] = useState(false);
     useEffect(() => {
@@ -281,16 +289,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const running = useRef<Running | null>(null);
     const keys = useRef(new Set<string>());
     const stick = useRef<{id: number; x0: number; y0: number; tilt: Tilt} | null>(null);
-    // (PC-FEEL, owner 12-05 "the steering card overlaps a pill label": the card under the page's left stack, as live's, and
-    // the live log put away while steering: `steer-chrome.ts`.)
+    // (PC-FEEL, owner 12-05 "the steering card overlaps a pill label": the card under the page's left stack, as live's;
+    // the live log stays, clear of it: `steer-chrome.ts`.)
     const card = useRef<HTMLDivElement | null>(null);
-    const topRow = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         if (!steering) return;
-        const holder = {};
-        holdLiveLog(document, holder, true);
         const place = () => {
-            tuckUnderRow(topRow.current, holder, true);
             const el = card.current;
             const root = el?.offsetParent;
             if (!el || !(root instanceof HTMLElement)) return;
@@ -299,11 +303,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         };
         place();
         const timer = setInterval(place, 250);
-        return () => {
-            clearInterval(timer);
-            holdLiveLog(document, holder, false);
-            tuckUnderRow(null, holder, false);
-        };
+        return () => clearInterval(timer);
     }, [steering]);
     const runHeld = useRef(false);
     /** The touch Up and Down buttons held (in the water): 1, −1 or 0. */
@@ -346,10 +346,16 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         setSteering(null);
         setHud(null);
         setPrompt(null);
-        setSteps(null);
         setKnob(null);
         stick.current = null;
     }, [scene, trial]);
+    // (The owner, 12-05: another animal chosen while steering ends the practice and selects it, no Stop needed.)
+    useEffect(() => {
+        if (!steering) return;
+        const away = () => stop();
+        window.addEventListener(ARK_STEER_AWAY_EVENT, away);
+        return () => window.removeEventListener(ARK_STEER_AWAY_EVENT, away);
+    }, [steering, stop]);
 
     const start = useCallback(
         async (animal: ArkAnimal) => {
@@ -413,14 +419,13 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
             console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
             running.current = run;
+            // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's.)
+            room.onCaught = (preyId) => handle.steeredAct?.({id: `practice:${animal.id}:${Date.now()}`, animalId: animal.id, by: null, mine: true, otherId: preyId, act: {kind: "hunt", ate: true}});
             setButtons(room.buttons);
             setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);
             setOpen(false);
-            // (Live's first-time card, once per kind in this browser, the one mark live's HUD keeps: `hud.ts` firstSteps.)
-            setLinesOn(arkRelationLinesOn());
             setPrompt(null);
-            setSteps(firstSteps(animal.model_slug) ? steerSteps(room.buttons.map((b) => ({id: b.kind}))) : null);
         },
         [scene, say]
     );
@@ -849,28 +854,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         <div className="pointer-events-none absolute inset-0 z-30 select-none" data-ark-practice="">
             {steering ? (
                 <>
+                    {/* (The owner, 12-05: no bar over the top: Stop is Esc, the card's Steer or a tap on another animal; the lines'
+                        switch is the toolbar's; the controls and the practice note are under the card's small "?".) */}
                     <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16">
-                        <div ref={topRow} className="flex items-center gap-2">
-                            <p className="rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow">Practice: nothing here affects the shared Ark</p>
-                            <button type="button" className={chip} onClick={stop} aria-label="Stop practising" data-testid="ark-practice-stop">
-                                Stop
-                            </button>
-                            <button
-                                type="button"
-                                className={`${chip} ${linesOn ? "" : "opacity-60"}`}
-                                aria-pressed={linesOn}
-                                data-ark-lines=""
-                                onClick={() => {
-                                    const on = !arkRelationLinesOn();
-                                    arkSetRelationLinesOn(on);
-                                    setLinesOn(on);
-                                }}
-                            >
-                                {HUD_WORDS.lines}
-                            </button>
-                        </div>
-                        {/* (Not on a phone: there the bars and the buttons fill the screen; the card after Stop says it.) */}
-                        {touch ? null : <p className="max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
                         {prompt ? (
                             <p className="rounded-full bg-black/55 px-3 py-1.5 text-center text-[13px] font-semibold text-white backdrop-blur-md" style={{borderWidth: 1, borderColor: PROMPT_COLOUR[prompt.tone], boxShadow: prompt.tone !== "info" ? `0 0 0 1px ${PROMPT_COLOUR[prompt.tone]}` : undefined}} aria-live="polite" data-ark-prompt="" data-tone={prompt.tone}>
                                 {prompt.sense ? (
@@ -882,8 +868,22 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             </p>
                         ) : null}
                     </div>
-                    <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
-                        <span className="font-semibold">{steering.name}</span>
+                    <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md" data-ark-steer-card="">
+                        <span className="flex items-center gap-1.5">
+                            <span className="font-semibold">{steering.name}</span>
+                            <span className="bg-amber-300/90 px-1 text-[9.5px] font-bold uppercase tracking-wide text-black" title={PRACTICE_NOTE} data-ark-practice-tag="">
+                                Practice
+                            </span>
+                            <button type="button" className="pointer-events-auto ml-auto flex h-5 w-5 items-center justify-center border border-white/25 text-[11px] font-bold text-white/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" aria-label="Player controls" aria-expanded={help} onClick={() => setHelp((now) => !now)} data-testid="ark-steer-help">
+                                ?
+                            </button>
+                        </span>
+                        {help ? (
+                            <span className="pointer-events-auto flex max-w-[16rem] flex-col gap-1 border-t border-white/15 pt-1.5 text-[11.5px] leading-snug text-white/85" role="note" data-ark-steer-help="">
+                                <span className="font-semibold text-amber-200">{PRACTICE_NOTE}</span>
+                                <span>{touch ? "The stick to move · drag to look round · the buttons to act" : `WASD or arrows to move · Shift to run${jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""}${hud?.water ? " · E/Space up, Q/C down" : ""}${hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop`}</span>
+                            </span>
+                        ) : null}
                         {/* (PC-FEEL, owner 2026-12-04 "merge them": the one bar set, its own bars then stamina and habitat: `bar-set.ts`.) */}
                         <span className="flex flex-col gap-1" data-ark-bars="">
                             {arkBarRows(hud?.bars ?? null, {stamina: hud?.stamina ?? 1, habitat: hud?.habitat ?? 1}).map((row) => (
@@ -894,19 +894,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                         {hud?.encounter ? <span className="max-w-[14rem] font-semibold text-sky-100">{hud.encounter}</span> : null}
                     </div>
-                    {steps ? (
-                        <div className="pointer-events-none absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel bg-black/65 px-4 py-3 text-[13px] text-white backdrop-blur-md" role="dialog" aria-label={HUD_WORDS.steps.title} data-ark-steps="">
-                            <p className="font-bold">{HUD_WORDS.steps.title}</p>
-                            <ol className="flex list-decimal flex-col gap-1 pl-5 leading-snug">
-                                {steps.map((step) => (
-                                    <li key={step}>{step}</li>
-                                ))}
-                            </ol>
-                            <button type="button" className={`${chip} self-end !bg-white/90 !text-black`} onClick={() => setSteps(null)}>
-                                {HUD_WORDS.steps.ok}
-                            </button>
-                        </div>
-                    ) : null}
                     <Suspense fallback={null}>
                         <SteerLines key={steering.id} animal={steering} snapshot={{animals: all} as never} scene={scene} words={LINE_WORDS} />
                     </Suspense>

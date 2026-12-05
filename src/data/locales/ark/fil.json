@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} ni {name}",
                 "whoPlayer": "{animal} ng isang manlalaro",
+                "whoYours": "ang iyong {animal}",
                 "caught": "Nahuli ng {who} ang {aOther}",
                 "caughtPrey": "Nahuli ng {who} ang biktima nito",
                 "killed": "Pinatay ng {who} ang {aOther}",

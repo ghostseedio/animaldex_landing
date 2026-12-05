@@ -554,6 +554,8 @@ export class PracticeRoom {
     private eatsEggs = false;
     /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
     huntLine: string | null = null;
+    /** The owner, 12-05: told of its own catch (the prey's id), for the page's live log. */
+    onCaught: ((preyId: string) => void) | null = null;
     private huntLineUntil = 0;
     /** PC-FEEL item 4: why it did not jump what is in its way (the HUD's hint, briefly), and until when (ms). */
     private hint: {text: string; until: number} | null = null;
@@ -1064,6 +1066,8 @@ export class PracticeRoom {
             this.huntLineUntil = now + 3500;
             this.log(`[ark practice] hunt: ${res.outcome}`);
             if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
+            // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's is.)
+            if (res.outcome === "caught") this.onCaught?.(h.target.id);
         }
         return res.input;
     }

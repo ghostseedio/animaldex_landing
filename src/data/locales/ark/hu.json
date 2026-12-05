@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} ({name} állata)",
                 "whoPlayer": "{animal} (egy játékos állata)",
+                "whoYours": "a te {animal} állatod",
                 "caught": "{who} elkapta: {aOther}",
                 "caughtPrey": "{who} elkapta a zsákmányát",
                 "killed": "{who} megölte: {aOther}",

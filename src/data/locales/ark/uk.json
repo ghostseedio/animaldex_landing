@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} гравця {name}",
                 "whoPlayer": "{animal} гравця",
+                "whoYours": "твій {animal}",
                 "caught": "{who} ловить здобич: {aOther}",
                 "caughtPrey": "{who} ловить здобич",
                 "killed": "{who} вбиває: {aOther}",

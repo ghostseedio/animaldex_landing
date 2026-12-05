@@ -60,7 +60,7 @@ export type SceneForWatch = {
 };
 
 /** A steered animal's act for the live log, as the watch hears it (`SceneForWatch.steeredAct`). */
-export type SteeredActIn = {id: string; animalId: string; by: string | null; otherId: string | null; act: SteeredAct};
+export type SteeredActIn = {id: string; animalId: string; by: string | null; otherId: string | null; act: SteeredAct; /** The reader's own steered animal ("Your Red Fox caught …"). */ mine?: boolean};
 
 /** Resume14 item 5c: the moment a remote is in by its flags (the room's ENTITY_FLAG.MOMENT_*), or null. */
 export function remoteMoment(d: Pick<Drawn, "flags">): MomentKind | null {

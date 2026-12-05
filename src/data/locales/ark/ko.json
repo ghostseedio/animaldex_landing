@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{name}님의 {animal}",
                 "whoPlayer": "어떤 플레이어의 {animal}",
+                "whoYours": "내 {animal}",
                 "caught": "{who}이(가) {aOther}을(를) 잡았어요",
                 "caughtPrey": "{who}이(가) 사냥감을 잡았어요",
                 "killed": "{who}이(가) {aOther}을(를) 죽였어요",

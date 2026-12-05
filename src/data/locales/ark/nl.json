@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} van {name}",
                 "whoPlayer": "{animal} van een speler",
+                "whoYours": "jouw {animal}",
                 "caught": "{who} heeft {aOther} gevangen",
                 "caughtPrey": "{who} heeft zijn prooi gevangen",
                 "killed": "{who} heeft {aOther} gedood",

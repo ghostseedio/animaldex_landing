@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "το ζώο {animal} του {name}",
                 "whoPlayer": "το ζώο {animal} ενός παίκτη",
+                "whoYours": "το ζώο σου {animal}",
                 "caught": "{who} έπιασε {aOther}",
                 "caughtPrey": "{who} έπιασε το θήραμά του",
                 "killed": "{who} σκότωσε {aOther}",

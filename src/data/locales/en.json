@@ -4947,6 +4947,7 @@
       "steered": {
         "whoNamed": "{name}'s {animal}",
         "whoPlayer": "a player's {animal}",
+        "whoYours": "your {animal}",
         "caught": "{who} caught {aOther}",
         "caughtPrey": "{who} caught its prey",
         "killed": "{who} killed {aOther}",

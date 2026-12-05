@@ -6,7 +6,8 @@
  * (`ark-relations.tsx`: the same `arkRelations` read, the same food links, the same layer): the nearest few predators
  * (vermillion, claw), prey (sky blue, fork) and partners (yellow, heart), each with its distance chip and an edge marker
  * when off screen. Lighter while it moves fast; the predator the scene says is near enough to hunt it (`liveThreat`,
- * its detection range) pulses. The viewer's "Lines" switch (`arkRelationLinesOn`, on by default) turns them off.
+ * its detection range) pulses. The toolbar's lines switch (`arkRelationLinesOn`, the selected view's one state) turns
+ * them off; steering starts and ends with it as it was (the owner, 12-05).
  */
 import {useEffect, useMemo, useRef, useState} from "react";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot, SteerNest} from "@/ark-scene/types";
@@ -116,11 +117,12 @@ export default function ArkSteerLines({animal, snapshot, scene, words}: Props) {
             animal.id,
             [
                 ...ARK_RELATION_KINDS.flatMap((kind) => {
-                    // (SENSES, owner 12-04: only what it senses now, each with the sense that found it; eggs as before.)
+                    // (The owner, 12-05: "the lines it should be showing should be these lines": the selected view's own, every
+                    // one in its range, not only what it senses now (a fence lizard on a rock at night sensed none, and drew
+                    // nothing); the sense that found one is still its icon. Eggs as before.)
                     const purpose = kind === "partner" ? "mate" : kind === "eggs" || kind === "eggThreat" ? null : "prey";
-                    // (A scene without senses (an older bundle) keeps every line, with no icon.)
                     const ask = handle?.senseOf;
-                    const sensed = value[kind].all.map((target) => ({target, sense: purpose && ask ? ask(animal.id, target.id, purpose) : undefined})).filter((x) => x.sense !== null);
+                    const sensed = value[kind].all.map((target) => ({target, sense: purpose && ask ? ask(animal.id, target.id, purpose) : undefined}));
                     const shown = arkRelationShown({...value[kind], all: sensed.map((x) => x.target)}).shown;
                     const senseOf = new Map(sensed.map((x) => [x.target.id, x.sense ?? null]));
                     return shown.map((target) => {

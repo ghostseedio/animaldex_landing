@@ -328,6 +328,7 @@ import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type CrossPerson, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {wrapAngle as encounterWrap} from "@/ark-scene/head-look";
 import {holdsAtPress, RISE_CLIPS, steerPeekDone, SteerHold} from "@/ark-scene/steer-hold";
+import {steerAway} from "@/ark-scene/control/steer-chrome";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
 import {wildGroundStream} from "@/ark-scene/islands/wild/render/ground-stream";
@@ -452,7 +453,7 @@ import {LiveCourts} from "@/ark-scene/live-courts";
 import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behaviours";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
-import {arkBloodOn, setArkBlood} from "@/ark-scene/blood-setting";
+import {arkBloodOn} from "@/ark-scene/blood-setting";
 import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
@@ -11867,12 +11868,18 @@ const walkOf = (slug: string): number => {
             refreshLiveNow();
         }
         if (id && selectedHerd) selectHerd(null, false);
+        // (The owner, 2026-12-05: "before, I just clicked another animal and it automatically switched". Another chosen
+        // while one is steered (a tap, the page's list or log, a card's Eats or Eaten by) ends the steering as Stop does
+        // (live: its kept pose; `steer-chrome.ts` ARK_STEER_AWAY_EVENT) and is selected as when nothing is steered.)
+        if (id && puppet && id !== puppet.id) {
+            steerAway(window, id);
+            if (puppet && followId === puppet.id) endFollow();
+        }
         selectedId = id;
         // (Steering, the camera is the steered one's: choosing another (a tap, the page's list) never takes it off it.)
         if (followId && followId !== id && !(puppet && followId === puppet.id)) endFollow();
-        // (PC-FEEL, the owner 2026-12-04: steering, another animal's box over it was confusing beside the steered one's own
-        // panel. Another chosen while steering (a tap, the page's list or log) shows its card and box for `STEER_PEEK_S`, or
-        // until the steered one next moves, and the view stays on the one steered: no flight to it, its follow kept.)
+        // (PC-FEEL, the owner 2026-12-04: a peek at another while steering, kept for what still selects with the steered one
+        // held (none since the steer-away above).)
         const steeringNow = Boolean(puppet && followId === puppet.id);
         if (steeringNow) flyTo = false;
         const peekAt = steeringNow && id && id !== puppet!.id ? puppet!.at() : null;
@@ -16685,7 +16692,7 @@ const walkOf = (slug: string): number => {
             const a = named(r.animalId);
             if (!a) return;
             const other = r.otherId ? named(r.otherId) : null;
-            steeredQueue.push({id: r.id, by: r.by, animal: a.name, other: other?.name ?? null, act: r.act, focus: {animalId: r.animalId, speciesId: a.speciesId, zone: a.zone}});
+            steeredQueue.push({id: r.id, by: r.by, ...(r.mine ? {mine: true} : {}), animal: a.name, other: other?.name ?? null, act: r.act, focus: {animalId: r.animalId, speciesId: a.speciesId, zone: a.zone}});
             if (steeredQueue.length > STEERED_QUEUE_MAX) steeredQueue.shift();
         },
         /** The steered acts named since the log last asked (`live/controller.ts` drains them each beat). */
@@ -16749,8 +16756,6 @@ const walkOf = (slug: string): number => {
         },
         // (Before the animals are in, a herd is not known yet: false, as for any unknown key.)
         selectHerd: (key) => (animalsIn ? selectHerd(key, true) : false),
-        setBlood: (on) => setArkBlood(on),
-        blood: () => arkBloodOn(),
         setLite: (lite) => {
             liteChoice = lite;
             const want: QualityTier = lite === true ? "low" : lite === false && tier === "low" ? (forced ?? (autoTier === "low" ? "medium" : autoTier)) : lite === null ? (forced ?? autoTier) : tier;

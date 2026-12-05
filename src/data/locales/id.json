@@ -4997,6 +4997,7 @@
       "steered": {
         "whoNamed": "{animal} milik {name}",
         "whoPlayer": "{animal} milik seorang pemain",
+        "whoYours": "{animal} milikmu",
         "caught": "{who} menangkap {aOther}",
         "caughtPrey": "{who} menangkap buruannya",
         "killed": "{who} membunuh {aOther}",

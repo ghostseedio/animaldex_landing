@@ -1,20 +1,14 @@
 /**
  * Lane PC-FEEL (owner 2026-12-04, resume12: "when i control an animal what am I expected to do and how would i know?"):
- * the first-session steps by what its kind can do, the prompt's colours the relation lines' own, and the steered lines
+ * the prompt's colours the relation lines' own, and the steered lines
  * going lighter at a run.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {HUD_WORDS, PROMPT_COLOUR, steerSteps} from "@/ark-scene/control/hud";
+import {PROMPT_COLOUR} from "@/ark-scene/control/hud";
 import {ARK_RELATION_STYLE} from "@/lib/ark-relations";
 import {steerLinesAlpha} from "@/app/[locale]/(composited)/ark/ark-steer-lines";
 import {MAX_EGG_KINDS, parseClientText, parseServerText} from "@/ark-control/protocol";
-
-test("steer guidance: three steps by its buttons (a hunter follows the blue line, a courting kind the yellow), danger always", () => {
-    assert.deepEqual(steerSteps([{id: "hunt"}, {id: "court"}]), [HUD_WORDS.steps.food, HUD_WORDS.steps.danger, HUD_WORDS.steps.partner]);
-    assert.deepEqual(steerSteps([{id: "court"}]), [HUD_WORDS.steps.danger, HUD_WORDS.steps.partner, HUD_WORDS.steps.rest]);
-    assert.deepEqual(steerSteps([]), [HUD_WORDS.steps.danger, HUD_WORDS.steps.rest]);
-});
 
 test("steer guidance: the prompt's colours are the lines' own; the lines go lighter only at a run", () => {
     assert.equal(PROMPT_COLOUR.danger, ARK_RELATION_STYLE.predator.color);

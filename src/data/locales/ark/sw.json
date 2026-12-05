@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{animal} wa {name}",
                 "whoPlayer": "{animal} wa mchezaji",
+                "whoYours": "{animal} wako",
                 "caught": "{who} amemkamata {aOther}",
                 "caughtPrey": "{who} amekamata mawindo yake",
                 "killed": "{who} amemuua {aOther}",

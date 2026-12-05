@@ -22,8 +22,7 @@ import type {KindButton} from "@/ark-control/behaviours";
 import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
-import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
-import {holdLiveLog, stackClearTop, tuckUnderRow} from "@/ark-scene/control/steer-chrome";
+import {stackClearTop} from "@/ark-scene/control/steer-chrome";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -35,6 +34,8 @@ export const HUD_WORDS = {
     stamina: "Stamina",
     habitat: "Habitat",
     sharedOnly: "shared mode only",
+    /** The owner, 12-05: the card's "?" on a touch screen. */
+    touchHint: "The stick to move · drag to look round · its buttons to act",
     keysHint: "WASD or arrows to move · Shift to run · Space on land: fly or jump, by its kind · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
     /** SEAHORSE (owner 12-05): its own keys: slow upright swimming, its swim bladder, its tail's hold (`seahorse-hold.ts`). */
     keysHintSeahorse: "WASD or arrows to swim, upright and slow · Shift for a short dash · E/Space rise, Q/C sink, by its swim bladder · F: hold on with its tail · 1-6 its buttons · drag to look round · Esc to stop",
@@ -84,17 +85,6 @@ export const HUD_WORDS = {
     },
     /** PC-FEEL (egg raids): the autopilot to a clutch, and a raid's outcomes. */
     nest: {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs", destroyed: "Took the eggs, but isn't hungry: it leaves them", drove: "The parent drove it off", stuck: "Can't reach the eggs from here"},
-    /** PC-FEEL (resume12): the first-session card, once per kind. */
-    steps: {
-        title: "How to play",
-        food: "Follow the blue line to food",
-        danger: "Red line: danger, keep away",
-        partner: "Yellow line: a partner. Court it to breed",
-        rest: "When stamina runs low, stop and it rests",
-        ok: "Got it"
-    },
-    /** PC-FEEL (resume12): the relation lines' switch on the HUD (the page's own "Lines" switch, the same choice). */
-    lines: "Lines",
     made: "Done",
     /** Resume14 item 5c: held for its dung, urine or mark moment (`ark-control/moments.ts`). */
     moment: "Stopping for a moment",
@@ -217,35 +207,8 @@ function cap(name: string): string {
     return name ? name[0].toUpperCase() + name.slice(1) : name;
 }
 
-/** PC-FEEL (resume12): the first-session card's three steps, from what its kind can do (its buttons). */
-export function steerSteps(actions: readonly Pick<ActionState, "id">[]): string[] {
-    const hunts = actions.some((a) => a.id === "hunt");
-    const courts = actions.some((a) => a.id === "court");
-    const steps: string[] = [];
-    if (hunts) steps.push(HUD_WORDS.steps.food);
-    steps.push(HUD_WORDS.steps.danger);
-    if (courts) steps.push(HUD_WORDS.steps.partner);
-    if (steps.length < 3) steps.push(HUD_WORDS.steps.rest);
-    return steps.slice(0, 3);
-}
-
 /** The prompt's colour by tone: the relation lines' own (`ARK_RELATION_STYLE`: predator, prey, partner; a test keeps them in step). */
 export const PROMPT_COLOUR: Record<SteerPrompt["tone"], string> = {danger: "#ff7a45", hunt: "#56b4e9", court: "#f0e442", info: "rgba(255, 255, 255, 0.14)"};
-
-/** The steps card's mark in this browser: shown once per kind. */
-export const STEER_STEPS_KEY = "ark-steer-steps:";
-
-/** Whether the steps card is this kind's first in this browser (marked as shown when it is): live's and practice's one mark. */
-export function firstSteps(slug: string): boolean {
-    try {
-        const key = STEER_STEPS_KEY + slug;
-        if (window.localStorage.getItem(key)) return false;
-        window.localStorage.setItem(key, "1");
-        return true;
-    } catch {
-        return false;
-    }
-}
 
 /** A button's stable id: the behaviour's id, or `hunt` / `court`. */
 export function buttonId(b: KindButton): string {
@@ -256,7 +219,7 @@ export type HudOptions = {
     /** Practice (decision 534) or a live session. */
     kind: "practice" | "live";
     name: string;
-    /** PC-FEEL (resume12): its kind, for the steps card (live only; absent: none). */
+    /** Its kind (the keys hint; absent: the usual one). */
     slug?: string;
     touch: boolean;
     onStop: () => void;
@@ -319,9 +282,6 @@ export class ControlHud {
     private readonly left: HTMLSpanElement;
     private readonly line: HTMLParagraphElement;
     private readonly prompt: HTMLParagraphElement;
-    private stepsDone = false;
-    /** Its top row (its label, Stop, Lines): what of the page's toolbar is under it is put away (`steer-chrome.ts`). */
-    private topRow: HTMLElement | null = null;
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
     private shown = "";
@@ -338,34 +298,9 @@ export class ControlHud {
         };
         this.root = el("div", "pointer-events-none absolute inset-0 z-30 select-none");
         this.root.dataset.arkControlUi = "";
+        // (The owner, 12-05: no bar over the top (its label, Stop, the keys): Stop is Esc, the card's Steer or a tap on another
+        // animal; the keys are under the card's small "?".)
         const top = el("div", "absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16");
-        const row = el("div", "flex items-center gap-2");
-        this.topRow = row;
-        row.append(el("p", o.kind === "practice" ? "rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow" : `${HUD_GLASS} rounded-full px-3 py-1.5 text-center text-[12px] font-bold`, o.kind === "practice" ? HUD_WORDS.practice : `${HUD_WORDS.live} · ${o.name}`));
-        const stop = el("button", `${BTN} ${HUD_GLASS}`, HUD_WORDS.stop);
-        stop.type = "button";
-        stop.setAttribute("aria-label", HUD_WORDS.stop);
-        stop.addEventListener("click", () => o.onStop());
-        row.append(stop);
-        // (PC-FEEL resume12: the lines while steering, on by default; the same choice as the world's "Lines" switch.)
-        if (o.kind === "live") {
-            const lines = el("button", `${BTN} ${HUD_GLASS}`, HUD_WORDS.lines);
-            lines.type = "button";
-            lines.dataset.arkLines = "";
-            const show = (on: boolean) => {
-                lines.setAttribute("aria-pressed", on ? "true" : "false");
-                lines.classList.toggle("opacity-60", !on);
-            };
-            show(arkRelationLinesOn());
-            lines.addEventListener("click", () => {
-                const on = !arkRelationLinesOn();
-                arkSetRelationLinesOn(on);
-                show(on);
-            });
-            row.append(lines);
-        }
-        top.append(row);
-        if (!o.touch) top.append(el("p", "max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", isSeahorse(o.slug) ? HUD_WORDS.keysHintSeahorse : HUD_WORDS.keysHint));
         this.line = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
         this.line.setAttribute("aria-live", "polite");
         top.append(this.line);
@@ -376,7 +311,33 @@ export class ControlHud {
         top.append(this.prompt);
         this.root.append(top);
         const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
-        panel.append(el("span", "font-semibold", o.name));
+        panel.dataset.arkSteerCard = "";
+        const head = el("span", "flex items-center gap-1.5");
+        head.append(el("span", "font-semibold", o.name));
+        if (o.kind === "practice") {
+            const tag = el("span", "bg-amber-300/90 px-1 text-[9.5px] font-bold uppercase tracking-wide text-black", "Practice");
+            tag.title = HUD_WORDS.practice;
+            head.append(tag);
+        }
+        const ask = el("button", "pointer-events-auto ml-auto flex h-5 w-5 items-center justify-center border border-white/25 text-[11px] font-bold text-white/60 hover:text-white", "?");
+        ask.type = "button";
+        ask.setAttribute("aria-label", "Player controls");
+        ask.setAttribute("aria-expanded", "false");
+        ask.dataset.testid = "ark-steer-help";
+        head.append(ask);
+        panel.append(head);
+        const help = el("span", "pointer-events-auto hidden max-w-[16rem] flex-col gap-1 border-t border-white/15 pt-1.5 text-[11.5px] leading-snug text-white/85");
+        help.setAttribute("role", "note");
+        help.dataset.arkSteerHelp = "";
+        if (o.kind === "practice") help.append(el("span", "font-semibold text-amber-200", HUD_WORDS.practice));
+        help.append(el("span", "", o.touch ? HUD_WORDS.touchHint : isSeahorse(o.slug) ? HUD_WORDS.keysHintSeahorse : HUD_WORDS.keysHint));
+        ask.addEventListener("click", () => {
+            const open = help.classList.contains("hidden");
+            help.classList.toggle("hidden", !open);
+            help.classList.toggle("flex", open);
+            ask.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+        panel.append(help);
         // (PC-FEEL item 5: what to do, in one line; then, under the bars, the time it has.)
         this.goal = el("span", "hidden max-w-[15rem] text-[11px] leading-snug text-white/80");
         this.goal.dataset.arkGoal = "";
@@ -427,7 +388,6 @@ export class ControlHud {
             this.root.append(pad);
         }
         host.append(this.root);
-        holdLiveLog(host.ownerDocument, this, true);
     }
 
     /** The bars: the animal's own (as its selection box), then stamina and habitat; rows rebuilt only when the set changes. */
@@ -475,41 +435,6 @@ export class ControlHud {
         }
     }
 
-    /**
-     * PC-FEEL (resume12): the first-session card, three short steps from what its kind can do, once per kind in this
-     * browser (marked when shown); "Got it" or Stop dismisses it. Practice shows its own from the same mark (`firstSteps`).
-     */
-    private showSteps(actions: readonly ActionState[]): void {
-        this.stepsDone = true;
-        const slug = this.o.slug;
-        if (this.o.kind !== "live" || !slug) return;
-        if (!firstSteps(slug)) return;
-        const doc = this.root.ownerDocument;
-        const card = doc.createElement("div");
-        // (PC-FEEL, the owner: a drag or a wheel over the card is the camera's, never swallowed: only its button takes the pointer.)
-        card.className = `${HUD_GLASS} pointer-events-none absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel px-4 py-3 text-[13px]`;
-        card.dataset.arkSteps = "";
-        card.setAttribute("role", "dialog");
-        card.setAttribute("aria-label", HUD_WORDS.steps.title);
-        const title = doc.createElement("p");
-        title.className = "font-bold";
-        title.textContent = HUD_WORDS.steps.title;
-        const list = doc.createElement("ol");
-        list.className = "flex list-decimal flex-col gap-1 pl-5 leading-snug";
-        for (const step of steerSteps(actions)) {
-            const li = doc.createElement("li");
-            li.textContent = step;
-            list.append(li);
-        }
-        const ok = doc.createElement("button");
-        ok.type = "button";
-        ok.className = `${BTN} pointer-events-auto self-end bg-white/90 text-black`;
-        ok.textContent = HUD_WORDS.steps.ok;
-        ok.addEventListener("click", () => card.remove());
-        card.append(title, list, ok);
-        this.root.append(card);
-    }
-
     /** The HUD now (cheap: the buttons are rebuilt only when they change). */
     update(s: HudState): void {
         this.drawBars(s);
@@ -545,7 +470,6 @@ export class ControlHud {
         this.prompt.dataset.tone = s.prompt?.tone ?? "";
         this.prompt.style.borderColor = s.prompt ? PROMPT_COLOUR[s.prompt.tone] : "";
         this.prompt.style.boxShadow = s.prompt && s.prompt.tone !== "info" ? `0 0 0 1px ${PROMPT_COLOUR[s.prompt.tone]}` : "";
-        if (!this.stepsDone && s.actions.length) this.showSteps(s.actions);
         const key = JSON.stringify([s.actions, this.o.touch ? s.buttons : []]);
         if (key === this.shown) return;
         this.shown = key;
@@ -597,8 +521,6 @@ export class ControlHud {
     }
 
     dispose(): void {
-        holdLiveLog(this.root.ownerDocument, this, false);
-        tuckUnderRow(null, this, false);
         this.root.remove();
     }
 
@@ -614,8 +536,7 @@ export class ControlHud {
         if (now - this.stackAt < 250) return;
         this.stackAt = now;
         // (The stack is the page's: found by its Watch button, nothing added to the page's own code, whose first load is at
-        // its budget. The live log is put away while steering: `steer-chrome.ts`.)
-        tuckUnderRow(this.topRow, this, true);
+        // its budget. The live log stays, clear of the card: `log-view.ts` fit.)
         const want = `${stackClearTop(this.root)}px`;
         if (panel.style.top !== want) panel.style.top = want;
     }

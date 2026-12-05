@@ -27,10 +27,32 @@ test("practice prompt: live's order: danger, then prey, then a partner, then res
     assert.equal(practicePrompt({...base, nest: true})?.text, HUD_WORDS.prompts.eggs);
 });
 
-test("practice panel: the Lines switch, the prompt, live's lines and the first-time card are on its steering screen", () => {
+test("steering screens: no bar over the world, no first-time card, no Lines pill; the toolbar's lines switch; the controls under the card's ?", () => {
+    // (The owner, 12-05: "2 lines buttons instead of just reusing the same line icon button", "REMOVE the How to play
+    // popup", "REMOVE the whole top steering bar", the controls text "in a small ? button that is NOT prominent".)
     const panel = readFileSync(join(process.cwd(), "src/ark-practice/practice-panel.tsx"), "utf8");
-    assert.ok(panel.includes("data-ark-lines") && panel.includes("arkSetRelationLinesOn(on)"), "the Lines switch");
-    assert.ok(panel.includes("data-ark-prompt") && panel.includes("practicePrompt("), "the prompt");
+    const hud = readFileSync(join(process.cwd(), "src/ark-scene/control/hud.ts"), "utf8");
+    const view = readFileSync(join(process.cwd(), "src/app/[locale]/(composited)/ark/ark-view.tsx"), "utf8");
+    for (const [name, src] of [["practice", panel], ["live", hud]] as const) {
+        assert.ok(!src.includes("data-ark-lines") && !src.includes("arkSetRelationLinesOn"), `${name}: no Lines pill of its own`);
+        assert.ok(!src.includes("data-ark-steps") && !src.includes("arkSteps") && !src.includes("How to play"), `${name}: no first-time card`);
+        assert.ok(src.includes("ark-steer-help") && (src.includes("data-ark-steer-help") || src.includes("arkSteerHelp")), `${name}: the card's ? with the controls`);
+        assert.ok(src.includes("data-ark-steer-card") || src.includes("arkSteerCard"), `${name}: the card the live log keeps clear of`);
+        assert.ok(!src.includes("holdLiveLog") && !src.includes("tuckUnderRow"), `${name}: the live log and the toolbar stay`);
+    }
+    assert.ok(!panel.includes("ark-practice-stop") && !hud.includes("HUD_WORDS.stop)"), "no Stop pill: Esc, the card's Steer or another animal");
+    assert.ok(panel.includes("data-ark-prompt") && panel.includes("practicePrompt("), "the prompt stays");
     assert.ok(panel.includes('import("@/app/[locale]/(composited)/ark/ark-steer-lines")'), "live's lines, lazily");
-    assert.ok(panel.includes("data-ark-steps") && panel.includes("firstSteps("), "the first-time card, live's one mark");
+    assert.ok(/lines=\{selected \|\| controlling \|\| practiceSteering \?/.test(view), "the toolbar's lines switch while steering, live or practice");
+});
+
+test("another animal chosen while steering ends it (live and practice), and the steered one's lines are the selected view's", () => {
+    const scene = readFileSync(join(process.cwd(), "src/ark-scene/index.ts"), "utf8");
+    const live = readFileSync(join(process.cwd(), "src/ark-scene/control/scene-live.ts"), "utf8");
+    const panel = readFileSync(join(process.cwd(), "src/ark-practice/practice-panel.tsx"), "utf8");
+    const lines = readFileSync(join(process.cwd(), "src/app/[locale]/(composited)/ark/ark-steer-lines.tsx"), "utf8");
+    assert.ok(/if \(id && puppet && id !== puppet\.id\) \{\s*steerAway\(window, id\);/.test(scene), "the scene says so on select");
+    assert.ok(live.includes("window.addEventListener(ARK_STEER_AWAY_EVENT, away)") && live.includes('const away = () => finish("player", "player")'), "live ends as Stop does");
+    assert.ok(panel.includes("window.addEventListener(ARK_STEER_AWAY_EVENT, away)") && panel.includes("const away = () => stop()"), "practice stops");
+    assert.ok(!lines.includes("filter((x) => x.sense !== null)"), "every line in its range, not only what it senses");
 });

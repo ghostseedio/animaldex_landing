@@ -500,6 +500,7 @@
             "steered": {
                 "whoNamed": "{name}-এর {animal}",
                 "whoPlayer": "একজন খেলোয়াড়ের {animal}",
+                "whoYours": "তোমার {animal}",
                 "caught": "{who} {aOther}-কে ধরেছে",
                 "caughtPrey": "{who} নিজের শিকার ধরেছে",
                 "killed": "{who} {aOther}-কে মেরে ফেলেছে",

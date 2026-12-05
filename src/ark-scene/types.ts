@@ -595,10 +595,6 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     selectHerd: (key: string | null) => boolean;
     /** The lighter view: true on, false off, null decided by the device. */
     setLite: (lite: boolean | null) => void;
-    /** STRUGGLE: "Show blood" (`blood-setting.ts`): the marks at a bite and the stains where a carcass is fed on; kept in this browser. */
-    setBlood?: (on: boolean) => void;
-    /** Whether blood is shown now (the viewer's choice, else the default: on). */
-    blood?: () => boolean;
     /** The scenery's extra detail (`ArkSceneOptions.props`) on or off. */
     setProps: (on: boolean) => void;
     /** Reduced motion turned on or off (prefers-reduced-motion changed): no flights, no idles, everything still. */
