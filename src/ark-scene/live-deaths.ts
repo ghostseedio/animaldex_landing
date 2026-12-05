@@ -194,6 +194,9 @@ export class LiveDeaths<E> {
             if (!spot) continue;
             // (SWATTED: no body before its fall's rest is known: the weakening act would play at the wrong place.)
             if (d.cause === "swatted" && typeof spot.lieFrom !== "number" && !d.asked) continue;
+            // (SWATTED: no body until her act lets her go: making it holds the living one, whose act draws her fall and
+            // her lying there, so she would vanish at the blow and her body show only at the hand-off.)
+            if (!d.ghost && typeof spot.lieFrom === "number" && epoch < spot.lieFrom) continue;
             d.ghost ??= this.host.ghost(d, spot);
             if (d.ghost) this.host.setAct(d.ghost, deathBodyPose(spot, d.key, d.t0, epoch, d.cause ?? null));
         }

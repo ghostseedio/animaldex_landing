@@ -101,7 +101,12 @@ test("the swatted death's hand-off: hidden while her bite's act holds her where 
     assert.deepEqual(made, [], "no body before her fall's rest is known");
     rest = spot;
     deaths.step(102);
-    assert.deepEqual(made, ["death:k"]);
+    // (Known, but her act still has her: the body, which holds the living one, only once it lets her go. Made at the
+    // blow it hid her for her whole fall and lie: the swat-death still check, 12-06.)
+    deaths.step(131);
+    assert.deepEqual(made, [], "no body while her act draws her");
     assert.equal(deaths.spot("death:k")?.lieFrom, 131.1);
+    deaths.step(131.2);
+    assert.deepEqual(made, ["death:k"]);
     assert.ok(SWAT_REST_WAIT > 0);
 });
