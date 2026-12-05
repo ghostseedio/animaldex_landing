@@ -299,7 +299,8 @@ export class IconTokens {
      */
     private flush() {
         const renderer = this.renderer;
-        const onGpu = renderer ? Boolean((renderer.properties.get(this.texture) as {__webglTexture?: unknown}).__webglTexture) : false;
+        // (WEBGPU: the node renderer keeps no such record: the whole atlas, below.)
+        const onGpu = renderer && process.env.ARK_GPU !== "webgpu" ? Boolean((renderer.properties.get(this.texture) as {__webglTexture?: unknown}).__webglTexture) : false;
         if (renderer && onGpu && this.dirtyCells.length <= CELLS_AT_ONCE) {
             try {
                 const canvas = (this.cellCanvas ??= Object.assign(document.createElement("canvas"), {width: CELL, height: CELL}));

@@ -16,6 +16,7 @@
  */
 
 import {fetchOk, readUntilIn} from "@/ark-scene/model-files";
+import {maxAnisotropy} from "@/ark-scene/gpu/ports";
 import {type Texture, type WebGLRenderer} from "three";
 import type {KTX2Loader} from "three/examples/jsm/loaders/KTX2Loader.js";
 
@@ -155,7 +156,7 @@ export class CloseUpTextures {
                     texture.dispose();
                     return;
                 }
-                texture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+                texture.anisotropy = Math.min(4, maxAnisotropy(this.renderer));
                 texture.needsUpdate = true;
                 entry.texture = texture;
                 this.onChange(slug, texture);

@@ -1,0 +1,143 @@
+/**
+ * WEBGPU: the fixes three r170's WebGPU backend needs for the scene's buffers and draws (`renderer.ts` puts them on its
+ * backend; no `three` here, so the tests load it in Node).
+ *
+ * r170's attribute upload (`WebGPUAttributeUtils.updateAttribute`):
+ * - a part sent (`updateRanges`: the scene's instance lists send only what changed, `streaming/bounds.ts` uploadRange)
+ *   was written at the buffer's start, and its offset and length given in bytes where WebGPU reads a typed array's in
+ *   elements: the instances drawn in the wrong places;
+ * - an array made longer (a list grown, an index replaced by a longer one) was written into the buffer made for the old
+ *   one (a draw past the buffer's end throws the frame's whole command buffer away). WebGL's `bufferData` makes it anew;
+ *   so does this.
+ *
+ * r170's batch draw (`WebGPUBackend.draw`, `isBatchedMesh`) calls `drawIndexed` for a batch without an index too: the
+ * town's batches (`islands/town/render/batches.ts`, triangles unindexed) read whatever index the draw before had bound,
+ * past its end (the frame's command buffer thrown away). Such a batch's draws go to `draw`, its starts being vertices.
+ *
+ * r170's draw of an object whose pipeline is still being made (`compileAsync` makes them in the background: the scene's
+ * shader warming) passed `undefined` to `setPipeline` and threw out of `render`, which then never set its own target
+ * back: every frame after drew into its frame buffer, never to the canvas (a blank page). Such an object waits for its
+ * pipeline (left out of the frame, as the WebGL build's shader hold does), and a render that throws gives its target back.
+ */
+type Typed = ArrayBufferView & {length: number; BYTES_PER_ELEMENT: number; constructor: unknown};
+export type Utils = {
+    backend: {device: GPUDevice; get: (o: object) => {buffer?: GPUBuffer}};
+    _getBufferAttribute: (a: object) => {array: Typed; updateRanges: Array<{start: number; count: number}>; clearUpdateRanges: () => void};
+    createAttribute: (a: object, usage: number) => void;
+    updateAttribute: (a: object) => void;
+    arkFixed?: boolean;
+};
+
+const aligned = (bytes: number) => bytes + ((4 - (bytes % 4)) % 4);
+
+/** Elements [start, end) of `array` into `buffer` at their own place; a tail short of a 4-byte word sent padded. */
+function write(device: GPUDevice, buffer: GPUBuffer, array: Typed, start: number, end: number) {
+    const per = array.BYTES_PER_ELEMENT;
+    const bytes = (end - start) * per;
+    if (bytes % 4 === 0) {
+        device.queue.writeBuffer(buffer, start * per, array as unknown as BufferSource, start, end - start);
+        return;
+    }
+    const padded = new Uint8Array(aligned(bytes));
+    padded.set(new Uint8Array(array.buffer, array.byteOffset + start * per, bytes));
+    device.queue.writeBuffer(buffer, start * per, padded);
+}
+
+export function fixAttributeUpload(utils: Utils) {
+    const proto = Object.getPrototypeOf(utils) as Utils;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    proto.updateAttribute = function (this: Utils, attribute: object) {
+        const bufferAttribute = this._getBufferAttribute(attribute);
+        const data = this.backend.get(bufferAttribute);
+        const buffer = data.buffer;
+        const array = bufferAttribute.array;
+        if (!buffer) return;
+        // (A 16-bit list is kept as 32-bit by createAttribute (r170: WGSL has no 16-bit attributes): a new 16-bit array
+        // put in its place, or one longer than its buffer, gets a new buffer made as the first, as WebGL's bufferData.)
+        const sixteen = (array.constructor === Int16Array || array.constructor === Uint16Array) && (attribute as {normalized?: boolean}).normalized === false;
+        if (sixteen || aligned(array.byteLength) > buffer.size) {
+            const usage = buffer.usage;
+            buffer.destroy();
+            data.buffer = undefined;
+            this.createAttribute(attribute, usage);
+            bufferAttribute.clearUpdateRanges();
+            return;
+        }
+        const device = this.backend.device;
+        const ranges = bufferAttribute.updateRanges;
+        if (ranges.length === 0) {
+            write(device, buffer, array, 0, array.length);
+            return;
+        }
+        // (A write starts on a 4-byte word: a narrow list's range widened to whole words.)
+        const step = Math.max(1, 4 / array.BYTES_PER_ELEMENT);
+        for (const range of ranges) {
+            const start = Math.floor(range.start / step) * step;
+            const end = Math.min(Math.ceil((range.start + range.count) / step) * step, array.length);
+            if (end > start) write(device, buffer, array, start, end);
+        }
+        bufferAttribute.clearUpdateRanges();
+    };
+}
+
+/**
+ * r170 keys an object's build (`RenderObject.getMaterialCacheKey`) on its material and geometry, and an instanced mesh's
+ * on its own id only while it draws more than one: meshes drawing none or one with the same material shared one build
+ * (its instance lists the first one's), and a mesh given new lists kept the build on its old ones. An instanced mesh's
+ * key is its own and its lists' (`instance-lists.ts` asks for the build again when they change).
+ */
+const listIds = new WeakMap<object, number>();
+let nextListId = 1;
+const listId = (list: object | null | undefined) => {
+    if (!list) return 0;
+    let id = listIds.get(list);
+    if (id === undefined) listIds.set(list, (id = nextListId++));
+    return id;
+};
+let keysFixed = false;
+export function fixInstancedKeys(renderObject: object) {
+    if (keysFixed) return;
+    keysFixed = true;
+    const proto = Object.getPrototypeOf(renderObject) as {getMaterialCacheKey: (this: KeyedObject) => unknown};
+    const key = proto.getMaterialCacheKey;
+    proto.getMaterialCacheKey = function (this: KeyedObject) {
+        const base = key.call(this);
+        const o = this.object;
+        if (!o.isInstancedMesh) return base;
+        return `${base}|${o.uuid}:${listId(o.instanceMatrix)}:${listId(o.instanceColor)}`;
+    };
+}
+type KeyedObject = {object: {isInstancedMesh?: boolean; uuid: string; instanceMatrix?: object | null; instanceColor?: object | null}};
+
+/** Set while a batch without an index is drawn: the pass's `drawIndexed` is a plain `draw` meanwhile. */
+let unindexedBatch = false;
+let encoderFixed = false;
+
+export function fixUnindexedBatches(backend: {draw: (renderObject: RenderObjectLike, info: unknown) => unknown}) {
+    if (!encoderFixed && typeof GPURenderPassEncoder !== "undefined") {
+        encoderFixed = true;
+        const proto = GPURenderPassEncoder.prototype;
+        const drawIndexed = proto.drawIndexed;
+        proto.drawIndexed = function (this: GPURenderPassEncoder, count: number, instances?: number, first?: number, base?: number, firstInstance?: number) {
+            if (unindexedBatch) return this.draw(count, instances, first, firstInstance);
+            return drawIndexed.call(this, count, instances, first, base, firstInstance);
+        };
+    }
+    const draw = backend.draw;
+    backend.draw = function (this: {get: (o: object) => {pipeline?: unknown}}, renderObject: RenderObjectLike, info: unknown) {
+        fixInstancedKeys(renderObject);
+        if (!this.get(renderObject.pipeline).pipeline) return;
+        // (r170 draws one of an instanced mesh's none, `count > 1 ? count : 1`: WebGL draws none.)
+        if (renderObject.object.isInstancedMesh && renderObject.object.count === 0) return;
+        unindexedBatch = renderObject.object.isBatchedMesh === true && renderObject.getIndex() === null;
+        try {
+            return draw.call(this, renderObject, info);
+        } finally {
+            unindexedBatch = false;
+        }
+    };
+}
+
+export type RenderObjectLike = {object: {isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number}; pipeline: object; getIndex: () => unknown};
+

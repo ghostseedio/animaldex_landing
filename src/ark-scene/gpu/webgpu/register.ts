@@ -1,0 +1,5 @@
+/**
+ * WEBGPU: the TSL ports, registered before the scene mounts (imported by `embed-entry-webgpu.ts` only). One line a port:
+ * `registerGpuPort("lane:name", port)` with the port in `gpu/webgpu/ports/<lane>/<name>.ts` (`gpu/ports.ts`).
+ */
+import "@/ark-scene/gpu/webgpu/core";

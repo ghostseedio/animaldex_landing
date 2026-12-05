@@ -107,11 +107,14 @@
   // Last-Modified, and with no header the time now (fresh every load, never stale).
   var ARK_BUILT_V = "";
   window.ARK_CODE_V = "?v=" + (ARK_BUILT_V || Date.parse(document.lastModified) || Date.now());
+  // WEBGPU (2026-12-05): the scene drawn by three's node renderer on `?gpu=webgpu`, where the browser has WebGPU
+  // (scripts/build-ark-bundle.mjs, ark-scene-webgpu.js); otherwise, and by default, the WebGL scene as before.
+  window.ARK_SCENE_SRC = /[?&]gpu=webgpu(&|$)/.test(location.search) && navigator.gpu ? "./ark-scene-webgpu.js" + window.ARK_CODE_V : "./ark-scene.js" + window.ARK_CODE_V;
   (function () {
     var link = document.createElement("link");
     link.rel = "preload";
     link.as = "script";
-    link.href = "./ark-scene.js" + window.ARK_CODE_V;
+    link.href = window.ARK_SCENE_SRC;
     document.head.appendChild(link);
   })();
 </script>
@@ -408,7 +411,7 @@
   var failures = 0;
   function insert() {
     var script = document.createElement("script");
-    script.src = "./ark-scene.js" + window.ARK_CODE_V;
+    script.src = window.ARK_SCENE_SRC;
     script.async = true;
     script.onload = function () { if (window.AnimalDexArkStart) window.AnimalDexArkStart(); };
     script.onerror = function () {

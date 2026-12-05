@@ -30,6 +30,9 @@ const minify = !dev && !process.argv.includes("--names");
 // colliders, off the page's main thread.
 const bundles = [
     {entry: "embed-entry.ts", out: "ark-scene.js", sourcemap: dev, lazyData: true},
+    // WEBGPU (2026-12-05): the same scene drawn by three's node renderer (`?gpu=webgpu` where the browser has WebGPU;
+    // embed.html): its `three` is src/ark-scene/gpu/webgpu/three-shim.ts, its looks' TSL ports registered first.
+    {entry: "embed-entry-webgpu.ts", out: "ark-scene-webgpu.js", lazyData: true, gpu: "webgpu"},
     {entry: "runtime/prebuild-worker.ts", out: "ark-prebuild-worker.js"},
     {entry: "runtime/prebuild-places-worker.ts", out: "ark-prebuild-places-worker.js"},
     {entry: "islands/town/prebuild-worker.ts", out: "ark-town-worker.js"},
@@ -63,6 +66,15 @@ const lazyData = [
 ];
 const lazyDefines = Object.fromEntries(lazyData.map((d) => [`process.env.${d.define}`, JSON.stringify(createHash("sha256").update(readFileSync(path.join(root, "src/ark-scene", d.json))).digest("hex").slice(0, 12))]));
 const lazyModules = [...new Set(lazyData.map((d) => d.module))];
+// WEBGPU: the WebGPU bundle's bare `three` (its own imports and three's examples') is the node build with the stock names
+// (src/ark-scene/gpu/webgpu/three-shim.ts); `three/webgpu`, `three/tsl` and `three/examples/...` resolve as they are.
+const threeShim = path.join(root, "src/ark-scene/gpu/webgpu/three-shim.ts");
+const webgpuThree = {
+    name: "ark-webgpu-three",
+    setup(pluginBuild) {
+        pluginBuild.onResolve({filter: /^three$/}, (args) => (args.importer === threeShim ? undefined : {path: threeShim}));
+    }
+};
 const lazyShims = {
     name: "ark-lazy-data",
     setup(pluginBuild) {
@@ -86,13 +98,15 @@ function bundleOptions(bundle, version, write) {
         define: {
             "process.env.NODE_ENV": JSON.stringify(dev ? "development" : "production"),
             "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(version),
+            // (WEBGPU: which renderer the bundle draws with, `gpu/ports.ts` gpuNodes(); the WebGL code paths fold away.)
+            "process.env.ARK_GPU": JSON.stringify(bundle.gpu ?? "webgl"),
             // (The UI bundle's site helpers: a Supabase URL Next would inline; unset, they use their own public default.)
             ...(bundle.lazyData ? lazyDefines : {}),
             ...(bundle.ui ? {"process.env.NEXT_PUBLIC_SUPABASE_URL": "undefined", "process.env.SUPABASE_URL": "undefined"} : {})
         },
         legalComments: "none",
         jsx: "automatic",
-        plugins: bundle.ui ? [embedShims] : bundle.lazyData ? [lazyShims] : [],
+        plugins: bundle.ui ? [embedShims] : bundle.lazyData ? [lazyShims, ...(bundle.gpu === "webgpu" ? [webgpuThree] : [])] : [],
         metafile: true,
         write,
         logLevel: "warning"

@@ -1,0 +1,58 @@
+/**
+ * WEBGPU ports (2026-12-05): where a look's shading for the node renderer comes in, without the WebGL build or the site
+ * ever loading three's node code.
+ *
+ * Each lane keeps its WebGL shading as it is (`onBeforeCompile`, its ShaderMaterials) and, where the material is made,
+ * calls `gpuPort("lane:name", material, params)`. In the WebGPU build (`ark-scene-webgpu.js`) the entry registers the
+ * TSL ports (`gpu/webgpu/register.ts`, each in `gpu/webgpu/ports/<lane>/<name>.ts`): the port sets the node material's
+ * `colorNode` / `positionNode` / `normalNode` / `outputNode` (or hands back another material). Everywhere else nothing is
+ * registered and the call returns the material it was given.
+ */
+
+/** A port: shades `material` (a node material in the WebGPU build) as the WebGL look does, or returns its replacement. */
+export type GpuPort<P = unknown> = (material: object, params: P) => object | void;
+
+const ports = new Map<string, GpuPort<never>>();
+
+/** Whether this build draws with the node renderer (`ark-scene-webgpu.js`). */
+export const gpuNodes = (): boolean => process.env.ARK_GPU === "webgpu";
+
+/** Register a port (the WebGPU entry only). */
+export function registerGpuPort<P>(name: string, port: GpuPort<P>) {
+    ports.set(name, port as GpuPort<never>);
+}
+
+/** The material as the node renderer is to draw it: its port's (where one is registered), else the material itself. */
+export function gpuPort<M extends object, P = undefined>(name: string, material: M, params?: P): M {
+    const port = ports.get(name) as GpuPort<P | undefined> | undefined;
+    if (!port) return material;
+    return (port(material, params) as M | undefined) ?? material;
+}
+
+/**
+ * An object as the node renderer is to draw it: its port's replacement (another object made on its arrays: r170's
+ * WebGPU points are a pixel wide, so a point cloud comes back as instanced quads), else the object itself. Typed as
+ * either: a caller keeps its own references to what it updates, never reading them back from the object returned.
+ */
+export function gpuObject<O extends object, R extends object = O>(name: string, object: O, params?: unknown): O | R {
+    const port = ports.get(name) as GpuPort<unknown> | undefined;
+    if (!port) return object;
+    return (port(object, params) as R | undefined) ?? object;
+}
+
+/** Which ports are registered (the parity page lists what is still drawn stock). */
+export function gpuPortNames(): string[] {
+    return Array.from(ports.keys()).sort();
+}
+
+/** The renderer's anisotropy limit (WebGL: its capabilities; the node renderer: its own method). */
+export function maxAnisotropy(renderer: unknown): number {
+    const r = renderer as {capabilities?: {getMaxAnisotropy?: () => number}; getMaxAnisotropy?: () => number};
+    return r.capabilities?.getMaxAnisotropy?.() ?? r.getMaxAnisotropy?.() ?? 1;
+}
+
+/** The largest texture side the renderer takes (WebGL: its capabilities; WebGPU: the device's limit). */
+export function maxTextureSize(renderer: unknown): number {
+    const r = renderer as {capabilities?: {maxTextureSize?: number}; backend?: {device?: {limits?: {maxTextureDimension2D?: number}} | null}};
+    return r.capabilities?.maxTextureSize ?? r.backend?.device?.limits?.maxTextureDimension2D ?? 4096;
+}

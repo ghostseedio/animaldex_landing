@@ -205,9 +205,13 @@ export class ArkPost {
         this.bloom = null;
         this.photoScene = null;
         // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
-        GRADE_IN_LIGHTS.on = this.tier === "low";
+        // (WEBGPU: no pass yet on any tier in the node build, so the lights carry it there too until its node post lands.)
+        GRADE_IN_LIGHTS.on = this.tier === "low" || process.env.ARK_GPU === "webgpu";
         // Lane LOOK item 7: the low mist on the high and medium tiers (`mist.ts`).
         MIST_TIER.on = this.tier !== "low";
+        // WEBGPU: the node build draws the scene straight to the canvas for now (no EffectComposer: its passes are GLSL);
+        // three's node post-processing (`PostProcessing`, GTAO / bloom / FXAA nodes) replaces it next.
+        if (process.env.ARK_GPU === "webgpu") return;
         if (this.tier === "low") {
             if (this.photo) this.buildLowPhoto();
             return;

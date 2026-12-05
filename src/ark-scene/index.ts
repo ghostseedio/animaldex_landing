@@ -153,6 +153,7 @@ import {gripPoint} from "@/ark-scene/map/grip";
 import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident} from "@/ark-scene/map/hamlet";
 import type {HomePlot} from "@/ark-scene/props/home-layout";
 import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
+import {gpuPort, maxTextureSize} from "@/ark-scene/gpu/ports";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
@@ -1311,7 +1312,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // (SHADOWS lane round 2: a stencil, so an animal's planar shadow is laid on the ground once, `planar-shadows.ts`.)
     const renderer = new WebGLRenderer({antialias: tier === "low", powerPreference: "high-performance", stencil: true});
     // (No draw call with nothing to draw: `runtime/empty-draws.ts`.)
-    skipEmptyDraws(renderer);
+    // (WEBGPU: the node renderer has no such draw call to wrap: its own draws skip an empty range.)
+    if (process.env.ARK_GPU !== "webgpu") skipEmptyDraws(renderer);
     // One frame is several passes: count them all (reset at the frame's start).
     renderer.info.autoReset = false;
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -1381,6 +1383,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // (The model caps stay the tier's own: past them an animal is drawn as its icon, never dropped; PERF 12-04 r3.)
     const caps = () => runtime.caps(tier, liteOn());
     const scene = new Scene();
+    // (WEBGPU: the node build's core takes the scene (its fog slot, `gpu/webgpu/fog.ts`); elsewhere nothing.)
+    gpuPort("core:scene", scene);
     holdTransform(scene); // (Never moved: its children are where they say. PERF 12-04.)
     // (A live view: the town's close-up detail fills in a few cells a frame after a jump, `islands/town/render/near.ts`.)
     TOWN_NEAR_LIVE.value = !options.recording;
@@ -16086,7 +16090,7 @@ const walkOf = (slug: string): number => {
             // texture), read in the same task (the drawing buffer is still there), and the screen's size put back.
             const ratio = drawRatio();
             const longest = Math.max(width, height) * ratio;
-            const scale = Math.max(1, Math.min(options.scale, 4096 / longest, renderer.capabilities.maxTextureSize / longest));
+            const scale = Math.max(1, Math.min(options.scale, 4096 / longest, maxTextureSize(renderer) / longest));
             const r = ratio * scale;
             renderer.setPixelRatio(r);
             renderer.setSize(width, height, false);

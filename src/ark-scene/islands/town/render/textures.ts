@@ -19,6 +19,7 @@ import {LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, type Texture, ty
 import type {KTX2Loader} from "three/examples/jsm/loaders/KTX2Loader.js";
 import {loadGroundTextures} from "@/ark-scene/ground-textures";
 import {readUntilIn} from "@/ark-scene/model-files";
+import {maxAnisotropy} from "@/ark-scene/gpu/ports";
 
 export const TOWN_LAYER = {asphalt: 0, slabs: 1, setts: 2, gravel: 3, blocks: 4, granite: 5} as const;
 /** Each layer's real size (m), Poly Haven's measured dimensions (true scale). */
@@ -84,7 +85,7 @@ function prepare(texture: Texture, renderer: WebGLRenderer, anisotropy: number):
     texture.wrapT = RepeatWrapping;
     texture.magFilter = LinearFilter;
     texture.minFilter = texture.mipmaps && texture.mipmaps.length > 1 ? LinearMipmapLinearFilter : LinearFilter;
-    texture.anisotropy = Math.min(anisotropy, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(anisotropy, maxAnisotropy(renderer));
     // Once uploaded, the transcoded levels are not needed in the JS heap (the phone's tightest budget).
     texture.onUpdate = () => {
         for (const level of texture.mipmaps ?? []) (level as {data: unknown}).data = new Uint8Array(0);

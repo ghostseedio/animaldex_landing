@@ -23,8 +23,9 @@ test("each embed twin exports what the module it stands in for exports", () => {
 test("the build swaps the twins in for the scene's bundle only and copies the files beside it", () => {
     const script = readFileSync("scripts/build-ark-bundle.mjs", "utf8");
     for (const piece of ['module: "collide/rock-meshes-data"', 'module: "positions/canopy-graph-data"', 'out: "rock-meshes.json"', 'out: "canopy-graph.json"', 'out: "canopy-graph-v3.json"', 'module: "mouths-data"', 'out: "mouths.json"', '{entry: "embed-entry.ts", out: "ark-scene.js", sourcemap: dev, lazyData: true}', "copyFileSync(path.join(root, \"src/ark-scene\", d.json)"]) assert.ok(script.includes(piece), piece);
-    // (Only the scene's bundle: a worker bundle never had them.)
-    assert.equal((script.match(/lazyData: true/g) ?? []).length, 1);
+    // (Only the scene's bundles, WebGL's and WebGPU's (`?gpu=webgpu`, 2026-12-05): a worker bundle never had them.)
+    assert.ok(script.includes('{entry: "embed-entry-webgpu.ts", out: "ark-scene-webgpu.js", lazyData: true, gpu: "webgpu"}'));
+    assert.equal((script.match(/lazyData: true/g) ?? []).length, 2);
     const ignored = readFileSync(".gitignore", "utf8");
     for (const file of ["/public/ark/rock-meshes.json", "/public/ark/canopy-graph.json", "/public/ark/canopy-graph-v3.json", "/public/ark/mouths.json"]) assert.ok(ignored.includes(file), file);
 });

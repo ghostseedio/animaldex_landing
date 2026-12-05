@@ -289,7 +289,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
 
     // No frame waits on a new shader (`hold.ts`): a mesh with a material never drawn is left out until its program is
     // compiled in parallel. Not in a recording (it waits for everything, and its pictures must not change).
-    const hold = recording ? null : new ShaderHold(ctx.renderer as unknown as HoldRenderer, ctx.scene, 3000);
+    // (WEBGPU: the node renderer compiles in the background itself, `compileAsync`; the hold wraps a WebGL renderer's draw.)
+    const hold = recording || process.env.ARK_GPU === "webgpu" ? null : new ShaderHold(ctx.renderer as unknown as HoldRenderer, ctx.scene, 3000);
     hold?.install();
     const compileHeld = () => {
         if (!hold) return;
@@ -433,7 +434,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         // skin again when the kind is next drawn. One sent again since is counted again.
         const onGpu = (slug: string) => {
             const map = ctx.library.get(slug)?.far?.map;
-            return Boolean(map && (ctx.renderer.properties.get(map) as {__webglTexture?: unknown}).__webglTexture);
+            // (WEBGPU: the node renderer keeps no such record: a far skin is never let go there yet.)
+            return Boolean(map && (process.env.ARK_GPU === "webgpu" || (ctx.renderer.properties.get(map) as {__webglTexture?: unknown}).__webglTexture));
         };
         farReleased.forEach((_, slug) => {
             if (onGpu(slug)) farReleased.delete(slug);
@@ -814,7 +816,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          */
         prepare(mesh: Mesh) {
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            const ready = materials.every((material) => (ctx.renderer.properties.get(material) as {currentProgram?: {isReady?: () => boolean}}).currentProgram?.isReady?.() === true);
+            // (WEBGPU: no program record to read: held and compiled ahead (`compileAsync`) like a new shader.)
+            const ready = process.env.ARK_GPU !== "webgpu" && materials.every((material) => (ctx.renderer.properties.get(material) as {currentProgram?: {isReady?: () => boolean}}).currentProgram?.isReady?.() === true);
             if (ready) return;
             const layers = mesh.layers.mask;
             mesh.layers.set(HELD_LAYER);

@@ -98,6 +98,16 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
             resolve(how);
         };
         const timer = setTimeout(() => finish("timeout"), timeoutMs);
+        // WEBGPU: the node renderer's own parallel compile (its pipelines made off the frame), awaited.
+        if (process.env.ARK_GPU === "webgpu") {
+            const nodes = renderer as unknown as {compileAsync?: (scene: Object3D, camera: Camera, target?: Object3D | null) => Promise<unknown>};
+            if (typeof nodes.compileAsync !== "function") {
+                finish("failed");
+                return;
+            }
+            nodes.compileAsync(scene, camera, lightsFrom).then(() => finish("ready"), () => finish("failed"));
+            return;
+        }
         try {
             const gl = renderer as unknown as {
                 compile?: (scene: Object3D, camera: Camera, target?: Object3D | null) => unknown;
