@@ -80,7 +80,7 @@ import {arkWildWorld, coastRadius, LAKE, RIVER, sampleGround} from "@/ark-scene/
 import {fallsSoundAt} from "@/ark-scene/islands/wild/falls";
 import {ageOf, speciesCare, type ArkAge} from "@/lib/ark-age";
 import {burstFlyer} from "@/ark-scene/burst-flyers";
-import {arkDayAt, hash32, islandHours, lightningAt, seaLevelAt, shoreAt, tideAt, unit, weatherAt, type ArkShore, type ArkTide, type ArkWeather} from "@/lib/ark-clock";
+import {ARK_SEA, arkDayAt, hash32, islandHours, lightningAt, seaLevelAt, shoreAt, tideAt, unit, weatherAt, type ArkShore, type ArkTide, type ArkWeather} from "@/lib/ark-clock";
 import {
     aboveTide,
     backToWindYaw,
@@ -335,7 +335,7 @@ export class ArkLiveliness {
         this.weather = weatherAt(nowMs, clock);
         this.tide = tideAt(nowMs);
         const live = {
-            seaLevel: seaLevelAt(nowMs, {mean: 0, springRange: 0.7}),
+            seaLevel: seaLevelAt(nowMs, ARK_SEA),
             wetness: this.weather.wetness,
             snow: this.weather.mountainSnowCover,
             wind: this.weather.wind,

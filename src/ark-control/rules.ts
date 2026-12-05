@@ -16,7 +16,7 @@ import type {Abilities} from "@/ark-control/species";
 import {CURRENT_MAX} from "@/ark-control/seahorse";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
 import {TOBOGGAN_MAX_RATIO} from "@/ark-scene/locomotion/toboggan";
-import {CELL, penKind, rockStandAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, rockStandAt, standingCell, standsOnTop, storedSurfaceOf, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {solidDistance, type Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
@@ -428,8 +428,12 @@ export function restingY(a: Abilities, mode: Mode, cell: TerrainCell, ground: nu
         case "ground":
         case "wade":
             return ground;
-        case "paddle":
-            return surfaceY(cell) - Math.min(a.floatSink, Math.max(cell.depth - 0.05, 0));
+        case "paddle": {
+            // (At sea its surface is the tide's (`terrain.ts` surfaceOf): the water over the bed is as much deeper or shallower.)
+            const top = surfaceY(cell);
+            const depth = cell.depth > 0 ? cell.depth + top - storedSurfaceOf(cell) : 0;
+            return top - Math.min(a.floatSink, Math.max(depth - 0.05, 0));
+        }
         case "burrow":
             return Math.max(Math.min(y, ground), ground - BURROW_DEPTH_M);
         default:

@@ -1,4 +1,5 @@
 import {test} from "node:test";
+import {seaLevelNow} from "@/ark-control/sea-level";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
@@ -170,7 +171,9 @@ test("practice in the water: a penguin walks in, dives, swims fast under water, 
     const leaps = run.filter((f, i) => f.clip === "leap" && run[i - 1]?.clip !== "leap");
     assert.ok(leaps.length >= 1, "porpoises");
     const airborne = run.filter((f) => f.clip === "leap");
-    assert.ok(airborne.some((f) => f.y > 0.03), `clear of the surface: ${Math.max(...airborne.map((f) => f.y))}`);
+    // (The sea's surface is the tide's now, `sea-level.ts`.)
+    const sea = seaLevelNow();
+    assert.ok(airborne.some((f) => f.y > sea + 0.03), `clear of the surface (${sea.toFixed(2)}): ${Math.max(...airborne.map((f) => f.y))}`);
     assert.ok(airborne.every((f) => f.mode === "swim" && f.clips?.[0] === "porpoise"));
     const travelled = Math.abs(run[run.length - 1].z - run[0].z);
     const leapLength = porpoiseLeap(run[run.length - 1].speed).length;

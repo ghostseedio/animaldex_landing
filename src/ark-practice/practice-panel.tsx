@@ -14,6 +14,8 @@ import {arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-ani
 import {arkDayEnergy} from "@/lib/ark-day-energy";
 import {lazy, Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+import {ARK_ENV} from "@/ark-scene/glsl";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import {abilitiesOf} from "@/ark-control/species";
 import {CentredTerrain, practiceWildSource, type IslandPens} from "@/ark-practice/terrain";
@@ -342,6 +344,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
 
     const stop = useCallback(() => {
         running.current = null;
+        setSeaLevelSource(null);
         scene()?.setPuppet?.(null);
         setSteering(null);
         setHud(null);
@@ -374,6 +377,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const at = override ?? handle.puppetStart?.(animal.id) ?? drawn;
             let room: PracticeRoom;
             const terrain = practiceTerrain(world, pens);
+            // (PC-FEEL: it floats on the sea as the scene draws it now, the tide's level, `sea-level.ts`.)
+            setSeaLevelSource(() => ARK_ENV.seaLevel.value);
             try {
                 room = practiceRoom(handle, animal, world, terrain, at, (line) => console.info(line));
                 // (SENSES, owner 12-04: practice senses as the engine would with every sense switch on: nothing is recorded.)
@@ -383,6 +388,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 console.error("[ark practice] refused", animal.model_slug, at, world.island, error);
                 if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeError?: unknown}).__arkPracticeError = {slug: animal.model_slug, at, island: world.island, error: String((error as Error)?.stack ?? error)};
                 say(/out of the water/.test(String(error)) ? "It can't be steered from where it is (out of the water)" : "It can't be steered just now");
+                setSeaLevelSource(null);
                 return;
             }
             if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeCanopy?: unknown}).__arkPracticeCanopy = (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r);
@@ -824,7 +830,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     }, [steering, press, stop]);
 
     // Leaving the page: the animal goes back to its own life.
-    useEffect(() => () => void scene()?.setPuppet?.(null), [scene]);
+    useEffect(() => () => {
+        setSeaLevelSource(null);
+        scene()?.setPuppet?.(null);
+    }, [scene]);
 
     const stickDown = (event: React.PointerEvent<HTMLDivElement>) => {
         event.currentTarget.setPointerCapture(event.pointerId);

@@ -29,6 +29,7 @@ import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {limbLinesOf} from "@/ark-control/limb-lines";
+import {seaLevelNow} from "@/ark-control/sea-level";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
 import {isDrawnPart, RockSurfaces, tiltOnto, type StoredRocks} from "@/ark-control/rock-surfaces";
 
@@ -676,9 +677,22 @@ const WATER_POINT_MODES: ReadonlySet<string> = new Set(["ground", "wade", "paddl
  * wetland pool's surface stored at the sea's 0 under its 0.96 m water; a river's or a lake's shallows where the drawn
  * level's nearest lattice corner is dry: 186 of 3,000 points in the wild island's fresh water, up to 5.7 m off).
  */
-export const surfaceOf = (cell: TerrainCell) => {
+export const storedSurfaceOf = (cell: TerrainCell) => {
     const top = cell.height + cell.depth;
     return cell.surface !== undefined && cell.surface >= top - 0.05 ? cell.surface : top;
+};
+
+/** The sea's cells (salt water at its mean level, never a tank's): their surface is the tide's now. */
+const SEA_MEAN_M = 0.05;
+
+/**
+ * A wet cell's water surface now (m): `storedSurfaceOf`, and at sea the tide's level (`sea-level.ts`, the sea as the
+ * scene draws it: PC-FEEL, a duck landed on the sea sat under it at high water), never under its bed.
+ */
+export const surfaceOf = (cell: TerrainCell) => {
+    const stored = storedSurfaceOf(cell);
+    if (cell.water !== WATER_KIND.SALT || cell.tank !== undefined || Math.abs(stored) > SEA_MEAN_M) return stored;
+    return Math.max(stored + seaLevelNow(), cell.height);
 };
 /** The water at a point this deep (m) or less is its edge: dry land to a body on its feet (`waterAtPoint`). */
 export const SHORE_DRY_M = 0.005;
@@ -715,7 +729,8 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
             const c = terrain.cell(mx, mz);
             if (!c || c.flags & CELL.DECK || poolCell(terrain, mx, mz)) continue;
             if (c.depth > 0) {
-                const level = surfaceOf(c);
+                // (The stored level: the cell made here reads the tide once, `surfaceOf`.)
+                const level = storedSurfaceOf(c);
                 const w = (di ? tx : 1 - tx) * (dj ? tz : 1 - tz);
                 sum += w * level;
                 weight += w;

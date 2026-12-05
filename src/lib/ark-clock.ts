@@ -239,6 +239,13 @@ export type ArkSeaConfig = {
     springRange: number;
 };
 
+/**
+ * The Ark's sea (m): its mean at the scene's water plane, ±0.35 m at springs. One for the scene's drawn sea
+ * (`liveliness-scene.ts`) and the steered movers' and the server's (`ark-control/sea-level.ts`), so a duck floats on the
+ * sea as drawn at every tide.
+ */
+export const ARK_SEA: ArkSeaConfig = {mean: 0, springRange: 0.7};
+
 /** The sea-level adapter: what the water plane's height should be now. */
 export function seaLevelAt(ms: number, config: ArkSeaConfig): number {
     return config.mean + (tideAt(ms).height * config.springRange) / 2;

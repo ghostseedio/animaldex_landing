@@ -104,6 +104,14 @@ export const CLIMBER_SLOPE = 1.5;
 
 const OWL = /(?:^|-)owl(?:et)?(?:-|$)/;
 const SEABIRD = /(?:^|-)(?:gull|tern|gannet|booby|pelican|puffin|cormorant|shag|shearwater|petrel|albatross|frigatebird|skua|osprey|fish-eagle|kingfisher|noddy|tropicbird|murre|guillemot|razorbill|auk|prion|fulmar)(?:-|$)/;
+/**
+ * The seabirds that sit on the sea (PC-FEEL, coordinator 70 2026-12-05: "test duck, mallard, gull and pelican landing on
+ * the sea"): webbed feet and waterproof plumage, at rest afloat between flights (Audubon, "Webbed Feet Are an
+ * Evolutionary Hit": the gulls among the web-footed swimmers). Their records' moves leave swimming out, so a steered gull
+ * could not land on the sea at all. Not a frigatebird (its feathers are not waterproof: it never lands on the water,
+ * Audubon "Why frigatebirds can't float"), a tern, an osprey, a fish eagle, a kingfisher: they plunge and fly off.
+ */
+const SEA_RESTER = /(?:^|-)(?:gull|kittiwake|gannet|booby|puffin|shearwater|petrel|albatross|fulmar|prion|murre|guillemot|razorbill|auk|skua)(?:-|$)/;
 const RAPTOR = /(?:^|-)(?:eagle|hawk|falcon|kestrel|kite|buzzard|harrier|osprey|goshawk|sparrowhawk|merlin|hobby|caracara|condor|vulture)(?:-|$)/;
 /**
  * Digging along under the ground is for the true burrowers (design §4.1's list): the data's secondary `burrow` mostly
@@ -315,7 +323,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // (PC-FEEL, owner 2026-12-04: "landing on water must put a swimmer (ducks, grebes, coots, swans, pelicans) AT the
     // surface, floating". A bird the scene floats on the water by its kind (`sea-depth.ts` floatLine: a pelican, a
     // cormorant) swims though its record's moves leave it out: a pelican flew down to a lake and could not land on it.)
-    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim") || frogSwims(slug) || (canFly && floatsOn(profile.water)));
+    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim") || frogSwims(slug) || (canFly && (floatsOn(profile.water) || SEA_RESTER.test(slug))));
     const gills = canSwim && !walks && !canFly && (body === "f" || (Boolean(depth) && !(depth?.breathes ?? false) && !profile.breathes));
     const breathes = canSwim && !gills;
     // (Lane SURFACES: a climber the behaviour data leaves without its climb move, a cat, a raccoon: `climb-speeds.json` climbs.)
