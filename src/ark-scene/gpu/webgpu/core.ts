@@ -3,7 +3,7 @@
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
 import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
-import {registerGpuPort} from "@/ark-scene/gpu/ports";
+import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 
@@ -232,3 +232,6 @@ registerGpuPort("core:scene", (scene) => {
     sun = null;
     bindArkFogScene(scene as Scene);
 });
+
+/** How many node materials the renderer has built so far (the desktop's tier check leaves out frames that built one). */
+registerGpuService<(renderer: unknown) => number>("core:builds", (renderer) => (renderer as {_nodes?: {nodeBuilderCache?: Map<unknown, unknown>}})._nodes?.nodeBuilderCache?.size ?? 0);

@@ -161,7 +161,7 @@ import {gripPoint} from "@/ark-scene/map/grip";
 import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident} from "@/ark-scene/map/hamlet";
 import type {HomePlot} from "@/ark-scene/props/home-layout";
 import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
-import {gpuPort, maxTextureSize} from "@/ark-scene/gpu/ports";
+import {gpuPort, gpuService, maxTextureSize} from "@/ark-scene/gpu/ports";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
@@ -16430,6 +16430,9 @@ const walkOf = (slug: string): number => {
         return settledYet;
     };
     const measured: number[] = [];
+    // WEBGPU: how many node materials the renderer has built (`core:builds`): a frame that built one says nothing of the tier.
+    const nodeBuilds = gpuService<(renderer: unknown) => number>("core:builds");
+    let builtBefore = 0;
     /** PERF-WEB FRAME-1: frames drawn before this (ms) are not judged by the tier checks (a relayout waited in them). */
     let tierJudgedFrom = 0;
     /**
@@ -16988,6 +16991,17 @@ const walkOf = (slug: string): number => {
                 if (startedAt < tierJudgedFrom && measureFrom) {
                     measureFrom = Math.max(measureFrom, tierJudgedFrom);
                     measured.length = 0;
+                }
+                // (WEBGPU: frames that built node materials (50-400 ms each) say nothing of the tier, and a drop then
+                // built every material again for the sun's shadow going (its lights' key): measured again after. The
+                // first view on the real snapshot dropped medium -> low at 48 s, 300 builds over again.)
+                const built = nodeBuilds ? nodeBuilds(renderer) : 0;
+                if (built !== builtBefore) {
+                    builtBefore = built;
+                    if (measureFrom) {
+                        measureFrom = Math.max(measureFrom, performance.now() + 600);
+                        measured.length = 0;
+                    }
                 }
                 if (!forced && tier !== "low" && measureFrom && startedAt > measureFrom && runtime.uncapped()) {
                     measured.push(interval);
