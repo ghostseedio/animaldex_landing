@@ -188,7 +188,7 @@ const FLY_PRIORS: Array<[(row: TextRow) => boolean, Prior]> = [
     // no source was found to quote (the leaf chafers, Rutelinae: the green chafer Anomala cupripes and the Japanese beetle
     // Popillia japonica; Wikipedia's pages for them say nothing of flight), the kind is left without, never guessed.)
     [(r) => r.family_name === "Coccinellidae", prior("Coccinellidae (ladybirds)", "flies", "https://en.wikipedia.org/wiki/Coccinellidae", "Coccinellids mostly fly during the day.")],
-    [(r) => r.family_name === "Lampyridae", prior("Lampyridae (fireflies)", "flies (the males)", "https://en.wikipedia.org/wiki/Firefly", "the unique courtship flash patterns emitted by flying males in search of females.")],
+    [(r) => r.family_name === "Lampyridae", prior("Lampyridae (fireflies)", "flies, the males", "https://en.wikipedia.org/wiki/Firefly", "the unique courtship flash patterns emitted by flying males in search of females.")],
     [(r) => r.family_name === "Lucanidae", prior("Lucanidae (stag beetles)", "flies", "https://en.wikipedia.org/wiki/Stag_beetle", "typically feeling the need to fly from one location to another.")],
     [(r) => r.family_name === "Scarabaeidae" && DYNASTINAE.has(r.slug ?? ""), prior("Dynastinae (rhinoceros beetles: Dynastes, Chalcosoma, Megasoma, Oryctes)", "flies", "https://en.wikipedia.org/wiki/Dynastinae", "allowing the rhinoceros beetle to fly, although not very efficiently owing to its large size.")],
     [(r) => r.family_name === "Scarabaeidae" && r.slug === "rainbow-scarab", prior("Phanaeus (rainbow scarabs)", "flies", "https://en.wikipedia.org/wiki/Phanaeus_(beetle)", "They are excellent diggers and good fliers.")],
