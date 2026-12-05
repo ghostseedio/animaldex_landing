@@ -705,11 +705,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * Practice (PC-FEEL catch coherence, 12-05): its catch, dead for this practice only: the living one hidden, its body
      * laid where it fell, its meal the engine's (`meals.ts` mealPlan: `seconds` of eating); null: not drawn.
      */
-    practiceCaught?: (preyId: string, hunterId: string) => {seconds: number} | null;
+    practiceCaught?: (preyId: string, hunterId: string) => {seconds: number; feed: {x: number; z: number; yaw: number}} | null;
     /** Practice over: its catches back to their own lives, their bodies gone. */
     practiceCaughtClear?: () => void;
-    /** PC-FEEL catch coherence: its meal starts: the carcass laid across its front, its flank at the hunter's mouth. */
-    practiceMealAt?: (preyId: string, hunterId: string) => void;
+    /** PC-FEEL catch coherence: its hunter could not walk up to it: practice's carcass laid at the hunter's mouth where it stands. */
+    practiceCarcassAtMouth?: (preyId: string, hunterId: string) => void;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**

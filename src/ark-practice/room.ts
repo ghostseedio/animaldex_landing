@@ -188,7 +188,30 @@ export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
 export const CAUGHT_PRACTICE = "Caught (practice): steer live for real catches";
 
 /** Its meal on its practice catch: the engine's feed (`meals.ts` mealPlan: seconds of eating), and Fed as eaten to now. */
-export type PracticeMeal = {preyId: string; seconds: number; from: number; started: number | null};
+export type PracticeMeal = {
+    preyId: string;
+    seconds: number;
+    from: number;
+    started: number | null;
+    /** Where it stands to eat, facing its kill (the page's, `meal-acts.ts` practiceCarcass); null: where it is. */
+    feed: {x: number; z: number; yaw: number} | null;
+    /** It has walked up to its kill and faces it (or gave up trying: `MEAL_APPROACH_MS`). */
+    ready: boolean;
+    /** A key held from the hunt (not a new push) when the walk up began. */
+    held: boolean | null;
+    /** Its nearest to its spot yet (m) and when it got there (ms): no nearer for `MEAL_STUCK_MS`, it is stuck. */
+    best: number;
+    bestAt: number;
+};
+
+/** At most this long (ms) walking up to its kill before it eats where it is. */
+export const MEAL_APPROACH_MS = 6000;
+/** No nearer its spot for this long (ms; turning round to it takes a big cat about a second): something is in its way. */
+const MEAL_STUCK_MS = 2500;
+/** Near enough its spot to eat (m). */
+const MEAL_STAND_M = 0.12;
+/** How fast it turns on the spot to face its kill (rad/s). */
+const MEAL_TURN_RAD_S = 2.5;
 
 /** Why Eat eggs does nothing: no nest its kind raids near. */
 export const EGGS_WHY = "Eat eggs: no eggs it eats within 80 m";
@@ -569,8 +592,8 @@ export class PracticeRoom {
     huntLine: string | null = null;
     /** The owner, 12-05: told of its own catch (the prey's id), for the page's live log. */
     onCaught: ((preyId: string) => void) | null = null;
-    /** Its meal on a practice catch starts (the catch moment over, it stopped): the page lays the carcass at its mouth. */
-    onMealStart: ((preyId: string) => void) | null = null;
+    /** It could not walk up to its kill: the page lays the kill at its mouth where it stands. */
+    onMealStuck: ((preyId: string) => void) | null = null;
     /** Its hunt went on to another prey (its id): the page's prey focus follows (coordinator 70's Hunt focus). */
     onRetarget: ((preyId: string) => void) | null = null;
     private huntLineUntil = 0;
@@ -916,6 +939,7 @@ export class PracticeRoom {
         if (this.stepMoment()) input = NO_INPUT;
         if (this.hunt) input = this.huntInput(input, now);
         else if (this.raid) input = this.raidInput(input, now);
+        else if (this.meal && !this.meal.ready && now >= this.meal.from) input = this.mealApproach(input, now, dt);
         else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
         // (PC-FEEL item 4: F in the air flies it to the nearest branch in reach and down onto it; SURFACES' `takeBranch`
         // perches it there.)
@@ -2106,9 +2130,8 @@ export class PracticeRoom {
         const pushing = input.amount > 0.1;
         // (Its meal: after the catch moment, eating till the engine's feed is over or it is steered away.)
         const meal = this.meal;
-        if (meal && meal.started === null && !this.active && now >= meal.from) {
+        if (meal && meal.started === null && meal.ready && !this.active && now >= meal.from) {
             meal.started = now;
-            this.onMealStart?.(meal.preyId);
             if (this.feedShow) {
                 const steps = this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds}));
                 this.active = {behaviour: {...this.feedShow, steps, seconds: meal.seconds}, since: now, held: pushing};
@@ -2132,10 +2155,52 @@ export class PracticeRoom {
      * Catch coherence: the meal on its practice catch, the engine's feed (`meals.ts` mealPlan: its seconds of eating) from
      * the page, which lays the carcass down. It eats once the catch moment is over; any new push or a jump ends it.
      */
-    eatCatch(preyId: string, seconds: number, now: number): void {
+    eatCatch(preyId: string, seconds: number, now: number, feed: {x: number; z: number; yaw: number} | null = null): void {
         if (!this.caught.has(preyId) || !(seconds > 0)) return;
         const after = this.active?.behaviour === this.catchShow ? (this.active!.since + this.catchShow!.seconds * 1000) : now;
-        this.meal = {preyId, seconds, from: Math.max(after, now), started: null};
+        this.meal = {preyId, seconds, from: Math.max(after, now), started: null, feed, ready: feed === null, held: null, best: Infinity, bestAt: now};
+    }
+
+    /**
+     * Coordinator 70, 12-05: "move the HUNTER to the carcass". After the catch moment it walks up to where it eats (its
+     * muzzle over the body's middle) and turns to face it; then it eats. A new push takes it off (no meal); a key still held
+     * from the hunt does not.
+     */
+    private mealApproach(player: ControlInput, now: number, dt: number): ControlInput {
+        const meal = this.meal!;
+        const pushing = player.amount > 0.1;
+        meal.held ??= pushing;
+        if (!pushing) meal.held = false;
+        if (pushing && !meal.held) {
+            this.meal = null;
+            return player;
+        }
+        const feed = meal.feed;
+        const m = this.mover;
+        if (!feed || m.mode !== "ground") {
+            meal.ready = true;
+            return NO_INPUT;
+        }
+        const dx = feed.x - m.x;
+        const dz = feed.z - m.z;
+        const d = Math.hypot(dx, dz);
+        if (d < meal.best - 0.05) {
+            meal.best = d;
+            meal.bestAt = now;
+        }
+        // (Something in its way, or too long at it: it eats where it stands, and the page lays its kill at its mouth.)
+        if (d > MEAL_STAND_M && (now - meal.bestAt > MEAL_STUCK_MS || now - meal.from > MEAL_APPROACH_MS)) {
+            meal.ready = true;
+            this.onMealStuck?.(meal.preyId);
+            return NO_INPUT;
+        }
+        if (d > MEAL_STAND_M) return {...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: d < 0.8 ? 0.3 : 0.6};
+        // (There: it turns on the spot to face its kill, at its turning rate's pace, then eats.)
+        const off = Math.atan2(Math.sin(feed.yaw - m.yaw), Math.cos(feed.yaw - m.yaw));
+        const turn = Math.sign(off) * Math.min(Math.abs(off), MEAL_TURN_RAD_S * Math.min(dt, 0.1));
+        this.mover = {...m, yaw: m.yaw + turn, speed: 0};
+        if (Math.abs(off) < 0.12) meal.ready = true;
+        return NO_INPUT;
     }
 
     /** How far through its meal it is (0…1), eating now; null: not eating. */

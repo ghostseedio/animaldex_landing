@@ -443,11 +443,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 handle.steeredAct?.({id: `practice:${animal.id}:${Date.now()}`, animalId: animal.id, by: null, mine: true, otherId: preyId, act: {kind: "hunt", ate: true}});
                 // (Catch coherence, 12-05: dead for this practice, its body where it fell, and the hunter eats it.)
                 const meal = handle.practiceCaught?.(preyId, animal.id) ?? null;
-                if (meal) room.eatCatch(preyId, meal.seconds, performance.now());
+                if (meal) room.eatCatch(preyId, meal.seconds, performance.now(), meal.feed);
             };
-            // (Coordinator 70, 12-05: "prey at the mouth": it eats with its mouth on the carcass, wherever the catch's
-            // lunge left it.)
-            room.onMealStart = (preyId) => handle.practiceMealAt?.(preyId, animal.id);
+            room.onMealStuck = (preyId) => handle.practiceCarcassAtMouth?.(preyId, animal.id);
             setButtons(room.buttons);
             setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);
@@ -698,7 +696,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 scene()?.leaveMark?.(`practice:${moment.key}`, {x: moment.x, z: moment.z, yaw: moment.yaw, length: run.room.a.D, slug: run.animal.model_slug, kind: moment.kind, at: moment.start});
             }
             // (Development: the room's frame now, for the probes.)
-            if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeFrame?: unknown}).__arkPracticeFrame = run.frame;
+            if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeFrame?: unknown}).__arkPracticeFrame = run.frame; (window as unknown as {__arkPracticeRoom?: unknown}).__arkPracticeRoom = run.room;
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;

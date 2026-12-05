@@ -115,18 +115,54 @@ function clearSpot(from: {x: number; z: number}, bearing: number, distance: numb
 
 /** The meal's script from the catch (pure). */
 /**
- * Where a carcass lies for a hunter standing where it is to eat it (PC-FEEL catch coherence, coordinator 70 12-05: "prey
- * at the mouth"; a big cat lies or crouches at its kill, forepaws on it, head down at the flank). On its side across the
- * hunter's front, its back to the hunter and its legs away (none under the hunter's forelegs), its middle under the
- * hunter's mouth (`mouth`, its model's foremost point, `forward` and `side` in metres; else 0.45 of its length, as
- * `mealScript` lays one): its upper flank under the muzzle, its near side at the hunter's forepaws. A body yawed a quarter
- * turn to the hunter's left and rolled with `lying` -1 has its legs (its local -x as it rolls) away from the hunter.
+ * A practice catch's carcass and where its hunter eats it (PC-FEEL catch coherence, coordinator 70 12-05: "prey at the
+ * mouth"; "the carcass FLOATS on the slope"; "move the HUNTER to the carcass"; a big cat lies or crouches at its kill,
+ * forepaws on it, head down at the flank). The body lies where it fell, on its side across the way the hunter came at it,
+ * its back to the hunter and its legs away (none under the hunter's forelegs); the hunter walks up to stand with its
+ * muzzle over the body's middle: its mouth's reach (`mouth`, its model's foremost point, else 0.45 of its length, as
+ * `mealScript` lays one) back from it, facing it. A body yawed a quarter turn to the hunter's left and rolled with `lying`
+ * -1 has its legs (its local -x as it rolls) away from the hunter.
  */
-export function carcassAtMouth(hunter: {x: number; z: number; yaw: number}, mouth: {forward: number; side: number} | null, hunterLength: number): {x: number; z: number; yaw: number; lying: -1} {
-    const ahead = mouth?.forward ?? hunterLength * 0.45;
-    const side = mouth?.side ?? 0;
-    const {x, z, yaw} = hunter;
-    return {x: x + Math.sin(yaw) * ahead + Math.cos(yaw) * side, z: z + Math.cos(yaw) * ahead - Math.sin(yaw) * side, yaw: wrap(yaw + Math.PI / 2), lying: -1};
+export function practiceCarcass(hunter: {x: number; z: number; yaw: number}, fell: {x: number; z: number}, mouth: {forward: number} | null, hunterLength: number): {carcass: {x: number; z: number; yaw: number; lying: -1}; feed: {x: number; z: number; yaw: number}} {
+    const dx = fell.x - hunter.x;
+    const dz = fell.z - hunter.z;
+    const way = Math.hypot(dx, dz) > 0.1 ? Math.atan2(dx, dz) : hunter.yaw;
+    // (Its head down to the body: its mouth reaches a little short of where it is standing tall, `FEED_REACH`.)
+    const reach = (mouth?.forward ?? hunterLength * 0.45) * FEED_REACH;
+    return {
+        carcass: {x: fell.x, z: fell.z, yaw: wrap(way + Math.PI / 2), lying: -1},
+        feed: {x: fell.x - Math.sin(way) * reach, z: fell.z - Math.cos(way) * reach, yaw: way}
+    };
+}
+
+/** Its mouth's reach with its head down at a kill, of its reach standing (its neck bent down and in). */
+export const FEED_REACH = 0.9;
+
+/**
+ * A carcass on the ground as it slopes (coordinator 70, 12-05: "sample the ground under its whole body (head, middle,
+ * rump), pitch and roll it to the slope, no gap over 3 cm, never through the ground"): its base the ground's plane under
+ * its middle (never under the ground there), pitched along its length (head to rump, `length`) and rolled across its
+ * lying depth (`depth`, its back to its legs) as the ground runs. Pitch as the scene's (`slopePitch`: + nose down) and
+ * roll as its Euler's (YXZ, + its up toward its local -x), added to its lying roll.
+ */
+export function groundedCarcass(c: {x: number; z: number; yaw: number}, length: number, depth: number, ground: (x: number, z: number) => number): {base: number; pitch: number; roll: number} {
+    const half = Math.max(length * 0.45, 0.05);
+    const side = Math.max(depth * 0.5, 0.05);
+    const fx = Math.sin(c.yaw);
+    const fz = Math.cos(c.yaw);
+    // (Its local +x: the yaw's right-hand side, (cos, -sin).)
+    const sx = Math.cos(c.yaw);
+    const sz = -Math.sin(c.yaw);
+    const head = ground(c.x + fx * half, c.z + fz * half);
+    const rump = ground(c.x - fx * half, c.z - fz * half);
+    const plusX = ground(c.x + sx * side, c.z + sz * side);
+    const minusX = ground(c.x - sx * side, c.z - sz * side);
+    const middle = ground(c.x, c.z);
+    // (Up to 57°: steeper ground than that is a face nothing lies on.)
+    const limit = 1;
+    const pitch = Math.max(Math.min(Math.atan2(rump - head, half * 2), limit), -limit);
+    const roll = Math.max(Math.min(Math.atan2(plusX - minusX, side * 2), limit), -limit);
+    return {base: Math.max((head + rump + plusX + minusX) / 4, middle), pitch, roll};
 }
 
 export function mealScript(plan: MealPlan, c: MealCatch): MealScript {

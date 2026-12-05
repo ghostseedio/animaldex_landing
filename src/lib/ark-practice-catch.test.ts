@@ -5,7 +5,8 @@ import {NO_INPUT} from "@/ark-control/movement";
 import {CAUGHT_PRACTICE, PracticeRoom} from "@/ark-practice/room";
 import {withPracticeMeal} from "@/ark-practice/practice-panel";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
-import {carcassAtMouth} from "@/ark-scene/meal-acts";
+import {FEED_REACH, groundedCarcass, practiceCarcass} from "@/ark-scene/meal-acts";
+import {Euler, Vector3} from "three";
 
 /**
  * PC-FEEL catch coherence (the owner via coordinator 70, 12-05, angry: a practice tiger "caught" a limpkin that walked on
@@ -83,33 +84,85 @@ test("practice: it eats its catch for the engine's feed, after the catch moment;
 test("the scene: a practice catch held (not drawn, no one's prey), its body laid down; all back when practice stops", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}e\.held = true;[\s\S]{0,200}return \{seconds: plan\.feedSeconds\};/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,2600}e\.held = true;[\s\S]{0,600}return \{seconds: plan\.feedSeconds, feed\};/);
     assert.match(scene, /practiceCaughtClear: \(\) => \{[\s\S]{0,300}alive\.held = false;/);
     assert.match(panel, /handle\.practiceCaught\?\.\(preyId, animal\.id\)[\s\S]{0,120}room\.eatCatch\(preyId, meal\.seconds/);
     assert.equal(panel.match(/practiceCaughtClear\?\.\(\)/g)?.length, 2, "on Stop and on leaving the page");
 });
 
-test("prey at the mouth (coordinator 70, 12-05): the carcass across the hunter's front, its middle under the mouth, its back to the hunter", () => {
-    // A tiger at the origin facing +x (yaw π/2), its mouth 0.72 m ahead.
-    const lie = carcassAtMouth({x: 0, z: 0, yaw: Math.PI / 2}, {forward: 0.72, side: 0}, 1.54);
-    assert.ok(Math.abs(lie.x - 0.72) < 1e-9 && Math.abs(lie.z) < 1e-9, "under the mouth");
-    // Across: its body's axis at right angles to the hunter's.
-    assert.ok(Math.abs(Math.cos(lie.yaw - Math.PI / 2)) < 1e-9);
-    // Rolled with lying -1 a body's legs go to its local -x: (−cos yaw, sin yaw) in the world, away from the hunter (+x).
-    assert.equal(lie.lying, -1);
-    const legs = {x: -Math.cos(lie.yaw), z: Math.sin(lie.yaw)};
-    assert.ok(legs.x > 0.99, "legs away from the hunter");
-    // No mouth known: 0.45 of its length ahead, as the meal script lays one.
-    assert.ok(Math.abs(carcassAtMouth({x: 0, z: 0, yaw: 0}, null, 2).z - 0.9) < 1e-9);
+test("prey at the mouth (coordinator 70, 12-05): it lies where it fell, across the way its hunter came, back to it; the hunter stands with its muzzle over its middle", () => {
+    // A tiger at the origin, its kill fallen 2 m off along +x; its mouth 0.72 m ahead of its middle.
+    const {carcass, feed} = practiceCarcass({x: 0, z: 0, yaw: 0}, {x: 2, z: 0}, {forward: 0.72}, 1.54);
+    assert.deepEqual([carcass.x, carcass.z], [2, 0], "where it fell");
+    assert.ok(Math.abs(Math.cos(carcass.yaw - Math.PI / 2)) < 1e-9, "across the way it came");
+    // Rolled with lying -1 a body's legs go to its local -x, (−cos yaw, sin yaw) in the world: away from the hunter (+x).
+    assert.equal(carcass.lying, -1);
+    assert.ok(-Math.cos(carcass.yaw) > 0.99, "legs away from the hunter");
+    // Its feed spot: its mouth's reach (head down) back from the middle, facing it.
+    assert.ok(Math.abs(feed.x - (2 - 0.72 * FEED_REACH)) < 1e-9 && Math.abs(feed.z) < 1e-9 && Math.abs(feed.yaw - Math.PI / 2) < 1e-9, JSON.stringify(feed));
+    // No mouth known: 0.45 of its length, as the meal script lays one.
+    assert.ok(Math.abs(practiceCarcass({x: 0, z: 0, yaw: 0}, {x: 0, z: 3}, null, 2).feed.z - (3 - 0.9 * FEED_REACH)) < 1e-9);
 });
 
-test("practice's carcass is laid at the meal's start, under the hunter's mouth as drawn (or its mover's estimate)", () => {
-    const room = readFileSync("src/ark-practice/room.ts", "utf8");
+test("on a slope the carcass lies on the ground: head, middle, rump and both sides within 3 cm of it, none under it", () => {
+    // A hillside rising 0.5 m a metre to +x and 0.25 m a metre to +z (27° and 14°), and a deer 1.85 m long lying 0.5 m deep.
+    const ground = (x: number, z: number) => 10 + 0.5 * x + 0.25 * z;
+    for (const yaw of [0, 0.7, Math.PI / 2, 2.4, -1.2]) {
+        const c = {x: 3, z: -2, yaw};
+        const lie = groundedCarcass(c, 1.85, 0.5, ground);
+        const euler = new Euler(lie.pitch, yaw, lie.roll, "YXZ");
+        // Its body's points as it lies (its own frame: +z its head, ±x its back and legs side), turned as drawn.
+        for (const [px, pz] of [[0, 0.8325], [0, -0.8325], [0.25, 0], [-0.25, 0], [0, 0]]) {
+            const p = new Vector3(px, 0, pz).applyEuler(euler);
+            const gap = lie.base + p.y - ground(c.x + p.x, c.z + p.z);
+            assert.ok(Math.abs(gap) <= 0.03, `yaw ${yaw}: point (${px}, ${pz}) ${gap.toFixed(3)} m off the ground`);
+        }
+    }
+    // Over a crest the middle stands highest: never under the ground there.
+    const crest = (x: number, z: number) => 5 - 0.3 * Math.abs(x);
+    assert.ok(groundedCarcass({x: 0, z: 0, yaw: Math.PI / 2}, 1.8, 0.5, crest).base >= 5);
+});
+
+test("practice: after the catch it walks up to its kill and turns to face it, then eats; a new push takes it off", () => {
+    const {r} = caughtRoom();
+    let t = 1e5;
+    let f = r.step(NO_INPUT, 1 / 60, t);
+    const feed = {x: f.x - 1.2, z: f.z + 0.9, yaw: Math.PI};
+    r.eatCatch("prey-1", 30, t, feed);
+    for (let i = 0; i < 60 * 6 && r.eating === null; i++) f = r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    assert.ok(r.eating !== null, "it eats once there");
+    assert.ok(Math.hypot(f.x - feed.x, f.z - feed.z) < 0.2, `at its spot: ${Math.hypot(f.x - feed.x, f.z - feed.z).toFixed(2)} m`);
+    assert.ok(Math.abs(Math.atan2(Math.sin(f.yaw - feed.yaw), Math.cos(f.yaw - feed.yaw))) < 0.15, `facing its kill: ${f.yaw}`);
+    // A key held from the hunt does not stop the walk up; a new push does.
+    const again = caughtRoom().r;
+    let u = 1e5;
+    let g = again.step(NO_INPUT, 1 / 60, u);
+    again.eatCatch("prey-1", 30, u, {x: g.x + 2, z: g.z, yaw: Math.PI / 2});
+    for (let i = 0; i < 20; i++) g = again.step({...NO_INPUT, dirX: 0, dirZ: 1, amount: 1}, 1 / 60, (u += 1000 / 60));
+    for (let i = 0; i < 5; i++) g = again.step(NO_INPUT, 1 / 60, (u += 1000 / 60));
+    for (let i = 0; i < 5; i++) g = again.step({...NO_INPUT, dirX: 0, dirZ: 1, amount: 1}, 1 / 60, (u += 1000 / 60));
+    for (let i = 0; i < 60 * 8; i++) again.step(NO_INPUT, 1 / 60, (u += 1000 / 60));
+    assert.equal(again.eating, null, "steered off: no meal");
+});
+
+test("the page lays practice's carcass where it fell, grounded, and hands the room its feed spot; stuck, at its mouth", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(room, /meal\.started = now;\s*this\.onMealStart\?\.\(meal\.preyId\);/);
-    assert.match(panel, /room\.onMealStart = \(preyId\) => handle\.practiceMealAt\?\.\(preyId, animal\.id\);/);
-    assert.match(scene, /practiceMealAt: \(preyId: string, hunterId: string\) => \{[\s\S]{0,900}carcassAtMouth\(at, mouthOfModel\(me\) \?\? null, me\.length\)/);
-    assert.match(scene, /practiceEating\?\.hunterId === animal\.id\) && level === "near"/);
-    assert.match(scene, /Math\.hypot\(m\.x - own\.x, m\.z - own\.z\) <= 2 \* entry\.length \+ 2\) layAtMouth/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}practiceCarcass\(from, \{x: there\.x, z: there\.z\}[\s\S]{0,400}layCarcass\(ghost, carcass\);/);
+    assert.match(scene, /const layCarcass = [\s\S]{0,300}groundedCarcass\(carcass, ghost\.length, 0\.4 \* ghost\.length/);
+    assert.match(scene, /practiceCarcassAtMouth: [\s\S]{0,700}layCarcass\(ghost, practiceCarcass\(at, fell/);
+    assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed\)/);
+    assert.match(panel, /room\.onMealStuck = \(preyId\) => handle\.practiceCarcassAtMouth\?\.\(preyId, animal\.id\)/);
+});
+
+test("practice: a kill it cannot walk up to (too far, or in its way) is eaten where it stands, the page told to lay it at its mouth", () => {
+    const {r} = caughtRoom();
+    let t = 1e5;
+    const f = r.step(NO_INPUT, 1 / 60, t);
+    const stuck: string[] = [];
+    r.onMealStuck = (id) => stuck.push(id);
+    r.eatCatch("prey-1", 30, t, {x: f.x + 60, z: f.z, yaw: Math.PI / 2});
+    for (let i = 0; i < 60 * 9 && r.eating === null; i++) r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    assert.deepEqual(stuck, ["prey-1"]);
+    assert.ok(r.eating !== null, "it eats");
 });
