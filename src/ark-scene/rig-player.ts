@@ -86,6 +86,7 @@ import type {GaitName, LocoRig} from "@/ark-scene/locomotion/types";
 import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
 import {posedPaddleRows, strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose";
+import {posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
 import {floatRow, LOWER_BY, measureLying, measureLyingClip, SIDE_GAP, type LyingMeasure} from "@/ark-scene/locomotion/pose-gate";
@@ -929,6 +930,15 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         if (paddle) {
             rowsData = paddle.data;
             clips.paddle = paddle.clip as RigClipData;
+        }
+    }
+    // ANIMATIONS (PC-FEEL for coordinator 70, 2026-12-05): a big cat's clamber up a leaning trunk and its leap and swipe,
+    // posed from its skeleton (`locomotion/big-cat-pose.ts`), where its rig bakes neither. (`__arkPosedBigCat = false`: none.)
+    if (!clips.clamber && !clips.leap_swipe && (globalThis as {__arkPosedBigCat?: boolean}).__arkPosedBigCat !== false) {
+        const cat = posedBigCatRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat);
+        if (cat) {
+            rowsData = cat.data;
+            for (const clip of cat.clips) clips[clip.name] = clip as unknown as RigClipData;
         }
     }
     // Lane ark-sleep: a primate sleeps sitting hunched, posed from its skeleton (`locomotion/sit-sleep-pose.ts`), not

@@ -1,0 +1,300 @@
+/**
+ * ANIMATIONS (PC-FEEL for coordinator 70, 2026-12-05: steered tigers and lions hunt prey perched up trees and on banks;
+ * "lions and tigers scramble up leaning or forked trunks to a few metres; tigers leap about 3-4 m up to swipe"): a big
+ * cat's `clamber` and `leap_swipe`, posed from its skeleton as its rig loads (no big-cat rig bakes either), for every
+ * four-legged rig of the big cats (`cross-reactions.ts` bigCat: Panthera, Acinonyx, Puma, Neofelis).
+ *
+ * clamber (a loop, played by distance up the trunk as the paddle is by distance swum): the body along the trunk, pitched
+ * `CLAMBER_PITCH_DEG` up at the front about its hind feet; the hind legs push together and the fore legs reach up and hook
+ * a half cycle later, a half-bound (a cat goes up a trunk bounding: the hind pair drives, the fore paws grip and pull; no
+ * measured study read: the gait is an ESTIMATE from film of leopards and tigers climbing). Lions and tigers climb only leaning or forked trunks and not high
+ * (Schaller 1972, The Serengeti Lion, on lions in trees; tigers climb poorly: Sunquist & Sunquist 2002, Wild Cats of the
+ * World): the climb's height is the scene's (PC-FEEL), the clip only the body's work. The root does not move up in the
+ * clip: the scene moves the animal along the trunk and plays the clip by the distance (`stride`, body lengths a cycle).
+ *
+ * leap_swipe (one shot, `LEAP_SECONDS`): a crouch, the launch on the hind legs with the body rearing to `LEAP_REAR_DEG`,
+ * airborne with the fore legs reaching up, one fore paw (the left) striking down across at the top, then the body
+ * levelling and the fore legs out to land, all four down, the crouch absorbing it, standing. The rise IS in the clip (the
+ * whole body lifted `LEAP_RISE_H` hip heights at the top, an arc): the scene plays it at the spot and does not lift the
+ * animal itself. With a tiger's hip height (~0.9-1 m) the hips rise ~1.6 m and the reaching paw tops out ~3.5 m: the
+ * coordinator's "3-4 m". ESTIMATES (flagged): every angle, share, rise and timing here.
+ *
+ * Space: the rig file's mesh space (+y up, facing +z or -z by its own legs). Pure but for three's maths.
+ */
+
+import {Matrix4, Quaternion, Vector3} from "three";
+import {hasRole} from "@/ark-scene/cross-reactions";
+import {rotateSubtree, skinRow} from "@/ark-scene/locomotion/skeleton";
+import type {LocoRig} from "@/ark-scene/locomotion/types";
+
+/** The body pitched up along the trunk (degrees; the coordinator's 30-60 for a leaning trunk): an estimate. */
+export const CLAMBER_PITCH_DEG = 45;
+/** Body lengths up the trunk a clamber cycle carries it: an estimate (a bound of about a third of its length). */
+export const CLAMBER_STRIDE_BL = 0.3;
+export const CLAMBER_FRAMES = 16;
+export const CLAMBER_SECONDS = 1.1;
+/** The hind pair's push, the fore pair's reach and hook (degrees from the trunk's normal, + toward the head): estimates. */
+export const CLAMBER_HIND: readonly [number, number] = [40, -45];
+export const CLAMBER_FORE: readonly [number, number] = [85, -10];
+/** The half-bound: the fore pair a half cycle after the hind; the two sides of a pair this far apart. Estimates. */
+export const CLAMBER_FORE_LAG = 0.5;
+export const CLAMBER_SIDE_LAG = 0.08;
+
+/** leap_swipe: its length (s, PC-FEEL's ~1.2), frames, the body reared at the top (degrees), the rise (hip heights). Estimates. */
+export const LEAP_SECONDS = 1.2;
+export const LEAP_FRAMES = 30;
+export const LEAP_REAR_DEG = 65;
+export const LEAP_RISE_H = 1.7;
+/** Its phases (shares of the clip): crouch ends, take-off, swipe start and end, body level again (fore legs out first), touch-down, standing. Estimates. */
+export const LEAP_AT = {crouch: 0.22, off: 0.32, swipe0: 0.46, swipe1: 0.56, level: 0.68, down: 0.8, stand: 1} as const;
+/** The crouch (hip heights down) and the swiping paw's arc (degrees from straight down, + toward the head): overhead, then down across. */
+export const LEAP_CROUCH_H = 0.28;
+/** The shares at its start and end eased from and back to its standing pose. */
+export const LEAP_EASE: readonly [number, number] = [0.08, 0.9];
+export const SWIPE_ARC: readonly [number, number] = [170, 70];
+
+/** Does this rig take the big-cat clips: a big cat (by slug), four legs, standing. */
+export function bigCatShaped(slug: string, rig: LocoRig): boolean {
+    if (rig.sitting || !hasRole(slug, "bigCat")) return false;
+    const fore = rig.legs.filter((leg) => leg.end === "fore").length;
+    const hind = rig.legs.filter((leg) => leg.end === "hind").length;
+    return rig.legs.length === 4 && fore === 2 && hind === 2;
+}
+
+const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1);
+const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(t));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
+const DEG = Math.PI / 180;
+
+const at = (m: Matrix4, out: Vector3) => out.set(m.elements[12], m.elements[13], m.elements[14]);
+const A = new Vector3();
+const B = new Vector3();
+const NOW = new Vector3();
+const TARGET = new Vector3();
+const AXIS = new Vector3();
+const Q = new Quaternion();
+const Q2 = new Quaternion();
+const TURN = new Matrix4();
+const ROT = new Matrix4();
+const SCALE = new Vector3();
+
+type LegAngles = {upper: number; lower: number; foot: number};
+
+/** The big cat's two posed moves: a pose (bone world matrices, mesh space) at any phase, and texture rows. */
+export class BigCatPose {
+    readonly fwd: number;
+
+    constructor(readonly rig: LocoRig) {
+        const z = (end: string) => {
+            const legs = rig.legs.filter((leg) => leg.end === end);
+            return legs.reduce((sum, leg) => sum + leg.hip[2], 0) / Math.max(legs.length, 1);
+        };
+        this.fwd = z("fore") >= z("hind") ? 1 : -1;
+    }
+
+    /** One clamber cycle's pose at `phase` (0…1, a loop). */
+    clamber(phase: number, world: Matrix4[]): Matrix4[] {
+        const rig = this.rig;
+        rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
+        for (const leg of rig.legs) {
+            const hind = leg.end === "hind";
+            const u = phase + (hind ? 0 : CLAMBER_FORE_LAG) + (leg.side === 1 ? 0 : CLAMBER_SIDE_LAG);
+            this.aimLeg(world, leg, hind ? push(u) : hook(u));
+        }
+        // The tail hangs back down the trunk for balance (out behind, then the pitch turns it down).
+        this.tailBack(world, 100);
+        // The whole body pitched up about its hind feet.
+        this.pitchAll(world, CLAMBER_PITCH_DEG, this.hindFeet());
+        return world;
+    }
+
+    /** The leap's pose at `t` (0…1, one shot). */
+    leap(t: number, world: Matrix4[]): Matrix4[] {
+        const rig = this.rig;
+        rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
+        const h = rig.legHeight > 1e-6 ? rig.legHeight : rig.height * 0.6;
+        // Crouch going down, then the spring; the rear up through the flight and level again for the landing.
+        const crouch = t < LEAP_AT.off ? ease(span(t, 0, LEAP_AT.crouch)) * (1 - span(t, LEAP_AT.crouch + 0.04, LEAP_AT.off)) : t > LEAP_AT.down ? Math.sin(Math.PI * span(t, LEAP_AT.down, LEAP_AT.stand)) * 0.6 : 0;
+        const rear = t < LEAP_AT.off ? ease(span(t, LEAP_AT.crouch, LEAP_AT.off)) * 0.6 : t < LEAP_AT.swipe1 ? lerp(0.6, 1, ease(span(t, LEAP_AT.off, LEAP_AT.swipe0))) : 1 - ease(span(t, LEAP_AT.swipe1, LEAP_AT.level));
+        const flight = span(t, LEAP_AT.off, LEAP_AT.down);
+        const rise = t > LEAP_AT.off && t < LEAP_AT.down ? Math.sin(Math.PI * flight) : 0;
+        // Legs: folded in the crouch; the hind driving straight back at take-off and trailing; the fore reaching up, the
+        // left striking down across at the top; all four out under it to land.
+        const swipe = ease(span(t, LEAP_AT.swipe0, LEAP_AT.swipe1));
+        for (const leg of rig.legs) {
+            const hind = leg.end === "hind";
+            let a: LegAngles;
+            if (t < LEAP_AT.crouch + 0.04) a = folded(hind, crouch);
+            else if (t < LEAP_AT.off) {
+                const k = span(t, LEAP_AT.crouch + 0.04, LEAP_AT.off);
+                a = hind ? straight(lerp(20, -35, ease(k))) : straight(lerp(10, 110, ease(k)));
+            } else if (t < LEAP_AT.down) {
+                const land = span(t, LEAP_AT.swipe1, LEAP_AT.down);
+                if (hind) a = straight(lerp(-35, 10, ease(land)));
+                else if (leg.side === 1 && t >= LEAP_AT.swipe0 && t < LEAP_AT.swipe1 + 0.06) a = paw(lerp(SWIPE_ARC[0], SWIPE_ARC[1], swipe));
+                else if (leg.side === 1 && t < LEAP_AT.swipe0) a = paw(lerp(110, SWIPE_ARC[0], ease(span(t, LEAP_AT.off, LEAP_AT.swipe0))));
+                else a = straight(lerp(leg.side === 1 ? SWIPE_ARC[1] : 130, 25, ease(land)));
+            } else a = folded(hind, crouch);
+            this.aimLeg(world, leg, a);
+        }
+        this.tailBack(world, lerp(95, 140, rise));
+        // The body: reared about its hind feet (the hips as it flies), lowered in the crouch, lifted on the arc.
+        this.pitchAll(world, LEAP_REAR_DEG * rear, t < LEAP_AT.off ? this.hindFeet() : this.hips());
+        const dy = -LEAP_CROUCH_H * h * crouch + LEAP_RISE_H * h * rise;
+        if (dy) for (const m of world) m.elements[13] += dy;
+        // (Out of its standing pose and back into it: the clip starts and ends on the rest stance the idle plays from.)
+        const home = t < LEAP_EASE[0] ? 1 - ease(t / LEAP_EASE[0]) : t > LEAP_EASE[1] ? ease((t - LEAP_EASE[1]) / (1 - LEAP_EASE[1])) : 0;
+        if (home > 0) this.towardRest(world, home);
+        return world;
+    }
+
+    /** Each bone `k` of the way back to its rest (0: as posed, 1: at rest): its place and its turn. */
+    private towardRest(world: Matrix4[], k: number): void {
+        this.rig.bones.forEach((bone, i) => {
+            const m = world[i];
+            m.decompose(B, Q, SCALE);
+            bone.restWorld.decompose(NOW, Q2, TARGET);
+            B.lerp(NOW, k);
+            Q.slerp(Q2, k);
+            m.compose(B, Q, SCALE);
+        });
+    }
+
+    /** The pose as the bone texture's row (`skinRow`). */
+    row(world: Matrix4[], out: Float32Array, offset = 0): Float32Array {
+        skinRow(this.rig, world, out, offset);
+        return out;
+    }
+
+    private hindFeet(): Vector3 {
+        const feet = this.rig.legs.filter((leg) => leg.end === "hind");
+        const p = new Vector3();
+        for (const leg of feet) p.add(A.set(...leg.contact));
+        return p.multiplyScalar(1 / Math.max(feet.length, 1));
+    }
+
+    private hips(): Vector3 {
+        const i = this.rig.hips >= 0 ? this.rig.hips : 0;
+        return at(this.rig.bones[i].restWorld, new Vector3());
+    }
+
+    /** Every bone turned about the body's cross axis through `pivot`: + lifts the front. */
+    private pitchAll(world: Matrix4[], deg: number, pivot: Vector3): void {
+        if (!deg) return;
+        Q.setFromAxisAngle(AXIS.set(this.fwd, 0, 0), -deg * DEG);
+        TURN.makeRotationFromQuaternion(Q);
+        for (const m of world) {
+            const p = at(m, B).sub(pivot).applyQuaternion(Q).add(pivot);
+            ROT.extractRotation(m);
+            SCALE.setFromMatrixScale(m);
+            m.copy(TURN).multiply(ROT).scale(SCALE).setPosition(p);
+        }
+    }
+
+    private tailBack(world: Matrix4[], deg: number): void {
+        const tail = this.rig.tail.filter((b) => b >= 0);
+        for (let k = 0; k + 1 < tail.length; k++) this.aim(world, tail[k], tail[k + 1], -deg);
+    }
+
+    private aimLeg(world: Matrix4[], leg: LocoRig["legs"][number], a: LegAngles): void {
+        this.aim(world, leg.upper, leg.lower, a.upper);
+        this.aim(world, leg.lower, leg.foot, a.lower);
+        const toe = this.rig.below[leg.foot]?.find((b) => this.rig.bones[b].parent === leg.foot);
+        if (toe !== undefined) this.aim(world, leg.foot, toe, a.foot);
+    }
+
+    /** Turn `bone` (with all it carries) so the line to `child` points `deg` from straight down in the body's long plane. */
+    private aim(world: Matrix4[], bone: number, child: number, deg: number): void {
+        if (bone < 0 || child < 0) return;
+        at(world[bone], A);
+        NOW.subVectors(at(world[child], B), A);
+        if (NOW.lengthSq() < 1e-12) return;
+        NOW.normalize();
+        TARGET.set(0, -Math.cos(deg * DEG), this.fwd * Math.sin(deg * DEG));
+        TARGET.x = NOW.x;
+        TARGET.normalize();
+        rotateSubtree(this.rig, world, bone, new Quaternion().setFromUnitVectors(NOW, TARGET), A.clone());
+    }
+}
+
+const straight = (deg: number): LegAngles => ({upper: deg, lower: deg, foot: deg});
+/** A fore paw struck out: the leg straight, the paw curled down (claws out). */
+const paw = (deg: number): LegAngles => ({upper: deg, lower: deg, foot: deg - 60});
+/** A leg folded under the body by `k` (0 standing, 1 deep crouch): the hind's hock back, the fore's elbow back. */
+function folded(hind: boolean, k: number): LegAngles {
+    const upper = hind ? 35 * k : -25 * k;
+    const lower = hind ? -45 * k : 30 * k;
+    return {upper, lower, foot: hind ? 20 * k : 0};
+}
+
+/** A hind leg's push up the trunk at its phase `u`: planted and driving back, then drawn up under the body. */
+function push(u: number): LegAngles {
+    const [reach, back] = CLAMBER_HIND;
+    const p = ((u % 1) + 1) % 1;
+    if (p < 0.5) {
+        const upper = lerp(reach, back, ease(p / 0.5));
+        return {upper, lower: upper - 15 * (1 - p / 0.5), foot: upper - 30};
+    }
+    const r = (p - 0.5) / 0.5;
+    const upper = lerp(back, reach, ease(r));
+    const bend = Math.sin(Math.PI * r);
+    return {upper, lower: upper - 70 * bend, foot: upper - 70 * bend + 50 * bend};
+}
+
+/** A fore leg's reach up the trunk and hook: thrown up straight, the paw curled in to grip, then pulling down under the chest. */
+function hook(u: number): LegAngles {
+    const [reach, back] = CLAMBER_FORE;
+    const p = ((u % 1) + 1) % 1;
+    if (p < 0.55) {
+        // Gripping and pulling the body up past it.
+        const upper = lerp(reach, back, ease(p / 0.55));
+        return {upper, lower: upper + 20, foot: upper - 50};
+    }
+    const r = (p - 0.55) / 0.45;
+    const upper = lerp(back, reach, ease(r));
+    const bend = Math.sin(Math.PI * r);
+    return {upper, lower: upper + 60 * bend, foot: upper - 50 + 30 * bend};
+}
+
+/** The posed clips' metadata (played as any rig clip; `rise`: the leap's top in mesh units, carried in the clip). */
+export type PosedBigCatClip =
+    | {name: "clamber"; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: number; stride: number; pass: true; posed: true; pitch: number}
+    | {name: "leap_swipe"; row: number; rows: number; frames: number; loop: false; seconds: number; ground_speed: 0; pass: true; posed: true; rise: number; swipe: [number, number]};
+
+/** A big cat's clamber and leap_swipe rows appended after its own, and their clips; null for a rig that can't take them. */
+export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number): {data: Uint16Array; clips: PosedBigCatClip[]} | null {
+    if (!bigCatShaped(slug, rig)) return null;
+    const pose = new BigCatPose(rig);
+    const per = bones * 12;
+    const own = data.length / per;
+    const climbRows = CLAMBER_FRAMES + 1;
+    const leapRows = LEAP_FRAMES + 1;
+    const out = new Uint16Array(data.length + (climbRows + leapRows) * per);
+    out.set(data, 0);
+    const world = rig.bones.map(() => new Matrix4());
+    const row = new Float32Array(per);
+    const put = (k: number) => {
+        pose.row(world, row);
+        const o = data.length + k * per;
+        for (let i = 0; i < per; i++) out[o + i] = toHalf(row[i]);
+    };
+    for (let k = 0; k < climbRows; k++) {
+        pose.clamber((k % CLAMBER_FRAMES) / CLAMBER_FRAMES, world);
+        put(k);
+    }
+    for (let k = 0; k < leapRows; k++) {
+        pose.leap(k / LEAP_FRAMES, world);
+        put(climbRows + k);
+    }
+    const length = rig.length > 1e-6 ? rig.length : 1;
+    const h = rig.legHeight > 1e-6 ? rig.legHeight : rig.height * 0.6;
+    const stride = CLAMBER_STRIDE_BL * length;
+    return {
+        data: out,
+        clips: [
+            {name: "clamber", row: own, rows: climbRows, frames: CLAMBER_FRAMES, loop: true, seconds: CLAMBER_SECONDS, ground_speed: stride / CLAMBER_SECONDS, stride, pass: true, posed: true, pitch: CLAMBER_PITCH_DEG},
+            {name: "leap_swipe", row: own + climbRows, rows: leapRows, frames: LEAP_FRAMES, loop: false, seconds: LEAP_SECONDS, ground_speed: 0, pass: true, posed: true, rise: LEAP_RISE_H * h, swipe: [LEAP_AT.swipe0, LEAP_AT.swipe1]}
+        ]
+    };
+}
