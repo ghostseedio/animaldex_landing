@@ -54,12 +54,12 @@ export type ZooTypeSpec = {
 };
 
 export const ZOO_TYPES: Record<ZooEnclosureType, ZooTypeSpec> = {
-    aviaries: {label: "Aviaries and bird cages", capacity: 40, w: 18, d: 16, slots: 6, launch: 5, residents: {today: 168, triple: 504, year: 359}, form: "aviary", feeding: [8.5], enrichment: ["perches", "bathing_pool", "fruit_skewer"]},
+    aviaries: {label: "Aviaries and bird cages", capacity: 40, w: 18, d: 16, slots: 6, launch: 5, residents: {today: 168, triple: 504, year: 359}, form: "aviary", feeding: [8.5, 12, 15.5], enrichment: ["perches", "bathing_pool", "fruit_skewer"]},
     aquarium: {label: "Aquarium", capacity: 60, w: 24, d: 16, slots: 2, launch: 2, residents: {today: 73, triple: 219, year: 112}, form: "house", feeding: [13], enrichment: ["bubbles", "food_drift"]},
     reptile_house: {label: "Reptile house", capacity: 40, w: 20, d: 14, slots: 3, launch: 2, residents: {today: 48, triple: 144, year: 99}, form: "house", feeding: [12], weekly: true, enrichment: ["heat_lamp", "logs", "pool"]},
     savanna_paddocks: {label: "Savanna paddocks", capacity: 24, w: 40, d: 28, slots: 3, launch: 2, residents: {today: 38, triple: 114, year: 100}, form: "paddock", feeding: [9, 15], enrichment: ["hay_net", "scratching_post", "termite_mound"]},
     childrens_farm: {label: "Children's farm", capacity: 30, w: 24, d: 18, slots: 2, launch: 2, residents: {today: 38, triple: 114, year: 81}, form: "paddock", feeding: [10, 16], enrichment: ["hay", "ball", "brush"]},
-    small_mammals: {label: "Small mammals and Australian walk-through", capacity: 16, w: 14, d: 10, slots: 3, launch: 3, residents: {today: 33, triple: 99, year: 80}, form: "paddock", feeding: [10.5, 15.5], enrichment: ["burrow_box", "logs", "puzzle_feeder"]},
+    small_mammals: {label: "Small mammals and Australian walk-through", capacity: 16, w: 14, d: 10, slots: 3, launch: 3, residents: {today: 33, triple: 99, year: 80}, form: "paddock", feeding: [9.5, 12.5, 15.5], enrichment: ["burrow_box", "logs", "puzzle_feeder"]},
     primate_house: {label: "Primate house", capacity: 16, w: 24, d: 16, slots: 4, launch: 2, residents: {today: 27, triple: 81, year: 62}, form: "house", feeding: [10, 14], enrichment: ["climbing_frame", "hammock", "puzzle_feeder", "scatter_feed"]},
     hoofstock_paddocks: {label: "Hoofstock paddocks", capacity: 18, w: 30, d: 22, slots: 3, launch: 2, residents: {today: 20, triple: 60, year: 47}, form: "paddock", feeding: [9.5, 15], enrichment: ["hay_net", "salt_lick", "logs"]},
     nocturnal_house: {label: "Nocturnal house", capacity: 24, w: 14, d: 10, slots: 2, launch: 1, residents: {today: 15, triple: 45, year: 38}, form: "house", feeding: [15], enrichment: ["hollow_logs", "insect_feeder"]},

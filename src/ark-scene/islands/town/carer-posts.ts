@@ -13,18 +13,15 @@ import {roundVisits, WALK_IN} from "@/ark-scene/humans/carers";
 import {solidDistance, townSolids, type TownSolid} from "@/ark-scene/islands/town/solids";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townTrees} from "@/ark-scene/islands/town/trees";
-import {FEED_HOURS} from "@/ark-scene/islands/town/zoo-life";
 import {zooFeedingTimes, type ZooEnclosureType, type ZooRhythm} from "@/ark-scene/islands/town/zoo-types";
 import {townFarmProps} from "@/ark-scene/islands/town/farm";
 import {RURAL_TROUGHS} from "@/ark-scene/islands/town/rural";
 import {hashText, inBox, local, type Box} from "@/ark-scene/islands/town/geom";
 import type {TownPlace} from "@/ark-scene/islands/town/placement";
 
-/** Staffing, as the server's `carers.ts` (keep the two the same; `ark-carers.test.ts` pins these values). */
-export const ENCLOSURES_PER_KEEPER: Readonly<Record<string, number>> = {
-    aquarium: 1, aviaries: 3, bears_wolves: 2, big_cats: 1, childrens_farm: 2, hoofstock_paddocks: 2, insect_house: 1,
-    nocturnal_house: 1, penguin_seal_pools: 1, primate_house: 1, reptile_house: 1, savanna_paddocks: 2, small_mammals: 4
-};
+/** Staffing, as the server's `carers.ts` (`zoo-feed.ts`; keep the two the same; `ark-carers.test.ts` pins these values). */
+export {ENCLOSURES_PER_KEEPER, keeperOf} from "@/ark-scene/islands/town/zoo-feed";
+import {keeperOf, keeperSpot, MAX_ITEMS, visitOffsets} from "@/ark-scene/islands/town/zoo-feed";
 export const PENS_PER_FARMER = 4;
 
 /** The morning rounds (island hours) and how long each takes. */
@@ -34,14 +31,6 @@ const FARM_ROUND = 1;
 const HOME_ROUND = 0.25;
 
 type Kept = {id: string; place: TownPlace; x: number; z: number};
-
-/** A keeper's section ('keeper:aviaries:0' covers aviaries 1-3). */
-export function keeperOf(enclosure: string): string {
-    const m = /^(.*)-(\d+)$/.exec(enclosure);
-    const type = m ? m[1] : enclosure;
-    const n = m ? Number(m[2]) : 1;
-    return `keeper:${type}:${Math.floor((Math.max(1, n) - 1) / (ENCLOSURES_PER_KEEPER[type] ?? 2))}`;
-}
 
 /** A carer's body's room (m) off a wall, fence, hedge, garden room, bed or trunk. */
 const BODY = 0.25;
@@ -96,28 +85,37 @@ export function carerPosts(kept: readonly Kept[], rhythms: ReadonlyMap<string, r
     // Zoo: one post per enclosure with residents; the section's keeper goes round its enclosures in turn.
     const enclosures = new Map<string, NonNullable<TownPlace["enclosure"]>>();
     for (const a of kept) if (a.place.area === "zoo" && a.place.enclosure) enclosures.set(a.place.enclosure.id, a.place.enclosure);
-    const sections = new Map<string, string[]>();
+    // (ZOO FEEDING TIME, owner 12-05: the keeper walked on the spot into the fence for minutes: their post was out along
+    // the line from the enclosure's middle through the old station, on the fence, and the walk in took a quarter of the
+    // visit at any length. Now at the feeding hatch (`zoo-feed.ts` keeperSpot), the walk at a walking pace, the throws.)
+    const residents = new Map<string, number>();
+    for (const a of kept) if (a.place.area === "zoo" && a.place.enclosure) residents.set(a.place.enclosure.id, (residents.get(a.place.enclosure.id) ?? 0) + 1);
+    const offsets = visitOffsets(Array.from(enclosures.keys()));
+    const sectionSize = new Map<string, number>();
+    for (const id of Array.from(enclosures.keys())) sectionSize.set(keeperOf(id), (sectionSize.get(keeperOf(id)) ?? 0) + 1);
     for (const id of Array.from(enclosures.keys()).sort()) {
-        const k = keeperOf(id);
-        sections.set(k, [...(sections.get(k) ?? []), id]);
+        const e = enclosures.get(id)!;
+        const keeper = keeperOf(id);
+        const {offset, span} = offsets.get(id)!;
+        const i = Math.round(offset / span);
+        const spot = keeperSpot(e);
+        // (Out from the fence until a body is clear there: a house's back wall, a hedge, a tree on the keepers' verge.)
+        const out = {x: spot.stand.x - spot.hatch.x, z: spot.stand.z - spot.hatch.z};
+        const len = Math.hypot(out.x, out.z) || 1;
+        let x = spot.stand.x, z = spot.stand.z;
+        for (let s = 0; s < 3 && !room().free(x, z); s += 0.25) {
+            x = spot.stand.x + (out.x / len) * s;
+            z = spot.stand.z + (out.z / len) * s;
+        }
+        const throws = Math.min(residents.get(id) ?? 1, MAX_ITEMS);
+        const times = new Set<number>();
+        for (const r of rhythms.get(id) ?? ["day"]) for (const t of zooFeedingTimes(e.type as ZooEnclosureType, r)) times.add(t);
+        const n = sectionSize.get(keeper) ?? 1;
+        const visits: Array<readonly [number, number, number?]> = Array.from(times).sort((a, b) => a - b).map((t) => [t + offset, span, throws] as const);
+        visits.push([KEEPER_ROUND[0] + (i * KEEPER_ROUND[1]) / n, KEEPER_ROUND[1] / n]);
+        const yaw = spot.yaw;
+        posts.push({carer: keeper, kind: "keeper", x, z, yaw, near: null, visits, walkIn: clearBack(x, z, yaw, room()), ...(spot.placed ? {places: true} : {})});
     }
-    sections.forEach((ids, keeper) => {
-        ids.forEach((id, i) => {
-            const e = enclosures.get(id)!;
-            const at = e.slot.at;
-            // The hatch: the feeding station, 1.4 m in from the back fence; the keeper just outside it, facing in.
-            const dx = e.feeding.x - at.x, dz = e.feeding.z - at.z;
-            const len = Math.hypot(dx, dz) || 1;
-            const x = e.feeding.x + (dx / len) * 2.3, z = e.feeding.z + (dz / len) * 2.3;
-            const times = new Set<number>();
-            for (const r of rhythms.get(id) ?? ["day"]) for (const t of zooFeedingTimes(e.type as ZooEnclosureType, r)) times.add(t);
-            const each = FEED_HOURS / ids.length;
-            const visits: Array<readonly [number, number]> = Array.from(times).sort((a, b) => a - b).map((t) => [t + i * each, each] as const);
-            visits.push([KEEPER_ROUND[0] + (i * KEEPER_ROUND[1]) / ids.length, KEEPER_ROUND[1] / ids.length]);
-            const yaw = yawTo(x, z, at.x, at.z);
-            posts.push({carer: keeper, kind: "keeper", x, z, yaw, near: null, visits, walkIn: clearBack(x, z, yaw, room())});
-        });
-    });
     // Farms: a pen per farm or field with residents, at its trough; a farmer per PENS_PER_FARMER pens.
     const pens = new Map<string, Kept[]>();
     for (const a of kept) if (a.place.area === "farm") pens.set(a.place.place, [...(pens.get(a.place.place) ?? []), a]);

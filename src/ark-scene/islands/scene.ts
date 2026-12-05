@@ -20,6 +20,7 @@ import {ARK_ISLANDS, townWorldOrigin} from "@/ark-scene/islands";
 import {coopPose, coopTick} from "@/ark-scene/islands/town/rural";
 import {stockBed, stockTick} from "@/ark-scene/islands/town/stock-beds";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import type {FeedItem} from "@/ark-scene/islands/town/zoo-feed";
 import {sleepStyle} from "@/ark-scene/sleep";
 import {TOWN_CHUNK_COUNT, TOWN_GRID} from "@/ark-scene/islands/town/chunks";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -115,6 +116,17 @@ export type ArkIslandScene = {
     place: (animals: ArkAnimal[], activityOf?: (animal: ArkAnimal) => string | null | undefined) => Map<string, Placement>;
     /** The town's facts for a placed animal (its area, home, enclosure and range; local frame). */
     townPlace: (id: string) => TownPlace | undefined;
+    /**
+     * ZOO FEEDING TIME (`islands/town/zoo-feed.ts`): a zoo resident's piece of food in the feeding on now (world frame,
+     * on the drawn floor), its times (s into its keeper's visit: landed, eaten from, eaten by) and the clock's `s`; null
+     * when its enclosure is not being fed or it has no piece.
+     */
+    /**
+     * ZOO FEEDING TIME (zoo_feeding_times): how fed a zoo resident is now, the engine's meal model (`zoo-feed.ts` zooFed):
+     * falling between its keeper's feedings, rising only as it eats its piece. Null for one not in the zoo.
+     */
+    zooFedOf?: (id: string, epochMs: number) => {value: number; eating: boolean} | null;
+    zooFeedOf?: (id: string, epochMs: number) => {x: number; z: number; y: number; food: string; size: number; s: number; landAt: number; eatFrom: number; eatTo: number; left: number} | null;
     /** Carers (decision 418): the keepers', farmers' and owners' posts for the kept animals placed now (town frame; `islands/town/carer-posts.ts`). */
     carerPosts?: () => Promise<readonly CarerPost[]>;
     /**
@@ -261,7 +273,7 @@ export function nextTask(): Promise<void> {
  */
 export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"}): Promise<ArkIslandScene> {
     const pause = options.between === "task" ? nextTask : idle;
-    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome}, {SLOT_SECONDS, slotOffset}, {townHeight}] = await Promise.all([
+    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome, zooFeedingAt}, {SLOT_SECONDS, slotOffset}, {townHeight}, {feedNow, feedStation, itemLeft, residentLength, visitOffsets, zooFed, zooFeedingTimes}] = await Promise.all([
         import("@/ark-scene/islands/town/render/index"),
         import("@/ark-scene/islands/town/people"),
         import("@/ark-scene/islands/town/placement"),
@@ -271,7 +283,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         import("@/ark-scene/islands/town/render/zoo-life"),
         import("@/ark-scene/islands/town/zoo-life"),
         import("@/ark-scene/behaviour-schedule"),
-        import("@/ark-scene/islands/town/ground")
+        import("@/ark-scene/islands/town/ground"),
+        import("@/ark-scene/islands/town/zoo-feed")
     ]);
     const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
     const {townZooBeds} = await import("@/ark-scene/islands/town/zoo-beds");
@@ -389,7 +402,9 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const preparedKey = prepared?.built?.zooOpen.join(",") ?? null;
     // The zoo's day: its enrichment and the food at its stations (`render/zoo-life.ts`), in the town's frame.
     const zooStart = performance.now();
-    let zooLife = buildZooLife(zooLayout(openKey.split(",")).enclosures, townHeight);
+    // (ZOO FEEDING TIME: the keepers' food lands on the drawn floor, a house's too.)
+    const foodFloor = (x: number, z: number) => townDrawnHeight(x, z);
+    let zooLife = buildZooLife(zooLayout(openKey.split(",")).enclosures, townHeight, foodFloor);
     town.root.add(zooLife.group);
     houseFloors = zooLife.floors;
     walkSurfacesNow();
@@ -455,6 +470,12 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     // Carers (decision 418): the last placement's local spots and rhythms, and its posts once asked for.
     let placedNow = new Map<string, Placement>();
     let rhythmsNow = new Map<string, Array<ReturnType<typeof zooRhythm>>>();
+    // ZOO FEEDING TIME: the residents fed in each enclosure, its keeper's visit in a feeding, one plan a feeding.
+    let residentsNow = new Map<string, Array<{id: string; slug: string; length: number; times?: readonly number[]}>>();
+    /** Each zoo resident's rhythm (its feeding times). */
+    let rhythmOf = new Map<string, ReturnType<typeof zooRhythm>>();
+    let feedOffsets = new Map<string, {offset: number; span: number}>();
+    const feedPlans = new Map<string, FeedItem[]>();
     let carerPostsFor: Promise<readonly CarerPost[]> | null = null;
     /** The town's animals by id (a tank resident's slug and zone for its band). */
     const townAnimals = new Map<string, ArkAnimal>();
@@ -545,6 +566,18 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const penBody = (pose: {base?: number; yaw?: number}, body: ResolveBody | null | undefined) => (body && pose.yaw !== undefined ? {...body, yaw: pose.yaw, y: pose.base} : null);
     const STILL_WHERE = new Set(["window", "indoor", "pool"]);
     const half = def.half;
+    // ZOO FEEDING TIME: a resident's piece in the feeding on now (world frame), for the walk to it and its Fed.
+    const zooFeedAt = (id: string, epochMs: number) => {
+        const enclosure = towned.get(id)?.enclosure;
+        const list = enclosure ? residentsNow.get(enclosure.id) : undefined;
+        const visit = enclosure ? feedOffsets.get(enclosure.id) : undefined;
+        if (!enclosure || !list || !visit) return null;
+        const clock = clockAt(epochMs);
+        const now = feedNow(enclosure, zooFeedingAt(enclosure.type, clock, rhythmsNow.get(enclosure.id)), clock.hours, clock.day, visit.offset, list, feedPlans);
+        const item = now?.items.find((i) => i.eaters.includes(id));
+        if (!now || !item) return null;
+        return {x: item.x + origin.x, z: item.z + origin.z, y: townDrawnHeight(item.x, item.z), food: item.food, size: item.size, s: now.s, landAt: item.landAt, eatFrom: item.eatFrom, eatTo: item.eatTo, left: itemLeft(item, now.s)};
+    };
     return {
         id: "town",
         buildStats,
@@ -668,7 +701,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
                 town.setZooOpen(placed.open);
                 town.root.remove(zooLife.group);
                 zooLife.dispose();
-                zooLife = buildZooLife(zooLayout(placed.open).enclosures, townHeight);
+                zooLife = buildZooLife(zooLayout(placed.open).enclosures, townHeight, foodFloor);
                 town.root.add(zooLife.group);
                 houseFloors = zooLife.floors;
                 walkSurfacesNow();
@@ -688,6 +721,23 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             }
             zooLife.setRhythms(rhythms);
             rhythmsNow = rhythms;
+            // ZOO FEEDING TIME (`zoo-feed.ts`): each enclosure's residents, a piece of food each.
+            // (Each at its own rhythm's feeding times, as the engine feeds it: zoo_feeding_times.)
+            const fedBy = new Map<string, Array<{id: string; slug: string; length: number; times: readonly number[]}>>();
+            rhythmOf = new Map();
+            for (const animal of animals) {
+                const enclosure = placed.town.get(animal.id)?.enclosure;
+                if (!enclosure) continue;
+                const rhythm = zooRhythm(activityOf ? activityOf(animal) : animal.activity);
+                rhythmOf.set(animal.id, rhythm);
+                const list = fedBy.get(enclosure.id) ?? [];
+                list.push({id: animal.id, slug: animal.model_slug, length: residentLength(animal.model_slug), times: zooFeedingTimes(enclosure.type, rhythm)});
+                fedBy.set(enclosure.id, list);
+            }
+            zooLife.setResidents(fedBy);
+            residentsNow = fedBy;
+            feedOffsets = visitOffsets(Array.from(fedBy.keys()));
+            feedPlans.clear();
             showPetHomes(placed.town);
             for (const animal of animals) townAnimals.set(animal.id, animal);
             const world = new Map<string, Placement>();
@@ -695,6 +745,15 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             return world;
         },
         townPlace: (id) => towned.get(id),
+        zooFeedOf: zooFeedAt,
+        zooFedOf: (id, epochMs) => {
+            const enclosure = towned.get(id)?.enclosure;
+            const rhythm = rhythmOf.get(id);
+            if (!enclosure || !rhythm) return null;
+            const clock = clockAt(epochMs);
+            const piece = zooFeedAt(id, epochMs);
+            return zooFed(enclosure.type, rhythm, clock.day * 24 + clock.hours - 4 * 24, piece);
+        },
         carerPosts: () => {
             // (Built once per placement, on demand: the module comes only when the server's carers are on.)
             if (!carerPostsFor) {
@@ -914,7 +973,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             if (!residentFeeding(enclosure.type, own, clockAt(start * 1000), rhythm ? rhythm.awake(start) : true)) return animal;
             let variant = feeding.get(animal);
             if (!variant) {
-                const station = feedingHome(enclosure, townHeight);
+                // (ZOO FEEDING TIME: at the food, in front of the hatch, `zoo-feed.ts`; the old station was in the keepers' shed.)
+                const station = feedingHome(enclosure, townHeight, feedStation(enclosure));
                 const lead = (base: ScheduleAnimal) => (towned.get(base.id)?.enclosure?.id === enclosure.id ? (feeding.get(base) ?? base) : base);
                 variant = Object.create(animal, {
                     home: {value: {x: station.x + origin.x, y: station.y, z: station.z + origin.z}, enumerable: true},

@@ -5,13 +5,13 @@
  *
  * - **Feeding times** (`zoo-types.ts` `zooFeedingTimes`, island hours): each lasts `FEED_HOURS`, inside the resident's
  *   waking hours (lane ark-its-day). Day-active residents on the keepers' rounds: penguins and seals 11:00 and 15:00,
- *   primates 10:00 and 14:00, big cats 16:00 (a fast day each Ark week: Sunday), the aquarium 13:00, birds in the
- *   morning, the reptile house once a week (Wednesday) for its snakes and crocodiles; nocturnal residents at dusk
+ *   primates 10:00 and 14:00, big cats 16:00 (a fast day each Ark week: Sunday), the aquarium 13:00, birds 08:30, 12:00
+ *   and 15:30, small mammals 09:30, 12:30 and 15:30 (small bodies, fed several times a day), the reptile house once a week (Wednesday) for its snakes and crocodiles; nocturnal residents at dusk
  *   (18:30), dawn-and-dusk ones at 06:00 and 17:30 (17:30 where the type is fed once a day). A resident asleep at its
  *   slot's start is not fed (it sleeps on: `residentFeeding`), so the card never says "at feeding time" of a sleeper.
- * - **During a feeding** the keepers' hatch is open and the food is down at the station, eaten away over the window;
- *   the residents' behaviour schedule takes them to the station (their home for those slots: `feedingHome`), so they
- *   gather, eat and disperse on the same schedule and motion pass as always. No keeper is drawn.
+ * - **During a feeding** the keeper comes to the hatch and throws each resident its food (`zoo-feed.ts`); the
+ *   residents' behaviour schedule takes them to it (their home for those slots: `feedingHome` at `feedStation`), and
+ *   each walks to its own piece and eats it (the scene's zoo meal).
  * - **Enrichment** (`ZooEnclosure.enrichment`): props in each open enclosure, drawn always (`render/zoo-life.ts`); a
  *   few are refreshed each morning (an ice block melting through the day, scattered feed).
  */
@@ -90,8 +90,8 @@ export function zooFeedingAtMs(type: ZooEnclosureType, epochMs: number, clockAt:
 }
 
 /** Where a resident goes while its enclosure is fed: the feeding station (its home for those slots), gathered close. */
-export function feedingHome(enclosure: ZooEnclosure, ground: (x: number, z: number) => number): {x: number; y: number; z: number; range: number} {
-    const {x, z} = enclosure.feeding;
+export function feedingHome(enclosure: ZooEnclosure, ground: (x: number, z: number) => number, at: {x: number; z: number} = enclosure.feeding): {x: number; y: number; z: number; range: number} {
+    const {x, z} = at;
     // (A crowd round the hatch: the bigger the enclosure, the wider it may gather.)
     const range = Math.min(Math.max(Math.min(enclosure.slot.at.w, enclosure.slot.at.d) * 0.18, 2), 5);
     return {x, y: ground(x, z), z, range};

@@ -41,6 +41,7 @@
  * circle the porch light at night.
  */
 
+import {hasRole} from "@/ark-scene/cross-reactions";
 import {BEE_HOME_FORM, beeHomeOf, beeTripPose} from "@/ark-scene/bee-colonies";
 import COURTSHIPS from "@/ark-scene/court.json";
 import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
@@ -2300,7 +2301,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let carerPosts: readonly CarerPost[] = [];
     let carerAsk: Promise<readonly CarerPost[]> | null = null;
     const carerOut: DrawnCarer[] = [];
-    const stepCarers = (isl: NonNullable<typeof island>, hours: number): readonly DrawnCarer[] => {
+    const stepCarers = (isl: NonNullable<typeof island>, hours: number, seconds?: number): readonly DrawnCarer[] => {
         if (!carersOn) return carerOut.length ? ((carerOut.length = 0), carerOut) : carerOut;
         const ask = isl.carerPosts?.() ?? null;
         if (ask !== carerAsk) {
@@ -2310,7 +2311,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 if (carerAsk === ask) carerPosts = posts;
             });
         }
-        return carersAt(carerPosts, hours, townWorldOrigin(), isl.drawnHeight, carerOut);
+        return carersAt(carerPosts, hours, townWorldOrigin(), isl.drawnHeight, carerOut, seconds);
     };
     scene.add(humanFigures.group);
     const humanTVs = new HumanTVs(); // humans visible: the TVs people at home watch
@@ -3788,7 +3789,11 @@ const walkOf = (slug: string): number => {
         // How fed it is and its energy over its day (card truth, 2026-11-13): from its own schedule, its eating and waking
         // slots (awake at its slot's start, as the schedule reads it); a kill of its on record (its log's meals) fills it.
         // (A kill of its, or a step's meal for it, `fed` with source step: each fills it from that moment.)
-        const fed = bars ? scheduleFed(bars, epoch, notes.filter((note) => note.kind === "meal" || note.kind === "stepFed").map((note) => note.at / 1000)) : null;
+        // (ZOO FEEDING TIME, zoo_feeding_times: a zoo resident's Fed is its keeper's meals, rising only as it eats its
+        // piece and falling between, the engine's own count: `zoo-feed.ts` zooFed. The owner: "their health increases"
+        // while no food was seen.)
+        const zooFed = island?.zooFedOf?.(animal.id, pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000) ?? null;
+        const fed = zooFed ?? (bars ? scheduleFed(bars, epoch, notes.filter((note) => note.kind === "meal" || note.kind === "stepFed").map((note) => note.at / 1000)) : null);
         const energy = bars ? energyOf(bars, epoch) : null;
         // (Behaviour flows, pilot, behind their switch: the card reads its flow's own step and its log the flow's lines.)
         const flow = flowsOn() && subject && !huntingNow ? flowStatus(animal.id, epoch, FLOW_STATUS_BACK) : null;
@@ -15031,9 +15036,74 @@ const walkOf = (slug: string): number => {
             dormantHeld.delete(e);
         });
     };
+    // ZOO FEEDING TIME (owner via coordinator 70, 12-05: "I can't see the animals eat, yet their health increases"): a zoo
+    // resident near the camera walks to its piece of the keeper's food once it has landed and eats it, head down on its
+    // eat clip (a big cat lying over its meat), until it is eaten (`islands/town/zoo-feed.ts`; the piece shrinks on the
+    // same clock in `render/zoo-life.ts`). From where it is drawn as it starts, at a walk.
+    const ZOO_FEED_NEAR = 90;
+    const zooFeeders = new Map<Entry, {from: {x: number; z: number}; at: number; pose: ActPose | null}>();
+    let zooFeedScanAt = -Infinity;
+    let zooFeedNear: Entry[] = [];
+    const stepZooFeeds = () => {
+        const ask = island?.zooFeedOf;
+        const nowS = worldMs() / 1000;
+        if (!ask || reducedMotion) {
+            zooFeeders.forEach((f, e) => {
+                if (f.pose && e.act === f.pose) e.act = null;
+            });
+            zooFeeders.clear();
+            return;
+        }
+        if (nowS - zooFeedScanAt > 0.5) {
+            zooFeedScanAt = nowS;
+            zooFeedNear = [];
+            entryById.forEach((e) => {
+                if (island!.townPlace(e.animal.id)?.area !== "zoo") return;
+                const home = e.middle ?? e.place;
+                if (home && Math.hypot(home.x - controls.target.x, home.z - controls.target.z) <= ZOO_FEED_NEAR) zooFeedNear.push(e);
+            });
+        }
+        const islandMs = pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000;
+        const seen = new Set<Entry>();
+        for (const e of zooFeedNear) {
+            const mine = zooFeeders.get(e);
+            if (e.steered || e.held || e.visitor || e.moment || mealPins.has(e.animal.id) || (e.act && e.act !== mine?.pose)) continue;
+            const item = ask(e.animal.id, islandMs);
+            if (!item || item.s < item.landAt || item.s >= item.eatTo) continue;
+            seen.add(e);
+            let feeder = mine;
+            if (!feeder) {
+                const body = bodyOf(e);
+                feeder = {from: {x: body.x, z: body.z}, at: item.s, pose: null};
+                zooFeeders.set(e, feeder);
+            }
+            // Its mouth at the piece: its body back from it by its reach, facing it, from the way it came.
+            const dx = item.x - feeder.from.x, dz = item.z - feeder.from.z;
+            const d = Math.hypot(dx, dz);
+            const yaw = d > 0.05 ? Math.atan2(dx, dz) : 0;
+            const reach = e.length * 0.45 + item.size * 0.3;
+            const way = Math.max(d - reach, 0);
+            const pace = Math.min(Math.max(e.length * 0.9, 0.5), 1.6);
+            const walked = (item.s - feeder.at) * pace;
+            const k = way > 1e-3 ? Math.min(walked / way, 1) : 1;
+            const x = feeder.from.x + (d > 0.05 ? (dx / d) * way * k : 0);
+            const z = feeder.from.z + (d > 0.05 ? (dz / d) * way * k : 0);
+            const eating = k >= 1;
+            const prone = eating && item.food === "meat" && hasRole(e.animal.model_slug, "bigCat");
+            const pose: ActPose = {x, z, base: Math.max(standGround(x, z), -0.3), yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: eating ? (prone ? "feed_prone" : "eat") : "walk", speed: eating ? 0 : pace, ...(eating ? {meal: "eating" as const} : {})};
+            feeder.pose = pose;
+            e.act = pose;
+        }
+        zooFeeders.forEach((f, e) => {
+            if (seen.has(e)) return;
+            if (f.pose && e.act === f.pose) e.act = null;
+            zooFeeders.delete(e);
+        });
+    };
     const stepMealTraces = () => {
         stepDormant();
         stepDung();
+        stepZooFeeds();
         const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : []);
         if (!next.length && !tracesNow.length) return;
         tracesNow = next;
@@ -16463,7 +16533,7 @@ const walkOf = (slug: string): number => {
             townHumans.setArkDay(arkDayNow(current, worldMs())); // p5 (humans, couples): a child's age
             syncHumanRooms(island); // humans visible
             const people = townHumans.frame(islandMs, traffic?.cars ?? null, traffic?.count ?? 0);
-            const carers = stepCarers(island, hoursNow()); // decision 418: the carers at work now
+            const carers = stepCarers(island, hoursNow(), islandMs / 1000); // decision 418: the carers at work now
             humanFigures.setFrame(carers.length ? [...people, ...carers] : people, camera.position, islandMs / 1000);
             crossPeopleFrom(people, carers); // cross reactions: who is out of doors near the camera
             humanTVs.setFrame(townHumans.tvs, islandMs / 1000); // humans visible
@@ -16922,6 +16992,7 @@ const walkOf = (slug: string): number => {
         deaths: () => liveDeaths.debug(),
         forest: () => forest.debug(), // p5 (humans)
         carers: () => carerOut.map((h) => ({carer: h.carer, kind: h.kind, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw})), // decision 418
+        carerPosts: () => carerPosts, // (ZOO FEEDING TIME: the keepers' visits, for the harness's stills)
         people: () => ({rigged: humanFigures.rigged, drawn: {...humanFigures.drawn}, out: townHumans.out.map((h) => ({id: h.id, what: h.what, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw, face: h.face}))}), // p6 (people)
         dogWalks: () => ({walked: townHumans.dogs.map((d) => ({id: d.id, walker: d.walker, x: d.x, y: d.y, z: d.z, yaw: d.yaw, sniffing: d.sniffing})), pins: walkPins.slice(), live: Array.from(dogActs.keys()), pairs: dogWalks.pairing.walkerOf.size, home: dogWalks.pairing.home.length}), // p5 (humans, dogs)
         /** MATING ACTS (development): an animal's body as drawn now, world space: its vertices (x y z) and triangles. */

@@ -25,10 +25,11 @@ test("carers: the staffing is the server's (keepers per section, a farmer per 4 
     assert.notEqual(keeperOf("big_cats-1"), keeperOf("big_cats-2"));
 });
 
-test("carers: a keeper walks in carrying the food, then works bent at the hatch (work clothes throughout); none out of hours", () => {
+test("carers: a keeper walks in carrying the food at a walking pace, then works bent at the hatch (work clothes throughout); none out of hours", () => {
     const post: CarerPost = {carer: "keeper:x:0", kind: "keeper", x: 10, z: 20, yaw: 0, near: null, visits: [[9, 0.5]]};
     assert.equal(carersAt([post], 8.9, ORIGIN, flat).length, 0);
-    const walk = carersAt([post], 9.05, ORIGIN, flat)[0];
+    // (ZOO FEEDING TIME: 3.2 m at a walk, about 3 s; it was a quarter of the visit, minutes walking on the spot.)
+    const walk = carersAt([post], 9 + 1 / 3600, ORIGIN, flat)[0];
     assert.equal(walk.pose, "carry");
     assert.ok(walk.z < 20 + ORIGIN.z, "walking in from behind the post");
     assert.equal(carersAt([post], 9.2, ORIGIN, flat)[0].pose, "plant");
@@ -36,7 +37,7 @@ test("carers: a keeper walks in carrying the food, then works bent at the hatch 
     assert.deepEqual([watch.pose, watch.x, watch.z], ["plant", 10 + ORIGIN.x, 20 + ORIGIN.z]);
     // An owner walks in and stands by the pet in their own clothes (no hi-vis: the work poses pick the work body).
     const owner = {...post, carer: "owner:h#0", kind: "owner" as const};
-    assert.equal(carersAt([owner], 9.05, ORIGIN, flat)[0].pose, "walk");
+    assert.equal(carersAt([owner], 9 + 1 / 3600, ORIGIN, flat)[0].pose, "walk");
     assert.equal(carersAt([owner], 9.3, ORIGIN, flat)[0].pose, "stand");
     assert.equal(carersAt([post], 9.5, ORIGIN, flat).length, 0);
     // The same carer is in one place at a time; the look is generic and the same for every viewer.
@@ -131,10 +132,10 @@ test("carers: an owner by a garden pet stands clear and walks in clear of walls,
         }
     }
     assert.ok(full > posts.length * 0.8, `${full} of ${posts.length} walk the whole way in`);
-    // A shorter way in keeps the pace: walking for its share of the visit, standing after.
+    // A shorter way in keeps the pace: walking at a walk, standing after.
     const short: CarerPost = {carer: "owner:x", kind: "owner", x: 0, z: 0, yaw: 0, near: null, visits: [[7, 1]], walkIn: 1.6};
     const at = (h: number) => carersAt([short], h, {x: 0, z: 0}, flat)[0];
-    assert.equal(at(7.1).pose, "walk");
+    assert.equal(at(7 + 0.5 / 3600).pose, "walk");
     assert.ok(Math.abs(at(7).z + 1.6) < 1e-9, "starts 1.6 m back");
-    assert.equal(at(7.2).pose, "stand", "there by an eighth of the visit");
+    assert.equal(at(7 + 2 / 3600).pose, "stand", "there in about a second and a half");
 });

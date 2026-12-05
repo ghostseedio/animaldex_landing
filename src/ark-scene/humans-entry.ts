@@ -14,6 +14,9 @@ import {PeopleFigures} from "@/ark-scene/humans/people-figures";
 import {townWorldOrigin} from "@/ark-scene/islands";
 import {sampleTownGround} from "@/ark-scene/islands/town/ground";
 import {Raycaster, Vector3, type Object3D} from "three";
+import {setArkWorld} from "@/ark-scene/world";
+import type {ZooEnclosure} from "@/ark-scene/islands/town/areas";
+import {feedStation, keeperSpot} from "@/ark-scene/islands/town/zoo-feed";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -36,6 +39,9 @@ PeopleFigures.prototype.setFrame = function (list, camera, seconds) {
 
 async function main() {
     const params = new URLSearchParams(location.search);
+    // (ZOO FEEDING TIME: `?world=v3`, the live world's town and zoo.)
+    const world = params.get("world");
+    if (world === "v2" || world === "v3") setArkWorld(world);
     (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
     // p6 (people): `?people=procedural`: the p5 figures, for before/after frames.
     if (params.get("people") === "procedural") (globalThis as {__arkPeople?: string}).__arkPeople = "procedural";
@@ -50,8 +56,11 @@ async function main() {
         ? [["african-lion", "zoo", 2, "big_cats-1"], ["meerkat", "zoo", 3, "small_mammals-1"], ["emperor-penguin", "zoo", 3, "penguin_seal_pools-1"], ["scarlet-macaw", "zoo", 2, "aviaries-1"],
            ["domestic-goat", "farm", 4], ["mallard", "farm", 3], ["african-clawed-frog", "house", 6], ["domestic-cat", "house", 4], ["green-sea-turtle", "house", 1]]
         : [];
+    // ZOO FEEDING TIME: `?feed=1` adds a grazers' paddock and a primate house to the zoo's residents (the fixture has no
+    // primate: a chimpanzee's model on a fixture animal's record).
+    if (params.get("feed") === "1") keptSpec.push(["plains-zebra", "zoo", 4, "savanna_paddocks-1"], ["chimpanzee", "zoo", 3, "primate_house-1"]);
     let keptN = 0;
-    const kept = keptSpec.flatMap(([slug, area, n, enclosure]) => Array.from({length: n}, () => ({...like(slug), id: `0000ca7e-0000-4000-8000-${(keptN++).toString(16).padStart(12, "0")}`, island: "town", area, ...(enclosure ? {enclosure} : {}), slot: 400 + keptN, slot_rank: 0})));
+    const kept = keptSpec.flatMap(([slug, area, n, enclosure]) => Array.from({length: n}, () => ({...(like(slug) ?? {...like("plains-zebra"), species_profile_id: "c41a9e00-0000-4000-8000-000000000001", model_slug: slug, name: "Chimpanzee", scientific_name: "Pan troglodytes", zone: "forest", activity: "diurnal"}), id: `0000ca7e-0000-4000-8000-${(keptN++).toString(16).padStart(12, "0")}`, island: "town", area, ...(enclosure ? {enclosure} : {}), slot: 400 + keptN, slot_rank: 0})));
     const decoded = decodeArkSnapshot({...fixture, animals: [...dogs, ...people, ...kept]});
     if (!decoded) throw new Error("fixture did not decode");
     const snapshot = {...decoded, animals: decoded.animals.map((a) => ({...a, island: "town"}) as typeof a)};
@@ -210,6 +219,44 @@ async function main() {
         return null;
     };
     (api as unknown as {carerHour: typeof carerHour}).carerHour = carerHour;
+    /**
+     * ZOO FEEDING TIME: an enclosure's feeding `s` seconds into its keeper's visit (`visitHours`: the visit's start, island
+     * hours), the clock walked there from `lead` seconds before in half-second steps (the residents' walk to their food
+     * runs on it), framed on its food (or its keeper: `on` "keeper") from `distance`.
+     */
+    const feeding = async (enclosure: string, visitHours: number | null, s: number, distance: number, polar = 1.0, turn = 0, on = "food", lead = 30) => {
+        type Debug = {controls: {minDistance: number}; carers?: () => Array<{kind: string; pose: string; x: number; z: number}>; animalsXZ?: () => Array<{id: string; slug: string; x: number; z: number}>; townPlace?: (id: string) => {enclosure?: ZooEnclosure} | null; carerPosts?: () => ReadonlyArray<{kind: string; x: number; z: number; visits: ReadonlyArray<readonly [number, number, number?]>}>};
+        const rig = window as unknown as {__arkDebug: Debug};
+        // (The scene's own enclosure, from a resident's place: the layout of the enclosures open now.)
+        const kinds: Record<string, string> = {big_cats: "african-lion", savanna_paddocks: "plains-zebra", primate_house: "chimpanzee", penguin_seal_pools: "emperor-penguin", small_mammals: "meerkat"};
+        const type = enclosure.replace(/-\d+$/, "");
+        const mine = (rig.__arkDebug.animalsXZ?.() ?? []).filter((a) => a.slug === kinds[type]);
+        // (The v3 world houses some on the safari: the residents' own enclosure, whatever its id.)
+        const e = mine.map((a) => rig.__arkDebug.townPlace?.(a.id)?.enclosure).find((x) => x);
+        if (!e) return JSON.stringify({enclosure, none: true, chimps: ((rig.__arkDebug as unknown as {entries?: () => Array<{animal: {id: string; model_slug: string; area?: string; enclosure?: string}; sched?: {pose?: unknown}; place?: {x: number; z: number}}>}).entries?.() ?? []).filter((x) => x.animal.model_slug === "chimpanzee").map((x) => ({sched: Boolean(x.sched), pose: Boolean(x.sched?.pose), area: x.animal.area, enc: x.animal.enclosure, tp: rig.__arkDebug.townPlace?.(x.animal.id)?.enclosure?.id ?? null})), slugs: Array.from(new Set((rig.__arkDebug.animalsXZ?.() ?? []).map((a) => a.slug))), zooIds: Array.from(new Set((rig.__arkDebug.animalsXZ?.() ?? []).map((a) => rig.__arkDebug.townPlace?.(a.id)?.enclosure?.id).filter(Boolean))), residents: mine.length, places: mine.map((a) => { const p = rig.__arkDebug.townPlace?.(a.id) as unknown as Record<string, unknown> | null; return p ? {area: p.area, where: p.where, place: p.place, enclosure: (p.enclosure as {id?: string} | undefined)?.id ?? null} : null; })});
+        const o = townWorldOrigin();
+        const spot = keeperSpot(e);
+        // (Its keeper's feeding visit: the post at its hatch, the first visit that throws food.)
+        const post = (rig.__arkDebug.carerPosts?.() ?? []).filter((p) => p.kind === "keeper").sort((a, b) => Math.hypot(a.x - spot.stand.x, a.z - spot.stand.z) - Math.hypot(b.x - spot.stand.x, b.z - spot.stand.z))[0];
+        const visit = post?.visits.find((v) => (v[2] ?? 0) > 0);
+        const start = visitHours ?? visit?.[0] ?? 9;
+        for (let t = Math.max(0, s - lead); t <= s; t += 0.5) {
+            handle.setHours(start + t / 3600);
+            await frames(1);
+        }
+        const at = on === "keeper" ? spot.stand : feedStation(e);
+        const y = sampleTownGround(at.x, at.z).height;
+        const allKeepers = (rig.__arkDebug.carers?.() ?? []).filter((c) => c.kind === "keeper").map((c) => ({pose: c.pose, x: Math.round(c.x - o.x), z: Math.round(c.z - o.z)}));
+        const diag = {station: {x: Math.round(at.x), z: Math.round(at.z)}, post: post ? {x: Math.round(post.x), z: Math.round(post.z), visits: post.visits} : null, start, residents: mine.map((a) => ({x: Math.round(a.x - o.x), z: Math.round(a.z - o.z)})), keepers: allKeepers};
+        rig.__arkDebug.controls.minDistance = Math.min(rig.__arkDebug.controls.minDistance, distance);
+        handle.setView({target: {x: at.x + o.x, y: y + 0.6, z: at.z + o.z}, distance, polar, azimuth: spot.yaw + Math.PI + turn});
+        await frames(10);
+        await wait(2500);
+        await frames(4);
+        const keepers = (rig.__arkDebug.carers?.() ?? []).filter((c) => c.kind === "keeper" && Math.hypot(c.x - o.x - spot.stand.x, c.z - o.z - spot.stand.z) < 6);
+        return JSON.stringify({enclosure: e.id, type: e.type, safari: Boolean(e.slot.safari), s, keeper: keepers.map((k) => ({pose: k.pose, offFence: +Math.hypot(k.x - o.x - spot.hatch.x, k.z - o.z - spot.hatch.z).toFixed(2)})), diag});
+    };
+    (api as unknown as {feeding: typeof feeding}).feeding = feeding;
     /**
      * p6 (people, skin): every skin tone lined up on the beach's sand at a pinned hour: a row of swimmers (paddling) in
      * front, the same tones in day clothes behind, deep to light from the left, facing the camera. Harness only: the
