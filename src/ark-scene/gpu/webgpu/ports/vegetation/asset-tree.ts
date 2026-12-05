@@ -12,14 +12,16 @@
  * - color_fragment: the leaf picture's shade, the bark's lift, grain, plates and cracks, moss at the foot, the
  *   conifers' needles; the near trees' close bark colour and lichen → colorNode (the vertex colour applied here: the
  *   material's own vertex-colour step turned off; its alpha is the leaf code, never opacity).
- * - normal_fragment_begin: a back face lit as the front → normalNode.
+ * - normal_fragment_begin, normal_fragment_maps and the near bump: a back face lit as the front; the bark's relief, each
+ *   leaf's fold, curl and veins from its picture, and the near trees' close bark → normalNode (stage 2: the values the
+ *   colour works out handed on as properties, their screen derivatives taken as WebGL's).
  * - lights_fragment_end: the sky's light through a crown seen from below and the sun's through a leaf, plus the
- *   conifers' extra sky → emissiveNode (the same sum: BRDF_Lambert(diffuse) × light, added to the outgoing light).
- * NOT YET (stage 2): the bark's and the leaves' relief on the shading normal (normal_fragment_maps, the near bump), and
- * the image-based light from straight up in the through-light (WebGL's getIBLIrradiance(up)).
+ *   conifers' extra sky → emissiveNode (the same sum: BRDF_Lambert(diffuse) × light, added to the outgoing light); the
+ *   sky's light is the scene's hemisphere light plus the image-based light from straight up (stage 2: WebGL's
+ *   getIBLIrradiance(up), the scene's environment at its roughest level × π × its intensity).
  */
-import {Discard, Fn, If, atan2, attribute, cameraPosition, cameraViewMatrix, clamp, cos, diffuseColor, distance, dot, faceDirection, float, floor, int, length, max, min, mix, modelWorldMatrix, normalView, positionGeometry, positionView, select, sin, smoothstep, step, texture, transformedNormalView, uniform, uniformArray, varying, vec2, vec3, vec4, vertexColor} from "three/tsl";
-import {Color, Vector4, type HemisphereLight, type MeshStandardNodeMaterial, type Node, type Object3D, type ShaderNodeObject} from "three/webgpu";
+import {Discard, Fn, If, abs, atan2, attribute, cameraPosition, cameraViewMatrix, clamp, cos, cross, dFdx, dFdy, diffuseColor, distance, dot, faceDirection, float, floor, int, inverseSqrt, length, mat3, max, min, mix, modelWorldMatrix, normalView, normalize, pmremTexture, positionGeometry, positionView, property, reference, select, sign, sin, smoothstep, sqrt, step, texture, transformedNormalView, uniform, uniformArray, varying, vec2, vec3, vec4, vertexColor} from "three/tsl";
+import {Color, Vector4, type HemisphereLight, type MeshStandardNodeMaterial, type Node, type Object3D, type ShaderNodeObject, type Texture} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {arkTime, arkWind, sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 import {arkNoise} from "@/ark-scene/gpu/webgpu/noise";
@@ -85,6 +87,11 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
     const local = varying(positionGeometry) as unknown as N;
     const texel = () => texture(atlas, leafTex.xy) as unknown as N;
     const isLeaf = () => step(0.5, leafTex.z);
+    // (What the colour works out and the normal reads: the leaf's texel, the bark's relief, the near bark's height and share.)
+    const leafP = property("vec4", "arkLeafTexel") as unknown as N;
+    const reliefP = property("float", "arkBarkRelief") as unknown as N;
+    const barkHP = property("float", "arkBarkH") as unknown as N;
+    const barkNearP = property("float", "arkBarkNear") as unknown as N;
 
     // MARK: Position (begin_vertex)
     material.positionNode = built((builder: {object?: {isInstancedMesh?: boolean}}) => {
@@ -110,6 +117,10 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
     material.vertexColors = false;
     material.colorNode = built((builder: {material: {color: Color}; geometry: {hasAttribute: (n: string) => boolean}}) => {
         const leafTexel = texel();
+        leafP.assign(leafTexel);
+        reliefP.assign(0);
+        barkHP.assign(0);
+        barkNearP.assign(0);
         const texd = isLeaf();
         If(texd.greaterThan(0.5).and(leafTexel.a.lessThan(LEAF_CUT)), () => {
             Discard();
@@ -132,6 +143,8 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
             const lichen = smoothstep(0.84, 0.93, arkNoise(local.xz.mul(95).add(local.y.mul(60)))).mul(smoothstep(0.4, 0.7, arkNoise(local.xz.mul(6).add(local.y.mul(3)))));
             const bark = mix(c.mul(clamp(barkH, 0, 1).mul(0.62).add(0.62)), vec3(0.3, 0.34, 0.25), lichen.mul(0.35));
             c.assign(mix(c, bark, barkNear));
+            barkHP.assign(barkH);
+            barkNearP.assign(barkNear);
         }
         {
             // p2 (town2): bark plates, cracks and lenticels at every distance, faded out by 120 m.
@@ -150,6 +163,8 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
             const darkBark = ridge.mul(0.82).add(0.42).mul(float(1).sub(crack.mul(0.5)));
             const paleBark = float(1).sub(lenticel.mul(0.5)).mul(mix(1, ridge.mul(0.4).add(0.45), foot));
             c.mulAssign(mix(1, mix(darkBark, paleBark, pale), seen));
+            // Within ~30 m, as relief on the shading normal (below).
+            reliefP.assign(mix(ridge.sub(crack.mul(0.6)), foot.mul(ridge).sub(lenticel.mul(0.3)), pale).mul(wood).mul(float(1).sub(smoothstep(14, 32, away))));
         }
         // Moss on the roots and the trunk's foot, in patches.
         const moss = wood.mul(float(1).sub(smoothstep(0.25, 1.1, local.y))).mul(smoothstep(0.4, 0.68, arkNoise(local.xz.mul(7).add(local.y.mul(4)))));
@@ -166,18 +181,56 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
     // MARK: The shadow: the same cut (leafDepthMaterial's)
     material.shadowNode = cutoutShadow(Fn(() => select(isLeaf().greaterThan(0.5), texel().a, float(1)))(), float(LEAF_CUT)) as never;
 
-    // MARK: Normal (a back face lit as the front: three multiplies by faceDirection again, the flips cancel)
-    if (options.doubleSided) material.normalNode = normalView.mul(faceDirection) as never;
+    // MARK: Normal (normal_fragment_begin, normal_fragment_maps, the near bump)
+    // The face's normal turned to the camera (DOUBLE_SIDED's; a front face's own on a single-sided tree), bumped as WebGL
+    // does, then times faceDirection: three multiplies by it again, the flips cancel.
+    material.normalNode = Fn(() => {
+        const n = normalize(normalView.mul(faceDirection)).toVar();
+        const rdx = dFdx(positionView);
+        const rdy = dFdy(positionView);
+        // p2 (town2): the bark's relief (three's surface-gradient bump).
+        const q1 = cross(rdy, n);
+        const q2 = cross(n, rdx);
+        const qdet = dot(rdx, q1);
+        const qgrad = sign(qdet).mul(dFdx(reliefP).mul(q1).add(dFdy(reliefP).mul(q2))).mul(0.03);
+        n.assign(normalize(abs(qdet).mul(n).sub(qgrad)));
+        // Pass 3: each leaf's fold, curl and veins from its picture (perturbNormal2Arb, the frame from the atlas position's
+        // screen derivatives: a mirrored card turns its frame with it).
+        const lst0 = dFdx(leafTex.xy);
+        const lst1 = dFdy(leafTex.xy);
+        const lq1p = cross(rdy, n);
+        const lq0p = cross(n, rdx);
+        const lT = lq1p.mul(lst0.x).add(lq0p.mul(lst1.x));
+        const lB = lq1p.mul(lst0.y).add(lq0p.mul(lst1.y));
+        const ldet = max(dot(lT, lT), dot(lB, lB));
+        const lscale = select(ldet.equal(0), float(0), inverseSqrt(ldet));
+        const lxy = leafP.yz.mul(2).sub(1).mul(0.9);
+        const lmap = vec3(lxy, sqrt(max(0, float(1).sub(dot(lxy, lxy)))));
+        const lbent = normalize(mat3(lT.mul(lscale), lB.mul(lscale), n).mul(lmap));
+        n.assign(normalize(mix(n, lbent, isLeaf().mul(step(1e-8, ldet)))));
+        if (near) {
+            // The close bark's relief, only close up.
+            const r1 = cross(rdy, n);
+            const r2 = cross(n, rdx);
+            const det = dot(rdx, r1);
+            const grad = sign(det).mul(dFdx(barkHP).mul(r1).add(dFdy(barkHP).mul(r2))).mul(0.035);
+            n.assign(normalize(mix(n, normalize(abs(det).mul(n).sub(grad)), barkNearP)));
+        }
+        return n.mul(faceDirection);
+    })() as never;
 
     // MARK: Light through the leaves (lights_fragment_end), as an emissive term of the same size
-    material.emissiveNode = Fn(() => {
+    material.emissiveNode = built((builder: {environmentNode?: {isTextureNode?: boolean; value?: Texture | null} | null; scene: object}) => {
         const leafyF = max(leafy, isLeaf());
         const normal = transformedNormalView;
         const up = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
         // (The side the camera sees: light from beyond it comes through. vViewPosition = −positionView.)
         const seenSide = select(dot(normal, positionView.negate()).lessThan(0), normal.negate(), normal);
         const down = clamp(dot(seenSide, up).negate(), 0, 1);
-        const sky = hemiSky as unknown as N;
+        // The sky overhead: its hemisphere light, plus the image-based light from straight up (getIBLIrradiance(up)).
+        const env = builder.environmentNode;
+        const overhead = env?.isTextureNode && env.value ? (pmremTexture(env.value, vec3(0, 1, 0), float(1)) as unknown as N).rgb.mul(Math.PI).mul(reference("environmentIntensity", "float", builder.scene)) : null;
+        const sky = overhead ? (hemiSky as unknown as N).add(overhead) : (hemiSky as unknown as N);
         const sunView = cameraViewMatrix.mul(vec4(sunDirectionWorld, 0)).xyz.normalize();
         const through = (sunColour as unknown as N).mul(clamp(dot(seenSide.negate(), sunView), 0, 1)).mul(0.25);
         const lambert = diffuseColor.rgb.mul(1 / Math.PI);
@@ -187,6 +240,6 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
             light = light.add(sky.mul(vec3(0.95, 1, 0.78)).mul(leafyF).mul(down.mul(0.6).add(0.3)).mul(nearBy.mul(0.45).add(0.55)));
         }
         return lambert.mul(light);
-    })() as never;
+    }) as never;
     return material;
 });

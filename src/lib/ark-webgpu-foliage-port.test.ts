@@ -75,3 +75,18 @@ test("the tree port makes its leaf-cell array per material, never one module-lev
     assert.match(tree, /const leafCells = \(\): N => \{/);
     assert.match(tree, /const cells = leafCells\(\);\s*const rect = cells\.element\(/);
 });
+
+// (RIG-FIX, 12-05, tree stage 2: the relief on the shading normal and the image-based light from overhead.)
+test("the tree port bumps its normal as the GLSL (bark relief, each leaf's picture, the near bark) and adds the IBL from straight up", () => {
+    const glsl = read("src/ark-scene/asset-trees.ts");
+    assert.match(glsl, /vec2 lxy = \(arkLeafTexel\.gb \* 2\.0 - 1\.0\) \* 0\.9;/);
+    assert.match(tree, /const lxy = leafP\.yz\.mul\(2\)\.sub\(1\)\.mul\(0\.9\);/);
+    assert.match(glsl, /dFdy\(arkBarkRelief\) \* q2\) \* 0\.03;/);
+    assert.match(tree, /dFdy\(reliefP\)\.mul\(q2\)\)\)\.mul\(0\.03\);/);
+    assert.match(tree, /dFdy\(barkHP\)\.mul\(r2\)\)\)\.mul\(0\.035\);/);
+    // (three multiplies the normal node by faceDirection: the port's own flip cancels it.)
+    assert.match(tree, /return n\.mul\(faceDirection\);/);
+    assert.match(glsl, /arkSky \+= getIBLIrradiance\(arkUp\);/);
+    assert.match(tree, /pmremTexture\(env\.value, vec3\(0, 1, 0\), float\(1\)\)/);
+    assert.match(tree, /reference\("environmentIntensity", "float", builder\.scene\)/);
+});
