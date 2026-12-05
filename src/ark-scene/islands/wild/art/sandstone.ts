@@ -718,7 +718,7 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                 "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\n#ifdef USE_INSTANCING\nvRockW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif"
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", `#include <common>\nuniform float uMade, uFootH;\nuniform vec3 uBody, uBand, uCap, uDust, uVarnish;\nvarying vec4 vFoot;\nvarying float vH;\nvarying vec3 vRockW;\nvec2 gPebSlope = vec2(0.0);\n${NOISE}`)
+            .replace("#include <common>", `#include <common>\nuniform float uMade, uFootH;\nuniform vec3 uBody, uBand, uCap, uDust, uVarnish;\nvarying vec4 vFoot;\nvarying float vH;\nvarying vec3 vRockW;\n${NOISE}\nfloat arkStoneT(vec2 d, float h1, float h2, float h3, float rad) { float a = h3 * 6.2832; float ca = cos(a); float sa = sin(a); vec2 e = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y) * vec2(1.0, 1.15 + 0.55 * h2); return mix(length(e), max(abs(e.x), abs(e.y)) * 1.1, 0.5 * fract(h1 * 13.7)) / rad; }`)
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
@@ -758,14 +758,17 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                         vec3 g = uDust * vec3(0.99, 0.92, 0.82) * (0.88 + 0.16 * n2);
                         g = mix(g, uCap * vec3(0.9, 0.8, 0.7) * (0.8 + 0.26 * n1), sheet);
                         // (Gravel as a desert's lag gravel lies, LOOK 12-05 for the owner: "large flat polka-dot circles read as
-                        // cartoon decals". Sub-angular stones 1.5 to 7 cm, each its own shade of the ground's tone, a few
+                        // cartoon decals". Sub-angular stones 1 to 6 cm, each its own shade of the ground's tone, a few
                         // varnished dark and a few pale; packed in the spreads, a scatter elsewhere; grit between. Their shape
-                        // shows by the light (the normal tips at each stone's shoulder, \`gPebSlope\`) and a crease at the foot,
-                        // not by paint. Each layer fades out to its average tone before its stones are a pixel or two.)
+                        // shows by the sun's light on it and its shadow on the sand, and a crease at the foot, not by paint.
+                        // Each layer fades out to its average tone before its stones are a pixel or two.)
                         float fwq = length(fwidth(q));
                         float pebOn = 1.0 - smoothstep(0.012, 0.03, fwq);
                         float gritOn = 1.0 - smoothstep(0.004, 0.009, fwq);
-                        float fill = 0.12 + 0.8 * spread;
+                        // (Clusters and bare patches, more and bigger stones where the top tips: gravel lags gather so.)
+                        float clump = smoothstep(0.32, 0.72, snoise3(vec3(q * 1.7, 11.0)));
+                        float tipped = 1.0 - smoothstep(0.9, 1.0, fn.y);
+                        float fill = clamp((0.05 + 0.85 * spread) * (0.2 + clump) + 0.3 * tipped, 0.0, 0.92);
                         float body = 0.0;
                         // (The crust's own mottling under it all: a hand's width to a stride, darker and redder where it
                         // is crusted, paler where loose sand lies.)
@@ -773,28 +776,42 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                         g *= mix(vec3(1.0), mix(vec3(0.8, 0.75, 0.72), vec3(1.08, 1.06, 1.03), smoothstep(0.2, 0.8, mot)), aa);
                         g *= 1.0 - 0.06 * fill * (1.0 - pebOn);
                         if (pebOn > 0.0) {
-                            vec2 pq = mat2(0.8, -0.6, 0.6, 0.8) * q * 11.0; vec2 pi = floor(pq); vec2 pf = fract(pq);
-                            float ring = 0.0; float tone = 0.5; vec2 slope = vec2(0.0);
+                            // (Each stone lit by the sun itself: its sun side pale, its far side in shade, its shadow cast
+                            // on the sand away from the sun, longer as the sun gets low; a dark crease at its foot.)
+                            vec3 sunW = normalize(vec3(0.45, 0.75, 0.35));
+                            #if NUM_DIR_LIGHTS > 0
+                            sunW = normalize((vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz);
+                            #endif
+                            float sunUp = clamp(sunW.y, 0.05, 1.0);
+                            float lit = smoothstep(0.0, 0.12, sunW.y);
+                            vec2 sp = mat2(0.8, -0.6, 0.6, 0.8) * normalize(sunW.xz + vec2(1e-4, 0.0));
+                            float reach = clamp(0.5 * sqrt(1.0 - sunUp * sunUp) / sunUp, 0.2, 1.5);
+                            vec2 pq = mat2(0.8, -0.6, 0.6, 0.8) * q * 14.0; vec2 pi = floor(pq); vec2 pf = fract(pq);
+                            float ring = 0.0; float tone = 0.5; float facing = 0.0; float shadow = 0.0; float rim = 0.0;
                             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
                                 vec2 o = vec2(float(i), float(j));
                                 float h1 = sh3(vec3(pi + o, 4.1));
                                 if (h1 > fill) continue;
                                 float h2 = sh3(vec3(pi + o, 5.3)); float h3 = sh3(vec3(pi + o, 6.7));
                                 vec2 d = pf - (o + 0.25 + 0.5 * vec2(h2, h3));
-                                float a = h3 * 6.2832; float ca = cos(a); float sa = sin(a);
-                                vec2 e = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y) * vec2(1.0, 1.15 + 0.55 * h2);
-                                float rad = 0.075 + 0.3 * h2 * h2 * h2 + 0.1 * spread;
-                                float t = mix(length(e), max(abs(e.x), abs(e.y)) * 1.1, 0.5 * fract(h1 * 13.7)) / rad;
+                                float rad = 0.07 + 0.26 * h2 * h2 * h2 + 0.06 * spread + 0.04 * tipped;
+                                float t = arkStoneT(d, h1, h2, h3, rad);
                                 float b = 1.0 - smoothstep(0.8, 1.0, t);
-                                if (b > body) { body = b; tone = fract(h1 * 7.31 + h3); slope = d / max(length(d), 1e-4) * smoothstep(0.3, 1.0, t); }
-                                ring = max(ring, smoothstep(1.15, 1.0, t));
+                                if (b > body) { body = b; tone = fract(h1 * 7.31 + h3); facing = dot(d / max(length(d), 1e-4), sp) * smoothstep(0.15, 0.95, t); rim = smoothstep(0.55, 1.0, t); }
+                                ring = max(ring, smoothstep(1.12, 0.98, t));
+                                float s1 = arkStoneT(d + sp * rad * reach * 0.35, h1, h2, h3, rad);
+                                float s2 = arkStoneT(d + sp * rad * reach * 0.7, h1, h2, h3, rad);
+                                float s3 = arkStoneT(d + sp * rad * reach, h1, h2, h3, rad);
+                                shadow = max(shadow, 1.0 - smoothstep(0.75, 1.05, min(min(s1, s2), s3)));
                             }
-                            vec3 stone = g * mix(0.66, 1.14, tone) * mix(vec3(1.0), vec3(1.04, 0.96, 0.9), fract(tone * 5.3));
-                            stone = mix(stone, mix(uVarnish, g, 0.5), 0.75 * step(0.8, tone));
-                            stone = mix(stone, vec3(dot(g, vec3(0.3333)) * 1.2) * vec3(1.02, 1.0, 0.95), 0.6 * step(tone, 0.1));
-                            vec3 laid = mix(g * (1.0 - 0.2 * ring * (1.0 - body)), stone, body);
+                            vec3 stone = g * mix(0.78, 1.1, tone) * mix(vec3(1.0), vec3(1.04, 0.96, 0.9), fract(tone * 5.3));
+                            stone = mix(stone, mix(uVarnish, g, 0.5), 0.7 * step(0.82, tone));
+                            stone = mix(stone, vec3(dot(g, vec3(0.3333)) * 1.15) * vec3(1.02, 1.0, 0.95), 0.6 * step(tone, 0.08));
+                            float side = 0.22 + 0.3 * (1.0 - sunUp);
+                            stone *= (1.0 + lit * (side * facing + 0.08)) * (1.0 - 0.16 * rim);
+                            vec3 sand = g * (1.0 - 0.32 * ring) * (1.0 - 0.42 * shadow * lit);
+                            vec3 laid = mix(sand, stone, body);
                             g = mix(g, laid, pebOn);
-                            gPebSlope = (slope * mat2(0.8, -0.6, 0.6, 0.8)) * body * pebOn * onTop * 1.1;
                         }
                         if (gritOn > 0.0) {
                             vec2 gq = q * 34.0 + 7.7; vec2 gi = floor(gq); vec2 gf = fract(gq);
@@ -838,9 +855,6 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                     float det = dot(dpx, r1);
                     vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
                     normal = normalize(abs(det) * normal - grad);
-                    // (The gravel's stones, rounded over at their shoulders: lit on the sun's side, shaded on the other. Taken
-                    // from the normal, not added: checked by eye, added it lit the far side and the stones read as pits.)
-                    normal = normalize(normal - (viewMatrix * vec4(gPebSlope.x, 0.0, gPebSlope.y, 0.0)).xyz);
                 }`
             );
     };

@@ -36,14 +36,15 @@ test("the scrub: a crown held up off the ground (nothing overhangs it, only the 
 // LOOK (coordinator 70, 12-05: "the desert floor near the mesa has large flat polka-dot circles (red/brown/tan) that read
 // as cartoon decals"): the mesa tops' gravel is lag gravel, small sub-angular stones of the ground's own tones shown by the
 // light, with grit between, each layer faded to its average tone before it can alias.
-test("the mesa tops' gravel: small sub-angular stones lit by their tipped normals and grit between, no flat discs", () => {
+test("the mesa tops' gravel: small sub-angular stones lit by the sun, casting their shadows on the sand, in clusters; no flat discs", () => {
     const src = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/wild/art/sandstone.ts"), "utf8");
     assert.doesNotMatch(src, /q \* 6\.0; vec2 pi/, "not the 17 cm grid of round discs");
-    assert.match(src, /float rad = 0\.075 \+ 0\.3 \* h2 \* h2 \* h2 \+ 0\.1 \* spread;/, "stones mostly small, a few to 7 cm");
+    assert.match(src, /float rad = 0\.07 \+ 0\.26 \* h2 \* h2 \* h2/, "stones mostly small");
     assert.match(src, /max\(abs\(e\.x\), abs\(e\.y\)\)/, "sub-angular, not round");
-    assert.match(src, /stone = g \* mix\(0\.66, 1\.14, tone\)/, "each stone a shade of the ground's own tone");
-    assert.match(src, /gPebSlope = \(slope \* mat2/, "the stone's shoulder tips the normal");
-    assert.match(src, /normal = normalize\(normal - \(viewMatrix \* vec4\(gPebSlope\.x, 0\.0, gPebSlope\.y, 0\.0\)\)\.xyz\);/);
+    assert.match(src, /sunW = normalize\(\(vec4\(directionalLights\[0\]\.direction, 0\.0\) \* viewMatrix\)\.xyz\);/, "the sun's own direction");
+    assert.match(src, /stone \*= \(1\.0 \+ lit \* \(side \* facing \+ 0\.08\)\) \* \(1\.0 - 0\.16 \* rim\);/, "lit on the sun's side");
+    assert.match(src, /float s3 = arkStoneT\(d \+ sp \* rad \* reach, h1, h2, h3, rad\);/, "a shadow cast away from the sun");
+    assert.match(src, /float clump = smoothstep\(0\.32, 0\.72, snoise3/, "clusters and bare patches");
     assert.match(src, /float pebOn = 1\.0 - smoothstep\(0\.012, 0\.03, fwq\);/);
     assert.match(src, /float gritOn = 1\.0 - smoothstep\(0\.004, 0\.009, fwq\);/);
 });
