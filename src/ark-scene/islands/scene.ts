@@ -287,8 +287,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {roomPose, towerApartments} = await import("@/ark-scene/islands/town/home-rooms"); // p5 (homes)
     const {townHouseholds} = await import("@/ark-scene/islands/town/areas");
     const {modelBase} = await import("@/ark-scene/grounding/base");
-    const {sampleTownGround} = await import("@/ark-scene/islands/town/ground");
-    const {CANAL_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
     const [{drawnSurfaceAt}, {clipStreets}] = await Promise.all([import("@/ark-scene/islands/town/pavement-overlap"), import("@/ark-scene/islands/town/street-clip")]); // resume18 item 3
     let pavedClip: ReturnType<typeof clipStreets> | null = null;
     const {buildingCameraBoxes} = await import("@/ark-scene/islands/town/render/building-parts");
@@ -591,9 +590,13 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             // p2 (contact): the floor it is on (`near`), as its feet have it; without it the highest surface there (a
             // cage's perch over its tray, a platform, a balcony) took the shadow, drawn across the animal's body.
             const height = townDrawnHeight(lx, lz, undefined, near);
-            // (The sea and the harbour at the sea's level; the canal, the millpond and the farm pond held by the lock.)
-            const ground = sampleTownGround(lx, lz);
-            const water = ground.height < seaLevel ? seaLevel : ground.surface === "water" ? Math.max(CANAL_LEVEL, ground.height + 0.05) : null;
+            // (The canal, the millpond and the ponds at their own level, `townWaterSurface`, the cells the movers' water is
+            // (`ark-control/islands.ts`); the sea and the harbour at the tide's. Lane SURFACES, 12-05: "under the sea's
+            // level" came first, so the canal's water, its bed at −0.55 m, read 1.15 m under its sheet; and the sea's is over
+            // the drawn ground, as its plane covers it and as the movers have it (`terrain.ts` waterAtPoint): the analytic
+            // height stood up to 6 cm over the drawn beach.)
+            const fresh = townWaterSurface(lx, lz);
+            const water = fresh !== null ? fresh : height < seaLevel ? seaLevel : null;
             return {height, water: water !== null && water > height ? water : null};
         },
         has,

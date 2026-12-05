@@ -167,6 +167,11 @@ export type TerrainCell = {
     onRock?: boolean;
     /** On a drawn rock (`rock-surfaces.ts`): the surface's normal under its feet (unit, world). Never stored. */
     rockNormal?: {x: number; y: number; z: number};
+    /**
+     * The water at a point (`waterAtPoint`): its surface and depth are the water's now, the tide's at sea, so `surfaceOf`
+     * never moves it by the tide again. Never stored.
+     */
+    levelNow?: boolean;
     island?: IslandId;
 };
 
@@ -691,9 +696,18 @@ const SEA_MEAN_M = 0.05;
  */
 export const surfaceOf = (cell: TerrainCell) => {
     const stored = storedSurfaceOf(cell);
-    if (cell.water !== WATER_KIND.SALT || cell.tank !== undefined || Math.abs(stored) > SEA_MEAN_M) return stored;
+    if (cell.levelNow || !tidal(cell, stored)) return stored;
     return Math.max(stored + seaLevelNow(), cell.height);
 };
+
+/** Whether a wet cell is the sea's (salt water at its mean level, never a tank's): it rises and falls with the tide. */
+const tidal = (cell: TerrainCell, stored = storedSurfaceOf(cell)) => cell.water === WATER_KIND.SALT && cell.tank === undefined && Math.abs(stored) <= SEA_MEAN_M;
+
+/**
+ * How far over the tide a dry cell's middle may stand and still have points under it (m): the ground falls up to this
+ * much across half a metre to a cell's edge on the steepest beach the sea floods.
+ */
+const FLOOD_REACH_M = 1;
 /** The water at a point this deep (m) or less is its edge: dry land to a body on its feet (`waterAtPoint`). */
 export const SHORE_DRY_M = 0.005;
 
@@ -706,6 +720,13 @@ export const SHORE_DRY_M = 0.005;
  * reads) blended as the ground is, each by its bilinear weight, the dry ones left out; its depth that level over the
  * ground there: dry where the ground stands over it, wet (that deep) where it is under. Null where the cell is already
  * right (dry land away from the water).
+ *
+ * The sea's level is the tide's now (`sea-level.ts`), as the scene draws it (lane SURFACES, coordinator 70 after PC-FEEL's
+ * afa325bb4, 12-05: "at high tide, beach cells the scene shows flooded are still dry ground to the mover, so walkers wade
+ * up to 0.35 m under the drawn sea"): the scene's sea is one plane at the tide's level over all the ground under it
+ * (`animal-look.ts`, the town's `groundUnder`: no fresh water there, the ground under the tide is the sea's), so a dry
+ * cell low enough with no fresh water beside it is the sea's at high water, and a sea cell's bed over the tide at low
+ * water is dry: the wet line is where the drawn ground meets the tide, live, in practice and on the server alike.
  */
 export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell, inWater = false): TerrainCell | null {
     const o = terrain.centre ?? ORIGIN;
@@ -717,32 +738,57 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
     const j0 = Math.floor(fz);
     const tx = fx - i0;
     const tz = fz - j0;
-    let wet: TerrainCell | null = null;
+    const sea = seaLevelNow();
+    // (The four cells round the point: each its water's level now and its kind, else null where it is dry.)
+    const levels: (number | null)[] = [null, null, null, null];
+    const kinds: WaterKindCode[] = [WATER_KIND.NONE, WATER_KIND.NONE, WATER_KIND.NONE, WATER_KIND.NONE];
+    const used = [false, false, false, false];
+    const dryAt = [false, false, false, false];
+    let fresh = false;
+    let dry = false;
+    for (let k = 0; k < 4; k++) {
+        const di = k & 1;
+        const dj = k >> 1;
+        const mx = o.x - terrain.half + (i0 + di + 0.5) * CELL_SIZE;
+        const mz = o.z - terrain.half + (j0 + dj + 0.5) * CELL_SIZE;
+        const c = terrain.cell(mx, mz);
+        if (!c || c.flags & CELL.DECK || poolCell(terrain, mx, mz)) continue;
+        used[k] = true;
+        if (c.depth > 0) {
+            const stored = storedSurfaceOf(c);
+            const sealike = tidal(c, stored);
+            levels[k] = sealike ? stored + sea : stored;
+            kinds[k] = c.water;
+            if (!sealike) fresh = true;
+        } else {
+            dry = true;
+            dryAt[k] = true;
+            // (Low enough for the tide to reach: the sea's, unless fresh water is beside it.)
+            if (c.tank === undefined && c.height < sea + FLOOD_REACH_M) {
+                levels[k] = sea;
+                kinds[k] = WATER_KIND.SALT;
+            }
+        }
+    }
+    let wet: WaterKindCode | null = null;
     let top = -Infinity;
     let sum = 0;
     let weight = 0;
-    let dry = false;
-    for (let dj = 0; dj <= 1; dj++) {
-        for (let di = 0; di <= 1; di++) {
-            const mx = o.x - terrain.half + (i0 + di + 0.5) * CELL_SIZE;
-            const mz = o.z - terrain.half + (j0 + dj + 0.5) * CELL_SIZE;
-            const c = terrain.cell(mx, mz);
-            if (!c || c.flags & CELL.DECK || poolCell(terrain, mx, mz)) continue;
-            if (c.depth > 0) {
-                // (The stored level: the cell made here reads the tide once, `surfaceOf`.)
-                const level = storedSurfaceOf(c);
-                const w = (di ? tx : 1 - tx) * (dj ? tz : 1 - tz);
-                sum += w * level;
-                weight += w;
-                if (level > top) {
-                    top = level;
-                    wet = c;
-                }
-            } else dry = true;
+    for (let k = 0; k < 4; k++) {
+        const level = levels[k];
+        if (!used[k] || level === null) continue;
+        // (A dry cell by fresh water keeps that water's bank: the sea does not flood it.)
+        if (fresh && dryAt[k]) continue;
+        const w = (k & 1 ? tx : 1 - tx) * (k >> 1 ? tz : 1 - tz);
+        sum += w * level;
+        weight += w;
+        if (level > top) {
+            top = level;
+            wet = kinds[k];
         }
     }
     // (Dry land away from the water: as the cell has it.)
-    if (!wet || (cell.depth <= 0 && !dry)) return null;
+    if (wet === null || (cell.depth <= 0 && !dry)) return null;
     const level = weight > 1e-9 ? sum / weight : top;
     // (In the water, a swimmer's or a paddler's: the bed, not a bridge's deck drawn over it, `bedHeight`; on foot, what is
     // drawn there: a fox on the deck's edge over a wet cell stands on the deck.)
@@ -755,10 +801,10 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
     }
     // (Shallow where the ground rises inside a wet cell, deeper where it falls: the point's own depth.)
     const d = Math.max(Math.round(depth * 100) / 100, 0.01);
-    if (cell.depth > 0) return {...cell, height: ground, depth: d, surface: level};
-    // (A dry cell's point under the water beside it: wet there, that deep.)
+    if (cell.depth > 0) return {...cell, height: ground, depth: d, surface: level, levelNow: true};
+    // (A dry cell's point under the water beside it, or under the tide: wet there, that deep.)
     const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL)) | CELL.WATER | (d < SHORE_M ? CELL.SHORE : 0);
-    return {...cell, height: ground, depth: d, water: wet.water, surface: level, flags};
+    return {...cell, height: ground, depth: d, water: wet, surface: level, flags, levelNow: true};
 }
 
 const ORIGIN = {x: 0, z: 0};
