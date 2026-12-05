@@ -243,17 +243,17 @@ type CardProps = {
  * next through the scene's own `select`, the same flight as a tap or the HUD's list (across the strait when it is on the
  * other island). Square, as the card's Power box; 44 px targets on a phone.
  */
-function ArkCycler({cycle, words, locale, onStep, wide}: {cycle: ArkCycle; words: ArkWords; locale: string; onStep: (step: 1 | -1) => void; wide: boolean}) {
+function ArkCycler({cycle, words, locale, onStep, wide, small = false}: {cycle: ArkCycle; words: ArkWords; locale: string; onStep: (step: 1 | -1) => void; wide: boolean; /** On a phone's second line, beside its status (UI clean-up 12-05). */ small?: boolean}) {
     const card = words.card;
     const prev = card.cyclePrev || ARK_CARD_ENGLISH.cyclePrev;
     const next = card.cycleNext || ARK_CARD_ENGLISH.cycleNext;
     const count = fillArkWords(card.cycleCount || ARK_CARD_ENGLISH.cycleCount, {n: (cycle.index + 1).toLocaleString(locale), total: cycle.count.toLocaleString(locale)});
-    const button = `flex shrink-0 items-center justify-center rounded-none border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-11 w-14" : "h-9 w-9"}`;
+    const button = `flex shrink-0 items-center justify-center rounded-none border border-line-100 text-ink-100 transition-colors hover:border-primary-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${wide ? "h-11 w-14" : small ? "h-7 w-7" : "h-9 w-9"}`;
     const chevron = (d: string) => <svg viewBox="0 0 20 20" className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
     return (
-        <div role="group" aria-label={count} data-testid="ark-card-cycle" data-index={cycle.index + 1} data-count={cycle.count} className={wide ? "mt-2 flex items-center justify-between gap-2" : "flex shrink-0 items-center"}>
+        <div role="group" aria-label={count} data-testid="ark-card-cycle" data-index={cycle.index + 1} data-count={cycle.count} className={wide ? "mt-2 flex items-center justify-between gap-2" : `flex shrink-0 items-center${small ? " ms-auto" : ""}`}>
             <button type="button" onClick={() => onStep(-1)} aria-label={prev} title={prev} data-testid="ark-card-cycle-prev" className={button}>{chevron("M12.5 4.5 7 10l5.5 5.5")}</button>
-            <span aria-live="polite" className={`whitespace-nowrap text-center font-sans text-[12.5px] font-bold tabular-nums text-ink-100 ${wide ? "flex-1" : "min-w-[3.75rem] px-2"}`}>{count}</span>
+            <span aria-live="polite" className={`whitespace-nowrap text-center font-sans text-[12.5px] font-bold tabular-nums text-ink-100 ${wide ? "flex-1" : small ? "px-1.5 text-[11.5px]" : "min-w-[3.75rem] px-2"}`}>{count}</span>
             <button type="button" onClick={() => onStep(1)} aria-label={next} title={next} data-testid="ark-card-cycle-next" className={button}>{chevron("M7.5 4.5 13 10l-5.5 5.5")}</button>
         </div>
     );
@@ -263,6 +263,9 @@ function ArkCycler({cycle, words, locale, onStep, wide}: {cycle: ArkCycle; words
  * "Talk to a Plains Zebra" when it fits, else the chat icon and the short word (owner 2026-11-20: never an animal's name cut
  * mid-word). A hidden copy of the full label is measured against the room the button has, again on every resize.
  */
+/** The chat icon of the short Talk label. */
+const CHAT_ICON = <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-4 3v-3H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z" /></svg>;
+
 function ArkTalkLabel({full, short}: {full: string; short: string}) {
     const boxRef = useRef<HTMLSpanElement | null>(null);
     const fullRef = useRef<HTMLSpanElement | null>(null);
@@ -284,7 +287,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
                 <span aria-hidden="true" className="whitespace-nowrap">{full}</span>
             ) : (
                 <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap">
-                    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14H9l-4 3v-3H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z" /></svg>
+                    {CHAT_ICON}
                     {short}
                 </span>
             )}
@@ -373,9 +376,11 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const moves = (
         <>
                 {placeholder ? null : (
-                    <Link href={`/talk/${animal.model_slug}`} aria-label={talk} title={talk} className={`${pill} h-10 min-w-0 flex-1 bg-primary-400 px-3 text-[13.5px] sm:px-4 text-canvas-950 hover:bg-primary-100 sm:flex-none md:max-w-[17rem]`}>
-                        <ArkTalkLabel full={talk} short={simple?.talk ?? "Talk"} />
-                        <span aria-hidden="true" className="rtl:rotate-180">→</span>
+                    <Link href={`/talk/${animal.model_slug}`} aria-label={talk} title={talk} className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px]`}>
+                        {/* On a phone the icon and one word, Steer's size (the owner via coordinator 70, 12-05); from md "Talk to a …" when it fits. */}
+                        <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
+                        <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talk} short={simple?.talk ?? "Talk"} /></span>
+                        <span aria-hidden="true" className="hidden rtl:rotate-180 md:inline">→</span>
                     </Link>
                 )}
                 {onControl ? (
@@ -465,8 +470,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                             {/* Its capture's battle tier and hearts (owner 2026-11-21), from its life story: the server's
                                 `capture_tier_for_capture` and `challenge_health`, only for an animal that arrived with its own capture. */}
                             <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} />
-                            {/* The capture's Wild / Zoo / Domestic / Farm chip, with its photo only (once that has loaded); "Born on the Ark" for one born aboard. */}
-                            {facts.born || (shownPhoto?.setting && loadedPhoto === animal.id) ? <Suspense fallback={null}><ArkCardSetting setting={facts.born ? null : shownPhoto?.setting ?? null} born={facts.born} words={words.life} /></Suspense> : null}
                             {activity ? (
                                 <span data-testid="ark-card-now" data-activity={activityKey ?? undefined} aria-live="polite" className={`hidden min-w-0 shrink items-center gap-1.5 truncate rounded-full px-2 py-[3px] text-[11.5px] font-semibold leading-none sm:inline-flex ${asleepNow ? "bg-[#7c8cff]/15 text-[#c9d6ff]" : "bg-primary-400/[0.12] text-primary-100"}`}>
                                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300 motion-safe:animate-pulse"}`} />
@@ -474,13 +477,21 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 </span>
                             ) : null}
                         </div>
-                        {/* On a phone its status (the pill beside the name is from sm up); who brought it is under More. */}
-                        {activity ? (
-                            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold leading-snug text-ink-200 sm:hidden">
-                                <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300"}`} />
-                                <span className="min-w-0 truncate">{capitalise(activity)}</span>
-                            </p>
-                        ) : null}
+                        {/*
+                          * The second line (the owner via coordinator 70, 12-05: the name gets the whole first row): on a phone its
+                          * status (the pill beside the name is from sm up) and its Wild / Zoo / Born-on-the-Ark chip, the chip cut first
+                          * when the line is short. The small "‹ 9 of 12 ›" of its kind ends a phone's action row. Who brought it is under More.
+                          */}
+                        <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                            {activity ? (
+                                <p className="flex max-w-[65%] shrink-0 items-center gap-1.5 text-[12.5px] font-semibold leading-snug text-ink-200 sm:hidden">
+                                    <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300"}`} />
+                                    <span className="min-w-0 truncate">{capitalise(activity)}</span>
+                                </p>
+                            ) : null}
+                            {/* The capture's Wild / Zoo / Domestic / Farm chip, with its photo only (once that has loaded); "Born on the Ark" for one born aboard. */}
+                            {facts.born || (shownPhoto?.setting && loadedPhoto === animal.id) ? <span className="flex min-w-0 overflow-hidden"><Suspense fallback={null}><ArkCardSetting setting={facts.born ? null : shownPhoto?.setting ?? null} born={facts.born} words={words.life} /></Suspense></span> : null}
+                        </div>
                     </div>
                     {shownPhoto ? <Suspense fallback={null}><ArkCardPhoto key={animal.id} part="thumb" photo={shownPhoto} species={animal.name} words={words} onLoaded={() => setLoadedPhoto(animal.id)} /></Suspense> : null}
                     {cycle && stepCycle ? <div className="hidden md:flex"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} /></div> : null}
@@ -489,8 +500,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                 </div>
-
-                {cycle && stepCycle ? <div className="md:hidden"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide /></div> : null}
 
                 {/* (No "Born on the Ark · Photo of its parent, brought aboard by …" line: the owner, 12-05: it repeated the "Born on
                     the Ark" chip and the by-line. The thumb's own caption still says whose photo it is.) */}
@@ -573,7 +582,10 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                 ) : null}
                 {storyOpen ? <ArkLifeStory animal={animal} life={life} state={state} facts={facts} words={words} locale={locale} rest={restWords} lifeSoFar={lifeSoFarProps ? <Suspense fallback={null}><ArkLifeSoFar part="list" {...lifeSoFarProps} /></Suspense> : null} /> : null}
 
-                <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2 md:hidden">{moves}</div>
+                <div className="mt-2.5 flex items-center gap-1.5 sm:gap-2 md:hidden">
+                    {moves}
+                    {cycle && stepCycle ? <ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} small /> : null}
+                </div>
             </div>
         </div>
     );

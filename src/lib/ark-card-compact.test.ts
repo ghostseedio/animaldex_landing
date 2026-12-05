@@ -17,6 +17,9 @@ test("the card's actions: Talk and Steer with a More toggle; follow, its day, li
     assert.match(moves, /href=\{`\/talk\//);
     assert.match(moves, /data-testid="ark-card-practice"/);
     assert.match(moves, /data-testid="ark-card-more-toggle"/);
+    // On a phone Talk is the chat icon and one word, Steer's size; "Talk to a …" from md when it fits.
+    assert.match(moves, /<span aria-hidden="true" className="flex items-center gap-1\.5 whitespace-nowrap md:hidden">\{CHAT_ICON\}\{simple\?\.talk \?\? "Talk"\}<\/span>/);
+    assert.match(moves, /<span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel /);
     for (const id of ["aria-pressed={following}", 'data-testid="ark-card-its-day"', "onClick={onStory}", "<ArkShareButton"]) {
         assert.ok(!moves.includes(id), `${id} is not a primary action`);
         assert.ok(secondary.includes(id), `${id} is under More`);
@@ -27,9 +30,18 @@ test("the card's actions: Talk and Steer with a More toggle; follow, its day, li
 });
 
 test("the header: no number chip and no by-line by the name; on a phone the status is its second line", () => {
-    const header = card.slice(card.indexOf("{/* Who: icon, name"), card.indexOf("{cycle && stepCycle ? <div className=\"md:hidden\">"));
+    const header = card.slice(card.indexOf("{/* Who: icon, name"), card.indexOf("* Always (the owner, 12-05"));
     assert.doesNotMatch(header, /data-testid="ark-card-index"|data-testid="ark-card-by"/);
-    assert.match(header, /<p className="mt-0\.5 flex min-w-0 items-center gap-1\.5 [^"]* sm:hidden">/);
+    // The name has the first row to itself on a phone: its chip, its status and the small pager are the second line.
+    const nameRow = header.slice(0, header.indexOf("* The second line"));
+    assert.doesNotMatch(nameRow, /<ArkCardSetting|<ArkCycler/);
+    const second = header.slice(header.indexOf("* The second line"), header.indexOf("<ArkCardPhoto "));
+    assert.match(second, /<p className="flex max-w-\[65%\] shrink-0 items-center gap-1\.5 [^"]* sm:hidden">/);
+    assert.match(second, /<ArkCardSetting /);
+    assert.doesNotMatch(second, /<ArkCycler/);
+    // The small pager ends a phone's action row (beside Talk, Steer and More).
+    assert.match(card, /\{moves\}\n\s*\{cycle && stepCycle \? <ArkCycler cycle=\{cycle\} words=\{words\} locale=\{locale\} onStep=\{stepCycle\} wide=\{false\} small \/> : null\}/);
+    assert.doesNotMatch(card, /<ArkCycler [^>]* wide \/>/, "no tall pager row");
     // Under More: who brought it (the capturer's credit stays, coordinator 70) and its AnimalDex number.
     const more = card.slice(card.indexOf("{moreOpen ? (\n"));
     assert.match(more, /data-testid="ark-card-by"/);
