@@ -7006,7 +7006,10 @@ const walkOf = (slug: string): number => {
             // (ARK-CONTACT: only as deep as its legs; deeper, at its float line, never under the surface on the bed: the
             // owner's "birds under the water walking on the water floor", decision 447. `grounding/contact.ts` wadeBase.)
             const plan = library.get(entry.animal.model_slug)?.behaviour?.plan ?? modelBase(entry.animal.model_slug)?.plan;
-            const wade = wadeBase(ground, waterTop, modelHeight, own.profile.water, plan, livesUnderWater(own.profile, plan));
+            // (ANIMATIONS: a bird's legs' share of its height, from its rig, for its wading depth and float line.)
+            const legRig = rigs.get(entry.animal.model_slug)?.loco?.rig;
+            const legShare = legRig && legRig.height > 0 ? legRig.legHeight / legRig.height : 0;
+            const wade = wadeBase(ground, waterTop, modelHeight, own.profile.water, plan, livesUnderWater(own.profile, plan), legShare);
             return {x: at.x, z: at.z, base: wade.base, yaw: at.yaw + (entry.glance ?? 0), pitch: act ? act.pitch : 0, roll: act ? act.roll : 0, afloat: wade.floating, wading: !wade.floating, ...(wade.floating ? {paddling: true} : {})};
         }
         const circling = at.aloft && (at.doing === "fly" || at.doing === "soar");

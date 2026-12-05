@@ -143,3 +143,35 @@ test("each stroke's pace: a body length's share a cycle and a tread held still, 
     assert.ok(STROKE.tucked.tread < STROKE.dog.tread);
     for (const f of Object.values(STROKE)) assert.ok(f.stride > 0.2 && f.stride < 1 && f.tread > 0 && f.tread <= 1);
 });
+
+test("the dog paddle's tail trails out behind (the tiger's, the macaque's), never forward over its back", () => {
+    for (const raw of raws) {
+        const rig = buildLocoRig(raw);
+        if (strokeFamilyOf(rig.plan) !== "dog" || !paddleShaped(rig)) continue;
+        const tail = rig.tail.filter((b) => b >= 0);
+        if (tail.length < 2) continue;
+        const pose = new PaddlePose(rig, "dog");
+        const fwd = rig.legs.filter((x) => x.end === "fore")[0].hip[2] > rig.legs.filter((x) => x.end === "hind")[0].hip[2] ? 1 : -1;
+        for (const phase of [0, 0.3, 0.7]) {
+            const w = posed(pose, phase);
+            const root = at(w[tail[0]]), tip = at(w[tail[tail.length - 1]]);
+            assert.ok((tip.z - root.z) * fwd < 0, `${raw.slug} at ${phase}: the tail behind`);
+        }
+    }
+});
+
+test("an emu wades until the water reaches its body, then swims low with its neck up; a duck's line stays its own", async () => {
+    const {wadeBase} = await import("@/ark-scene/grounding/contact");
+    const emu = buildLocoRig(JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures-swim/emu.json"), "utf8")) as RawSkeleton);
+    const legs = emu.legHeight / emu.height;
+    const H = 1.7;
+    // (Water 0.6 m deep: under its legs' 0.69 m, it wades on the bed; the rule before floated it at 0.48 m.)
+    assert.equal(wadeBase(0, 0.6, H, null, "flightless_bird", false, legs).floating, false);
+    assert.equal(wadeBase(0, 0.6, H, null, "flightless_bird").floating, true);
+    // (Deep: its body in the water, its back near the surface: more than its legs under, never a duck's 0.35.)
+    const deep = wadeBase(-3, 0, H, null, "flightless_bird", false, legs);
+    assert.ok(deep.floating && -deep.base > legs * H && -deep.base < 0.7 * H, `sunk ${(-deep.base).toFixed(2)} m of ${H}`);
+    assert.ok(-wadeBase(-3, 0, H, null, "bird").base < -deep.base);
+    // (A mammal is unchanged: its line is its kind's, whatever its legs.)
+    assert.deepEqual(wadeBase(-3, 0, H, null, "quadruped", false, 0.5), wadeBase(-3, 0, H, null, "quadruped"));
+});

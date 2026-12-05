@@ -19,9 +19,20 @@ import {floatLine} from "@/ark-scene/sea-depth";
  * How deep (a share of its drawn height) an animal with no water band wades and stays on its feet: a wader (a heron, an
  * egret: legs half its height) to just over its knees; anything else to its belly.
  */
-export function wadeDepth(height: number, kind: ArkWaterKind | null | undefined): number {
-    return Math.max(height, 0.01) * (kind === "wader" ? 0.5 : 0.28);
+export function wadeDepth(height: number, kind: ArkWaterKind | null | undefined, legShare = 0): number {
+    return Math.max(height, 0.01) * Math.max(kind === "wader" ? 0.5 : 0.28, legShare);
 }
+
+/**
+ * ANIMATIONS (coordinator 70 for the owner, 2026-12-05: an emu "stands tall, walking on the lake bed" in swimming depth):
+ * a bird's legs, as a share of its drawn height (its rig's hip height over its height; 0 unknown). A long-legged bird
+ * (an emu, an ostrich, a rhea, a chicken) wades until the water reaches its body, and swims with its body low in the
+ * water and its neck up: its float line is its legs and the lower part of its body (`BIRD_BODY_UNDER`, an estimate;
+ * emus swim readily, the body mostly under: Davies 2002, Ratites and Tinamous, OUP), never a duck's 0.35 of its height
+ * with its body riding on top. A bird's whose legs are short keeps its kind's line.
+ */
+export const BIRD_BODY_UNDER = 0.12;
+const BIRD_PLANS: ReadonlySet<string> = new Set(["bird", "walking_bird", "flying_bird", "flightless_bird"]);
 
 /** Body plans that live on the bed under the water (a sea anemone, an urchin, a crab, a fish on the bottom): never floated up. */
 const BED_PLANS: ReadonlySet<string> = new Set(["sessile", "slow_invertebrate", "worm", "arthropod", "fish", "eel", "ray", "flatfish", "cephalopod", "jellyfish"]);
@@ -34,10 +45,12 @@ export function livesUnderWater(profile: {seabed?: boolean; move?: string} | nul
  * water: `livesUnderWater`); deeper, at its float line on the surface (its kind's, else a bird's or a mammal's), its back
  * and head above the water.
  */
-export function wadeBase(ground: number, waterTop: number, height: number, kind: ArkWaterKind | null | undefined, plan: string | null | undefined, underWater = false): {base: number; floating: boolean} {
+export function wadeBase(ground: number, waterTop: number, height: number, kind: ArkWaterKind | null | undefined, plan: string | null | undefined, underWater = false, legShare = 0): {base: number; floating: boolean} {
     const depth = waterTop - ground;
-    if (underWater || depth <= wadeDepth(height, kind)) return {base: ground, floating: false};
-    const sink = floatLine(kind ?? (plan === "bird" ? "bird" : "mammal"));
+    const bird = BIRD_PLANS.has(plan ?? "");
+    const legs = bird ? Math.min(Math.max(legShare, 0), 0.8) : 0;
+    if (underWater || depth <= wadeDepth(height, kind, legs)) return {base: ground, floating: false};
+    const sink = Math.max(floatLine(kind ?? (bird ? "bird" : "mammal")), legs > 0 ? legs + BIRD_BODY_UNDER : 0);
     return {base: Math.max(ground, waterTop - sink * Math.max(height, 0.01)), floating: true};
 }
 

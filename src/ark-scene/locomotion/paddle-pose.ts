@@ -190,7 +190,8 @@ export class PaddlePose {
         }
         // The tail out behind, swaying a little with the stroke.
         const tail = rig.tail.filter((b) => b >= 0);
-        for (let k = 0; k + 1 < tail.length; k++) this.aim(world, tail[k], tail[k + 1], TAIL_BACK_DEG);
+        // (Toward the tail: its angle is from straight down, + toward the head, so out behind is the negative.)
+        for (let k = 0; k + 1 < tail.length; k++) this.aim(world, tail[k], tail[k + 1], -TAIL_BACK_DEG);
         if (tail.length) {
             at(world[tail[0]], A);
             rotateSubtree(rig, world, tail[0], Q.setFromAxisAngle(AXIS.set(0, 1, 0), TAIL_SWAY_DEG * Math.sin(2 * Math.PI * phase) * (Math.PI / 180)), A.clone());
