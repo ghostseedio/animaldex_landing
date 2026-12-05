@@ -11,7 +11,7 @@ import path from "node:path";
 import test from "node:test";
 import {DataUtils, Matrix4, Vector3} from "three";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {posedReactionRows, reactionCheck, reactionClipOf, ReactionPose, reactionsFor, REACTION_LOOP, REACTION_MAX_STRETCH, REACTION_MIN_TURN, REACTION_NAMES, REACTION_OWN, REACTION_SHAPES, type ReactionName, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
+import {posedReactionRows, reactionCheck, reactionClipOf, ReactionPose, reactionsFor, REACTION_HELD, REACTION_LOOP, REACTION_MAX_STRETCH, REACTION_MIN_TURN, REACTION_NAMES, REACTION_OWN, REACTION_SHAPES, REACTION_TORSO_MAX, type ReactionName, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
 import {reactiveClip} from "@/ark-scene/rig-player";
 import {CROSS_RULES} from "@/ark-scene/cross-reactions";
 
@@ -237,7 +237,8 @@ test("the gate: no pose that tears its skin (a toe skinned to the chest drawn up
     for (let shape = 0; shape < REACTION_SHAPES.react_stand; shape++) assert.equal(reactionCheck(sound, "react_stand", null, shape).stretch, 0, `shape ${shape}: skin on one bone does not stretch`);
     const rows = (skin: ReturnType<typeof toeSkin>, opts: {baked?: Matrix4[][]; only?: ReactionName[]} = {}) => {
         const refused: ReactionRefusal[] = [];
-        const out = posedReactionRows("chimpanzee", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, skin, {...opts, refused});
+        // (A primate not held: the chimpanzee's own stand and groom wait for its skin, `REACTION_HELD`.)
+        const out = posedReactionRows("bolivian-squirrel-monkey", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, skin, {...opts, refused});
         return {made: new Map(out?.clips.map((c) => [c.name, c.shape]) ?? []), refused};
     };
     assert.equal(rows(toeSkin(rig, true)).made.get("react_stand"), 3, "the torn stand falls to sitting up");
@@ -278,4 +279,31 @@ test("a rig that bakes the display plays its own: a dog with a play_bow is not p
     assert.deepEqual(reactiveClip("play", has(["idle", "play_bow"]), false, "dog_meet"), {name: "play_bow", byDistance: false});
     assert.deepEqual(reactiveClip("play", has(["idle", "play_bow", "react_play_bow"]), false, "dog_meet"), {name: "react_play_bow", byDistance: false});
     assert.deepEqual(reactiveClip("threat_display", has(["idle"]), false, "primate_snake"), null);
+});
+
+test("the gate: no body flipped or folded over (its torso turned past REACTION_TORSO_MAX from its idle's); the held kinds not posed", () => {
+    // Every shape of each, on its fixture, within its own limit (a rise by design: the stand's, the climb's, the groom's sit).
+    for (const name of REACTION_NAMES) {
+        const pose = poseOf(ON[name]);
+        for (let shape = 0; shape < REACTION_SHAPES[name]; shape++) {
+            const {flip} = reactionCheck(pose, name, null, shape);
+            assert.ok(flip <= REACTION_TORSO_MAX[name], `${name} shape ${shape}: torso ${flip.toFixed(0)} deg from rest`);
+        }
+    }
+    // An idle lying on its side (every bone turned a quarter round its long axis): each display would turn it upright, past 60.
+    const raw = rawOf("domestic-dog");
+    const rig = buildLocoRig(raw);
+    const side = new Matrix4().makeRotationZ(Math.PI / 2);
+    const idle = rig.bones.map((b) => side.clone().multiply(b.restWorld));
+    const refused: ReactionRefusal[] = [];
+    assert.equal(posedReactionRows("domestic-dog", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, null, {idle, refused}), null);
+    assert.deepEqual(refused.map((r) => [r.name, r.why]), [["react_bark", "flipped"], ["react_play_bow", "flipped"]]);
+    // The chimpanzee and bonobo wait for RIG-FIX's re-skin of their toes: not posed, whatever their skin.
+    const ape = buildLocoRig(rawOf("chimpanzee"));
+    for (const slug of ["chimpanzee", "bonobo"]) {
+        assert.deepEqual(REACTION_HELD[slug], ["react_stand", "react_groom"]);
+        const held: ReactionRefusal[] = [];
+        assert.equal(posedReactionRows(slug, ape, new Uint16Array(0), ape.bones.length, DataUtils.toHalfFloat, null, {refused: held}), null);
+        assert.deepEqual(held.map((r) => [r.name, r.why]), [["react_stand", "held"], ["react_groom", "held"]]);
+    }
 });

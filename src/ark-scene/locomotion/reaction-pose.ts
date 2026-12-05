@@ -164,6 +164,33 @@ export type ReactionSkin = {positions: ArrayLike<number>; joints: ArrayLike<numb
  */
 export const REACTION_MAX_STRETCH = 0.15;
 export const REACTION_MIN_TURN = 15;
+/**
+ * The most its torso (hips and chest: their up) may turn from its idle's, degrees (coordinator 70, 12-05: a body flipped
+ * or folded over reads as broken). 60 for a display made in place; a pose that rises by design may turn as far as it is
+ * made to and a little more: the stand (to upright, 68 degrees, or sat up tall), the climb (85, onto the trunk), the
+ * groom (sat, ~64).
+ */
+export const REACTION_TORSO_MAX: Record<ReactionName, number> = {
+    react_bark: 60,
+    react_play_bow: 60,
+    react_arch: 60,
+    react_mob_dive: 60,
+    react_neck_hiss: 60,
+    react_stand: 100,
+    react_groom: 85,
+    react_ears_out: 60,
+    react_kick: 60,
+    react_tail_flick: 60,
+    react_climb: 100
+};
+/**
+ * Not posed on these kinds until their skin is mended (coordinator 70, 12-05: RIG-FIX's re-skin list): the chimpanzee's
+ * and bonobo's hind toes are skinned to the chest. They play what they played before.
+ */
+export const REACTION_HELD: Readonly<Record<string, readonly ReactionName[]>> = {
+    chimpanzee: ["react_stand", "react_groom"],
+    bonobo: ["react_stand", "react_groom"]
+};
 /** A groomer's sit: ARK-SLEEP's, sat a little more upright (it tears the skin least: the live chimpanzee's 0.11), the head held level ahead to the other's back, not sunk. */
 const GROOM_SIT: SitShape = {back: BACK_DEG + 6, neck: 0.5, face: 18, level: 1};
 /** Sat up tall to stare at the ground ahead (a snake): the back upright, the face down at it. */
@@ -570,6 +597,21 @@ export class ReactionPose {
         return (this.seam = {verts: Int32Array.from(verts), a: Int32Array.from(a), b: Int32Array.from(b), rest: Float32Array.from(rest), posed: new Float32Array(verts.length * 3)});
     }
 
+    /** The most its torso (the hips' and the chest's up) turns from `from`'s (its idle; its rest without), in degrees. */
+    torsoTurn(world: Matrix4[], from: readonly Matrix4[] | null): number {
+        let worst = 0;
+        for (const bone of [this.rig.hips, this.rig.chest]) {
+            if (bone < 0) continue;
+            const base = from ? from[bone] : this.rig.bones[bone].restWorld;
+            // (Its up as the bone carries it: the rest up turned by the bone's turn from rest.)
+            const up = (m: Matrix4) => new Vector3(0, 1, 0).transformDirection(TURN.multiplyMatrices(m, this.inv[bone]));
+            const now = up(world[bone]);
+            const was = up(base as Matrix4);
+            worst = Math.max(worst, now.angleTo(was) / DEG);
+        }
+        return worst;
+    }
+
     /** The mean turn of its bones (each from its parent's joint) from `from`'s (its idle; its rest without), in degrees. */
     turnFrom(world: Matrix4[], from: readonly Matrix4[] | null): number {
         const base = from ?? this.rig.bones.map((bone) => bone.restWorld);
@@ -740,19 +782,29 @@ function mainBones(skin: ReactionSkin, bones: number): Int16Array {
 }
 
 /** Why a pose was not made (`posedReactionRows`): its worst stretch (body lengths) and its least turn from idle (degrees). */
-export type ReactionRefusal = {name: ReactionName; stretch: number; turn: number; why: "torn" | "faint"};
+export type ReactionRefusal = {name: ReactionName; stretch: number; turn: number; flip: number; why: "torn" | "faint" | "flipped" | "held"};
 
-/** One shape's check: its worst stretch and its strongest mean turn from `idle` over the checked phases. */
-export function reactionCheck(pose: ReactionPose, name: ReactionName, idle: readonly Matrix4[] | null, shape = 0): {stretch: number; turn: number} {
+/** One shape's check: its worst stretch, its strongest mean turn from `idle`, its torso's most turn from idle's, over the checked phases. */
+export function reactionCheck(pose: ReactionPose, name: ReactionName, idle: readonly Matrix4[] | null, shape = 0): {stretch: number; turn: number; flip: number} {
     const world = pose.rig.bones.map(() => new Matrix4());
     let stretch = 0;
     let turn = 0;
+    let flip = 0;
     for (const t of CHECK_AT) {
         pose.pose(name, t, world, shape);
         stretch = Math.max(stretch, pose.stretch(world));
         turn = Math.max(turn, pose.turnFrom(world, idle));
+        flip = Math.max(flip, pose.torsoTurn(world, idle));
     }
-    return {stretch, turn};
+    return {stretch, turn, flip};
+}
+
+/** Why a shape fails the gate (null: it passes), held to `limit` stretch. */
+function failing(name: ReactionName, check: {stretch: number; turn: number; flip: number}, limit: number): ReactionRefusal["why"] | null {
+    if (check.stretch > limit) return "torn";
+    if (check.flip > REACTION_TORSO_MAX[name]) return "flipped";
+    if (check.turn < REACTION_MIN_TURN) return "faint";
+    return null;
 }
 
 /**
@@ -798,16 +850,20 @@ export function posedReactionRows(slug: string, rig: LocoRig, data: Uint16Array,
         if (only && !only.includes(name)) return false;
         const own = REACTION_OWN[name];
         if (own && has(own)) return false;
-        let first: {stretch: number; turn: number} | null = null;
+        if (REACTION_HELD[slug]?.includes(name)) {
+            refused.push({name, stretch: 0, turn: 0, flip: 0, why: "held"});
+            return false;
+        }
+        let first: {stretch: number; turn: number; flip: number} | null = null;
         for (let shape = 0; shape < REACTION_SHAPES[name]; shape++) {
             const check = reactionCheck(pose, name, idle, shape);
             first ??= check;
-            if (check.stretch <= limitFor(check.stretch) && check.turn >= REACTION_MIN_TURN) {
+            if (!failing(name, check, limitFor(check.stretch))) {
                 shapes.set(name, shape);
                 return true;
             }
         }
-        refused.push({name, stretch: first!.stretch, turn: first!.turn, why: first!.stretch > limitFor(first!.stretch) ? "torn" : "faint"});
+        refused.push({name, ...first!, why: failing(name, first!, limitFor(first!.stretch))!});
         return false;
     });
     if (!names.length) return null;
