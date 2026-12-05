@@ -35,6 +35,18 @@ test("the built table covers the pelicans and the herons, in the model's own spa
     }
 });
 
+test("the mouth sweep's corrections are in the built table (kinds whose talking model's mouth was off their Ark mesh)", () => {
+    // RIG-FIX, coordinator 70, 2026-12-05: 55 kinds' mouths moved onto their snouts (the siamang's was 0.36 of its size
+    // ahead of its face, the ring-tailed lemur's at its chest, the swift fox's behind its head); scripts/ark-mouths.mts
+    // applies scripts/ark-mouths-overrides.json over the talking data, so a rebuild keeps them
+    const file = JSON.parse(readFileSync("src/ark-scene/mouths.json", "utf8")) as {species: Record<string, number[]>};
+    const fixes = JSON.parse(readFileSync("scripts/ark-mouths-overrides.json", "utf8")) as {species: Record<string, number[]>};
+    assert.ok(Object.keys(fixes.species).length >= 50);
+    for (const [slug, row] of Object.entries(fixes.species)) assert.deepEqual(file.species[slug], row, slug);
+    // the siamang's mouth at its face (z under half its length forward), not far ahead of it
+    assert.ok(file.species["siamang"][2] < 0.5, String(file.species["siamang"][2]));
+});
+
 test("no look drawn: the mouth is the model's, placed by the instance's matrix", () => {
     setMouths({"brown-pelican": PELICAN});
     const mouth = mouthOf("brown-pelican")!;

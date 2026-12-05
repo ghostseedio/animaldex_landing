@@ -33,6 +33,12 @@ for (const slug of Object.keys(models).sort()) {
     }
     species[slug] = [...t.cavity_center, ...t.cavity_radii, ...t.hinge, t.max_open_degrees ?? 20].map(r4);
 }
+// kinds whose talking model's mouth is off their Ark mesh (a talking model that faced the other way, a different
+// pose or scale): the RIG-FIX mouth sweep's corrections, checked by eye (scripts/ark-mouths-overrides.json, 12-05)
+const overrides = read<{species: Record<string, number[]>}>(join(root, "scripts", "ark-mouths-overrides.json")).species;
+for (const [slug, row] of Object.entries(overrides)) {
+    if (species[slug]) species[slug] = row;
+}
 const out = {
     about: "Each Ark species' mouth on its model (the talking model's mouth data, mesh space): [cavity x, y, z, radius x, y, z, hinge x, y, z, open degrees]. Built by scripts/ark-mouths.mts.",
     species
