@@ -8862,7 +8862,9 @@ const walkOf = (slug: string): number => {
         // remakes'; else its lying pose, never sitting up over it.)
         const mealClip = mealState === "dig" && !recipeClip("dig", (name) => Boolean(clip(name))) ? "eat" : mealState === "feed_prone" ? "rest" : mealState;
         // (A big cat whose rig bakes no feed: its posed feed_lie, lying over the carcass: `big-cat-pose.ts`.)
-        const proneFeed = mealState === "feed_prone" && !recipeAct ? (clip("feed") ? {name: "feed", play: "loop" as const} : clip("feed_lie") ? {name: "feed_lie", play: "loop" as const} : null) : null;
+        // (A raptor feeding and looking up stays mantled over its kill, its wings cloaked over it: its posed react_mantle,
+        // `reaction-pose.ts`, made only on raptors' rigs.)
+        const proneFeed = mealState === "feed_prone" && !recipeAct ? (clip("feed") ? {name: "feed", play: "loop" as const} : clip("feed_lie") ? {name: "feed_lie", play: "loop" as const} : null) : (mealState === "eat" || mealState === "scan") && !recipeAct && entry.act?.meal === "eating" && clip("react_mantle") ? {name: "react_mantle", play: "loop" as const} : null;
         // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
         const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
         // (PEACOCK TRAIN FAN: only a male raises a train, `peacock-fan.ts`; a peahen's display is the kind's own.)
@@ -18106,6 +18108,12 @@ const walkOf = (slug: string): number => {
                     note(e, d, "not eaten");
                     continue;
                 }
+                // (A raptor kills another only when it is much the bigger, mostly under half its weight: an eagle owl a
+                // buzzard, never a buzzard a honey buzzard. Sergio & Hiraldo 2008, Ibis 150 Suppl 1:132, intraguild predation.)
+                if (hasRole(me.animal.model_slug, "raptor") && hasRole(e.animal.model_slug, "raptor") && mealSideOf(e, true).massKg > 0.5 * mealSideOf(me, true).massKg) {
+                    note(e, d, "a raptor its size");
+                    continue;
+                }
                 const found = senseNow(me, e, "prey");
                 if (!found) {
                     note(e, d, "not sensed");
@@ -18432,7 +18440,10 @@ const walkOf = (slug: string): number => {
         forestNow: () => forest.walkers(),
         practiceHost: (id: string) => {
             // (Lane SURFACES: any animal as a host, its trunk's surface as posed this frame: a flyer stands on its back.)
-            if (!findEntry(id)) return null;
+            // (Not a kill: a raptor coming down on its catch, held for practice or dead, stands on the ground astride it
+            // and mantles, not on its back as a rider.)
+            const which = findEntry(id);
+            if (!which || which.held || which.act?.dead || practiceKilledAt.has(id)) return null;
             let cache: {t: number; frame: HostFrame} | null = null;
             const at = (spot: {s: number; phi: number}) => {
                 const host = findEntry(id);

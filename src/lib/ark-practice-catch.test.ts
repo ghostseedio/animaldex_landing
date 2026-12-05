@@ -362,3 +362,19 @@ test("practice auto-strike: a prey it eats right by it is struck by itself, its 
     assert.ok(strikeRange("stalk", "bengal-tiger", 1.95) < 2 && strikeRange("wade", "grey-heron", 0.84) < 0.6);
     assert.ok(strikeRange("ambush", "veiled-chameleon", 0.3) >= 0.6, "a chameleon's tongue, twice its body");
 });
+
+test("a raptor's kill reads (coordinator 70, 12-05): it stands astride it mantled, never riding it; the stain spreads past the body; no raptor its size as prey", () => {
+    const scene = readFileSync("src/ark-scene/index.ts", "utf8");
+    const room = readFileSync("src/ark-practice/room.ts", "utf8");
+    // A kill (held, dead or practice-caught) is no host to land on: on its back it was a rider, eating from beside it.
+    assert.match(scene, /practiceHost: \(id: string\) => \{[\s\S]{0,600}if \(!which \|\| which\.held \|\| which\.act\?\.dead \|\| practiceKilledAt\.has\(id\)\) return null;/);
+    assert.match(room, /if \(this\.meal\?\.preyId === hostId\) continue;/);
+    // The posed mantle plays through the whole meal, practice and live (eat and scan beats of a raptor's meal).
+    assert.match(room, /this\.mantleFeed = has\("react_mantle"\)/);
+    assert.match(room, /const steps = cloak \? cloak\.steps\.map\(\(st\) => \(\{\.\.\.st, seconds: rest\}\)\)/);
+    assert.match(scene, /\(mealState === "eat" \|\| mealState === "scan"\) && !recipeAct && entry\.act\?\.meal === "eating" && clip\("react_mantle"\)/);
+    // No raptor over half its weight (Sergio & Hiraldo 2008).
+    assert.match(scene, /hasRole\(me\.animal\.model_slug, "raptor"\) && hasRole\(e\.animal\.model_slug, "raptor"\) && mealSideOf\(e, true\)\.massKg > 0\.5 \* mealSideOf\(me, true\)\.massKg/);
+    // The stain at its full is longer and wider than the body it lay under (size is 0.9 of its length).
+    assert.match(readFileSync("src/ark-scene/meal-traces.ts", "utf8"), /t\.size \* \(1\.15 \+ 0\.25 \* r\(\)\) \* \(0\.4 \+ 0\.6 \* k\), 1, t\.size \* \(0\.8 \+ 0\.2 \* r\(\)\)/);
+});

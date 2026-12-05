@@ -371,11 +371,12 @@ export class MealTraces {
             if (t.alpha <= 0.01) continue;
             alpha = Math.max(alpha, t.alpha);
             if (blood && t.stain && t.stain > 0.01) {
-                // Under where it lay: smaller than the carcass, uneven (two seeded axes), growing as it is fed on.
+                // Under where it lay, uneven (two seeded axes), growing as it is fed on: at its full, out past the body on
+                // every side (coordinator 70, 12-05: "NO visible blood" when it stayed under the carcass, about half its size).
                 const r = mealRandom(`${t.seed}#stain`);
                 const k = Math.min(t.stain, 1);
                 this.q.setFromAxisAngle(this.up, r() * Math.PI);
-                this.s.set(t.size * (0.45 + 0.2 * r()) * (0.4 + 0.6 * k), 1, t.size * (0.3 + 0.15 * r()) * (0.4 + 0.6 * k));
+                this.s.set(t.size * (1.15 + 0.25 * r()) * (0.4 + 0.6 * k), 1, t.size * (0.8 + 0.2 * r()) * (0.4 + 0.6 * k));
                 this.p.set(t.x, ground(t.x, t.z) + 0.022, t.z);
                 this.matrix.compose(this.p, this.q, this.s);
                 this.stains.setColorAt(ns, this.stainColor.copy(STAIN_DRIED).lerp(STAIN_FRESH, Math.min(Math.max(t.bloodFresh ?? 0, 0), 1)));

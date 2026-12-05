@@ -11,7 +11,7 @@ import path from "node:path";
 import test from "node:test";
 import {DataUtils, Matrix4, Vector3} from "three";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {posedReactionRows, reactionCheck, reactionClipOf, ReactionPose, reactionsFor, REACTION_HELD, REACTION_LOOP, REACTION_MAX_STRETCH, REACTION_MIN_TURN, REACTION_NAMES, REACTION_OWN, REACTION_SHAPES, REACTION_TORSO_MAX, type ReactionName, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
+import {posedReactionRows, reactionCheck, reactionClipOf, ReactionPose, reactionsFor, REACTION_HELD, REACTION_LOOP, MEAL_POSES, REACTION_MAX_STRETCH, REACTION_MIN_TURN, REACTION_NAMES, REACTION_OWN, REACTION_SHAPES, REACTION_TORSO_MAX, type ReactionName, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
 import {reactiveClip} from "@/ark-scene/rig-player";
 import {CROSS_RULES} from "@/ark-scene/cross-reactions";
 
@@ -59,7 +59,9 @@ const ON: Record<ReactionName, string> = {
     react_ears_out: "african-bush-elephant",
     react_kick: "plains-zebra",
     react_tail_flick: "house-mouse",
-    react_climb: "house-mouse"
+    react_climb: "house-mouse",
+    // (No raptor fixture: the mallard's two legs and wings stand in for the mantle's geometry.)
+    react_mantle: "mallard"
 };
 
 test("every pose the cross reactions ask for is made, and each rule with a pose wanted names one", () => {
@@ -68,7 +70,9 @@ test("every pose the cross reactions ask for is made, and each rule with a pose 
     const action: Record<string, string> = {dog_bark: "threat_display", dog_meet: "play", mob: "sally", waterfowl_guard: "threat_display", allogroom: "groom", elephant_charge: "threat_display", squirrel_spiral: "chase"};
     const made = new Set(wanted.map((id) => reactionClipOf(id as never, action[id] ?? "alert", 1)));
     assert.equal(made.size, 11, `rules to poses: ${Array.from(made).join(", ")}`);
-    for (const name of REACTION_NAMES) assert.ok(made.has(name), name);
+    for (const name of REACTION_NAMES) if (!MEAL_POSES.has(name)) assert.ok(made.has(name), name);
+    // (The raptor's mantle is a meal's, not a cross rule's: `room.ts` and the live meal play it.)
+    assert.deepEqual(Array.from(MEAL_POSES), ["react_mantle"]);
     // Not while it runs, hops or is on the ground (its own clips).
     assert.equal(reactionClipOf("dog_bark", "chase"), null);
     assert.equal(reactionClipOf("mob", "alert"), null);
@@ -87,6 +91,10 @@ test("the kinds take theirs by role and skeleton: a dog its bark and bow, not a 
     assert.deepEqual(reactionsFor("american-crow", rig("mallard")), ["react_mob_dive"]);
     assert.deepEqual(reactionsFor("eastern-gray-squirrel", rig("house-mouse")), ["react_tail_flick", "react_climb"]);
     assert.deepEqual(reactionsFor("african-lion", rig("african-lion")), []);
+    // A raptor mantles (two legs, wings); a duck does not.
+    assert.deepEqual(reactionsFor("common-buzzard", rig("mallard")), ["react_mantle"]);
+    assert.deepEqual(reactionsFor("barn-owl", rig("mallard")), ["react_mantle"]);
+    assert.deepEqual(reactionsFor("mallard", rig("mallard")), []);
     assert.equal(posedReactionRows("african-lion", rig("african-lion"), new Uint16Array(0), rig("african-lion").bones.length, DataUtils.toHalfFloat), null);
 });
 

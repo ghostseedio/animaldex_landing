@@ -648,6 +648,7 @@ export class PracticeRoom {
     private feedShow: KindBehaviour | null = null;
     /** A raptor's mantle over its kill (its landing flare's spread wings, held): `MANTLE_S`. */
     private mantleShow: KindBehaviour | null = null;
+    private mantleFeed: KindBehaviour | null = null;
     /** The meal on its practice catch, after the catch moment; null: none. */
     meal: PracticeMeal | null = null;
     /** Its practice catches (their ids): never offered or hunted again till it stops. */
@@ -781,7 +782,9 @@ export class PracticeRoom {
         const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
         this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
         this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "feed_lie", "eat_hold", "bite", "peck", "graze", ...TEAR_CLIPS], seconds: 1}], seconds: 1}, has);
-        this.mantleShow = playableBehaviour({id: "mantle", label: "Mantle", about: "over its kill", source: "signature", clips: [], steps: [{clips: ["mantle", "display", "land"], seconds: MANTLE_S}], seconds: MANTLE_S}, has);
+        this.mantleShow = playableBehaviour({id: "mantle", label: "Mantle", about: "over its kill", source: "signature", clips: [], steps: [{clips: ["mantle", "react_mantle", "display", "land"], seconds: MANTLE_S}], seconds: MANTLE_S}, has);
+        // (Its mantle posed from its skeleton, `reaction-pose.ts` react_mantle: a raptor stays mantled while it tears.)
+        this.mantleFeed = has("react_mantle") ? playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["react_mantle"], seconds: 1}], seconds: 1}, has) : null;
         const display = courtBehaviour(this.o.animal.slug);
         this.courtShow = display ? playableBehaviour(display, has) : null;
         const out: KindButton[] = [];
@@ -1323,7 +1326,10 @@ export class PracticeRoom {
         if (!this.o.bodies || !this.o.hostOf || !(input.land || next.vy < 0 || input.vertical < -0.3)) return null;
         for (const b of this.o.bodies(next.x, next.z, this.a.radius)) {
             if (solidDistance(b, next.x, next.z) > 0 || next.y > b.y1 + BACK_LAND_ABOVE || next.y < b.y1 - 0.3) continue;
-            const host = this.o.hostOf(b.id.replace(/^animal:/, ""));
+            // (Never its own kill: it comes down astride it on the ground and mantles over it, `mealApproach`.)
+            const hostId = b.id.replace(/^animal:/, "");
+            if (this.meal?.preyId === hostId) continue;
+            const host = this.o.hostOf(hostId);
             if (!host) continue;
             // (The spot on its back nearest under it: across its trunk's top half, `s` along, `phi` round from the spine.)
             let best: {s: number; phi: number; d: number} | null = null;
@@ -2234,8 +2240,9 @@ export class PracticeRoom {
                 // (A raptor mantles over it first, then tears at it with its bill, head down, pulling up. Taken up again,
                 // what is left of it.)
                 const rest = mealRest(meal);
-                const mantle = meal.mantle && this.mantleShow && rest > MANTLE_S * 2 ? this.mantleShow.steps.map((st) => ({...st, seconds: MANTLE_S})) : [];
-                const steps = [...mantle, ...this.feedShow.steps.map((st) => ({...st, seconds: rest - mantle.length * MANTLE_S}))];
+                const cloak = meal.mantle ? this.mantleFeed : null;
+                const mantle = !cloak && meal.mantle && this.mantleShow && rest > MANTLE_S * 2 ? this.mantleShow.steps.map((st) => ({...st, seconds: MANTLE_S})) : [];
+                const steps = cloak ? cloak.steps.map((st) => ({...st, seconds: rest})) : [...mantle, ...this.feedShow.steps.map((st) => ({...st, seconds: rest - mantle.length * MANTLE_S}))];
                 this.active = {behaviour: {...this.feedShow, steps, clips: Array.from(new Set(steps.flatMap((st) => st.clips))), seconds: rest}, since: now, held: pushing};
             }
         }

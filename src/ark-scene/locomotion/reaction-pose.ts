@@ -34,6 +34,11 @@
  * - react_climb (two tree squirrels chasing round a trunk): the body up the trunk, head up, the hind pair pushing and the
  *   fore paws reaching and gripping a half cycle apart (a bound up the bark). Thompson 1977 (grey squirrel chases);
  *   the gait an ESTIMATE from film. Played by the distance it climbs (the scene lifts it: `reactive.ts` squirrel_spiral).
+ * - react_mantle (PC-FEEL for coordinator 70, 12-05: a hawk, eagle, falcon or owl standing on its kill): the wings spread
+ *   wide and drooped down over the prey like a cloak, the tail fanned and pressed down, the body hunched forward and the
+ *   head low over it. Mantling: Brown & Amadon 1968, Eagles, Hawks and Falcons of the World; Ferguson-Lees & Christie
+ *   2001, Raptors of the World (the wings and tail spread to hide the kill from other birds). Played by the practice room
+ *   and a meal's subdue while it pins its kill (`room.ts` mantleShow), not by the reactive layer.
  *
  * ESTIMATES (flagged): every angle, share and timing below (the descriptions give the shape, not the degrees).
  * Space: the rig file's mesh space (+y up; its front by its chest). Pure but for three's maths.
@@ -45,8 +50,10 @@ import {rotateSubtree, skinRow} from "@/ark-scene/locomotion/skeleton";
 import {BACK_DEG, SitSleepPose, sitShaped, type SitShape} from "@/ark-scene/locomotion/sit-sleep-pose";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
-export const REACTION_NAMES = ["react_bark", "react_play_bow", "react_arch", "react_mob_dive", "react_neck_hiss", "react_stand", "react_groom", "react_ears_out", "react_kick", "react_tail_flick", "react_climb"] as const;
+export const REACTION_NAMES = ["react_bark", "react_play_bow", "react_arch", "react_mob_dive", "react_neck_hiss", "react_stand", "react_groom", "react_ears_out", "react_kick", "react_tail_flick", "react_climb", "react_mantle"] as const;
 export type ReactionName = (typeof REACTION_NAMES)[number];
+/** Posed here but asked for by a meal, not by a cross rule (`reactionClipOf` never gives it): a raptor's mantle. */
+export const MEAL_POSES: ReadonlySet<ReactionName> = new Set<ReactionName>(["react_mantle"]);
 
 /** Each loop's length (s) and its frames. Estimates. */
 export const REACTION_LOOP: Record<ReactionName, {seconds: number; frames: number}> = {
@@ -60,7 +67,8 @@ export const REACTION_LOOP: Record<ReactionName, {seconds: number; frames: numbe
     react_ears_out: {seconds: 2, frames: 16},
     react_kick: {seconds: 1.6, frames: 24},
     react_tail_flick: {seconds: 1, frames: 20},
-    react_climb: {seconds: 0.45, frames: 12}
+    react_climb: {seconds: 0.45, frames: 12},
+    react_mantle: {seconds: 2.4, frames: 16}
 };
 /** react_climb: body lengths up the trunk a cycle carries it (an estimate: a bound of about a third of its length), and the body's pitch up the bark. */
 export const CLIMB_STRIDE_BL = 0.35;
@@ -86,6 +94,7 @@ export function reactionsFor(slug: string, rig: LocoRig): ReactionName[] {
     if (hasRole(slug, "equid") && fourLegged(rig)) out.push("react_kick");
     if (hasRole(slug, "treeSquirrel") && tail) out.push("react_tail_flick");
     if (hasRole(slug, "treeSquirrel") && fourLegged(rig)) out.push("react_climb");
+    if (hasRole(slug, "raptor") && winged(rig) && rig.legs.length === 2) out.push("react_mantle");
     return out;
 }
 
@@ -181,7 +190,8 @@ export const REACTION_TORSO_MAX: Record<ReactionName, number> = {
     react_ears_out: 60,
     react_kick: 60,
     react_tail_flick: 60,
-    react_climb: 100
+    react_climb: 100,
+    react_mantle: 60
 };
 /**
  * Not posed on these kinds until their skin is mended (coordinator 70, 12-05: RIG-FIX's re-skin list): the chimpanzee's
@@ -208,7 +218,8 @@ export const REACTION_SHAPES: Record<ReactionName, number> = {
     react_ears_out: 2,
     react_kick: 1,
     react_tail_flick: 3,
-    react_climb: 2
+    react_climb: 2,
+    react_mantle: 3
 };
 /** The phases a pose is checked at (each loop's still and its strongest beats). */
 const CHECK_AT = [0, 0.125, 0.25, 0.5, 0.75] as const;
@@ -426,6 +437,23 @@ export class ReactionPose {
                 this.settle(world, true);
                 this.pitchAll(world, CLIMB_PITCH_DEG, this.feet("hind"));
                 return world;
+            }
+            case "react_mantle": {
+                // Hunched forward over the kill on its feet, the wings swung out wide and a little forward, their tips
+                // drooped to the ground round it (a cloak), heaving slowly; the tail fanned down behind; the head low at it,
+                // tearing (it stays mantled while it feeds: the practice meal's and a live raptor's eat and scan).
+                // (The whole body pitched forward from its feet and the head bent down at the joint: a bird's neck aimed
+                // down tears its skin, 0.34 to 0.87 of its length on the live buzzard, eagle, falcon and barn owl.
+                // Shape 1: less of each, the tail left as it is; 2: the body as it stands, only the wings out.)
+                // (The wings opened before the body tips: opened after, about the world's axes, they rise behind it.)
+                const heave = 4 * wave(t);
+                this.wings(world, shape === 0 ? 100 : 85, (shape === 0 ? -28 : -18) + heave);
+                if (shape === 0) this.tail(world, 60, 0);
+                if (shape < 2) this.pitchAll(world, shape === 0 ? -30 : -18, this.feet("hind"));
+                // (Tearing at it: the head pulled down and up twice a loop, the bill at the meat.)
+                const tug = beat(t, 2, 0.6);
+                this.bend(world, rig.head, (shape === 0 ? 25 : shape === 1 ? 15 : 10) + 20 * tug);
+                break;
             }
         }
         if (!AIRBORNE.has(name)) this.settle(world, true);
@@ -746,7 +774,8 @@ const LOOK_SHARE: Record<ReactionName, number> = {
     react_ears_out: 0.4,
     react_kick: 0.4,
     react_tail_flick: 0.8,
-    react_climb: 0.2
+    react_climb: 0.2,
+    react_mantle: 0.2
 };
 
 /** The kind's reaction rows appended after its own, and their clips; null when its rig takes none. `skin`: nothing posed under the ground. */
