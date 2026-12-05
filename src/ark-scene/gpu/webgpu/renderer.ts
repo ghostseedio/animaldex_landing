@@ -5,7 +5,7 @@
  */
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
-import {fixBackend} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import {fixBackend, fixGeometries} from "@/ark-scene/gpu/webgpu/backend-fixes";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
@@ -22,6 +22,9 @@ export class ArkWebGPURenderer extends WebGPURenderer {
         if (this.arkDepth === 0) {
             // (The backend in use now: r170 swaps in its WebGL2 one at `init` where there is no WebGPU.)
             fixBackend(this.backend as never);
+            // (Made at `init`: its attributes' lifetime, `fixGeometries`.)
+            const geometries = (this as unknown as {_geometries?: object})._geometries;
+            if (geometries) fixGeometries(geometries as never);
             checkInstanceLists();
         }
         this.arkDepth++;

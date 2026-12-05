@@ -76,6 +76,8 @@ const findSun = () => {
     });
     return sun;
 };
+/** The sun as the core finds it (null before the scene has one). */
+export const currentSun = (): DirectionalLight | null => findSun();
 sunDirectionWorld.onRenderUpdate(() => {
     const light = findSun();
     const value = sunDirectionWorld.value;

@@ -204,3 +204,45 @@ export function fixBackend(backend: AnyBackend) {
 }
 
 export type RenderObjectLike = {object: {isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number}; pipeline: object; getIndex: () => unknown};
+
+/**
+ * r170 (`Geometries`): an attribute is uploaded once a draw call number (`info.render.calls`, counted afresh each frame),
+ * so an attribute let go since (its geometry disposed, or another geometry sharing its index disposed: the ground's
+ * tiles) and drawn at the same number as the frame before was never made again: no buffer, `setIndexBuffer` threw and
+ * the frame was lost (LOOK 12-05, `ark-ground-71` going home from the tundra: a blank canvas). Made again whenever its
+ * buffer is gone; and a disposed geometry is set up afresh when drawn again (r170 kept it as set up, its dispose
+ * listener spent: its buffers never let go a second time).
+ */
+type GeometriesLike = {
+    attributes: {has: (attribute: object) => boolean};
+    attributeCall: WeakMap<object, number>;
+    delete: (geometry: object) => unknown;
+    updateAttribute: (attribute: object, type: unknown) => unknown;
+    initGeometry: (renderObject: {geometry: {addEventListener: (t: string, f: () => void) => void; removeEventListener: (t: string, f: () => void) => void}}) => unknown;
+    arkFixed?: boolean;
+};
+export function fixGeometries(geometries: GeometriesLike) {
+    const proto = Object.getPrototypeOf(geometries) as GeometriesLike;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    const update = proto.updateAttribute;
+    proto.updateAttribute = function (this: GeometriesLike, attribute: object, type: unknown) {
+        if (!this.attributes.has(attribute)) {
+            this.attributeCall.delete(attribute);
+            const data = (attribute as {isInterleavedBufferAttribute?: boolean; data?: object}).data;
+            if (data) this.attributeCall.delete(data);
+        }
+        return update.call(this, attribute, type);
+    };
+    const init = proto.initGeometry;
+    proto.initGeometry = function (this: GeometriesLike, renderObject) {
+        const out = init.call(this, renderObject);
+        const geometry = renderObject.geometry;
+        const disposed = () => {
+            geometry.removeEventListener("dispose", disposed);
+            this.delete(geometry);
+        };
+        geometry.addEventListener("dispose", disposed);
+        return out;
+    };
+}

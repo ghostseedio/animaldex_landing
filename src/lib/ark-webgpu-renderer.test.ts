@@ -117,3 +117,47 @@ test("an instanced mesh's build is keyed on itself and its lists: none shared, n
     mesh.instanceMatrix = {};
     assert.notEqual(key(mesh), coloured);
 });
+
+test("geometries: an attribute let go since is made again at the same draw number; a disposed geometry set up afresh", async () => {
+    const {fixGeometries} = await import("@/ark-scene/gpu/webgpu/backend-fixes");
+    const made: string[] = [];
+    class Geometries {
+        attributes = new Map<object, {version?: number}>();
+        attributeCall = new WeakMap<object, number>();
+        data = new Map<object, {initialized?: boolean}>();
+        calls = 7;
+        delete(geometry: object) {
+            this.data.delete(geometry);
+        }
+        updateAttribute(attribute: {name: string}) {
+            // (r170's: once a draw number.)
+            if (this.attributeCall.get(attribute) !== this.calls) {
+                if (!this.attributes.has(attribute)) {
+                    this.attributes.set(attribute, {version: 0});
+                    made.push(attribute.name);
+                }
+                this.attributeCall.set(attribute, this.calls);
+            }
+        }
+        initGeometry(renderObject: {geometry: object}) {
+            this.data.set(renderObject.geometry, {initialized: true});
+        }
+    }
+    const geometries = new Geometries();
+    fixGeometries(geometries as never);
+    const index = {name: "index"};
+    geometries.updateAttribute(index);
+    // (Its sibling tile disposed: the shared index let go. The next frame draws this tile at the same number.)
+    geometries.attributes.delete(index);
+    geometries.updateAttribute(index);
+    assert.deepEqual(made, ["index", "index"]);
+    geometries.updateAttribute(index);
+    assert.deepEqual(made, ["index", "index"], "kept, once made");
+    const listeners: Array<() => void> = [];
+    const geometry = {addEventListener: (_t: string, f: () => void) => listeners.push(f), removeEventListener: (_t: string, f: () => void) => listeners.splice(listeners.indexOf(f), 1)};
+    geometries.initGeometry({geometry} as never);
+    assert.equal(geometries.data.has(geometry), true);
+    for (const f of [...listeners]) f();
+    assert.equal(geometries.data.has(geometry), false, "set up afresh when drawn again");
+    assert.equal(listeners.length, 0);
+});
