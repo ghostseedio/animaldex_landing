@@ -16,6 +16,7 @@ import type {RockMesh} from "@/ark-scene/rock-shapes";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {ARK_ENV, NOISE_GLSL} from "@/ark-scene/glsl";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {readNowOrLater} from "@/ark-scene/model-files";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
 import {ASSET_BASE} from "@/ark-scene/tree-assets";
@@ -123,7 +124,8 @@ float rockWet = 0.0;`)
             .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.28, rockWet);`);
     };
-    return material;
+    // (WEBGPU: the node renderer's look, `gpu/webgpu/ports/surfaces/rock.ts`; WebGL: as above.)
+    return gpuPort("surfaces:rock", material, {dustFrom: ROCK_DUST_FROM + rise, dustFull: ROCK_DUST_FULL + rise});
 }
 
 /** A rock made in code (`rock-shapes.ts`) as three.js geometry: position, normal, colour. */
