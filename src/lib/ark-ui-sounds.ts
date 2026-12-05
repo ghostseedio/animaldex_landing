@@ -10,12 +10,14 @@
  * or a marimba's, Fletcher & Rossing 1998, The Physics of Musical Instruments, ch. 19), each with its own attack, decay
  * and start. Quiet: the loudest is under half the calls' level.
  *
- * Use (any component): `import {uiSound} from "@/lib/ark-ui-sounds"; onClick={() => { uiSound("tap"); ... }}`. It does
- * nothing until an Ark scene with its sound on is on the page (`addUiSoundPlayer`), so calling it anywhere is safe.
+ * Use (any component): `import {uiSound} from "@/lib/ark-ui-sound"; onClick={() => { uiSound("tap"); ... }}` (the tiny
+ * module: a few hundred bytes for the page's first JavaScript; this one, the recipes, is the scene's). It does nothing
+ * until an Ark scene with its sound on is on the page (`addUiSoundPlayer`), so calling it anywhere is safe.
  */
 
-export const UI_SOUND_NAMES = ["tap", "toggleOn", "toggleOff", "open", "close", "denied", "success", "steerStart", "steerStop"] as const;
-export type UiSoundName = (typeof UI_SOUND_NAMES)[number];
+import type {UiSoundName} from "@/lib/ark-ui-sound";
+export type {UiSoundName};
+export const UI_SOUND_NAMES: readonly UiSoundName[] = ["tap", "toggleOn", "toggleOff", "open", "close", "denied", "success", "steerStart", "steerStop"];
 
 /** One layer: noise through a filter (`noise`), or a sine "body" (`tone`). Times in s; `hz` glides to `endHz` over the layer. */
 export type UiLayer = {
@@ -134,29 +136,6 @@ export function scheduleUiSound(ctx: Ctx, out: AudioNode, name: UiSoundName, whe
     return started;
 }
 
-// MARK: The page's players
+// MARK: The page's players (`ark-ui-sound.ts`: the tiny call buttons import)
 
-const players = new Set<(name: UiSoundName) => boolean>();
-
-/**
- * An Ark scene adds its sound's UI player while mounted (the wild island and the town are scenes of their own, each with
- * its own sound); the returned function takes it away again.
- */
-export function addUiSoundPlayer(play: (name: UiSoundName) => boolean): () => void {
-    players.add(play);
-    return () => {
-        players.delete(play);
-    };
-}
-
-/** Plays a UI sound on the first Ark scene whose sound is on (true), else nothing (false). Safe anywhere, any time. */
-export function uiSound(name: UiSoundName): boolean {
-    for (const play of Array.from(players)) {
-        try {
-            if (play(name)) return true;
-        } catch {
-            // (A scene going away: the next one, or nothing.)
-        }
-    }
-    return false;
-}
+export {addUiSoundPlayer, uiSound} from "@/lib/ark-ui-sound";

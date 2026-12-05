@@ -119,7 +119,7 @@ import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
 import {paddleClip} from "@/ark-scene/locomotion/paddle-clip";
 import {strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose"; // SWIM STROKES (lane CALLS): a stroke's sound by its family
-import {addUiSoundPlayer} from "@/lib/ark-ui-sounds"; // UI CLICK SOUNDS
+import {addUiSoundPlayer} from "@/lib/ark-ui-sound"; // UI CLICK SOUNDS
 import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 

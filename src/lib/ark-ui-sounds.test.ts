@@ -5,10 +5,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {ArkAudio} from "@/ark-scene/ark-audio";
-import {addUiSoundPlayer, scheduleUiSound, uiSound, uiSoundLength, UI_LEVEL, UI_SOUND_NAMES, UI_SOUNDS} from "@/lib/ark-ui-sounds";
+import {scheduleUiSound, uiSoundLength, UI_LEVEL, UI_SOUND_NAMES, UI_SOUNDS, type UiSoundName} from "@/lib/ark-ui-sounds";
+import {addUiSoundPlayer, uiSound} from "@/lib/ark-ui-sound";
 
-const tones = (name: (typeof UI_SOUND_NAMES)[number]) => UI_SOUNDS[name].filter((l) => l.source === "tone");
-const loudest = (name: (typeof UI_SOUND_NAMES)[number]) => Math.max(...UI_SOUNDS[name].map((l) => l.level));
+const tones = (name: UiSoundName) => UI_SOUNDS[name].filter((l) => l.source === "tone");
+const loudest = (name: UiSoundName) => Math.max(...UI_SOUNDS[name].map((l) => l.level));
 
 test("the kit: every sound, short, soft, a contact of noise with a ring (no bare beep)", () => {
     assert.equal(UI_SOUND_NAMES.length, 9);
@@ -25,8 +26,8 @@ test("the kit: every sound, short, soft, a contact of noise with a ring (no bare
 });
 
 test("each says what it is: on rises, off falls; open brushes up, close down; denied low and dull; success two notes rising; steering up and down", () => {
-    const first = (name: (typeof UI_SOUND_NAMES)[number]) => tones(name)[0].hz;
-    const last = (name: (typeof UI_SOUND_NAMES)[number]) => tones(name).at(-1)!.hz;
+    const first = (name: UiSoundName) => tones(name)[0].hz;
+    const last = (name: UiSoundName) => tones(name).at(-1)!.hz;
     assert.ok(last("toggleOn") > first("toggleOn"));
     assert.ok(last("toggleOff") < first("toggleOff"));
     const brush = (name: "open" | "close") => UI_SOUNDS[name].find((l) => l.source === "noise")!;
@@ -97,4 +98,18 @@ test("played on the Ark's sound: nothing before it is on, nothing when off or hi
     // (Any context, an offline one too: every layer made.)
     const off = new Ctx();
     assert.equal(scheduleUiSound(off as unknown as BaseAudioContext, new N() as unknown as AudioNode, "success", 0), UI_SOUNDS.success.length);
+});
+
+test("one set of players per page: the scene's bundle and the UI's (separate copies of the module) share it on globalThis", () => {
+    const shared = (globalThis as {__arkUiSound?: Set<unknown>}).__arkUiSound;
+    let heard = "";
+    const drop = addUiSoundPlayer((name) => ((heard = name), true));
+    assert.ok((globalThis as {__arkUiSound?: Set<unknown>}).__arkUiSound instanceof Set);
+    assert.ok(shared === undefined || shared === (globalThis as {__arkUiSound?: Set<unknown>}).__arkUiSound);
+    // Another bundle's copy of `uiSound`: it reads the same global set.
+    const other = (name: UiSoundName) => Array.from((globalThis as {__arkUiSound?: Set<(n: UiSoundName) => boolean>}).__arkUiSound ?? []).some((p) => p(name));
+    assert.equal(other("open"), true);
+    assert.equal(heard, "open");
+    drop();
+    assert.equal(uiSound("tap"), false);
 });
