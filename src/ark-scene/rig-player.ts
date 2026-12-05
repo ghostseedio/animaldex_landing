@@ -73,7 +73,7 @@ import {
 import {gripBones} from "@/ark-scene/map/grip";
 import {beetleOf, type BeetleBody} from "@/ark-scene/beetle-wings";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
-import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
+import {buildLocoRig, rowToWorld, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
 import {birdYawLimits, capHeadYawRows, isBirdRig, pickBirdShares, spreadBirdRows} from "@/ark-scene/locomotion/bird-neck";
 import {flankOffLegs, isEquid, rigidMuzzle, seatLyingRows, tailOffLegs} from "@/ark-scene/locomotion/skin-fixes";
 import {LocoLayer, newLocoAnimal, type ClipRows, type LocoAnimal} from "@/ark-scene/locomotion/layer";
@@ -87,7 +87,7 @@ import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brach
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
 import {posedPaddleRows, strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose";
 import {posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
-import {posedReactionRows, reactionClipOf} from "@/ark-scene/locomotion/reaction-pose";
+import {posedReactionRows, reactionClipOf, REACTION_OWN, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
 import type {CrossRuleId} from "@/ark-scene/cross-reactions";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
@@ -947,8 +947,31 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
     // and play bow, a cat's arch, a mobbing dive, a goose's neck-out hiss, a primate standing to stare and grooming, an
     // elephant's head-high threat, a zebra's kick, a squirrel's tail flicks and its climb), posed from its skeleton by its
     // role (`locomotion/reaction-pose.ts`); played while the reactive layer has it in one (`reactiveClip`). (`__arkPosedReactions = false`: none.)
+    // Each is checked on its own mesh first: none that tears its skin or does not read against its idle (`REACTION_MAX_STRETCH`,
+    // `REACTION_MIN_TURN`), and not a display its rig bakes itself (a dog's own play_bow).
     if ((globalThis as {__arkPosedReactions?: boolean}).__arkPosedReactions !== false) {
-        const reactions = posedReactionRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array} : null);
+        const rowWorld = (at: number): Matrix4[] | null => {
+            if ((at + 1) * bones * 12 > rowsData.length) return null;
+            const row = new Float32Array(bones * 12);
+            for (let k = 0; k < row.length; k++) row[k] = halfToFloat(rowsData[at * bones * 12 + k]);
+            const world = rig.bones.map(() => new Matrix4());
+            rowToWorld(rig, row, 0, world);
+            return world;
+        };
+        // (Its own baked rows only: not the rows other lanes posed onto it before these, a posed lie's.)
+        const ownRows = data.length / (bones * 12);
+        const baked: Matrix4[][] = [];
+        for (const clip of Object.values(clips)) {
+            if (!clip || typeof clip.row !== "number" || clip.row + (clip.rows ?? 1) > ownRows) continue;
+            const world = rowWorld(clip.row + Math.floor((clip.rows ?? 1) / 2));
+            if (world) baked.push(world);
+        }
+        const triangles = geometry.getIndex();
+        const skin = position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array, index: triangles ? triangles.array : null} : null;
+        const refused: ReactionRefusal[] = [];
+        const reactions = posedReactionRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, skin, {idle: clips.idle ? rowWorld(clips.idle.row) : null, has: (name) => !!clips[name], baked, refused});
+        // (Each kind's refusals, for a look in the console: `__arkReactionRefusals`.)
+        if (refused.length) ((globalThis as {__arkReactionRefusals?: Record<string, ReactionRefusal[]>}).__arkReactionRefusals ??= {})[slug] = refused;
         if (reactions) {
             rowsData = reactions.data;
             for (const clip of reactions.clips) if (!clips[clip.name]) clips[clip.name] = clip as unknown as RigClipData;
@@ -1869,6 +1892,8 @@ export function reactiveClip(action: string | null | undefined, has: (name: stri
     // (REACTION POSES: the cross reaction's own display where its rig was posed one; a squirrel's climb by the distance it climbs.)
     const posed = reactionClipOf(cross, action, lift);
     if (posed && has(posed)) return {name: posed, byDistance: posed === "react_climb"};
+    const baked = posed ? REACTION_OWN[posed] : undefined;
+    if (baked && has(baked)) return {name: baked, byDistance: false};
     switch (action) {
         // (Cross reactions: a short flight off the ground, a flush, a mobbing dive, a chase on the wing: its wing beats.)
         case "sally":

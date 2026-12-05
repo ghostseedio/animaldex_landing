@@ -42,6 +42,7 @@
 import {Matrix4, Quaternion, Vector3} from "three";
 import {hasRole, type CrossRuleId} from "@/ark-scene/cross-reactions";
 import {rotateSubtree, skinRow} from "@/ark-scene/locomotion/skeleton";
+import {BACK_DEG, SitSleepPose, sitShaped, type SitShape} from "@/ark-scene/locomotion/sit-sleep-pose";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
 export const REACTION_NAMES = ["react_bark", "react_play_bow", "react_arch", "react_mob_dive", "react_neck_hiss", "react_stand", "react_groom", "react_ears_out", "react_kick", "react_tail_flick", "react_climb"] as const;
@@ -149,7 +150,43 @@ const SCALE = new Vector3();
 
 type Leg = LocoRig["legs"][number];
 /** A rig's rest mesh as skinned: xyz a vertex, four texture bones and four weights a vertex. */
-export type ReactionSkin = {positions: ArrayLike<number>; joints: ArrayLike<number>; weights: ArrayLike<number>};
+/** Its rest mesh: positions, four bones and weights a vertex; `index` (its triangles) lets a pose be checked for torn skin. */
+export type ReactionSkin = {positions: ArrayLike<number>; joints: ArrayLike<number>; weights: ArrayLike<number>; index?: ArrayLike<number> | null};
+
+/**
+ * The gate a posed reaction passes before it is made (coordinator 70, 12-05: the chimpanzee's stand drew an arm as a flat
+ * blade to the ground; the dog's bark read as its idle). A pose is not made when:
+ * - it draws any edge of its mesh out by more than `REACTION_MAX_STRETCH` of its body's length (skin left on another bone
+ *   pulled into a strip: the live chimpanzee's hind toes are skinned to its chest, so standing drags them 0.43 of its length
+ *   up its front; the rigs' own baked clips stay under 0.08, the posed dog's 0.11 to 0.14);
+ * - its bones turn on average less than `REACTION_MIN_TURN` degrees from its own idle (it would not read at 20 m).
+ * The reactive layer then plays what it played before (`reactiveClip`); a rig re-skinned passes on its next load.
+ */
+export const REACTION_MAX_STRETCH = 0.15;
+export const REACTION_MIN_TURN = 15;
+/** A groomer's sit: ARK-SLEEP's, sat a little more upright (it tears the skin least: the live chimpanzee's 0.11), the head held level ahead to the other's back, not sunk. */
+const GROOM_SIT: SitShape = {back: BACK_DEG + 6, neck: 0.5, face: 18, level: 1};
+/** Sat up tall to stare at the ground ahead (a snake): the back upright, the face down at it. */
+const STARE_SIT: SitShape = {back: BACK_DEG + 18, neck: 0.5, face: 30, level: 1};
+
+/** How many shapes each has (`ReactionPose.pose`): tried in turn, the first that passes the gate made. */
+export const REACTION_SHAPES: Record<ReactionName, number> = {
+    react_bark: 1,
+    react_play_bow: 1,
+    react_arch: 1,
+    react_mob_dive: 3,
+    react_neck_hiss: 2,
+    react_stand: 4,
+    react_groom: 3,
+    react_ears_out: 2,
+    react_kick: 1,
+    react_tail_flick: 3,
+    react_climb: 2
+};
+/** The phases a pose is checked at (each loop's still and its strongest beats). */
+const CHECK_AT = [0, 0.125, 0.25, 0.5, 0.75] as const;
+/** A rig's own baked clip that is the same display: played in its stead, not posed (the dog rigs' `play_bow`). */
+export const REACTION_OWN: Partial<Record<ReactionName, string>> = {react_play_bow: "play_bow"};
 
 /** The reactions' poses on one rig: bone world matrices (mesh space) at any phase of a loop, and texture rows. */
 export class ReactionPose {
@@ -158,6 +195,29 @@ export class ReactionPose {
     private readonly inv: Matrix4[];
     private readonly skinM: Matrix4[];
     private ground: number | null = null;
+    private seam: ReturnType<ReactionPose["seams"]> | undefined = undefined;
+    private readonly sits = new Map<SitShape, SitSleepPose | null>();
+
+    /** A primate's sit in `shape` (ARK-SLEEP's sit: `GROOM_SIT`, `STARE_SIT`); null without a skin or not sit-shaped. */
+    private sitter(shape: SitShape = GROOM_SIT): SitSleepPose | null {
+        let sit = this.sits.get(shape);
+        if (sit === undefined) {
+            sit = this.skin && sitShaped(this.rig) ? new SitSleepPose(this.rig, this.skin, shape) : null;
+            this.sits.set(shape, sit);
+        }
+        return sit;
+    }
+    private low: Int32Array | null = null;
+
+    /**
+     * One bone, a bone and its parent, or two off one parent (skin over a joint: a tail's root between the thighs, both
+     * off the hips, stretches as the tail lifts; a cat's arch).
+     */
+    private joined(a: number, b: number): boolean {
+        if (a === b || a < 0 || b < 0) return true;
+        const bones = this.rig.bones;
+        return bones[a].parent === b || bones[b].parent === a || (bones[a].parent >= 0 && bones[a].parent === bones[b].parent);
+    }
 
     constructor(readonly rig: LocoRig, readonly skin: ReactionSkin | null = null) {
         this.inv = rig.bones.map((bone) => bone.restWorld.clone().invert());
@@ -171,22 +231,28 @@ export class ReactionPose {
         }
     }
 
-    /** The pose of `name` at `t` (0…1 of its loop). */
-    pose(name: ReactionName, t: number, world: Matrix4[]): Matrix4[] {
+    /**
+     * The pose of `name` at `t` (0…1 of its loop), in its `shape` (0: the full display; each next one moves less of the
+     * body against the part its skin is fused to, for the rigs the full one tears: `REACTION_SHAPES`).
+     */
+    pose(name: ReactionName, t: number, world: Matrix4[], shape = 0): Matrix4[] {
         const rig = this.rig;
         rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
         const fore = rig.legs.filter((l) => l.end === "fore");
         const hind = rig.legs.filter((l) => l.end === "hind");
         switch (name) {
             case "react_bark": {
-                // Two barks a loop: each a thrust of the head forward and down, the front dipping with it.
+                // Two barks a loop: forequarters braced low and spread, the head out level with each bark thrust
+                // forward and up (the muzzle lifts as it opens), the tail stiff and high. (Read at 20 m: the front a
+                // third lower than it stands, the neck straight out ahead.)
                 const thrust = beat(t, 2);
-                this.pitchAll(world, -6 - 5 * thrust, this.feet("hind"));
-                for (const leg of fore) this.leg(world, leg, -45 * (0.6 + 0.2 * thrust), 65 * (0.6 + 0.2 * thrust));
-                for (const leg of hind) this.leg(world, leg, 6, -8);
+                this.pitchAll(world, -12 - 6 * thrust, this.feet("hind"));
+                for (const leg of fore) this.leg(world, leg, -38 - 6 * thrust, 78 + 8 * thrust);
+                for (const leg of hind) this.leg(world, leg, 10, -14);
                 this.plantEnds(world);
-                this.aim(world, rig.neck, rig.head, 118 - 22 * thrust);
-                this.tail(world, 125, 0);
+                this.aim(world, rig.neck, rig.head, 100 - 12 * thrust);
+                this.bend(world, rig.head, 10 + 14 * thrust);
+                this.tail(world, 140, 0);
                 break;
             }
             case "react_play_bow": {
@@ -215,11 +281,14 @@ export class ReactionPose {
             case "react_mob_dive": {
                 // Nose down in the stoop, the wings half open and fluttering, the feet tucked back.
                 // (The neck out ahead, as a stooping bird's: not the upright neck of a bird at rest.)
-                this.aim(world, rig.neck, rig.head, 100);
-                this.pitchAll(world, -25, this.joint(rig.hips));
+                // (Shape 1: the neck as it is, the whole body nose down: a rig whose back is skinned half to its hips and
+                // half to its neck, no blend between, the crows'; its feet half tucked. Shape 2: its feet left hanging, for
+                // a rig whose belly skin meets its thighs unblended, the robin's.)
+                if (shape === 0) this.aim(world, rig.neck, rig.head, 100);
+                this.pitchAll(world, shape === 0 ? -25 : -40, this.joint(rig.hips));
                 const flutter = 12 * wave(t);
                 this.wings(world, 55, 20 + flutter);
-                for (const leg of rig.legs) this.leg(world, leg, -115, -150);
+                if (shape < 2) for (const leg of rig.legs) this.leg(world, leg, shape === 0 ? -115 : -60, shape === 0 ? -150 : -70);
                 this.tail(world, 95, 0);
                 break;
             }
@@ -229,7 +298,7 @@ export class ReactionPose {
                 for (const leg of rig.legs) this.leg(world, leg, 18, -30);
                 this.pitchAll(world, -12, this.feet("hind"));
                 this.aim(world, rig.neck, rig.head, 86 + 8 * (1 - hiss));
-                this.wings(world, 32, 38 + 6 * hiss);
+                this.wings(world, shape === 0 ? 32 : 18, shape === 0 ? 38 + 6 * hiss : 22 + 4 * hiss);
                 this.tail(world, 100, 0);
                 break;
             }
@@ -237,9 +306,20 @@ export class ReactionPose {
                 // Up on its hind legs, arms hanging, the head bent down at the ground before it.
                 // (Its arms bent at the elbow, hands before its chest: a chimpanzee's arms are longer than its legs, and hanging
                 // straight they would stand it on its hands.)
-                this.pitchAll(world, 68 + 2 * wave(t), this.feet("hind"));
+                // (Shape 1: the arms carried as they hang from its chest, before it; 2: half risen, so. A rig whose forearm
+                // skin is fused to its chest, the macaques', tears if its arms move against its chest. Shape 3: sat up tall,
+                // staring at the ground ahead, for a rig whose legs cannot straighten under a risen body without tearing:
+                // the live chimpanzee's hind toes are skinned to its chest.)
+                const tall = shape === 3 ? this.sitter(STARE_SIT) : null;
+                if (tall) {
+                    tall.pose(1, world);
+                    for (const leg of fore) this.bend(world, leg.lower, 20);
+                    this.bend(world, rig.head, -3 * wave(t));
+                    return world;
+                }
+                this.pitchAll(world, (shape === 2 ? 42 : 68) + 2 * wave(t), this.feet("hind"));
                 for (const leg of hind) this.leg(world, leg, 6, -4);
-                for (const leg of fore) this.leg(world, leg, 15, 80);
+                if (shape === 0) for (const leg of fore) this.leg(world, leg, 15, 80);
                 this.aim(world, rig.neck, rig.head, 160);
                 this.bend(world, rig.head, -28);
                 this.tail(world, 40, 0);
@@ -248,9 +328,23 @@ export class ReactionPose {
             }
             case "react_groom": {
                 // Sitting (the rump down, the thighs forward), the hands reaching to the other's back and picking in turn.
-                this.pitchAll(world, 55, this.joint(rig.hips));
+                // Shape 0: sat down as a primate sits (the rump on the ground, the thighs folded forward: ARK-SLEEP's sit,
+                // `sit-sleep-pose.ts`, measured on the primate rigs), leaned in, the head up to the other's back, the
+                // forearms lifted and working in turn. Shape 1: crouched, the arms reaching; 2: so, the arms carried from
+                // its chest, only the forearms picking (a rig whose arm skin is fused to its chest).
+                const pick = (leg: Leg) => Math.max(0, wave(t + (leg.side === 1 ? 0 : 0.5), 2));
+                const sit = shape === 0 ? this.sitter() : null;
+                if (sit) {
+                    sit.pose(1, world);
+                    for (const leg of fore) this.bend(world, leg.lower, 30 + 30 * pick(leg));
+                    this.bend(world, rig.head, 6 * wave(t));
+                    return world;
+                }
+                const reach = shape === 0 || shape === 1;
+                this.pitchAll(world, reach ? 55 : 40, this.joint(rig.hips));
                 for (const leg of hind) this.leg(world, leg, 80, -10);
-                for (const leg of fore) this.leg(world, leg, 50, 85 + 22 * Math.max(0, wave(t + (leg.side === 1 ? 0 : 0.5), 2)));
+                if (reach) for (const leg of fore) this.leg(world, leg, 50, 85 + 22 * pick(leg));
+                else for (const leg of fore) this.bend(world, leg.lower, 25 + 20 * pick(leg));
                 this.aim(world, rig.neck, rig.head, 125 + 6 * wave(t));
                 this.bend(world, rig.head, -25);
                 this.tail(world, 20, 0);
@@ -258,13 +352,17 @@ export class ReactionPose {
                 return world;
             }
             case "react_ears_out": {
-                // The head high and tossed once a loop, the front braced (the fore legs a little ahead).
+                // The head high and tossed once a loop, the front reared a little and braced, one fore foot swung forward
+                // to kick the dust as the head goes up (Poole 1987: "head high", "dust kick"; no rig has ears or a trunk to
+                // spread: the head, the front and the foot carry it at 20 m).
                 const toss = beat(t, 1, 0.45);
+                this.pitchAll(world, 10 + 4 * toss, this.feet("hind"));
                 this.bend(world, rig.chest, 4 + 2 * toss);
-                for (const leg of fore) this.leg(world, leg, 10, 10);
+                fore.forEach((leg, k) => (k === 0 ? this.leg(world, leg, 16 + 44 * toss, -6 + 30 * toss) : this.leg(world, leg, -4, 6)));
                 for (const leg of hind) this.leg(world, leg, 14, -14);
-                this.aim(world, rig.neck, rig.head, 120 + 18 * toss);
-                this.tail(world, 120, 0);
+                this.aim(world, rig.neck, rig.head, 146 + 22 * toss);
+                // (Shape 1: the tail left hanging, for a rig whose tail's skin lies along its thighs.)
+                if (shape === 0) this.tail(world, 135, 0);
                 break;
             }
             case "react_kick": {
@@ -281,8 +379,10 @@ export class ReactionPose {
             case "react_tail_flick": {
                 // Still, head up; the tail up over the back, jerked forward twice a loop, the flick running down it.
                 this.aim(world, rig.neck, rig.head, 140);
-                const flick = (k: number) => 40 * beat(t - 0.03 * k, 2, 0.4);
-                this.tail(world, 150, 30, flick);
+                // (Shape 1: lower and lighter; 2: its root left where it lies, the rest up and flicking: for a rig whose
+                // tail's skin lies fused over its hind feet, the tree squirrels' sitting with the tail curled down behind.)
+                const flick = (k: number) => (shape === 0 ? 40 : 24) * beat(t - 0.03 * k, 2, 0.4);
+                this.tail(world, shape === 0 ? 150 : 115, shape === 0 ? 30 : 15, flick, shape === 2 ? 1 : 0);
                 break;
             }
             case "react_climb": {
@@ -295,7 +395,7 @@ export class ReactionPose {
                     const u = (t + 0.5 + (leg.side === 1 ? 0 : 0.08)) % 1;
                     this.leg(world, leg, u < 0.55 ? lerp(80, -10, ease(u / 0.55)) : lerp(-10, 80, ease((u - 0.55) / 0.45)), 30);
                 }
-                this.tail(world, 60, 0);
+                if (shape === 0) this.tail(world, 60, 0);
                 this.settle(world, true);
                 this.pitchAll(world, CLIMB_PITCH_DEG, this.feet("hind"));
                 return world;
@@ -329,8 +429,9 @@ export class ReactionPose {
         if (!skin) return Infinity;
         world.forEach((m, i) => this.skinM[i].multiplyMatrices(m, this.inv[i]));
         let low = Infinity;
-        const n = skin.positions.length / 3;
-        for (let i = 0; i < n; i++) {
+        const candidates = this.lowCandidates();
+        for (let c = 0; c < candidates.length; c++) {
+            const i = candidates[c];
             let y = 0;
             for (let k = 0; k < 4; k++) {
                 const w = skin.weights[i * 4 + k];
@@ -341,6 +442,42 @@ export class ReactionPose {
             if (y < low) low = y;
         }
         return low;
+    }
+
+    /**
+     * The vertices that can be its lowest in any pose (each posed every frame: a 16,000-vertex dog skinned whole took 2 ms a
+     * frame): each bone's own vertices (by their bone of most weight) that lie furthest along any of `LOW_DIRECTIONS` (the
+     * lowest point of a part turned rigidly is its furthest along the turned down; 64 directions miss it by about 2% of the
+     * part's size; a blended vertex lies between its bones' rigid places, near its own bone's hull).
+     */
+    private lowCandidates(): Int32Array {
+        if (this.low) return this.low;
+        const skin = this.skin!;
+        const n = skin.positions.length / 3;
+        const bones = this.rig.bones.length;
+        const dirs = LOW_DIRECTIONS.length / 3;
+        const main = mainBones(skin, bones);
+        const far = new Float64Array(bones * dirs).fill(-Infinity);
+        const at = new Int32Array(bones * dirs).fill(-1);
+        const p = skin.positions;
+        for (let i = 0; i < n; i++) {
+            const bone = main[i];
+            if (bone < 0) continue;
+            const x = p[i * 3];
+            const y = p[i * 3 + 1];
+            const z = p[i * 3 + 2];
+            const o = bone * dirs;
+            for (let d = 0; d < dirs; d++) {
+                const along = x * LOW_DIRECTIONS[d * 3] + y * LOW_DIRECTIONS[d * 3 + 1] + z * LOW_DIRECTIONS[d * 3 + 2];
+                if (along > far[o + d]) {
+                    far[o + d] = along;
+                    at[o + d] = i;
+                }
+            }
+        }
+        const keep = new Set<number>();
+        for (let k = 0; k < at.length; k++) if (at[k] >= 0) keep.add(at[k]);
+        return (this.low = Int32Array.from(keep));
     }
 
     /** Its lowest foot's sole as posed (each leg's rest contact carried by its foot bone); +Infinity without legs. */
@@ -355,6 +492,98 @@ export class ReactionPose {
             low = Math.min(low, B.y);
         }
         return low;
+    }
+
+    /**
+     * The most an edge of its mesh is drawn out as posed, in body lengths (0 without a skin or triangles), of the edges
+     * across a gap in its skeleton: its two ends mostly on bones that are not one bone nor joined (`joined`; a vertex skinned to
+     * a bone far from the part it belongs to, pulled into a strip). A joint bent (a spread wing, a grazing goose's neck)
+     * stretches the skin over it; that is not a tear. Only those edges' ends are skinned (`seams`).
+     */
+    stretch(world: Matrix4[]): number {
+        const seam = this.seams();
+        if (!seam || !seam.a.length) return 0;
+        const skin = this.skin!;
+        world.forEach((m, i) => this.skinM[i].multiplyMatrices(m, this.inv[i]));
+        const p = seam.posed;
+        p.fill(0);
+        seam.verts.forEach((v, j) => {
+            const x = skin.positions[v * 3];
+            const y = skin.positions[v * 3 + 1];
+            const z = skin.positions[v * 3 + 2];
+            for (let k = 0; k < 4; k++) {
+                const w = skin.weights[v * 4 + k];
+                if (!w) continue;
+                const e = this.skinM[skin.joints[v * 4 + k]].elements;
+                p[j * 3] += w * (e[0] * x + e[4] * y + e[8] * z + e[12]);
+                p[j * 3 + 1] += w * (e[1] * x + e[5] * y + e[9] * z + e[13]);
+                p[j * 3 + 2] += w * (e[2] * x + e[6] * y + e[10] * z + e[14]);
+            }
+        });
+        let worst = 0;
+        for (let k = 0; k < seam.a.length; k++) {
+            const a = seam.a[k] * 3;
+            const b = seam.b[k] * 3;
+            const grown = Math.hypot(p[a] - p[b], p[a + 1] - p[b + 1], p[a + 2] - p[b + 2]) - seam.rest[k];
+            if (grown > worst) worst = grown;
+        }
+        return worst / (this.rig.length > 1e-6 ? this.rig.length : 1);
+    }
+
+    /** Its mesh's edges across a gap in its skeleton (each once: its ends as indices into `verts`, its rest length). */
+    private seams(): {verts: Int32Array; a: Int32Array; b: Int32Array; rest: Float32Array; posed: Float32Array} | null {
+        if (this.seam !== undefined) return this.seam;
+        const skin = this.skin;
+        const index = skin?.index;
+        if (!skin || !index || !index.length) return (this.seam = null);
+        const main = mainBones(skin, this.rig.bones.length);
+        const slot = new Map<number, number>();
+        const verts: number[] = [];
+        const seen = new Set<number>();
+        const a: number[] = [];
+        const b: number[] = [];
+        const rest: number[] = [];
+        const r = skin.positions;
+        const n = r.length / 3;
+        const of = (v: number) => {
+            let s = slot.get(v);
+            if (s === undefined) {
+                s = verts.length;
+                slot.set(v, s);
+                verts.push(v);
+            }
+            return s;
+        };
+        for (let t = 0; t + 2 < index.length; t += 3) {
+            for (let s = 0; s < 3; s++) {
+                const ia = index[t + s];
+                const ib = index[t + ((s + 1) % 3)];
+                if (this.joined(main[ia], main[ib])) continue;
+                const key = Math.min(ia, ib) * n + Math.max(ia, ib);
+                if (seen.has(key)) continue;
+                seen.add(key);
+                a.push(of(ia));
+                b.push(of(ib));
+                rest.push(Math.hypot(r[ia * 3] - r[ib * 3], r[ia * 3 + 1] - r[ib * 3 + 1], r[ia * 3 + 2] - r[ib * 3 + 2]));
+            }
+        }
+        return (this.seam = {verts: Int32Array.from(verts), a: Int32Array.from(a), b: Int32Array.from(b), rest: Float32Array.from(rest), posed: new Float32Array(verts.length * 3)});
+    }
+
+    /** The mean turn of its bones (each from its parent's joint) from `from`'s (its idle; its rest without), in degrees. */
+    turnFrom(world: Matrix4[], from: readonly Matrix4[] | null): number {
+        const base = from ?? this.rig.bones.map((bone) => bone.restWorld);
+        let sum = 0;
+        let count = 0;
+        this.rig.bones.forEach((bone, i) => {
+            if (bone.parent < 0) return;
+            at(world[i], A).sub(at(world[bone.parent], B));
+            const was = at(base[i], new Vector3()).sub(at(base[bone.parent], new Vector3()));
+            if (A.lengthSq() < 1e-12 || was.lengthSq() < 1e-12) return;
+            sum += A.angleTo(was) / DEG;
+            count++;
+        });
+        return count ? sum / count : 0;
     }
 
     /** The pose as the bone texture's row (`skinRow`). */
@@ -421,9 +650,10 @@ export class ReactionPose {
     }
 
     /** The tail out at `deg` from straight down toward its back (90 level behind, 180 straight up), each segment `curl` more, plus `extra(k)`. */
-    private tail(world: Matrix4[], deg: number, curl: number, extra: (k: number) => number = () => 0): void {
+    /** The tail aimed back and up (`deg` from straight down behind, + up; `curl` more each bone on), from its `from`th bone. */
+    private tail(world: Matrix4[], deg: number, curl: number, extra: (k: number) => number = () => 0, from = 0): void {
         const tail = this.rig.tail.filter((b) => b >= 0);
-        for (let k = 0; k + 1 < tail.length; k++) this.aim(world, tail[k], tail[k + 1], -(deg + curl * k + extra(k)));
+        for (let k = from; k + 1 < tail.length; k++) this.aim(world, tail[k], tail[k + 1], -(deg + curl * k + extra(k)));
     }
 
     /** The tail swung side to side about its root (degrees, + to its left). */
@@ -460,7 +690,7 @@ export class ReactionPose {
 }
 
 /** A posed reaction's metadata (played as any rig clip; react_climb by the distance it climbs). */
-export type PosedReactionClip = {name: ReactionName; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: number; stride?: number; pass: true; posed: true; lookShare: number};
+export type PosedReactionClip = {name: ReactionName; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: number; stride?: number; pass: true; posed: true; lookShare: number; /** The shape it was made in (`REACTION_SHAPES`). */ shape: number};
 
 /** How much of the scene's head look each takes on top (its own head is the display: the bark, the hiss, the stare). Estimates. */
 const LOOK_SHARE: Record<ReactionName, number> = {
@@ -478,30 +708,129 @@ const LOOK_SHARE: Record<ReactionName, number> = {
 };
 
 /** The kind's reaction rows appended after its own, and their clips; null when its rig takes none. `skin`: nothing posed under the ground. */
-export function posedReactionRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number, skin: ReactionSkin | null = null, only?: readonly ReactionName[]): {data: Uint16Array; clips: PosedReactionClip[]} | null {
-    const names = reactionsFor(slug, rig).filter((name) => !only || only.includes(name));
-    if (!names.length) return null;
+/** 64 directions spread evenly over the sphere (a Fibonacci lattice), x y z each: `ReactionPose.lowCandidates`. */
+const LOW_DIRECTIONS: Float64Array = (() => {
+    const count = 64;
+    const out = new Float64Array(count * 3);
+    for (let k = 0; k < count; k++) {
+        const y = 1 - (2 * (k + 0.5)) / count;
+        const r = Math.sqrt(1 - y * y);
+        const a = k * Math.PI * (3 - Math.sqrt(5));
+        out.set([r * Math.cos(a), y, r * Math.sin(a)], k * 3);
+    }
+    return out;
+})();
+
+/** Each vertex's bone of most weight (-1 unweighted). */
+function mainBones(skin: ReactionSkin, bones: number): Int16Array {
+    const n = skin.positions.length / 3;
+    const out = new Int16Array(n).fill(-1);
+    for (let i = 0; i < n; i++) {
+        let best = 0;
+        for (let k = 0; k < 4; k++) {
+            const w = skin.weights[i * 4 + k];
+            const j = skin.joints[i * 4 + k];
+            if (w > best && j < bones) {
+                best = w;
+                out[i] = j;
+            }
+        }
+    }
+    return out;
+}
+
+/** Why a pose was not made (`posedReactionRows`): its worst stretch (body lengths) and its least turn from idle (degrees). */
+export type ReactionRefusal = {name: ReactionName; stretch: number; turn: number; why: "torn" | "faint"};
+
+/** One shape's check: its worst stretch and its strongest mean turn from `idle` over the checked phases. */
+export function reactionCheck(pose: ReactionPose, name: ReactionName, idle: readonly Matrix4[] | null, shape = 0): {stretch: number; turn: number} {
+    const world = pose.rig.bones.map(() => new Matrix4());
+    let stretch = 0;
+    let turn = 0;
+    for (const t of CHECK_AT) {
+        pose.pose(name, t, world, shape);
+        stretch = Math.max(stretch, pose.stretch(world));
+        turn = Math.max(turn, pose.turnFrom(world, idle));
+    }
+    return {stretch, turn};
+}
+
+/**
+ * The most its own baked clips stretch its skin (`ReactionPose.stretch`, each clip at its middle row): a rig whose own
+ * graze tears its neck as much (a goose's, 0.45) is held to that, not to `REACTION_MAX_STRETCH`.
+ */
+export function bakedStretch(pose: ReactionPose, rows: readonly (readonly Matrix4[])[]): number {
+    let worst = 0;
+    for (const world of rows) worst = Math.max(worst, pose.stretch(world as Matrix4[]));
+    return worst;
+}
+
+/**
+ * Its reactions' texture rows appended to `data`, each that passes the gate (`REACTION_MAX_STRETCH`, `REACTION_MIN_TURN`;
+ * the stretch only with the skin's triangles), and not one its rig bakes itself (`own`: `REACTION_OWN`). `idle`: its own
+ * idle's bone world matrices (its rest without).
+ */
+export type ReactionRowsOptions = {
+    only?: readonly ReactionName[];
+    /** Its own idle's bone world matrices (its rest without). */
+    idle?: readonly Matrix4[] | null;
+    /** Whether its rig bakes a clip (`REACTION_OWN`: played instead). */
+    has?: (clip: string) => boolean;
+    /** Its own clips' poses (`bakedStretch`: the stretch it is held to). */
+    baked?: readonly (readonly Matrix4[])[];
+    /** Filled with the ones not made, and why. */
+    refused?: ReactionRefusal[];
+};
+
+/**
+ * Its reactions' texture rows appended to `data`: each in the first of its shapes that passes the gate (stretches its skin
+ * no more than `REACTION_MAX_STRETCH` or its own clips do, `bakedStretch`; turns its bones at least `REACTION_MIN_TURN`
+ * from its idle), and not one its rig bakes itself (`REACTION_OWN`). The stretch is checked only with the skin's triangles.
+ */
+export function posedReactionRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number, skin: ReactionSkin | null = null, options: ReactionRowsOptions = {}): {data: Uint16Array; clips: PosedReactionClip[]} | null {
+    const {only, idle = null, has = () => false, baked = [], refused = []} = options;
     const pose = new ReactionPose(rig, skin);
+    // (Its own clips' stretch read only when a shape passes the plain limit no more: most do.)
+    let held: number | null = null;
+    const limitFor = (stretch: number) => (stretch <= REACTION_MAX_STRETCH ? REACTION_MAX_STRETCH : (held ??= Math.max(REACTION_MAX_STRETCH, bakedStretch(pose, baked))));
+    const shapes = new Map<ReactionName, number>();
+    const names = reactionsFor(slug, rig).filter((name) => {
+        if (only && !only.includes(name)) return false;
+        const own = REACTION_OWN[name];
+        if (own && has(own)) return false;
+        let first: {stretch: number; turn: number} | null = null;
+        for (let shape = 0; shape < REACTION_SHAPES[name]; shape++) {
+            const check = reactionCheck(pose, name, idle, shape);
+            first ??= check;
+            if (check.stretch <= limitFor(check.stretch) && check.turn >= REACTION_MIN_TURN) {
+                shapes.set(name, shape);
+                return true;
+            }
+        }
+        refused.push({name, stretch: first!.stretch, turn: first!.turn, why: first!.stretch > limitFor(first!.stretch) ? "torn" : "faint"});
+        return false;
+    });
+    if (!names.length) return null;
     const per = bones * 12;
-    const own = data.length / per;
+    const ownRows = data.length / per;
     const total = names.reduce((sum, name) => sum + REACTION_LOOP[name].frames + 1, 0);
     const out = new Uint16Array(data.length + total * per);
     out.set(data, 0);
     const world = rig.bones.map(() => new Matrix4());
     const row = new Float32Array(per);
     const clips: PosedReactionClip[] = [];
-    let at0 = own;
+    let at0 = ownRows;
     const length = rig.length > 1e-6 ? rig.length : 1;
     for (const name of names) {
         const {seconds, frames} = REACTION_LOOP[name];
         for (let k = 0; k <= frames; k++) {
-            pose.pose(name, (k % frames) / frames, world);
+            pose.pose(name, (k % frames) / frames, world, shapes.get(name) ?? 0);
             pose.row(world, row);
             const o = (at0 + k) * per;
             for (let i = 0; i < per; i++) out[o + i] = toHalf(row[i]);
         }
         const stride = name === "react_climb" ? CLIMB_STRIDE_BL * length : 0;
-        clips.push({name, row: at0, rows: frames + 1, frames, loop: true, seconds, ground_speed: stride / seconds, ...(stride ? {stride} : {}), pass: true, posed: true, lookShare: LOOK_SHARE[name]});
+        clips.push({name, row: at0, rows: frames + 1, frames, loop: true, seconds, ground_speed: stride / seconds, ...(stride ? {stride} : {}), pass: true, posed: true, lookShare: LOOK_SHARE[name], shape: shapes.get(name) ?? 0});
         at0 += frames + 1;
     }
     return {data: out, clips};

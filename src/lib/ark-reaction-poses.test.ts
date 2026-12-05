@@ -11,7 +11,8 @@ import path from "node:path";
 import test from "node:test";
 import {DataUtils, Matrix4, Vector3} from "three";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {posedReactionRows, reactionClipOf, ReactionPose, reactionsFor, REACTION_LOOP, REACTION_NAMES, type ReactionName} from "@/ark-scene/locomotion/reaction-pose";
+import {posedReactionRows, reactionCheck, reactionClipOf, ReactionPose, reactionsFor, REACTION_LOOP, REACTION_MAX_STRETCH, REACTION_MIN_TURN, REACTION_NAMES, REACTION_OWN, REACTION_SHAPES, type ReactionName, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
+import {reactiveClip} from "@/ark-scene/rig-player";
 import {CROSS_RULES} from "@/ark-scene/cross-reactions";
 
 const rawOf = (slug: string) => JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures", `${slug}.json`), "utf8")) as RawSkeleton;
@@ -95,8 +96,8 @@ test("standing on it: in every frame of every grounded pose its lowest foot is o
         const pose = poseOf(ON[name]);
         const ground = pose.groundY;
         const eps = 2e-3 * pose.rig.height;
-        for (const t of frames(name)) {
-            const w = pose.pose(name, t, fresh(pose));
+        for (let shape = 0; shape < REACTION_SHAPES[name]; shape++) for (const t of frames(name)) {
+            const w = pose.pose(name, t, fresh(pose), shape);
             const low = pose.lowestVertex(w);
             assert.ok(low >= ground - eps, `${name} t=${t.toFixed(2)}: a vertex ${((ground - low) / pose.rig.height).toFixed(3)} heights under the ground`);
             // Its feet by their own skin (a bent paw rolls onto its toes, under the rig's contact point). Sitting to groom,
@@ -142,8 +143,9 @@ test("each says what it is", () => {
         const groom = pose.pose("react_groom", 0, fresh(pose));
         assert.ok(at(groom[r.hips]).y < rest(pose, r.hips).y, "sitting: the hips down");
         assert.ok(at(groom[r.chest]).y > at(groom[r.hips]).y, "the body up");
-        const hands = [0, 0.125, 0.25, 0.375].map((t) => at(pose.pose("react_groom", t, fresh(pose))[fore[0].foot]).y);
-        assert.ok(Math.max(...hands) - Math.min(...hands) > 0.02 * r.height, "a hand picking");
+        const hands = [0, 0.125, 0.25, 0.375].map((t) => at(pose.pose("react_groom", t, fresh(pose))[fore[0].foot]));
+        const travel = Math.max(...hands.map((h) => h.distanceTo(hands[0])));
+        assert.ok(travel > 0.04 * r.height, `a hand picking: ${(travel / r.height).toFixed(3)} heights`);
     }
     // A zebra's kick: both hind feet off the ground and back at the top; all four down standing.
     {
@@ -210,4 +212,70 @@ test("rows and clips: every loop starts where it ends, appended after the rig's 
     const squirrel = buildLocoRig(rawOf("house-mouse"));
     const climb = posedReactionRows("eastern-gray-squirrel", squirrel, new Uint16Array(0), squirrel.bones.length, DataUtils.toHalfFloat)!.clips.find((c) => c.name === "react_climb")!;
     assert.ok(climb.ground_speed > 0 && climb.stride! > 0, "the climb plays by the distance climbed");
+});
+
+/** A three-vertex skin at its hind toes: `onChest` the middle one skinned to its chest (as the live chimpanzee's are), or to `stray`. */
+function toeSkin(rig: ReturnType<typeof buildLocoRig>, onChest: boolean, stray = rig.chest) {
+    const leg = rig.legs.find((l) => l.end === "hind")!;
+    const foot = leg.foot >= 0 ? leg.foot : leg.lower;
+    const [x, y, z] = leg.contact;
+    return {
+        positions: [x, y, z, x + 0.01, y, z + 0.02, x - 0.01, y, z + 0.02],
+        joints: [foot, 0, 0, 0, onChest ? stray : foot, 0, 0, 0, foot, 0, 0, 0],
+        weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        index: [0, 1, 2]
+    };
+}
+
+test("the gate: no pose that tears its skin (a toe skinned to the chest drawn up into a blade): the next shape that does not, else none, unless its own clips tear as much", () => {
+    const rig = buildLocoRig(rawOf("chimpanzee"));
+    const torn = new ReactionPose(rig, toeSkin(rig, true));
+    const sound = new ReactionPose(rig, toeSkin(rig, false));
+    // Up on its legs (shapes 0-2) the chest goes up from the feet: the toe's skin tears. Sat up (3) the feet come along.
+    for (let shape = 0; shape < 3; shape++) assert.ok(reactionCheck(torn, "react_stand", null, shape).stretch > REACTION_MAX_STRETCH, `shape ${shape}: the toe's skin torn`);
+    assert.ok(reactionCheck(torn, "react_stand", null, 3).stretch <= REACTION_MAX_STRETCH, "sat up: not torn");
+    for (let shape = 0; shape < REACTION_SHAPES.react_stand; shape++) assert.equal(reactionCheck(sound, "react_stand", null, shape).stretch, 0, `shape ${shape}: skin on one bone does not stretch`);
+    const rows = (skin: ReturnType<typeof toeSkin>, opts: {baked?: Matrix4[][]; only?: ReactionName[]} = {}) => {
+        const refused: ReactionRefusal[] = [];
+        const out = posedReactionRows("chimpanzee", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, skin, {...opts, refused});
+        return {made: new Map(out?.clips.map((c) => [c.name, c.shape]) ?? []), refused};
+    };
+    assert.equal(rows(toeSkin(rig, true)).made.get("react_stand"), 3, "the torn stand falls to sitting up");
+    assert.equal(rows(toeSkin(rig, false)).made.get("react_stand"), 0, "on sound skin it stands");
+    // Held to what its own clips do: a rig whose own clip tears as far keeps the full display.
+    const ownTear = torn.pose("react_stand", 0.25, fresh(torn), 0).map((m) => m.clone());
+    assert.equal(rows(toeSkin(rig, true), {baked: [ownTear]}).made.get("react_stand"), 0, "as torn as its own: the full stand");
+    // One shape and a torn skin: refused (a toe skinned to the tail's tip, which a cat's arch carries up over its back).
+    const cat = buildLocoRig(rawOf("domestic-dog"));
+    const refused: ReactionRefusal[] = [];
+    const out = posedReactionRows("domestic-cat", cat, new Uint16Array(0), cat.bones.length, DataUtils.toHalfFloat, toeSkin(cat, true, cat.tail[cat.tail.length - 1]), {refused});
+    assert.equal(out, null);
+    assert.deepEqual(refused.map((r) => [r.name, r.why]), [["react_arch", "torn"]]);
+});
+
+test("the gate: each reads against its idle (its bones turned at least REACTION_MIN_TURN on average), none made that does not", () => {
+    for (const name of REACTION_NAMES) {
+        const pose = poseOf(ON[name]);
+        assert.ok(reactionCheck(pose, name, null).turn >= REACTION_MIN_TURN, `${name}: ${reactionCheck(pose, name, null).turn.toFixed(1)}° from rest`);
+    }
+    // A cat whose idle were its arch: not made (it would read as its idle).
+    const raw = rawOf("domestic-dog");
+    const rig = buildLocoRig(raw);
+    const pose = new ReactionPose(rig);
+    const idle = pose.pose("react_arch", 0, fresh(pose)).map((m) => m.clone());
+    const refused: ReactionRefusal[] = [];
+    assert.equal(posedReactionRows("domestic-cat", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, null, {idle, refused}), null);
+    assert.deepEqual(refused.map((r) => [r.name, r.why]), [["react_arch", "faint"]]);
+});
+
+test("a rig that bakes the display plays its own: a dog with a play_bow is not posed one, and the play reaction plays it", () => {
+    const raw = rawOf("domestic-dog");
+    const rig = buildLocoRig(raw);
+    const out = posedReactionRows("domestic-dog", rig, new Uint16Array(0), rig.bones.length, DataUtils.toHalfFloat, null, {has: (clip) => clip === "play_bow"})!;
+    assert.deepEqual(out.clips.map((c) => c.name), ["react_bark"]);
+    assert.equal(REACTION_OWN.react_play_bow, "play_bow");
+    const has = (names: string[]) => (name: string) => names.includes(name);
+    assert.deepEqual(reactiveClip("play", has(["idle", "play_bow"]), false, "dog_meet"), {name: "play_bow", byDistance: false});
+    assert.deepEqual(reactiveClip("play", has(["idle", "play_bow", "react_play_bow"]), false, "dog_meet"), {name: "react_play_bow", byDistance: false});
+    assert.deepEqual(reactiveClip("threat_display", has(["idle"]), false, "primate_snake"), null);
 });
