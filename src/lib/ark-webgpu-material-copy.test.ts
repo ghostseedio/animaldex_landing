@@ -43,3 +43,12 @@ test("every node class the shim names after a stock one is fixed, and the shim l
     const aliased = Array.from(shim.matchAll(/(\w+NodeMaterial) as (\w+Material)/g)).length;
     assert.equal(NODE_STOCK_PAIRS.length, aliased);
 });
+
+test("the shim gives the shader library before the renderer, whose imports come back round to it (webpack order)", () => {
+    const shim = readFileSync(path.join(process.cwd(), "src/ark-scene/gpu/webgpu/three-shim.ts"), "utf8");
+    const lines = shim.split("\n").filter((l) => /^(export|import) /.test(l) || /^} from /.test(l));
+    const at = (pattern: RegExp) => lines.findIndex((l) => pattern.test(l));
+    const renderer = at(/ArkWebGPURenderer as WebGLRenderer/);
+    assert.equal(renderer, lines.length - 1, "the renderer's re-export is the shim's last import");
+    for (const name of ["ShaderChunk", "ShaderLib", "UniformsLib", "UniformsUtils"]) assert.ok(at(new RegExp(`export \\{${name}\\}`)) < renderer, name);
+});
