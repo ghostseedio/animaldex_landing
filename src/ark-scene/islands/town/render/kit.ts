@@ -144,6 +144,12 @@ export class Geo {
      * through a blade is not inside anything. (Declared only, as `rocks`.)
      */
     declare sheets?: number[];
+    /**
+     * LOOK (the owner's "crude low-poly foreground plants", 12-05): where given, a broad-leaved plant's leaves
+     * (`zoo-leaves.ts`) are drawn here instead, at two levels of detail, in the swaying, backlit leaf material
+     * (`nature.ts` leafMaterial): never in a solid, so the seat pass never stands an animal on a leaf. (Declared only.)
+     */
+    declare leaves?: {near: Geo; far: Geo};
 
     get triangles(): number {
         return this.pos.length / 9;
@@ -393,6 +399,18 @@ export class Geo {
         toneOf(cc[0], cc[1], cc[2], this.surface);
         this.col.push(TONE[0], TONE[1], TONE[2]);
         this.extra.push(tag, tag, tag);
+    }
+
+    /** `triShaded` with its own `extra` value at each corner (a leaf's sway weight: 0 at its foot, more toward its tip). */
+    triTagged(a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3, ca: [number, number, number], cb: [number, number, number], cc: [number, number, number], ta: number, tb: number, tc: number) {
+        const before = this.extra.length;
+        this.triShaded(a, b, c, na, nb, nc, ca, cb, cc);
+        const e = this.extra;
+        // (A stand-in geo that draws nothing pushes nothing: `zoo-habitat.ts` SinkGeo.)
+        if (e.length < before + 3) return;
+        e[e.length - 3] = ta;
+        e[e.length - 2] = tb;
+        e[e.length - 1] = tc;
     }
 
     /**

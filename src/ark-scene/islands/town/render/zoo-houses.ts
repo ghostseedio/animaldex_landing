@@ -14,7 +14,7 @@
  * open): the cut shell, the interior, the lit panels, the glass, the water. Pure in the open enclosures.
  */
 
-import {Group, Mesh, type BufferAttribute, type BufferGeometry, type InstancedMesh, type Material} from "three";
+import {Group, Mesh, type BufferAttribute, type LOD, type BufferGeometry, type InstancedMesh, type Material} from "three";
 import {hashText, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
@@ -28,6 +28,7 @@ import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-in
 import {buildAquariumHall, hallRocks, hallWaterMaterial, underwaterMaterial, type HallRock} from "@/ark-scene/islands/town/render/aquarium-hall";
 import {triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {patchBuildingSurfaces, SURFACE} from "@/ark-scene/islands/town/render/buildings";
+import {leafLods, leafMaterial} from "@/ark-scene/islands/town/render/nature";
 
 type RGB = [number, number, number];
 
@@ -450,6 +451,9 @@ function barrel(e: ZooEnclosure, glass: Geo) {
     }
 }
 
+/** How far (m) from the camera the halls' leaves are drawn in full (a hall is seen from close by: one distance a tier). */
+const HALL_LEAF_NEAR = 32;
+
 /** `BufferAttribute.onUpload`: the page's copy let go once the GPU has it (`batches.ts`' own). */
 function releaseArray(this: {array: ArrayLike<number>}) {
     // (Set aside for the seat audit's probe, development only: `scripts/ark-seat-audit.mjs` reads every drawn triangle
@@ -468,6 +472,9 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     const parts = {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo(), ground: new Geo()};
     // p3 (zoofix): the halls' boulders (their rockwork, ledges, pools' rims) drawn as instances (`rock-instances.ts`).
     parts.inside.rocks = [];
+    // LOOK (12-05): the halls' broad leaves (`zoo-leaves.ts`) in a mesh of their own (`nature.ts` leafLods), not inside.
+    const leaves = {near: new Geo(), far: new Geo()};
+    parts.inside.leaves = leaves;
     const tanks: Tank[] = [];
     const habitats: Plot[] = [];
     const houses = enclosures.filter((e) => !e.shared && ZOO_HOUSE_TYPES.has(e.type));
@@ -550,6 +557,14 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
             for (const m of boulders.meshes) group.add(m);
         }
     }
+    delete parts.inside.leaves;
+    let leafLevels: LOD[] = [];
+    if (leaves.near.triangles) {
+        const material = leafMaterial(true);
+        materials.push(material);
+        leafLevels = leafLods(leaves.near, leaves.far, material, HALL_LEAF_NEAR, "zoo-houses:leaves");
+        for (const lod of leafLevels) group.add(lod);
+    }
     if (parts.ground.triangles) {
         const geometry = parts.ground.toGeometry();
         for (const name of Object.keys(geometry.attributes)) (geometry.attributes[name] as BufferAttribute).onUpload(releaseArray);
@@ -572,7 +587,7 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     // (WORLD-TOWN, heap: every Geo's plain arrays let go now their geometry is made, `Geo.release`. The halls' plots,
     // returned below, held the parts through a closure's context: 22 MB of the JS heap on v2, 33 MB on v3, the desert
     // plants' fluted stems the most of it, WORLD-WILD's heap measure.)
-    for (const geo of [shellGeo, plinths, under, hallWater, ...Object.values(parts)]) geo.release();
+    for (const geo of [shellGeo, plinths, under, hallWater, leaves.near, leaves.far, ...Object.values(parts)]) geo.release();
     return {
         group,
         floors: zooHouseFloors(houses),
@@ -581,6 +596,7 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         dispose: () => {
             boulders?.dispose();
             plinthProxy?.geometry.dispose();
+            for (const lod of leafLevels) for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
             for (const mesh of meshes) {
                 mesh.geometry.dispose();
                 // (p2 (aqua): the hall's instanced boulders free their instance buffers too.)

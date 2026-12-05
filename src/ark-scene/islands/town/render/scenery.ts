@@ -54,7 +54,16 @@ import {LEAF_FOOT, LEAF_HEIGHT, LEAF_THICK, lockGateLeaves, WALKWAY_THICK, WALKW
 import {drawCanalBridge, drawCanalCulvert} from "@/ark-scene/islands/town/render/canal-bridges";
 
 /** A chunk's merged geometry by material; `foliage`: hedges, flower beds and crops (lane GC, `render/nature.ts`). */
-export type SceneryChunk = {decal: Geo; solid: Geo; glass: Geo; net: Geo; foliage: Geo};
+export type SceneryChunk = {
+    decal: Geo;
+    solid: Geo;
+    glass: Geo;
+    net: Geo;
+    foliage: Geo;
+    /** LOOK (12-05): the zoo's broad leaves (`zoo-leaves.ts`), near and far, drawn as a level of detail (`render/index.ts`). */
+    leaves?: Geo;
+    leavesFar?: Geo;
+};
 export type SceneryOut = {chunks: Map<number, SceneryChunk>; fresh: Geo; /** Lane SEAT: the millpond's edge stones by chunk once more, for the seat pass (the chunks' solid batch lets its arrays go). */ stones?: Map<number, Geo>; /** p3 (zoofix): the zoo habitats' ground cover, walked on (`drawn-ground.ts` walk surfaces; drawn in `solid`). */ cover?: Geo; trees: Array<{x: number; z: number; kind: string; scale: number; seed: number}>; lamps: Array<{x: number; y: number; z: number}>; bridges: Array<{street: string; at: Box}>; /** The street furniture and lamps (`furniture.ts`, lane GA): its lights, lamp heads and lamp map. */ furniture?: FurnitureOut};
 
 const H = (x: number, z: number) => townHeight(x, z);
@@ -79,6 +88,12 @@ function chunkFor(out: SceneryOut, x: number, z: number): SceneryChunk {
         if (out.cover) c.solid.rocks = [];
         // SIG4: and its ground-cover patches marked as ground for the seat pass (`Geo.sheets`).
         if (out.cover) c.solid.sheets = [];
+        // LOOK (12-05): and its plants' broad leaves in a layer of their own (`Geo.leaves`), not in the solids.
+        if (out.cover) {
+            c.leaves = new Geo();
+            c.leavesFar = new Geo();
+            c.solid.leaves = {near: c.leaves, far: c.leavesFar};
+        }
         out.chunks.set(key, c);
     }
     return c;
@@ -773,6 +788,8 @@ export function buildZooScenery(layout: ZooLayout): SceneryOut {
         }
         bench(c.solid, local(plot.at, 0, plot.at.d / 2 - 1.2), plot.at.rot + Math.PI);
     }
+    // (LOOK: the solids' pointers to their leaf layers let go once dressed: the chunk holds the layers, `leaves`.)
+    out.chunks.forEach((c) => delete c.solid.leaves);
     return out;
 }
 

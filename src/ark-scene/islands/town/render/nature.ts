@@ -16,7 +16,7 @@
  *   `render/assets.ts`).
  */
 
-import {DoubleSide, MeshStandardMaterial} from "three";
+import {Box3, type BufferGeometry, DoubleSide, LOD, Mesh, MeshStandardMaterial, Vector3} from "three";
 import {ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {hashText, inPoly, local, polylineLength, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -103,6 +103,134 @@ float gcNoise(vec3 p) {
 }`);
     };
     return townWeather(material, {soak: 0.3, wetRoughness: 0.4});
+}
+
+// MARK: - The zoo's broad leaves
+
+/**
+ * LOOK (the owner's "crude low-poly foreground plants", 12-05): the zoo's broad leaves (`zoo-leaves.ts`). Both faces
+ * drawn, the back's normal not flipped (each corner's is a foliage normal, `zoo-leaves.ts`: a leaf seen from below is lit
+ * as the plant is, never black); the sun through a leaf (a little light whichever way it is seen, much more seen against
+ * the sun: backlit leaves glow); a sway by each corner's weight (`aTag`: its distance along the leaf, so tips move most)
+ * on the shared clock and wind, with a flutter; `indoor` (a hall): no wind, a slow stir of air. Cheap: every tier.
+ */
+export function leafMaterial(indoor: boolean): MeshStandardMaterial {
+    const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.62, metalness: 0, side: DoubleSide});
+    material.customProgramCacheKey = () => `town-leaves-2:${indoor ? 1 : 0}`;
+    material.onBeforeCompile = (shader) => {
+        shader.uniforms.lfTime = ARK_TIME;
+        shader.uniforms.lfWind = ARK_WIND;
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", `#include <common>
+attribute float aTag;
+uniform float lfTime;
+uniform vec2 lfWind;
+varying vec2 vLeaf;`)
+            .replace("#include <begin_vertex>", `#include <begin_vertex>
+{
+    vec4 lfWorld = modelMatrix * vec4(transformed, 1.0);
+    float lfGust = ${indoor ? "0.0" : "min(length(lfWind), 3.0)"};
+    vec2 lfDir = lfGust > 1e-3 ? lfWind / max(length(lfWind), 1e-3) : vec2(0.8, 0.6);
+    // (aTag: the distance along the leaf, plus 8 at the blade's margin, \`zoo-leaves.ts\` EDGE.)
+    float lfEdge = step(7.75, aTag);
+    float lfAlong = aTag - 8.0 * lfEdge;
+    vLeaf = vec2(lfAlong, lfEdge);
+    float lfK = lfAlong * lfAlong;
+    float lfSway = sin(lfTime * 1.3 + lfWorld.x * 0.37 + lfWorld.z * 0.29) * 0.6 + sin(lfTime * 2.9 + lfWorld.x * 1.1 - lfWorld.z * 0.8) * 0.4;
+    float lfFlutter = sin(lfTime * 7.0 + lfWorld.x * 3.1 + lfWorld.z * 2.3 + lfAlong * 4.0);
+    float lfAmp = ${indoor ? "0.012" : "0.012 + 0.03 * lfGust"};
+    transformed.xz += lfDir * lfSway * lfK * lfAmp;
+    transformed.y += lfFlutter * lfK * lfAmp * 0.4;
+}`);
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>
+varying vec2 vLeaf;`)
+            .replace("#include <color_fragment>", `#include <color_fragment>
+{
+    // Across the blade (0 at the midrib, 1 at its margin): a pale midrib, darker margins, fine veins slanting out.
+    float lfAcross = clamp(vLeaf.y, 0.0, 1.0);
+    float lfVein = abs(fract(vLeaf.x * 9.0 - lfAcross * 1.8) - 0.5);
+    diffuseColor.rgb *= mix(1.06, 0.84, lfAcross) * (0.9 + 0.1 * smoothstep(0.04, 0.14, lfVein));
+    diffuseColor.rgb += diffuseColor.rgb * 0.22 * (1.0 - smoothstep(0.0, 0.07, lfAcross));
+}`)
+            .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
+#ifdef DOUBLE_SIDED
+normal *= faceDirection;
+#endif`)
+            .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+#if NUM_DIR_LIGHTS > 0
+{
+    // The sun through the leaf: a little seen from any side, much more seen against the sun.
+    float lfBack = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0);
+    totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * (0.03 + 0.35 * pow(lfBack, 4.0));
+}
+#endif`);
+    };
+    return townWeather(material, indoor ? {soak: 0, cloud: false, lamps: false} : {soak: 0.25, wetRoughness: 0.3});
+}
+
+/** A geo's triangles split by the `size` m cell of each one's first corner (a leaf's foot or midrib, near its plant). */
+function splitByCell(geo: Geo, size: number): Map<string, Geo> {
+    const cells = new Map<string, Geo>();
+    const {pos, nor, col, extra} = geo;
+    for (let t = 0; t < geo.triangles; t++) {
+        const key = `${Math.floor(pos[t * 9] / size)},${Math.floor(pos[t * 9 + 2] / size)}`;
+        let cell = cells.get(key);
+        if (!cell) {
+            cell = new Geo();
+            cells.set(key, cell);
+        }
+        for (let k = t * 9; k < t * 9 + 9; k++) {
+            cell.pos.push(pos[k]);
+            cell.nor.push(nor[k]);
+            cell.col.push(col[k]);
+        }
+        cell.extra.push(extra[t * 3] ?? 0, extra[t * 3 + 1] ?? 0, extra[t * 3 + 2] ?? 0);
+    }
+    return cells;
+}
+
+/**
+ * A bed's leaves (a zoo chunk's, a hall's) as levels of detail, one a `cellSize` m square, each about its middle: in full within
+ * `distance` metres of the camera (every plant: the switch is measured from the cell's middle), the far cards beyond
+ * (`zoo-leaves.ts`). The geos' arrays are copied; the caller
+ * releases them.
+ */
+export function leafLods(near: Geo, far: Geo, material: MeshStandardMaterial, distance: number, name: string, cellSize = 24): LOD[] {
+    const lods: LOD[] = [];
+    const farCells = splitByCell(far, cellSize);
+    splitByCell(near, cellSize).forEach((cell, key) => {
+        const full = cell.toGeometry(true);
+        full.computeBoundingBox();
+        const centre = (full.boundingBox ?? new Box3()).getCenter(new Vector3());
+        full.translate(-centre.x, -centre.y, -centre.z);
+        const lod = new LOD();
+        lod.name = name;
+        lod.position.copy(centre);
+        const level = (geometry: BufferGeometry, suffix: string) => {
+            const mesh = new Mesh(geometry, material);
+            mesh.name = `${name}:${suffix}`;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        };
+        lod.addLevel(level(full, "near"), 0);
+        const cards = farCells.get(key);
+        if (cards?.triangles) {
+            const geometry = cards.toGeometry(true);
+            geometry.translate(-centre.x, -centre.y, -centre.z);
+            // (Measured from the cell's middle: past it by its half diagonal, so no plant within `distance` is a card.)
+            lod.userData.leafPad = cellSize * 0.71;
+            lod.addLevel(level(geometry, "far"), distance + cellSize * 0.71, 0.08);
+        }
+        lods.push(lod);
+    });
+    return lods;
+}
+
+/** A leaf level of detail's geometries freed (its material is the caller's). */
+export function disposeLeafLod(lod: LOD) {
+    for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
 }
 
 // MARK: - Hedges

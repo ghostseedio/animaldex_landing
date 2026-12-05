@@ -10,7 +10,7 @@
 
 import {drawBeeHomes} from "@/ark-scene/bee-homes-draw";
 import {townBeeHomes} from "@/ark-scene/islands/town/bee-homes";
-import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
+import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, TOWN_SURFACES, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
@@ -35,7 +35,8 @@ import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
 import {townLandmarks} from "@/ark-scene/islands/town/render/landmarks";
-import {foliageMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
+import {foliageMaterial, leafLods, leafMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
+import {LEAF_NEAR} from "@/ark-scene/islands/town/render/zoo-leaves";
 import {primeTownTrees, townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townGroundMaterial, townPavingMaterial} from "@/ark-scene/islands/town/render/surfaces";
 import {batchedVariant, disposeBatchedVariant, plainCopy, sidedCopy, TownBandParts, TownBatch, townBandOf, townBatchEnabled, type TownBatchPart} from "@/ark-scene/islands/town/render/batches";
@@ -651,6 +652,9 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // p3 (zoofix): the zoo's boulders, instanced (`rock-instances.ts`), in the solids' look without the buildings' surfaces.
     const zooRockMaterial = strataRock(townWeather(new MeshStandardMaterial({vertexColors: true, roughness: 0.84, metalness: 0}), {soak: 0.35})); // p4 (townfix): strata, joints, grain
     let zooRocks: RockInstances | null = null;
+    // LOOK (12-05): the habitats' broad leaves (`zoo-leaves.ts`), a level of detail a 24 m cell, each in its chunk.
+    const zooLeafMaterial = leafMaterial(false);
+    let zooLeaves: Array<{key: number; lod: LOD}> = [];
     let zooOpenNow: readonly string[] = options.zooOpen ?? launchEnclosures();
     let assetsMade = false;
     const buildZoo = (open: readonly string[]) => {
@@ -663,6 +667,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         zooMeshes = [];
         zooRocks?.dispose();
         zooRocks = null;
+        for (const {lod} of zooLeaves) {
+            for (const level of lod.levels) (level.object as Mesh).geometry.dispose();
+            zooRoot.remove(lod);
+        }
+        zooLeaves = [];
         // ZOO-PENGUINS: the penguin pools' cuts in the ground and their rocks' waterline (`render/penguin-pool.ts`).
         setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
@@ -683,6 +692,15 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
                 if (name === "glass") geometry.setAttribute("aLit", new BufferAttribute(new Float32Array(geo.pos.length / 3), 1));
                 parts.add(name, key, geometry);
             }
+        });
+        zoo.chunks.forEach((c, key) => {
+            if (!c.leaves?.triangles) return;
+            for (const lod of leafLods(c.leaves, c.leavesFar ?? new Geo(), zooLeafMaterial, LEAF_NEAR[tier], "zoo:leaves")) {
+                lod.visible = !drawn || drawn(key);
+                zooRoot.add(lod);
+                zooLeaves.push({key, lod});
+            }
+            // (Not `release`d: from the worker its arrays are typed, of a fixed length; the chunk is let go below.)
         });
         const rockRecords: number[] = [];
         zoo.chunks.forEach((c) => {
@@ -974,6 +992,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         assets.setDrawn(next);
         vehicles.setDrawn(next);
         for (const {key, mesh} of zooMeshes) if (key >= 0) mesh.visible = !next || next(key);
+        for (const {key, lod} of zooLeaves) lod.visible = !next || next(key);
     };
 
     const setShadows = (on: boolean) => {
@@ -994,6 +1013,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         setShadows(TOWN_TIERS[tier].shadows > 0);
         if (seenRenderer) loadTownTextures(seenRenderer, {normals: TOWN_TIERS[tier].paveNormals, anisotropy: TOWN_TIERS[tier].anisotropy});
         near.setShare(NEAR_SHARE[tier]);
+        for (const {lod} of zooLeaves) if (lod.levels[1]) lod.levels[1].distance = LEAF_NEAR[tier] + (lod.userData.leafPad ?? 0);
     };
 
     const stats = () => {
@@ -1096,6 +1116,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             for (const batch of zooBatches) batch.dispose();
             zooRocks?.dispose();
             zooRockMaterial.dispose();
+            zooLeafMaterial.dispose();
             for (const m of [...Object.values(materials), paneMat, netSides.back, netSides.front]) disposeBatchedVariant(m);
             netSides.back.dispose();
             netSides.front.dispose();

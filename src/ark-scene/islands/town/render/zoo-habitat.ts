@@ -17,6 +17,7 @@
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {at, BARK_SURFACE, Geo, isWoodSurface, SAWN_SURFACE, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
+import {broadLeaves} from "@/ark-scene/islands/town/render/zoo-leaves";
 import {desertPlant, type DesertFlora} from "@/ark-scene/islands/town/render/desert-plants";
 import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {shedPlinth} from "@/ark-scene/islands/town/render/sheds";
@@ -168,12 +169,6 @@ export class Plot {
         }
         return null;
     }
-}
-
-/** A triangle seen from both sides (a leaf, a blade of grass: the interior material draws front faces only). */
-function both(geo: Geo, a: V3, b: V3, c: V3, colour: RGB) {
-    geo.tri(a, b, c, colour);
-    geo.tri(a, c, b, colour);
 }
 
 const BARK = tone("#5e4632");
@@ -437,7 +432,11 @@ function patchBlended(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
     geo.tag = tagBefore;
 }
 
-/** A clump of grass: thin blades fanned out from a point. */
+/**
+ * A clump of grass: thin blades fanned out from a point. LOOK (12-05): each blade's corners carry a foliage normal (up,
+ * leaning with the blade), the same on both its faces, and it pales from its foot to its tip: a blade's flat face normal
+ * turned its back face black whenever the sun was behind it (the owner's "dark polygon" undergrowth).
+ */
 export function tuft(geo: Geo, plot: Plot, lx: number, lz: number, height: number, colour: RGB, seed: number, blades = 7) {
     const r = rng(seed);
     const base = plot.p(lx, lz, 0);
@@ -452,36 +451,43 @@ export function tuft(geo: Geo, plot: Plot, lx: number, lz: number, height: numbe
         const cz = Math.sin(a + Math.PI / 2) * w;
         const tip: V3 = [base[0] + Math.cos(a) * h * lean, base[1] + h, base[2] + Math.sin(a) * h * lean];
         const k = 0.85 + r() * 0.3;
-        both(geo, [base[0] - cx, base[1], base[2] - cz], [base[0] + cx, base[1], base[2] + cz], tip, [colour[0] * k, colour[1] * k, colour[2] * k]);
+        const n = bladeNormal(a, lean);
+        const foot: RGB = [colour[0] * k * 0.62, colour[1] * k * 0.62, colour[2] * k * 0.62];
+        const top: RGB = [colour[0] * k * 1.08, colour[1] * k * 1.08, colour[2] * k * 1.08];
+        const left: V3 = [base[0] - cx, base[1], base[2] - cz];
+        const right: V3 = [base[0] + cx, base[1], base[2] + cz];
+        geo.triShaded(left, right, tip, n, n, n, foot, foot, top);
+        geo.triShaded(left, tip, right, n, n, n, foot, top, foot);
     }
     if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
 }
 
-/** A broad-leaved plant (a fern, a ginger, a young banana): long leaves arching out of a crown. */
+/** A grass blade's foliage normal: up, leaning a little with the blade. */
+function bladeNormal(a: number, lean: number): V3 {
+    const x = Math.cos(a) * lean * 0.8;
+    const z = Math.sin(a) * lean * 0.8;
+    const l = Math.hypot(x, 1, z);
+    return [x / l, 1 / l, z / l];
+}
+
+/** A stand-in for a geo with no leaf layer (the colliders' and the plantings' passes): the far cards, never drawn. */
+const NO_FAR = new Geo();
+
+/**
+ * A broad-leaved plant (a fern, a ginger, a young banana): long leaves arching out of a crown. LOOK (the owner's
+ * "crude low-poly foreground plants", 12-05): each leaf was two flat kites a side; now a real leaf (`zoo-leaves.ts`: a
+ * paddle, a frond or a strap), drawn in the geo's leaf layer (`Geo.leaves`: swaying, backlit, two levels of detail).
+ */
 export function fern(geo: Geo, plot: Plot, lx: number, lz: number, size: number, colour: RGB, seed: number, leaves = 9, stem = 0) {
-    const r = rng(seed);
     const base = plot.p(lx, lz, 0);
     if (stem > 0) geo.cylinder({x: base[0], y: base[1], z: base[2], rot: 0}, 0, 0, 0, 0.09, 0.07, stem, tone("#6a7a3a"), 6);
-    const top = base[1] + stem;
-    for (let i = 0; i < leaves; i++) {
-        const a = (i / leaves) * Math.PI * 2 + r() * 0.5;
-        const len = size * (0.7 + r() * 0.5);
-        const width = len * 0.11;
-        const ux = Math.cos(a);
-        const uz = Math.sin(a);
-        const px = -uz * width;
-        const pz = ux * width;
-        // Two segments: up and out, then out and down (an arching leaf).
-        const p0: V3 = [base[0], top + 0.05, base[2]];
-        const p1: V3 = [base[0] + ux * len * 0.5, top + len * (0.45 + r() * 0.2), base[2] + uz * len * 0.5];
-        const p2: V3 = [base[0] + ux * len, top + len * (0.2 + r() * 0.15), base[2] + uz * len];
-        const k = 0.8 + r() * 0.35;
-        const c: RGB = [colour[0] * k, colour[1] * k, colour[2] * k];
-        // (Two triangles a leaf, each seen from both sides; never a degenerate one: a zero normal shades NaN.)
-        const left: V3 = [p1[0] - px, p1[1], p1[2] - pz];
-        const right: V3 = [p1[0] + px, p1[1], p1[2] + pz];
-        both(geo, p0, left, right, c);
-        both(geo, left, p2, right, [c[0] * 1.08, c[1] * 1.08, c[2] * 1.08]);
+    const top: V3 = [base[0], base[1] + stem + 0.02, base[2]];
+    const sink = geo.leaves;
+    if (sink && sink.near instanceof Geo) broadLeaves(sink, top, size, colour, seed, leaves);
+    else {
+        // (No leaf layer: the near detail in the geo itself; nothing drawn takes this path, `zoo-houses.ts` and `scenery.ts`.)
+        broadLeaves({near: geo, far: NO_FAR}, top, size, colour, seed, leaves);
+        NO_FAR.release();
     }
 }
 
