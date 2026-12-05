@@ -313,6 +313,9 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const status = useAnimalStatus(scene, animal.id);
     const [dayOpen, setDayOpen] = useState<string | null>(null);
     const dayShown = dayOpen === animal.id;
+    const [moreFor, setMoreFor] = useState<string | null>(null);
+    const moreOpen = moreFor === animal.id;
+    const moreWords = {more: words.liteView?.showMore ?? "Show more", less: words.liteView?.showLess ?? "Show less"};
     // Its rhythm against System Dynamics is not on the card (owner 2026-11-20: jargon a new visitor cannot read).
     // Its log in the visitor's own time ("2 h ago"), said again each minute.
     const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
@@ -364,6 +367,9 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     const simple = words.simple;
     // The next moves: talk to it, and as icons follow it, its life story, share (in the header row on a desktop, under the
     // status on a phone; the one not shown is out of the page, so each control is there once).
+    // The card's actions (the owner, 12-05, UI clean-up: "keep main functions primary only"): Talk and Steer, with the
+    // More toggle; the follow, its day, life story and share icons live under More. In the header row on a desktop, under
+    // the status on a phone (the one not shown is out of the page, so each control is there once).
     const moves = (
         <>
                 {placeholder ? null : (
@@ -372,6 +378,26 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <span aria-hidden="true" className="rtl:rotate-180">→</span>
                     </Link>
                 )}
+                {onControl ? (
+                    <button type="button" onClick={onControl} className={`${pill} h-10 border border-primary-400 px-3 text-[12.5px] font-bold text-primary-100 hover:bg-primary-400/15`} data-testid="ark-card-control">
+                        Control
+                    </button>
+                ) : null}
+                {onPractice ? (
+                    <button type="button" onClick={onPractice} className={practiceLead ? `${pill} h-10 bg-primary-400 px-3.5 text-[12.5px] font-bold text-black hover:bg-primary-300` : `${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
+                        {/* (Owner 12-04: one word, "Steer"; the screen after it says practice or live.) */}
+                        Steer
+                    </button>
+                ) : null}
+                {/* More (the owner, 12-05, UI clean-up: "anything secondary collapse it"): who brought it, its number, what it
+                    eats, its carers, its life so far, its log, and the follow / its day / story / share icons. */}
+                <button type="button" aria-expanded={moreOpen} onClick={() => setMoreFor(moreOpen ? null : animal.id)} aria-label={moreOpen ? moreWords.less : moreWords.more} title={moreOpen ? moreWords.less : moreWords.more} data-testid="ark-card-more-toggle" className={`${iconButton} ${moreOpen ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-100 hover:border-primary-400"}`}>
+                    <svg viewBox="0 0 20 20" className={`h-4 w-4 transition-transform motion-reduce:transition-none ${moreOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
+                </button>
+        </>
+    );
+    const secondary = (
+        <>
                 <button
                     type="button"
                     aria-pressed={following}
@@ -385,17 +411,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" />
                     </svg>
                 </button>
-                {onControl ? (
-                    <button type="button" onClick={onControl} className={`${pill} h-10 border border-primary-400 px-3 text-[12.5px] font-bold text-primary-100 hover:bg-primary-400/15`} data-testid="ark-card-control">
-                        Control
-                    </button>
-                ) : null}
-                {onPractice ? (
-                    <button type="button" onClick={onPractice} className={practiceLead ? `${pill} h-10 bg-primary-400 px-3.5 text-[12.5px] font-bold text-black hover:bg-primary-300` : `${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
-                        {/* (Owner 12-04: one word, "Steer"; the screen after it says practice or live.) */}
-                        Steer
-                    </button>
-                ) : null}
                 <button type="button" aria-expanded={dayShown} onClick={() => setDayOpen(dayShown ? null : animal.id)} aria-label={words.card.itsDay} title={words.card.itsDay} data-testid="ark-card-its-day" className={`${iconButton} ${dayShown ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-100 hover:border-primary-400"}`}>
                     <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.2" /><path d="M10 5.6V10l3 1.8" /></svg>
                 </button>
@@ -447,11 +462,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.9 4.2 4.6.5-3.4 3.1 1 4.5L8 11.2l-4.1 2.3 1-4.5L1.5 5.9l4.6-.5z" /></svg>
                                 </span>
                             ) : null}
-                            {species?.number ? (
-                                <span data-testid="ark-card-index" title={simple?.number ?? "AnimalDex number"} className="shrink-0 rounded-md bg-white/[0.08] px-1.5 py-[3px] font-mono text-[11px] font-bold leading-none tabular-nums tracking-wide text-ink-200">
-                                    <span className="sr-only">{simple?.number ?? "AnimalDex number"} </span>{arkIndexNumber(species.number)}
-                                </span>
-                            ) : null}
                             {/* Its capture's battle tier and hearts (owner 2026-11-21), from its life story: the server's
                                 `capture_tier_for_capture` and `challenge_health`, only for an animal that arrived with its own capture. */}
                             <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} />
@@ -464,11 +474,13 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 </span>
                             ) : null}
                         </div>
-                        <p className="mt-0.5 min-w-0 truncate text-[12.5px] leading-snug text-ink-300" data-testid="ark-card-by">
-                            {byLine}
-                            <span className="text-ink-500"> · </span>
-                            <span title={words.lives}>{words.zones[animal.zone]}</span>
-                        </p>
+                        {/* On a phone its status (the pill beside the name is from sm up); who brought it is under More. */}
+                        {activity ? (
+                            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold leading-snug text-ink-200 sm:hidden">
+                                <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300"}`} />
+                                <span className="min-w-0 truncate">{capitalise(activity)}</span>
+                            </p>
+                        ) : null}
                     </div>
                     {shownPhoto ? <Suspense fallback={null}><ArkCardPhoto key={animal.id} part="thumb" photo={shownPhoto} species={animal.name} words={words} onLoaded={() => setLoadedPhoto(animal.id)} /></Suspense> : null}
                     {cycle && stepCycle ? <div className="hidden md:flex"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide={false} /></div> : null}
@@ -484,17 +496,42 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     the Ark" chip and the by-line. The thumb's own caption still says whose photo it is.) */}
 
                 {/*
-                  * Three columns on a desktop (one under another on a phone): its life (age, time left, chance as a heart) with who is
-                  * around it as icons; its Animal Power; its log, in the visitor's own time.
+                  * Always (the owner, 12-05, UI clean-up): its life (age, time left, chance as a heart) and its Power on one line.
                   */}
-                <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2.5 md:mt-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.85fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
+                <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-1.5 md:mt-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
                     <div className="min-w-0 space-y-2">
                         {snapshot ? <Suspense fallback={<div className="h-[2.6rem]" />}><ArkTimeLeft animal={animal} snapshot={snapshot} words={words} locale={locale} /></Suspense> : null}
+                        {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
+                    </div>
+                    {/* Its Animal Power: a bolt and its name; a tap opens its sentence. A tick when its survival Power is working. */}
+                    <div className="min-w-0 self-start md:self-center">
+                        <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.itsPower ?? simple?.power} /></Suspense>
+                    </div>
+                </div>
+
+                {/* Under More: the follow / its day / life story / share icons, then the rest of what the card knows. */}
+                {moreOpen ? <div data-testid="ark-card-more" className="mt-2.5 flex items-center gap-1.5 sm:gap-2 md:pl-[3.75rem]">{secondary}</div> : null}
+                {moreOpen ? (
+                    <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.85fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
+                        <div className="min-w-0 space-y-2">
+                            {/* Who brought it (the capturer's credit, coordinator 70: kept, under More) and its AnimalDex number. */}
+                            <div className="flex min-w-0 items-center gap-2">
+                                <p className="min-w-0 truncate text-[12.5px] leading-snug text-ink-300" data-testid="ark-card-by">
+                                    {byLine}
+                                    <span className="text-ink-500"> · </span>
+                                    <span title={words.lives}>{words.zones[animal.zone]}</span>
+                                </p>
+                                {species?.number ? (
+                                    <span data-testid="ark-card-index" title={simple?.number ?? "AnimalDex number"} className="shrink-0 rounded-md bg-white/[0.08] px-1.5 py-[3px] font-mono text-[11px] font-bold leading-none tabular-nums tracking-wide text-ink-200">
+                                        <span className="sr-only">{simple?.number ?? "AnimalDex number"} </span>{arkIndexNumber(species.number)}
+                                    </span>
+                                ) : null}
+                            </div>
                         {/* Release to the Wild (P1-8, behind the server's switch) and carers (decision 418), then who is around it: what it eats, what could hunt it, its mates, as icons (lane ark-relation-lines; no fallback is React 18's null). */}
                         <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} /></Suspense>
                         {/* EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, or how it is fed; a kept animal's carers are said above. */}
-                        {text?.soon && status?.eatSoon?.kind !== "kept" ? (
-                            <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 ${status?.eatSoon?.kind === "hunting" && activity ? "sm:hidden" : ""}`}>
+                        {text?.soon && status?.eatSoon?.kind !== "kept" && !(status?.eatSoon?.kind === "hunting" && activity) ? (
+                            <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 `}>
                                 {text.soon.percent ? <span className="shrink-0 font-bold tabular-nums text-ink-100">{text.soon.percent}</span> : null}
                                 <span className="min-w-0 truncate" title={text.soon.label}>{text.soon.percent ? text.soon.label : text.soon.text}</span>
                             </p>
@@ -505,16 +542,13 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         {/* Life so far: its newest recorded moment; the whole list opens in its life story. */}
                         {lifeSoFarProps && !storyOpen ? <Suspense fallback={null}><ArkLifeSoFar part="line" {...lifeSoFarProps} onOpen={onStory} /></Suspense> : null}
                         {lives && animal.mine ? <ArkLivesRow entry={lives.entry} words={lives.words} locale={locale} cost={lives.cost} onRestored={lives.onRestored} heartsInHeader /> : null}
-                        {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
                         {/* The last of its kind aboard (the server's last_of_kind), or a lone founder (decision 389): it ages out honestly unless another is caught. */}
                         {animal.last_of_kind || animal.lone ? <p data-testid="ark-card-last-of-kind" className="text-[12px] font-semibold leading-snug text-[#ffe2a8]">{animal.last_of_kind ? words.life.lastOfKind : words.life.lone ?? "Lone founder"}</p> : null}
-                    </div>
-                    {/* Its Animal Power: the catalog's name and one-line lesson; whether its survival Power is working shows as a tick. */}
-                    <div className="min-w-0 space-y-2 self-start">
-                        <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.itsPower ?? simple?.power} href={placeholder ? null : `/talk/${animal.model_slug}`} link={Link} /></Suspense>
+                        </div>
+                        <div className="min-w-0 space-y-2 self-start">
                         {/* Practise its Power (owner 12-04): its owner's, once ARK-FOOD's step_skill is on (the life read says so). */}
                         {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} /></Suspense> : null}
-                    </div>
+                        </div>
                     {text?.log.length ? (
                         <div className="min-w-0">
                             <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-400">{words.card.logTitle}</p>
@@ -529,7 +563,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                             </ol>
                         </div>
                     ) : null}
-                </div>
+                    </div>
+                ) : null}
 
                 {dayShown ? (
                     <Suspense fallback={<p className="mt-2 h-24 text-[11.5px] italic text-ink-400 md:pl-[3.75rem]">{words.card.dayWorking}</p>}>

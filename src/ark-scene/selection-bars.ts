@@ -115,6 +115,19 @@ export function clearOfBoxes(at: {left: number; top: number}, size: {w: number; 
     return {left, top};
 }
 
+/** The class on the box's parts that the full card or the practice HUD already shows. */
+export const ARK_SELECTION_DETAIL = "ark-sel-detail";
+/** While the tap card (/ark and the apps' embed share it) or the practice HUD's bars are on the page: the box is its name and status. */
+export const ARK_SELECTION_COMPACT_CSS = `html:has([data-testid="ark-animal-card"]) .${ARK_SELECTION_DETAIL},html:has([data-ark-practice] [data-ark-bars]) .${ARK_SELECTION_DETAIL}{display:none!important}`;
+
+function compactWhileCardOpen() {
+    if (typeof document === "undefined" || document.getElementById("ark-selection-compact")) return;
+    const style = document.createElement("style");
+    style.id = "ark-selection-compact";
+    style.textContent = ARK_SELECTION_COMPACT_CSS;
+    document.head.appendChild(style);
+}
+
 export class ArkSelectionBars {
     readonly el: HTMLDivElement;
     private readonly rows = new Map<ArkStatusBarKey, {row: HTMLDivElement; fill: HTMLSpanElement; track: HTMLSpanElement; unknown: HTMLSpanElement}>();
@@ -298,6 +311,10 @@ export class ArkSelectionBars {
         tick.setAttribute("aria-hidden", "true");
         Object.assign(tick.style, {position: "absolute", left: "50%", bottom: "-5px", width: "8px", height: "8px", marginLeft: "-4px", transform: "rotate(45deg)", background: "rgba(14, 20, 14, 0.72)", borderRight: "1px solid rgba(255, 255, 255, 0.18)", borderBottom: "1px solid rgba(255, 255, 255, 0.18)"});
         el.appendChild(tick);
+        // (The owner, 12-05, UI clean-up: no information twice. While the full card or the practice HUD is open, they say
+        // the bars, who brought it and Talk: the box keeps its name, sex and status line; ARK_SELECTION_COMPACT_CSS.)
+        for (const part of [this.byline, this.talk, this.countdown, this.countdownText, this.hearts, this.soon, ...Array.from(this.rows.values(), (one) => one.row)]) part.classList.add(ARK_SELECTION_DETAIL);
+        compactWhileCardOpen();
         layer.appendChild(el);
         this.el = el;
         this.live(false);
