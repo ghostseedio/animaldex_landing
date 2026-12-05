@@ -13,7 +13,7 @@ import {Color, Vector3, type MeshBasicNodeMaterial, type Node, type ShaderNodeOb
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
 import {ARK_SUN} from "@/ark-scene/glsl";
-import {track, type AnimalRigNodes} from "@/ark-scene/gpu/webgpu/ports/rig/animal";
+import {sharesBuild, track, type AnimalRigNodes} from "@/ark-scene/gpu/webgpu/ports/rig/animal";
 
 type N = ShaderNodeObject<Node>;
 type PlanarMaterial = MeshBasicNodeMaterial & {setupOutput: (builder: {fogNode?: unknown}, output: N) => N};
@@ -31,6 +31,13 @@ registerGpuPort<PlanarPortOptions>("rig:planar", (target, options) => {
     const posed = options?.source.positionNode as N | undefined;
     if (!nodes || !posed || material.userData.arkPlanarPorted) return material;
     material.userData.arkPlanarPorted = true;
+    // (PERF's shared build: its body's values are read through its source as it is drawn, `drawn.ts`; its graph holds
+    // the source's posed point, so its key carries the source's, and it shares only as its source does.)
+    const source = options.source as PlanarPortOptions["source"] & {customProgramCacheKey: () => string};
+    material.userData.arkRigSource = source;
+    const key = material.customProgramCacheKey.bind(material);
+    material.customProgramCacheKey = () => `${key()}|${source.customProgramCacheKey()}`;
+    material.userData.arkSharedBuild = sharesBuild(source);
     const contact = options.contact;
     const plane = attribute("arkPlane", "vec4") as unknown as N;
     const strength = varyingProperty("float", "vArkPlanar") as unknown as N;

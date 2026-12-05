@@ -20,6 +20,7 @@ import {
 } from "three/tsl";
 import {Color, Texture, Vector2, Vector3, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject} from "three/webgpu";
 import type {AnimalRigNodes} from "@/ark-scene/gpu/webgpu/ports/rig/animal";
+import {drawnAnimal} from "@/ark-scene/gpu/webgpu/ports/rig/drawn";
 
 type N = ShaderNodeObject<Node>;
 type Uniforms = Record<string, {value: unknown} | undefined>;
@@ -57,26 +58,38 @@ export type AnimalLookOptions = {
     map?: Texture | null;
 };
 
-// MARK: - The material's uniforms, read each render
+// MARK: - The material's uniforms, read as each is drawn
 
 type Kind = "float" | "vec2" | "vec3" | "vec4";
 
+/**
+ * RIG-FIX for PERF's first view (`rig/drawn.ts`): one build may draw every animal material of its key, so the value is
+ * the drawn material's (a material sharing its build: its own uniforms, 0 where it has none, as WebGL's unset uniform),
+ * read before each draw; a material with a build of its own (a coat, a reflection) reads `u`, as before.
+ */
 function live(u: Uniforms, name: string, kind: Kind): N {
-    const read = () => u[name]?.value as number | number[] | {x?: number; r?: number; toArray?: () => number[]} | undefined;
+    const read = (frame: Parameters<typeof drawnAnimal>[0]) => {
+        const animal = drawnAnimal(frame);
+        const from = animal?.userData.arkRigShared && animal.userData.arkUniforms ? (animal.userData.arkUniforms as Uniforms) : u;
+        return from[name]?.value as number | number[] | {x?: number; r?: number; toArray?: () => number[]} | undefined;
+    };
     if (kind === "float") {
         const node = uniform(0);
-        node.onRenderUpdate(() => Number(read() ?? 0));
+        node.onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => Number(read(frame) ?? 0)) as never);
         return node as unknown as N;
     }
     const value = kind === "vec2" ? new Vector2() : kind === "vec3" ? new Vector3() : new Vector4();
     const node = uniform(value);
-    node.onRenderUpdate(() => {
-        const v = read();
-        if (v === undefined) return undefined;
+    node.onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => {
+        const v = read(frame);
+        if (v === undefined) {
+            (value as Vector4).set(0, 0, 0, 0);
+            return undefined;
+        }
         const list = Array.isArray(v) ? v : v instanceof Color ? [v.r, v.g, v.b] : (v as {toArray: () => number[]}).toArray();
         (value as Vector4).fromArray(list);
         return undefined;
-    });
+    }) as never);
     return node as unknown as N;
 }
 
@@ -312,7 +325,9 @@ export const lookAnimalAlbedo = (i: AnimalLookInputs, k: LookUniforms, a: Amount
         const lidD = i.rest.sub(select(nearL, k.eye.xyz, k.eye2)).div(k.eye.w);
         const lidAmount = float(1).sub(smoothstep(0.7, 1, length(vec3(lidD.x.div(3), lidD.y.div(2.7), lidD.z.div(4.2))))).mul(a.eyesShut);
         const seam = float(1).sub(smoothstep(0.25, 0.55, abs(lidD.y)));
-        const skin = options.map ? texture(options.map, uv()).level(5).rgb.mul(0.92) : c;
+        // (The drawn material's own map, `rig/drawn.ts`: a shared build draws every species of its key.)
+        const skinMap = options.map ? texture(options.map, uv()).onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => ((drawnAnimal(frame) as {map?: Texture | null} | null)?.map ?? undefined)) as never) : null;
+        const skin = skinMap ? (skinMap as unknown as {level: (n: number) => N}).level(5).rgb.mul(0.92) : c;
         If(lidAmount.greaterThan(0.001), () => {
             c.assign(mix(c, skin.mul(float(1).sub(seam.mul(0.55))), lidAmount));
         });

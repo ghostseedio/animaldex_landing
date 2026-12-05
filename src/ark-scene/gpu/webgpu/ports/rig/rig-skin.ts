@@ -8,8 +8,9 @@
  * The near level's too: the look chain's turn of the neck and head bones (`arkLookMask`, RIG_SKIN's arkLooking) and the
  * live pose texture (a negative row, `locomotion/pose-texture.ts` LIVE_FETCH).
  */
-import {Fn, If, attribute, clamp, cos, cross, dot, float, int, ivec2, length, mat3, mat4, max, normalize, select, sin, sqrt, textureLoad, uint, uniform, vec3, vec4, type ShaderNodeObject} from "three/tsl";
-import {Vector4, type Node, type Texture} from "three/webgpu";
+import {Fn, If, attribute, clamp, cos, cross, dot, float, int, ivec2, length, mat3, mat4, max, normalize, select, sin, sqrt, uint, uniform, vec3, vec4, type ShaderNodeObject} from "three/tsl";
+import {Vector4, type Node} from "three/webgpu";
+import {byName, drawnAnimal, drawnTextureLoad, drawnValue} from "@/ark-scene/gpu/webgpu/ports/rig/drawn";
 
 type N = ShaderNodeObject<Node>;
 
@@ -28,26 +29,25 @@ export type RigSkinInput = {
     look?: {look: N; bones: {value: unknown}; mask: {value: unknown}; neckPivot: {value: unknown}; headPivot: {value: unknown}; limits: {value: unknown}} | null;
 };
 
-function tracked(src: {value: unknown}, type?: string): N {
-    const v = src.value as {clone?: () => unknown; copy?: (o: unknown) => unknown};
-    if (typeof src.value === "number") return uniform(src.value, type).onRenderUpdate(() => src.value as number) as unknown as N;
-    const own = v.clone!() as {copy: (o: unknown) => unknown};
-    return uniform(own as never).onRenderUpdate(() => {
-        own.copy(src.value);
-        return own;
-    }) as unknown as N;
+/**
+ * The drawn animal's uniform `name` (`material.userData.arkUniforms`), as it is drawn (`drawn.ts`: one build may draw
+ * every species of its key): `src` its first value. The names are animal-material.ts's.
+ */
+function tracked(src: {value: unknown}, name: string, type?: string): N {
+    return drawnValue(src, byName(name), type);
 }
 
 /** One bone's matrix in frame row `row` (`arkBone`; a negative row from the live pose texture). */
 function boneAt(bones: TextureSource, row: N, bone: N, pose?: TextureSource | null): N {
+    // (Each load the drawn animal's texture: its bones "arkBones", its live pose "arkPoseBones".)
     const x = int(bone.add(0.5)).mul(3);
     const y = max(int(row.add(0.5)), int(0));
-    const fetch = (src: TextureSource, dx: number, at: N) => textureLoad(src.value as Texture, ivec2(x.add(dx), at)).onRenderUpdate(() => src.value as Texture) as unknown as N;
-    let load = (dx: number) => fetch(bones, dx, y);
+    const fetch = (src: TextureSource, name: string, dx: number, at: N) => drawnTextureLoad(src, byName(name), ivec2(x.add(dx), at) as unknown as N);
+    let load = (dx: number) => fetch(bones, "arkBones", dx, y);
     if (pose) {
         const live = int(row.negate().add(0.5)).sub(1);
         const baked = load;
-        load = (dx: number) => select(row.lessThan(-0.5), fetch(pose, dx, live), baked(dx)) as unknown as N;
+        load = (dx: number) => select(row.lessThan(-0.5), fetch(pose, "arkPoseBones", dx, live), baked(dx)) as unknown as N;
     }
     const r0 = load(0);
     const r1 = load(1);
@@ -103,17 +103,21 @@ export function rigSkinMatrix(input: RigSkinInput): N {
     let looked: ((m: N, bone: N) => N) | null = null;
     if (input.look) {
         const {look} = input.look;
-        const lookBones = tracked(input.look.bones);
-        const limits = tracked(input.look.limits);
-        const neckPivot = tracked(input.look.neckPivot);
-        const headPivot = tracked(input.look.headPivot);
+        const lookBones = tracked(input.look.bones, "arkLookBones");
+        const limits = tracked(input.look.limits, "arkLookLimits");
+        const neckPivot = tracked(input.look.neckPivot, "arkLookNeckPivot");
+        const headPivot = tracked(input.look.headPivot, "arkLookHeadPivot");
         // (r170 writes an int uniform into its float uniform buffer as a float's bits: the masks come as four exact
         // 16-bit halves in a vec4 (neck low, neck high, head low, head high) and are put together as ints here.)
-        const maskSrc = input.look.mask as {value: number[]};
         const halves = new Vector4();
-        const setHalves = () => halves.set(maskSrc.value[0] & 0xffff, (maskSrc.value[0] >>> 16) & 0xffff, maskSrc.value[1] & 0xffff, (maskSrc.value[1] >>> 16) & 0xffff);
-        setHalves();
-        const masks = uniform(halves).onRenderUpdate(() => setHalves()) as unknown as N;
+        const setHalves = (mask: number[] | undefined) => (mask ? halves.set(mask[0] & 0xffff, (mask[0] >>> 16) & 0xffff, mask[1] & 0xffff, (mask[1] >>> 16) & 0xffff) : halves.set(0, 0, 0, 0));
+        setHalves((input.look.mask as {value: number[]}).value);
+        // (The drawn animal's masks, "arkLookMask", as it is drawn.)
+        const masks = uniform(halves).onObjectUpdate(((frame: Parameters<typeof drawnAnimal>[0]) => {
+            const animal = drawnAnimal(frame);
+            if (animal) setHalves(animal.userData.arkUniforms?.arkLookMask?.value as number[] | undefined);
+            return halves;
+        }) as never) as unknown as N;
         const neckMask = int(masks.x).add(int(masks.y).mul(65536)).toVar();
         const headMask = int(masks.z).add(int(masks.w).mul(65536)).toVar();
         const lookNeck = identity().toVar();
@@ -163,7 +167,7 @@ export function rigSkinMatrix(input: RigSkinInput): N {
         skin.assign(skin.mul(float(1).sub(input.rigB.w)).add(skinAt(input.rigB.xyz).mul(input.rigB.w)));
     });
     // The rig's weight blends from the near model's stance: the bind, or the rig's own row of it.
-    const restRow = floatUniform(input.rest as {value: number});
+    const restRow = floatUniform(input.rest as {value: number}, "arkRigRest");
     const restM = identity().toVar();
     If(restRow.greaterThanEqual(0).and(input.rigA.w.lessThan(0.999)), () => {
         restM.assign(
@@ -177,8 +181,8 @@ export function rigSkinMatrix(input: RigSkinInput): N {
     return restM.mul(float(1).sub(input.rigA.w)).add(skin.mul(input.rigA.w));
 }
 
-function floatUniform(src: {value: number}): N {
-    return tracked(src);
+function floatUniform(src: {value: number}, name: string): N {
+    return tracked(src, name);
 }
 function identity(): N {
     return mat4(vec4(1, 0, 0, 0), vec4(0, 1, 0, 0), vec4(0, 0, 1, 0), vec4(0, 0, 0, 1)) as unknown as N;

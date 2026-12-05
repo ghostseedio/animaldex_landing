@@ -54,3 +54,34 @@ test("the animal material hands itself to the port, and the WebGPU build registe
     // Once a material: ported twice, its nodes wrap themselves (the coat's hue turned twice; the harness's 12-05 drift).
     assert.match(read("src/ark-scene/gpu/webgpu/ports/rig/animal.ts"), /if \(material\.userData\.arkRigNodes\) return material;/);
 });
+
+// PERF's first view (a0a14e4e1): the animal materials share one node build per key (`userData.arkSharedBuild`). A shared
+// build draws every species of its key, so nothing in it may hold one material's values: each is read as it is drawn.
+test("the animal ports read every material value per draw and key every choice they make while building", () => {
+    const animal = read("src/ark-scene/gpu/webgpu/ports/rig/animal.ts");
+    const skin = read("src/ark-scene/gpu/webgpu/ports/rig/rig-skin.ts");
+    const planar = read("src/ark-scene/gpu/webgpu/ports/rig/planar.ts");
+    const look = read("src/ark-scene/gpu/webgpu/ports/look/animal-look.ts");
+    const drawn = read("src/ark-scene/gpu/webgpu/ports/rig/drawn.ts");
+    // (onRenderUpdate is once a render: a per-material value must be onObjectUpdate.)
+    assert.doesNotMatch(skin, /\.onRenderUpdate\(/);
+    assert.match(drawn, /\.onObjectUpdate\(/);
+    assert.doesNotMatch(drawn, /\.onRenderUpdate\(/);
+    // The animal port's own: only `track` itself (kept for the shared scene uniforms) may use onRenderUpdate.
+    const body = animal.slice(animal.indexOf('registerGpuPort<AnimalMaterialOptions>("rig:animal"'));
+    assert.doesNotMatch(body, /\btrack\(|\.onRenderUpdate\(/);
+    assert.match(body, /shareBuild\(material, options\);/);
+    // A build holding values of its own is never shared (coats, the hen's map, the feather, a reflection).
+    assert.match(animal, /const own = Boolean\(options\.petCoat \|\| options\.sexCoat \|\| options\.feather \|\| options\.reflect\);/);
+    assert.match(animal, /material\.userData\.arkSharedBuild = !own;/);
+    // The look chain changes the graph and was not in WebGL's key.
+    assert.match(animal, /options\.rig && options\.lookChain \? "-chain" : ""/);
+    // The twins: their source's values and key, shared as their source.
+    assert.match(planar, /material\.userData\.arkRigSource = source;/);
+    assert.match(planar, /\$\{key\(\)\}\|\$\{source\.customProgramCacheKey\(\)\}/);
+    assert.match(planar, /material\.userData\.arkSharedBuild = sharesBuild\(source\);/);
+    // LOOK's uniforms and the shut lids' skin map: the drawn material's.
+    const liveFn = look.slice(look.indexOf("function live("), look.indexOf("function uniformsOf("));
+    assert.doesNotMatch(liveFn, /\.onRenderUpdate\(/);
+    assert.match(look, /texture\(options\.map, uv\(\)\)\.onObjectUpdate/);
+});

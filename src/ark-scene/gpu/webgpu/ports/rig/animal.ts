@@ -13,6 +13,7 @@
  * WebGPU's 8 vertex buffers): see `README.md` here. Still to come: the posed and planar shadow passes (A3, A4).
  */
 import {Discard, Fn, If, mat4, modelWorldMatrix, normalGeometry, materialOpacity, vec2, varyingProperty, dot, float, materialColor, max, mix, normalLocal, positionGeometry, positionViewDirection, pow, saturate, transformedNormalView, uniform, varying, vec3, vec4, diffuseColor, type ShaderNodeObject} from "three/tsl";
+import {byName, drawnValue} from "@/ark-scene/gpu/webgpu/ports/rig/drawn";
 import {Color, Vector4, type Node, type MeshStandardNodeMaterial} from "three/webgpu";
 import {gpuPort, registerGpuPort} from "@/ark-scene/gpu/ports";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
@@ -89,22 +90,43 @@ export type AnimalRigNodes = {
     eye: N;
 };
 
+/**
+ * PERF's shared build (`instance-lists.ts`: `userData.arkSharedBuild`, the build keyed by `customProgramCacheKey()`):
+ * the choices this port and LOOK's make while building that WebGL's key leaves out go into the key (the look chain;
+ * the look's defines are in it, `lookCacheKey`). A material whose build still holds values of its own (a pet's coat, a
+ * hen's map, the feather, a reflection: few) keeps its own build. Its planar and contact twins share as it does.
+ */
+export function sharesBuild(material: {userData: Record<string, unknown>}): boolean {
+    return material.userData.arkRigShared === true;
+}
+function shareBuild(material: AnimalNodeMaterial, options: AnimalMaterialOptions) {
+    const own = Boolean(options.petCoat || options.sexCoat || options.feather || options.reflect);
+    const key = material.customProgramCacheKey.bind(material);
+    const chain = options.rig && options.lookChain ? "-chain" : "";
+    material.customProgramCacheKey = () => `${key()}${chain}`;
+    material.userData.arkRigShared = !own;
+    material.userData.arkSharedBuild = !own;
+}
+
 registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
     const material = target as AnimalNodeMaterial;
     // Once a material: ported again, its nodes would wrap themselves (the coat's hue turned twice, the pose skinned twice).
     if (material.userData.arkRigNodes) return material;
     const uniforms = material.userData.arkUniforms as Record<string, Src<unknown>>;
     const list = instanceLists();
+    // (PERF's first view: one build may draw every material of its key, `instance-lists.ts`. Every value below is the
+    // drawn material's, read as it is drawn (`drawn.ts`), and every choice made while building is in the key.)
+    shareBuild(material, options);
 
     // MARK: Vertex (WebGL's begin_vertex chain: the jaw, the skin, the defence moves, the shake)
     const instance = list("arkInstance");
-    const clock = track(uniforms.arkClock as Src<number>);
     const tracked = new Map<string, N>();
     const n = (name: string): N => {
         let node = tracked.get(name);
-        if (!node) tracked.set(name, (node = track(uniforms[name] as Src<never>)));
+        if (!node) tracked.set(name, (node = drawnValue(uniforms[name] as Src<unknown>, byName(name))));
         return node;
     };
+    const clock = n("arkClock");
     // (vArkDefence: the flash's share and colour, or the shed tail's side of the cut.)
     const defence = varyingProperty("vec2", "vArkDefence") as unknown as N;
     const rigA = options.rig ? list("arkRigA") : null;
@@ -181,8 +203,9 @@ registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
     })() as never;
 
     // MARK: Colour
-    const scale = uniform(3.2 / Math.max(options.maxY - options.minY, 1e-3));
-    const power = track((material.userData.arkPower ?? {value: new Vector4()}) as Src<Vector4>);
+    material.userData.arkVaryScale = {value: 3.2 / Math.max(options.maxY - options.minY, 1e-3)};
+    const scale = drawnValue(material.userData.arkVaryScale as Src<number>, (a) => a.userData.arkVaryScale as Src<number>);
+    const power = drawnValue((material.userData.arkPower ?? {value: new Vector4()}) as Src<Vector4>, (a) => a.userData.arkPower as Src<Vector4> | undefined);
     const base = (material.colorNode ?? materialColor) as unknown as N;
     material.colorNode = Fn(() => {
         let colour = varyColour(base.rgb, vary, at, scale, power) as unknown as N;
@@ -198,7 +221,7 @@ registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
     })() as never);
 
     // MARK: Rim, dim and lift (after the light, before the fog: WebGL's LOOK_FINISH and opaque_fragment)
-    const tint = track((uniforms.arkDimTint ?? {value: new Color()}) as Src<Color>);
+    const tint = drawnValue((uniforms.arkDimTint ?? {value: new Color()}) as Src<Color>, byName("arkDimTint"));
     const setupOutput = material.setupOutput;
     material.setupOutput = function (this: AnimalNodeMaterial, builder: unknown, output: N) {
         const lit = vec3(output.rgb).toVar();
