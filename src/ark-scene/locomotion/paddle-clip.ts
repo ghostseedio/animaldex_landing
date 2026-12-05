@@ -7,11 +7,12 @@
  * on an idle. A clip already chosen for the water (into it, out of it, a stroke) is kept. Pure.
  */
 
-const KEEP: ReadonlySet<string> = new Set(["paddle", "swim", "enter_water", "exit_water"]);
+const KEEP: ReadonlySet<string> = new Set(["paddle", "swim", "slither", "enter_water", "exit_water"]);
 
 export function paddleClip(want: string | null, has: (name: string) => boolean, moving: boolean): {name: string; mode: "distance" | "time"} | null {
     if (want && KEEP.has(want)) return null;
-    const stroke = has("paddle") ? "paddle" : has("swim") ? "swim" : null;
+    // (ANIMATIONS, the swim audit 2026-12-05: a snake with neither crosses on its slither, its body wave in the water.)
+    const stroke = has("paddle") ? "paddle" : has("swim") ? "swim" : has("slither") ? "slither" : null;
     if (stroke) return {name: stroke, mode: moving ? "distance" : "time"};
     if (moving && has("walk")) return {name: "walk", mode: "distance"};
     return null;

@@ -85,7 +85,8 @@ import {LIE_FOLDS, LIE_FRAMES, LIE_SECONDS, LiePose} from "@/ark-scene/locomotio
 import type {GaitName, LocoRig} from "@/ark-scene/locomotion/types";
 import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
-import {posedPaddleRows} from "@/ark-scene/locomotion/paddle-pose";
+import {posedPaddleRows, strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
 import {floatRow, LOWER_BY, measureLying, measureLyingClip, SIDE_GAP, type LyingMeasure} from "@/ark-scene/locomotion/pose-gate";
 
@@ -917,11 +918,14 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         }
         lying = {chose, own, posed: posedMeasure};
     }
-    // ANIMATIONS (the owner, 2026-12-05: the Sumatran tiger "appears frozen" in the sea): a four-legged rig with no stroke
-    // of its own paddles in a dog paddle posed from its skeleton (`locomotion/paddle-pose.ts`): in deep water, steered or
-    // wild, it strokes instead of holding its idle. (`__arkPosedPaddle = false`: none, for before and after.)
-    if (plan === "quadruped" && !clips.paddle && !clips.swim && (globalThis as {__arkPosedPaddle?: boolean}).__arkPosedPaddle !== false) {
-        const paddle = posedPaddleRows(rig, rowsData, bones, DataUtils.toHalfFloat);
+    // ANIMATIONS (the owner, 2026-12-05: the Sumatran tiger "appears frozen" in the sea; then "ensure no other animals are
+    // frozen when swimming in the water"): a rig with no stroke of its own strokes in one posed from its skeleton by its
+    // body plan (`locomotion/paddle-pose.ts` strokeFamilyOf: a four-legged mammal's, a primate's or a turtle's paddle, a
+    // bird's feet, a lizard's tail, an arthropod's rowing legs): in deep water, steered or wild, it strokes instead of
+    // holding its idle or walking on the bed. (`__arkPosedPaddle = false`: none, for before and after.)
+    const strokeFamily = strokeFamilyOf(plan);
+    if (strokeFamily && !clips.paddle && !clips.swim && (globalThis as {__arkPosedPaddle?: boolean}).__arkPosedPaddle !== false) {
+        const paddle = posedPaddleRows(rig, rowsData, bones, DataUtils.toHalfFloat, strokeFamily, strokeFamily === "row" && behaviourProfile(slug, plan).water === "skater");
         if (paddle) {
             rowsData = paddle.data;
             clips.paddle = paddle.clip as RigClipData;

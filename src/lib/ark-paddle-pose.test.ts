@@ -20,10 +20,10 @@ const raws = readdirSync(FIXTURES)
     .map((f) => JSON.parse(readFileSync(path.join(FIXTURES, f), "utf8")) as RawSkeleton);
 const at = (m: Matrix4) => new Vector3(m.elements[12], m.elements[13], m.elements[14]);
 
-test("the four-legged mammals paddle (the big cats, a dog, a bear, a deer, an elephant); birds, insects and primates don't", () => {
+test("the four-legged mammals paddle (the big cats, a dog, a bear, a deer, an elephant), and primates and tortoises; birds, insects and frogs don't (theirs: ark-water-strokes.test.ts)", () => {
     const shaped = raws.filter((raw) => paddleShaped(buildLocoRig(raw))).map((raw) => raw.slug);
-    for (const slug of ["african-bush-elephant", "african-lion", "brown-bear", "cheetah", "domestic-dog", "red-deer"]) assert.ok(shaped.includes(slug), slug);
-    for (const slug of ["black-ant", "carolina-wolf-spider", "coconut-crab", "chimpanzee", "american-bullfrog", "aldabra-giant-tortoise"]) assert.ok(!shaped.includes(slug), `${slug} doesn't paddle this way`);
+    for (const slug of ["african-bush-elephant", "african-lion", "brown-bear", "cheetah", "domestic-dog", "red-deer", "chimpanzee", "aldabra-giant-tortoise"]) assert.ok(shaped.includes(slug), slug);
+    for (const slug of ["black-ant", "carolina-wolf-spider", "coconut-crab", "american-bullfrog", "mallard", "komodo-dragon"]) assert.ok(!shaped.includes(slug), `${slug} doesn't paddle this way`);
 });
 
 test("each leg is straight through its power stroke and sweeps back; folded on the way forward", () => {
@@ -62,7 +62,8 @@ test("on the tiger-shaped rigs the paws move through the cycle and the loop clos
             assert.ok(at(a[leg.foot]).distanceTo(at(b[leg.foot])) > rig.height * 0.05, `${raw.slug} ${leg.key}: its paw moves`);
             assert.ok(at(a[leg.foot]).distanceTo(at(c[leg.foot])) < 1e-6, `${raw.slug} ${leg.key}: the loop closes`);
         }
-        if (rig.head >= 0) assert.ok(at(a[rig.head]).y > at(rig.bones[rig.head].restWorld).y, `${raw.slug}: the head up`);
+        // (A head carried forward lifts; a primate's, already up over its shoulders, stays where it is.)
+        if (rig.head >= 0) assert.ok(at(a[rig.head]).y > at(rig.bones[rig.head].restWorld).y - 1e-6, `${raw.slug}: the head up`);
     }
 });
 
@@ -76,6 +77,7 @@ test("the rows are appended after the rig's own, a loop played by distance, at a
     assert.equal(out.data.length, own.length + (PADDLE_FRAMES + 1) * bones * 12);
     assert.equal(out.clip.row, 3);
     assert.equal(out.clip.loop, true);
+    assert.equal(out.clip.family, "dog");
     assert.ok(Math.abs(cyclesFor(out.clip, rig.length * 0.35) - 1) < 1e-9);
     // (Afloat, the scene plays it by the distance moving and in time still: `paddle-clip.ts`.)
     assert.deepEqual(paddleClip("idle", (n) => n === "paddle" || n === "walk", true), {name: "paddle", mode: "distance"});

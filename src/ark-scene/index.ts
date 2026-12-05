@@ -8389,7 +8389,8 @@ const walkOf = (slug: string): number => {
         } else if (!entry.visitor && where.underwater) {
             // Lane MA3: under the surface in its own dive: its swim, else its paddle, by the distance it covers (its dive clip
             // plays from the recipe below), never a walk on the bed.
-            const swim = clip("swim") ?? clip("paddle");
+            // (ANIMATIONS, the swim audit: a snake or an eel with neither, its slither, as in its band.)
+            const swim = clip("swim") ?? clip("paddle") ?? clip("slither");
             if (moving(swim)) {
                 want = swim.name;
                 mode = "distance";
@@ -8419,7 +8420,9 @@ const walkOf = (slug: string): number => {
             if (moving(paddle)) {
                 want = "paddle";
                 mode = "distance";
-            } else if (motion === "float") floatIdle = true;
+            } else if (motion === "float" || (motion === "swim" && !want)) floatIdle = true;
+            // (ANIMATIONS, the swim audit 2026-12-05: a swimmer in its band with no swim of its own, a seal, a sea lion or
+            // a turtle with only a paddle, held still in the water treads its paddle slow, never its standing idle.)
         } else if (place.water && !entry.visitor && (clip("swim") || clip("slither"))) {
             // Standing water with no band (an anaconda in the wetland's pool): it swims where it lies.
             want = clip("swim") ? "swim" : "slither";
@@ -8650,8 +8653,9 @@ const walkOf = (slug: string): number => {
         // its paddle or else its swim held slow.)
         const steerWet = steeredClips && (!want || want === "idle") ? steeredClips.at()?.water ?? null : null;
         if (steerWet === "surface" || steerWet === "under") floatIdle = true;
-        if (steerWet === "under" && !clip("paddle") && clip("swim")) {
-            want = "swim";
+        if ((steerWet === "surface" || steerWet === "under") && !clip("paddle") && (clip("swim") || clip("slither"))) {
+            // (The swim audit: under it, or at the surface with no paddle, its swim, else its slither, held slow.)
+            want = clip("swim") ? "swim" : "slither";
             mode = "time";
             rate = FLOAT_IDLE_RATE;
         }
@@ -8661,7 +8665,8 @@ const walkOf = (slug: string): number => {
             rate = FLOAT_IDLE_RATE;
         }
         // (ANIMATIONS: a posed dog paddle held in time treads water, `TREAD_RATE`.)
-        if (want === "paddle" && mode === "time" && (clip("paddle") as {posed?: boolean} | null)?.posed) rate = Math.max(rate, TREAD_RATE);
+        // (The swim audit: each posed stroke's own tread, a lizard's slow scull, a bird's feet.)
+        if (want === "paddle" && mode === "time" && (clip("paddle") as {posed?: boolean} | null)?.posed) rate = Math.max(rate, (clip("paddle") as {tread?: number}).tread ?? TREAD_RATE);
         if (!want && clip("idle")) want = "idle";
         if (!want) {
             // Nothing for standing still (an idle that did not pass): its moving clip held at its first frame.
