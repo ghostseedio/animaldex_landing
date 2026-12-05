@@ -202,11 +202,13 @@ test("PC-FEEL walk-in climb, live mover: no word of going round, up at its climb
     const {cellAtPoint} = await import("@/ark-control/terrain");
     const {NO_INPUT} = await import("@/ark-control/movement");
     const {ControlMover, ControlWorld} = await import("@/ark-scene/control/mover");
-    const solids = new SolidIndex([{kind: "trunk", id: "trunk:t", y0: -0.2, y1: 9, gap: 0, shape: "circle", x: 0, z: 0, r: 0.3}]);
-    const base: TerrainCell = {height: 0, slope: 0, depth: 0, water: WATER_KIND.NONE, flags: CELL.WALK, climbTop: 0, zone: "woodland", area: null, pen: null, surface: 0, floor: 0, canopy: 0} as unknown as TerrainCell;
-    const terrain = {island: "wild", half: 50, solids, trees: null, height: () => 0, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z)} as never;
+    // (Its ground 2 m up: at 0 m it stood on the wet line since SURFACES' tide shore, 5a4f994b9, and waded.)
+    const G = 2;
+    const solids = new SolidIndex([{kind: "trunk", id: "trunk:t", y0: G - 0.2, y1: G + 9, gap: 0, shape: "circle", x: 0, z: 0, r: 0.3}]);
+    const base: TerrainCell = {height: G, slope: 0, depth: 0, water: WATER_KIND.NONE, flags: CELL.WALK, climbTop: 0, zone: "woodland", area: null, pen: null, surface: 0, floor: 0, canopy: 0} as unknown as TerrainCell;
+    const terrain = {island: "wild", half: 50, solids, trees: null, height: () => G, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z)} as never;
     let clock = 0;
-    const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000c2", slug: "northern-pig-tailed-macaque", zone: "woodland", area: null}, {x: -3, y: 0, z: 0, yaw: Math.PI / 2, mode: "ground"}, {selfCheck: true, now: () => clock, autoJump: true, autoPerch: true});
+    const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000c2", slug: "northern-pig-tailed-macaque", zone: "woodland", area: null}, {x: -3, y: G, z: 0, yaw: Math.PI / 2, mode: "ground"}, {selfCheck: true, now: () => clock, autoJump: true, autoPerch: true});
     const words = new Set<string>();
     let pose = m.pose();
     let at = -1;
@@ -218,7 +220,7 @@ test("PC-FEEL walk-in climb, live mover: no word of going round, up at its climb
     }
     assert.ok(at >= 0 && at < 60 * 6, "walked in and climbing");
     const climbed = 12 - at / 60;
-    assert.ok(pose.y > Math.min(8.9, abilitiesOf("northern-pig-tailed-macaque").climb * (climbed - 0.5)), `at its climbing pace (${pose.y.toFixed(2)} m in ${climbed.toFixed(1)} s)`);
+    assert.ok(pose.y - G > Math.min(8.9, abilitiesOf("northern-pig-tailed-macaque").climb * (climbed - 0.5)), `at its climbing pace (${(pose.y - G).toFixed(2)} m in ${climbed.toFixed(1)} s)`);
     assert.deepEqual(Array.from(words).filter((w) => /round/.test(w)), [], "no 'going round the tree'");
     assert.equal(m.corrections, 0);
 });

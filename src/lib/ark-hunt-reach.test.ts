@@ -153,3 +153,8 @@ test("stage B: a scrambler's climb stops at its climbTopM, in the mover and in t
     const rules = readFileSync("src/ark-control/rules.ts", "utf8");
     assert.match(rules, /Math\.min\(Math\.max\(cell\.climbTop, 0\), a\.climbTopM \?\? Infinity\) \+ 0\.3/);
 });
+
+test("stage B: a scrambler never climbs by running into a trunk (a sprinting cheetah braking by a tree stays on the ground); asked, it does", () => {
+    const mover = readFileSync("src/ark-control/movement.ts", "utf8");
+    assert.match(mover, /input\.climb \? holdAt\(ctx, s\.x, s\.z\) : a\.climbTopM === undefined && input\.amount > AUTO_CLIMB_PUSH && holdAhead\(/);
+});

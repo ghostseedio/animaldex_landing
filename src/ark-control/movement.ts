@@ -413,8 +413,9 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
         }
         // (The owner, 2026-12-03: "make it climb automatically when walking into a tree": a climber pushed on into what it
         // holds on to (a trunk, a rock's or a cliff's face, a post) takes hold and climbs, no button: `holdAhead`. Forward
-        // goes up, back comes down and steps off at the foot: `finishClimb`.)
-        if (a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB && (input.climb ? holdAt(ctx, s.x, s.z) : input.amount > AUTO_CLIMB_PUSH && holdAhead(ctx, s.x, s.z, s.y, input.dirX, input.dirZ))) {
+        // goes up, back comes down and steps off at the foot: `finishClimb`. A big cat that only scrambles (`climbTopM`) goes
+        // up when it means to (Hunt's scramble at a prey up a tree, or the climb key), never by running into a trunk.)
+        if (a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB && (input.climb ? holdAt(ctx, s.x, s.z) : a.climbTopM === undefined && input.amount > AUTO_CLIMB_PUSH && holdAhead(ctx, s.x, s.z, s.y, input.dirX, input.dirZ))) {
             next.mode = "climb";
             next.clip = "climb";
             next.switchUntil = t + (SWITCH_SECONDS.climb ?? 0.25);
