@@ -795,7 +795,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     if (dressing.length) {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        const basaltMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true});
+        const basaltMaterial = gpuPort("surfaces:flat-shading", new MeshStandardMaterial({vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true}));
         // (The Tripo texture's basalt is near black in the scene's light: lifted to a dark wet grey, the rim stones' kin.)
         basaltMaterial.color.setScalar(1.7);
         basaltMaterial.customProgramCacheKey = () => "ark-falls-basalt";

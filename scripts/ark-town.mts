@@ -10,6 +10,9 @@
  *   npx tsx scripts/ark-town.mts perf    --at <shot> [--seconds 10]                               held at one shot's camera, desktop
  *   npx tsx scripts/ark-town.mts visual  [--update]                                                SwiftShader, compare
  *                                                                                                   with tests/ark-visual/town
+ *   npx tsx scripts/ark-town.mts parity  [--webgpu] [--baselines dir] [--out dir] [--only id,id]   WEBGPU parity: the
+ *        config's `parity` spots on this machine's GPU, by the WebGL build (written as the baselines) or, `--webgpu`, by
+ *        the WebGPU build (the node renderer, the lanes' ports) compared with them (scripts/ark-webgpu-parity.mjs runs both)
  * Run under `nice -n 10` on the shared Mac.
  */
 
@@ -22,6 +25,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import sharp from "sharp";
 import {compareImages, diffPicture, toleranceFor, type VisualTolerance} from "../src/ark-scene/runtime/visual-compare";
+import {webgpuThreePlugin} from "./ark-webgpu-three-plugin.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -33,10 +37,15 @@ const arg = (name: string, fallback: string) => {
 const flag = (name: string) => argv.includes(`--${name}`);
 const log = (...parts: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 
-const site = path.join(root, ".ark-golden", "town-site");
+// `--webgpu`: the page built for three's node renderer, as the Ark's WebGPU bundle (its `three` shim, the lanes' ports
+// registered before the scene's modules run; scripts/build-ark-bundle.mjs, scripts/ark-visual.mts --webgpu).
+const webgpu = flag("webgpu");
+const site = path.join(root, ".ark-golden", webgpu ? "town-site-webgpu" : "town-site");
 mkdirSync(site, {recursive: true});
 await build({
-    entryPoints: [path.join(root, "src/ark-scene/islands/town/entry.ts")],
+    ...(webgpu
+        ? {stdin: {contents: 'import "@/ark-scene/gpu/webgpu/register";\nimport "@/ark-scene/islands/town/entry";\n', resolveDir: root, sourcefile: "town-webgpu-entry.ts", loader: "ts" as const}, plugins: [webgpuThreePlugin(root)]}
+        : {entryPoints: [path.join(root, "src/ark-scene/islands/town/entry.ts")]}),
     outfile: path.join(site, "town.js"),
     bundle: true,
     format: "iife",
@@ -44,7 +53,8 @@ await build({
     target: ["es2020"],
     minify: true,
     tsconfig: path.join(root, "tsconfig.json"),
-    define: {"process.env.NODE_ENV": JSON.stringify("production")},
+    // (`gpu/ports.ts` reads ARK_GPU: undefined, the page stopped at "process is not defined" once the ports came in.)
+    define: {"process.env.NODE_ENV": JSON.stringify("production"), "process.env.ARK_GPU": JSON.stringify(webgpu ? "webgpu" : "webgl")},
     logLevel: "warning",
     metafile: true
 }).then((result) => {
@@ -83,7 +93,10 @@ function cachedChromium(): string | undefined {
 }
 const {chromium} = await import("playwright-core");
 const gpu = arg("gpu", command === "visual" ? "swiftshader" : "metal");
-const gpuArgs = gpu === "swiftshader" ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-gl=angle"] : ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])];
+if (webgpu && gpu === "swiftshader") throw new Error("--webgpu draws on the host GPU: add --gpu metal");
+const gpuArgs = gpu === "swiftshader"
+    ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-gl=angle"]
+    : ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), ...(webgpu ? ["--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPU"] : [])];
 const browser = await chromium.launch({
     executablePath: cachedChromium(),
     headless: true,
@@ -102,7 +115,8 @@ async function open(quality: string, device: Device, extra = "") {
     page.setDefaultTimeout(900_000);
     page.on("pageerror", (error) => log("page error:", error.message));
     page.on("console", (message) => {
-        if (message.type() === "error") log("console:", message.text());
+        // (WebGPU: the node renderer's and the device's complaints are warnings: a frame that fails says so only there.)
+        if (message.type() === "error" || (webgpu && message.type() === "warning")) log(`console ${message.type()}:`, message.text().slice(0, 400));
     });
     await page.goto(`${base}/town.html?quality=${quality}${extra}`, {waitUntil: "domcontentloaded", timeout: 1_800_000});
     await page.waitForFunction(() => window.__arkTown?.ready, null, {timeout: 1_800_000});
@@ -211,18 +225,34 @@ if (command === "perf") {
     writeFileSync(path.join(out, "perf.json"), JSON.stringify({gpu, machineLoad: os.loadavg(), results}, null, 2));
 }
 
-if (command === "visual") {
-    // A small set at the CI's size on SwiftShader, compared with tests/ark-visual/town/<id>.webp.
-    const dir = path.join(root, "tests", "ark-visual", "town");
+if (command === "visual" || command === "parity") {
+    // visual: a small set at the CI's size on SwiftShader, compared with tests/ark-visual/town/<id>.webp.
+    // parity (WEBGPU, 2026-12-05): the config's `parity` spots on this machine's GPU, the WebGL build's pictures the
+    // baselines (written, in `--baselines`), the WebGPU build's compared with them.
+    const parity = command === "parity";
+    const tests = path.join(root, "tests", "ark-visual", "town");
+    type ShotSet = {shots: string[]; width: number; height: number; quality: string; tolerance?: Partial<VisualTolerance>};
+    const config = JSON.parse(readFileSync(path.join(tests, "config.json"), "utf8")) as ShotSet & {parity: ShotSet};
+    const set = parity ? config.parity : config;
+    const dir = parity ? path.resolve(arg("baselines", path.join(root, ".ark-golden", "town", "parity", "webgl", "baselines"))) : tests;
     mkdirSync(dir, {recursive: true});
-    const out = path.join(root, ".ark-golden", "town", "visual");
+    const out = path.resolve(arg("out", parity ? path.join(root, ".ark-golden", "town", "parity", webgpu ? "webgpu" : "webgl") : path.join(root, ".ark-golden", "town", "visual")));
     mkdirSync(path.join(out, "actual"), {recursive: true});
     mkdirSync(path.join(out, "diff"), {recursive: true});
-    const config = JSON.parse(readFileSync(path.join(dir, "config.json"), "utf8")) as {shots: string[]; width: number; height: number; quality: string; tolerance?: Partial<VisualTolerance>};
-    const {context, page} = await open(config.quality, {width: config.width, height: config.height, scale: 1, mobile: false}, "&sky=0");
+    // (Parity: the WebGL run is the baselines' own.)
+    const update = flag("update") || (parity && !webgpu);
+    const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
+    const {context, page} = await open(set.quality, {width: set.width, height: set.height, scale: 1, mobile: false}, "&sky=0");
     let failed = 0;
-    const report: string[] = ["| shot | result | changed | mean | block |", "|---|---|---|---|---|"];
-    for (const id of config.shots) {
+    const unportedBy = new Map<string, string[]>();
+    const report: string[] = [
+        ...(parity ? [`Town WebGPU parity: ${webgpu ? "the WebGPU build (three's node renderer, the lanes' ports)" : "the WebGL build (the baselines)"} on ${gpu}, ${set.width}×${set.height} ${set.quality}, compared with ${dir}. Diff pictures (changed pixels magenta) in \`diff/\`.`, ""] : []),
+        "| shot | result | changed | mean | block |",
+        "|---|---|---|---|---|"
+    ];
+    for (const id of set.shots) {
+        if (only && !only.has(id)) continue;
+        const started = Date.now();
         await page.evaluate(async (shot) => {
             await window.__arkTown!.shot(shot, 20406);
             window.__arkTown!.render(3);
@@ -230,7 +260,13 @@ if (command === "visual") {
         const png = await page.screenshot({type: "png"});
         const file = path.join(dir, `${id}.webp`);
         await sharp(png).webp({nearLossless: true, quality: 60, effort: 5}).toFile(path.join(out, "actual", `${id}.webp`));
-        if (flag("update") || !existsSync(file)) {
+        if (parity) {
+            // (WebGPU: the ShaderMaterials the node renderer left out of this picture, by name: `gpu/webgpu/core.ts`.)
+            const unported = webgpu ? await page.evaluate(() => (window as unknown as {__arkGpuUnported?: () => string[]}).__arkGpuUnported?.() ?? []) : [];
+            log(id, `drawn in ${((Date.now() - started) / 1000).toFixed(1)} s`, unported.length ? `unported: ${unported.join(", ")}` : "");
+            if (unported.length) unportedBy.set(id, unported);
+        }
+        if (update || !existsSync(file)) {
             await sharp(png).webp({nearLossless: true, quality: 60, effort: 5}).toFile(file);
             report.push(`| ${id} | ${existsSync(file) && !flag("update") ? "new" : "accepted"} | | | |`);
             continue;
@@ -241,7 +277,7 @@ if (command === "visual") {
         };
         const a = await raw(png);
         const b = await raw(file);
-        const tolerance = toleranceFor(id, {tolerance: config.tolerance});
+        const tolerance = toleranceFor(id, {tolerance: set.tolerance});
         const mask = new Uint8Array(a.width * a.height);
         const diff = compareImages(a.data, b.data, a.width, a.height, tolerance, mask);
         if (!diff.pass) {
@@ -252,6 +288,7 @@ if (command === "visual") {
         report.push(`| ${id} | ${diff.pass ? "pass" : "FAIL"} | ${(diff.changed * 100).toFixed(2)}% | ${diff.mean.toFixed(2)} | ${(diff.block * 100).toFixed(1)}% |`);
         log(id, diff.pass ? "pass" : "FAIL", JSON.stringify(diff));
     }
+    if (unportedBy.size) report.push("", "Left out by the node renderer (unported ShaderMaterials, by name or uuid):", ...[...unportedBy].map(([id, names]) => `- ${id}: ${names.join(", ")}`));
     writeFileSync(path.join(out, "report.md"), report.join("\n") + "\n");
     await context.close();
     await browser.close();

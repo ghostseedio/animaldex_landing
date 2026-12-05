@@ -3,5 +3,12 @@
   "width": 800,
   "height": 500,
   "quality": "medium",
-  "shots": ["island_far", "old_town", "zoo", "homes_night"]
+  "shots": ["island_far", "old_town", "zoo", "homes_night"],
+  "parity": {
+    "about": "WEBGPU parity (scripts/ark-webgpu-parity.mjs, `npx tsx scripts/ark-town.mts parity [--webgpu]`): the town's spots drawn by the WebGL and the WebGPU builds on this machine's GPU, desktop size: a street at day, the canal, the zoo's penguin pool, a street at night under the lamps.",
+    "shots": ["street_level", "canal", "zoo_penguins", "street_night"],
+    "width": 1280,
+    "height": 720,
+    "quality": "high"
+  }
 }

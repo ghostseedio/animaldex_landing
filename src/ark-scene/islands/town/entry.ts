@@ -383,7 +383,10 @@ export function mountTown(el: HTMLElement) {
     };
     frame();
     // (The workbench reads the cars' models at once: the town itself reads them only once the camera comes near.)
-    void Promise.all([town.assetsReady(), loadVehicles().then((models) => town.vehicles.setModels(models))]).then(() => {
+    // (The WebGPU build's renderer, the node renderer (`gpu/webgpu/three-shim.ts`), starts its device at `init`: a frame
+    // before it draws later, so the page is ready only once it is up. The WebGL renderer has no `init`.)
+    const gpuUp = (renderer as unknown as {init?: () => Promise<unknown>}).init?.();
+    void Promise.all([town.assetsReady(), loadVehicles().then((models) => town.vehicles.setModels(models)), gpuUp]).then(() => {
         frame();
         if (window.__arkTown) window.__arkTown.ready = true;
     });

@@ -38,6 +38,7 @@ import {townWeather} from "@/ark-scene/islands/town/render/materials";
 import {CROSSINGS} from "@/ark-scene/islands/town/render/streets";
 import {BUS_STOPS} from "@/ark-scene/islands/town/render/furniture";
 import {SAFARI} from "@/ark-scene/islands/town/safari";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 // MARK: - The models
 
@@ -320,7 +321,8 @@ export function vehicleMaterial(lit: boolean): MeshStandardMaterial {
             );
     };
     // The town's weather (lane GA's kit): paint, glass and plastic never soak; wet, they shine; lit by the street lamps.
-    return townWeather(material, {soak: 0, wetRoughness: 0.18});
+    // (WebGPU: flat without r170's flat-shading trap, which left the whole town undrawn: `ports/surfaces/flat-shading.ts`.)
+    return gpuPort("surfaces:flat-shading", townWeather(material, {soak: 0, wetRoughness: 0.18}));
 }
 
 let library: Promise<Map<string, VehicleModel> | null> | null = null;
