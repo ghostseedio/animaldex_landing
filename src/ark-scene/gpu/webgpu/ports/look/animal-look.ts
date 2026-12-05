@@ -15,7 +15,7 @@
  */
 import {
     Discard, Fn, If, abs, attribute, cos, materialReference, clamp, cross, dFdx, dFdy, diffuseColor, dot, faceDirection, float, floor, fract, length, max, min, mix, mod,
-    modelViewMatrix, normalLocal, normalView, normalize, varyingProperty, positionView, positionViewDirection, pow, reflect, saturate, select, sign, sin, smoothstep, sqrt,
+    modelViewMatrix, normalLocal, normalView, normalize, varyingProperty, positionView, positionViewDirection, pow, reflect, saturate, select, sign, sin, smoothstep, sqrt, step,
     texture, transformedNormalView, uniform, uv, vec2, vec3, vec4
 } from "three/tsl";
 import {Color, Texture, Vector2, Vector3, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject} from "three/webgpu";
@@ -393,6 +393,17 @@ export function lookAnimalFinish(i: AnimalLookInputs, k: LookUniforms, a: Amount
     return rim.add(g.colour.mul(g.amount)).add(catchlight);
 }
 
+/** A map that loads after the material is made (`{value: Texture | null}`), sampled at the map's uv: swapped in when it arrives. */
+function lateMap(source: {value: Texture | null} | undefined): N {
+    const placeholder = new Texture();
+    const map = texture(placeholder, uv());
+    (map as unknown as {updateMatrix: boolean}).updateMatrix = false;
+    (map as unknown as {onRenderUpdate: (f: () => void) => void}).onRenderUpdate(() => {
+        (map as unknown as {value: Texture}).value = source?.value ?? placeholder;
+    });
+    return map as unknown as N;
+}
+
 // MARK: - A8: the sex coat and the feather light (`sex-coat.ts`)
 
 /**
@@ -401,13 +412,7 @@ export function lookAnimalFinish(i: AnimalLookInputs, k: LookUniforms, a: Amount
  * Which instances: the antler channel's "none" (15) on a kind whose arkAntler.w < 0.5 (antler-cycle.ts trainCode).
  */
 export function lookSexCoat(uniforms: Uniforms, coatY: N, antler: N, colour: N): (c: N) => N {
-    const source = uniforms.arkSexMap as {value: Texture | null} | undefined;
-    const placeholder = new Texture();
-    const map = texture(placeholder, uv());
-    (map as unknown as {updateMatrix: boolean}).updateMatrix = false;
-    (map as unknown as {onRenderUpdate: (f: () => void) => void}).onRenderUpdate(() => {
-        (map as unknown as {value: Texture}).value = source?.value ?? placeholder;
-    });
+    const map = lateMap(uniforms.arkSexMap as {value: Texture | null} | undefined);
     const ready = live(uniforms, "arkSexReady", "float");
     return (c: N) => {
         const code = mod(floor(coatY.div(32).add(0.00001)), 16);
@@ -433,6 +438,104 @@ export function lookFeatherLight(feather: N, light: {lightDirection: N; lightCol
     const specular = light.lightColour.mul(iri).mul(spec.mul(1.2).add(pow(float(1).sub(fnv), 2).mul(0.12))).mul(feather.y).mul(saturate(fnl.add(0.35))).mul(front);
     const through = light.lightColour.mul(light.diffuse).mul(vec3(0.9, 1.1, 0.5)).mul(saturate(fnl.negate())).mul(feather.z).mul(mix(0.3, 1, front));
     return {specular: select(on, specular, vec3(0)), diffuse: select(on, through, vec3(0))};
+}
+
+// MARK: - A9: a pet's own coat (`pet-coat.ts`)
+
+const COAT_LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+/** arkCoatUnpack: a colour packed as 0xRRGGBB in one float, to linear. (Full float precision in either stage here.) */
+function coatUnpack(packed: N): N {
+    const p = floor(packed.add(0.5));
+    const r = floor(p.div(65536));
+    const rest = p.sub(r.mul(65536));
+    const g = floor(rest.div(256));
+    const c = vec3(r, g, rest.sub(g.mul(256))).div(255);
+    return mix(c.div(12.92), pow(c.add(0.055).div(1.055), vec3(2.4)), step(vec3(0.04045), c));
+}
+
+/** arkCoatShade: a colour in the fur's light and shade `l` (1: the fur's middle). */
+function coatShade(c: N, l0: N): N {
+    const mx = max(c.r, max(c.g, c.b));
+    const spread = mx.sub(min(c.r, min(c.g, c.b))).div(max(mx, 1e-4));
+    const sat = clamp(spread.mul(1.6), 0, 1).mul(smoothstep(0.25, 0.5, spread));
+    const light = smoothstep(0.15, 0.45, dot(c, COAT_LUMA));
+    const l = select(l0.lessThan(1), float(1).sub(float(1).sub(l0).mul(mix(0.7, 0.95, light))), min(l0, mix(1.6, 1.12, light)));
+    return c.mul(pow(vec3(max(l, 1e-3)), vec3(float(1).sub(sat.mul(0.25)), 1, float(1).add(sat.mul(0.45)))));
+}
+
+/** arkCoatStripes: how much of the skin's own stripes a coat keeps. */
+function coatStripes(c: N): N {
+    const y = dot(c, COAT_LUMA);
+    return smoothstep(0.03, 0.08, y).mul(float(1).sub(smoothstep(0.2, 0.45, y))).mul(0.17).add(0.05);
+}
+
+/**
+ * The pet coat (`pet-coat.ts` VERTEX + FRAGMENT, ARK_PET_COAT) as an albedo hook: an instance whose arkVary.z < 0 wears
+ * its own coat (base, second and white unpacked from arkVary), drawn from the kind's coat map on the near model or as
+ * an average on the far one. The variation skips such an instance (z not above 0), so this, after it, matches the GLSL
+ * before it. `sheen` (a float property) takes a black coat's gloss for `lookPetCoatRoughness`.
+ */
+export function lookPetCoat(coat: {arkCoatMap: {value: Texture | null}; arkCoatReady: {value: number}; arkCoatSkinLum: {value: number}}, shape: {vary: N; at: N; minY: number; maxY: number}, withMap: boolean, sheen: N): (c: N) => N {
+    const map = withMap ? lateMap(coat.arkCoatMap) : null;
+    const ready = live(coat as unknown as Uniforms, "arkCoatReady", "float");
+    const skinLum = live(coat as unknown as Uniforms, "arkCoatSkinLum", "float");
+    const bottom = uniform(shape.minY), span = uniform(Math.max(shape.maxY - shape.minY, 1e-4));
+    return (skin: N) => {
+        const {vary, at} = shape;
+        const out = vec3(skin).toVar();
+        sheen.assign(0);
+        If(vary.z.lessThan(0), () => {
+            const height = clamp(at.y.sub(bottom).div(span), 0, 1);
+            const frac = vary.x.sub(floor(vary.x.add(0.5)));
+            const whiteShare = clamp(abs(frac).sub(0.05).div(0.4), 0, 1);
+            const keep = frac.lessThan(0);
+            const base = coatUnpack(vary.y);
+            const second = coatUnpack(vary.z.negate().sub(1));
+            const seed = fract(vary.w.mul(0.0137).add(0.31));
+            const baseY = dot(base, COAT_LUMA);
+            const whiteFur = vec3(0.74, 0.7, 0.62).mul(min(1, max(baseY, 0.55).div(0.7)));
+            const c = vec3(0).toVar();
+            const far = () => {
+                const l = dot(skin, COAT_LUMA).div(skinLum);
+                const mean = select(keep, skin, coatShade(mix(base, second, 0.35), l));
+                c.assign(mix(mean, whiteFur.mul(min(l, 1.4).mul(0.5).add(0.5)), whiteShare));
+            };
+            if (map) {
+                If(ready.greaterThan(0.5), () => {
+                    const l = min(map.r.mul(2), 1.25);
+                    const soft = map.a.mul(2);
+                    c.assign(select(keep, skin, coatShade(base, mix(soft, l, coatStripes(base)))));
+                    const secondY = dot(second, COAT_LUMA);
+                    const patch = select(
+                        whiteShare.greaterThanEqual(0.25),
+                        smoothstep(0.58, 0.64, fract(map.b.add(seed))),
+                        select(
+                            secondY.greaterThan(baseY.mul(2).add(0.03)),
+                            smoothstep(0.5, 0.68, map.g).mul(float(1).sub(smoothstep(0.42, 0.56, height))).mul(0.9),
+                            smoothstep(0.5, 0.85, height).mul(0.6)
+                        )
+                    );
+                    c.assign(mix(c, coatShade(second, mix(soft, l, coatStripes(second))), patch));
+                    const whiteAt = select(whiteShare.greaterThan(0.02), smoothstep(float(1).sub(whiteShare).sub(0.03), float(1).sub(whiteShare).add(0.03), map.g), float(0)).toVar();
+                    If(whiteShare.lessThan(0.25), () => {
+                        whiteAt.mulAssign(float(1).sub(smoothstep(0.4, 0.55, height)));
+                    });
+                    c.assign(mix(c, coatShade(whiteFur, mix(soft, l, 0.25)), whiteAt));
+                }).Else(far);
+            } else far();
+            out.assign(max(c, vec3(0)));
+            If(keep.not(), () => {
+                sheen.assign(float(1).sub(smoothstep(0.03, 0.09, dot(c, COAT_LUMA))));
+            });
+        });
+        return out;
+    };
+}
+
+/** The pet coat's ROUGHNESS: a black coat's fur a little glossier (the roughness so far `r`, `sheen` from the colour). */
+export function lookPetCoatRoughness(r: N, sheen: N): N {
+    return mix(r, min(r, 0.5), sheen);
 }
 
 // MARK: - The vertex side (LOOK_VERTEX, ANTLER_FOLD, SHELL_VERTEX)

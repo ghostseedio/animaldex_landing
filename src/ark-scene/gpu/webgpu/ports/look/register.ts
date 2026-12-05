@@ -8,8 +8,8 @@ import {ARK_GRADE} from "@/ark-scene/grade";
 import type {GradeNode} from "@/ark-scene/gpu/webgpu/post-chain";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
-import {lookAnimal, lookFeatherLight, type AnimalLookPort, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
-import {uniform} from "three/tsl";
+import {lookAnimal, lookFeatherLight, lookPetCoat, lookPetCoatRoughness, type AnimalLookPort, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
+import {materialRoughness, property, uniform} from "three/tsl";
 import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
 import {lookDefines} from "@/ark-scene/animal-look";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
@@ -58,6 +58,11 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     const defines = lookDefines(material as never);
     type KeyLight = NonNullable<AnimalLookPort["keyLight"]>;
     const terms: KeyLight[] = [];
+    // A9: a pet's own coat (ARK_PET_COAT, any look): the first albedo hook, as the GLSL's first step after the map.
+    const coatSheen = options?.petCoat ? (property("float", "arkCoatSheen") as never) : null;
+    if (options?.petCoat && coatSheen) {
+        nodes.albedo.push(lookPetCoat(options.petCoat as never, {vary: nodes.vary, at: nodes.varyAt, minY: options.minY, maxY: options.maxY}, Boolean(material.map), coatSheen));
+    }
     if ("ARK_LOOK" in defines) {
         const port = lookAnimal(material as never, nodes, uniforms as never, {
             tier: Math.max(0, Math.min(2, Number(defines.ARK_LOOK_TIER) || 0)) as 0 | 1 | 2,
@@ -67,6 +72,11 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
             map: (material.map ?? null) as never
         }, {rim: arkRim as never, daylight: arkDaylight as never});
         if (port.keyLight) terms.push(port.keyLight);
+    }
+    // (A black coat's gloss, on the roughness the look left: the GLSL's ROUGHNESS, after LOOK_ROUGHNESS.)
+    if (coatSheen) {
+        const node = material as unknown as {roughnessNode: unknown};
+        node.roughnessNode = lookPetCoatRoughness(((node.roughnessNode as never) ?? materialRoughness) as never, coatSheen);
     }
     // A8's train sheen and light through the vanes (ARK_FEATHER, with a map; the look pass on or off, as the GLSL).
     if (options?.feather && material.map) {
