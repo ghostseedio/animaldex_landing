@@ -9,7 +9,7 @@
  *   npx tsx scripts/ark-visual.mts accept --from <dir> [--only id,id]
  *                                                  accept a run's pictures (a CI artifact's actual/) as baselines
  *   npx tsx scripts/ark-visual.mts hooks           run the other lanes' checks in tests/ark-visual/hooks.json
- *   options: --only id,id  --devices desktop,phone  --gpu swiftshader|metal  --out <dir>  --headed  --slow-rigs <ms>  --wait-before-freeze <ms>
+ *   options: --only id,id  --devices desktop,phone  --tier high|medium|low  --gpu swiftshader|metal  --out <dir>  --headed  --slow-rigs <ms>  --wait-before-freeze <ms>
  *            --baselines <dir>  compare with (or, with --update, write) the pictures in this folder instead of the committed ones
  *            --webgpu   the page built for three's node renderer, as `?gpu=webgpu` draws it (the WebGPU bundle's `three` shim,
  *                       its ports registered first; Chromium's WebGPU on the host GPU: with --gpu metal). WebGPU parity
@@ -60,6 +60,10 @@ const baselines = path.resolve(arg("baselines", path.join(visualDir, "baselines"
 const webgl2 = flag("webgl2");
 const webgpu = flag("webgpu") || webgl2;
 const config = JSON.parse(readFileSync(path.join(visualDir, "config.json"), "utf8")) as Config;
+// (`--tier high|medium|low`: every device on that tier instead of its own: the WebGPU flip's check of the whole set at
+// both desktop tiers. Its pictures are compared only with baselines drawn on the same tier.)
+const tierOverride = arg("tier", "");
+if (tierOverride) for (const device of Object.values(config.devices)) device.quality = tierOverride as Device["quality"];
 const idOf = (shot: Shot) => `${shot.device}-${shot.place}-${shot.time}`;
 const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
 const log = (...parts: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...parts);

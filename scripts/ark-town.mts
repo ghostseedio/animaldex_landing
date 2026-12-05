@@ -10,7 +10,7 @@
  *   npx tsx scripts/ark-town.mts perf    --at <shot> [--seconds 10]                               held at one shot's camera, desktop
  *   npx tsx scripts/ark-town.mts visual  [--update]                                                SwiftShader, compare
  *                                                                                                   with tests/ark-visual/town
- *   npx tsx scripts/ark-town.mts parity  [--webgpu] [--baselines dir] [--out dir] [--only id,id]   WEBGPU parity: the
+ *   npx tsx scripts/ark-town.mts parity  [--webgpu|--webgl2] [--quality high|medium] [--baselines dir] [--out dir] [--only id,id]   WEBGPU parity: the
  *        config's `parity` spots on this machine's GPU, by the WebGL build (written as the baselines) or, `--webgpu`, by
  *        the WebGPU build (the node renderer, the lanes' ports) compared with them (scripts/ark-webgpu-parity.mjs runs both)
  * Run under `nice -n 10` on the shared Mac.
@@ -39,7 +39,9 @@ const log = (...parts: unknown[]) => console.log(new Date().toISOString().slice(
 
 // `--webgpu`: the page built for three's node renderer, as the Ark's WebGPU bundle (its `three` shim, the lanes' ports
 // registered before the scene's modules run; scripts/build-ark-bundle.mjs, scripts/ark-visual.mts --webgpu).
-const webgpu = flag("webgpu");
+// (`--webgl2`, parity: that node build on three's WebGL2 backend, `?gpu=webgl2`, where browsers without WebGPU draw.)
+const webgl2 = flag("webgl2");
+const webgpu = flag("webgpu") || webgl2;
 const site = path.join(root, ".ark-golden", webgpu ? "town-site-webgpu" : "town-site");
 mkdirSync(site, {recursive: true});
 await build({
@@ -242,7 +244,9 @@ if (command === "visual" || command === "parity") {
     // (Parity: the WebGL run is the baselines' own.)
     const update = flag("update") || (parity && !webgpu);
     const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
-    const {context, page} = await open(set.quality, {width: set.width, height: set.height, scale: 1, mobile: false}, "&sky=0");
+    // (`--quality`: the spots on another tier than the config's, as the golden set's two.)
+    if (parity && arg("quality", "")) set.quality = arg("quality", "");
+    const {context, page} = await open(set.quality, {width: set.width, height: set.height, scale: 1, mobile: false}, `&sky=0${webgl2 ? "&gpu=webgl2" : ""}`);
     let failed = 0;
     const unportedBy = new Map<string, string[]>();
     const report: string[] = [

@@ -6,7 +6,7 @@
  * and every WebGPU picture compared with its WebGL one: changed pixels, mean difference, worst tile, and a diff picture
  * (changed pixels magenta).
  *
- *   node scripts/ark-webgpu-parity.mjs [--only desktop-home-day,...] [--devices desktop] [--out <dir>] [--webgl-from <dir>] [--webgl2]
+ *   node scripts/ark-webgpu-parity.mjs [--only desktop-home-day,...] [--devices desktop] [--tier high|medium] [--out <dir>] [--webgl-from <dir>] [--webgl2]
  *                                      [--town all|none|id,id] [--town-webgl-from <dir>]
  *
  * Writes <out>/webgl (the WebGL run, its pictures the baselines), <out>/webgpu (report.md, report.json, actual/, diff/).
@@ -31,7 +31,7 @@ const arg = (name, fallback) => {
 };
 const out = path.resolve(arg("out", path.join(root, ".ark-golden", "webgpu-parity")));
 const passOn = [];
-for (const name of ["only", "devices", "wait-before-freeze"]) if (arg(name, "")) passOn.push(`--${name}`, arg(name, ""));
+for (const name of ["only", "devices", "wait-before-freeze", "tier"]) if (arg(name, "")) passOn.push(`--${name}`, arg(name, ""));
 const webglFrom = arg("webgl-from", "");
 const baselines = webglFrom ? path.resolve(webglFrom) : path.join(out, "webgl", "baselines");
 mkdirSync(baselines, {recursive: true});
