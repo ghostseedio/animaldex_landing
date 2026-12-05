@@ -10,6 +10,10 @@
  *                                                  accept a run's pictures (a CI artifact's actual/) as baselines
  *   npx tsx scripts/ark-visual.mts hooks           run the other lanes' checks in tests/ark-visual/hooks.json
  *   options: --only id,id  --devices desktop,phone  --gpu swiftshader|metal  --out <dir>  --headed  --slow-rigs <ms>  --wait-before-freeze <ms>
+ *            --baselines <dir>  compare with (or, with --update, write) the pictures in this folder instead of the committed ones
+ *            --webgpu   the page built for three's node renderer, as `?gpu=webgpu` draws it (the WebGPU bundle's `three` shim,
+ *                       its ports registered first; Chromium's WebGPU on the host GPU: with --gpu metal). WebGPU parity
+ *                       (scripts/ark-webgpu-parity.mjs): the WebGL pictures as baselines, the WebGPU ones compared with them.
  *
  * The page is the golden-shot page (`src/ark-scene/golden-entry.ts`, the same shots and framing as
  * scripts/ark-golden-shots.mjs), with two things added before it runs: WebGL on SwiftShader (the same software
@@ -32,6 +36,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import sharp from "sharp";
+import {webgpuThreePlugin} from "./ark-webgpu-three-plugin.mjs";
 import {compareImages, diffPicture, toleranceFor, type VisualDiff, type VisualTolerance} from "../src/ark-scene/runtime/visual-compare";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,7 +54,8 @@ type Config = {devices: Record<string, Device>; shots: Shot[]; tolerance?: Parti
 type Hook = {name: string; lane?: string; requires: string[]; command: string; artifacts?: string; enabled?: boolean; ci?: boolean; ciNote?: string};
 
 const visualDir = path.join(root, "tests", "ark-visual");
-const baselines = path.join(visualDir, "baselines");
+const baselines = path.resolve(arg("baselines", path.join(visualDir, "baselines")));
+const webgpu = flag("webgpu");
 const config = JSON.parse(readFileSync(path.join(visualDir, "config.json"), "utf8")) as Config;
 const idOf = (shot: Shot) => `${shot.device}-${shot.place}-${shot.time}`;
 const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
@@ -110,10 +116,14 @@ if (command === "hooks") {
 // MARK: build + serve the golden page
 
 const out = path.resolve(arg("out", path.join(root, ".ark-golden", "visual")));
-const site = path.join(root, ".ark-golden", "visual-site");
+const site = path.join(root, ".ark-golden", webgpu ? "visual-site-webgpu" : "visual-site");
 for (const folder of [site, out, path.join(out, "actual"), path.join(out, "diff"), baselines]) mkdirSync(folder, {recursive: true});
 await build({
-    entryPoints: [path.join(root, "src/ark-scene/golden-entry.ts")],
+    // (WebGPU: the bundle's bare `three` is the node build's shim, and its ports are registered before the scene's modules
+    // run, as `embed-entry-webgpu.ts` does for the embed; scripts/build-ark-bundle.mjs.)
+    ...(webgpu
+        ? {stdin: {contents: 'import "@/ark-scene/gpu/webgpu/register";\nimport "@/ark-scene/golden-entry";\n', resolveDir: root, sourcefile: "golden-webgpu-entry.ts", loader: "ts" as const}, plugins: [webgpuThreePlugin(root)]}
+        : {entryPoints: [path.join(root, "src/ark-scene/golden-entry.ts")]}),
     outfile: path.join(site, "golden-scene.js"),
     bundle: true,
     format: "iife",
@@ -121,7 +131,7 @@ await build({
     target: ["es2020"],
     minify: true,
     tsconfig: path.join(root, "tsconfig.json"),
-    define: {"process.env.NODE_ENV": JSON.stringify("development")},
+    define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.ARK_GPU": JSON.stringify(webgpu ? "webgpu" : "webgl")},
     logLevel: "warning"
 });
 writeFileSync(path.join(site, "golden.html"), `<!doctype html>
@@ -168,9 +178,10 @@ function cachedChromium(): string | undefined {
 const {chromium} = await import("playwright-core");
 type Page = import("playwright-core").Page;
 const gpu = arg("gpu", "swiftshader");
+if (webgpu && gpu === "swiftshader") throw new Error("--webgpu draws on the host GPU: add --gpu metal");
 const gpuArgs = gpu === "swiftshader"
     ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-gl=angle"]
-    : ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])];
+    : ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), ...(webgpu ? ["--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPU"] : [])];
 const browser = await chromium.launch({
     executablePath: cachedChromium(),
     headless: !flag("headed"),
@@ -341,7 +352,7 @@ writeFileSync(path.join(out, "report.json"), JSON.stringify({commit, chromium: c
 const lines = [
     `# Ark visual check: ${update ? "baselines written" : fails.length ? `${fails.length} of ${rows.length} shots differ` : fresh.length ? `${rows.length - fresh.length} pass, ${fresh.length} without a baseline` : `all ${rows.length} shots pass`}${held.length ? ` (${held.length} held, known: see below)` : ""}`,
     "",
-    `Commit ${commit}, Chromium ${chromiumVersion}, WebGL on ${gpu}. Tolerances: a pixel counts as changed past ${config.tolerance?.pixel ?? 24}/255 in any channel; see tests/ark-visual/config.json. Diff pictures (changed pixels magenta) in \`diff/\`, this run's pictures in \`actual/\` (accept with \`npx tsx scripts/ark-visual.mts accept --from <this folder>\`).`,
+    `Commit ${commit}, Chromium ${chromiumVersion}, ${webgpu ? "WebGPU" : "WebGL"} on ${gpu}. Tolerances: a pixel counts as changed past ${config.tolerance?.pixel ?? 24}/255 in any channel; see tests/ark-visual/config.json. Diff pictures (changed pixels magenta) in \`diff/\`, this run's pictures in \`actual/\` (accept with \`npx tsx scripts/ark-visual.mts accept --from <this folder>\`).`,
     "",
     "| shot | result | changed | mean | worst tile | anchor |",
     "|---|---|---|---|---|---|",

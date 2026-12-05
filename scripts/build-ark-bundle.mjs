@@ -18,6 +18,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build, transform} from "esbuild";
 import {stampEmbedVersion} from "./ark-embed-stamp.mjs";
+import {webgpuThreePlugin} from "./ark-webgpu-three-plugin.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dev = process.argv.includes("--dev");
@@ -68,13 +69,7 @@ const lazyDefines = Object.fromEntries(lazyData.map((d) => [`process.env.${d.def
 const lazyModules = [...new Set(lazyData.map((d) => d.module))];
 // WEBGPU: the WebGPU bundle's bare `three` (its own imports and three's examples') is the node build with the stock names
 // (src/ark-scene/gpu/webgpu/three-shim.ts); `three/webgpu`, `three/tsl` and `three/examples/...` resolve as they are.
-const threeShim = path.join(root, "src/ark-scene/gpu/webgpu/three-shim.ts");
-const webgpuThree = {
-    name: "ark-webgpu-three",
-    setup(pluginBuild) {
-        pluginBuild.onResolve({filter: /^three$/}, (args) => (args.importer === threeShim ? undefined : {path: threeShim}));
-    }
-};
+const webgpuThree = webgpuThreePlugin(root);
 const lazyShims = {
     name: "ark-lazy-data",
     setup(pluginBuild) {
