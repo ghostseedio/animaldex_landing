@@ -25,6 +25,7 @@ import "@/ark-scene/gpu/webgpu/ports/surfaces/flat-shading";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/panes";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/net";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/town-lights";
+import "@/ark-scene/gpu/webgpu/ports/surfaces/fans-and-wings";
 // Lane RIG-FIX: the island's trees, shrubs, ferns and grass (vegetation.ts foliageMaterial, with the press, clear and grazing).
 import "@/ark-scene/gpu/webgpu/ports/vegetation/foliage";
 // Lane RIG-FIX: the library trees (asset-trees.ts windMaterial): their leaves' cut-out in the picture and the shadow.

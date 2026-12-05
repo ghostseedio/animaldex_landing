@@ -18,6 +18,7 @@
  */
 import {BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3} from "three";
 import table from "@/ark-scene/beetle-elytra.json";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {headSkin, type HeadBone} from "@/ark-scene/meal-mouth";
 import type {RigState} from "@/ark-scene/rig-player";
 
@@ -193,7 +194,8 @@ varying float vWingOpen;
         );
     };
     m.customProgramCacheKey = () => "ark-beetle-wing-1";
-    return m;
+    // (WEBGPU: the node renderer runs no `onBeforeCompile`: `gpu/webgpu/ports/surfaces/fans-and-wings.ts`.)
+    return gpuPort("surfaces:beetle-wing", m, {time});
 }
 
 const MAX = 8;

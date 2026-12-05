@@ -19,6 +19,7 @@
  * Males only (`sexLook`): a peahen has no train. Near only; one draw call; nothing drawn when none displays.
  */
 import {BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3} from "three";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {headSkin, type HeadBone} from "@/ark-scene/meal-mouth";
 import type {RigState} from "@/ark-scene/rig-player";
 
@@ -198,7 +199,8 @@ export function trainFanMaterial(): MeshStandardMaterial {
         );
     };
     material.customProgramCacheKey = () => "ark-train-fan-1";
-    return material;
+    // (WEBGPU: the node renderer runs no `onBeforeCompile`: `gpu/webgpu/ports/surfaces/fans-and-wings.ts`.)
+    return gpuPort("surfaces:train-fan", material);
 }
 
 export class PeacockFans {
