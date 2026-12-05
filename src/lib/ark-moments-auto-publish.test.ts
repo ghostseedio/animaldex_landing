@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {arkMomentsPerDay, isArkMomentRow, nextArkMomentToPublish} from "@/lib/ark-clips/auto-publish";
+import {readFileSync} from "node:fs";
+import {arkAutoShareOnly, arkMomentSlots, arkMomentsPerDay, isArkMomentRow, nextArkMomentToPublish} from "@/lib/ark-clips/auto-publish";
 import {arkMomentShareCopy} from "@/lib/ark-clips/captions";
 import {MOMENT_TITLE_TAIL} from "@/lib/ark-clips/moment-copy";
 import {arkClipExperiment} from "@/lib/ark-clips/publish";
@@ -66,4 +67,53 @@ test("the lab learns moment types; the copy credits the sounds and names no one"
     // (A play bout has no record's sentence: no blank line, no double space.)
     const bout = arkMomentShareCopy({...plan, cues: []} as unknown as ArkShotPlan);
     assert.ok(!bout.tiktok.caption.includes("\n\n") && !bout.x.text.includes("  "), JSON.stringify(bout));
+});
+
+/**
+ * Owner's go (12-05, batch 1): five approved clips queued in his order, two a day at fixed times (Jakarta), Ark moments
+ * alone posted (no story/page backlog, carousels or text).
+ */
+const queued = (id: string, queue: number, createdHoursAgo = 80, over: Partial<R> = {}) => row(id, createdHoursAgo, {plan: {experiment: {version: 2, length: "medium", arkMoment: "hunt"}, arkQueue: queue} as never, ...over});
+const at = (wib: string) => Date.parse(`2026-12-05T${wib}:00+07:00`);
+
+test("slots: Jakarta times parsed and ordered; nonsense dropped", () => {
+    assert.deepEqual(arkMomentSlots("21:25, 09:25"), [9 * 60 + 25, 21 * 60 + 25]);
+    assert.deepEqual(arkMomentSlots("25:00,9:60,x,"), []);
+    assert.deepEqual(arkMomentSlots(undefined), []);
+    assert.equal(arkAutoShareOnly("ark-moments"), true);
+    assert.equal(arkAutoShareOnly(undefined), false);
+    assert.equal(arkAutoShareOnly("all"), false);
+});
+
+test("an approved batch goes out in its queue order, at the day's slots, never stale", () => {
+    const slots = arkMomentSlots("09:25,21:25");
+    const batch = [queued("heron", 5), queued("tiger", 1), queued("wolf", 3), queued("peafowl", 2), queued("buzzard", 4)];
+    // (Before the first slot: nothing.)
+    const early = nextArkMomentToPublish(batch, 2, at("08:00"), slots);
+    assert.equal(early.row, null);
+    assert.match((early as {reason: string}).reason, /next at 09:25 WIB/);
+    // (Its first slot: the first in the queue, though uploaded 80 h ago: a queued draft never goes stale.)
+    assert.equal(nextArkMomentToPublish(batch, 2, at("09:25"), slots).row?.id, "tiger");
+    // (Tiger out at 09:25: nothing more until 21:25; then the peafowl.)
+    const afterTiger = batch.map((r) => (r.id === "tiger" ? {...r, published_at: new Date(at("09:25")).toISOString()} : r));
+    assert.equal(nextArkMomentToPublish(afterTiger, 2, at("13:25"), slots).row, null);
+    assert.equal(nextArkMomentToPublish(afterTiger, 2, at("21:25"), slots).row?.id, "peafowl");
+    // (Both of today's out: none till tomorrow.)
+    const afterTwo = afterTiger.map((r) => (r.id === "peafowl" ? {...r, published_at: new Date(at("21:25")).toISOString()} : r));
+    assert.equal(nextArkMomentToPublish(afterTwo, 2, at("23:25"), slots).row, null);
+    // (A missed morning slot is made up at the next run, never two in one run.)
+    assert.equal(nextArkMomentToPublish(batch, 2, at("11:25"), slots).row?.id, "tiger");
+    const twoDue = nextArkMomentToPublish(batch.map((r) => (r.id === "tiger" ? {...r, published_at: new Date(at("21:25") - 10 * 60_000).toISOString()} : r)), 2, at("21:25"), slots);
+    assert.equal(twoDue.row, null);
+    // (Queued drafts go before any other fresh draft.)
+    assert.equal(nextArkMomentToPublish([row("fresh", 1), ...batch], 2, at("09:25"), slots).row?.id, "tiger");
+});
+
+test("wired: the runner reads the slots, and with SOCIAL_AUTO_SHARE_ONLY=ark-moments posts Ark moments alone", () => {
+    const share = readFileSync(new URL("./social/auto-share.ts", import.meta.url), "utf8");
+    assert.match(share, /nextArkMomentToPublish\(await listContentVideos\(200\), perDay, Date\.now\(\), arkMomentSlots\(process\.env\.SOCIAL_ARK_MOMENTS_SLOTS\)\)/);
+    assert.match(share, /only \? Promise\.resolve\(\[\]\) : listAdminStoryVideos\(\)/);
+    assert.match(share, /only \? rows\.filter\(\(row\) => isArkMomentRow\(row\)\) : rows/);
+    assert.match(share, /if \(arkAutoShareOnly\(process\.env\.SOCIAL_AUTO_SHARE_ONLY\)\) return \{\.\.\.video, light:/);
+    assert.match(readFileSync(new URL("./ark-clips/publish.ts", import.meta.url), "utf8"), /arkQueue: input\.queue/);
 });

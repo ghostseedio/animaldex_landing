@@ -29,7 +29,7 @@ export function assertPublishable(plan: ArkShotPlan) {
     if (!plan.cues.length) throw new ArkClipRefused("The clip has no captions");
 }
 
-export async function uploadArkClip(input: {plan: ArkShotPlan; marks: ArkMarks; videoPath: string; posterPath: string; seconds: number}) {
+export async function uploadArkClip(input: {plan: ArkShotPlan; marks: ArkMarks; videoPath: string; posterPath: string; seconds: number; /** Its place in an owner-approved batch (`auto-publish.ts` arkMomentQueue): posted in this order, never stale. */ queue?: number}) {
     const {plan, marks} = input;
     assertPublishable(plan);
     if ((await usedSourceSlugs("ark")).has(plan.slug)) throw new ArkClipRefused(`"${plan.slug}" already has a live clip: archive it in /admin/story-videos first`);
@@ -42,7 +42,7 @@ export async function uploadArkClip(input: {plan: ArkShotPlan; marks: ArkMarks; 
         source_type: "ark",
         source_slug: plan.slug,
         source_title: plan.title,
-        plan: {...arkClipVideoPlan(plan, marks), experiment: arkClipExperiment(input.seconds, plan.moment ?? null)},
+        plan: {...arkClipVideoPlan(plan, marks), experiment: arkClipExperiment(input.seconds, plan.moment ?? null), ...(typeof input.queue === "number" ? {arkQueue: input.queue} : {})},
         timeline: arkClipTimeline(plan, marks),
         video_path: `${stem}.mp4`,
         poster_path: `${stem}.jpg`,

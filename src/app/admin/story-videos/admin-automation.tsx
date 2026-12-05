@@ -34,7 +34,7 @@ function pausedSummary(paused: PausedEntry[]) {
 }
 
 type Payload = {
-    share: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; arkMomentsPerDay?: number; preview: SharePreview};
+    share: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; arkMomentsPerDay?: number; arkMomentSlots?: number[]; arkMomentsOnly?: boolean; preview: SharePreview};
     generate: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; busy: boolean};
     blog: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; busy: boolean};
 };
@@ -135,7 +135,7 @@ export default function AdminAutomation({onChanged}: {onChanged: () => void}) {
                             </p>
                         ) : null}
                         <p className="text-xs leading-5 text-ink-300">
-                            Ark moments: {data.share.arkMomentsPerDay ? <span className="font-bold text-white">{data.share.arkMomentsPerDay} a day</span> : <span className="font-bold text-amber-200">paused</span>}. Drafts from the Ark&apos;s record (unpublished Ark clips) are published one at a time and shared by this run{data.share.arkMomentsPerDay ? "" : "; set SOCIAL_ARK_MOMENTS_PER_DAY (2–3) to start"}.
+                            Ark moments: {data.share.arkMomentsPerDay ? <span className="font-bold text-white">{data.share.arkMomentsPerDay} a day{data.share.arkMomentSlots?.length ? ` at ${data.share.arkMomentSlots.map((m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`).join(" and ")} WIB` : ""}{data.share.arkMomentsOnly ? " (only Ark moments are posted)" : ""}</span> : <span className="font-bold text-amber-200">paused</span>}. Drafts from the Ark&apos;s record (unpublished Ark clips) are published one at a time and shared by this run{data.share.arkMomentsPerDay ? "" : "; set SOCIAL_ARK_MOMENTS_PER_DAY (2–3) to start"}.
                         </p>
                         <RunList runs={data.share.runs} />
                     </Panel>

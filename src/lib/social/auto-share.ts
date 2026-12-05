@@ -7,7 +7,7 @@ import {blogShareCopy} from "@/lib/content-video/share";
 import {sourcePath} from "@/lib/content-video/source-paths";
 import {lacksVoiceover, withCurrentVideoPaths} from "@/lib/content-video/fix";
 import {CONTENT_VIDEO_MEDIA_KIND, listContentVideos, updateContentVideo} from "@/lib/content-video/store";
-import {arkMomentsPerDay, nextArkMomentToPublish} from "@/lib/ark-clips/auto-publish";
+import {arkMomentsPerDay, nextArkMomentToPublish, arkMomentSlots, isArkMomentRow, arkAutoShareOnly} from "@/lib/ark-clips/auto-publish";
 import {getAbsoluteUrl} from "@/lib/site";
 import {maybeSyncPostMetrics} from "@/lib/social-lab/metrics";
 import {listSocialContent} from "@/lib/social-content/store";
@@ -80,7 +80,10 @@ export type AutoShareResult =
     | {ok: true; shared: true; dryRun: boolean; video: {mediaPath: string; name: string; kind: string}; queued: SocialPlatform[]; skipped: Record<string, string>; copySource: string; light?: LightShareResult};
 
 async function candidates(): Promise<Candidate[]> {
-    const [stories, blogs] = await Promise.all([listAdminStoryVideos(), listContentVideos(200)]);
+    // (Owner's go, 12-05: with SOCIAL_AUTO_SHARE_ONLY=ark-moments only the Ark moment clips are posted; the story and
+    // page videos' backlog stays unposted, as the timer's pause had kept it.)
+    const only = arkAutoShareOnly(process.env.SOCIAL_AUTO_SHARE_ONLY);
+    const [stories, blogs] = await Promise.all([only ? Promise.resolve([]) : listAdminStoryVideos(), listContentVideos(200).then((rows) => (only ? rows.filter((row) => isArkMomentRow(row)) : rows))]);
     return [
         ...stories.map((video) => ({
             mediaPath: video.mediaPath,
@@ -212,7 +215,7 @@ function lightSummary(light: LightShareResult | undefined) {
 async function maybePublishArkMoment() {
     const perDay = arkMomentsPerDay(process.env.SOCIAL_ARK_MOMENTS_PER_DAY);
     if (!perDay) return;
-    const next = nextArkMomentToPublish(await listContentVideos(200), perDay, Date.now());
+    const next = nextArkMomentToPublish(await listContentVideos(200), perDay, Date.now(), arkMomentSlots(process.env.SOCIAL_ARK_MOMENTS_SLOTS));
     if (!next.row) return;
     await updateContentVideo(next.row.id, {published_at: new Date().toISOString()});
     await recordAutomationRun({job: "social-auto-share", outcome: "acted", summary: `Ark moment published for sharing: ${next.row.source_slug}`, ref: next.row.video_path ?? undefined});
@@ -261,6 +264,8 @@ async function shareNext(dryRun: boolean): Promise<AutoShareResult> {
     if (!ready.platforms.length) return {ok: true, shared: false, reason: "No connected platform can post right now", skipped: ready.skipped};
 
     const video = await shareVideo(dryRun, posts, ready, caps, now);
+    // (Ark moments only: no carousel or text post either.)
+    if (arkAutoShareOnly(process.env.SOCIAL_AUTO_SHARE_ONLY)) return {...video, light: {kind: null, reason: "SOCIAL_AUTO_SHARE_ONLY=ark-moments: no carousel or text post"}};
     const light = await shareLight(dryRun, posts, ready, caps, now).catch((error): LightShareResult => ({kind: null, reason: `Carousel/text share failed: ${error instanceof Error ? error.message : String(error)}`}));
     return {...video, light};
 }
