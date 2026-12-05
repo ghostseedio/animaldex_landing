@@ -12,7 +12,8 @@
  *   (medium and high, LOOK's `look:photo-dof`), before the bloom; the photo's filter (`look:photo-filter`) after the
  *   grade, before the anti-aliasing. On low a chain of its own while a photo is framed (drawn on demand): the scene, the
  *   low tier's output (`look:low-picture`: tone map, its grade, encoding), the filter, FXAA.
- * Not yet: GTAO (high), the light shafts (high).
+ * - GTAO (high, LOOK's `look:gtao`): on the scene's colour before the bloom.
+ * Not yet: the light shafts (high).
  */
 import {DepthStencilFormat, PostProcessing, UnsignedInt248Type, Vector2, type Camera, type RenderTarget, type Scene, type WebGPURenderer} from "three/webgpu";
 import {Fn, abs, convertToTexture, float, pass, renderOutput, uniform, uv, vec2, vec4, type ShaderNodeObject} from "three/tsl";
@@ -34,6 +35,8 @@ export type PhotoDofNode = (colour: T, depth: T, uv: N, params: {near: N; far: N
 /** LOOK's photo filter on the encoded picture's texel at `uv`; the low tier's picture from the linear colour. */
 export type PhotoFilterNode = (texel: N, uv: N) => N;
 export type LowPictureNode = (linear: N) => N;
+/** LOOK's ambient occlusion (high): `colour` occluded by `depth`, and what it made for the chain to let go. */
+export type GtaoNode = (colour: N, depth: T, camera: Camera) => {colour: N; made: Array<{dispose?: () => void}>};
 
 const TAPS: ReadonlyArray<readonly [number, number]> = [[-4, 0.051], [-3, 0.0918], [-2, 0.12245], [-1, 0.1531], [0, 0.1633], [1, 0.1531], [2, 0.12245], [3, 0.0918], [4, 0.051]];
 
@@ -115,6 +118,14 @@ class ArkNodePost implements NodePostChain {
             });
         }
         if (tier === "high") {
+            // (The ambient occlusion on the scene's colour before its bloom, as WebGL's GTAOPass.)
+            // (Development: __arkGtaoOff, for the frame-time A/B.)
+            const gtaoOff = process.env.NODE_ENV !== "production" && (globalThis as {__arkGtaoOff?: boolean}).__arkGtaoOff === true;
+            const gtao = gtaoOff ? null : gpuService<GtaoNode>("look:gtao")?.(colour, scenePass.getTextureNode("depth") as unknown as T, this.camera);
+            if (gtao) {
+                colour = gtao.colour;
+                this.made.push(...gtao.made);
+            }
             const b = bloom(colour, 0.22, 0.55, 0.92);
             this.made.push(b as unknown as Disposable);
             this.bloomNode = b as unknown as {strength: {value: number}; radius: {value: number}};

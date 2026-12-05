@@ -5,7 +5,7 @@
 import {LinearSRGBColorSpace, NoToneMapping, type Points, type ShaderMaterial} from "three/webgpu";
 import {gpuService, registerGpuPort, registerGpuService, type NodePostFactory} from "@/ark-scene/gpu/ports";
 import {ARK_GRADE} from "@/ark-scene/grade";
-import type {GradeNode, LowPictureNode, PhotoDofNode, PhotoFilterNode} from "@/ark-scene/gpu/webgpu/post-chain";
+import type {GradeNode, GtaoNode, LowPictureNode, PhotoDofNode, PhotoFilterNode} from "@/ark-scene/gpu/webgpu/post-chain";
 import {ARK_PHOTO} from "@/ark-scene/photo-filters";
 import {ARK_LOW_GRADE} from "@/ark-scene/grade-low";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
@@ -18,6 +18,7 @@ import {keyLitBy, registerArkKeyLight, type ArkKeyLightInput, type ArkKeyLightTe
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
 import {gradePass, lowGrade, photoDof, photoFilter} from "@/ark-scene/gpu/webgpu/ports/look/grade";
+import {lookGtao} from "@/ark-scene/gpu/webgpu/ports/look/gtao";
 import {lookReflect, lookReflectNormal} from "@/ark-scene/gpu/webgpu/ports/look/reflect";
 import {lookLowGradeOutput} from "@/ark-scene/gpu/webgpu/ports/look/low-grade-output";
 import {standInFor} from "@/ark-scene/gpu/webgpu/ports/look/from-shader";
@@ -132,6 +133,7 @@ registerGpuService<GradeNode>("look:grade", (texel, uv) => gradePass(texel, uv, 
 
 // Photo mode (`post-chain.ts`): the depth of field (`photo-post.ts` DOF_FRAGMENT), the filter (PHOTO_GLSL, on the shared
 // ARK_PHOTO), and on low the picture as the renderer's output would make it (tone map, the low grade, encoding).
+registerGpuService<GtaoNode>("look:gtao", (colour, depth, camera) => lookGtao(colour, depth as never, camera));
 registerGpuService<PhotoDofNode>("look:photo-dof", (colour, depth, uv, params) => photoDof(colour as never, depth as never, uv, params));
 registerGpuService<PhotoFilterNode>("look:photo-filter", (texel, uv) => photoFilter(texel, uv, ARK_PHOTO));
 registerGpuService<LowPictureNode>("look:low-picture", (linear) => {
