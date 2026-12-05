@@ -44,6 +44,10 @@ const SCENES: Record<string, Scene> = {
     matetie: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "red-fox", name: "Red Fox", n: 2}]},
     matebird: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "house-sparrow", name: "House Sparrow", n: 2}]},
     materatite: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "ostrich", name: "Ostrich", n: 2}]},
+    // (RATITE SIT: the other ratites' pairs, sitting for the mount on their posed sit, `locomotion/ratite-sit.ts`.)
+    mateemu: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "emu", name: "Emu", n: 2}]},
+    materhea: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "greater-rhea", name: "Greater Rhea", n: 2}]},
+    matecassowary: {zone: "rainforest", hours: 10, kind: "mating", cast: [{slug: "southern-cassowary", name: "Southern Cassowary", n: 2}]},
     matewaterfowl: {zone: "river_lake", hours: 10, kind: "mating", cast: [{slug: "mallard", name: "Mallard", n: 2}]},
     matelizard: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "common-wall-lizard", name: "Common Wall Lizard", n: 2}]},
     matesnake: {zone: "rainforest", hours: 10, kind: "mating", cast: [{slug: "ball-python", name: "Ball Python", n: 2}]},

@@ -60,6 +60,8 @@ export type LiveMatingsHost<E> = {
     plan: (entry: E) => string | null;
     /** MATING ACTS: its kind's mating family (`mating-acts.ts` matingFamilyOf), or null: the plan's mount as before. */
     family?: (entry: E) => MatingFamily | null;
+    /** RATITE SIT: how high it squats on its mate when it mounts, its kind's own (`mating-acts.ts` mountLiftOf), or null. */
+    mountLift?: (entry: E) => number | null;
     /** Its species' courtship from its recipes (display or dance), or null. */
     courtship: (entry: E) => Courtship | null;
     /** Its drawn sex (true male, false female, null neither). */
@@ -234,7 +236,7 @@ export const MATING_LIVE_SECONDS = 20 * 60;
 const KIN_MOST = 10;
 
 type Point = {x: number; z: number};
-export type MatingBody = Point & {pace: number; length: number; height: number; plan: string | null; courtship: Courtship | null; male: boolean | null; /** MATING ACTS: its kind's mating family. */ family?: MatingFamily | null};
+export type MatingBody = Point & {pace: number; length: number; height: number; plan: string | null; courtship: Courtship | null; male: boolean | null; /** MATING ACTS: its kind's mating family. */ family?: MatingFamily | null; /** RATITE SIT: its kind's own lift on its mate. */ mountLift?: number | null};
 
 export type MatingAttempt = {
     /** Where she stands for it, and the spot behind her he mounts from. */
@@ -275,6 +277,8 @@ export type MatingScript = {
     /** MATING ACTS: the pair's mating family (null: the plan's mount), and the cue of the act's real length when it is shown shortened. */
     family?: MatingFamily | null;
     cue?: "minutes" | "hours" | null;
+    /** RATITE SIT: his own kind's lift on her (shares of her height), over the family posture's. */
+    mountLift?: number | null;
 };
 
 type Live<E> = {act: MatingAct; script: MatingScript | null; failed: boolean; over: boolean; acting: Set<E>; contest?: {script: ContestScript; rival: string; maleFirst: boolean} | null; /** V1: how it was brought about (`far`: he started nearer; `housed`: in their enclosure; `brought`: he was brought beside her), the floor a housed pair stands on, and who was brought. */ how?: "far" | "housed" | "brought" | "free"; floor?: (x: number, z: number) => number; brought?: "a" | "b" | null; /** REAL-REPRODUCTION: the act of the kind's own way (no mount), and its kin's spots. */ repro?: ReproPlan | null; kin?: Point[]; /** V1 (brought): where she lives and where he lies beside her, both heading as she does. */ beside?: {she: Point; he: Point; yaw: number}};
@@ -502,7 +506,8 @@ export function matingScript(a: MatingBody, b: MatingBody, key: string, options:
         m: {length: M.length, height: M.height, pace: M.pace},
         f: {length: F.length, height: F.height, pace: F.pace},
         family,
-        cue: shown?.cue ?? null
+        cue: shown?.cue ?? null,
+        mountLift: M.mountLift ?? null
     };
 }
 
@@ -568,7 +573,7 @@ export function familyPlace(sc: MatingScript, spot: Point, k: number, u: number,
     const e = ease(k);
     return {
         p: lerpP(behind, on, e),
-        lift: q.lift * f.height * e,
+        lift: (sc.mountLift ?? q.lift) * f.height * e,
         pitch: q.pitch * e,
         roll: q.roll * e,
         yaw: q.yaw * e,
@@ -576,6 +581,9 @@ export function familyPlace(sc: MatingScript, spot: Point, k: number, u: number,
         her: {lift: q.her.lift * f.height * e, pitch: q.her.pitch * e, roll: q.her.roll * e, state: e > 0.5 ? q.her.state : "scan"}
     };
 }
+
+/** RATITE SIT: the ratite pair's states that play on the rig's own clip (rest: its lie, sitting on the hocks; display). */
+const CLIPPED_RATITE: ReadonlySet<string> = new Set(["rest", "display"]);
 
 /** The act pose of one of the two at `s` seconds into the mating (`first`: the record's first animal). Pure. */
 export function matingPose(script: MatingScript, first: boolean, s: number, ground: (x: number, z: number) => number, otherId: string): ActPose | null {
@@ -595,6 +603,9 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
         state,
         speed,
         ...(close ? {with: otherId} : {}),
+        // (RATITE SIT, ANIMATIONS for coordinator 70: a ratite pair's seated states play on the rig's own clips, its lie a
+        // sit on the hocks and its display, as a courtship's do (`ActPose.court`); the other families keep their idle.)
+        ...(script.family === "ratite" && CLIPPED_RATITE.has(state) ? {court: true as const} : {}),
         // (MATING ACTS: lifted onto the other, or turned over, by the family's posture: drawn so, `ActPose.raised`.)
         ...(script.family && ((extra.lift ?? 0) > 1e-4 || Math.abs(extra.roll ?? 0) > 0.3) ? {raised: true as const} : {})
     });
@@ -621,7 +632,8 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
             // MATING ACTS: the ratite's kantling: he sits and swings his spread wings left and right in turn, his neck
             // twisting with them (Sauer & Sauer 1966, the ostrich); she crouches as it goes on.
             if (script.family === "ratite") {
-                if (isM) return pose(to, facing + 0.35 * Math.sin(c * Math.PI), "rest", 0, {roll: 0.3 * Math.sin(c * Math.PI)});
+                // (RATITE SIT: seated on his posed sit; a smaller rock than standing, 0.15 rad, so the folded legs stay on the ground.)
+                if (isM) return pose(to, facing + 0.35 * Math.sin(c * Math.PI), "rest", 0, {roll: 0.15 * Math.sin(c * Math.PI)});
                 return pose(to, facing, c > COURT_SECONDS * 0.5 ? "rest" : "scan");
             }
             return pose(to, facing, script.court === "dance" ? "dance" : isM ? "display" : "scan");
@@ -810,7 +822,7 @@ export class LiveMatings<E> {
 
     private body(entry: E, at: Point): MatingBody {
         const h = this.host;
-        return {x: at.x, z: at.z, pace: h.walk(entry), length: h.length(entry), height: h.height(entry), plan: h.plan(entry), courtship: h.courtship(entry), male: h.male(entry), family: h.family?.(entry) ?? null};
+        return {x: at.x, z: at.z, pace: h.walk(entry), length: h.length(entry), height: h.height(entry), plan: h.plan(entry), courtship: h.courtship(entry), male: h.male(entry), family: h.family?.(entry) ?? null, mountLift: h.mountLift?.(entry) ?? null};
     }
 
     /** One frame at `epoch` (s, the shared clock): every mating under way poses its two. */

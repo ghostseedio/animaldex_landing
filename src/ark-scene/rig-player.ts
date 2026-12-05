@@ -87,11 +87,15 @@ import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brach
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
 import {posedPaddleRows, strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose";
 import {posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
+import {posedRatiteRows} from "@/ark-scene/locomotion/ratite-sit";
 import {posedReactionRows, reactionClipOf, REACTION_OWN, type ReactionRefusal} from "@/ark-scene/locomotion/reaction-pose";
 import type {CrossRuleId} from "@/ark-scene/cross-reactions";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
 import {floatRow, LOWER_BY, measureLying, measureLyingClip, SIDE_GAP, type LyingMeasure} from "@/ark-scene/locomotion/pose-gate";
+
+/** RATITE SIT: a ratite rig's own lying clips, dropped where its posed sit passes (`locomotion/ratite-sit.ts`). */
+const RATITE_OWN_LYING: readonly string[] = ["lie_down", "get_up", "get_up_fast", "lie", "sleep", "sleep_tuck"];
 
 export type RigClipData = RigClip & {
     name: string;
@@ -99,6 +103,12 @@ export type RigClipData = RigClip & {
     rows: number;
     /** ARK-POSE: how much of the head look this clip takes on top of it (0…1; absent: all of it). `neck-gate.ts` clipLookShare. */
     lookShare?: number;
+    /**
+     * RATITE SIT: a posed clip whose every row is already set down on the rest pose's ground by its own lowest skinned
+     * point (`ratite-sit.ts`): the seat does not hold its soles level through it (`seat.clipLift`), which pulled a
+     * sitting ostrich 25 cm into the ground as its folded feet rose.
+     */
+    grounded?: true;
 };
 
 export type RigModel = {
@@ -749,7 +759,12 @@ export class RigLibrary {
         let rowsData = data;
         let posedLie: RigModel["posedLie"] = null;
         try {
-            const locoRig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
+            const raw = rawSkeletonOf(mesh, extras.bones, geometry, slug, entry);
+            // (Development: `__arkRigDump` set to {} before the page loads collects each rig's skeleton and rest mesh, as a
+            // locomotion fixture's JSON, for posing offline: the harnesses' `--dump`.)
+            const dump = (globalThis as {__arkRigDump?: Record<string, unknown>}).__arkRigDump;
+            if (dump) dump[slug] = {...raw, positions: Array.from(raw.positions), joints: Array.from(raw.joints), weights: Array.from(raw.weights)};
+            const locoRig = buildLocoRig(raw);
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
             const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug), sideOnPosedRig(entry.code, slug));
             rowsData = prepared.data;
@@ -968,6 +983,18 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         if (cat) {
             rowsData = cat.data;
             for (const clip of cat.clips) clips[clip.name] = clip as unknown as RigClipData;
+        }
+    }
+    // RATITE SIT (ANIMATIONS for coordinator 70, 12-05): an ostrich, emu, rhea or cassowary sits on its hocks, posed from
+    // its skeleton (`locomotion/ratite-sit.ts`): its own lying clips (rig_v6's flightless_bird lie, a hunched half crouch
+    // on bent legs) go for the posed lie_down, get_up, lie and sleep. Gated on its mesh; a rig that fails keeps its own.
+    // (`__arkPosedRatite = false`: its own, to compare.)
+    if (position && joints && weights && (globalThis as {__arkPosedRatite?: boolean}).__arkPosedRatite !== false) {
+        const sat = posedRatiteRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, {positions: position.array, joints: joints.array, weights: weights.array});
+        if (sat.data) {
+            rowsData = sat.data;
+            RATITE_OWN_LYING.forEach((name) => delete clips[name]);
+            for (const clip of sat.clips) clips[clip.name] = clip as unknown as RigClipData;
         }
     }
     // REACTION POSES (lane CALLS for coordinator 70, 2026-12-05): the cross reactions' displays no rig bakes (a dog's bark

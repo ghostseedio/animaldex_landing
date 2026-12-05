@@ -62,6 +62,22 @@ export function matingFamilyOf(slug: string | null | undefined): MatingFamily | 
 }
 
 /**
+ * RATITE SIT (12-05): how high he squats on her back, a share of her standing height, by kind: where his underside rests
+ * on her sitting back with him a third of her length behind her middle (`along` -0.3), measured on each kind's posed sit
+ * (`locomotion/ratite-sit.ts`, the live rigs: the 90th percentile of his underside's points under her top, so a few of
+ * his feathers sink into hers: emu 0.26, rhea 0.25, cassowary 0.32, ostrich 0.38), then checked on the drawn pair
+ * (`scripts/ark-behaviours-clips.mjs` materatite..matecassowary): the ostrich's measure is set by her raised tail plume
+ * and drawn at it he floated over her back (0.28: the plume in his feathers); the cassowary at 0.30 was drawn a quarter
+ * inside her (0.34). Others: the family's lift.
+ */
+export const RATITE_MOUNT_LIFT: Readonly<Record<string, number>> = {ostrich: 0.28, "southern-cassowary": 0.34, "dwarf-cassowary": 0.34, emu: 0.26, "greater-rhea": 0.25};
+
+/** His lift on her for a kind whose own is measured (`RATITE_MOUNT_LIFT`), or null: the family's posture's. */
+export function mountLiftOf(slug: string | null | undefined): number | null {
+    return slug ? RATITE_MOUNT_LIFT[slug] ?? null : null;
+}
+
+/**
  * His place and both bodies' turn through the act, as shares of the two's sizes (the scene scales them by the pair's
  * lengths and heights): `along` + ahead of her middle along her heading (shares of her length), `side` + to her right
  * (shares of her length), `lift` up (shares of her height), his `yaw` from her heading (radians: pi faces away), his
@@ -106,7 +122,8 @@ export const FAMILIES: Record<MatingFamily, FamilySpec> = {
     // Birds: he balances on her back, she crouches, their tails twisted together for the cloacal contact: seconds.
     bird: {posture: P({along: -0.15, lift: 1, pitch: 0.05, roll: 0.25, her: {lift: 0, pitch: -0.15, roll: 0, state: "rest"}, sway: {roll: 0.12, hz: 2.2}, his: "flap"}), real: [1, 10], source: "Aves: the cloacal contact about a second, the mount a few seconds (Birkhead & Møller 1992, Sperm Competition in Birds); ESTIMATE of the range", estimate: true, who: "male"},
     // Ostrich, emu, rhea, cassowary: she sits; he sits behind her swaying his wings left and right (kantling), then mounts her.
-    ratite: {posture: P({along: -0.8, lift: 0, pitch: -0.1, her: {lift: 0, pitch: 0, roll: 0, state: "rest"}, sway: {yaw: 0.2, hz: 0.5}, his: "display"}), real: [20, 60], source: "ratites: the female crouches (drawn standing while the rigs have no sitting clip, the male close behind her); the male's kantling display (seated, wings swung alternately, neck twisting: Sauer & Sauer 1966 on the ostrich), then the mount. Length ESTIMATE (under a minute)", estimate: true, who: null, display: "kantling"},
+    // (RATITE SIT, 12-05: both on the posed sit, `locomotion/ratite-sit.ts`, her `rest` and his: she sits, he squats on her back.)
+    ratite: {posture: P({along: -0.3, lift: 0.26, pitch: -0.06, her: {lift: 0, pitch: 0, roll: 0, state: "rest"}, sway: {yaw: 0.2, hz: 0.5}, his: "rest"}), real: [20, 60], source: "ratites: the female sits on her hocks; the male's kantling display (seated, wings swung alternately, neck twisting: Sauer & Sauer 1966 on the ostrich), then he mounts her from behind, squatting on her back with his legs folded (Bertram 1992, The Ostrich Communal Nesting System). Placement and length ESTIMATES (under a minute)", estimate: true, who: null, display: "kantling"},
     // Ducks, geese, swans: in the water, he on her back holding her nape, she pressed low, often under.
     waterfowl: {posture: P({along: -0.2, lift: 0.5, pitch: 0, her: {lift: 0, pitch: -0.1, roll: 0, state: "rest"}, his: "scan"}), real: [5, 30], source: "Anatidae: on the water, the male on her back holding her nape, the female pressed low, often submerged; seconds (McKinney 1975 on dabbling ducks); ESTIMATE of the range", estimate: true, who: "male"},
     // Lizards: he bites her neck or shoulder and curls his tail under hers, side by side.

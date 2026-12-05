@@ -473,7 +473,7 @@ import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behavio
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn} from "@/ark-scene/blood-setting";
-import {matingFamilyOf} from "@/ark-scene/mating-acts";
+import {matingFamilyOf, mountLiftOf} from "@/ark-scene/mating-acts";
 import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import type {BiteSpot} from "@/ark-scene/subdue";
 import * as liveBudget from "@/ark-scene/live-budget";
@@ -10620,7 +10620,11 @@ const walkOf = (slug: string): number => {
                 // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
                 seat.forget(entry, "act");
             }
-            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppetFor(entry.animal.id)?.at()?.lying);
+            // (RATITE SIT: a posed clip set down on the ground row by row, a ratite sitting on its hocks, rests on its lowest,
+            // folded legs and keel, as lying: seated on its feet it was let 8% of its height into the ground, its soles
+            // spread up and down as they fold.)
+            const groundedClip = Boolean(rig && state && rig.clips[state.now.name]?.grounded);
+            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppetFor(entry.animal.id)?.at()?.lying) || groundedClip;
             let seatAs = seatKind(facts);
             // (Held where nothing is drawn, a trunk's side that is not there: upright, to come down onto what is under it.)
             const seatFell = Boolean(surface) && seat.fallen(entry, seatAs, where.x, where.z);
@@ -10652,7 +10656,8 @@ const walkOf = (slug: string): number => {
             // ground by as much: coordinator 70, 2026-12-05.)
             if (rig && state && entry.seat) {
                 const clipOwn = rig.clips[state.now.name] as (RigClipData & {rise?: number}) | undefined;
-                const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving && !(clipOwn?.rise && clipOwn.rise > 0) ? clipOwn : undefined;
+                // (Nor a posed clip set down on the ground row by row, the ratites' sit: `RigClipData.grounded`.)
+                const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving && !(clipOwn?.rise && clipOwn.rise > 0) && !clipOwn?.grounded ? clipOwn : undefined;
                 position.y += seat.clipLift(entry, seatAs, rig.geometry, rig.grips, rig.data, rig.bones, clipNow ? clipRows(clipNow, state.now.phase)[0] : -1, s, dt);
             }
             matrix.compose(position, rotation, scale.set(s, s, s));
@@ -14477,6 +14482,8 @@ const walkOf = (slug: string): number => {
         plan: (entry) => library.get(entry.animal.model_slug)?.behaviour?.plan ?? null,
         // MATING ACTS (coordinator 70 for the owner, 12-05): the kind's mating family, its pair's posture (`mating-acts.ts`).
         family: (entry) => matingFamilyOf(entry.animal.model_slug),
+        // (RATITE SIT: how high a ratite squats on her back, its kind's measured on its posed sit.)
+        mountLift: (entry) => mountLiftOf(entry.animal.model_slug),
         // REAL-REPRODUCTION (decision 440): the kind's own way of breeding (a spawning night, a redd, amplexus, a pouch).
         repro: (entry) => reproOf(entry.animal.species_profile_id),
         // (Its kind close by, awake or not: on its spawning night they spawn with it, each where it is.)

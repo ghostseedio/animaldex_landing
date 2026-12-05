@@ -36,7 +36,7 @@ if (scenes.some((name) => name.startsWith("hunt"))) {
 mkdirSync(out, {recursive: true});
 const site = path.join(root, ".ark-golden", "behaviours");
 mkdirSync(site, {recursive: true});
-await build({entryPoints: [path.join(root, "src/ark-scene/behaviours-entry.ts")], outfile: path.join(site, "scene.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development")}, logLevel: "warning"});
+await build({entryPoints: [path.join(root, "src/ark-scene/behaviours-entry.ts")], outfile: path.join(site, "scene.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.ARK_GPU": JSON.stringify(arg("gpu", "webgl")), "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify("")}, logLevel: "warning"});
 writeFileSync(path.join(site, "index.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ark behaviours</title>
 <style>html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}#ark{position:fixed;inset:0}#note{position:fixed;left:10px;top:8px;z-index:9;font:600 13px/1.35 ui-sans-serif,system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:pre}</style>
 </head><body><div id="ark"></div><div id="note"></div><script src="./scene.js"></script></body></html>`);
@@ -69,6 +69,9 @@ const PLANS = {
     matetie: {distance: 2.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matebird: {distance: 0.6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     materatite: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateemu: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    materhea: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matecassowary: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matewaterfowl: {distance: 1.8, polar: 1.0, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matelizard: {distance: 0.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matesnake: {distance: 2, polar: 0.85, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
@@ -121,6 +124,7 @@ const summary = {};
 for (const name of scenes) {
     const context = await browser.newContext({viewport: {width: 1280, height: 720}});
     const page = await context.newPage();
+    if (arg("dump", "")) await page.addInitScript(() => (window.__arkRigDump = {}));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
@@ -141,6 +145,15 @@ for (const name of scenes) {
         await context.close();
         continue;
     }
+    // (`--dump <slug,...>`: each kind's rig as loaded, its skeleton and rest mesh, a locomotion fixture's JSON, into --out.)
+    for (const slug of arg("dump", "").split(",").filter(Boolean)) {
+        await page.waitForFunction((s) => window.__arkRigDump?.[s], slug, {timeout: 90000}).catch(() => null);
+        const raw = await page.evaluate((s) => (window.__arkRigDump?.[s] ? JSON.stringify(window.__arkRigDump[s]) : null), slug);
+        if (raw) writeFileSync(path.join(out, `${slug}.rig.json`), raw);
+        console.log(name, "dump", slug, raw ? `${raw.length} bytes` : "not loaded");
+    }
+    // (`--clips <slug,...>`: each kind's clips on its rig as loaded, for a look.)
+    for (const slug of arg("clips", "").split(",").filter(Boolean)) console.log(name, "clips", slug, JSON.stringify(await page.evaluate((s) => window.__arkDebug?.rigClips?.(s) ?? null, slug)));
     if (GROUPS[name]) {
         const cfg = GROUPS[name];
         let times = cfg.times;
