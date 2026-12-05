@@ -135,3 +135,28 @@ test("a geometry with nothing in it yet is left out of the draws and the pre-com
     const direct = (Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: (...args: unknown[]) => unknown})._renderObjectDirect;
     assert.equal(direct.call({}, {geometry: {attributes: {}, index: null, drawRange: {start: 0, count: Infinity}}}, {isNodeMaterial: true}, null, null, null, null, "p"), undefined, "left out before r170's set-up");
 });
+
+test("a PointsMaterial cloud is drawn by sized quads over its arrays, made again when its map or attenuation change", async () => {
+    const {sizedPointsFor, isPlainCloud} = await import("@/ark-scene/gpu/webgpu/sized-points");
+    const {BufferAttribute, BufferGeometry, Points, PointsNodeMaterial, Texture} = await import("three/webgpu");
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(9), 3));
+    geometry.setAttribute("color", new BufferAttribute(new Float32Array(9), 3));
+    geometry.setDrawRange(0, 2);
+    const material = new PointsNodeMaterial({size: 0.3, vertexColors: true, transparent: true, depthWrite: false});
+    const points = new Points(geometry, material);
+    points.matrixWorld.makeTranslation(1, 2, 3);
+    const first = sizedPointsFor(points, material)!;
+    assert.ok(first, "a plain cloud");
+    assert.equal((first.geometry.getAttribute("color") as unknown as {array: unknown}).array, geometry.getAttribute("color").array, "its colours' own array");
+    assert.equal((first.geometry as unknown as {instanceCount: number}).instanceCount, 2, "its draw range");
+    assert.equal(first.matrixWorld.elements[12], 1, "its world matrix");
+    const standIn = first.material as unknown as {positionNode: unknown; colorNode: unknown; transparent: boolean; depthWrite: boolean};
+    assert.ok(standIn.positionNode && standIn.colorNode && standIn.transparent && !standIn.depthWrite);
+    assert.equal(sizedPointsFor(points, material), first, "kept while nothing changes");
+    material.map = new Texture();
+    assert.notEqual(sizedPointsFor(points, material), first, "a map: made again");
+    const ported = new PointsNodeMaterial();
+    (ported as unknown as {colorNode: unknown}).colorNode = material.colorNode ?? {};
+    assert.equal(isPlainCloud(ported), false, "a port's own point nodes are left to it");
+});

@@ -2,12 +2,13 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, MeshBasicNodeMaterial, Node, NodeBuilder, PMREMGenerator, UniformArrayNode, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, MeshBasicNodeMaterial, Node, NodeBuilder, PMREMGenerator, type Points, UniformArrayNode, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {setArkKeyLight} from "@/ark-scene/gpu/webgpu/lights";
 import {emptyDraw} from "@/ark-scene/runtime/empty-draws";
+import {sizedPointsFor} from "@/ark-scene/gpu/webgpu/sized-points";
 import {installEnvironmentRotation} from "@/ark-scene/gpu/webgpu/env-rotation";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 
@@ -242,6 +243,12 @@ renderer._renderObjectDirect = function (this: unknown, object: Object3D, materi
     // view, an empty range. Its build is made when it first has something to draw, shared as its key is.)
     if (emptyDraw((object as Object3D & {geometry?: object}).geometry, object, rest[3] as {start: number; count: number} | null)) return;
     if (noVertices((object as Object3D & {geometry?: object}).geometry)) return;
+    // (A PointsMaterial cloud: drawn by its sized stand-in, `sized-points.ts`; WebGPU's points are a pixel wide.)
+    const cloud = (object as Object3D & {isPoints?: boolean}).isPoints ? sizedPointsFor(object as Points, material) : null;
+    if (cloud) {
+        if (emptyDraw(cloud.geometry, cloud, null)) return;
+        return renderDirect.call(this, cloud, cloud.material as Material, rest[0], rest[1], rest[2], null, ...rest.slice(4));
+    }
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
     if (m.isShaderMaterial && !m.isNodeMaterial) {
         if (!unported.has(m.name || object.name || m.uuid)) unported.add(m.name || object.name || m.uuid);
@@ -255,6 +262,9 @@ renderer._createObjectPipeline = function (this: unknown, object: Object3D, mate
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
     if (m.isShaderMaterial && !m.isNodeMaterial) return;
     if (noVertices((object as Object3D & {geometry?: object}).geometry)) return;
+    const cloud = (object as Object3D & {isPoints?: boolean}).isPoints ? sizedPointsFor(object as Points, material) : null;
+    // (r170: object, material, scene, camera, lightsNode, passId: no group here.)
+    if (cloud) return createPipeline.call(this, cloud, cloud.material as Material, ...rest);
     return createPipeline.call(this, object, material, ...rest);
 };
 /** The looks the node renderer leaves out (not ported yet), by name. */
