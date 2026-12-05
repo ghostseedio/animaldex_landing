@@ -81,6 +81,8 @@ if (typeof location !== "undefined" && new URLSearchParams(location.search).get(
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("posedlie") === "0") (globalThis as {__arkPosedLie?: boolean}).__arkPosedLie = false;
 // `?posegate=0`: no lying gate, no neck caps, the sit's full bow (ARK-POSE, `rig-player.ts` prepareRigPoses), for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("posegate") === "0") (globalThis as {__arkPoseGate?: boolean}).__arkPoseGate = false;
+// `?paddle=0`: no posed dog paddle (`rig-player.ts` prepareRigPoses, `locomotion/paddle-pose.ts`), for before/after recordings.
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("paddle") === "0") (globalThis as {__arkPosedPaddle?: boolean}).__arkPosedPaddle = false;
 // `?skinfix=0`: no load-time skin and clip fixes (`rig-player.ts` skinAndClipFixes), for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("skinfix") === "0") (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix = false;
 // `?flank=0`: the flank kept on the upper limbs (`skin-fixes.ts` flankOffLegs off), for the lying cervids' before.

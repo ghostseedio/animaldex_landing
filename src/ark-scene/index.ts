@@ -521,6 +521,12 @@ const MOVING_RIG_WITHIN = 260;
 const RIG_BLEND_SECONDS = 0.5;
 /** Lane MA3: a floater still on the water plays its paddle this slowly (its float idle): feet gently under it, body level. */
 const FLOAT_IDLE_RATE = 0.3;
+/**
+ * ANIMATIONS (the owner, 2026-12-05: the tiger "appears frozen" in the sea): a four-legged mammal's posed dog paddle
+ * (`locomotion/paddle-pose.ts`) still in deep water treads water at this share of its clip's pace, not the floater's
+ * slow drift: a land mammal is not a floater and keeps its legs going to hold its head up. An estimate.
+ */
+const TREAD_RATE = 0.7;
 /** Rigs not drawn for this long are let go (keeping this many). */
 const RIG_KEEP_SECONDS = 45;
 const RIG_KEEP = 24;
@@ -880,6 +886,8 @@ type Entry = {
     seat?: SeatState;
     /** PC-FEEL: steered and still at the water's surface: since when, and how far into its rest posture (0-1). */
     restAfloat?: {still: number; k: number; at: number};
+    /** ANIMATIONS: its posed dog paddle's strokes so far (two a cycle, a foreleg each): a new one leaves a wake ring. */
+    paddleStroke?: number;
     /** PC-FEEL 12: steered, where it was last frame (on its feet, in the water, aloft); when it last went in from its feet (s: its entry clip plays once). */
     steerWet?: "feet" | "wet" | "air";
     /** PC-FEEL 11: steered, its drawn fall off a drop (`drop-fall.ts`), and how far through it is (0..1) while it falls. */
@@ -5464,6 +5472,11 @@ const walkOf = (slug: string): number => {
     /** ARK-FISH: the rings of a leap's break-out and re-entry (epoch s, the shared clock), sized to the animal as drawn. */
     const leapRings: Array<{x: number; y: number; z: number; start: number; size: number}> = [];
     const leapSplashed = new Set<string>();
+    /**
+     * ANIMATIONS (the owner, 2026-12-05: the tiger at sea "kicking its legs", a wake): a paddling four-legged mammal's
+     * wake, a ring off its chest at each foreleg's stroke (performance seconds), sized to it: rings left behind as it goes.
+     */
+    const wakeRings: Array<{x: number; y: number; z: number; start: number; size: number}> = [];
 
     /** A cross-layer moment's pose (cosmetic), or null once it is over. */
     const momentAt = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose | null => {
@@ -8570,6 +8583,8 @@ const walkOf = (slug: string): number => {
             mode = "time";
             rate = FLOAT_IDLE_RATE;
         }
+        // (ANIMATIONS: a posed dog paddle held in time treads water, `TREAD_RATE`.)
+        if (want === "paddle" && mode === "time" && (clip("paddle") as {posed?: boolean} | null)?.posed) rate = Math.max(rate, TREAD_RATE);
         if (!want && clip("idle")) want = "idle";
         if (!want) {
             // Nothing for standing still (an idle that did not pass): its moving clip held at its first frame.
@@ -8677,6 +8692,17 @@ const walkOf = (slug: string): number => {
         } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
         else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
+        // (ANIMATIONS: a posed dog paddle's wake, a ring off its chest at each stroke of a foreleg.)
+        if (want === "paddle" && (playing as {posed?: boolean}).posed && !reducedMotion && dt > 0) {
+            const stroke = Math.floor(state.now.phase * 2);
+            if (entry.paddleStroke !== undefined && stroke !== entry.paddleStroke && wakeRings.length < 60) {
+                const ahead = entry.length * 0.3;
+                const x = where.x + Math.sin(where.yaw) * ahead;
+                const z = where.z + Math.cos(where.yaw) * ahead;
+                wakeRings.push({x, y: waterTopAt(x, z), z, start: performance.now() / 1000, size: entry.length});
+            }
+            entry.paddleStroke = stroke;
+        } else entry.paddleStroke = undefined;
         if (state.from) {
             state.fade += dt / RIG_FADE_SECONDS;
             const from = rig.clips[state.from.name];
@@ -10676,6 +10702,19 @@ const walkOf = (slug: string): number => {
                 }
                 ringList.push({x: ring.x, y: ring.y + 0.03, z: ring.z, radius: ring.size * (0.4 + age * 0.9), color: ARRIVAL, alpha: 0.95 * (1 - age / 3) ** 1.4});
                 if (age > 0.5) ringList.push({x: ring.x, y: ring.y + 0.03, z: ring.z, radius: ring.size * (0.3 + (age - 0.5) * 0.7), color: ARRIVAL, alpha: 0.7 * (1 - (age - 0.5) / 2.5) ** 1.4});
+            }
+        }
+        // ANIMATIONS: a paddler's wake rings, each spreading from a fifth of its length to about two thirds and fading over 1.6 s.
+        if (wakeRings.length) {
+            const nowS = performance.now() / 1000;
+            for (let i = wakeRings.length - 1; i >= 0; i--) {
+                const ring = wakeRings[i];
+                const age = nowS - ring.start;
+                if (age > 1.6 || age < 0) {
+                    wakeRings.splice(i, 1);
+                    continue;
+                }
+                ringList.push({x: ring.x, y: ring.y + 0.02, z: ring.z, radius: ring.size * (0.22 + 0.3 * age), color: ARRIVAL, alpha: 0.42 * (1 - age / 1.6) ** 1.6});
             }
         }
         // 3.3 batch (D): and the rings of a laying dragonfly's taps.

@@ -85,6 +85,7 @@ import {LIE_FOLDS, LIE_FRAMES, LIE_SECONDS, LiePose} from "@/ark-scene/locomotio
 import type {GaitName, LocoRig} from "@/ark-scene/locomotion/types";
 import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
+import {posedPaddleRows} from "@/ark-scene/locomotion/paddle-pose";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
 import {floatRow, LOWER_BY, measureLying, measureLyingClip, SIDE_GAP, type LyingMeasure} from "@/ark-scene/locomotion/pose-gate";
 
@@ -915,6 +916,16 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             if (Math.max(side.frontGap, side.rearGap) > SIDE_GAP) for (const name of ["sleep_side", "side_down", "side_up", "lie_side"]) delete clips[name];
         }
         lying = {chose, own, posed: posedMeasure};
+    }
+    // ANIMATIONS (the owner, 2026-12-05: the Sumatran tiger "appears frozen" in the sea): a four-legged rig with no stroke
+    // of its own paddles in a dog paddle posed from its skeleton (`locomotion/paddle-pose.ts`): in deep water, steered or
+    // wild, it strokes instead of holding its idle. (`__arkPosedPaddle = false`: none, for before and after.)
+    if (plan === "quadruped" && !clips.paddle && !clips.swim && (globalThis as {__arkPosedPaddle?: boolean}).__arkPosedPaddle !== false) {
+        const paddle = posedPaddleRows(rig, rowsData, bones, DataUtils.toHalfFloat);
+        if (paddle) {
+            rowsData = paddle.data;
+            clips.paddle = paddle.clip as RigClipData;
+        }
     }
     // Lane ark-sleep: a primate sleeps sitting hunched, posed from its skeleton (`locomotion/sit-sleep-pose.ts`), not
     // the rig's own crouch on all fours. (`__arkPosedSit = false`: the rig's own, to compare.)
