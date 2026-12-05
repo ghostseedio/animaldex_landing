@@ -151,7 +151,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         scene.setPuppet(null);
     }
     const deny = (reason: Extract<ArkControlNote, {kind: "denied"}>["reason"], why?: string) => {
-        if (why) console.info(`[ark control] can't start here: ${why}`);
+        if (why && process.env.NODE_ENV !== "production") console.info(`[ark control] can't start here: ${why}`);
         o.onNote({kind: "denied", animalId: id, reason});
         return null;
     };

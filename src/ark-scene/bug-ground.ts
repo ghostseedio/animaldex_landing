@@ -447,7 +447,7 @@ function shapes(): Record<BugKind, BufferGeometry> {
         blade: bladeGeometry(),
         grit: shade(grit, (_, y) => 0.75 + 0.5 * (y + 0.5)),
         moss: shade(moss, (x, y, z) => 0.55 + 0.55 * Math.max(y, 0) + 0.12 * Math.sin(x * 40 + z * 31)),
-        twig: shade(mergeGeometries([twig.toNonIndexed(), shoot.toNonIndexed()].map((g) => (g.deleteAttribute("uv"), g.deleteAttribute("normal"), g)))!, (_, y) => 0.8 + 0.2 * y),
+        twig: shade(mergeGeometries([twig, shoot].map((g) => (g.index ? g.toNonIndexed() : g)).map((g) => (g.deleteAttribute("uv"), g.deleteAttribute("normal"), g)))!, (_, y) => 0.8 + 0.2 * y),
         leaf: shade(leaf, () => 1),
         rosette: shade(mergeGeometries(lobes)!, (x, _, z) => 0.7 + 4 * Math.hypot(x, z)),
         shell: shade(shell, (x, _, z) => 0.85 + 0.15 * Math.abs(Math.sin(Math.atan2(z, x) * 7)))

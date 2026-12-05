@@ -6477,7 +6477,7 @@ const walkOf = (slug: string): number => {
             if (me && (o.action === "stalk" || o.action === "watch_prey") && Math.hypot(c.pose.x - me.pose.x, c.pose.z - me.pose.z) <= practiceCatchDistance(c.entry.length, me.entry.length)) {
                 if (!practiceCaughtAt || now - practiceCaughtAt.at > 4) {
                     practiceCaughtAt = {at: now, line: practiceCaughtLine(name, `your ${encounterName(me.entry)}`)};
-                    console.info(`[ark practice] ${practiceCaughtAt.line}`);
+                    if (process.env.NODE_ENV !== "production") console.info(`[ark practice] ${practiceCaughtAt.line}`);
                 }
             }
         }
