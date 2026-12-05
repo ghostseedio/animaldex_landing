@@ -9,10 +9,7 @@
             "animals": "dieren",
             "species": "soorten",
             "people": "mensen",
-            "figuresLabel": "Nu aan boord",
-            "how": "Zo werkt de Ark",
-            "latest": "Nieuwst aan boord",
-            "latestAria": "De soorten die het laatst aan boord kwamen"
+            "how": "Zo werkt de Ark"
         },
         "title": "Waarnemingen brengen ze aan boord. Stappen laten ze floreren.",
         "beginning": "De Ark is net begonnen: {animals}, meegebracht door {founders}.",

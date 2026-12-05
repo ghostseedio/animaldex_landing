@@ -17,7 +17,7 @@ import {arkLostWords} from "@/lib/ark-extinct";
 import {arkAloneWords} from "@/lib/ark-mate-wanted";
 import {ARK_SIMPLE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
 
-/** The intro band's slot the ticker is drawn into (`ark-intro.tsx`). */
+/** The ticker's slot: only the apps' embed has one (`embed-ui-entry.tsx`); /ark's band dropped it (UI clean-up 2026-12-05). */
 export const ARK_TICKER_SLOT = "ark-ticker";
 import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 import type {ArkHistory, ArkPeriod, ArkSeries, ArkSeriesStats} from "@/lib/ark-population-history";
@@ -168,7 +168,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     const isOpen = () => open ?? !window.matchMedia(PHONE).matches;
 
     const rows = useMemo(() => arkRankedSpecies(listed), [listed]);
-    // The ticker's slot in the intro band (`ark-intro.tsx`): found once mounted (the band is the server's).
+    // The ticker's slot (the embed's): found once mounted; on /ark there is none, and no ticker is drawn.
     const [ticker, setTicker] = useState<HTMLElement | null>(null);
     useEffect(() => setTicker(document.getElementById(ARK_TICKER_SLOT)), []);
     const tickerLabel = words.simple?.ticker ?? ARK_SIMPLE_ENGLISH.ticker;
@@ -344,7 +344,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     {/* A species' own graph (from its sparkline): its period switch, where its animals are, its sexes. */}
                     {graph && detailHistory && graphKey ? <graph.ArkHudGraphPane history={detailHistory} graphKey={graphKey} rows={rowByKey} line={graph.arkHudLines(detailHistory, detailPeriod, [graphKey], scope, "biggest").lines.get(graphKey)} period={detailPeriod} onPeriod={setDetailPeriod} onBack={() => setGraphKey(null)} onFly={(row) => { setGraphKey(null); pick(row); }} locale={locale} ctx={where} sexWords={words.sex} /> : null}
 
-                    {/* The thriving / declining ticker, under the Ark's name (the intro band's slot): this week's biggest movers. */}
+                    {/* The thriving / declining ticker in the embed's slot: this week's biggest movers. */}
                     {graph && history && ticker ? createPortal(<graph.ArkHudTicker history={history} rows={rowByKey} scope={scope} locale={locale} label={tickerLabel} onPick={pick} />, ticker) : null}
 
                     {/* Every species, biggest first: about a dozen in view, the rest scroll inside the panel. */}

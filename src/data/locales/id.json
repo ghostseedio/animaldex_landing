@@ -4458,10 +4458,7 @@
       "animals": "hewan",
       "species": "spesies",
       "people": "orang",
-      "figuresLabel": "Di Ark sekarang",
-      "how": "Cara kerja Ark",
-      "latest": "Terbaru naik",
-      "latestAria": "Spesies yang paling baru naik ke Ark"
+      "how": "Cara kerja Ark"
     },
     "title": "Tangkapan membawa mereka naik. Langkah membuat mereka berkembang.",
     "beginning": "Ark baru saja dimulai: {animals}, dibawa oleh {founders}.",

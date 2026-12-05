@@ -9,10 +9,7 @@
             "animals": "eläintä",
             "species": "lajia",
             "people": "ihmistä",
-            "figuresLabel": "Kyydissä nyt",
-            "how": "Näin Ark toimii",
-            "latest": "Uusimmat kyydissä",
-            "latestAria": "Lajit, jotka tulivat kyytiin viimeksi"
+            "how": "Näin Ark toimii"
         },
         "title": "Kuvaukset tuovat ne kyytiin. Askeleet pitävät ne hyvinvoivina.",
         "beginning": "Ark on vasta alussa: {animals}, tuojina {founders}.",

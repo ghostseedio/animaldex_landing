@@ -9,10 +9,7 @@
             "animals": "con vật",
             "species": "loài",
             "people": "người",
-            "figuresLabel": "Đang trên tàu",
-            "how": "Ark hoạt động thế nào",
-            "latest": "Mới lên tàu",
-            "latestAria": "Những loài lên tàu gần đây nhất"
+            "how": "Ark hoạt động thế nào"
         },
         "title": "Lượt chụp đưa chúng lên tàu. Các bước giúp chúng phát triển tốt.",
         "beginning": "Ark vừa mới bắt đầu: {animals}, do {founders} mang đến.",

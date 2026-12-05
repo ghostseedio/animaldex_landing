@@ -9,10 +9,7 @@
             "animals": "dyr",
             "species": "arter",
             "people": "personer",
-            "figuresLabel": "Om bord nu",
-            "how": "Sådan virker Ark",
-            "latest": "Senest om bord",
-            "latestAria": "De arter, der senest er kommet om bord"
+            "how": "Sådan virker Ark"
         },
         "title": "Fangster bringer dem om bord. Skridt får dem til at trives.",
         "beginning": "Ark er lige begyndt: {animals}, bragt af {founders}.",

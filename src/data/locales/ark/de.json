@@ -9,10 +9,7 @@
             "animals": "Tiere",
             "species": "Arten",
             "people": "Menschen",
-            "figuresLabel": "Jetzt an Bord",
-            "how": "So funktioniert die Ark",
-            "latest": "Zuletzt an Bord",
-            "latestAria": "Die Arten, die zuletzt an Bord kamen"
+            "how": "So funktioniert die Ark"
         },
         "title": "Aufnahmen bringen sie an Bord. Schritte lassen sie gedeihen.",
         "beginning": "Die Ark fängt gerade erst an: {animals}, gebracht von {founders}.",

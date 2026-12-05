@@ -425,14 +425,11 @@ export type ArkIntroWords = {
     /** "AnimalDex Ark": the page's heading in every language (what people search for). */
     title: string;
     tagline: string;
-    /** The figures' labels, under each live count. */
+    /** The figures' labels (How it works shows the live counts; the band no longer does). */
     animals: string;
     species: string;
     people: string;
-    figuresLabel: string;
     how: string;
-    latest: string;
-    latestAria: string;
 };
 
 export type ArkWords = {

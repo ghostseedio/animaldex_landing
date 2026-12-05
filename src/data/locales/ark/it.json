@@ -9,10 +9,7 @@
             "animals": "animali",
             "species": "specie",
             "people": "persone",
-            "figuresLabel": "A bordo ora",
-            "how": "Come funziona l'Ark",
-            "latest": "Ultimi a bordo",
-            "latestAria": "Le specie salite a bordo più di recente"
+            "how": "Come funziona l'Ark"
         },
         "title": "Le catture li portano a bordo. I passi li fanno prosperare.",
         "beginning": "L'Ark è appena all'inizio: {animals}, grazie a {founders}.",

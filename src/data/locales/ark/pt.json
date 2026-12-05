@@ -9,10 +9,7 @@
             "animals": "animais",
             "species": "espécies",
             "people": "pessoas",
-            "figuresLabel": "A bordo agora",
-            "how": "Como a Ark funciona",
-            "latest": "Últimos a bordo",
-            "latestAria": "As espécies que embarcaram mais recentemente"
+            "how": "Como a Ark funciona"
         },
         "title": "As capturas trazem os animais a bordo. Os passos os fazem prosperar.",
         "beginning": "A Ark está só começando: {animals}, graças a {founders}.",

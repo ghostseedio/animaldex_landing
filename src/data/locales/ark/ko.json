@@ -9,10 +9,7 @@
             "animals": "마리",
             "species": "종",
             "people": "명",
-            "figuresLabel": "지금 탑승 중",
-            "how": "Ark는 이렇게 움직여요",
-            "latest": "최근 탑승",
-            "latestAria": "가장 최근에 탑승한 종"
+            "how": "Ark는 이렇게 움직여요"
         },
         "title": "캡처로 탑승하고, 할 일로 건강하게 지내요",
         "beginning": "Ark가 이제 막 시작됐어요. {founders}이 데려온 {animals}가 있어요.",

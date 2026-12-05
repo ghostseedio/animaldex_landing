@@ -9,10 +9,7 @@
             "animals": "zwierząt",
             "species": "gatunków",
             "people": "osób",
-            "figuresLabel": "Teraz na pokładzie",
-            "how": "Jak działa Ark",
-            "latest": "Najnowsze na pokładzie",
-            "latestAria": "Gatunki, które najnowiej weszły na pokład"
+            "how": "Jak działa Ark"
         },
         "title": "Zdjęcia wprowadzają je na pokład. Kroki sprawiają, że rozkwitają.",
         "beginning": "Ark dopiero się zaczyna: {animals}. Przywiezione przez: {founders}.",

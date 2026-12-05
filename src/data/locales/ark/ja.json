@@ -9,10 +9,7 @@
             "animals": "匹",
             "species": "種",
             "people": "人",
-            "figuresLabel": "いま乗船中",
-            "how": "Arkのしくみ",
-            "latest": "最近の乗船",
-            "latestAria": "最近乗船した種"
+            "how": "Arkのしくみ"
         },
         "title": "キャプチャで乗り込み、ステップで元気に暮らします",
         "beginning": "Arkはまだ始まったばかりです。{founders}が{animals}を連れてきました。",

@@ -9,10 +9,7 @@
             "animals": "állat",
             "species": "faj",
             "people": "ember",
-            "figuresLabel": "Most a fedélzeten",
-            "how": "Így működik az Ark",
-            "latest": "Legújabbak a fedélzeten",
-            "latestAria": "A legutóbb fedélzetre lépett fajok"
+            "how": "Így működik az Ark"
         },
         "title": "Elkapással szállnak fel, lépésekkel maradnak jó formában.",
         "beginning": "Az Ark még csak most indul: {animals}, {founders} hozta.",

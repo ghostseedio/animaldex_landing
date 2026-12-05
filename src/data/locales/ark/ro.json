@@ -9,10 +9,7 @@
             "animals": "animale",
             "species": "specii",
             "people": "oameni",
-            "figuresLabel": "La bord acum",
-            "how": "Cum funcționează Ark",
-            "latest": "Cele mai noi la bord",
-            "latestAria": "Speciile care au urcat la bord cel mai recent"
+            "how": "Cum funcționează Ark"
         },
         "title": "Capturile le aduc la bord. Pașii le ajută să prospere.",
         "beginning": "Ark abia începe — {animals}, {founders}.",

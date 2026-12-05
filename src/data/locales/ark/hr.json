@@ -9,10 +9,7 @@
             "animals": "životinja",
             "species": "vrsta",
             "people": "ljudi",
-            "figuresLabel": "Sada na brodu",
-            "how": "Kako Ark radi",
-            "latest": "Najnoviji na brodu",
-            "latestAria": "Vrste koje su se najnovije ukrcale"
+            "how": "Kako Ark radi"
         },
         "title": "Ulovi ih ukrcavaju. Koraci im pomažu da napreduju.",
         "beginning": "Ark tek počinje: {animals}. Tko ih je doveo: {founders}.",

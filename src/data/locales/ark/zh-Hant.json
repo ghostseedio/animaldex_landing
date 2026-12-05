@@ -9,10 +9,7 @@
             "animals": "隻動物",
             "species": "個物種",
             "people": "人",
-            "figuresLabel": "此刻在船上",
-            "how": "Ark 如何運作",
-            "latest": "最新登船",
-            "latestAria": "最近登船的物種"
+            "how": "Ark 如何運作"
         },
         "title": "捕獲讓牠們登船，每一步讓牠們茁壯成長",
         "beginning": "Ark 才剛剛開始：{animals}，由{founders}帶來。",

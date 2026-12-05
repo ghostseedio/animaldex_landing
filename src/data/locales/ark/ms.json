@@ -9,10 +9,7 @@
             "animals": "haiwan",
             "species": "spesies",
             "people": "orang",
-            "figuresLabel": "Di atas kapal kini",
-            "how": "Cara Ark berfungsi",
-            "latest": "Terbaru naik",
-            "latestAria": "Spesies yang paling baru naik ke kapal"
+            "how": "Cara Ark berfungsi"
         },
         "title": "Tangkapan membawa mereka naik. Langkah memastikan mereka berkembang baik.",
         "beginning": "Ark baru bermula: {animals}, dibawa oleh {founders}.",

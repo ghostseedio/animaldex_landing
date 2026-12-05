@@ -9,10 +9,7 @@
             "animals": "animals",
             "species": "espècies",
             "people": "persones",
-            "figuresLabel": "Ara a bord",
-            "how": "Com funciona l'Ark",
-            "latest": "Últims a bord",
-            "latestAria": "Les espècies que han pujat a bord més recentment"
+            "how": "Com funciona l'Ark"
         },
         "title": "Les captures els porten a bord. Els passos els fan prosperar.",
         "beginning": "L'Ark tot just comença: {animals}, de la mà de {founders}.",

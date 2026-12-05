@@ -63,10 +63,18 @@ test("on a phone the chrome is slim (at least 80% of the screen is world): one b
     const tools = read(`${dir}ark-world-tools.tsx`);
     const hud = read(`${dir}ark-population-hud.tsx`);
     const loader = read(`${dir}ark-loader.tsx`);
-    // The band: the name and the figures (the line and the ticker from md up).
-    assert.match(intro, /ARK_INTRO_HEIGHT = "\[--ark-intro-h:2\.75rem\] md:/);
-    assert.match(intro, /\[grid-template-areas:'title_figures'\] md:/);
-    assert.match(intro, /className="hidden h-7 min-w-0 items-center \[grid-area:latest\] md:flex"/);
+    // The band: none over the world (the owner, 12-05: "this entire top bar could be put into the main menu"): the heading and
+    // its line for crawlers and screen readers only, the figures and "How the Ark works" in the site's menu; no ticker.
+    assert.match(intro, /ARK_INTRO_HEIGHT = "\[--ark-intro-h:0px\]"/);
+    assert.match(intro, /<h1 id="ark-title" className="sr-only">\{words\.title\}<\/h1>/);
+    assert.match(intro, /<ArkMenuFill title=\{words\.title\} how=\{words\.how\} howHref=\{howHref\} figures=\{figures\} \/>/);
+    assert.doesNotMatch(intro, /figures\.map|ARK_TICKER_SLOT|id="ark-ticker"|<Link /);
+    const header = read("src/app/[locale]/(composited)/_components/header.tsx");
+    assert.match(header, /<HeaderArkButton \/>\s*<LocaleToggle/, "from xl up: a button beside the language switch");
+    assert.match(header, /<HeaderArkSection \/>\s*<HeaderMobileNav/, "the phone drawer: the Ark's section first");
+    const menu = read("src/app/[locale]/(composited)/_components/header-ark-section.tsx");
+    assert.match(menu, /if \(!state\) return null;[\s\S]*if \(!state\) return null;/, "off the Ark, nothing in the menu");
+    assert.match(menu, /return \(\) => setArkMenu\(null\);/, "leaving the Ark empties it");
     // Who is aboard folded beside the toolbar, under it only when open.
     assert.match(tools, /className="pointer-events-none col-span-1 row-start-1 flex/);
     assert.match(hud, /const place = open \? "col-span-2 row-start-2 justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";/);

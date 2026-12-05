@@ -9,10 +9,7 @@
             "animals": "djur",
             "species": "arter",
             "people": "personer",
-            "figuresLabel": "Ombord nu",
-            "how": "Så fungerar Ark",
-            "latest": "Senast ombord",
-            "latestAria": "Arterna som senast kom ombord"
+            "how": "Så fungerar Ark"
         },
         "title": "Fångster tar dem ombord. Steg får dem att trivas.",
         "beginning": "Ark har precis börjat: {animals}, tagna hit av {founders}.",

@@ -9,10 +9,7 @@
             "animals": "hayvan",
             "species": "tür",
             "people": "kişi",
-            "figuresLabel": "Şu an gemide",
-            "how": "Ark nasıl çalışır",
-            "latest": "Son gelenler",
-            "latestAria": "Gemiye en son binen türler"
+            "how": "Ark nasıl çalışır"
         },
         "title": "Yakalamalar onları gemiye bindirir. Adımlar serpilmelerini sağlar.",
         "beginning": "Ark daha yeni başlıyor: {founders} tarafından getirilen {animals}.",

@@ -9,10 +9,7 @@
             "animals": "hayop",
             "species": "species",
             "people": "tao",
-            "figuresLabel": "Nakasakay ngayon",
-            "how": "Paano gumagana ang Ark",
-            "latest": "Pinakabagong sakay",
-            "latestAria": "Ang mga species na pinakabagong sumakay"
+            "how": "Paano gumagana ang Ark"
         },
         "title": "Isinasakay sila ng mga kuha. Pinapanatili silang masigla ng mga hakbang.",
         "beginning": "Nagsisimula pa lang ang Ark: {animals}, dinala ng {founders}.",

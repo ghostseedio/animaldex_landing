@@ -7,6 +7,7 @@ import HeaderMenu from "@/app/[locale]/(composited)/_components/header-menu";
 import HeaderAuthLink, {HeaderAccountButton} from "@/app/[locale]/(composited)/_components/header-auth-link";
 import HeaderMobileNav from "@/app/[locale]/(composited)/_components/header-mobile-nav";
 import HeaderTalkLink from "@/app/[locale]/(composited)/_components/header-talk-link";
+import {HeaderArkButton, HeaderArkSection} from "@/app/[locale]/(composited)/_components/header-ark-section";
 import BrandLockup from "@/components/brand/brand-lockup";
 import {
     START_COLLECTION_HREF,
@@ -68,6 +69,8 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                     mobileNavigationLabel={t("mobileNavigation")}
                     actions={(
                         <>
+                            {/* On /ark only: its band (figures, How it works) behind one button (the owner, 12-05). */}
+                            <HeaderArkButton />
                             <LocaleToggle currentLocale={locale} label={t("language")} />
                             <ThemeToggle toLightLabel={t("themeToLight")} toDarkLabel={t("themeToDark")} />
                             <HeaderAuthLink signInLabel={t("signIn")} myAnimalsLabel={t("myAnimals")} />
@@ -94,12 +97,16 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                         </div>
                     )}
                     mobileLinks={(
+                        <>
+                        {/* On /ark only: its band, the drawer's first section (the owner, 12-05). */}
+                        <HeaderArkSection />
                         <HeaderMobileNav
                             topLinks={navLinks}
                             sections={[]}
                             moreTitle={t("moreNav")}
                             moreGroups={[]}
                         />
+                        </>
                     )}
                     mobileAuth={<HeaderAuthLink signInLabel={t("signIn")} myAnimalsLabel={t("myAnimals")} mobile />}
                 >

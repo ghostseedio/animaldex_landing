@@ -4456,10 +4456,7 @@
       "animals": "animals",
       "species": "species",
       "people": "people",
-      "figuresLabel": "Aboard now",
-      "how": "How the Ark works",
-      "latest": "Latest aboard",
-      "latestAria": "The species that most recently came aboard"
+      "how": "How the Ark works"
     },
     "title": "Captures bring them aboard. Steps keep them thriving.",
     "beginning": "The Ark is just beginning: {animals}, brought by {founders}.",

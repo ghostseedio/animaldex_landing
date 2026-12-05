@@ -9,10 +9,7 @@
             "animals": "zvířat",
             "species": "druhů",
             "people": "lidí",
-            "figuresLabel": "Teď na palubě",
-            "how": "Jak Ark funguje",
-            "latest": "Nejnovější na palubě",
-            "latestAria": "Druhy, které na palubu přišly naposledy"
+            "how": "Jak Ark funguje"
         },
         "title": "Úlovky je přivádějí na palubu. Kroky jim pomáhají prosperovat.",
         "beginning": "Ark teprve začíná: {animals}. Kdo je přivedl: {founders}.",
