@@ -35,3 +35,27 @@ test("the port keeps every wrapper the GLSL foliage has (press, bare rounds, gra
     for (const column of ["arkM0", "arkM1", "arkM2", "arkM3"]) assert.match(port, new RegExp(`list\\("${column}"\\)`));
     assert.doesNotMatch(port, /instanceMatrix|attribute\("arkM/);
 });
+
+// The library trees (asset-trees.ts windMaterial), "vegetation:asset-tree": their leaves' cut-out in the picture and the
+// shadow (unported, every leaf card drew and cast whole: one solid near-black shadow per crown).
+const tree = read("src/ark-scene/gpu/webgpu/ports/vegetation/asset-tree.ts");
+
+test("the library trees' material hands itself to its port, and the WebGPU build registers it", () => {
+    assert.match(read("src/ark-scene/asset-trees.ts"), /return gpuPort\("vegetation:asset-tree", material, \{doubleSided, near, conifer\}\);/);
+    assert.match(read("src/ark-scene/gpu/webgpu/register.ts"), /import "@\/ark-scene\/gpu\/webgpu\/ports\/vegetation\/asset-tree";/);
+    assert.match(tree, /registerGpuPort<AssetTreePortOptions>\("vegetation:asset-tree"/);
+    assert.match(tree, /if \(material\.userData\.arkAssetTreePorted\) return material;/);
+});
+
+test("the tree port cuts its leaves by the atlas in the picture and in the shadow, as the GLSL and leafDepthMaterial", () => {
+    const glsl = read("src/ark-scene/asset-trees.ts");
+    // (The GLSL's cut: the same threshold and the same code in the vertex colour's alpha.)
+    assert.match(glsl, /arkLeafTexel\.a < \$\{LEAF_CUT\.toFixed\(2\)\}\) discard;/);
+    assert.match(glsl, /float arkCode = floor\(color\.a \* 255\.0 \+ 0\.5\);/);
+    assert.match(tree, /attribute\("color", "vec4"\)\.w\.mul\(255\)\.add\(0\.5\)/);
+    assert.match(tree, /If\(texd\.greaterThan\(0\.5\)\.and\(leafTexel\.a\.lessThan\(LEAF_CUT\)\), \(\) => \{\s*Discard\(\);/);
+    assert.match(tree, /material\.shadowNode = cutoutShadow\(/);
+    // Opaque: the colour's alpha is the leaf code, never an opacity.
+    assert.match(tree, /return vec4\(c, 1\);/);
+    assert.match(tree, /material\.vertexColors = false;/);
+});

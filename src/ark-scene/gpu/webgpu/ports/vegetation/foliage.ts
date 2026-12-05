@@ -47,8 +47,23 @@ const clear = arrayOf(ARK_GRASS_CLEAR, "vec4");
 const clearCount = uniform(0).onRenderUpdate(() => ARK_GRASS_CLEAR_COUNT.value) as unknown as N;
 const grazed = arrayOf(ARK_GRAZED, "float");
 
+/** near-fade.ts ARK_NEAR_FADE_CLIP (inside a fragment Fn): beside the lens, dissolved by a screen-space dither. */
+export function nearFadeDiscard() {
+    const away = length(positionView);
+    const keep = smoothstep(arkNearFade.x, arkNearFade.y, away).toVar();
+    If(arkNearCone.x.greaterThan(0), () => {
+        const off = length(positionView.xy).div(max(positionView.z.negate(), 1e-3));
+        const inside = float(1).sub(smoothstep(arkNearCone.x.mul(0.7), arkNearCone.x, off));
+        keep.assign(min(keep, mix(1, smoothstep(arkNearCone.y, arkNearCone.z, away), inside)));
+    });
+    const dither = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+    If(keep.lessThan(0.999).and(keep.lessThanEqual(dither)), () => {
+        Discard();
+    });
+}
+
 /** ARK_GUST_GLSL's arkGustAt and arkGustiness (glsl.ts). */
-const gustAt = (xz: N, wind: N, time: N): N => {
+export const gustAt = (xz: N, wind: N, time: N): N => {
     const down = wind.div(max(length(wind), 1e-3));
     const along = dot(xz, down);
     const across = dot(xz, vec2(down.y.negate(), down.x));
@@ -57,7 +72,7 @@ const gustAt = (xz: N, wind: N, time: N): N => {
 };
 /** A node built with the builder in hand (r170 calls a Fn without inputs with the builder first). */
 const built = <B>(f: (builder: B) => unknown): N => (Fn(f as never) as unknown as () => N)();
-const gustiness = (wind: N): N => smoothstep(0.5, 1.6, length(wind)).mul(0.9).add(0.1) as N;
+export const gustiness = (wind: N): N => smoothstep(0.5, 1.6, length(wind)).mul(0.9).add(0.1) as N;
 
 registerGpuPort<FoliagePortOptions>("vegetation:foliage", (target, options) => {
     const material = target as MeshStandardNodeMaterial & {customProgramCacheKey: () => string; defines?: Record<string, unknown>};
@@ -171,17 +186,7 @@ registerGpuPort<FoliagePortOptions>("vegetation:foliage", (target, options) => {
     // MARK: The cards' near fade (near-fade.ts ARK_NEAR_FADE_CLIP)
     if (options.cards) {
         material.opacityNode = Fn(() => {
-            const away = length(positionView);
-            const keep = smoothstep(arkNearFade.x, arkNearFade.y, away).toVar();
-            If(arkNearCone.x.greaterThan(0), () => {
-                const off = length(positionView.xy).div(max(positionView.z.negate(), 1e-3));
-                const inside = float(1).sub(smoothstep(arkNearCone.x.mul(0.7), arkNearCone.x, off));
-                keep.assign(min(keep, mix(1, smoothstep(arkNearCone.y, arkNearCone.z, away), inside)));
-            });
-            const dither = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
-            If(keep.lessThan(0.999).and(keep.lessThanEqual(dither)), () => {
-                Discard();
-            });
+            nearFadeDiscard();
             return materialOpacity;
         })() as never;
     }

@@ -20,3 +20,5 @@ import "@/ark-scene/gpu/webgpu/ports/surfaces/strata-rock";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/town-water";
 // Lane RIG-FIX: the island's trees, shrubs, ferns and grass (vegetation.ts foliageMaterial, with the press, clear and grazing).
 import "@/ark-scene/gpu/webgpu/ports/vegetation/foliage";
+// Lane RIG-FIX: the library trees (asset-trees.ts windMaterial): their leaves' cut-out in the picture and the shadow.
+import "@/ark-scene/gpu/webgpu/ports/vegetation/asset-tree";

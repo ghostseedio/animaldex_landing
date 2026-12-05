@@ -32,6 +32,7 @@ import {arkWildWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
 import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setTreeDetailResolver, TreeCells, treeDetailHeld, treeDetailMost, treeDetailVersion} from "@/ark-scene/tree-detail";
 import {holdTransform} from "@/ark-scene/held-transform";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 /** Every instance's colour before its first tint (what `setColorAt` fills a new colour list with). */
@@ -341,7 +342,8 @@ float arkBarkH = 0.0;`)
     }`);
         }
     };
-    return material;
+    // WEBGPU: the same in TSL (`gpu/webgpu/ports/vegetation/asset-tree.ts`); the material itself on WebGL.
+    return gpuPort("vegetation:asset-tree", material, {doubleSided, near, conifer});
 }
 
 export class AssetTrees {
