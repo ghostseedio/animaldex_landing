@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} is zijn thuis kwijt: zijn bos is gekapt",
             "deathUnknownOther": "{animals}: {count} stierven, oorzaak onbekend",
             "closeCall": "{aAnimal} was bijna dood. De oorzaak is onbekend. Het liep goed af",
+            "bloodMeal": "{aAnimal} heeft {aOther} gestoken",
             "courtingAgain": "{aAnimal} baltst weer voor zijn partner",
             "contestWon": "{aAnimal} won een gevecht met een rivaal",
             "contestRut": "{aAnimal} won een bronstgevecht",

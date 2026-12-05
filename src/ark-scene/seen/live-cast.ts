@@ -44,7 +44,9 @@ const KEEP: Record<ArkEventReplay["kind"], {live: number; standIn: number}> = {
     courting: {live: 90, standIn: 5 * 60},
     contest: {live: 90, standIn: 5 * 60},
     // (GROWTH v4: the recorder's only; the schedule acts it, nothing to keep.)
-    bout: {live: 0, standIn: 0}
+    bout: {live: 0, standIn: 0},
+    // (BLOOD MEALS: replayable, not seen-acted: kept while she flies in and feeds.)
+    bite: {live: 150, standIn: 5 * 60}
 };
 
 export type ArkSeenGroup = {

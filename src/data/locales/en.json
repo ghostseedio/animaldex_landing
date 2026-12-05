@@ -4881,6 +4881,7 @@
       "deathOther": "{count} {animals} died of old age",
       "deathPeacefulOther": "{count} {animals} died peacefully of old age",
       "courting": "{aAnimal} is courting",
+      "bloodMeal": "{aAnimal} bit {aOther}",
       "courtingAgain": "{aAnimal} is courting its mate again",
       "contestWon": "{aAnimal} won a contest with a rival",
       "contestRut": "{aAnimal} won a rut contest",

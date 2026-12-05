@@ -26,13 +26,14 @@ import type {ArkCastRecord} from "@/ark-scene/replay/cast";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {escapeHearts, escapeWounded} from "@/ark-scene/live/escape-lines";
 import {contestActs, courtActs, type ContestRecord, type CourtRecord} from "@/ark-scene/live/court-lines";
+import {biteActs, type BiteRecord} from "@/ark-scene/live/bite-lines";
 import {arkEventRows, decodeArkEvents, decodeArkMealEncounter, planArkReplay, type ArkAct, type ArkEvent, type ArkEventAnimal, type ArkMealEncounter} from "@/lib/ark-life";
 
-export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released", "courting", "contest", "bout"] as const;
+export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released", "courting", "contest", "bout", "bite"] as const;
 export type ArkReplayKind = (typeof ARK_REPLAY_KINDS)[number];
 
 /** The server's kinds a replay can be made of, and the replay each is. */
-const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released", courting: "courting", contest: "contest"};
+const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released", courting: "courting", contest: "contest", blood_meal: "bite"};
 /** Not written by the server yet: the rows are the harness's (and the shape provisional). */
 const PROVISIONAL = new Set<ArkReplayKind>(["last_stand", "released"]);
 
@@ -40,7 +41,7 @@ export function isArkReplayKind(value: unknown): value is ArkReplayKind {
     return typeof value === "string" && (ARK_REPLAY_KINDS as readonly string[]).includes(value);
 }
 
-export type ArkReplayRole = "pair" | "parent" | "young" | "subject" | "last" | "predator" | "prey" | "rival";
+export type ArkReplayRole = "pair" | "parent" | "young" | "subject" | "last" | "predator" | "prey" | "rival" | "host";
 
 export type ArkReplayMember = {role: ArkReplayRole; record: ArkCastRecord; /** In the Ark's read now (else it stands in). */ aboard: boolean};
 
@@ -65,6 +66,8 @@ export type ArkReplayFeed = {
      * fed; the clock pinned to it, the pair meets and plays or spars as it does for every viewer at that time.
      */
     bout?: {recipe: string; activity: "playing" | "sparring"; t1: number};
+    /** BLOOD MEALS: a mosquito's bite (`live-bites.ts`), its live row's act (`bite-lines.ts`): she flies to her host, feeds, leaves. */
+    bites?: BiteRecord[];
     /** A release: the animal comes ashore at its wild home with the entrance an arrival has; `from`: its record in the zoo it left. */
     release?: {id: string; from: ArkCastRecord | null};
 };
@@ -290,6 +293,14 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             const rivals = (contest?.rivals ?? []).map(recordOf).filter((record): record is ArkCastRecord => Boolean(record));
             if (!contest || !winner || !rivals.length) return none("does not name the winner and a rival");
             return {...base, t0: contest.t0, cast: [member("subject", winner), ...rivals.map((record) => member("rival", record))], marks: [], feed: {contests: [contest]}};
+        }
+        case "bite": {
+            // BLOOD MEALS: her flight to her host, the meal and her leaving, as the live world acts the row (the same key).
+            const bite = biteActs([row], 0)[0];
+            const mosquito = bite ? recordOf(bite.mosquito) : null;
+            const host = bite ? recordOf(bite.host) : null;
+            if (!bite || !mosquito || !host) return none("does not name the mosquito and her host");
+            return {...base, t0: bite.t0, cast: [member("subject", mosquito), member("host", host)], marks: [], feed: {bites: [bite]}};
         }
         case "bout":
             // (No row of the log is a bout: `planArkBoutReplay`.)

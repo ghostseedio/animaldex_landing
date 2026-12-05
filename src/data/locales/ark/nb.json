@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} mistet hjemmet sitt: skogen ble hugget ned",
             "deathUnknownOther": "{animals}: {count} døde, ukjent årsak",
             "closeCall": "{aAnimal} var nær ved å dø. Årsaken er ukjent. Men det gikk bra",
+            "bloodMeal": "{aAnimal} stakk {aOther}",
             "courtingAgain": "{aAnimal} kurtiserer maken sin igjen",
             "contestWon": "{aAnimal} vant en kamp mot en rival",
             "contestRut": "{aAnimal} vant en brunstkamp",

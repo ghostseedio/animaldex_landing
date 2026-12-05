@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} elvesztette az otthonát: kivágták az erdejét",
             "deathUnknownOther": "{animals}: {count} elpusztult, az ok ismeretlen",
             "closeCall": "{aAnimal} közel járt a halálhoz. Az ok ismeretlen. Túlélte",
+            "bloodMeal": "{aAnimal} megcsípte: {aOther}",
             "courtingAgain": "{aAnimal} újra udvarol a párjának",
             "contestWon": "{aAnimal} megnyert egy küzdelmet egy riválissal",
             "contestRut": "{aAnimal} megnyert egy párzási küzdelmet",

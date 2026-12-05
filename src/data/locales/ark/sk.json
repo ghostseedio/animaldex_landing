@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} stráca domov: vyrúbali les, v ktorom žije",
             "deathUnknownOther": "{animals}: umiera {count}, príčina nie je známa",
             "closeCall": "{aAnimal}: smrť bola na dosah. Príčina nie je známa. Všetko dobre dopadlo",
+            "bloodMeal": "{aAnimal} uštipol, obeť: {aOther}",
             "courtingAgain": "{aAnimal} sa znovu dvorí svojej partnerke",
             "contestWon": "{aAnimal} vyhráva súboj so sokom",
             "contestRut": "{aAnimal} vyhráva súboj v ruji",

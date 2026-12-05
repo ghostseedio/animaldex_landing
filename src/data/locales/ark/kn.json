@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} ತನ್ನ ಮನೆಯನ್ನು ಕಳೆದುಕೊಂಡಿದೆ: ಅದರ ಕಾಡನ್ನು ಕಡಿಯಲಾಯಿತು",
             "deathUnknownOther": "{count} {animals} ಸತ್ತವು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ",
             "closeCall": "{aAnimal} ಸಾವಿನ ಅಂಚಿಗೆ ಬಂದಿತು. ಕಾರಣ ತಿಳಿದಿಲ್ಲ. ಆದರೂ ಬದುಕುಳಿಯಿತು",
+            "bloodMeal": "{aAnimal} {aOther} ಅನ್ನು ಕಚ್ಚಿತು",
             "courtingAgain": "{aAnimal} ಮತ್ತೆ ತನ್ನ ಸಂಗಾತಿಯನ್ನು ಓಲೈಸುತ್ತಿದೆ",
             "contestWon": "{aAnimal} ಪ್ರತಿಸ್ಪರ್ಧಿಯೊಂದಿಗಿನ ಹೋರಾಟದಲ್ಲಿ ಗೆದ್ದಿತು",
             "contestRut": "{aAnimal} ಸಂತಾನ ಋತುವಿನ ಹೋರಾಟದಲ್ಲಿ ಗೆದ್ದಿತು",

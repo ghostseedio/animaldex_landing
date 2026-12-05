@@ -491,6 +491,7 @@
             "lostHome": "Nawalan ng tahanan ang {aAnimal}: pinutol ang kagubatan nito",
             "deathUnknownOther": "{count} {animals} ang namatay, hindi alam ang sanhi",
             "closeCall": "{aAnimal} ay muntik nang mamatay. Hindi alam ang sanhi. Nakaligtas ito",
+            "bloodMeal": "Kinagat ng {aAnimal} ang {aOther}",
             "courtingAgain": "{aAnimal} ang muling nanliligaw sa kapareha nito",
             "contestWon": "{aAnimal} ang nanalo sa labanan sa isang karibal",
             "contestRut": "{aAnimal} ang nanalo sa labanan sa panahon ng pagpaparami",

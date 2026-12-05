@@ -25,6 +25,7 @@
 
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
+import {biteActs, biteItems, biteText} from "@/ark-scene/live/bite-lines";
 import {arkEventRows, decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -67,7 +68,7 @@ export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay
 /** V1: the server's kinds that are acted with a cast (`seen/live-cast.ts` ARK_SEEN_KINDS; here so nothing of `seen/` loads until one comes). */
 // (ARK-MATING-SHOWN: and `laid`, for its clutch's countdown on the mother: `seen/index.ts` eggs.)
 // (KILLCAM: and `courting` and `contest`, kept by `seen/` for a past line's replay only: the live cast never acts them.)
-const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction", "laid", "courting", "contest"]);
+const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction", "laid", "courting", "contest", "blood_meal"]);
 /** BROODS: the brood read (`/api/ark/broods`): asked a little after the log starts, then this often while the server's switch is on; rarely while it is off. */
 const BROODS_FIRST_MS = 6_000;
 const BROODS_EVERY_MS = 2 * 60_000;
@@ -275,7 +276,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -370,9 +371,9 @@ export class ArkLive {
         for (const item of items) {
             const t = at(String(item.id));
             if (!Number.isFinite(t) || item.source !== "server") continue;
-            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped" || item.say === "courting" || item.say === "contest";
+            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped" || item.say === "courting" || item.say === "contest" || item.say === "bloodMeal";
             // (SEE-IT: a meal's line stays through its chase and the first of its eating; a mating's through its act and after.)
-            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : item.say === "courting" || item.say === "contest" ? 60 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
+            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : item.say === "bloodMeal" ? 90 : item.say === "courting" || item.say === "contest" ? 60 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
             if (until > now) item.stay = until - now;
         }
         return items;
@@ -785,6 +786,18 @@ export class ArkLive {
                 // (A scene without it: the log says it all the same.)
             }
         }
+        // BLOOD MEALS (`bite-lines.ts`): said, and acted in the live world (`live-bites.ts`).
+        const bites = this.staying(biteItems(raw, from, (key) => this.said.has(key)), (id) => Date.parse(String(rowsIn.find((row) => row && `event:${String(row.id)}` === id)?.at ?? "")));
+        for (const item of bites) this.remember(item.id);
+        if (bites.length) this.push(bites);
+        const biting = biteActs(raw, from);
+        if (biting.length) {
+            try {
+                this.options.scene()?.addBites?.(biting);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        }
         // WOUNDED STRIKE (lane STRUGGLE): a `wounded` record with a strike, acted (`wounded-strike.ts`); none without one.
         const strikes = woundedStrikesFrom(raw, from, arkActStart);
         if (strikes.length) {
@@ -1145,7 +1158,7 @@ export class ArkLive {
         // a courtship's and a contest's record line too; when it ends the view is back where it was and the live acts it
         // let go of are handed back (`refeed`).
         const say = (line as Partial<ArkLiveLine>).say;
-        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "extinction" || say === "escaped" || say === "courting" || say === "contest")) {
+        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "extinction" || say === "escaped" || say === "courting" || say === "contest" || say === "bloodMeal")) {
             const eventId = String(line.id).replace(/^event:/, "");
             const text = (() => {
                 try {

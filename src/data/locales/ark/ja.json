@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal}がすみかを失いました: 森が切り倒されました",
             "deathUnknownOther": "{animals}が{count}匹死にました。原因は不明です",
             "closeCall": "{aAnimal}は死にかけました。原因は不明です。なんとか持ちこたえました",
+            "bloodMeal": "{aAnimal}が{aOther}を刺しました",
             "courtingAgain": "{aAnimal}が再びつがいの相手に求愛しています",
             "contestWon": "{aAnimal}がライバルとの争いに勝ちました",
             "contestRut": "{aAnimal}が繁殖期の争いに勝ちました",

@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal}失去了家：它的森林被砍伐了",
             "deathUnknownOther": "{count} 只{animals}死了，原因不明",
             "closeCall": "{aAnimal}差点死掉。原因不明。最后挺过来了",
+            "bloodMeal": "{aAnimal}叮了{aOther}",
             "courtingAgain": "{aAnimal}又在向伴侣求偶",
             "contestWon": "{aAnimal}在与对手的争斗中获胜",
             "contestRut": "{aAnimal}在发情期争斗中获胜",

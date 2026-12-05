@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} menetti kotinsa: sen metsä kaadettiin",
             "deathUnknownOther": "{animals}: {count} kuoli, syy ei tiedossa",
             "closeCall": "{aAnimal} oli lähellä kuolemaa. Syy ei ole tiedossa. Selvisi kuitenkin",
+            "bloodMeal": "{aAnimal} pisti: {aOther}",
             "courtingAgain": "{aAnimal} kosiskelee taas kumppaniaan",
             "contestWon": "{aAnimal} voitti kamppailun kilpailijaa vastaan",
             "contestRut": "{aAnimal} voitti kiima-ajan kamppailun",

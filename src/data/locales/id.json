@@ -4931,6 +4931,7 @@
       "deathOther": "{count} {animals} mati karena usia tua",
       "deathPeacefulOther": "{count} {animals} meninggal dengan tenang karena usia tua",
       "courting": "{aAnimal} sedang merayu pasangan",
+      "bloodMeal": "{aAnimal} menggigit {aOther}",
       "courtingAgain": "{aAnimal} kembali merayu pasangannya",
       "contestWon": "{aAnimal} memenangi pertarungan dengan saingan",
       "contestRut": "{aAnimal} memenangi pertarungan musim kawin",

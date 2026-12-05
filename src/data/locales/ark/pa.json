@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} ਦਾ ਘਰ ਖੁੱਸ ਗਿਆ: ਇਸ ਦਾ ਜੰਗਲ ਕੱਟ ਦਿੱਤਾ ਗਿਆ",
             "deathUnknownOther": "{count} {animals} ਮਰ ਗਏ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ",
             "closeCall": "{aAnimal} ਦੀ ਜਾਨ ਖ਼ਤਰੇ ਵਿੱਚ ਪੈ ਗਈ ਸੀ। ਕਾਰਨ ਪਤਾ ਨਹੀਂ ਹੈ। ਪਰ ਜਾਨ ਬਚ ਗਈ",
+            "bloodMeal": "{aAnimal} ਨੇ {aOther} ਨੂੰ ਕੱਟਿਆ",
             "courtingAgain": "{aAnimal} ਫਿਰ ਆਪਣੇ ਸਾਥੀ ਨੂੰ ਰਿਝਾ ਰਿਹਾ ਹੈ",
             "contestWon": "{aAnimal} ਨੇ ਵਿਰੋਧੀ ਨਾਲ ਮੁਕਾਬਲਾ ਜਿੱਤਿਆ",
             "contestRut": "{aAnimal} ਨੇ ਪ੍ਰਜਨਨ-ਰੁੱਤ ਦਾ ਮੁਕਾਬਲਾ ਜਿੱਤਿਆ",

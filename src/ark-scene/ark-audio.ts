@@ -29,6 +29,7 @@
 
 import {finalStatus, ModelFileError, readIsFinal, retrySeconds} from "@/ark-scene/model-files";
 import {blendLoopSeam} from "@/ark-scene/ambient-beds";
+import {radialSpeed, whineDoppler, whineLevel, WHINE_HEARD, WHINE_REF} from "@/lib/ark-whine";
 import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
 import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
 import {FX_TIERS, SPLASH_HEARD, STEP_HEARD, SYNTH_CREDIT, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
@@ -83,6 +84,8 @@ export type ArkAudioFrame = {
     underwater?: boolean;
     /** PERF 12-04: steps, splashes, paddling and shake-offs to make (`ark-footsteps.ts`), each at its own shared moment. */
     fx?: ReadonlyArray<ArkFxSound>;
+    /** BLOOD MEALS: mosquitoes on the wing near the camera, each her wingbeat's fundamental (`ark-whine.ts` whineHz). */
+    whines?: ReadonlyArray<{id: string; x: number; y: number; z: number; hz: number}>;
 };
 
 export type ArkAudioOptions = {
@@ -111,6 +114,12 @@ const CALL_LEVEL = 0.9;
 const FX_LEVEL = 0.7;
 
 type FxVoice = {ends: number; loudness: number; steered: boolean; stop: () => void};
+/** A mosquito's whine, sustained while she flies in hearing (`ark-whine.ts`). */
+type WhineVoice = {osc: OscillatorNode; lfo: OscillatorNode | null; gain: GainNode; pan: StereoPannerNode | null; distance: number; at: number};
+/** The whines sit under the calls: a thin, close sound. */
+const WHINE_LEVEL = 0.32;
+/** At most this many at once (the nearest). */
+const WHINE_VOICES = 3;
 
 type Voice = {source: AudioBufferSourceNode; gain: GainNode; starts: number; ends: number; mood: ArkCallMood; loudness: number; animalId: string; priority: number};
 /** A scheduled calm call's place in the cap: under every context call. */
@@ -157,6 +166,7 @@ export class ArkAudio {
     private readonly queue: Array<() => Promise<void>> = [];
     private inflight = 0;
     private readonly voices = new Set<Voice>();
+    private readonly whines = new Map<string, WhineVoice>();
     private readonly beds = new Map<string, Bed>();
     private readonly started = new Set<string>();
     private scheduledTo = 0;
@@ -412,6 +422,7 @@ export class ArkAudio {
             if (ctx.currentTime > voice.ends + 0.05) this.voices.delete(voice);
         });
         this.retireBeds(ctx.currentTime);
+        this.stepWhines(this.on && !this.hidden ? frame.whines ?? [] : [], frame.listener);
         if (!this.on || this.hidden) {
             this.scheduledTo = nowMs + LOOKAHEAD_MS;
             return;
@@ -508,6 +519,68 @@ export class ArkAudio {
         if (this.bedBus && Math.abs(duck - this.duck) > 0.01) {
             this.bedBus.gain.setTargetAtTime(duck, t, duck < this.duck ? 0.03 : 0.35);
             this.duck = duck;
+        }
+    }
+
+    /**
+     * BLOOD MEALS: each mosquito on the wing in hearing a sustained voice (a sawtooth at her wingbeat, softened, with a
+     * slight flutter), its loudness, pan and Doppler-ish pitch followed every frame; out of hearing, faded and stopped.
+     */
+    private stepWhines(list: ReadonlyArray<{id: string; x: number; y: number; z: number; hz: number}>, listener: ArkListener) {
+        const ctx = this.ctx!;
+        const t = ctx.currentTime;
+        const heard = list
+            .map((w) => ({w, mix: listenerMix(listener, w.x, w.y, w.z, WHINE_REF, WHINE_HEARD)}))
+            .filter((h) => h.mix.distance < WHINE_HEARD)
+            .sort((a, b) => a.mix.distance - b.mix.distance)
+            .slice(0, WHINE_VOICES);
+        const keep = new Set(heard.map((h) => h.w.id));
+        this.whines.forEach((voice, id) => {
+            if (keep.has(id)) return;
+            voice.gain.gain.setTargetAtTime(0, t, 0.08);
+            try {
+                voice.osc.stop(t + 0.5);
+                voice.lfo?.stop(t + 0.5);
+            } catch {
+                // Done.
+            }
+            this.whines.delete(id);
+        });
+        if (typeof ctx.createOscillator !== "function") return;
+        for (const {w, mix} of heard) {
+            let voice = this.whines.get(w.id);
+            if (!voice) {
+                const osc = ctx.createOscillator();
+                osc.type = "sawtooth";
+                osc.frequency.value = w.hz;
+                const soften = typeof ctx.createBiquadFilter === "function" ? ctx.createBiquadFilter() : null;
+                if (soften) {
+                    soften.type = "lowpass";
+                    soften.frequency.value = 2600;
+                }
+                const gain = ctx.createGain();
+                gain.gain.value = 0;
+                const pan = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+                (soften ? osc.connect(soften).connect(gain) : osc.connect(gain));
+                if (pan) gain.connect(pan).connect(this.muffle!);
+                else gain.connect(this.muffle!);
+                // (Her wingbeat wavers a little, a few times a second.)
+                const lfo = ctx.createOscillator();
+                lfo.frequency.value = 5 + (w.hz % 3);
+                const depth = ctx.createGain();
+                depth.gain.value = w.hz * 0.012;
+                lfo.connect(depth).connect(osc.frequency);
+                osc.start(t);
+                lfo.start(t);
+                voice = {osc, lfo, gain, pan, distance: mix.distance, at: t};
+                this.whines.set(w.id, voice);
+            }
+            const away = radialSpeed(voice.distance, mix.distance, t - voice.at);
+            voice.distance = mix.distance;
+            voice.at = t;
+            voice.osc.frequency.setTargetAtTime(whineDoppler(w.hz, away), t, 0.05);
+            voice.gain.gain.setTargetAtTime(whineLevel(mix.distance) * WHINE_LEVEL, t, 0.05);
+            if (voice.pan) voice.pan.pan.setTargetAtTime(mix.pan, t, 0.05);
         }
     }
 
@@ -887,6 +960,15 @@ export class ArkAudio {
         this.voices.forEach((voice) => this.stopVoice(voice));
         this.fxVoices.forEach((voice) => voice.stop());
         this.fxVoices.clear();
+        this.whines.forEach((voice) => {
+            try {
+                voice.osc.stop();
+                voice.lfo?.stop();
+            } catch {
+                // Done.
+            }
+        });
+        this.whines.clear();
         this.beds.forEach((bed) => {
             try {
                 bed.source.stop();

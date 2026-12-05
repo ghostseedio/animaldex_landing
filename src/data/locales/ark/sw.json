@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} alipoteza makazi yake: miti ya msitu wake ilikatwa",
             "deathUnknownOther": "{animals} {count} walikufa, sababu haijulikani",
             "closeCall": "{aAnimal} alikaribia kufa. Sababu haijulikani. Hata hivyo, alinusurika",
+            "bloodMeal": "{aAnimal} amemuuma {aOther}",
             "courtingAgain": "{aAnimal} anamchumbia tena mwenzi wake",
             "contestWon": "{aAnimal} ameshinda pambano na mpinzani",
             "contestRut": "{aAnimal} ameshinda pambano la msimu wa kujamiiana",

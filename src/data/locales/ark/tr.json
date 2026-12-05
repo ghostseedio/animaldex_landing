@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} evini kaybetti: ormanı kesildi",
             "deathUnknownOther": "{count} {animals} öldü, nedeni bilinmiyor",
             "closeCall": "{aAnimal} ölümün eşiğine geldi. Nedeni bilinmiyor. Kurtuldu",
+            "bloodMeal": "{aAnimal} ısırdı: {aOther}",
             "courtingAgain": "{aAnimal} eşine yeniden kur yapıyor",
             "contestWon": "{aAnimal} bir rakiple mücadeleyi kazandı",
             "contestRut": "{aAnimal} bir kızgınlık dövüşünü kazandı",

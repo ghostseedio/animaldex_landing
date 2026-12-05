@@ -13,6 +13,7 @@
 import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {escapeText} from "@/ark-scene/live/escape-lines";
 import {courtText} from "@/ark-scene/live/court-lines";
+import {biteText} from "@/ark-scene/live/bite-lines";
 import {arkLiveTextOf, type ArkLiveWordsIn} from "@/ark-scene/live/controller";
 import {arkLiveLineText, arkWithArticle, type ArkLiveKind, type ArkLiveText} from "@/lib/ark-live-log";
 import {fillArkWords} from "@/lib/ark-words";
@@ -76,6 +77,9 @@ function headlineOf(replay: ArkEventReplay, text: ArkLiveText, words: Record<key
         // GROWTH v3: the live log's own lines for a courtship and a contest.
         case "courting":
             return courtText({say: "courting", animal: first, ...(replay.feed.courts?.[0]?.rebond ? {court: {again: true}} : {})}, text, locale) ?? "";
+        // BLOOD MEALS: the live log's own line ("A Yellow Fever Mosquito bit a Human").
+        case "bite":
+            return biteText({say: "bloodMeal", animal: first, other: by("host")[0]?.name ?? ""}, text) ?? "";
         // GROWTH v4: a wild pair's bout, the schedule's (no row of the log says it).
         case "bout":
             return fillArkWords(replay.feed.bout?.activity === "sparring" ? words.boutSpar : words.boutPlay, {animals: arkSpeciesPlural(replay.species.name || first)});

@@ -236,6 +236,7 @@ export class ArkLiveliness {
     private stepWalkers: Array<{id: string; distance: number; steered: boolean; plan: string; slug: string}> = [];
     private waterFx: ArkFxSound[] = [];
     private alarms: string[] = [];
+    private whinesNow: ReadonlyArray<{id: string; x: number; y: number; z: number; hz: number}> = [];
     /** Lane CALLS: the context calls the reactive layer started this frame (`heardCalls`). */
     private contextCalls: Array<{id: string} & ArkContextCall> = [];
     private beds: ArkAudioBed[] = [];
@@ -1071,6 +1072,11 @@ export class ArkLiveliness {
         return call ? callLift(this.nowMs - call.at, call.ms) : 0;
     }
 
+    /** BLOOD MEALS: the mosquitoes on the wing this frame (`live-bites.ts`), for their whine (`ark-whine.ts`). */
+    heardWhines(whines: ReadonlyArray<{id: string; x: number; y: number; z: number; hz: number}>) {
+        this.whinesNow = whines;
+    }
+
     /** Lane CALLS: the calls the reactive layer started this frame (`ReactiveLayer.callsNow`), for the sound. */
     heardCalls(calls: ReadonlyArray<{id: string} & ArkContextCall>) {
         if (this.audio.playing && calls.length) for (const c of calls) this.contextCalls.push(c);
@@ -1168,7 +1174,8 @@ export class ArkLiveliness {
             right.y = 0;
             if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
             right.normalize();
-            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, calls: this.contextCalls, beds: this.beds, underwater, fx: this.fxNow()});
+            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, calls: this.contextCalls, beds: this.beds, underwater, fx: this.fxNow(), whines: this.whinesNow});
+            this.whinesNow = [];
         } else {
             this.audio.step({nowMs: this.nowMs, listener: {x: 0, y: 0, z: 0, rightX: 1, rightZ: 0}, animals: [], alarms: [], beds: []});
         }

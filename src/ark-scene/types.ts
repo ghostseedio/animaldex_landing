@@ -878,6 +878,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** COURTSHIP and CONTESTS (lane STRUGGLE): the record's `courting` and `contest` rows, acted (`live-courts.ts`). */
     addCourts?: (courts: import("@/ark-scene/live/court-lines").CourtRecord[]) => void;
     addContests?: (contests: import("@/ark-scene/live/court-lines").ContestRecord[]) => void;
+    /** BLOOD MEALS: the record's bites to act (`live-bites.ts`). */
+    addBites?: (bites: import("@/ark-scene/live/bite-lines").BiteRecord[]) => void;
     /** The record's `courting` rows' times (world s): with one in the last Ark day, the scene's own courtships give way. */
     setCourtTimes?: (times: number[]) => void;
     /** CARCASSES (lane STRUGGLE): the engine's lying dead (`voyage_carcasses_v1`), each at its home at its decay stage; null: none. */
@@ -1118,6 +1120,8 @@ export type ArkLiveActs = {
     deaths: Array<{key: string; id: string; t0: number; spot: {x: number; z: number; base: number; yaw: number} | null; drawn: boolean}>;
     /** GROWTH v3: the record's courtships and contests being acted (`live-courts.ts`): when (`at`), how long once planned, when the walk in ends. */
     courts?: Array<{key: string; kind: string; at: number; seconds: number | null; walked: number | null; ids: string[]; final: boolean; over: boolean}>;
+    /** BLOOD MEALS (`live-bites.ts`): the bites being acted: from `t0`, when she lands, ends probing, is fed, and the whole (s), once planned. */
+    bites?: Array<{key: string; t0: number; mosquito: string; host: string; seconds: number | null; landed: number | null; probed: number | null; fed: number | null; over: boolean}>;
     /** ARK-MATING-SHOWN: the layings (when each began, laid yet, the mother) and the clutches drawn, each where it is. */
     clutches?: {layings: Array<{key: string; start: number | null; laid: boolean; mother: string | null}>; kept: Array<{key: string; at: {x: number; y: number; z: number; size: number} | null}>};
 };

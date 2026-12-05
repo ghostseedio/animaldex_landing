@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} έχασε το σπίτι του: το δάσος του κόπηκε",
             "deathUnknownOther": "{animals}: {count} πέθαναν, άγνωστη αιτία",
             "closeCall": "{aAnimal} παραλίγο να πεθάνει. Η αιτία είναι άγνωστη. Τα κατάφερε",
+            "bloodMeal": "{aAnimal} τσίμπησε {aOther}",
             "courtingAgain": "{aAnimal} φλερτάρει ξανά το ταίρι του",
             "contestWon": "{aAnimal} κέρδισε μια αναμέτρηση με έναν αντίπαλο",
             "contestRut": "{aAnimal} κέρδισε μια αναμέτρηση οργασμού",

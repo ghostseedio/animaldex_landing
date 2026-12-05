@@ -32,7 +32,9 @@ export type Trigger =
     | {kind: "alarm"}
     | {kind: "forage"}
     /** A light organ's flash after dusk: on for `on` s every `period` s, each animal on its own beat (a drawing's timing: the row gives none). */
-    | {kind: "flash"; period: number; on: number; sex?: "male" | "female"};
+    | {kind: "flash"; period: number; on: number; sex?: "male" | "female"}
+    /** An act's own strength (`ActPose.bite.engorged`: a mosquito's blood meal), given by the scene as `ctx.act`; never said by the look. */
+    | {kind: "act"};
 export type NightSpec = {tone: Tone; line: string; quote: string; id: string};
 /** Each animal its own pattern (a koi's patches, a guppy's spots): dark and light areas from its own seed, over the skin's own colours. */
 export type Individual = {kind: "patches" | "spots"; scale: number; dark: number; light: number};
@@ -41,9 +43,34 @@ export type LookStateSpec = {name: string; night?: NightSpec; state?: StateSpec}
 
 const SPECIES = (table as unknown as {species: Record<string, LookStateSpec>}).species;
 
+/**
+ * Looks an act drives, not a catalogue row (`look-states.json` is built, never edited by hand): BLOOD MEALS (coordinator
+ * 70, mosquito brief item 4; `live-bites.ts`). A female's abdomen fills with the meal, swelling and reddening through
+ * its stretched cuticle: a meal of 2.5-4.2 µL (Boorman 1960) is two to three times her own weight (Clements 1992, The
+ * Biology of Mosquitoes 1, ch. 15), the abdomen visibly distended and red. The region is her abdomen in the model's
+ * rest pose, measured on the live rig's mesh (6,441 vertices, model one long, head +z: the head about z +0.27, the mouth
+ * +0.25 `mouths.json`, the thorax's hump z 0 to +0.2, the abdomen sloping from z -0.13 down to its tip at -0.38, the
+ * folded wings over it at y 0.13): the region holds the abdomen's vertices (z -0.34 to -0.11) and the wings' bases over
+ * it (an engorged abdomen shows red through them), none of the legs or the thorax.
+ */
+export const ACT_LOOKS: Readonly<Record<string, LookStateSpec>> = {
+    mosquito: {
+        name: "Mosquito",
+        state: {
+            id: "act:blood_meal",
+            trigger: {kind: "act"},
+            tone: {colour: [0.78, 0.05, 0.05], mix: 0.95, gain: 1.2, region: {c: [0, 0.07, -0.23], r: [0.055, 0.1, 0.2]}},
+            swell: {region: {c: [0, 0.07, -0.23], r: [0.055, 0.1, 0.2]}, push: 0.04},
+            line: "",
+            quote: "Engorged females … somersaulted downwards due to the weight of the blood (biostor 9144); a meal of 2.5-4.2 µL (Boorman 1960).",
+            say: "off"
+        }
+    }
+};
+
 /** The species' look states, or null (most species look the same all day and all year). */
 export function lookStateOf(slug: string | null | undefined): LookStateSpec | null {
-    return (slug && SPECIES[slug]) || null;
+    return (slug && (SPECIES[slug] ?? ACT_LOOKS[slug])) || null;
 }
 
 /** Every species with a look state (the tests and the harness). */
@@ -92,6 +119,8 @@ export type StateContext = {
     clock?: number;
     daylight?: number;
     seed?: number;
+    /** An act's own strength now (0-1: a blood meal's `engorged`), else absent. */
+    act?: number;
 };
 
 /** The beats and blocks that are taking food (a cheek pouch fills while they go on). */
@@ -114,11 +143,13 @@ export function stateTarget(trigger: Trigger, ctx: StateContext): number {
             const at = (((ctx.clock ?? 0) / trigger.period + (ctx.seed ?? 0)) % 1 + 1) % 1;
             return at < trigger.on / trigger.period ? 1 : 0;
         }
+        case "act":
+            return Math.min(Math.max(ctx.act ?? 0, 0), 1);
     }
 }
 
-/** How fast the strength follows its target (a share of it a second): a season turns over a few seconds (a moult seen), a display opens at once, cheeks stay full a while. */
-const RATES: Record<Trigger["kind"], {up: number; down: number}> = {season: {up: 0.08, down: 0.08}, blocks: {up: 1.6, down: 0.7}, alarm: {up: 0.9, down: 0.25}, forage: {up: 0.4, down: 0.025}, flash: {up: 9, down: 4}};
+/** How fast the strength follows its target (a share of it a second): a season turns over a few seconds (a moult seen), a display opens at once, cheeks stay full a while; a fed mosquito stays red as she digests (well over a minute on the screen; days in truth). */
+const RATES: Record<Trigger["kind"], {up: number; down: number}> = {season: {up: 0.08, down: 0.08}, blocks: {up: 1.6, down: 0.7}, alarm: {up: 0.9, down: 0.25}, forage: {up: 0.4, down: 0.025}, flash: {up: 9, down: 4}, act: {up: 3, down: 0.012}};
 
 /** One frame: the strength moves toward the target at the trigger's own rate. */
 export function stepStrength(kind: Trigger["kind"], strength: number, target: number, dt: number): number {

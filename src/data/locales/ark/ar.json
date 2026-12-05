@@ -491,6 +491,7 @@
             "lostHome": "فقد {aAnimal} بيته: قُطعت غابته",
             "deathUnknownOther": "مات {count} من {animals} بسبب غير معروف",
             "closeCall": "{aAnimal} أوشك على الموت. السبب غير معروف. لكنه نجا",
+            "bloodMeal": "{aAnimal} لدغ {aOther}",
             "courtingAgain": "{aAnimal} يتودد إلى شريكه مجددًا",
             "contestWon": "فاز {aAnimal} في منافسة مع منافس",
             "contestRut": "فاز {aAnimal} في منافسة موسم التزاوج",

@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} traci dom: wycięto las, w którym mieszka",
             "deathUnknownOther": "{animals}: umiera {count}, przyczyna nieznana",
             "closeCall": "{aAnimal}: śmierć była blisko. Przyczyna jest nieznana. Skończyło się dobrze",
+            "bloodMeal": "{aAnimal} ugryzł, ofiara: {aOther}",
             "courtingAgain": "{aAnimal} znów zaleca się do partnera",
             "contestWon": "{aAnimal} wygrywa starcie z rywalem",
             "contestRut": "{aAnimal} wygrywa walkę w rui",

@@ -121,6 +121,12 @@ export type ActPose = {
      * from the eater's heading (0: facing as it does; pi/2 across the bill; pi head first into the mouth).
      */
     atMouth?: {k: number; along: number; drop: number; turn: number};
+    /**
+     * BLOOD MEALS (`live-bites.ts`): a mosquito at her host (`host`, by id) at its spot (`s` along, `phi` round its body,
+     * `riders.ts` hostSurface): `k` 1 on its coat as the host is drawn, 0 at her own point, between: landing or lifting;
+     * `engorged` how full her abdomen is (0-1, her act look, `look-state.ts`).
+     */
+    bite?: {host: string; s: number; phi: number; k: number; engorged: number};
 };
 
 export type ActBody = {

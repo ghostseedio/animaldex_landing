@@ -40,7 +40,7 @@ export {arkNewArrivals} from "@/lib/ark-new-arrivals";
  * with the scene, never in the Ark page's static JavaScript: a kind down to a few in the wild, out of danger again, none
  * left in the wild, and a recovering animal now in the zoo's care.)
  */
-export type ArkLiveServerKind = "arrival" | "mated" | "birth" | "hatched" | "laid" | "meal" | "death" | "starved" | "extinction" | "revived" | "gone" | "crisis" | "saved" | "wildGone" | "toCare";
+export type ArkLiveServerKind = "arrival" | "mated" | "birth" | "hatched" | "laid" | "meal" | "death" | "starved" | "extinction" | "revived" | "gone" | "crisis" | "saved" | "wildGone" | "toCare" | "bite";
 export type ArkLiveSeenKind = "courting" | "contest" | "fishing" | "nest" | "alarm";
 export type ArkLiveKind = ArkLiveServerKind | ArkLiveSeenKind | ScheduleMomentKind | "more";
 export type ArkLiveSource = "server" | "seen" | "now";
@@ -98,7 +98,7 @@ export type ArkLiveItem = {
     web?: boolean;
     /** A kind's dormant season beginning or ending (`src/ark-scene/live/dormancy-lines.ts`): said with its own words. */
     /** (`signature`: a saved signature move, AnimalDex SIG-EVENTS, `src/ark-scene/live/signature-events.ts`.) */
-    say?: "dormant" | "woke" | "escaped" | "rescued" | "closeCall" | "deforested" | "dated" | "moved_in" | "released" | "signature" | "cacheRehidden" | "cacheStolen" | "mate_found" | "courting" | "contest" | "power";
+    say?: "dormant" | "woke" | "escaped" | "rescued" | "closeCall" | "deforested" | "dated" | "moved_in" | "released" | "signature" | "cacheRehidden" | "cacheStolen" | "mate_found" | "courting" | "contest" | "power" | "bloodMeal";
     /** POWERS IN THE ARK (`src/ark-scene/live/power-moments.ts`): the kind's Power its row shows, and how it shows here (English). */
     power?: {name: string; how: string | null};
     /** COURTSHIP and CONTESTS (`src/ark-scene/live/court-lines.ts`): a pair bred before courting again; a contest's system and its rivals' number. */
@@ -349,7 +349,7 @@ export type ArkLiveLogOptions = {
 export const ARK_LIVE_LOG_DEFAULTS: ArkLiveLogOptions = {maxLines: 4, serverLife: 12_000, seenLife: 9_000, nowLife: 10_000, groupWindow: 10_000, gap: 1_500, seenGap: 3_500, seenStale: 7_000, alarmGap: 20_000, maxQueue: 6, maxSoftQueue: 8};
 
 /** The kinds the record keeps first when a burst is bigger than the log: the rare and the sad before the many. */
-const PRIORITY: Record<ArkLiveKind, number> = {extinction: 0, wildGone: 1, meal: 1, crisis: 2, starved: 2, death: 3, gone: 3, revived: 3, saved: 3, toCare: 4, mated: 4, birth: 4, hatched: 4, laid: 5, arrival: 6, courting: 7, contest: 7, fishing: 7, nest: 7, alarm: 7, hunting: 7, eggs: 7, playing: 7, toWater: 7, home: 7, flock: 7, group: 7, doing: 7, breathing: 7, calling: 7, bathing: 7, feeding: 7, leapt: 7, glided: 7, sailing: 7, more: 8};
+const PRIORITY: Record<ArkLiveKind, number> = {extinction: 0, wildGone: 1, meal: 1, crisis: 2, starved: 2, death: 3, gone: 3, revived: 3, saved: 3, toCare: 4, mated: 4, birth: 4, hatched: 4, laid: 5, arrival: 6, courting: 7, contest: 7, bite: 7, fishing: 7, nest: 7, alarm: 7, hunting: 7, eggs: 7, playing: 7, toWater: 7, home: 7, flock: 7, group: 7, doing: 7, breathing: 7, calling: 7, bathing: 7, feeding: 7, leapt: 7, glided: 7, sailing: 7, more: 8};
 
 /**
  * The log's state: the lines on screen and the items waiting. `push` takes new items, `step` lets the next one

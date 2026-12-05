@@ -451,6 +451,8 @@ import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
 import {mealRandom} from "@/ark-scene/meals";
 import {LiveCourts} from "@/ark-scene/live-courts";
+import {LiveBites, type BiteBody} from "@/ark-scene/live-bites";
+import {whineHz} from "@/lib/ark-whine";
 import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behaviours";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
@@ -702,6 +704,8 @@ type RideMemo = {
     steer?: {s: number; phi: number; hx: number; hy: number; hz: number} | null;
     /** Where it was drawn on its host last (its feet), the coat's normal there and its heading on it. */
     drawnAt?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null;
+    /** BLOOD MEALS (`live-bites.ts`): a mosquito on her host at its bite's spot (not a rider's own): drawn on its coat as a rider is. */
+    bite?: {s: number; phi: number} | null;
 };
 
 /**
@@ -6624,13 +6628,13 @@ const walkOf = (slug: string): number => {
         const memo = entry.ride!;
         const host = memo.host ? findEntry(memo.host) : null;
         const spec = riderOf(entry.animal.model_slug);
-        if (!host || !spec || host.drawnFrame !== rideFrame || !host.drawnMatrix) return;
+        if (!host || (!spec && !memo.bite) || host.drawnFrame !== rideFrame || !host.drawnMatrix) return;
         const drawnRig = host.drawnRig;
         const clock = reducedMotion ? 0 : worldMs() / 1000;
         let p: {x: number; y: number; z: number; nx: number; ny: number; nz: number};
         // (Lane CLIMB: steered, at the spot it is steered to, its own heading.)
         const steer = memo.steer ?? null;
-        const spotNow = steer ?? spotOf(entry.animal.id, spec.on, clock);
+        const spotNow = steer ?? memo.bite ?? spotOf(entry.animal.id, spec!.on, clock);
         if (drawnRig) {
             // On a rig: a vertex of its own mesh near the spot (chosen again as the spot creeps), posed by its bones.
             const {rig, mesh, index} = drawnRig;
@@ -6688,7 +6692,7 @@ const walkOf = (slug: string): number => {
         if (steer) rideAlong.set(steer.hx, steer.hy, steer.hz);
         else rideAlong.set(0, 0, 1).transformDirection(m);
         rideAlong.addScaledVector(rideNormal, -rideAlong.dot(rideNormal)).normalize();
-        if (spec.on === "belly") {
+        if (spec?.on === "belly") {
             // (A remora hangs under: its back, the disc on its head, to the host's belly.)
             rideLocal.addScaledVector(rideNormal, Math.max(entry.length * 0.25, 0.01));
             rideNormal.negate();
@@ -6729,6 +6733,39 @@ const walkOf = (slug: string): number => {
         memo.board = null;
         memo.steer = {s: ride.s, phi: ride.phi, hx: onHost.tx, hy: onHost.ty, hz: onHost.tz};
         return surfacePose(onHost);
+    };
+
+    /**
+     * BLOOD MEALS (`live-bites.ts`): a mosquito at her host. On it (`k` 1): at the bite's spot on the host's coat as the
+     * host is drawn this frame (its trunk here, then its own mesh as posed, `rideLate`), her heading its own way along
+     * it. Landing or lifting: between her flight's point and that spot. Null: the host is not aboard (her own point).
+     */
+    const bitePose = (entry: Entry, act: ActPose, bite: NonNullable<ActPose["bite"]>, time: number): Pose | null => {
+        const host = findEntry(bite.host);
+        if (!host || host.held || host.ghost) return null;
+        const memo = rideMemoOf(entry);
+        const {frame, at} = hostFrameOf(host, time);
+        const onHost = hostSurface(frame, bite, memo.surface);
+        if (bite.k >= 1) {
+            riddenNow.add(host.animal.id);
+            entry.riding = true;
+            entry.ridingOn = {id: host.animal.id, x: at.x, z: at.z, base: at.base};
+            memo.host = host.animal.id;
+            memo.on = true;
+            memo.steer = null;
+            memo.off = null;
+            memo.board = null;
+            memo.bite = {s: bite.s, phi: bite.phi};
+            return surfacePose(onHost);
+        }
+        const k = Math.min(Math.max(bite.k, 0), 1);
+        if (k <= 0) return null;
+        // (Just off the coat as she settles: a hair's breadth out along its normal, closing.)
+        const off = 0.02 * (1 - k);
+        const x = act.x + (onHost.x + onHost.nx * off - act.x) * k;
+        const y = act.base + (onHost.y + onHost.ny * off - act.base) * k;
+        const z = act.z + (onHost.z + onHost.nz * off - act.z) * k;
+        return {x, z, base: y, yaw: act.yaw, pitch: 0, roll: 0, afloat: true};
     };
 
     /**
@@ -7173,9 +7210,20 @@ const walkOf = (slug: string): number => {
     };
 
     const poseCore = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        // BLOOD MEALS: off her host again (or the act over), no longer drawn on its coat.
+        if (entry.ride?.bite && !(entry.act?.bite && entry.act.bite.k >= 1)) {
+            entry.ride.bite = null;
+            entry.ride.on = false;
+            entry.riding = false;
+        }
         // An act's pose, from a replayed event.
         if (entry.act) {
             const act = entry.act;
+            // BLOOD MEALS (`live-bites.ts`): on her host's coat as it is drawn, or flying onto it or off it.
+            if (act.bite) {
+                const at = bitePose(entry, act, act.bite, time);
+                if (at) return at;
+            }
             // (Lying on its side after a catch, `meal-acts.ts`: rolled over, lowered onto the ground where it is drawn.)
             const lying = act.lying ? lyingRoll(act.lying) : 0;
             // ARK-WEBS: a catch on its web (the web's shake, the silk bundle), and the spider drawn along the silk.
@@ -8937,7 +8985,7 @@ const walkOf = (slug: string): number => {
                 if (lookSpecies) {
                     const l = c.entry.animal;
                     const k = c.entry.lookState?.k ?? -1;
-                    if (lookSpecies.state && k >= 0 && (lookSpecies.state.say === "off" ? k < 0.05 : stateSays(k))) seenActs.push({id: l.id, name: l.name, speciesId: l.kind_species_profile_id || l.species_profile_id || `slug:${l.model_slug}`, zone: l.zone, recipe: "look_state", episode: `look_state:${l.id}:${Math.floor(epoch / 900)}`, block: "look", fish: false, line: lookSpecies.state.line});
+                    if (lookSpecies.state && lookSpecies.state.trigger.kind !== "act" && k >= 0 && (lookSpecies.state.say === "off" ? k < 0.05 : stateSays(k))) seenActs.push({id: l.id, name: l.name, speciesId: l.kind_species_profile_id || l.species_profile_id || `slug:${l.model_slug}`, zone: l.zone, recipe: "look_state", episode: `look_state:${l.id}:${Math.floor(epoch / 900)}`, block: "look", fish: false, line: lookSpecies.state.line});
                     if (lookSpecies.night && nightSays(ARK_DAYLIGHT.value)) seenActs.push({id: l.id, name: l.name, speciesId: l.kind_species_profile_id || l.species_profile_id || `slug:${l.model_slug}`, zone: l.zone, recipe: "look_night", episode: `look_night:${l.id}:${Math.floor(epoch / 14400)}`, block: "look", fish: false, line: lookSpecies.night.line});
                 }
                 // (One of the log's kinds, or a recipe its species has its own sentence for: `live/signature-lines.ts`.)
@@ -10525,7 +10573,7 @@ const walkOf = (slug: string): number => {
                 else {
                     const nowS = worldMs() / 1000;
                     const recipeNow = ((entry.sched?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
-                    const target = stateTarget(lookSpec.trigger, {month: forcedMonth ?? lookMonth(nowS), sex: ls.sex, block: recipeNow?.block ?? null, alarmed: entry.reactive?.alarmed ?? 0, beat: ((entry.sched?.pose ?? null) as TripPose | null)?.beat ?? null, clock: nowS, daylight: ARK_DAYLIGHT.value, seed: entry.phase});
+                    const target = stateTarget(lookSpec.trigger, {month: forcedMonth ?? lookMonth(nowS), sex: ls.sex, block: recipeNow?.block ?? null, alarmed: entry.reactive?.alarmed ?? 0, beat: ((entry.sched?.pose ?? null) as TripPose | null)?.beat ?? null, clock: nowS, daylight: ARK_DAYLIGHT.value, seed: entry.phase, act: entry.act?.bite?.engorged});
                     // (A season is there when it is first seen: nothing moults as the page opens.)
                     ls.k = ls.k < 0 ? (lookSpec.trigger.kind === "season" ? target : 0) : stepStrength(lookSpec.trigger.kind, ls.k, target, frameDt);
                 }
@@ -14315,6 +14363,34 @@ const walkOf = (slug: string): number => {
         inView: (entry) => Boolean(entry.middle && frustum.containsPoint(entry.middle) && camera.position.distanceTo(entry.middle) < 160),
         dayEpoch: (day) => (voyageStart ? (voyageStart + day * ARK_DAY_MS) / 1000 : null)
     });
+    /**
+     * BLOOD MEALS (`live-bites.ts`): a mosquito flies to her host at the record's second, feeds on its coat and flies off
+     * heavier; the host reacts once on its own clip. Where each is: drawn now (its middle), else where its day has it.
+     */
+    const biteBody = (entry: Entry, epoch: number): BiteBody | null => {
+        const height = entry.drawnHeight || entry.length * 0.6;
+        const m = entry.middle;
+        if (m && Math.abs(epoch - worldMs() / 1000) < 2) return {x: m.x, y: m.y - height / 2, z: m.z, yaw: entry.yawNow ?? 0, length: entry.length, height};
+        if (entry.sched && world && !entry.place.micro) {
+            const p = schedulePose(entry, epoch);
+            return {x: p.x, y: p.y, z: p.z, yaw: p.yaw, length: entry.length, height};
+        }
+        return {x: entry.place.x, y: entry.place.ground, z: entry.place.z, yaw: 0, length: entry.length, height};
+    };
+    const liveBites = new LiveBites<Entry>({
+        find: (id) => {
+            const e = entryById.get(id);
+            return e && !e.held && !e.visitor && !reducedMotion ? e : null;
+        },
+        at: biteBody,
+        slug: (entry) => entry.animal.model_slug,
+        body: (slug) => mapBodyOf(slug),
+        canReact: (entry) => Boolean(entry.sched && world && !entry.place.micro && !entry.place.canopy && !entry.place.burrow && !entry.place.host && !entry.place.hamlet && !schedulePose(entry, worldMs() / 1000).aloft && !inWater(entry)),
+        setAct: (entry, pose) => {
+            entry.act = pose;
+        },
+        busy: (entry) => Boolean(entry.steered || entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id) || liveCourts.pins().includes(entry.animal.id)) // (a player's own bite: her player's, as she steers it)
+    });
     const liveStrikes = new LiveStrikes<Entry>({
         find: (id) => {
             const e = entryById.get(id);
@@ -15171,7 +15247,7 @@ const walkOf = (slug: string): number => {
             broods.layer.step(worldMs() / 1000, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0), true);
             broods.draw.end();
         }
-        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
+        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !liveBites.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
         if (liveMatings.size) liveMatings.step(epoch);
@@ -15180,6 +15256,19 @@ const walkOf = (slug: string): number => {
         if (liveEscapes.size) liveEscapes.step(epoch); // 3.3 batch (D)
         if (liveStrikes.size) liveStrikes.step(epoch); // WOUNDED STRIKE
         if (liveCourts.size) liveCourts.step(epoch); // COURTSHIP and CONTESTS
+        if (liveBites.size) {
+            liveBites.step(epoch); // BLOOD MEALS
+            // (Her whine while she is on the wing, `ark-whine.ts`: the sound keeps those near the camera.)
+            const whines: Array<{id: string; x: number; y: number; z: number; hz: number}> = [];
+            for (const id of liveBites.pins()) {
+                const e = entryById.get(id);
+                const act = e?.act;
+                if (!e || !act?.bite || act.state !== "fly") continue;
+                const m = e.middle;
+                whines.push({id, x: m ? m.x : act.x, y: m ? m.y : act.base, z: m ? m.z : act.z, hz: whineHz(e.animal.species_profile_id, e.phase)});
+            }
+            liveliness.heardWhines(whines);
+        }
         if (mouthCarry.size) mouthCarry.step(epoch); // 3.3 batch (C)
         if (liveClutches.size) liveClutches.step(epoch); // ARK-MATING-SHOWN (after the matings: her laying follows the mount)
         const reproNow = liveMatings.size || liveBirths.size ? [...liveMatings.fx(epoch), ...liveBirths.fx(epoch)] : [];
@@ -15187,7 +15276,7 @@ const walkOf = (slug: string): number => {
         // (A clownfish pair's rock: the tank's others keep off it while they lay and he guards, as a guarding male drives
         // them off; the eggs are then in sight. `poseCore`'s tank branch reads it.)
         reproNests = reproNow.filter((e) => e.kind === "rock").map((e) => ({x: e.x, z: e.z, r: Math.max(0.45, (e.long ?? e.size) * 3), k: Math.min(e.t / 3, 1)}));
-        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...liveStrikes.pins(), ...liveCourts.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
+        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...liveStrikes.pins(), ...liveCourts.pins(), ...liveBites.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
         if (broods?.layer.size) {
             // BROODS (after every other act: a parent or a hunter another layer holds is left to it): the takes' acts, the
             // attending parents, and the eggs and instanced young drawn round the point looked at.
@@ -17469,6 +17558,7 @@ const walkOf = (slug: string): number => {
         addCourts: (courts) => liveCourts.addCourts(courts), // COURTSHIP
         setCourtTimes: (times) => setArkCourtTimes(times), // (the scene's own courtships give way to the record's)
         addContests: (contests) => liveCourts.addContests(contests), // CONTESTS
+        addBites: (bites) => liveBites.addBites(bites), // BLOOD MEALS
         setCarcasses: (read) => setCarcassRows(read?.carcasses ?? []), // CARCASSES
         setForestry: (record) => forest.setRecord(record), // p5 (humans)
         setCarers: (record) => {
@@ -17525,6 +17615,7 @@ const walkOf = (slug: string): number => {
             liveMeals.clear();
             liveStrikes.clear();
             liveCourts.clear();
+            liveBites.clear();
             liveMatings.clear();
             liveBirths.clear();
             liveSeeking.clear();
@@ -17541,7 +17632,7 @@ const walkOf = (slug: string): number => {
         // V2 replay: the live layers' acts under way and their times (what `__arkDebug` shows in development), for a shot's cuts.
         liveActs: () => {
             const clutches = liveClutches.debug();
-            return {meals: liveMeals.debug(), matings: liveMatings.debug(), births: liveBirths.debug(), escapes: liveEscapes.debug(), deaths: liveDeaths.debug(), courts: liveCourts.debug(), clutches: {layings: clutches.layings, kept: clutches.kept.map((key) => ({key, at: nests.where(key)}))}};
+            return {meals: liveMeals.debug(), matings: liveMatings.debug(), births: liveBirths.debug(), escapes: liveEscapes.debug(), deaths: liveDeaths.debug(), courts: liveCourts.debug(), bites: liveBites.debug(), clutches: {layings: clutches.layings, kept: clutches.kept.map((key) => ({key, at: nests.where(key)}))}};
         },
         // GROWTH v4: the wild play bouts and contests drawn in a window, for the recorder's bout clips (`ArkSceneHandle.pairBouts`).
         pairBouts: (from, to) => {

@@ -1100,6 +1100,45 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     };
 
     /**
+     * BLOOD MEALS: a mosquito's bite (`live-bites.ts` acts it from the record's step). Her host held in the picture as she
+     * flies in (the flight cut to its last seconds), then close on her on its coat: a few seconds of her probing, cut to
+     * the last of her meal (her abdomen red and full), and her leaving, heavier. The still: the meal's end.
+     */
+    const stepBite = (dt: number) => {
+        const key = replay.feed.bites?.[0]?.key;
+        const act = handle.liveActs?.().bites?.find((b) => b.key === key);
+        const mosquito = replay.cast.find((m) => m.role === "subject")?.record.id ?? ids[0];
+        const host = replay.cast.find((m) => m.role === "host")?.record.id ?? ids[1] ?? ids[0];
+        const onHost = (widen: number) => frameOf([host], {widen});
+        const onHer = (widen: number) => frameOf([mosquito], {widen});
+        const s = since();
+        if (s < 0) return toward(onHost(1.3), dt);
+        if (!act || act.seconds === null || act.landed === null || act.probed === null || act.fed === null) {
+            enter("still");
+            if (clip - stateAt > 4) finish(false, act?.over ? "the bites layer could not act it: the two far apart on their days" : "the bite was not taken up by the scene (one of the two is not in it)");
+            return drift(onHost(1.3), dt);
+        }
+        const from = act.t0 - t0;
+        const landed = from + act.landed;
+        const fed = from + act.fed;
+        const end = from + act.seconds;
+        // Her flight in: its last seconds only.
+        if (landed - s > 6) cut(landed - 5, "to the last of her flight in");
+        const now = since();
+        if (now < landed) {
+            enter("walk");
+            return toward(onHost(1.2), dt);
+        }
+        if (state !== "act") actAt = clip;
+        enter("act");
+        // (A few seconds of her probing, then the last of her meal: she is red and full.)
+        if (now > landed + 5 && now < fed - 9) cut(fed - 8, "to the end of her meal");
+        if (now > fed - 3) tell();
+        if (now > Math.min(fed + 6, end) || now > end) finish(true);
+        return toward(onHer(now > fed ? 9 : 6), dt);
+    };
+
+    /**
      * GROWTH v4: a wild pair's play bout or contest, the schedule's own (`feed.bout`): nothing fed, the clock pinned to
      * the meeting's start. The two framed together from a quarter; their walk to each other cut while they are still
      * apart (each cut to about where they close); the bout watched from when they are together, its middle the still,
@@ -1242,6 +1281,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             if (feed.escapes) handle.addEscapes?.(feed.escapes);
             if (feed.courts) handle.addCourts?.(feed.courts);
             if (feed.contests) handle.addContests?.(feed.contests);
+            if (feed.bites) handle.addBites?.(feed.bites);
             if (feed.release) handle.hold(feed.release.id);
         },
         settle: () => {
@@ -1443,6 +1483,9 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                     break;
                 case "bout":
                     next = stepBout(dt);
+                    break;
+                case "bite":
+                    next = stepBite(dt);
                     break;
             }
             if (state === "lead" && since() >= 0 && replay.kind !== "last_stand" && replay.kind !== "released") enter("act");

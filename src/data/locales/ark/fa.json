@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} خانه‌اش را از دست داد: جنگلش قطع شد",
             "deathUnknownOther": "{count} {animals} مردند، علتش معلوم نیست",
             "closeCall": "{aAnimal} نزدیک بود بمیرد. علتش معلوم نیست. اما جان به در برد",
+            "bloodMeal": "{aAnimal} {aOther} را نیش زد",
             "courtingAgain": "{aAnimal} دوباره به جفتش ابراز علاقه می‌کند",
             "contestWon": "{aAnimal} در رقابت با یک رقیب پیروز شد",
             "contestRut": "{aAnimal} در نبرد فصل جفت‌گیری پیروز شد",

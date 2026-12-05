@@ -65,6 +65,8 @@ export type ArkLiveWords = {
     closeCall?: string;
     /** STRUGGLE (`court-lines.ts`): a pair bred before courting again; a contest's winner by its system; several rivals. */
     courtingAgain?: string;
+    /** BLOOD MEALS (`live/bite-lines.ts`): "A Yellow Fever Mosquito bit a Human". */
+    bloodMeal?: string;
     contestWon?: string;
     contestRut?: string;
     contestLek?: string;
@@ -179,6 +181,7 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     deathUnknownOther: "{count} {animals} died, cause not known",
     closeCall: "{aAnimal} came close to dying. The cause is not known. It pulled through",
     courtingAgain: "{aAnimal} is courting its mate again",
+    bloodMeal: "{aAnimal} bit {aOther}",
     contestWon: "{aAnimal} won a contest with a rival",
     contestRut: "{aAnimal} won a rut contest",
     contestLek: "{aAnimal} won the lek",

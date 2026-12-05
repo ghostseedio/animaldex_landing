@@ -15,10 +15,11 @@ const controller = read("src/ark-scene/live/controller.ts");
 test("a past line is replayed, not refused: past its watch window, or its act over", () => {
     assert.match(seen, /const replayed = since > \(WATCH_FOR\[plan\.kind\] \?\? 0\) \|\| actOver\(plan, now \/ 1000\);/);
     assert.doesNotMatch(seen, /since > \(WATCH_FOR\[plan\.kind\] \?\? 0\)\) return false/);
-    // (Courtships' and contests' rows kept for it: the live cast never acts them.)
+    // (Courtships', contests' and blood meals' rows kept for it: the live cast never acts them.)
     assert.match(seen, /planArkEventReplay\(eventId, rows\.concat\(replayRows\), read, \{now\}\)/);
-    assert.match(controller, /say === "courting" \|\| say === "contest"\)\) \{/);
-    assert.match(controller, /const SEEN_KINDS: ReadonlySet<string> = new Set\(\[[^\]]*"courting", "contest"\]\);/);
+    assert.match(seen, /const REPLAY_ONLY_KINDS: ReadonlySet<string> = new Set\(\["courting", "contest", "blood_meal"\]\);/);
+    assert.match(controller, /say === "courting" \|\| say === "contest" \|\| say === "bloodMeal"\)\) \{/);
+    assert.match(controller, /const SEEN_KINDS: ReadonlySet<string> = new Set\(\[[^\]]*"courting", "contest", "blood_meal"\]\);/);
 });
 
 test("a replay is cinematic, gives the view back, and hands the live acts back", () => {

@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} mất nơi ở: khu rừng của nó bị chặt phá",
             "deathUnknownOther": "{count} con {animals} đã chết, chưa rõ nguyên nhân",
             "closeCall": "{aAnimal} suýt chết. Chưa rõ nguyên nhân. Nó đã qua khỏi",
+            "bloodMeal": "{aAnimal} đã đốt {aOther}",
             "courtingAgain": "{aAnimal} lại đang tán tỉnh bạn đời",
             "contestWon": "{aAnimal} đã thắng một trận với đối thủ",
             "contestRut": "{aAnimal} đã thắng một trận mùa động dục",

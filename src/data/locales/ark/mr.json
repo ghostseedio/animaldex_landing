@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} ने घर गमावले: त्याचे जंगल तोडण्यात आले",
             "deathUnknownOther": "{count} {animals} मेले, कारण माहीत नाही",
             "closeCall": "{aAnimal}च्या जिवावर बेतले होते. कारण माहीत नाही. पण जीव वाचला",
+            "bloodMeal": "{aAnimal} ने {aOther} ला चावा घेतला",
             "courtingAgain": "{aAnimal} पुन्हा आपल्या जोडीदाराला रिझवत आहे",
             "contestWon": "{aAnimal} ने प्रतिस्पर्ध्याशी झुंज जिंकली",
             "contestRut": "{aAnimal} ने प्रजनन-काळातील झुंज जिंकली",

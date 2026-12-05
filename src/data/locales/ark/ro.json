@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} și-a pierdut casa: pădurea în care trăia a fost tăiată",
             "deathUnknownOther": "{animals}: {count} au murit, cauză necunoscută",
             "closeCall": "{aAnimal} a fost la un pas de moarte. Cauza nu se știe. A supraviețuit",
+            "bloodMeal": "{aAnimal} a înțepat {aOther}",
             "courtingAgain": "{aAnimal} își curtează din nou partenerul",
             "contestWon": "{aAnimal} a câștigat o luptă cu un rival",
             "contestRut": "{aAnimal} a câștigat o luptă din perioada de împerechere",

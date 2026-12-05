@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} лишается дома: лес вырубили",
             "deathUnknownOther": "{animals}: умерли ({count}), причина неизвестна",
             "closeCall": "{aAnimal}: смерть была совсем рядом. Причина неизвестна. Всё обошлось",
+            "bloodMeal": "{aAnimal} укусил — {aOther}",
             "courtingAgain": "{aAnimal} снова ухаживает за партнёром",
             "contestWon": "{aAnimal}: победа в схватке с соперником",
             "contestRut": "{aAnimal}: победа в брачном поединке",

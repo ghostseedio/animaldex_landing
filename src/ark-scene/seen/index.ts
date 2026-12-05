@@ -91,8 +91,8 @@ const BAR = "position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top
 const BAR_BUTTON = "flex:1 1 auto;min-height:32px;padding:5px 10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fffcf4;font:600 12px/1 inherit;cursor:pointer";
 /** KILLCAM: the replay's clip, filmed from the start of the replay again (s at most: the moment clip's own length). */
 const REPLAY_CLIP_SECONDS = 15;
-/** Courtships' and contests' rows, kept for a past line's replay only (they are not acted by the live cast). */
-const REPLAY_ONLY_KINDS: ReadonlySet<string> = new Set(["courting", "contest"]);
+/** Courtships', contests' and blood meals' rows, kept for a past line's replay only (they are not acted by the live cast). */
+const REPLAY_ONLY_KINDS: ReadonlySet<string> = new Set(["courting", "contest", "blood_meal"]);
 
 const STYLE = "position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top) + var(--ark-inset-top, 0px));left:50%;transform:translateX(-50%);max-width:min(86%,420px);display:flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-radius:16px;background:rgba(12,20,34,.78);color:#fffcf4;font:600 12.5px/1.25 var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);text-align:start;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto";
 

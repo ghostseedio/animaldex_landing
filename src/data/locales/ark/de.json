@@ -491,6 +491,7 @@
             "lostHome": "{aAnimal} hat sein Zuhause verloren: sein Wald wurde gefällt",
             "deathUnknownOther": "{animals}: {count} gestorben, Ursache unbekannt",
             "closeCall": "{aAnimal} war dem Tod nahe. Die Ursache ist unbekannt. Es ging gut aus",
+            "bloodMeal": "{aAnimal} hat {aOther} gestochen",
             "courtingAgain": "{aAnimal} wirbt wieder um seinen Partner",
             "contestWon": "{aAnimal} hat einen Kampf mit einem Rivalen gewonnen",
             "contestRut": "{aAnimal} hat einen Brunftkampf gewonnen",
