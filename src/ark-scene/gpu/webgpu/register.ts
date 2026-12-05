@@ -10,3 +10,6 @@ import "@/ark-scene/gpu/webgpu/ports/calls/register";
 // Lane RIG-FIX: the animals' material (A1, A2, A6, A7, A10) and their planar and contact shadows (A4; ports/rig/README.md).
 import "@/ark-scene/gpu/webgpu/ports/rig/animal";
 import "@/ark-scene/gpu/webgpu/ports/rig/planar";
+// Lane SURFACES: the sea and fresh water (B3, B4, C20); the islands' ground and fields (B1, B2, A16).
+import "@/ark-scene/gpu/webgpu/ports/surfaces/water";
+import "@/ark-scene/gpu/webgpu/ports/surfaces/ground";

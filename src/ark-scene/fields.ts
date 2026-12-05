@@ -16,7 +16,7 @@
 
 import {HAMLET_LANES, LANE_WIDTH, laneDistance, sampleGround, smoothstep, ZONE_SITES} from "@/ark-scene/world";
 import {COTTAGE} from "@/ark-scene/micro-decor";
-import {hamletLotAt, hamletLotsGlsl} from "@/ark-scene/props/hamlet-land";
+import {hamletLotAt, hamletLotQuads, hamletLotsGlsl} from "@/ark-scene/props/hamlet-land";
 import {noHamlet} from "@/ark-scene/no-hamlet";
 
 export const CROPS = ["pasture", "tilled", "sprouts", "cabbage", "cereal", "maize"] as const;
@@ -214,6 +214,32 @@ export function snapToRow(x: number, z: number): {x: number; z: number; crop: Ex
     const snapped = cropAt(sx, sz);
     if (!snapped || snapped.cell[0] !== field.cell[0] || snapped.cell[1] !== field.cell[1]) return null;
     return {x: sx, z: sz, crop: field.crop, cell: field.cell, edge: snapped.edge, direction: field.direction};
+}
+
+/**
+ * The same grid, crops, keep-outs, lanes and lots as numbers (WEBGPU, SURFACES 12-05): the ground's TSL twin
+ * (`gpu/webgpu/ports/surfaces/ground.ts`) builds `arkField` and `arkLaneDistance` from these, as `fieldsGlsl` writes them.
+ */
+export function fieldsShape() {
+    const segments: Array<[number, number, number, number]> = [];
+    if (!noHamlet()) for (const {points} of HAMLET_LANES) for (let i = 1; i < points.length; i++) segments.push([points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]]);
+    const xs = HAMLET_LANES.flatMap((lane) => lane.points.map((q) => q[0]));
+    const zs = HAMLET_LANES.flatMap((lane) => lane.points.map((q) => q[1]));
+    const laneBox: [number, number, number, number] = xs.length && !noHamlet() ? [Math.min(...xs) - 6, Math.max(...xs) + 6, Math.min(...zs) - 6, Math.max(...zs) + 6] : [0, 0, 0, 0];
+    return {
+        along: ALONG,
+        across: ACROSS,
+        size: FIELD_SIZE,
+        stagger: STAGGER,
+        shares: SHARES,
+        spacings: CROPS.map((c) => CROP_ROWS[c].spacing || 1),
+        keepOuts: fieldKeepOuts(),
+        laneSegments: segments,
+        laneBox,
+        laneClear: LANE_CLEAR,
+        villageGreen: VILLAGE_GREEN,
+        lots: hamletLotQuads()
+    };
 }
 
 /**

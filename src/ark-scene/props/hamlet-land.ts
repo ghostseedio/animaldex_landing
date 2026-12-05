@@ -88,6 +88,11 @@ export function villageLotAt(x: number, z: number): boolean {
     return false;
 }
 
+/** The footprints' corners (none in islands mode): `hamletLotsGlsl`'s quads as numbers, for the ground's TSL twin. */
+export function hamletLotQuads(): ReadonlyArray<ReadonlyArray<readonly [number, number]>> {
+    return noHamlet() ? [] : (Object.values(FOOTPRINTS) as ReadonlyArray<ReadonlyArray<readonly [number, number]>>);
+}
+
 /** The footprints as GLSL (`fields.ts` arkField): true inside any, for the shader to paint them grass, not crop rows. */
 export function hamletLotsGlsl(): string {
     if (noHamlet()) return "bool arkHamletLot(vec2 p) {\n    return false;\n}\n";

@@ -36,6 +36,7 @@ import {
     type Group
 } from "three";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_GUST_GLSL, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, CLOUD_GLSL, NOISE_GLSL} from "@/ark-scene/glsl";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {FIELD_TONES, ROCK, SNOW, WATER, WET_SAND, ZONE_PALETTES} from "@/ark-scene/palettes";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {SNOW_LINE_V3} from "@/ark-scene/snow";
@@ -1039,7 +1040,16 @@ if (arkPuddle > 0.0) normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0,
             .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(0.8, 0.94, 1.28), arkSnowy);`);
     };
-    return material;
+    // (WEBGPU: the node renderer's look, on these very uniforms, `gpu/webgpu/ports/surfaces/ground.ts`; WebGL: as above.)
+    return gpuPort("surfaces:ground", material, {
+        uniforms,
+        snowLine,
+        v3Snow,
+        snowSouthNorth: SNOW_LINE_V3.south - SNOW_LINE_V3.north,
+        freshBed,
+        freshLevel: FRESH_LEVEL,
+        crater: snowLine === 27 ? null : {x: CRATER.x, z: CRATER.z, rim: CRATER.rim, lift: CRATER_SNOW_LIFT}
+    });
 }
 
 // MARK: - Water
@@ -1360,9 +1370,11 @@ function waterMesh(depth: DataTexture, fresh = false): {mesh: Mesh; material: Sh
     const geometry = fresh ? new PlaneGeometry(FRESH_AREA.maxX - FRESH_AREA.minX, FRESH_AREA.maxZ - FRESH_AREA.minZ, 1, 1) : new PlaneGeometry(seaSize, seaSize, 1, 1);
     geometry.rotateX(-Math.PI / 2);
     if (fresh) geometry.translate((FRESH_AREA.minX + FRESH_AREA.maxX) / 2, FRESH_LEVEL, (FRESH_AREA.minZ + FRESH_AREA.maxZ) / 2);
-    const mesh = new Mesh(geometry, material);
+    // (WEBGPU: the node renderer's stand-in, on these very uniforms, `gpu/webgpu/ports/surfaces/water.ts`; WebGL: itself.)
+    const drawn = gpuPort("surfaces:water", material);
+    const mesh = new Mesh(geometry, drawn);
     mesh.renderOrder = 2;
-    return {mesh, material};
+    return {mesh, material: drawn};
 }
 
 // MARK: - The landscape
