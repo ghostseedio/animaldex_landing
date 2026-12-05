@@ -88,9 +88,10 @@ test("the scene: Hunt's prey drawn (a model, or a token at its schedule's place)
 const BENGAL = {id: "00000000-0000-4000-8000-0000000000c2", slug: "bengal-tiger", zone: "rainforest" as const, area: null};
 const PERCHED = {id: "perched-1", name: "Limpkin", length: 0.6, flight: 8};
 
-function reachRun(prey: {x: number; z: number; up: number}, start: {x: number; z: number}, seconds = 12) {
-    const r = new PracticeRoom({animal: BENGAL, start: {...start, yaw: Math.atan2(prey.x - start.x, prey.z - start.z)}, terrain: new GridTerrain(), now: 0});
-    r.setClips((name) => ["idle", "walk", "run", "pounce", "bite", "eat", "leap"].includes(name));
+function reachRun(prey: {x: number; z: number; up: number}, start: {x: number; z: number}, seconds = 12, rigClips = ["idle", "walk", "run", "pounce", "bite", "eat", "leap"], seen?: (f: ReturnType<PracticeRoom["step"]>, ground: number) => void, after = 0) {
+    const terrain = new GridTerrain();
+    const r = new PracticeRoom({animal: BENGAL, start: {...start, yaw: Math.atan2(prey.x - start.x, prey.z - start.z)}, terrain, now: 0});
+    r.setClips((name) => rigClips.includes(name));
     const caught: {t: number; mode: string; clip: string; y: number}[] = [];
     const lines: string[] = [];
     const modes = new Set<string>();
@@ -100,8 +101,10 @@ function reachRun(prey: {x: number; z: number; up: number}, start: {x: number; z
     r.setPrey(PERCHED, () => ({...prey}));
     let t = 0;
     assert.equal(r.press({kind: "hunt"}, t).kind, "hunt");
-    for (let i = 0; i < 60 * seconds && !caught.length; i++) {
-        r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    let more = after;
+    for (let i = 0; i < 60 * seconds && (!caught.length || more-- > 0); i++) {
+        const f = r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+        seen?.(f, terrain.height(f.x, f.z));
         modes.add(mover().mode);
         maxY = Math.max(maxY, mover().y);
         if (r.huntLine && lines.at(-1) !== r.huntLine) lines.push(r.huntLine);
@@ -126,6 +129,29 @@ test("stage B: a limpkin 4.2 m up a tree (over its swipe, inside its scramble): 
     const a = abilitiesOf("bengal-tiger");
     assert.ok(caught[0].y - 0.5 + a.height * 1.1 >= 4.2, `up at it: ${caught[0].y}`);
     assert.ok(maxY - 0.5 <= a.climbTopM! + 0.05, `no higher than its scramble: ${maxY}`);
+});
+
+test("stage B drawn: its leap at a perched prey plays its posed leap_swipe, drawn on the ground (the clip's own rise); up the trunk, its clamber", () => {
+    const posed = ["idle", "walk", "run", "pounce", "bite", "eat", "leap", "leap_swipe", "clamber"];
+    const leap: {clip: string | null; up: number}[] = [];
+    reachRun({x: 12, z: 0, up: 2.5}, {x: 0, z: 0}, 12, posed, (f, ground) => {
+        if (f.clips?.[0] === "leap_swipe") leap.push({clip: f.clips[0], up: f.y - ground});
+        else if (leap.length) assert.notEqual(f.clip, "leap", "the swipe holds till it is down");
+    }, 90);
+    assert.ok(leap.length > 5, `leap_swipe frames: ${leap.length}`);
+    assert.ok(leap.every((l) => l.up < 0.01), `on the ground: ${JSON.stringify(leap.slice(0, 3))}`);
+    const climb: string[] = [];
+    reachRun({x: 6.5, z: -19.5, up: 4.2}, {x: -4, z: -19.5}, 12, posed, (f) => {
+        // (Climbing at it; its catch moment's show after, as on the ground.)
+        if (f.mode === "climb" && f.behaviour === null) climb.push(f.clips?.[0] ?? "none");
+    });
+    assert.ok(climb.length > 5 && climb.every((c) => c === "clamber"), climb.slice(0, 5).join(","));
+    // A rig without them: the mover's own clips (the list falls through: the scene plays the first its rig has).
+    const plain: (readonly string[] | null)[] = [];
+    reachRun({x: 12, z: 0, up: 2.5}, {x: 0, z: 0}, 12, undefined, (f) => {
+        if (f.clip === "leap") plain.push(f.clips);
+    }, 90);
+    assert.ok(plain.length > 0 && plain.every((c) => c?.[1] === "leap"), JSON.stringify(plain[0]));
 });
 
 test("stage B: a limpkin 6 m up: out of its reach; the hunt says so and ends (no next prey)", () => {

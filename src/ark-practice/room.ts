@@ -649,6 +649,10 @@ export class PracticeRoom {
     /** A raptor's mantle over its kill (its landing flare's spread wings, held): `MANTLE_S`. */
     private mantleShow: KindBehaviour | null = null;
     private mantleFeed: KindBehaviour | null = null;
+    /** Its rig's clips (`setClips`): null before its rig is known. */
+    private hasClip: ((name: string) => boolean) | null = null;
+    /** In a leap begun at its hunt's prey up a tree (`reachUp`): its leap and swipe till it lands. */
+    private swipeLeaping = false;
     /** The meal on its practice catch, after the catch moment; null: none. */
     meal: PracticeMeal | null = null;
     /** Its practice catches (their ids): never offered or hunted again till it stops. */
@@ -779,6 +783,7 @@ export class PracticeRoom {
             return;
         }
         this.rig = true;
+        this.hasClip = has;
         const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
         this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
         this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "feed_lie", "eat_hold", "bite", "peck", "graze", ...TEAR_CLIPS], seconds: 1}], seconds: 1}, has);
@@ -1094,21 +1099,30 @@ export class PracticeRoom {
         const kind = next.speed < 0.05 && next.mode !== "air" ? "idle" : drainKind(next.mode, next.clip, next.speed, this.a);
         this.word = next.mode === "air" ? flightWord(next.clip, this.word) : null;
         this.meters = stepMeters(this.meters, {kind, s: suit.s, dt: Math.min(dt, 0.1), nowS: now / 1000});
+        // (Its leap and swipe carries its own rise, its hips up 1.6 hip heights: drawn on the ground under the mover's arc,
+        // not lifted twice. The mover's arc still decides the catch, `reachUp`.)
+        // (Started at its prey, it is that leap till it is down, the catch or not on the way.)
+        this.swipeLeaping = next.mode === "ground" && next.clip === "leap" && (this.swipeLeaping || this.reaching !== null);
+        const swipeLeap = this.swipeLeaping && Boolean(this.hasClip?.("leap_swipe"));
         return {
             x: next.x,
             z: next.z,
-            y: next.y,
+            y: swipeLeap ? Math.min(next.y, this.o.terrain.height(next.x, next.z)) : next.y,
             yaw: next.yaw,
             speed: next.speed,
             mode: next.mode,
-            pitch: next.pitch,
+            pitch: swipeLeap ? 0 : next.pitch,
             roll: next.roll,
             moving: next.speed > 0.05,
             // (ZOO-FIX: up on a walkway's deck or a solid's top, at its height: the scene's own ground is the one under it.)
             // (Lane SURFACES: on a drawn rock however low, at its height and turned onto it, never put on the ground under it.)
             grounded: (next.mode === "ground" || next.mode === "wade") && next.y - this.o.terrain.height(next.x, next.z) < 0.15 && !(next.mode === "ground" && this.o.terrain.rocks && standingCell(this.terrain, next.x, next.z, "ground", next.y).cell?.rockNormal),
             // (A porpoising penguin's leap: its rig's own `porpoise`, the flippers held out in the air; PETS-RIG stage 15.)
-            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : next.mode === "swim" && next.clip === "leap" ? ["porpoise", "swim"] : null,
+            // (Stage B of coordinator 70's tiger reach: a big cat leaping at its prey up a tree, its leap and swipe; a
+            // scrambler up a trunk, its clamber. Both posed from its skeleton where its rig bakes neither, `big-cat-pose.ts`;
+            // the scene plays the first its rig has, else the mover's own.)
+            // (The swipe leap before its catch moment: it is in the air till it lands, its catch show after.)
+            clips: this.swipeLeaping ? ["leap_swipe", "leap"] : behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : next.mode === "swim" && next.clip === "leap" ? ["porpoise", "swim"] : next.mode === "climb" && this.a.climbTopM !== undefined ? ["clamber", "climb"] : null,
             behaviour: behaviour?.behaviour.id ?? null,
             stamina: this.meters.stamina,
             habitat: suit.s,
