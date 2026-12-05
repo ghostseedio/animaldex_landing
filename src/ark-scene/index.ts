@@ -795,6 +795,9 @@ type Entry = {
     seed: number;
     /** Underground and in its tunnel or chamber now (drawn only in the cutaway). */
     buried?: boolean;
+    /** LOOK (earthworms): how far up out of the soil it is drawn, 0 under it, 1 on the surface (`soilPose`); when last eased. */
+    soil?: number;
+    soilAt?: number;
     /** A cross-layer moment it is acting out (cosmetic): its kind, when it began, where from, its beats still to come. */
     moment?: {kind: ArkMomentKind; start: number; from: MomentFrom | null; beats: MomentBeat[]} | null;
     /** Its idle loops' pace (a swimmer's, a flyer's), from its speed. */
@@ -1105,6 +1108,10 @@ function tiltSurface(s: SurfacePoint, pitch: number, roll: number): SurfacePoint
     const sr = Math.sin(roll);
     return {...s, tx, ty, tz, nx: px * cr + bx * sr, ny: py * cr + by * sr, nz: pz * cr + bz * sr};
 }
+
+/** LOOK: an earthworm's kinds (`soilPose`), and how long it takes to come up out of the soil or go back down. */
+const EARTHWORM = /earthworm/;
+const SOIL_SECONDS = 6;
 
 function easeInOut(t: number): number {
     return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -5492,6 +5499,36 @@ const walkOf = (slug: string): number => {
         return {x: at.x, z: at.z, base: at.y - modelHeight * 0.45, yaw, pitch: 0, roll: 0, afloat: true};
     };
 
+    /**
+     * LOOK (coordinator 70, 12-05: "the earthworms surfacing after rain", the real captured ones): an earthworm lives in the
+     * soil, its schedule's trips its tunnels, drawn under the ground. It comes up when the ground is soaked (the wetness
+     * lags the rain and dries after it): at night, or by day only in a soaking, each worm at its own wetness; it crawls its
+     * trips on the surface then, and goes down again as the ground dries (a waterlogged burrow drives earthworms up, and
+     * the damp night air lets them cross the open). One of your own, or one chosen, stays up where you can see it. Drawing
+     * only: its schedule and the server's place are as before.
+     */
+    const soilPose = (entry: Entry, p: Pose, modelHeight: number, now: number): Pose => {
+        if (!EARTHWORM.test(entry.animal.model_slug) || entry.place.burrow || entry.place.water || entry.visitor) return p;
+        const ramp = (a: number, b: number, x: number) => {
+            const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+            return t * t * (3 - 2 * t);
+        };
+        const wet = liveliness.environment.wetness;
+        const night = 1 - ramp(-6, 4, sunElevation);
+        const from = 0.38 + 0.25 * entry.phase;
+        const soaked = ramp(from, from + 0.12, wet) * Math.max(night, ramp(0.8, 0.95, wet));
+        const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
+        const want = own || soaked > 0.5 ? 1 : 0;
+        const dt = Math.min(Math.max(now - (entry.soilAt ?? now), 0), 0.5);
+        entry.soilAt = now;
+        const was = entry.soil ?? want;
+        entry.soil = was + Math.sign(want - was) * Math.min(Math.abs(want - was), dt / SOIL_SECONDS);
+        if (entry.soil >= 0.999) return p;
+        // (Head first out of its hole and tail last back in: tipped up as it comes, down as it goes.)
+        const down = 1 - easeInOut(entry.soil);
+        return {...p, base: p.base - down * Math.max(modelHeight * 2, 0.04), pitch: p.pitch + (want ? -0.45 : 0.45) * Math.sin(Math.PI * entry.soil)};
+    };
+
     /** Splashes on the water (a moment's beats), as rings that spread and fade. */
     const ripples: Array<{x: number; z: number; start: number}> = [];
     /** ARK-FISH: the rings of a leap's break-out and re-entry (epoch s, the shared clock), sized to the animal as drawn. */
@@ -9290,7 +9327,7 @@ const walkOf = (slug: string): number => {
             const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
             if (model && entry.rig) stepWander(entry, modelScale, dt, now);
             entry.posedAt = now;
-            const where = guardContinuity(entry, pose(entry, model, modelHeight, now), now);
+            const where = soilPose(entry, guardContinuity(entry, pose(entry, model, modelHeight, now), now), modelHeight, now);
             // p2 (ocean): an open-ocean animal's shape on the water over it, seen from above (`ocean-shadows.ts`).
             if (entry.ocean) {
                 const shadows = (oceanShadows ??= new OceanShadows(scene));
@@ -9339,7 +9376,7 @@ const walkOf = (slug: string): number => {
             const atSea = atSeaOf(entry) || entry.depth?.water === "salt";
             // The deep's are hidden from above while they are down there (an air-breather of the deep shows when it comes up).
             const down = entry.depth ? entry.depth.band === "deep" && where.base < -2.5 : entry.layer.layer === "deep";
-            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
+            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.soil !== undefined && entry.soil <= 0.02) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
                 entry.middle = null;
                 continue;
             }
