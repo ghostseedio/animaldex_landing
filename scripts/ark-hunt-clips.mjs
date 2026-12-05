@@ -30,7 +30,7 @@ const modes = arg("modes", "catch,miss").split(",");
 mkdirSync(out, {recursive: true});
 const site = path.join(root, ".ark-golden", "hunt");
 mkdirSync(site, {recursive: true});
-await build({entryPoints: [path.join(root, "src/ark-scene/hunt-entry.ts")], outfile: path.join(site, "scene.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development")}, logLevel: "warning"});
+await build({entryPoints: [path.join(root, "src/ark-scene/hunt-entry.ts")], outfile: path.join(site, "scene.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.ARK_GPU": JSON.stringify("webgl")}, logLevel: "warning"});
 writeFileSync(path.join(site, "index.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ark hunt acts</title>
 <style>html,body{margin:0;height:100%;background:#0b1020;overflow:hidden}#ark{position:fixed;inset:0}#note{position:fixed;left:10px;top:8px;z-index:9;font:600 13px/1.35 ui-sans-serif,system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:pre}</style>
 </head><body><div id="ark"></div><div id="note"></div><script src="./scene.js"></script></body></html>`);

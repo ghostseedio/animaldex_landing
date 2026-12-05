@@ -12,6 +12,7 @@ import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {setAllHuntActs} from "@/ark-scene/hunt-acts";
+import {heightAt as wildHeightAt} from "@/ark-scene/world";
 import {Raycaster, Vector3, type Object3D} from "three";
 
 // (The harness films every act, the ones not live yet too: decision 456.)
@@ -187,21 +188,32 @@ async function main() {
     const hz = quarry.z + (hunter.z - quarry.z) * k;
     const record = (c: Cast, id: string, k2: number): ArkEventAnimal => ({id, species_profile_id: speciesId(k2), name: c.name, model_slug: c.slug, zone: scene.zone as ArkEventAnimal["zone"], arrived_at: "2026-11-12T00:00:00Z", origin: "arrived", generation: 0, slot: 90 + k2, slot_rank: 0, activity: "diurnal" as ArkEventAnimal["activity"], sociality: null, status: null});
     let from = {x: hx, z: hz};
+    let preyAt = {x: quarry.x, z: quarry.z};
     if (scene.water) {
-        // The nearest water to the prey, on rings round it.
-        search: for (let r = 2; r <= 30; r += 2) {
-            for (let a = 0; a < 24; a++) {
-                const x = quarry.x + Math.sin((a / 24) * Math.PI * 2) * r;
-                const z = quarry.z + Math.cos((a / 24) * Math.PI * 2) * r;
-                if (handle.heightAt(x, z) < -0.06) {
+        // The nearest water to the prey, on rings round it (out to 200 m: the fixture's slot may be far from any).
+        search: for (let r = 2; r <= 200; r += 2) {
+            for (let a = 0; a < 48; a++) {
+                const x = quarry.x + Math.sin((a / 48) * Math.PI * 2) * r;
+                const z = quarry.z + Math.cos((a / 48) * Math.PI * 2) * r;
+                // (The scene's own surface, below the sea in water: the handle's heightAt stops at the sea, so never finds any.)
+                if (wildHeightAt(x, z) < -0.06) {
                     from = {x, z};
+                    // (Far from the prey: the record's prey is on the bank a little way from that water, as an ambusher's
+                    // prey comes by; the scene puts it where its record says, encounterBodies.)
+                    if (r > 30) {
+                        const ux = (quarry.x - x) / r, uz = (quarry.z - z) / r;
+                        let s = 0.5;
+                        while (s < r && wildHeightAt(x + ux * s, z + uz * s) < 0.02) s += 0.25;
+                        preyAt = {x: x + ux * (s + 1.5), z: z + uz * (s + 1.5)};
+                    }
                     break search;
                 }
             }
         }
+        console.log("[hunt] water", JSON.stringify(from), "prey", JSON.stringify(preyAt));
     }
     // (ARK-WEBS: the web scenes' records are the engine's web catches, `encounter.web`.)
-    const encounter = {t: t0, predator: from, prey: {x: quarry.x, z: quarry.z, r: 0.5}, ...(name === "orb" || name === "cobweb" ? {web: true} : {})};
+    const encounter = {t: t0, predator: from, prey: {x: preyAt.x, z: preyAt.z, r: 0.5}, ...(name === "orb" || name === "cobweb" ? {web: true} : {})};
     if (mode === "catch") {
         // (A record's act begins 75 s after its row (`ark-act-hold.ts`): the row is dated so that it begins at the step.)
         const act: Extract<ArkAct, {kind: "meal"}> = {kind: "meal", at: new Date((t0 - 75) * 1000).toISOString(), predator: record(scene.predator, predatorId, 0), prey: record(scene.prey, preyId, 1), phrase: null, extinct: false, encounter, ...(webScene ? {web: true as const} : {})};

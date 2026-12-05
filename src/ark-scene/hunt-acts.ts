@@ -81,7 +81,10 @@ export function huntChoice(c: HuntCtx): HuntChoice | null {
  * catch, played only on a web as drawn: `index.ts` buildMealStage drops it to the generic chase where none is hung). Every other act is the generic
  * chase, as before #33, until its frames read; the harness plays them all (`setAllHuntActs`).
  */
-export const LIVE_HUNT_ACTS: ReadonlySet<HuntAct> = new Set<HuntAct>(["pounce", "jump", "web"]);
+/** AMBUSH STRIKE (owner via coordinator 70, 12-05): the sit-and-wait strikes, whose harness frames read (a mantis's
+ *  lunge, a toad's tongue, a gecko's dash: still, the prey comes, the strike; `calls/runs/ambush/clips1`; a crocodile's
+ *  lurk: still in the water at the bank, the strike up it, `clips3`), are live too. */
+export const LIVE_HUNT_ACTS: ReadonlySet<HuntAct> = new Set<HuntAct>(["pounce", "jump", "web", "lunge", "tongue", "dash", "lurk"]);
 let liveActs: ReadonlySet<HuntAct> | null = LIVE_HUNT_ACTS;
 
 /** The harness and the tests: every act (true), or only the live ones (false). */

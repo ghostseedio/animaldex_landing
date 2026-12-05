@@ -165,3 +165,38 @@ test("hunt geometry: a searcher walks the server's leaned waypoints, an ambusher
         }
     }
 });
+
+test("AMBUSH STRIKE (12-05): a hunting ambusher lies still at its spot, facing one way; it creeps only when its spot shifts", () => {
+    const geo = JSON.parse(readFileSync(join(process.cwd(), "src/ark-scene/positions/hunt-geometry.json"), "utf8"));
+    const isl = atlas.islands.wild;
+    const slug = Object.keys(isl.species).sort().find((s) => huntGeometryOf(geo, s) === GEO_AMBUSH && sheetOf(atlas, s)!.move === "walk" && isl.species[s][1] !== 11)!;
+    const zone = atlas.zones[isl.species[slug][1]] as ArkAnimal["zone"];
+    const animal: ArkAnimal = {...predator(), model_slug: slug, name: slug, zone};
+    const home = homeOf(atlas, {zone, slug, speciesId: animal.species_profile_id, slot: 3, rank: 0})!;
+    const leans = [[home.x + 4, home.z - 3, 7600, 12]];
+    const layer = new HuntingLayer();
+    layer.set({hunting: "encounter" as const, startedAtMs: START, arkDay: null, tickedTo: null, predators: new Map([[animal.id, 80]]), meals: [], geometry: true, leans: new Map([[animal.id, leans]])}, atlas, START);
+    const sched = (): HuntPose => ({x: 0, y: 0, z: 0, yaw: 0, moving: false, aloft: false, nx: 0, ny: 1, nz: 0, beat: "rest", doing: "rest"});
+    const epochAt = (day: number) => (START + day * ARK_DAY_MS) / 1000;
+    let still = 0, creeps = 0;
+    for (let k = 7700; k < 7740; k++) {
+        const a = huntForayAt(atlas, home, animal.id, k, null, GEO_AMBUSH, leanAt(leans, k));
+        const b = huntForayAt(atlas, home, animal.id, k + 1, null, GEO_AMBUSH, leanAt(leans, k + 1));
+        const poses = [0.1, 0.5, 0.9].map((u) => layer.pose(animal, epochAt((k + u) / 96), 1, () => 0.5, sched)!);
+        if (Math.hypot(b.x - a.x, b.z - a.z) <= 0.02) {
+            still++;
+            for (const p of poses) {
+                assert.equal(p.moving, false, `${slug} step ${k}: still`);
+                assert.equal(p.beat, "pause");
+                assert.ok(Math.hypot(p.x - a.x, p.z - a.z) < 1e-6);
+                assert.ok(Math.abs(p.yaw - poses[0].yaw) < 1e-9, "it never turns while it waits");
+            }
+        } else {
+            creeps++;
+            assert.equal(poses[0].moving, true, "a shift is a creep");
+            assert.ok(Math.hypot(poses[2].x - b.x, poses[2].z - b.z) < 1e-6, "then still at the new spot, the server's waypoint");
+            assert.equal(poses[2].moving, false);
+        }
+    }
+    assert.ok(still > 20 && creeps >= 1, `${still} still steps, ${creeps} shifts`);
+});

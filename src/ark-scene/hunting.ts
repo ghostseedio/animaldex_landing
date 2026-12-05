@@ -18,7 +18,7 @@
  * an ambusher keeps to one spot. Where each works (its lean) is the engine's, sent with the read a day before it is used,
  * so this draws exactly the server's waypoints. Nothing here finds or catches anything.
  */
-import {ARK_DAY_MS, STEPS_PER_ARK_DAY, awakeAt, decodeAtlas, forayAt, homeOf, huntForayAt, huntGeometryOf, leanAt, stepIndex, type Atlas, type Home, type HuntGeometryTable} from "@/ark-scene/positions/positions";
+import {ARK_DAY_MS, GEO_AMBUSH, GEO_LURE, STEPS_PER_ARK_DAY, awakeAt, decodeAtlas, forayAt, homeOf, huntForayAt, huntGeometryOf, leanAt, mediumAt, stepIndex, type Atlas, type Home, type HuntGeometryTable} from "@/ark-scene/positions/positions";
 import geometryTable from "@/ark-scene/positions/hunt-geometry.json";
 import type {ArkDoing, TripPose} from "@/ark-scene/behaviour-schedule";
 import type {ArkAnimal} from "@/ark-scene/types";
@@ -65,6 +65,18 @@ const WINDOW_AHEAD_DAYS = 16;
 type Leg = {k: number; a: {x: number; z: number}; b: {x: number; z: number}; on0: boolean; on1: boolean};
 
 const ease = (u: number) => u * u * (3 - 2 * u);
+/** Share of a step an ambusher's shift to its next spot takes (a slow creep, then still). */
+const CREEP_SHARE = 0.35;
+/** Hunt geometry's sit-and-wait classes (`positions.ts` GEO_AMBUSH, GEO_LURE), by look. */
+const isAmbushClass = (slug: string) => {
+    const geo = huntGeometryOf(GEOMETRY, slug);
+    return geo === GEO_AMBUSH || geo === GEO_LURE;
+};
+function hashUnit(key: string): number {
+    let h = 2166136261;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+    return ((h >>> 0) % 100000) / 100000;
+}
 const smooth = (u: number) => ease(Math.min(Math.max(u, 0), 1));
 
 /** Real seconds one step lasts (15 Ark minutes). */
@@ -97,6 +109,7 @@ export class HuntingLayer {
     /** The hunting read (or null: off). `startedAtMs` falls back to the snapshot's voyage start. */
     set(hunting: ArkHunting | null, atlas: Atlas | null, fallbackStartMs: number | null): void {
         const start = hunting?.startedAtMs ?? fallbackStartMs;
+        this.waitYaws.clear();
         if (!hunting || hunting.hunting !== "encounter" || !atlas || start === null || !Number.isFinite(start)) {
             this.state = null;
             this.legs.clear();
@@ -275,9 +288,67 @@ export class HuntingLayer {
         };
         // Its species' way of searching (`hunt-search.ts`): the same waypoints, reached on the step, walked in its own way.
         const style = leg.on0 && leg.on1 ? searchStyleOf(animal.model_slug) : null;
+        // AMBUSH STRIKE (owner via coordinator 70, 12-05): an ambusher holds still at its spot while it hunts.
+        if (leg.on0 && leg.on1 && st.geometry && isAmbushClass(home.slug)) return this.waiting(animal, home, leg, u, at);
         if (leg.on0 && leg.on1) return this.walked(animal, leg, u, length, at, style);
         // Into a hunt (to its first waypoint) or out of one (back to where its schedule has it), over this one step.
         return blendWalk(leg, u, at, schedule());
+    }
+
+    /**
+     * AMBUSH STRIKE: an ambusher's leg (hunt geometry's `ambush` and `lure` classes: a crocodilian, a frog, a mantis, a
+     * snake that lunges, a monitor). Its spot holds for two Ark hours and then shifts about a body length (`positions.ts`
+     * huntForayAt): at its spot it lies still, facing where prey comes from (a water ambusher the nearest shore; else the
+     * way it came, so it never snaps round); a shift is a slow creep over the first part of the step, then still again.
+     * The same waypoints as the server's: only the way between them is drawn so.
+     */
+    private waiting(animal: ArkAnimal, home: Home, leg: Leg, u: number, at: (p: {x: number; z: number}, toward: {x: number; z: number}) => HuntPose): HuntPose {
+        const dx = leg.b.x - leg.a.x, dz = leg.b.z - leg.a.z;
+        const d = Math.hypot(dx, dz);
+        const creep = d > 0.02;
+        const k = creep ? smooth(u / CREEP_SHARE) : 1;
+        const p = {x: leg.a.x + dx * k, z: leg.a.z + dz * k};
+        const pose = at(p, leg.b);
+        pose.yaw = creep ? Math.atan2(dx, dz) : this.waitYaw(animal, home, leg.b);
+        if (creep && k > 0.8) {
+            // (Settling at the new spot: turning to face where it will wait.)
+            const to = this.waitYaw(animal, home, leg.b);
+            const turn = Math.atan2(Math.sin(to - pose.yaw), Math.cos(to - pose.yaw));
+            pose.yaw += turn * smooth((k - 0.8) / 0.2);
+        }
+        pose.moving = creep && k < 1;
+        pose.beat = pose.moving ? (pose.beat === "swim" ? "swim" : "stalk") : "pause";
+        return pose;
+    }
+
+    /** Which way an ambusher faces at its spot: a water ambusher the nearest land (where land prey comes to drink), else away from its home's centre (its id's own way at the centre). */
+    private waitYaw(animal: ArkAnimal, home: Home, p: {x: number; z: number}): number {
+        // (Per frame for every waiting ambusher: kept per spot, which holds two Ark hours.)
+        const key = `${animal.id}:${p.x}:${p.z}`;
+        const kept = this.waitYaws.get(key);
+        if (kept !== undefined) return kept;
+        if (this.waitYaws.size > 512) this.waitYaws.clear();
+        const yaw = this.facing(animal, home, p);
+        this.waitYaws.set(key, yaw);
+        return yaw;
+    }
+    private readonly waitYaws = new Map<string, number>();
+
+    private facing(animal: ArkAnimal, home: Home, p: {x: number; z: number}): number {
+        const st = this.state!;
+        const sheet = home.sheet;
+        if (sheet.aquatic || sheet.amphibious) {
+            const reach = Math.max(sheet.len * 2, 2);
+            for (let r = 1; r <= 4; r++) {
+                for (let i = 0; i < 16; i++) {
+                    const a = (i / 16) * Math.PI * 2;
+                    if (mediumAt(st.atlas, home.island, p.x + Math.sin(a) * reach * r / 2, p.z + Math.cos(a) * reach * r / 2) === 0) return a;
+                }
+            }
+        }
+        const ox = p.x - home.x, oz = p.z - home.z;
+        if (ox * ox + oz * oz > 0.09) return Math.atan2(ox, oz);
+        return (hashUnit(animal.id) * 2 - 1) * Math.PI;
     }
 
     /** A leg walked (swum) in its species' way between two waypoints. */

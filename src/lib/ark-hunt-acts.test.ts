@@ -292,12 +292,16 @@ test("the live page plays only the acts whose frames read (decision 456): the ot
     const ctx = (slug: string, plan: string, pl: number, ql: number): HuntCtx => ({slug, plan, predatorLength: pl, preyLength: ql, predatorWater: false, preyWater: false, predatorAerial: false, preyAerial: false, flee: "run" as HuntCtx["flee"]});
     try {
         setAllHuntActs(false);
-        assert.deepEqual(Array.from(LIVE_HUNT_ACTS).sort(), ["jump", "pounce", "web"]);
+        assert.deepEqual(Array.from(LIVE_HUNT_ACTS).sort(), ["dash", "jump", "lunge", "lurk", "pounce", "tongue", "web"]);
         assert.equal(huntChoice(ctx("domestic-cat", "mammal", 0.5, 0.08))?.act, "pounce");
         assert.equal(huntChoice(ctx("jumping-spider", "arthropod", 0.01, 0.007))?.act, "jump");
         // (ARK-WEBS: the web's catch is live, played on the web as drawn; index.ts drops it where none is hung.)
         assert.equal(huntChoice(ctx("orb-weaver-spider", "arthropod", 0.02, 0.007))?.act, "web");
-        assert.equal(huntChoice(ctx("chinese-mantis", "arthropod", 0.08, 0.02)), null);
+        // (AMBUSH STRIKE, 12-05: the sit-and-wait strikes are live, a crocodile's lurk from the water among them; on land it
+        // has none: the generic chase.)
+        assert.equal(huntChoice(ctx("chinese-mantis", "arthropod", 0.08, 0.02))?.act, "lunge");
+        assert.deepEqual(huntChoice({...ctx("saltwater-crocodile", "reptile", 4.5, 1.2), predatorWater: true}), {act: "lurk", kind: "dart"});
+        assert.equal(huntChoice(ctx("saltwater-crocodile", "reptile", 4.5, 1.2)), null);
         assert.equal(huntChoice(ctx("common-kestrel", "bird", 0.35, 0.1)), null);
     } finally {
         setAllHuntActs(true);
