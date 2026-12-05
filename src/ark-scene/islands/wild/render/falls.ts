@@ -25,6 +25,7 @@ import {RIVER_BARS} from "@/ark-scene/islands/wild/fields";
 import {rillPaths, steamVents} from "@/ark-scene/islands/wild/crater";
 import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {fallsWaterMaterial} from "@/ark-scene/islands/falls-water";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {basaltDressing, cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
 
@@ -156,7 +157,7 @@ function rockMaterial(): MeshStandardMaterial {
                 roughnessFactor = mix(0.45, 0.92, smoothstep(0.03, 0.16, dot(vColor.rgb, vec3(0.333))));`
             );
     };
-    return material;
+    return gpuPort("surfaces:falls-rock", material);
 }
 
 /** A fern clump: a dozen arching fronds (a strip of leaflets each), vertex-coloured, about 0.9 m across at scale 1. */

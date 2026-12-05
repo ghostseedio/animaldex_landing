@@ -13,6 +13,7 @@ import {BatchedMesh, BufferAttribute, BufferGeometry, Color, Material, Matrix4, 
 import {cachedRock, ROCK_VARIANTS} from "@/ark-scene/rock-shapes";
 import {TOWN_GROUND} from "@/ark-scene/islands/town/render/surface-detail";
 import {ZOO_HOLES_GLSL, ZOO_POOL_ROCK_GLSL, ZOO_POOLS} from "@/ark-scene/islands/town/render/zoo-pools";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 /** x, y, z, sx, sy, sz, turn, r, g, b, variant, detail: one boulder as `kit.ts` rock takes it (its base at y). */
 export const ROCK_STRIDE = 12;
@@ -282,5 +283,6 @@ float rkAbove(vec3 w) {
     };
     material.customProgramCacheKey = () => `${defaultKey ? previous.toString() : previousKey.call(material)}|strata-rock-3`;
     material.needsUpdate = true;
-    return material;
+    // (WebGPU: the same in TSL, under the town's kit, "surfaces:strata-rock"; the WebGL build gets the material back untouched.)
+    return gpuPort("surfaces:strata-rock", material);
 }

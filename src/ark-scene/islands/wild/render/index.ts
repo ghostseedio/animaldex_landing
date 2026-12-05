@@ -19,6 +19,7 @@ import {WildGrass} from "@/ark-scene/islands/wild/render/grass";
 import {sceneryCounts, wildScenery, type WildItem} from "@/ark-scene/islands/wild/scenery";
 import {wildHeight} from "@/ark-scene/islands/wild/ground";
 import {WILD_CHUNK_COUNT, WILD_GRID, WILD_HALF, WILD_SEGMENTS, wildChunkOf, type WildChunkSpan} from "@/ark-scene/islands/wild/frame";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 export type WildTier = "high" | "medium" | "low";
 
@@ -66,6 +67,7 @@ function plainMaterial(side: typeof FrontSide | typeof DoubleSide, key: string, 
         material.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.rgb = diffuseColor.rgb * ${lift.toFixed(2)} + 0.012;`);
         };
+        return gpuPort("surfaces:lift", material, {lift: Number(lift.toFixed(2))});
     }
     return material;
 }
