@@ -250,3 +250,10 @@ test("practice: a buzzard's own rig (no eat clip): it mantles with its display (
     assert.ok(r.eating !== null && r.eating > 0.2, `still eating: ${r.eating}`);
     assert.deepEqual(clips.slice(0, 2), ["display", "strike"], clips.join(","));
 });
+
+test("the catch's sound (lane CALLS' strikeSound): practice's catch and a steered one's live catch, once, the prey's own cry and the strike", () => {
+    const src = readFileSync("src/ark-scene/index.ts", "utf8");
+    assert.match(src, /const catchSound = \(prey: Entry, hunter: Entry\) => \{[\s\S]{0,200}liveliness\.strikeSound\(\{x: at\.x, y: at\.y, z: at\.z\}, strikeAnimal\(prey\), strikeAnimal\(hunter\)\)/);
+    assert.match(src, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,400}practiceDead\.has\(preyId\)\) return null;\s*catchSound\(e, me\);/);
+    assert.match(src, /steeredAct: \(r: SteeredActIn\) => \{[\s\S]{0,700}if \(r\.act\.kind === "hunt" && r\.otherId\) \{[\s\S]{0,200}catchSound\(prey, hunter\)/);
+});

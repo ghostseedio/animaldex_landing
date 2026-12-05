@@ -14207,6 +14207,16 @@ const walkOf = (slug: string): number => {
      * coat, the engine's own subdue rule's bite (a raptor's at the neck, a dog's at the rump); none on an insect, a fish or
      * a body under 12 cm (`subdue.ts`'s rule, here for any kill laid down to be eaten, swallowed or not).
      */
+    /**
+     * The catch's sound (the owner, 12-05: "why is there no noise like an animal cry"): the prey's distress cry from its
+     * own bank and the strike, lane CALLS' `strikeSound` (a8928fece), at the prey (else the hunter). Once, at the catch:
+     * practice's, and a steered one's live catch (its own, or another player's, `steeredAct`).
+     */
+    const strikeAnimal = (q: Entry) => ({id: q.animal.id, speciesProfileId: q.animal.species_profile_id, kindSpeciesProfileId: q.animal.kind_species_profile_id ?? null, slug: q.animal.model_slug, length: q.length});
+    const catchSound = (prey: Entry, hunter: Entry) => {
+        const at = prey.middle ?? hunter.middle ?? middleNow(prey);
+        if (at) liveliness.strikeSound({x: at.x, y: at.y, z: at.z}, strikeAnimal(prey), strikeAnimal(hunter));
+    };
     const practiceBlood = (prey: MealSide, subdue: {bite: BiteSpot}): {amount: number; bite: BiteSpot} | null => {
         const plan = prey.plan ?? "";
         if (plan === "arthropod" || plan === "fish" || prey.length < 0.12) return null;
@@ -17516,6 +17526,11 @@ const walkOf = (slug: string): number => {
             // BAR FEEDBACK: a steered animal's kill or courtship, its own or another player's.
             if (r.act.kind === "hunt" && r.act.ate) tagBars(r.animalId, [{kind: "kill", delta: null}]);
             if (r.act.kind === "court") for (const id of [r.animalId, r.otherId]) if (id) tagBars(id, [{kind: "mate", delta: null}]);
+            if (r.act.kind === "hunt" && r.otherId) {
+                const prey = findEntry(r.otherId);
+                const hunter = findEntry(r.animalId);
+                if (prey && hunter) catchSound(prey, hunter);
+            }
             steeredQueue.push({id: r.id, by: r.by, ...(r.mine ? {mine: true} : {}), animal: a.name, other: other?.name ?? null, act: r.act, focus: {animalId: r.animalId, speciesId: a.speciesId, zone: a.zone}});
             if (steeredQueue.length > STEERED_QUEUE_MAX) steeredQueue.shift();
         },
@@ -17888,6 +17903,7 @@ const walkOf = (slug: string): number => {
             const me = findEntry(hunterId);
             const there = e ? preyMiddle(e) : null;
             if (!e || !there || !me || practiceDead.has(preyId)) return null;
+            catchSound(e, me);
             const preySide = mealSideOf(e, false);
             const plan = mealPlan(mealSideOf(me, false), preySide, `practice:${preyId}`);
             // (Coordinator 70, 12-05: "prey at the mouth", "the carcass FLOATS on the slope", "move the HUNTER to the
