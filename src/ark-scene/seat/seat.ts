@@ -174,6 +174,8 @@ const MOST = 60;
 const BESIDE_MOST = 0.5;
 /** SURFACES (development A/B): `__arkLeanRecheckOff = true` keeps a lowering until its turn, as before. */
 const leanRecheckOff = () => (globalThis as {__arkLeanRecheckOff?: boolean}).__arkLeanRecheckOff === true;
+/** SURFACES (development A/B): `__arkSeatByGroundOff = true` ranks a long body's points by height alone, as before. */
+const byGroundOff = () => (globalThis as {__arkSeatByGroundOff?: boolean}).__arkSeatByGroundOff === true;
 /** ARK-VANISH: `false` (development: `__arkSeatFar = true`) brings back the far move and the fall, to compare. */
 const nearOnly = () => (globalThis as {__arkSeatFar?: boolean}).__arkSeatFar !== true;
 /** ARK-VANISH: held on a surface the scene gave it (a limb, a leaf, a face); one it only calls standing, up in the air, still comes down. */
@@ -203,6 +205,8 @@ const GRID_BUDGET_MS = 0.3;
 
 const MAX_POINTS = 240;
 const world = new Float32Array(3 * (MAX_POINTS + 8));
+/** Each point's rank as a support: its height along the way off (or, `byGround`, over the ground under it). */
+const rank = new Float32Array(MAX_POINTS + 8);
 const model = new Float32Array(3 * MAX_POINTS);
 const hits: SolidHit[] = [];
 const near: Near[] = [];
@@ -662,13 +666,30 @@ export class SeatPass {
         // On its feet (standing, or held on a branch) it rests on its feet, whatever its head does: a grazing muzzle, a
         // pecking bill. Lying, or on a trunk's or a wall's face, on whatever of it is lowest now; and a long low body (a
         // snake, a lizard, a crocodile) along its whole length.
-        const among = feet && (input.kind === "stand" || input.kind === "perch") && length <= 4 * height ? feet : n;
+        // (A long low body on the ground, an otter's or a lizard's, rests along its length on its feet, its belly and its
+        // tail: all of it, or on a slope its tail is in the hill behind it (SURFACES, the owner 12-05).)
+        const lowLong = input.kind === "stand" && length > 2.5 * height && !input.surface && !byGroundOff();
+        const among = feet && (input.kind === "stand" || input.kind === "perch") && length <= 4 * height && !lowLong ? feet : n;
+        // (SURFACES, the owner 12-05: "the saltwater crocodile on a hill is half in the ground". Lying, or a long low body,
+        // on the ground: its points ranked by their height over the ground under each, not by their height alone. On a
+        // slope the lowest of them are all at its downhill end, and the uphill end, in the hillside, was never among them:
+        // 263 of a basking crocodile's vertices 11 cm in a 24 degree bank, a mugger's head 1.1 m in it as it drank.)
+        const byGround = !held && !cling && (input.kind === "lie" || length > 1.5 * height) && !byGroundOff();
         let least = Infinity;
-        for (let i = 0; i < among; i++) least = Math.min(least, world[i * 3] * ax + world[i * 3 + 1] * ay + world[i * 3 + 2] * az);
+        let lowest = Infinity;
+        for (let i = 0; i < among; i++) {
+            const x = world[i * 3];
+            const y = world[i * 3 + 1];
+            const z = world[i * 3 + 2];
+            const along = x * ax + y * ay + z * az;
+            least = Math.min(least, along);
+            rank[i] = byGround ? y - input.ground(x, z, y) : along;
+            lowest = Math.min(lowest, rank[i]);
+        }
         const band = Math.max(0.004, 0.05 * height);
         order.length = 0;
-        for (let i = 0; i < among; i++) if (world[i * 3] * ax + world[i * 3 + 1] * ay + world[i * 3 + 2] * az <= least + band) order.push(i);
-        order.sort((a, b) => world[a * 3] * ax + world[a * 3 + 1] * ay + world[a * 3 + 2] * az - (world[b * 3] * ax + world[b * 3 + 1] * ay + world[b * 3 + 2] * az));
+        for (let i = 0; i < among; i++) if (rank[i] <= lowest + band) order.push(i);
+        order.sort((a, b) => rank[a] - rank[b]);
         const apart = 0.12 * length;
         support.length = 0;
         for (const i of order) {
@@ -832,7 +853,9 @@ export class SeatPass {
         gaps.sort((a, b) => a - b);
         // (How far the lowest of its contacts may be in while the rest carry it: lying, a centimetre and a half; on its
         // feet, a little on uneven ground; in a stride, a swinging foot or a knuckle the clip takes under the ground's level.)
-        const sink = input.kind === "lie" ? 0.015 : moving && pose ? Math.min(Math.max(0.02, 0.25 * height), 0.3) : Math.max(0.015, 0.08 * height);
+        // (A long low body on the ground, on the move too: two centimetres, its belly and tail are on the ground, not a
+        // stride's swinging foot over it; the owner's rule for it is nothing more than about 3 cm in.)
+        const sink = input.kind === "lie" ? 0.015 : byGround ? 0.02 : moving && pose ? Math.min(Math.max(0.02, 0.25 * height), 0.3) : Math.max(0.015, 0.08 * height);
         // (Held: the first of it to touch. On its feet: a quarter of them may be a little in, on uneven ground.)
         let gap = held ? chosenGap : Math.min(gaps[Math.floor(0.25 * (gaps.length - 1))], gaps[0] + sink);
         // (SIG4: and the ground under every one of its lowest, not its ten support points alone: a body resting by a step in

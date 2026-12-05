@@ -488,6 +488,37 @@ test("seat: on its feet it rests on its feet, not on a head at the ground", () =
     assert.ok(holder.seat!.y > 0.08, `lying, its lowest under the ground: ${holder.seat!.y}`);
 });
 
+test("seat: a long body lying on a slope steeper than its lean keeps its uphill end out of the hillside (the owner's crocodile, 12-05)", () => {
+    // ("The saltwater crocodile on a hill is half in the ground": a 3 m body on a 24 degree bank, leaned only 14 degrees
+    // (its own limit), its middle on the ground: its uphill end 29 cm in the bank, its downhill end 29 cm over it. The
+    // seat took its lowest points by height alone, all at the downhill end, and let it down further.)
+    const {scene} = world();
+    const pass = new SeatPass(scene);
+    const geometry = new BoxGeometry(0.3, 0.3, 3, 1, 1, 12);
+    geometry.translate(0, 0.15, 0);
+    const holder: SeatHolder = {};
+    const matrix = new Matrix4();
+    const tan = Math.tan((24 * Math.PI) / 180);
+    const at = new Vector3(240, 0, 200);
+    const ground = (_x: number, z: number) => (z - at.z) * tan;
+    const rotation = new Quaternion().setFromEuler(new Euler((-14 * Math.PI) / 180, 0, 0));
+    for (let frame = 0; frame < 90; frame++) {
+        pass.begin();
+        const offset = pass.offset(holder, "lie", 1 / 60, false, at.x, at.y, at.z);
+        matrix.compose(at.clone().add(new Vector3(offset?.x ?? 0, offset?.y ?? 0, offset?.z ?? 0)), rotation, new Vector3(1, 1, 1));
+        pass.settle({holder, kind: "lie", matrix, geometry, pose: null, height: 0.3, length: 3, surface: null, moving: false, ground, focus: true});
+    }
+    // Every vertex of it, as drawn, at most 3 cm in the bank.
+    const position = geometry.getAttribute("position");
+    const v = new Vector3();
+    let deepest = 0;
+    for (let i = 0; i < position.count; i++) {
+        v.fromBufferAttribute(position, i).applyMatrix4(matrix);
+        deepest = Math.max(deepest, ground(v.x, v.z) - v.y);
+    }
+    assert.ok(deepest <= 0.03, `deepest in the bank: ${(100 * deepest).toFixed(1)} cm (seat ${holder.seat!.y.toFixed(3)})`);
+});
+
 test("seat audit: each stop waits for the models the view draws, not the whole library (PERF 12-04 r3)", async () => {
     // (ARK-FOOD's bisect of the town's 11 h audit: the far models asked up front for animals out of view kept the
     // library busy, and every stop waited its whole 60 looks.)

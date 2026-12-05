@@ -304,6 +304,7 @@ import {descendsHeadFirst, placedTrunk, trunkFrame} from "@/ark-scene/tree-climb
 import {strideOf, trunkGaitOf, TrunkHitch, trunkWorkAt} from "@/ark-scene/trunk-hitch";
 import {attachPoint, drawnContactGap, gripSoleDrop, groundedLevelBase, groundedStand, groundingCheck, groundingRules, hangPointAt, scheduledPerch, standsOnGround, surfaceContactGap} from "@/ark-scene/grounding/hook";
 import {SEAT_FACTS, SeatPass, seatKind, type SeatState} from "@/ark-scene/seat";
+import {posedHull, type Hull, type RigPose} from "@/ark-scene/seat/support";
 import {HANG_EASE, hangPivot, hangPose} from "@/ark-scene/grounding/hang";
 import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/grounding/drawn-ground";
 import {lowestPoints, posedVertices, restDrop, seatDrop, turnedLowestPoints, type SkinnedRig} from "@/ark-scene/grounding/tips";
@@ -500,6 +501,28 @@ const WALLOW_SINK = 0.35;
 // 3.3 fix: a perched animal's reactions keep it on its perch (the schedule's own "raised": 0.4 m over the ground).
 const PERCH_ABOVE = 0.4;
 
+/** Development (`__arkDebug.bodyUnder`, the long-body census): a rig mesh's every vertex as a hull a pose can be put on. */
+const wholeHulls = new WeakMap<BufferGeometry, Hull>();
+function wholeHull(geometry: BufferGeometry): Hull {
+    const known = wholeHulls.get(geometry);
+    if (known) return known;
+    const position = geometry.getAttribute("position");
+    const j = geometry.getAttribute("arkJoints");
+    const w = geometry.getAttribute("arkWeights");
+    const n = position.count;
+    const hull: Hull = {vertices: new Uint32Array(n).map((_, i) => i), rest: new Float32Array(n * 3), joints: new Uint16Array(n * 4), weights: new Float32Array(n * 4)};
+    for (let v = 0; v < n; v++) {
+        hull.rest[v * 3] = position.getX(v);
+        hull.rest[v * 3 + 1] = position.getY(v);
+        hull.rest[v * 3 + 2] = position.getZ(v);
+        for (let k = 0; k < 4; k++) {
+            hull.joints![v * 4 + k] = j.getComponent(v, k);
+            hull.weights![v * 4 + k] = w.getComponent(v, k);
+        }
+    }
+    wholeHulls.set(geometry, hull);
+    return hull;
+}
 export * from "@/ark-scene/types";
 export {arkThriveOf, arkThriveRank} from "@/ark-scene/thrive";
 export {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -17228,8 +17251,27 @@ const walkOf = (slug: string): number => {
         // (SURFACES census, owner 12-05 crocodile on a hill: its drawn body's vertices against the drawn ground under each:
         // how many lie deeper than `tol` (m), the deepest, and the ground's slope under its middle (deg).)
         bodyUnder: (id: string, tol = 0.03) => {
-            const body = (window as unknown as {__arkDebug: {drawnBody: (id: string) => {xyz: Float32Array} | null}}).__arkDebug.drawnBody(id);
             const e = findEntry(id);
+            // (As drawn: every vertex skinned by the pose the seat was given this frame (live rows, the blend, the fade:
+            // `posedHull` on the whole mesh), placed by the drawn matrix; the baked clip row alone without one.)
+            const sd = (e as {seatDrawn?: {geometry: BufferGeometry; pose: RigPose | null}} | null)?.seatDrawn;
+            const dm = (e as {drawn?: {m?: number[]}} | null)?.drawn?.m;
+            let body: {xyz: Float32Array} | null = null;
+            let skin = "baked";
+            if (sd?.pose && dm && sd.geometry.getAttribute("arkJoints")) {
+                const full = wholeHull(sd.geometry);
+                const local = new Float32Array(full.rest.length);
+                posedHull(full, sd.pose, local);
+                const xyz = new Float32Array(local.length);
+                for (let i = 0; i < local.length; i += 3) {
+                    const x = local[i], y = local[i + 1], z = local[i + 2];
+                    xyz[i] = dm[0] * x + dm[4] * y + dm[8] * z + dm[12];
+                    xyz[i + 1] = dm[1] * x + dm[5] * y + dm[9] * z + dm[13];
+                    xyz[i + 2] = dm[2] * x + dm[6] * y + dm[10] * z + dm[14];
+                }
+                body = {xyz};
+                skin = "seat";
+            } else body = (window as unknown as {__arkDebug: {drawnBody: (id: string) => {xyz: Float32Array} | null}}).__arkDebug.drawnBody(id);
             if (!body || !e?.middle) return null;
             let under = 0, deepest = 0, wet = 0;
             const xyz = body.xyz;
@@ -17245,7 +17287,7 @@ const walkOf = (slug: string): number => {
             const mm = (e as {drawn?: {m?: number[]; root?: number; ground?: number}}).drawn;
             const fl = mm?.m ? Math.hypot(mm.m[8], mm.m[9], mm.m[10]) : 1;
             const extra = mm?.m ? {pitchDeg: (Math.asin(-mm.m[9] / fl) * 180) / Math.PI, rollDeg: (Math.asin(mm.m[1] / Math.hypot(mm.m[0], mm.m[1], mm.m[2])) * 180) / Math.PI, root: mm.root, ground: mm.ground, air: e.air, aloft: e.sched?.pose?.aloft ?? null, beat: e.sched?.pose?.beat ?? null, poseY: e.sched?.pose?.y ?? null, seat: e.seat ? {y: e.seat.y, ty: e.seat.ty} : null} : {};
-            return {...extra, n: xyz.length / 3, under, wet, deepest, slope: (Math.atan(Math.hypot(sx, sz)) * 180) / Math.PI, x: m.x, z: m.z, level: e.level, state: e.state.kind, clip: e.rig?.now?.name ?? null, doing: e.sched?.pose ? (e.sched.pose as {doing?: string}).doing ?? null : null};
+            return {...extra, skin, n: xyz.length / 3, under, wet, deepest, slope: (Math.atan(Math.hypot(sx, sz)) * 180) / Math.PI, x: m.x, z: m.z, level: e.level, state: e.state.kind, clip: e.rig?.now?.name ?? null, doing: e.sched?.pose ? (e.sched.pose as {doing?: string}).doing ?? null : null};
         },
         // (SURFACES: every animal's place on this read, for the headless census on the live record.)
         places: () => current.animals.flatMap((a) => { const p = placedAll.get(a.id); return p ? [{id: a.id, slug: a.model_slug, zone: a.zone, activity: a.activity, condition: a.condition ?? null, town: Boolean(island?.has(a)), x: p.x, z: p.z, ground: p.ground}] : []; }),
