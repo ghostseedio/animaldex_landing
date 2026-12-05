@@ -302,6 +302,10 @@ export type ArkSceneStats = {
     /** Lane TB (decision 255): the town's resting kept animals drawn this frame as figures, and as specks. */
     restingFigures?: number;
     restingSpecks?: number;
+    /** Far walk cycles (`far-walk.ts`): far movers drawn walking on their skinned far model this frame. */
+    farWalking?: number;
+    /** Far walk cycles: the walk bakes held (kinds, and their bytes: the texture rows and the far skin). */
+    farWalkBakes?: {species: number; bytes: number};
     herdSpecks: number;
     /** Animals drawn one by one (everyone outside a herd, and the herds' representatives). */
     live: number;

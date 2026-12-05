@@ -127,6 +127,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
@@ -524,6 +525,14 @@ const SEAT_ACT_FREE: ReadonlySet<string> = new Set(["leap", "swim", "fly", "glid
 /** ARK-CONTACT: animals this long (m) or shorter are kept out of the drawn rocks (`insideRock`): the bugs, snails, spiders. */
 const SMALL_ON_ROCKS = 0.15;
 const RIG_CAPS_DRAWN_LITE = {animals: 8, species: 4};
+/**
+ * Far walk cycles (`far-walk.ts`): the walk bakes kept (a kind's moving clips' rows and its far model's skin, about
+ * 30 to 150 KB), the longest unused let go past these.
+ */
+const WALK_BAKE_CAPS = {species: 64, bytes: 8_000_000};
+const WALK_BAKE_CAPS_LITE = {species: 32, bytes: 3_000_000};
+/** Far walk cycles: seconds between rigs asked for only to bake a walk from. */
+const BAKE_ASK_SECONDS = 0.5;
 const RIG_WITHIN = 20;
 /**
  * A bird in the air whose rig flies is drawn near (and rigged) this much further off: a flapping flight reads from
@@ -984,6 +993,9 @@ type Entry = {
     tongue?: FeedTongueStyle | null;
     /** Its gait (`rig-player.ts` stepGait): its pace and step cycle by the distance it covers, rigged or not. */
     gait?: Gait | null;
+    /** Far walk cycles (`far-walk.ts`): its walk on its far model, and where its path was last frame. */
+    farWalk?: FarWalk | null;
+    farWalkAt?: {x: number; z: number} | null;
     /** A rigged animal on the ground walks about its spot now and then (`stepWander`). */
     wander?: Wander | null;
     /** A leaper in the air: how far across (0…1), else 0. */
@@ -1046,6 +1058,10 @@ type SpeciesMeshes = {
     /** The rigged near mesh (its own geometry and bone texture), while the species' rig is loaded. */
     rig?: InstancedMesh | null;
     rigMaterial?: MeshStandardMaterial | null;
+    /** Far walk cycles (`far-walk.ts`): the far model playing its kind's walk bake, for movers drawn without a rig; the bake. */
+    farRig?: InstancedMesh | null;
+    farRigMaterial?: MeshStandardMaterial | null;
+    farRigOf?: WalkBake | null;
 };
 
 /** A herd's members past its representatives (A14): standing where the server placed them, drawn cheaply. */
@@ -2123,6 +2139,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             meshes.rig = null;
             meshes.rigMaterial = null;
         }
+        // (Its walk bake, and the far movers walking on it, stay: `far-walk.ts`.)
         for (const entry of entries) if (entry.animal.model_slug === slug && entry.rig) entry.rig.weight = 0;
     };
     let entries: Entry[] = [];
@@ -4814,7 +4831,7 @@ const walkOf = (slug: string): number => {
     const basisY = new Vector3();
     const basisZ = new Vector3();
     const basisMatrix = new Matrix4();
-    let counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0};
+    let counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0, farWalking: 0};
     const DIM_SPECK = new Color("#cfc3ad");
 
     /** A herd this frame: how many members are drawn (nearest first), how many of them as models. */
@@ -8158,6 +8175,8 @@ const walkOf = (slug: string): number => {
         entry.rigTarget = target;
         const peeking = (entry.peek ?? -1) >= 0;
         const blend = entry.rigFading ? RIG_FADE_SECONDS : RIG_BLEND_SECONDS;
+        // Far walk cycles: from its walk on its far model straight into the same stride on its rig (`seedRig`), not from the bind.
+        if (!peeking && state.weight <= 0 && target > 0) seedRig(state, entry.farWalk, rig);
         if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
@@ -8973,6 +8992,139 @@ const walkOf = (slug: string): number => {
         meshes.rig = mesh;
         return mesh;
     };
+    /** Far walk cycles: let go of a species' walking far mesh (its bake let go, or the scene's end). The bake keeps its geometry. */
+    function dropFarRig(meshes: SpeciesMeshes) {
+        if (meshes.farRig) {
+            scene.remove(meshes.farRig);
+            meshes.farRig.dispose();
+        }
+        meshes.farRigMaterial?.dispose();
+        meshes.farRig = null;
+        meshes.farRigMaterial = null;
+        meshes.farRigOf = null;
+    }
+    /**
+     * Far walk cycles (`far-walk.ts`): a species' far model playing its walk bake, for its movers drawn without a rig:
+     * the far material's own options with the bake's bone texture (no live pose, no look).
+     */
+    const instancedFarRigFor = (model: SpeciesModel, bake: WalkBake, needed: number): InstancedMesh | null => {
+        const source = model.far;
+        if (!source || model.placeholder || source.geometry !== bake.far) return null;
+        const meshes = speciesMeshes(model.slug);
+        if (meshes.farRigOf && meshes.farRigOf !== bake) dropFarRig(meshes);
+        let mesh = meshes.farRig ?? null;
+        if (mesh && mesh.instanceMatrix.count >= needed) return mesh;
+        const geometry = bake.geometry;
+        const capacity = Math.max(needed, 4, mesh ? mesh.instanceMatrix.count * 2 : 0);
+        let material = meshes.farRigMaterial ?? null;
+        if (!material) {
+            const box = source.geometry.boundingBox!;
+            material = animalMaterial({
+                map: source.map,
+                behaviour: model.behaviour,
+                minY: box.min.y,
+                maxY: box.max.y,
+                animated: false,
+                rig: bake.texture,
+                dq: bake.dq,
+                pose: null,
+                lookChain: null,
+                lookOff: true,
+                restRow: null,
+                level: "far",
+                look: speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, source.geometry),
+                tailHabit: tailHabitOf(kindOfModel(model.slug)),
+                petCoat: petCoatUniforms(model.slug, "far", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase)
+            });
+            meshes.farRigMaterial = material;
+        }
+        if (mesh) {
+            scene.remove(mesh);
+            mesh.dispose();
+        }
+        mesh = new InstancedMesh(geometry, material, capacity);
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        for (const [name, size] of [["arkInstance", 4], ["arkLook", 4], ["arkRigA", 4], ["arkRigB", 4]] as const) {
+            const attribute = new InstancedBufferAttribute(new Float32Array(capacity * size), size);
+            attribute.setUsage(DynamicDrawUsage);
+            geometry.setAttribute(name, attribute);
+        }
+        attachLook(geometry, capacity);
+        attachVary(geometry, capacity);
+        mesh.frustumCulled = false;
+        mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh);
+        mesh.receiveShadow = true;
+        mesh.count = 0;
+        holdTransform(mesh);
+        scene.add(mesh);
+        runtime.prepare(mesh);
+        meshes.farRig = mesh;
+        meshes.farRigOf = bake;
+        return mesh;
+    };
+    /**
+     * Far walk cycles: each kind's walk bake (`bakeWalk`), null where its rig can't make one (no moving clip, another
+     * stance, its far model and rig not in one space, or turned apart). Kept past the rig, within WALK_BAKE_CAPS (the
+     * longest unused let go first). `bakeAsked`: rigs asked for only to bake from, let go once baked unless drawn.
+     */
+    const walkBakes = new Map<string, WalkBake | null>();
+    /** The species whose rigs were wanted drawn last frame (a rig asked for to bake from is kept for them). */
+    let rigWantedNow = new Set<string>();
+    const bakeAsked = new Set<string>();
+    /** Development: why a kind has no walk bake (`whyNoWalk`). */
+    const noWalkWhy = new Map<string, string | null>();
+    let bakeAskedAt = -Infinity;
+    let bakesMade = 0;
+    /** Development: walk bakes asked for (a rig loaded to bake from), made, and let go (`trimWalkBakes`) this session. */
+    const bakeCounts = {asked: 0, made: 0, dropped: 0};
+    const dropWalkBake = (slug: string) => {
+        const bake = walkBakes.get(slug);
+        walkBakes.delete(slug);
+        if (!bake) return;
+        const meshes = species.get(slug);
+        if (meshes?.farRigOf === bake) dropFarRig(meshes);
+        disposeWalkBake(bake);
+    };
+    const trimWalkBakes = (now: number) => {
+        const caps = liteOn() ? WALK_BAKE_CAPS_LITE : WALK_BAKE_CAPS;
+        const held = Array.from(walkBakes.values()).filter((bake): bake is WalkBake => Boolean(bake));
+        let bytes = held.reduce((sum, bake) => sum + bake.bytes, 0);
+        let count = held.length;
+        for (const bake of held.sort((a, b) => a.usedAt - b.usedAt)) {
+            if (count <= caps.species && bytes <= caps.bytes) break;
+            if (bake.usedAt > now - 2) break;
+            count--;
+            bytes -= bake.bytes;
+            bakeCounts.dropped++;
+            dropWalkBake(bake.slug);
+        }
+    };
+    /** A kind's walk bake now: made from its rig when the rig is in (one a frame), else null for now. */
+    const walkBakeOf = (model: SpeciesModel): WalkBake | null => {
+        const far = model.far?.geometry;
+        if (!far || model.placeholder) return null;
+        const had = walkBakes.get(model.slug);
+        if (had === null) return null;
+        if (had) {
+            if (had.far === far) return had;
+            dropWalkBake(model.slug);
+        }
+        const rig = rigs.get(model.slug);
+        if (!rig || bakesMade >= 1) return null;
+        const turned = (d: number) => ((Math.round(d) % 360) + 360) % 360;
+        bakesMade++;
+        const bake = turned(rig.facingDeg) === turned(model.facing) ? bakeWalk(model.slug, rig, far) : null;
+        walkBakes.set(model.slug, bake);
+        bakeCounts.made++;
+        if (!bake && process.env.NODE_ENV !== "production") noWalkWhy.set(model.slug, turned(rig.facingDeg) !== turned(model.facing) ? `turned ${rig.facingDeg} vs ${model.facing}` : whyNoWalk(rig, far));
+        if (bake) {
+            bake.usedAt = lastUpdate;
+            trimWalkBakes(lastUpdate);
+        }
+        return bake;
+    };
     /** A species' fur-shell material (`fur-shells.ts`): its near or rigged material's, pushed out in layers. */
     const shellMaterial = (source: InstancedMesh): MeshStandardMaterial | null => {
         const base = source.material as MeshStandardMaterial;
@@ -8997,6 +9149,19 @@ const walkOf = (slug: string): number => {
     rigs.onLoad = (slug) => {
         const rig = rigs.get(slug);
         if (rig) rig.usedAt = lastUpdate;
+        // Far walk cycles: a rig asked for only to bake a walk from is baked and let go, unless a drawn animal wants it now.
+        if (rig && bakeAsked.delete(slug)) {
+            const model = library.get(slug);
+            if (model?.far && !walkBakes.has(slug)) {
+                const turned = (d: number) => ((Math.round(d) % 360) + 360) % 360;
+                const bake = turned(rig.facingDeg) === turned(model.facing) ? bakeWalk(slug, rig, model.far.geometry) : null;
+                walkBakes.set(slug, bake);
+                bakeCounts.made++;
+                if (bake) bake.usedAt = lastUpdate;
+                else if (process.env.NODE_ENV !== "production") noWalkWhy.set(slug, turned(rig.facingDeg) !== turned(model.facing) ? `turned ${rig.facingDeg} vs ${model.facing}` : whyNoWalk(rig, model.far.geometry));
+            }
+            if (!rigWantedNow.has(slug)) rigs.release(slug);
+        }
     };
     let lastEvict = 0;
     /** This frame's step (s), for the poses that keep their own state (`crawlStep`). */
@@ -9162,6 +9327,9 @@ const walkOf = (slug: string): number => {
     };
 
     let lastUpdate = 0;
+    /** Far walk cycles: one instance's arkRigA and arkRigB, written per far mover (`farWalkRows`). */
+    const farRowsA: [number, number, number, number] = [0, 0, 0, 0];
+    const farRowsB: [number, number, number, number] = [0, 0, 0, 0];
     /** The visual CI's `resetTransients`: the next frame sets every eased share (rest, den, stir) straight to where its schedule has it. */
     let snapEased = false;
     let snapNow = false;
@@ -9184,7 +9352,7 @@ const walkOf = (slug: string): number => {
         // True scale (motion pass §3): drawn at their true size from every distance (small ones get their marker).
         const exaggerate = 1;
 
-        type Candidate = {entry: Entry; distance: number; model: SpeciesModel | undefined; visible: boolean; pose: Pose; modelHeight: number; modelScale: number; skip: boolean; rig: RigModel | null};
+        type Candidate = {entry: Entry; distance: number; model: SpeciesModel | undefined; visible: boolean; pose: Pose; modelHeight: number; modelScale: number; skip: boolean; rig: RigModel | null; farRig?: WalkBake | null};
         const epochNow = worldMs() / 1000;
         const hoursFrame = hoursNow();
         behaviourFrameMs = 0;
@@ -9650,12 +9818,37 @@ const walkOf = (slug: string): number => {
         const feedTongueList: FeedTongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
-        counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0};
+        counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0, farWalking: 0};
 
         look.begin(lookWeather, worldMs());
         // Development: the sleep clips' page draws the same frame with the eyes open, to compare (`sleep-entry.ts`).
         const eyesOpenForDev = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkEyesOpen?: boolean}).__arkEyesOpen);
-        const needs = new Map<string, {near: number; far: number; rig: number}>();
+        const needs = new Map<string, {near: number; far: number; rig: number; farRig?: number}>();
+        // Far walk cycles (`far-walk.ts`): a mover drawn without its rig plays its kind's walk bake on its far model. A
+        // kind with no bake yet gets one from its rig when the rig is in; with no rig held, its rig is asked for to bake
+        // from (one at a time, when nothing else loads) and let go.
+        bakesMade = 0;
+        rigWantedNow = rigSpecies;
+        const walkFor = (c: Candidate): WalkBake | null => {
+            const {entry, model} = c;
+            if (!moverGait || reducedMotion || !model?.far || model.placeholder || entry.visitor || entry.act?.dead) return null;
+            if (entry.air > 0.001 || c.pose.afloat || c.pose.water || c.pose.surface) return null;
+            // (Development: `__arkFarWalkOff` draws them as before, the cheap gait, for a before/after in one session.)
+            if (process.env.NODE_ENV !== "production" && (globalThis as {__arkFarWalkOff?: boolean}).__arkFarWalkOff) return null;
+            const force = process.env.NODE_ENV !== "production" ? (globalThis as {__arkFarWalkForce?: {slug: string; clip: string; phase: number}}).__arkFarWalkForce : undefined;
+            if (!gaitMoving(entry.gait, entry.length) && !((entry.farWalk?.weight ?? 0) > 0) && force?.slug !== model.slug) return null;
+            const bake = walkBakeOf(model);
+            if (bake) {
+                bake.usedAt = lastUpdate;
+                return bake;
+            }
+            if (!walkBakes.has(model.slug) && !rigs.get(model.slug) && now - bakeAskedAt > BAKE_ASK_SECONDS && rigs.walks(model.slug) && rigs.requestBake(model.slug)) {
+                bakeAsked.add(model.slug);
+                bakeAskedAt = now;
+                bakeCounts.asked++;
+            }
+            return null;
+        };
         for (const candidate of candidates) {
             const {entry} = candidate;
             let level: Level = nearIds.has(entry.animal.id) ? "near" : modelled.has(entry.animal.id) ? "far" : "token";
@@ -9678,12 +9871,34 @@ const walkOf = (slug: string): number => {
                     if (!drawable(meshes.near)) level = "far";
                 }
             }
+            // Far walk cycles (`far-walk.ts`): a mover drawn far, or drawn near only to get its rig (a walker past the near
+            // distance, `walkerNear`) with no rig drawn or its rig going out, walks on its far model with its kind's walk
+            // bake. Out of a rig going out it takes the stride it was in (`seedFromRig`), once its walking mesh can be drawn.
+            let walk: WalkBake | null = null;
+            if (candidate.visible && !candidate.skip && candidate.model && (level === "far" || (level === "near" && candidate.distance > NEAR_DISTANCE + HYSTERESIS && !chosen(entry) && (!candidate.rig || entry.rigTarget === 0)))) {
+                walk = walkFor(candidate);
+                if (walk && level === "near") {
+                    const walkMesh = instancedFarRigFor(candidate.model, walk, 1);
+                    if (!drawable(walkMesh)) walk = null;
+                    else if (candidate.rig) {
+                        if (entry.rig && seedFromRig((entry.farWalk ??= newFarWalk(entry.phase)), entry.rig, walk)) {
+                            entry.rig.weight = 0;
+                            entry.rig.last = null;
+                            candidate.rig = null;
+                        } else walk = null;
+                    }
+                    if (walk) level = "far";
+                }
+            }
             entry.level = level;
             if (!candidate.visible || level === "token" || candidate.skip) continue;
             const drawnAs = candidate.model?.slug ?? entry.animal.model_slug;
             const need = needs.get(drawnAs) ?? {near: 0, far: 0, rig: 0};
             if (level === "near" && candidate.rig) need.rig++;
             else need[level]++;
+            // (Counted on the far mesh too: it draws there until the walking one can be drawn.)
+            candidate.farRig = level === "far" ? walk : null;
+            if (candidate.farRig) need.farRig = (need.farRig ?? 0) + 1;
             needs.set(drawnAs, need);
         }
         // The herds' members (A14): how many as the far model this frame, the rest as specks.
@@ -9701,6 +9916,8 @@ const walkOf = (slug: string): number => {
             if (need.far) instancedFor(model, "far", need.far);
             const rig = need.rig ? rigs.get(slug) : undefined;
             if (rig) instancedRigFor(model, rig, need.rig);
+            const bake = need.farRig ? walkBakes.get(slug) : undefined;
+            if (bake) instancedFarRigFor(model, bake, need.farRig!);
         });
         perf.lap("herds");
 
@@ -10013,24 +10230,41 @@ const walkOf = (slug: string): number => {
             }
 
             const rig = level === "near" ? candidate.rig : null;
+            const meshes = species.get(model?.slug ?? animal.model_slug);
+            // Far walk cycles (`far-walk.ts`): a far mover on its far model skinned with its rig plays the rig's walk or
+            // run by the distance it covers (the owner: far movers "NODDING until I click on them").
+            const farRig = level === "far" && candidate.farRig && !surface && !where.afloat && drawable(meshes?.farRig) ? candidate.farRig : null;
+            const farAt = entry.farWalkAt;
+            if (farRig) {
+                const walk = (entry.farWalk ??= newFarWalk(entry.phase));
+                let moved = farAt ? Math.hypot(where.x - farAt.x, where.z - farAt.z) : 0;
+                // (A jump, a new spot or an act's cut, is no step.)
+                if (moved > Math.max(entry.length * 4, 2)) moved = 0;
+                stepFarWalk(walk, farRig, moved / Math.max(candidate.modelScale, 1e-6), dt, entry.trueLength, gaitMoving(entry.gait, entry.length));
+            } else if (entry.farWalk) entry.farWalk.weight = 0;
+            if (farAt) {
+                farAt.x = where.x;
+                farAt.z = where.z;
+            } else entry.farWalkAt = {x: where.x, z: where.z};
             // Moving with no rig (past the rig caps, or no rig file): a cheap gait, the body bobbing and rocking with its
-            // steps, by the distance it covers, so nothing slides along still.
+            // steps, by the distance it covers, so nothing slides along still. (Gone as a far walk eases in.)
             if (moverGait && !rig && !surface && !where.afloat && entry.air <= 0.001 && entry.gait && !reducedMotion) {
                 const g = gaitPose(entry.gait, entry.length, modelHeight);
-                if (g.weight > 0) {
-                    where.base += g.bob;
-                    where.pitch += g.pitch;
-                    where.roll += g.roll;
+                const share = 1 - (farRig ? entry.farWalk?.weight ?? 0 : 0);
+                if (g.weight > 0 && share > 0) {
+                    where.base += g.bob * share;
+                    where.pitch += g.pitch * share;
+                    where.roll += g.roll * share;
                 }
             }
-            const meshes = species.get(model?.slug ?? animal.model_slug);
-            const mesh = (level === "near" ? (rig ? meshes?.rig : meshes?.near) : meshes?.far) ?? null;
+            const mesh = (level === "near" ? (rig ? meshes?.rig : meshes?.near) : farRig ? meshes?.farRig : meshes?.far) ?? null;
             if (!mesh || !model) continue;
             const index = perMesh.get(mesh) ?? 0;
             perMesh.set(mesh, index + 1);
             used.add(mesh);
             if (level === "near") counts.near++;
             else counts.far++;
+            if (farRig && mesh === meshes?.farRig) counts.farWalking++;
             const act = entry.act;
             const s = candidate.modelScale * sizeUp * grow * (act ? Math.max(act.scale, 0.001) : 1);
             // Asleep (`sleep.ts`): its posture's body (lowered until its torso meets the ground, rolled onto a side, nosed
@@ -10238,6 +10472,14 @@ const walkOf = (slug: string): number => {
                 } else {
                     (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, 0, 0, 0, 0);
                 }
+            }
+            if (farRig && entry.farWalk && mesh === meshes?.farRig) {
+                // (Development: `__arkFarWalkForce` holds every far walker of a kind at one clip and phase, for stills.)
+                const force = process.env.NODE_ENV !== "production" ? (globalThis as {__arkFarWalkForce?: {slug: string; clip: string; phase: number; weight?: number}}).__arkFarWalkForce : undefined;
+                if (force?.slug === model.slug && farRig.clips[force.clip]) Object.assign(entry.farWalk, {name: force.clip, phase: force.phase, weight: force.weight ?? 1, from: null});
+                farWalkRows(entry.farWalk, farRig, farRowsA, farRowsB);
+                (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, farRowsA[0], farRowsA[1], farRowsA[2], farRowsA[3]);
+                (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, farRowsB[0], farRowsB[1], farRowsB[2], farRowsB[3]);
             }
             // Grounding's runtime check (development, `?grounding=1`): its contacts against what it stands on.
             if (groundingCheck.on && !slept && !act && !where.water && entry.air <= 0.001 && !entry.denIn) {
@@ -10868,7 +11110,7 @@ const walkOf = (slug: string): number => {
         specks.end();
 
         species.forEach((meshes) => {
-            for (const mesh of [meshes.near, meshes.far, meshes.rig ?? null]) {
+            for (const mesh of [meshes.near, meshes.far, meshes.rig ?? null, meshes.farRig ?? null]) {
                 if (!mesh) continue;
                 const count = used.has(mesh) ? perMesh.get(mesh) ?? 0 : 0;
                 mesh.count = count;
@@ -10879,7 +11121,7 @@ const walkOf = (slug: string): number => {
                     const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
                     if (lookAttr) lookAttr.needsUpdate = true;
                     AnimalLook.touch(mesh);
-                    if (mesh === meshes.rig) {
+                    if (mesh === meshes.rig || mesh === meshes.farRig) {
                         (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).needsUpdate = true;
                         (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).needsUpdate = true;
                     }
@@ -10892,12 +11134,13 @@ const walkOf = (slug: string): number => {
         reflections.setTier(tier, liteOn());
         reflections.setReducedMotion(reducedMotion);
         reflectSources.length = 0;
-        species.forEach((meshes) => reflectSources.push(meshes.rig ?? null, meshes.near, meshes.far));
+        species.forEach((meshes) => reflectSources.push(meshes.rig ?? null, meshes.near, meshes.far, meshes.farRig ?? null));
         reflections.update(reflectSources, camera.position, ARK_ENVIRONMENT.seaLevel.value, now, ARK_TIME.value);
         if (now - lastEvict > 5) {
             lastEvict = now;
             // (And room under the caps for as many species as may be rigged at once: the caps count what is held.)
             rigs.evict(now - RIG_KEEP_SECONDS, RIG_KEEP, (liteOn() ? RIG_CAPS_DRAWN_LITE : RIG_CAPS_DRAWN).species);
+            trimWalkBakes(lastUpdate);
         }
         // The splashes of the moments.
         for (let i = ripples.length - 1; i >= 0; i--) {
@@ -16775,6 +17018,20 @@ const walkOf = (slug: string): number => {
         return src && clock ? trailPoints(src.id, src.x, src.z, src.R, clock.k, clock.H).map((p) => ({...p, wet: heightAt(p.x, p.z) < -0.02})) : null;
     }, addLongCalls: (trips: Array<{id: string; from: {x: number; z: number}; t0: number}>) => addLongCalls(trips), scentTrail: () => scentDots.map((d) => ({id: d.id, x: Math.round(d.x * 10) / 10, z: Math.round(d.z * 10) / 10, fresh: Math.round(d.fresh * 100) / 100, order: d.order}))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, prone: e.prone === undefined ? null : Math.round(e.prone * 100) / 100, side: e.sidewound ?? null, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
+    // Far walk cycles (development): every mover drawn as a model this frame, its level, rigged or on its far walk.
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {farWalks: () => entries.flatMap((e) => (e.level !== "token" && gaitMoving(e.gait, e.length) ? [{id: e.animal.id, slug: e.animal.model_slug, level: e.level, rig: Math.round((e.rig?.weight ?? 0) * 100) / 100, farWalk: Math.round((e.farWalk?.weight ?? 0) * 100) / 100, clip: e.farWalk?.name ?? null, phase: Math.round((e.farWalk?.phase ?? 0) * 100) / 100, x: e.farWalkAt?.x ?? null, z: e.farWalkAt?.z ?? null, held: Boolean(rigs.get(e.animal.model_slug)), bake: walkBakes.has(e.animal.model_slug) ? (walkBakes.get(e.animal.model_slug) ? "yes" : "none") : "no"}] : [])), rigsHeld: () => ({...rigs.held, caps: rigs.caps}), bakeCounts: () => ({...bakeCounts}), walkState: (id: string) => {
+        const e = entryById.get(id);
+        if (!e) return null;
+        const r2 = (n: number | undefined | null) => (n === undefined || n === null ? null : Math.round(n * 100) / 100);
+        return {level: e.level, moving: gaitMoving(e.gait, e.length), rigOn: Boolean(e.rigOn), rig: e.rig ? {w: r2(e.rig.weight), clip: e.rig.now.name, phase: r2(e.rig.now.phase)} : null, walk: e.farWalk ? {w: r2(e.farWalk.weight), clip: e.farWalk.name, phase: r2(e.farWalk.phase), pace: r2(e.farWalk.pace)} : null, at: e.farWalkAt ? {x: r2(e.farWalkAt.x), z: r2(e.farWalkAt.z)} : null, middle: e.middle ?? null, act: e.act?.state ?? null, recipe: e.recipeAct?.recipe ?? null, doing: (e.sched?.pose as {doing?: string} | null | undefined)?.doing ?? null};
+    }, walkWhy: (slug: string) => {
+        const rig = rigs.get(slug);
+        const model = library.get(slug);
+        const far = model?.far?.geometry;
+        if (far && !far.boundingBox) far.computeBoundingBox();
+        if (rig && !rig.geometry.boundingBox) rig.geometry.computeBoundingBox();
+        return {rig: Boolean(rig), far: Boolean(far), rigFacing: rig?.facingDeg ?? null, modelFacing: model?.facing ?? null, code: rig?.code ?? null, clips: rig ? Object.fromEntries(Object.entries(rig.clips).map(([n, c]) => [n, {loop: c.loop, gs: c.ground_speed ?? null, rows: c.rows}])) : null, farBox: far?.boundingBox ? [far.boundingBox.min.toArray(), far.boundingBox.max.toArray()] : null, rigBox: rig?.geometry.boundingBox ? [rig.geometry.boundingBox.min.toArray(), rig.geometry.boundingBox.max.toArray()] : null};
+    }, walkBakes: () => Array.from(walkBakes, ([slug, bake]) => ({slug, bytes: bake?.bytes ?? 0, clips: bake ? Object.keys(bake.clips) : [], usedAt: bake?.usedAt ?? null, why: bake ? null : noWalkWhy.get(slug) ?? null}))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
@@ -18409,6 +18666,8 @@ const walkOf = (slug: string): number => {
             herdFigures: counts.herdFigures,
             restingFigures: counts.restingFigures,
             restingSpecks: counts.restingSpecks,
+            farWalking: counts.farWalking,
+            farWalkBakes: Array.from(walkBakes.values()).reduce((sum, bake) => (bake ? {species: sum.species + 1, bytes: sum.bytes + bake.bytes} : sum), {species: 0, bytes: 0}),
             herdSpecks: counts.herdSpecks,
             live: entries.length,
             placeholders: library.placeholderCount,
@@ -18479,7 +18738,9 @@ const walkOf = (slug: string): number => {
                 meshes.nearMaterial?.dispose();
                 meshes.farMaterial?.dispose();
                 meshes.rigMaterial?.dispose();
+                dropFarRig(meshes);
             });
+            for (const slug of Array.from(walkBakes.keys())) dropWalkBake(slug);
             rigs.dispose();
             look.dispose();
             talking.actor?.dispose();

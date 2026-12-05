@@ -540,6 +540,29 @@ export class RigLibrary {
     }
 
     /**
+     * Far walk cycles (`far-walk.ts`): ask for a species' rig only to bake its walk from, when nothing else is loading;
+     * the scene lets it go (`release`) as soon as it is baked, unless it is wanted drawn by then. True when asked.
+     */
+    requestBake(slug: string): boolean {
+        if (this.disposed || this.models.has(slug) || this.queued.has(slug) || this.failed.has(slug)) return false;
+        if (!this.available(slug) || this.active > 0 || this.queue.length) return false;
+        const failed = this.retries.get(slug);
+        if (failed && performance.now() < failed.until) return false;
+        // (Past the caps: it is held only while it loads and bakes, one at a time.)
+        this.queued.add(slug);
+        this.heldSpecies++;
+        this.queue.push(slug);
+        this.pump();
+        return true;
+    }
+
+    /** Let go of a loaded species' rig now (a rig asked for only to bake its walk from). */
+    release(slug: string) {
+        const model = this.models.get(slug);
+        if (model) this.drop(model);
+    }
+
+    /**
      * Let go of rigs not drawn since `before` (seconds), oldest first, down to `keep` and until the caps have room
      * for `room` more species (`rigOverKeep`).
      */
