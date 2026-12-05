@@ -35,6 +35,7 @@ import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-ca
 import {FX_TIERS, SYNTH_CREDIT, fxHeard, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
 import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, bedDuck, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
 import {callVoicing, STARTLE_RADIUS, voiceCarry, voiceProfile} from "@/lib/ark-voice-profile";
+import {scheduleUiSound, UI_LEVEL, UI_REPEAT_GAP, type UiSoundName} from "@/lib/ark-ui-sounds";
 
 export type ArkAudioAnimal = {
     id: string;
@@ -953,6 +954,28 @@ export class ArkAudio {
     /** Voices sounding now and beds playing (for stats). */
     activity(): {voices: number; beds: number; on: boolean} {
         return {voices: this.voices.size + this.fxVoices.size, beds: Array.from(this.beds.values()).filter((bed) => !bed.fadingOut).length, on: this.playing};
+    }
+
+    private uiAt = new Map<UiSoundName, number>();
+    /** The UI sounds made (for tests and the page's audit). */
+    uiCount = 0;
+
+    /**
+     * UI CLICK SOUNDS (`ark-ui-sounds.ts`): a button's tap, a toggle, a panel, a catch, on the Ark's own sound: only while
+     * it is on and seen, at its volume (the master), never muffled (the master, after the underwater filter). False when
+     * not made (sound off, never turned on, the same sound a moment ago).
+     */
+    ui(name: UiSoundName): boolean {
+        const ctx = this.ctx;
+        if (!ctx || !this.master || !this.on || this.hidden || this.disposed) return false;
+        if (typeof ctx.createOscillator !== "function" || typeof ctx.createBufferSource !== "function") return false;
+        const t = ctx.currentTime;
+        if (t - (this.uiAt.get(name) ?? -1) < UI_REPEAT_GAP) return false;
+        this.uiAt.set(name, t);
+        if (ctx.state === "suspended") void ctx.resume?.().catch(() => undefined);
+        scheduleUiSound(ctx, this.master, name, t + 0.005, UI_LEVEL);
+        this.uiCount++;
+        return true;
     }
 
     dispose() {

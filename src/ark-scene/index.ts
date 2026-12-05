@@ -119,6 +119,7 @@ import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
 import {paddleClip} from "@/ark-scene/locomotion/paddle-clip";
 import {strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose"; // SWIM STROKES (lane CALLS): a stroke's sound by its family
+import {addUiSoundPlayer} from "@/lib/ark-ui-sounds"; // UI CLICK SOUNDS
 import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -1519,6 +1520,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             deepWater: (x, z) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER
         }
     });
+    // UI CLICK SOUNDS (`ark-ui-sounds.ts`): the page's buttons play through this scene's sound while it is mounted.
+    const dropUiSound = addUiSoundPlayer((name) => liveliness.audio.ui(name));
     liveliness.setReducedMotion(reducedMotion);
     scene.add(liveliness.root);
     const dust = new DustPuffs();
@@ -17801,6 +17804,7 @@ const walkOf = (slug: string): number => {
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
         soundStream: () => liveliness.audio.captureStream(),
+        uiSound: (name) => liveliness.audio.ui(name), // UI CLICK SOUNDS
         canvas: () => canvas,
         filmFocus: (focus) => {
             if (photo.on) return;
@@ -18409,6 +18413,7 @@ const walkOf = (slug: string): number => {
             document.removeEventListener("visibilitychange", syncSound);
             document.removeEventListener("visibilitychange", syncClock);
             window.clearInterval(clockTimer);
+            dropUiSound(); // UI CLICK SOUNDS
             liveliness.dispose();
             if (jetty) (jetty.userData.dispose as () => void)();
             library.dispose();

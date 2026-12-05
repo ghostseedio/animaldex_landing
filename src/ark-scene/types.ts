@@ -785,6 +785,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setSoundVolume: (volume: number) => void;
     /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
     soundStream?: () => MediaStream | null;
+    /** UI CLICK SOUNDS (`ark-ui-sounds.ts`): a UI sound on the Ark's sound (false: off, or not made). Components use `uiSound`. */
+    uiSound?: (name: import("@/lib/ark-ui-sounds").UiSoundName) => boolean;
     /** GROWTH item 3: the renderer's canvas (the clip films it as presented). */
     canvas?: () => HTMLCanvasElement;
     /**
