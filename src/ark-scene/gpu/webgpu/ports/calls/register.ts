@@ -6,6 +6,7 @@ import type {Points, ShaderMaterial} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {callsDust} from "@/ark-scene/gpu/webgpu/ports/calls/dust";
 import {callsFindDots, callsSelectionRings} from "@/ark-scene/gpu/webgpu/ports/calls/marks";
+import {callsTownWeather, type TownWeatherParams} from "@/ark-scene/gpu/webgpu/ports/calls/town-weather";
 import {callsTraces} from "@/ark-scene/gpu/webgpu/ports/calls/traces";
 import {callsRain, callsRainRipples, callsWindLeaves} from "@/ark-scene/gpu/webgpu/ports/calls/weather";
 
@@ -20,3 +21,4 @@ registerGpuPort("calls:trace-prints", shader((m) => callsTraces(m, "prints")));
 registerGpuPort("calls:trace-ripples", shader((m) => callsTraces(m, "ripples")));
 registerGpuPort("calls:trace-worn", shader((m) => callsTraces(m, "worn")));
 registerGpuPort("calls:dust", (p) => callsDust(p as Points));
+registerGpuPort<TownWeatherParams>("calls:town-weather", (m, params) => callsTownWeather(m, params));

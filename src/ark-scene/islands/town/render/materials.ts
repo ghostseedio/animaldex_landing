@@ -23,6 +23,7 @@
 import {Color, Material, Vector2, Vector4, type DataTexture, type MeshStandardMaterial, type WebGLProgramParametersWithUniforms} from "three";
 import {ARK_ENV, ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {TOWN_HALF} from "@/ark-scene/islands/town/plan";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 /** The lamp map's texels a side (1 m cells over the town's square). */
 export const TOWN_LAMP_TEXELS = 476;
@@ -228,6 +229,8 @@ export function townWeather<T extends MeshStandardMaterial>(material: T, options
     };
     material.customProgramCacheKey = () => `${defaultKey ? previous.toString() : previousKey.call(material)}|${key}`;
     material.needsUpdate = true;
+    // (WebGPU: the same in TSL, "calls:town-weather"; the WebGL build gets the material back untouched.)
+    gpuPort("calls:town-weather", material, {soak, wetRoughness, lamps, cloud});
     return material;
 }
 
