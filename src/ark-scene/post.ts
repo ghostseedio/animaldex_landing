@@ -270,9 +270,20 @@ export class ArkPost {
     private buildLowPhoto() {
         const size = this.renderer.getSize(new Vector2());
         const target = new WebGLRenderTarget(size.width * this.renderer.getPixelRatio(), size.height * this.renderer.getPixelRatio(), {type: HalfFloatType, stencilBuffer: true});
+        // PERF 12-05 (mid phone: 9.4 s of shader compiles on entering photo mode): the scene drawn into this target with
+        // the very programs it is drawn to the canvas with. three keys a program on where it draws: into a plain target
+        // without tone mapping and in linear colour (every material of the world compiled again), into the canvas, or a
+        // target that says it is one (`isXRRenderTarget`: its texture's colour space), with the renderer's tone mapping
+        // and its output encoding. So the scene's own shaders tone map and encode it as on the canvas, and no OutputPass
+        // follows: the filter gets the picture the reader saw, as it did. (A half-float target: no sRGB storage to encode it twice.)
         const composer = new EffectComposer(this.renderer, target);
+        // (Both of the composer's buffers: the scene is drawn into its read buffer, the clone it makes of this target. The
+        // filter and the anti-aliasing passes use neither tone mapping nor encoding chunks: the same either way.)
+        for (const buffer of [composer.renderTarget1, composer.renderTarget2]) {
+            buffer.texture.colorSpace = this.renderer.outputColorSpace;
+            (buffer as WebGLRenderTarget & {isXRRenderTarget?: boolean}).isXRRenderTarget = true;
+        }
         composer.addPass(new RenderPass(this.scene, this.camera));
-        composer.addPass(new OutputPass());
         composer.addPass(new ShaderPass(PhotoShader));
         this.fxaa = new ShaderPass(FXAAShader);
         composer.addPass(this.fxaa);
