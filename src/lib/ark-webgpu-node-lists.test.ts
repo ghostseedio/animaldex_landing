@@ -160,3 +160,24 @@ test("a PointsMaterial cloud is drawn by sized quads over its arrays, made again
     (ported as unknown as {colorNode: unknown}).colorNode = material.colorNode ?? {};
     assert.equal(isPlainCloud(ported), false, "a port's own point nodes are left to it");
 });
+
+test("r170's compileAsync call of the transparents (old signature) is read as the frame's; a throw in a warm-up leaves the renderer drawing", async () => {
+    const {restoreAfterCompile} = await import("@/ark-scene/gpu/webgpu/core");
+    const proto = Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderTransparents: (...args: unknown[]) => unknown};
+    const calls: unknown[][] = [];
+    const list = [{}], pairs: unknown[] = [];
+    const camera = {isCamera: true}, scene = {isScene: true}, lightsNode = {isNode: true};
+    const fake = {_renderObjects: (...args: unknown[]) => calls.push(args), _renderLists: {get: (s: unknown, c: unknown) => (s === scene && c === camera ? {transparent: list, transparentDoublePass: pairs} : {transparent: [], transparentDoublePass: []})}};
+    // (compileAsync: (list, camera, scene, lightsNode).)
+    proto._renderTransparents.call(fake, list, camera, scene, lightsNode);
+    assert.deepEqual(calls, [[list, camera, scene, lightsNode]]);
+    calls.length = 0;
+    // (The frame's: (list, doubles, camera, scene, lightsNode), as r170.)
+    proto._renderTransparents.call(fake, list, [], camera, scene, lightsNode);
+    assert.deepEqual(calls, [[list, camera, scene, lightsNode]]);
+    const direct = () => {}, pipeline = () => {};
+    const r = {_renderObjectDirect: direct, _createObjectPipeline: pipeline, _handleObjectFunction: pipeline as unknown, _currentRenderContext: "warm", _currentRenderObjectFunction: "warm", _compilationPromises: [] as unknown};
+    restoreAfterCompile(r, {context: "frame", objectFunction: "frame", promises: null});
+    assert.equal(r._handleObjectFunction, direct, "drawing again");
+    assert.deepEqual([r._currentRenderContext, r._currentRenderObjectFunction, r._compilationPromises], ["frame", "frame", null]);
+});

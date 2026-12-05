@@ -35,9 +35,8 @@ Before rebuilding, the previous image can go back up through `deploy-selfhost.sh
 
 The apps' panel already chooses per browser at runtime.
 
-The /ark pages cannot choose yet. A flipped Next build holds only the node build of the scene, so browsers without WebGPU get three's WebGL2 backend. That backend has no environment light (LOOK's repro: `look/tools/gl2-env-repro`), PERF is on it, and `?gpu=legacy` has no legacy scene to load there.
+The /ark pages cannot choose yet. A flipped Next build holds only the node build of the scene, so browsers without WebGPU get three's WebGL2 backend: the same node materials. `?gpu=legacy` has no legacy scene to load there.
 
-Two ways to serve today's WebGL Ark to those browsers from the same build:
+That backend's missing environment light (LOOK's repro: `look/tools/gl2-env-repro`) is fixed (PERF, 12-06). r170's `compileAsync` called `_renderTransparents` with its old signature. Every warm-up holding a transparent object threw before it put the renderer back to drawing, so the day sky's light, made as it loads, came out black. `gpu/webgpu/core.ts` now reads the old call and restores drawing after any throw. On forest_floor day, lit by the environment alone, the mean is 89.5 on WebGL2 and 90 on WebGPU (it was 1).
 
-1. **Fix the GL backend's environment.** The flip then serves everyone the node build.
-2. **Two scene graphs in one Next build.** A webpack layer whose `three` is the shim, entered through one import, with everything below it in that layer. Next 13.5 uses layers itself (app router), so this needs a real `next build` to prove.
+If the /ark pages ever need today's WebGL Ark for those browsers from the same build, it would take two scene graphs in one Next build: a webpack layer whose `three` is the shim, entered through one import, with everything below it in that layer. Next 13.5 uses layers itself (app router), so this needs a real `next build` to prove. It is not built.

@@ -267,6 +267,54 @@ renderer._createObjectPipeline = function (this: unknown, object: Object3D, mate
     if (cloud) return createPipeline.call(this, cloud, cloud.material as Material, ...rest);
     return createPipeline.call(this, object, material, ...rest);
 };
+/**
+ * r170's `compileAsync` calls `_renderTransparents(list, camera, scene, lightsNode)`, the old signature from before the
+ * double-pass list: the camera went in as that list, the scene as the camera, and `renderObject` read `isShadowNodeMaterial`
+ * off the lights node's missing `overrideMaterial`. Every warm-up holding a transparent object threw half-way, before it
+ * put the renderer back to drawing (`_handleObjectFunction` left as `_createObjectPipeline`): every render after it, until
+ * the next warm-up, made pipelines and drew nothing. On the WebGL2 backend, the photographed day sky's light (made
+ * once, as it loads, in that window) stayed black for the whole visit: LOOK's "no environment light" (12-06). Read
+ * either way here; the double-pass list is the scene's own when it is the one just filled.
+ */
+type TransparentsStep = (list: unknown[], doubles: unknown[], camera: unknown, scene: unknown, lightsNode: unknown, ...rest: unknown[]) => unknown;
+type CompileRenderer = {
+    _renderTransparents: TransparentsStep;
+    _renderLists: {get: (scene: unknown, camera: unknown) => {transparent: unknown[]; transparentDoublePass: unknown[]}};
+    _handleObjectFunction: unknown;
+    _renderObjectDirect: unknown;
+    _createObjectPipeline: unknown;
+    _currentRenderContext: unknown;
+    _currentRenderObjectFunction: unknown;
+    _compilationPromises: unknown;
+    compileAsync: (...args: unknown[]) => Promise<unknown>;
+};
+const compiling = renderer as unknown as CompileRenderer;
+const renderTransparents = compiling._renderTransparents;
+compiling._renderTransparents = function (this: CompileRenderer, list, doubles, camera, scene, lightsNode, ...rest) {
+    if (Array.isArray(doubles)) return renderTransparents.call(this, list, doubles, camera, scene, lightsNode, ...rest);
+    // (The old call: (list, camera, scene, lightsNode).)
+    const own = (camera as {isScene?: boolean} | null)?.isScene ? this._renderLists.get(camera, doubles) : null;
+    const pairs = own && own.transparent === list ? own.transparentDoublePass : [];
+    return renderTransparents.call(this, list, pairs, doubles, camera, scene);
+};
+/** Whatever else throws inside a warm-up: the renderer put back to drawing as three does when it does not. */
+export function restoreAfterCompile(r: object, saved: {context: unknown; objectFunction: unknown; promises: unknown}): void {
+    const c = r as CompileRenderer;
+    if (c._handleObjectFunction !== c._createObjectPipeline) return;
+    c._currentRenderContext = saved.context;
+    c._currentRenderObjectFunction = saved.objectFunction;
+    c._compilationPromises = saved.promises;
+    c._handleObjectFunction = c._renderObjectDirect;
+}
+const compileAsync = compiling.compileAsync;
+compiling.compileAsync = function (this: CompileRenderer, ...args: unknown[]) {
+    const saved = {context: this._currentRenderContext, objectFunction: this._currentRenderObjectFunction, promises: this._compilationPromises};
+    return compileAsync.apply(this, args).catch((error: unknown) => {
+        restoreAfterCompile(this, saved);
+        throw error;
+    });
+};
+
 /** The looks the node renderer leaves out (not ported yet), by name. */
 export const arkGpuUnported = (): string[] => Array.from(unported).sort();
 (globalThis as {__arkGpuUnported?: () => string[]}).__arkGpuUnported = arkGpuUnported;
