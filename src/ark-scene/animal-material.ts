@@ -56,6 +56,7 @@ import {REFLECT_FRAGMENT, REFLECT_FRAGMENT_DECLARATIONS, REFLECT_VERTEX, REFLECT
 // p3 (shake): shaking off the water (the body from head to tail; a duck's wings).
 import {SHAKE_VERTEX} from "@/ark-scene/water-shake";
 import {holdTransform} from "@/ark-scene/held-transform";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 /** One clock for every animal, in seconds. */
 export const ARK_CLOCK = {value: 0};
@@ -847,7 +848,8 @@ ${options.reflect ? REFLECT_FRAGMENT : ""}`);
         // Lane COATS: a pet's own coat (its kind's materials only), set before the variation (which a coat skips).
         coatShader(shader, options.petCoat ?? null, options.minY, options.maxY);
     };
-    return material;
+    // WEBGPU: the node build draws it by its TSL port (`gpu/webgpu/ports/rig/animal.ts`); here, the material itself.
+    return gpuPort("rig:animal", material, options);
 }
 
 /**
