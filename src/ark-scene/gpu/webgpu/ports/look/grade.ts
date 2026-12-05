@@ -11,7 +11,7 @@
  * Their uniforms are the WebGL side's typed arrays (ARK_GRADE, ARK_LOW_GRADE, ARK_PHOTO), read into vec4 uniforms once
  * a frame, so the CPU code that sets them is unchanged.
  */
-import {Fn, If, Loop, abs, clamp, cos, dot, float, fract, int, length, max, min, mix, perspectiveDepthToViewZ, screenCoordinate, select, sin, smoothstep, sqrt, uniform, vec2, vec3, vec4} from "three/tsl";
+import {Fn, If, Loop, abs, clamp, cos, dot, float, fract, int, ivec2, length, max, min, mix, perspectiveDepthToViewZ, screenCoordinate, select, sin, smoothstep, sqrt, textureLoad, uniform, vec2, vec3, vec4} from "three/tsl";
 import {Vector4, type Node, type ShaderNodeObject, type TextureNode} from "three/webgpu";
 
 type N = ShaderNodeObject<Node>;
@@ -99,11 +99,19 @@ export function photoDof(
     params: {near: N; far: N; focus: N; aperture: N; maxPixels: N; texel: N}
 ): N {
     const {near, far, focus, aperture, maxPixels, texel} = params;
-    // (OPEN: native WebGPU rejects a filtering sampler on a depth texture; the chain's own depth node replaces this
-    // read when PERF hands it over. The WebGL2 backend matches the GLSL, mean 0.65-0.94/255.)
-    const depthAt = (at: N) => (perspectiveDepthToViewZ(depth.uv(at).x, near, far) as unknown as N).negate();
+    // (Native WebGPU: the depth read without a sampler, at the texel, as the GLSL's nearest-filtered read: it allows no
+    // filtering sampler on a depth texture (and the chain's depth carries the stencil: the core reads its depth aspect).
+    // The WebGL2 backend samples it: r170 writes its texelFetch of a depth texture as a vec4 into a float.)
+    const depthSize = vec2(depth.size(int(0) as never) as unknown as N);
+    let sampled = false;
+    const depthAt = (at: N) => {
+        const read = sampled ? depth.uv(at).x : textureLoad(depth.value, ivec2(min(clamp(at, 0, 1).mul(depthSize), depthSize.sub(1))) as never).x;
+        return (perspectiveDepthToViewZ(read, near, far) as unknown as N).negate();
+    };
     const blurOf = (z: N) => clamp(abs(float(1).sub(focus.div(max(z, 0.01)))).sub(0.04).mul(2.2), 0, 1).mul(aperture).mul(maxPixels);
-    return Fn(() => {
+    // (A Fn called with no inputs is handed the builder first.)
+    return (Fn as unknown as (f: (builder: {renderer?: {backend?: {isWebGLBackend?: boolean}}}) => N) => () => N)((builder) => {
+        sampled = builder.renderer?.backend?.isWebGLBackend === true;
         const z = depthAt(uv).toVar();
         const own = blurOf(z).toVar();
         const sum = vec4(colour.uv(uv)).toVar();

@@ -61,6 +61,9 @@ export type NodePostChain = {
     /** The tilt-shift's blur across and down (in picture widths and heights) and whether it is drawn. */
     setTilt(across: number, down: number, on: boolean): void;
     setBloom(strength: number, radius: number): void;
+    /** Photo mode (LOOK): framed, with its depth of field or not, or off (the chain built again after); its focus. */
+    setPhoto(photo: {dof: boolean} | null): void;
+    setPhotoFocus(focus: {distance: number; aperture: number}): void;
     /** Draws the frame through the chain; false when the tier has none. */
     render(): boolean;
     dispose(): void;

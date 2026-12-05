@@ -155,6 +155,22 @@ function applySceneState(state: SceneState): void {
 }
 
 /**
+ * r170 binds every sampled texture through a view of all its aspects; a depth texture with a stencil (the scene pass's
+ * depth on medium and high, where the planar shadows test the stencil: `post-chain.ts`) can only be sampled through
+ * its depth aspect: the bind group was invalid (the photo's depth of field reads it, LOOK 12-05). A binding's view
+ * (the only views made with an explicit "all"; render attachments ask for none) of such a texture: its depth.
+ */
+type ViewDescriptor = {aspect?: string} & Record<string, unknown>;
+const gpuTexture = (globalThis as {GPUTexture?: {prototype: {format: string; createView: (descriptor?: ViewDescriptor) => unknown}}}).GPUTexture;
+if (gpuTexture) {
+    const createView = gpuTexture.prototype.createView;
+    gpuTexture.prototype.createView = function (this: {format: string}, descriptor?: ViewDescriptor) {
+        const withStencil = this.format === "depth24plus-stencil8" || this.format === "depth32float-stencil8";
+        return createView.call(this, withStencil && descriptor?.aspect === "all" ? {...descriptor, aspect: "depth-only"} : descriptor);
+    };
+}
+
+/**
  * An instanced geometry's `instanceCount` is Infinity until set (three's default); the WebGL renderer draws as many as
  * its instanced attributes hold, r170's node renderer passed Infinity to the draw (a thrown draw). The same limit here.
  */

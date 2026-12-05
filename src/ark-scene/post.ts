@@ -213,6 +213,7 @@ export class ArkPost {
         // (Its grade is LOOK's node; until that is registered the lights carry the hour's balance on every tier.)
         if (process.env.ARK_GPU === "webgpu") {
             this.nodePost ??= gpuService<NodePostFactory>("core:post")?.(this.renderer, this.scene, this.camera) ?? null;
+            this.nodePost?.setPhoto(this.photo);
             this.nodePost?.build(this.tier);
             GRADE_IN_LIGHTS.on = this.tier === "low" || !this.nodePost?.grades;
             this.setTiltShift(this.tilt);
@@ -314,6 +315,7 @@ export class ArkPost {
     /** Where the photo is sharp, and how much the rest blurs (no effect without the depth of field). */
     setPhotoFocus(focus: PhotoFocus) {
         if (this.photoScene) this.photoScene.focus = focus;
+        this.nodePost?.setPhotoFocus(focus);
     }
 
     /** GROWTH (12-05): the last frame's drawn depth at these points (`PhotoScenePass.depthsAt`); null without the photo pass. */

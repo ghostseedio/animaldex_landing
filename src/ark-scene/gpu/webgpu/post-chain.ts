@@ -7,16 +7,21 @@
  * - low: none (the scene drawn straight to the canvas; its grade in the lights, as on WebGL).
  * The tilt-shift is three's (Horizontal/VerticalTiltShiftShader: nine taps a direction, spread by the distance from
  * the picture's middle), two passes. The grade is LOOK's (`look:grade`, `ports/look/grade.ts`): without it the lights
- * carry the hour's balance on every tier. Not yet: GTAO (high), the light shafts (high), the photo filter and depth of
- * field (photo mode).
+ * carry the hour's balance on every tier.
+ * - Photo mode (`post.ts` setPhoto, as WebGL's `photo-post.ts`): the depth of field on the scene's colour by its depth
+ *   (medium and high, LOOK's `look:photo-dof`), before the bloom; the photo's filter (`look:photo-filter`) after the
+ *   grade, before the anti-aliasing. On low a chain of its own while a photo is framed (drawn on demand): the scene, the
+ *   low tier's output (`look:low-picture`: tone map, its grade, encoding), the filter, FXAA.
+ * Not yet: GTAO (high), the light shafts (high).
  */
-import {DepthStencilFormat, PostProcessing, UnsignedInt248Type, type Camera, type RenderTarget, type Scene, type WebGPURenderer} from "three/webgpu";
+import {DepthStencilFormat, PostProcessing, UnsignedInt248Type, Vector2, type Camera, type RenderTarget, type Scene, type WebGPURenderer} from "three/webgpu";
 import {Fn, abs, convertToTexture, float, pass, renderOutput, uniform, uv, vec2, vec4, type ShaderNodeObject} from "three/tsl";
 import type {Node, TextureNode} from "three/webgpu";
 import {bloom} from "three/examples/jsm/tsl/display/BloomNode.js";
 import {fxaa} from "three/examples/jsm/tsl/display/FXAANode.js";
 import {smaa} from "three/examples/jsm/tsl/display/SMAANode.js";
 import {gpuService, registerGpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/gpu/ports";
+import {DOF_MAX_SHARE, type PhotoFocus} from "@/ark-scene/photo-post";
 
 type N = ShaderNodeObject<Node>;
 type T = ShaderNodeObject<TextureNode>;
@@ -24,6 +29,11 @@ type T = ShaderNodeObject<TextureNode>;
 const node = (value: unknown) => value as N;
 /** LOOK's grade: the sRGB picture's texel at `uv` graded (and vignetted, dithered). */
 export type GradeNode = (texel: N, uv: N) => N;
+/** LOOK's photo depth of field: the scene's linear colour blurred by its depth (`photo-post.ts` DOF_FRAGMENT). */
+export type PhotoDofNode = (colour: T, depth: T, uv: N, params: {near: N; far: N; focus: N; aperture: N; maxPixels: N; texel: N}) => N;
+/** LOOK's photo filter on the encoded picture's texel at `uv`; the low tier's picture from the linear colour. */
+export type PhotoFilterNode = (texel: N, uv: N) => N;
+export type LowPictureNode = (linear: N) => N;
 
 const TAPS: ReadonlyArray<readonly [number, number]> = [[-4, 0.051], [-3, 0.0918], [-2, 0.12245], [-1, 0.1531], [0, 0.1633], [1, 0.1531], [2, 0.12245], [3, 0.0918], [4, 0.051]];
 
@@ -59,6 +69,10 @@ class ArkNodePost implements NodePostChain {
     private readonly down = uniform(0);
     private tiltOn = false;
     grades = false;
+    /** Photo mode: framed (with its depth of field or not), where it is sharp and how much the rest blurs. */
+    private photo: {dof: boolean} | null = null;
+    private readonly focus = uniform(10);
+    private readonly aperture = uniform(0);
 
     constructor(private readonly renderer: WebGPURenderer, private readonly scene: Scene, private readonly camera: Camera) {}
 
@@ -66,7 +80,11 @@ class ArkNodePost implements NodePostChain {
         this.dispose();
         const grade = gpuService<GradeNode>("look:grade");
         this.grades = Boolean(grade);
-        if (tier === "low") return;
+        // (Low: the scene straight to the canvas, but for a framed photo.)
+        if (tier === "low" && !this.photo) return;
+        const filter = this.photo ? gpuService<PhotoFilterNode>("look:photo-filter") : null;
+        const dof = this.photo?.dof && tier !== "low" ? gpuService<PhotoDofNode>("look:photo-dof") : null;
+        const lowPicture = tier === "low" ? gpuService<LowPictureNode>("look:low-picture") : null;
         const post = new PostProcessing(this.renderer);
         // (The output transform is placed by hand: the grade and the anti-aliasing work on the sRGB picture, as WebGL's.)
         post.outputColorTransform = false;
@@ -82,6 +100,20 @@ class ArkNodePost implements NodePostChain {
         this.made.push(scenePass as unknown as Disposable);
         passTargets.set(this.renderer, (scenePass as unknown as {renderTarget: RenderTarget}).renderTarget);
         let colour = node(scenePass.getTextureNode("output"));
+        if (dof) {
+            const target = (scenePass as unknown as {renderTarget: RenderTarget}).renderTarget;
+            const camera = this.camera as Camera & {near: number; far: number};
+            const texel = uniform(new Vector2());
+            texel.onRenderUpdate(() => texel.value.set(1 / Math.max(target.width, 1), 1 / Math.max(target.height, 1)));
+            colour = dof(scenePass.getTextureNode("output") as unknown as T, scenePass.getTextureNode("depth") as unknown as T, node(uv()), {
+                near: node(uniform(0.1).onRenderUpdate(() => camera.near)),
+                far: node(uniform(1000).onRenderUpdate(() => camera.far)),
+                focus: node(this.focus),
+                aperture: node(this.aperture),
+                maxPixels: node(uniform(0).onRenderUpdate(() => DOF_MAX_SHARE * target.height)),
+                texel: node(texel)
+            });
+        }
         if (tier === "high") {
             const b = bloom(colour, 0.22, 0.55, 0.92);
             this.made.push(b as unknown as Disposable);
@@ -89,8 +121,9 @@ class ArkNodePost implements NodePostChain {
             colour = colour.add(b);
         }
         const finish = (linear: N): N => {
-            let picture = node(renderOutput(linear));
-            if (grade) picture = grade(node(convertToTexture(picture)), node(uv()));
+            let picture = lowPicture ? lowPicture(linear) : node(renderOutput(linear));
+            if (grade && tier !== "low") picture = grade(node(convertToTexture(picture)), node(uv()));
+            if (filter) picture = filter(node(convertToTexture(picture)), node(uv()));
             const aa = tier === "high" ? smaa(picture) : fxaa(picture);
             this.made.push(aa as unknown as Disposable);
             return node(aa);
@@ -111,6 +144,16 @@ class ArkNodePost implements NodePostChain {
             this.post.outputNode = on ? this.outputs.tilted : this.outputs.sharp;
             this.post.needsUpdate = true;
         }
+    }
+
+    /** Photo mode on (with or without its depth of field) or off: the chain is built again after (`post.ts`). */
+    setPhoto(photo: {dof: boolean} | null) {
+        this.photo = photo;
+    }
+
+    setPhotoFocus(focus: PhotoFocus) {
+        this.focus.value = Math.max(focus.distance, 0.05);
+        this.aperture.value = Math.min(Math.max(focus.aperture, 0), 1);
     }
 
     setBloom(strength: number, radius: number) {

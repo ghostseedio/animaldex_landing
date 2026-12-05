@@ -2,20 +2,22 @@
  * LOOK's ports, registered in the WebGPU build (`gpu/webgpu/register.ts` imports this file). Each name is called where
  * its material (or object) is made (`gpuPort` / `gpuObject`, `gpu/ports.ts`); parity notes per port in its own file.
  */
-import type {Points, ShaderMaterial} from "three/webgpu";
+import {LinearSRGBColorSpace, NoToneMapping, type Points, type ShaderMaterial} from "three/webgpu";
 import {gpuService, registerGpuPort, registerGpuService, type NodePostFactory} from "@/ark-scene/gpu/ports";
 import {ARK_GRADE} from "@/ark-scene/grade";
-import type {GradeNode} from "@/ark-scene/gpu/webgpu/post-chain";
+import type {GradeNode, LowPictureNode, PhotoDofNode, PhotoFilterNode} from "@/ark-scene/gpu/webgpu/post-chain";
+import {ARK_PHOTO} from "@/ark-scene/photo-filters";
+import {ARK_LOW_GRADE} from "@/ark-scene/grade-low";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
 import {lookAnimal, lookFeatherLight, lookPetCoat, lookPetCoatRoughness, type AnimalLookPort, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
-import {materialRoughness, property, uniform} from "three/tsl";
+import {materialRoughness, property, renderOutput, uniform, vec4} from "three/tsl";
 import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
 import {lookDefines} from "@/ark-scene/animal-look";
 import {keyLitBy, registerArkKeyLight, type ArkKeyLightInput, type ArkKeyLightTerms} from "@/ark-scene/gpu/webgpu/lights";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
-import {gradePass} from "@/ark-scene/gpu/webgpu/ports/look/grade";
+import {gradePass, lowGrade, photoDof, photoFilter} from "@/ark-scene/gpu/webgpu/ports/look/grade";
 import {lookReflect, lookReflectNormal} from "@/ark-scene/gpu/webgpu/ports/look/reflect";
 import {lookLowGradeOutput} from "@/ark-scene/gpu/webgpu/ports/look/low-grade-output";
 import {standInFor} from "@/ark-scene/gpu/webgpu/ports/look/from-shader";
@@ -127,6 +129,16 @@ setArkFogNode(lookAirFog({fog: () => (arkFogScene()?.fog as never) ?? null, mist
 // ARK_GRADE the scene sets each frame, with post.ts's vignette. Registered, the chain grades and the lights stop
 // carrying the hour's balance (`GRADE_IN_LIGHTS`), as on WebGL.
 registerGpuService<GradeNode>("look:grade", (texel, uv) => gradePass(texel, uv, ARK_GRADE, 0.07));
+
+// Photo mode (`post-chain.ts`): the depth of field (`photo-post.ts` DOF_FRAGMENT), the filter (PHOTO_GLSL, on the shared
+// ARK_PHOTO), and on low the picture as the renderer's output would make it (tone map, the low grade, encoding).
+registerGpuService<PhotoDofNode>("look:photo-dof", (colour, depth, uv, params) => photoDof(colour as never, depth as never, uv, params));
+registerGpuService<PhotoFilterNode>("look:photo-filter", (texel, uv) => photoFilter(texel, uv, ARK_PHOTO));
+registerGpuService<LowPictureNode>("look:low-picture", (linear) => {
+    type Picture = ReturnType<LowPictureNode>;
+    const mapped = renderOutput(linear as never, null as never, LinearSRGBColorSpace) as unknown as Picture;
+    return renderOutput(vec4(lowGrade(mapped.rgb, ARK_LOW_GRADE), mapped.a) as never, NoToneMapping) as unknown as Picture;
+});
 
 // The low tier's grade, in the renderer's frame-buffer output (`low-grade-output.ts`): installed on the renderer the
 // post chain is made for (post.ts makes it once, on every tier). (`gpu/webgpu/register.ts` imports the post chain first.)
