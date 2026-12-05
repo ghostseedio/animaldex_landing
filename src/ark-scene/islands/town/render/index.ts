@@ -45,6 +45,7 @@ import {townWeather, TOWN_LIGHT} from "@/ark-scene/islands/town/render/materials
 import {buildingProxy, triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {loadTownTextures} from "@/ark-scene/islands/town/render/textures";
 import {setZooPools} from "@/ark-scene/islands/town/render/penguin-pool";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 export type TownTier = "high" | "medium" | "low";
 
@@ -372,7 +373,8 @@ function netMaterial(): MeshStandardMaterial {
 #include <alphatest_fragment>`
             );
     };
-    return townWeather(material, {soak: 0, cloud: false});
+    // (WebGPU: the same in TSL over the kit's colour, "surfaces:net": without it every panel drew solid.)
+    return gpuPort("surfaces:net", townWeather(material, {soak: 0, cloud: false}));
 }
 
 // MARK: - Building it
