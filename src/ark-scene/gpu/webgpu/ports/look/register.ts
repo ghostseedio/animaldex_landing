@@ -3,13 +3,14 @@
  * its material (or object) is made (`gpuPort` / `gpuObject`, `gpu/ports.ts`); parity notes per port in its own file.
  */
 import type {Points, ShaderMaterial} from "three/webgpu";
-import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
+import {gpuService, registerGpuPort, registerGpuService, type NodePostFactory} from "@/ark-scene/gpu/ports";
 import {ARK_GRADE} from "@/ark-scene/grade";
 import type {GradeNode} from "@/ark-scene/gpu/webgpu/post-chain";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
 import {gradePass} from "@/ark-scene/gpu/webgpu/ports/look/grade";
+import {lookLowGradeOutput} from "@/ark-scene/gpu/webgpu/ports/look/low-grade-output";
 import {standInFor} from "@/ark-scene/gpu/webgpu/ports/look/from-shader";
 import {lookJungleDim, lookJungleHaze, lookJungleMist, lookJungleShafts} from "@/ark-scene/gpu/webgpu/ports/look/jungle";
 import {lookLandform, lookLandformFoam} from "@/ark-scene/gpu/webgpu/ports/look/landform";
@@ -66,3 +67,13 @@ setArkFogNode(lookAirFog({fog: () => (arkFogScene()?.fog as never) ?? null, mist
 // ARK_GRADE the scene sets each frame, with post.ts's vignette. Registered, the chain grades and the lights stop
 // carrying the hour's balance (`GRADE_IN_LIGHTS`), as on WebGL.
 registerGpuService<GradeNode>("look:grade", (texel, uv) => gradePass(texel, uv, ARK_GRADE, 0.07));
+
+// The low tier's grade, in the renderer's frame-buffer output (`low-grade-output.ts`): installed on the renderer the
+// post chain is made for (post.ts makes it once, on every tier). (`gpu/webgpu/register.ts` imports the post chain first.)
+const corePost = gpuService<NodePostFactory>("core:post");
+if (corePost) {
+    registerGpuService<NodePostFactory>("core:post", (renderer, scene, camera) => {
+        lookLowGradeOutput(renderer as never);
+        return corePost(renderer, scene, camera);
+    });
+}
