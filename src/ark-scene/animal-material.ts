@@ -56,7 +56,7 @@ import {REFLECT_FRAGMENT, REFLECT_FRAGMENT_DECLARATIONS, REFLECT_VERTEX, REFLECT
 // p3 (shake): shaking off the water (the body from head to tail; a duck's wings).
 import {SHAKE_VERTEX} from "@/ark-scene/water-shake";
 import {holdTransform} from "@/ark-scene/held-transform";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 
 /** One clock for every animal, in seconds. */
 export const ARK_CLOCK = {value: 0};
@@ -868,6 +868,9 @@ export const ARK_SHADOW_EYE = {value: new Vector3()};
  * shed stag's shadow has no antlers, a peahen's no train.)
  */
 export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMaterial | null {
+    // WEBGPU: none. The node renderer's shadow pass draws the caster with its own material's positionNode ("rig:animal",
+    // the same vertex chain, its near fade from the core's viewEye), as this one draws it here.
+    if (gpuNodes()) return null;
     const cached = material.userData.arkDepth as MeshDepthMaterial | undefined;
     if (cached) return cached;
     const options = material.userData.arkOptions as AnimalMaterialOptions | undefined;
@@ -1042,9 +1045,11 @@ void main() {
     gl_FragColor = vec4(mix(vec3(1.0), tint, k), 1.0);
 }`;
     };
-    material.userData[cacheKey] = planar;
-    material.addEventListener("dispose", () => planar.dispose());
-    return planar;
+    // WEBGPU: the node build draws it by its TSL port (`gpu/webgpu/ports/rig/planar.ts`): the body's own posed point.
+    const drawn = gpuPort("rig:planar", planar, {source: material, contact});
+    material.userData[cacheKey] = drawn;
+    material.addEventListener("dispose", () => drawn.dispose());
+    return drawn;
 }
 
 /**

@@ -56,10 +56,18 @@ WebGL2 backend).
   breath), the look chain's bone turn (`arkLookMask`), the live pose texture (a negative row), JAW_VERTEX (chew, rasp,
   trunk curl).
 - Every level: DEFENCE_VERTEX/FRAGMENT (A6), SHAKE_VERTEX (A7).
-- Shadows: the posed depth comes from `positionNode` (r170 takes the caster's own in the shadow pass; PERF's core
-  553879d71 runs `onBeforeShadow` as WebGL does, so `castPosedShadow`'s count-0 cull works unchanged). The near fade's
-  eye is the core's `viewEye` (the view camera, held through the shadow passes), as WebGL's `ARK_SHADOW_EYE`. Still to
-  check on the posed shadow pictures (A3), and the planar shadow (A4: stencil, blend and a twin mesh) to port.
+- Shadow map (A3): the node build's shadow pass draws the caster with its own `positionNode` (`animalDepthMaterial` is
+  null there); PERF's core 553879d71 runs `onBeforeShadow` (the count-0 cull) and holds `viewEye` (the near fade's eye)
+  through the pass. Harness, a wall behind, sun casting: mean 0.24-0.30/255 (shadow edges only: the core's filter
+  against WebGL's Basic map) in every mode; WebGL casting the rest pose instead: 3.5/255, 5.3% changed.
+- Planar and contact shadows (A4), `planar.ts`, port "rig:planar": the twin's `vertexNode` is the body's own posed
+  point, instanced by the texture's matrix columns, slid onto `arkPlane`; its `setupOutput` writes the multiply colour
+  with the fog's factor (the fog given the slid point's depth: r170's fog reads `positionView`). Harness through a
+  composer as the high and medium tiers draw (linear target with a stencil): mean 0.000/255 with the stencil off.
+  Core, reported to PERF: r170's WebGPU pipeline blends only a `transparent` material (WebGL: any non-Normal blending),
+  its WebGPU backend never sets the stencil reference (every stencil draw at ref 0: the contact never draws), and the
+  WebGL2 backend draws nothing with `stencilWrite`. On the low tier (straight to the screen) WebGL multiplies the
+  encoded picture, the node build the linear one (its shadows lighter there).
 - The port runs once a material (`userData.arkRigNodes` set): animalMaterial ports itself, and a second call would wrap
   its own nodes.
 - Model maps: in r170 a node material's `clone()` drops `map`, `color` and `roughness` (NodeMaterial.copy skips the stock

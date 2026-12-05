@@ -41,8 +41,13 @@ test("the animal material hands itself to the port, and the WebGPU build registe
     const material = read("src/ark-scene/animal-material.ts");
     assert.match(material, /return gpuPort\("rig:animal", material, options\);/);
     assert.match(read("src/ark-scene/gpu/webgpu/register.ts"), /import "@\/ark-scene\/gpu\/webgpu\/ports\/rig\/animal";/);
+    // Its planar and contact shadows (A4) too, on the body's own posed point; its shadow-map depth is the material's own
+    // positionNode (no GLSL depth material in the node build).
+    assert.match(material, /gpuPort\("rig:planar", planar, \{source: material, contact\}\)/);
+    assert.match(read("src/ark-scene/gpu/webgpu/register.ts"), /import "@\/ark-scene\/gpu\/webgpu\/ports\/rig\/planar";/);
+    assert.match(material, /if \(gpuNodes\(\)\) return null;/);
     // The port reads its instance lists from the texture, never as attributes (WebGPU's 8 vertex buffers).
-    const port = ["animal", "rig-skin", "idle", "jaw", "defence", "vary"].map((n) => read(`src/ark-scene/gpu/webgpu/ports/rig/${n}.ts`)).join("\n");
+    const port = ["animal", "rig-skin", "idle", "jaw", "defence", "vary", "planar"].map((n) => read(`src/ark-scene/gpu/webgpu/ports/rig/${n}.ts`)).join("\n");
     for (const name of INSTANCE_LISTS) assert.doesNotMatch(port, new RegExp(`attribute\\("${name}"`), name);
     // (r170 writes an int uniform as a float's bits: the look masks go as float halves.)
     assert.doesNotMatch(port, /uniform\([^)]*"int"\)/);

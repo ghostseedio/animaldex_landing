@@ -32,7 +32,7 @@ type N = ShaderNodeObject<Node>;
 type Src<T> = {value: T};
 
 /** A uniform node kept equal to a `{value}` the scene writes (a number, or a vector or colour it mutates or replaces). */
-function track<T>(src: Src<T>): N {
+export function track<T>(src: Src<T>): N {
     const first = src.value as unknown as {clone?: () => T};
     if (typeof src.value === "number") return uniform(src.value).onRenderUpdate(() => src.value) as unknown as N;
     const own = first.clone ? first.clone() : src.value;
