@@ -133,7 +133,9 @@ class ArkNodePost implements NodePostChain {
             // colour counts times its alpha (the strength × the mips' summed factors, ≈ 0.66 by day): added whole, the
             // high tier's bloom was half as strong again as WebGL's, the sky and the horizon's haze over hills and crowns.)
             const bloomed = node(b);
-            colour = node(vec4(colour.rgb.add(bloomed.rgb.mul(bloomed.a)), colour.a));
+            // (Opaque after: the alpha the scene pass leaves under 1 (no longer lifted by the bloom's own, as an added vec4 did)
+            // let the page behind the canvas through, every high-tier picture too bright.)
+            colour = node(vec4(colour.rgb.add(bloomed.rgb.mul(bloomed.a)), 1));
         }
         const finish = (linear: N): N => {
             let picture = lowPicture ? lowPicture(linear) : node(renderOutput(linear));
