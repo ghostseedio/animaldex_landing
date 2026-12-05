@@ -56,8 +56,27 @@ export function decodeArkPhotoSetting(raw: unknown): ArkPhotoSetting | null {
     const tag = typeof row?.tag === "string" ? row.tag.trim().toLowerCase() : "";
     const known = ARK_PHOTO_SETTINGS.find((s) => s === tag);
     if (!known) return null;
-    const context = typeof row?.context === "string" && /^[a-z_]{1,32}$/.test(row.context.trim().toLowerCase()) ? row.context.trim().toLowerCase() : null;
+    // (The capture rows say "Free-ranging": the words, as `free_ranging`.)
+    const said = typeof row?.context === "string" ? row.context.trim().toLowerCase().replace(/[-\s]+/g, "_") : "";
+    const context = /^[a-z_]{1,32}$/.test(said) ? said : null;
     return {tag: known, context};
+}
+
+/** The identity kinds iOS counts as domestic on a Wild capture (`AnalysisResult.isFreeRangingDomestic`). */
+const DOMESTIC_IDENTITY = new Set(["domestic_parent", "domesticparent", "breed", "cross_breed", "crossbreed"]);
+
+/**
+ * A domestic kind's capture tagged Wild reads as a pet or livestock seen out (the card's "Free-ranging", not Wild in
+ * colour): the server's routing column for its kind (`voyage_species.domestic`: a golden hamster, a guinea pig) or, as
+ * iOS, a domestic parent, breed or cross-breed identity (a dog, a cat, a koi). The capture rows' own context says
+ * "Free-ranging" on nearly every Wild capture (iOS: 2,893 of 2,895), so it is no signal. Other settings are kept.
+ */
+export function domesticSetting(setting: ArkPhotoSetting | null, kindDomestic: string | null | undefined, identityKind: string | null | undefined): ArkPhotoSetting | null {
+    if (!setting || setting.tag !== "wild" || setting.context === "pet" || setting.context === "livestock") return setting;
+    const kind = kindDomestic?.trim().toLowerCase();
+    if (kind === "pet" || kind === "livestock") return {tag: "wild", context: kind};
+    if (DOMESTIC_IDENTITY.has(identityKind?.trim().toLowerCase().replace(/[-\s]+/g, "_") ?? "")) return {tag: "wild", context: "pet"};
+    return setting;
 }
 
 /** The photo is an ancestor's, not the animal's own. */

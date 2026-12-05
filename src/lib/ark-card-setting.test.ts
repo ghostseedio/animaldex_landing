@@ -8,7 +8,7 @@ import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import ArkCardSetting from "@/app/[locale]/(composited)/ark/ark-card-setting";
-import {decodeArkCapturePhoto, decodeArkPhotoSetting} from "./ark-capture-photo";
+import {decodeArkCapturePhoto, decodeArkPhotoSetting, domesticSetting} from "./ark-capture-photo";
 import type {ArkWords} from "./ark-words";
 import en from "@/data/locales/en.json";
 
@@ -46,4 +46,22 @@ test("the chip reads as the capture card's: Wild in colour, Free-ranging, Zoo; B
     assert.match(html({setting: {tag: "zoo", context: null}, born: false, words}), />Zoo</);
     assert.match(html({setting: null, born: true, words}), />Born on the Ark</);
     assert.equal(html({setting: null, born: false, words}), "");
+});
+
+test("a domestic kind's Wild capture reads Free-ranging, not Wild (coordinator 70, 12-05: a golden hamster shown as wild)", () => {
+    // The capture rows' words: "Free-ranging" on nearly every Wild capture, which is no signal (iOS).
+    const said = decodeArkPhotoSetting({tag: "Wild", context: "Free-ranging"});
+    assert.deepEqual(said, {tag: "wild", context: "free_ranging"});
+    // The server's routing column for the kind: a golden hamster (an identity of its own species), a hen.
+    assert.deepEqual(domesticSetting(said, "pet", "species"), {tag: "wild", context: "pet"});
+    assert.deepEqual(domesticSetting(said, "livestock", "species"), {tag: "wild", context: "livestock"});
+    // iOS's rule: a domestic parent, a breed, a cross-breed (a dog; a koi the server has no column for).
+    for (const kind of ["domestic_parent", "breed", "cross_breed", "crossBreed"]) assert.deepEqual(domesticSetting(said, null, kind), {tag: "wild", context: "pet"}, kind);
+    // A wild kind stays Wild; Zoo, Domestic and Farm are the capture's own.
+    assert.deepEqual(domesticSetting(said, null, "species"), said);
+    assert.deepEqual(domesticSetting({tag: "zoo", context: null}, "pet", "breed"), {tag: "zoo", context: null});
+    assert.equal(domesticSetting(null, "pet", "breed"), null);
+    const html = renderToStaticMarkup(createElement(ArkCardSetting, {setting: domesticSetting(said, "pet", "species"), born: false, words}));
+    assert.match(html, />Free-ranging</);
+    assert.doesNotMatch(html, /A7F432/);
 });
