@@ -97,6 +97,24 @@ test("the pose at a pick: tipped, reached along its heading, its nose to the bed
     assert.equal(pickPose(pose, {k: 0, pitch: 0.7, reach: 0.2, pace: 1, to: "bed"}, L, h, floor, top), pose);
 });
 
+test("a long fish in a shallow tank: its tip eased so the tipped body fits the water, never under the floor or over the surface", () => {
+    // (ark-town-grounding 12-05: koi and arowana in the town's window tanks, 0.38 m of water, were pushed under the floor.)
+    const L = 0.8, h = 0.16, floor = 2.66, top = 3.04;
+    const span = (p: number) => 0.5 * L * Math.abs(Math.sin(p)) + 0.5 * h * Math.cos(p);
+    for (const base of [floor, floor + 0.05, floor + 0.12]) {
+        const pose = {x: 0, z: 0, yaw: 0, pitch: 0, base};
+        for (const to of ["bed", "level", "surface"] as const) {
+            for (const k of [0.3, 0.7, 1]) {
+                const p = pickPose(pose, {k, pitch: (to === "surface" ? -0.6 : 0.8) * k, reach: 0, pace: 1 - k, to}, L, h, floor, top);
+                const mid = p.base + h / 2;
+                assert.ok(p.base >= floor - 1e-9, `${to} ${k} base ${p.base}`);
+                assert.ok(mid - span(p.pitch) >= floor - 1e-6 && mid + span(p.pitch) <= top + 1e-6, `${to} ${k} ${mid - span(p.pitch)}..${mid + span(p.pitch)}`);
+                assert.ok(Math.abs(p.pitch) > 0.05, `${to} ${k}: still tips`);
+            }
+        }
+    }
+});
+
 test("in a home tank: each fish picks (stops, tips, reaches) and stays inside its glass and its water all day", () => {
     // (A 60 x 30 cm home aquarium, 35 cm of water, turned 30 degrees; and a narrow one a long body swims up and back.)
     const tanks: Tank[] = [

@@ -157,7 +157,7 @@ function span(pitch: number, length: number, height: number): number {
 export function pickPose<P extends {x: number; z: number; yaw: number; pitch: number; base: number}>(pose: P, pick: Pick, length: number, height: number, floor?: number | null, surface?: number | null): P {
     if (pick.k <= 0.0001) return pose;
     const reach = pick.reach * length;
-    const pitch = pose.pitch + pick.pitch;
+    const pitch = pose.pitch + fitTip(pose.pitch, pick.pitch, length, height, floor, surface);
     const was = span(pose.pitch, length, height);
     const now = span(pitch, length, height);
     let base = pose.base;
@@ -165,5 +165,28 @@ export function pickPose<P extends {x: number; z: number; yaw: number; pitch: nu
     if (pick.to === "surface" && surface != null) base += (surface - 0.005 - now - 0.5 * height - base) * pick.k;
     if (floor != null) base = Math.max(base, Math.min(pose.base + 0.5 * height - was, floor + 0.005) + now - 0.5 * height);
     if (surface != null) base = Math.min(base, Math.max(pose.base + 0.5 * height + was, surface - 0.005) - now - 0.5 * height);
+    // (Never under its water's floor, or lower than it already was: the surface's hold above can only push it down so far.)
+    if (floor != null) base = Math.max(base, Math.min(pose.base, floor));
     return {...pose, x: pose.x + Math.sin(pose.yaw) * reach, z: pose.z + Math.cos(pose.yaw) * reach, pitch, base};
+}
+
+/**
+ * The pick's tip, eased until the tipped body fits its own water's column (a tank, a pond, the sea): a long fish in a
+ * shallow window tank (koi, arowana: 0.38 m of water) tipped nose-down to the sand would stand taller than the water, and
+ * the surface's hold then pushed it under the tank's floor (ark-town-grounding, 12-05). Without both a floor and a
+ * surface, or when it already fits, the pick's own tip.
+ */
+function fitTip(at: number, tip: number, length: number, height: number, floor?: number | null, surface?: number | null): number {
+    if (floor == null || surface == null) return tip;
+    const room = Math.max(surface - floor - 0.01, 0);
+    const fits = (t: number) => 2 * span(at + t, length, height) <= Math.max(room, 2 * span(at, length, height));
+    if (fits(tip)) return tip;
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 20; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (fits(tip * mid)) lo = mid;
+        else hi = mid;
+    }
+    return tip * lo;
 }
