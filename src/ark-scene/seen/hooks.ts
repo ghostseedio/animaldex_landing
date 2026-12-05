@@ -112,6 +112,21 @@ export function arkEggCountdown(laidMs: number, hatchMs: number, nowMs: number, 
     return {share, text: `${time} · ${w.ifAllGoesWell}`, left};
 }
 
+/**
+ * The released state as the card says it NOW, on the scene's clock (owner via coordinator 70, 12-05: the log said "a …
+ * is hunting", its card "Looking for a mate"). The released state is the engine's slow read (the snapshot's), the log's
+ * hunting line the hunting read's foray on the shared clock: where they differ the foray is said, the one source the
+ * log and the card share. `hunting`: whether the scene has it out on its foray now (null: the scene cannot tell, the
+ * state as released). On its foray, a mate-seeking state is said as searching for prey; a searching state it is not
+ * on a foray for (its hunt over, or not begun on the clock) is not said. A stalker and a wounded one are as released.
+ */
+export function arkSeenStateNow<T extends Pick<ArkSeenState, "kind">>(state: T | null, hunting: boolean | null): T | Pick<ArkSeenState, "kind"> | null {
+    if (hunting === null) return state;
+    if (hunting && (!state || state.kind === "mate_seeking")) return state ? {kind: "searching"} : null;
+    if (!hunting && state?.kind === "searching") return null;
+    return state;
+}
+
 /** A state's line for the selection and for Ark Lite. `targetName`: the stalked one's species, when it is in the read. */
 export function arkSeenStateText(state: Pick<ArkSeenState, "kind">, targetName: string | null, words: ArkSeenWords | null = null): string {
     const w = {...ARK_SEEN_ENGLISH, ...(words ?? {})};

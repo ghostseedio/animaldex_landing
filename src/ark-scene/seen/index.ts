@@ -10,7 +10,7 @@
 import {attachArkCast, type ArkCast} from "@/ark-scene/replay/cast";
 import {planArkEventReplay, recordOfAboard, type ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {ARK_SEEN_KINDS, ARK_SEEN_WATCH_BEFORE, ArkSeenCast, type ArkSeenCrisis, type ArkSeenGroup} from "@/ark-scene/seen/live-cast";
-import {ARK_SEEN_ENGLISH, arkEggCountdown, arkSeenStateText, arkSeenStates, arkSeenStatesToPin, type ArkSeenState, type ArkSeenWords} from "@/ark-scene/seen/hooks";
+import {ARK_SEEN_ENGLISH, arkEggCountdown, arkSeenStateNow, arkSeenStateText, arkSeenStates, arkSeenStatesToPin, type ArkSeenState, type ArkSeenWords} from "@/ark-scene/seen/hooks";
 import {startArkWatch, type ArkWatch, type ArkWatchEnd} from "@/ark-scene/seen/watch";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -172,12 +172,15 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
     /** MATE-FINDING (decision 432): the trips the record says were made to a far mate, by traveller (shown a real day). */
     const trips = new Map<string, {distance: number; atMs: number}>();
     const metres = (d: number) => String(d < 50 ? Math.max(5, Math.round(d / 5) * 5) : Math.round(d / 10) * 10);
-    cast.label = (id) => {
+    cast.label = (id, now) => {
         const band = seen.band(id);
         if (band) return words[band];
         const trip = trips.get(id);
         if (trip && epochMs() - trip.atMs < 86_400_000) return words.mateFound.replace("{distance}", metres(trip.distance));
-        const state = states.get(id);
+        // (On the scene's clock: out on its foray it is searching for prey, as the log says, whatever the slow read had.)
+        const released = states.get(id) ?? null;
+        const said = arkSeenStateNow(released, now?.hunting ?? null);
+        const state = said === released ? released : said ? {...said, target: null} : null;
         if (state?.kind === "mate_seeking") {
             const near = handle.mateNearest?.(id);
             if (typeof near === "number" && near >= 25) return words.mateNearest.replace("{distance}", metres(near));

@@ -119,6 +119,21 @@ export function arkSeenWordsOf(input: ArkLiveWordsIn): ArkSeenWords {
 /** KILLCAM: rows kept for a replay's hand-back of the live acts (`refeed`). */
 const RECENT_ROWS = 400;
 
+/** A foray's meal is looked for this far back (ms): a "now" line lives seconds, a foray an Ark step or two. */
+export const FORAY_MEAL_BACK_MS = 15 * 60_000;
+
+/** The newest meal on record of this hunter since `sinceMs` (epoch ms), or null: what its ended foray came to. */
+export function arkForayMeal(events: readonly ArkEvent[], hunterId: string, sinceMs: number): ArkEvent | null {
+    let best: ArkEvent | null = null;
+    for (const event of events) {
+        if (event.kind !== "meal" || event.animal?.id !== hunterId || !event.other) continue;
+        const at = Date.parse(event.at);
+        if (!(at >= sinceMs)) continue;
+        if (!best || at > Date.parse(best.at)) best = event;
+    }
+    return best;
+}
+
 /** The replay's words the log borrows, in English: until (or unless) the reader's words come. */
 const REPLAY_ENGLISH: ArkLiveText["replay"] = {
     a: "a {animal}",
@@ -1148,10 +1163,20 @@ export class ArkLive {
                 if (why === "done") this.focus(line, true);
             })) return done();
         }
+        // (Owner via coordinator 70, 12-05: a "… is hunting" line tapped once its foray is over, on the hunting read's
+        // clock, is not watched live doing something else: the meal it ended in is replayed, else its card is shown.)
+        const forayOver = !watched && (line as Partial<ArkLiveLine>).source === "now" && line.kind === "hunting" && animalId ? scene.huntingNow?.(animalId) === false : false;
+        if (forayOver && this.seen && animalId) {
+            const meal = arkForayMeal(decodeArkEvents(this.recentRows, this.current), animalId, Date.now() - FORAY_MEAL_BACK_MS);
+            const item = meal ? recordItems([meal])[0] : null;
+            if (meal && item && this.seen.watch(String(meal.id), this.lineText(item as ArkLiveLine), (why, replayed) => {
+                if (!this.disposed && replayed && why !== "replaced") this.refeed();
+            })) return done();
+        }
         this.seen?.stop();
         // SEE-IT: a NOW line (its act happening now: courting, hunting, fishing...) starts Watch on its animal, not its card.
         // (Lane STRUGGLE: a courtship's or a contest's record line too: its act is on that animal.)
-        if (((line as Partial<ArkLiveLine>).source === "now" || (line as Partial<ArkLiveLine>).say === "courting" || (line as Partial<ArkLiveLine>).say === "contest") && animalId && scene.locate(animalId) && scene.watchAnimal?.(animalId)) return done();
+        if (!forayOver && ((line as Partial<ArkLiveLine>).source === "now" || (line as Partial<ArkLiveLine>).say === "courting" || (line as Partial<ArkLiveLine>).say === "contest") && animalId && scene.locate(animalId) && scene.watchAnimal?.(animalId)) return done();
         // 3.3 fix (breeding taps): a pair, a clutch, a young: chosen when aboard, drawn now or not (`breed-focus.ts`).
         if (isBreedKind(line.kind)) {
             const aboard = new Set((this.current?.animals ?? []).map((animal) => animal.id));

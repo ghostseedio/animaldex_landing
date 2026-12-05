@@ -3921,7 +3921,9 @@ const walkOf = (slug: string): number => {
         // Who brought it and its Talk link (the host's, from its founders read, which can land after the selection).
         const hostExtras = selectionExtrasOf(entry.animal);
         // V1: its mark, from the cast when one is in (`seen/`: the last of its kind in the wild, a lone founder).
-        const mark = cast?.label?.(entry.animal.id) ?? null;
+        // (Said on the scene's clock: out on its foray, as the log's "is hunting" says, the slow read's state gives way.)
+        const forayKnown = hunting.active && scheduled(entry) && !entry.act;
+        const mark = cast?.label?.(entry.animal.id, {hunting: forayKnown ? selectedStatus.activity === "hunting" : null}) ?? null;
         // ARK-MATING-SHOWN: and its bar (a clutch's countdown to the hatching).
         const progress = cast?.progress?.(entry.animal.id) ?? null;
         const extras = mark || progress ? {byline: hostExtras?.byline ?? null, talk: hostExtras?.talk ?? null, mark, progress} : hostExtras;
@@ -17320,6 +17322,10 @@ const walkOf = (slug: string): number => {
             if (watchOn) stopWatch();
             const entry = findEntry(id);
             if (entry) options.onSelect?.(entry.animal);
+        },
+        huntingNow: (id: string) => {
+            const entry = findEntry(id);
+            return entry && hunting.active ? hunting.hunting(entry.animal, worldMs() / 1000) : null;
         },
         // SEE-IT: a NOW line's tap: Watch, starting on that animal, framed to its size (an insect close), followed.
         watchAnimal: (id: string) => {

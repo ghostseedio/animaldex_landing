@@ -504,7 +504,7 @@ export type ArkCastLayer = {
     /** Ids with the soft ring under them (the last of its kind). */
     marks: ReadonlySet<string>;
     /** V1: a short line under the selected animal's name (its crisis band, "Lone", a public state); null or absent: none. */
-    label?: (id: string) => string | null;
+    label?: (id: string, now?: {/** Out on its foray now, on the scene's clock (null: not known). */ hunting: boolean | null}) => string | null;
     /** ARK-MATING-SHOWN: a bar under that line (a clutch's time from its laying to its hatching) and its words; null or absent: none. */
     progress?: (id: string) => {share: number; label: string} | null;
 };
@@ -748,6 +748,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     seenWatch?: (id: string | null) => void;
     /** SEE-IT: Watch on, starting on this animal (a live log NOW line's tap): framed to its size, followed. False: not drawn. */
     watchAnimal?: (id: string) => boolean;
+    /** Out on its encounter-hunting foray now, on the hunting read's clock (the live log's "is hunting"); null: not known. */
+    huntingNow?: (id: string) => boolean | null;
     /**
      * Pin the weather and tide (sea level in m; wetness, snow, wind, storm 0–1; windDirection radians), or follow the
      * island clock with null. Any field left out keeps following the clock. `rain` (0–1, falling now): coats soak in it
