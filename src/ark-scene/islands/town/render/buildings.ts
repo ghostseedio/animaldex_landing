@@ -21,6 +21,7 @@
  */
 
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, type Material, type Vector3} from "three";
 import {corners, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -1767,7 +1768,8 @@ export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: 
     };
     material.customProgramCacheKey = () => `${previousKey.call(material)}|town-buildings:4${options.kind !== undefined ? `:k${options.kind}` : ""}`;
     material.needsUpdate = true;
-    return material;
+    // (WebGPU: the same surfaces in TSL, `gpu/webgpu/ports/calls/town-buildings.ts`, under the town kit where it has one.)
+    return gpuPort("calls:town-buildings", material, {kind: options.kind});
 }
 
 // MARK: - The near detail, per chunk

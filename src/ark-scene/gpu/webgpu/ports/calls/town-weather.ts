@@ -162,21 +162,35 @@ function installLightsHook() {
     };
 }
 
+/** The kit's colour factor (soak and cloud shade), or null where the material does its own colour. */
+export const townTint = (params: TownWeatherParams): N | null =>
+    params.colour === false ? null : float(1).sub(arkEnv.wetness.mul(params.soak)).mul(params.cloud ? townCloudShade(positionWorld as unknown as N) : float(1));
+
+/** The kit's wet roughness over `r` (faces turned to the sky soak most; walls run wet too, a little less). */
+export const townWetRoughness = (r: N, params: TownWeatherParams): N =>
+    mix(r, min(r, params.wetRoughness), arkEnv.wetness.mul(mix(0.6, 1, smoothstep(-0.1, 0.7, (normalWorld as unknown as N).y))));
+
+/**
+ * What the kit found on a material it shaded (its params, the colour and roughness nodes before it): a port that
+ * patches the material after the kit (the building surfaces, `town-buildings.ts`) shades under the kit, as the GLSL's
+ * patches run in that order, and puts the kit back on top.
+ */
+export type TownWeatherRecord = {params: TownWeatherParams; colorNode: N | null; roughnessNode: N | null};
+const records = new WeakMap<object, TownWeatherRecord>();
+export const townWeatherOf = (material: object): TownWeatherRecord | null => records.get(material) ?? null;
+
 /** "calls:town-weather": the town's weather, cloud shade, cutaway and lamps on a node material (in place). */
 export function callsTownWeather(material: object, params: TownWeatherParams): void {
     const m = material as NodeMaterial & {colorNode: N | null; roughnessNode?: N | null; lights?: boolean; isMeshStandardNodeMaterial?: boolean};
     if (!(m as {isNodeMaterial?: boolean}).isNodeMaterial) return;
+    records.set(m, {params, colorNode: m.colorNode, roughnessNode: m.roughnessNode ?? null});
     const colourSoFar = (m.colorNode ? vec4(m.colorNode) : vec4(materialColor as unknown as N)) as N;
-    const tint = params.colour === false ? null : float(1).sub(arkEnv.wetness.mul(params.soak)).mul(params.cloud ? townCloudShade(positionWorld as unknown as N) : float(1));
+    const tint = townTint(params);
     m.colorNode = (Fn(() => {
         townCutDiscard();
         return tint ? vec4(colourSoFar.rgb.mul(tint), colourSoFar.a) : colourSoFar;
     }) as unknown as () => N)();
-    if (params.roughness !== false && "roughnessNode" in m) {
-        const r = float((m.roughnessNode ?? materialRoughness) as unknown as N);
-        // Faces turned to the sky soak most; walls run wet too, a little less.
-        m.roughnessNode = mix(r, min(r, params.wetRoughness), arkEnv.wetness.mul(mix(0.6, 1, smoothstep(-0.1, 0.7, (normalWorld as unknown as N).y))));
-    }
+    if (params.roughness !== false && "roughnessNode" in m) m.roughnessNode = townWetRoughness(float((m.roughnessNode ?? materialRoughness) as unknown as N), params);
     if (params.lamps && m.lights !== false) townLampLights(m);
     m.needsUpdate = true;
 }
