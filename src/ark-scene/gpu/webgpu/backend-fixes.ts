@@ -296,3 +296,38 @@ export function fixRenderObjects(objects: RenderObjectsLike) {
         return renderObject;
     };
 }
+
+/**
+ * r170 (`Bindings._update`, its own TODO at Bindings.js:162): a sampled texture whose GPU texture was released while a
+ * bind group still held it (disposed, then drawn again: the near model's skin after a town select, RIG-FIX's item 4)
+ * logged "Bindings._update: binding should be available" on WebGPU each time, then made it again and rebuilt the group.
+ * Made again here first, the group rebuilt as r170 does (its generation forgotten): the same recovery, without the error.
+ */
+type SampledBinding = {isSampledTexture?: boolean; isStorageTexture?: boolean; texture: {version: number; isStorageTexture?: boolean}; textureNode?: {value: unknown}; version: number; generation: unknown};
+type BindingsLike = {
+    backend: {isWebGPUBackend?: boolean; get: (o: object) => {texture?: unknown; externalTexture?: unknown}};
+    textures: {updateTexture: (texture: object) => void};
+    _update: (bindGroup: {bindings: SampledBinding[]}, bindings: unknown) => unknown;
+    arkFixed?: boolean;
+};
+export function fixBindings(bindings: BindingsLike) {
+    const proto = Object.getPrototypeOf(bindings) as BindingsLike;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    const update = proto._update;
+    proto._update = function (this: BindingsLike, bindGroup, list) {
+        if (this.backend.isWebGPUBackend === true) {
+            for (const binding of bindGroup.bindings) {
+                if (!binding.isSampledTexture) continue;
+                const texture = binding.texture;
+                // (Only the case r170 does not see coming: the same texture at the same version, nothing on the GPU.)
+                if (!texture || texture.isStorageTexture || (binding.textureNode && binding.textureNode.value !== texture) || binding.version !== texture.version) continue;
+                const data = this.backend.get(texture);
+                if (data.texture !== undefined || data.externalTexture !== undefined) continue;
+                this.textures.updateTexture(texture);
+                binding.generation = null;
+            }
+        }
+        return update.call(this, bindGroup, list);
+    };
+}

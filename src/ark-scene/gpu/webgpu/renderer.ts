@@ -5,7 +5,7 @@
  */
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists, fixInstanceSlots} from "@/ark-scene/gpu/webgpu/instance-lists";
-import {fixBackend, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import {fixBackend, fixBindings, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
 import {drawPendingPmrem} from "@/ark-scene/gpu/webgpu/core";
 import {fixHemisphereLight} from "@/ark-scene/gpu/webgpu/hemisphere-light";
 
@@ -44,6 +44,9 @@ export class ArkWebGPURenderer extends WebGPURenderer {
             // (Made at `init`: its attributes' lifetime, `fixGeometries`.)
             const geometries = (this as unknown as {_geometries?: object})._geometries;
             if (geometries) fixGeometries(geometries as never);
+            // (A texture released under a bind group: made again before r170 logs it, `fixBindings`.)
+            const bindings = (this as unknown as {_bindings?: object})._bindings;
+            if (bindings) fixBindings(bindings as never);
             this.arkFixObjects();
             checkInstanceLists();
             // (The PMREMs asked for before init, drawn before this render can sample them: `core.ts`.)

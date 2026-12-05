@@ -181,3 +181,31 @@ test("r170's compileAsync call of the transparents (old signature) is read as th
     assert.equal(r._handleObjectFunction, direct, "drawing again");
     assert.deepEqual([r._currentRenderContext, r._currentRenderObjectFunction, r._compilationPromises], ["frame", "frame", null]);
 });
+
+test("a texture released under a bind group is made again and its group rebuilt, before r170's TODO branch logs it", async () => {
+    const {fixBindings} = await import("@/ark-scene/gpu/webgpu/backend-fixes");
+    const made: object[] = [];
+    const seen: Array<unknown> = [];
+    class Bindings {
+        backend = {isWebGPUBackend: true, get: (t: object) => (made.includes(t) ? {texture: {}} : {})};
+        textures = {updateTexture: (t: object) => made.push(t)};
+        _update(group: {bindings: Array<{generation: unknown}>}) {
+            seen.push(group.bindings.map((b) => b.generation));
+        }
+    }
+    const bindings = new Bindings();
+    fixBindings(bindings as never);
+    const skin = {version: 2};
+    const other = {version: 1};
+    const group = {bindings: [
+        {isSampledTexture: true, texture: skin, textureNode: {value: skin}, version: 2, generation: 2},
+        // (Swapped to another texture by its node: r170's own update makes it, left alone.)
+        {isSampledTexture: true, texture: skin, textureNode: {value: other}, version: 2, generation: 2},
+        {isUniformBuffer: true, generation: 7}
+    ]};
+    bindings._update(group as never);
+    assert.deepEqual(made, [skin], "the released texture, once");
+    assert.deepEqual(seen, [[null, 2, 7]], "its group rebuilt (generation forgotten)");
+    bindings._update(group as never);
+    assert.deepEqual(made, [skin], "on the GPU again: left alone");
+});
