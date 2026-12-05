@@ -14,7 +14,8 @@
  * - Trunks: every decor and forest-fill tree as drawn (`tree-assets.ts` assetTrunk for an asset tree, `vegetation.ts`
  *   trunkOf otherwise), from the foot to where the leaves hide it. Shrubs are soft (walked into, not counted).
  * - Rocks: `map/rocks.ts` drawnRocks (the scenery lane makes it list every solid rock: decor rocks, outcrops, boulders).
- * - Fallen logs (`floor-assets.ts` floorObstacles) and hay bales (decor "hay": a bale on its side), lamp posts.
+ * - Fallen logs (`floor-assets.ts`: floorLogs on v3, floorObstacles on v2) and hay bales (decor "hay": a bale on its
+ *   side), lamp posts.
  * - Soft, for the paths only: shrubs (walkers go round them, as the walk grid always kept them; a body brushing one is
  *   not passing through anything). And the garden pond with its ring of stones (drawn water over dry ground: walkers
  *   drink at its edge, never walk in; ducks and frogs on its surface are on it).
@@ -33,7 +34,7 @@ import {shrubCore, trunkOf} from "@/ark-scene/vegetation";
 import {canopyTree, COTTAGE, DECOR_SINK} from "@/ark-scene/micro-decor";
 import {drawnRocks} from "@/ark-scene/map/rocks";
 import {rockParts} from "@/ark-scene/collide/rock-parts";
-import {floorObstacles} from "@/ark-scene/floor-assets";
+import {floorLogs, floorObstacles} from "@/ark-scene/floor-assets";
 import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddockRect, paddockSegments, PADDOCK_POST_TOP, picketRuns, PICKET_POST_TOP, plotFrame, plotKeepOuts, type HomePlot} from "@/ark-scene/props/home-layout";
 import {arkWildWorld, arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
@@ -660,13 +661,30 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             });
         });
     }
-    floorObstacles().forEach((log, n) => {
-        const g = sampleGround(log.x, log.z).height;
-        // (floorObstacles' radius is the log's own plus 0.1 m: the drawn log is about that less.)
-        const r = Math.max(log.radius - 0.1, 0.05);
-        // (v3: three along each log, `log:<k>:<n>`, its drawn log `log:<k>`, `rock-surfaces.ts` drawnLogPlaces. v2 as it was.)
-        out.push({shape: "circle", kind: "log", id: arkWorld() === "v3" ? `log:${Math.floor(n / 3)}:${n % 3}` : `log:${n}`, cx: log.x, cz: log.z, r, reach: r, y0: g - 0.2, y1: g + r * 1.6, gap: 0});
-    });
+    // v3: each log as three thick lines end to end, `log:<k>:<n>`, its drawn log `log:<k>` (`rock-surfaces.ts`
+    // drawnLogPlaces), out to its drawn ends (the logs audit, 12-05: three circles at ±0.66 of its half length stopped about
+    // 0.3 m short of them, `floorLogs`). v2 as it was.
+    if (arkWorld() === "v3") {
+        floorLogs().forEach((log, k) => {
+            const r = Math.max(log.radius, 0.05);
+            for (let n = 0; n < 3; n++) {
+                const t0 = (n * 2) / 3 - 1;
+                const t1 = ((n + 1) * 2) / 3 - 1;
+                const a = {x: log.x + log.ux * log.half * t0, z: log.z + log.uz * log.half * t0};
+                const b = {x: log.x + log.ux * log.half * t1, z: log.z + log.uz * log.half * t1};
+                const ga = sampleGround(a.x, a.z).height;
+                const gb = sampleGround(b.x, b.z).height;
+                out.push(segment("log", `log:${k}:${n}`, a, b, r, Math.min(ga, gb) - 0.2, Math.max(ga, gb) + r * 1.6));
+            }
+        });
+    } else {
+        floorObstacles().forEach((log, n) => {
+            const g = sampleGround(log.x, log.z).height;
+            // (floorObstacles' radius is the log's own plus 0.1 m: the drawn log is about that less.)
+            const r = Math.max(log.radius - 0.1, 0.05);
+            out.push({shape: "circle", kind: "log", id: `log:${n}`, cx: log.x, cz: log.z, r, reach: r, y0: g - 0.2, y1: g + r * 1.6, gap: 0});
+        });
+    }
     // p4 (waterfall): the bigger wild island's falls (`islands/wild/falls.ts`): the cliff's mass is solid, slice by
     // slice. (Its plunge pool is real water since p5, `islands/wild/crater.ts` PLUNGE_POOL: the map keeps walkers out of it
     // and lets swimmers in, so it has no collider.)

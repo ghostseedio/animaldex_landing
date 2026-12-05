@@ -20,7 +20,7 @@ import {abilitiesOf} from "@/ark-control/species";
  *  - no pose more than 5 cm under the drawn ground on dry land, except a climb (a crawler on a stem or wall: its own
  *    surface), up a trunk (`trunkR`) or at home in its den, burrow or crevice (`restingAtRoost`: out of sight);
  *  - no pose inside a drawn landform column (butte, hoodoo, stack, talus: the walkers the owner saw inside one), and
- *    no pose inside any rock but on a climb or at home in its crevice (a fallen log: a ceiling, `LOG_CEILING`).
+ *    no pose inside any rock but on a climb or at home in its crevice (a fallen log: none).
  * Before the fixes: crane 2.67 m and flamingo 2.19 m under (the take-off and the ground curve), a bee 15 m inside a butte.
  */
 test("walker census: 240 live homes, ten minutes, nothing darting, under the ground or inside rock", {timeout: 600_000}, async () => {
@@ -90,15 +90,13 @@ test("walker census: 240 live homes, ten minutes, nothing darting, under the gro
     assert.equal(tally.under ?? 0, 0, report);
     assert.equal(tally.column ?? 0, 0, report);
     assert.ok((tally.rock ?? 0) <= ROCK_CEILING, report);
-    assert.ok((tally.log ?? 0) <= LOG_CEILING, report);
+    // (Inside a fallen log: none since the logs audit, 12-05, v3's log colliders laid end to end out to the drawn ends.)
+    assert.equal(tally.log ?? 0, 0, report);
 });
 
 /**
  * Ceilings to bring down to 0 (12-05):
  * - rock: two single poses, a song thrush's last step up onto its anvil rock from its foot (rock:721, 11 cm in its
- *   side) and a red-crowned parrot's take-off through a buttress fin (soft: walked through on purpose, 18 cm);
- * - log: one dingy bushbrown's forage stay 13 cm into log 581's end (a log's colliders are three circles at ±0.66 of
- *   its half length, `floorObstacles`: about 0.3 m short of the drawn ends; the logs audit).
+ *   side) and a red-crowned parrot's take-off through a buttress fin (soft: walked through on purpose, 18 cm).
  */
 const ROCK_CEILING = 2;
-const LOG_CEILING = 103;

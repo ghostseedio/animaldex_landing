@@ -221,3 +221,30 @@ export function floorObstacles(): Array<{x: number; z: number; radius: number}> 
     }
     return list;
 }
+
+/**
+ * The fallen logs as drawn, in `floorObstacles`' order (one here for its three circles): each log's middle (its asset's
+ * bounds' centre, turned by its yaw), its direction along its length (its own x), half its length and its radius (its own,
+ * no margin). `colliders.ts` lays v3's log colliders end to end along these (the logs audit, 12-05: the circles stopped
+ * about 0.3 m short of the drawn ends).
+ */
+export function floorLogs(): Array<{x: number; z: number; ux: number; uz: number; half: number; radius: number}> {
+    const list: Array<{x: number; z: number; ux: number; uz: number; half: number; radius: number}> = [];
+    for (const p of floorPlacements()) {
+        if (!p.id.startsWith("log-")) continue;
+        const b = ASSETS[p.id].bounds;
+        const c = Math.cos(p.yaw);
+        const s = Math.sin(p.yaw);
+        const mx = ((b.max[0] + b.min[0]) / 2) * p.scale;
+        const mz = ((b.max[2] + b.min[2]) / 2) * p.scale;
+        list.push({
+            x: p.x + c * mx + s * mz,
+            z: p.z - s * mx + c * mz,
+            ux: c,
+            uz: -s,
+            half: ((b.max[0] - b.min[0]) / 2) * p.scale,
+            radius: (((b.max[1] - b.min[1]) + (b.max[2] - b.min[2])) / 4) * p.scale
+        });
+    }
+    return list;
+}
