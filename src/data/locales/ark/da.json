@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Fuld skærm",
             "hint": "Kun Arken på din skærm (Esc for at forlade).",
-            "exit": "Afslut fuld skærm",
-            "homeHint": "For ægte fuld skærm på en iPhone: Del og derefter Føj til hjemmeskærm."
+            "exit": "Afslut fuld skærm"
         },
         "a11y": {
             "scene": "Ark i 3D. Piletasterne flytter visningen, plus og minus zoomer, Escape lukker et kort. Derefter følger listen over, hvem der er om bord.",

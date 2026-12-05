@@ -330,9 +330,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [photoOn, setPhotoOn] = useState(false);
     // FULL SCREEN (owner via coordinator 70, 12-05): the world and its HUD alone on the screen through the Fullscreen API
     // (Esc or the button leaves); where an element cannot go full screen (an iPhone's Safari), an immersive layout over
-    // the page's chrome, and once a hint that the Home Screen app opens full screen.
+    // the page's chrome (no Home Screen hint: the owner, 12-05).
     const [full, setFull] = useState<"" | "screen" | "immersive">("");
-    const [homeHint, setHomeHint] = useState(false);
     useEffect(() => {
         const sync = () => setFull((now) => (document.fullscreenElement ? "screen" : now === "screen" ? "" : now));
         document.addEventListener("fullscreenchange", sync);
@@ -343,13 +342,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         const root = document.documentElement.style;
         const before = root.overflow;
         root.overflow = "hidden";
-        const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as {standalone?: boolean}).standalone === true;
-        setHomeHint(/iP(hone|od|ad)/.test(navigator.userAgent) && !standalone);
-        const timer = setTimeout(() => setHomeHint(false), 8000);
         return () => {
             root.overflow = before;
-            clearTimeout(timer);
-            setHomeHint(false);
         };
     }, [full]);
     const toggleFull = () => {
@@ -1528,7 +1522,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} hidden={Boolean(controlling)} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
+                {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} onSteering={setPracticeSteering} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1587,11 +1581,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         />
 
                         <div ref={notesRef} className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">
-                            {homeHint ? (
-                                <ArkToast role="status">
-                                    <p className="min-w-0 flex-1 py-1 text-[12.5px] font-semibold leading-snug">{words.fullscreen?.homeHint ?? "For true full screen on an iPhone: Share, then Add to Home Screen."}</p>
-                                </ArkToast>
-                            ) : null}
                             {/* The loading card (decision rows, loading lane): the load's stages, the bar, the newest arrival. */}
                             {!failed && !(unavailable && !snapshot) && !loadGaveUp ? <ArkLoaderCard state={load} words={words} newest={newestAboard ?? newestFromArk} locale={locale} offer={liteOffer && !settled && !liteShown ? {label: arkLiteWords(words.liteView).switchLite, onPick: switchToLite} : null} /> : null}
                             {replay ? (

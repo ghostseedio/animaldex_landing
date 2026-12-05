@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Pantalla completa",
             "hint": "Solo el Arca en tu pantalla (Esc para salir).",
-            "exit": "Salir de pantalla completa",
-            "homeHint": "Para pantalla completa de verdad en un iPhone: Compartir y luego Añadir a pantalla de inicio."
+            "exit": "Salir de pantalla completa"
         },
         "a11y": {
             "scene": "El Ark en 3D. Las flechas mueven la vista, más y menos hacen zoom, Escape cierra una tarjeta. Después viene la lista de quién va a bordo.",

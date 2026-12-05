@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Plein écran",
             "hint": "L'Arche seule sur votre écran (Échap pour sortir).",
-            "exit": "Quitter le plein écran",
-            "homeHint": "Pour un vrai plein écran sur iPhone : Partager, puis Sur l'écran d'accueil."
+            "exit": "Quitter le plein écran"
         },
         "a11y": {
             "scene": "L'Ark en 3D. Les flèches déplacent la vue, plus et moins zooment, Échap ferme une fiche. La liste de qui est à bord suit.",

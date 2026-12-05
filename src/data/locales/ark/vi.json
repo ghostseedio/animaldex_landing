@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Toàn màn hình",
             "hint": "Chỉ có Con Thuyền trên màn hình của bạn (Esc để thoát).",
-            "exit": "Thoát toàn màn hình",
-            "homeHint": "Để toàn màn hình thật trên iPhone: Chia sẻ, rồi Thêm vào MH chính."
+            "exit": "Thoát toàn màn hình"
         },
         "a11y": {
             "scene": "Ark ở dạng 3D. Phím mũi tên di chuyển góc nhìn, phím cộng và trừ để thu phóng, Escape đóng thẻ. Danh sách những con vật trên tàu ở ngay sau.",

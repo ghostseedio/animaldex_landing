@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Pantalla completa",
             "hint": "Només l'Arca a la pantalla (Esc per sortir).",
-            "exit": "Surt de la pantalla completa",
-            "homeHint": "Per a una pantalla completa de debò a l'iPhone: Comparteix i després Afegeix a la pantalla d'inici."
+            "exit": "Surt de la pantalla completa"
         },
         "a11y": {
             "scene": "L'Ark en 3D. Les fletxes mouen la vista, més i menys fan zoom, Escape tanca una targeta. A continuació hi ha la llista de qui hi ha a bord.",

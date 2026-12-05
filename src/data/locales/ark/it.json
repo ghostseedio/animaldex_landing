@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Schermo intero",
             "hint": "Solo l'Arca sul tuo schermo (Esc per uscire).",
-            "exit": "Esci da schermo intero",
-            "homeHint": "Per un vero schermo intero su iPhone: Condividi, poi Aggiungi alla schermata Home."
+            "exit": "Esci da schermo intero"
         },
         "a11y": {
             "scene": "L'Ark in 3D. I tasti freccia spostano la vista, più e meno fanno lo zoom, Esc chiude una scheda. Segue l'elenco di chi è a bordo.",

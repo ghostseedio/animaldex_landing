@@ -480,8 +480,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
 
                 {cycle && stepCycle ? <div className="md:hidden"><ArkCycler cycle={cycle} words={words} locale={locale} onStep={stepCycle} wide /></div> : null}
 
-                {/* Whose photo, when it is not this animal's: "Born on the Ark · Photo of its parent, brought aboard by @ada". */}
-                {shownPhoto && shownPhoto.brought_by && loadedPhoto === animal.id ? <Suspense fallback={null}><ArkCardPhoto part="line" photo={shownPhoto} species={animal.name} words={words} /></Suspense> : null}
+                {/* (No "Born on the Ark · Photo of its parent, brought aboard by …" line: the owner, 12-05: it repeated the "Born on
+                    the Ark" chip and the by-line. The thumb's own caption still says whose photo it is.) */}
 
                 {/*
                   * Three columns on a desktop (one under another on a phone): its life (age, time left, chance as a heart) with who is
@@ -494,7 +494,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} /></Suspense>
                         {/* EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, or how it is fed; a kept animal's carers are said above. */}
                         {text?.soon && status?.eatSoon?.kind !== "kept" ? (
-                            <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className="flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200">
+                            <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 ${status?.eatSoon?.kind === "hunting" && activity ? "sm:hidden" : ""}`}>
                                 {text.soon.percent ? <span className="shrink-0 font-bold tabular-nums text-ink-100">{text.soon.percent}</span> : null}
                                 <span className="min-w-0 truncate" title={text.soon.label}>{text.soon.percent ? text.soon.label : text.soon.text}</span>
                             </p>

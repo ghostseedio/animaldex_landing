@@ -47,7 +47,8 @@ test("a captured Human's panel draws its photo like any animal's: the thumb, laz
     assert.doesNotMatch(html, /<a[\s>]/, "no link");
     assert.doesNotMatch(html, /href=/);
     assert.doesNotMatch(html, /@|\/u\//, "no handle, no profile path");
-    assert.equal(renderToStaticMarkup(createElement(ArkCardPhoto, {part: "line", photo: shown, species: "Human", words: en})), "", "an own photo has no 'whose photo' line to draw");
+    // (No "whose photo" line under any card since the owner's 12-05 clean-up: the thumb is the photo's only part.)
+    assert.doesNotMatch(source("app", "[locale]", "(composited)", "ark", "ark-animal-card.tsx"), /part="line" photo=/);
 });
 
 test("a Human whose capture is not public draws no photo at all: the server's null is the whole answer", () => {

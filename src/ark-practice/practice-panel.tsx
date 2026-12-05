@@ -62,13 +62,10 @@ export type PracticePanelProps = {
      * noise), while it steers or after it stops.
      */
     trial?: {signedIn: boolean} | null;
-    /** Opens the launcher (a new `n` each time): the page's own "Try steering" chip, before this chunk was loaded. */
-    openAsk?: number | null;
 };
 
-/** SURFACES resume15: where a newcomer's "Try steering" stands (the page's chip and the panel's launcher alike): the bottom middle, over any card. */
+/** Where a newcomer's practice toast stands (why the card's "Steer" can't take that one): the bottom middle, over any card. */
 export const TRIAL_SPOT = "absolute inset-x-0 bottom-[calc(5.5rem+var(--ark-card-h,0px))] flex flex-col-reverse items-center gap-2 px-3";
-export const TRIAL_BUTTON = "pointer-events-auto bg-primary-400 px-5 py-3 text-[15px] font-bold text-black shadow-lg hover:bg-primary-300 disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 /** SURFACES resume15: a first steer's animal is a walker at least this long (m): a deer, a crocodile, a fox; no snail. */
 export const TRIAL_MIN_D = 0.6;
 /** How near the camera is to a first steer's animal before it starts (m): close enough that its chase camera has it. */
@@ -267,7 +264,7 @@ export function buttonLabel(b: PracticeButton): string {
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null; /** Resume14 item 5c: the last moment whose mark it left. */ marked?: string};
 
-export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, openAsk = null, steerWords, onSteering}: PracticePanelProps) {
+export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, steerWords, onSteering}: PracticePanelProps) {
     useEffect(() => {
         if (steerWords) applySteerWords(steerWords);
     }, [steerWords]);
@@ -630,68 +627,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         [scene, say, start]
     );
 
-    // SURFACES resume15: "Try steering", owning nothing: straight into a good one (`trialStarter`); the camera flies to it
-    // first when none is near. The chooser opens only when there is none, or it isn't drawn within 10 s.
-    const trialFly = useRef<number | null>(null);
-    const trialGo = useCallback(() => {
-        if (trialFly.current !== null) window.clearInterval(trialFly.current);
-        trialFly.current = null;
-        const picked = trialStarter(all, scene()?.practiceNearby?.(NEARBY_MOST * 3) ?? null, Math.random() * TRIAL_PICK_FROM);
-        if (!picked) return setOpen(true);
-        setOpen(false);
-        const id = picked.animal.id;
-        // (Steered once the camera is with it, its flight over: the scene's chase camera then follows it.)
-        const there = () => {
-            const handle = scene();
-            const state = handle?.practiceState?.(id) ?? null;
-            return Boolean(handle && !handle.flying?.() && state?.distance != null && state.distance <= TRIAL_CAMERA_M && practiceReason(picked.animal.model_slug, state) === null);
-        };
-        const go = () => {
-            const handle = scene();
-            handle?.select(null);
-            handle?.follow(id);
-            void start(picked.animal);
-        };
-        console.info(`[ark practice] try steering: ${picked.animal.model_slug} ${id}${picked.near ? " (near)" : ""}`);
-        if (there()) return go();
-        scene()?.select(id, true);
-        say(`Off to a ${picked.animal.name}…`);
-        let tries = 0;
-        trialFly.current = window.setInterval(() => {
-            if (!alive.current) {
-                window.clearInterval(trialFly.current!);
-                trialFly.current = null;
-            } else if (there()) {
-                window.clearInterval(trialFly.current!);
-                trialFly.current = null;
-                go();
-            } else if (++tries >= TRIAL_WAIT_TICKS) {
-                window.clearInterval(trialFly.current!);
-                trialFly.current = null;
-                setOpen(true);
-            }
-        }, 500);
-    }, [all, scene, say, start]);
-    // (Mounted: the wait ends itself once the panel is gone; an unmount and mount again (React's dev check) keeps it.)
-    const alive = useRef(true);
-    useEffect(() => {
-        alive.current = true;
-        return () => {
-            alive.current = false;
-        };
-    }, []);
     const trialFirst = Boolean(trial && !animals.length);
-    // The page's own "Try steering" chip (pressed before this chunk was in): the same.
-    const openSeen = useRef<number | null>(null);
-    useEffect(() => {
-        // (Once a press: an effect run twice (React's dev check) is not a second press.)
-        if (!openAsk || openSeen.current === openAsk) return;
-        openSeen.current = openAsk;
-        if (!trialFirst) setOpen(true);
-        else if (!running.current) trialGo();
-        // (Only a new press.)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [openAsk]);
 
     // The card's "Steer (practice)": any animal the scene draws; one that can't be steered says why.
     useEffect(() => {
@@ -984,17 +920,14 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     ) : null}
                 </>
             ) : liveOn ? null : (
-                // (SURFACES resume15: a newcomer's "Try steering" at the bottom middle, where a thumb is and nothing covers it (top
-                // left, a phone's loading and Newest panels lie over it); the chooser above it.)
+                // (A newcomer owning nothing has no launcher: the owner, 12-05, UI clean-up: "Try steering" removed, the card's
+                // "Steer" is the way in. Its toast (why that one can't be steered) still shows at the bottom middle.)
                 <div className={trialFirst ? TRIAL_SPOT : "absolute left-3 top-40 flex flex-col items-start gap-2"}>
-                    <button type="button" className={trialFirst && !open ? TRIAL_BUTTON : chip} onClick={() => (trialFirst && !open ? trialGo() : setOpen((now) => !now))} aria-expanded={open} data-testid="ark-practice-launcher">
-                        {open ? "Close" : trialFirst ? "Try steering" : "Practice"}
-                    </button>
-                    {trialFirst && !open ? (
-                        <button type="button" className="pointer-events-auto text-[12px] text-white/80 underline-offset-2 hover:underline" onClick={() => setOpen(true)} data-testid="ark-practice-choose">
-                            Choose an animal
+                    {trialFirst ? null : (
+                        <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open} data-testid="ark-practice-launcher">
+                            {open ? "Close" : "Practice"}
                         </button>
-                    ) : null}
+                    )}
                     {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
                     {open ? (
                         <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">

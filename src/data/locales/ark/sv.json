@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Helskärm",
             "hint": "Bara Arken på din skärm (Esc för att lämna).",
-            "exit": "Avsluta helskärm",
-            "homeHint": "För riktig helskärm på en iPhone: Dela och sedan Lägg till på hemskärmen."
+            "exit": "Avsluta helskärm"
         },
         "a11y": {
             "scene": "Ark i 3D. Piltangenterna flyttar vyn, plus och minus zoomar, Escape stänger ett kort. Därefter följer listan över vilka som är ombord.",

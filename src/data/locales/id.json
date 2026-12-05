@@ -5157,8 +5157,7 @@
     "fullscreen": {
       "label": "Layar penuh",
       "hint": "Hanya Ark di layar Anda (Esc untuk keluar).",
-      "exit": "Keluar dari layar penuh",
-      "homeHint": "Untuk layar penuh sungguhan di iPhone: Bagikan, lalu Tambah ke Layar Utama."
+      "exit": "Keluar dari layar penuh"
     },
     "a11y": {
       "scene": "Ark dalam 3D. Tombol panah menggeser tampilan, plus dan minus memperbesar dan memperkecil, Escape menutup kartu. Daftar siapa saja di Ark ada sesudahnya.",

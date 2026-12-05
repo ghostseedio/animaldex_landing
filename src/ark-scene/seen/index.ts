@@ -75,9 +75,10 @@ export type ArkSeen = {
 /** KILLCAM: the replay's bar (the caption's box, with its buttons). */
 /**
  * KILLCAM (coordinator 70, 12-05: "Hide the 'Try steering' chip during a replay (it covers the action)"): while a replay's
- * bar is on the page, the page's steering chip and the panel's launcher are not drawn; nothing to undo when it goes.
+ * bar is on the page, the panel's launcher is not drawn; nothing to undo when it goes. (The chip itself is gone: the owner,
+ * 12-05, UI clean-up.)
  */
-export const REPLAY_HIDES_CSS = 'html:has([data-ark-replay="1"]) [data-testid="ark-try-steering"],html:has([data-ark-replay="1"]) [data-testid="ark-practice-launcher"]{display:none!important}';
+export const REPLAY_HIDES_CSS = 'html:has([data-ark-replay="1"]) [data-testid="ark-practice-launcher"]{display:none!important}';
 
 function hideSteeringDuringReplays() {
     if (typeof document === "undefined" || document.getElementById("ark-replay-hides")) return;

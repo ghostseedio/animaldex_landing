@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Skrini nzima",
             "hint": "Safina pekee kwenye skrini yako (Esc kutoka).",
-            "exit": "Ondoka kwenye skrini nzima",
-            "homeHint": "Kwa skrini nzima halisi kwenye iPhone: Shiriki, kisha Ongeza kwenye Skrini ya Nyumbani."
+            "exit": "Ondoka kwenye skrini nzima"
         },
         "a11y": {
             "scene": "Ark kwa 3D. Vitufe vya mishale vinasogeza mwonekano, kujumlisha na kutoa vinakuza, Escape hufunga kadi. Orodha ya walio ndani inafuata.",

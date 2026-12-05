@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Teljes képernyő",
             "hint": "Csak a Bárka a képernyődön (Esc a kilépéshez).",
-            "exit": "Kilépés a teljes képernyőből",
-            "homeHint": "Valódi teljes képernyőhöz iPhone-on: Megosztás, majd Főképernyőhöz adás."
+            "exit": "Kilépés a teljes képernyőből"
         },
         "a11y": {
             "scene": "Az Ark 3D-ben. A nyílbillentyűk mozgatják a nézetet, a plusz és a mínusz nagyít és kicsinyít, az Escape bezárja a kártyát. Ezután következik, ki van a fedélzeten.",

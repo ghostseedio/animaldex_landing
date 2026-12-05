@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Pełny ekran",
             "hint": "Tylko Arka na Twoim ekranie (Esc, aby wyjść).",
-            "exit": "Zamknij pełny ekran",
-            "homeHint": "Prawdziwy pełny ekran na iPhonie: Udostępnij, a potem Do ekranu początkowego."
+            "exit": "Zamknij pełny ekran"
         },
         "a11y": {
             "scene": "Ark w 3D. Strzałki przesuwają widok, plus i minus przybliżają i oddalają, Escape zamyka kartę. Dalej jest lista tego, kto jest na pokładzie.",

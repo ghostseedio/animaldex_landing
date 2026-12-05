@@ -2,35 +2,15 @@
 
 import React, {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
-import {ArkFounderLink, arkTemplateParts} from "@/components/ark/ark-founder-bits";
 import {arkPhotoAspect, type ArkCapturePhoto} from "@/lib/ark-capture-photo";
-import {arkPhotoFromTemplate, arkPhotoLabel} from "@/lib/ark-photo-label";
+import {arkPhotoLabel} from "@/lib/ark-photo-label";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 /**
  * The tap card's photo block (docs/ark/CAPTURE-MEDIA-CONTRACT.md section 2.4 and 2.6), lazy-loaded by the card so the Ark
- * page's static JavaScript stays inside its budget: the thumb beside who it is (`part="thumb"`) and, for an ancestor's
- * photo, the line saying whose it is (`part="line"`).
+ * page's static JavaScript stays inside its budget: the thumb beside who it is (`part="thumb"`). (The line under it,
+ * "Born on the Ark · Photo of its parent, brought aboard by …", is gone: the owner, 12-05.)
  */
-
-/**
- * Whose photo it is when it is not this animal's own (docs/ark/CAPTURE-MEDIA-CONTRACT.md section 2.6): a line under who it
- * is, wrapping on a phone: "Born on the Ark · Photo of its parent, brought aboard by @ada", the bringer linked to their
- * profile like every @username on the card. The Ark records no sex: parent, grandparent, great-grandparent, never mother.
- */
-function ArkPhotoFromLine({photo, words}: {photo: ArkCapturePhoto; words: ArkWords}) {
-    const template = arkPhotoFromTemplate(words, photo.relation);
-    if (!template || !photo.brought_by) return null;
-    // (An ancestor's line names how many generations back: `{n}` filled before the bringer's link is set in. SEE-IT.)
-    const [before, after] = arkTemplateParts(fillArkWords(template, {n: photo.generation}), "name");
-    return (
-        <p dir="auto" data-testid="ark-card-photo-from" data-photo-relation={photo.relation} className="mt-1.5 text-[12px] leading-snug text-ink-300 md:pl-[3.75rem]">
-            <span className="font-semibold text-ink-200">{words.life.bornAboard}</span>
-            <span aria-hidden="true"> · </span>
-            {before}<ArkFounderLink founder={photo.brought_by} />{after}
-        </p>
-    );
-}
 
 /**
  * The photo that brought it aboard (docs/ark/CAPTURE-MEDIA-CONTRACT.md section 2.4): a small 640 px derivative beside who
@@ -96,6 +76,6 @@ function ArkCapturePhotoThumb({photo, species, words, onLoaded}: {photo: ArkCapt
     );
 }
 
-export default function ArkCardPhoto({part, photo, species, words, onLoaded}: {part: "thumb" | "line"; photo: ArkCapturePhoto; species: string; words: ArkWords; onLoaded?: () => void}) {
-    return part === "line" ? <ArkPhotoFromLine photo={photo} words={words} /> : <ArkCapturePhotoThumb photo={photo} species={species} words={words} onLoaded={onLoaded} />;
+export default function ArkCardPhoto({photo, species, words, onLoaded}: {part: "thumb"; photo: ArkCapturePhoto; species: string; words: ArkWords; onLoaded?: () => void}) {
+    return <ArkCapturePhotoThumb photo={photo} species={species} words={words} onLoaded={onLoaded} />;
 }

@@ -40,13 +40,17 @@ test("its bar: how long ago, Skip, Replay again, Clip; counted as a replay", () 
     assert.doesNotMatch(seen, /^import .*moment-clip/m);
 });
 
-test("while a replay's bar is up, the page's 'Try steering' chip and the panel's launcher are hidden (12-05 fix)", () => {
+test("while a replay's bar is up, the panel's launcher is hidden (12-05 fix); the 'Try steering' chip is gone (owner, 12-05)", () => {
     assert.match(seen, /bar\.dataset\.arkReplay = "1";/);
-    assert.match(seen, /html:has\(\[data-ark-replay="1"\]\) \[data-testid="ark-try-steering"\]/);
     assert.match(seen, /html:has\(\[data-ark-replay="1"\]\) \[data-testid="ark-practice-launcher"\]\{display:none!important\}/);
     assert.match(seen, /hideSteeringDuringReplays\(\);\s*options\.host!\.appendChild\(bar\);/);
-    assert.match(read("src/ark-practice/practice-host.tsx"), /data-testid="ark-try-steering"/);
     assert.match(read("src/ark-practice/practice-panel.tsx"), /data-testid="ark-practice-launcher"/);
+    // UI clean-up (the owner, 12-05): no "Try steering" anywhere: the card's "Steer" is the way in, for a newcomer too.
+    for (const file of ["src/ark-practice/practice-host.tsx", "src/ark-practice/practice-panel.tsx"]) {
+        const code = read(file).replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, "");
+        assert.doesNotMatch(code, /ark-try-steering|ark-practice-choose|"Try steering"|Choose an animal/, file);
+    }
+    assert.match(read("src/ark-practice/practice-panel.tsx"), /\{trialFirst \? null : \(\s*<button type="button" className=\{chip\}/);
 });
 
 test("the bar's title is the tapped line's own sentence, its time a friendly translated one (12-05 fix)", () => {

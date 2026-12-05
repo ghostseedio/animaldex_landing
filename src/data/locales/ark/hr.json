@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Cijeli zaslon",
             "hint": "Samo Arka na vašem zaslonu (Esc za izlaz).",
-            "exit": "Izađi iz cijelog zaslona",
-            "homeHint": "Za pravi cijeli zaslon na iPhoneu: Dijeli, zatim Dodaj na početni zaslon."
+            "exit": "Izađi iz cijelog zaslona"
         },
         "a11y": {
             "scene": "Ark u 3D-u. Strelice pomiču pogled, plus i minus zumiraju, Escape zatvara karticu. Slijedi popis onih koji su na brodu.",

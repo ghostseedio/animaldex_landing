@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Vollbild",
             "hint": "Nur die Arche auf deinem Bildschirm (Esc zum Verlassen).",
-            "exit": "Vollbild beenden",
-            "homeHint": "Für echtes Vollbild auf dem iPhone: Teilen, dann „Zum Home-Bildschirm“."
+            "exit": "Vollbild beenden"
         },
         "a11y": {
             "scene": "Die Ark in 3D. Pfeiltasten bewegen die Ansicht, Plus und Minus zoomen, Escape schließt eine Karte. Danach folgt die Liste, wer an Bord ist.",

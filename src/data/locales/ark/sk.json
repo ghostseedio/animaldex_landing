@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Celá obrazovka",
             "hint": "Len Archa na celej obrazovke (Esc na odchod).",
-            "exit": "Ukončiť celú obrazovku",
-            "homeHint": "Skutočne celá obrazovka na iPhone: Zdieľať a potom Pridať na plochu."
+            "exit": "Ukončiť celú obrazovku"
         },
         "a11y": {
             "scene": "Ark v 3D. Šípky posúvajú pohľad, plus a mínus približujú a vzďaľujú, Escape zatvorí kartu. Nasleduje zoznam toho, kto je na palube.",

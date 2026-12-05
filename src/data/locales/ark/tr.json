@@ -660,8 +660,7 @@
         "fullscreen": {
             "label": "Tam ekran",
             "hint": "Ekranınızda yalnızca Gemi (çıkmak için Esc).",
-            "exit": "Tam ekrandan çık",
-            "homeHint": "iPhone'da gerçek tam ekran için: Paylaş, ardından Ana Ekrana Ekle."
+            "exit": "Tam ekrandan çık"
         },
         "a11y": {
             "scene": "3D Ark. Ok tuşları görünümü hareket ettirir, artı ve eksi yakınlaştırıp uzaklaştırır, Escape kartı kapatır. Ardından gemidekilerin listesi gelir.",
