@@ -12,7 +12,6 @@ import {arkEnv} from "@/ark-scene/gpu/webgpu/uniforms";
 import {arkFbm, arkNoise} from "@/ark-scene/gpu/webgpu/noise";
 import "@/ark-scene/gpu/webgpu/texture-array-grad";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = ShaderNodeObject<Node> & any;
 
 /** What `rockMaterial` hands its port: the snow dusting's heights (m). */

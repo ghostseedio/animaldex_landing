@@ -20,7 +20,6 @@ import {arkHash, arkNoise} from "@/ark-scene/gpu/webgpu/noise";
 import {townCutDiscard, townTint, townWeatherOf, townWetRoughness} from "@/ark-scene/gpu/webgpu/ports/calls/town-weather";
 import {textureRef, type Uniforms} from "@/ark-scene/gpu/webgpu/ports/surfaces/stand-in";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = ShaderNodeObject<Node> & any;
 
 const groundRect = reference("value", "vec4", TOWN_GROUND.rect) as N;

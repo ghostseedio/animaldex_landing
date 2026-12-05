@@ -260,6 +260,8 @@ if (command === "visual" || command === "parity") {
         const png = await page.screenshot({type: "png"});
         const file = path.join(dir, `${id}.webp`);
         await sharp(png).webp({nearLossless: true, quality: 60, effort: 5}).toFile(path.join(out, "actual", `${id}.webp`));
+        // `--eval <js>`: a probe's expression, evaluated in the page after each spot and logged (`window.__arkTownRoot`: the town).
+        if (arg("eval", "")) log(id, "eval", JSON.stringify(await page.evaluate(arg("eval", ""))).slice(0, 4000));
         if (parity) {
             // (WebGPU: the ShaderMaterials the node renderer left out of this picture, by name: `gpu/webgpu/core.ts`.)
             const unported = webgpu ? await page.evaluate(() => (window as unknown as {__arkGpuUnported?: () => string[]}).__arkGpuUnported?.() ?? []) : [];

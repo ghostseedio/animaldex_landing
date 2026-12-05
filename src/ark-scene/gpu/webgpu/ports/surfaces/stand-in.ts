@@ -8,7 +8,6 @@
 import {reference, texture} from "three/tsl";
 import {DataTexture, MeshBasicNodeMaterial, RGBAFormat, UnsignedByteType, type Node, type ShaderMaterial, type ShaderNodeObject, type Texture} from "three/webgpu";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type N = ShaderNodeObject<Node> & any;
 export type Uniforms = Record<string, {value: unknown}>;
 export type ShaderStandIn = MeshBasicNodeMaterial & {uniforms: Uniforms};

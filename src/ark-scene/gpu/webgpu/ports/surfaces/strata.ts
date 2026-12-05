@@ -13,7 +13,6 @@ import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
 import {arkFbm, arkNoise} from "@/ark-scene/gpu/webgpu/noise";
 import "@/ark-scene/gpu/webgpu/texture-array-grad";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = ShaderNodeObject<Node> & any;
 
 /** (Three's own step multiplies by the vertex colours after `colorNode`: the GLSL works on the product, so do it here.) */

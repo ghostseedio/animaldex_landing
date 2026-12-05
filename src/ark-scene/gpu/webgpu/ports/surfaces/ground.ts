@@ -28,7 +28,6 @@ import {arkBugGround} from "@/ark-scene/gpu/webgpu/bug-ground";
 import {arkCloudShade} from "@/ark-scene/gpu/webgpu/ports/surfaces/water";
 import "@/ark-scene/gpu/webgpu/texture-array-grad";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = ShaderNodeObject<Node> & any;
 type Src<T> = {value: T};
 

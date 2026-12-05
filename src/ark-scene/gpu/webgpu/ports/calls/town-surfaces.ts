@@ -15,9 +15,9 @@
  */
 import {
     Discard, Fn, If, abs, attribute, cameraPosition, cameraViewMatrix, clamp, dFdx, dFdy, distance, dot, exp, float, floor, fract, fwidth, int, length, materialColor,
-    max, min, mix, nodeObject, normalView, normalWorld, normalize, positionWorld, pow, reference, select, sign, sin, smoothstep, step, texture, uniformArray, vec2, vec3, vec4
+    max, min, mix, nodeObject, normalView, normalWorld, normalize, positionWorld, pow, reference, select, sign, sin, smoothstep, step, texture, vec2, vec3, vec4
 } from "three/tsl";
-import {Color, DataArrayTexture, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
+import {Color, DataArrayTexture, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
 import {ARK_GROUND_TEXTURES, GROUND_MEANS} from "@/ark-scene/ground-textures";
 import {TOWN_LIGHT} from "@/ark-scene/islands/town/render/materials";
 import {TOWN_LAYER_MEANS, TOWN_LAYER_METRES, TOWN_TEXTURES} from "@/ark-scene/islands/town/render/textures";
@@ -49,15 +49,31 @@ const townReady = value(TOWN_TEXTURES.ready);
 const townNormals = value(TOWN_TEXTURES.normals);
 const townLite = value(TOWN_TEXTURES.lite);
 const lampOrigin = reference("value", "vec2", TOWN_LIGHT.origin) as unknown as N;
-/** Each layer's mean colour (the GLSL's `uniform vec3 …[]`), as vec4s (r170 lays a vec3 array out wrong). */
+/**
+ * Each layer's mean colour (the GLSL's `uniform vec3 …[]`), as constants: a fixed layer its own vec3, a layer worked out
+ * in the shader a choice among them. (SURFACES for CALLS, 12-05: a `uniformArray` made once here and shared by every
+ * material reached only the first built (r170, as the lamp node's trap): the others divided by zero, and the town's
+ * ground and paving drew black.)
+ */
 const meansOf = (means: Array<[number, number, number]>) => {
-    const array = uniformArray(means.map(([r, g, b]) => new Vector4(r, g, b, 1)), "vec4") as unknown as {element: (i: N | number) => N};
-    return {element: (i: N | number) => array.element(i).xyz};
+    const at = means.map(([r, g, b]) => vec3(r, g, b) as unknown as N);
+    return {
+        element: (i: N | number): N => {
+            if (typeof i === "number") return at[i];
+            const k = float(i as N).toVar();
+            let picked: N = at[0];
+            for (let j = 1; j < at.length; j++) picked = select(k.greaterThan(j - 0.5), at[j], picked) as unknown as N;
+            return picked;
+        }
+    };
 };
 const groundMeans = meansOf(GROUND_MEANS);
 /** The zoo pools' cuts in the ground (`zoo-pools.ts` ZOO_POOLS, written in place by `penguin-pool.ts`). */
-const zooHoles = uniformArray(ZOO_POOLS.zooHoles.value, "vec4") as unknown as {element: (i: number) => N};
-const zooTurns = uniformArray(ZOO_POOLS.zooHoleTurns.value, "vec2") as unknown as {element: (i: number) => N};
+// (Each element its own uniform read in place, not a shared `uniformArray`: the means' trap above, and r170 lays a vec2
+// array out wrong.)
+const elementsOf = (list: object[], type: string) => ({element: (i: number) => reference(String(i), type, list) as unknown as N});
+const zooHoles = elementsOf(ZOO_POOLS.zooHoles.value, "vec4");
+const zooTurns = elementsOf(ZOO_POOLS.zooHoleTurns.value, "vec2");
 const townMeans = meansOf(TOWN_LAYER_MEANS);
 
 /** Until a texture array is in: one texel a layer (the shaders read it only once `ready`). */
