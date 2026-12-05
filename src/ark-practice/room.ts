@@ -5,8 +5,9 @@
  * and the meters (stamina, the habitat's fit).
  *
  * Nothing here reaches the network or the shared Ark. The buttons are the kind's own behaviours (`behaviours.ts`, from its
- * data): they play animations and log to the console. Hunt is a practice chase (`hunt.ts`: a catch plays its moment,
- * nothing is eaten) and Court a display its partner answers (lane PC-FEEL); neither has an outcome, meal or event.
+ * data): they play animations and log to the console. Hunt is a practice chase (`hunt.ts`: a catch plays its moment;
+ * the prey is dead for this practice only, its body laid where it fell, and the hunter eats it: `eatCatch`) and Court a
+ * display its partner answers (lane PC-FEEL); neither sends an outcome, meal or event.
  *
  * Pure: no DOM, no three, no fetch.
  */
@@ -179,6 +180,15 @@ export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
     hunt: "Hunt: nothing it eats within 80 m",
     court: "Court: no partner nearby"
 };
+
+/**
+ * PC-FEEL catch coherence (the owner via coordinator 70, 12-05: "a caught prey keeps walking about and Hunt offers it
+ * again"): practice's catch is its own: the line says so, and live is where a catch is real.
+ */
+export const CAUGHT_PRACTICE = "Caught (practice): steer live for real catches";
+
+/** Its meal on its practice catch: the engine's feed (`meals.ts` mealPlan: seconds of eating), and Fed as eaten to now. */
+export type PracticeMeal = {preyId: string; seconds: number; from: number; started: number | null};
 
 /** Why Eat eggs does nothing: no nest its kind raids near. */
 export const EGGS_WHY = "Eat eggs: no eggs it eats within 80 m";
@@ -569,6 +579,15 @@ export class PracticeRoom {
     private perchSkip = false;
     /** A catch moment's clips (its hunt act's, then a strike or a bite its rig has). */
     private catchShow: KindBehaviour | null = null;
+    /** Its eating clips (a feed, a bite, a peck its rig has), for the meal on its catch. */
+    private feedShow: KindBehaviour | null = null;
+    /** The meal on its practice catch, after the catch moment; null: none. */
+    meal: PracticeMeal | null = null;
+    /** Its practice catches (their ids): never offered or hunted again till it stops. */
+    readonly caught = new Set<string>();
+    /** The most of a catch it has eaten (0…1): Fed as practice shows it. */
+    ateShare = 0;
+    private lastNow = 0;
     private word: FlightWord | null = null;
     private readonly log: (line: string) => void;
     /** The stick pushed in the last step (an act pressed while it is keeps playing till a new push). */
@@ -694,6 +713,7 @@ export class PracticeRoom {
         this.rig = true;
         const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
         this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
+        this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "eat_hold", "bite", "peck", "graze"], seconds: 1}], seconds: 1}, has);
         const display = courtBehaviour(this.o.animal.slug);
         this.courtShow = display ? playableBehaviour(display, has) : null;
         const out: KindButton[] = [];
@@ -761,7 +781,8 @@ export class PracticeRoom {
      * PC-FEEL item 3: the scene's nearest prey its kind eats now (null: none near), and where a prey is drawn (by id).
      */
     setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null): void {
-        this.preyNow = prey;
+        // (Its practice catch is dead for this practice: never its prey again.)
+        this.preyNow = prey && this.caught.has(prey.id) ? null : prey;
         this.preyAt = at;
     }
 
@@ -804,7 +825,7 @@ export class PracticeRoom {
         this.preySeen = null;
         this.hunt = {target, style, phase: "approach", since: now / 1000, rushAt: null, rushFrom: rushDistance(style, length, target), takenOver: false, jumped: false};
         this.active = null;
-        this.log(`[ark practice] hunt (${style}): the ${target.name}, rush from ${this.hunt.rushFrom.toFixed(1)} m (practice: nothing is eaten or recorded)`);
+        this.log(`[ark practice] hunt (${style}): the ${target.name}, rush from ${this.hunt.rushFrom.toFixed(1)} m (practice: nothing is recorded)`);
         return `Hunting the ${target.name}: steer to take over`;
     }
 
@@ -881,6 +902,7 @@ export class PracticeRoom {
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
     step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
+        this.lastNow = now;
         // (Resume14 item 5c, as live: its moment, held for it: the stick ignored till it is over.)
         if (this.stepMoment()) input = NO_INPUT;
         if (this.hunt) input = this.huntInput(input, now);
@@ -1066,8 +1088,14 @@ export class PracticeRoom {
             this.huntLineUntil = now + 3500;
             this.log(`[ark practice] hunt: ${res.outcome}`);
             if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
-            // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's is.)
-            if (res.outcome === "caught") this.onCaught?.(h.target.id);
+            if (res.outcome === "caught") {
+                // (Catch coherence, 12-05: killed for this practice: the page lays it down where it fell, never offers it
+                // again, and the hunter eats (`eatCatch`); the line says it is practice's.)
+                this.caught.add(h.target.id);
+                this.log(`[ark practice] ${CAUGHT_PRACTICE}`);
+                // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's is.)
+                this.onCaught?.(h.target.id);
+            }
         }
         return res.input;
     }
@@ -2044,17 +2072,54 @@ export class PracticeRoom {
      * pressed does not end it; it stops to do it, as an animal does, and walks on after. A new push or a jump ends it.)
      */
     private behaviourAt(now: number, input: ControlInput) {
-        const active = this.active;
         const pushing = input.amount > 0.1;
+        // (Its meal: after the catch moment, eating till the engine's feed is over or it is steered away.)
+        const meal = this.meal;
+        if (meal && meal.started === null && !this.active && now >= meal.from) {
+            meal.started = now;
+            if (this.feedShow) {
+                const steps = this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds}));
+                this.active = {behaviour: {...this.feedShow, steps, seconds: meal.seconds}, since: now, held: pushing};
+            }
+        }
+        const active = this.active;
         this.pushed = pushing;
+        if (meal && meal.started !== null && (!active || active.behaviour.id !== "feed" || now - meal.started >= meal.seconds * 1000)) this.endMeal(now);
         if (!active) return null;
         if (!pushing) active.held = false;
         const age = (now - active.since) / 1000;
         if (age >= active.behaviour.seconds || (((pushing && !active.held) || input.jump) && age > 0.3)) {
             this.active = null;
+            if (this.meal?.started != null) this.endMeal(now);
             return null;
         }
         return active;
+    }
+
+    /**
+     * Catch coherence: the meal on its practice catch, the engine's feed (`meals.ts` mealPlan: its seconds of eating) from
+     * the page, which lays the carcass down. It eats once the catch moment is over; any new push or a jump ends it.
+     */
+    eatCatch(preyId: string, seconds: number, now: number): void {
+        if (!this.caught.has(preyId) || !(seconds > 0)) return;
+        const after = this.active?.behaviour === this.catchShow ? (this.active!.since + this.catchShow!.seconds * 1000) : now;
+        this.meal = {preyId, seconds, from: Math.max(after, now), started: null};
+    }
+
+    /** How far through its meal it is (0…1), eating now; null: not eating. */
+    get eating(): number | null {
+        const meal = this.meal;
+        if (!meal || meal.started === null) return null;
+        return Math.min(Math.max((this.lastNow - meal.started) / (meal.seconds * 1000), 0), 1);
+    }
+
+    private endMeal(now: number): void {
+        const meal = this.meal;
+        if (!meal) return;
+        this.meal = null;
+        const share = meal.started === null ? 0 : Math.min((now - meal.started) / (meal.seconds * 1000), 1);
+        this.ateShare = Math.max(this.ateShare, share);
+        this.log(`[ark practice] ate ${Math.round(share * 100)}% of its catch (practice: nothing is recorded)`);
     }
 }
 

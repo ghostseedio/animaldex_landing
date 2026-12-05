@@ -13729,6 +13729,8 @@ const walkOf = (slug: string): number => {
      * One a meal is acting (its own stand-in) gives way to it; a kept animal never has one (the read lists the free dead).
      */
     const carcassGhosts = new Map<string, {ghost: Entry; row: ArkCarcass}>();
+    /** PC-FEEL catch coherence: practice's catches, dead for that practice only (by id), their bodies' stand-ins. */
+    const practiceDead = new Map<string, Entry>();
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
     const setCarcassRows = (rows: ArkCarcass[]) => {
@@ -17196,6 +17198,34 @@ const walkOf = (slug: string): number => {
         practicePreyAt: (id: string) => {
             const e = findEntry(id);
             return e?.middle ? {x: e.middle.x, z: e.middle.z} : null;
+        },
+        // (PC-FEEL catch coherence, 12-05: practice's catch dead for this practice only. Its living entry held (not drawn,
+        // so no longer anyone's prey, `practicePrey`), its body laid on its side where it fell, as a carcass is
+        // (`carcassLook` fresh); the hunter's meal the engine's own rule (`mealPlan`). Back to its life when it stops.)
+        practiceCaught: (preyId: string, hunterId: string) => {
+            const e = findEntry(preyId);
+            const me = findEntry(hunterId);
+            if (!e?.middle || !me || practiceDead.has(preyId)) return null;
+            const plan = mealPlan(mealSideOf(me, false), mealSideOf(e, false), `practice:${preyId}`);
+            const x = e.middle.x;
+            const z = e.middle.z;
+            const ghost = Object.assign(newEntry(e.animal, {...e.place, x, z}, null), {ghost: true});
+            ghost.leader = null;
+            const random = mealRandom(`${preyId}#practice`);
+            const base = Math.max(Math.max(heightAt(x, z), waterTopAt(x, z) - ghost.drawnHeight * 0.4), -0.3);
+            ghost.act = {x, z, base, yaw: random() * Math.PI * 2 - Math.PI, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "lie", speed: 0, lying: random() < 0.5 ? -1 : 1, dead: true};
+            mealGhosts = [...mealGhosts, ghost];
+            e.held = true;
+            practiceDead.set(preyId, ghost);
+            return {seconds: plan.feedSeconds};
+        },
+        practiceCaughtClear: () => {
+            practiceDead.forEach((ghost, id) => {
+                mealGhosts = mealGhosts.filter((g) => g !== ghost);
+                const alive = entryById.get(id);
+                if (alive) alive.held = false;
+            });
+            practiceDead.clear();
         },
         // resume12 (guidance while steering): who threatens it, who it could court, by the engine's own rules.
         // (PC-FEEL egg raids, owner 12-04: the nearest clutch a steered hunter may raid: laid eggs at a placed nest of a kind

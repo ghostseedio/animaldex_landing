@@ -91,7 +91,7 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
     const dz = prey.z - me.z;
     const d = Math.hypot(dx, dz);
     const name = h.target.name;
-    if (d <= catchDistance(me.length, h.target.length)) return {input: NO_INPUT, hunt: null, outcome: "caught", line: `Caught the ${name}! (practice: nothing is eaten)`};
+    if (d <= catchDistance(me.length, h.target.length)) return {input: NO_INPUT, hunt: null, outcome: "caught", line: `Caught the ${name} (practice): steer live for real catches`};
     let hunt = h;
     if (player.amount > 0.1 && !h.takenOver) hunt = {...hunt, takenOver: true};
     if (hunt.phase === "approach" && d <= hunt.rushFrom) hunt = {...hunt, phase: "rush", rushAt: nowS};

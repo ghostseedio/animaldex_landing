@@ -697,6 +697,13 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveNestDefended?: (broodId: string, hunterId: string) => void;
     /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
     practicePreyAt?: (id: string) => {x: number; z: number} | null;
+    /**
+     * Practice (PC-FEEL catch coherence, 12-05): its catch, dead for this practice only: the living one hidden, its body
+     * laid where it fell, its meal the engine's (`meals.ts` mealPlan: `seconds` of eating); null: not drawn.
+     */
+    practiceCaught?: (preyId: string, hunterId: string) => {seconds: number} | null;
+    /** Practice over: its catches back to their own lives, their bodies gone. */
+    practiceCaughtClear?: () => void;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**

@@ -10,7 +10,7 @@
  */
 
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
-import {arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
+import {arkBarTone, arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import {arkDayEnergy} from "@/lib/ark-day-energy";
 import {lazy, Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
@@ -202,6 +202,21 @@ function withDayEnergy(bars: ArkStatusBars | null, animal: ArkAnimal, activity: 
     return kept.bar ? {fed: bars?.fed ?? null, health: bars?.health ?? null, energy: kept.bar, age: bars?.age ?? null} : bars;
 }
 
+/**
+ * Catch coherence (12-05): Fed as practice's meal leaves it: eating its catch, it fills toward full over the engine's
+ * feed (a kill fills it, `ark-animal-status.ts` arkFed); steered off part way, it keeps what it ate. From where its own
+ * bar was (half, where not known).
+ */
+export function withPracticeMeal(bars: ArkStatusBars | null, room: Pick<PracticeRoom, "eating" | "ateShare">): ArkStatusBars | null {
+    const eating = room.eating;
+    const share = Math.max(room.ateShare, eating ?? 0);
+    if (!share && eating === null) return bars;
+    const from = bars?.fed?.value ?? 0.5;
+    const value = Math.min(from + (1 - from) * share, 1);
+    const fed: ArkStatusBar = {value, tone: arkBarTone(value), state: eating !== null ? "eating" : "fed"};
+    return {fed, health: bars?.health ?? null, energy: bars?.energy ?? null, age: bars?.age ?? null};
+}
+
 function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPracticeWorld, terrain: CentredTerrain | LazyTerrain, at: {x: number; z: number; yaw: number; y?: number}, log: (line: string) => void): PracticeRoom {
     // (Lane CLIMB: a rider (a flea): its host as the scene has it, and its spot there if it is on it now.)
     const ride = handle.practiceRide?.(animal.id) ?? null;
@@ -345,6 +360,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const stop = useCallback(() => {
         running.current = null;
         setSeaLevelSource(null);
+        scene()?.practiceCaughtClear?.();
         scene()?.setPuppet?.(null);
         setSteering(null);
         setHud(null);
@@ -426,7 +442,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
             running.current = run;
             // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's.)
-            room.onCaught = (preyId) => handle.steeredAct?.({id: `practice:${animal.id}:${Date.now()}`, animalId: animal.id, by: null, mine: true, otherId: preyId, act: {kind: "hunt", ate: true}});
+            room.onCaught = (preyId) => {
+                handle.steeredAct?.({id: `practice:${animal.id}:${Date.now()}`, animalId: animal.id, by: null, mine: true, otherId: preyId, act: {kind: "hunt", ate: true}});
+                // (Catch coherence, 12-05: dead for this practice, its body where it fell, and the hunter eats it.)
+                const meal = handle.practiceCaught?.(preyId, animal.id) ?? null;
+                if (meal) room.eatCatch(preyId, meal.seconds, performance.now());
+            };
             setButtons(room.buttons);
             setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);
@@ -756,7 +777,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (eats !== null && run.room.setEatsEggs(eats)) setButtons(run.room.buttons);
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
-                setHud({stamina: f.stamina, habitat: f.habitat, bars: withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                setHud({stamina: f.stamina, habitat: f.habitat, bars: withPracticeMeal(withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), run.room), notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 const next = practicePrompt({
                     buttons: run.room.buttons,
                     threat: handle?.liveThreat?.(run.animal.id) ?? null,
@@ -832,6 +853,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     // Leaving the page: the animal goes back to its own life.
     useEffect(() => () => {
         setSeaLevelSource(null);
+        scene()?.practiceCaughtClear?.();
         scene()?.setPuppet?.(null);
     }, [scene]);
 
