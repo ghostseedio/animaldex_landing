@@ -75,7 +75,9 @@ export function fixGlDepthReads(builder: GlslBuilder): void {
 }
 
 /** The WebGL2 backend's builders patched as they are made (`fixGlDepthReads`). */
-export function fixGlBuilders(backend: {createNodeBuilder: (...args: unknown[]) => unknown}): void {
+export function fixGlBuilders(backend: {createNodeBuilder?: (...args: unknown[]) => unknown}): void {
+    // (A backend without the call (the tests' stand-ins) is left as it is.)
+    if (typeof backend.createNodeBuilder !== "function") return;
     const make = backend.createNodeBuilder.bind(backend);
     backend.createNodeBuilder = (...args: unknown[]) => {
         const builder = make(...args) as GlslBuilder;

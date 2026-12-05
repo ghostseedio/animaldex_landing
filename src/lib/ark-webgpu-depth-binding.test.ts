@@ -51,6 +51,7 @@ test("the WebGL2 backend reads a depth texture's loads and levels as a float, as
             return `textureLod( ${name} )`;
         }
     }
+    assert.doesNotThrow(() => fixGlBuilders({} as never), "a backend without the call: left as it is");
     const backend = {createNodeBuilder: () => new Builder()};
     fixGlBuilders(backend as never);
     const builder = backend.createNodeBuilder() as Builder;
