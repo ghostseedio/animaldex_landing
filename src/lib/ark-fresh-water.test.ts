@@ -50,8 +50,10 @@ test("the town's canal and ponds: the same fresh water (coordinator 70, 12-05: t
     // module of its own so the town's worker takes no three with it.
     assert.match(scenery, /import \{FRESH_DEPTH_SCALE\} from "@\/ark-scene\/islands\/town\/fresh-depth";/);
     assert.match(scenery, /out\.fresh\.ribbon\(water, CANAL_WIDTH \+ 0\.2, \(\) => CANAL_LEVEL, 0, \[0, 1\.5 \/ FRESH_DEPTH_SCALE, 0\], 2\)/);
-    assert.match(scenery, /fan\(out\.fresh, w\.poly, centre, level, \(x, z\) => level - H\(x, z\)\);/);
-    assert.match(scenery, /Math\.max\(g\(centre\.x, centre\.z\), 2 \/ FRESH_DEPTH_SCALE\)/);
+    // (The millpond, where the canal joins it: a ring 2.5 m in at the canal's 1.5 m and its middle as deep, one water with
+    // the canal; lane SURFACES 65f6cc237.)
+    assert.match(scenery, /fan\(out\.fresh, w\.poly, centre, level, \(x, z\) => level - H\(x, z\), w\.kind === "millpond" \? \{inset: 2\.5, depth: 1\.5\} : undefined\);/);
+    assert.match(scenery, /Math\.max\(g\(centre\.x, centre\.z\), \(ring \? ring\.depth : 2\) \/ FRESH_DEPTH_SCALE\)/);
 });
 
 test("the safari's waterholes and the dome's lagoon: a sheet in rings, each corner its depth, so the water clears over the shallows (the owner's stair-stepped pool, 12-05)", async () => {
