@@ -17,7 +17,7 @@
  * streaks (the haze stays). Visual only.
  */
 
-import {waterLevelAt} from "@/ark-scene/water-level";
+import {islandWaterNow, waterLevelAt} from "@/ark-scene/water-level";
 import {
     Color,
     DataTexture,
@@ -253,6 +253,8 @@ export class WeatherFx {
         return t;
     })();
     private maskAt = {x: 1e9, z: 1e9, sea: NaN, built: -1};
+    /** The mask's cells for its centre: the ground's height and the cell's own water level (NaN: the sea's), `buildMask`. */
+    private readonly maskCells = {water: null as ReturnType<typeof islandWaterNow>, x: Number.NaN, z: Number.NaN, ground: undefined as WeatherFxInput["groundAt"] | undefined, own: new Float64Array(MASK_CELLS * MASK_CELLS), height: new Float64Array(MASK_CELLS * MASK_CELLS)};
     private readonly leaves: Mesh;
     private readonly rainMaterial: ShaderMaterial;
     private readonly ringMaterial: ShaderMaterial;
@@ -461,13 +463,32 @@ export class WeatherFx {
         const cell = RING_BOX / MASK_CELLS;
         const x0 = cx - RING_BOX / 2 + cell / 2;
         const z0 = cz - RING_BOX / 2 + cell / 2;
+        // PERF 12-05 (mid phone, a storm: a ~55 ms task every 2 s): each cell's ground and own water (a lake's, the river's,
+        // a pond's; NaN: the sea's) kept for this centre, so the tide's steps (the sea's level alone) sample nothing again.
+        const cells = this.maskCells;
+        // (And again when an island's water comes or goes, `setIslandWater`: the town's ground comes and goes with it.)
+        const water = islandWaterNow();
+        const fresh = cells.x !== cx || cells.z !== cz || cells.ground !== ground || cells.water !== water;
+        if (fresh) {
+            cells.water = water;
+            cells.x = cx;
+            cells.z = cz;
+            cells.ground = ground;
+        }
         for (let j = 0; j < MASK_CELLS; j++) {
             for (let i = 0; i < MASK_CELLS; i++) {
-                const x = x0 + i * cell;
-                const z = z0 + j * cell;
-                const level = waterLevelAt(x, z, input.seaLevel);
-                const wet = ground ? level - ground(x, z) >= 0.03 : true;
-                const k = (j * MASK_CELLS + i) * 2;
+                const c = j * MASK_CELLS + i;
+                if (fresh) {
+                    const x = x0 + i * cell;
+                    const z = z0 + j * cell;
+                    cells.own[c] = waterLevelAt(x, z, Number.NaN);
+                    cells.height[c] = ground ? ground(x, z) : Number.NaN;
+                }
+                // (`waterLevelAt(x, z, sea)`: the cell's own water, else the sea's.)
+                const own = cells.own[c];
+                const level = Number.isNaN(own) ? input.seaLevel : own;
+                const wet = ground ? level - cells.height[c] >= 0.03 : true;
+                const k = c * 2;
                 this.maskData[k] = wet ? 1 : 0;
                 this.maskData[k + 1] = level;
             }
