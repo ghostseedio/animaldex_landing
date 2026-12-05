@@ -146,6 +146,16 @@ test("a small bird on the ground flushes from a big animal walking at it: a shor
     assert.ok(last.dx < -0.5, `off away from the deer: ${last.dx}`);
 });
 
+test("a bird perched up a tree (a limpkin) flies off its limb from a tiger walking up under it, within its flight distance; not from one farther; a perched hawk stays", () => {
+    const perched = (id: string, slug: string, length: number) => animal(id, slug, 0, 0, {length, plan: "flying_bird", shared: {doing: "perch", y: 3}});
+    const near = run([perched("l", "limpkin", 0.6), animal("t", "bengal-tiger", 5, 0, {length: 2.5, shared: {moving: true, doing: "walk"}})], 6);
+    assert.ok(rules(near, "l").has("flush"), "it flushes at 5 m");
+    const far = run([perched("l", "limpkin", 0.6), animal("t", "bengal-tiger", 11, 0, {length: 2.5, shared: {moving: true, doing: "walk"}})], 6);
+    assert.ok(!rules(far, "l").has("flush"), "not at 11 m (outside 8)");
+    const hawk = run([perched("h", "common-buzzard", 0.55), animal("t", "bengal-tiger", 5, 0, {length: 2.5, shared: {moving: true, doing: "walk"}})], 6);
+    assert.ok(!rules(hawk, "h").has("flush"), "a perched buzzard stays");
+});
+
 test("a gazelle watches a resting cheetah it would run from were it hunting (wary, not fleeing); a zebra kicks at a lion on its heels", () => {
     // Inside its flight distance but outside half of it.
     const g = animal("g", "springbok", 0, 0, {length: 1.2});

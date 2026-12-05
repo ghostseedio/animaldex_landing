@@ -663,9 +663,16 @@ function minGapOf(a: number, b: number): number {
 /** Cross reactions that wake the one they are at (a bark, a run at it, a goose's hiss, a mob's scolding). */
 const WAKING = new Set<CrossRuleId>(["dog_bark", "dog_chase", "waterfowl_guard", "elephant_charge", "mob"]);
 
-/** A small bird on the ground that flies off when flushed. */
+/**
+ * A small bird on the ground that flies off when flushed; and a bird perched up a tree up to a heron's size (not a
+ * raptor, which a big cat below does not put up), off its limb from something big walking at it under it (PC-FEEL,
+ * coordinator 70's tiger reach stage B: a limpkin a stalking tiger walks up to flies, within its flight-initiation
+ * distance, `fid` below, Blumstein 2006, Anim. Behav. 71:389: a bird's flight distance grows with its size and the
+ * approacher's; a perched one tolerates a ground approacher closer than one on the ground does).
+ */
 function flushable(me: ReactiveInput): boolean {
-    return me.plan === "flying_bird" && me.length < 0.5 && !me.shared.aloft;
+    if (me.plan !== "flying_bird" || me.shared.aloft) return false;
+    return me.length < 0.5 || (me.shared.doing === "perch" && me.length < 1.2 && !hasRole(me.slug, "raptor"));
 }
 
 const QUIET = new Set<ReactiveAction>(["freeze", "play_dead", "withdraw", "flee", "hide_behind_parent", "stalk", "watch_prey", "alert", "doze", "asleep", "aloft", "off", "make_way"]);
