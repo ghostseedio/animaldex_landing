@@ -587,7 +587,11 @@ export function nestGeometry(): BufferGeometry {
  * colour (vertex colour × the instance's tint) carries the shade inside the crown. Nothing overhangs the ground. ~540
  * triangles: drawn on every tier (184 on the island).
  */
-export function scrubGeometry(): BufferGeometry {
+/**
+ * The canyon scrub's crown. `lod` 1 (LOOK 12-05, coordinator 70: the full crown's ~580 triangles a bush on a phone): the
+ * far crown drawn past about 25 m, two clumps of the same shade and size, about 72 triangles, no stems.
+ */
+export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
     const positions: number[] = [];
     const normals: number[] = [];
     const colors: number[] = [];
@@ -641,22 +645,26 @@ export function scrubGeometry(): BufferGeometry {
         }
         for (let j = 0; j < seg; j++) indices.push(bottom, ring(rings, j), ring(rings, j + 1));
     };
+    if (lod === 1) {
+        clump(0.02, 0.4, -0.02, 0.36, 0.3, 6, 3);
+        clump(0.2, 0.3, 0.12, 0.26, 1.1, 6, 3);
+    }
     // The crown: a middle clump and four round it, at their own heights and sizes.
-    clump(0.02, 0.42, -0.02, 0.27, 0.3);
-    for (let q = 0; q < 4; q++) {
+    if (lod === 0) clump(0.02, 0.42, -0.02, 0.27, 0.3);
+    for (let q = 0; q < (lod === 0 ? 4 : 0); q++) {
         const a = (q / 4) * Math.PI * 2 + 0.6 * hash(q * 2.3 + 1);
         const d = 0.2 + 0.08 * hash(q * 3.1 + 2);
         clump(Math.cos(a) * d, 0.26 + 0.1 * hash(q * 4.7 + 3), Math.sin(a) * d, 0.19 + 0.06 * hash(q * 5.9 + 4), q * 1.7 + 1.1);
     }
     // Small leafy tufts standing out of the crown (its edge broken against the sky and the sand, not a smooth lump).
-    for (let q = 0; q < 9; q++) {
+    for (let q = 0; q < (lod === 0 ? 9 : 0); q++) {
         const a = hash(q * 6.1 + 11) * Math.PI * 2;
         const up = 0.25 + 0.7 * hash(q * 2.9 + 13);
         const reach = 0.4 + 0.06 * hash(q * 1.3 + 17);
         clump(Math.cos(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.34 + reach * up * 0.75, Math.sin(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.07 + 0.04 * hash(q * 3.3 + 19), q * 2.1 + 9, 5, 3);
     }
     // The stems: a few grey, leaning, from the ground into the crown (two crossed quads each; dark, as bark in shade).
-    for (let q = 0; q < 4; q++) {
+    for (let q = 0; q < (lod === 0 ? 4 : 0); q++) {
         const a = (q / 4) * Math.PI * 2 + 0.4;
         const fx = Math.cos(a) * 0.05, fz = Math.sin(a) * 0.05;
         const tx = Math.cos(a) * 0.2, tz = Math.sin(a) * 0.2;
@@ -710,7 +718,7 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                 "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\n#ifdef USE_INSTANCING\nvRockW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif"
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", `#include <common>\nuniform float uMade, uFootH;\nuniform vec3 uBody, uBand, uCap, uDust, uVarnish;\nvarying vec4 vFoot;\nvarying float vH;\nvarying vec3 vRockW;\n${NOISE}`)
+            .replace("#include <common>", `#include <common>\nuniform float uMade, uFootH;\nuniform vec3 uBody, uBand, uCap, uDust, uVarnish;\nvarying vec4 vFoot;\nvarying float vH;\nvarying vec3 vRockW;\nvec2 gPebSlope = vec2(0.0);\n${NOISE}`)
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
@@ -749,21 +757,53 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                         float spread = smoothstep(0.54, 0.66, snoise3(vec3(q * 0.19, 9.1))) * (1.0 - sheet);
                         vec3 g = uDust * vec3(0.99, 0.92, 0.82) * (0.88 + 0.16 * n2);
                         g = mix(g, uCap * vec3(0.9, 0.8, 0.7) * (0.8 + 0.26 * n1), sheet);
-                        // (Gravel: round pebbles a few centimetres across, each its own shade of the caprock's and the
-                        // desert varnish's browns, thinning out at a spread's edge; far off, the spread's average tone.)
-                        vec2 pq = q * 6.0; vec2 pi = floor(pq); vec2 pf = fract(pq);
-                        float pebble = 0.0; float shade = 0.5;
-                        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-                            vec2 o = vec2(float(i), float(j));
-                            float h1 = sh3(vec3(pi + o, 4.1));
-                            vec2 r = o + 0.2 + 0.6 * vec2(h1, sh3(vec3(pi + o, 5.3))) - pf;
-                            float rad = 0.14 + 0.26 * sh3(vec3(pi + o, 6.7));
-                            float dot1 = (1.0 - smoothstep(rad * 0.7, rad, length(r))) * step(0.15, h1 + 0.4 * spread);
-                            if (dot1 > pebble) { pebble = dot1; shade = h1; }
+                        // (Gravel as a desert's lag gravel lies, LOOK 12-05 for the owner: "large flat polka-dot circles read as
+                        // cartoon decals". Sub-angular stones 1.5 to 7 cm, each its own shade of the ground's tone, a few
+                        // varnished dark and a few pale; packed in the spreads, a scatter elsewhere; grit between. Their shape
+                        // shows by the light (the normal tips at each stone's shoulder, \`gPebSlope\`) and a crease at the foot,
+                        // not by paint. Each layer fades out to its average tone before its stones are a pixel or two.)
+                        float fwq = length(fwidth(q));
+                        float pebOn = 1.0 - smoothstep(0.012, 0.03, fwq);
+                        float gritOn = 1.0 - smoothstep(0.004, 0.009, fwq);
+                        float fill = 0.12 + 0.8 * spread;
+                        float body = 0.0;
+                        // (The crust's own mottling under it all: a hand's width to a stride, darker and redder where it
+                        // is crusted, paler where loose sand lies.)
+                        float mot = snoise3(vec3(q * 0.9, 2.0)) * 0.45 + snoise3(vec3(q * 2.6, 4.0)) * 0.35 + snoise3(vec3(q * 8.0, 6.0)) * 0.2;
+                        g *= mix(vec3(1.0), mix(vec3(0.8, 0.75, 0.72), vec3(1.08, 1.06, 1.03), smoothstep(0.2, 0.8, mot)), aa);
+                        g *= 1.0 - 0.06 * fill * (1.0 - pebOn);
+                        if (pebOn > 0.0) {
+                            vec2 pq = mat2(0.8, -0.6, 0.6, 0.8) * q * 11.0; vec2 pi = floor(pq); vec2 pf = fract(pq);
+                            float ring = 0.0; float tone = 0.5; vec2 slope = vec2(0.0);
+                            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+                                vec2 o = vec2(float(i), float(j));
+                                float h1 = sh3(vec3(pi + o, 4.1));
+                                if (h1 > fill) continue;
+                                float h2 = sh3(vec3(pi + o, 5.3)); float h3 = sh3(vec3(pi + o, 6.7));
+                                vec2 d = pf - (o + 0.25 + 0.5 * vec2(h2, h3));
+                                float a = h3 * 6.2832; float ca = cos(a); float sa = sin(a);
+                                vec2 e = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y) * vec2(1.0, 1.15 + 0.55 * h2);
+                                float rad = 0.075 + 0.3 * h2 * h2 * h2 + 0.1 * spread;
+                                float t = mix(length(e), max(abs(e.x), abs(e.y)) * 1.1, 0.5 * fract(h1 * 13.7)) / rad;
+                                float b = 1.0 - smoothstep(0.8, 1.0, t);
+                                if (b > body) { body = b; tone = fract(h1 * 7.31 + h3); slope = d / max(length(d), 1e-4) * smoothstep(0.3, 1.0, t); }
+                                ring = max(ring, smoothstep(1.15, 1.0, t));
+                            }
+                            vec3 stone = g * mix(0.66, 1.14, tone) * mix(vec3(1.0), vec3(1.04, 0.96, 0.9), fract(tone * 5.3));
+                            stone = mix(stone, mix(uVarnish, g, 0.5), 0.75 * step(0.8, tone));
+                            stone = mix(stone, vec3(dot(g, vec3(0.3333)) * 1.2) * vec3(1.02, 1.0, 0.95), 0.6 * step(tone, 0.1));
+                            vec3 laid = mix(g * (1.0 - 0.2 * ring * (1.0 - body)), stone, body);
+                            g = mix(g, laid, pebOn);
+                            gPebSlope = (slope * mat2(0.8, -0.6, 0.6, 0.8)) * body * pebOn * onTop * 1.1;
                         }
-                        vec3 stone = mix(uCap * vec3(0.78, 0.72, 0.68), mix(uBand, uVarnish, 0.5) * vec3(0.85, 0.82, 0.8), shade) * (0.85 + 0.25 * shade);
-                        vec3 far = mix(g, stone, 0.35);
-                        g = mix(g, mix(far, mix(g, stone, pebble), aa), spread);
+                        if (gritOn > 0.0) {
+                            vec2 gq = q * 34.0 + 7.7; vec2 gi = floor(gq); vec2 gf = fract(gq);
+                            float k1 = sh3(vec3(gi, 8.3)); float k2 = sh3(vec3(gi, 2.9));
+                            float r = 0.14 + 0.2 * k2;
+                            vec2 d = gf - 0.5 - (vec2(k1, k2) - 0.5) * (1.0 - 2.0 * r);
+                            float gb = (1.0 - smoothstep(r * 0.7, r, length(d * vec2(1.0, 1.3)))) * step(k1, 0.35 + 0.45 * spread);
+                            g = mix(g, g * mix(0.72, 1.2, fract(k1 * 9.1)), gb * gritOn * (1.0 - body) * 0.85);
+                        }
                         vec2 cq = q * 0.85; vec2 ci = floor(cq); vec2 cf = fract(cq);
                         float d1 = 8.0, d2 = 8.0;
                         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -798,9 +838,12 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                     float det = dot(dpx, r1);
                     vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
                     normal = normalize(abs(det) * normal - grad);
+                    // (The gravel's stones, rounded over at their shoulders: lit on the sun's side, shaded on the other. Taken
+                    // from the normal, not added: checked by eye, added it lit the far side and the stones read as pits.)
+                    normal = normalize(normal - (viewMatrix * vec4(gPebSlope.x, 0.0, gPebSlope.y, 0.0)).xyz);
                 }`
             );
     };
-    material.customProgramCacheKey = () => "ark-sandstone-v5";
+    material.customProgramCacheKey = () => "ark-sandstone-v6";
     return material;
 }

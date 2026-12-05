@@ -724,6 +724,8 @@ export function iceFrontGeometry(): BufferGeometry | null {
 }
 
 const NEAR = 70;
+/** The canyon scrub drawn as its full crown within this (m; binned every 8 m the eye moves, so always within 24 m). */
+const SCRUB_NEAR = 32;
 /** The sandstone's colours (Monument Valley's): ochre, rust, a pale buff cap. */
 const SANDSTONE = {body: "#c27440", band: "#963f22", cap: "#e0bf8a"};
 const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
@@ -749,7 +751,31 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     const size = new Vector3();
     const tint = new Color();
     const last = new Vector3(Infinity, 0, Infinity);
+    /** The scrub near the eye drawn as its full crown, the rest as the far one (each kept in its bush's order). */
+    const placeScrub = (eye: Vector3) => {
+        if (!scrub || !scrubFar) return;
+        const nearM = scrub.instanceMatrix.array as Float32Array;
+        const farM = scrubFar.instanceMatrix.array as Float32Array;
+        const nearC = scrub.instanceColor!.array as Float32Array;
+        const farC = scrubFar.instanceColor!.array as Float32Array;
+        let n = 0;
+        let f = 0;
+        for (let i = 0; i < scrubAt.length / 2; i++) {
+            const near = (scrubAt[i * 2] - eye.x) ** 2 + (scrubAt[i * 2 + 1] - eye.z) ** 2 < SCRUB_NEAR * SCRUB_NEAR;
+            const k = near ? n++ : f++;
+            (near ? nearM : farM).set(scrubMatrices.subarray(i * 16, i * 16 + 16), k * 16);
+            (near ? nearC : farC).set(scrubColours.subarray(i * 3, i * 3 + 3), k * 3);
+        }
+        scrub.count = n;
+        scrubFar.count = f;
+        for (const mesh of [scrub, scrubFar]) {
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.instanceColor!.needsUpdate = true;
+            mesh.computeBoundingSphere();
+        }
+    };
     const place = (eye: Vector3) => {
+        placeScrub(eye);
         kinds.forEach((kind) => {
             if (!kind.near || !kind.far) return;
             let n = 0;
@@ -834,6 +860,11 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     const talusMeshes: InstancedMesh[] = [];
     let talusMaterial: MeshStandardMaterial | null = null;
     let scrub: InstancedMesh | null = null;
+    // (LOOK 12-05, coordinator 70: past about 25 m the far crown, `scrubGeometry(1)`; binned with the pieces, `placeScrub`.)
+    let scrubFar: InstancedMesh | null = null;
+    let scrubAt: Float32Array = new Float32Array(0);
+    let scrubMatrices: Float32Array = new Float32Array(0);
+    let scrubColours: Float32Array = new Float32Array(0);
     // (LOOK 12-05: foliage normals and the crown's shade in vertex colour, `scrubGeometry`; no longer flat-shaded.)
     const scrubMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true});
     // (Its leaves: a fine dapple of lit and shaded leaf clusters in world space, fading out with distance before it can
@@ -878,6 +909,12 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             scrub.name = "canyon-scrub";
             scrub.castShadow = false;
             scrub.receiveShadow = true;
+            scrubFar = new InstancedMesh(scrubGeometry(1), scrubMaterial, bushes.length);
+            scrubFar.name = "canyon-scrub-far";
+            scrubFar.castShadow = false;
+            scrubFar.receiveShadow = true;
+            scrubFar.count = 0;
+            scrubAt = new Float32Array(bushes.length * 2);
             bushes.forEach((b, i) => {
                 // (LOOK 12-05: a rounded crown as wide as it is high or a little lower, not a tall cone; each a little
                 // wider one way than the other.)
@@ -888,8 +925,15 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
                 // LOOK 12-05: lighter, the crown's shade now in the geometry's own colour.)
                 scrub!.setColorAt(i, b.top ? (b.tint < 0.3 ? tint.set("#6d6f58").lerp(new Color("#7d7c62"), b.tint / 0.3) : tint.set("#9aa088").lerp(new Color("#b3b49a"), (b.tint - 0.3) / 0.7)) : tint.set("#69703e").lerp(new Color("#8d8550"), b.tint));
             });
+            bushes.forEach((b, i) => {
+                scrubAt[i * 2] = b.x;
+                scrubAt[i * 2 + 1] = b.z;
+            });
+            scrubMatrices = (scrub.instanceMatrix.array as Float32Array).slice();
+            scrubColours = (scrub.instanceColor!.array as Float32Array).slice();
+            scrubFar.setColorAt(0, tint);
             scrub.computeBoundingSphere();
-            root.add(scrub);
+            root.add(scrub, scrubFar);
         }
         // SURFACES 12-04: the tops' grasses, cacti, yuccas, stones, rim slabs, a snag and a nest (`columnTops`).
         const items = columnTops();
@@ -1035,6 +1079,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             for (const mesh of talusMeshes) mesh.geometry.dispose();
             talusMaterial?.dispose();
             scrub?.geometry.dispose();
+            scrubFar?.geometry.dispose();
             scrubMaterial.dispose();
             for (const mesh of topMeshes) mesh.geometry.dispose();
             topMaterial.dispose();

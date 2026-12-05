@@ -32,3 +32,36 @@ test("the scrub: a crown held up off the ground (nothing overhangs it, only the 
     assert.match(forms, /new MeshStandardMaterial\(\{roughness: 1, metalness: 0, vertexColors: true\}\)/);
     assert.doesNotMatch(forms, /scrubMaterial = new MeshStandardMaterial\(\{[^}]*flatShading: true/);
 });
+
+// LOOK (coordinator 70, 12-05: "the desert floor near the mesa has large flat polka-dot circles (red/brown/tan) that read
+// as cartoon decals"): the mesa tops' gravel is lag gravel, small sub-angular stones of the ground's own tones shown by the
+// light, with grit between, each layer faded to its average tone before it can alias.
+test("the mesa tops' gravel: small sub-angular stones lit by their tipped normals and grit between, no flat discs", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/wild/art/sandstone.ts"), "utf8");
+    assert.doesNotMatch(src, /q \* 6\.0; vec2 pi/, "not the 17 cm grid of round discs");
+    assert.match(src, /float rad = 0\.075 \+ 0\.3 \* h2 \* h2 \* h2 \+ 0\.1 \* spread;/, "stones mostly small, a few to 7 cm");
+    assert.match(src, /max\(abs\(e\.x\), abs\(e\.y\)\)/, "sub-angular, not round");
+    assert.match(src, /stone = g \* mix\(0\.66, 1\.14, tone\)/, "each stone a shade of the ground's own tone");
+    assert.match(src, /gPebSlope = \(slope \* mat2/, "the stone's shoulder tips the normal");
+    assert.match(src, /normal = normalize\(normal - \(viewMatrix \* vec4\(gPebSlope\.x, 0\.0, gPebSlope\.y, 0\.0\)\)\.xyz\);/);
+    assert.match(src, /float pebOn = 1\.0 - smoothstep\(0\.012, 0\.03, fwq\);/);
+    assert.match(src, /float gritOn = 1\.0 - smoothstep\(0\.004, 0\.009, fwq\);/);
+});
+
+test("the scrub's far crown: two clumps, under a sixth of the full crown's triangles, the same size; binned by the eye past 32 m", () => {
+    const tris = (lod: 0 | 1) => (scrubGeometry(lod).getIndex()?.count ?? 0) / 3;
+    assert.ok(tris(1) <= 80 && tris(1) * 6 < tris(0), `${tris(1)} vs ${tris(0)}`);
+    const box = (lod: 0 | 1) => {
+        const g = scrubGeometry(lod);
+        g.computeBoundingBox();
+        return g.boundingBox!;
+    };
+    const near = box(0);
+    const far = box(1);
+    assert.ok(Math.abs(far.max.y - near.max.y) < 0.15, `height ${far.max.y} vs ${near.max.y}`);
+    assert.ok(far.max.x - far.min.x > 0.6 * (near.max.x - near.min.x), "about as wide");
+    const src = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/wild/art/landforms.ts"), "utf8");
+    assert.match(src, /const SCRUB_NEAR = 32;/);
+    assert.match(src, /scrubFar = new InstancedMesh\(scrubGeometry\(1\), scrubMaterial, bushes\.length\);/);
+    assert.match(src, /const place = \(eye: Vector3\) => \{\n\s+placeScrub\(eye\);/);
+});
