@@ -114,6 +114,21 @@ function clearSpot(from: {x: number; z: number}, bearing: number, distance: numb
 }
 
 /** The meal's script from the catch (pure). */
+/**
+ * Where a carcass lies for a hunter standing where it is to eat it (PC-FEEL catch coherence, coordinator 70 12-05: "prey
+ * at the mouth"; a big cat lies or crouches at its kill, forepaws on it, head down at the flank). On its side across the
+ * hunter's front, its back to the hunter and its legs away (none under the hunter's forelegs), its middle under the
+ * hunter's mouth (`mouth`, its model's foremost point, `forward` and `side` in metres; else 0.45 of its length, as
+ * `mealScript` lays one): its upper flank under the muzzle, its near side at the hunter's forepaws. A body yawed a quarter
+ * turn to the hunter's left and rolled with `lying` -1 has its legs (its local -x as it rolls) away from the hunter.
+ */
+export function carcassAtMouth(hunter: {x: number; z: number; yaw: number}, mouth: {forward: number; side: number} | null, hunterLength: number): {x: number; z: number; yaw: number; lying: -1} {
+    const ahead = mouth?.forward ?? hunterLength * 0.45;
+    const side = mouth?.side ?? 0;
+    const {x, z, yaw} = hunter;
+    return {x: x + Math.sin(yaw) * ahead + Math.cos(yaw) * side, z: z + Math.cos(yaw) * ahead - Math.sin(yaw) * side, yaw: wrap(yaw + Math.PI / 2), lying: -1};
+}
+
 export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     const random = mealRandom(`${plan.seed}#script`);
     const side: 1 | -1 = random() < 0.5 ? -1 : 1;

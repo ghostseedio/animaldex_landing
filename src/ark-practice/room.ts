@@ -569,6 +569,8 @@ export class PracticeRoom {
     huntLine: string | null = null;
     /** The owner, 12-05: told of its own catch (the prey's id), for the page's live log. */
     onCaught: ((preyId: string) => void) | null = null;
+    /** Its meal on a practice catch starts (the catch moment over, it stopped): the page lays the carcass at its mouth. */
+    onMealStart: ((preyId: string) => void) | null = null;
     /** Its hunt went on to another prey (its id): the page's prey focus follows (coordinator 70's Hunt focus). */
     onRetarget: ((preyId: string) => void) | null = null;
     private huntLineUntil = 0;
@@ -2106,6 +2108,7 @@ export class PracticeRoom {
         const meal = this.meal;
         if (meal && meal.started === null && !this.active && now >= meal.from) {
             meal.started = now;
+            this.onMealStart?.(meal.preyId);
             if (this.feedShow) {
                 const steps = this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds}));
                 this.active = {behaviour: {...this.feedShow, steps, seconds: meal.seconds}, since: now, held: pushing};

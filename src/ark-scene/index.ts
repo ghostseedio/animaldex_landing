@@ -441,7 +441,7 @@ import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
 import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarget, stepStrength} from "@/ark-scene/look-state";
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
-import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
+import {carcassAtMouth, limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
@@ -592,6 +592,8 @@ const AIR_HUNT_STATES: ReadonlySet<string> = new Set(["fly", "glide", "hover", "
 /** Lane SURFACES: a tobogganing penguin's pitch onto its belly (rad, nose down: its head a little up off the snow), and its lift (of its height: its body's half depth). */
 const PRONE_PITCH = 1.45;
 const PRONE_LIFT = 0.17;
+/** PC-FEEL catch coherence: how long the steered hunter eats (ms) before its carcass is laid under its mouth as drawn: its eating clip faded in and its head down. */
+const PRACTICE_MOUTH_SETTLE_MS = 900;
 /** A catch lying on its side (rad): over onto its flank, not quite flat. */
 const LYING_ROLL = 1.42;
 /** An act's `lying` (its share of the way over, signed by the flank) as the body's roll (rad). */
@@ -3252,6 +3254,8 @@ const walkOf = (slug: string): number => {
     const forcedLooks = new Map<string, [number, number, number]>();
     /** EATING: each eater's mouth as last drawn near (`meal-mouth.ts`, world; `t` its world ms), for its catch (`atMouth`). */
     const mouthsDrawn = new Map<string, MouthWorld & {t: number}>();
+    /** PC-FEEL catch coherence: the steered hunter eating its practice catch: its carcass laid under its mouth as drawn once its eating pose has settled (`practiceMealAt`). */
+    let practiceEating: {preyId: string; hunterId: string; since: number; lie: {x: number; z: number; yaw: number; lying: number}} | null = null;
     /** Development only (the tail lab): a fixed social strength (0-1) for an animal's tail posture. */
     const forcedTailSocial = new Map<string, number>();
     /** Development only (the look-state lab): a fixed look-state strength (0-1) for an animal, and a fixed Ark month, over the real ones. */
@@ -10564,7 +10568,7 @@ const walkOf = (slug: string): number => {
             if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse" || state.now.name === "filter_feed")) lookAttr.setY(index, 0);
             // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
             // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
-            const eatingNear = act?.meal === "eating" && level === "near";
+            const eatingNear = (act?.meal === "eating" || practiceEating?.hunterId === animal.id) && level === "near";
             const mouth = eatingNear ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
             if (eatingNear && !mouth) void loadMouths();
             // (Its head bone as its clip poses it now: the rows the shader reads for it, baked or live.)
@@ -10595,6 +10599,13 @@ const walkOf = (slug: string): number => {
                 lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(pitch, -limits.down), limits.up), 1);
             }
             if (eatingNear && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
+            // (Only the body its mover has, within a few lengths of it: a copy drawn elsewhere (its schedule's, far off) is
+            // not the one eating.)
+            if (eatingNear && mouth && practiceEating?.hunterId === animal.id && performance.now() - practiceEating.since > PRACTICE_MOUTH_SETTLE_MS) {
+                const m = mouthsDrawn.get(animal.id)!;
+                const own = puppet?.id === animal.id ? puppet.at() : null;
+                if (own && Math.hypot(m.x - own.x, m.z - own.z) <= 2 * entry.length + 2) layAtMouth(practiceEating.preyId, m);
+            }
             else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
             // PEACOCK TRAIN FAN (`peacock-fan.ts`): a displaying peacock's wheel, on its raised train as its clip poses it now.
             const train = level === "near" && rig?.train && state && TRAIN_FAN_KINDS[rig.slug] !== undefined ? rig.train : null;
@@ -13823,6 +13834,28 @@ const walkOf = (slug: string): number => {
     const preyWhy = new Map<string, string>();
     /** PC-FEEL catch coherence: practice's catches, dead for that practice only (by id), their bodies' stand-ins. */
     const practiceDead = new Map<string, Entry>();
+    /**
+     * The carcass under its hunter's mouth as drawn (coordinator 70, 12-05: "prey at the mouth"): the mouth's place in its
+     * eating pose (its clip's head, `mouthWorld`), not the rest pose's foremost point, which a crouch moves by a head's
+     * length. Laid once, so the carcass stays put while the head works over it.
+     */
+    const layAtMouth = (preyId: string, m: MouthWorld | null) => {
+        const pending = practiceEating;
+        practiceEating = null;
+        const ghost = practiceDead.get(preyId);
+        if (!ghost?.act || !pending) return;
+        // (Its head's heading as drawn where the mouth points well off the vertical, else its mover's.)
+        const flat = m ? Math.hypot(m.fx, m.fz) : 0;
+        const drawn = m && Number.isFinite(m.x) && Number.isFinite(m.z) ? carcassAtMouth({x: m.x, z: m.z, yaw: flat > 0.3 ? Math.atan2(m.fx, m.fz) : pending.lie.yaw - Math.PI / 2}, {forward: 0, side: 0}, 0) : null;
+        const lie = drawn ?? pending.lie;
+        const base = Math.max(Math.max(heightAt(lie.x, lie.z), waterTopAt(lie.x, lie.z) - ghost.drawnHeight * 0.4), -0.3);
+        ghost.act = {...ghost.act, x: lie.x, z: lie.z, base, yaw: lie.yaw, lying: lie.lying};
+        if (process.env.NODE_ENV !== "production") {
+            const own = puppet?.at();
+            const body = findEntry(pending.hunterId);
+            (window as unknown as {__arkMealMouth?: unknown}).__arkMealMouth = {mouth: m && [m.x, m.z, m.fx, m.fz], at: own && [own.x, own.z, own.yaw], middle: body?.middle && [body.middle.x, body.middle.z], clip: body?.rig?.now.name ?? null, held: body ? steerHolds.get(body)?.hold.held() ?? "none" : null, lie, est: pending.lie};
+        }
+    };
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
     const setCarcassRows = (rows: ArkCarcass[]) => {
@@ -17377,7 +17410,24 @@ const walkOf = (slug: string): number => {
             practiceDead.set(preyId, ghost);
             return {seconds: plan.feedSeconds};
         },
+        // (Coordinator 70, 12-05: "prey at the mouth". The catch's lunge carries the hunter on and round from where its
+        // prey fell: once it stops to eat, the carcass is laid across its front, belly to its mouth, `carcassAtMouth`.)
+        practiceMealAt: (preyId: string, hunterId: string) => {
+            const ghost = practiceDead.get(preyId);
+            const me = findEntry(hunterId);
+            const at = puppet?.id === hunterId ? puppet.at() : null;
+            if (!ghost?.act || !me || !at) return;
+            // (Laid once its eating pose has settled, under its mouth as drawn (the draw loop, `layAtMouth`); drawn too far
+            // off for its mouth to be worked out, by its mover's place and its model's rest mouth.)
+            const lie = carcassAtMouth(at, mouthOfModel(me) ?? null, me.length);
+            const since = performance.now();
+            practiceEating = {preyId, hunterId, since, lie};
+            window.setTimeout(() => {
+                if (practiceEating?.since === since) layAtMouth(preyId, null);
+            }, PRACTICE_MOUTH_SETTLE_MS * 3);
+        },
         practiceCaughtClear: () => {
+            practiceEating = null;
             practiceDead.forEach((ghost, id) => {
                 mealGhosts = mealGhosts.filter((g) => g !== ghost);
                 const alive = entryById.get(id);

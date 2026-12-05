@@ -448,6 +448,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 const meal = handle.practiceCaught?.(preyId, animal.id) ?? null;
                 if (meal) room.eatCatch(preyId, meal.seconds, performance.now());
             };
+            // (Coordinator 70, 12-05: "prey at the mouth": it eats with its mouth on the carcass, wherever the catch's
+            // lunge left it.)
+            room.onMealStart = (preyId) => handle.practiceMealAt?.(preyId, animal.id);
             setButtons(room.buttons);
             setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);

@@ -5,6 +5,7 @@ import {NO_INPUT} from "@/ark-control/movement";
 import {CAUGHT_PRACTICE, PracticeRoom} from "@/ark-practice/room";
 import {withPracticeMeal} from "@/ark-practice/practice-panel";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
+import {carcassAtMouth} from "@/ark-scene/meal-acts";
 
 /**
  * PC-FEEL catch coherence (the owner via coordinator 70, 12-05, angry: a practice tiger "caught" a limpkin that walked on
@@ -86,4 +87,29 @@ test("the scene: a practice catch held (not drawn, no one's prey), its body laid
     assert.match(scene, /practiceCaughtClear: \(\) => \{[\s\S]{0,300}alive\.held = false;/);
     assert.match(panel, /handle\.practiceCaught\?\.\(preyId, animal\.id\)[\s\S]{0,120}room\.eatCatch\(preyId, meal\.seconds/);
     assert.equal(panel.match(/practiceCaughtClear\?\.\(\)/g)?.length, 2, "on Stop and on leaving the page");
+});
+
+test("prey at the mouth (coordinator 70, 12-05): the carcass across the hunter's front, its middle under the mouth, its back to the hunter", () => {
+    // A tiger at the origin facing +x (yaw π/2), its mouth 0.72 m ahead.
+    const lie = carcassAtMouth({x: 0, z: 0, yaw: Math.PI / 2}, {forward: 0.72, side: 0}, 1.54);
+    assert.ok(Math.abs(lie.x - 0.72) < 1e-9 && Math.abs(lie.z) < 1e-9, "under the mouth");
+    // Across: its body's axis at right angles to the hunter's.
+    assert.ok(Math.abs(Math.cos(lie.yaw - Math.PI / 2)) < 1e-9);
+    // Rolled with lying -1 a body's legs go to its local -x: (−cos yaw, sin yaw) in the world, away from the hunter (+x).
+    assert.equal(lie.lying, -1);
+    const legs = {x: -Math.cos(lie.yaw), z: Math.sin(lie.yaw)};
+    assert.ok(legs.x > 0.99, "legs away from the hunter");
+    // No mouth known: 0.45 of its length ahead, as the meal script lays one.
+    assert.ok(Math.abs(carcassAtMouth({x: 0, z: 0, yaw: 0}, null, 2).z - 0.9) < 1e-9);
+});
+
+test("practice's carcass is laid at the meal's start, under the hunter's mouth as drawn (or its mover's estimate)", () => {
+    const room = readFileSync("src/ark-practice/room.ts", "utf8");
+    const scene = readFileSync("src/ark-scene/index.ts", "utf8");
+    const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
+    assert.match(room, /meal\.started = now;\s*this\.onMealStart\?\.\(meal\.preyId\);/);
+    assert.match(panel, /room\.onMealStart = \(preyId\) => handle\.practiceMealAt\?\.\(preyId, animal\.id\);/);
+    assert.match(scene, /practiceMealAt: \(preyId: string, hunterId: string\) => \{[\s\S]{0,900}carcassAtMouth\(at, mouthOfModel\(me\) \?\? null, me\.length\)/);
+    assert.match(scene, /practiceEating\?\.hunterId === animal\.id\) && level === "near"/);
+    assert.match(scene, /Math\.hypot\(m\.x - own\.x, m\.z - own\.z\) <= 2 \* entry\.length \+ 2\) layAtMouth/);
 });

@@ -708,6 +708,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceCaught?: (preyId: string, hunterId: string) => {seconds: number} | null;
     /** Practice over: its catches back to their own lives, their bodies gone. */
     practiceCaughtClear?: () => void;
+    /** PC-FEEL catch coherence: its meal starts: the carcass laid across its front, its flank at the hunter's mouth. */
+    practiceMealAt?: (preyId: string, hunterId: string) => void;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**
