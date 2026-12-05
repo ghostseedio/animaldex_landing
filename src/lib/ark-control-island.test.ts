@@ -10,6 +10,13 @@ import {CELL, WATER_KIND, type Terrain, type TerrainCell} from "@/ark-control/te
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {Mode} from "@/ark-control/protocol";
 import type {ArkZone} from "@/ark-scene/types";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean: these drives were made for it. At the wall clock's tide the shore moves, and near +0.2 m the red
+// fox's drive sprints onto the wet line on the very step it speeds up from 8.9 to 11.2 m/s, past the 1.1x of its last
+// speed the server allows across a switch into wading: "78.1 speed wade walk 12.0 m/s" on main some hours of the day.
+// That edge is SURFACES' (sent 12-06); the tide's own cases: ark-sea-tide, ark-tide-shore.)
+setSeaLevelSource(() => 0);
 
 /**
  * On the real wild island (world v2's, lane PC-LIVE-TERRAIN): ten body plans driven by the page's mover for 90 s each

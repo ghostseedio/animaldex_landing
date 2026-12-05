@@ -11,6 +11,11 @@ import {CELL, WATER_KIND, cellAtPoint, type Terrain, type TerrainCell} from "@/a
 import {NO_INPUT} from "@/ark-control/movement";
 import {NO_LANDING_WATER, perchTarget} from "@/ark-control/perch-steer";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as these fixtures were made for: at the wall clock's high water the crown descent's tree foot at
+// 0 m stood in the sea and the macaque ended in it, "on the ground (0.054)". `ark-control-fixtures.ts` likewise.)
+setSeaLevelSource(() => 0);
 
 /** A branch 4 m up along +x (places every 0.4 m, facing up), its trunk's bark below it. */
 function tree(): TreeIndex {

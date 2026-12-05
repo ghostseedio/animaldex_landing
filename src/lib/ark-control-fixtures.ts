@@ -21,6 +21,14 @@ import type {StartPose} from "@/ark-control/protocol";
 import type {NpcStrikeAct, NpcStrikeRequest, NpcThreatAnswer, ThreatRequest, SwatAct, SwatRequest, BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import type {MemoryStore} from "@/ark-control/memory-store";
 import {abilitiesOf} from "@/ark-control/species";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// The sea at its mean level for every test on these fixtures (coordinator 70, 12-05: ark-control-validate's fox "3 !== 0"
+// and perch-steer's crown descent failed on main only some hours of the day). Since afa325bb4 a sea cell's surface is the
+// tide's at the wall clock (`sea-level.ts`), ±0.35 m at springs; at high water the fixtures' shore at 0 m is under it (the
+// fox paddles and hops out onto the 0.5 m bank; a tree's foot at 0 stands in the water). These tests were written for the
+// mean sea; the tide's own cases set it themselves (ark-sea-tide, ark-tide-shore).
+setSeaLevelSource(() => 0);
 
 export class GridTerrain implements Terrain {
     readonly half = 50;
