@@ -73,6 +73,8 @@ export type SceneForControl = {
     liveCanopy?: () => import("@/ark-control/canopy-live").CanopyRangeSource | null;
     /** PC-FEEL (owner 2026-12-04, "merge them"): an animal's own bars as its selection box shows them, for the HUD. */
     animalBars?: (id: string) => import("@/lib/ark-animal-status").ArkStatusBars | null;
+    /** BAR FEEDBACK (12-05): the steered animal's HUD bars changed: a tag over it (`bar-tags.ts`). */
+    barTags?: (id: string, tags: import("@/lib/ark-bar-feedback").ArkBarTag[]) => void;
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
     livePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number} | null;
     livePreyAt?: (id: string) => {x: number; z: number} | null;
@@ -296,6 +298,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         look: false,
         holdInteraction: scene.holdInteraction,
         bars: () => scene.animalBars?.(id) ?? null,
+        onBarTags: (tags) => scene.barTags?.(id, tags),
         onStop: () => finish("player", "player")
     });
     o.onNote({kind: "connecting", animalId: id});

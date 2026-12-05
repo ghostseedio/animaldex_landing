@@ -714,6 +714,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceCaught?: (preyId: string, hunterId: string) => {seconds: number; feed: {x: number; z: number; yaw: number}} | null;
     /** Practice over: its catches back to their own lives, their bodies gone. */
     practiceCaughtClear?: () => void;
+    /** BAR FEEDBACK (12-05): an animal's bar changes, from a HUD's own bars (`lib/ark-bar-feedback.ts`): a tag rises from it. */
+    barTags?: (id: string, tags: import("@/lib/ark-bar-feedback").ArkBarTag[]) => void;
     /** PC-FEEL catch coherence: its hunter could not walk up to it: practice's carcass laid at the hunter's mouth where it stands. */
     practiceCarcassAtMouth?: (preyId: string, hunterId: string) => void;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */

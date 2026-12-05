@@ -11,6 +11,7 @@
 
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
 import {arkBarTone, arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
+import {ArkBarWatch} from "@/lib/ark-bar-feedback";
 import {arkDayEnergy} from "@/lib/ark-day-energy";
 import {lazy, Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
@@ -648,6 +649,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         let raf = 0;
         let last = performance.now();
         let hudAt = 0;
+        // BAR FEEDBACK (12-05): the HUD's own bars' changes (a meal's "+18" once it is eaten), a tag over the steered one.
+        const barWatch = new ArkBarWatch();
         const touchNow = window.matchMedia?.("(pointer: coarse)").matches ?? false;
         const frame = () => {
             raf = requestAnimationFrame(frame);
@@ -715,7 +718,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (eats !== null && run.room.setEatsEggs(eats)) setButtons(run.room.buttons);
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
-                setHud({stamina: f.stamina, habitat: f.habitat, bars: withPracticeMeal(withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), run.room), notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                const bars = withPracticeMeal(withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), run.room);
+                const changes = barWatch.sample(bars, now / 1000);
+                if (changes.length) handle?.barTags?.(run.animal.id, changes);
+                setHud({stamina: f.stamina, habitat: f.habitat, bars, notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 const next = practicePrompt({
                     buttons: run.room.buttons,
                     threat: handle?.liveThreat?.(run.animal.id) ?? null,

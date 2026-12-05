@@ -120,7 +120,7 @@ import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
 import {paddleClip} from "@/ark-scene/locomotion/paddle-clip";
 import {strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose"; // SWIM STROKES (lane CALLS): a stroke's sound by its family
-import {addUiSoundPlayer} from "@/lib/ark-ui-sound"; // UI CLICK SOUNDS
+import {addUiSoundPlayer, uiSound} from "@/lib/ark-ui-sound"; // UI CLICK SOUNDS
 import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -275,6 +275,8 @@ import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
 import {ArkSelectionBars} from "@/ark-scene/selection-bars";
+import {ArkBarTags, pulseBars} from "@/ark-scene/bar-tags";
+import {ArkBarWatch, arkBarTagAllowed, type ArkBarTag} from "@/lib/ark-bar-feedback";
 import {arkActivityKey, arkDayWindow, arkRecipeActivity, arkEnergy, arkOriginEntry, arkStatusBars, arkStatusLog, arkStatusSignature, type ArkAnimalDay, type ArkAnimalStatus, type ArkRecordNote, type ArkStatusLogEntry} from "@/lib/ark-animal-status";
 import {setGrassPress} from "@/ark-scene/grass-press";
 import {prepareAttachPoints} from "@/ark-scene/sampler";
@@ -3880,6 +3882,30 @@ const walkOf = (slug: string): number => {
     let toldStatus = "";
     let toldRhythm: string | null = null;
     let selectionBars: ArkSelectionBars | null = null;
+    /**
+     * BAR FEEDBACK (the owner via coordinator 70, 12-05): a small tag rising from an animal when its bars change
+     * (`bar-tags.ts`, `lib/ark-bar-feedback.ts`). The selected animal's from its own bars (`tellStatus`), the steered
+     * one's from its HUD's (practice's panel and the live HUD call `barTags`), kills and matings from the layers that
+     * draw them (`pollBarMoments`). Over the selected and the steered always; over others only near the camera, a few.
+     */
+    let barTags: ArkBarTags | null = null;
+    const pickWatch = new ArkBarWatch();
+    let pickWatchId: string | null = null;
+    const tagBars = (id: string, tags: readonly ArkBarTag[]) => {
+        if (!tags.length || options.recording) return;
+        const entry = findEntry(id);
+        if (!entry?.middle) return;
+        const steered = puppet?.id ?? null;
+        const other = id !== selectedId && id !== steered;
+        if (other && !barTags?.showing(id) && !arkBarTagAllowed({id, selected: selectedId, steered, distance: camera.position.distanceTo(entry.middle), othersShowing: barTags?.othersShowing() ?? 0})) return;
+        (barTags ??= new ArkBarTags(labelLayer, reducedMotion, () => document.documentElement.lang || "en")).show(id, tags, other);
+        if (id === selectedId) pulseBars("pick", tags);
+        if (id === steered) {
+            pulseBars("steer", tags);
+            // (A soft sound for the steered animal's meals and kills only: CALLS' ui kit.)
+            if (tags.some((tag) => tag.kind === "kill" || (tag.kind === "fed" && (tag.delta ?? 0) > 0))) uiSound("success");
+        }
+    };
     /** Hearts are lives: the owner's own animals' hearts (`setHearts`), for the bars' hearts row; null with hearts off. */
     let hearts: Map<string, number> | null = null;
     const heartsOf = (id: string): number | null => hearts?.get(id) ?? null;
@@ -4002,9 +4028,18 @@ const walkOf = (slug: string): number => {
             return;
         }
         if (!same || statusPending) toldStatus = "";
+        // (A status worked out again after its schedules were re-wired is a new reckoning, not a change in its day.)
+        const rewired = statusPending;
         statusPending = false;
         statusAt = now;
         selectedStatus = statusOf(entry);
+        // BAR FEEDBACK: its bars' changes (not while it is steered: its HUD's bars, with practice's meal, are told there).
+        if (pickWatchId !== entry.animal.id || rewired) {
+            pickWatch.reset();
+            pickWatchId = entry.animal.id;
+        }
+        const changes = pickWatch.sample(selectedStatus.bars, now / 1000);
+        if (changes.length && puppet?.id !== entry.animal.id) tagBars(entry.animal.id, changes);
         // (Its hearts, the owner's own, in the signature: a heart restored shows at once.)
         const signature = `${arkStatusSignature(selectedStatus)}|h${heartsOf(entry.animal.id) ?? ""}`;
         // Who brought it and its Talk link (the host's, from its founders read, which can land after the selection).
@@ -4057,6 +4092,48 @@ const walkOf = (slug: string): number => {
         const visible = barsPoint.z < 1 && Math.abs(barsPoint.x) < 1.02 && Math.abs(barsPoint.y) < 1.02;
         // (Kept above the page's card at the foot of the view, `setViewInset`: over it when the animal is behind the card.)
         selectionBars.place(((barsPoint.x + 1) / 2) * width, ((1 - barsPoint.y) / 2) * height, visible, {width, height: Math.max(height - Math.max(insetTarget, insetCovered > 0 ? insetBottom : 0), 60)});
+    };
+
+    /**
+     * BAR FEEDBACK's moments with no bar of their own, a few times a second: a kill (a server meal's hunter starts
+     * eating: `liveMeals.feeding`) and a mating (the pair has met: `liveMatings.pairs`' meeting over). What is under way
+     * when the page opens is not told (seeded on the first look).
+     */
+    let barMomentsAt = -Infinity;
+    let feedingSeen: Set<string> | null = null;
+    let matingsSeen: Map<string, boolean> | null = null;
+    const pollBarMoments = (now: number) => {
+        if (now - barMomentsAt < 400) return;
+        barMomentsAt = now;
+        const epoch = worldMs() / 1000;
+        const feeding = new Set(liveMeals.feeding(epoch));
+        const seen = feedingSeen;
+        if (seen) feeding.forEach((id) => {
+            if (!seen.has(id)) tagBars(id, [{kind: "kill", delta: null}]);
+        });
+        feedingSeen = feeding;
+        const matings = new Map<string, boolean>();
+        for (const pair of liveMatings.pairs(epoch)) {
+            const key = `${pair.a}|${pair.b}|${pair.t0}`;
+            matings.set(key, pair.meeting);
+            const was = matingsSeen?.get(key);
+            if (matingsSeen && !pair.meeting && was !== false) {
+                tagBars(pair.a, [{kind: "mate", delta: null}]);
+                tagBars(pair.b, [{kind: "mate", delta: null}]);
+            }
+        }
+        matingsSeen = matings;
+    };
+    const tagPoint = new Vector3();
+    /** Where an animal's tag starts: over its head, over the selection box when that is over it; null out of sight. */
+    const tagSpot = (id: string): {x: number; y: number} | null => {
+        const entry = findEntry(id);
+        const middle = entry?.middle;
+        if (!entry || !middle || entry.held) return null;
+        tagPoint.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + Math.min(0.1, entry.drawnHeight * 0.2)).project(camera);
+        if (!(tagPoint.z < 1 && Math.abs(tagPoint.x) < 1.02 && Math.abs(tagPoint.y) < 1.02)) return null;
+        const over = id === selectedId ? selectionBars?.shownHeight() ?? 0 : 0;
+        return {x: ((tagPoint.x + 1) / 2) * width, y: ((1 - tagPoint.y) / 2) * height - (over ? over + 9 : 0)};
     };
 
     // The live log's moments (`animal-status.ts` pickMoment): who can be named, worked out again when the animals change
@@ -16770,6 +16847,8 @@ const walkOf = (slug: string): number => {
         tellStatus(startedAt);
         perf.lap("status");
         placeSelectionBars();
+        if (!options.recording) pollBarMoments(startedAt);
+        barTags?.place(tagSpot, startedAt);
         perf.lap("labels");
         runtime.drawnFrame(startedAt, Math.max(inset, 0));
         perf.lap("runtime");
@@ -17339,7 +17418,7 @@ const walkOf = (slug: string): number => {
                 applySteerWords(steerWords);
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, livePreyWhy: h.practicePreyWhy, livePreyReach: h.practicePreyReach, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveMosquito: h.liveMosquito, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, barTags: h.barTags, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, livePreyWhy: h.practicePreyWhy, livePreyReach: h.practicePreyReach, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveMosquito: h.liveMosquito, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => {
                         // GROWTH: today's steering used: the Pro line in the page (never a wall; never for Pro).
@@ -17403,9 +17482,14 @@ const walkOf = (slug: string): number => {
             const a = named(r.animalId);
             if (!a) return;
             const other = r.otherId ? named(r.otherId) : null;
+            // BAR FEEDBACK: a steered animal's kill or courtship, its own or another player's.
+            if (r.act.kind === "hunt" && r.act.ate) tagBars(r.animalId, [{kind: "kill", delta: null}]);
+            if (r.act.kind === "court") for (const id of [r.animalId, r.otherId]) if (id) tagBars(id, [{kind: "mate", delta: null}]);
             steeredQueue.push({id: r.id, by: r.by, ...(r.mine ? {mine: true} : {}), animal: a.name, other: other?.name ?? null, act: r.act, focus: {animalId: r.animalId, speciesId: a.speciesId, zone: a.zone}});
             if (steeredQueue.length > STEERED_QUEUE_MAX) steeredQueue.shift();
         },
+        /** BAR FEEDBACK: an animal's bar changes from a HUD's own bars (the steered one's: practice's panel, the live HUD). */
+        barTags: (id: string, tags: ArkBarTag[]) => tagBars(id, tags),
         /** The steered acts named since the log last asked (`live/controller.ts` drains them each beat). */
         steeredRecords: () => steeredQueue.splice(0),
         senseOf: (steeredId: string, targetId: string, purpose: SensePurpose) => {
@@ -17484,6 +17568,7 @@ const walkOf = (slug: string): number => {
             if (reduced === reducedMotion) return;
             reducedMotion = reduced;
             selectionBars?.setReducedMotion(reduced);
+            barTags?.setReducedMotion(reduced);
             liveliness.setReducedMotion(reduced);
             for (const sceneModule of modules) sceneModule.setReducedMotion(reduced);
             motes.points.visible = !reducedMotion && !liteOn();
@@ -18877,6 +18962,7 @@ const walkOf = (slug: string): number => {
             renderer.forceContextLoss();
             canvas.remove();
             selectionBars?.dispose();
+            barTags?.dispose();
             labelLayer.remove();
         }
     } satisfies ArkSceneHandle;

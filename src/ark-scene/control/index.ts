@@ -19,6 +19,7 @@
  * No three.js and no `index.ts` here: lane PC-SCENE-HOOKS wires this into the scene.
  */
 
+import {ArkBarWatch} from "@/lib/ark-bar-feedback";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 import {jumpOf} from "@/ark-control/jump";
 import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
@@ -1056,6 +1057,8 @@ export type PlayerControlOptions = {
     onStop?: () => void;
     /** PC-FEEL (owner 2026-12-04, "merge them"): the steered animal's own bars (its selection box's), drawn first on the HUD. */
     bars?: () => import("@/lib/ark-animal-status").ArkStatusBars | null;
+    /** BAR FEEDBACK (12-05): the HUD's bars changed (a meal eaten, a rest): a tag over the steered animal (`bar-tags.ts`). */
+    onBarTags?: (tags: import("@/lib/ark-bar-feedback").ArkBarTag[]) => void;
 };
 
 /**
@@ -1083,6 +1086,7 @@ export class PlayerControl {
     private release: (() => void) | null;
     private line: {text: string; until: number} | null = null;
     private hudAt = -Infinity;
+    private readonly barWatch = new ArkBarWatch();
     private readonly now: () => number;
     private stopped = false;
     readonly puppet: ControlPuppet;
@@ -1203,7 +1207,10 @@ export class PlayerControl {
             // (PC-FEEL resume12: one prompt, and the button it points to glows.)
             const prompt = frame ? (this.driver.prompt?.() ?? null) : null;
             const actions = this.driver.actions().map((action) => (prompt?.glow && action.id === prompt.glow && action.enabled ? {...action, glow: true} : action));
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: withFed(this.o.bars?.() ?? null, this.driver.fed?.() ?? null, this.driver.energy?.() ?? null), notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
+            const bars = withFed(this.o.bars?.() ?? null, this.driver.fed?.() ?? null, this.driver.energy?.() ?? null);
+            const changes = this.o.onBarTags ? this.barWatch.sample(bars, now / 1000) : [];
+            if (changes.length) this.o.onBarTags?.(changes);
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
         }
         return {frame, camera: this.cameraPose};
     }

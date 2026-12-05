@@ -276,6 +276,8 @@ export class ArkSelectionBars {
         for (const key of KEYS) {
             const row = document.createElement("div");
             row.setAttribute("aria-hidden", "true");
+            // (Its name for the bar feedback's pulse: `bar-tags.ts`.)
+            row.dataset.arkBar = key;
             Object.assign(row.style, {display: "none", alignItems: "center", gap: "5px"});
             const icon = document.createElement("span");
             icon.innerHTML = arkBarIconSvg(key, ICON_PX);
@@ -501,6 +503,11 @@ export class ArkSelectionBars {
         }
         this.chips = {at: now, top, boxes};
         return this.chips;
+    }
+
+    /** Its height while it is shown over the selected animal (px), else 0: the bar feedback's tag rises over it. */
+    shownHeight(): number {
+        return this.shown ? (this.size?.h ?? 0) : 0;
     }
 
     hide() {
