@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, NodeBuilder, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
@@ -235,3 +235,31 @@ registerGpuPort("core:scene", (scene) => {
 
 /** How many node materials the renderer has built so far (the desktop's tier check leaves out frames that built one). */
 registerGpuService<(renderer: unknown) => number>("core:builds", (renderer) => (renderer as {_nodes?: {nodeBuilderCache?: Map<unknown, unknown>}})._nodes?.nodeBuilderCache?.size ?? 0);
+
+/**
+ * Flat shading (SURFACES' trap, coordinator 70, 12-05). r170's `normalView` for a `flatShading` material is the
+ * surface's derivatives (`normalFlat`: dFdx/dFdy of the view position), and `normalWorld` is a varying of it: a graph
+ * that reads either in the vertex stage (a port's positionNode, a varying of the normal) puts derivatives in a vertex
+ * shader, an invalid pipeline (WGSL and GLSL alike), on WebGPU the frame's whole command buffer lost. The material's
+ * build sees `flatShading` off while the vertex stage is built (the smooth normal there) and on for the fragment stage:
+ * a flat material reading no normal in its vertex stage is drawn exactly as r170 draws it (checked: no pixel differs),
+ * one that does is valid, its normal as the vertex stage made it.
+ */
+type FlatBuilder = {material?: {flatShading?: boolean} | null; arkFlat?: boolean};
+const nodeBuild = NodeBuilder.prototype.build;
+const setShaderStage = NodeBuilder.prototype.setShaderStage;
+NodeBuilder.prototype.setShaderStage = function (this: NodeBuilder & FlatBuilder, stage: Parameters<NodeBuilder["setShaderStage"]>[0]) {
+    if (this.arkFlat && this.material) this.material.flatShading = stage !== "vertex";
+    return setShaderStage.call(this, stage);
+};
+NodeBuilder.prototype.build = function (this: NodeBuilder & FlatBuilder) {
+    const material = this.material;
+    if (!material || material.flatShading !== true) return nodeBuild.call(this);
+    this.arkFlat = true;
+    try {
+        return nodeBuild.call(this);
+    } finally {
+        this.arkFlat = false;
+        material.flatShading = true;
+    }
+};
