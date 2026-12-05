@@ -15,6 +15,7 @@ import {lookDefines} from "@/ark-scene/animal-look";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
 import {gradePass} from "@/ark-scene/gpu/webgpu/ports/look/grade";
+import {lookReflect, lookReflectNormal} from "@/ark-scene/gpu/webgpu/ports/look/reflect";
 import {lookLowGradeOutput} from "@/ark-scene/gpu/webgpu/ports/look/low-grade-output";
 import {standInFor} from "@/ark-scene/gpu/webgpu/ports/look/from-shader";
 import {lookJungleDim, lookJungleHaze, lookJungleMist, lookJungleShafts} from "@/ark-scene/gpu/webgpu/ports/look/jungle";
@@ -63,6 +64,8 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     if (options?.petCoat && coatSheen) {
         nodes.albedo.push(lookPetCoat(options.petCoat as never, {vary: nodes.vary, at: nodes.varyAt, minY: options.minY, maxY: options.maxY}, Boolean(material.map), coatSheen));
     }
+    // B20: a reflection's normal is flipped in before the look reads it (the mirror draws back faces, lit outward).
+    if (options?.reflect) lookReflectNormal(material as never);
     if ("ARK_LOOK" in defines) {
         const port = lookAnimal(material as never, nodes, uniforms as never, {
             tier: Math.max(0, Math.min(2, Number(defines.ARK_LOOK_TIER) || 0)) as 0 | 1 | 2,
@@ -73,6 +76,8 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
         }, {rim: arkRim as never, daylight: arkDaylight as never});
         if (port.keyLight) terms.push(port.keyLight);
     }
+    // B20: the reflection itself, after every other posed hook (the mirror takes the finished point).
+    if (options?.reflect) lookReflect(material as never, nodes as never, options.reflect);
     // (A black coat's gloss, on the roughness the look left: the GLSL's ROUGHNESS, after LOOK_ROUGHNESS.)
     if (coatSheen) {
         const node = material as unknown as {roughnessNode: unknown};
