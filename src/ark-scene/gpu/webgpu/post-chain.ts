@@ -129,7 +129,11 @@ class ArkNodePost implements NodePostChain {
             const b = bloom(colour, 0.22, 0.55, 0.92);
             this.made.push(b as unknown as Disposable);
             this.bloomNode = b as unknown as {strength: {value: number}; radius: {value: number}};
-            colour = colour.add(b);
+            // (Laid on as UnrealBloomPass lays it: three's AdditiveBlending, not premultiplied, is SRC_ALPHA + ONE, so its
+            // colour counts times its alpha (the strength × the mips' summed factors, ≈ 0.66 by day): added whole, the
+            // high tier's bloom was half as strong again as WebGL's, the sky and the horizon's haze over hills and crowns.)
+            const bloomed = node(b);
+            colour = node(vec4(colour.rgb.add(bloomed.rgb.mul(bloomed.a)), colour.a));
         }
         const finish = (linear: N): N => {
             let picture = lowPicture ? lowPicture(linear) : node(renderOutput(linear));
