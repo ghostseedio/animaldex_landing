@@ -59,3 +59,11 @@ test("the tree port cuts its leaves by the atlas in the picture and in the shado
     assert.match(tree, /return vec4\(c, 1\);/);
     assert.match(tree, /material\.vertexColors = false;/);
 });
+
+// (RIG-FIX, 12-05, the town's sky 25% darker and blue on WebGPU: SkyMesh's node material fogged by default.)
+test("the sky dome's node material keeps its source's fog setting (a ShaderMaterial is unfogged), and the islands give the core their scene", () => {
+    assert.match(read("src/ark-scene/gpu/webgpu/ports/look/sky-haze.ts"), /material\.fog = source\.fog === true;/);
+    for (const island of ["town", "wild"]) {
+        assert.match(read(`src/ark-scene/islands/${island}/entry.ts`), /const scene = new Scene\(\);[\s\S]{0,400}gpuPort\("core:scene", scene\);/);
+    }
+});

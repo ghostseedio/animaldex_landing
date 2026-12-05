@@ -50,6 +50,9 @@ export function lookSky(source: ShaderMaterial, params: {haze: boolean}): NodeMa
     const material = sky.material as NodeMaterial & {uniforms?: unknown};
     material.uniforms = u;
     material.name = source.name;
+    // (RIG-FIX, 12-05, the town's sky 25% darker and blue: a ShaderMaterial is unfogged unless it says so, a node
+    // material fogged by default. Fogged, the dome at 4,500 m, past the fog's far, drew as the fog's colour.)
+    material.fog = source.fog === true;
     if (params.haze) lookSkyHaze(material, {sunPosition: sky.sunPosition as never});
     return material;
 }

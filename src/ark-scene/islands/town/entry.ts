@@ -17,6 +17,7 @@
 import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {ACESFilmicToneMapping, Fog, PCFSoftShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer} from "three";
 import {ArkLighting} from "@/ark-scene/lighting";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {ArkPost} from "@/ark-scene/post";
 import {ARK_ENV, ARK_TIME} from "@/ark-scene/glsl";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
@@ -144,6 +145,9 @@ export function mountTown(el: HTMLElement) {
     el.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
     const scene = new Scene();
+    // (WEBGPU: the core takes the scene, as the Ark's (`index.ts`): its fog slot (LOOK's air and mist) and the sun the
+    // ports' sun terms read. Without it the island drew three's plain fog and no aerial perspective.)
+    gpuPort("core:scene", scene);
     const camera = new PerspectiveCamera(45, 1, 0.5, 5000);
     const hours0 = Number(params.get("hours") ?? 11);
     const lighting = new ArkLighting(renderer, scene, hours0);
