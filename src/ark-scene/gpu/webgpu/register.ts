@@ -3,3 +3,4 @@
  * `registerGpuPort("lane:name", port)` with the port in `gpu/webgpu/ports/<lane>/<name>.ts` (`gpu/ports.ts`).
  */
 import "@/ark-scene/gpu/webgpu/core";
+import "@/ark-scene/gpu/webgpu/post-chain";

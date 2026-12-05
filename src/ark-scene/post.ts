@@ -30,6 +30,7 @@ import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
 import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
 import {MIST_TIER} from "@/ark-scene/mist";
+import {gpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/gpu/ports";
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -183,6 +184,8 @@ export class ArkPost {
     private height = 1;
     private pixelRatio = 1;
     private tilt = 0;
+    /** WEBGPU: the node build's chain (`gpu/webgpu/post-chain.ts`); null in the WebGL build. */
+    private nodePost: NodePostChain | null = null;
 
     constructor(private readonly renderer: WebGLRenderer, private readonly scene: Scene, private readonly camera: Camera, private tier: QualityTier) {
         this.build();
@@ -204,14 +207,19 @@ export class ArkPost {
         this.tiltH = this.tiltV = this.fxaa = this.shafts = null;
         this.bloom = null;
         this.photoScene = null;
-        // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
-        // (WEBGPU: no pass yet on any tier in the node build, so the lights carry it there too until its node post lands.)
-        GRADE_IN_LIGHTS.on = this.tier === "low" || process.env.ARK_GPU === "webgpu";
         // Lane LOOK item 7: the low mist on the high and medium tiers (`mist.ts`).
         MIST_TIER.on = this.tier !== "low";
-        // WEBGPU: the node build draws the scene straight to the canvas for now (no EffectComposer: its passes are GLSL);
-        // three's node post-processing (`PostProcessing`, GTAO / bloom / FXAA nodes) replaces it next.
-        if (process.env.ARK_GPU === "webgpu") return;
+        // WEBGPU: the node build's own chain (three's PostProcessing, `gpu/webgpu/post-chain.ts`) in place of the composer.
+        // (Its grade is LOOK's node; until that is registered the lights carry the hour's balance on every tier.)
+        if (process.env.ARK_GPU === "webgpu") {
+            this.nodePost ??= gpuService<NodePostFactory>("core:post")?.(this.renderer, this.scene, this.camera) ?? null;
+            this.nodePost?.build(this.tier);
+            GRADE_IN_LIGHTS.on = this.tier === "low" || !this.nodePost?.grades;
+            this.setTiltShift(this.tilt);
+            return;
+        }
+        // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
+        GRADE_IN_LIGHTS.on = this.tier === "low";
         if (this.tier === "low") {
             if (this.photo) this.buildLowPhoto();
             return;
@@ -322,6 +330,7 @@ export class ArkPost {
         this.width = width;
         this.height = height;
         this.pixelRatio = pixelRatio;
+        if (this.nodePost) this.setTiltShift(this.tilt);
         if (!this.composer) return;
         this.composer.setPixelRatio(pixelRatio);
         this.composer.setSize(width, height);
@@ -332,6 +341,11 @@ export class ArkPost {
     /** 0 sharp everywhere … 1 the full miniature: the top and bottom of the picture soften. */
     setTiltShift(amount: number) {
         this.tilt = amount;
+        if (this.nodePost) {
+            const blur = 6 * amount;
+            this.nodePost.setTilt(blur / (this.width * this.pixelRatio), blur / (this.height * this.pixelRatio), amount > 0.02);
+            return;
+        }
         if (!this.tiltH || !this.tiltV) return;
         const blur = 6 * amount;
         this.tiltH.uniforms.h.value = blur / (this.width * this.pixelRatio);
@@ -361,6 +375,10 @@ export class ArkPost {
             this.bloom.strength = BLOOM_STRENGTH + 0.1 * SUN_GLOW.bloom;
             this.bloom.radius = 0.55 + 0.15 * SUN_GLOW.bloom;
         }
+        if (this.nodePost) {
+            this.nodePost.setBloom(BLOOM_STRENGTH + 0.1 * SUN_GLOW.bloom, 0.55 + 0.15 * SUN_GLOW.bloom);
+            if (this.nodePost.render()) return;
+        }
         if (this.composer) this.composer.render();
         else this.renderer.render(this.scene, this.camera);
     }
@@ -368,5 +386,7 @@ export class ArkPost {
     dispose() {
         this.composer?.dispose();
         this.composer = null;
+        this.nodePost?.dispose();
+        this.nodePost = null;
     }
 }

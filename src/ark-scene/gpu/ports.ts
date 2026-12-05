@@ -40,6 +40,33 @@ export function gpuObject<O extends object, R extends object = O>(name: string, 
     return (port(object, params) as R | undefined) ?? object;
 }
 
+/**
+ * A service the node build gives the scene's shared code (the post chain, `core:post`; LOOK's grade, `look:grade`):
+ * registered by the WebGPU entry's modules, null everywhere else.
+ */
+const services = new Map<string, unknown>();
+export function registerGpuService<T>(name: string, service: T) {
+    services.set(name, service);
+}
+export function gpuService<T>(name: string): T | null {
+    return (services.get(name) as T | undefined) ?? null;
+}
+
+/** The node build's post chain (`gpu/webgpu/post-chain.ts`), as `post.ts` drives it. */
+export type NodePostChain = {
+    /** The tier's chain (low: none, the scene drawn straight to the canvas). */
+    build(tier: "high" | "medium" | "low"): void;
+    /** Whether the chain grades the picture (LOOK's `look:grade`); else the lights carry the hour's balance. */
+    readonly grades: boolean;
+    /** The tilt-shift's blur across and down (in picture widths and heights) and whether it is drawn. */
+    setTilt(across: number, down: number, on: boolean): void;
+    setBloom(strength: number, radius: number): void;
+    /** Draws the frame through the chain; false when the tier has none. */
+    render(): boolean;
+    dispose(): void;
+};
+export type NodePostFactory = (renderer: unknown, scene: unknown, camera: unknown) => NodePostChain;
+
 /** Which ports are registered (the parity page lists what is still drawn stock). */
 export function gpuPortNames(): string[] {
     return Array.from(ports.keys()).sort();
