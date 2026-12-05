@@ -127,6 +127,12 @@ export type ActPose = {
      * `engorged` how full her abdomen is (0-1, her act look, `look-state.ts`).
      */
     bite?: {host: string; s: number; phi: number; k: number; engorged: number};
+    /**
+     * MATING ACTS (coordinator 70, 2026-12-05): its base is meant above the ground (on its mate's back, a female turned on
+     * hers): drawn there, not set back on the ground. (Without it a lift under 0.3 m was grounded: a sparrow drawn inside
+     * his mate.)
+     */
+    raised?: true;
 };
 
 export type ActBody = {

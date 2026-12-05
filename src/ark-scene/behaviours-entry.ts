@@ -6,6 +6,8 @@
  * `window.__behaviours.shot(s, distance, follow)` sets the world time to `s` seconds after the event and frames it.
  */
 
+import {Raycaster, Vector2, type Camera, type Object3D} from "three";
+import {insideShare, type Body} from "@/ark-scene/pair-overlap";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
@@ -414,6 +416,19 @@ async function main() {
             return `+${seconds.toFixed(2)} s ${(debug.seenNow?.() ?? []).filter((x) => x.line).map((x) => `log: ${x.line!.replace("{aAnimal}", `a ${x.name}`)}`).join(" / ")}`;
         },
         /** An animal found where it is drawn now (a wide look first, so it is drawn), then framed close from its side. */
+        /** What is drawn at the screen point (0..1 across, 0..1 down): the meshes hit, nearest first (development). */
+        pick: (u: number, v: number) => {
+            const d = (window as unknown as {__arkDebug?: {camera: Camera; scene: Object3D}}).__arkDebug;
+            if (!d) return [];
+            const ray = new Raycaster();
+            ray.setFromCamera(new Vector2(u * 2 - 1, 1 - v * 2), d.camera);
+            return ray.intersectObject(d.scene, true).slice(0, 6).map((h) => {
+                const names: string[] = [];
+                for (let o: Object3D | null = h.object; o && names.length < 4; o = o.parent) names.push(`${o.type}:${o.name || "-"}${Object.keys(o.userData ?? {}).length ? JSON.stringify(o.userData).slice(0, 120) : ""}`);
+                const m = (h.object as {material?: {name?: string; type?: string; color?: {getHexString(): string}}}).material;
+                return `${h.distance.toFixed(2)} m ${names.join(" < ")} material ${m?.type ?? "-"}:${m?.name ?? "-"} #${m?.color?.getHexString?.() ?? "-"}${h.instanceId !== undefined ? ` instance ${h.instanceId}` : ""}`;
+            });
+        },
         find: async (id: string, distance: number) => {
             const far = handle.locate(id);
             if (far) handle.setView({target: {x: far.x, y: far.y, z: far.z}, distance: 40, polar: 0.9, azimuth: 0.7});
@@ -500,13 +515,32 @@ async function main() {
                 handle.setView({target, distance, polar: clear?.polar ?? polar, azimuth: clear?.azimuth ?? side});
             }
             if (pa && pb) await frames(4);
+            // (MATING ACTS: the pair-overlap gate on the bodies as drawn.)
+            let overlap = "";
+            if (pa && pb) {
+                const da = (debug as unknown as {drawnBody: (id: string) => Body | null}).drawnBody(a);
+                const db = (debug as unknown as {drawnBody: (id: string) => Body | null}).drawnBody(b);
+                if (da && db) {
+                    const step = (n: number) => Math.max(1, Math.floor(n / 3 / 1500));
+                    const o = {aInB: insideShare(da, db, step(da.xyz.length)), bInA: insideShare(db, da, step(db.xyz.length))};
+                    overlap = `\noverlap a in b ${(o.aInB * 100).toFixed(1)}%  b in a ${(o.bInA * 100).toFixed(1)}%  ${o.aInB <= 0.12 && o.bInA <= 0.12 ? "ok" : "OVERLAP"}`;
+                    const span = (d: Body) => {
+                        let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
+                        for (let i = 0; i < d.xyz.length; i += 3) { y0 = Math.min(y0, d.xyz[i + 1]); y1 = Math.max(y1, d.xyz[i + 1]); x0 = Math.min(x0, d.xyz[i]); x1 = Math.max(x1, d.xyz[i]); }
+                        return `y ${y0.toFixed(3)}..${y1.toFixed(3)} x ${x0.toFixed(2)}..${x1.toFixed(2)} n ${d.xyz.length / 3} tris ${d.index ? d.index.length / 3 : "-"}`;
+                    };
+                    overlap += ` [a ${span(da)}] [b ${span(db)}]`;
+                    const dr = (id: string) => { const d = (debug.entries().find((e) => e.animal.id === id) as unknown as {drawn?: Record<string, unknown>} | undefined)?.drawn; return d ? JSON.stringify({level: d.level, root: d.root, ground: d.ground, base: d.base, afloat: d.afloat, y: d.y, scale: d.scale, lying: d.lying}) : "-"; };
+                    overlap += ` drawn a ${dr(a)} b ${dr(b)}`;
+                } else overlap = "\noverlap: no drawn body";
+            }
             const acts = debug
                 .entries()
                 .filter((e) => e.act)
-                .map((e) => `${e.animal.id.slice(-3)} ${e.animal.model_slug} ${String(e.act!.meal ?? "-")} ${String(e.act!.state ?? "")}${e.act!.hidden ? " hidden" : ""}${scene.kind === "mating" ? ` yaw ${Number(e.act!.yaw).toFixed(2)} pitch ${Number(e.act!.pitch ?? 0).toFixed(2)} roll ${Number(e.act!.roll ?? 0).toFixed(2)} base ${Number(e.act!.base ?? 0).toFixed(2)} at ${Number(e.act!.x).toFixed(2)},${Number(e.act!.z).toFixed(2)}` : ""}${e.act!.lying ? ` lying ${Number(e.act!.lying).toFixed(2)}` : ""}`);
+                .map((e) => `${e.animal.id.slice(-3)} ${e.animal.model_slug} ${String(e.act!.meal ?? "-")} ${String(e.act!.state ?? "")}${e.act!.hidden ? " hidden" : ""}${scene.kind === "mating" ? ` yaw ${Number(e.act!.yaw).toFixed(2)} pitch ${Number(e.act!.pitch ?? 0).toFixed(2)} roll ${Number(e.act!.roll ?? 0).toFixed(2)} base ${Number(e.act!.base ?? 0).toFixed(2)} at ${Number(e.act!.x).toFixed(2)},${Number(e.act!.z).toFixed(2)} clip ${String((debug as unknown as {rigState: (id: string) => {clip: string | null} | null}).rigState(e.animal.id)?.clip ?? "-")}` : ""}${e.act!.lying ? ` lying ${Number(e.act!.lying).toFixed(2)}` : ""}`);
             const status = (id: string) => (handle.animalStatus?.(id)?.line ?? handle.animalStatus?.(id)?.activity ?? "-");
             const said = Array.from(new Set((debug.seenNow?.() ?? []).filter((x) => x.line).map((x) => `log: ${x.line!.replace("{aAnimal}", `a ${x.name}`).replace("{animals}", `${x.name}s`)}`)));
-            return `+${s.toFixed(1)} s   card a: ${status(a)}   card b: ${status(b)}   dung marks: ${api.dung().length}\n${acts.concat(said).join("\n")}${scene.kind === "lure" ? `\n${JSON.stringify(debug.lures?.())}` : ""}${scene.kind === "hatch" ? `\n${JSON.stringify(debug.drops?.())}` : ""}${scene.kind === "mob" ? `\n${JSON.stringify(debug.mobbing?.())} rigs ${JSON.stringify(scene.cast[0] ? Array.from({length: scene.cast[0].n}, (_, i) => (debug as unknown as {rigState: (id: string) => unknown}).rigState(castId(0, i))).concat((debug as unknown as {rigState: (id: string) => unknown}).rigState(foe)) : [])}` : ""}`;
+            return `+${s.toFixed(1)} s   card a: ${status(a)}   card b: ${status(b)}   dung marks: ${api.dung().length}\n${acts.concat(said).join("\n")}${overlap}${scene.kind === "lure" ? `\n${JSON.stringify(debug.lures?.())}` : ""}${scene.kind === "hatch" ? `\n${JSON.stringify(debug.drops?.())}` : ""}${scene.kind === "mob" ? `\n${JSON.stringify(debug.mobbing?.())} rigs ${JSON.stringify(scene.cast[0] ? Array.from({length: scene.cast[0].n}, (_, i) => (debug as unknown as {rigState: (id: string) => unknown}).rigState(castId(0, i))).concat((debug as unknown as {rigState: (id: string) => unknown}).rigState(foe)) : [])}` : ""}`;
         },
         /** p3 (shake): the cast's next climbs out of the water (the scene's own schedule), the earliest first. */
         outs: () => {

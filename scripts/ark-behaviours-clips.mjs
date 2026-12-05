@@ -69,16 +69,16 @@ const PLANS = {
     matetie: {distance: 2.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matebird: {distance: 0.6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     materatite: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    matewaterfowl: {distance: 1.8, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matewaterfowl: {distance: 1.8, polar: 1.0, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matelizard: {distance: 0.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    matesnake: {distance: 2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matesnake: {distance: 2, polar: 0.85, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     mateturtle: {distance: 0.9, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matecroc: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    mateontop: {distance: 0.25, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    mateends: {distance: 0.3, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateontop: {distance: 0.25, polar: 0.85, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateends: {distance: 0.3, polar: 0.85, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matewheel: {distance: 0.3, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    matespider: {distance: 0.2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
-    matebelly: {distance: 0.45, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matespider: {distance: 0.2, polar: 0.85, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matebelly: {distance: 0.45, polar: 0.75, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     mateherm: {distance: 0.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     matereach: {distance: 2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     contest: {distance: 9, shots: [[1, "the rival comes"], [8, "closing"], ["walk+2.1", "a clash"], ["walk+4", "backing off"], ["walk+7.3", "another clash"], ["end-3", "the rival runs"], ["end+6", "the pair: courtship"], ["end+40", "the mating"]]},
@@ -451,7 +451,9 @@ for (const name of scenes) {
                 document.getElementById("note").textContent = `${label}\n${text}`;
                 return text;
             }, [s, key, label, tap ?? false]);
-            labels.push(`${String(i).padStart(2, "0")} ${label}: ${note.replace(/\n/g, " | ")}`);
+            // (Development: what is drawn at a screen point, `PICK=0.6,0.45`.)
+        for (const pt of (process.env.PICK ?? "").split(";").filter(Boolean)) console.log(name, label, "pick", pt, JSON.stringify(await page.evaluate(([u, v]) => window.__behaviours.pick(u, v), pt.split(",").map(Number)), null, 1));
+        labels.push(`${String(i).padStart(2, "0")} ${label}: ${note.replace(/\n/g, " | ")}`);
             await page.screenshot({path: path.join(dir, `${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85});
         }
         writeFileSync(path.join(dir, "labels.txt"), labels.join("\n") + "\n");
@@ -588,7 +590,7 @@ for (const name of scenes) {
     for (let i = 0; i < plan.shots.length; i++) {
         const [when, label, castK, tick, chosen] = plan.shots[i];
         const s = tick ? when : at(when);
-        const note = await page.evaluate(async ([s, d, label, name, rival, who, close, tick, chosen]) => {
+        const note = await page.evaluate(async ([s, d, label, name, rival, who, close, tick, chosen, mpolar]) => {
             if (chosen && close) {
                 await window.__behaviours.shot(s, 30, close);
                 const text = await window.__behaviours.chosen(close, chosen === "fly" ? null : 2.5, chosen !== "off");
@@ -625,11 +627,13 @@ for (const name of scenes) {
                 document.getElementById("note").textContent = `${label}\n${text}`;
                 return text;
             }
-            const text = await window.__behaviours.shot(s, point ? 2.2 : label.includes("close") && !name.startsWith("dung") ? 2.6 : d, name === "contest" && label.includes("runs") ? rival : label.includes("close") && !name.startsWith("dung") ? window.__behaviours.info().a : who, point, name === "contest" ? 2.4 : 0.7, name === "contest" ? 0.85 : name.startsWith("mate") ? 1.4 : 1.15);
+            const text = await window.__behaviours.shot(s, point ? 2.2 : label.includes("close") && !name.startsWith("dung") ? 2.6 : d, name === "contest" && label.includes("runs") ? rival : label.includes("close") && !name.startsWith("dung") ? window.__behaviours.info().a : who, point, name === "contest" ? 2.4 : 0.7, name === "contest" ? 0.85 : name.startsWith("mate") ? mpolar ?? 1.4 : 1.15);
             if (label.includes("close") && !name.startsWith("dung")) await window.__behaviours.closeOn(window.__behaviours.info().a, name === "lure" ? d : 2.4);
             document.getElementById("note").textContent = `${label}\n${text}`;
             return text;
-        }, [s, plan.distance, label, name, mating?.rival, info.births[0]?.mother ?? info.drops?.[0]?.mother ?? (name === "contest" ? info.a : name === "mob" ? info.c : undefined), castK === undefined ? null : info.ids[castK], tick ?? null, chosen ?? null]);
+        }, [s, plan.distance, label, name, mating?.rival, info.births[0]?.mother ?? info.drops?.[0]?.mother ?? (name === "contest" ? info.a : name === "mob" ? info.c : undefined), castK === undefined ? null : info.ids[castK], tick ?? null, chosen ?? null, plan.polar ?? null]);
+        // (Development: what is drawn at a screen point, `PICK=0.6,0.45`.)
+        for (const pt of (process.env.PICK ?? "").split(";").filter(Boolean)) console.log(name, label, "pick", pt, JSON.stringify(await page.evaluate(([u, v]) => window.__behaviours.pick(u, v), pt.split(",").map(Number)), null, 1));
         labels.push(`${String(i).padStart(2, "0")} ${label}: ${note.replace(/\n/g, " | ")}`);
         await page.screenshot({path: path.join(dir, `${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85});
     }

@@ -41,6 +41,11 @@ export function lowestPoints(rig: SkinnedRig, row: number, count = 24): Float32A
     return out;
 }
 
+/** MATING ACTS (development: the pair-overlap gate): the rig's mesh posed at bone row `row`, model space, x y z a vertex. */
+export function posedVertices(rig: SkinnedRig, row: number): Float32Array {
+    return skinRow(rig, row).xyz;
+}
+
 /** The rig's rest mesh skinned at bone row `row` (model space): every vertex's x, y, z. */
 function skinRow(rig: SkinnedRig, row: number): {xyz: Float32Array; n: number} {
     const position = rig.geometry.getAttribute("position");

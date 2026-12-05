@@ -594,7 +594,9 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
         hidden: false,
         state,
         speed,
-        ...(close ? {with: otherId} : {})
+        ...(close ? {with: otherId} : {}),
+        // (MATING ACTS: lifted onto the other, or turned over, by the family's posture: drawn so, `ActPose.raised`.)
+        ...(script.family && ((extra.lift ?? 0) > 1e-4 || Math.abs(extra.roll ?? 0) > 0.3) ? {raised: true as const} : {})
     });
     const from = isM ? script.from.m : script.from.f;
     const to = isM ? script.to.m : script.to.f;

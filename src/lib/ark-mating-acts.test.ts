@@ -100,3 +100,18 @@ test("no family: the plan's mount as before (same script as without the field)",
     assert.deepEqual({...a, family: null, cue: null}, {...b, family: null, cue: null});
     assert.equal(a.attempts.at(-1)!.off - a.attempts.at(-1)!.on, b.attempts.at(-1)!.off - b.attempts.at(-1)!.on);
 });
+
+test("a pose lifted onto its mate, or turned over, is flagged `raised` (drawn there, not set back on the ground); one with no family is not", () => {
+    const bird = matingScript(body(0, {male: true, plan: "bird", family: "bird", length: 0.15, height: 0.1}), body(1, {male: false, plan: "bird", family: "bird", length: 0.15, height: 0.1}), keyOne)!;
+    const took = bird.attempts.at(-1)!;
+    const mid = (took.on + took.off) / 2;
+    const he = matingPose(bird, true, mid, () => 0, "b")!;
+    assert.ok(he.base > 0.05 && he.raised === true, "he is on her back, drawn there");
+    const belly = matingScript(body(0, {male: true, family: "belly"}), body(10, {male: false, family: "belly"}), keyOne)!;
+    const bt = belly.attempts.at(-1)!;
+    const she = matingPose(belly, false, (bt.on + bt.off) / 2, () => 0, "a")!;
+    assert.ok(Math.abs(she.roll - Math.PI) < 1e-9 && she.raised === true, "she is turned on her back, drawn so");
+    const plain = matingScript(body(0, {male: true}), body(10, {male: false}), keyOne)!;
+    const pt = plain.attempts.at(-1)!;
+    assert.equal(matingPose(plain, true, (pt.on + pt.off) / 2, () => 0, "b")!.raised, undefined);
+});

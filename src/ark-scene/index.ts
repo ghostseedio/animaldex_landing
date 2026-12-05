@@ -295,7 +295,7 @@ import {attachPoint, drawnContactGap, gripSoleDrop, groundedLevelBase, groundedS
 import {SEAT_FACTS, SeatPass, seatKind, type SeatState} from "@/ark-scene/seat";
 import {HANG_EASE, hangPivot, hangPose} from "@/ark-scene/grounding/hang";
 import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/grounding/drawn-ground";
-import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
+import {lowestPoints, posedVertices, restDrop, seatDrop, turnedLowestPoints, type SkinnedRig} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
 import {canopyRangeFrame, canopyRangeOfAnimal, canopyRangeOn, canopyRangePlace, canopyRangeSourceNow} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
@@ -817,6 +817,8 @@ type Entry = {
     /** Where it was drawn this frame (its middle), for picking; null when not drawn. */
     middle: Vector3 | null;
     drawnHeight: number;
+    /** MATING ACTS: its model's height at its own size (no far-off enlarging, `sizeUp`): a pair's lifts are measured by it. */
+    trueHeight?: number;
     /** A hamlet resident out of doors: where the collisions last put it (m) and when (s): `collide/layer.ts`. */
     residentAt?: {x: number; z: number; at: number} | null;
     /** 0 on the ground, 1 aloft (flyers); eased. */
@@ -7316,7 +7318,7 @@ const walkOf = (slug: string): number => {
                 const pitch = -Math.asin(Math.min(Math.max(mouth.fy, -1), 1)) * Math.cos(turn);
                 return {x: held.x, z: held.z, base: held.y - half, yaw: act.yaw + Math.atan2(Math.sin(along - act.yaw), Math.cos(along - act.yaw)) * k, pitch: act.pitch + (pitch - act.pitch) * k, roll: (act.roll + lying) * (1 - k), afloat: true};
             }
-            return {x: act.x, z: act.z, base: act.base, yaw: act.yaw, pitch: act.pitch, roll: act.roll + lying, afloat: act.base < -0.02 || act.base > Math.max(heightAt(act.x, act.z), 0) + 0.3};
+            return {x: act.x, z: act.z, base: act.base, yaw: act.yaw, pitch: act.pitch, roll: act.roll + lying, afloat: Boolean(act.raised) || act.base < -0.02 || act.base > Math.max(heightAt(act.x, act.z), 0) + 0.3};
         }
         // ARK-JUNGLE: a carried young rides its mother as she is drawn this frame (up a trunk, swinging, in flight).
         const riding = !reducedMotion && entry.animal.origin === "born" ? carriedPose(entry, time) : null;
@@ -9692,6 +9694,7 @@ const walkOf = (slug: string): number => {
             const sizeUp = level !== "near" ? 1 + (exaggerate - 1) * Math.min(Math.max(1.6 / entry.length, 0.25), 1) : liftTiny(entry, candidate.distance, now);
             const modelHeight = candidate.modelHeight * sizeUp;
             entry.drawnHeight = modelHeight;
+            entry.trueHeight = candidate.modelHeight;
             // In the water: fitted again at the height it is drawn at (from afar it is drawn larger), so its back never breaks the surface.
             if (where.water) {
                 // A school drawn larger from afar spreads with it (never touching), and its depth is fitted again.
@@ -10278,7 +10281,9 @@ const walkOf = (slug: string): number => {
             // the seat's rule for a big offset whose motion goes straight up held the drawn body where it took off: a great
             // tit perched 20 m up was drawn 5.5 m under its branch, a capuchin starting up a trunk 5.4 m over its mover.)
             const steeredAt = entry.steered ? puppetFor(entry.animal.id)?.at() ?? null : null;
-            const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water)));
+            // (MATING ACTS: one raised onto its mate by its act (`ActPose.raised`) is drawn where its act has it, as the
+            // steered one off the ground is: its seat kept it on the ground, a sparrow drawn inside his mate.)
+            const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water))) || Boolean(entry.act?.raised);
             if (steeredOff) entry.seat = undefined;
             const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
             // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
@@ -10343,6 +10348,9 @@ const walkOf = (slug: string): number => {
                 drawn.slept = Boolean(slept);
                 drawn.scale = s;
                 (drawn as {m?: number[]}).m = matrix.elements.slice();
+                // (MATING ACTS: the body as drawn, for the pair-overlap gate: the rig at its clip's frame, or the model.)
+                const clipDrawn = rig && state ? rig.clips[state.now.name] : null;
+                (drawn as {body?: unknown}).body = rig ? {rig, row: clipDrawn && state ? clipRows(clipDrawn, state.now.phase)[0] : 0} : {geometry: (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null};
                 Object.assign(drawn, {path: entry.posePath ?? null, frameDt: dt, wx: where.x, wz: where.z, yaw: where.yaw, react: entry.reactive ? {x: entry.reactive.dx, z: entry.reactive.dz} : null, apart: entry.apart ? {...entry.apart} : null, surfacePoint: surface ? {x: surface.x, y: surface.y, z: surface.z, nx: surface.nx, ny: surface.ny, nz: surface.nz} : null, faceFixed: Boolean(entry.drawnFace && surface === entry.drawnFace), inWater: Boolean(where.water), afloat: Boolean(where.afloat), waterTop: waterTopAt(where.x, where.z), height: heightAt(where.x, where.z), base: where.base, poseY: entry.sched?.pose?.y ?? null, clip: entry.rig?.now.name ?? null});
             }
             // ARK-RIDERS: the matrix as finally drawn (after the contact seat-drop above), for a rider to sit on.
@@ -14089,11 +14097,14 @@ const walkOf = (slug: string): number => {
             const at = schedulePose(entry, epoch);
             return {x: at.x, z: at.z, y: at.y, yaw: at.yaw, doing: at.doing, aloft: at.aloft};
         },
-        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
+        // (MATING ACTS: on the ground as drawn, a rock's top too: a pair lifted onto each other (`ActPose.raised`) is not seated
+        // after, and on the bare terrain's height two shore crabs on a rock were drawn inside it.)
+        ground: (x, z) => Math.max(standGround(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         // The drawn body (what the viewer sees touch and mount), not the real metres.
         length: (entry) => entry.length,
-        height: (entry) => entry.drawnHeight,
+        // (At its own size: a crab's script made while it was far, drawn enlarged, lifted its mate four times its height.)
+        height: (entry) => entry.trueHeight ?? entry.drawnHeight,
         plan: (entry) => library.get(entry.animal.model_slug)?.behaviour?.plan ?? null,
         // MATING ACTS (coordinator 70 for the owner, 12-05): the kind's mating family, its pair's posture (`mating-acts.ts`).
         family: (entry) => matingFamilyOf(entry.animal.model_slug),
@@ -16650,6 +16661,32 @@ const walkOf = (slug: string): number => {
         carers: () => carerOut.map((h) => ({carer: h.carer, kind: h.kind, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw})), // decision 418
         people: () => ({rigged: humanFigures.rigged, drawn: {...humanFigures.drawn}, out: townHumans.out.map((h) => ({id: h.id, what: h.what, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw, face: h.face}))}), // p6 (people)
         dogWalks: () => ({walked: townHumans.dogs.map((d) => ({id: d.id, walker: d.walker, x: d.x, y: d.y, z: d.z, yaw: d.yaw, sniffing: d.sniffing})), pins: walkPins.slice(), live: Array.from(dogActs.keys()), pairs: dogWalks.pairing.walkerOf.size, home: dogWalks.pairing.home.length}), // p5 (humans, dogs)
+        /** MATING ACTS (development): an animal's body as drawn now, world space: its vertices (x y z) and triangles. */
+        drawnBody: (id: string) => {
+            const e = allEntries().find((x) => x.animal.id === id) as unknown as {drawn?: {m?: number[]; body?: {rig?: SkinnedRig & {geometry: {index: {array: ArrayLike<number>} | null}}; row?: number; geometry?: {getAttribute(n: string): {count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number}; index: {array: ArrayLike<number>} | null} | null}}} | undefined;
+            const m = e?.drawn?.m;
+            const body = e?.drawn?.body;
+            if (!m || !body) return null;
+            let local: Float32Array;
+            let index: ArrayLike<number> | null;
+            if (body.rig) {
+                local = posedVertices(body.rig, body.row ?? 0);
+                index = body.rig.geometry.index?.array ?? null;
+            } else if (body.geometry) {
+                const pos = body.geometry.getAttribute("position");
+                local = new Float32Array(pos.count * 3);
+                for (let i = 0; i < pos.count; i++) local.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+                index = body.geometry.index?.array ?? null;
+            } else return null;
+            const xyz = new Float32Array(local.length);
+            for (let i = 0; i < local.length; i += 3) {
+                const x = local[i], y = local[i + 1], z = local[i + 2];
+                xyz[i] = m[0] * x + m[4] * y + m[8] * z + m[12];
+                xyz[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+                xyz[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+            }
+            return {xyz, index: index ? Uint32Array.from(index) : null};
+        },
         rigState: (id: string) => {
             const e = allEntries().find((x) => x.animal.id === id);
             return e ? {rigOn: Boolean(e.rigOn), weight: e.rig?.weight ?? 0, clip: e.rig?.now?.name ?? null, level: e.level ?? null, reactive: e.reactive ? `${e.reactive.action}:${e.reactive.headWeight.toFixed(2)}` : null} : null;
