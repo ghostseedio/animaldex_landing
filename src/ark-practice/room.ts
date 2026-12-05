@@ -765,7 +765,7 @@ export class PracticeRoom {
         this.rig = true;
         const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
         this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
-        this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "eat_hold", "bite", "peck", "graze", ...TEAR_CLIPS], seconds: 1}], seconds: 1}, has);
+        this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "feed_lie", "eat_hold", "bite", "peck", "graze", ...TEAR_CLIPS], seconds: 1}], seconds: 1}, has);
         this.mantleShow = playableBehaviour({id: "mantle", label: "Mantle", about: "over its kill", source: "signature", clips: [], steps: [{clips: ["mantle", "display", "land"], seconds: MANTLE_S}], seconds: MANTLE_S}, has);
         const display = courtBehaviour(this.o.animal.slug);
         this.courtShow = display ? playableBehaviour(display, has) : null;

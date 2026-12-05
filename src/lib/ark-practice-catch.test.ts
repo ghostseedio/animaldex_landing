@@ -255,5 +255,20 @@ test("the catch's sound (lane CALLS' strikeSound): practice's catch and a steere
     const src = readFileSync("src/ark-scene/index.ts", "utf8");
     assert.match(src, /const catchSound = \(prey: Entry, hunter: Entry\) => \{[\s\S]{0,200}liveliness\.strikeSound\(\{x: at\.x, y: at\.y, z: at\.z\}, strikeAnimal\(prey\), strikeAnimal\(hunter\)\)/);
     assert.match(src, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,400}practiceDead\.has\(preyId\)\) return null;\s*catchSound\(e, me\);/);
-    assert.match(src, /steeredAct: \(r: SteeredActIn\) => \{[\s\S]{0,700}if \(r\.act\.kind === "hunt" && r\.otherId\) \{[\s\S]{0,200}catchSound\(prey, hunter\)/);
+    assert.match(src, /steeredAct: \(r: SteeredActIn\) => \{[\s\S]{0,1400}if \(r\.act\.kind === "hunt" && r\.otherId\) \{[\s\S]{0,200}catchSound\(prey, hunter\)/);
+});
+
+test("practice: a big cat whose rig bakes feed_lie (no feed clip, de0b2f070) lies over its kill to eat, never strikes at it", () => {
+    const r = new PracticeRoom({animal: TIGER, start: {x: 0, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+    r.setClips((name) => ["idle", "walk", "run", "pounce", "strike", "feed_lie"].includes(name));
+    let t = 0;
+    r.onCaught = (id) => r.eatCatch(id, 20, t, null);
+    r.setPrey(PREY, () => ({x: 1.2, z: 0}));
+    assert.equal(r.press({kind: "hunt"}, t).kind, "hunt");
+    let clip: string | undefined;
+    for (let i = 0; i < 60 * 6; i++) {
+        const f = r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+        if (r.eating !== null) clip = f.clips?.[0];
+    }
+    assert.equal(clip, "feed_lie");
 });
