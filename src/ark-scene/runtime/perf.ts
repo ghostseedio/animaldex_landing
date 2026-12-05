@@ -2,9 +2,9 @@
  * The Ark's frame profiler and its real-phone overlay (mobile performance lane, docs/ark/perf-audit-mobile-2026-11.md).
  *
  * Off unless asked: `?perf=1` on /ark, `/ark/embed.html` or the measurement page (or `window.__arkPerf = true` before
- * the mount), remembered on the device until `?perf=0`; or, where the address cannot be changed (the apps' Ark panel),
- * five quick taps on the world's top-left corner turn it on (and off again), remembered the same way. Off, every call is
- * one early return and nothing is drawn or kept. On:
+ * the mount), for that page only (the owner's UI clean-up, coordinator 70, 12-05: no longer remembered on the device,
+ * and no five-tap corner a player could hit by accident; a key left from before is cleared). Off, every call is one
+ * early return and nothing is drawn or kept. On:
  *
  * - **Sections**: the frame loop marks where its time goes (`lap`: the time since the last mark goes to that section;
  *   `carve`: time measured inside a later section, moved out of it), summed over the last 120 drawn frames.
@@ -84,39 +84,25 @@ export type ArkPerfReport = {
 /** What the scene hands the overlay each time it is rewritten. */
 export type ArkPerfScene = {gpu: ArkPerfGpu; tier: string; dpr: number; scale: number; device?: string | null; drawn: number; rigged: number; mode: string; inView: boolean};
 
+/** Where it was once remembered on the device: cleared when read (12-05). */
 const STORAGE_KEY = "ark:perf";
 
-function remember(on: boolean) {
-    try {
-        if (on) window.localStorage.setItem(STORAGE_KEY, "1");
-        else window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-        // No storage (a private window): for this page only.
-    }
-}
-
-/** Whether the profiler is on for this page: `?perf=1` / `?perf=0` (remembered), `window.__arkPerf = true`, or remembered. */
+/** Whether the profiler is on for this page: `?perf=1`, or `window.__arkPerf = true`. Never remembered. */
 export function arkPerfAsked(): boolean {
     if (typeof window === "undefined") return false;
+    try {
+        window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // No storage (a private window): nothing was kept.
+    }
     const g = globalThis as {__arkPerf?: unknown};
     if (g.__arkPerf === true) return true;
     try {
-        const asked = new URLSearchParams(window.location?.search ?? "").get("perf");
-        if (asked === "1" || asked === "0") {
-            remember(asked === "1");
-            return asked === "1";
-        }
-        return window.localStorage.getItem(STORAGE_KEY) === "1";
+        return new URLSearchParams(window.location?.search ?? "").get("perf") === "1";
     } catch {
         return false;
     }
 }
-
-/** Five taps within this long on the corner turn the profiler on or off. */
-const TAPS = 5;
-const TAPS_WITHIN_MS = 3000;
-/** The corner (CSS px from the world's top-left, below what the host draws over its top: `--ark-inset-top`). */
-const CORNER_PX = 64;
 
 /** The /ark page's React overlay counts its renders (`perf-count.ts`, apart so the page's first JavaScript stays small). */
 export {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
@@ -145,26 +131,6 @@ export class ArkPerf {
     private rendersAt = {t: 0, n: 0, rate: 0};
     private readonly index = new Map<ArkPerfSection, number>(ARK_PERF_SECTIONS.map((name, i) => [name, i]));
     private el: HTMLElement | null = null;
-    private taps: number[] = [];
-    private readonly onTap = (event: PointerEvent) => {
-        const el = this.el;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ark-inset-top")) || 0;
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top - inset;
-        if (x < 0 || y < 0 || x > CORNER_PX || y > CORNER_PX) {
-            this.taps = [];
-            return;
-        }
-        const now = performance.now();
-        this.taps = this.taps.filter((at) => now - at < TAPS_WITHIN_MS);
-        this.taps.push(now);
-        if (this.taps.length < TAPS) return;
-        this.taps = [];
-        this.setOn(!this.on);
-        remember(this.on);
-    };
 
     constructor(on: boolean) {
         this.on = on;
@@ -174,11 +140,10 @@ export class ArkPerf {
     attach(el: HTMLElement, scene: () => ArkPerfScene) {
         this.el = el;
         this.scene = scene;
-        el.addEventListener("pointerdown", this.onTap, {capture: true, passive: true});
         if (this.on) this.show();
     }
 
-    /** On or off from now (the corner's taps). */
+    /** On or off from now. */
     setOn(on: boolean) {
         if (on === this.on) return;
         this.on = on;
@@ -348,7 +313,6 @@ export class ArkPerf {
     }
 
     dispose() {
-        this.el?.removeEventListener("pointerdown", this.onTap, {capture: true});
         this.el = null;
         this.overlay?.remove();
         this.overlay = null;

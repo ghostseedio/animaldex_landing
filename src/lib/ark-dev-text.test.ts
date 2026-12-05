@@ -36,3 +36,11 @@ test("the Ark's client code logs to the console in development only", () => {
         }
     assert.deepEqual(loud, []);
 });
+
+test("the frame profiler: ?perf=1 for that page only (never remembered, a key left from before cleared), and no five-tap corner (coordinator 70, 12-05)", () => {
+    const perf = readFileSync(join(root, "src/ark-scene/runtime/perf.ts"), "utf8");
+    assert.match(perf, /window\.localStorage\.removeItem\(STORAGE_KEY\)/);
+    assert.doesNotMatch(perf, /localStorage\.(setItem|getItem)/);
+    assert.match(perf, /\.get\("perf"\) === "1"/);
+    assert.doesNotMatch(perf, /addEventListener\("pointerdown"|TAPS_WITHIN_MS|CORNER_PX/);
+});
