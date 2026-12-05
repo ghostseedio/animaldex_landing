@@ -19,6 +19,8 @@
  * back: every frame after drew into its frame buffer, never to the canvas (a blank page). Such an object waits for its
  * pipeline (left out of the frame, as the WebGL build's shader hold does), and a render that throws gives its target back.
  */
+import {fixPolygonOffset, type OffsetBackend} from "@/ark-scene/gpu/webgpu/polygon-offset";
+
 type Typed = ArrayBufferView & {length: number; BYTES_PER_ELEMENT: number; constructor: unknown};
 export type Utils = {
     backend: {device: GPUDevice; get: (o: object) => {buffer?: GPUBuffer}};
@@ -114,7 +116,10 @@ type KeyedObject = {object: {isInstancedMesh?: boolean; uuid: string; instanceMa
 let unindexedBatch = false;
 let encoderFixed = false;
 
-export function fixUnindexedBatches(backend: {draw: (renderObject: RenderObjectLike, info: unknown) => unknown}) {
+type DrawBackend = {draw: (renderObject: RenderObjectLike, info: unknown) => unknown; get: (o: object) => {pipeline?: unknown}};
+
+/** The WebGPU backend's draw: a batch without an index drawn unindexed, an object whose pipeline is not made yet left out. */
+export function fixUnindexedBatches(backend: DrawBackend) {
     if (!encoderFixed && typeof GPURenderPassEncoder !== "undefined") {
         encoderFixed = true;
         const proto = GPURenderPassEncoder.prototype;
@@ -125,11 +130,8 @@ export function fixUnindexedBatches(backend: {draw: (renderObject: RenderObjectL
         };
     }
     const draw = backend.draw;
-    backend.draw = function (this: {get: (o: object) => {pipeline?: unknown}}, renderObject: RenderObjectLike, info: unknown) {
-        fixInstancedKeys(renderObject);
+    backend.draw = function (this: DrawBackend, renderObject: RenderObjectLike, info: unknown) {
         if (!this.get(renderObject.pipeline).pipeline) return;
-        // (r170 draws one of an instanced mesh's none, `count > 1 ? count : 1`: WebGL draws none.)
-        if (renderObject.object.isInstancedMesh && renderObject.object.count === 0) return;
         unindexedBatch = renderObject.object.isBatchedMesh === true && renderObject.getIndex() === null;
         try {
             return draw.call(this, renderObject, info);
@@ -139,5 +141,66 @@ export function fixUnindexedBatches(backend: {draw: (renderObject: RenderObjectL
     };
 }
 
-export type RenderObjectLike = {object: {isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number}; pipeline: object; getIndex: () => unknown};
+/** Either backend's draw: instanced builds keyed on their lists, an instanced mesh drawing none left out. */
+function fixDraws(backend: DrawBackend) {
+    const draw = backend.draw;
+    backend.draw = function (this: DrawBackend, renderObject: RenderObjectLike, info: unknown) {
+        fixInstancedKeys(renderObject);
+        // (r170 draws one of an instanced mesh's none, `count > 1 ? count : 1`: WebGL draws none.)
+        if (renderObject.object.isInstancedMesh && renderObject.object.count === 0) return;
+        return draw.call(this, renderObject, info);
+    };
+}
 
+/**
+ * The WebGL2 backend's attribute upload wrote an array grown past its buffer into it (`bufferSubData` past the end: a GL
+ * error, nothing written): the buffer made anew with the whole array, as WebGL's bufferData.
+ */
+type GlUtils = {backend: {gl: WebGL2RenderingContext; get: (o: object) => {bufferGPU?: WebGLBuffer; bufferType?: number; version?: number}}; updateAttribute: (a: object) => void; arkFixed?: boolean};
+export function fixGlAttributeUpload(utils: GlUtils) {
+    const proto = Object.getPrototypeOf(utils) as GlUtils;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    const update = proto.updateAttribute;
+    proto.updateAttribute = function (this: GlUtils, attribute: object) {
+        const a = attribute as {isInterleavedBufferAttribute?: boolean; data?: object; array: ArrayBufferView};
+        const bufferAttribute = (a.isInterleavedBufferAttribute ? a.data : a) as {version: number; clearUpdateRanges: () => void};
+        const data = this.backend.get(bufferAttribute);
+        const gl = this.backend.gl;
+        if (data.bufferGPU && data.bufferType !== undefined) {
+            gl.bindBuffer(data.bufferType, data.bufferGPU);
+            const size = gl.getBufferParameter(data.bufferType, gl.BUFFER_SIZE) as number;
+            if (a.array.byteLength > size) {
+                gl.bufferData(data.bufferType, a.array, gl.DYNAMIC_DRAW);
+                gl.bindBuffer(data.bufferType, null);
+                bufferAttribute.clearUpdateRanges();
+                data.version = bufferAttribute.version;
+                return;
+            }
+            gl.bindBuffer(data.bufferType, null);
+        }
+        return update.call(this, attribute);
+    };
+}
+
+type AnyBackend = DrawBackend & {isWebGPUBackend?: boolean; isWebGLBackend?: boolean; attributeUtils?: unknown; arkFixed?: boolean};
+
+/**
+ * Every fix the live backend needs, once (`renderer.ts`: at its making and at each frame's render; r170 swaps in its
+ * WebGL2 backend at `init` where the browser has no WebGPU, or from the start on `?gpu=webgl2`).
+ */
+export function fixBackend(backend: AnyBackend) {
+    if (backend.arkFixed) return;
+    backend.arkFixed = true;
+    if (backend.isWebGPUBackend) {
+        if (backend.attributeUtils) fixAttributeUpload(backend.attributeUtils as Utils);
+        fixUnindexedBatches(backend);
+        // (CALLS: polygon offset as the pipeline's depth bias; the WebGL2 backend sets it per draw itself.)
+        fixPolygonOffset(backend as unknown as OffsetBackend);
+    } else if (backend.isWebGLBackend && backend.attributeUtils) {
+        fixGlAttributeUpload(backend.attributeUtils as GlUtils);
+    }
+    fixDraws(backend);
+}
+
+export type RenderObjectLike = {object: {isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number}; pipeline: object; getIndex: () => unknown};

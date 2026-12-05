@@ -14,6 +14,7 @@
  *            --webgpu   the page built for three's node renderer, as `?gpu=webgpu` draws it (the WebGPU bundle's `three` shim,
  *                       its ports registered first; Chromium's WebGPU on the host GPU: with --gpu metal). WebGPU parity
  *                       (scripts/ark-webgpu-parity.mjs): the WebGL pictures as baselines, the WebGPU ones compared with them.
+ *            --webgl2   that node build on three's WebGL2 backend (`?gpu=webgl2`: browsers without WebGPU)
  *
  * The page is the golden-shot page (`src/ark-scene/golden-entry.ts`, the same shots and framing as
  * scripts/ark-golden-shots.mjs), with two things added before it runs: WebGL on SwiftShader (the same software
@@ -55,7 +56,9 @@ type Hook = {name: string; lane?: string; requires: string[]; command: string; a
 
 const visualDir = path.join(root, "tests", "ark-visual");
 const baselines = path.resolve(arg("baselines", path.join(visualDir, "baselines")));
-const webgpu = flag("webgpu");
+// (`--webgl2`: the same node build on three's WebGL2 backend, where browsers without WebGPU draw.)
+const webgl2 = flag("webgl2");
+const webgpu = flag("webgpu") || webgl2;
 const config = JSON.parse(readFileSync(path.join(visualDir, "config.json"), "utf8")) as Config;
 const idOf = (shot: Shot) => `${shot.device}-${shot.place}-${shot.time}`;
 const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
@@ -281,7 +284,7 @@ for (const deviceName of devices) {
         if (message.type() === "error" && !/Failed to load resource/.test(message.text())) errors.push(`${deviceName}: ${message.text()}`);
     });
     // (Not "load": the scene's mount holds the page's load event for seconds on SwiftShader.)
-    await page.goto(`${base}/golden.html?quality=${device.quality}`, {waitUntil: "commit", timeout: 120_000});
+    await page.goto(`${base}/golden.html?quality=${device.quality}${webgl2 ? "&gpu=webgl2" : ""}`, {waitUntil: "commit", timeout: 120_000});
     await page.waitForFunction(() => (window as unknown as GoldenWindow).__arkGolden || (window as unknown as GoldenWindow).__arkGoldenError, null, {timeout: 300_000, polling: 1000});
     const failed = await page.evaluate(() => (window as unknown as GoldenWindow).__arkGoldenError);
     if (failed) throw new Error(failed);
@@ -352,7 +355,7 @@ writeFileSync(path.join(out, "report.json"), JSON.stringify({commit, chromium: c
 const lines = [
     `# Ark visual check: ${update ? "baselines written" : fails.length ? `${fails.length} of ${rows.length} shots differ` : fresh.length ? `${rows.length - fresh.length} pass, ${fresh.length} without a baseline` : `all ${rows.length} shots pass`}${held.length ? ` (${held.length} held, known: see below)` : ""}`,
     "",
-    `Commit ${commit}, Chromium ${chromiumVersion}, ${webgpu ? "WebGPU" : "WebGL"} on ${gpu}. Tolerances: a pixel counts as changed past ${config.tolerance?.pixel ?? 24}/255 in any channel; see tests/ark-visual/config.json. Diff pictures (changed pixels magenta) in \`diff/\`, this run's pictures in \`actual/\` (accept with \`npx tsx scripts/ark-visual.mts accept --from <this folder>\`).`,
+    `Commit ${commit}, Chromium ${chromiumVersion}, ${webgl2 ? "the node renderer's WebGL2 backend" : webgpu ? "WebGPU" : "WebGL"} on ${gpu}. Tolerances: a pixel counts as changed past ${config.tolerance?.pixel ?? 24}/255 in any channel; see tests/ark-visual/config.json. Diff pictures (changed pixels magenta) in \`diff/\`, this run's pictures in \`actual/\` (accept with \`npx tsx scripts/ark-visual.mts accept --from <this folder>\`).`,
     "",
     "| shot | result | changed | mean | worst tile | anchor |",
     "|---|---|---|---|---|---|",

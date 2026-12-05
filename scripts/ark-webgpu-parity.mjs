@@ -6,9 +6,10 @@
  * and every WebGPU picture compared with its WebGL one: changed pixels, mean difference, worst tile, and a diff picture
  * (changed pixels magenta).
  *
- *   node scripts/ark-webgpu-parity.mjs [--only desktop-home-day,...] [--devices desktop] [--out <dir>] [--webgl-from <dir>]
+ *   node scripts/ark-webgpu-parity.mjs [--only desktop-home-day,...] [--devices desktop] [--out <dir>] [--webgl-from <dir>] [--webgl2]
  *
  * Writes <out>/webgl (the WebGL run, its pictures the baselines), <out>/webgpu (report.md, report.json, actual/, diff/).
+ * `--webgl2`: also the node renderer's WebGL2 backend (<out>/webgl2), where browsers without WebGPU draw.
  * `--webgl-from <dir>`: reuse an earlier run's WebGL pictures (its `baselines` folder) instead of drawing them again.
  * Never the real snapshot: the fixture only. Development only; needs Chromium with WebGPU (Playwright's cached one).
  */
@@ -38,6 +39,10 @@ if (!webglFrom && visual(["--update", "--out", path.join(out, "webgl")]) !== 0) 
     console.error("the WebGL run failed");
     process.exit(1);
 }
-const status = visual(["--webgpu", "--out", path.join(out, "webgpu")]);
+let status = visual(["--webgpu", "--out", path.join(out, "webgpu")]);
 console.log(`WebGPU parity: ${path.join(out, "webgpu", "report.md")} (diff pictures in ${path.join(out, "webgpu", "diff")})`);
+if (argv.includes("--webgl2")) {
+    status = Math.max(status, visual(["--webgl2", "--out", path.join(out, "webgl2")]));
+    console.log(`WebGL2-backend parity: ${path.join(out, "webgl2", "report.md")}`);
+}
 process.exit(status);

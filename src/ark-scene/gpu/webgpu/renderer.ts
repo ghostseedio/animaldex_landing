@@ -1,29 +1,29 @@
 /**
  * WEBGPU: the scene's renderer in the node build (`three-shim.ts` gives it as `WebGLRenderer`): three r170's
- * `WebGPURenderer` with its WebGPU backend's fixes (`backend-fixes.ts`), instanced meshes rebuilt when their lists change
+ * `WebGPURenderer` (on `?gpu=webgl2` its WebGL2 backend) with its backends' fixes (`backend-fixes.ts`), instanced meshes rebuilt when their lists change
  * (`instance-lists.ts`), and a render that throws gives its target back.
  */
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
-import {fixAttributeUpload, fixUnindexedBatches, type RenderObjectLike, type Utils} from "@/ark-scene/gpu/webgpu/backend-fixes";
-import {fixPolygonOffset, type OffsetBackend} from "@/ark-scene/gpu/webgpu/polygon-offset";
+import {fixBackend} from "@/ark-scene/gpu/webgpu/backend-fixes";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
-        super(parameters);
-        const backend = (this as unknown as {backend: {isWebGPUBackend?: boolean; attributeUtils?: Utils; draw: (renderObject: RenderObjectLike, info: unknown) => unknown}}).backend;
-        if (backend.isWebGPUBackend && backend.attributeUtils) {
-            fixAttributeUpload(backend.attributeUtils);
-            fixUnindexedBatches(backend);
-            fixPolygonOffset(backend as unknown as OffsetBackend);
-        }
+        // `?gpu=webgl2`: three's WebGL2 backend, where browsers without WebGPU draw (the same TSL, compiled to GLSL).
+        const webgl2 = typeof location !== "undefined" && /[?&]gpu=webgl2(&|$)/.test(location.search);
+        super(webgl2 ? {...parameters, forceWebGL: true} : parameters);
+        fixBackend(this.backend as never);
     }
 
     private arkDepth = 0;
 
     render(scene: Parameters<WebGPURenderer["render"]>[0], camera: Parameters<WebGPURenderer["render"]>[1]) {
         // (A frame's own render, not one inside it (a shadow's): the instanced meshes' lists looked at, `instance-lists.ts`.)
-        if (this.arkDepth === 0) checkInstanceLists();
+        if (this.arkDepth === 0) {
+            // (The backend in use now: r170 swaps in its WebGL2 one at `init` where there is no WebGPU.)
+            fixBackend(this.backend as never);
+            checkInstanceLists();
+        }
         this.arkDepth++;
         const target = this.getRenderTarget();
         const face = this.getActiveCubeFace();

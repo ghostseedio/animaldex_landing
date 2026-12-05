@@ -109,7 +109,8 @@
   window.ARK_CODE_V = "?v=" + (ARK_BUILT_V || Date.parse(document.lastModified) || Date.now());
   // WEBGPU (2026-12-05): the scene drawn by three's node renderer on `?gpu=webgpu`, where the browser has WebGPU
   // (scripts/build-ark-bundle.mjs, ark-scene-webgpu.js); otherwise, and by default, the WebGL scene as before.
-  window.ARK_SCENE_SRC = /[?&]gpu=webgpu(&|$)/.test(location.search) && navigator.gpu ? "./ark-scene-webgpu.js" + window.ARK_CODE_V : "./ark-scene.js" + window.ARK_CODE_V;
+  // `?gpu=webgl2`: that scene on three's WebGL2 backend (as browsers without WebGPU will draw it; `gpu/webgpu/renderer.ts`).
+  window.ARK_SCENE_SRC = (/[?&]gpu=webgpu(&|$)/.test(location.search) && navigator.gpu) || /[?&]gpu=webgl2(&|$)/.test(location.search) ? "./ark-scene-webgpu.js" + window.ARK_CODE_V : "./ark-scene.js" + window.ARK_CODE_V;
   (function () {
     var link = document.createElement("link");
     link.rel = "preload";
