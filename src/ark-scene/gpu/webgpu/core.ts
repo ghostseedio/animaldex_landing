@@ -7,6 +7,7 @@ import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {setArkKeyLight} from "@/ark-scene/gpu/webgpu/lights";
+import {emptyDraw} from "@/ark-scene/runtime/empty-draws";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 
 /**
@@ -200,6 +201,11 @@ type ObjectStep = (object: Object3D, material: Material, ...rest: unknown[]) => 
 const renderer = Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: ObjectStep; _createObjectPipeline: ObjectStep};
 const renderDirect = renderer._renderObjectDirect;
 renderer._renderObjectDirect = function (this: unknown, object: Object3D, material: Material, ...rest: unknown[]) {
+    // (PERF, high-tier CPU: nothing to draw, left out before r170's per-object set-up, its nodes, bindings, uniform
+    // writes and pipeline, as `skipEmptyDraws` does in the WebGL build: an instanced mesh with no instance (the animals'
+    // planar shadows and recipes, ~20% of a high-tier frame's draws on the real snapshot), a batch with nothing in
+    // view, an empty range. Its build is made when it first has something to draw, shared as its key is.)
+    if (emptyDraw((object as Object3D & {geometry?: object}).geometry, object, rest[3] as {start: number; count: number} | null)) return;
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
     if (m.isShaderMaterial && !m.isNodeMaterial) {
         if (!unported.has(m.name || object.name || m.uuid)) unported.add(m.name || object.name || m.uuid);

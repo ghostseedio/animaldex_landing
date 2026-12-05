@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "./ark-webgpu-test-globals";
 import * as tsl from "three/tsl";
-import {NodeBuilder, Texture} from "three/webgpu";
+import {NodeBuilder, Texture, WebGPURenderer} from "three/webgpu";
 import "@/ark-scene/gpu/webgpu/core";
 
 // r170's getNodeChildren (src/nodes/core/NodeUtils.js), as the reference.
@@ -95,4 +95,18 @@ test("a uniform's per-draw value is set on the node itself, as r170 sets it", ()
     const silent = tsl.uniform(5).onObjectUpdate((() => undefined) as never);
     (silent as unknown as {getSelf: () => {update: (frame: unknown) => void}}).getSelf().update({});
     assert.equal((silent as unknown as {value: number}).value, 5, "undefined leaves the value");
+});
+
+test("an empty draw is left out before r170's per-object set-up; one with something to draw goes on to r170", () => {
+    const direct = (Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: (...args: unknown[]) => unknown})._renderObjectDirect;
+    const geometry = {index: null, attributes: {position: {count: 3}}, drawRange: {start: 0, count: Infinity}};
+    const material = {isNodeMaterial: true};
+    // (A renderer with nothing set up: r170's own set-up would throw on it.)
+    const bare = {};
+    const call = (object: object, group: unknown = null) => direct.call(bare, object, material, null, null, null, group, "p");
+    assert.equal(call({isInstancedMesh: true, count: 0, geometry}), undefined, "no instance");
+    assert.equal(call({isBatchedMesh: true, _multiDrawCount: 0, geometry}), undefined, "a batch with nothing in view");
+    assert.equal(call({geometry: {...geometry, drawRange: {start: 3, count: 5}}}), undefined, "an empty range");
+    assert.equal(call({geometry}, {start: 6, count: 3}), undefined, "an empty group");
+    assert.throws(() => call({isInstancedMesh: true, count: 2, geometry}), "something to draw: on to r170");
 });
