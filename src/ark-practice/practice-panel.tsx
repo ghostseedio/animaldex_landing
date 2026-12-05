@@ -163,7 +163,7 @@ function townPensFor(world: Extract<ArkPracticeWorld, {island: "town"}>): Promis
             .then(({practiceTownPens}) => practiceTownPens(world.sampler, open, world.centre))
             .then((source): IslandPens => {
                 townPensReady.add(key);
-                console.info(`[ark practice] the town's pens: ${source.pens.length} in ${Math.round(performance.now() - t0)} ms`);
+                if (process.env.NODE_ENV !== "production") console.info(`[ark practice] the town's pens: ${source.pens.length} in ${Math.round(performance.now() - t0)} ms`);
                 return source;
             })
             .catch((error) => {
@@ -394,7 +394,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             // (PC-FEEL: it floats on the sea as the scene draws it now, the tide's level, `sea-level.ts`.)
             setSeaLevelSource(() => ARK_ENV.seaLevel.value);
             try {
-                room = practiceRoom(handle, animal, world, terrain, at, (line) => console.info(line));
+                room = practiceRoom(handle, animal, world, terrain, at, (line) => {
+                    // (Dev text out of production: the owner's UI clean-up, 12-05.)
+                    if (process.env.NODE_ENV !== "production") console.info(line);
+                });
                 // (SENSES, owner 12-04: practice senses as the engine would with every sense switch on: nothing is recorded.)
                 handle.setSenses?.({wind: true, trails: true, calls: true});
             } catch (error) {
@@ -437,7 +440,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 say("It can't be steered just now (it's busy in a scene)");
                 return;
             }
-            console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
+            if (process.env.NODE_ENV !== "production") console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
             running.current = run;
             // (The owner, 12-05: its own catch in the page's live log, "Your … caught …", as live's.)
             room.onCaught = (preyId) => {

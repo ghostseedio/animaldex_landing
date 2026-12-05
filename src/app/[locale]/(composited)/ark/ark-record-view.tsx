@@ -52,7 +52,9 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
             ? import("@/ark-scene/replay/event-log")
                   // (SEE-IT: the log now runs ~3,000 rows a day: 40 reads no longer reached this week, so a replay of a recent
                   // kill said "not in the event log". Read on until the wanted event is in, up to 150 reads.)
-                  .then(({readArkEventLog}) => readArkEventLog("", {...(logDays && logDays > 0 ? {sinceMs: Date.now() - Math.min(logDays, EVENTS_DAYS) * 86_400_000} : {}), log: (line) => console.log(`[ark] ${line}`), maxReads: 150, stopAt: (rows) => rows.some((row) => String(row.id) === String(replay))}))
+                  .then(({readArkEventLog}) => readArkEventLog("", {...(logDays && logDays > 0 ? {sinceMs: Date.now() - Math.min(logDays, EVENTS_DAYS) * 86_400_000} : {}), log: (line) => {
+                      if (process.env.NODE_ENV !== "production") console.log(`[ark] ${line}`);
+                  }, maxReads: 150, stopAt: (rows) => rows.some((row) => String(row.id) === String(replay))}))
                   .then((read) => read.events)
                   .catch(() => [])
             : fetch(`/api/ark/events?since=${encodeURIComponent(new Date(Date.now() - EVENTS_DAYS * 86_400_000).toISOString())}`, {cache: "no-store"})

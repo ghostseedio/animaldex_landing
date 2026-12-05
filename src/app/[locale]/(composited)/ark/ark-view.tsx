@@ -566,7 +566,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             setControlling(note.animalId);
             sayControl(null);
         } else if (note.kind === "denied") {
-            console.info(`[ark control] refused: ${note.reason}`);
+            if (process.env.NODE_ENV !== "production") console.info(`[ark control] refused: ${note.reason}`);
             setControlling(null);
             sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
