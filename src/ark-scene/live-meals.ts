@@ -439,7 +439,7 @@ export class LiveMeals<E> {
         const spot = {x: enc.prey.x, z: enc.prey.z, base: h.ground(enc.prey.x, enc.prey.z)};
         const was = h.scheduleAt(scav, m.t0);
         const from = {x: enc.predator.x, z: enc.predator.z, base: was && me.flies ? Math.max(was.y, h.ground(enc.predator.x, enc.predator.z)) : h.ground(enc.predator.x, enc.predator.z)};
-        const visit = carrionVisit({id: m.act.predator.id, flies: me.flies, length: me.length, walk: h.walk(scav), from, spot, carcassLength: dead.length, feedSeconds: scavengeSeconds(seed, m.act.predator.id), ground: h.ground});
+        const visit = carrionVisit({id: m.act.predator.id, flies: me.flies, length: me.length, walk: h.walk(scav), from, spot, carcassLength: dead.length, feedSeconds: scavengeSeconds(seed, m.act.predator.id), ground: h.ground, place: enc.crowd});
         const random = mealRandom(`${seed}#carcass`);
         const day = h.arkDayAt?.(m.t0) ?? null;
         return {visit, bouts: feedBouts(`${seed}:${m.act.predator.id}`, visit.leave - visit.arrive), spot, yaw: random() * Math.PI * 2 - Math.PI, side: random() < 0.5 ? -1 : 1, length: dead.length, height: dead.height, stage: day === null ? null : carcassStage(enc.carcass, day), seed};

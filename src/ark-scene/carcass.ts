@@ -45,6 +45,9 @@ export function carcassLook(at: {stage: CarcassStage; k: number} | null): {scale
     }
 }
 
+/** The golden angle (rad): successive places round a carcass never fall on one side. */
+export const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
 export type CarrionVisit = {
     id: string;
     flies: boolean;
@@ -67,11 +70,13 @@ const ease = (t: number) => {
 const heading = (dx: number, dz: number) => Math.atan2(dx, dz);
 
 /** The visit from the record (pure): from its foray's place (`encounter.predator`) to the carcass (`encounter.prey`). */
-export function carrionVisit(input: {id: string; flies: boolean; length: number; walk: number; from: {x: number; z: number; base: number}; spot: {x: number; z: number; base: number}; carcassLength: number; feedSeconds: number; ground: (x: number, z: number) => number}): CarrionVisit {
+export function carrionVisit(input: {id: string; flies: boolean; length: number; walk: number; from: {x: number; z: number; base: number}; spot: {x: number; z: number; base: number}; carcassLength: number; feedSeconds: number; ground: (x: number, z: number) => number; /** SCAVENGER CROWDS: its place in the crowd at the carcass (1: the first, or alone). */ place?: number}): CarrionVisit {
     const dx = input.spot.x - input.from.x;
     const dz = input.spot.z - input.from.z;
     const d = Math.max(Math.hypot(dx, dz), 0.01);
-    const towards = heading(dx, dz);
+    // (SCAVENGER CROWDS, app DECISIONS 650: the ones after the first round the carcass by the golden angle from the side
+    // it came in on, so no two feed on the same side; the first, or one alone, at its own side.)
+    const towards = heading(dx, dz) + ((input.place ?? 1) - 1) * GOLDEN_ANGLE;
     const stop = input.carcassLength * 0.5 + input.length * 0.45;
     const at = {x: input.spot.x - Math.sin(towards) * stop, z: input.spot.z - Math.cos(towards) * stop, yaw: towards};
     const pace = input.flies ? Math.max(input.walk * 6, 6) : Math.max(input.walk, 0.4);

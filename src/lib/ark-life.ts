@@ -225,6 +225,11 @@ export type ArkMealEncounter = {
      * (scene metres), its freshness (0–1) and age (steps of 1/96 Ark day). The scene plays it nose-down from there.
      */
     trail?: {x: number; z: number; fresh: number; age: number};
+    /**
+     * SCAVENGER CROWDS (AnimalDex `scavenger_crowds`, app DECISIONS 650): on a carrion meal at a large carcass, how many
+     * feed at it with this one, itself counted (2 to 12): its place round the carcass. Absent: alone, or the switch off.
+     */
+    crowd?: number;
 };
 
 /** `encounter` as the server writes it, checked: finite numbers only, else nothing (the scene falls back to its places). */
@@ -259,6 +264,8 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
     const fresh = finite(trail?.fresh);
     const age = finite(trail?.age);
     if (trail && fresh !== undefined && fresh >= 0 && fresh <= 1 && age !== undefined && age >= 0) out.trail = {x: trail.x as number, z: trail.z as number, fresh, age};
+    const crowd = finite(row.crowd);
+    if (crowd !== undefined && Number.isInteger(crowd) && crowd >= 2 && crowd <= 12) out.crowd = crowd;
     return out;
 }
 
