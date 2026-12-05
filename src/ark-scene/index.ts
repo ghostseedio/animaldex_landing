@@ -5475,6 +5475,7 @@ const walkOf = (slug: string): number => {
     /**
      * ANIMATIONS (the owner, 2026-12-05: the tiger at sea "kicking its legs", a wake): a paddling four-legged mammal's
      * wake, a ring off its chest at each foreleg's stroke (performance seconds), sized to it: rings left behind as it goes.
+     * (At sea, SEA-SURFACE's wake instead.)
      */
     const wakeRings: Array<{x: number; y: number; z: number; start: number; size: number}> = [];
 
@@ -8699,7 +8700,10 @@ const walkOf = (slug: string): number => {
                 const ahead = entry.length * 0.3;
                 const x = where.x + Math.sin(where.yaw) * ahead;
                 const z = where.z + Math.cos(where.yaw) * ahead;
-                wakeRings.push({x, y: waterTopAt(x, z), z, start: performance.now() / 1000, size: entry.length});
+                const sea = ARK_ENVIRONMENT.seaLevel.value;
+                const top = waterTopAt(x, z);
+                // (Over the open sea SEA-SURFACE's own wake is drawn (`surface-signs.ts`): the rings only in lakes, rivers and ponds.)
+                if (!(heightAt(x, z) < sea - 0.5 && top < sea + 0.02)) wakeRings.push({x, y: top, z, start: performance.now() / 1000, size: entry.length});
             }
             entry.paddleStroke = stroke;
         } else entry.paddleStroke = undefined;
