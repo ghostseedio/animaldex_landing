@@ -10274,8 +10274,11 @@ const walkOf = (slug: string): number => {
                 position.z += seated.z;
             }
             // (A still rig in a clip of its own, no gait under it and nothing fading: kept level on its feet through the clip.)
+            // (Not one whose rise is its own, the big cats' posed leap_swipe: kept level, its 1.6 m leap sank it into the
+            // ground by as much: coordinator 70, 2026-12-05.)
             if (rig && state && entry.seat) {
-                const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving ? rig.clips[state.now.name] : undefined;
+                const clipOwn = rig.clips[state.now.name] as (RigClipData & {rise?: number}) | undefined;
+                const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving && !(clipOwn?.rise && clipOwn.rise > 0) ? clipOwn : undefined;
                 position.y += seat.clipLift(entry, seatAs, rig.geometry, rig.grips, rig.data, rig.bones, clipNow ? clipRows(clipNow, state.now.phase)[0] : -1, s, dt);
             }
             matrix.compose(position, rotation, scale.set(s, s, s));
@@ -10374,7 +10377,10 @@ const walkOf = (slug: string): number => {
             const seatHeld = entry.seat;
             // (In a clip that leaves the ground by its nature, a hop, a bound, a pounce: its feet's rise is the clip's.)
             const seatLeaping = Boolean(rig && state && state.weight > 0.5 && SEAT_LEAP_CLIPS.test(state.now.name));
-            if (!steeredOff && (level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
+            // (A clip whose rise is its own, the big cats' posed leap_swipe: the seat holds what it had and does not chase the
+            // arc: it followed it and left the lion 0.4 m over the ground after it landed.)
+            const seatOwnRise = Boolean(rig && state && state.weight > 0.01 && ((rig.clips[state.now.name] as {rise?: number} | undefined)?.rise ?? 0) > 0);
+            if (!steeredOff && !seatOwnRise && (level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
                 const rigA = rig && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute) : null;
                 const rigB = rig && state ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute) : null;
                 const liveRow = rigA && rigA.getX(index) < -0.5 ? Math.round(-rigA.getX(index)) - 1 : -1;

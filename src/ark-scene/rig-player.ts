@@ -935,7 +935,7 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
     // ANIMATIONS (PC-FEEL for coordinator 70, 2026-12-05): a big cat's clamber up a leaning trunk and its leap and swipe,
     // posed from its skeleton (`locomotion/big-cat-pose.ts`), where its rig bakes neither. (`__arkPosedBigCat = false`: none.)
     if (!clips.clamber && !clips.leap_swipe && (globalThis as {__arkPosedBigCat?: boolean}).__arkPosedBigCat !== false) {
-        const cat = posedBigCatRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat);
+        const cat = posedBigCatRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array} : null);
         if (cat) {
             rowsData = cat.data;
             for (const clip of cat.clips) clips[clip.name] = clip as unknown as RigClipData;

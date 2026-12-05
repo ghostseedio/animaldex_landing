@@ -9,9 +9,10 @@ import path from "node:path";
 import test from "node:test";
 import {DataUtils, Matrix4, Vector3} from "three";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {BigCatPose, bigCatShaped, CLAMBER_PITCH_DEG, LEAP_AT, LEAP_RISE_H, posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
+import {BigCatPose, bigCatShaped, CLAMBER_FRAMES, CLAMBER_PITCH_DEG, LEAP_AT, LEAP_FRAMES, LEAP_RISE_H, posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
 
-const rigOf = (slug: string) => buildLocoRig(JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures", `${slug}.json`), "utf8")) as RawSkeleton);
+const rawOf = (slug: string) => JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures", `${slug}.json`), "utf8")) as RawSkeleton;
+const rigOf = (slug: string) => buildLocoRig(rawOf(slug));
 const at = (m: Matrix4) => new Vector3(m.elements[12], m.elements[13], m.elements[14]);
 const fresh = (pose: BigCatPose) => pose.rig.bones.map(() => new Matrix4());
 
@@ -65,4 +66,30 @@ test("the clips' rows and metadata", () => {
     assert.equal(leap.row, 3 + clamber.rows);
     assert.equal(out.data.length, own.length + (clamber.rows + leap.rows) * per);
     assert.ok(leap.name === "leap_swipe" && leap.rise > 0);
+});
+
+test("nothing under the ground (coordinator 70: the lion sank to its head in the crouch): no vertex below the ground in any leap frame, none into the bark in any clamber frame, the paws planted standing", () => {
+    for (const slug of ["african-lion", "cheetah"]) {
+        const raw = rawOf(slug);
+        const rig = buildLocoRig(raw);
+        const pose = new BigCatPose(rig, {positions: raw.positions, joints: raw.joints, weights: raw.weights});
+        const probe = new BigCatPose(rig, {positions: raw.positions, joints: raw.joints, weights: raw.weights});
+        const ground = pose.groundY;
+        const eps = 1e-4 * rig.height;
+        for (let k = 0; k <= LEAP_FRAMES; k++) {
+            const t = k / LEAP_FRAMES;
+            const w = pose.leap(t, fresh(pose));
+            const low = probe.lowestVertex(w);
+            assert.ok(low >= ground - eps, `${slug} leap ${t.toFixed(2)}: lowest ${((low - ground) / rig.height).toFixed(3)} heights`);
+            // (Standing, crouching, springing and landing: on the ground, not over it.)
+            if (t <= LEAP_AT.off || t >= LEAP_AT.down) assert.ok(low <= ground + 0.02 * rig.height, `${slug} leap ${t.toFixed(2)}: on the ground`);
+        }
+        for (let k = 0; k < CLAMBER_FRAMES; k++) {
+            const low = probe.lowestVertex(pose.clamber(k / CLAMBER_FRAMES, fresh(pose), false));
+            assert.ok(low >= ground - eps, `${slug} clamber ${k}: into the bark`);
+        }
+        // The crouch is its bent legs: the hips down a quarter of a leg height or more.
+        const y0 = rig.bones[rig.hips].restWorld.elements[13];
+        assert.ok(pose.leap(LEAP_AT.crouch, fresh(pose))[rig.hips].elements[13] - y0 < -0.25 * rig.legHeight, `${slug} crouches`);
+    }
 });

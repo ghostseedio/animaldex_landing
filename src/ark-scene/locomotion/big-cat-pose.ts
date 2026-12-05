@@ -47,8 +47,7 @@ export const LEAP_REAR_DEG = 65;
 export const LEAP_RISE_H = 1.7;
 /** Its phases (shares of the clip): crouch ends, take-off, swipe start and end, body level again (fore legs out first), touch-down, standing. Estimates. */
 export const LEAP_AT = {crouch: 0.22, off: 0.32, swipe0: 0.46, swipe1: 0.56, level: 0.68, down: 0.8, stand: 1} as const;
-/** The crouch (hip heights down) and the swiping paw's arc (degrees from straight down, + toward the head): overhead, then down across. */
-export const LEAP_CROUCH_H = 0.28;
+/** The swiping paw's arc (degrees from straight down, + toward the head): overhead, then down across. */
 /** The shares at its start and end eased from and back to its standing pose. */
 export const LEAP_EASE: readonly [number, number] = [0.08, 0.9];
 export const SWIPE_ARC: readonly [number, number] = [170, 70];
@@ -76,16 +75,25 @@ const AXIS = new Vector3();
 const Q = new Quaternion();
 const Q2 = new Quaternion();
 const TURN = new Matrix4();
+const INV = new Matrix4();
 const ROT = new Matrix4();
 const SCALE = new Vector3();
 
 type LegAngles = {upper: number; lower: number; foot: number};
+/** A rig's rest mesh as skinned: xyz a vertex, four texture bones and four weights a vertex. */
+export type BigCatSkin = {positions: ArrayLike<number>; joints: ArrayLike<number>; weights: ArrayLike<number>};
 
 /** The big cat's two posed moves: a pose (bone world matrices, mesh space) at any phase, and texture rows. */
 export class BigCatPose {
     readonly fwd: number;
 
-    constructor(readonly rig: LocoRig) {
+    private readonly inv: Matrix4[];
+    private readonly skinM: Matrix4[];
+
+    /** `skin`: the rest mesh (positions, four texture bones and weights a vertex): no vertex of it is posed under the ground. */
+    constructor(readonly rig: LocoRig, readonly skin: BigCatSkin | null = null) {
+        this.inv = rig.bones.map((bone) => bone.restWorld.clone().invert());
+        this.skinM = rig.bones.map(() => new Matrix4());
         const z = (end: string) => {
             const legs = rig.legs.filter((leg) => leg.end === end);
             return legs.reduce((sum, leg) => sum + leg.hip[2], 0) / Math.max(legs.length, 1);
@@ -94,7 +102,8 @@ export class BigCatPose {
     }
 
     /** One clamber cycle's pose at `phase` (0…1, a loop). */
-    clamber(phase: number, world: Matrix4[]): Matrix4[] {
+    /** (`onTrunk`: false leaves it unpitched, the trunk as its floor: for the gate that nothing goes into the bark.) */
+    clamber(phase: number, world: Matrix4[], onTrunk = true): Matrix4[] {
         const rig = this.rig;
         rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
         for (const leg of rig.legs) {
@@ -105,7 +114,10 @@ export class BigCatPose {
         // The tail hangs back down the trunk for balance (out behind, then the pitch turns it down).
         this.tailBack(world, 100);
         // The whole body pitched up about its hind feet.
-        this.pitchAll(world, CLAMBER_PITCH_DEG, this.hindFeet());
+        // Its lowest foot on the bark, then the whole body pitched up about its hind feet.
+        const lift = Math.max(this.groundY - this.lowestFoot(world), this.groundY - this.lowestVertex(world));
+        for (const m of world) m.elements[13] += lift;
+        if (onTrunk) this.pitchAll(world, CLAMBER_PITCH_DEG, this.hindFeet());
         return world;
     }
 
@@ -125,7 +137,7 @@ export class BigCatPose {
         for (const leg of rig.legs) {
             const hind = leg.end === "hind";
             let a: LegAngles;
-            if (t < LEAP_AT.crouch + 0.04) a = folded(hind, crouch);
+            if (t < LEAP_AT.crouch + 0.04) a = this.flat(leg, folded(hind, crouch));
             else if (t < LEAP_AT.off) {
                 const k = span(t, LEAP_AT.crouch + 0.04, LEAP_AT.off);
                 a = hind ? straight(lerp(20, -35, ease(k))) : straight(lerp(10, 110, ease(k)));
@@ -135,18 +147,75 @@ export class BigCatPose {
                 else if (leg.side === 1 && t >= LEAP_AT.swipe0 && t < LEAP_AT.swipe1 + 0.06) a = paw(lerp(SWIPE_ARC[0], SWIPE_ARC[1], swipe));
                 else if (leg.side === 1 && t < LEAP_AT.swipe0) a = paw(lerp(110, SWIPE_ARC[0], ease(span(t, LEAP_AT.off, LEAP_AT.swipe0))));
                 else a = straight(lerp(leg.side === 1 ? SWIPE_ARC[1] : 130, 25, ease(land)));
-            } else a = folded(hind, crouch);
+            } else a = this.flat(leg, folded(hind, crouch));
             this.aimLeg(world, leg, a);
         }
-        this.tailBack(world, lerp(95, 140, rise));
+        // (The tail held out level behind as the body rears: turned up by the rear, so it doesn't swing into the ground.)
+        this.tailBack(world, lerp(95, 140, rise) + LEAP_REAR_DEG * rear);
         // The body: reared about its hind feet (the hips as it flies), lowered in the crouch, lifted on the arc.
         this.pitchAll(world, LEAP_REAR_DEG * rear, t < LEAP_AT.off ? this.hindFeet() : this.hips());
-        const dy = -LEAP_CROUCH_H * h * crouch + LEAP_RISE_H * h * rise;
+        const dy = LEAP_RISE_H * h * rise;
         if (dy) for (const m of world) m.elements[13] += dy;
         // (Out of its standing pose and back into it: the clip starts and ends on the rest stance the idle plays from.)
         const home = t < LEAP_EASE[0] ? 1 - ease(t / LEAP_EASE[0]) : t > LEAP_EASE[1] ? ease((t - LEAP_EASE[1]) / (1 - LEAP_EASE[1])) : 0;
         if (home > 0) this.towardRest(world, home);
+        // Its feet on the ground (coordinator 70: the crouch sank it into the ground): on the ground, crouching, springing
+        // and landing, the body stands on its lowest foot (the crouch is its bent legs, never the body let down through
+        // them); in the air, no foot below the ground.
+        // (And nothing of it under the ground: its rump and tail as it rears, its chest as it lands.)
+        const grounded = t <= LEAP_AT.off || t >= LEAP_AT.down;
+        const foot = this.groundY - this.lowestFoot(world);
+        const lift = Math.max(grounded ? foot : Math.max(foot, 0), this.groundY - this.lowestVertex(world));
+        if (lift) for (const m of world) m.elements[13] += lift;
         return world;
+    }
+
+    /** The lowest point of its mesh as posed (its rest mesh skinned to `world`); +Infinity without a skin. */
+    lowestVertex(world: Matrix4[]): number {
+        const skin = this.skin;
+        if (!skin) return Infinity;
+        world.forEach((m, i) => this.skinM[i].multiplyMatrices(m, this.inv[i]));
+        let low = Infinity;
+        const n = skin.positions.length / 3;
+        for (let i = 0; i < n; i++) {
+            let y = 0;
+            for (let k = 0; k < 4; k++) {
+                const w = skin.weights[i * 4 + k];
+                if (!w) continue;
+                const e = this.skinM[skin.joints[i * 4 + k]].elements;
+                y += w * (e[1] * skin.positions[i * 3] + e[5] * skin.positions[i * 3 + 1] + e[9] * skin.positions[i * 3 + 2] + e[13]);
+            }
+            if (y < low) low = y;
+        }
+        return low;
+    }
+
+    /** A paw on the ground lies as it does standing (its toe's rest angle), not up on its toe tips. */
+    private flat(leg: LocoRig["legs"][number], a: LegAngles): LegAngles {
+        const toe = this.rig.below[leg.foot]?.find((b) => this.rig.bones[b].parent === leg.foot);
+        if (toe === undefined || leg.foot < 0) return a;
+        const d = at(this.rig.bones[toe].restWorld, B).sub(at(this.rig.bones[leg.foot].restWorld, A));
+        return {...a, foot: Math.atan2(this.fwd * d.z, -d.y) / DEG};
+    }
+
+    /** The ground under it at rest: its lowest foot's sole (mesh space y). */
+    get groundY(): number {
+        if (this.ground === null) this.ground = Math.min(...this.rig.legs.map((leg) => leg.contact[1]), this.lowestVertex(this.rig.bones.map((bone) => bone.restWorld.clone())));
+        return this.ground;
+    }
+    private ground: number | null = null;
+
+    /** Its lowest foot's sole as posed (each leg's rest contact carried by its foot bone). */
+    lowestFoot(world: Matrix4[]): number {
+        let low = Infinity;
+        for (const leg of this.rig.legs) {
+            const bone = leg.foot >= 0 ? leg.foot : leg.lower;
+            if (bone < 0) continue;
+            INV.copy(this.rig.bones[bone].restWorld).invert();
+            B.set(...leg.contact).applyMatrix4(INV).applyMatrix4(world[bone]);
+            low = Math.min(low, B.y);
+        }
+        return low;
     }
 
     /** Each bone `k` of the way back to its rest (0: as posed, 1: at rest): its place and its turn. */
@@ -223,8 +292,8 @@ const straight = (deg: number): LegAngles => ({upper: deg, lower: deg, foot: deg
 const paw = (deg: number): LegAngles => ({upper: deg, lower: deg, foot: deg - 60});
 /** A leg folded under the body by `k` (0 standing, 1 deep crouch): the hind's hock back, the fore's elbow back. */
 function folded(hind: boolean, k: number): LegAngles {
-    const upper = hind ? 35 * k : -25 * k;
-    const lower = hind ? -45 * k : 30 * k;
+    const upper = hind ? 60 * k : -45 * k;
+    const lower = hind ? -85 * k : 65 * k;
     return {upper, lower, foot: hind ? 20 * k : 0};
 }
 
@@ -262,10 +331,13 @@ export type PosedBigCatClip =
     | {name: "clamber"; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: number; stride: number; pass: true; posed: true; pitch: number}
     | {name: "leap_swipe"; row: number; rows: number; frames: number; loop: false; seconds: number; ground_speed: 0; pass: true; posed: true; rise: number; swipe: [number, number]};
 
-/** A big cat's clamber and leap_swipe rows appended after its own, and their clips; null for a rig that can't take them. */
-export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number): {data: Uint16Array; clips: PosedBigCatClip[]} | null {
+/**
+ * A big cat's clamber and leap_swipe rows appended after its own, and their clips; null for a rig that can't take them.
+ * `skin` (its rest mesh): no vertex under the ground in a leap frame, none into the bark in a clamber frame.
+ */
+export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number, skin: BigCatSkin | null = null): {data: Uint16Array; clips: PosedBigCatClip[]} | null {
     if (!bigCatShaped(slug, rig)) return null;
-    const pose = new BigCatPose(rig);
+    const pose = new BigCatPose(rig, skin);
     const per = bones * 12;
     const own = data.length / per;
     const climbRows = CLAMBER_FRAMES + 1;
