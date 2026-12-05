@@ -27,7 +27,7 @@ const ref = (u: Uniforms, name: string, type: string) => reference("value", type
  * A quad mesh standing in for `points`: the corners in `position`, the point's place in `aCentre`, and each of
  * `perPoint` (the Points' other attributes) under its own name, all per instance over the same arrays.
  */
-function quadsFor(points: Points, perPoint: string[]): Mesh {
+export function quadsFor(points: Points, perPoint: string[]): Mesh {
     const source = points.geometry;
     const geometry = new InstancedBufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));

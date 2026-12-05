@@ -8,6 +8,7 @@ import "@/ark-scene/gpu/webgpu/warm";
 import "@/ark-scene/gpu/webgpu/shadows";
 import "@/ark-scene/gpu/webgpu/ports/look/register";
 import "@/ark-scene/gpu/webgpu/ports/calls/register";
+import "@/ark-scene/gpu/webgpu/ports/effects/register";
 // Lane RIG-FIX: the animals' material (A1, A2, A6, A7, A10) and their planar and contact shadows (A4; ports/rig/README.md).
 import "@/ark-scene/gpu/webgpu/ports/rig/animal";
 import "@/ark-scene/gpu/webgpu/ports/rig/planar";

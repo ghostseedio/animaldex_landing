@@ -25,7 +25,7 @@ import {RIVER_BARS} from "@/ark-scene/islands/wild/fields";
 import {rillPaths, steamVents} from "@/ark-scene/islands/wild/crater";
 import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {fallsWaterMaterial} from "@/ark-scene/islands/falls-water";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuObject, gpuPort} from "@/ark-scene/gpu/ports";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {basaltDressing, cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
 
@@ -833,7 +833,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     mistGeometry.instanceCount = MIST[tier];
     const shared = {uFallsTime: time, uDaylight: ARK_DAYLIGHT, uSun: ARK_SUN, uGlint: ARK_GLINT, uWind: ARK_WIND};
     const mistUniforms = {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(strike.x, strike.y, strike.z)}, uWidth: {value: CURTAIN_BOTTOM}, uDensity: {value: wildV3() ? 0.3 : 0.24}, uVent: {value: 0}, uHug: {value: wildV3() ? 1 : 0}, ...shared};
-    const mistMaterial = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: mistUniforms, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
+    const mistMaterial = gpuPort("effects:falls-mist", new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: mistUniforms, transparent: true, depthWrite: false, blending: NormalBlending, fog: true}), {window: WINDOW});
     const mist = new Mesh(mistGeometry, mistMaterial);
     mist.name = "falls-mist";
     mist.frustumCulled = false;
@@ -850,7 +850,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
         for (let i = 0; i < seeds.length; i++) seeds[i] = hash(i + 3100 + k * 97);
         geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 4));
         geometry.instanceCount = VENT_PUFFS[tier];
-        const material = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.32}, uVent: {value: 1}, uHug: {value: 0}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
+        const material = gpuPort("effects:falls-mist", new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.32}, uVent: {value: 1}, uHug: {value: 0}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true}), {window: WINDOW});
         const mesh = new Mesh(geometry, material);
         mesh.name = `crater-vent-${k}`;
         mesh.frustumCulled = false;
@@ -881,7 +881,8 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
         const fov = (camera as PerspectiveCamera).fov ?? 50;
         sprayUniforms.uPixel.value = renderer.getDrawingBufferSize(buffer).y / (2 * Math.tan((fov * Math.PI) / 360));
     };
-    group.add(spray);
+    // (WebGPU: its droplets as screen-facing quads, `gpu/webgpu/ports/effects/falls.ts`; the Points kept for the tier and stats.)
+    group.add(gpuObject<Points, Mesh>("effects:falls-spray", spray, {window: WINDOW}));
 
     const meshes = [rock, ferns, water, pool, stones, mist, spray, ...(bars ? [bars] : [])];
     const triangles = () => {
