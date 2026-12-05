@@ -5104,6 +5104,12 @@
       "credits": "Sound credits",
       "empty": "No sounds heard yet."
     },
+    "fullscreen": {
+      "label": "Full screen",
+      "hint": "The Ark alone on your screen (Esc to leave).",
+      "exit": "Exit full screen",
+      "homeHint": "For true full screen on an iPhone: Share, then Add to Home Screen."
+    },
     "a11y": {
       "scene": "The Ark in 3D. Arrow keys move the view, plus and minus zoom, Escape closes a card. The list of who is aboard follows.",
       "list": "Every species aboard, by region",

@@ -657,6 +657,12 @@
             "credits": "Créditos de som",
             "empty": "Nenhum som ouvido ainda."
         },
+        "fullscreen": {
+            "label": "Tela cheia",
+            "hint": "Só a Arca na sua tela (Esc para sair).",
+            "exit": "Sair da tela cheia",
+            "homeHint": "Para tela cheia de verdade no iPhone: Compartilhar e depois Adicionar à Tela de Início."
+        },
         "a11y": {
             "scene": "A Ark em 3D. As setas movem a visão, mais e menos dão zoom, Esc fecha um cartão. Em seguida vem a lista de quem está a bordo.",
             "list": "Todas as espécies a bordo, por região",

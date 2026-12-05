@@ -657,6 +657,12 @@
             "credits": "Äänien tekijät",
             "empty": "Ääniä ei ole vielä kuulunut."
         },
+        "fullscreen": {
+            "label": "Koko näyttö",
+            "hint": "Vain Arkki näytölläsi (Esc poistuu).",
+            "exit": "Poistu koko näytöstä",
+            "homeHint": "Aitoon koko näyttöön iPhonessa: Jaa ja sitten Lisää Koti-valikkoon."
+        },
         "a11y": {
             "scene": "Ark 3D:nä. Nuolinäppäimet liikuttavat näkymää, plus ja miinus zoomaavat, Escape sulkee kortin. Seuraavaksi tulee luettelo kyydissä olevista.",
             "list": "Kaikki kyydissä olevat lajit alueittain",

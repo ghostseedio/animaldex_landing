@@ -441,6 +441,8 @@ export type ArkWords = {
      * (`control/hud.ts` HUD_WORDS, `scene-watch.ts` REMOTE_WORDS) in the reader's language; optional: an older bundle
      * lacks them, and English is said. */
     photoMode?: import("@/app/[locale]/(composited)/ark/ark-photo-mode").ArkPhotoWordsIn;
+    /** Full screen (owner via coordinator 70, 12-05): the toolbar's button, and on an iPhone the Add to Home Screen hint. */
+    fullscreen?: {label: string; hint: string; exit: string; homeHint: string};
     clip?: Partial<import("@/app/[locale]/(composited)/ark/ark-moment-clip-button").ArkMomentClipWords>;
     proOffer?: Partial<Record<string, string>>;
     steer?: Record<string, unknown>;

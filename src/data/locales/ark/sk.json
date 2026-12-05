@@ -657,6 +657,12 @@
             "credits": "Autori zvukov",
             "empty": "Zatiaľ nezazneli žiadne zvuky."
         },
+        "fullscreen": {
+            "label": "Celá obrazovka",
+            "hint": "Len Archa na celej obrazovke (Esc na odchod).",
+            "exit": "Ukončiť celú obrazovku",
+            "homeHint": "Skutočne celá obrazovka na iPhone: Zdieľať a potom Pridať na plochu."
+        },
         "a11y": {
             "scene": "Ark v 3D. Šípky posúvajú pohľad, plus a mínus približujú a vzďaľujú, Escape zatvorí kartu. Nasleduje zoznam toho, kto je na palube.",
             "list": "Všetky druhy na palube podľa oblastí",

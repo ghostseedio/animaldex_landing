@@ -31,7 +31,18 @@ type Props = {
     lines?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
     /** Lane LOOK photo mode's camera (P on a keyboard); null: not ready. */
     photo?: {onOpen: () => void; label?: string; hint?: string} | null;
+    /** Full screen (owner via coordinator 70, 12-05): the Ark alone on the screen; null: none (the apps' embeds are full already). */
+    fullscreen?: {on: boolean; onToggle: () => void; label: string; hint: string} | null;
 };
+
+function FullscreenIcon({on}: {on: boolean}) {
+    // Four corners out (enter) or in (leave).
+    return (
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
+        </svg>
+    );
+}
 
 function CameraIcon() {
     return (
@@ -100,7 +111,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
     );
 }
 
-export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null}: Props) {
+export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null, fullscreen = null}: Props) {
     return (
         <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
             {islands ? (
@@ -134,6 +145,13 @@ export function ArkWorldTools({words, locale, islands, lite, sound, lines = null
                     <span className="inline-flex" data-testid="ark-photo-open">
                         <IconSwitch on={false} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onClick={photo.onOpen}>
                             <CameraIcon />
+                        </IconSwitch>
+                    </span>
+                ) : null}
+                {fullscreen ? (
+                    <span className="inline-flex" data-testid="ark-fullscreen">
+                        <IconSwitch on={fullscreen.on} label={fullscreen.label} hint={fullscreen.hint} onClick={fullscreen.onToggle}>
+                            <FullscreenIcon on={fullscreen.on} />
                         </IconSwitch>
                     </span>
                 ) : null}

@@ -657,6 +657,12 @@
             "credits": "Autoři zvuků",
             "empty": "Zatím nezazněly žádné zvuky."
         },
+        "fullscreen": {
+            "label": "Celá obrazovka",
+            "hint": "Jen Archa na celé obrazovce (Esc pro odchod).",
+            "exit": "Ukončit celou obrazovku",
+            "homeHint": "Skutečně celá obrazovka na iPhonu: Sdílet a pak Přidat na plochu."
+        },
         "a11y": {
             "scene": "Ark ve 3D. Šipky posouvají pohled, plus a minus přibližují a oddalují, Escape zavře kartu. Následuje seznam toho, kdo je na palubě.",
             "list": "Všechny druhy na palubě podle oblastí",

@@ -657,6 +657,12 @@
             "credits": "Kredito ng mga tunog",
             "empty": "Wala pang narinig na tunog."
         },
+        "fullscreen": {
+            "label": "Full screen",
+            "hint": "Ang Arka lang sa screen mo (Esc para lumabas).",
+            "exit": "Lumabas sa full screen",
+            "homeHint": "Para sa tunay na full screen sa iPhone: Ibahagi, pagkatapos Idagdag sa Home Screen."
+        },
         "a11y": {
             "scene": "Ang Ark sa 3D. Iginagalaw ng arrow keys ang view, nag-zo-zoom ang plus at minus, isinasara ng Escape ang card. Kasunod ang listahan ng nakasakay.",
             "list": "Bawat species na nakasakay, ayon sa rehiyon",

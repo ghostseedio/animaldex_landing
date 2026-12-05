@@ -657,6 +657,12 @@
             "credits": "Shukrani za sauti",
             "empty": "Bado hakuna sauti iliyosikika."
         },
+        "fullscreen": {
+            "label": "Skrini nzima",
+            "hint": "Safina pekee kwenye skrini yako (Esc kutoka).",
+            "exit": "Ondoka kwenye skrini nzima",
+            "homeHint": "Kwa skrini nzima halisi kwenye iPhone: Shiriki, kisha Ongeza kwenye Skrini ya Nyumbani."
+        },
         "a11y": {
             "scene": "Ark kwa 3D. Vitufe vya mishale vinasogeza mwonekano, kujumlisha na kutoa vinakuza, Escape hufunga kadi. Orodha ya walio ndani inafuata.",
             "list": "Kila spishi iliyo ndani, kwa eneo",

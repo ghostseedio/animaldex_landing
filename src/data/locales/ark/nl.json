@@ -657,6 +657,12 @@
             "credits": "Geluidsbronnen",
             "empty": "Nog geen geluiden gehoord."
         },
+        "fullscreen": {
+            "label": "Volledig scherm",
+            "hint": "Alleen de Ark op je scherm (Esc om te verlaten).",
+            "exit": "Volledig scherm verlaten",
+            "homeHint": "Voor echt volledig scherm op een iPhone: Deel en daarna Zet op beginscherm."
+        },
         "a11y": {
             "scene": "De Ark in 3D. Pijltjestoetsen verplaatsen het beeld, plus en min zoomen, Escape sluit een kaart. Daarna volgt de lijst van wie er aan boord is.",
             "list": "Elke soort aan boord, per regio",

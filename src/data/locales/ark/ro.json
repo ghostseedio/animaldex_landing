@@ -657,6 +657,12 @@
             "credits": "Credite pentru sunete",
             "empty": "Încă nu s-a auzit niciun sunet."
         },
+        "fullscreen": {
+            "label": "Ecran complet",
+            "hint": "Doar Arca pe ecranul tău (Esc pentru ieșire).",
+            "exit": "Ieși din ecran complet",
+            "homeHint": "Pentru ecran complet adevărat pe iPhone: Partajează, apoi Adaugă pe ecranul principal."
+        },
         "a11y": {
             "scene": "Ark în 3D. Săgețile mută vederea, plus și minus fac zoom, Escape închide un card. Urmează lista celor de la bord.",
             "list": "Toate speciile de la bord, pe regiuni",

@@ -657,6 +657,12 @@
             "credits": "Lydkreditering",
             "empty": "Ingen lyder hørt ennå."
         },
+        "fullscreen": {
+            "label": "Fullskjerm",
+            "hint": "Bare Arken på skjermen din (Esc for å gå ut).",
+            "exit": "Avslutt fullskjerm",
+            "homeHint": "For ekte fullskjerm på iPhone: Del, og deretter Legg til på Hjem-skjerm."
+        },
         "a11y": {
             "scene": "Ark i 3D. Piltastene flytter visningen, pluss og minus zoomer, Escape lukker et kort. Deretter følger listen over hvem som er om bord.",
             "list": "Hver art om bord, etter region",
