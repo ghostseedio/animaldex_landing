@@ -475,7 +475,7 @@ import {whineHz} from "@/lib/ark-whine";
 import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behaviours";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
-import {arkBloodOn} from "@/ark-scene/blood-setting";
+import {arkBloodOn, bloodFresh} from "@/ark-scene/blood-setting";
 import {matingFamilyOf, mountLiftOf} from "@/ark-scene/mating-acts";
 import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import type {BiteSpot} from "@/ark-scene/subdue";
@@ -14317,12 +14317,14 @@ const walkOf = (slug: string): number => {
     const preyWhy = new Map<string, string>();
     /** PC-FEEL catch coherence: practice's catches, dead for that practice only (by id), their bodies' stand-ins. */
     const practiceDead = new Map<string, Entry>();
+    /** When each practice catch was made (s, the scene's clock): its blood's age, `bloodFresh`. */
+    const practiceKilledAt = new Map<string, number>();
     /**
      * Practice's carcass laid down (coordinator 70, 12-05: "sample the ground under its whole body, pitch and roll it to
      * the slope"): on its side, on the ground as it slopes under its length and its depth lying (back to hooves, about 0.4
      * of its length; its drawn height is not known until it is drawn), `groundedCarcass`; afloat in water.
      */
-    const layCarcass = (ghost: Entry, carcass: {x: number; z: number; yaw: number; lying: number}, blood: {amount: number; bite: BiteSpot} | null = null) => {
+    const layCarcass = (ghost: Entry, carcass: {x: number; z: number; yaw: number; lying: number}, blood: {amount: number; bite: BiteSpot; fresh?: number} | null = null) => {
         const top = waterTopAt(carcass.x, carcass.z);
         const wet = top > heightAt(carcass.x, carcass.z) + 0.05;
         const lie = groundedCarcass(carcass, ghost.length, 0.4 * ghost.length, (x, z) => Math.max(heightAt(x, z), -0.3));
@@ -14344,10 +14346,10 @@ const walkOf = (slug: string): number => {
         const at = prey.middle ?? hunter.middle ?? middleNow(prey);
         if (at) liveliness.strikeSound({x: at.x, y: at.y, z: at.z}, strikeAnimal(prey), strikeAnimal(hunter));
     };
-    const practiceBlood = (prey: MealSide, subdue: {bite: BiteSpot}): {amount: number; bite: BiteSpot} | null => {
+    const practiceBlood = (prey: MealSide, subdue: {bite: BiteSpot}): {amount: number; bite: BiteSpot; fresh: number} | null => {
         const plan = prey.plan ?? "";
         if (plan === "arthropod" || plan === "fish" || prey.length < 0.12) return null;
-        return {amount: 1, bite: subdue.bite === "none" ? "neck" : subdue.bite};
+        return {amount: 1, bite: subdue.bite === "none" ? "neck" : subdue.bite, fresh: 1};
     };
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
@@ -14398,10 +14400,14 @@ const walkOf = (slug: string): number => {
     /** Practice's kills' stains under them (the owner, 12-05: blood always shows), where its blood mark shows. */
     const practiceTraces = (): TraceDraw[] => {
         const out: TraceDraw[] = [];
+        const now = worldMs() / 1000;
         practiceDead.forEach((ghost, id) => {
             const act = ghost.act;
             if (!act?.blood) return;
-            out.push({key: `practice:${id}`, x: act.x, y: Math.max(heightAt(act.x, act.z), 0), z: act.z, kind: "none", flattened: false, size: Math.max(ghost.length * 0.9, 0.25), amount: 1, alpha: 1, seed: id, stain: 1});
+            // (Fresh red at the kill, darkening over two minutes: the mark on its coat and the stain under it alike.)
+            const fresh = bloodFresh(now - (practiceKilledAt.get(id) ?? now));
+            act.blood = {...act.blood, fresh};
+            out.push({key: `practice:${id}`, x: act.x, y: Math.max(heightAt(act.x, act.z), 0), z: act.z, kind: "none", flattened: false, size: Math.max(ghost.length * 0.9, 0.25), amount: 1, alpha: 1, seed: id, stain: 1, bloodFresh: fresh});
         });
         return out;
     };
@@ -18202,15 +18208,21 @@ const walkOf = (slug: string): number => {
             // (`practiceCarcass`'s feed spot, the room's approach).)
             const at = puppet?.id === hunterId ? puppet.at() : null;
             const from = at ?? {x: there.x - Math.sin(e.place.yaw ?? 0), z: there.z - Math.cos(e.place.yaw ?? 0), yaw: e.place.yaw ?? 0};
-            const {carcass, feed} = practiceCarcass(from, {x: there.x, z: there.z}, mouthOfModel(me) ?? null, me.length);
+            const laid = practiceCarcass(from, {x: there.x, z: there.z}, mouthOfModel(me) ?? null, me.length);
+            const {carcass} = laid;
+            // (A raptor stands on its kill, talons in it, a little back of its middle, to mantle and tear: the engine's own
+            // mantle_pin grip, `meal-acts.ts` subdueGrip. The coordinator, 12-05: "the bird stands ON or astride the kill".)
+            const mantle = plan.subdue.method === "mantle_pin";
+            const feed = mantle ? {x: carcass.x - Math.sin(laid.feed.yaw) * me.length * 0.12, z: carcass.z - Math.cos(laid.feed.yaw) * me.length * 0.12, yaw: laid.feed.yaw} : laid.feed;
             const ghost = Object.assign(newEntry(e.animal, {...e.place, x: carcass.x, z: carcass.z}, null), {ghost: true});
             ghost.leader = null;
             layCarcass(ghost, carcass, arkBloodOn() ? practiceBlood(preySide, plan.subdue) : null);
             mealGhosts = [...mealGhosts, ghost];
             e.held = true;
             practiceDead.set(preyId, ghost);
+            practiceKilledAt.set(preyId, worldMs() / 1000);
             if (process.env.NODE_ENV !== "production") (window as unknown as {__arkMealAt?: unknown}).__arkMealAt = {from, carcass: ghost.act, feed, lengths: [me.length, ghost.length]};
-            return {seconds: plan.feedSeconds, feed, mantle: plan.subdue.method === "mantle_pin"};
+            return {seconds: plan.feedSeconds, feed, mantle};
         },
         practiceCarcassAtMouth: (preyId: string, hunterId: string) => {
             const ghost = practiceDead.get(preyId);
@@ -18229,6 +18241,7 @@ const walkOf = (slug: string): number => {
                 if (alive) alive.held = false;
             });
             practiceDead.clear();
+            practiceKilledAt.clear();
         },
         // resume12 (guidance while steering): who threatens it, who it could court, by the engine's own rules.
         // (PC-FEEL egg raids, owner 12-04: the nearest clutch a steered hunter may raid: laid eggs at a placed nest of a kind

@@ -84,7 +84,7 @@ test("practice: it eats its catch for the engine's feed, after the catch moment;
 test("the scene: a practice catch held (not drawn, no one's prey), its body laid down; all back when practice stops", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,2600}e\.held = true;[\s\S]{0,600}return \{seconds: plan\.feedSeconds, feed, mantle: plan\.subdue\.method === "mantle_pin"\};/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,3400}e\.held = true;[\s\S]{0,600}return \{seconds: plan\.feedSeconds, feed, mantle\};/);
     assert.match(scene, /practiceCaughtClear: \(\) => \{[\s\S]{0,300}alive\.held = false;/);
     assert.match(panel, /handle\.practiceCaught\?\.\(preyId, animal\.id\)[\s\S]{0,120}room\.eatCatch\(preyId, meal\.seconds/);
     assert.equal(panel.match(/practiceCaughtClear\?\.\(\)/g)?.length, 2, "on Stop and on leaving the page");
@@ -148,7 +148,7 @@ test("practice: after the catch it walks up to its kill and turns to face it, th
 test("the page lays practice's carcass where it fell, grounded, and hands the room its feed spot; stuck, at its mouth", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}practiceCarcass\(from, \{x: there\.x, z: there\.z\}[\s\S]{0,400}layCarcass\(ghost, carcass, arkBloodOn\(\) \? practiceBlood\(preySide, plan\.subdue\) : null\);/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}practiceCarcass\(from, \{x: there\.x, z: there\.z\}[\s\S]{0,900}layCarcass\(ghost, carcass, arkBloodOn\(\) \? practiceBlood\(preySide, plan\.subdue\) : null\);/);
     assert.match(scene, /const layCarcass = [\s\S]{0,400}groundedCarcass\(carcass, ghost\.length, 0\.4 \* ghost\.length/);
     assert.match(scene, /practiceCarcassAtMouth: [\s\S]{0,700}layCarcass\(ghost, practiceCarcass\(at, fell/);
     assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed, \{mantle: meal\.mantle === true\}\)/);
@@ -226,8 +226,9 @@ test("practice: blood on the kill (always on): the scene lays the bite mark on i
     const src = readFileSync("src/ark-scene/index.ts", "utf8");
     assert.match(src, /layCarcass\(ghost, carcass, arkBloodOn\(\) \? practiceBlood\(preySide, plan\.subdue\) : null\)/);
     assert.match(src, /practiceDead\.size \? practiceTraces\(\) : \[\]/);
-    assert.match(src, /stain: 1\}\);/);
-    assert.match(src, /mantle: plan\.subdue\.method === "mantle_pin"/);
+    assert.match(src, /stain: 1, bloodFresh: fresh\}\);/);
+    assert.match(src, /const fresh = bloodFresh\(now - \(practiceKilledAt\.get\(id\) \?\? now\)\);\s*act\.blood = \{\.\.\.act\.blood, fresh\};/);
+    assert.match(src, /const mantle = plan\.subdue\.method === "mantle_pin";[\s\S]{0,300}carcass\.x - Math\.sin\(laid\.feed\.yaw\) \* me\.length \* 0\.12/);
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
     assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed, \{mantle: meal\.mantle === true\}\)/);
 });
@@ -271,4 +272,93 @@ test("practice: a big cat whose rig bakes feed_lie (no feed clip, de0b2f070) lie
         if (r.eating !== null) clip = f.clips?.[0];
     }
     assert.equal(clip, "feed_lie");
+});
+
+test("blood reads at a normal distance: fresh red at the kill, darkening over two minutes; the mark up to 9% of the body; the stain 0.8 opaque", async () => {
+    const {bloodFresh, BLOOD_DRIES_S, BLOOD_FRESH_HEX} = await import("@/ark-scene/blood-setting");
+    assert.equal(bloodFresh(0), 1);
+    assert.equal(bloodFresh(30), 1);
+    assert.ok(bloodFresh(75) > 0.4 && bloodFresh(75) < 0.6);
+    assert.equal(bloodFresh(BLOOD_DRIES_S), 0);
+    assert.equal(bloodFresh(600), 0);
+    assert.ok(((BLOOD_FRESH_HEX >> 16) & 0xff) > 0x90, "a fresh red");
+    const marks = readFileSync("src/ark-scene/blood-marks.ts", "utf8");
+    assert.match(marks, /const cap = length \* 0\.09;/);
+    assert.match(marks, /\.lerp\(FRESH, Math\.min\(Math\.max\(blood\.fresh \?\? 0, 0\), 1\)\)/);
+    const traces = readFileSync("src/ark-scene/meal-traces.ts", "utf8");
+    assert.match(traces, /const STAIN_OPACITY = 0\.8;/);
+    assert.match(traces, /this\.stains\.setColorAt\(ns, this\.stainColor\.copy\(STAIN_DRIED\)\.lerp\(STAIN_FRESH/);
+    // (Engine kills too: the subdue's mark fresh, the meal's mark by its age, the live stain by its age.)
+    const acts = readFileSync("src/ark-scene/meal-acts.ts", "utf8");
+    assert.match(acts, /bite: m === "pull_down" \? "rump" : "neck", fresh: 1\}/);
+    assert.match(acts, /fresh: bloodFresh\(u\)\}\}/);
+    assert.match(readFileSync("src/ark-scene/live-meals.ts", "utf8"), /\{stain, bloodFresh: bloodFresh\(u\)\}/);
+});
+
+test("practice auto-eat: steered off its kill part eaten, walked back by it and still half a second, it eats on from where it left off; not once all eaten", async () => {
+    const {AUTO_EAT_STILL_MS} = await import("@/ark-practice/room");
+    const {r} = caughtRoom();
+    let t = 1e5;
+    const step = (input = NO_INPUT) => r.step(input, 1 / 60, (t += 1000 / 60));
+    step();
+    const feed = {x: (r as unknown as {mover: {x: number}}).mover.x, z: 0, yaw: Math.PI / 2};
+    r.eatCatch("prey-1", 20, t, feed);
+    for (let i = 0; i < 60 * 8; i++) step();
+    const was = r.eating!;
+    assert.ok(was > 0.2, `eating ${was}`);
+    // (Steered off 3 m, then back.)
+    for (let i = 0; i < 40; i++) step({...NO_INPUT, dirX: -1, amount: 1});
+    assert.equal(r.eating, null);
+    assert.ok(r.leftover && Math.abs(r.leftover.share - was) < 0.05, JSON.stringify(r.leftover));
+    for (let i = 0; i < 40; i++) step({...NO_INPUT, dirX: 1, amount: 1});
+    // (Still: not before half a second.)
+    for (let i = 0; i < Math.floor((AUTO_EAT_STILL_MS / 1000) * 60) - 5; i++) step();
+    assert.equal(r.eating, null, "not yet");
+    for (let i = 0; i < 20; i++) step();
+    assert.equal(r.huntLine, "Eating");
+    // (It turns to face its kill, then eats.)
+    for (let i = 0; i < 60 * 6 && r.eating === null; i++) step();
+    assert.ok(r.eating !== null && r.eating >= was - 0.01, `eats on from ${was}: ${r.eating}`);
+    // (Eaten to the end: no leftover, never again.)
+    for (let i = 0; i < 60 * 20; i++) step();
+    assert.equal(r.eating, null);
+    assert.equal(r.leftover, null);
+    for (let i = 0; i < 60; i++) step();
+    assert.equal(r.eating, null);
+});
+
+test("practice auto-strike: a prey it eats right by it is struck by itself, its kind's strike (cat on a mouse, heron on a fish, frog on a cricket, croc at a length); not steered away, not too far; a miss waits", async () => {
+    const {strikeRange, AUTO_STRIKE_COOLDOWN_MS} = await import("@/ark-practice/hunt");
+    const run = (slug: string, prey: {id: string; name: string; length: number; flight: number}, at: () => {x: number; z: number}, input = NO_INPUT, seconds = 3) => {
+        const r = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000a1", slug, zone: "grassland", area: null}, start: {x: 0, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+        r.setClips((n) => ["idle", "walk", "run", "pounce", "bite", "eat", "strike"].includes(n));
+        let caught = 0;
+        r.onCaught = () => caught++;
+        let t = 0;
+        r.setPrey(prey, at);
+        const lines: string[] = [];
+        for (let i = 0; i < 60 * seconds && !caught; i++) {
+            r.step(input, 1 / 60, (t += 1000 / 60));
+            if (r.huntLine && lines.at(-1) !== r.huntLine) lines.push(r.huntLine);
+        }
+        return {caught, lines};
+    };
+    for (const [slug, prey, d] of [["wildcat", {id: "m", name: "House Mouse", length: 0.08, flight: 1.5}, 0.6], ["grey-heron", {id: "f", name: "Roach", length: 0.2, flight: 1}, 0.5], ["common-frog", {id: "i", name: "Cricket", length: 0.02, flight: 0.3}, 0.09], ["nile-crocodile", {id: "z", name: "Impala", length: 1.3, flight: 8}, 0.85]] as const) {
+        const {caught, lines} = run(slug, prey, () => ({x: d, z: 0}));
+        assert.equal(caught, 1, `${slug}: ${lines.join(" | ")}`);
+        assert.equal(lines[0], "Strike!", slug);
+    }
+    // (Too far for a strike: nothing by itself, Hunt is the player's.)
+    assert.deepEqual(run("bengal-tiger", {id: "d", name: "Chital", length: 1.3, flight: 12}, () => ({x: 6, z: 0})).lines, []);
+    // (Steered away from it: no strike.)
+    assert.deepEqual(run("wildcat", {id: "m", name: "House Mouse", length: 0.08, flight: 1.5}, () => ({x: 0.6, z: 0}), {...NO_INPUT, dirX: -1, amount: 1}, 1).lines, []);
+    // (A mouse that is off at once: a miss, then it waits before striking again.)
+    // (It bolts at the strike: one look at it by it, then it is off out of reach.)
+    let looks = 0;
+    const missed = run("wildcat", {id: "m", name: "House Mouse", length: 0.08, flight: 1.5}, () => ({x: looks++ < 1 ? 0.6 : 20, z: 0}), NO_INPUT, 2);
+    assert.equal(missed.caught, 0);
+    assert.ok(missed.lines.includes("Strike!") && missed.lines.some((l) => /got away/.test(l)), missed.lines.join(" | "));
+    assert.ok(AUTO_STRIKE_COOLDOWN_MS >= 3000);
+    assert.ok(strikeRange("stalk", "bengal-tiger", 1.95) < 2 && strikeRange("wade", "grey-heron", 0.84) < 0.6);
+    assert.ok(strikeRange("ambush", "veiled-chameleon", 0.3) >= 0.6, "a chameleon's tongue, twice its body");
 });

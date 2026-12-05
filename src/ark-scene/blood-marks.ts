@@ -6,6 +6,7 @@
  */
 import {type BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3} from "three";
 import type {BiteSpot} from "@/ark-scene/subdue";
+import {BLOOD_FRESH_HEX} from "@/ark-scene/blood-setting";
 
 const MAX = 48;
 
@@ -50,8 +51,9 @@ function measureSlice(geometry: BufferGeometry, bite: BiteSpot): Slice | null {
     return {z, cx: (minX + maxX) / 2, cy: y0, top, left: minX, right: maxX, wide, high: Math.max(top - y0, wide * 0.5) * 2};
 }
 
-/** Dark, dried red (a documentary's, never bright). */
+/** Dark, dried red; a fresh mark starts at `BLOOD_FRESH_HEX` and darkens to these (`bloodFresh`). */
 const TINTS = [0x5e0d0a, 0x4f0b09, 0x661410];
+const FRESH = new Color(BLOOD_FRESH_HEX);
 
 export class BloodMarks {
     readonly mesh: InstancedMesh;
@@ -94,7 +96,7 @@ export class BloodMarks {
      * ahead): on the coat at the bite (the neck's or the rump's cross-section, measured from the model), on whichever
      * side faces up now (its top standing, its flank lying), sized by that cross-section and how far come (`amount`).
      */
-    add(matrix: Matrix4, geometry: BufferGeometry, s: number, blood: {amount: number; bite: BiteSpot}, seed: number): void {
+    add(matrix: Matrix4, geometry: BufferGeometry, s: number, blood: {amount: number; bite: BiteSpot; /** 1 fresh … 0 dried (`bloodFresh`); absent: dried. */ fresh?: number}, seed: number): void {
         if (this.n >= MAX || blood.bite === "none" || blood.amount <= 0.01) return;
         const slice = this.sliceOf(geometry, blood.bite);
         if (!slice) return;
@@ -111,13 +113,15 @@ export class BloodMarks {
         // in its head, and the blot was a red ball half its head's size. Scaled to the body: at most 5% of its length, and
         // less on a small one (half that under half a metre), so a rabbit's is a fleck and a deer's a patch, not a hole.)
         const length = geometry.boundingBox ? (geometry.boundingBox.max.z - geometry.boundingBox.min.z) * s : Infinity;
-        const cap = length * 0.05 * Math.min(Math.max(length, 0.5), 1);
+        // (The owner, 12-05: "no blood" on a buzzard's rabbit at a normal distance: up to 9% of its length now, a rabbit's
+        // a patch of about 7 cm, still flat on the coat, never a ball.)
+        const cap = length * 0.09;
         const r = Math.min(Math.min(slice.wide, slice.high) * s * 0.42, cap) * (0.45 + 0.55 * Math.min(blood.amount, 1));
         this.q.setFromAxisAngle(new Vector3(0, 1, 0), (seed % 628) / 100);
         this.s.set(r * 1.2, r * 0.25, r);
         this.m.compose(this.world, this.q, this.s);
         this.mesh.setMatrixAt(this.n, this.m);
-        this.mesh.setColorAt(this.n, this.color.setHex(TINTS[seed % TINTS.length]));
+        this.mesh.setColorAt(this.n, this.color.setHex(TINTS[seed % TINTS.length]).lerp(FRESH, Math.min(Math.max(blood.fresh ?? 0, 0), 1)));
         this.n++;
     }
 

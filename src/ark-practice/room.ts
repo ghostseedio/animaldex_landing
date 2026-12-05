@@ -44,7 +44,7 @@ import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
-import {catchDistance, huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {AUTO_STRIKE_COOLDOWN_MS, catchDistance, huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, strikeRange, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {REACH_WORDS, swipeReachOf} from "@/ark-control/hunt-reach";
 import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
@@ -207,7 +207,22 @@ export type PracticeMeal = {
     mantle?: boolean;
     /** A flyer's: when it came down at its kill (ms), its walk up timed from there; null: not down yet. */
     landed?: number | null;
+    /** How much of it was eaten before this meal began (0–1): a meal taken up again (`autoEat`) goes on from there. */
+    base?: number;
 };
+
+/** What is left of a meal to eat (s): its whole feed less what was eaten before it began. */
+function mealRest(meal: PracticeMeal): number {
+    return meal.seconds * (1 - (meal.base ?? 0));
+}
+
+/** Its own kill left part eaten: walked back to, it eats on (`autoEat`). */
+export type PracticeLeftover = {preyId: string; seconds: number; feed: {x: number; z: number; yaw: number} | null; share: number};
+
+/** Within this of its kill's spot (m, and a third of its length) and still for `AUTO_EAT_STILL_MS`, it eats on by itself. */
+export const AUTO_EAT_M = 0.6;
+/** Still this long (ms) by its kill: it eats (the owner 12-05: "when I walk near the catch, can it automatically start eating it"). */
+export const AUTO_EAT_STILL_MS = 500;
 
 /** At most this long (ms) walking up to its kill before it eats where it is. */
 export const MEAL_APPROACH_MS = 6000;
@@ -965,6 +980,10 @@ export class PracticeRoom {
         if (this.hunt) input = this.huntInput(input, now);
         else if (this.raid) input = this.raidInput(input, now);
         else if (this.meal && !this.meal.ready && now >= this.meal.from) input = this.mealApproach(input, now, dt);
+        else if (!this.meal) {
+            this.autoEat(input, now);
+            if (!this.meal) input = this.autoStrike(input, now);
+        }
         else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
         // (PC-FEEL item 4: F in the air flies it to the nearest branch in reach and down onto it; SURFACES' `takeBranch`
         // perches it there.)
@@ -2212,15 +2231,17 @@ export class PracticeRoom {
         if (meal && meal.started === null && meal.ready && !this.active && now >= meal.from) {
             meal.started = now;
             if (this.feedShow) {
-                // (A raptor mantles over it first, then tears at it with its bill, head down, pulling up.)
-                const mantle = meal.mantle && this.mantleShow && meal.seconds > MANTLE_S * 2 ? this.mantleShow.steps.map((st) => ({...st, seconds: MANTLE_S})) : [];
-                const steps = [...mantle, ...this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds - mantle.length * MANTLE_S}))];
-                this.active = {behaviour: {...this.feedShow, steps, clips: Array.from(new Set(steps.flatMap((st) => st.clips))), seconds: meal.seconds}, since: now, held: pushing};
+                // (A raptor mantles over it first, then tears at it with its bill, head down, pulling up. Taken up again,
+                // what is left of it.)
+                const rest = mealRest(meal);
+                const mantle = meal.mantle && this.mantleShow && rest > MANTLE_S * 2 ? this.mantleShow.steps.map((st) => ({...st, seconds: MANTLE_S})) : [];
+                const steps = [...mantle, ...this.feedShow.steps.map((st) => ({...st, seconds: rest - mantle.length * MANTLE_S}))];
+                this.active = {behaviour: {...this.feedShow, steps, clips: Array.from(new Set(steps.flatMap((st) => st.clips))), seconds: rest}, since: now, held: pushing};
             }
         }
         const active = this.active;
         this.pushed = pushing;
-        if (meal && meal.started !== null && (!active || active.behaviour.id !== "feed" || now - meal.started >= meal.seconds * 1000)) this.endMeal(now);
+        if (meal && meal.started !== null && (!active || active.behaviour.id !== "feed" || now - meal.started >= mealRest(meal) * 1000)) this.endMeal(now);
         if (!active) return null;
         if (!pushing) active.held = false;
         const age = (now - active.since) / 1000;
@@ -2236,12 +2257,76 @@ export class PracticeRoom {
      * Catch coherence: the meal on its practice catch, the engine's feed (`meals.ts` mealPlan: its seconds of eating) from
      * the page, which lays the carcass down. It eats once the catch moment is over; any new push or a jump ends it.
      */
-    eatCatch(preyId: string, seconds: number, now: number, feed: {x: number; z: number; yaw: number} | null = null, o: {mantle?: boolean} = {}): void {
+    eatCatch(preyId: string, seconds: number, now: number, feed: {x: number; z: number; yaw: number} | null = null, o: {mantle?: boolean; from?: number} = {}): void {
         if (!this.caught.has(preyId) || !(seconds > 0)) return;
+        this.leftover = null;
         const after = this.active?.behaviour === this.catchShow ? (this.active!.since + this.catchShow!.seconds * 1000) : now;
         // (A flyer in the air comes down at it first, even with no spot given: where it is under it.)
         const down = feed ?? (this.mover.mode === "air" ? {x: this.mover.x, z: this.mover.z, yaw: this.mover.yaw} : null);
-        this.meal = {preyId, seconds, from: Math.max(after, now), started: null, feed: down, ready: down === null, held: null, best: Infinity, bestAt: now, mantle: o.mantle === true, landed: null};
+        this.meal = {preyId, seconds, from: Math.max(after, now), started: null, feed: down, ready: down === null, held: null, best: Infinity, bestAt: now, mantle: o.mantle === true, landed: null, base: Math.min(Math.max(o.from ?? 0, 0), 1)};
+    }
+
+    /** Its last strike by itself (ms): a miss waits `AUTO_STRIKE_COOLDOWN_MS` before the next. */
+    private struckAt = -Infinity;
+    /**
+     * The owner, 12-05: "when in control of an animal and its prey is very near, it should automatically attack / snap /
+     * try to catch it". A prey it eats and can reach (the scene's `practicePrey`: its food, in reach) within its kind's
+     * strike (`strikeRange`): it strikes by itself, its hunt from the rush (the same catch as Hunt's), with "Strike!".
+     * Not while it eats or has just eaten (`sated`), flies, or is steered away from it; a miss waits a few seconds.
+     */
+    private autoStrike(input: ControlInput, now: number): ControlInput {
+        const prey = this.preyNow;
+        const m = this.mover;
+        if (!prey || this.hunt || this.raid || this.active || this.sated(now) || now - this.struckAt < AUTO_STRIKE_COOLDOWN_MS) return input;
+        if (m.mode !== "ground" && m.mode !== "swim" && m.mode !== "paddle") return input;
+        const at = this.preyAt?.(prey.id) ?? null;
+        if (!at) return input;
+        const dx = at.x - m.x;
+        const dz = at.z - m.z;
+        const d = Math.hypot(dx, dz);
+        const intel = intelProfile(this.o.animal.slug);
+        const length = Math.max(this.a.D, 0.03);
+        const style = huntStyleOf(intel.hunt, {length, canFly: this.a.canFly, plan: intel.plan});
+        const range = strikeRange(style, this.o.animal.slug, length);
+        if (d > range || (at.up ?? 0) > this.a.height * STAND_REACH) return input;
+        // (Steered away from it: not a strike.)
+        if (input.amount > 0.3 && (input.dirX * dx + input.dirZ * dz) / (d || 1) < -0.2) return input;
+        this.struckAt = now;
+        this.startHunt(prey, now);
+        // (Its reach is the strike's: off beyond it, it is a miss, not a chase.)
+        this.hunt = {...this.hunt!, phase: "rush", rushAt: now / 1000, rushFrom: range, strike: true};
+        this.huntLine = "Strike!";
+        this.huntLineUntil = now + 1500;
+        this.log(`[ark practice] strikes by itself at the ${prey.name}, ${d.toFixed(2)} m (practice: nothing is recorded)`);
+        return input;
+    }
+
+    /** Its own kill, left part eaten (null: none, or eaten to the end). */
+    leftover: PracticeLeftover | null = null;
+    /** Since when (ms) it has stood without a push (the auto-eat's stillness); null: pushing now. */
+    private stillSince: number | null = null;
+
+    /**
+     * The owner, 12-05: "when I walk near the catch, can it automatically start eating it". Back by its own kill (left
+     * part eaten), within `AUTO_EAT_M` of where it eats and still for `AUTO_EAT_STILL_MS`, it eats on from where it left
+     * off: no button, the line says so. Not once it has eaten it all; moving off ends it as any meal.
+     */
+    private autoEat(input: ControlInput, now: number): void {
+        const left = this.leftover;
+        const m = this.mover;
+        if (input.amount > 0.1 || input.takeoff || input.jump) {
+            this.stillSince = null;
+            return;
+        }
+        this.stillSince ??= now;
+        if (!left || this.hunt || this.raid || this.active || m.mode !== "ground" || left.share >= 0.98) return;
+        const at = left.feed ?? null;
+        if (!at || Math.hypot(at.x - m.x, at.z - m.z) > AUTO_EAT_M + this.a.D / 3) return;
+        if (now - this.stillSince < AUTO_EAT_STILL_MS) return;
+        this.eatCatch(left.preyId, left.seconds, now, at, {from: left.share});
+        this.huntLine = "Eating";
+        this.huntLineUntil = now + 2500;
+        this.log(`[ark practice] eats on at its kill from ${Math.round(left.share * 100)}% (practice: nothing is recorded)`);
     }
 
     /**
@@ -2307,7 +2392,7 @@ export class PracticeRoom {
     get eating(): number | null {
         const meal = this.meal;
         if (!meal || meal.started === null) return null;
-        return Math.min(Math.max((this.lastNow - meal.started) / (meal.seconds * 1000), 0), 1);
+        return Math.min(Math.max((meal.base ?? 0) + (this.lastNow - meal.started) / (meal.seconds * 1000), 0), 1);
     }
 
     /** Eating its catch, walking up to it, or done eating it within `SATED_PROMPT_MS`. */
@@ -2322,8 +2407,10 @@ export class PracticeRoom {
         if (!meal) return;
         this.meal = null;
         this.mealEndedAt = now;
-        const share = meal.started === null ? 0 : Math.min((now - meal.started) / (meal.seconds * 1000), 1);
+        const share = meal.started === null ? (meal.base ?? 0) : Math.min((meal.base ?? 0) + (now - meal.started) / (meal.seconds * 1000), 1);
         this.ateShare = Math.max(this.ateShare, share);
+        // (Left part eaten: walked back to, it eats on, `autoEat`.)
+        this.leftover = share < 0.98 ? {preyId: meal.preyId, seconds: meal.seconds, feed: meal.feed, share} : null;
         this.log(`[ark practice] ate ${Math.round(share * 100)}% of its catch (practice: nothing is recorded)`);
     }
 }

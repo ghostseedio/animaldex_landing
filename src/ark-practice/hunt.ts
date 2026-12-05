@@ -35,7 +35,7 @@ export function huntStyleOf(hunt: readonly ArkHunt[], o: {length: number; canFly
 
 export type HuntTarget = {id: string; name: string; length: number; /** Its flight distance (m): a stalker rushes from about there. */ flight: number; /** SENSES: the steered hunter's sense that found it (the prompt's icon). */ sense?: "sight" | "smell" | "hearing" | "trail" | null};
 export type HuntPhase = "approach" | "rush";
-export type Hunt = {target: HuntTarget; style: HuntStyle; phase: HuntPhase; since: number; rushAt: number | null; rushFrom: number; takenOver: boolean; jumped: boolean; /** Its rush began in the air (a stoop's time and distance, down to the end). */ stooped?: boolean};
+export type Hunt = {target: HuntTarget; style: HuntStyle; phase: HuntPhase; since: number; rushAt: number | null; rushFrom: number; takenOver: boolean; jumped: boolean; /** Its rush began in the air (a stoop's time and distance, down to the end). */ stooped?: boolean; /** A strike by itself at a prey right by it (`strikeRange`): one short go, `STRIKE_S`. */ strike?: boolean};
 
 /** How far from its prey it starts its rush (m). */
 export function rushDistance(style: HuntStyle, myLength: number, t: HuntTarget): number {
@@ -111,9 +111,9 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
     if (hunt.phase === "approach" && d <= rushFrom) hunt = {...hunt, phase: "rush", rushAt: nowS, ...(aloft || hunt.style === "stoop" ? {stooped: true} : {})};
     if (hunt.phase === "rush") {
         const run = nowS - (hunt.rushAt ?? nowS);
-        if (run > (stoops ? STOOP_ON_FOOT_S : rushSeconds(hunt.style)) || me.stamina < 0.04 || d > rushFrom * 2.5 + 3) return {input: hunt.takenOver ? player : NO_INPUT, hunt: null, outcome: "got_away", line: `The ${name} got away`};
+        if (run > (hunt.strike ? STRIKE_S : stoops ? STOOP_ON_FOOT_S : rushSeconds(hunt.style)) || me.stamina < 0.04 || d > rushFrom * 2.5 + 3) return {input: hunt.takenOver ? player : NO_INPUT, hunt: null, outcome: "got_away", line: `The ${name} got away`};
     } else if (d > 120) return {input: player, hunt: null, outcome: "lost", line: `The ${name} is too far off`};
-    const line = hunt.takenOver ? `Hunting the ${name}: you're steering` : hunt.phase === "rush" ? (hunt.style === "stoop" || aloft ? `Stooping on the ${name}` : `Rushing the ${name}`) : hunt.style === "ambush" || hunt.style === "wade" ? `Creeping up on the ${name}` : hunt.style === "pursuit" ? `Closing in on the ${name}` : `Stalking the ${name}`;
+    const line = hunt.strike ? "Strike!" : hunt.takenOver ? `Hunting the ${name}: you're steering` : hunt.phase === "rush" ? (hunt.style === "stoop" || aloft ? `Stooping on the ${name}` : `Rushing the ${name}`) : hunt.style === "ambush" || hunt.style === "wade" ? `Creeping up on the ${name}` : hunt.style === "pursuit" ? `Closing in on the ${name}` : `Stalking the ${name}`;
     if (hunt.takenOver) {
         // PC-FEEL signature movement 11: steered in at its prey (the stick toward it), a pouncer still pounces: one leap
         // from its rush distance (a cat's, a fox's mousing jump), as the autopilot's.
@@ -155,6 +155,37 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
     }
     return {input, hunt, outcome: null, line};
 }
+
+/**
+ * How near a prey it eats comes before it strikes by itself (m; the owner, 12-05: "when its prey is very near, it should
+ * automatically attack / snap / try to catch it"): its kind's strike, not a chase.
+ * - a frog's or toad's tongue, about its body length (Nishikawa 1999); a chameleon's up to twice its body (Anderson 2016);
+ * - a heron's or other wader's neck stab, about half its length (Kushlan 1976);
+ * - a small cat's or fox's pounce, about two lengths (`rushDistance` pounce);
+ * - a crocodile's lunge or an ambusher's strike, about a length (Cleuren & De Vree 2000);
+ * - a cat's, a dog's, any other's lunge or snap, under a length (est.).
+ */
+export function strikeRange(style: HuntStyle, slug: string, myLength: number): number {
+    const L = Math.max(myLength, 0.03);
+    if (/chameleon/.test(slug)) return 2 * L;
+    if (/(^|-)(frog|toad|bullfrog|treefrog)s?($|-)/.test(slug)) return L + 0.05;
+    switch (style) {
+        case "pounce":
+            return 2 * L + 0.3;
+        case "wade":
+            return 0.5 * L + 0.15;
+        case "ambush":
+            return L + 0.1;
+        default:
+            return 0.8 * L + 0.1;
+    }
+}
+
+/** A strike by itself lasts this long (s) before it is a miss: a lunge, a snap, a pounce, not a chase. */
+export const STRIKE_S = 1.5;
+
+/** After a missed strike (ms), before it strikes by itself again. */
+export const AUTO_STRIKE_COOLDOWN_MS = 4000;
 
 /**
  * After its meal (ms), no prey or nest is pointed out (coordinator 70, 12-05: "suppress prey/hunt prompts while a meal is

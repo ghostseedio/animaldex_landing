@@ -18,6 +18,7 @@
  * fades (`preyAt` with the carcass's end), or is gone into the mouth.
  */
 
+import {bloodFresh} from "@/ark-scene/blood-setting";
 import type {ActPose, ChaseKind, MealStage} from "@/ark-scene/acts";
 import {feedBeatAt, feedBouts, mealRandom, type Handling, type MealPlan} from "@/ark-scene/meals";
 import {downAt, heaveAt, kickAt, resistAt, smooth as ease, type KillMethod} from "@/ark-scene/subdue";
@@ -485,7 +486,7 @@ export function subdueAt(s: MealScript, u: number): {predator: MealPose; prey: A
     const fighting = E > 0.12;
     if (m !== "bite_shake" || s.subdue.large) qBase = lerp(q.base, s.carcass.base, ease(u / 0.4));
     const prey: ActPose = {x: qx, z: qz, base: qBase, yaw: qYaw, pitch: qPitch, roll: qRoll, scale: 1, dim: 0, hidden: false, state: fighting ? (down < 0.3 ? "run" : "run") : "lie", speed: fighting ? E * (0.6 + 1.6 * kick) * Math.max(q.length, 0.3) : 0, lying};
-    if (s.subdue.blood) prey.blood = {amount: ease(k / 0.3), bite: m === "pull_down" ? "rump" : "neck"};
+    if (s.subdue.blood) prey.blood = {amount: ease(k / 0.3), bite: m === "pull_down" ? "rump" : "neck", fresh: 1};
     const predator: MealPose = {x: px, z: pz, base: pBase, yaw: pyaw, pitch: pPitch, roll: pRoll, scale: 1, dim: 0, hidden: false, state: pState, speed: 0, doing: "eating", ...(coil > 0.001 ? {coil} : {})};
     return {predator, prey};
 }
@@ -684,7 +685,8 @@ function preyPose(s: MealScript, u: number, atCatch: ActPose, carcassEnd: number
     // (On a web: wrapped in silk, the bundle the webs draw; the prey itself is not seen again.)
     if (s.c.web) return {...atCatch, hidden: s.c.web.wrapped !== false || u >= s.ends - 2, dim: 0, scale: 1, state: "lie", speed: 0};
     // (STRUGGLE: the bite's mark stays on it once made, `blood` behind the scene's setting.)
-    const mark = s.subdue.blood ? {blood: {amount: 1, bite: s.subdue.method === "pull_down" ? ("rump" as const) : ("neck" as const)}} : {};
+    // (Fresh red at the bite, darkening over two minutes from the catch, `bloodFresh`: the owner 12-05.)
+    const mark = s.subdue.blood ? {blood: {amount: 1, bite: s.subdue.method === "pull_down" ? ("rump" as const) : ("neck" as const), fresh: bloodFresh(u)}} : {};
     const lying = (k: number): ActPose => ({x: s.carcass.x, z: s.carcass.z, base: s.carcass.base, yaw: s.carcass.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "lie", speed: 0, lying: s.side * k, ...mark});
     if (u < s.subdue.to) return subdueAt(s, u).prey;
     // (After a subdue it is already down: no getting up to lie down again.)

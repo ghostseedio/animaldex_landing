@@ -10,13 +10,18 @@
 
 import {type BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, PlaneGeometry, Quaternion, SRGBColorSpace, type Texture, Vector3} from "three";
 import {mealRandom, type TraceKind} from "@/ark-scene/meals";
-import {arkBloodOn} from "@/ark-scene/blood-setting";
+import {arkBloodOn, BLOOD_FRESH_HEX} from "@/ark-scene/blood-setting";
 
 /**
  * `dung`: a land mammal's droppings (`dung.ts`): a few dark pellets or a pat on a damp patch, drawn with the meals' traces
  * (`fresh`, 0–1: the flies over a fresh one). `urine`: its wet patch, `size` across as it dries (no bits).
  */
-export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung" | "bones" | "urine"; flattened: boolean; fresh?: number; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: a blood stain where it was fed on (0–1 as it builds), behind `arkBlood`. */ stain?: number; /** SEE-IT: the eaten one's model (its coat colour for its tufts and feathers). */ slug?: string};
+/** A stain's red, fresh and dried (sRGB), and how opaque one is at most (the owner 12-05: it was 0.55 of a near-black brown). */
+const STAIN_FRESH = new Color(BLOOD_FRESH_HEX);
+const STAIN_DRIED = new Color(0x3a0d0a);
+const STAIN_OPACITY = 0.8;
+
+export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung" | "bones" | "urine"; flattened: boolean; fresh?: number; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: a blood stain where it was fed on (0–1 as it builds), behind `arkBlood`. */ stain?: number; /** Its blood's freshness (1 fresh red … 0 dried, `bloodFresh`); absent: dried. */ bloodFresh?: number; /** SEE-IT: the eaten one's model (its coat colour for its tufts and feathers). */ slug?: string};
 
 /**
  * SEE-IT: how its fur and feathers lie: how many (at full), their length (m) on a prey the trace's reference size, their
@@ -215,6 +220,7 @@ export class MealTraces {
     private readonly p = new Vector3();
     private readonly s = new Vector3();
     private readonly up = new Vector3(0, 1, 0);
+    private readonly stainColor = new Color();
     private readonly color = new Color();
     private capacity = 0;
     private patchCapacity = 0;
@@ -238,11 +244,13 @@ export class MealTraces {
         this.patches.renderOrder = 1;
         this.patches.count = 0;
         this.patches.visible = false;
-        // The stain: a soft, dark, dried red-brown, darker in the middle (never bright).
+        // The stain: a soft red, darker in the middle, fresh red at a kill and drying to a dark red-brown (per stain,
+        // `bloodFresh`; the owner 12-05: readable at a normal distance).
         const stain = new PlaneGeometry(1, 1);
         stain.rotateX(-Math.PI / 2);
-        this.stainMaterial = new MeshBasicMaterial({color: 0x3a0d0a, alphaMap: this.texture, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2.5});
+        this.stainMaterial = new MeshBasicMaterial({color: 0xffffff, alphaMap: this.texture, transparent: true, opacity: STAIN_OPACITY, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2.5});
         this.stains = new InstancedMesh(stain, this.stainMaterial, 1);
+        this.stains.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3);
         this.stains.frustumCulled = false;
         this.stains.renderOrder = 1;
         this.stains.count = 0;
@@ -301,6 +309,9 @@ export class MealTraces {
         const m = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
         m.setUsage(DynamicDrawUsage);
         this.stains.instanceMatrix = m;
+        const c = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+        c.setUsage(DynamicDrawUsage);
+        this.stains.instanceColor = c;
     }
 
     private grow(capacity: number) {
@@ -367,6 +378,7 @@ export class MealTraces {
                 this.s.set(t.size * (0.45 + 0.2 * r()) * (0.4 + 0.6 * k), 1, t.size * (0.3 + 0.15 * r()) * (0.4 + 0.6 * k));
                 this.p.set(t.x, ground(t.x, t.z) + 0.022, t.z);
                 this.matrix.compose(this.p, this.q, this.s);
+                this.stains.setColorAt(ns, this.stainColor.copy(STAIN_DRIED).lerp(STAIN_FRESH, Math.min(Math.max(t.bloodFresh ?? 0, 0), 1)));
                 this.stains.setMatrixAt(ns++, this.matrix);
                 stainAlpha = Math.max(stainAlpha, t.alpha * k);
             }
@@ -457,8 +469,9 @@ export class MealTraces {
         this.patches.visible = np > 0;
         this.stains.count = ns;
         this.stains.visible = ns > 0;
-        this.stainMaterial.opacity = 0.55 * Math.min(stainAlpha * 1.2, 1);
+        this.stainMaterial.opacity = STAIN_OPACITY * Math.min(stainAlpha * 1.2, 1);
         this.stains.instanceMatrix.needsUpdate = true;
+        if (this.stains.instanceColor) this.stains.instanceColor.needsUpdate = true;
         this.bitMaterial.opacity = Math.min(alpha * 1.2, 1);
         this.patchMaterial.opacity = 0.2 * Math.min(alpha * 1.2, 1);
         this.bits.instanceMatrix.needsUpdate = true;

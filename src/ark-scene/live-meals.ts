@@ -16,6 +16,7 @@
  * each of them takes (the replay's own `entry.act`), so nothing here touches the renderer.
  */
 
+import {bloodFresh} from "@/ark-scene/blood-setting";
 import {lineLift} from "@/ark-scene/air-clear";
 import type {ActPose, ChaseKind, MealStage} from "@/ark-scene/acts";
 import {mealScript, predatorAt, preyAt, scavengeVisit, scavengerAt, type MealCatch, type MealScript, type ScavengeVisit} from "@/ark-scene/meal-acts";
@@ -108,7 +109,7 @@ type Live<E> = {
     carrion?: Carrion | null;
 };
 
-export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: blood on the ground where it was fed on (0–1). */ stain?: number; /** SEE-IT: the eaten one's model, whose own coat its tufts and feathers take. */ slug?: string};
+export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: blood on the ground where it was fed on (0–1). */ stain?: number; /** Its freshness (1 red … 0 dried, `bloodFresh`). */ bloodFresh?: number; /** SEE-IT: the eaten one's model, whose own coat its tufts and feathers take. */ slug?: string};
 
 export type LiveHunt = {predator: string; prey: string; phase: "hunting" | "eating"; t0: number};
 
@@ -641,7 +642,7 @@ export class LiveMeals<E> {
             const amount = Math.min(u / Math.max(b.script.plan.feedSeconds, 1), 1);
             const alpha = life <= seconds * (2 / 3) ? 1 : 1 - (life - seconds * (2 / 3)) / (seconds / 3);
             const stain = bled ? Math.min(u / Math.max(b.script.subdue.to + b.script.plan.feedSeconds * 0.5, 1), 1) : 0;
-            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount: t.kind === "none" && !t.flattened ? 0 : amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed, slug: m.act.prey.model_slug, ...(stain > 0 ? {stain} : {})});
+            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount: t.kind === "none" && !t.flattened ? 0 : amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed, slug: m.act.prey.model_slug, ...(stain > 0 ? {stain, bloodFresh: bloodFresh(u)} : {})});
         }
         return out;
     }
