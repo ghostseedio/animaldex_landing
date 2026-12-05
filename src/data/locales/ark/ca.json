@@ -1685,6 +1685,10 @@
                 "flyOff": "Vola! Ve una mà",
                 "flewOff": "Has esquivat la mà",
                 "itFlewOff": "Ha volat abans que la mà toqués"
+            },
+            "npc": {
+                "escaped": "T'has escapat",
+                "wounded": "Ferit, però t'has escapat"
             }
         }
     },

@@ -18,7 +18,7 @@ import type {IslandId} from "@/ark-control/islands";
 import type {ArkZone} from "@/ark-scene/types";
 import type {ClientLink, Room} from "@/ark-control/room";
 import type {StartPose} from "@/ark-control/protocol";
-import type {SwatAct, SwatRequest, BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import type {NpcStrikeAct, NpcStrikeRequest, NpcThreatAnswer, ThreatRequest, SwatAct, SwatRequest, BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import type {MemoryStore} from "@/ark-control/memory-store";
 import {abilitiesOf} from "@/ark-control/species";
 
@@ -111,7 +111,7 @@ export class FakeLink implements ClientLink {
 /** The act id the fake engine answers with. */
 export const ACT_ID = "00000000-0000-4000-8000-0000000000ac";
 
-type Endpoint = "session-check" | "hunt" | "bond" | "move" | "challenge" | "bite" | "swat";
+type Endpoint = "session-check" | "hunt" | "bond" | "move" | "challenge" | "bite" | "swat" | "threat" | "npc-strike";
 
 /** The facts a session check answers for an animal nobody added (decision 548): a red fox on grassland. */
 export const FOX_FACTS: CheckFacts = {move: "walk", slug: "red-fox", zone: "grassland", area: null, enclosure: null};
@@ -142,6 +142,9 @@ export class FakeEngine implements EngineClient {
     challenged: (r: ChallengeRequest) => {ok: true; act: ChallengeAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, kind: "challenge", result: "won", rivalId: r.rivalId, femaleId: r.femaleId, step: 47221, at: 491.9}});
     bitten: (r: BiteRequest) => {ok: true; act: BiteAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, kind: "bite", hostId: r.hostId, step: 47222, at: 491.9}});
     swatted: (r: SwatRequest) => {ok: true; act: SwatAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, kind: "swat", mosquitoId: r.mosquitoId, result: "swatted", step: 47222, at: 491.9}});
+    /** D8 STAGE 2: none met by default. */
+    threatened: (r: ThreatRequest) => {ok: true; threat: NpcThreatAnswer | null} | EngineRefusal = () => ({ok: true, threat: null});
+    npcStruck: (r: NpcStrikeRequest) => {ok: true; act: NpcStrikeAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, step: 47223, at: 491.9, t: 491.9, result: "missed", preyId: r.animalId, hunterId: r.hunterId}});
     hang = false;
     fail = false;
     private pending: Array<() => void> = [];
@@ -190,6 +193,12 @@ export class FakeEngine implements EngineClient {
     }
     move(r: MoveRequest) {
         return this.reply("move", r, () => this.moved(r));
+    }
+    threat(r: ThreatRequest) {
+        return this.reply("threat", r, () => this.threatened(r));
+    }
+    npcStrike(r: NpcStrikeRequest) {
+        return this.reply("npc-strike", r, () => this.npcStruck(r));
     }
 }
 

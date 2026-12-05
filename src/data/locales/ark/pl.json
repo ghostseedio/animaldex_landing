@@ -1685,6 +1685,10 @@
                 "flyOff": "Odlatuj! Nadchodzi dłoń",
                 "flewOff": "Unik przed dłonią",
                 "itFlewOff": "Odleciał, zanim dłoń opadła"
+            },
+            "npc": {
+                "escaped": "Uciekłeś",
+                "wounded": "Ranny, ale uciekłeś"
             }
         }
     },

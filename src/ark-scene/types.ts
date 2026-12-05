@@ -660,6 +660,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * `canEat`) within that predator's detection range (the engine's `detectionRange`, positions atlas), or null.
      */
     liveThreat?: (id: string) => {id: string; name: string; distance: number; /** SENSES: which sense found it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null} | null;
+    /** D8 STAGE 2 (app DECISIONS 647): a free-living predator's chase of the steered animal, drawn as an act (its pose each frame, the control's `npc-chase.ts`); null: over. */
+    liveNpcPose?: (hunterId: string, pose: {x: number; z: number; yaw: number; speed: number} | null) => void;
     /**
      * Live (resume12): the nearest possible partner by the engine's Court gates the page can check (its kind, wild, not
      * kept, both adults, the other recorded sex, the same breeding place, their home discs touching), and whether its

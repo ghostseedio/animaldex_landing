@@ -1685,6 +1685,10 @@
                 "flyOff": "Zboară! Vine o mână",
                 "flewOff": "Ai scăpat de mână",
                 "itFlewOff": "A zburat înainte să cadă mâna"
+            },
+            "npc": {
+                "escaped": "Ai scăpat",
+                "wounded": "Rănit, dar ai scăpat"
             }
         }
     },

@@ -1685,6 +1685,10 @@
                 "flyOff": "Terbang! Ada tangan datang",
                 "flewOff": "Terlepas daripada tangan",
                 "itFlewOff": "Ia terbang sebelum tangan mendarat"
+            },
+            "npc": {
+                "escaped": "Anda terlepas",
+                "wounded": "Cedera, tetapi anda terlepas"
             }
         }
     },

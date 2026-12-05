@@ -1685,6 +1685,10 @@
                 "flyOff": "Uleť! Blíží se ruka",
                 "flewOff": "Únik před rukou",
                 "itFlewOff": "Uletěl dřív, než ruka dopadla"
+            },
+            "npc": {
+                "escaped": "Utekl jsi",
+                "wounded": "Zraněný, ale utekl jsi"
             }
         }
     },

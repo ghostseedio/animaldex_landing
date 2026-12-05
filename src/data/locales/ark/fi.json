@@ -1685,6 +1685,10 @@
                 "flyOff": "Lennä pois! Käsi tulee",
                 "flewOff": "Pääsit käden alta",
                 "itFlewOff": "Se lensi pois ennen kuin käsi osui"
+            },
+            "npc": {
+                "escaped": "Pääsit pakoon",
+                "wounded": "Haavoittunut, mutta pääsit pakoon"
             }
         }
     },

@@ -1685,6 +1685,10 @@
                 "flyOff": "Bay đi! Có bàn tay tới",
                 "flewOff": "Thoát khỏi bàn tay",
                 "itFlewOff": "Nó bay trước khi bàn tay hạ xuống"
+            },
+            "npc": {
+                "escaped": "Bạn đã thoát",
+                "wounded": "Bị thương, nhưng bạn đã thoát"
             }
         }
     },

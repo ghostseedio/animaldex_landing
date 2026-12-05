@@ -1685,6 +1685,10 @@
                 "flyOff": "Flyv væk! En hånd kommer",
                 "flewOff": "Undslap hånden",
                 "itFlewOff": "Den fløj væk før hånden ramte"
+            },
+            "npc": {
+                "escaped": "Du slap væk",
+                "wounded": "Såret, men du slap væk"
             }
         }
     },

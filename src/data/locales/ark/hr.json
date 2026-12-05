@@ -1685,6 +1685,10 @@
                 "flyOff": "Odleti! Ruka dolazi",
                 "flewOff": "Umaknuto ruci",
                 "itFlewOff": "Odletio je prije nego što je ruka pala"
+            },
+            "npc": {
+                "escaped": "Pobjegao si",
+                "wounded": "Ranjen, ali pobjegao si"
             }
         }
     },

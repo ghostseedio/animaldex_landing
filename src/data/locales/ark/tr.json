@@ -1685,6 +1685,10 @@
                 "flyOff": "Uç! Bir el geliyor",
                 "flewOff": "Elden kurtuldun",
                 "itFlewOff": "El inmeden uçup gitti"
+            },
+            "npc": {
+                "escaped": "Kaçmayı başardın",
+                "wounded": "Yaralandın ama kaçtın"
             }
         }
     },

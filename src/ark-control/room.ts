@@ -51,6 +51,8 @@ import {
     type VoidReason,
     type WirePose,
     MAX_EGG_KINDS,
+    type HuntResult,
+    type NpcEnd,
     type SenseSwitches
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
@@ -61,9 +63,10 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {SwatRequest, BiteRequest, CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import type {NpcStrikeAct, NpcThreatAnswer, SwatRequest, BiteRequest, CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
+import {npcChaseOf, startNpcChase, stepNpcChase, type NpcChase} from "@/ark-control/npc-chase";
 import {ZONE_SITES} from "@/ark-scene/world";
 import {RELEASE_HOLD_S, RELEASE_WALK_MAX_S} from "@/ark-scene/positions/release-path";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
@@ -197,6 +200,8 @@ export type RoomOptions = {
  * also need the after-commit sync on top is answered `not_now`, with nothing put.
  */
 export const ENGINE_DEADLINE_MS = 13_000;
+/** D8 STAGE 2: the room's `/v1/threat` ask, once an Ark step (1/96 of an Ark day, `ARK_DAY_MS` = 14 real days / 365: 34.52 s). */
+export const NPC_THREAT_EVERY_MS = Math.round((14 * 86_400_000) / 365 / 96);
 /** How long past `notAfter` the room still waits for the answer of a put engine-live began just before it. */
 export const ANSWER_MARGIN_MS = 2_000;
 /**
@@ -414,7 +419,7 @@ export class Room {
     private nextIdx = 1;
     private nextClient = 1;
     private lastHeartbeat = 0;
-    readonly counters = {posesIn: 0, accepted: 0, corrections: 0, snapshots: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, tickMs: 0, ticks: 0, releases: 0, starts: 0, denied: 0, acts: 0, refusals: 0, outcomes: 0};
+    readonly counters = {posesIn: 0, accepted: 0, corrections: 0, snapshots: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, tickMs: 0, ticks: 0, releases: 0, starts: 0, denied: 0, acts: 0, refusals: 0, outcomes: 0, npcAsks: 0, npcThreats: 0, npcStrikes: 0};
     /** Corrections by reason and species (the audit; a pattern of rejected sprints shows here). */
     readonly correctionReasons: Record<string, number> = {};
     /** Why sessions ended, by reason (the operator's view: `rejections` should be a cheat's, never an edge's). */
@@ -427,6 +432,10 @@ export class Room {
     /** The act channel's own state, by session id: each animal's last second of poses, PvP holds, engine request buckets. */
     private readonly trails = new Map<string, PoseTrail>();
     private readonly holds = new Map<string, Hold>();
+    /** D8 STAGE 2: an NPC predator's chase of a session's animal (by session id), the pose its threat was met at, its strike out. */
+    private readonly npc = new Map<string, {chase: NpcChase; pose: {x: number; z: number}; at: number; striking: boolean}>();
+    /** D8 STAGE 2: when each session last asked `/v1/threat` (its start counts as one). */
+    private readonly threatAskAt = new Map<string, number>();
     /**
      * PC-FEEL (coordinator 70: a harbor seal's start refused "no start after 3 tries"): where each animal's last session
      * here left it (its last accepted pose) and when (ms). Every viewer draws a released animal exactly there for
@@ -1021,6 +1030,8 @@ export class Room {
         this.trails.delete(s.id);
         this.holds.delete(s.id);
         this.askBuckets.delete(s.id);
+        this.npc.delete(s.id);
+        this.threatAskAt.delete(s.id);
         if (reason === "lost") return;
         // The closing beat (decision 554): M2 keeps the lock's pose as the animal's rest when the session ends, and the
         // heartbeat writes that pose only every 10 s. So the last accepted pose goes to the lock just before the end, and
@@ -1221,6 +1232,124 @@ export class Room {
     }
 
     /** PvP holds, each tick: contact lost is `not_here`; held `CONTACT_HOLD_MS`, the strike goes to engine-live as `pose`. */
+    /**
+     * D8 STAGE 2: an engine request the room makes on its own (no press: no `seq` of the player's, no bucket token), one
+     * at a time with the session's acts: it holds `inflight` (a press meanwhile is not_now, as any act's), and its give-up
+     * refuses nothing. `done` runs on any answer (null: a failure), with whether the session is still live.
+     */
+    private askQuiet<T extends {ok: boolean}>(s: Session, call: (engineSeq: number) => Promise<T>, done: (answer: T | null, live: boolean) => void): void {
+        const since = this.o.now();
+        const token: Inflight = {seq: 0, since, notAfter: since + ENGINE_DEADLINE_MS, gaveUp: true};
+        s.inflight = token;
+        s.engineSeq++;
+        const settled = (answer: T | null): void => {
+            if (s.inflight === token) s.inflight = null;
+            const live = this.sessions.has(s.id);
+            try {
+                done(answer, live);
+            } finally {
+                if (!live) {
+                    this.freeIdx.push(s.idx);
+                    this.lateAudience.delete(s.id);
+                }
+            }
+        };
+        call(s.engineSeq).then(settled, (error: Error) => {
+            this.o.log?.(`engine failed: ${error.message}`);
+            settled(null);
+        });
+    }
+
+    /**
+     * D8 STAGE 2 (app DECISIONS 647): with the session check's `npcThreats` (the wild island), once an Ark step the room
+     * asks engine-live whether a free-living predator meets the steered animal where it is. One that does chases it on
+     * the room's accepted poses (`npc-chase.ts`; the page draws the same on its own); at contact the predator strikes
+     * (`/v1/npc-strike`, at the threat's own pose and step), a hunt act whose result ends the chase (caught: control
+     * ends `caught`; spared: `lying_up`). It gives up, or the prey gets out of its range: the chase ends, nothing put.
+     */
+    private stepNpc(now: number): void {
+        if (this.island !== "wild") return;
+        for (const s of Array.from(this.sessions.values())) {
+            if (!s.check.npcThreats) continue;
+            const p = s.motion.last;
+            const c = this.npc.get(s.id);
+            if (!c) {
+                const last = this.threatAskAt.get(s.id) ?? s.startedAt;
+                if (now - last < NPC_THREAT_EVERY_MS || this.busy(s)) continue;
+                this.threatAskAt.set(s.id, now);
+                const pose = {x: round2(p.x), z: round2(p.z)};
+                this.counters.npcAsks++;
+                this.askQuiet(
+                    s,
+                    (engineSeq) => this.o.engine.threat({...this.sessionEnvelope(s, engineSeq), pose}),
+                    (answer, live) => {
+                        if (!live || !answer?.ok || !answer.threat || this.npc.has(s.id)) return;
+                        this.startNpc(s, answer.threat, pose);
+                    }
+                );
+                continue;
+            }
+            if (c.striking) continue;
+            const dt = Math.min(Math.max((now - c.at) / 1000, 0), 1);
+            c.at = now;
+            const step = stepNpcChase(c.chase, {x: p.x, z: p.z, mode: p.mode, D: s.a.D}, dt);
+            if (step.kind === "chasing") continue;
+            if (step.kind !== "contact") {
+                this.npc.delete(s.id);
+                this.endNpc(s, c.chase.threat.hunterId, step.kind);
+                continue;
+            }
+            // Contact: its strike, once the session's own request (if any) has settled.
+            if (this.busy(s)) continue;
+            c.striking = true;
+            const hunterId = c.chase.threat.hunterId;
+            const chase = npcChaseOf(c.chase, {speed: p.speed, stamina: s.meters.stamina});
+            this.counters.npcStrikes++;
+            this.askQuiet(
+                s,
+                (engineSeq) => this.o.engine.npcStrike({...this.sessionEnvelope(s, engineSeq), pose: c.pose, hunterId, threatStep: c.chase.threat.step, chase}),
+                (answer, live) => {
+                    this.npc.delete(s.id);
+                    if (answer?.ok) return this.npcOutcome(s, answer.act, live);
+                    if (live) this.endNpc(s, hunterId, "refused");
+                }
+            );
+        }
+    }
+
+    /** D8 STAGE 2: a threat met: its chase starts, and the player is told (only them: the known limit, DECISIONS 647). */
+    private startNpc(s: Session, threat: NpcThreatAnswer, pose: {x: number; z: number}): void {
+        if (!threat.slug) return;
+        let a: Abilities;
+        try {
+            a = abilitiesOf(threat.slug);
+        } catch {
+            return;
+        }
+        const style = threat.style ?? "none";
+        const t = {hunterId: threat.hunterId, slug: threat.slug, style, step: threat.step, from: threat.from, lead: threat.lead, giveUp: threat.giveUp, reach: threat.reach};
+        this.npc.set(s.id, {chase: startNpcChase(t, a, s.motion.last), pose, at: this.o.now(), striking: false});
+        this.counters.npcThreats++;
+        const client = this.clientOf(s);
+        if (client) this.sendText(client, {t: "act", act: "npc", phase: "threat", hunterId: t.hunterId, slug: t.slug, style, from: t.from, lead: t.lead, giveUp: t.giveUp, reach: t.reach});
+    }
+
+    private endNpc(s: Session, hunterId: string, end: Exclude<NpcEnd, HuntResult>): void {
+        const client = this.clientOf(s);
+        if (client) this.sendText(client, {t: "act", act: "npc", phase: "end", hunterId, end});
+    }
+
+    /** D8 STAGE 2: the predator's strike put: the player is told; caught, control ends `caught`; spared, `lying_up`. */
+    private npcOutcome(s: Session, act: NpcStrikeAct, live: boolean): void {
+        this.counters.outcomes++;
+        this.remember(act.id, act.hunterId, s.animalId);
+        if (!live) return;
+        const client = this.clientOf(s);
+        if (client) this.sendText(client, {t: "act", act: "npc", phase: "end", hunterId: act.hunterId, end: act.result, actId: act.id, at: act.at});
+        if (act.result === "caught") void this.release(s, "caught");
+        else if (act.result === "spared") void this.release(s, "lying_up");
+    }
+
     private stepHolds(now: number): void {
         for (const [id, hold] of Array.from(this.holds)) {
             const s = this.sessions.get(id);
@@ -1639,6 +1768,7 @@ export class Room {
             }
         }
         this.stepHolds(now);
+        this.stepNpc(now);
         this.stepOffers(now);
         if (!this.beating && now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;

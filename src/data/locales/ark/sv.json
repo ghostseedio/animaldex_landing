@@ -1685,6 +1685,10 @@
                 "flyOff": "Flyg undan! En hand kommer",
                 "flewOff": "Undkom handen",
                 "itFlewOff": "Den flög innan handen träffade"
+            },
+            "npc": {
+                "escaped": "Du kom undan",
+                "wounded": "Skadad, men du kom undan"
             }
         }
     },

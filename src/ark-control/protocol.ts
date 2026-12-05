@@ -422,6 +422,9 @@ export type VoidReason = (typeof VOID_REASONS)[number];
 export const ACT_KINDS = ["hunt", "bond", "move", "challenge", "bite", "swat"] as const;
 /** SWAT (app DECISIONS 641): a swat's result, the engine's (one keyed draw at the wild swat's odds). */
 export const SWAT_RESULTS = ["swatted", "missed"] as const;
+/** D8 STAGE 2: how an NPC predator's chase of a steered animal ended: its strike's result, or it gave up, the prey got out of its range, or the strike was refused. */
+export const NPC_ENDS = [...HUNT_RESULTS, "gave_up", "away", "refused"] as const;
+export type NpcEnd = (typeof NPC_ENDS)[number];
 export type SwatResult = (typeof SWAT_RESULTS)[number];
 /** BITE (app DECISIONS 639): a female's host kinds in `control-ok` (36-character ids: inside a text frame). */
 export const MAX_HOST_KINDS = 16;
@@ -493,6 +496,13 @@ export type ServerAct =
     | {t: "act"; act: "threat"; hunterIdx: number; swat?: true}
     /** SWAT: the steered mosquito left contact inside her dodge window: to her and to the swatter (whose press is then refused `not_here`). */
     | {t: "act"; act: "flew"; swatterIdx: number; mosquitoIdx: number}
+    /**
+     * D8 STAGE 2 (app DECISIONS 647), to the steered animal's player only: a free-living predator met it and comes for it
+     * (`threat`: who, from where, its start's gap, how long it keeps at it, the range it hunts in; the page draws the chase
+     * with `npc-chase.ts` on its own poses), then how it ended (`end`; a strike's act id and Ark day).
+     */
+    | {t: "act"; act: "npc"; phase: "threat"; hunterId: string; slug: string; style: string; from: {x: number; z: number}; lead: number; giveUp: number; reach: {x: number; z: number; r: number}}
+    | {t: "act"; act: "npc"; phase: "end"; hunterId: string; end: NpcEnd; actId?: string; at?: number}
     | {
           t: "act";
           act: "outcome";
@@ -671,12 +681,29 @@ function swatKindsField(v: unknown[]): {swatKinds?: string[]} {
     return swatKinds.length ? {swatKinds} : {};
 }
 
+const NPC_SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const NPC_STYLE = /^[a-z_]{1,24}$/;
 const isLabel = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= LABEL_CHARS;
 
 function readServerAct(m: Obj): ServerAct | null {
     switch (m.act) {
         case "threat":
             return isIdx(m.hunterIdx) ? {t: "act", act: "threat", hunterIdx: m.hunterIdx, ...(m.swat === true ? {swat: true as const} : {})} : null;
+        case "npc": {
+            if (!isUuid(m.hunterId)) return null;
+            if (m.phase === "end") {
+                if (!oneOf(NPC_ENDS, m.end)) return null;
+                if (m.actId !== undefined && !isUuid(m.actId)) return null;
+                if (m.at !== undefined && !isFiniteNum(m.at)) return null;
+                return {t: "act", act: "npc", phase: "end", hunterId: m.hunterId, end: m.end, ...(m.actId !== undefined ? {actId: m.actId as string} : {}), ...(m.at !== undefined ? {at: m.at as number} : {})};
+            }
+            if (m.phase !== "threat" || typeof m.slug !== "string" || !NPC_SLUG.test(m.slug) || typeof m.style !== "string" || !NPC_STYLE.test(m.style)) return null;
+            const pt = (v: unknown): v is {x: number; z: number} => typeof v === "object" && v !== null && isFiniteNum((v as Obj).x) && isFiniteNum((v as Obj).z);
+            const r = (typeof m.reach === "object" && m.reach !== null ? m.reach : {}) as Obj;
+            const rx = r.x, rz = r.z, rr = r.r;
+            if (!pt(m.from) || !isFiniteNum(rx) || !isFiniteNum(rz) || !isFiniteNum(rr) || rr <= 0 || !isFiniteNum(m.lead) || m.lead < 0 || !isFiniteNum(m.giveUp) || m.giveUp <= 0 || m.giveUp > 600) return null;
+            return {t: "act", act: "npc", phase: "threat", hunterId: m.hunterId, slug: m.slug, style: m.style, from: {x: m.from.x, z: m.from.z}, lead: m.lead, giveUp: m.giveUp, reach: {x: rx, z: rz, r: rr}};
+        }
         case "flew":
             return isIdx(m.swatterIdx) && isIdx(m.mosquitoIdx) ? {t: "act", act: "flew", swatterIdx: m.swatterIdx, mosquitoIdx: m.mosquitoIdx} : null;
         case "outcome": {

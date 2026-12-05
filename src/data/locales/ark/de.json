@@ -1685,6 +1685,10 @@
                 "flyOff": "Flieg weg! Eine Hand kommt",
                 "flewOff": "Der Hand entkommen",
                 "itFlewOff": "Sie flog weg, bevor die Hand traf"
+            },
+            "npc": {
+                "escaped": "Du bist entkommen",
+                "wounded": "Verletzt, aber entkommen"
             }
         }
     },

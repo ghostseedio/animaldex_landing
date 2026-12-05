@@ -83,6 +83,9 @@ export type SceneForControl = {
     livePreyReach?: (id: string, preyId: string) => string | null;
     /** PC-FEEL (resume12): the nearest near enough to hunt it, and the nearest it could court (`ArkSceneHandle`). */
     liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
+    /** D8 STAGE 2 (app DECISIONS 647): a free-living predator's chase of the steered animal, its pose each frame; null: over. */
+    liveNpcPose?: (hunterId: string, pose: {x: number; z: number; yaw: number; speed: number} | null) => void;
+    nameOf?: (id: string) => string | null;
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
     livePlaymate?: (id: string) => {id: string; name: string} | null;
     livePlay?: (id: string, partnerId: string) => void;
@@ -282,6 +285,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             nestAt: (broodId) => scene.liveNestAt?.(broodId) ?? null,
             defended: (broodId) => scene.liveNestDefended?.(broodId, id),
             mark: (key, m) => scene.leaveMark?.(key, m),
+            npcPose: (hunterId, pose) => scene.liveNpcPose?.(hunterId, pose),
+            nameOf: (hunterId) => scene.nameOf?.(hunterId) ?? null,
         senses: (on) => scene.setSenses?.(on)
         },
         emit,

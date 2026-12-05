@@ -31,8 +31,9 @@ import type {MomentKind} from "@/ark-scene/dung";
 import {huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
-import type {Abilities} from "@/ark-control/species";
-import type {ChallengeResult, EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, RefusalCode, ServerAct, StrikeTarget} from "@/ark-control/protocol";
+import {abilitiesOf, type Abilities} from "@/ark-control/species";
+import {startNpcChase, stepNpcChase, type NpcChase} from "@/ark-control/npc-chase";
+import type {ChallengeResult, EngineMove, HuntResult, MeterMessage, NpcEnd, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, RefusalCode, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
@@ -209,6 +210,9 @@ export type ControlEvent =
     | {kind: "released"; reason: ReleaseReason}
     /** A controlled hunter locked on to this player's animal. */
     | {kind: "hunted"; hunterIdx: number; /** SWAT: a person's hand at this steered mosquito: her dodge window ("Fly off!"). */ swat?: true}
+    /** D8 STAGE 2 (app DECISIONS 647): a free-living predator met this player's animal and comes for it (its name where drawn); then how its chase ended. */
+    | {kind: "npc-threat"; hunterId: string; name: string | null}
+    | {kind: "npc-end"; hunterId: string; end: NpcEnd}
     /** The engine's outcome (to the actor and every watcher): the scene plays it (`addMeals`, `addEscapes`, `addMatings`). */
     | {kind: "outcome"; act: Extract<ServerAct, {act: "outcome"}>; mine: boolean; /** PC-FEEL egg raids: the strike was a raid on a clutch. */ nest?: boolean}
     | {kind: "refused"; seq: number; line: string}
@@ -279,6 +283,10 @@ export type LiveTargets = {
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
     /** SENSES (owner 12-04): the engine's sense switches for this session (control-ok's `senses`): the scene senses by them. */
     senses?: (on: {wind: boolean; trails: boolean; calls: boolean}) => void;
+    /** D8 STAGE 2: an NPC predator's chase drawn: its pose each frame (world frame), null once it is over. */
+    npcPose?: (hunterId: string, pose: {x: number; z: number; yaw: number; speed: number} | null) => void;
+    /** An animal's name as drawn (the threat's line), or null. */
+    nameOf?: (id: string) => string | null;
     /** Resume14 item 5c: its moment's mark, where it stands (world frame), drawn as the wild ones' are. */
     mark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
 };
@@ -363,6 +371,8 @@ export class LiveDriver implements ControlDriver {
     /** When moments may begin (epoch s): `MOMENT_START_GRACE_S` after its first step. */
     private momentsFrom: number | null = null;
     private huntedAt = -Infinity;
+    /** D8 STAGE 2: an NPC predator's chase of it, run here on its own poses for the drawing (the server decides it). */
+    private npcChase: NpcChase | null = null;
     /** Its own last catch eaten (ms), and when it was steered off that meal (null: not yet): `justAte`. */
     private ateAt = -Infinity;
     private leftMealAt: number | null = null;
@@ -439,6 +449,28 @@ export class LiveDriver implements ControlDriver {
                 this.huntedAt = this.now();
                 this.emit({kind: "hunted", hunterIdx: act.hunterIdx, ...(act.swat ? {swat: true as const} : {})});
                 return;
+            case "npc": {
+                if (act.phase === "threat") {
+                    this.huntedAt = this.now();
+                    const at = this.mover?.state() ?? null;
+                    let a: Abilities | null = null;
+                    try {
+                        a = abilitiesOf(act.slug);
+                    } catch {
+                        a = null;
+                    }
+                    if (this.npcChase) this.targets.npcPose?.(this.npcChase.threat.hunterId, null);
+                    this.npcChase = a && at ? startNpcChase({hunterId: act.hunterId, slug: act.slug, style: act.style, step: 0, from: act.from, lead: act.lead, giveUp: act.giveUp, reach: act.reach}, a, at) : null;
+                    this.emit({kind: "npc-threat", hunterId: act.hunterId, name: this.targets.nameOf?.(act.hunterId) ?? null});
+                    return;
+                }
+                if (this.npcChase?.threat.hunterId === act.hunterId) {
+                    this.targets.npcPose?.(act.hunterId, null);
+                    this.npcChase = null;
+                }
+                this.emit({kind: "npc-end", hunterId: act.hunterId, end: act.end});
+                return;
+            }
             case "flew": {
                 // (SWAT: the steered mosquito left contact inside her window. The swatter has its swat pending; she has none.)
                 const swatting = Array.from(this.pending.values()).includes("swat");
@@ -1004,7 +1036,25 @@ export class LiveDriver implements ControlDriver {
         }
         const pose = mover.step(steer, dt);
         this.net.sendOwn(mover.state(), steer, moment?.kind ?? null);
+        this.stepNpcChase(pose, mover.a.D, dt);
         return {pose, stamina: this.meter?.stamina ?? 1, habitat: this.meter?.habitat ?? 1, clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (nowMs - behaviour.since) / 1000) : null};
+    }
+
+    /**
+     * D8 STAGE 2: the predator after it, drawn: the room's chase (`npc-chase.ts`) on its own poses, so it is drawn where
+     * the server's has it to within the poses' lag; at contact it waits there for the server's strike. One whose end
+     * never came (a lost message) is let go well past its giving up.
+     */
+    private stepNpcChase(pose: {x: number; z: number; mode: ControlPose["mode"]}, D: number, dt: number): void {
+        const c = this.npcChase;
+        if (!c) return;
+        stepNpcChase(c, {x: pose.x, z: pose.z, mode: pose.mode, D}, dt);
+        if (c.t > c.threat.giveUp + 15) {
+            this.targets.npcPose?.(c.threat.hunterId, null);
+            this.npcChase = null;
+            return;
+        }
+        this.targets.npcPose?.(c.threat.hunterId, {x: c.x, z: c.z, yaw: c.yaw, speed: c.speed});
     }
 
     /** The line for an outcome the actor gets (`HUD_WORDS`): only the engine's result. */
@@ -1028,6 +1078,8 @@ export class LiveDriver implements ControlDriver {
 
     stop(reason?: PageReleaseReason): void {
         this.active = null;
+        if (this.npcChase) this.targets.npcPose?.(this.npcChase.threat.hunterId, null);
+        this.npcChase = null;
         this.net.release(reason);
         this.mover = null;
         this.net.dispose();
@@ -1177,6 +1229,9 @@ export class PlayerControl {
         // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
         // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).
         else if (event.kind === "hunted") this.say(event.swat ? HUD_WORDS.swat.flyOff : HUD_WORDS.hunted);
+        // (D8 STAGE 2: a free-living predator coming for it, then how that ended: caught or spared ends control, said by its release.)
+        else if (event.kind === "npc-threat") this.say(event.name ? HUD_WORDS.prompts.threat(event.name) : HUD_WORDS.hunted);
+        else if (event.kind === "npc-end" && event.end !== "caught" && event.end !== "spared") this.say(event.end === "wounded" ? HUD_WORDS.npc.wounded : HUD_WORDS.npc.escaped);
         else if (event.kind === "line") this.say(event.line);
     }
 

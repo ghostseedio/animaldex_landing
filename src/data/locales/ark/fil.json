@@ -1685,6 +1685,10 @@
                 "flyOff": "Lumipad! May kamay na paparating",
                 "flewOff": "Nakaiwas sa kamay",
                 "itFlewOff": "Lumipad bago tumama ang kamay"
+            },
+            "npc": {
+                "escaped": "Nakatakas ka",
+                "wounded": "Sugatan, pero nakatakas ka"
             }
         }
     },

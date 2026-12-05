@@ -1685,6 +1685,10 @@
                 "flyOff": "Envole-toi ! Une main arrive",
                 "flewOff": "Tu as esquivé la main",
                 "itFlewOff": "Il s'est envolé avant que la main tombe"
+            },
+            "npc": {
+                "escaped": "Tu t'es échappé",
+                "wounded": "Blessé, mais tu t'es échappé"
             }
         }
     },

@@ -6132,6 +6132,10 @@
         "flyOff": "Fly off! A hand is coming",
         "flewOff": "Escaped the hand",
         "itFlewOff": "It flew off before your hand landed"
+      },
+      "npc": {
+        "escaped": "You got away",
+        "wounded": "Hurt, but you got away"
       }
     }
   },

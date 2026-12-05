@@ -73,6 +73,8 @@ export const HUD_WORDS = {
      * (her dodge window), escaped; and the swatter's when she flew off in the window.
      */
     swat: {hit: "Swatted it", missed: "Missed: it got away", swattedYou: "Swatted: the hand was too quick", missedYou: "A swat missed you", flyOff: "Fly off! A hand is coming", flewOff: "Escaped the hand", itFlewOff: "It flew off before your hand landed"},
+    /** D8 STAGE 2 (app DECISIONS 647): a free-living predator's chase of this steered animal ended and it lives (missed, lost, sheltered, gave up, out of its range; or wounded). */
+    npc: {escaped: "You got away", wounded: "Hurt, but you got away"},
     /** PC-FEEL (resume12): the one prompt while steering (`LiveDriver.prompt`), highest first. Templates in
      * `PROMPT_WORDS` (the reader's language, `applySteerWords`). */
     prompts: {

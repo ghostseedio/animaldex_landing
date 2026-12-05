@@ -1685,6 +1685,10 @@
                 "flyOff": "Ruka! Mkono unakuja",
                 "flewOff": "Umeukwepa mkono",
                 "itFlewOff": "Ameruka kabla mkono haujatua"
+            },
+            "npc": {
+                "escaped": "Umetoroka",
+                "wounded": "Umejeruhiwa, lakini umetoroka"
             }
         }
     },

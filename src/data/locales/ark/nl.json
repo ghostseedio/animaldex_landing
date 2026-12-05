@@ -1685,6 +1685,10 @@
                 "flyOff": "Vlieg weg! Er komt een hand",
                 "flewOff": "De hand ontweken",
                 "itFlewOff": "Hij vloog weg voordat de hand neerkwam"
+            },
+            "npc": {
+                "escaped": "Je bent ontsnapt",
+                "wounded": "Gewond, maar je bent ontsnapt"
             }
         }
     },

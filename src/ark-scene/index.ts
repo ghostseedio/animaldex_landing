@@ -2373,6 +2373,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let walkPinsAt = 0;
     let walkPinsFrom: {x: number; z: number} | null = null;
     const dogActs = new Map<string, ActPose>();
+    /** D8 STAGE 2: free-living predators chasing the steered animal (the control's chase: `liveNpcPose`), by hunter id. */
+    const npcActs = new Map<string, ActPose>();
     const dogCollar = {x: 0, y: 0, z: 0};
     let humansAboard: ArkAnimal[] = [];
     const humanSplit = new WeakMap<ArkSnapshot, {rest: ArkSnapshot; humans: ArkAnimal[]}>();
@@ -17596,7 +17598,7 @@ const walkOf = (slug: string): number => {
                 applySteerWords(steerWords);
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, barTags: h.barTags, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, livePreyWhy: h.practicePreyWhy, livePreyReach: h.practicePreyReach, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveMosquito: h.liveMosquito, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, barTags: h.barTags, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, livePreyWhy: h.practicePreyWhy, livePreyReach: h.practicePreyReach, liveThreat: h.liveThreat, liveNpcPose: h.liveNpcPose, nameOf: h.nameOf, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveMosquito: h.liveMosquito, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => {
                         // GROWTH: today's steering used: the Pro line in the page (never a wall; never for Pro).
@@ -18117,6 +18119,26 @@ const walkOf = (slug: string): number => {
             return n ? {x: n.x, z: n.z} : null;
         },
         liveNestDefended: (broodId: string, hunterId: string) => broods?.layer.defendNow(broodId, hunterId, worldMs() / 1000),
+        liveNpcPose: (hunterId: string, pose: {x: number; z: number; yaw: number; speed: number} | null) => {
+            const e = entryById.get(hunterId);
+            let act = npcActs.get(hunterId);
+            if (!pose) {
+                if (e && act && e.act === act) e.act = null;
+                npcActs.delete(hunterId);
+                return;
+            }
+            // (One busy with another act (a meal, a walk) is left to it: the chase is drawn only on a free body.)
+            if (!e || e.held || e.ghost || (e.act && e.act !== act)) return;
+            if (!act) npcActs.set(hunterId, (act = {x: pose.x, z: pose.z, base: 0, yaw: pose.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "run", speed: 0, role: "hunter", meal: "hunting"}));
+            act.x = pose.x;
+            act.z = pose.z;
+            act.base = Math.max(actDrawn(pose.x, pose.z), -0.3);
+            act.yaw = pose.yaw;
+            act.speed = pose.speed;
+            act.state = pose.speed > 0.05 ? "run" : "stalk";
+            act.with = puppet?.id;
+            e.act = act;
+        },
         liveThreat: (id: string) => {
             const me = findEntry(id);
             if (!me?.middle) return null;
