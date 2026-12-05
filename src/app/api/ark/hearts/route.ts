@@ -106,7 +106,7 @@ async function readOwnerHearts(service: Service, userId: string) {
             hearts: heartsOf.get(captureId) ?? 3,
             status: recovering ? "recovering" : "present",
             returnsAt: back !== null ? new Date(back).toISOString() : null,
-            cause: recovering && (animal.recover_cause === "eaten" || animal.recover_cause === "starved" || animal.recover_cause === "died_old" || animal.recover_cause === "deforested") ? animal.recover_cause : null,
+            cause: recovering && (animal.recover_cause === "eaten" || animal.recover_cause === "starved" || animal.recover_cause === "swatted" || animal.recover_cause === "died_old" || animal.recover_cause === "deforested") ? animal.recover_cause : null,
             revives: Math.max(Number(animal.revives ?? 0) || 0, 0),
             name: recovering ? nameOf.get(animal.species_profile_id) ?? null : null,
             modelSlug: recovering ? slugOf.get(animal.species_profile_id) ?? null : null

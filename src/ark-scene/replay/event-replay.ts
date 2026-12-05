@@ -13,7 +13,7 @@
  *   (`live/controller.ts`): `addMatings`, `addBirths`, `addDeaths`, `setMeals`, `addEscapes`, and the scene's own
  *   replay (`play`) for a hatching. The same record, the same key, the same act for every viewer.
  *
- * The kinds: `mated`, `birth`, `death` (`death_old`, `starved`), `extinct` (`extinction`, with the death or meal that
+ * The kinds: `mated`, `birth`, `death` (`death_old`, `starved`, `swatted`), `extinct` (`extinction`, with the death or meal that
  * caused it), `meal`, `escaped`, `courting` and `contest` (GROWTH v3) are the server's (`voyage_events.kind`). `last_stand` and `released` are NOT written by
  * the server yet (the crisis layer and Release to the Wild, the audit's P0-4 and P1-8): their rows' shape here is
  * provisional and marked so (`provisional`), to be matched to the server's when it writes them.
@@ -33,7 +33,7 @@ export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "
 export type ArkReplayKind = (typeof ARK_REPLAY_KINDS)[number];
 
 /** The server's kinds a replay can be made of, and the replay each is. */
-const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released", courting: "courting", contest: "contest", blood_meal: "bite"};
+const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", swatted: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released", courting: "courting", contest: "contest", blood_meal: "bite"};
 /** Not written by the server yet: the rows are the harness's (and the shape provisional). */
 const PROVISIONAL = new Set<ArkReplayKind>(["last_stand", "released"]);
 
@@ -49,7 +49,7 @@ export type ArkReplayMember = {role: ArkReplayRole; record: ArkCastRecord; /** I
 export type ArkReplayFeed = {
     matings?: Array<{key: string; a: string; b: string; t0: number}>;
     births?: Array<{key: string; parents: string[]; young: string[]; t0: number}>;
-    deaths?: Array<{key: string; animal: ArkEventAnimal; t0: number; cause?: "old" | "starved" | "wounds"}>;
+    deaths?: Array<{key: string; animal: ArkEventAnimal; t0: number; cause?: "old" | "starved" | "swatted" | "wounds"}>;
     meals?: Array<Extract<ArkAct, {kind: "meal"}>>;
     /** `hurt`, `hearts`: a wounded escape (a heart spent on a survived attack, `hearts_escape`) and the hearts it has left, for the headline only. */
     escapes?: Array<{key: string; prey: string; predator: string; t0: number; encounter?: ArkMealEncounter; hurt?: true; hearts?: number}>;
@@ -95,6 +95,8 @@ export type ArkEventReplay = {
     notes: string[];
     /** On a death: the Ark does not know its cause (AGE-RISK `unknown`): the headline says "cause not known", never old age. */
     unknownCause?: true;
+    /** On a swatted mosquito's death: the host's species name (the row's `other`), for the headline ("A Human swatted a Yellow Fever Mosquito"). */
+    hostName?: string;
 };
 
 /** Why an event cannot be replayed: `code` for the caller, the message for a person. */
@@ -230,7 +232,7 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             // (V1: the dying act begins once the record is out, `ark-act-hold.ts`, as the live world acts it.)
             const from = arkActStart(t0, null, `death:${wanted}`);
             const unknown = rowKind === "death_old" && (row.unknown === true || rowOf(row.payload)?.unknown === true);
-            return {...base, t0: from, cast: [member("subject", own.animal)], marks: [], ...(unknown ? {unknownCause: true as const} : {}), feed: {deaths: [{key: `death:${wanted}`, animal: own.animal, t0: from, ...(rowKind === "starved" ? {cause: "starved" as const} : {})}]}};
+            return {...base, t0: from, cast: [member("subject", own.animal)], marks: [], ...(unknown ? {unknownCause: true as const} : {}), ...(rowKind === "swatted" && own.other?.name ? {hostName: own.other.name} : {}), feed: {deaths: [{key: `death:${wanted}`, animal: own.animal, t0: from, ...(rowKind === "starved" ? {cause: "starved" as const} : rowKind === "swatted" ? {cause: "swatted" as const} : {})}]}};
         }
         case "extinct": {
             // The row that ended the kind: its last death or the meal its last one was eaten in, at or just before the extinction.
@@ -239,7 +241,7 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
                 if (candidate === row || atMs - timeOf(candidate) > 3_600_000) return false;
                 const animal = rowOf(candidate.animal);
                 const other = rowOf(candidate.other);
-                if (candidate.kind === "death_old" || candidate.kind === "starved") return Boolean(speciesId) && animal?.species_profile_id === speciesId;
+                if (candidate.kind === "death_old" || candidate.kind === "starved" || candidate.kind === "swatted") return Boolean(speciesId) && animal?.species_profile_id === speciesId;
                 return candidate.kind === "meal" && Boolean(speciesId) && other?.species_profile_id === speciesId;
             }) ?? null;
             if (!cause) return none(`is the extinction of ${species.name || "a kind"}, and the log given does not hold the death or meal that ended it`);

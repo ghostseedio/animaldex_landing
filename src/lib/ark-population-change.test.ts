@@ -115,6 +115,13 @@ test("an animal that came and left inside the window counts as neither; one gone
     assert.deepEqual(arkChangeOf(0, then, "sp-fox", "wild"), {delta: -1, base: 1});
 });
 
+test("a swatted mosquito left the Ark like any death: a departure, once", () => {
+    const snapshot = snapshotOf(many(1, "Owl", "wild"));
+    const gnat = {id: "g-1", species_profile_id: "sp-gnat", model_slug: "gnat", island: "wild"};
+    const then = arkPopulationThen(snapshot, [row(1, "swatted", gnat)], 0, "x");
+    assert.deepEqual(then.then["sp-gnat"], [1, 0], "one gnat then, none now");
+});
+
 test("each island apart: a row's change is its scope's (the island shown, or both)", () => {
     const wildCats = many(4, "Wildcat", "wild");
     const townCats = many(6, "Wildcat", "town");

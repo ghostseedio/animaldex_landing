@@ -5,7 +5,7 @@
  * Before, a live act found its animals only if they happened to be drawn: a mate outside the low tier's 200, a hunter
  * resting out of the rotation, a mother folded into her herd's figure, and the layer skipped the act; a mate or a
  * hunter that had died since could not be acted at all. Here every record of a kind that is acted (`mated`, a live
- * `birth`, `death_old`, `starved`, `meal`, `escaped`, and an `extinction`'s last one) brings its animals in as a group
+ * `birth`, `death_old`, `starved`, `swatted`, `meal`, `escaped`, and an `extinction`'s last one) brings its animals in as a group
  * of V2's cast (`replay/cast.ts`): pinned, and a stand-in for whoever has left the read, from the row's own record.
  * A group goes when its act no longer needs it (`until`): the layers' own pins hold their animals while they act.
  *
@@ -23,7 +23,7 @@ import {planArkEventReplay, recordOfAboard, type ArkEventReplay} from "@/ark-sce
 import type {ArkSnapshot} from "@/ark-scene/types";
 
 /** The server's kinds that are acted with a cast (an `extinction` adds its ring to the row that ended the kind). */
-export const ARK_SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction"]);
+export const ARK_SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "swatted", "meal", "escaped", "extinction"]);
 
 /**
  * How long after its act's start a group is kept (s). The layers pin their own animals while they act

@@ -6,7 +6,7 @@
  * Two sources, never mixed up:
  * - **The Ark's record** (`server`): the server's event log (`voyage_events_since_v1`, decoded by
  *   `decodeArkEvents`): arrivals, pairs that mated (just before their young or eggs), births and hatchings,
- *   clutches laid, meals (the predator named), deaths of old age, starvation, a kind gone. The server decides every one of them; this only says them.
+ *   clutches laid, meals (the predator named), deaths of old age, starvation, a mosquito swatted, a kind gone. The server decides every one of them; this only says them.
  * - **Seen** (`seen`): behaviour the shared deterministic layers are showing right now near the camera, in view
  *   (the recipes' courtship, rival contests, fishing catches of the ambient fish, nest building; the reactive
  *   layer's alarm calls). Said in the present tense, marked "Seen", never a server fact, and never a change in
@@ -40,7 +40,7 @@ export {arkNewArrivals} from "@/lib/ark-new-arrivals";
  * with the scene, never in the Ark page's static JavaScript: a kind down to a few in the wild, out of danger again, none
  * left in the wild, and a recovering animal now in the zoo's care.)
  */
-export type ArkLiveServerKind = "arrival" | "mated" | "birth" | "hatched" | "laid" | "meal" | "death" | "starved" | "extinction" | "revived" | "gone" | "crisis" | "saved" | "wildGone" | "toCare" | "bite";
+export type ArkLiveServerKind = "arrival" | "mated" | "birth" | "hatched" | "laid" | "meal" | "death" | "starved" | "swatted" | "extinction" | "revived" | "gone" | "crisis" | "saved" | "wildGone" | "toCare" | "bite";
 export type ArkLiveSeenKind = "courting" | "contest" | "fishing" | "nest" | "alarm";
 export type ArkLiveKind = ArkLiveServerKind | ArkLiveSeenKind | ScheduleMomentKind | "more";
 export type ArkLiveSource = "server" | "seen" | "now";
@@ -57,7 +57,7 @@ export type ArkLiveItem = {
     key: string;
     /** The species' name (the predator's, for a meal; the caller's, for an alarm). */
     animal: string;
-    /** The prey, for a meal. */
+    /** The prey, for a meal; the host, for a swatted mosquito (null when the read names none). */
     other: string | null;
     /** How many: young in a litter, animals in a grouped line, events folded in. */
     count: number;
@@ -173,6 +173,13 @@ export function arkLiveServerItems(events: readonly ArkEvent[]): ArkLiveItem[] {
                 if (!animal || !event.other) break;
                 const hearts = eatenLives.get(event.other.id);
                 items.push({id: event.id, kind: "meal", source: "server", key: `meal:${speciesOf(animal)}:${speciesOf(event.other)}${hearts !== undefined ? `:h${event.other.id}` : ""}`, animal: animal.name, other: event.other.name, count: 1, eggs: null, ...(hearts !== undefined ? {hearts} : {}), ...(event.web ? {web: true} : {}), focus: focusOn(animal)});
+                break;
+            }
+            case "swatted": {
+                // A mosquito killed by the host it came to bite (`other`): one line per event, its own, the hearts left on one it recovers from.
+                if (!animal) break;
+                const hearts = event.lives && !event.lives.final ? event.lives.heartsLeft : undefined;
+                items.push({id: event.id, kind: "swatted", source: "server", key: `swatted:${speciesOf(animal)}:${event.other ? speciesOf(event.other) : ""}${hearts !== undefined ? `:h${animal.id}` : ""}`, animal: animal.name, other: event.other?.name ?? null, count: 1, eggs: null, ...(hearts !== undefined ? {hearts} : {}), focus: {...focusOn(animal), animalId: null}});
                 break;
             }
             case "death_old":
@@ -349,7 +356,7 @@ export type ArkLiveLogOptions = {
 export const ARK_LIVE_LOG_DEFAULTS: ArkLiveLogOptions = {maxLines: 4, serverLife: 12_000, seenLife: 9_000, nowLife: 10_000, groupWindow: 10_000, gap: 1_500, seenGap: 3_500, seenStale: 7_000, alarmGap: 20_000, maxQueue: 6, maxSoftQueue: 8};
 
 /** The kinds the record keeps first when a burst is bigger than the log: the rare and the sad before the many. */
-const PRIORITY: Record<ArkLiveKind, number> = {extinction: 0, wildGone: 1, meal: 1, crisis: 2, starved: 2, death: 3, gone: 3, revived: 3, saved: 3, toCare: 4, mated: 4, birth: 4, hatched: 4, laid: 5, arrival: 6, courting: 7, contest: 7, bite: 7, fishing: 7, nest: 7, alarm: 7, hunting: 7, eggs: 7, playing: 7, toWater: 7, home: 7, flock: 7, group: 7, doing: 7, breathing: 7, calling: 7, bathing: 7, feeding: 7, leapt: 7, glided: 7, sailing: 7, more: 8};
+const PRIORITY: Record<ArkLiveKind, number> = {extinction: 0, wildGone: 1, meal: 1, crisis: 2, starved: 2, swatted: 2, death: 3, gone: 3, revived: 3, saved: 3, toCare: 4, mated: 4, birth: 4, hatched: 4, laid: 5, arrival: 6, courting: 7, contest: 7, bite: 7, fishing: 7, nest: 7, alarm: 7, hunting: 7, eggs: 7, playing: 7, toWater: 7, home: 7, flock: 7, group: 7, doing: 7, breathing: 7, calling: 7, bathing: 7, feeding: 7, leapt: 7, glided: 7, sailing: 7, more: 8};
 
 /**
  * The log's state: the lines on screen and the items waiting. `push` takes new items, `step` lets the next one
@@ -379,7 +386,7 @@ export class ArkLiveLog {
             if (line) {
                 line.count += item.count;
                 line.updatedAt = now;
-                if (item.focus.animalId && item.source === "server" && item.kind !== "death" && item.kind !== "starved") line.focus = item.focus;
+                if (item.focus.animalId && item.source === "server" && item.kind !== "death" && item.kind !== "starved" && item.kind !== "swatted") line.focus = item.focus;
                 changed = true;
                 continue;
             }
@@ -468,7 +475,7 @@ function isEnglish(locale: string): boolean {
 export function arkLiveLineText(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "loneLife">>, words: ArkLiveText, locale: string): string {
     const text = arkLiveLineBase(line, words, locale);
     const hearts = line.hearts;
-    if (typeof hearts !== "number" || line.kind === "revived" || (line.kind !== "meal" && line.kind !== "death" && line.kind !== "starved")) return text;
+    if (typeof hearts !== "number" || line.kind === "revived" || (line.kind !== "meal" && line.kind !== "death" && line.kind !== "starved" && line.kind !== "swatted")) return text;
     return fillArkWords(words.live.withHearts ?? ARK_LIVE_HEARTS_ENGLISH.withHearts, {line: text, hearts: arkHeartsLeftText(hearts, words, locale)});
 }
 
@@ -580,6 +587,11 @@ function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "
             return many ? fillArkWords(live.deathOther, {count, animals}) : fillArkWords(replay.death, {animal: line.animal});
         case "starved":
             return times(fillArkWords(replay.starved, {animal: line.animal}));
+        case "swatted":
+            // "A Human swatted a Yellow Fever Mosquito" (the host is `other`); "A Yellow Fever Mosquito was swatted" when the read names none.
+            return times(capitalised(line.other
+                ? fillArkWords(live.swatted ?? ARK_LIVE_ENGLISH.swatted!, {aHost: arkWithArticle(line.other, words), aAnimal: arkWithArticle(line.animal, words)})
+                : fillArkWords(live.swattedAlone ?? ARK_LIVE_ENGLISH.swattedAlone!, {aAnimal: arkWithArticle(line.animal, words)})));
         case "extinction":
             return fillArkWords(line.loneLife ? replay.extinctionLone ?? ARK_REPLAY_LONE_ENGLISH.extinctionLone : replay.extinction, {animal: line.animal});
         case "revived": {

@@ -56,6 +56,7 @@ export type ArkSelfWhat =
     | "egg_hatched"
     | "caught"
     | "was_caught"
+    | "was_swatted"
     | "grew_old"
     | "starved"
     | "came_back_young"
@@ -74,6 +75,7 @@ const WHATS: ArkSelfWhat[] = [
     "egg_hatched",
     "caught",
     "was_caught",
+    "was_swatted",
     "grew_old",
     "starved",
     "came_back_young",
@@ -86,7 +88,7 @@ const WHATS: ArkSelfWhat[] = [
 ];
 
 /// Deaths that spent a heart (or the last one) and the returns after them.
-const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "grew_old", "starved", "came_back_young", "life_ended"]);
+const PAST_DEATHS = new Set<ArkSelfWhat>(["was_caught", "was_swatted", "grew_old", "starved", "came_back_young", "life_ended"]);
 
 export type ArkSelfEntry = {
     eventId: string;
@@ -437,7 +439,7 @@ export function arkHistoryForPrompt(facts: ArkSelfFacts, now: Date, limit = 5): 
         ...((entry.what === "egg_hatched" || entry.what === "young_born") && entry.newBlood
             ? { new_blood_from: entry.newBloodFrom ? `${entry.newBloodFrom}'s capture` : "a capture" } : {}),
         ...(entry.what === "caught" && entry.prey ? { prey: entry.prey } : {}),
-        ...(entry.what === "was_caught" && entry.by ? { by: entry.by } : {}),
+        ...((entry.what === "was_caught" || entry.what === "was_swatted") && entry.by ? { by: entry.by } : {}),
         ...(entry.what === "came_back_young" && entry.heartsLeft != null ? { hearts_left: entry.heartsLeft } : {}),
         ...(entry.what === "came_aboard" && facts.fromPhoto ? { from_their_photo_of: facts.fromPhoto } : {}),
         ...(entry.what === "paired" && !entry.with ? { with: `another ${species}` } : {}),
@@ -461,7 +463,7 @@ const SELF_RULES = [
     "Only from these facts: anything they do not hold (exactly where you wander, any fight, a moment nobody recorded) you do not know; say so plainly and in character, and that they can watch you on the Ark in the app. Never invent an Ark moment.",
     "Feelings you speak of are about your Ark life only (hungry, sleepy, busy with young, watchful of hunters), never about them: never that you are lonely, miss them or need them, never guilt, and never ask them for anything (a purchase, a step, a heart, a visit) because of your Ark life.",
     "Hunters are named as what lives near you, never as a scene, never graphically. Your hearts (lives) only if they ask about your lives.",
-    "Your own past deaths and returns (grew_old, was_caught or starved, then came_back_young) are yours to tell only when they ask: gently, plainly, in the first person, never as a scare and never in a hello.",
+    "Your own past deaths and returns (grew_old, was_caught, was_swatted or starved, then came_back_young) are yours to tell only when they ask: gently, plainly, in the first person, never as a scare and never in a hello.",
 ].join(" ");
 
 /// The facts and principles for this turn, never words to say. [] with no
@@ -473,8 +475,8 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         const died = facts.died;
         const data = JSON.stringify({
             its_life_on_the_ark_ended: died?.at ? arkMealAgo(died.at, turn.now) : "recently",
-            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "died_old" ? "grew_old" : "its_last_heart_ran_out",
-            ...(died?.kind === "eaten" && died.by ? { by: died.by } : {}),
+            how: died?.kind === "eaten" ? "was_caught" : died?.kind === "starved" ? "starved" : died?.kind === "swatted" ? "was_swatted" : died?.kind === "died_old" ? "grew_old" : "its_last_heart_ran_out",
+            ...((died?.kind === "eaten" || died?.kind === "swatted") && died.by ? { by: died.by } : {}),
             ...(died?.realDaysAboard != null ? { real_days_aboard: Math.max(1, Math.round(died.realDaysAboard)) } : {}),
             lives_on_the_ark: died?.lives ?? 1,
             ...(facts.family.young > 0 ? { its_young: facts.family.young, its_young_still_living: facts.family.livingYoung } : {}),

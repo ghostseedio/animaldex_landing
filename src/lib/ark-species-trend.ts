@@ -1,7 +1,7 @@
 /**
  * How a species' numbers aboard changed over a window, from the Ark's event
  * log (`voyage_events_since_v1`): how many came aboard, were born, were eaten,
- * died of old age or starved. For the species pages' "In the Ark" (SEO lane
+ * died of old age, starved or were swatted. For the species pages' "In the Ark" (SEO lane
  * S3), which are static and rebuilt daily, so the window ends at the read.
  *
  * Counted as /ark's 24-hour change counts (lane U1, `ark-population-change`):
@@ -20,6 +20,8 @@ export type ArkSpeciesTrend = {
     /** AGE-RISK: a clock death the Ark cannot call old age (`unknown`): said "died, cause not known". */
     diedUnknown: number;
     starved: number;
+    /** A mosquito swatted by the host it came to bite (`swatted`). Absent unless there was one. */
+    swatted?: number;
     /** Came aboard less left. */
     net: number;
 };
@@ -44,7 +46,7 @@ function text(value: unknown): string | null {
     return typeof value === "string" && value.trim() ? value.trim().toLowerCase() : null;
 }
 
-type Bucket = "arrived" | "born" | "eaten" | "diedOld" | "diedUnknown" | "starved";
+type Bucket = "arrived" | "born" | "eaten" | "diedOld" | "diedUnknown" | "starved" | "swatted";
 
 /** Which count a row adds to, and whose animal it names (a meal names its prey as `other`). */
 function bucketOf(kind: string): {bucket: Bucket; field: "animal" | "other"} | null {
@@ -61,6 +63,8 @@ function bucketOf(kind: string): {bucket: Bucket; field: "animal" | "other"} | n
             return {bucket: "diedOld", field: "animal"};
         case "starved":
             return {bucket: "starved", field: "animal"};
+        case "swatted":
+            return {bucket: "swatted", field: "animal"};
         default:
             return null;
     }
@@ -88,8 +92,8 @@ export function arkSpeciesTrends(raw: unknown, kindOf: (speciesProfileId: string
         seen.add(once);
         const key = kindOf(look) ?? look;
         const trend = out.get(key) ?? {...EMPTY};
-        trend[how.bucket]++;
-        trend.net = trend.arrived + trend.born - trend.eaten - trend.diedOld - trend.diedUnknown - trend.starved;
+        trend[how.bucket] = (trend[how.bucket] ?? 0) + 1;
+        trend.net = trend.arrived + trend.born - trend.eaten - trend.diedOld - trend.diedUnknown - trend.starved - (trend.swatted ?? 0);
         out.set(key, trend);
     }
     return out;
@@ -107,8 +111,9 @@ export function arkSpeciesTrendOf(trends: Map<string, ArkSpeciesTrend>, keys: st
         total.diedOld += trend.diedOld;
         total.diedUnknown += trend.diedUnknown;
         total.starved += trend.starved;
+        if (trend.swatted) total.swatted = (total.swatted ?? 0) + trend.swatted;
     }
-    total.net = total.arrived + total.born - total.eaten - total.diedOld - total.diedUnknown - total.starved;
+    total.net = total.arrived + total.born - total.eaten - total.diedOld - total.diedUnknown - total.starved - (total.swatted ?? 0);
     return total;
 }
 
@@ -124,6 +129,8 @@ export type ArkTrendWords = {
     /** AGE-RISK: "{count} died, cause not known". */
     diedUnknown?: string;
     starved: string;
+    /** "{count} swatted". Optional: a page without it says English. */
+    swatted?: string;
     /** Joins the changes ("2 came aboard, 1 was born"). */
     separator: string;
 };
@@ -140,6 +147,7 @@ export function arkSpeciesTrendLine(trend: ArkSpeciesTrend, words: ArkTrendWords
     add(trend.diedOld, words.diedOld);
     add(trend.diedUnknown, words.diedUnknown ?? "{count} died, cause not known");
     add(trend.starved, words.starved);
+    add(trend.swatted ?? 0, words.swatted ?? "{count} swatted");
     if (!parts.length) return words.none.replace("{date}", date);
     return words.line.replace("{date}", date).replace("{changes}", parts.join(words.separator));
 }

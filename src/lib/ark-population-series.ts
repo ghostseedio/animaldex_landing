@@ -2,7 +2,7 @@
  * Who was aboard when: each species' count over time, worked back from the Ark as it is now and the server's event
  * log (`voyage_events_since_v1`), never from a table of its own. The count at a moment is the count now, less the
  * animals that came aboard after it (arrivals and births) and plus the ones that left after it (eaten, died of old
- * age, starved). An animal is counted by its id: a meal and its `eaten` row are one departure, and one that came and
+ * age, starved, swatted). An animal is counted by its id: a meal and its `eaten` row are one departure, and one that came and
  * left inside the window was aboard only in between.
  *
  * The home page's "Populations over time" (`src/data/ark-landing.ts`) and anything else that charts the Ark. The
@@ -17,7 +17,7 @@ import {arkSpeciesKey} from "@/lib/ark-population";
 
 /** The kinds that bring an animal aboard, and the ones whose `animal` leaves (a meal's prey is its `other`). */
 const COMES = new Set(["arrival", "birth"]);
-const LEAVES = new Set(["eaten", "death_old", "starved"]);
+const LEAVES = new Set(["eaten", "death_old", "starved", "swatted"]);
 
 /** One species tracked on the chart. */
 export type ArkSeriesSpecies = {key: string; name: string; slug: string; count: number};

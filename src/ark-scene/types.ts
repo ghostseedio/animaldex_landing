@@ -852,10 +852,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** The animal selected and the one followed now (null: none), for the log's waits on a tap. */
     selection?: () => {selected: string | null; followed: string | null};
     /**
-     * 3.3 fix (log): the record's deaths (`death_old`, `starved` events: the animal, its time on the shared clock). Its
+     * 3.3 fix (log): the record's deaths (`death_old`, `starved`, `swatted` events: the animal, its time on the shared clock). Its
      * body lies where its schedule had it at that time, on its side, for a while (`live-deaths.ts`). Keyed `death:<id>`.
      */
-    addDeaths?: (deaths: Array<{key: string; animal: ArkEventAnimal; t0: number; /** p5 (humans): where the server judged it died. */ at?: {x: number; z: number} | null; /** V1: why (the dying act's look only). */ cause?: "old" | "starved" | "wounds" | null}>) => void;
+    addDeaths?: (deaths: Array<{key: string; animal: ArkEventAnimal; t0: number; /** p5 (humans): where the server judged it died. */ at?: {x: number; z: number} | null; /** V1: why (the dying act's look only). */ cause?: "old" | "starved" | "swatted" | "wounds" | null}>) => void;
     /** 3.3 fix (log): a death line's tap: the camera to where it died. False when the scene does not know the death. */
     focusDeath?: (key: string) => boolean;
     /**

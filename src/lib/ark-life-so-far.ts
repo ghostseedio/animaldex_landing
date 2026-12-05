@@ -222,6 +222,7 @@ export const ARK_LIFE_SO_FAR_ENGLISH = {
     eatenBy: "Eaten by {predator}",
     eaten: "Was eaten",
     starved: "Starved",
+    swatted: "Swatted",
     deforested: "Lost its home to logging",
     died: "Died",
     by: "by {name}"
@@ -324,6 +325,7 @@ export function arkMomentText(moment: ArkMoment, options: {self?: string | null;
             if (moment.way === "death_old" || moment.way === "died_old") return options.human ? w.diedOldPeaceful : w.diedOld;
             if (moment.way === "eaten") return moment.predator ? fill(w.eatenBy, {predator: arkWithArticle(moment.predator)}) : w.eaten;
             if (moment.way === "starved") return w.starved;
+            if (moment.way === "swatted") return w.swatted;
             if (moment.way === "deforested") return w.deforested;
             return w.died;
     }

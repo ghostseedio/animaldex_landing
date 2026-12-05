@@ -65,6 +65,21 @@ test("the log's rows become flows and deaths: each row once, other kinds and mal
     assert.deepEqual(arkReadEvents([]), {flows: [], falls: []});
 });
 
+test("a swatted mosquito is a -1 for the population record with no cause column of its own (no fall); one swatted after an earlier death is lost for good", () => {
+    const animals = aboard(4, "wild", null, "w");
+    const rows = [
+        event(1, "death_old", NOW - 2 * DAY, "m1", "wild", null, "swatted"),
+        event(2, "swatted", NOW - DAY, "m1", "wild", null, "swatted"),
+        event(3, "swatted", NOW - DAY, "m2", "wild", null, "swatted")
+    ];
+    const {flows, falls} = arkReadEvents({events: rows});
+    assert.deepEqual(flows.map((flow) => flow.delta), [-1, -1, -1]);
+    assert.deepEqual(falls.map((fall) => [fall.animalId, fall.cause]), [["m1", "old"]], "only the death_old is a fall");
+    const survival = arkSurvivalByPlace(animals, {flows, falls}, NOW);
+    assert.equal(survival.places.find((place) => place.place === "wild")!.lost, 1, "m1's status is now swatted: lost for good");
+});
+
+// MARK: Survival by place
 // MARK: Survival by place
 
 type Pick3 = Pick<ArkAnimal, "id" | "island" | "area">;

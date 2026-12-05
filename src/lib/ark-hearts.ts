@@ -20,8 +20,8 @@ export const ARK_HEART_COST = 5;
 /** 1 Ark year is 14 real days (the server's clock, `ark_hearts_when`). */
 export const ARK_DAY_MS = (14 / 365) * 86_400_000;
 
-/** What a recovery is from. With the escape rule on: `eaten` a hunt it survived, `starved` found weak and taken into care, `deforested` its home lost to logging. */
-export type ArkRecoverCause = "eaten" | "starved" | "died_old" | "deforested";
+/** What a recovery is from. With the escape rule on: `eaten` a hunt it survived, `starved` found weak and taken into care, `swatted` a mosquito swatted by the host it came to bite, `deforested` its home lost to logging. */
+export type ArkRecoverCause = "eaten" | "starved" | "died_old" | "deforested" | "swatted";
 
 /** One of the owner's animals with a card: its hearts, and while away, when it returns. */
 export type ArkAnimalHearts = {
@@ -142,7 +142,7 @@ export function clampArkHearts(value: unknown): number {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CAUSES = new Set<ArkRecoverCause>(["eaten", "starved", "died_old", "deforested"]);
+const CAUSES = new Set<ArkRecoverCause>(["eaten", "starved", "died_old", "deforested", "swatted"]);
 
 function record(value: unknown): Record<string, unknown> | null {
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;

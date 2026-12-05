@@ -48,10 +48,12 @@ export const CONTROL_END_ENGLISH = {
     heartSpentEscape: "{name} {survived}. It used a heart and returns home {when}. {left}.",
     causeOld: "old age",
     causeStarved: "starved",
+    causeSwatted: "swatted",
     causeEaten: "caught by a predator",
     causeHome: "lost its home",
     survivedEaten: "was caught but got away, wounded",
     survivedStarved: "was found weak and taken into the town's care",
+    survivedSwatted: "was swatted but got away, hurt",
     survivedHome: "lost its home to logging",
     survivedOld: "grew old",
     leftOne: "1 heart left",
@@ -125,8 +127,8 @@ export function controlEndMoment(reason: string | null | undefined, f: ControlEn
         const left = heartsLeft(recovering.hearts, w, locale);
         const cause = recovering.cause;
         const line = arkHeartsEscape(f.rules ?? null)
-            ? fillArkWords(w.heartSpentEscape, {name, when, left, survived: cause === "starved" ? w.survivedStarved : cause === "deforested" ? w.survivedHome : cause === "died_old" ? w.survivedOld : w.survivedEaten})
-            : fillArkWords(w.heartSpent, {name, when, left, cause: cause === "died_old" ? w.causeOld : cause === "starved" ? w.causeStarved : cause === "deforested" ? w.causeHome : w.causeEaten});
+            ? fillArkWords(w.heartSpentEscape, {name, when, left, survived: cause === "starved" ? w.survivedStarved : cause === "swatted" ? w.survivedSwatted : cause === "deforested" ? w.survivedHome : cause === "died_old" ? w.survivedOld : w.survivedEaten})
+            : fillArkWords(w.heartSpent, {name, when, left, cause: cause === "died_old" ? w.causeOld : cause === "starved" ? w.causeStarved : cause === "swatted" ? w.causeSwatted : cause === "deforested" ? w.causeHome : w.causeEaten});
         return {line, tone: "loss", moves: after, hold: true};
     }
     if (reason === "died") {

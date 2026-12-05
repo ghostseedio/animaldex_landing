@@ -92,6 +92,27 @@ test("replay: a meal and its eaten row are one act, a litter is one act, an exti
     assert.equal(isQuietArkReplay(plan.summary), false);
 });
 
+test("swatted: a mosquito killed by its host is its own cause, never old age: the event, its hearts, the replay's act and count, the life's end", () => {
+    const mosquito = sent("m1", "yellow-fever-mosquito", "wetland", {status: "swatted"});
+    const human = sent("h1", "human", "farm_garden");
+    const events = decodeArkEvents([
+        row(1, "swatted", "2026-12-05T09:00:00Z", {animal: mosquito, other: human, payload: {hostSpecies: "sp-human", phase: "approach", t: 1_796_000_000, lives: {heartsLeft: 1, returnsDay: 3, final: false, cause: "swatted"}}}),
+        row(2, "death_old", "2026-12-05T10:00:00Z", {animal: sent("o1", "mallard", "river_lake", {status: "died_old"})})
+    ], null);
+    assert.equal(events[0].animal?.status, "swatted");
+    assert.equal(events[0].other?.name, "Human");
+    assert.deepEqual(events[0].swat, {hostSpecies: "sp-human", phase: "approach", t: 1_796_000_000});
+    assert.deepEqual(events[0].lives, {heartsLeft: 1, returnsDay: 3, final: false, ageReset: false, cause: "swatted"});
+    assert.equal(events[1].swat, undefined, "only a swatted row carries it");
+    const plan = planArkReplay(events);
+    const swatted = plan.acts.find((act) => act.kind === "death" && act.animal.id === "m1");
+    assert.ok(swatted && swatted.kind === "death" && swatted.cause === "swatted");
+    assert.deepEqual(plan.summary, {arrivals: 0, births: 0, meals: 0, deaths: 1, swatted: 1, starved: 0, extinctions: 0, laid: 0, hatched: 0});
+    assert.equal(isQuietArkReplay({arrivals: 0, births: 0, meals: 0, deaths: 0, starved: 0, swatted: 1, extinctions: 0, laid: 0, hatched: 0}), false);
+    const life = decodeArkLife({id: "m1", status: "swatted", origin: {kind: "arrived", at: "2026-12-01T00:00:00Z"}, died: {at: "2026-12-05T09:00:00Z", kind: "swatted"}, milestones: {count: 0, latest_at: null}});
+    assert.deepEqual(life?.died, {at: "2026-12-05T09:00:00Z", kind: "swatted"});
+});
+
 test("replay: capped, keeping the rarest and the newest arrival, still in order", () => {
     const rows: unknown[] = [];
     for (let i = 0; i < 12; i++) rows.push(row(i + 1, "arrival", `2026-11-09T${String(i + 10).padStart(2, "0")}:00:00Z`, {animal: sent(`a${i}`, "mallard", "river_lake")}));

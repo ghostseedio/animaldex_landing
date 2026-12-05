@@ -138,6 +138,8 @@ export type ArkLifeWords = {
     endedUnknown?: string;
     /** Life v2: a predator dead of long hunger. */
     starved: string;
+    /** A mosquito swatted by the host it came to bite (`died.kind` swatted): "Swatted". Optional: an older bundle lacks it and English is said. */
+    endedSwatted?: string;
     breeding: string;
     breedingEstimated: string;
     breedingPartial: string;
@@ -204,6 +206,10 @@ export type ArkReplayWords = {
     deathsUnknownOne?: string;
     deathsUnknownOther?: string;
     starved: string;
+    /** A mosquito swatted by the host it came to bite: "The {animal} was swatted", and the replay summary's count. Optional: an older bundle lacks them and English is said. */
+    swatted?: string;
+    swattedOne?: string;
+    swattedOther?: string;
     lastGone: string;
     extinction: string;
     /**

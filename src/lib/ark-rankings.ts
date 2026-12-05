@@ -84,7 +84,8 @@ export function arkReadEvents(raw: unknown): {flows: ArkFlow[]; falls: ArkFall[]
         const cause = closeCall ? undefined : kind === "death_old" && row?.unknown === true ? "unknown" as const : LOSS[kind];
         // A heart a survived attack (the server's `hearts_escape`): a wounded escape and a rescue take the animal off the Ark for the
         // time it lies up, and its return is a `revived` (+1): so they are a -1 here, no death (no cause, no fall).
-        const leaves = !cause && !gain && row !== null && (closeCall || (kind === "escaped" && row.wounded === true) || (kind === "fed" && row.rescued === true));
+        // A swatted mosquito (`swatted`) leaves the Ark for good, a -1 for the population record, with no cause column of its own: no fall.
+        const leaves = !cause && !gain && row !== null && (closeCall || kind === "swatted" || (kind === "escaped" && row.wounded === true) || (kind === "fed" && row.rescued === true));
         if (!row || (!gain && !cause && !leaves)) continue;
         const serial = typeof row.id === "number" && Number.isFinite(row.id) ? row.id : null;
         if (serial !== null) {
@@ -102,7 +103,9 @@ export function arkReadEvents(raw: unknown): {flows: ArkFlow[]; falls: ArkFall[]
     return {flows, falls};
 }
 
-const FINAL = new Set(["died_old", "starved", "eaten"]);
+/* (`swatted`, a mosquito killed by the host it came to bite: an animal's status is as it is NOW, so a fall of an earlier death
+ * whose animal was swatted since is lost for good. A swatted row is not itself a fall: it has no cause column yet.) */
+const FINAL = new Set(["died_old", "starved", "eaten", "swatted"]);
 
 // MARK: Survival by place
 

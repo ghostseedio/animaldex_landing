@@ -68,7 +68,7 @@ export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay
 /** V1: the server's kinds that are acted with a cast (`seen/live-cast.ts` ARK_SEEN_KINDS; here so nothing of `seen/` loads until one comes). */
 // (ARK-MATING-SHOWN: and `laid`, for its clutch's countdown on the mother: `seen/index.ts` eggs.)
 // (KILLCAM: and `courting` and `contest`, kept by `seen/` for a past line's replay only: the live cast never acts them.)
-const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction", "laid", "courting", "contest", "blood_meal"]);
+const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "swatted", "meal", "escaped", "extinction", "laid", "courting", "contest", "blood_meal"]);
 /** BROODS: the brood read (`/api/ark/broods`): asked a little after the log starts, then this often while the server's switch is on; rarely while it is off. */
 const BROODS_FIRST_MS = 6_000;
 const BROODS_EVERY_MS = 2 * 60_000;
@@ -371,7 +371,7 @@ export class ArkLive {
         for (const item of items) {
             const t = at(String(item.id));
             if (!Number.isFinite(t) || item.source !== "server") continue;
-            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped" || item.say === "courting" || item.say === "contest" || item.say === "bloodMeal";
+            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "swatted" || item.kind === "extinction" || item.say === "escaped" || item.say === "courting" || item.say === "contest" || item.say === "bloodMeal";
             // (SEE-IT: a meal's line stays through its chase and the first of its eating; a mating's through its act and after.)
             const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : item.say === "bloodMeal" ? 90 : item.say === "courting" || item.say === "contest" ? 60 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
             if (until > now) item.stay = until - now;
@@ -599,7 +599,7 @@ export class ArkLive {
     /** 3.3 fix (log): the record's deaths, handed to the scene: its body lies where it died, and a tap on its line goes there. */
     private died(events: readonly ArkEvent[]) {
         // (V1: the dying act begins once the record is out, `ark-act-hold.ts`; until then its stand-in goes on with its day.)
-        const deaths = events.filter((event) => (event.kind === "death_old" || event.kind === "starved") && event.animal && !event.closeCall).map((event) => ({key: `death:${event.id}`, animal: event.animal!, t0: arkActStartOf(event.at, null, `death:${event.id}`), ...(event.kind === "starved" ? {cause: "starved" as const} : {})}));
+        const deaths = events.filter((event) => (event.kind === "death_old" || event.kind === "starved" || event.kind === "swatted") && event.animal && !event.closeCall).map((event) => ({key: `death:${event.id}`, animal: event.animal!, t0: arkActStartOf(event.at, null, `death:${event.id}`), ...(event.kind === "starved" ? {cause: "starved" as const} : event.kind === "swatted" ? {cause: "swatted" as const} : {})}));
         if (!deaths.length) return;
         try {
             this.options.scene()?.addDeaths?.(deaths);
@@ -1167,7 +1167,7 @@ export class ArkLive {
         // a courtship's and a contest's record line too; when it ends the view is back where it was and the live acts it
         // let go of are handed back (`refeed`).
         const say = (line as Partial<ArkLiveLine>).say;
-        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "extinction" || say === "escaped" || say === "courting" || say === "contest" || say === "bloodMeal")) {
+        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "swatted" || line.kind === "extinction" || say === "escaped" || say === "courting" || say === "contest" || say === "bloodMeal")) {
             const eventId = String(line.id).replace(/^event:/, "");
             const text = (() => {
                 try {
@@ -1215,7 +1215,7 @@ export class ArkLive {
             }
         }
         // 3.3 fix (log): a death's line goes to where it died (its body lies there a while), not to one of its kind.
-        if ((line.kind === "death" || line.kind === "starved") && line.id && scene.focusDeath?.(`death:${line.id}`)) return done();
+        if ((line.kind === "death" || line.kind === "starved" || line.kind === "swatted") && line.id && scene.focusDeath?.(`death:${line.id}`)) return done();
         if (animalId && scene.locate(animalId)) {
             const partner = line.kind === "mated" ? this.mates.get(animalId) : undefined;
             if (partner && scene.selectPair) scene.selectPair(animalId, partner);

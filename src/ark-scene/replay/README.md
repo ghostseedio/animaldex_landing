@@ -112,7 +112,7 @@ const replay = planArkEventReplay(eventId, rawEvents, snapshot, {now: Date.now()
 | `mated` | `mated` | the pair | `addMatings` (`mated:<id>`) |
 | `birth` (live) | `birth` | parents, the whole litter | `addBirths` (`birth:<at>:<parents>`) |
 | `birth` (`from_egg`) | `birth` | parents, the clutch's young | `play` (the hatching act) |
-| `death_old`, `starved` | `death` | the animal | `addDeaths` (`death:<id>`) |
+| `death_old`, `starved`, `swatted` | `death` | the animal | `addDeaths` (`death:<id>`) |
 | `extinction` | `extinct` | the last animal (and its hunter) from the death or meal that ended the kind | that row's feed |
 | `meal` | `meal` | hunter, prey | `setMeals` (time: the encounter's step) |
 | `escaped` | `escaped` | prey, hunter | `addEscapes` (`escaped:<id>`) |

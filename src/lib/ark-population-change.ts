@@ -6,7 +6,7 @@
  *
  * The count 24 hours ago comes from the server's event log (`/api/ark/events?since=`, `voyage_events_since_v1`),
  * never from a table of its own: the count then is the count now, minus the animals that came aboard (arrivals and
- * births) and plus the ones that left (eaten, died of old age, starved) since then. Worked out once per page load
+ * births) and plus the ones that left (eaten, died of old age, starved, swatted) since then. Worked out once per page load
  * and kept for a few minutes per device. When the read could not give the whole window (`more` with no way past
  * it), nothing is said: no change is better than a wrong one.
  *
@@ -86,7 +86,7 @@ function text(value: unknown): string | null {
 
 /** The kinds that bring an animal aboard, and the ones whose `animal` leaves (a meal's prey is its `other`). */
 const COMES = new Set(["arrival", "birth"]);
-const LEAVES = new Set(["eaten", "death_old", "starved"]);
+const LEAVES = new Set(["eaten", "death_old", "starved", "swatted"]);
 
 /**
  * The change the log's rows make to each species on each island: +1 for every animal that came aboard, −1 for every

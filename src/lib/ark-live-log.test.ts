@@ -107,6 +107,33 @@ test("words: English plurals for a group, the replay's articles, eggs, a kind go
     assert.equal(arkLiveLineText(item({id: "a", key: "k", count: 3, animal: "Haussperling"}), german, "de"), "Haussperling: 3 sind an Bord gekommen");
 });
 
+test("swatted: a mosquito killed by the host it came to bite is one line, the host named; its hearts left on one it recovers from", () => {
+    const mosquito = (id: string) => ({id, species_profile_id: "ym", name: "Yellow Fever Mosquito", model_slug: "yellow-fever-mosquito", zone: "wetland"});
+    const human = {id: "h1", species_profile_id: "hu", name: "Human", model_slug: "human", zone: "farm_garden"};
+    const events = decodeArkEvents([
+        {id: 20, kind: "swatted", at: "2026-12-05T10:00:00Z", animal: mosquito("m1"), other: human, payload: {hostSpecies: "0b6d3b4e-0000-4000-8000-000000000001", phase: "feeding", t: 1_796_464_800}},
+        {id: 21, kind: "swatted", at: "2026-12-05T10:05:00Z", animal: mosquito("m2")},
+        {id: 22, kind: "swatted", at: "2026-12-05T10:10:00Z", animal: mosquito("m3"), other: human, payload: {phase: "approach", lives: {heartsLeft: 2, returnsDay: 4, final: false, cause: "swatted"}}}
+    ], null);
+    assert.deepEqual(events.map((e) => e.kind), ["swatted", "swatted", "swatted"]);
+    assert.deepEqual(events[0].swat, {hostSpecies: "0b6d3b4e-0000-4000-8000-000000000001", phase: "feeding", t: 1_796_464_800});
+    assert.equal(events[2].lives?.cause, "swatted");
+    const items = arkLiveServerItems(events);
+    assert.deepEqual(items.map((i) => i.kind), ["swatted", "swatted", "swatted"]);
+    assert.equal(items[0].animal, "Yellow Fever Mosquito");
+    assert.equal(items[0].other, "Human");
+    assert.equal(items[0].focus.animalId, null, "a dead animal has no one to fly to");
+    assert.equal(arkLiveLineText(items[0], english, "en"), "A Human swatted a Yellow Fever Mosquito");
+    assert.equal(arkLiveLineText({...items[0], count: 3}, english, "en"), "A Human swatted a Yellow Fever Mosquito ×3");
+    assert.equal(arkLiveLineText(items[1], english, "en"), "A Yellow Fever Mosquito was swatted", "no host named");
+    assert.equal(arkLiveLineText(items[2], english, "en"), "A Human swatted a Yellow Fever Mosquito · 2 ♥ left");
+    assert.ok(items[2].key.includes(":h"), "one it recovers from is never folded into the others");
+    // Another language's words (the host and the mosquito stay as named).
+    const german = JSON.parse(readFileSync(path.join(__dirname, "..", "data", "locales", "ark", "de.json"), "utf8")).ark as ArkLiveText;
+    assert.ok(arkLiveLineText(items[0], german, "de").includes("Yellow Fever Mosquito"));
+    assert.notEqual(arkLiveLineText(items[0], german, "de"), arkLiveLineText(items[0], english, "en"));
+});
+
 test("seen: an episode is said once, only at its characteristic part; fishing only with its fish; alarms once", () => {
     assert.equal(arkSeenKind("antler_clash"), "contest");
     assert.equal(arkSeenKind("court_dance"), "courting");

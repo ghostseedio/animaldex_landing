@@ -115,6 +115,8 @@ test("the Recovering chip says what the heart was spent surviving, only while a 
     // (A recovery from old age, still possible while old age returns, and one with no cause: the plain chip.)
     assert.equal(arkRecoveringText({returnsAt, cause: "died_old"}, now, arkHeartsWords(english.ark.hearts, RETURN)), "Recovering · returns tomorrow");
     assert.equal(arkRecoveringText({returnsAt, cause: null}, now, on), "Recovering · returns tomorrow");
+    // (A swatted mosquito's recovery has no chip of its own: the plain one.)
+    assert.equal(arkRecoveringText({returnsAt, cause: "swatted"}, now, on), "Recovering · returns tomorrow");
     assert.equal(arkRecoveringText({returnsAt: null, cause: "eaten"}, now, on), "Lying up, wounded · returns tomorrow");
 });
 
@@ -124,6 +126,8 @@ test("the owner's hearts read carries the rule, and a logging recovery is a caus
     const read = decodeArkOwnerHearts({healCost: 5, animals: {[A]: {captureId: CARD, hearts: 2, status: "recovering", cause: "deforested", returnsAt: at}}}, {hearts: true, escape: true, oldAge: "final"});
     assert.deepEqual(read?.rules, FINAL);
     assert.equal(read?.animals[A].cause, "deforested");
+    const swatted = decodeArkOwnerHearts({healCost: 5, animals: {[A]: {captureId: CARD, hearts: 1, status: "recovering", cause: "swatted", returnsAt: at}}}, {hearts: true, escape: true, oldAge: "final"});
+    assert.equal(swatted?.animals[A].cause, "swatted");
     assert.equal(decodeArkOwnerHearts({healCost: 5, animals: {}})?.rules, undefined);
     assert.equal(decodeArkOwnerHearts({healCost: 5, animals: {}}, "nonsense")?.rules, undefined);
 });

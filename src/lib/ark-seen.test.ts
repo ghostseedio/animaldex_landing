@@ -102,7 +102,7 @@ test("no look-ahead: a row dated after now is never a group, a watch or a plan",
 // MARK: The live cast
 
 test("the live cast: every acted kind brings its animals in (a stand-in for whoever has left the read), until its act no longer needs the group", () => {
-    assert.deepEqual(Array.from(ARK_SEEN_KINDS).sort(), ["birth", "death_old", "escaped", "extinction", "mated", "meal", "starved"]);
+    assert.deepEqual(Array.from(ARK_SEEN_KINDS).sort(), ["birth", "death_old", "escaped", "extinction", "mated", "meal", "starved", "swatted"]);
     const mated = arkSeenGroup("10", log, snapshot, NOW)!;
     assert.deepEqual([mated.key, mated.records.map((record) => record.id)], ["mated:10", [id(1), id(3)]]);
     assert.equal(mated.until, at + 21 * 60, "one of the two has died since: its stand-in is kept for the whole of the mating");
@@ -119,6 +119,20 @@ test("the live cast: every acted kind brings its animals in (a stand-in for whoe
     // (Not acted, or not the server's yet: no group.)
     assert.equal(arkSeenGroup("40", log, snapshot, NOW), null);
     assert.equal(arkSeenGroup("30", log, snapshot, NOW), null, "a provisional kind is never brought in by the live log");
+});
+
+test("a swatted mosquito is a death: its dying act (cause swatted), its host named for the headline, its animal brought into the cast", () => {
+    const swats = {events: [row(60, "swatted", AT, {animal: rowAnimal(50, "Yellow Fever Mosquito", "yellow-fever-mosquito", "5bec1e50-0000-4000-8000-000000000004", {status: "swatted", zone: "wetland"}), other: rowAnimal(51, "Human", "human", "5bec1e50-0000-4000-8000-000000000005", {zone: "farm_garden"}), species: "Yellow Fever Mosquito", payload: {hostSpecies: "5bec1e50-0000-4000-8000-000000000005", phase: "feeding", t: at}})]};
+    const plan = planArkEventReplay(60, swats, snapshot, {now: NOW + 3_600_000});
+    assert.equal(plan.kind, "death");
+    assert.equal(plan.eventKind, "swatted");
+    assert.equal(plan.hostName, "Human");
+    assert.deepEqual(plan.cast.map((member) => [member.role, member.record.name]), [["subject", "Yellow Fever Mosquito"]]);
+    assert.deepEqual(plan.feed.deaths?.map((death) => [death.key, death.cause]), [["death:60", "swatted"]]);
+    assert.ok(held(plan.t0), "held until the record is out, as every dying act");
+    const group = arkSeenGroup("60", swats, snapshot, NOW)!;
+    assert.equal(group.key, "death:60");
+    assert.deepEqual(group.records.map((record) => record.name), ["Yellow Fever Mosquito"]);
 });
 
 test("the live cast on a scene: pinned and stood in while needed, let go on time, never more than the budget, the watched one kept", () => {

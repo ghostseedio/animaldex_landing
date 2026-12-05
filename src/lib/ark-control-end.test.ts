@@ -22,6 +22,12 @@ test("PC-FEEL item 5: a heart spent says how it died, when it returns home and t
     assert.equal(escape.line, "Your Red Fox was caught but got away, wounded. It used a heart and returns home tomorrow. 2 hearts left.");
 });
 
+test("a mosquito swatted by its host: said as swatted, never as a predator's catch", () => {
+    assert.equal(controlEndMoment("lying_up", {...base, hearts: fox({hearts: 1, cause: "swatted"})})!.line, "Your Red Fox died (swatted). It used a heart and returns home tomorrow. 1 heart left.");
+    const rules = {hearts: true, escape: true, oldAge: "final" as const};
+    assert.equal(controlEndMoment("lying_up", {...base, hearts: fox({cause: "swatted"}), rules, heartsWords: arkHeartsWords(null, rules)})!.line, "Your Red Fox was swatted but got away, hurt. It used a heart and returns home tomorrow. 2 hearts left.");
+});
+
 test("PC-FEEL item 5: the last life: died for good, Capture a new one; Get hearts only while the server says it can still be revived", () => {
     const m = controlEndMoment("died", {...base, hearts: null})!;
     assert.equal(m.line, "Your Red Fox has died for good.");

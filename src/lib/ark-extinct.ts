@@ -10,7 +10,7 @@
  * Plain functions, no DOM: /ark's overlay, the embed's bars (the apps), and the species page share them.
  */
 
-export type ArkExtinctCause = "died_old" | "eaten" | "starved";
+export type ArkExtinctCause = "died_old" | "eaten" | "starved" | "swatted";
 
 export type ArkExtinction = {
     speciesProfileId: string;
@@ -72,6 +72,8 @@ export type ArkLostWords = {
     eaten: string;
     /** "Last one starved" */
     starved: string;
+    /** "Last one swatted" (a mosquito swatted by the host it came to bite). Optional: older bundles. */
+    swatted?: string;
     /** The species page: "Extinct on the Ark since Ark day {day} · {date}." */
     speciesLine: string;
     /** The species page, once back: "Back aboard: it died out on Ark day {day} · {date}." */
@@ -114,6 +116,7 @@ export const ARK_LOST_WORDS_EN: Required<ArkLostWords> = {
     eatenBy: "Last one eaten by {animal}",
     eaten: "Last one eaten",
     starved: "Last one starved",
+    swatted: "Last one swatted",
     speciesLine: "Extinct on the Ark since Ark day {day} · {date}.",
     speciesBack: "Back aboard: it died out on Ark day {day} · {date}.",
     notAboard: "No {animal} is aboard now.",
@@ -161,7 +164,7 @@ function decodeOne(raw: unknown): ArkExtinction | null {
     const at = text(row.at, 40);
     const arkDay = typeof row.ark_day === "number" ? row.ark_day : Number(row.ark_day);
     if (!id || !UUID.test(id) || !name || !at || !Number.isFinite(Date.parse(at)) || !Number.isFinite(arkDay) || arkDay < 0) return null;
-    const cause = row.cause === "died_old" || row.cause === "eaten" || row.cause === "starved" ? row.cause : null;
+    const cause = row.cause === "died_old" || row.cause === "eaten" || row.cause === "starved" || row.cause === "swatted" ? row.cause : null;
     const eater = cause === "eaten" && row.eaten_by && typeof row.eaten_by === "object" ? (row.eaten_by as Record<string, unknown>) : null;
     const eaterId = eater ? text(eater.species_profile_id, 40) : null;
     const eaterName = eater ? text(eater.name) : null;
@@ -261,6 +264,8 @@ export function arkExtinctHow(words: ArkLostWords, extinction: Pick<ArkExtinctio
             return words.diedOld;
         case "starved":
             return words.starved;
+        case "swatted":
+            return words.swatted ?? ARK_LOST_WORDS_EN.swatted;
         case "eaten":
             return extinction.eatenBy ? fill(words.eatenBy, {animal: extinction.eatenBy.name}) : words.eaten;
         default:

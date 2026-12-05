@@ -217,6 +217,17 @@ test("after a final death the kind speaks as kin, never as the dead animal (poin
     assert(!diedRecently(parseArkSelfFacts(glider()), NOW));
 });
 
+test("swatted (a mosquito killed by its host): its history entry names the host, and the kin speak of it as swatted, never as caught", () => {
+    const base = fly() as { history: { entries: Record<string, unknown>[] }; died: Record<string, unknown> };
+    const swatted = { ...base, history: { ...base.history, entries: [{ event_id: "19001", at: "2026-11-19T19:36:00Z", what: "was_swatted", by: "Human" }, ...base.history.entries] }, died: { ...base.died, kind: "swatted", by: "Human" } };
+    const facts = parseArkSelfFacts(swatted)!;
+    assertEquals(arkHistoryForPrompt(facts, NOW)[0], { when: "about 16 hours ago", what: "was_swatted", by: "Human" });
+    const [line] = arkSelfPromptLines(facts, { mode: "kin_after_death", greeting: false, asked: true, now: NOW });
+    assert(line.includes('"how":"was_swatted"'));
+    assert(line.includes('"by":"Human"'));
+    assert(!line.includes("was_caught"));
+});
+
 test("nothing about a person is carried", () => {
     const raw = { ...glider(), owner_user_id: "u1", bringer_ids: ["u2"], brought_by: "lendawg" };
     const lines = arkSelfPromptLines(parseArkSelfFacts(raw), { mode: "self", greeting: false, asked: true, now: NOW }).join("\n");

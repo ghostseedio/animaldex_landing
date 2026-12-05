@@ -33,6 +33,20 @@ test("each animal counts once per change; a meal and its eaten row are one; bree
     assert.equal(arkSpeciesTrendOf(trends, [FOX.toUpperCase(), FOX]).arrived, 2);
 });
 
+test("a swatted mosquito is its own count, taken off the net; absent unless there was one", () => {
+    const trends = arkSpeciesTrends({events: [
+        {kind: "arrival", animal: animal("a1", FOX)},
+        {kind: "arrival", animal: animal("a2", FOX)},
+        {kind: "swatted", animal: animal("a1", FOX), other: animal("h1", "x")},
+        {kind: "swatted", animal: animal("a1", FOX)}
+    ]}, () => null);
+    assert.deepEqual(trends.get(FOX), {arrived: 2, born: 0, eaten: 0, diedOld: 0, diedUnknown: 0, starved: 0, swatted: 1, net: 1});
+    assert.equal(trends.has("x"), false, "the host is never counted");
+    assert.equal(arkSpeciesTrendOf(trends, [FOX]).swatted, 1);
+    assert.equal(arkSpeciesTrendLine(trends.get(FOX)!, WORDS, "November 5", "en"), "Since November 5: 2 came aboard, 1 swatted.");
+    assert.equal(arkSpeciesTrendLine(trends.get(FOX)!, {...WORDS, swatted: "{count} ditepuk"}, "5 November", "en"), "Since 5 November: 2 came aboard, 1 ditepuk.");
+});
+
 test("the line says only what happened, in a fixed order", () => {
     const trend = {arrived: 2, born: 0, eaten: 1, diedOld: 0, diedUnknown: 0, starved: 0, net: 1};
     assert.equal(arkSpeciesTrendLine(trend, WORDS, "November 5", "en"), "Since November 5: 2 came aboard, 1 eaten.");

@@ -25,12 +25,13 @@ import {arkLabelHasFounderKey, arkLabelText, decodeArkFounder, decodeArkFounderS
 
 /**
  * The log's kinds. `starved`: a predator dead of long hunger (owner decision
- * 2026-11-10). `laid`: an egg-layer laid a clutch (A9); its young come later
+ * 2026-11-10). `swatted` (behind the server's `swatting`): a mosquito killed by the host it came to bite;
+ * `animal` the mosquito, `other` the host. `laid`: an egg-layer laid a clutch (A9); its young come later
  * as `birth` rows with `payload.from_egg`. Eggs are never food. `revised`
  * (A3): the step that brought an animal was revised after it arrived; the
  * animal stays. Counted in its life story, never acted out.
  */
-export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care"] as const;
+export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "swatted", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care"] as const;
 /* `revived` / `revive_failed` (hearts are lives, AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md section 6): an animal back
  * from recovering at its home spot (`payload {cause, heartsLeft, ageReset, revive}`), or one whose revive could not
  * happen (`{reason, cause}`): said in the live log; the scene walks a revived one out of its home. */
@@ -44,7 +45,7 @@ export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid",
  * `birth` rows or its clutch's `laid` row. Said in the live log; not acted out in the replay. */
 export type ArkEventKind = typeof ARK_EVENT_KINDS[number];
 
-export type ArkAnimalStatus = "present" | "eaten" | "died_old" | "starved";
+export type ArkAnimalStatus = "present" | "eaten" | "died_old" | "starved" | "swatted";
 
 /**
  * An animal an event names, as the server sends it (`voyage_event_animal`):
@@ -129,7 +130,7 @@ export type ArkEvent = {
      */
     encounter?: ArkMealEncounter;
     /**
-     * Hearts (behind the server's `ark_hearts`): on a death (`eaten`, `death_old`, `starved`), `payload.lives`: the
+     * Hearts (behind the server's `ark_hearts`): on a death (`eaten`, `death_old`, `starved`, `swatted`), `payload.lives`: the
      * hearts its card has left and, while it recovers, the Ark day it is back; `final` when it is gone. On `revived`,
      * the hearts left and whether it came back a young adult (old age). Absent with hearts off.
      */
@@ -174,9 +175,15 @@ export type ArkEvent = {
      * wounded animal's biter eating it where it fell (the wounded strike). Absent: a kill.
      */
     when?: "carrion" | "wound";
+    /**
+     * On a `swatted` row (AnimalDex migration 20270117190000, behind the server's `swatting`): what the host's species was
+     * (`hostSpecies`), whether the mosquito was still on its way ("approach") or already feeding ("feeding"), and when (`t`,
+     * epoch seconds). Each only when the server sends it; the scene's swat is acted from these.
+     */
+    swat?: {hostSpecies: string | null; phase: "approach" | "feeding" | null; t: number | null};
 };
 
-export type ArkEventLives = {heartsLeft: number; returnsDay: number | null; final: boolean; ageReset: boolean; cause: "eaten" | "starved" | "died_old" | "deforested" | null};
+export type ArkEventLives = {heartsLeft: number; returnsDay: number | null; final: boolean; ageReset: boolean; cause: "eaten" | "starved" | "died_old" | "deforested" | "swatted" | null};
 
 /** `payload.lives` (a death) or the `revived` payload itself, checked; null when there is none. */
 export function decodeArkEventLives(kind: string, payload: Record<string, unknown>): ArkEventLives | null {
@@ -185,7 +192,7 @@ export function decodeArkEventLives(kind: string, payload: Record<string, unknow
     const left = typeof source.heartsLeft === "number" && Number.isFinite(source.heartsLeft) ? Math.min(Math.max(Math.round(source.heartsLeft), 0), 3) : null;
     if (left === null) return null;
     const returns = typeof source.returnsDay === "number" && Number.isFinite(source.returnsDay) ? source.returnsDay : null;
-    const cause = source.cause === "eaten" || source.cause === "starved" || source.cause === "died_old" || source.cause === "deforested" ? source.cause : null;
+    const cause = source.cause === "eaten" || source.cause === "starved" || source.cause === "died_old" || source.cause === "deforested" || source.cause === "swatted" ? source.cause : null;
     return {heartsLeft: left, returnsDay: returns, final: source.final === true, ageReset: source.ageReset === true, cause};
 }
 
@@ -297,7 +304,7 @@ function labelFounders(value: unknown): Array<ArkFounder | null> {
 }
 
 function status(value: unknown): ArkAnimalStatus | null {
-    return value === "present" || value === "eaten" || value === "died_old" || value === "starved" ? value : null;
+    return value === "present" || value === "eaten" || value === "died_old" || value === "starved" || value === "swatted" ? value : null;
 }
 
 /** One animal of an event row (`animal` or `other`); a species with no model yet takes the snapshot's, else it is left out. */
@@ -330,6 +337,13 @@ function eventAnimal(value: unknown, aboard: Map<string, ArkSnapshot["animals"][
         area: arkArea(row.area),
         ...(row.island === "wild" || row.island === "town" ? {island: row.island} : {})
     };
+}
+
+/** A `swatted` row's host species, phase and time (the read's own fields, else the payload's), each checked. */
+function decodeArkSwat(row: Record<string, unknown>, payload: Record<string, unknown>): NonNullable<ArkEvent["swat"]> {
+    const phase = row.phase ?? payload.phase;
+    const at = number(row.t ?? payload.t);
+    return {hostSpecies: text(row.hostSpecies ?? payload.hostSpecies, 80), phase: phase === "approach" || phase === "feeding" ? phase : null, t: at};
 }
 
 /** The events of a `voyage_events_since_v1` answer (or its `events` array). */
@@ -366,7 +380,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
         const rescued = kind === "fed" && (row.rescued === true || payload.rescued === true);
         const closeCall = kind === "death_old" && (row.closeCall === true || payload.closeCall === true);
         const unknownCause = kind === "death_old" && (closeCall || row.unknown === true || payload.unknown === true);
-        const lives = kind === "revived" || kind === "eaten" || kind === "death_old" || kind === "starved" || rescued ? decodeArkEventLives(kind, livesSource) : null;
+        const lives = kind === "revived" || kind === "eaten" || kind === "death_old" || kind === "starved" || kind === "swatted" || rescued ? decodeArkEventLives(kind, livesSource) : null;
         const way = payload.pouch === true || row.pouch === true ? "pouch" : text(row.way ?? payload.way, 24);
         // ARK-LOG-FOOD: where it happened (the read's `place`, or a payload that carries it); else the animal as it is now.
         const place = decodeArkEventPlace(row.place ?? payload);
@@ -389,6 +403,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
             // (A `fed` row's too: a step that worked fed its person's animals, AnimalDex docs/ark/step-feeds.md.)
             source: kind === "arrival" || kind === "fed" ? arkArrivalSource(row.source ?? payload.source) : null,
             ...(encounter ? {encounter} : {}),
+            ...(kind === "swatted" ? {swat: decodeArkSwat(row, payload)} : {}),
             ...(kind === "meal" && (encounter?.web || row.trap === "web" || payload.trap === "web") ? {web: true as const} : {}),
             ...(kind === "meal" && (row.when === "carrion" || payload.when === "carrion") ? {when: "carrion" as const} : kind === "meal" && (row.when === "wound" || payload.when === "wound") ? {when: "wound" as const} : {}),
             ...(lives ? {lives} : {}),
@@ -420,12 +435,12 @@ export type ArkAct =
     | {kind: "laid"; at: string; animal: ArkEventAnimal; eggs: number | null; nest: string; parents: string[]}
     /** `encounter`: under encounter hunting, where the hunter found its prey (the chase runs between those places). */
     | {kind: "meal"; at: string; predator: ArkEventAnimal; prey: ArkEventAnimal; phrase: string | null; extinct: boolean; encounter?: ArkMealEncounter; /** ARK-WEBS: caught in its web (`ArkEvent.web`). */ web?: true; /** Not a kill (`ArkEvent.when`): a scavenger at a carcass, or a wounded animal's biter where it fell. */ when?: "carrion" | "wound"; /** SIG-EVENTS: the engine saved this catch as a cache (`signature` food_cache by the predator just after it): carried off and buried, not eaten. */ cached?: boolean; /** The `extinct` that rode on it was a lone life (`ArkEvent.lone_life`): the only one of its kind ever aboard. */ loneLife?: true}
-    /** Old age, or (`starved`) long hunger: acted out quietly, it lies still and fades, never a chase. */
-    | {kind: "death"; at: string; animal: ArkEventAnimal; cause: "old" | "starved"; extinct: boolean; /** AGE-RISK: a clock death the Ark cannot call old age (`ArkEvent.unknown`): said "died, cause not known". */ unknown?: true; /** The `extinct` that rode on it was a lone life (`ArkEvent.lone_life`): the only one of its kind ever aboard. */ loneLife?: true}
+    /** Old age, or (`starved`) long hunger, or (`swatted`) a mosquito swatted by its host: acted out quietly, it lies still and fades, never a chase. */
+    | {kind: "death"; at: string; animal: ArkEventAnimal; cause: "old" | "starved" | "swatted"; extinct: boolean; /** AGE-RISK: a clock death the Ark cannot call old age (`ArkEvent.unknown`): said "died, cause not known". */ unknown?: true; /** The `extinct` that rode on it was a lone life (`ArkEvent.lone_life`): the only one of its kind ever aboard. */ loneLife?: true}
     /** `loneLife`: the server says (`lone_life`) it was the only one of its kind ever aboard, so not a population lost. */
     | {kind: "extinction"; at: string; species: string; loneLife?: true};
 
-export type ArkReplaySummary = {arrivals: number; births: number; meals: number; deaths: number; /** AGE-RISK: deaths whose cause is not known (not counted in `deaths`, which are of old age). */ unknownDeaths?: number; starved: number; /** Populations lost: extinctions the server does not call a lone life. */ extinctions: number; /** Lone lives ended: extinctions with `lone_life` (a lone capture that lived out its life, never a population). Absent from a hand-made summary. */ loneLives?: number; /** Clutches laid (A9). */ laid: number; /** Of the births, the young that hatched. */ hatched: number};
+export type ArkReplaySummary = {arrivals: number; births: number; meals: number; deaths: number; /** AGE-RISK: deaths whose cause is not known (not counted in `deaths`, which are of old age). */ unknownDeaths?: number; starved: number; /** Mosquitoes swatted by the host they came to bite (`swatted`). Absent from a hand-made summary. */ swatted?: number; /** Populations lost: extinctions the server does not call a lone life. */ extinctions: number; /** Lone lives ended: extinctions with `lone_life` (a lone capture that lived out its life, never a population). Absent from a hand-made summary. */ loneLives?: number; /** Clutches laid (A9). */ laid: number; /** Of the births, the young that hatched. */ hatched: number};
 
 export type ArkReplayPlan = {acts: ArkAct[]; summary: ArkReplaySummary; total: number};
 
@@ -491,14 +506,16 @@ export function planArkReplay(events: ArkEvent[], maxActs = ARK_REPLAY_MAX_ACTS)
                 break;
             }
             case "death_old":
-            case "starved": {
+            case "starved":
+            case "swatted": {
                 // A survived close call (AGE-RISK, `closeCall`): nothing died, so it is neither counted nor acted as a death.
                 if (event.closeCall) break;
                 if (event.kind === "starved") summary.starved++;
+                else if (event.kind === "swatted") summary.swatted = (summary.swatted ?? 0) + 1;
                 else if (event.unknown) summary.unknownDeaths = (summary.unknownDeaths ?? 0) + 1;
                 else summary.deaths++;
                 if (!event.animal) break;
-                const act = {kind: "death" as const, at: event.at, animal: event.animal, cause: event.kind === "starved" ? "starved" as const : "old" as const, extinct: false, ...(event.unknown ? {unknown: true as const} : {})};
+                const act = {kind: "death" as const, at: event.at, animal: event.animal, cause: event.kind === "starved" ? "starved" as const : event.kind === "swatted" ? "swatted" as const : "old" as const, extinct: false, ...(event.unknown ? {unknown: true as const} : {})};
                 endedBy.set(event.animal.species_profile_id || event.animal.model_slug, act);
                 acts.push(act);
                 break;
@@ -534,7 +551,7 @@ export function planArkReplay(events: ArkEvent[], maxActs = ARK_REPLAY_MAX_ACTS)
 
 /** Nothing worth a replay or a summary. */
 export function isQuietArkReplay(summary: ArkReplaySummary): boolean {
-    return summary.arrivals + summary.births + summary.meals + summary.deaths + (summary.unknownDeaths ?? 0) + summary.starved + summary.extinctions + (summary.loneLives ?? 0) + summary.laid === 0;
+    return summary.arrivals + summary.births + summary.meals + summary.deaths + (summary.unknownDeaths ?? 0) + summary.starved + (summary.swatted ?? 0) + summary.extinctions + (summary.loneLives ?? 0) + summary.laid === 0;
 }
 
 /** The clutch a hatch came from, when it was laid in the same replay (the same parent's latest before it). */
@@ -610,7 +627,7 @@ export type ArkLife = {
     ancestor_brought_by: string | null;
     /** How it ended, when it has. */
     /** `unknown`: AGE-RISK (docs/ark/age-risk.md, migration 20270104120000): a clock death the Ark cannot call old age. */
-    died: {at: string | null; kind: "eaten" | "died_old" | "starved" | ArkLeftKind; unknown?: true} | null;
+    died: {at: string | null; kind: "eaten" | "died_old" | "starved" | "swatted" | ArkLeftKind; unknown?: true} | null;
     /** A3: the latest revision of the step that brought it (`worked`: it reads "worked" again). The animal stays. */
     revision: {at: string | null; worked: boolean} | null;
     /** The public debate it came from: only when the server's `public_story` flag is on. */
@@ -716,7 +733,7 @@ export function decodeArkLife(raw: unknown): ArkLife | null {
         milestones: {count: count(milestones?.count), latest_at: text(milestones?.latest_at, 40)},
         ancestor_brought_by: label(row.ancestor_brought_by),
         // (Kept populations, decision 444: an animal born aboard that left alive, rehomed, to market or to another zoo.)
-        died: died && (died.kind === "eaten" || died.kind === "died_old" || died.kind === "starved" || isArkLeftKind(died.kind)) ? {at: text(died.at, 40), kind: died.kind, ...(died.kind === "died_old" && died.unknown === true ? {unknown: true as const} : {})} : null,
+        died: died && (died.kind === "eaten" || died.kind === "died_old" || died.kind === "starved" || died.kind === "swatted" || isArkLeftKind(died.kind)) ? {at: text(died.at, 40), kind: died.kind, ...(died.kind === "died_old" && died.unknown === true ? {unknown: true as const} : {})} : null,
         revision: revision ? {at: text(revision.at, 40), worked: revision.worked === true} : null,
         story_public: decodeArkStory(row.story_public),
         founders: {

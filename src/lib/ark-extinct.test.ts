@@ -57,6 +57,13 @@ test("how the last one went: as the event recorded it, an eater only for eaten",
     assert.equal(arkExtinctHow(ARK_LOST_WORDS_EN, decodeArkExtinctions([{...FLEA, cause: "struck by lightning"}])![0]), null);
 });
 
+test("the last one swatted by the host it came to bite is its own cause", () => {
+    const [swatted] = decodeArkExtinctions([{...FLEA, cause: "swatted"}])!;
+    assert.equal(swatted.cause, "swatted");
+    assert.equal(arkExtinctHow(ARK_LOST_WORDS_EN, swatted), "Last one swatted");
+    assert.equal(arkExtinctHow({...ARK_LOST_WORDS_EN, swatted: undefined}, swatted), "Last one swatted", "a bundle without the word says English");
+});
+
 test("when: the Ark day and the date", () => {
     const [flea] = decodeArkExtinctions([FLEA])!;
     assert.equal(arkExtinctWhen(ARK_LOST_WORDS_EN.when, flea, "en-GB"), "Extinct on Ark day 117 · 13 Nov");

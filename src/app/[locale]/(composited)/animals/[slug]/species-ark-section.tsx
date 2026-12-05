@@ -97,6 +97,7 @@ export async function loadSpeciesArk({slug, speciesProfileId}: {slug: string; sp
             diedOld: word(inTheArk, "trendDiedOld"),
             diedUnknown: word(inTheArk, "trendDiedUnknown") || undefined,
             starved: word(inTheArk, "trendStarved"),
+            swatted: word(inTheArk, "trendSwatted") || undefined,
             separator: word(inTheArk, "trendSeparator") || ", "
         }, trendDate(trends.since), "en")
         : null;

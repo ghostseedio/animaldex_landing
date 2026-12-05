@@ -81,6 +81,9 @@ export type ArkLiveWords = {
     caught?: string;
     /** ARK-WEBS: a meal the engine says was caught in the hunter's web: "A Common House Spider caught a House Fly in its web". */
     webCaught?: string;
+    /** A mosquito killed by the host it came to bite (the server's `swatted`): "A Human swatted a Yellow Fever Mosquito"; with no host named, "A Yellow Fever Mosquito was swatted". */
+    swatted?: string;
+    swattedAlone?: string;
     /** Release to the Wild (AnimalDex P1-8): "{aAnimal} was released into the wild" (`release-lines.ts`). */
     released?: string;
     /** MATE-FINDING (AnimalDex decision 432): "{aAnimal} travelled {distance} m to find a mate" (`mate-lines.ts`). */
@@ -172,6 +175,8 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     eatenBy: "{animal} was eaten by {aPredator}",
     caught: "{aPredator} caught {aPrey}",
     webCaught: "{aPredator} caught {aPrey} in its web",
+    swatted: "{aHost} swatted {aAnimal}",
+    swattedAlone: "{aAnimal} was swatted",
     dormant: "{animals} have gone into their winter sleep",
     woke: "{animals} are awake again",
     escaped: "{aPrey} got away from {aPredator}",

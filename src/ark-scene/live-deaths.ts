@@ -2,7 +2,7 @@
  * The record's deaths in the live world (3.3 fix, owner 2026-11-16: "when it says an animal died of old age and i click
  * the log, it seems to zoom out and doesn't show any animal, i should see its corpse").
  *
- * A death is the server's (`death_old`, `starved` events): the scene never decides one. A dead animal has left the
+ * A death is the server's (`death_old`, `starved`, `swatted` events): the scene never decides one. A dead animal has left the
  * roster, so the log's tap found nothing to select and fell back to its region. Here each death of the record is
  * remembered by its event, with where it died: where its schedule had it at the death's time (the schedule is a pure
  * function of the shared clock and its id, so every viewer who has its schedule puts it in the same place), and its
@@ -38,9 +38,10 @@ export type DeathSpot = {x: number; z: number; base: number; yaw: number; from?:
 
 /**
  * Why it died, for the act's look (never a wound): old age and starvation are the same slow weakening; `wounds` (E5's
- * hunt styles, a bite-and-wait hunter's prey: NOT sent yet) is a hook: the same collapse, begun from its limp.
+ * hunt styles, a bite-and-wait hunter's prey: NOT sent yet) is a hook: the same collapse, begun from its limp. `swatted`
+ * (a mosquito killed by the host it came to bite): the same slow weakening for now (a later lane draws its swat).
  */
-export type DeathCause = "old" | "starved" | "wounds";
+export type DeathCause = "old" | "starved" | "swatted" | "wounds";
 
 export type DeathRecord = {
     /** The event's key (`death:<event id>`): what the log's line taps by. */
