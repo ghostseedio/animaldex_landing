@@ -67,3 +67,11 @@ test("the sky dome's node material keeps its source's fog setting (a ShaderMater
         assert.match(read(`src/ark-scene/islands/${island}/entry.ts`), /const scene = new Scene\(\);[\s\S]{0,400}gpuPort\("core:scene", scene\);/);
     }
 });
+
+// (RIG-FIX, 12-05, "street trees bare at night" / "distant trees missing": one leaf-cell array node shared by every
+// tree material read zeros in the builds after the first, so every leaf sampled the atlas's empty corner and was cut.)
+test("the tree port makes its leaf-cell array per material, never one module-level node", () => {
+    assert.doesNotMatch(tree, /^const cells = /m);
+    assert.match(tree, /const leafCells = \(\): N => \{/);
+    assert.match(tree, /const cells = leafCells\(\);\s*const rect = cells\.element\(/);
+});

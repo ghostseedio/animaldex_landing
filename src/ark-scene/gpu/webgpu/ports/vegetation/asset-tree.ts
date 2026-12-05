@@ -35,11 +35,15 @@ export type AssetTreePortOptions = {doubleSided: boolean; near: boolean; conifer
 const built = <B>(f: (builder: B) => unknown): N => (Fn(f as never) as unknown as () => N)();
 const TAU = 6.2831853;
 
-/** `uniform vec4 arkLeafCells[]`: each cell's rect in the atlas (constant). */
-const cells = (() => {
+/**
+ * `uniform vec4 arkLeafCells[]`: each cell's rect in the atlas (constant), one array node per material. (RIG-FIX, 12-05,
+ * "street trees bare at night": one node shared by every tree material read zeros in the builds after the first
+ * shot's, so every leaf took the atlas's empty corner and was cut.)
+ */
+const leafCells = (): N => {
     const flat = leafCellUniform();
     return uniformArray(LEAF_CELLS.map((_, i) => new Vector4(flat[i * 4], flat[i * 4 + 1], flat[i * 4 + 2], flat[i * 4 + 3])) as never, "vec4") as unknown as N;
-})();
+};
 
 /** `hemisphereLights[0].skyColor`: the scene's sky fill (its colour × intensity), as WebGL's light uniforms. */
 const fillOf = new WeakMap<object, HemisphereLight | null>();
@@ -74,6 +78,7 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
     const cell = floor(code.div(16));
     const corner = code.sub(cell.mul(16));
     const cv = floor(corner.div(3));
+    const cells = leafCells();
     const rect = cells.element(int(min(cell, LEAF_CELLS.length - 1)));
     const leafTex = varying(vec3(rect.xy.add(vec2(corner.sub(cv.mul(3)), cv).mul(0.5).mul(rect.zw)), select(code.lessThan(254.5), float(1), float(0)))) as unknown as N;
     const leafy = varying(smoothstep(0.02, 0.1, weights.z)) as unknown as N;
