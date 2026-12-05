@@ -40,6 +40,8 @@ import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
 import {fieldRipe, snapToRow, type Crop} from "@/ark-scene/fields";
 import {setNearFade} from "@/ark-scene/near-fade";
+import {gpuNodes} from "@/ark-scene/gpu/ports";
+import {litterLeaf} from "@/ark-scene/litter-leaf";
 
 type DetailKind = "pebble" | "shell" | "seaweed" | "leaf" | "twig" | "pinecone" | "fern" | "mushroom" | "clover" | "sprout" | "cabbage" | "wheat" | "maize" | "wheatband" | "litter" | "needles" | "sapling";
 /** The kinds built per cell round the camera (the wheat stands are built once for the whole farm: `wheatStands`). */
@@ -267,6 +269,16 @@ function colourGeometry(geometry: BufferGeometry, shade: (x: number, y: number, 
     return flat;
 }
 
+/** A `litter-leaf.ts` leaf's grey as its colour, its own (smooth) normals kept. */
+function litterColours(geometry: BufferGeometry): BufferGeometry {
+    const shade = geometry.getAttribute("arkLitterShade");
+    const colours = new Float32Array(shade.count * 3);
+    for (let i = 0; i < shade.count; i++) colours.fill(shade.getX(i), i * 3, i * 3 + 3);
+    geometry.deleteAttribute("arkLitterShade");
+    geometry.setAttribute("color", new BufferAttribute(colours, 3));
+    return geometry;
+}
+
 function flatLeaf(length: number, width: number, steps = 5): BufferGeometry {
     const points: number[] = [];
     for (let i = 0; i < steps; i++) {
@@ -338,6 +350,9 @@ function shapes(): Record<DetailKind, BufferGeometry> {
     }
     shell.setAttribute("position", new BufferAttribute(new Float32Array(fan), 3));
     const seaweed = flatLeaf(0.42, 0.035, 6);
+    // (The node build: a real leaf, `litter-leaf.ts`, its own soft normals and grey; the legacy build's flat diamond.)
+    const realLeaf = gpuNodes() ? litterLeaf("oak", 0.09, 0.066).toNonIndexed() : null;
+    realLeaf?.translate(0, 0.004, 0);
     const leaf = flatLeaf(0.09, 0.035, 4);
     leaf.translate(0, 0.004, -0.045);
     const twig = new CylinderGeometry(0.008, 0.012, 0.36, 4, 1);
@@ -449,7 +464,7 @@ function shapes(): Record<DetailKind, BufferGeometry> {
         pebble: colourGeometry(pebble, (_, y) => 0.8 + 3 * y),
         shell: colourGeometry(shell, (x, _, z) => 0.82 + 0.18 * Math.abs(Math.sin(Math.atan2(z, x) * 9))),
         seaweed: colourGeometry(seaweed, () => 1),
-        leaf: colourGeometry(leaf, () => 1),
+        leaf: realLeaf ? litterColours(realLeaf) : colourGeometry(leaf, () => 1),
         twig: colourGeometry(twig, () => 1),
         pinecone: colourGeometry(pinecone, (x) => 0.75 + 4 * Math.abs(x)),
         fern: colourGeometry(fern, (_, y) => 0.7 + 1.6 * y),

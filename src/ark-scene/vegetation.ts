@@ -44,7 +44,8 @@ import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS} fr
 import {canopyTree, DECOR_SINK, FLOWER_SHAPE, LEAF_LIFT, limbAt} from "@/ark-scene/micro-decor";
 import {ZONE_PALETTES} from "@/ark-scene/palettes";
 import {seeded} from "@/ark-scene/world";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
+import {litterLeaf} from "@/ark-scene/litter-leaf";
 import {buildReef} from "@/ark-scene/reef-render";
 import {FishView} from "@/ark-scene/fish-render";
 import {ChunkedInstances} from "@/ark-scene/streaming/instances";
@@ -615,6 +616,13 @@ function flower(variant: number): BufferGeometry {
 function fallenLeaf(variant: number): BufferGeometry {
     const length = variant ? 0.11 : 0.085;
     const width = variant ? 0.05 : 0.06;
+    if (gpuNodes()) {
+        // The node build: a real leaf (`litter-leaf.ts`): an oak's lobes, a beech's toothed oval, curled, soft-shaded.
+        const leaf = litterLeaf(variant ? "beech" : "oak", length, variant ? width * 1.1 : width).toNonIndexed();
+        const shade = leaf.getAttribute("arkLitterShade");
+        leaf.deleteAttribute("arkLitterShade");
+        return finish(leaf, (_, __, i) => shade.getX(i), 1);
+    }
     const points: number[] = [];
     const steps = 5;
     for (let i = 0; i < steps; i++) {
