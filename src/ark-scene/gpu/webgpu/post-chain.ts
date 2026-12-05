@@ -13,7 +13,8 @@
  *   grade, before the anti-aliasing. On low a chain of its own while a photo is framed (drawn on demand): the scene, the
  *   low tier's output (`look:low-picture`: tone map, its grade, encoding), the filter, FXAA.
  * - GTAO (high, LOOK's `look:gtao`): on the scene's colour before the bloom.
- * Not yet: the light shafts (high).
+ * - The light shafts (high, LOOK's `look:light-shafts`): after the grade, before the photo's filter and the
+ *   anti-aliasing, only while the sun throws them (`setShafts`: an output without them otherwise, as the tilt-shift's).
  */
 import {DepthStencilFormat, PostProcessing, UnsignedInt248Type, Vector2, type Camera, type RenderTarget, type Scene, type WebGPURenderer} from "three/webgpu";
 import {Fn, abs, convertToTexture, float, pass, renderOutput, uniform, uv, vec2, vec4, type ShaderNodeObject} from "three/tsl";
@@ -37,6 +38,8 @@ export type PhotoFilterNode = (texel: N, uv: N) => N;
 export type LowPictureNode = (linear: N) => N;
 /** LOOK's ambient occlusion (high): `colour` occluded by `depth`, and what it made for the chain to let go. */
 export type GtaoNode = (colour: N, depth: T, camera: Camera) => {colour: N; made: Array<{dispose?: () => void}>};
+/** LOOK's light shafts (high) on the graded picture at `uv`: the sun's uv, the rays' strength, the picture's aspect. */
+export type LightShaftNode = (picture: T, uv: N, params: {sun: N; strength: N; aspect: N}) => N;
 
 const TAPS: ReadonlyArray<readonly [number, number]> = [[-4, 0.051], [-3, 0.0918], [-2, 0.12245], [-1, 0.1531], [0, 0.1633], [1, 0.1531], [2, 0.12245], [3, 0.0918], [4, 0.051]];
 
@@ -64,13 +67,19 @@ export const scenePassTarget = (renderer: object): RenderTarget | null => passTa
 
 class ArkNodePost implements NodePostChain {
     private post: PostProcessing | null = null;
-    /** The tier's two outputs (with the tilt-shift and without), built once: a swap is a new output, no new targets. */
-    private outputs: {tilted: N; sharp: N} | null = null;
+    /** The tier's outputs (with the tilt-shift or without, with the shafts or without), each built once when first
+     * drawn: a swap is a new output, no new targets. */
+    private outputFor: ((tilt: boolean, shafts: boolean) => N) | null = null;
     private made: Disposable[] = [];
     private bloomNode: {strength: {value: number}; radius: {value: number}} | null = null;
     private readonly across = uniform(0);
     private readonly down = uniform(0);
     private tiltOn = false;
+    /** The light shafts (high): where the sun is on the picture, their strength and the aspect; drawn while on. */
+    private readonly shaftSun = uniform(new Vector2(0.5, 0.5));
+    private readonly shaftStrength = uniform(0);
+    private readonly shaftAspect = uniform(1);
+    private shaftsOn = false;
     grades = false;
     /** Photo mode: framed (with its depth of field or not), where it is sharp and how much the rest blurs. */
     private photo: {dof: boolean} | null = null;
@@ -137,9 +146,11 @@ class ArkNodePost implements NodePostChain {
             // let the page behind the canvas through, every high-tier picture too bright.)
             colour = node(vec4(colour.rgb.add(bloomed.rgb.mul(bloomed.a)), 1));
         }
-        const finish = (linear: N): N => {
+        const shafts = tier === "high" ? gpuService<LightShaftNode>("look:light-shafts") : null;
+        const finish = (linear: N, withShafts: boolean): N => {
             let picture = lowPicture ? lowPicture(linear) : node(renderOutput(linear));
             if (grade && tier !== "low") picture = grade(node(convertToTexture(picture)), node(uv()));
+            if (withShafts && shafts) picture = shafts(node(convertToTexture(picture)) as unknown as T, node(uv()), {sun: node(this.shaftSun), strength: node(this.shaftStrength), aspect: node(this.shaftAspect)});
             if (filter) picture = filter(node(convertToTexture(picture)), node(uv()));
             const aa = tier === "high" ? smaa(picture) : fxaa(picture);
             this.made.push(aa as unknown as Disposable);
@@ -147,9 +158,24 @@ class ArkNodePost implements NodePostChain {
         };
         const across = tiltPass(convertToTexture(colour) as T, node(this.across), true);
         const tilted = tiltPass(convertToTexture(across) as T, node(this.down), false);
-        this.outputs = {tilted: finish(tilted), sharp: finish(colour)};
-        post.outputNode = this.tiltOn ? this.outputs.tilted : this.outputs.sharp;
+        const outputs = new Map<string, N>();
+        this.outputFor = (tilt, on) => {
+            const key = `${tilt}|${on && shafts !== null}`;
+            let output = outputs.get(key);
+            if (!output) outputs.set(key, (output = finish(tilt ? tilted : colour, on && shafts !== null)));
+            return output;
+        };
+        post.outputNode = this.outputFor(this.tiltOn, this.shaftsOn);
         this.post = post;
+    }
+
+    /** The output for the tilt-shift's and the shafts' state now (a new one drawn from the next frame). */
+    private choose() {
+        if (!this.post || !this.outputFor) return;
+        const output = this.outputFor(this.tiltOn, this.shaftsOn);
+        if (this.post.outputNode === output) return;
+        this.post.outputNode = output;
+        this.post.needsUpdate = true;
     }
 
     setTilt(across: number, down: number, on: boolean) {
@@ -157,10 +183,17 @@ class ArkNodePost implements NodePostChain {
         this.down.value = down;
         if (on === this.tiltOn) return;
         this.tiltOn = on;
-        if (this.post && this.outputs) {
-            this.post.outputNode = on ? this.outputs.tilted : this.outputs.sharp;
-            this.post.needsUpdate = true;
-        }
+        this.choose();
+    }
+
+    setShafts(x: number, y: number, strength: number, aspect: number) {
+        this.shaftSun.value.set(x, y);
+        this.shaftStrength.value = strength;
+        this.shaftAspect.value = aspect;
+        const on = strength > 0.01;
+        if (on === this.shaftsOn) return;
+        this.shaftsOn = on;
+        this.choose();
     }
 
     /** Photo mode on (with or without its depth of field) or off: the chain is built again after (`post.ts`). */
@@ -190,7 +223,7 @@ class ArkNodePost implements NodePostChain {
         for (const made of this.made) made.dispose?.();
         this.made = [];
         this.post = null;
-        this.outputs = null;
+        this.outputFor = null;
         this.bloomNode = null;
     }
 }

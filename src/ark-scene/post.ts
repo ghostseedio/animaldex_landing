@@ -374,6 +374,13 @@ export class ArkPost {
                 u.aspect.value = aspect;
             }
         }
+        // (The node chain's shafts (high): the same sun, strength and aspect; it draws them only while they are on.)
+        if (this.nodePost && this.tier === "high") {
+            const aspect = this.width / Math.max(this.height, 1);
+            const now = shaftsFor(this.camera, ARK_SUN.value, aspect);
+            const off = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkShaftsOff?: boolean}).__arkShaftsOff);
+            this.nodePost.setShafts(now.x, now.y, off ? 0 : now.strength, aspect);
+        }
         // Lane LOOK item 3: a low sun blooms more (its glow, `sun-glow.ts`; wider, a little stronger).
         if (this.bloom) {
             this.bloom.strength = BLOOM_STRENGTH + 0.1 * SUN_GLOW.bloom;

@@ -64,6 +64,8 @@ export type NodePostChain = {
     /** Photo mode (LOOK): framed, with its depth of field or not, or off (the chain built again after); its focus. */
     setPhoto(photo: {dof: boolean} | null): void;
     setPhotoFocus(focus: {distance: number; aperture: number}): void;
+    /** The light shafts (high, LOOK): the sun's place on the picture (uv), their strength (off at 0.01 or less), the aspect. */
+    setShafts(x: number, y: number, strength: number, aspect: number): void;
     /** Draws the frame through the chain; false when the tier has none. */
     render(): boolean;
     dispose(): void;
