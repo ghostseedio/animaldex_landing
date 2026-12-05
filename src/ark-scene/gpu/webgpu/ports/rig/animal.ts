@@ -69,7 +69,7 @@ export type AnimalRigNodes = {
     /** The rest pose (`position`, `normal`). */
     rest: N;
     restNormal: N;
-    /** Varyings: arkVary, the rest point (vArkVaryPos), arkInstance.y (vArkDim). */
+    /** Varyings: arkVary, the rest point and arkInstance.y (both in vArkVaryPos: xyz, w). */
     vary: N;
     varyAt: N;
     dim: N;
@@ -128,13 +128,18 @@ registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
     };
     const clock = n("arkClock");
     // (vArkDefence: the flash's share and colour, or the shed tail's side of the cut.)
-    const defence = varyingProperty("vec2", "vArkDefence") as unknown as N;
+    // (Not on a reflection, whose look, air and mirror varyings with the front_facing a mirror reads fill WebGPU's 16
+    // inter-stage slots: its defence flash and shed-tail seam are left out of the mirror image.)
+    const defence = options.reflect ? null : (varyingProperty("vec2", "vArkDefence") as unknown as N);
     const rigA = options.rig ? list("arkRigA") : null;
     const rigB = options.rig ? list("arkRigB") : null;
     const instanceMatrix = () => mat4(list("arkM0"), list("arkM1"), list("arkM2"), list("arkM3")) as unknown as N;
     const vary = varying(list("arkVary"), "vArkVary") as unknown as N;
-    const at = varying(positionGeometry, "vArkVaryPos") as unknown as N;
-    const dim = varying(instance.y, "vArkDim") as unknown as N;
+    // (One varying for the rest point and the dim: WebGPU's 16 vertex outputs. A mallard's reflection, with the look's
+    // and the air's, made 17 and its pipeline invalid: every draw after a mallard was selected failed validation.)
+    const atDim = varying(vec4(positionGeometry, instance.y), "vArkVaryPos") as unknown as N;
+    const at = atDim.xyz as N;
+    const dim = atDim.w as N;
     const nodes: AnimalRigNodes = {
         list,
         instanceMatrix,
@@ -198,7 +203,7 @@ registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
         defenceVertex({p, rest: positionGeometry as unknown as N, def, box, span, tailBaseX: n("tailBaseX"), tailBaseZ: n("tailBaseZ"), tailLength: n("tailLength"), tailBaseY: n("arkTailBaseY"), clock, phase: instance.x, out: defenceOut});
         shakeVertex({p, rest: positionGeometry as unknown as N, def, box, span});
         for (const hook of nodes.posed) hook(v);
-        defence.assign(defenceOut);
+        if (defence) defence.assign(defenceOut);
         return p;
     })() as never;
 
@@ -210,15 +215,17 @@ registerGpuPort<AnimalMaterialOptions>("rig:animal", (target, options) => {
     material.colorNode = Fn(() => {
         let colour = varyColour(base.rgb, vary, at, scale, power) as unknown as N;
         for (const hook of nodes.albedo) colour = hook(colour);
-        return vec4(defenceColour(colour, defence), base.a);
+        return vec4(defence ? defenceColour(colour, defence) : colour, base.a);
     })() as never;
     // (The shed tail's seam: not drawn.)
-    material.opacityNode = (Fn(() => {
-        If(seamOf(defence), () => {
-            Discard();
-        });
-        return materialOpacity;
-    })() as never);
+    if (defence) {
+        material.opacityNode = (Fn(() => {
+            If(seamOf(defence), () => {
+                Discard();
+            });
+            return materialOpacity;
+        })() as never);
+    }
 
     // MARK: Rim, dim and lift (after the light, before the fog: WebGL's LOOK_FINISH and opaque_fragment)
     const tint = drawnValue((uniforms.arkDimTint ?? {value: new Color()}) as Src<Color>, byName("arkDimTint"));

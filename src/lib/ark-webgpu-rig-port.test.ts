@@ -85,3 +85,12 @@ test("the animal ports read every material value per draw and key every choice t
     assert.doesNotMatch(liveFn, /\.onRenderUpdate\(/);
     assert.match(look, /texture\(options\.map, uv\(\)\)\.onObjectUpdate/);
 });
+
+// (RIG-FIX, 12-06, the flip's live tour and SURFACES' high tier: a reflected animal's pipeline had 17 inter-stage
+// variables, WebGPU's limit 16, and every frame after it failed validation.)
+test("the animal port keeps its varyings within WebGPU's 16: the rest point and the dim in one, no defence on a reflection", () => {
+    const port = readFileSync(path.join(process.cwd(), "src/ark-scene/gpu/webgpu/ports/rig/animal.ts"), "utf8");
+    assert.match(port, /varying\(vec4\(positionGeometry, instance\.y\), "vArkVaryPos"\)/);
+    assert.doesNotMatch(port, /"vArkDim"/);
+    assert.match(port, /const defence = options\.reflect \? null : \(varyingProperty\("vec2", "vArkDefence"\)/);
+});
