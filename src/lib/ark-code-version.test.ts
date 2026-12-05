@@ -211,3 +211,30 @@ test("the image's build stamps the panel with the version it writes to ark-versi
     assert.match(script, /hash\.update\(uiCss\)/, "the UI's styles (asked for with the same ?v=, kept for good) are in the version");
     assert.ok(script.indexOf("hash.update(uiCss)") < script.indexOf("const version = "), "hashed before the version is taken");
 });
+
+test("the apps' panel's scene: WebGL by default; the flip's stamp makes it WebGPU where the browser has it, not on touch", async () => {
+    const {stampEmbedGpuDefault, embedGpuDefault} = await import("../../scripts/ark-embed-stamp.mjs");
+    const html = readFileSync(path.join(root, "public/ark/embed.html"), "utf8");
+    assert.equal(embedGpuDefault(html), "", "the committed page: the WebGL scene");
+    const start = html.indexOf("  var ARK_GPU_DEFAULT");
+    const scene = (page: string, search: string, gpu: boolean, touch = false) => {
+        const from = page.indexOf("  var ARK_GPU_DEFAULT");
+        const code = page.slice(from, page.indexOf("\n", page.indexOf("window.ARK_SCENE_SRC", from)));
+        const sandbox = {window: {ARK_CODE_V: "?v=1", matchMedia: () => ({matches: touch})} as {ARK_CODE_V: string; ARK_SCENE_SRC?: string; matchMedia: unknown}, location: {search}, navigator: gpu ? {gpu: {}} : {}};
+        vm.runInNewContext(code, sandbox);
+        return sandbox.window.ARK_SCENE_SRC;
+    };
+    assert.ok(start > 0);
+    assert.equal(scene(html, "", true), "./ark-scene.js?v=1", "unstamped: WebGL even with WebGPU");
+    assert.equal(scene(html, "?gpu=webgpu", true), "./ark-scene-webgpu.js?v=1");
+    assert.equal(scene(html, "?gpu=webgpu", false), "./ark-scene.js?v=1", "no WebGPU: WebGL");
+    assert.equal(scene(html, "?gpu=webgl2", false), "./ark-scene-webgpu.js?v=1", "three's WebGL2 backend, asked for");
+    const flipped = stampEmbedGpuDefault(html, "webgpu");
+    assert.equal(embedGpuDefault(flipped), "webgpu");
+    assert.equal(scene(flipped, "", true), "./ark-scene-webgpu.js?v=1", "flipped: WebGPU where the browser has it");
+    assert.equal(scene(flipped, "", false), "./ark-scene.js?v=1", "flipped, no WebGPU: today's WebGL scene");
+    assert.equal(scene(flipped, "", true, true), "./ark-scene.js?v=1", "flipped, a touch screen: WebGL");
+    assert.equal(scene(flipped, "?gpu=legacy", true), "./ark-scene.js?v=1", "?gpu=legacy: WebGL whatever the default");
+    assert.equal(embedGpuDefault(stampEmbedGpuDefault(flipped, "")), "", "rolled back");
+    assert.throws(() => stampEmbedGpuDefault(html, "webgl2"), /not a scene/);
+});

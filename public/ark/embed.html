@@ -111,7 +111,14 @@
   // (scripts/build-ark-bundle.mjs, ark-scene-webgpu.js); otherwise, and by default, the WebGL scene as before (the
   // owner: gated off until its first view is near the WebGL scene's). `?gpu=webgl2`: that scene on three's WebGL2
   // backend (as browsers without WebGPU will draw it; `gpu/webgpu/renderer.ts`).
-  window.ARK_SCENE_SRC = (/[?&]gpu=webgpu(&|$)/.test(location.search) && navigator.gpu) || /[?&]gpu=webgl2(&|$)/.test(location.search) ? "./ark-scene-webgpu.js" + window.ARK_CODE_V : "./ark-scene.js" + window.ARK_CODE_V;
+  // The flip (ARK_WEBGPU_DEFAULT=1 at the image's build stamps ARK_GPU_DEFAULT "webgpu", scripts/ark-embed-stamp.mjs): that
+  // scene by default where the browser has WebGPU and is not a touch screen (the owner: no phone Ark work; phones keep the
+  // WebGL scene), the WebGL scene everywhere else. `?gpu=legacy` (or `webgl`): the WebGL scene whatever the default.
+  var ARK_GPU_DEFAULT = "";
+  var arkGpu = (/[?&]gpu=([a-z0-9]+)(&|$)/.exec(location.search) || [])[1] || "";
+  var arkTouch = window.matchMedia ? window.matchMedia("(pointer: coarse)").matches : false;
+  var arkNode = arkGpu === "webgl2" || (!!navigator.gpu && (arkGpu === "webgpu" || (arkGpu === "" && ARK_GPU_DEFAULT === "webgpu" && !arkTouch)));
+  window.ARK_SCENE_SRC = arkNode ? "./ark-scene-webgpu.js" + window.ARK_CODE_V : "./ark-scene.js" + window.ARK_CODE_V;
   (function () {
     var link = document.createElement("link");
     link.rel = "preload";

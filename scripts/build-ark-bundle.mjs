@@ -17,7 +17,7 @@ import {createRequire} from "node:module";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build, transform} from "esbuild";
-import {stampEmbedVersion} from "./ark-embed-stamp.mjs";
+import {stampEmbedGpuDefault, stampEmbedVersion} from "./ark-embed-stamp.mjs";
 import {webgpuThreePlugin} from "./ark-webgpu-three-plugin.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -166,9 +166,11 @@ console.log(`public/ark/ark-version.txt: ${version}`);
 if (process.env.ARK_STAMP_EMBED === "1" || process.argv.includes("--stamp-embed")) {
     const embedPath = path.join(root, "public/ark/embed.html");
     const page = readFileSync(embedPath, "utf8");
-    const stamped = stampEmbedVersion(page, version);
+    // (The flip, ARK_WEBGPU_DEFAULT=1 as for the /ark page: the panel's default scene is WebGPU's where the browser has it.)
+    const gpu = process.env.ARK_WEBGPU_DEFAULT === "1" ? "webgpu" : "";
+    const stamped = stampEmbedGpuDefault(stampEmbedVersion(page, version), gpu);
     writeFileSync(embedPath, stamped);
-    console.log(`public/ark/embed.html: stamped ${version}`);
+    console.log(`public/ark/embed.html: stamped ${version}${gpu ? `, default scene ${gpu}` : ""}`);
 }
 // Encounter hunting's positions atlas (src/ark-scene/positions/atlas.json, pinned): a static file the scene reads only
 // when the Ark hunts by encounter (`src/ark-scene/hunting.ts`), never in the bundle.

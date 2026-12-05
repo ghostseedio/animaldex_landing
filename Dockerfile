@@ -47,10 +47,15 @@ FROM builder-base AS builder
 # ARK_STAMP_EMBED=1: `prebuild` (scripts/build-ark-bundle.mjs) stamps the Ark's code version into public/ark/embed.html,
 # so the apps' panel asks for this build's scripts by their content hash, not by embed.html's file time (a cached
 # `COPY public` layer keeps an older one while the code is rebuilt). The runner copies that stamped public/.
+# ARK_WEBGPU_DEFAULT: the Ark's WebGPU flip (next.config.js: the browser's `three` is the node build; embed.html's
+# default scene, stamped by `prebuild`). "0": the WebGL Ark, as before. Flip: "1" here (one line), or
+# `--build-arg ARK_WEBGPU_DEFAULT=1`; roll back: "0" again (or the build arg), and rebuild. Nothing else changes.
+ARG ARK_WEBGPU_DEFAULT=0
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \
     ADEX_SEO_SSG_NO_REMOTE=1 \
     ARK_STAMP_EMBED=1 \
+    ARK_WEBGPU_DEFAULT=$ARK_WEBGPU_DEFAULT \
     NODE_OPTIONS=--max-old-space-size=6144
 
 # Public / non-secret values inlined into the client bundle at build time.
