@@ -218,6 +218,8 @@ const TOWN_DIGESTS = {
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
     // (Then the millpond's water a ring 2.5 m in from its shore at the canal's 1.5 m, its middle too: one water with the
     // canal it joins, coordinator 70's look note; was "f0048490588b52ff".)
+    // (Lane SURFACES, the owner 12-05: no raised pool in a hall (the primate houses' outdoor one, under their floor): the
+    // areas; was "4334ac76b3c10593".)
     plan: "56752be89490fd32",
     // (Lane ark-its-day: the nocturnal house's day round 15:00, its night residents fed at dusk; the areas carry the times.)
     // (3.3 fix, roof-perch.ts: the roofs', eaves' and ledges' perches lifted onto the drawn roofs: their heights only.)
@@ -231,7 +233,7 @@ const TOWN_DIGESTS = {
     // (ZOO-GRAPHICS m7: the barns' roof perches 5 cm up, onto the new steel ridge cap, `sheds.ts` sheetRoof; nothing else.)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
-    areas: "4334ac76b3c10593",
+    areas: "542aa7477848c2a7",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)

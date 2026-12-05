@@ -584,8 +584,12 @@ function enclosureOn(id: string, slot: ZooSlot, place: string, shared: boolean):
     const spec = ZOO_TYPES[slot.type];
     const inner = sub(slot.at, 0, 0, slot.at.w - 0.8, slot.at.d - 0.8);
     const indoor = spec.form === "house";
+    // (Lane SURFACES, the owner 12-05, "a proboscis monkey sunk into its enclosure's floor": no raised pool in a house.
+    // The primate house's outdoor one, from before it was a hall, was built at the ground's height under the hall's floor,
+    // its bed 0.3 m under that floor and its water 5 cm over it, on the page and the server alike: a body walked down into
+    // it to its back. The hall's own pool is the hall's, `render/zoo-houses.ts`.)
     // ZOO-PENGUINS: the penguins' pool runs to the visitors' glass (`penguin-pool.ts` PENGUIN_POOL_BOX; it was 4.8 m behind it).
-    const pool = slot.type === "penguin_seal_pools" ? corners(sub(slot.at, slot.at.w * PENGUIN_POOL_BOX.x, slot.at.d * PENGUIN_POOL_BOX.z, slot.at.w * PENGUIN_POOL_BOX.w, slot.at.d * PENGUIN_POOL_BOX.d)) : slot.type === "bears_wolves" || slot.type === "small_mammals" || slot.type === "primate_house" ? corners(sub(slot.at, slot.at.w * 0.28, slot.at.d * 0.22, slot.at.w * 0.28, slot.at.d * 0.26)) : null;
+    const pool = slot.type === "penguin_seal_pools" ? corners(sub(slot.at, slot.at.w * PENGUIN_POOL_BOX.x, slot.at.d * PENGUIN_POOL_BOX.z, slot.at.w * PENGUIN_POOL_BOX.w, slot.at.d * PENGUIN_POOL_BOX.d)) : slot.type === "bears_wolves" || slot.type === "small_mammals" ? corners(sub(slot.at, slot.at.w * 0.28, slot.at.d * 0.22, slot.at.w * 0.28, slot.at.d * 0.26)) : null;
     const feeding = local(slot.at, slot.at.w * 0.3, -slot.at.d / 2 + 1.4);
     const r = rng(hashText(id));
     const enrichment = spec.enrichment.map((what) => ({what, at: local(slot.at, (r() - 0.5) * (slot.at.w - 3), (r() - 0.5) * (slot.at.d - 3))}));

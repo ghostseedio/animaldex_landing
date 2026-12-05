@@ -16,6 +16,7 @@
 
 import {Group, Mesh, type BufferAttribute, type BufferGeometry, type InstancedMesh, type Material} from "three";
 import {hashText, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
+import {townHeight} from "@/ark-scene/islands/town/ground";
 import {zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {aquariumTanks, zooHouseFloors, zooHouseFrame, ZOO_HOUSE_PORCH, ZOO_HOUSE_TYPES, ZOO_HOUSE_WALL, type Tank} from "@/ark-scene/islands/town/tanks";
 import {at, Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
@@ -94,11 +95,28 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
 
 /** The plinth from the floor down into the ground (m), so a slope never shows a gap; the hall's floor its top. */
 const PLINTH = 1.6;
+/**
+ * How deep a hall's plinth goes (m): 1.6, or to 0.3 m under the lowest ground along its sides. (Lane SURFACES, the owner
+ * 12-05, "the sailfin lizard's enclosure sinks into the ground": on world v3's slopes the reptile and nocturnal houses'
+ * floors stand 2.1 to 2.4 m over the ground at their downhill corner, and a 1.6 m plinth left the hall hanging there.)
+ */
+export function plinthDepth(f: {box: Box; floor: number}): number {
+    let low = Infinity;
+    const b = f.box;
+    const c = Math.cos(b.rot);
+    const n = Math.sin(b.rot);
+    for (let k = 0; k <= 64; k++) {
+        const t = k / 64 - 0.5;
+        for (const [u, v] of [[t * b.w, -b.d / 2], [t * b.w, b.d / 2], [-b.w / 2, t * b.d], [b.w / 2, t * b.d]]) low = Math.min(low, townHeight(b.x + u * c - v * n, b.z + u * n + v * c));
+    }
+    return Math.max(PLINTH, f.floor - low + 0.3);
+}
 function plinth(geo: Geo, e: ZooEnclosure) {
     const f = zooHouseFrame(e);
+    const depth = plinthDepth(f);
     // (ZOO-GRAPHICS: a hall's floor is loose ground, sand, soil or a sward by its colour, `surface-detail.ts`; the
     // aquarium's is a floor.)
-    geo.box(frameAt(f.box, f.floor), 0, -PLINTH, 0, f.box.w + 0.1, PLINTH, f.box.d + 0.1, tone("#8e877a"), 0, {top: tone(FLOOR[e.type] ?? "#6a6a64"), topSurface: e.type === "aquarium" ? undefined : SURFACE.ground});
+    geo.box(frameAt(f.box, f.floor), 0, -depth, 0, f.box.w + 0.1, depth, f.box.d + 0.1, tone("#8e877a"), 0, {top: tone(FLOOR[e.type] ?? "#6a6a64"), topSurface: e.type === "aquarium" ? undefined : SURFACE.ground});
 }
 
 type HallParts = {inside: Geo; glow: Geo; glass: Geo; water?: Geo; /** ZOO-GRAPHICS: the ground patches (a mesh all loose ground). */ ground?: Geo};
