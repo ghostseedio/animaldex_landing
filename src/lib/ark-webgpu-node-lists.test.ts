@@ -110,3 +110,18 @@ test("an empty draw is left out before r170's per-object set-up; one with someth
     assert.equal(call({geometry}, {start: 6, count: 3}), undefined, "an empty group");
     assert.throws(() => call({isInstancedMesh: true, count: 2, geometry}), "something to draw: on to r170");
 });
+
+test("a uniform array read by several builds keeps one upload array, filled from its first build on", () => {
+    const vectors = [1, 2, 3].map((x) => ({x, y: 0, z: 0, w: 0}));
+    const node = (tsl.uniformArray(vectors as never, "vec4") as unknown as {getSelf: () => {value: Float32Array; setup: (builder: unknown) => unknown}}).getSelf();
+    const builder = {getTypeLength: () => 4, changeComponentType: (type: string) => type, getComponentType: () => "float", getNodeProperties: () => ({})} as unknown;
+    const setUp = (b: unknown) => {
+        node.setup(b);
+        return node.value;
+    };
+    const first = setUp(builder);
+    assert.deepEqual(Array.from(first.slice(0, 12)), [1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0], "filled at once, not zeros until an update");
+    const second = setUp(builder);
+    assert.equal(second, first, "a second build keeps the array its bindings upload");
+    assert.equal(second[4], 2);
+});

@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, UniformArrayNode, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
@@ -398,4 +398,22 @@ const nodeOnUpdate = Node.prototype.onUpdate;
         }) as never,
         updateType as never
     );
+};
+
+/**
+ * RIG-FIX's trap (coordinator 70, 12-06): one `uniformArray` node read by several materials (a module-level table: the
+ * leaf cells, the town ground means, `uniforms.ts`'s arkAir/arkLowGrade, foliage's press/clear/grazed) read zeros in
+ * builds after the first. r170 makes the node's upload array anew, zeros, at each build that sets the node up, and
+ * fills it only at its next update. The array is kept across builds (same length and kind: the bindings read the
+ * node's array as they upload it) and a new one is filled at once, so no build sees a table it has not been given.
+ */
+type ArrayUpload = {value: ArrayLike<number> & {constructor: unknown}; update: (frame?: unknown) => void};
+const arraySetup = UniformArrayNode.prototype.setup;
+UniformArrayNode.prototype.setup = function (this: UniformArrayNode & ArrayUpload, builder: Parameters<UniformArrayNode["setup"]>[0]) {
+    const kept = (this as ArrayUpload).value as ArrayUpload["value"] | null | undefined;
+    const out = arraySetup.call(this, builder);
+    const made = (this as ArrayUpload).value;
+    if (kept && kept.length === made.length && kept.constructor === made.constructor) (this as ArrayUpload).value = kept;
+    else (this as ArrayUpload).update();
+    return out;
 };
