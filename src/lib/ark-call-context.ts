@@ -183,7 +183,7 @@ export type ArkCallSituation = {
 /** When each type last started, per animal (kept by the caller). */
 export type ArkCallMemory = Partial<Record<ArkCallType, number>>;
 
-export type ArkContextCall = {type: ArkCallType; /** 0–1: how pressing (closer threat, a wider gap: more calls, faster). */ urgency: number; aerial?: boolean};
+export type ArkContextCall = {type: ArkCallType; /** 0–1: how pressing (closer threat, a wider gap: more calls, faster). */ urgency: number; aerial?: boolean; /** Seconds it must end within (a mating act's part: `mating-calls-live.ts`); absent: no limit. */ within?: number};
 
 /**
  * Its fewest seconds between two calls of a type (and the seeded spread on top). Real rates, slowed only where a

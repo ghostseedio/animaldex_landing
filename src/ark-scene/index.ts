@@ -382,6 +382,8 @@ import {arkCatchChance, arkEatSoon, arkEatSoonOn, arkEatSoonPercent, arkStalkCue
 import {ARK_WATCH_HIDDEN, ARK_WATCH_IDLE, ARK_WATCH_MOST, arkWatchGiveUp, arkWatchNext, arkWatchParam, arkWatchStart, type ArkWatchCandidate, type ArkWatchKind} from "@/lib/ark-watch";
 import {LiveMeals, type MealAct} from "@/ark-scene/live-meals";
 import {CONTEST_MAX_APART, LiveMatings} from "@/ark-scene/live-matings";
+import {MatingCallClock} from "@/ark-scene/mating-calls-live";
+import {callRepertoire} from "@/ark-scene/call-repertoire";
 import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating tap)
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
 import {LiveBirths, newbornScale} from "@/ark-scene/live-births";
@@ -14070,6 +14072,7 @@ const walkOf = (slug: string): number => {
         return {x: at.x, z: at.z, yaw: at.yaw, base: at.base, free: true};
     };
     /** The record's matings acted out (owner 2026-11-15): the two walk to each other, court, nuzzle and lie together. */
+    const matingCalls = new MatingCallClock();
     const liveMatings = new LiveMatings<Entry>({
         find: (id) => {
             const e = entryById.get(id);
@@ -15401,7 +15404,15 @@ const walkOf = (slug: string): number => {
         if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !liveBites.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
-        if (liveMatings.size) liveMatings.step(epoch);
+        if (liveMatings.size) {
+            liveMatings.step(epoch);
+            // Lane CALLS (MATING ACTS, the sound): the kind's documented calls at their moment, from its own bank (`mating-calls-live.ts`).
+            const due = matingCalls.due(liveMatings.plans(), epoch, (id) => {
+                const slug = entryById.get(id)?.animal.model_slug;
+                return slug ? {slug, body: mapBodyOf(slug), courtship: callRepertoire(slug).courtship} : null;
+            });
+            if (due.length) liveliness.heardCalls(due);
+        } else if (matingCalls.size) matingCalls.clear();
         if (liveBirths.size) liveBirths.step(epoch);
         if (duckDrops.size) duckDrops.step(epoch); // 3.3 batch (B)
         if (liveEscapes.size) liveEscapes.step(epoch); // 3.3 batch (D)

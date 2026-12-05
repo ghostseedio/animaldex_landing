@@ -185,6 +185,19 @@ export function contextBout(source: Pick<ArkCallSource, "id" | "x" | "y" | "z" |
             } else calls = [order[0].i];
             break;
     }
+    // (A call with a limit, a mating act's: the bout ends inside it; the first call, if too long, its shortest; none if none fits.)
+    if (call.within !== undefined) {
+        if (!grain && calls.length && bank.calls[calls[0]][1] / rate > call.within) calls = [order[0].i];
+        let left = call.within;
+        let kept = 0;
+        for (const index of calls) {
+            const span = grain ? bank.grains[index] : bank.calls[index];
+            if (span[1] / rate > left) break;
+            kept++;
+            left -= (span[1] / rate + Math.max(bank.ioi ?? 0.3, 0.12)) * (1.15 - 0.5 * u);
+        }
+        calls = calls.slice(0, kept);
+    }
     const out: ArkPlannedCall[] = [];
     let at = atMs;
     for (const index of calls) {
