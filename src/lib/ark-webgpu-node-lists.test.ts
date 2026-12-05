@@ -125,3 +125,13 @@ test("a uniform array read by several builds keeps one upload array, filled from
     assert.equal(second, first, "a second build keeps the array its bindings upload");
     assert.equal(second[4], 2);
 });
+
+test("a geometry with nothing in it yet is left out of the draws and the pre-compile; one with data, or a counted range, is not", async () => {
+    const {noVertices} = await import("@/ark-scene/gpu/webgpu/core");
+    assert.equal(noVertices({attributes: {}, index: null, drawRange: {start: 0, count: Infinity}}), true, "a mesh made before its data");
+    assert.equal(noVertices({attributes: {position: {count: 3}}, index: null, drawRange: {start: 0, count: Infinity}}), false);
+    assert.equal(noVertices({attributes: {}, index: {count: 3}, drawRange: {start: 0, count: Infinity}}), false);
+    assert.equal(noVertices({attributes: {}, index: null, drawRange: {start: 0, count: 6}}), false, "drawn by a count (no attribute read)");
+    const direct = (Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: (...args: unknown[]) => unknown})._renderObjectDirect;
+    assert.equal(direct.call({}, {geometry: {attributes: {}, index: null, drawRange: {start: 0, count: Infinity}}}, {isNodeMaterial: true}, null, null, null, null, "p"), undefined, "left out before r170's set-up");
+});

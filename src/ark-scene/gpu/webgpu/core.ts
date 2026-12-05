@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, UniformArrayNode, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, MeshBasicNodeMaterial, Node, NodeBuilder, PMREMGenerator, UniformArrayNode, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
@@ -194,6 +194,40 @@ Object.defineProperty(InstancedBufferGeometry.prototype, "instanceCount", {
 });
 
 /**
+ * A geometry with nothing in it yet (no attribute, no index, an open draw range): a mesh made before its data arrives
+ * (WebGL's `renderBufferDirect` returns early on it). r170 would build it, warn of every attribute its material reads
+ * ("Vertex attribute position not found on geometry") and draw nothing: left out of the draws and the pre-compile until
+ * its attributes exist; its build is made then.
+ */
+export function noVertices(geometry: object | null | undefined): boolean {
+    const g = geometry as {index?: unknown; attributes?: Record<string, unknown>; drawRange?: {count: number}} | null | undefined;
+    if (!g || g.index || !g.attributes) return false;
+    for (const name in g.attributes) return false;
+    return !Number.isFinite(g.drawRange?.count ?? Infinity);
+}
+
+/**
+ * The unlit look on a geometry without normals (the ports' quads, a sheet of mist, the surf). r170's basic material
+ * sets up the scene's lights (`lights = true`) though its lighting model keeps none of them (no light map, ambient
+ * occlusion or environment: its light is the colour itself), and the hemisphere light's node reads the normal: a
+ * warning on every build ("TSL.NormalNode: Vertex attribute normal not found on geometry"). Built without the lights
+ * there: the same colour, no warning.
+ */
+const basicLighting = MeshBasicNodeMaterial.prototype.setupLighting;
+MeshBasicNodeMaterial.prototype.setupLighting = function (this: MeshBasicNodeMaterial, builder: NodeBuilder) {
+    const geometry = (builder as unknown as {geometry?: BufferGeometry | null}).geometry;
+    const own = this as MeshBasicNodeMaterial & {lightMap?: unknown; aoMap?: unknown; envMap?: unknown; aoNode?: unknown; envNode?: unknown; lightsNode?: unknown};
+    const unlit = geometry && !geometry.hasAttribute("normal") && this.lights && !own.lightsNode && !own.lightMap && !own.aoMap && !own.envMap && !own.aoNode && !own.envNode;
+    if (!unlit) return basicLighting.call(this, builder);
+    this.lights = false;
+    try {
+        return basicLighting.call(this, builder);
+    } finally {
+        this.lights = true;
+    }
+};
+
+/**
  * A look not ported yet (a GLSL ShaderMaterial) is not drawn by the node renderer (three would draw an empty material
  * instead, or fail on its attributes): left out, each counted once (`arkGpuUnported`), until its lane's port takes its place.
  */
@@ -207,6 +241,7 @@ renderer._renderObjectDirect = function (this: unknown, object: Object3D, materi
     // planar shadows and recipes, ~20% of a high-tier frame's draws on the real snapshot), a batch with nothing in
     // view, an empty range. Its build is made when it first has something to draw, shared as its key is.)
     if (emptyDraw((object as Object3D & {geometry?: object}).geometry, object, rest[3] as {start: number; count: number} | null)) return;
+    if (noVertices((object as Object3D & {geometry?: object}).geometry)) return;
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
     if (m.isShaderMaterial && !m.isNodeMaterial) {
         if (!unported.has(m.name || object.name || m.uuid)) unported.add(m.name || object.name || m.uuid);
@@ -219,6 +254,7 @@ const createPipeline = renderer._createObjectPipeline;
 renderer._createObjectPipeline = function (this: unknown, object: Object3D, material: Material, ...rest: unknown[]) {
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
     if (m.isShaderMaterial && !m.isNodeMaterial) return;
+    if (noVertices((object as Object3D & {geometry?: object}).geometry)) return;
     return createPipeline.call(this, object, material, ...rest);
 };
 /** The looks the node renderer leaves out (not ported yet), by name. */
