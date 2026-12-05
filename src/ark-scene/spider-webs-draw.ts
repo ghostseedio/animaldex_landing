@@ -16,6 +16,7 @@
  */
 
 import {worldColliders, type Collider} from "@/ark-scene/collide";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, type BatchedMesh, type Material, type Object3D} from "three";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SUN} from "@/ark-scene/glsl";
 import {dewOf} from "@/ark-scene/props/conditions";
@@ -1199,7 +1200,7 @@ export class SpiderWebs {
     private reduced = false;
 
     constructor(private readonly root: Object3D, private readonly ground: (x: number, z: number, near?: number) => number) {
-        this.material = new ShaderMaterial({
+        this.material = gpuPort("effects:spider-webs", new ShaderMaterial({
             uniforms: {
                 uBuilt: {value: new Array(MAX_WEBS).fill(1)},
                 uFade: {value: new Array(MAX_WEBS).fill(0)},
@@ -1223,7 +1224,7 @@ export class SpiderWebs {
             side: DoubleSide,
             // (One pass: three draws a transparent double-sided material twice, back faces then front, otherwise.)
             forceSinglePass: true
-        });
+        }));
         this.mesh = new Mesh(new BufferGeometry(), this.material);
         this.mesh.name = "spider-webs";
         this.mesh.frustumCulled = false;

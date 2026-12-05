@@ -129,3 +129,31 @@ export function effectsPropsMist(source: ShaderMaterial): MeshBasicNodeMaterial 
     })();
     return material;
 }
+
+/** "effects:motes": the pollen drifting over the meadows and glades (`life.ts` VERTEX/FRAGMENT), soft additive dots. */
+export function effectsMotes(points: Points): Mesh {
+    const mesh = quadsFor(points, ["seed"]);
+    const u = (points.material as ShaderMaterial).uniforms as Uniforms;
+    const time = ref(u, "arkTime", "float"), pixelRatio = ref(u, "pixelRatio", "float"), tint = ref(u, "tint", "color");
+    const material = mesh.material as MeshBasicNodeMaterial;
+    const vGlow = varyingProperty("float", "vMoteGlow");
+    const vCorner = varyingProperty("vec2", "vMoteCorner");
+    material.vertexNode = Fn(() => {
+        const seed = attribute("seed", "float") as unknown as N;
+        const position = attribute("aCentre", "vec3") as unknown as N;
+        const t = time.mul(float(0.25).add(seed.mul(0.25))).add(seed.mul(40));
+        const p = position.add(vec3(sin(t).mul(1.6).add(sin(t.mul(2.3)).mul(0.4)), sin(t.mul(1.7)).mul(0.5), cos(t.mul(0.8)).mul(1.6)));
+        const view = modelViewMatrix.mul(vec4(p, 1));
+        vGlow.assign(float(0.55).add(sin(time.mul(2).add(seed.mul(30))).mul(0.45)));
+        vCorner.assign(attribute("position", "vec3").xy);
+        return quadCorner(view, pixelRatio.mul(clamp(float(26).div(view.z.negate()), 1.2, 5)));
+    })();
+    material.fragmentNode = Fn(() => {
+        const a = one.sub(smoothstep(0, 1, length(vCorner))).mul(vGlow);
+        If(a.lessThan(0.003), () => {
+            Discard();
+        });
+        return vec4(tint.mul(a), a);
+    })();
+    return mesh;
+}

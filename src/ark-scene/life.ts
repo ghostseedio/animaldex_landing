@@ -5,7 +5,8 @@
  * sees the same drift.
  */
 
-import {AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial} from "three";
+import {AdditiveBlending, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, type Mesh, type Object3D} from "three";
+import {gpuObject} from "@/ark-scene/gpu/ports";
 import {ARK_TIME} from "@/ark-scene/glsl";
 import {sampleGround, seeded, zoneAt} from "@/ark-scene/world";
 
@@ -35,7 +36,8 @@ void main() {
     gl_FragColor = vec4(tint * a, a);
 }`;
 
-export function buildMotes(count: number): {points: Points; setPixelRatio: (ratio: number) => void; dispose: () => void} {
+/** `points` is what the scene draws: the Points, or under WebGPU the quads standing in for them ("effects:motes"). */
+export function buildMotes(count: number): {points: Object3D; setPixelRatio: (ratio: number) => void; dispose: () => void} {
     const random = seeded(4242);
     const positions: number[] = [];
     const seeds: number[] = [];
@@ -64,14 +66,16 @@ export function buildMotes(count: number): {points: Points; setPixelRatio: (rati
     const points = new Points(geometry, material);
     points.frustumCulled = false;
     points.renderOrder = 6;
+    const drawn = gpuObject<Points, Object3D>("effects:motes", points);
     return {
-        points,
+        points: drawn,
         setPixelRatio: (ratio) => {
             material.uniforms.pixelRatio.value = ratio;
         },
         dispose: () => {
             geometry.dispose();
             material.dispose();
+            if (drawn !== points) (drawn as Mesh).geometry.dispose();
         }
     };
 }

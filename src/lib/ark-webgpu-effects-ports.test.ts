@@ -11,7 +11,8 @@ import test from "node:test";
 import "./ark-webgpu-test-globals";
 import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector2, Vector3} from "three/webgpu";
 import {effectsFallsMist, effectsFallsSpray} from "@/ark-scene/gpu/webgpu/ports/effects/falls";
-import {effectsPropsMist, effectsPropsPoints} from "@/ark-scene/gpu/webgpu/ports/effects/props";
+import {effectsMotes, effectsPropsMist, effectsPropsPoints} from "@/ark-scene/gpu/webgpu/ports/effects/props";
+import {effectsSpiderWebs} from "@/ark-scene/gpu/webgpu/ports/effects/webs";
 import {gpuPortNames} from "@/ark-scene/gpu/ports";
 import "@/ark-scene/gpu/webgpu/ports/effects/register";
 
@@ -90,4 +91,28 @@ test("the props name their ports where their materials and points are made, and 
     assert.match(effects, /gpuPort\(\s*"effects:props-mist",\s*new ShaderMaterial\(\{\s*vertexShader: MIST_VERTEX/);
     assert.match(effects, /group\.add\(f\.shown\)/);
     assert.equal(effects.match(/\.points\.visible = /g)?.length, 1, "shown and hidden together (show())");
+});
+
+test("the pollen motes become quads over their seeds, and the scene adds what stands in", () => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(9), 3));
+    geometry.setAttribute("seed", new BufferAttribute(new Float32Array(3), 1));
+    const mesh = effectsMotes(new Points(geometry, new ShaderMaterial({uniforms: {arkTime: {value: 0}, pixelRatio: {value: 1}, tint: {value: new Color()}}, transparent: true, depthWrite: false})));
+    const material = mesh.material as unknown as {fog: boolean; vertexNode: unknown; fragmentNode: unknown};
+    assert.ok(material.vertexNode && material.fragmentNode && !material.fog);
+    assert.ok(gpuPortNames().includes("effects:motes"));
+    const life = readFileSync(path.join(process.cwd(), "src/ark-scene/life.ts"), "utf8");
+    assert.match(life, /const drawn = gpuObject<Points, Object3D>\("effects:motes", points\);/);
+    assert.match(life, /points: drawn,/);
+});
+
+test("the webs keep the scene's uniforms, one pass both sides, drawn by their own nodes", () => {
+    const uniforms = {uBuilt: {value: [1, 1]}, uFade: {value: [0, 0]}, uShake: {value: [0, 0]}, uShakeDir: {value: [new Vector3(0, 0, 1), new Vector3(0, 0, 1)]}, uTime: {value: 0}, uRes: {value: new Vector2(1, 1)}, uPx: {value: 0.6}, uSun: {value: new Vector3(0, 1, 0)}, uDay: {value: 1}, uDew: {value: 0}, uGlint: {value: new Color()}, uDebug: {value: 0}};
+    const material = effectsSpiderWebs(new ShaderMaterial({uniforms, transparent: true, depthWrite: false, forceSinglePass: true})) as unknown as {uniforms: unknown; side: number; forceSinglePass: boolean; fog: boolean; vertexNode: unknown; fragmentNode: unknown};
+    assert.equal(material.uniforms, uniforms);
+    assert.ok(material.forceSinglePass && material.side === 2 && !material.fog);
+    assert.ok(material.vertexNode && material.fragmentNode);
+    assert.ok(gpuPortNames().includes("effects:spider-webs"));
+    const webs = readFileSync(path.join(process.cwd(), "src/ark-scene/spider-webs-draw.ts"), "utf8");
+    assert.match(webs, /this\.material = gpuPort\("effects:spider-webs", new ShaderMaterial\(\{/);
 });
