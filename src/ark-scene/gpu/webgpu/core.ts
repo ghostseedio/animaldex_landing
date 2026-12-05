@@ -8,6 +8,7 @@ import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {setArkKeyLight} from "@/ark-scene/gpu/webgpu/lights";
 import {emptyDraw} from "@/ark-scene/runtime/empty-draws";
+import {installEnvironmentRotation} from "@/ark-scene/gpu/webgpu/env-rotation";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 
 /**
@@ -239,6 +240,8 @@ const findSun = () => {
 export const currentSun = (): DirectionalLight | null => findSun();
 // (The lighting hook's key light (`lights.ts`): the sun, as the GLSL's directLight after the directional lights.)
 setArkKeyLight(currentSun);
+// (The scene's environment turned by its rotation, as WebGL turns it: `env-rotation.ts`.)
+installEnvironmentRotation();
 sunDirectionWorld.onRenderUpdate(() => {
     const light = findSun();
     const value = sunDirectionWorld.value;
