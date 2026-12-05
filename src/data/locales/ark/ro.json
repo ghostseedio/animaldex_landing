@@ -1582,6 +1582,8 @@
                 "noMosquito": "Niciun țânțar în apropiere"
             },
             "huntOn": "Vânătoare în curs: apasă din nou ca s-o oprești",
+            "more": "Arată mai mult",
+            "fewer": "Arată mai puțin",
             "goal": {
                 "hunter": "Mișcă-te ca el, vânează ce mănâncă și lasă-l să se odihnească dacă îi scade rezistența",
                 "explorer": "Străbate insula lui ca el și lasă-l să se odihnească dacă îi scade rezistența"

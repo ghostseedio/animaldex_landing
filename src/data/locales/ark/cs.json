@@ -1582,6 +1582,8 @@
                 "noMosquito": "Žádný komár v dosahu"
             },
             "huntOn": "Lov běží: stiskni znovu a zrušíš ho",
+            "more": "Zobrazit více",
+            "fewer": "Zobrazit méně",
             "goal": {
                 "hunter": "Toulej se jako ono, lov to, co jí, a nech ho odpočívat, když mu dochází výdrž",
                 "explorer": "Prozkoumávej jeho ostrov jako ono a nech ho odpočívat, když mu dochází výdrž"

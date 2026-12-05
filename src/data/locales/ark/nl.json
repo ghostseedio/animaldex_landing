@@ -1582,6 +1582,8 @@
                 "noMosquito": "Geen mug binnen bereik"
             },
             "huntOn": "Jagen bezig: druk nogmaals om af te breken",
+            "more": "Meer tonen",
+            "fewer": "Minder tonen",
             "goal": {
                 "hunter": "Zwerf rond zoals hij, jaag op wat hij eet en laat hem rusten als zijn uithouding laag wordt",
                 "explorer": "Zwerf over zijn eiland zoals hij en laat hem rusten als zijn uithouding laag wordt"

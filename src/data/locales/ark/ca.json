@@ -1582,6 +1582,8 @@
                 "noMosquito": "Cap mosquit a l'abast"
             },
             "huntOn": "Caçant: prem de nou per cancel·lar-ho",
+            "more": "Mostra'n més",
+            "fewer": "Mostra'n menys",
             "goal": {
                 "hunter": "Passeja com ho faria ell, caça el que menja i deixa'l descansar quan la seva resistència sigui baixa",
                 "explorer": "Recorre la seva illa com ho faria ell i deixa'l descansar quan la seva resistència sigui baixa"

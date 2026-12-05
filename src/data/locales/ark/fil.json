@@ -1582,6 +1582,8 @@
                 "noMosquito": "Walang lamok na maaabot"
             },
             "huntOn": "Nangangaso: pindutin ulit para itigil",
+            "more": "Ipakita pa",
+            "fewer": "Ipakita nang kaunti",
             "goal": {
                 "hunter": "Gumala gaya ng ginagawa nito, hulihin ang kinakain nito, at magpahinga kapag humina ang stamina",
                 "explorer": "Libutin ang isla nito gaya ng ginagawa nito, at magpahinga kapag humina ang stamina"

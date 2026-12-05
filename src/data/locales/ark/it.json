@@ -1582,6 +1582,8 @@
                 "noMosquito": "Nessuna zanzara a portata"
             },
             "huntOn": "Caccia in corso: premi di nuovo per annullarla",
+            "more": "Mostra altro",
+            "fewer": "Mostra meno",
             "goal": {
                 "hunter": "Muoviti come farebbe lui, caccia ciò che mangia e lascialo riposare quando la resistenza cala",
                 "explorer": "Esplora la sua isola come farebbe lui e lascialo riposare quando la resistenza cala"

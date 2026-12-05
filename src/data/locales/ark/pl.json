@@ -1582,6 +1582,8 @@
                 "noMosquito": "Brak komara w zasięgu"
             },
             "huntOn": "Trwa polowanie: naciśnij ponownie, by je odwołać",
+            "more": "Pokaż więcej",
+            "fewer": "Pokaż mniej",
             "goal": {
                 "hunter": "Wędruj tak jak ono, poluj na to, co jada, i odpoczywaj, gdy kończy się wytrzymałość",
                 "explorer": "Wędruj po jego wyspie tak jak ono i odpoczywaj, gdy kończy się wytrzymałość"

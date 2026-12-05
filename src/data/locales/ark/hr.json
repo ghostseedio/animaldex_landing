@@ -1582,6 +1582,8 @@
                 "noMosquito": "Nema komarca u dosegu"
             },
             "huntOn": "Lov traje: pritisni ponovno da ga prekineš",
+            "more": "Prikaži više",
+            "fewer": "Prikaži manje",
             "goal": {
                 "hunter": "Lutaj kao ona, lovi ono što jede i pusti je da se odmori kad joj izdržljivost padne",
                 "explorer": "Istražuj njezin otok kao ona i pusti je da se odmori kad joj izdržljivost padne"

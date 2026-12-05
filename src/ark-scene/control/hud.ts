@@ -51,6 +51,9 @@ export const HUD_WORDS = {
     greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats nearby", noPartner: "No partner within reach", noEggs: "No eggs it eats within reach", noPlaymate: "No playmate near", hungryPlay: "Too hungry to play", unsafePlay: "Not safe to play: danger near", noRival: "No rival here", notSeason: "Not the season", noFemale: "No female near", tooYoung: "Too young to challenge", noHost: "No host within reach", fed: "Fed: she digests before the next bite", noMosquito: "No mosquito within reach"},
     /** The live hunt's autopilot on: Hunt calls it off. */
     huntOn: "Hunting: press again to call it off",
+    /** Its buttons past the first four (`buttonsShown`): the chip's words. */
+    more: "More actions",
+    fewer: "Fewer actions",
     /** The one-line goal (`goalLine`). */
     goal: {hunter: "Roam as it does, hunt what it eats, and rest when its stamina runs low", explorer: "Roam its island as it does, and rest when its stamina runs low"},
     /** A controlled hunter locked on to this player's animal (the `threat` act). */
@@ -189,9 +192,53 @@ export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow"> & {upright
     return out;
 }
 
-/** A button's word: the behaviour's own name from its kind's data, or Hunt or Court (practice panel's `buttonLabel`). */
+/**
+ * A behaviour's short word on its button (the owner's UI clean-up, 12-05, agreed with PC-FEEL: words a five-year-old
+ * reads at a glance, not the data's own names: "Call bout" is Call, "Scent mark" is Mark, "Perch plunge" is Dive). By
+ * the behaviour's id (its template's, a "~variant" dropped); one not here keeps its data's word. Its tooltip still says
+ * what it does (`about`). The data's names are never renamed (`ark-control/behaviours.ts`, `recipe-templates.ts`).
+ */
+export const BUTTON_WORDS: Readonly<Record<string, string>> = {
+    perch_plunge: "Dive", air_plunge: "Dive", surface_dive: "Dive", talon_grab: "Grab", wade_spear: "Spear", bill_sweep: "Sweep", pouch_scoop: "Scoop",
+    chase_fish: "Fish", river_fish: "Fish", bat_trawl: "Fish", shell_tool: "Use a tool", stick_tool: "Use a tool", stone_hammer: "Hammer",
+    hawk_insects: "Catch bugs", aerial_hawk: "Catch bugs", bat_hawk: "Catch bugs", night_hawk: "Catch bugs", hover_drop: "Swoop", perch_drop: "Swoop",
+    perch_drop_insect: "Swoop", perch_drop_insect_feet: "Swoop", anvil_smash: "Smash", snail_extract: "Eat a snail", worm_pull: "Pull a worm", worm_dig: "Dig",
+    nectar_visit: "Sip nectar", flower_hover: "Sip nectar", probe_feed: "Probe", root_dig: "Dig", drum_bark: "Drum", cache_food: "Hide food",
+    groom_self: "Groom", preen_stretch: "Preen", stretch_yawn: "Stretch", dust_bathe: "Dust bath", bask_sun: "Bask", wing_dry: "Dry wings",
+    bury_sand: "Bury", pushup: "Push-ups", strut_display: "Show off", display_flight: "Show off", call_bout: "Call", scent_mark: "Mark", dip_lay: "Lay eggs",
+    sally_chase: "Chase", patrol_low: "Patrol", incubate_sit: "Sit on eggs", nest_build: "Build a nest", dummy_nests: "Build nests", beach_nest: "Nest",
+    burrow_dig: "Dig", bank_burrow: "Dig", dig_burrow: "Dig", edge_ambush: "Ambush", sit_snap: "Snap", play_run: "Play", play_frisk: "Play", play_slide: "Slide",
+    sniff_trail: "Sniff", ground_feed: "Feed", knead_settle: "Knead", scratch_feed: "Scratch", tail_wave: "Wave tail",
+    court_display: "Show off", court_headbob: "Bob head", court_dance: "Dance"
+};
+
+/** A behaviour's short word (`BUTTON_WORDS`), or its data's own with any "~variant" dropped (never shown to a player). */
+export function behaviourWord(behaviour: {id: string; label: string}): string {
+    const base = behaviour.id.replace(/~.*$/, "");
+    return BUTTON_WORDS[base] ?? behaviour.label.replace(/~.*$/, "");
+}
+
+/** A button's word: the behaviour's short word, or Hunt, Court, Challenge … (practice panel's `buttonLabel`). */
 export function buttonLabel(b: KindButton): string {
-    return b.kind === "behaviour" ? b.behaviour.label : HUD_WORDS.actions[b.kind];
+    return b.kind === "behaviour" ? behaviourWord(b.behaviour) : HUD_WORDS.actions[b.kind];
+}
+
+/** A kind's buttons' words: two that would read the same keep their data's words instead (no two alike). */
+export function buttonLabels(buttons: readonly KindButton[]): string[] {
+    const short = buttons.map(buttonLabel);
+    return short.map((word, i) => {
+        const b = buttons[i];
+        if (b.kind !== "behaviour" || short.filter((other) => other === word).length < 2) return word;
+        return b.behaviour.label.replace(/~.*$/, "");
+    });
+}
+
+/** How many of its buttons show at once (agreed with PC-FEEL, 12-05): Hunt, Court, Challenge … first; the rest under More. */
+export const BUTTONS_SHOWN = 4;
+/** Its buttons in the order shown: the kind's own acts (Hunt, Court, Challenge, Eat eggs, Bite, Swat) before its behaviours, each kept in its place in `list` (its key, 1-6, is that place). */
+export function buttonsShown<T extends {kind: string}>(list: readonly T[]): {shown: number[]; more: number[]} {
+    const order = list.map((b, i) => ({b, i})).sort((x, y) => Number(x.b.kind === "behaviour") - Number(y.b.kind === "behaviour") || x.i - y.i).map((x) => x.i);
+    return {shown: order.slice(0, BUTTONS_SHOWN), more: order.slice(BUTTONS_SHOWN)};
 }
 
 /** One of the kind's buttons (its place in `buttonsOf`), with its word: usable, or greyed with why. */
@@ -293,6 +340,9 @@ export class ControlHud {
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
     private shown = "";
+    /** Its buttons past the first four, open (`buttonsShown`); the last state, to draw them again when toggled. */
+    private moreOpen = false;
+    private lastState: HudState | null = null;
     private panel: HTMLDivElement | null = null;
     private stackAt = 0;
 
@@ -318,7 +368,7 @@ export class ControlHud {
         this.prompt.setAttribute("aria-live", "polite");
         top.append(this.prompt);
         this.root.append(top);
-        const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
+        const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 px-3 py-2 text-[12px]`);
         panel.dataset.arkSteerCard = "";
         const head = el("span", "flex items-center gap-1.5");
         head.append(el("span", "font-semibold", o.name));
@@ -478,12 +528,16 @@ export class ControlHud {
         this.prompt.dataset.tone = s.prompt?.tone ?? "";
         this.prompt.style.borderColor = s.prompt ? PROMPT_COLOUR[s.prompt.tone] : "";
         this.prompt.style.boxShadow = s.prompt && s.prompt.tone !== "info" ? `0 0 0 1px ${PROMPT_COLOUR[s.prompt.tone]}` : "";
-        const key = JSON.stringify([s.actions, this.o.touch ? s.buttons : []]);
+        this.lastState = s;
+        const key = JSON.stringify([s.actions, this.o.touch ? s.buttons : [], this.moreOpen]);
         if (key === this.shown) return;
         this.shown = key;
         this.buttons.replaceChildren();
         const doc = this.root.ownerDocument;
-        for (const action of s.actions) {
+        // (The owner's UI clean-up, agreed with PC-FEEL, 12-05: four at once, the kind's own acts first; the rest behind
+        // "+n". Each keeps its key, 1-6: its place in the list.)
+        const {shown, more} = buttonsShown(s.actions.map((action) => ({kind: action.id in HUD_WORDS.actions ? action.id : "behaviour"})));
+        for (const action of [...(this.moreOpen ? more : []), ...shown].map((i) => s.actions[i])) {
             const b = doc.createElement("button");
             b.type = "button";
             b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"} ${action.glow ? "animate-pulse" : ""}`;
@@ -505,6 +559,22 @@ export class ControlHud {
             const title = [action.why, key ? `Key ${key}` : null].filter(Boolean).join(" · ");
             if (title) b.title = title;
             b.addEventListener("click", () => this.o.onAction(action.index));
+            this.buttons.append(b);
+        }
+        if (more.length) {
+            const b = doc.createElement("button");
+            b.type = "button";
+            b.className = `${BTN} ${HUD_GLASS} px-2.5`;
+            b.dataset.arkButtonsMore = "";
+            b.setAttribute("aria-expanded", String(this.moreOpen));
+            const say = this.moreOpen ? HUD_WORDS.fewer : HUD_WORDS.more;
+            b.setAttribute("aria-label", say);
+            b.title = say;
+            b.textContent = this.moreOpen ? "‹" : `+${more.length}`;
+            b.addEventListener("click", () => {
+                this.moreOpen = !this.moreOpen;
+                if (this.lastState) this.update(this.lastState);
+            });
             this.buttons.append(b);
         }
         if (!this.o.touch) return;

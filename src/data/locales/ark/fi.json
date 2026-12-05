@@ -1582,6 +1582,8 @@
                 "noMosquito": "Ei hyttystä ulottuvilla"
             },
             "huntOn": "Saalistus käynnissä: peru painamalla uudelleen",
+            "more": "Näytä lisää",
+            "fewer": "Näytä vähemmän",
             "goal": {
                 "hunter": "Samoile kuten se, saalista sitä, mitä se syö, ja anna sen levätä, kun kestävyys on vähissä",
                 "explorer": "Samoile sen saarella kuten se ja anna sen levätä, kun kestävyys on vähissä"

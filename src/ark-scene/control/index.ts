@@ -37,7 +37,7 @@ import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
-import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
+import {buttonId, buttonLabels, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, contestDisplayOf, courtDisplayOf, PLAY_ID, withBiteButton, withChallengeButton, withSwatButton, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
@@ -167,7 +167,8 @@ export class PracticeDriver implements ControlDriver {
     }
 
     actions(): ActionState[] {
-        return this.buttons.map((b, index) => ({index, id: buttonId(b), label: buttonLabel(b), enabled: b.kind === "behaviour", why: b.kind === "behaviour" ? null : HUD_WORDS.sharedOnly}));
+        const words = buttonLabels(this.buttons);
+        return this.buttons.map((b, index) => ({index, id: buttonId(b), label: words[index], enabled: b.kind === "behaviour", why: b.kind === "behaviour" ? null : HUD_WORDS.sharedOnly}));
     }
 
     step(input: ControlInput, dt: number, nowMs: number): DriverFrame {
@@ -870,8 +871,9 @@ export class LiveDriver implements ControlDriver {
 
     actions(): ActionState[] {
         const waiting = this.pending.size > 0;
+        const words = buttonLabels(this.buttons);
         return this.buttons.map((b, index) => {
-            const base = {index, id: buttonId(b), label: buttonLabel(b)};
+            const base = {index, id: buttonId(b), label: words[index]};
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
                 if (this.hunt || this.nestHunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};

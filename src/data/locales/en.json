@@ -6029,6 +6029,8 @@
         "noMosquito": "No mosquito within reach"
       },
       "huntOn": "Hunting: press again to call it off",
+      "more": "Show more",
+      "fewer": "Show less",
       "goal": {
         "hunter": "Roam as it does, hunt what it eats, and rest when its stamina runs low",
         "explorer": "Roam its island as it does, and rest when its stamina runs low"

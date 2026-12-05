@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {buttonLabels} from "@/ark-scene/control/hud";
 import test from "node:test";
 import {BLEND_MOST_S, blendSeconds, ControlMover, ControlWorld, localSampler, puppetAt, puppetOf, SNAP_DISTANCE, startPoseFor} from "@/ark-scene/control/mover";
 import {BEHAVIOUR_GRACE_S, kindButtons, PracticeDriver, PlayerControl} from "@/ark-scene/control/index";
@@ -152,7 +153,8 @@ test("practice driver: the kind's own buttons from its data (decision 550), as p
     // Its buttons are practice's (`buttonsOf`), never a fixed Share / Show food / Back off list.
     assert.deepEqual(d.buttons, buttonsOf("red-fox"));
     assert.ok(d.buttons.length > 0 && d.buttons.every((b) => b.kind !== "behaviour" || !["share", "show_food", "back_off"].includes(b.behaviour.id)));
-    assert.deepEqual(d.actions().map((a) => a.label), d.buttons.map((b) => (b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court")));
+    // (A behaviour's short word, the HUD's: UI clean-up 12-05, `control/hud.ts` buttonLabels.)
+    assert.deepEqual(d.actions().map((a) => a.label), buttonLabels(d.buttons));
     const first = d.buttons[0];
     assert.equal(first.kind, "behaviour");
     if (first.kind !== "behaviour") return;

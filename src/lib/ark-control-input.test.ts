@@ -3,11 +3,11 @@ import test from "node:test";
 import {buttonsOf, BUTTONS_MOST} from "@/ark-control/behaviours";
 import {actionForKey, BUTTON_KEYS, keyForButton, MOVE_SLOTS, ControlInputs, frameInput, keysTilt, keysVertical, stickTilt, tiltInput, type HeldButton, type InputFrame, type PressButton} from "@/ark-scene/control/input";
 import {ChaseView} from "@/ark-scene/control/camera";
-import {buttonId, buttonLabel, HUD_WORDS, hudButtons, outcomeLine} from "@/ark-scene/control/hud";
+import {behaviourWord, buttonId, buttonLabel, buttonLabels, buttonsShown, BUTTON_WORDS, HUD_WORDS, hudButtons, outcomeLine} from "@/ark-scene/control/hud";
 import type {KindButton} from "@/ark-control/behaviours";
 
-/** practice-panel.tsx `buttonLabel` (a .tsx client module, not loaded here): the rule the HUD must keep. */
-const panelLabel = (b: KindButton) => (b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court");
+/** practice-panel.tsx `buttonLabel` (a .tsx client module, not loaded here) is the HUD's: a behaviour's short word (UI clean-up, 12-05). */
+const panelLabel = (b: KindButton) => (b.kind === "behaviour" ? behaviourWord(b.behaviour) : b.kind === "hunt" ? "Hunt" : "Court");
 import {abilitiesOf} from "@/ark-control/species";
 
 const frame = (more: Partial<InputFrame> = {}): InputFrame => ({keys: new Set(), edges: new Set(), held: new Set(), pressed: new Set(), stick: null, pad: null, sprintLatch: false, ...more});
@@ -101,6 +101,20 @@ test("hud: the buttons follow the body plan and where it is; the line says only 
     assert.equal(outcomeLine({kind: "hunt", result: "caught"}), "Caught");
     assert.equal(outcomeLine({kind: "refusal", code: "not_now"}), "Not just now");
     assert.match(outcomeLine({kind: "void", reason: "too_few"}), /Too few/);
+});
+
+test("hud: short words a five-year-old reads (UI clean-up, 12-05, agreed with PC-FEEL); never a \"~variant\"; no two alike; four shown, the kind's acts first", () => {
+    assert.equal(behaviourWord({id: "call_bout", label: "Call bout"}), "Call");
+    assert.equal(behaviourWord({id: "scent_mark", label: "Scent mark"}), "Mark");
+    assert.equal(behaviourWord({id: "stretch_yawn~cat", label: "Stretch yawn~cat"}), "Stretch");
+    assert.equal(behaviourWord({id: "tail_wave~still", label: "Tail wave~still"}), "Wave tail");
+    assert.equal(behaviourWord({id: "something_new~x", label: "Something new~x"}), "Something new", "unmapped: its data's word, the variant dropped");
+    for (const word of Object.values(BUTTON_WORDS)) assert.ok(word.length <= 12 && !/~/.test(word), word);
+    const play = (id: string, label: string): KindButton => ({kind: "behaviour", behaviour: {id, label, about: "", source: "signature", clips: [], steps: [], seconds: 1}} as unknown as KindButton);
+    assert.deepEqual(buttonLabels([play("play", "Play"), play("play_run", "Play run")]), ["Play", "Play run"], "two alike keep their data's words");
+    const list: Array<{kind: string}> = [{kind: "behaviour"}, {kind: "behaviour"}, {kind: "behaviour"}, {kind: "behaviour"}, {kind: "behaviour"}, {kind: "court"}];
+    assert.deepEqual(buttonsShown(list), {shown: [5, 0, 1, 2], more: [3, 4]});
+    for (const slug of ["red-fox", "red-deer", "domestic-cat"]) for (const word of buttonLabels(buttonsOf(slug))) assert.ok(!/~/.test(word), `${slug}: ${word}`);
 });
 
 test("hud: a button's word is its kind's data's own (practice panel's), Hunt, Court, Eat eggs, Challenge, Bite and Swat the only fixed words; no Share / Show food / Back off", () => {

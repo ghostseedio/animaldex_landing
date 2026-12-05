@@ -1582,6 +1582,8 @@
                 "noMosquito": "Menzilde sivrisinek yok"
             },
             "huntOn": "Avlanıyor: vazgeçmek için tekrar bas",
+            "more": "Daha fazla göster",
+            "fewer": "Daha az göster",
             "goal": {
                 "hunter": "Onun gibi dolaş, yediği hayvanları avla ve dayanıklılığı azalınca dinlenmesine izin ver",
                 "explorer": "Adasında onun gibi dolaş ve dayanıklılığı azalınca dinlenmesine izin ver"

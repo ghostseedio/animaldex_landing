@@ -1582,6 +1582,8 @@
                 "noMosquito": "Không có muỗi trong tầm"
             },
             "huntOn": "Đang săn: nhấn lần nữa để hủy",
+            "more": "Xem thêm",
+            "fewer": "Thu gọn",
             "goal": {
                 "hunter": "Đi lại như nó vẫn làm, săn thứ nó ăn, và nghỉ khi thể lực xuống thấp",
                 "explorer": "Đi khắp đảo như nó vẫn làm, và nghỉ khi thể lực xuống thấp"

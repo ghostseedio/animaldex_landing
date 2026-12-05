@@ -25,7 +25,7 @@ import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import {heldStance} from "@/ark-control/moments";
-import {applySteerWords, HUD_WORDS, PROMPT_COLOUR, SENSE_ICON, type SteerPrompt} from "@/ark-scene/control/hud";
+import {applySteerWords, buttonLabel as hudButtonLabel, buttonLabels, buttonsShown, HUD_WORDS, PROMPT_COLOUR, SENSE_ICON, type SteerPrompt} from "@/ark-scene/control/hud";
 import {practicePrompt} from "@/ark-practice/practice-prompt";
 import type {ArkWords} from "@/lib/ark-words";
 import {ARK_STEER_AWAY_EVENT, stackClearTop} from "@/ark-scene/control/steer-chrome";
@@ -259,8 +259,9 @@ const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
 };
 
 /** A button's word: the behaviour's own name from its kind's data, or Hunt or Court. */
+/** A button's word: the HUD's (`control/hud.ts` buttonLabel: a behaviour's short word, or Hunt, Court …). */
 export function buttonLabel(b: PracticeButton): string {
-    return b.kind === "behaviour" ? b.behaviour.label : HUD_WORDS.actions[b.kind];
+    return hudButtonLabel(b);
 }
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null; /** Resume14 item 5c: the last moment whose mark it left. */ marked?: string};
@@ -288,6 +289,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [jumps, setJumps] = useState(false);
     /** The steering card's "?": the controls and the practice note (the owner, 12-05: not a bar over the world). */
     const [help, setHelp] = useState(false);
+    /** Its buttons past the first four, open (agreed with PC-FEEL, 12-05: Hunt, Court, Challenge … always among the four). */
+    const [moreButtons, setMoreButtons] = useState(false);
     const steeringId = steering?.id ?? null;
     useEffect(() => {
         onSteering?.(steeringId);
@@ -847,7 +850,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             </p>
                         ) : null}
                     </div>
-                    <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md" data-ark-steer-card="">
+                    <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md" data-ark-steer-card="">
                         <span className="flex items-center gap-1.5">
                             <span className="font-semibold">{steering.name}</span>
                             <span className="bg-amber-300/90 px-1 text-[9.5px] font-bold uppercase tracking-wide text-black" title={PRACTICE_NOTE} data-ark-practice-tag="">
@@ -877,15 +880,33 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         <SteerLines key={steering.id} animal={steering} snapshot={{animals: all} as never} scene={scene} words={LINE_WORDS} />
                     </Suspense>
                     <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-[min(calc(1rem+var(--ark-card-h,0px)),45%)]"}`}>
-                        {buttons.map((b, i) => {
-                            // (PC-FEEL item 1: greyed only with its reason, said again on a tap; never a button that does nothing.)
-                            const why = refusals[i] ?? null;
+                        {(() => {
+                            // (The owner's UI clean-up, agreed with PC-FEEL, 12-05: four at once, the kind's own acts first; the rest
+                            // behind "More". Each keeps its key, 1-6, its place in the list. Short words: `control/hud.ts` BUTTON_WORDS.)
+                            const words = buttonLabels(buttons);
+                            const {shown, more} = buttonsShown(buttons);
+                            const one = (i: number) => {
+                                const b = buttons[i];
+                                // (PC-FEEL item 1: greyed only with its reason, said again on a tap; never a button that does nothing.)
+                                const why = refusals[i] ?? null;
+                                return (
+                                    <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${why ? "opacity-50" : ""}`} style={prompt?.glow && prompt.glow === b.kind && !why ? {boxShadow: `0 0 0 2px ${PROMPT_COLOUR[prompt.tone]}`} : undefined} aria-disabled={why ? true : undefined} onClick={() => press(b)} title={why ?? (b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`)} data-ark-button={b.kind === "behaviour" ? b.behaviour.id : b.kind}>
+                                        {words[i]}
+                                    </button>
+                                );
+                            };
                             return (
-                                <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${why ? "opacity-50" : ""}`} style={prompt?.glow && prompt.glow === b.kind && !why ? {boxShadow: `0 0 0 2px ${PROMPT_COLOUR[prompt.tone]}`} : undefined} aria-disabled={why ? true : undefined} onClick={() => press(b)} title={why ?? (b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`)}>
-                                    {buttonLabel(b)}
-                                </button>
+                                <>
+                                    {moreButtons ? more.map(one) : null}
+                                    {shown.map(one)}
+                                    {more.length ? (
+                                        <button type="button" className={`${chip} px-2.5`} aria-expanded={moreButtons} aria-label={moreButtons ? HUD_WORDS.fewer : HUD_WORDS.more} title={moreButtons ? HUD_WORDS.fewer : HUD_WORDS.more} onClick={() => setMoreButtons((now) => !now)} data-ark-buttons-more="">
+                                            <span aria-hidden="true">{moreButtons ? "‹" : `+${more.length}`}</span>
+                                        </button>
+                                    ) : null}
+                                </>
                             );
-                        })}
+                        })()}
                         {touch && jumps && !hud?.aloft && !hud?.water ? (
                             <button type="button" className={`${chip} bg-white/25`} onClick={() => (jumpPressed.current = true)}>
                                 Jump

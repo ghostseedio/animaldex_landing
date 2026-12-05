@@ -1582,6 +1582,8 @@
                 "noMosquito": "Nincs szúnyog a közelben"
             },
             "huntOn": "Vadászat folyamatban: nyomd meg újra a lefújáshoz",
+            "more": "Több",
+            "fewer": "Kevesebb",
             "goal": {
                 "hunter": "Barangolj úgy, ahogy ő, vadássz arra, amit eszik, és pihentesd, ha fogy az állóképessége",
                 "explorer": "Járd be a szigetét úgy, ahogy ő, és pihentesd, ha fogy az állóképessége"

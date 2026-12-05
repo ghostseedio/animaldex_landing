@@ -1582,6 +1582,8 @@
                 "noMosquito": "Hakuna mbu karibu"
             },
             "huntOn": "Anawinda: bonyeza tena kusitisha",
+            "more": "Onyesha zaidi",
+            "fewer": "Onyesha kidogo",
             "goal": {
                 "hunter": "Zurura kama yeye, winda anachokula, na pumzika uvumilivu wake ukipungua",
                 "explorer": "Zurura kisiwani mwake kama yeye, na pumzika uvumilivu wake ukipungua"

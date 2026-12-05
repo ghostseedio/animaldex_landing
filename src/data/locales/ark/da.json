@@ -1582,6 +1582,8 @@
                 "noMosquito": "Ingen myg inden for rækkevidde"
             },
             "huntOn": "Jagt i gang: tryk igen for at afbryde",
+            "more": "Vis mere",
+            "fewer": "Vis mindre",
             "goal": {
                 "hunter": "Strejf rundt, som den gør, jag det, den spiser, og lad den hvile, når dens udholdenhed er lav",
                 "explorer": "Strejf rundt på dens ø, som den gør, og lad den hvile, når dens udholdenhed er lav"

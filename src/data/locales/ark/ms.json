@@ -1582,6 +1582,8 @@
                 "noMosquito": "Tiada nyamuk dalam jangkauan"
             },
             "huntOn": "Memburu: tekan lagi untuk membatalkan",
+            "more": "Tunjuk lagi",
+            "fewer": "Tunjuk kurang",
             "goal": {
                 "hunter": "Merayau seperti biasa, buru apa yang dimakannya, dan berehat apabila staminanya rendah",
                 "explorer": "Jelajahi pulaunya seperti biasa, dan berehat apabila staminanya rendah"

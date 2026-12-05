@@ -6,7 +6,7 @@ import {relayedBehaviour, remoteAt, remoteDoing, remoteLine, roomFor, ROOM_EDGE_
 import {courtAnswerLine} from "@/ark-scene/control/scene-live";
 import type {ArkPuppet} from "@/ark-scene/types";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
-import {HUD_WORDS} from "@/ark-scene/control/hud";
+import {behaviourWord, HUD_WORDS} from "@/ark-scene/control/hud";
 import {homeRadius, Room} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {NO_INPUT} from "@/ark-control/movement";
@@ -380,7 +380,7 @@ test("net: a species button (decision 550) goes to the room as its kind's behavi
     assert.deepEqual(frame.clips, behaviourClipsAt(second.behaviour, 0.016));
     const still = driver.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, clock.ms + 100)!;
     assert.equal(still.pose.z, frame.pose.z, "the steer waits while it plays (the grace)");
-    assert.equal(driver.actions()[1].label, second.behaviour.label);
+    assert.equal(driver.actions()[1].label, behaviourWord(second.behaviour), "its short word (UI clean-up, 12-05)");
     driver.stop();
 });
 

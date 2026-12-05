@@ -1582,6 +1582,8 @@
                 "noMosquito": "Ingen mygga inom räckhåll"
             },
             "huntOn": "Jakt pågår: tryck igen för att avbryta",
+            "more": "Visa mer",
+            "fewer": "Visa mindre",
             "goal": {
                 "hunter": "Stryk omkring som den gör, jaga det den äter och låt den vila när uthålligheten är låg",
                 "explorer": "Stryk omkring på dess ö som den gör och låt den vila när uthålligheten är låg"

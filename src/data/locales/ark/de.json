@@ -1582,6 +1582,8 @@
                 "noMosquito": "Keine Mücke in Reichweite"
             },
             "huntOn": "Jagd läuft: Drücke erneut, um sie abzubrechen",
+            "more": "Mehr anzeigen",
+            "fewer": "Weniger anzeigen",
             "goal": {
                 "hunter": "Streife umher wie das Tier selbst, jage, was es frisst, und lass es ruhen, wenn seine Ausdauer sinkt",
                 "explorer": "Streife wie das Tier durch seine Insel und lass es ruhen, wenn seine Ausdauer sinkt"

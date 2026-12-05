@@ -1582,6 +1582,8 @@
                 "noMosquito": "Ningún mosquito al alcance"
             },
             "huntOn": "Cazando: pulsa de nuevo para cancelarlo",
+            "more": "Ver más",
+            "fewer": "Ver menos",
             "goal": {
                 "hunter": "Muévete como él, caza lo que come y déjalo descansar cuando le baje la resistencia",
                 "explorer": "Recorre su isla como él y déjalo descansar cuando le baje la resistencia"

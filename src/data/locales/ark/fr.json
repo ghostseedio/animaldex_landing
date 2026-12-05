@@ -1582,6 +1582,8 @@
                 "noMosquito": "Aucun moustique à portée"
             },
             "huntOn": "Chasse en cours : appuyez à nouveau pour l'annuler",
+            "more": "Afficher plus",
+            "fewer": "Afficher moins",
             "goal": {
                 "hunter": "Parcourez les lieux comme lui, chassez ce qu'il mange et laissez-le se reposer quand son endurance baisse",
                 "explorer": "Parcourez son île comme lui, et laissez-le se reposer quand son endurance baisse"
