@@ -4,10 +4,10 @@
         "metaDescription": "Iisang mundo ng mga hayop na pinagsasaluhan ng lahat. Sumakay ang bawat isa dahil sa kuha ng isang tao, at pinapanatili silang masigla ng mga hakbang na ginagawa ng mga tao kasama ang kanilang mga hayop.",
         "eyebrow": "Ang Ark",
         "intro": {
-            "title": "AnimalDex Ark",
+            "title": "Ang AnimalDex Ark",
             "tagline": "Isang buhay na 3D na mundo, puno ng tunay na huli ng mga tao.",
             "animals": "hayop",
-            "species": "species",
+            "species": "uri",
             "people": "tao",
             "how": "Paano gumagana ang Ark"
         },
@@ -18,8 +18,8 @@
         "unavailable": "Malapit nang magbukas ang Ark.",
         "animalsOne": "1 hayop",
         "animalsOther": "{count} hayop",
-        "speciesOne": "1 species",
-        "speciesOther": "{count} species",
+        "speciesOne": "1 uri",
+        "speciesOther": "{count} uri",
         "foundersOne": "1 tagapagtatag",
         "foundersOther": "{count} tagapagtatag",
         "myAnimals": "Ang mga hayop ko",
@@ -416,7 +416,7 @@
             "hint": "Mas kaunting detalye, para mas maayos ang takbo ng Ark sa device na ito"
         },
         "live": {
-            "title": "Live",
+            "title": "Ngayon",
             "show": "Ipakita ang nangyayari",
             "hide": "Itago ang nangyayari",
             "logLabel": "Ang nangyayari sa Ark",
@@ -573,7 +573,7 @@
             "total": "+{n} mula sa Ark",
             "note": "Nakuha ng hayop nito sa Ark",
             "stats": {
-                "dominance": "dominance",
+                "dominance": "pangingibabaw",
                 "speed": "bilis",
                 "size": "laki",
                 "intelligence": "talino"
@@ -661,7 +661,7 @@
             "empty": "Wala pang narinig na tunog."
         },
         "fullscreen": {
-            "label": "Full screen",
+            "label": "Buong screen",
             "hint": "Ang Arka lang sa screen mo (Esc para lumabas).",
             "exit": "Lumabas sa full screen"
         },
@@ -680,8 +680,8 @@
             "metaTitle": "Ang mga hayop ni {name} sa Ark",
             "title": "Ang mga hayop ni {name} sa Ark",
             "titleSelf": "Ang mga hayop ko sa Ark",
-            "scoreAbout": "Tumataas ang Ark Score niya kapag maayos ang kalagayan ng mga uring tinulungan niyang maisakay.",
-            "scoreAboutSelf": "Tumataas ang Ark Score mo kapag maayos ang kalagayan ng mga uring tinulungan mong maisakay.",
+            "scoreAbout": "Tumataas ang kanyang Iskor sa Ark kapag maayos ang kalagayan ng mga uring tinulungan niyang maisakay.",
+            "scoreAboutSelf": "Tumataas ang iyong Iskor sa Ark kapag maayos ang kalagayan ng mga uring tinulungan mong maisakay.",
             "outOf": "sa {max}",
             "summary": "{animals} ang nakasakay, mula sa {species}",
             "anonymousTitle": "Nakasakay nang hindi nagpapakilala",
@@ -884,7 +884,7 @@
             "lastOfKind": "Ito na ang huli sa uri nito sa Ark. Kapag namatay ito nang wala nang puso, mawawala ang uri nito sa Ark.",
             "hearts": "Nananatili ang mga puso nito. Kapag namatay ito habang may puso pa, mawawala ang pusong iyon at babalik ito sa kalikasan. Kapag wala nang puso, mamamatay ito.",
             "rules": "Walang refund kapag napakawalan na ito, anuman ang mangyari dito. Isang pagpapakawala kada araw, isa sa bawat uri kada linggo.",
-            "price": "{credits} Credits",
+            "price": "{credits} na Credits",
             "balance": "Mayroon kang {credits}",
             "rescueLast": "{animal}: 1 na lang ang natitira sa kalikasan. Maaaring mailigtas ng pagpapakawala mo ang species.",
             "rescueCritical": "{count} na lang ang natitira sa kalikasan. Maaaring mailigtas ng pagpapakawala mo ang species.",
@@ -937,7 +937,7 @@
             "stalkingNoTarget": "Nagmamanman",
             "mateSeeking": "Naghahanap ng kapares",
             "wounded": "Sugatan",
-            "replayAgo": "Replay · {ago}",
+            "replayAgo": "I-replay · {ago}",
             "justNow": "ngayon lang",
             "minutesAgo": "{n} min ang nakalipas",
             "hoursAgo": "{n} oras ang nakalipas",
@@ -957,16 +957,16 @@
             "days": "{n} araw"
         },
         "liteView": {
-            "title": "Ark Lite",
+            "title": "Magaang Ark",
             "subtitle": "Mas magaang Ark para sa device na ito",
             "open3d": "Buksan ang Ark sa 3D",
             "slowNote": "Maaaring tumagal ito nang ilang minuto sa device na ito",
-            "switchLite": "Lumipat sa Ark Lite",
+            "switchLite": "Lumipat sa Magaang Ark",
             "ready3d": "Handa na ang Ark sa 3D",
             "where": "Kung saan sila nakatira",
             "kindsMore": "+{count} pang uri",
             "latest": "Pinakabago sa Arka",
-            "live": "Live",
+            "live": "Ngayon",
             "showMore": "Ipakita pa",
             "showLess": "Ipakita nang kaunti",
             "tapKind": "I-tap ang isang uri para makita kung sino ang nagdala sa bawat isa",
@@ -1029,7 +1029,7 @@
             "female": "babae",
             "maleN": "lalaki: {count}",
             "femaleN": "babae: {count}",
-            "hermaphrodite": "Hermaphrodite",
+            "hermaphrodite": "Lalaki at babae sa iisang katawan",
             "parthenogenetic": "Lahat babae, hindi kailangan ng lalaki",
             "asexual": "Walang lalaki o babae ang uri na ito"
         },
@@ -1197,7 +1197,7 @@
             "age": "Edad",
             "left": "{time} na lang",
             "talk": "Kausapin",
-            "tier": "Tier",
+            "tier": "Antas",
             "tierHint": "Tier {tier}: grado ng lakas sa laban ng litratong nagdala nito sa Ark",
             "itsPower": "Lakas nito"
         },
@@ -1242,7 +1242,7 @@
             "mealDoes": "Busog nang {time}",
             "shelterDoes": "Ligtas sa isang pangangaso nang {time}",
             "nestDoes": "Mas magandang tsansa ng anak nang {time}",
-            "credits": "{n} Credits",
+            "credits": "{n} na Credits",
             "send": "Ipadala sa {n} Credits",
             "cancel": "Kanselahin",
             "sent": "Naipadala. Kung hindi ito makakatulong, babalik ang iyong Credits.",
@@ -1441,16 +1441,16 @@
             "title": "Larawan",
             "close": "Isara ang photo mode",
             "tapHint": "I-tap ang hayop para i-focus",
-            "focusOn": "Focus",
+            "focusOn": "Pokus",
             "eye": "Mata ng hayop",
-            "thirds": "Grid",
+            "thirds": "Parilya",
             "filters": "Mga filter",
             "light": "Liwanag",
             "lens": "Lente",
-            "frame": "Frame",
+            "frame": "Kuwadro",
             "hour": "Oras ng araw",
             "now": "Ngayon",
-            "exposure": "Exposure",
+            "exposure": "Liwanag ng kuha",
             "zoom": "Lente",
             "blur": "Blur ng background",
             "roll": "Tagilid",
@@ -1465,20 +1465,20 @@
             "back": "Bumalik",
             "seenOn": "Nakita sa AnimalDex Ark",
             "filterNames": {
-                "natural": "Natural",
+                "natural": "Likas",
                 "golden": "Ginto",
                 "bw": "Itim at puti",
                 "vivid": "Matingkad",
-                "film": "Film",
+                "film": "Pelikula",
                 "misty": "Mahamog",
-                "night": "Night vision"
+                "night": "Paningin sa gabi"
             },
             "frameNames": {
                 "screen": "Buo"
             }
         },
         "clip": {
-            "label": "Clip",
+            "label": "Klip",
             "filming": "Kinukunan nang {seconds}s…",
             "making": "Ginagawa ang clip mo…",
             "title": "Isang sandali sa AnimalDex Ark",
@@ -1499,7 +1499,7 @@
             "practice": "Praktis: walang epekto rito sa ibinabahaging Ark",
             "live": "Nag-e-explore",
             "stop": "Ihinto",
-            "stamina": "Stamina",
+            "stamina": "Tibay",
             "habitat": "Tirahan",
             "sharedOnly": "shared mode lang",
             "keysHint": "WASD o mga arrow para gumalaw · Shift para tumakbo · Space sa lupa: lumipad o tumalon, depende sa uri nito · E/Space pataas, Q/C pababa · 1-6 ang mga button nito · i-drag para tumingin sa paligid · Esc para huminto",
@@ -1706,16 +1706,16 @@
     },
     "companions": {
         "ark": {
-            "score": "Ark Score",
+            "score": "Iskor sa Ark",
             "scoreShort": "Ark {n}",
             "outOf": "sa {max}",
-            "scoreAbout": "Tumataas ang Ark Score mo kapag maayos ang kalagayan ng mga uring tinulungan mong maisakay.",
+            "scoreAbout": "Tumataas ang iyong Iskor sa Ark kapag maayos ang kalagayan ng mga uring tinulungan mong maisakay.",
             "scoreWeek": "{delta} ngayong linggo",
             "myAnimals": "Ang mga hayop ko sa Ark",
             "theirAnimals": "Ang mga hayop niya sa Ark",
             "notInArk": "Wala pa sa Ark",
             "life": "Buhay",
-            "explainTitle": "Paano lumalaki ang Ark Score mo",
+            "explainTitle": "Paano lumalaki ang iyong Iskor sa Ark",
             "explainBody": "Bawat hakbang kasama ang isang hayop na gumana ay may puntos: mas marami kapag kailangan ng Ark ang hayop na iyon (nag-iisa, o isang uring kumakaunti o nanganganib), mas kaunti kapag marami nang nakasakay. Nasa ibaba ang iyong life bars, gaya ng dati.",
             "explainThrive": "Ang mga hakbang na gumagana ay nagpapasigla sa iyong mga hayop: mas maraming anak, at huling hinuhuli.",
             "explainDismiss": "Nakuha ko",
@@ -1762,7 +1762,7 @@
             "publicDebates": "Mga pampublikong debate",
             "collecting": "Pagkolekta",
             "weekSteps": "Mga hakbang",
-            "weekArkChange": "Ark Score",
+            "weekArkChange": "Iskor sa Ark",
             "weekPowers": "Mga Kapangyarihan",
             "collectionEstimate": "Tantya ng koleksyon",
             "barsPrivate": "Lumalabas lang ang kanilang life bars kapag pampubliko ang kanilang talaarawan.",
@@ -1800,17 +1800,17 @@
                     "needsAdult": "Kumpirmahin muna na edad 18 pataas ka."
                 }
             },
-            "scoreHint": "Ark Score: tumataas kapag maayos ang kalagayan ng mga uring tinulungang maisakay ng bawat tao.",
+            "scoreHint": "Iskor sa Ark: tumataas kapag maayos ang kalagayan ng mga uring tinulungang maisakay ng bawat tao.",
             "offerThrive": "Kapag gumana ito, magiging masigla ang iyong mga {species} sa Ark",
             "offerLater": "Kapag gumana ito, magiging masigla ang iyong {species} kapag may isa nang nakasakay",
             "resultOther": "Gumana ito. Masigla ang iyong mga {species}: mas maraming anak, at huling hinuhuli.",
             "resultLater": "Gumana ito. Magiging masigla ang iyong {species} kapag may isa nang nakasakay.",
-            "resultPoints": "+{points} Ark Score",
+            "resultPoints": "+{points} Iskor sa Ark",
             "resultSee": "Tingnan sila",
             "thrivePrime": "Nasa pinakamahusay na kondisyon",
             "thriveGood": "Nasa magandang kondisyon",
             "thriveOrdinary": "Karaniwan",
-            "scoreAboutTheirs": "Tumataas ang Ark Score niya kapag maayos ang kalagayan ng mga uring tinulungan niyang maisakay."
+            "scoreAboutTheirs": "Tumataas ang kanyang Iskor sa Ark kapag maayos ang kalagayan ng mga uring tinulungan niyang maisakay."
         }
     },
     "home": {
