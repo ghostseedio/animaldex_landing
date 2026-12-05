@@ -66,3 +66,35 @@ test("the scrub's far crown: two clumps, under a sixth of the full crown's trian
     assert.match(src, /scrubFar = new InstancedMesh\(scrubGeometry\(1\), scrubMaterial, bushes\.length\);/);
     assert.match(src, /const place = \(eye: Vector3\) => \{\n\s+placeScrub\(eye\);/);
 });
+
+// LOOK (coordinator 70, 12-06: "the twiggy, more open sagebrush", on the WebGPU path; WebGL's crown frozen as it was):
+// three stems from one foot, three twigs each, the leaves in small tufts at and along the twigs, sky between.
+test("the node build's scrub: open and twiggy (3 stems × 3 twigs, small tufts), as cheap; WebGL's crown unchanged", () => {
+    const legacy = scrubGeometry();
+    const was = process.env.ARK_GPU;
+    process.env.ARK_GPU = "webgpu";
+    try {
+        const g = scrubGeometry();
+        const pos = g.getAttribute("position");
+        const tris = (g.getIndex()?.count ?? 0) / 3;
+        assert.ok(tris > 400 && tris <= 600, `${tris} triangles`);
+        let low = 0;
+        let maxR = 0;
+        for (let i = 0; i < pos.count; i++) {
+            if (pos.getY(i) < 0.07 - 1e-6) low++;
+            maxR = Math.max(maxR, Math.hypot(pos.getX(i), pos.getZ(i)));
+        }
+        assert.ok(low <= 12, `only the three stems' feet reach the ground: ${low}`);
+        assert.ok(maxR < 0.62, `about a metre across at scale 1: ${maxR}`);
+        assert.notEqual(pos.count, legacy.getAttribute("position").count, "its own crown");
+        const far = scrubGeometry(1);
+        assert.equal(far.getAttribute("position").count, (() => {
+            delete process.env.ARK_GPU;
+            return scrubGeometry(1).getAttribute("position").count;
+        })(), "the far crown the same on both");
+    } finally {
+        if (was === undefined) delete process.env.ARK_GPU;
+        else process.env.ARK_GPU = was;
+    }
+    assert.equal(scrubGeometry().getAttribute("position").count, legacy.getAttribute("position").count, "WebGL's as it was");
+});

@@ -15,7 +15,7 @@
 
 import {BufferGeometry, Color, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, Vector3} from "three";
 import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 
 export type SandstoneKind = "butte" | "hoodoo";
 
@@ -600,6 +600,8 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
     const crown = new Vector3(0, 0.3, 0);
     const v = new Vector3();
     const n = new Vector3();
+    // (The node build's near crown: open and twiggy, `twiggyCrown`; WebGL's stays as it was, its path frozen.)
+    const twiggy = lod === 0 && gpuNodes();
     // (A clump: a lumpy, bottom-flattened ball of `seg` × `rings`, its vertices pushed in and out by a hash.)
     const clump = (cx: number, cy: number, cz: number, r: number, k: number, seg = 7, rings = 4) => {
         const base = positions.length / 3;
@@ -626,7 +628,7 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
                 const up = 0.5 + 0.5 * dy;
                 const out = Math.min(Math.hypot(cx + dx * r, cz + dz * r) / 0.5, 1);
                 const shade = (0.42 + 0.5 * up * (0.55 + 0.45 * out)) * (0.9 + 0.2 * hash(k * 7.7 + i * 5.1 + j * 2.9));
-                const silver = 0.05 * up;
+                const silver = (twiggy ? 0.08 : 0.05) * up;
                 colors.push(shade + silver, shade + silver, shade * 0.97 + silver);
             }
         }
@@ -650,22 +652,69 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
         clump(0.02, 0.4, -0.02, 0.36, 0.3, 6, 3);
         clump(0.2, 0.3, 0.12, 0.26, 1.1, 6, 3);
     }
+    // (A stick: two crossed quads, both faces, grey bark, from one point to another.)
+    const stick = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, w: number) => {
+        const a = Math.atan2(tz - fz, tx - fx);
+        for (const [wx, wz] of [[w, 0], [0, w]]) {
+            const b0 = positions.length / 3;
+            positions.push(fx - wx, fy, fz - wz, fx + wx, fy, fz + wz, tx + wx * 0.5, ty, tz + wz * 0.5, tx - wx * 0.5, ty, tz - wz * 0.5);
+            for (let i = 0; i < 4; i++) {
+                n.set(Math.cos(a), 0.3, Math.sin(a)).normalize();
+                normals.push(n.x, n.y, n.z);
+                colors.push(0.38, 0.35, 0.31);
+            }
+            indices.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3, b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+        }
+    };
+    if (twiggy) {
+        // (LOOK 12-05/06, coordinator 70: "real sagebrush is more open and twiggy than these puffy cloud clumps". Three
+        // gnarled grey stems leaning out from one foot, each forking into three twigs; the leaves in small clusters at
+        // the twigs' ends, beside them and low on the stems: a rounded, broken crown of small tufts with sky and twigs
+        // between, leafy down to the ground.)
+        let tip = 0;
+        for (let q = 0; q < 3; q++) {
+            const a = (q / 3) * Math.PI * 2 + 0.5 + 0.4 * hash(q * 1.9 + 3);
+            const fx = Math.cos(a) * 0.03, fz = Math.sin(a) * 0.03;
+            const mx = Math.cos(a) * 0.12, my = 0.16 + 0.08 * hash(q * 2.7 + 5), mz = Math.sin(a) * 0.12;
+            // (The stem from the ground to its fork, with small tufts low on it: sagebrush is leafy down to the ground.)
+            stick(fx, -0.04, fz, mx, my, mz, 0.024);
+            for (let s = 0; s < 2; s++) {
+                const along = s ? 0.95 : 0.5;
+                const side = a + (s ? -1.1 : 1.1);
+                clump(fx + (mx - fx) * along + Math.cos(side) * 0.07, 0.1 + (my - 0.1) * along, fz + (mz - fz) * along + Math.sin(side) * 0.07, 0.075 + 0.02 * hash(q * 5.3 + s * 1.7 + 29), q * 4.1 + s * 2.3 + 31, 4, 2);
+            }
+            for (let k = 0; k < 3; k++) {
+                const b = a + (k - 1) * (0.7 + 0.3 * hash(tip * 3.1 + 7));
+                // (The tips on a dome: the outer ones lower, the inner higher.)
+                const reach = 0.18 + 0.24 * hash(tip * 4.3 + 11);
+                const ty = 0.56 - 1.0 * (reach - 0.18) + 0.06 * hash(tip * 5.7 + 13);
+                const tx = Math.cos(b) * reach, tz = Math.sin(b) * reach;
+                stick(mx, my, mz, tx, ty - 0.04, tz, 0.011);
+                // (A cluster at the twig's end, and a smaller one beside the twig.)
+                clump(tx, ty, tz, 0.1 + 0.035 * hash(tip * 6.1 + 17), tip * 2.3 + 9, 5, 2);
+                const w = b + (tip % 2 ? 0.9 : -0.9);
+                clump(mx + (tx - mx) * 0.6 + Math.cos(w) * 0.07, my + (ty - my) * 0.6 + 0.03, mz + (tz - mz) * 0.6 + Math.sin(w) * 0.07, 0.065 + 0.025 * hash(tip * 8.3 + 19), tip * 3.9 + 21, 4, 2);
+                tip++;
+            }
+        }
+    }
+    const legacy = lod === 0 && !twiggy;
     // The crown: a middle clump and four round it, at their own heights and sizes.
-    if (lod === 0) clump(0.02, 0.42, -0.02, 0.27, 0.3);
-    for (let q = 0; q < (lod === 0 ? 4 : 0); q++) {
+    if (legacy) clump(0.02, 0.42, -0.02, 0.27, 0.3);
+    for (let q = 0; q < (legacy ? 4 : 0); q++) {
         const a = (q / 4) * Math.PI * 2 + 0.6 * hash(q * 2.3 + 1);
         const d = 0.2 + 0.08 * hash(q * 3.1 + 2);
         clump(Math.cos(a) * d, 0.26 + 0.1 * hash(q * 4.7 + 3), Math.sin(a) * d, 0.19 + 0.06 * hash(q * 5.9 + 4), q * 1.7 + 1.1);
     }
     // Small leafy tufts standing out of the crown (its edge broken against the sky and the sand, not a smooth lump).
-    for (let q = 0; q < (lod === 0 ? 9 : 0); q++) {
+    for (let q = 0; q < (legacy ? 9 : 0); q++) {
         const a = hash(q * 6.1 + 11) * Math.PI * 2;
         const up = 0.25 + 0.7 * hash(q * 2.9 + 13);
         const reach = 0.4 + 0.06 * hash(q * 1.3 + 17);
         clump(Math.cos(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.34 + reach * up * 0.75, Math.sin(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.07 + 0.04 * hash(q * 3.3 + 19), q * 2.1 + 9, 5, 3);
     }
     // The stems: a few grey, leaning, from the ground into the crown (two crossed quads each; dark, as bark in shade).
-    for (let q = 0; q < (lod === 0 ? 4 : 0); q++) {
+    for (let q = 0; q < (legacy ? 4 : 0); q++) {
         const a = (q / 4) * Math.PI * 2 + 0.4;
         const fx = Math.cos(a) * 0.05, fz = Math.sin(a) * 0.05;
         const tx = Math.cos(a) * 0.2, tz = Math.sin(a) * 0.2;
