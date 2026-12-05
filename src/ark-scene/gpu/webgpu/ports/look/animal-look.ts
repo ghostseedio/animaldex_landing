@@ -14,11 +14,12 @@
  * material's own uniform objects (`animal-look.ts` lookUniforms: arrays, Vectors and Colors, read each render).
  */
 import {
-    Discard, Fn, If, abs, attribute, clamp, cross, dFdx, dFdy, diffuseColor, dot, faceDirection, float, floor, fract, length, max, min, mix, mod,
+    Discard, Fn, If, abs, attribute, cos, materialReference, clamp, cross, dFdx, dFdy, diffuseColor, dot, faceDirection, float, floor, fract, length, max, min, mix, mod,
     modelViewMatrix, normalLocal, normalView, normalize, varyingProperty, positionView, positionViewDirection, pow, reflect, saturate, select, sign, sin, smoothstep, sqrt,
     texture, transformedNormalView, uniform, uv, vec2, vec3, vec4
 } from "three/tsl";
-import {Color, Vector2, Vector3, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
+import {Color, Texture, Vector2, Vector3, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject} from "three/webgpu";
+import type {AnimalRigNodes} from "@/ark-scene/gpu/webgpu/ports/rig/animal";
 
 type N = ShaderNodeObject<Node>;
 type Uniforms = Record<string, {value: unknown} | undefined>;
@@ -392,25 +393,52 @@ export function lookAnimalFinish(i: AnimalLookInputs, k: LookUniforms, a: Amount
     return rim.add(g.colour.mul(g.amount)).add(catchlight);
 }
 
+// MARK: - A8: the sex coat and the feather light (`sex-coat.ts`)
+
+/**
+ * SEX_COAT_FRAGMENT: a hen of a kind with her own map (`sexCoatUniforms`: arkSexMap, arkSexReady) wears it: the
+ * material's colour times her map at the map's uv, in place of the colour so far (as the GLSL: right after the map).
+ * Which instances: the antler channel's "none" (15) on a kind whose arkAntler.w < 0.5 (antler-cycle.ts trainCode).
+ */
+export function lookSexCoat(uniforms: Uniforms, coatY: N, antler: N, colour: N): (c: N) => N {
+    const source = uniforms.arkSexMap as {value: Texture | null} | undefined;
+    const placeholder = new Texture();
+    const map = texture(placeholder, uv());
+    (map as unknown as {updateMatrix: boolean}).updateMatrix = false;
+    (map as unknown as {onRenderUpdate: (f: () => void) => void}).onRenderUpdate(() => {
+        (map as unknown as {value: Texture}).value = source?.value ?? placeholder;
+    });
+    const ready = live(uniforms, "arkSexReady", "float");
+    return (c: N) => {
+        const code = mod(floor(coatY.div(32).add(0.00001)), 16);
+        const hen = antler.w.lessThan(0.5).and(code.greaterThan(14.5));
+        return select(hen.and(ready.greaterThan(0.5)), colour.mul(map.rgb), c);
+    };
+}
+
+/**
+ * FEATHER_LIGHT (a key-light term, for the lighting hook): on a displayed train's strip of the texture (uv.y above
+ * `feather.x`; fronts below `feather.w`), a view-angle iridescent sheen and the light through the vanes when the sun is
+ * behind the fan. `feather` = (top, sheen, through, back).
+ */
+export function lookFeatherLight(feather: N, light: {lightDirection: N; lightColour: N; normal: N; viewDirection: N; diffuse: N}): {specular: N; diffuse: N} {
+    const at = uv();
+    const l = light.lightDirection, v = light.viewDirection, n = light.normal;
+    const fnl = dot(n, l);
+    const fnv = saturate(dot(n, v));
+    const front = select(at.y.lessThan(feather.w), float(1), float(0));
+    const iri = mix(cos(vec3(0, 0.33, 0.67).add(fnv.mul(1.4)).add(0.12).mul(6.2832)).mul(0.5).add(0.5), light.diffuse.mul(2.2), 0.55);
+    const spec = pow(saturate(dot(n, normalize(l.add(v)))), 22);
+    const on = at.y.greaterThan(feather.x);
+    const specular = light.lightColour.mul(iri).mul(spec.mul(1.2).add(pow(float(1).sub(fnv), 2).mul(0.12))).mul(feather.y).mul(saturate(fnl.add(0.35))).mul(front);
+    const through = light.lightColour.mul(light.diffuse).mul(vec3(0.9, 1.1, 0.5)).mul(saturate(fnl.negate())).mul(feather.z).mul(mix(0.3, 1, front));
+    return {specular: select(on, specular, vec3(0)), diffuse: select(on, through, vec3(0))};
+}
+
 // MARK: - The vertex side (LOOK_VERTEX, ANTLER_FOLD, SHELL_VERTEX)
 
-/** RIG-FIX's animal port's nodes and hooks (`gpu/webgpu/ports/rig/animal.ts` AnimalRigNodes, the parts the look uses). */
-export type AnimalRigHooks = {
-    list: (name: "arkCoat") => N;
-    instanceMatrix: () => N;
-    uniform: (name: string) => N;
-    rest: N;
-    restNormal: N;
-    vary: N;
-    /** vArkVaryPos: the rest point as a varying (the fragment's rest point). */
-    varyAt: N;
-    dim: N;
-    restShape: Array<(v: {p: N; skin: N; sleep: N}) => void>;
-    posed: Array<(v: {p: N; skin: N; sleep: N}) => void>;
-    albedo: Array<(colour: N) => N>;
-    finish: Array<(lit: N) => void>;
-    plainRim: boolean;
-};
+/** RIG-FIX's animal port's nodes and hooks (`gpu/webgpu/ports/rig/animal.ts`). */
+export type AnimalRigHooks = AnimalRigNodes;
 
 /**
  * The antler cycle's fold (ANTLER_FOLD) on the rest point `rest` into `p` by the cycle's code: the antlers' points (or a
@@ -430,7 +458,7 @@ export function lookAntlerFold(p: N, rest: N, code: N, antler: N): void {
  * swell (rest shape), the fur shell's push (posed), the colour (albedo hook), roughness, normal, and the rim, glow and
  * catchlight (finish hook). Returns the key light's terms for the lighting hook (tier > 0).
  */
-export function lookAnimal(material: MeshStandardNodeMaterial, nodes: AnimalRigHooks, uniforms: Uniforms, options: AnimalLookOptions & {shell: boolean}, shared: {rim: N; daylight: N}): AnimalLookPort {
+export function lookAnimal(material: MeshStandardNodeMaterial, nodes: AnimalRigHooks, uniforms: Uniforms, options: AnimalLookOptions & {shell: boolean; sexCoat?: boolean}, shared: {rim: N; daylight: N}): AnimalLookPort {
     const k = {...uniformsOf(uniforms), rim: shared.rim, daylight: shared.daylight};
     const motion = (name: string) => nodes.uniform(name);
     const antler = k.antler;
@@ -484,6 +512,8 @@ export function lookAnimal(material: MeshStandardNodeMaterial, nodes: AnimalRigH
     }
     const inputs: AnimalLookInputs = {rest: nodes.varyAt, restNormal: vD.xyz, coat: vC.xy, eyesShut: vB.w, height: vC.z, body: vec2(vC.w, vD.w), eyeL: vA.xyz, eyeR: vB.xyz, scale: vA.w, vary: nodes.vary, dim: nodes.dim, shell};
     const a = amountsOf(inputs, k, options);
+    // (Her own map first, then the look: the GLSL's order after map_fragment. Needs the map, as USE_MAP.)
+    if (options.sexCoat && options.map) nodes.albedo.push(lookSexCoat(uniforms, vC.y, k.antler, materialReference("color", "color") as unknown as N));
     nodes.albedo.push(lookAnimalAlbedo(inputs, k, a, options));
     material.roughnessNode = lookAnimalRoughness(k, a) as never;
     material.normalNode = lookAnimalNormal(inputs, k, a, options, ((material.normalNode as N | null) ?? normalView) as N) as never;

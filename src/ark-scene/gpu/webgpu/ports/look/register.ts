@@ -8,7 +8,8 @@ import {ARK_GRADE} from "@/ark-scene/grade";
 import type {GradeNode} from "@/ark-scene/gpu/webgpu/post-chain";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
-import {lookAnimal, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
+import {lookAnimal, lookFeatherLight, type AnimalLookPort, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
+import {uniform} from "three/tsl";
 import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
 import {lookDefines} from "@/ark-scene/animal-look";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
@@ -52,16 +53,31 @@ registerGpuPort("look:snow-floe", (m) => lookSnowFloe(m as Node));
 registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
     const material = target as Node & {userData: Record<string, unknown>; map?: unknown};
     const nodes = material.userData.arkRigNodes as AnimalRigHooks | undefined;
+    if (!nodes) return;
+    const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}>;
     const defines = lookDefines(material as never);
-    if (!nodes || !("ARK_LOOK" in defines)) return;
-    const port = lookAnimal(material as never, nodes, material.userData.arkUniforms as never, {
-        tier: Math.max(0, Math.min(2, Number(defines.ARK_LOOK_TIER) || 0)) as 0 | 1 | 2,
-        shell: "ARK_SHELL" in defines,
-        petCoat: Boolean(options?.petCoat),
-        map: (material.map ?? null) as never
-    }, {rim: arkRim as never, daylight: arkDaylight as never});
-    // (For the lighting hook: the coat's second highlight and the light through thin edges, from the key light.)
-    material.userData.arkLookKeyLight = port.keyLight;
+    type KeyLight = NonNullable<AnimalLookPort["keyLight"]>;
+    const terms: KeyLight[] = [];
+    if ("ARK_LOOK" in defines) {
+        const port = lookAnimal(material as never, nodes, uniforms as never, {
+            tier: Math.max(0, Math.min(2, Number(defines.ARK_LOOK_TIER) || 0)) as 0 | 1 | 2,
+            shell: "ARK_SHELL" in defines,
+            sexCoat: Boolean(options?.sexCoat),
+            petCoat: Boolean(options?.petCoat),
+            map: (material.map ?? null) as never
+        }, {rim: arkRim as never, daylight: arkDaylight as never});
+        if (port.keyLight) terms.push(port.keyLight);
+    }
+    // A8's train sheen and light through the vanes (ARK_FEATHER, with a map; the look pass on or off, as the GLSL).
+    if (options?.feather && material.map) {
+        const feather = uniform(options.feather);
+        terms.push((light) => lookFeatherLight(feather as never, light));
+    }
+    // (For the lighting hook: the key light's extra terms, summed: the look's coat and edges, the feather light.)
+    material.userData.arkLookKeyLight = terms.length === 0 ? null : (light: Parameters<KeyLight>[0]) => {
+        const parts = terms.map((term) => term(light));
+        return {specular: parts.map((p) => p.specular).reduce((x, y) => x.add(y)), diffuse: parts.map((p) => p.diffuse).reduce((x, y) => x.add(y))};
+    };
 });
 
 // ShaderMaterial looks: a node stand-in each.
