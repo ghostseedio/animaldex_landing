@@ -76,14 +76,17 @@ export type LightShareResult =
     | {kind: null; reason: string};
 
 export type AutoShareResult =
-    | {ok: true; shared: false; reason: string; skipped?: Record<string, string>; light?: LightShareResult}
-    | {ok: true; shared: true; dryRun: boolean; video: {mediaPath: string; name: string; kind: string}; queued: SocialPlatform[]; skipped: Record<string, string>; copySource: string; light?: LightShareResult};
+    | {ok: true; shared: false; reason: string; skipped?: Record<string, string>; light?: LightShareResult; arkMoment?: string}
+    | {ok: true; shared: true; dryRun: boolean; video: {mediaPath: string; name: string; kind: string}; queued: SocialPlatform[]; skipped: Record<string, string>; copySource: string; light?: LightShareResult; arkMoment?: string};
 
-async function candidates(): Promise<Candidate[]> {
+/** A dry run's Ark moment: the draft a real run would publish now, seen as published (nothing is written). */
+type ArkPreview = {id: string; at: string} | null;
+
+async function candidates(preview: ArkPreview = null): Promise<Candidate[]> {
     // (Owner's go, 12-05: with SOCIAL_AUTO_SHARE_ONLY=ark-moments only the Ark moment clips are posted; the story and
     // page videos' backlog stays unposted, as the timer's pause had kept it.)
     const only = arkAutoShareOnly(process.env.SOCIAL_AUTO_SHARE_ONLY);
-    const [stories, blogs] = await Promise.all([only ? Promise.resolve([]) : listAdminStoryVideos(), listContentVideos(200).then((rows) => (only ? rows.filter((row) => isArkMomentRow(row)) : rows))]);
+    const [stories, blogs] = await Promise.all([only ? Promise.resolve([]) : listAdminStoryVideos(), listContentVideos(200).then((rows) => (only ? rows.filter((row) => isArkMomentRow(row)) : rows).map((row) => (preview && row.id === preview.id ? {...row, published_at: preview.at} : row)))]);
     return [
         ...stories.map((video) => ({
             mediaPath: video.mediaPath,
@@ -211,14 +214,26 @@ function lightSummary(light: LightShareResult | undefined) {
     return light.kind ? ` · ${light.kind} “${light.title}” → ${light.queued.join(", ") || "nothing"}` : ` · ${light.reason}`;
 }
 
-/** Publishes the next Ark moment draft when one is due (`ark-clips/auto-publish.ts`); logged as its own automation run. */
-async function maybePublishArkMoment() {
+/** The Ark moment draft due now (`ark-clips/auto-publish.ts`), or why none. */
+async function arkMomentDue() {
     const perDay = arkMomentsPerDay(process.env.SOCIAL_ARK_MOMENTS_PER_DAY);
-    if (!perDay) return;
-    const next = nextArkMomentToPublish(await listContentVideos(200), perDay, Date.now(), arkMomentSlots(process.env.SOCIAL_ARK_MOMENTS_SLOTS));
-    if (!next.row) return;
-    await updateContentVideo(next.row.id, {published_at: new Date().toISOString()});
-    await recordAutomationRun({job: "social-auto-share", outcome: "acted", summary: `Ark moment published for sharing: ${next.row.source_slug}`, ref: next.row.video_path ?? undefined});
+    if (!perDay) return {row: null, reason: "Ark moments are paused (SOCIAL_ARK_MOMENTS_PER_DAY is 0)"};
+    return nextArkMomentToPublish(await listContentVideos(200), perDay, Date.now(), arkMomentSlots(process.env.SOCIAL_ARK_MOMENTS_SLOTS));
+}
+
+/**
+ * Publishes the next Ark moment draft when one is due; logged as its own automation run. A dry run publishes nothing:
+ * it hands back the draft a real run would publish, so the preview shares it as published (`candidates`).
+ */
+async function maybePublishArkMoment(dryRun: boolean): Promise<{preview: ArkPreview; said: string}> {
+    const next = await arkMomentDue();
+    if (!next.row) return {preview: null, said: `No Ark moment due: ${next.reason}`};
+    const at = new Date().toISOString();
+    const said = `Ark moment ${dryRun ? "due" : "published for sharing"}: ${next.row.source_slug}`;
+    if (dryRun) return {preview: {id: next.row.id, at}, said};
+    await updateContentVideo(next.row.id, {published_at: at});
+    await recordAutomationRun({job: "social-auto-share", outcome: "acted", summary: said, ref: next.row.video_path ?? undefined});
+    return {preview: null, said};
 }
 
 /** One timer run, logged to admin_automation_runs (dry runs are not logged). */
@@ -230,9 +245,9 @@ export function runAutoShare(options: {dryRun?: boolean} = {}): Promise<AutoShar
 async function autoShare({dryRun = false}: {dryRun?: boolean}): Promise<AutoShareResult> {
     if (!dryRun) await maybeSyncPostMetrics().catch((error) => console.error("[social-metrics-sync]", error));
     // GROWTH: the day's Ark moment drafts, published one at a time so this run (newest first) shares it. Paused unless SOCIAL_ARK_MOMENTS_PER_DAY.
-    if (!dryRun && process.env.SOCIAL_AUTO_SHARE_DISABLED?.trim() !== "1") await maybePublishArkMoment().catch((error) => console.error("[ark-moments]", error));
+    const ark = process.env.SOCIAL_AUTO_SHARE_DISABLED?.trim() !== "1" ? await maybePublishArkMoment(dryRun).catch((error) => (console.error("[ark-moments]", error), {preview: null, said: `Ark moment failed: ${error instanceof Error ? error.message : String(error)}`})) : {preview: null, said: "SOCIAL_AUTO_SHARE_DISABLED=1"};
     try {
-        const result = await shareNext(dryRun);
+        const result = {...(await shareNext(dryRun, ark.preview)), arkMoment: ark.said};
         if (!dryRun) {
             const lightQueued = result.light?.kind ? result.light.queued.length > 0 : false;
             await recordAutomationRun(result.shared
@@ -247,7 +262,7 @@ async function autoShare({dryRun = false}: {dryRun?: boolean}): Promise<AutoShar
 }
 
 /** Shares the next due video and the next carousel or text post, or says why not. `dryRun` stops before queuing. */
-async function shareNext(dryRun: boolean): Promise<AutoShareResult> {
+async function shareNext(dryRun: boolean, preview: ArkPreview = null): Promise<AutoShareResult> {
     if (process.env.SOCIAL_AUTO_SHARE_DISABLED?.trim() === "1") return {ok: true, shared: false, reason: "SOCIAL_AUTO_SHARE_DISABLED=1"};
     // Both encode with ffmpeg on two vCPUs: let a page video finish first.
     if (contentVideoBusy()) return {ok: true, shared: false, reason: "A page video is being made"};
@@ -263,14 +278,14 @@ async function shareNext(dryRun: boolean): Promise<AutoShareResult> {
     const ready = await readyPlatforms(pauses, raw);
     if (!ready.platforms.length) return {ok: true, shared: false, reason: "No connected platform can post right now", skipped: ready.skipped};
 
-    const video = await shareVideo(dryRun, posts, ready, caps, now);
+    const video = await shareVideo(dryRun, posts, ready, caps, now, preview);
     // (Ark moments only: no carousel or text post either.)
     if (arkAutoShareOnly(process.env.SOCIAL_AUTO_SHARE_ONLY)) return {...video, light: {kind: null, reason: "SOCIAL_AUTO_SHARE_ONLY=ark-moments: no carousel or text post"}};
     const light = await shareLight(dryRun, posts, ready, caps, now).catch((error): LightShareResult => ({kind: null, reason: `Carousel/text share failed: ${error instanceof Error ? error.message : String(error)}`}));
     return {...video, light};
 }
 
-async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready, caps: Caps, now: number): Promise<AutoShareResult> {
+async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready, caps: Caps, now: number, preview: ArkPreview = null): Promise<AutoShareResult> {
     const unpaused = withoutPaused(ready.platforms, "video", ready.pauses);
     const skipped: Record<string, string> = {...ready.skipped, ...unpaused.skipped};
     const withRoom = platformsWithRoom(unpaused.allowed, "video", posts, caps, now);
@@ -278,7 +293,7 @@ async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready,
     if (!withRoom.length) return {ok: true, shared: false, reason: "Every ready platform has had today's videos", skipped};
 
     // Newest first: fresh videos carry the hook lab's current arms, so they teach it fastest.
-    const next = pickNextAutoShare(await candidates(), posts, withRoom, now, "newest");
+    const next = pickNextAutoShare(await candidates(preview), posts, withRoom, now, "newest");
     if (!next) return {ok: true, shared: false, reason: "Every video is already shared to every ready platform", skipped};
     const {video} = next;
     let due = next.platforms;

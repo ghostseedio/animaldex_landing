@@ -117,3 +117,14 @@ test("wired: the runner reads the slots, and with SOCIAL_AUTO_SHARE_ONLY=ark-mom
     assert.match(share, /if \(arkAutoShareOnly\(process\.env\.SOCIAL_AUTO_SHARE_ONLY\)\) return \{\.\.\.video, light:/);
     assert.match(readFileSync(new URL("./ark-clips/publish.ts", import.meta.url), "utf8"), /arkQueue: input\.queue/);
 });
+
+test("a dry run previews the Ark moment a real run would publish (seen as published, nothing written) and says which", () => {
+    const share = readFileSync(new URL("./social/auto-share.ts", import.meta.url), "utf8");
+    // (Coordinator 70, 12-05: the go-live dry run said "Every video is already shared": it never saw the due draft.)
+    assert.match(share, /if \(dryRun\) return \{preview: \{id: next\.row\.id, at\}, said\};/);
+    assert.match(share, /preview && row\.id === preview\.id \? \{\.\.\.row, published_at: preview\.at\} : row/);
+    assert.match(share, /shareNext\(dryRun, ark\.preview\)/);
+    assert.match(share, /arkMoment: ark\.said/);
+    // (A real run still publishes before sharing; a dry run writes nothing.)
+    assert.match(share, /if \(dryRun\) return \{preview[^\n]*\n\s*await updateContentVideo\(next\.row\.id, \{published_at: at\}\);/);
+});
