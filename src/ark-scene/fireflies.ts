@@ -11,7 +11,8 @@
  * low, 400 on medium, 600 on high (fewer in the lite view); none under water.
  */
 
-import {AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial} from "three";
+import {AdditiveBlending, BufferAttribute, BufferGeometry, type Mesh, Points, ShaderMaterial} from "three";
+import {gpuObject} from "@/ark-scene/gpu/ports";
 import {ARK_TIME} from "@/ark-scene/glsl";
 import type {QualityTier} from "@/ark-scene/post";
 import {sunElevation} from "@/lib/ark-daylight";
@@ -63,7 +64,10 @@ export function fireflyFit(weights: Partial<Record<string, number>>, waterDepth:
 const fract = (x: number) => x - Math.floor(x);
 
 export class ArkFireflies {
-    readonly root: Points;
+    /** What the scene draws: the point cloud (WebGL), or the node renderer's instanced quads on the same arrays. */
+    readonly root: Points | Mesh;
+    /** The cloud's own arrays (updated here; the node renderer's quads follow them). */
+    private readonly geometry: BufferGeometry;
     private readonly material: ShaderMaterial;
     private readonly positions: Float32Array;
     private readonly shown: Float32Array;
@@ -137,16 +141,18 @@ void main() {
             depthTest: true,
             fog: false
         });
-        this.root = new Points(geometry, this.material);
-        this.root.frustumCulled = false;
-        this.root.name = "ark-fireflies";
-        this.root.visible = false;
+        this.geometry = geometry;
+        const points = new Points(geometry, this.material);
+        points.frustumCulled = false;
+        points.name = "ark-fireflies";
+        points.visible = false;
+        this.root = gpuObject<Points, Mesh>("look:fireflies", points);
         this.setTier(tier, false);
     }
 
     setTier(tier: QualityTier, lite: boolean) {
         this.count = Math.round(TIER_COUNT[tier] * (lite ? 0.6 : 1));
-        this.root.geometry.setDrawRange(0, this.count);
+        this.geometry.setDrawRange(0, this.count);
     }
 
     /**
@@ -187,12 +193,16 @@ void main() {
             this.positions[i * 3 + 1] = this.homes[i * 3 + 1] + 0.4 + 2.2 * fract(s * 61.7) + Math.sin(a * 1.7 + b) * 0.35;
             this.positions[i * 3 + 2] = this.homes[i * 3 + 2] + Math.cos(b) * 1.8 + Math.cos(a * 1.9) * 0.6;
         }
-        (this.root.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
-        (this.root.geometry.getAttribute("shown") as BufferAttribute).needsUpdate = true;
+        (this.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
+        (this.geometry.getAttribute("shown") as BufferAttribute).needsUpdate = true;
     }
 
     dispose() {
-        this.root.geometry.dispose();
+        this.geometry.dispose();
         this.material.dispose();
+        if (this.root.geometry !== this.geometry) {
+            this.root.geometry.dispose();
+            (this.root.material as ShaderMaterial).dispose();
+        }
     }
 }

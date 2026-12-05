@@ -10,6 +10,7 @@
  */
 
 import {AdditiveBlending, Color, Mesh, RingGeometry, ShaderMaterial, Vector3} from "three";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 const DISTANCE = 4000;
 /** The ring drawn: from the brighter sky inside the bow (28°) to the secondary's outer edge (54°) and a little more. */
@@ -82,7 +83,7 @@ export class ArkRainbowMesh {
     private readonly material: ShaderMaterial;
 
     constructor() {
-        this.material = new ShaderMaterial({
+        this.material = gpuPort("look:rainbow", new ShaderMaterial({
             vertexShader: VERTEX,
             fragmentShader: FRAGMENT,
             uniforms: {bowCentre: {value: new Vector3(0, -1, 0)}, bowColour: {value: new Color(1, 1, 1)}, bowStrength: {value: 0}},
@@ -91,7 +92,7 @@ export class ArkRainbowMesh {
             depthWrite: false,
             depthTest: true,
             fog: false
-        });
+        }), {distance: DISTANCE});
         this.mesh = new Mesh(new RingGeometry(INNER, OUTER, 128, 1), this.material);
         this.mesh.frustumCulled = false;
         // With the sun's glow: after the sky and its clouds, before the water and everything see-through that is nearer.

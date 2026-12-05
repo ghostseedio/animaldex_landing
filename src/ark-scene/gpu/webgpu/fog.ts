@@ -20,3 +20,8 @@ export function bindArkFogScene(next: Scene | null) {
     scene = next;
     if (scene) (scene as Scene & {fogNode?: Node | null}).fogNode = fogNode;
 }
+
+/** The core's scene (null before mount): a fog node reads the scene's own `fog` from it each frame. */
+export function arkFogScene(): Scene | null {
+    return scene;
+}

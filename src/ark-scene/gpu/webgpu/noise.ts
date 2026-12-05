@@ -1,29 +1,30 @@
 /**
  * WEBGPU: `glsl.ts` NOISE_GLSL in TSL (one port the looks share): `arkHash` (sin hash), `arkNoise` (value noise, smooth),
- * `arkFbm` (4 octaves). The same arithmetic; a sin hash's last bits differ between GPUs, so the parity test allows for it.
+ * `arkFbm` (4 octaves, unrolled as the GLSL compiler does). LOOK's parity proof (the cloud dome, which is all fbm):
+ * max 1/255 against the GLSL at evening and noon on WebGPU and its WebGL2 backend.
  */
-import {Fn, Loop, dot, float, floor, fract, mix, sin, vec2} from "three/tsl";
+import {Fn, dot, floor, fract, mix, sin, vec2} from "three/tsl";
+import type {Node, ShaderNodeObject} from "three/webgpu";
 
-type N = ReturnType<typeof vec2>;
+type N = ShaderNodeObject<Node>;
 
-export const arkHash = Fn(([p]: [N]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
+export const arkHash = (p: N): N => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 
-export const arkNoise = Fn(([source]: [N]) => {
-    const p = vec2(source);
+export const arkNoise = Fn(([p]: [N]) => {
     const i = floor(p);
     const f0 = fract(p);
-    const f = f0.mul(f0).mul(float(3).sub(f0.mul(2)));
+    const f = f0.mul(f0).mul(f0.mul(-2).add(3));
     return mix(mix(arkHash(i), arkHash(i.add(vec2(1, 0))), f.x), mix(arkHash(i.add(vec2(0, 1))), arkHash(i.add(vec2(1, 1))), f.x), f.y);
-});
+}) as unknown as (p: N) => N;
 
-export const arkFbm = Fn(([source]: [N]) => {
-    const p = vec2(source).toVar();
-    const sum = float(0).toVar();
-    const amplitude = float(0.5).toVar();
-    Loop(4, () => {
-        sum.addAssign(amplitude.mul(arkNoise(p)));
-        p.assign(p.mul(2.03).add(vec2(17.3, -9.1)));
-        amplitude.mulAssign(0.5);
-    });
+export const arkFbm = Fn(([p0]: [N]) => {
+    let p = p0;
+    let sum: N = vec2(0, 0).x;
+    let amplitude = 0.5;
+    for (let i = 0; i < 4; i++) {
+        sum = sum.add(arkNoise(p).mul(amplitude));
+        p = p.mul(2.03).add(vec2(17.3, -9.1));
+        amplitude *= 0.5;
+    }
     return sum.div(0.9375);
-});
+}) as unknown as (p: N) => N;

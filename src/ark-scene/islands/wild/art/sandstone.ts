@@ -15,6 +15,7 @@
 
 import {BufferGeometry, Color, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, Vector3} from "three";
 import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 export type SandstoneKind = "butte" | "hoodoo";
 
@@ -859,5 +860,5 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
             );
     };
     material.customProgramCacheKey = () => "ark-sandstone-v6";
-    return material;
+    return gpuPort("look:sandstone", material, {uniforms});
 }

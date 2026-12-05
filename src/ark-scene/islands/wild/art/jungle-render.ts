@@ -17,8 +17,9 @@
  * (the caps below), their matrices rewritten when the camera has moved 4 m (a few hundred microseconds).
  */
 
-import {AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, MultiplyBlending, NormalBlending, type PerspectiveCamera, Quaternion, ShaderMaterial, SphereGeometry, UniformsLib, UniformsUtils, Vector3} from "three";
+import {AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, MultiplyBlending, NormalBlending, type PerspectiveCamera, Quaternion, ShaderMaterial, SphereGeometry, UniformsLib, UniformsUtils, Vector3} from "three";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 import type {QualityTier} from "@/ark-scene/post";
 import {ARK_DAYLIGHT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
 import {arkWildWorld} from "@/ark-scene/world";
@@ -158,7 +159,7 @@ export function plantMaterial(): MeshStandardMaterial {
                 #endif`
             );
     };
-    return material;
+    return gpuPort("look:foliage", material);
 }
 
 /** A vine segment: a unit tube along +y (0 … 1), four-sided, open. */
@@ -441,7 +442,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     const shaftGeometry = new CylinderGeometry(0.5, 0.75, 1, 10, 1, true);
     shaftGeometry.translate(0, 0.5, 0);
     const shaftUniforms = {...UniformsUtils.clone(UniformsLib.fog), uDaylight: ARK_DAYLIGHT, uTime: ARK_TIME, uSun: ARK_SUN};
-    const shaftMaterial = new ShaderMaterial({vertexShader: SHAFT_VERTEX, fragmentShader: SHAFT_FRAGMENT, uniforms: shaftUniforms, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: true});
+    const shaftMaterial = gpuPort("look:jungle-shafts", new ShaderMaterial({vertexShader: SHAFT_VERTEX, fragmentShader: SHAFT_FRAGMENT, uniforms: shaftUniforms, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: true}));
     const shafts = new InstancedMesh(shaftGeometry, shaftMaterial, 40);
     shafts.count = 0;
     shafts.name = "jungle-shafts";
@@ -449,15 +450,16 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     shafts.renderOrder = 6;
     shafts.userData.gtaoSkip = true;
 
-    // Mist: soft quads.
-    const mistGeometry = new InstancedBufferGeometry();
+    // Mist: soft quads (a plain geometry under the InstancedMesh, its seeds per instance: WebGPU draws an
+    // InstancedBufferGeometry by its own instanceCount, not the mesh's).
+    const mistGeometry = new BufferGeometry();
     mistGeometry.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     mistGeometry.setIndex([0, 1, 2, 0, 2, 3]);
     const mistSeeds = new Float32Array(TIERS.high.mist * 4);
     for (let i = 0; i < mistSeeds.length; i++) mistSeeds[i] = hash(i + 900);
     mistGeometry.setAttribute("aSeed", new InstancedBufferAttribute(mistSeeds, 4));
-    const mistMaterial = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uDaylight: ARK_DAYLIGHT, uTime: ARK_TIME}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
-    const mist = new InstancedMesh(mistGeometry as unknown as BufferGeometry, mistMaterial, TIERS.high.mist);
+    const mistMaterial = gpuPort("look:jungle-mist", new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uDaylight: ARK_DAYLIGHT, uTime: ARK_TIME}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true}));
+    const mist = new InstancedMesh(mistGeometry, mistMaterial, TIERS.high.mist);
     mist.count = 0;
     mist.name = "jungle-mist";
     mist.frustumCulled = false;
@@ -466,16 +468,19 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
 
     const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}, uDay: {value: new Vector3(0.3, 0.38, 0.29)}, uNight: {value: new Vector3(0.012, 0.018, 0.016)}, uSky: {value: 0}};
     const hazeGeometry = new SphereGeometry(1, 20, 12);
-    const haze = new InstancedMesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
+    const haze = new InstancedMesh(hazeGeometry, gpuPort("look:jungle-haze", new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending})), TIERS.high.haze.length);
     haze.count = 0;
     haze.name = "jungle-haze";
     haze.frustumCulled = false;
     haze.renderOrder = 4;
     haze.userData.gtaoSkip = true;
-    const dim = new Mesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.7, 0.78, 0.7)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
+    const dim = new Mesh(hazeGeometry, gpuPort("look:jungle-dim", new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.7, 0.78, 0.7)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending})));
     dim.name = "jungle-dim";
     dim.frustumCulled = false;
-    dim.renderOrder = 4;
+    // (WebGL sorts it against the haze shells by their depths, a near tie that falls either way with the view; the node
+    // renderer sorts an InstancedMesh by its own place, not its instances', so there it is pinned after the shells,
+    // WebGL's usual order. WebGL keeps its own sort.)
+    dim.renderOrder = gpuNodes() ? 4.5 : 4;
     dim.userData.gtaoSkip = true;
     dim.visible = false;
     // How deep in the jungle the camera stands (eased: walking in, the air thickens over a second or two).

@@ -22,7 +22,8 @@
  * tier (fewer on medium and low).
  */
 
-import {BufferAttribute, BufferGeometry, NormalBlending, Points, ShaderMaterial, Vector3} from "three";
+import {BufferAttribute, BufferGeometry, type Mesh, NormalBlending, Points, ShaderMaterial, Vector3} from "three";
+import {gpuObject} from "@/ark-scene/gpu/ports";
 import {ARK_TIME} from "@/ark-scene/glsl";
 import type {QualityTier} from "@/ark-scene/post";
 
@@ -264,7 +265,10 @@ void main() {
 type Group = {kind: SmallKind; start: number; per: number; groups: number};
 
 export class ArkSmallLife {
-    readonly root: Points;
+    /** What the scene draws: the point cloud (WebGL), or the node renderer's instanced quads on the same arrays. */
+    readonly root: Points | Mesh;
+    /** The cloud's own arrays (updated here; the node renderer's quads follow them). */
+    private readonly geometry: BufferGeometry;
     private readonly material: ShaderMaterial;
     private readonly positions: Float32Array;
     private readonly on: Float32Array;
@@ -314,13 +318,15 @@ export class ArkSmallLife {
             depthTest: true,
             fog: false
         });
-        this.root = new Points(geometry, this.material);
-        this.root.name = "ark-small-life";
-        this.root.frustumCulled = false;
+        this.geometry = geometry;
+        const points = new Points(geometry, this.material);
+        points.name = "ark-small-life";
+        points.frustumCulled = false;
         // Never picked: not an animal, not tappable.
-        this.root.raycast = () => undefined;
-        this.root.renderOrder = 2;
-        this.root.visible = false;
+        points.raycast = () => undefined;
+        points.renderOrder = 2;
+        points.visible = false;
+        this.root = gpuObject<Points, Mesh>("look:small-life", points);
     }
 
     setTier(tier: QualityTier, lite: boolean) {
@@ -438,8 +444,8 @@ export class ArkSmallLife {
         }
         this.shown.aphids = n;
         this.clear("aphids", n);
-        (this.root.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
-        (this.root.geometry.getAttribute("on") as BufferAttribute).needsUpdate = true;
+        (this.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
+        (this.geometry.getAttribute("on") as BufferAttribute).needsUpdate = true;
     }
 
     private field(kind: "haze" | "plankton", box: number, cellBase: number, input: {target: {x: number; z: number}; habitat: SmallHabitat}, pick: (here: ReturnType<SmallHabitat>, k: number) => {on: number; y: number}) {
@@ -497,8 +503,12 @@ export class ArkSmallLife {
     }
 
     dispose() {
-        this.root.geometry.dispose();
+        this.geometry.dispose();
         this.material.dispose();
+        if (this.root.geometry !== this.geometry) {
+            this.root.geometry.dispose();
+            (this.root.material as ShaderMaterial).dispose();
+        }
     }
 }
 

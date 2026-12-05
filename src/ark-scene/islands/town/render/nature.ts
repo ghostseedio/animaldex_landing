@@ -24,6 +24,7 @@ import {millpondAt, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {outfallMouth} from "@/ark-scene/islands/town/outfall";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {townWeather} from "@/ark-scene/islands/town/render/materials";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import type {FarmGate, FarmProp} from "@/ark-scene/islands/town/farm";
 import {roundBale, squareBale} from "@/ark-scene/islands/town/render/farm-machines";
 import type {TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
@@ -102,7 +103,7 @@ float gcNoise(vec3 p) {
     diffuseColor.rgb *= mix(0.55, 1.22, smoothstep(0.18, 0.78, gcLeaves)) * (0.88 + 0.24 * gcMottle);
 }`);
     };
-    return townWeather(material, {soak: 0.3, wetRoughness: 0.4});
+    return townWeather(gpuPort("look:town-foliage", material), {soak: 0.3, wetRoughness: 0.4});
 }
 
 // MARK: - The zoo's broad leaves
@@ -166,7 +167,7 @@ normal *= faceDirection;
 }
 #endif`);
     };
-    return townWeather(material, indoor ? {soak: 0, cloud: false, lamps: false} : {soak: 0.25, wetRoughness: 0.3});
+    return townWeather(gpuPort("look:town-leaves", material, {indoor}), indoor ? {soak: 0, cloud: false, lamps: false} : {soak: 0.25, wetRoughness: 0.3});
 }
 
 /** A geo's triangles split by the `size` m cell of each one's first corner (a leaf's foot or midrib, near its plant). */

@@ -24,6 +24,7 @@ import {ARK_DAYLIGHT, ARK_TIME} from "@/ark-scene/glsl";
 import {arkWildWorld, fbm, smoothstep} from "@/ark-scene/world";
 import {SNOW_LINE_V3} from "@/ark-scene/snow";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {gpuNodes, gpuObject, gpuPort} from "@/ark-scene/gpu/ports";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {COLD_CELL, COLD_RECIPES, coldPlantsIn, type ColdPlant} from "@/ark-scene/islands/wild/art/snow-recipe";
@@ -170,6 +171,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             #endif`
         );
     };
+    // (The node renderer's floe: the same swell in TSL, shaded in place.)
+    gpuPort("look:snow-floe", floeMaterial);
     const floes: Array<{x: number; z: number; r: number; yaw: number; v: number}> = [];
     const slush: Array<{x: number; z: number; r: number; yaw: number}> = [];
     const ponds: Array<{x: number; y: number; z: number; r: number; yaw: number}> = [];
@@ -414,27 +417,31 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     snowGeometry.setAttribute("position", new BufferAttribute(new Float32Array(TIERS.high.snow * 3), 3));
     snowGeometry.setAttribute("aSeed", new BufferAttribute(seeds, 3));
     const snowUniforms = {uTime: ARK_TIME, uCam: {value: new Vector3()}, uSize: {value: 40}, uStrength: {value: 0}, uDaylight: ARK_DAYLIGHT};
-    const snow = new Points(snowGeometry, new ShaderMaterial({vertexShader: SNOW_VERTEX, fragmentShader: SNOW_FRAGMENT, uniforms: snowUniforms, transparent: true, depthWrite: false, blending: NormalBlending}));
-    snow.name = "snow-falling";
-    snow.frustumCulled = false;
-    snow.renderOrder = 7;
+    const flakes = new Points(snowGeometry, new ShaderMaterial({vertexShader: SNOW_VERTEX, fragmentShader: SNOW_FRAGMENT, uniforms: snowUniforms, transparent: true, depthWrite: false, blending: NormalBlending}));
+    flakes.name = "snow-falling";
+    flakes.frustumCulled = false;
+    flakes.renderOrder = 7;
+    flakes.visible = false;
+    // (The node renderer draws it as instanced quads on the same arrays; `snowGeometry` is what is updated.)
+    const snow = gpuObject("look:snow-falling", flakes);
     snow.userData.gtaoSkip = true;
-    snow.visible = false;
     meshes.push(snow);
 
     // The cold air.
     const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.05}, uDay: {value: new Vector3(0.78, 0.85, 0.93)}, uNight: {value: new Vector3(0.03, 0.04, 0.07)}, uSky: {value: 1}};
     const shell = new SphereGeometry(1, 20, 12);
-    const haze = new InstancedMesh(shell, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
+    const haze = new InstancedMesh(shell, gpuPort("look:jungle-haze", new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending})), TIERS.high.haze.length);
     haze.name = "snow-air";
     haze.count = 0;
     haze.frustumCulled = false;
     haze.renderOrder = 4;
     haze.userData.gtaoSkip = true;
-    const tint = new Mesh(shell, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.94, 0.97, 1.0)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
+    const tint = new Mesh(shell, gpuPort("look:jungle-dim", new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.94, 0.97, 1.0)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending})));
     tint.name = "snow-tint";
     tint.frustumCulled = false;
-    tint.renderOrder = 4;
+    // (WebGL sorts it against the air's shells by their depths, a near tie; the node renderer sorts an InstancedMesh by
+    // its own place, not its instances', so there it is pinned before the shells, WebGL's order in the cold country.)
+    tint.renderOrder = gpuNodes() ? 3.5 : 4;
     tint.userData.gtaoSkip = true;
     tint.visible = false;
     meshes.push(haze, tint);

@@ -12,6 +12,7 @@
 
 import {AdditiveBlending, Color, Mesh, PlaneGeometry, ShaderMaterial, Vector3} from "three";
 import type {ArkDaylight} from "@/lib/ark-daylight";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 /** How far out the glow is drawn (m): past the land, inside the camera's far plane (9 km). */
 export const SUN_GLOW_DISTANCE = 4000;
@@ -96,7 +97,7 @@ export class ArkSunGlowMesh {
     private readonly material: ShaderMaterial;
 
     constructor() {
-        this.material = new ShaderMaterial({
+        this.material = gpuPort("look:sun-glow", new ShaderMaterial({
             vertexShader: VERTEX,
             fragmentShader: FRAGMENT,
             uniforms: {glowDirection: {value: new Vector3(0, 1, 0)}, glowReach: {value: 0.2}, glowColour: {value: new Color(0, 0, 0)}, glowHalo: {value: new Color(0, 0, 0)}},
@@ -105,7 +106,7 @@ export class ArkSunGlowMesh {
             depthWrite: false,
             depthTest: true,
             fog: false
-        });
+        }), {distance: SUN_GLOW_DISTANCE});
         this.mesh = new Mesh(new PlaneGeometry(2, 2), this.material);
         this.mesh.frustumCulled = false;
         // After the sky and its clouds (-10, -8), before the water and everything see-through that is nearer.

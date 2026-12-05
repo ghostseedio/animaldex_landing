@@ -26,6 +26,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
 import {ASSET_BASE} from "@/ark-scene/tree-pick";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {arkWildWorld} from "@/ark-scene/world";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
@@ -564,7 +565,7 @@ function landformMaterial(paint: Paint, made: number, luma: number, notch = 0): 
             );
     };
     material.customProgramCacheKey = () => "ark-landform-v3";
-    return material;
+    return gpuPort("look:landform", material, {uniforms});
 }
 
 /** The apron: a low irregular cone of scree or sand under a piece (centre 1, rim 0), vertex-shaded speckle. */
@@ -824,6 +825,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             );
     };
     foamMaterial.customProgramCacheKey = () => "ark-landform-foam";
+    gpuPort("look:landform-foam", foamMaterial, {time: foamTime});
     const aproned = list.filter((p) => p.apron);
     const stacks = list.filter((p) => p.apron === "platform");
     let aprons: InstancedMesh | null = null;
@@ -881,6 +883,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.09;");
     };
     scrubMaterial.customProgramCacheKey = () => "ark-canyon-scrub";
+    gpuPort("look:scrub", scrubMaterial);
     const topMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true, side: DoubleSide});
     const topMeshes: InstancedMesh[] = [];
     if (on) {

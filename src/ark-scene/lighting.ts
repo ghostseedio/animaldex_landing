@@ -52,6 +52,7 @@ import {ARK_AIR, airAt, setAir} from "@/ark-scene/air";
 import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/grade";
 import {setLowGrade} from "@/ark-scene/grade-low";
 import {ArkSunGlowMesh, sunGlowAt} from "@/ark-scene/sun-glow";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -271,8 +272,10 @@ export class ArkLighting {
         this.sky.frustumCulled = false;
         this.sky.renderOrder = -10;
         hazeTheHorizon(this.sky.material);
+        // (The node renderer's sky: three's TSL sky, fed from these uniforms, the horizon haze on it.)
+        this.sky.material = gpuPort("look:sky", this.sky.material, {haze: true});
 
-        this.nightMaterial = new ShaderMaterial({
+        this.nightMaterial = gpuPort("look:night-dome", new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: NIGHT_FRAGMENT,
             uniforms: {horizon: {value: new Color()}, zenith: {value: new Color()}, night: {value: 0}, arkTime: ARK_TIME, moonDirection: ARK_SUN, realSun: {value: new Vector3(0, -1, 0)}, moonPhase: {value: 0.5}, moonLight: {value: 1}, cover: ARK_ENV.cloud, starFrame: {value: new Matrix3()}},
@@ -280,9 +283,9 @@ export class ArkLighting {
             transparent: true,
             depthWrite: false,
             fog: false
-        });
+        }));
         this.nightDome = new Mesh(new SphereGeometry(4000, 32, 16), this.nightMaterial);
-        this.cloudMaterial = new ShaderMaterial({
+        this.cloudMaterial = gpuPort("look:cloud-dome", new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: CLOUD_FRAGMENT,
             uniforms: {arkTime: ARK_TIME, arkWind: ARK_WIND, sunDirection: ARK_SUN, sunColour: {value: new Color("#fff4e0")}, skyTint: {value: new Color("#9fb6cc")}, cover: ARK_ENV.cloud, daylight: ARK_DAYLIGHT, realSun: {value: new Vector3(0, 1, 0)}, glow: {value: new Color()}, glowStrength: {value: 0}, lightning: ARK_LIGHTNING},
@@ -290,7 +293,7 @@ export class ArkLighting {
             transparent: true,
             depthWrite: false,
             fog: false
-        });
+        }));
         this.clouds = new Mesh(new SphereGeometry(3800, 32, 16), this.cloudMaterial);
         this.clouds.frustumCulled = false;
         this.clouds.renderOrder = -8;
@@ -303,8 +306,9 @@ export class ArkLighting {
         this.skyCopy.material.uniforms.rayleigh.value = SKY_SETTINGS.rayleigh;
         this.skyCopy.material.uniforms.mieCoefficient.value = SKY_SETTINGS.mieCoefficient;
         this.skyCopy.material.uniforms.mieDirectionalG.value = SKY_SETTINGS.mieDirectionalG;
+        this.skyCopy.material = gpuPort("look:sky", this.skyCopy.material, {haze: false});
         this.nightCopy = new Mesh(this.nightDome.geometry, this.nightMaterial);
-        this.dayDomeMaterial = new ShaderMaterial({
+        this.dayDomeMaterial = gpuPort("look:day-dome", new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: DAY_DOME_FRAGMENT,
             uniforms: {map: {value: null}, gain: {value: DAY_SKY_GAIN}, weight: {value: 0}},
@@ -314,7 +318,7 @@ export class ArkLighting {
             depthTest: false,
             fog: false,
             toneMapped: false
-        });
+        }));
         this.dayDome = new Mesh(this.nightDome.geometry, this.dayDomeMaterial);
         this.dayDome.frustumCulled = false;
         this.dayDome.renderOrder = 10;
