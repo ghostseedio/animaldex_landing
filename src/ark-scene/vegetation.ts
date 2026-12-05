@@ -830,7 +830,8 @@ float rockShadeH = 0.0;`)
             .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.3, rockShadeH);`);
     };
-    return material;
+    // (WebGPU: the same in TSL, on the foliage port colour: "surfaces:veg-rock".)
+    return gpuPort("surfaces:veg-rock", material);
 }
 
 // MARK: - The meshes
