@@ -108,6 +108,10 @@ export type SeatState = {
     bx: number;
     by: number;
     bz: number;
+    /** SURFACES 12-05: its body's up (the drawn matrix's, unit) at its last solve: a lowering solved at another lean is solved again. */
+    ux: number;
+    uy: number;
+    uz: number;
     /** Held where nothing is drawn (a trunk's side that is not there, a perch over nothing): drawn upright, coming down; and where that was. */
     fell: boolean;
     fellX: number;
@@ -168,6 +172,8 @@ const MOST = 60;
  * off (the ground, a shrub) the moment the camera came close: gone from where the viewer was looking.
  */
 const BESIDE_MOST = 0.5;
+/** SURFACES (development A/B): `__arkLeanRecheckOff = true` keeps a lowering until its turn, as before. */
+const leanRecheckOff = () => (globalThis as {__arkLeanRecheckOff?: boolean}).__arkLeanRecheckOff === true;
 /** ARK-VANISH: `false` (development: `__arkSeatFar = true`) brings back the far move and the fall, to compare. */
 const nearOnly = () => (globalThis as {__arkSeatFar?: boolean}).__arkSeatFar !== true;
 /** ARK-VANISH: held on a surface the scene gave it (a limb, a leaf, a face); one it only calls standing, up in the air, still comes down. */
@@ -189,7 +195,7 @@ const seatSpeedOff = () => process.env.NODE_ENV !== "production" && (globalThis 
 
 /** A seat with nothing worked out yet (no offset). */
 function freshSeat(kind: SeatKind): SeatState {
-    return {x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, due: 0, solved: false, shown: false, kind, gap: 0, low: 0, on: "", inside: 0, frame: -1, pushes: 0, floor: null, env: NaN, above: 0, calm: false, at: 0, seen: -1, doubt: 0, ox: NaN, oy: NaN, oz: NaN, sx: NaN, sz: NaN, urgent: false, mute: 0, mutes: 0, wasGap: NaN, wasOff: 0, wasOwnY: NaN, lean: 0, idle: 99, lift: 0, liftFrom: NaN, ring: 0, sides: 0, bx: NaN, by: NaN, bz: NaN, fell: false, fellX: 0, fellZ: 0};
+    return {x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, due: 0, solved: false, shown: false, kind, gap: 0, low: 0, on: "", inside: 0, frame: -1, pushes: 0, floor: null, env: NaN, above: 0, calm: false, at: 0, seen: -1, doubt: 0, ox: NaN, oy: NaN, oz: NaN, sx: NaN, sz: NaN, urgent: false, mute: 0, mutes: 0, wasGap: NaN, wasOff: 0, wasOwnY: NaN, lean: 0, idle: 99, lift: 0, liftFrom: NaN, ring: 0, sides: 0, bx: NaN, by: NaN, bz: NaN, ux: NaN, uy: NaN, uz: NaN, fell: false, fellX: 0, fellZ: 0};
 }
 /** The time a frame may spend on solves (ms), and on building grids. */
 export const SEAT_BUDGET_MS = 0.6;
@@ -482,6 +488,15 @@ export class SeatPass {
             return;
         }
         if (!SEATED.has(input.kind) || this.frame < s.mute) return;
+        // (SURFACES, the owner 12-05: "the saltwater crocodile on a hill is half in the ground". A body at rest let down
+        // onto the slope by its seat, then leaned again by its lie or its stand (a crocodile's 9.5 degrees eased to 14 on
+        // a 21 degree bank) kept the lowering it was given at the old lean until its next turn, 15 s later: a third of its
+        // body 20 cm in the hillside. A lowering is solved again as soon as the lean it was solved at has changed by more
+        // than about a degree.)
+        const m = input.matrix.elements;
+        const ul = Math.hypot(m[4], m[5], m[6]) || 1;
+        const ux = m[4] / ul, uy = m[5] / ul, uz = m[6] / ul;
+        if (s.solved && s.ty < -0.02 && s.ux === s.ux && (ux - s.ux) ** 2 + (uy - s.uy) ** 2 + (uz - s.uz) ** 2 > 0.0004 && !leanRecheckOff()) s.urgent = true;
         if (!input.focus && !this.forced && !s.urgent) {
             if ((this.frame < s.due && s.seen === this.solids.version) || this.spent >= SEAT_BUDGET_MS) {
                 if (this.spent >= SEAT_BUDGET_MS) this.short = true;
@@ -496,6 +511,9 @@ export class SeatPass {
             }
         }
         const started = performance.now();
+        s.ux = ux;
+        s.uy = uy;
+        s.uz = uz;
         const whole = this.solve(input, s);
         const took = performance.now() - started;
         this.spent += took;

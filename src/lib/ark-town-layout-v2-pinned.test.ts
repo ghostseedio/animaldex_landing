@@ -3,6 +3,11 @@
  * the aquarium hall, the gardens, the road network) is built behind the world switch (`islands/town/layout.ts`). With
  * the switch off, the town must be today's to the bit: every pure output of the plan digests as it did at 7bd25138
  * (before the stage). A change here is a change to the live town.
+ *
+ * Re-pinned (SURFACES, coordinator 70, 12-05), the live town changed on purpose: 858796ecc (the canal's outfall into
+ * the millpond with its wing walls, the pond's shore in coves with reeds: `plan`, `ground`, `trees`) and aff9d5d60 (no
+ * raised pool under a zoo hall's floor: `launch`, `all`), then 96377d7e6 (the zoo's feeding time: the keepers' posts
+ * and the food at the pens, `launch`, `all`). Every other part as at 7bd25138.
  */
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
@@ -63,17 +68,17 @@ test("with the switch off the town is today's: plan, zoo, trees, hall, streets, 
     assert.deepEqual(parts(), {
         frame: "86d38f0db94f818f",
         coast: "45dcdcadbcdb2740",
-        plan: "addcc19b40a68804",
+        plan: "255787e570c0c235",
         misses: "4f53cda18c2baa0c",
-        launch: "f51d01aa9a5dbf19",
-        all: "c37777c9b1f2b74b",
-        trees: "38a58b09000d06c9",
+        launch: "8806bd97a890a394",
+        all: "62fa2d4b0ea6eb04",
+        trees: "86c98a5bec095158",
         zooTrees: "612a0076a5a9e2cf",
         hall: "944feec5fef6fbf9",
         clip: "c00785cb73040000",
         dome: "047190e2cc0bc0d9",
         safari: "e45cf07a9b6137c4",
         annexes: "ce83efe3170ca838",
-        ground: "f69e9bc014424a80"
+        ground: "161f46f7eeaf4d84"
     });
 });

@@ -33,6 +33,8 @@ import {WETLAND} from "@/ark-scene/islands/wild/fields";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {colliderDistance, ColliderSet, colliderSetFor} from "@/ark-scene/collide/colliders";
+import {drawnColumnPlaces, drawnRockShape} from "@/ark-scene/collide/rock-surfaces";
+import {RockSurfaces, type RockShape} from "@/ark-control/rock-surfaces";
 
 /** The behaviour system's place tags. */
 export const ATTACH_TAGS = [
@@ -197,6 +199,34 @@ const FROM_SCENERY: Partial<Record<SceneryTag, AttachTag>> = {
  * diagonal however the rock is turned) holds no point of the rock.
  */
 export const ROCK_MARGIN = 1.25;
+/** A drawn butte's, hoodoo's or stack's face this far over the ground (m) or more keeps walkers off (`columnAt`). */
+export const COLUMN_STEP = 0.5;
+/** A drawn column's top this far over the ground or less (m) is walked over (`columnRide`); a taller face is kept clear. */
+export const COLUMN_RIDE = 1.5;
+/** The ground at a point, or the top of a drawn column's rock there when that stands COLUMN_RIDE or less over it. */
+function columnRide(columns: RockSurfaces, x: number, z: number, ground: number): number {
+    let top = ground;
+    columns.spans(x, z, (_id, lo, hi) => {
+        if (lo <= ground + 0.05 && hi > top && hi <= ground + COLUMN_RIDE) top = hi;
+    }, ground);
+    return top;
+}
+/** The v3 desert's columns and their talus as drawn (`columnAt`), built once. */
+let columnCache: RockSurfaces | null = null;
+function columnSurfaces(): RockSurfaces {
+    if (columnCache) return columnCache;
+    const places = drawnColumnPlaces();
+    const shapes = new Map<string, RockShape>();
+    for (const p of places) {
+        if (shapes.has(p.shape)) continue;
+        const shape = drawnRockShape(p.shape);
+        if (shape) shapes.set(p.shape, shape);
+    }
+    return (columnCache = new RockSurfaces(shapes, places));
+}
+onArkWorld(() => {
+    columnCache = null;
+});
 
 /** The trees' attach points measure how open each is (`sampler.ts`'s and the grounding audit's own test). */
 const OPEN_MEASURED = ((treeAttachFile as unknown as {generator?: number}).generator ?? 0) >= 7;
@@ -659,6 +689,43 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
         // (Islands mode, `no-hamlet.ts`: no garden pond to keep out of.)
         const pondStands = !noHamlet();
         const added = new ColliderSet(colliders.list.filter((c) => c.id.startsWith("field-fence") || c.id.startsWith("landform:") || c.kind === "hay" || c.id.startsWith("lamp") || (c.kind === "building" && !c.id.startsWith("house:") && !c.id.startsWith("barn:"))), "cells");
+        // SURFACES (owner, 2026-12-05: "a flamingo goes through a rock before climbing onto it"): the v3 desert's buttes,
+        // hoodoos and sea stacks and the blocks fallen round them, as drawn (`collide/rock-surfaces.ts` drawnColumnPlaces,
+        // the walkers' and the server's own shapes). Their colliders are a circle each, and a butte's cliff stands up to
+        // 3 m outside its circle (`landform:butte-a:18`: 15 m of rock over a bumblebee's resting place, a spotted hyena
+        // stalking 1.3 m inside its foot). A cell is kept clear where, within its clearance and half the rocks' margin, a
+        // drawn face stands more than COLUMN_STEP over the ground: a low apron is walked up (the seat stands it on it).
+        const columns = arkWorld() === "v3" ? columnSurfaces() : null;
+        // (And no place inside one: a flower, a patch of grass or shade under a butte's drawn cliff, more than a step
+        // under the rock over it, is taken out; a place on a rock's top is over it and stays.)
+        if (columns) {
+            Array.from(points.entries()).forEach(([tag, list]) => {
+                const kept = list.filter((point: AttachPoint) => {
+                    let inside = false;
+                    columns.spans(point.x, point.z, (_id, lo, hi) => (inside ||= lo < point.y + 0.05 && hi > point.y + COLUMN_STEP), lattice.at(point.x, point.z));
+                    return !inside;
+                });
+                if (kept.length === list.length) return;
+                points.set(tag, kept);
+                const index = new GridIndex(8);
+                for (const point of kept) index.add(point);
+                indexes.set(tag, index);
+            });
+        }
+        const columnAt = (x: number, z: number, clearance: number) => {
+            if (!columns) return false;
+            const r = clearance + ROCK_MARGIN * 0.5;
+            for (let k = 0; k < 9; k++) {
+                const a = (k * Math.PI) / 4;
+                const px = k === 8 ? x : x + Math.cos(a) * r;
+                const pz = k === 8 ? z : z + Math.sin(a) * r;
+                const g = lattice.at(px, pz);
+                let tall = false;
+                columns.spans(px, pz, (_id, _lo, hi) => (tall ||= hi > g + COLUMN_STEP), g);
+                if (tall) return true;
+            }
+            return false;
+        };
         const addedAt = (x: number, z: number, clearance: number) => {
             for (const c of added.near(x, z, ROCK_MARGIN + clearance + 0.1)) {
                 const margin = c.shape === "box" ? ROCK_MARGIN : 0.9 - (c.shape === "segment" ? c.r : 0);
@@ -669,14 +736,16 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
         return {
             colliders,
             // (The drawn rocks are in it too: a new rock set rebuilds the walk grid; and the colliders, any change of them.)
-            version: `${v2 ? "v2:" : ""}scene:${items.length}:${scenery.length}:${counts}:rocks${rocks.length}${plotKey}:${colliders.version}`,
+            version: `${v2 ? "v2:" : ""}scene:${items.length}:${scenery.length}:${counts}:rocks${rocks.length}${plotKey}:${colliders.version}${columns ? `:columns${columns.places.length}` : ""}`,
             // Part C (P4): on v2 the walk grid covers the bigger island's own square (`behaviour-nav.ts` extentOf), and
             // knows its fresh water, which stands above the sea.
             ...(v2 ? {half: TERRAIN_HALF, centre: {x: 0, z: 0}, waterDepth: wildWaterDepth, waterSurface: wildWaterSurface, waterSurfaceSmooth: wildWaterSurfaceSmooth, flightFloor: (x: number, z: number) => Math.max(lattice.at(x, z), rockTopAt(x, z))} : {}),
             canopyTop: canopy.topAt,
             canopyBase: canopy.baseAt,
             // The ground's height (the same number `surfaceAt` gives), from a lattice of it filled as asked: it is asked every frame.
-            heightAt: lattice.at,
+            // (SURFACES 12-05: on v3, a butte's, a hoodoo's or a stack's low apron, or a fallen block, COLUMN_RIDE or less
+            // over the ground, is the ground there: a walker goes up over it, not through it (`columnRide`).)
+            heightAt: columns ? (x: number, z: number) => columnRide(columns, x, z, lattice.at(x, z)) : lattice.at,
             isWater: v2 ? (x, z) => wildWaterDepth(x, z) > 0 : (x, z) => surface(x, z).waterDepth > 0,
             slope: (x, z) => {
                 const n = surface(x, z).normal;
@@ -693,6 +762,7 @@ export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): 
                 // animal drinks at its edge, never walks in.
                 if (pondStands && Math.hypot(x - GARDEN_POND.x, z - GARDEN_POND.z) < GARDEN_POND.radius + POND_STONES + ROCK_MARGIN + clearance) return true;
                 if (addedAt(x, z, clearance)) return true;
+                if (columnAt(x, z, clearance)) return true;
                 return solids.length || fences.length ? solidAt(x, z, clearance) : false;
             }
         };

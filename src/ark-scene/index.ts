@@ -905,6 +905,8 @@ type Entry = {
     continuity?: (ContinuityState & {level?: unknown; trip?: unknown; path?: string; wx?: number; wz?: number; px?: number; pz?: number; air?: number}) | null;
     /** LOCATION: the guard on where it is drawn in the end, after the fits that follow the pose (`continuity.ts`). */
     continuityLate?: ContinuityState | null;
+    /** SURFACES: how far under the ground its pose is this frame (m; Infinity in the water): `groundFloor`. */
+    poseDepth?: number;
     /** LOCATION (round 2): half its drawn height as its middle has it now (eased across a level's swap). */
     halfShown?: number;
     /** LOCATION (round 2): when its gait last had it drawn near as a walker (the scene's clock, s). */
@@ -7702,6 +7704,35 @@ const walkOf = (slug: string): number => {
         }
         return entry.posePath ?? "schedule";
     };
+    /**
+     * SURFACES (owner, 2026-12-05: "a grey crowned crane randomly darts across the map and sometimes underneath the
+     * ground"; a flamingo "goes through" the bank): the guards close a gap in a straight line between where it was
+     * drawn and where its pose is, in three dimensions. From an act on the ground to its perch 23 m up a tree, or from
+     * its perch down to a wade, that line runs through the hillside: on the live record a greater flamingo walked 2.4 m
+     * under its bank for 3 s and came out where its pose was. Out of the water, a drawn animal is never deeper under the
+     * drawn ground at where it is drawn than its pose is under the ground at the pose's own place (a burrow's, a soil
+     * worm's depth stays theirs; anyone on the ground stays on it, or above it).
+     */
+    const poseDepthOf = (where: Pose): number => {
+        if (where.water || where.edge || where.afloat || where.underwater) return Infinity;
+        const at = where.surface ?? null;
+        const x = at ? at.x : where.x, z = at ? at.z : where.z, y = at ? at.y : where.base;
+        return Math.max(0, heightAt(x, z) - y);
+    };
+    const groundFloor = (entry: Entry, where: Pose): void => {
+        const depth = entry.poseDepth ?? Infinity;
+        if (!(depth < Infinity) || entry.buried || entry.soil !== undefined || entry.riding || where.water || where.edge || where.afloat || where.underwater || groundFloorOff()) return;
+        const at = where.surface ?? null;
+        const x = at ? at.x : where.x, z = at ? at.z : where.z, y = at ? at.y : where.base;
+        const lift = heightAt(x, z) - depth - y;
+        if (!(lift > 0.005)) return;
+        groundFloorFrames++;
+        where.base += lift;
+        if (at) where.surface = {...at, y: at.y + lift};
+    };
+    /** Animal-frames the floor lifted (development: `__arkDebug.groundFloor()`); `__arkGroundFloorOff` turns it off, to compare. */
+    let groundFloorFrames = 0;
+    const groundFloorOff = () => process.env.NODE_ENV !== "production" && (globalThis as {__arkGroundFloorOff?: boolean}).__arkGroundFloorOff === true;
     const guardContinuity = (entry: Entry, where: Pose, now: number): Pose => {
         // (SEE-IT: a meal's hunter and quarry are where the act has them: a roe deer's stand-in, first drawn mid-chase,
         // was held 730 m off at the place it was set down and ran there, out of the picture, until the catch.)
@@ -9641,7 +9672,11 @@ const walkOf = (slug: string): number => {
             const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
             if (model && entry.rig) stepWander(entry, modelScale, dt, now);
             entry.posedAt = now;
-            const where = soilPose(entry, guardContinuity(entry, pose(entry, model, modelHeight, now), now), modelHeight, now);
+            const posed = pose(entry, model, modelHeight, now);
+            // (SURFACES, owner 12-05: how far under the ground its pose itself is: a burrow's, a dive's; the guards' catch-up
+            // may take it no deeper, `groundFloor` below.)
+            entry.poseDepth = poseDepthOf(posed);
+            const where = soilPose(entry, guardContinuity(entry, posed, now), modelHeight, now);
             // p2 (ocean): an open-ocean animal's shape on the water over it, seen from above (`ocean-shadows.ts`).
             if (entry.ocean) {
                 const shadows = (oceanShadows ??= new OceanShadows(scene));
@@ -10209,6 +10244,7 @@ const walkOf = (slug: string): number => {
                     if (face) where.surface = {...face, x: step.x, y: step.y, z: step.z};
                 }
             } else entry.continuityLate = null;
+            groundFloor(entry, where);
             const surface = where.surface;
             // LOCATION (round 2): half its drawn height, eased across a level's swap (the token's height is not the far
             // model's): the middle is where its token, its label, its ring and the follow camera are, and a water animal's
@@ -17174,6 +17210,44 @@ const walkOf = (slug: string): number => {
     // (Cross reactions: where everyone is drawn by its schedule, and who is in a cross reaction now: to find and film them.)
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
         animalsXZ: () => entries.filter((e) => e.sched?.pose).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: Math.round(e.sched!.pose!.x * 10) / 10, z: Math.round(e.sched!.pose!.z * 10) / 10})),
+        groundFloor: () => groundFloorFrames,
+        // (SURFACES census, owner 12-05 crocodile on a hill: its drawn body's vertices against the drawn ground under each:
+        // how many lie deeper than `tol` (m), the deepest, and the ground's slope under its middle (deg).)
+        bodyUnder: (id: string, tol = 0.03) => {
+            const body = (window as unknown as {__arkDebug: {drawnBody: (id: string) => {xyz: Float32Array} | null}}).__arkDebug.drawnBody(id);
+            const e = findEntry(id);
+            if (!body || !e?.middle) return null;
+            let under = 0, deepest = 0, wet = 0;
+            const xyz = body.xyz;
+            for (let i = 0; i < xyz.length; i += 3) {
+                const g = standGround(xyz[i], xyz[i + 2]);
+                if (waterTopAt(xyz[i], xyz[i + 2]) > g + 0.01) { wet++; continue; }
+                const d = g - xyz[i + 1];
+                if (d > tol) under++;
+                if (d > deepest) deepest = d;
+            }
+            const m = e.middle, h = 0.5;
+            const sx = (standGround(m.x + h, m.z) - standGround(m.x - h, m.z)) / (2 * h), sz = (standGround(m.x, m.z + h) - standGround(m.x, m.z - h)) / (2 * h);
+            const mm = (e as {drawn?: {m?: number[]; root?: number; ground?: number}}).drawn;
+            const fl = mm?.m ? Math.hypot(mm.m[8], mm.m[9], mm.m[10]) : 1;
+            const extra = mm?.m ? {pitchDeg: (Math.asin(-mm.m[9] / fl) * 180) / Math.PI, rollDeg: (Math.asin(mm.m[1] / Math.hypot(mm.m[0], mm.m[1], mm.m[2])) * 180) / Math.PI, root: mm.root, ground: mm.ground, air: e.air, aloft: e.sched?.pose?.aloft ?? null, beat: e.sched?.pose?.beat ?? null, poseY: e.sched?.pose?.y ?? null, seat: e.seat ? {y: e.seat.y, ty: e.seat.ty} : null} : {};
+            return {...extra, n: xyz.length / 3, under, wet, deepest, slope: (Math.atan(Math.hypot(sx, sz)) * 180) / Math.PI, x: m.x, z: m.z, level: e.level, state: e.state.kind, clip: e.rig?.now?.name ?? null, doing: e.sched?.pose ? (e.sched.pose as {doing?: string}).doing ?? null : null};
+        },
+        // (SURFACES: every animal's place on this read, for the headless census on the live record.)
+        places: () => current.animals.flatMap((a) => { const p = placedAll.get(a.id); return p ? [{id: a.id, slug: a.model_slug, zone: a.zone, activity: a.activity, condition: a.condition ?? null, town: Boolean(island?.has(a)), x: p.x, z: p.z, ground: p.ground}] : []; }),
+        // (SURFACES, owner 12-05 "the crane darts across the map": where its schedule has it and where it is drawn, by id.)
+        traceOf: (id: string) => {
+            const e = findEntry(id) as (Entry & {drawn?: {x: number; y: number; z: number; level: string; root?: number; ground?: number}}) | null;
+            if (!e) return null;
+            const p = e.sched?.pose ?? null;
+            const d = e.drawn;
+            return {
+                level: e.level, air: e.air, state: e.state, home: e.sched?.animal.home ?? null,
+                pose: p ? {x: p.x, y: p.y, z: p.z, beat: p.beat, aloft: p.aloft, doing: (p as {doing?: string}).doing ?? null} : null,
+                drawn: d ? {x: d.x, y: d.y, z: d.z, root: d.root ?? null, level: d.level, ground: d.ground ?? null} : null, middle: e.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z} : null,
+                ground: d ? heightAt(d.x, d.z) : p ? heightAt(p.x, p.z) : null, act: e.act ? `${e.act.state ?? "-"}${e.recipeAct ? " recipe" : ""}` : false, actAt: e.act ? {x: e.act.x, z: e.act.z, base: e.act.base} : null, moment: Boolean(e.moment), left: Boolean(e.left), cont: e.continuity ? {ox: e.continuity.ox, oy: e.continuity.oy, oz: e.continuity.oz, walking: e.continuity.walking} : null, depth: e.poseDepth ?? null
+            };
+        },
         cross: () => entries.filter((e) => e.reactive?.cross).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, action: e.reactive!.action, cross: e.reactive!.cross, lift: e.reactive!.lift ?? 0, looking: e.reactive!.looking, x: e.crossAt?.x ?? null, y: e.crossAt?.y ?? null, z: e.crossAt?.z ?? null}))
     });
     if (process.env.NODE_ENV !== "production") {

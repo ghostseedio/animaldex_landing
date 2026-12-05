@@ -3601,6 +3601,29 @@ function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, rou
  * Sampled every FLOOR_STEP m (FLOOR_SAMPLES at most: 1.3 kB a leg) and read between samples.
  */
 const OVER_FLOOR = new WeakMap<Leg, Float32Array>();
+/**
+ * SURFACES (owner, 2026-12-05: "a grey crowned crane ... sometimes underneath the ground"): an air leg's line from where
+ * it leaves the ground to where it touches down. A take-off run (or a ski in) is on the surface under it, so its line
+ * starts at that surface where the run ends, not at where the run began: a crane's run up a bank climbed 2.9 m with the
+ * slope and its climb then started from the run's first step, 2.7 m under the bank, and rose out of it. (The landing's
+ * run, the same at its end.) With no run, from where it left and to where it lands, as before.
+ */
+const AIR_ENDS = new WeakMap<Leg, readonly [number, number]>();
+function airEnds(world: ScheduleWorld, leg: Leg, route: NavPoint[], plan: AirPlan): readonly [number, number] {
+    let ends = AIR_ENDS.get(leg);
+    if (!ends) {
+        const lift = plan.liftoff > 0 && !plan.joins ? alongRouteBy(route, plan.liftoff) : null;
+        const land = plan.touchdown < 1 && !plan.joins ? alongRouteBy(route, plan.touchdown) : null;
+        ends = [lift ? topAt(world, lift.x, lift.z) : leg.from.y, land ? topAt(world, land.x, land.z) : leg.to.y];
+        AIR_ENDS.set(leg, ends);
+    }
+    return ends;
+}
+/** An air leg's line under its hump a share along its route (`airEnds`): `poseOnTrip`'s and `overFloor`'s alike. */
+function airBase(world: ScheduleWorld, leg: Leg, route: NavPoint[], plan: AirPlan, share: number): number {
+    const [a, b] = airEnds(world, leg, route, plan);
+    return a + (b - a) * Math.min(Math.max((share - plan.liftoff) / Math.max(plan.touchdown - plan.liftoff, 1e-6), 0), 1);
+}
 function overFloor(world: ScheduleWorld, leg: Leg): Float32Array {
     const known = OVER_FLOOR.get(leg);
     if (known) return known;
@@ -3614,12 +3637,11 @@ function overFloor(world: ScheduleWorld, leg: Leg): Float32Array {
     const under = (p: Spot) => (top ? top(p.x, p.z) > p.y + 0.5 : false);
     const crosses = plan.height >= CANOPY_FLIGHT && (leg.beat === "glide" || (!under(leg.from) && !under(leg.to)));
     const woods = crosses && top && sampler.canopyBase ? {top, base: sampler.canopyBase} : null;
-    const span = Math.max(plan.touchdown - plan.liftoff, 1e-6);
     for (let i = 0; i <= n; i++) {
         const share = i / n;
         const at = alongRouteBy(route, share);
         // (Its line there, as `poseOnTrip` draws it.)
-        const base = leg.from.y + (leg.to.y - leg.from.y) * Math.min(Math.max((share - plan.liftoff) / span, 0), 1);
+        const base = airBase(world, leg, route, plan, share);
         let floor = sampler.flightFloor ? Math.max(topAt(world, at.x, at.z), sampler.flightFloor(at.x, at.z)) : topAt(world, at.x, at.z);
         const crown = woods ? woods.top(at.x, at.z) : -Infinity;
         // (In the leaves or over them at its height there: over the crowns.)
@@ -3929,12 +3951,15 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             if (stage === "run" || stage === "ski") return {x: at.x, y: topAt(world, at.x, at.z), z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: "fly", air};
             // Its line from where it lifts off to where it touches down, a hump over it to its height (smoothsteps at its
             // climb's and its glide-in's angles), and over the ground and the rocks' tops where they stand higher.
-            const base = from.y + (to.y - from.y) * Math.min(Math.max((share - plan.liftoff) / Math.max(plan.touchdown - plan.liftoff, 1e-6), 0), 1);
+            const base = airBase(world, leg, route, plan, share);
             // (v2: over the drawn rocks' tops too, `flightFloor`: the bigger island's mountain is rock-strewn. Its line rises
             // over the floor along its route as eased once for the leg, the woods it flies over in it: `overFloor`.)
             const ground = world.sampler.flightFloor ? Math.max(topAt(world, at.x, at.z), world.sampler.flightFloor(at.x, at.z)) : topAt(world, at.x, at.z);
             const lift = airLift(plan, share);
-            const y = Math.max(base + plan.height * lift + overAt(overFloor(world, leg), share), Math.min(ground, base) + 0.05 * lift);
+            // (SURFACES 12-05: and never under the ground it flies over: the climb's cap since lift-off (`overFloor`) held a
+            // crane 10 to 20 cm into a bank rising faster than its climb just after it left the ground. Not at its cruise: there
+            // its eased line is over the floor already, and the bare floor's steps would be its own, decision 287.)
+            const y = Math.max(base + plan.height * lift + overAt(overFloor(world, leg), share), Math.min(ground, base) + 0.05 * lift, stage === "cruise" ? -Infinity : ground);
             // (Joining its leader it is up as soon as it is off the ground: its hump comes back to its line in the air.)
             const aloft = moving && (plan.joins ? y > ground + 0.05 : lift > 0.05);
             return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft, ...up, beat: lift > 0.9 && leg.beat === "glide" ? "glide" : "fly", air};

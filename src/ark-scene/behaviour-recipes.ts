@@ -1830,7 +1830,10 @@ function keyPose(world: ScheduleWorld, key: Key, epoch: number, length: number, 
         if (b.curve === "ground") {
             const h = world.sampler.heightAt(x, z);
             const top = waterSurfaceOf(world.sampler, x, z);
-            y = key.wade ? Math.min(h, top + 0.02) : b.wet && h < top ? h : Math.max(h, top);
+            // (A wade's steps on the bed under the water and on the ground out of it: SURFACES 12-05, its height was the
+            // lower of the ground and the water's level, so a heron's or a flamingo's step onto its bank was taken at the
+            // water's level under the bank, 0.2 to 1 m in the ground.)
+            y = key.wade ? h : b.wet && h < top ? h : Math.max(h, top);
         }
         // It faces the way it goes (turning into it from its heading at its turn rate); a charge turns to its rival.
         if (!(b.id === "clash" && key.face) && flat > (key.toBase ? SHUFFLE : 0.03)) yaw = turnedBy(key.yawIn, legTurn(from, key.c, c2, to, along, key.yawIn), elapsed, rate);
