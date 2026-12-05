@@ -130,6 +130,7 @@
 "commersons-dolphin":["open_sea","swim","zone open_ocean"],
 "commersons-frogfish":["reef","swim","zone coral_reef"],
 "common-cusimanse":["ground","","sleep: \"…has been reported. The band rests together overnight in a burrow, hollow log, old termite mound…\"","b"],
+"common-earthworm":["underground","dig","taxonomy: Lumbricidae"],
 "common-fangtooth":["open_sea","swim","zone open_ocean"],
 "common-flameback":["canopy","perch","look: \"Scan tree trunks and large branches in plantations, mangroves and…\""],
 "common-hill-myna":["canopy","perch","look: \"…gurgles carrying across the canopy. In flight, look for a white…\""],
