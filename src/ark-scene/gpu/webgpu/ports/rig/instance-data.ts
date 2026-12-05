@@ -21,9 +21,22 @@ const byMesh = new WeakMap<object, Data>();
 const EMPTY = new DataTexture(new Float32Array(4), 1, 1, RGBAFormat, FloatType);
 EMPTY.needsUpdate = true;
 
-function textureFor(capacity: number): DataTexture {
-    const rows = Math.max(1, Math.ceil((capacity * INSTANCE_SLOTS.length) / INSTANCE_TEXTURE_WIDTH));
-    const texture = new DataTexture(new Float32Array(INSTANCE_TEXTURE_WIDTH * rows * 4), INSTANCE_TEXTURE_WIDTH, rows, RGBAFormat, FloatType);
+/**
+ * Room for `capacity` instances. (PERF, high-tier CPU: a mesh's texture is sent whole each frame its lists move; at the
+ * full width every animal mesh sent 4,090 texels (64 KB) a frame, ~245 meshes, 15.6 MB a frame on the real snapshot,
+ * for a few instances each. A mesh that fits one row has a row as wide as it needs, its capacity rounded up to a power
+ * of two; the shader's row and column are the same within one row.)
+ */
+export function instanceTextureSize(capacity: number): {capacity: number; width: number; rows: number} {
+    const slots = INSTANCE_SLOTS.length;
+    const rounded = 2 ** Math.ceil(Math.log2(Math.max(1, capacity)));
+    if (rounded * slots <= INSTANCE_TEXTURE_WIDTH) return {capacity: rounded, width: rounded * slots, rows: 1};
+    const rows = Math.ceil((capacity * slots) / INSTANCE_TEXTURE_WIDTH);
+    return {capacity: Math.floor((rows * INSTANCE_TEXTURE_WIDTH) / slots), width: INSTANCE_TEXTURE_WIDTH, rows};
+}
+
+function textureFor(width: number, rows: number): DataTexture {
+    const texture = new DataTexture(new Float32Array(width * rows * 4), width, rows, RGBAFormat, FloatType);
     texture.magFilter = NearestFilter;
     texture.minFilter = NearestFilter;
     texture.generateMipmaps = false;
@@ -45,7 +58,8 @@ export function syncInstanceData(mesh: Drawn): DataTexture {
     let data = byMesh.get(mesh);
     if (!data || data.capacity < capacity) {
         data?.texture.dispose();
-        data = {texture: textureFor(Math.max(capacity, 1)), capacity: Math.max(capacity, 1), versions: INSTANCE_SLOTS.map(() => -1), lists: INSTANCE_SLOTS.map(() => null)};
+        const size = instanceTextureSize(capacity);
+        data = {texture: textureFor(size.width, size.rows), capacity: size.capacity, versions: INSTANCE_SLOTS.map(() => -1), lists: INSTANCE_SLOTS.map(() => null)};
         byMesh.set(mesh, data);
     }
     const out = data.texture.image.data as unknown as Float32Array;
