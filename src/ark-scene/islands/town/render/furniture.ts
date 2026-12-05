@@ -22,6 +22,7 @@ import {CROSSINGS, PAVEMENT_LIFT} from "@/ark-scene/islands/town/render/streets"
 import {TOWN_LAMP_HEIGHT, TOWN_LAMP_REACH, TOWN_LAMP_TEXELS, TOWN_LIGHT, TOWN_UNIFORMS} from "@/ark-scene/islands/town/render/materials";
 import {ARK_TIME} from "@/ark-scene/glsl";
 import {parkBench} from "@/ark-scene/islands/town/render/bench";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 type Colour = [number, number, number];
 type Chunk = {solid: Geo; glass: Geo};
@@ -535,7 +536,8 @@ export function lightsMaterial(): MeshStandardMaterial {
             );
     };
     material.customProgramCacheKey = () => "town-lights-2";
-    return material;
+    // (WebGPU: the same in TSL, "surfaces:town-lights": without it every light glowed white, day and night.)
+    return gpuPort("surfaces:town-lights", material);
 }
 
 /** A soft glow round each lamp head at night (one instanced quad a lamp, turned to the camera, additive). */
@@ -545,7 +547,8 @@ export function lampGlow(heads: Float32Array): InstancedMesh {
     const offsets = new Float32Array(count * 4);
     offsets.set(heads.subarray(0, count * 4));
     geometry.setAttribute("aHead", new InstancedBufferAttribute(offsets, 4));
-    const material = new ShaderMaterial({
+    // (WebGPU: a stand-in drawing the same in TSL, "surfaces:lamp-glow".)
+    const material = gpuPort("surfaces:lamp-glow", new ShaderMaterial({
         uniforms: {townLampOn: TOWN_LIGHT.lampOn},
         vertexShader: `
 attribute vec4 aHead;
@@ -572,7 +575,7 @@ void main() {
         transparent: true,
         depthWrite: false,
         blending: AdditiveBlending
-    });
+    }));
     const mesh = new InstancedMesh(geometry, material, count);
     mesh.count = heads.length / 4;
     const identity = new Matrix4();
