@@ -74,3 +74,25 @@ test("the builder lists each node once, in the order first added, as r170 does",
     for (const node of [c, c, a]) builder.addSequentialNode(node);
     assert.deepEqual(builder.sequentialNodes, [c, a]);
 });
+
+test("a uniform's per-draw value is set on the node itself, as r170 sets it", () => {
+    let seen: unknown = null;
+    const proxy = tsl.uniform(1).onObjectUpdate(((frame: {n: number}, self: unknown) => {
+        seen = self;
+        return frame.n * 2;
+    }) as never);
+    const node = (proxy as unknown as {getSelf: () => {value: number; update: (frame: unknown) => void}}).getSelf();
+    node.update({n: 21});
+    assert.equal(node.value, 42);
+    assert.equal(seen, node, "the callback gets the node itself");
+    node.update({n: Number.NaN});
+    assert.ok(Number.isNaN(node.value));
+    const texture = tsl.texture(new Texture());
+    const other = new Texture();
+    texture.onObjectUpdate((() => other) as never);
+    (texture as unknown as {getSelf: () => {update: (frame: unknown) => void}}).getSelf().update({});
+    assert.equal((texture as unknown as {value: unknown}).value, other, "a texture node's value through its own setter");
+    const silent = tsl.uniform(5).onObjectUpdate((() => undefined) as never);
+    (silent as unknown as {getSelf: () => {update: (frame: unknown) => void}}).getSelf().update({});
+    assert.equal((silent as unknown as {value: number}).value, 5, "undefined leaves the value");
+});

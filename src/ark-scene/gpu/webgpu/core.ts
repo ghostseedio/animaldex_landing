@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, UniformNode, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
@@ -367,4 +367,29 @@ type NodeLike = {isNode?: boolean};
         }
     }
     return children;
+};
+
+/**
+ * PERF (high-tier CPU): a uniform's per-draw value (`onObjectUpdate`, `onRenderUpdate`...: the ports' per-material and
+ * per-instance reads) was set by r170 through the TSL proxy it was made with, `this.value = value` (its `set` trap, the
+ * setter run on the proxy again): ~5% of a high-tier frame on the real snapshot. Set on the node itself, as r170's own
+ * setter would end up doing; the callback still gets the node itself, as r170 gives it.
+ */
+type Updating = {getSelf: () => {value: unknown}};
+const nodeOnUpdate = Node.prototype.onUpdate;
+(UniformNode.prototype as unknown as {onUpdate: (callback: (frame: unknown, self: unknown) => unknown, updateType: unknown) => unknown}).onUpdate = function (
+    this: Updating,
+    callback: (frame: unknown, self: unknown) => unknown,
+    updateType: unknown
+) {
+    const self = this.getSelf();
+    const bound = callback.bind(self);
+    return nodeOnUpdate.call(
+        this as never,
+        ((frame: unknown) => {
+            const value = bound(frame, self);
+            if (value !== undefined) self.value = value;
+        }) as never,
+        updateType as never
+    );
 };
