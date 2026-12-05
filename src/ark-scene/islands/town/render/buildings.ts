@@ -1464,7 +1464,7 @@ const linear = (hex: string) => {
     return `vec3(${c[0].toFixed(4)}, ${c[1].toFixed(4)}, ${c[2].toFixed(4)})`;
 };
 /** The pane shader's swatches: the shops' 7 colours, then 9 curtain cloths. */
-const SWATCHES = [...AWNINGS, "#e9dfc4", "#8a2a2a", "#2c3e5e", "#7d8f6a", "#c9a24a", "#9a8f86", "#c47a7a", "#3f6f6a", "#6a4a3a"];
+export const SWATCHES = [...AWNINGS, "#e9dfc4", "#8a2a2a", "#2c3e5e", "#7d8f6a", "#c9a24a", "#9a8f86", "#c47a7a", "#3f6f6a", "#6a4a3a"];
 
 /** A pane's own random from its style's seed (the JS twin of the shader's, for the tests). */
 export const PANE_GLSL = `
@@ -1575,7 +1575,8 @@ export function paneMaterial(): MeshStandardMaterial {
             .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += paneEmit;");
     };
     material.customProgramCacheKey = () => "town-panes:1";
-    return townWeather(material, {soak: 0, wetRoughness: 0.06, lamps: false, cloud: false});
+    // (WebGPU: the same in TSL under the kit, "surfaces:panes": without it every window drew plain white.)
+    return gpuPort("surfaces:panes", townWeather(material, {soak: 0, wetRoughness: 0.06, lamps: false, cloud: false}));
 }
 
 /** A chunk's panes as geometry: positions and normals, each pane's metres and style (`aWin`), its size (`aWinSize`), its light (`aLit`). */
