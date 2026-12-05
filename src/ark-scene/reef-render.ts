@@ -32,6 +32,8 @@ import {
     IcosahedronGeometry,
     InstancedBufferAttribute,
     InstancedMesh,
+    InterleavedBuffer,
+    InterleavedBufferAttribute,
     LinearFilter,
     Matrix4,
     MeshStandardMaterial,
@@ -48,6 +50,7 @@ import {CORAL_TEXELS, coralCover} from "@/ark-scene/coral-cover";
 import {KELP_HEIGHTS, REEF_HEIGHT, REEF_KINDS, REEF_VARIANTS, reefGrowth, type ReefItem, type ReefKind} from "@/ark-scene/reef";
 import {SEA_CLOCK_PERIOD, seaClockSeconds, seaEpochSeconds} from "@/ark-scene/fish-schools";
 import {seeded, TERRAIN_HALF} from "@/ark-scene/world";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 
 // MARK: - The shared sea clock (uniform)
 
@@ -106,6 +109,25 @@ function part(source: BufferGeometry, paint: Paint): BufferGeometry {
     out.setAttribute("arkSway", new BufferAttribute(sway, 1));
     out.setAttribute("arkPattern", new BufferAttribute(pattern, 1));
     return out;
+}
+
+/**
+ * WebGPU build (LOOK, 12-06): the four per-vertex floats in one buffer (views of the same names, so the shading reads
+ * them as before). Separate, the shape's seven lists and the instances' matrices and colours are nine vertex buffers,
+ * and WebGPU allows eight: the reef's pipelines were invalid. The WebGL build keeps its lists as they are.
+ */
+export function nodeLists(geometry: BufferGeometry): BufferGeometry {
+    if (!gpuNodes()) return geometry;
+    const names = ["arkOwn", "arkShade", "arkSway", "arkPattern"] as const;
+    const count = geometry.getAttribute("position").count;
+    const packed = new Float32Array(count * 4);
+    names.forEach((name, k) => {
+        const list = geometry.getAttribute(name);
+        for (let i = 0; i < count; i++) packed[i * 4 + k] = list.getX(i);
+    });
+    const buffer = new InterleavedBuffer(packed, 4);
+    names.forEach((name, k) => geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, 1, k)));
+    return geometry;
 }
 
 function merge(parts: BufferGeometry[]): BufferGeometry {
@@ -799,7 +821,8 @@ nonPerturbedNormal *= faceDirection;
 #endif`);
         }
     };
-    return material;
+    // (WebGPU: LOOK's port, `gpu/webgpu/ports/look/reef.ts`.)
+    return gpuPort("look:reef", material, {doubleSided});
 }
 
 // MARK: - The meshes, near and far
@@ -870,8 +893,8 @@ export function buildReef(): ReefView {
             const mine = items.filter((item) => item.kind === kind && item.variant === variant);
             if (!mine.length) continue;
             const material = DOUBLE.has(kind) ? materials.double : materials.front;
-            const nearGeometry = BUILDERS[kind](variant, true);
-            const farGeometry = BUILDERS[kind](variant, false);
+            const nearGeometry = nodeLists(BUILDERS[kind](variant, true));
+            const farGeometry = nodeLists(BUILDERS[kind](variant, false));
             const make = (geometry: BufferGeometry, level: string) => {
                 const mesh = new InstancedMesh(geometry, material, mine.length);
                 mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(mine.length * 3), 3);
