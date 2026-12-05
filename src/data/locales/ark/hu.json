@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-szám",
             "age": "Kor",
             "left": "Még {time}",
-            "ticker": "Gyarapodók és fogyók ezen a héten",
             "talk": "Beszélgess",
             "tier": "Szint",
             "tierHint": "{tier} szint: annak a fotónak a harci erő besorolása, amely a bárkára hozta",

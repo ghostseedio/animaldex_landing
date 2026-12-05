@@ -1189,7 +1189,6 @@
             "number": "AnimalDex numarası",
             "age": "Yaş",
             "left": "{time} kaldı",
-            "ticker": "Bu hafta artanlar ve azalanlar",
             "talk": "Konuş",
             "tier": "Seviye",
             "tierHint": "Seviye {tier}: onu gemiye getiren fotoğrafın savaş gücü notu",

@@ -1189,7 +1189,6 @@
             "number": "Numer AnimalDex",
             "age": "Wiek",
             "left": "Zostało {time}",
-            "ticker": "W tym tygodniu rosną i maleją",
             "talk": "Rozmawiaj",
             "tier": "Poziom",
             "tierHint": "Poziom {tier}: ocena siły bojowej zdjęcia, które przyprowadziło go na Arkę",

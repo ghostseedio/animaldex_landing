@@ -5638,7 +5638,6 @@
       "number": "Nomor AnimalDex",
       "age": "Umur",
       "left": "Sisa {time}",
-      "ticker": "Naik dan turun minggu ini",
       "talk": "Bicara",
       "tier": "Tingkat",
       "tierHint": "Tingkat {tier}: nilai kekuatan bertarung dari foto yang membawanya ke Bahtera",

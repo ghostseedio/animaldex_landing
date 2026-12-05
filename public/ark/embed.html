@@ -525,6 +525,12 @@ window.AnimalDexArkStart = function () {
   // The species the server says have no icon art (the read's `noIcon`): the scene draws the generic figure for them
   // without asking the bucket for a file it does not hold (143 requests answered 400, each an error in a web view's log).
   var iconless = {};
+  // (The read's list as it came, for the panel and card once they are up: `ui.noIcon`.)
+  var noIcon = null;
+  function iconFor(slug) {
+    if (!Object.prototype.hasOwnProperty.call(iconless, slug)) return icons + encodeURIComponent(slug) + ".webp";
+    return iconless[slug] ? icons + encodeURIComponent(iconless[slug]) + ".webp" : "";
+  }
   var scene = null;
   // Encounter hunting's latest read (null: the pool, or not read yet).
   var hunting = null;
@@ -595,7 +601,7 @@ window.AnimalDexArkStart = function () {
     lite = Ark.mountArkLite(document.body, {
       words: words,
       locale: document.documentElement.lang || lang || "en",
-      iconUrl: function (slug) { return iconless[slug] ? "" : icons + encodeURIComponent(slug) + ".webp"; },
+      iconUrl: function (slug) { return iconFor(slug); },
       // (The poster's few-hundred-byte placeholder, blurred, as the loading screen: never the full poster's download.)
       posterUrl: Ark.ARK_POSTER_BLURRED ? Ark.ARK_POSTER_BLURRED.tall : null,
       linkLocale: /^id([-_]|$)/i.test(document.documentElement.lang || lang || "") ? "id" : null,
@@ -877,7 +883,7 @@ window.AnimalDexArkStart = function () {
       snapshot: snapshot,
       modelBase: models,
       talkingBase: talking,
-      iconUrl: function (slug) { return iconless[slug] ? "" : icons + encodeURIComponent(slug) + ".webp"; },
+      iconUrl: function (slug) { return iconFor(slug); },
       mineOnly: params.get("mine") === "1",
       reducedMotion: motion.matches,
       lite: lite,
@@ -1036,6 +1042,7 @@ window.AnimalDexArkStart = function () {
           return true;
         }
       });
+      if (noIcon && ui.noIcon) ui.noIcon(noIcon);
       ui.snapshot(shown || snapshot);
       var live = scene || mounting;
       var sel = live && live.selection ? live.selection().selected : null;
@@ -1119,8 +1126,14 @@ window.AnimalDexArkStart = function () {
           return;
         }
         if (body && body.noIcon && body.noIcon.length !== undefined) {
+          // (An entry is a slug with no art, or [slug, file] for art filed under another of its names: that file is asked for.)
           iconless = {};
-          for (var n = 0; n < body.noIcon.length; n++) iconless[body.noIcon[n]] = true;
+          for (var n = 0; n < body.noIcon.length; n++) {
+            var entry = [].concat(body.noIcon[n]);
+            iconless[entry[0]] = entry[1] || "";
+          }
+          noIcon = body.noIcon;
+          if (ui && ui.noIcon) ui.noIcon(noIcon);
         }
         if (body !== same) {
           if (body && both[2]) body = Ark.mergeArkIslandsRouting(body, both[2]).merged;

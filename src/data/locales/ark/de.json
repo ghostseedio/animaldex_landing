@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-Nummer",
             "age": "Alter",
             "left": "Noch {time}",
-            "ticker": "Diese Woche im Aufwind und im Rückgang",
             "talk": "Sprechen",
             "tier": "Stufe",
             "tierHint": "Stufe {tier}: Kampfkraft-Note des Fotos, das es an Bord gebracht hat",

@@ -106,7 +106,7 @@ const first = await Promise.all(bundles.map((bundle) => build(bundleOptions(bund
 // The UI bundle's styles (from the first pass's inputs, the files the final pass packs, so they are in the version):
 // Tailwind over exactly the files packed into it (as raw text: their paths, `[locale]` and
 // `(composited)`, are glob syntax to Tailwind) (no preflight: the embed's own page keeps its
-// look; a reset scoped to the UI's layer instead), with the site's theme colours and the Ark's glass and ticker rules.
+// look; a reset scoped to the UI's layer instead), with the site's theme colours and the Ark's glass rules.
 let uiCss = "";
 {
     const ui = bundles.findIndex((bundle) => bundle.ui);
@@ -114,7 +114,7 @@ let uiCss = "";
     const globals = readFileSync(path.join(root, "src/app/[locale]/_assets/globals.css"), "utf8");
     const theme = globals.slice(globals.indexOf(":root,\n.theme-dark {"), globals.indexOf("}", globals.indexOf(":root,\n.theme-dark {")) + 1);
     const arkRules = globals.slice(globals.indexOf("@keyframes rowsIn"), globals.indexOf("/* The Ark's loading screen"));
-    if (!theme.includes("--c-canvas-950") || !arkRules.includes(".ark-ticker-track")) throw new Error("globals.css: the theme or the Ark's rules moved");
+    if (!theme.includes("--c-canvas-950") || !arkRules.includes(".ark-glass")) throw new Error("globals.css: the theme or the Ark's rules moved");
     const input = `@tailwind base;\n@tailwind components;\n@tailwind utilities;\n${theme}\n:root { --ease-spring: cubic-bezier(.2, .8, .2, 1); }\n${arkRules}\n` +
         ":where(#ark-ui) *, :where(#ark-ui) ::before, :where(#ark-ui) ::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }\n" +
         ":where(#ark-ui) button { background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }\n" +

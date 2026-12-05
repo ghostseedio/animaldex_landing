@@ -1189,7 +1189,6 @@
             "number": "AnimalDex broj",
             "age": "Dob",
             "left": "Preostalo {time}",
-            "ticker": "U porastu i u padu ovaj tjedan",
             "talk": "Razgovaraj",
             "tier": "Razina",
             "tierHint": "Razina {tier}: ocjena borbene snage fotografije koja ga je dovela na Arku",

@@ -1189,7 +1189,6 @@
             "number": "Numéro AnimalDex",
             "age": "Âge",
             "left": "Encore {time}",
-            "ticker": "En hausse et en baisse cette semaine",
             "talk": "Parler",
             "tier": "Rang",
             "tierHint": "Rang {tier} : note de puissance de combat de la photo qui l'a amené à bord",

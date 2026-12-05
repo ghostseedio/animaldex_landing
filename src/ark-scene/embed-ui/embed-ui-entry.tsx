@@ -1,9 +1,10 @@
 /**
  * The web Ark's own panel and card in the apps' Ark (`public/ark/embed.html`; lane ARK-SIMPLE, decision 446: "clean up
  * android and ios too to match the web"). The 3.3 apps show the embed in their Ark panel, so the panel and card here are
- * /ark's components (`ark-population-hud.tsx`, `ark-animal-card.tsx`, `ark-world-tools.tsx`, the ticker), not copies:
- * who is aboard (folded to its chip on a phone), the thriving / declining ticker, the sound and lines switches, and the
- * tapped animal's card (index number, Power, life bar, its age in human time).
+ * /ark's components (`ark-population-hud.tsx`, `ark-animal-card.tsx`, `ark-world-tools.tsx`), not copies: who is aboard
+ * (folded to its chip on a phone), the sound and lines switches, and the tapped animal's card (index number, Power, life
+ * bar, its age in human time). No thriving / declining ticker (UI clean-up 12-05: it repeated the list's sparklines; gone
+ * from /ark too).
  *
  * Packed on its own (`public/ark/ark-ui.js` + `ark-ui.css`, scripts/build-ark-bundle.mjs) and loaded by the embed once
  * the world is up, so the scene's first frame never waits for React. The app keeps what it does natively: Talk and a
@@ -14,7 +15,6 @@ import {createRoot, type Root} from "react-dom/client";
 import ArkPopulationHud from "@/app/[locale]/(composited)/ark/ark-population-hud";
 import {ArkAnimalCard, type ArkCardLife} from "@/app/[locale]/(composited)/ark/ark-animal-card";
 import {ArkWorldTools} from "@/app/[locale]/(composited)/ark/ark-world-tools";
-import {ARK_TICKER_SLOT} from "@/app/[locale]/(composited)/ark/ark-population-hud";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import {cardSaysAsleep} from "@/ark-scene/behaviour-card";
 import {arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
@@ -24,6 +24,7 @@ import {ARK_NO_FOUNDERS, type ArkFounders} from "@/lib/ark-founders";
 import {arkRelationLinesOn, arkSetRelationLinesOn, ARK_RELATION_LINES_EVENT} from "@/lib/ark-relations";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {setArkEmbedLinkHandler} from "@/ark-scene/embed-ui/link-shim";
+import {noteArkIconless} from "@/ark-scene/placeholder-icon";
 
 export type ArkEmbedUiOptions = {
     scene: () => ArkSceneHandle | null;
@@ -32,7 +33,7 @@ export type ArkEmbedUiOptions = {
     /** "Talk to a {animal}" / "Talk to an {animal}", in the app's language. */
     talkTitles: {a: string; an: string};
     founders: () => ArkFounders | null;
-    /** The event log (24-hour change) and the population record (the lines and the ticker); null: none (fixtures). */
+    /** The event log (24-hour change) and the population record (the list's lines); null: none (fixtures). */
     eventsUrl: string | null;
     populationUrl: string | null;
     /** `/api/ark/life/<id>` base; null: no life story (fixtures). */
@@ -58,10 +59,10 @@ function talkTitle(name: string, titles: {a: string; an: string}): string {
     return template.replace("{animal}", name);
 }
 
-/** Where the overlays at the world's top end (the ticker, the switches, the folded chip), in CSS pixels from the top. */
+/** Where the overlays at the world's top end (the switches, the folded chip), in CSS pixels from the top. */
 function overlaysBottom(): number {
     let bottom = 0;
-    document.querySelectorAll<HTMLElement>(`#${ARK_TICKER_SLOT}, #ark-aboard > button, #ark-ui [role="switch"]`).forEach((element) => {
+    document.querySelectorAll<HTMLElement>(`#ark-aboard > button, #ark-ui [role="switch"]`).forEach((element) => {
         const box = element.getBoundingClientRect();
         if (box.height > 0) bottom = Math.max(bottom, box.bottom);
     });
@@ -169,7 +170,7 @@ function EmbedUi({store, options}: {store: Store; options: ArkEmbedUiOptions}) {
         const band = bandRef.current;
         const set = (height: number) => {
             root.style.setProperty("--ark-card-h", `${Math.round(height)}px`);
-            // The scene centres the animal over the card; here the ticker, the switches and the chip hold the world's top
+            // The scene centres the animal over the card; here the switches and the chip hold the world's top
             // too (the app's own bar above them), so the centre is the free band between those and the card.
             const top = height > 0 ? overlaysBottom() : 0;
             scene()?.setViewInset(height, top);
@@ -211,10 +212,7 @@ function EmbedUi({store, options}: {store: Store; options: ArkEmbedUiOptions}) {
 
     return (
         <>
-            {/* The thriving / declining ticker: on /ark it runs under the Ark's name; here, across the top of the world. */}
-            <div className="pointer-events-auto absolute inset-x-3 top-[calc(var(--ark-inset-top,0px)+env(safe-area-inset-top,0px)+0.5rem)] z-[3]">
-                <div id={ARK_TICKER_SLOT} className="ark-glass flex h-8 min-w-0 items-center overflow-hidden rounded-full px-1" />
-            </div>
+            {/* (The top row, 2.75rem, is the scene's own hunt chip's, #ark-hunt in live-hunt-feed.ts: the ticker used to lie over it.) */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[calc(var(--ark-inset-top,0px)+env(safe-area-inset-top,0px)+2.75rem)] z-[2] grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)] gap-2 p-3 pb-[calc(4rem+var(--ark-card-h,0px))] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-3">
                 <ArkWorldTools
                     words={words}
@@ -326,6 +324,9 @@ export type ArkEmbedUi = {
     setSelected: (animal: ArkAnimal | null) => void;
     setWords: (words: ArkWords, locale: string) => void;
     setSound: (on: boolean) => void;
+    /** The Ark read's `noIcon` (slugs, or `[slug, file]` for art filed under another name): the panel and card ask the
+     * bucket only for files it holds (a missing one was a 400 and a console error on every load: UI clean-up 12-05). */
+    noIcon: (list: unknown) => void;
     dispose: () => void;
 };
 
@@ -341,6 +342,11 @@ export function mountArkEmbedUi(host: HTMLElement, options: ArkEmbedUiOptions): 
         },
         setWords: (words, locale) => store.set({words, locale}),
         setSound: (on) => store.set({soundOn: on}),
+        noIcon: (list) => {
+            noteArkIconless(list);
+            // (Drawn again with the right icons.)
+            store.set({});
+        },
         dispose: () => root.unmount()
     };
 }

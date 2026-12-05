@@ -1189,7 +1189,6 @@
             "number": "Número de AnimalDex",
             "age": "Edad",
             "left": "Le queda {time}",
-            "ticker": "En auge y en declive esta semana",
             "talk": "Habla",
             "tier": "Nivel",
             "tierHint": "Nivel {tier}: grado de poder de combate de la foto que lo trajo a bordo",

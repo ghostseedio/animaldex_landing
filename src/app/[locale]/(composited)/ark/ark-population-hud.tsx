@@ -1,7 +1,6 @@
 "use client";
 
 import React, {useCallback, useEffect, useId, useMemo, useRef, useState} from "react";
-import {createPortal} from "react-dom";
 import Link from "@/app/[locale]/_components/link";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
@@ -15,10 +14,8 @@ import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, type ArkCh
 import type {ArkSpeciesRow} from "@/lib/ark-population";
 import {arkLostWords} from "@/lib/ark-extinct";
 import {arkAloneWords} from "@/lib/ark-mate-wanted";
-import {ARK_SIMPLE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
+import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
-/** The ticker's slot: only the apps' embed has one (`embed-ui-entry.tsx`); /ark's band dropped it (UI clean-up 2026-12-05). */
-export const ARK_TICKER_SLOT = "ark-ticker";
 import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 import type {ArkHistory, ArkPeriod, ArkSeries, ArkSeriesStats} from "@/lib/ark-population-history";
 
@@ -168,10 +165,6 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     const isOpen = () => open ?? !window.matchMedia(PHONE).matches;
 
     const rows = useMemo(() => arkRankedSpecies(listed), [listed]);
-    // The ticker's slot (the embed's): found once mounted; on /ark there is none, and no ticker is drawn.
-    const [ticker, setTicker] = useState<HTMLElement | null>(null);
-    useEffect(() => setTicker(document.getElementById(ARK_TICKER_SLOT)), []);
-    const tickerLabel = words.simple?.ticker ?? ARK_SIMPLE_ENGLISH.ticker;
 
     // Population over time: the graphs' module and the record's answer, once the Ark is read. Until the server's read
     // exists (`available: false`) or when it fails, nothing of it shows.
@@ -268,8 +261,10 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     // Folded: the chip. Open: the panel. Before the reader's choice is read, the screen decides (CSS only, no shift).
     const chipShown = open === null ? "flex md:hidden" : open ? "hidden" : "flex";
     const panelShown = open === null ? "hidden md:flex" : open ? "flex" : "hidden";
-    // In the overlay grid: beside the toolbar (on a phone too, folded: one row, LOOK brief 4), under it on a phone when open (the whole width).
-    const place = open ? "col-span-2 row-start-2 justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
+    // In the overlay grid: beside the toolbar (on a phone too, folded: one row, LOOK brief 4), under it on a phone when open (the whole width,
+    // row 2, at most the screen less the header, the toolbar and the card: the list scrolls inside and Lost / Alone / Endangered stay
+    // on the screen; UI clean-up 12-05. Never row-span-2: a both-columns item over the 1fr row widens the auto column and squeezes the toolbar).
+    const place = open ? "col-span-2 row-start-2 max-h-[calc(100svh-12.5rem-var(--ark-card-h,0px))] justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
@@ -295,7 +290,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     <Caret up={false} />
                 </button>
 
-                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden rounded-2xl md:w-[19rem]`}>
+                <div id={panelId} className={`${panelShown} ${GLASS} pointer-events-auto min-h-0 w-full flex-col overflow-hidden md:w-[19rem]`}>
                     <div className="flex items-start gap-1 pb-2 pl-3.5 pr-1.5 pt-2.5">
                         <div className="min-w-0 flex-1 pt-0.5">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -344,8 +339,6 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     {/* A species' own graph (from its sparkline): its period switch, where its animals are, its sexes. */}
                     {graph && detailHistory && graphKey ? <graph.ArkHudGraphPane history={detailHistory} graphKey={graphKey} rows={rowByKey} line={graph.arkHudLines(detailHistory, detailPeriod, [graphKey], scope, "biggest").lines.get(graphKey)} period={detailPeriod} onPeriod={setDetailPeriod} onBack={() => setGraphKey(null)} onFly={(row) => { setGraphKey(null); pick(row); }} locale={locale} ctx={where} sexWords={words.sex} /> : null}
 
-                    {/* The thriving / declining ticker in the embed's slot: this week's biggest movers. */}
-                    {graph && history && ticker ? createPortal(<graph.ArkHudTicker history={history} rows={rowByKey} scope={scope} locale={locale} label={tickerLabel} onPick={pick} />, ticker) : null}
 
                     {/* Every species, biggest first: about a dozen in view, the rest scroll inside the panel. */}
                     <ul ref={listRef} aria-label={hud.listLabel} hidden={Boolean(graph && detailHistory && graphKey)} className="relative max-h-[46svh] min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-white/[0.08] py-1 [scrollbar-width:thin] md:max-h-[28rem]">

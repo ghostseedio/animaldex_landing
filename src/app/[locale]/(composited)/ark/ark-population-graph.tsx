@@ -16,7 +16,6 @@ import {
     arkLinePath,
     arkPeriodSeries,
     arkPeriodStart,
-    arkRankByChange,
     arkSeriesStats,
     arkStatsChangeText,
     arkStepChanges,
@@ -385,66 +384,4 @@ export function ArkHudControls({mode, onMode, period, onPeriod, ctx = null}: {mo
 export function ArkHudNone({mode}: {mode: ArkSortMode}) {
     const words = useGraphWords();
     return <li className="px-3.5 py-3 text-[12px] text-white/55">{mode === "thriving" ? words.noneThriving : words.noneDeclining}</li>;
-}
-
-// MARK: The ticker (lane ARK-SIMPLE)
-
-/** How many kinds each way the ticker carries. */
-const TICKER_EACH = 10;
-
-/**
- * The thriving / declining ticker under the Ark's name (owner 2026-11-20: "replace the 'Latest aboard' with a stocks like
- * ticker that shows thriving and declining animals"): the kinds that grew most this week (green ▲) and fell most (red ▼),
- * each with its icon, name and change, on one strip that loops sideways, paused under a pointer or focus. With reduced
- * motion it stands still and scrolls by hand (`.ark-ticker` in globals.css). A screen reader reads one list; the loop's
- * second copy is hidden from it. A kind aboard flies to one of its animals; a kind that died out is not listed.
- */
-export function ArkHudTicker<Row extends {key: string; name: string; slug: string}>({history, rows, scope, locale, label, onPick}: {history: ArkHistory; rows: ReadonlyMap<string, Row>; scope: ArkHistoryScope; locale: string; label: string; onPick: (row: Row) => void}) {
-    const words = useGraphWords();
-    const items = useMemo(() => {
-        const up = arkRankByChange(history, scope, "7d", "up", rows.keys()).filter((one) => rows.has(one.key)).slice(0, TICKER_EACH);
-        const down = arkRankByChange(history, scope, "7d", "down", rows.keys()).filter((one) => rows.has(one.key)).slice(0, TICKER_EACH);
-        // Alternate the two ways so the strip reads as a market, not two lists.
-        const out: Array<{row: Row; stats: ArkSeriesStats}> = [];
-        for (let i = 0; i < Math.max(up.length, down.length); i++) {
-            if (up[i]) out.push({row: rows.get(up[i].key)!, stats: up[i].stats});
-            if (down[i]) out.push({row: rows.get(down[i].key)!, stats: down[i].stats});
-        }
-        return out;
-    }, [history, rows, scope]);
-    if (!items.length) return null;
-    const item = (one: {row: Row; stats: ArkSeriesStats}, copy: boolean) => {
-        const said = arkStatsChangeText(one.stats, locale);
-        const color = tone(one.stats);
-        const change = said.percent ?? said.count;
-        const sr = `${one.row.name}: ${said.up ? words.thriving : words.declining} ${change}, ${words.periods["7d"]}`;
-        return (
-            <li key={`${copy ? "b" : "a"}-${one.row.key}`} className="shrink-0">
-                <button type="button" tabIndex={copy ? -1 : 0} onClick={() => onPick(one.row)} aria-label={copy ? undefined : sr} title={sr} className={`group flex h-7 items-center gap-1.5 rounded-full py-0.5 pe-2.5 ps-0.5 transition-colors hover:bg-white/[0.07] ${FOCUS}`}>
-                    <Icon slug={one.row.slug} size={22} />
-                    <span className="max-w-[10rem] truncate text-[12.5px] font-semibold text-ink-100 group-hover:text-white">{one.row.name}</span>
-                    <span dir="ltr" className="whitespace-nowrap text-[12px] font-bold tabular-nums" style={{color}}>
-                        <span aria-hidden="true" className="text-[9px]">{said.up ? "▲" : "▼"}</span> {change}
-                    </span>
-                </button>
-            </li>
-        );
-    };
-    // About 3 s a kind, so the strip moves at a reading pace whatever its length.
-    const seconds = Math.max(24, items.length * 3.2);
-    // (Coordinator 70, 12-04: the changes are over the last 7 days, said once where the strip starts, standing still;
-    // a screen reader hears it with each kind.)
-    return (
-        <>
-        <span aria-hidden="true" className="me-2 shrink-0 whitespace-nowrap text-[11px] font-semibold text-white/55" data-testid="ark-ticker-period">
-            {words.periods["7d"]}
-        </span>
-        <div className="ark-ticker relative min-w-0 flex-1 overflow-hidden [-webkit-mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-3rem),transparent)] [mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-3rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="ark-ticker">
-            <div className="ark-ticker-track flex w-max items-center" style={{"--ark-ticker-s": `${seconds}s`} as React.CSSProperties}>
-                <ul aria-label={label} className="flex items-center gap-3 pe-3">{items.map((one) => item(one, false))}</ul>
-                <ul aria-hidden="true" className="ark-ticker-copy flex items-center gap-3 pe-3">{items.map((one) => item(one, true))}</ul>
-            </div>
-        </div>
-        </>
-    );
 }

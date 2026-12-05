@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-numero",
             "age": "Ikä",
             "left": "Jäljellä {time}",
-            "ticker": "Kasvussa ja laskussa tällä viikolla",
             "talk": "Juttele",
             "tier": "Taso",
             "tierHint": "Taso {tier}: sen kuvan taisteluvoiman arvosana, joka toi sen Arkkiin",

@@ -1189,7 +1189,6 @@
             "number": "AnimalDex 번호",
             "age": "나이",
             "left": "{time} 남음",
-            "ticker": "이번 주 늘어나는 동물과 줄어드는 동물",
             "talk": "대화",
             "tier": "티어",
             "tierHint": "티어 {tier}: 이 동물을 방주에 태운 사진의 배틀 파워 등급",

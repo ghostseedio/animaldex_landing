@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-nummer",
             "age": "Alder",
             "left": "{time} tilbage",
-            "ticker": "I vækst og i tilbagegang denne uge",
             "talk": "Tal",
             "tier": "Niveau",
             "tierHint": "Niveau {tier}: kampkraftkarakter for det foto, der bragte den om bord",

@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-nummer",
             "age": "Leeftijd",
             "left": "Nog {time}",
-            "ticker": "Deze week in opkomst en in verval",
             "talk": "Praat",
             "tier": "Niveau",
             "tierHint": "Niveau {tier}: gevechtskrachtcijfer van de foto die hem aan boord bracht",

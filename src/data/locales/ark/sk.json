@@ -1189,7 +1189,6 @@
             "number": "Číslo v AnimalDex",
             "age": "Vek",
             "left": "Zostáva {time}",
-            "ticker": "Tento týždeň rastú a klesajú",
             "talk": "Rozprávať",
             "tier": "Trieda",
             "tierHint": "Trieda {tier}: stupeň bojovej sily fotky, ktorá ho priviedla na palubu",

@@ -1189,7 +1189,6 @@
             "number": "AnimalDex 編號",
             "age": "年齡",
             "left": "還剩{time}",
-            "ticker": "本週增長與減少",
             "talk": "聊天",
             "tier": "等級",
             "tierHint": "等級 {tier}：帶牠登上方舟的那張照片的戰鬥力等級",

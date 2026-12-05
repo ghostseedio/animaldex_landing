@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-nummer",
             "age": "Ålder",
             "left": "{time} kvar",
-            "ticker": "Ökar och minskar den här veckan",
             "talk": "Prata",
             "tier": "Nivå",
             "tierHint": "Nivå {tier}: stridskraftsbetyg för fotot som tog den ombord",

@@ -12,3 +12,20 @@ test("embed: the sound button sits at the end side (logical inset), so in right-
     // The embed sets dir from the app's language for the four right-to-left languages.
     assert.ok(/RTL = \/\^\(ar\|he\|iw\|fa\|ur\)/.test(html));
 });
+
+test("embed: no request for icon art the bucket does not hold (UI clean-up 12-05: a 400 and a console error on every load)", async () => {
+    const html = readFileSync("public/ark/embed.html", "utf8");
+    // The read's noIcon entries are a slug or [slug, file]: an alias asks for its file, a slug with no art for nothing.
+    assert.match(html, /var entry = \[\]\.concat\(body\.noIcon\[n\]\);\s*iconless\[entry\[0\]\] = entry\[1\] \|\| "";/);
+    assert.match(html, /iconUrl: function \(slug\) \{ return iconFor\(slug\); \}/);
+    // The panel and card (ark-ui.js) are told too, at mount and on each read.
+    assert.match(html, /if \(noIcon && ui\.noIcon\) ui\.noIcon\(noIcon\);\s*ui\.snapshot\(shown \|\| snapshot\);/);
+    assert.match(html, /if \(ui && ui\.noIcon\) ui\.noIcon\(noIcon\);/);
+    assert.match(readFileSync("src/ark-scene/embed-ui/embed-ui-entry.tsx", "utf8"), /noIcon: \(list\) => \{\s*noteArkIconless\(list\);/);
+    // The same rule in the bundle's own module: an alias asks for its file.
+    const {noteArkIconless, arkIconUrl} = await import("@/ark-scene/placeholder-icon");
+    noteArkIconless([["domestic-pigeon", "rock-pigeon"], "no-art-kind"]);
+    assert.match(arkIconUrl("domestic-pigeon"), /rock-pigeon/);
+    assert.match(arkIconUrl("no-art-kind"), /^data:image\/svg/);
+    noteArkIconless([]);
+});

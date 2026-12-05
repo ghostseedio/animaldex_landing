@@ -1189,7 +1189,6 @@
             "number": "AnimalDex-nummer",
             "age": "Alder",
             "left": "{time} igjen",
-            "ticker": "I vekst og i nedgang denne uken",
             "talk": "Snakk",
             "tier": "Nivå",
             "tierHint": "Nivå {tier}: kampkraftkarakter for bildet som brakte den om bord",

@@ -1189,7 +1189,6 @@
             "number": "AnimalDex番号",
             "age": "年齢",
             "left": "残り{time}",
-            "ticker": "今週増えている・減っている動物",
             "talk": "話す",
             "tier": "ティア",
             "tierHint": "ティア{tier}：この動物を箱舟に連れてきた写真のバトル力の等級",
