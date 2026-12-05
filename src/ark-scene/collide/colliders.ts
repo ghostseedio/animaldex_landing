@@ -42,6 +42,8 @@ import {columnTalus, landformPieces} from "@/ark-scene/islands/wild/art/landform
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
 import {ballRadius, coneDistance, CONE_MIN_R, type SolidBall, type TrunkCone} from "@/ark-control/solids";
+import {BUTTRESS_FINS, buttressFins, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
+import {flareDistance, flareOutline, flareReach, hasFlare, type TrunkFlare} from "@/ark-control/trunk-flare";
 
 export type ColliderKind = "fence" | "building" | "trunk" | "rock" | "log" | "hay" | "post" | "shrub" | "pond" | "cliff";
 
@@ -102,6 +104,7 @@ export function colliderDistance(c: Collider, x: number, z: number, span?: BodyS
         case "circle":
             if (c.cone && span) return coneDistance(c.cx, c.cz, c.r, c.cone, x, z, Math.max(span.lo, c.y0), Math.min(span.hi, c.y1));
             if (c.ball && span) return Math.hypot(x - c.cx, z - c.cz) - ballRadius(c.r, c.ball, span.lo, span.hi);
+            if (c.cone?.flare) return Math.min(Math.hypot(x - c.cx, z - c.cz) - c.r, flareDistance(c.cone.flare, x, z));
             return Math.hypot(x - c.cx, z - c.cz) - c.r;
         case "box": {
             const dx = x - c.cx;
@@ -365,11 +368,31 @@ function trunkCollider(item: DecorItem, host: string): CircleCollider | null {
     // (World v3 only: v2 stays byte for byte, `ark-world-v2-identical`.)
     const drawn = arkWorld() === "v3" ? drawnTrunks().get(host) : undefined;
     if (drawn && drawn.r0 > CONE_MIN_R) {
-        const cone = {y: drawn.y, lx: drawn.lx, lz: drawn.lz, taper: drawn.taper};
-        const reach = drawn.r0 + (Math.hypot(drawn.lx, drawn.lz) + Math.max(drawn.taper, 0)) * Math.max(y1 - drawn.y, 0);
-        return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: drawn.x, cz: drawn.z, r: drawn.r0, reach, y0, y1, gap: 0, cone};
+        // Lane SURFACES (the owner 12-05 via coordinator 70, a steered tiger "INTO a big rainforest tree's flared
+        // buttress base"): where its drawn foot flares past the cone (the emergents, the kapoks, the mangroves' prop
+        // roots), that foot as drawn too (`trunk-flare.ts`), for the walk grid's paths, practice and the server alike.
+        const flare = drawnFlare(item);
+        const cone: TrunkCone = {y: drawn.y, lx: drawn.lx, lz: drawn.lz, taper: drawn.taper, ...(flare ? {flare} : {})};
+        let reach = drawn.r0 + (Math.hypot(drawn.lx, drawn.lz) + Math.max(drawn.taper, 0)) * Math.max(y1 - drawn.y, 0);
+        let foot = y0;
+        if (flare) {
+            reach = Math.max(reach, Math.hypot(flare.x - drawn.x, flare.z - drawn.z) + flareReach(flare));
+            // (Down to the lowest ground under the foot's outline: on a slope its downhill side stands over the ground,
+            // and a body walked in under it.)
+            for (const p of flareOutline(flare)) foot = Math.min(foot, sampleGround(p.x, p.z).height - 0.2);
+        }
+        return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: drawn.x, cz: drawn.z, r: drawn.r0, reach, y0: foot, y1, gap: 0, cone};
     }
     return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: item.x, cz: item.z, r: radius, reach: radius, y0, y1, gap: 0};
+}
+
+/** A placed asset tree's foot as drawn, where it flares past its trunk (`trunk-flare.ts`); null for any other. */
+function drawnFlare(item: DecorItem): TrunkFlare | null {
+    // (World v3 only: v2 stays as it was, `ark-world-v2-identical`.)
+    if (arkWorld() !== "v3") return null;
+    const placed = assetTreePlacement(item);
+    if (!placed || !hasFlare(placed.id)) return null;
+    return {asset: placed.id, x: placed.x, y: placed.y, z: placed.z, rot: placed.rotation, k: placed.scale};
 }
 
 const TREE_KINDS = new Set<DecorItem["kind"]>(["broadleaf", "rainforest", "conifer", "acacia", "palm", "orchard", "canopy", "cactus"]);
@@ -616,6 +639,27 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         }
         out.push({shape: "box", kind: "rock", id, cx: rock.x, cz: rock.z, cos: rock.cos, sin: rock.sin, hx0: rock.hx0, hx1: rock.hx1, hz0: rock.hz0, hz1: rock.hz1, y0: rock.y0, y1: rock.y1, reach: rock.reach, gap: 0});
     });
+    // Lane SURFACES (the owner 12-05 via coordinator 70: background animals "must keep out of the flare" too): the
+    // jungle's buttress fins as drawn (`canopy-kit.ts` buttressFins, placed as `jungle-render.ts` draws them), each a
+    // thick line from the trunk to its tip as high as it runs up the trunk, for the walk grid's paths and the recipe
+    // legs. Soft: a steered body meets the fins as the drawn surfaces they are (`rock-surfaces.ts` drawnButtressPlaces:
+    // onto one, or stopped at it), as the server does. World v3 only.
+    if (arkWorld() === "v3") {
+        const fins = buttressFins(BUTTRESS_FINS);
+        jungleFeet().forEach((f, j) => {
+            if (!f.buttress) return;
+            const c = Math.cos(f.yaw);
+            const sn = Math.sin(f.yaw);
+            fins.forEach((fin, k) => {
+                // (The foot's turn about y, as three turns it: x' = x cos + z sin, z' = −x sin + z cos.)
+                const dx = fin.dx * c + fin.dz * sn;
+                const dz = -fin.dx * sn + fin.dz * c;
+                const a = {x: f.x + dx * fin.from * f.r, z: f.z + dz * fin.from * f.r};
+                const b = {x: f.x + dx * fin.out * f.r, z: f.z + dz * fin.out * f.r};
+                out.push({...segment("rock", `buttress:${j}:${k}`, a, b, fin.w * f.r, f.y - 0.3 * f.r, f.y + fin.up * f.r), soft: true});
+            });
+        });
+    }
     floorObstacles().forEach((log, n) => {
         const g = sampleGround(log.x, log.z).height;
         // (floorObstacles' radius is the log's own plus 0.1 m: the drawn log is about that less.)

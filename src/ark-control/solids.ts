@@ -18,6 +18,8 @@
  * header). The distance is the scene's own, copied (the tests hold it to `colliderDistance`).
  */
 
+import {flareDistance, flareReach, type TrunkFlare} from "@/ark-control/trunk-flare";
+
 export type SolidKind = "fence" | "building" | "trunk" | "rock" | "log" | "hay" | "post" | "shrub" | "pond" | "cliff";
 
 type SolidBase = {
@@ -36,7 +38,7 @@ type SolidBase = {
  * the trunk's foot, at height `y`; up it the axis leans (lx, lz) a metre and the radius changes by `taper` a metre
  * (`tree-climb.ts` placedTrunk, fitted to the asset's own bark). A body meets it where its height span reaches it.
  */
-export type TrunkCone = {y: number; lx: number; lz: number; taper: number};
+export type TrunkCone = {y: number; lx: number; lz: number; taper: number; /** Its foot as drawn, where it flares past the cone (`trunk-flare.ts`). */ flare?: TrunkFlare};
 /**
  * A drawn ball (lane SURFACES 12-04: a shrub's leafy core, `vegetation.ts` shrubCore): its circle's radius is its
  * widest, at height `y`; above and below it narrows as the ball does, to nothing `rv` up or down.
@@ -95,11 +97,21 @@ export function solidsFromColliders(list: readonly ColliderLike[]): Solid[] {
     for (const c of list) {
         if (c.soft || !KINDS.has(c.kind as SolidKind)) continue;
         const base = {kind: c.kind as SolidKind, id: c.id, y0: cm(c.y0), y1: cm(c.y1), gap: c.gap > 0 ? cm(c.gap) : 0};
-        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0), ...(c.cone ? {cone: {y: cm(c.cone.y), lx: turn(c.cone.lx), lz: turn(c.cone.lz), taper: turn(c.cone.taper)}} : {}), ...(c.ball ? {ball: {y: cm(c.ball.y), rv: cm(c.ball.rv)}} : {})});
+        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0), ...(c.cone ? {cone: {y: cm(c.cone.y), lx: turn(c.cone.lx), lz: turn(c.cone.lz), taper: turn(c.cone.taper), ...(c.cone.flare ? {flare: storedFlare(c.cone.flare)} : {})}} : {}), ...(c.ball ? {ball: {y: cm(c.ball.y), rv: cm(c.ball.rv)}} : {})});
         else if (c.shape === "box") out.push({...base, shape: "box", x: cm(c.cx), z: cm(c.cz), cos: turn(c.cos ?? 1), sin: turn(c.sin ?? 0), hx0: cm(c.hx0 ?? 0), hx1: cm(c.hx1 ?? 0), hz0: cm(c.hz0 ?? 0), hz1: cm(c.hz1 ?? 0)});
         else out.push({...base, shape: "segment", ax: cm(c.ax ?? 0), az: cm(c.az ?? 0), bx: cm(c.bx ?? 0), bz: cm(c.bz ?? 0), r: cm(c.r ?? 0)});
     }
     return out;
+}
+
+/**
+ * A trunk's foot as stored: its root to the millimetre, its turn and scale to a ten-thousandth. (Not the centimetre: a
+ * buttress fin's edge falls to the ground so shallowly that its outline moves some 20 cm for each centimetre up, so a
+ * root rounded to the centimetre moved a kapok's fin tips 8 cm, and a steered tiger stood 5.6 cm into one.)
+ */
+function storedFlare(f: TrunkFlare): TrunkFlare {
+    const mm = (v: number) => Math.round(v * 1000) / 1000;
+    return {asset: f.asset, x: mm(f.x), y: mm(f.y), z: mm(f.z), rot: turn(f.rot), k: turn(f.k)};
 }
 
 /**
@@ -109,9 +121,11 @@ export function solidsFromColliders(list: readonly ColliderLike[]): Solid[] {
  */
 export function coneDistance(x0: number, z0: number, r: number, cone: TrunkCone, x: number, z: number, lo: number, hi: number): number {
     const at = (h: number) => Math.hypot(x - x0 - cone.lx * h, z - z0 - cone.lz * h) - Math.max(r + cone.taper * h, CONE_MIN_R);
+    // (Its foot as drawn, where it flares past the cone: met at the span's lowest, where it is widest.)
+    const foot = cone.flare ? flareDistance(cone.flare, x, z, lo) : Infinity;
     let a = Math.max(lo - cone.y, 0);
     let b = Math.max(hi - cone.y, 0);
-    if (!(b > a + 1e-3)) return at(a);
+    if (!(b > a + 1e-3)) return Math.min(at(a), foot);
     const k = 0.381966;
     for (let i = 0; i < 24 && b - a > 1e-3; i++) {
         const m1 = a + (b - a) * k;
@@ -119,7 +133,7 @@ export function coneDistance(x0: number, z0: number, r: number, cone: TrunkCone,
         if (at(m1) <= at(m2)) b = m2;
         else a = m1;
     }
-    return Math.min(at((a + b) / 2), at(Math.max(lo - cone.y, 0)), at(Math.max(hi - cone.y, 0)));
+    return Math.min(at((a + b) / 2), at(Math.max(lo - cone.y, 0)), at(Math.max(hi - cone.y, 0)), foot);
 }
 
 /**
@@ -131,6 +145,7 @@ export function solidDistance(s: Solid, x: number, z: number, base = -Infinity, 
         case "circle":
             if (s.cone && Number.isFinite(base)) return coneDistance(s.x, s.z, s.r, s.cone, x, z, Math.max(base, s.y0), Math.min(base + Math.max(height, 0), s.y1));
             if (s.ball && Number.isFinite(base)) return Math.hypot(x - s.x, z - s.z) - ballRadius(s.r, s.ball, base, base + Math.max(height, 0));
+            if (s.cone?.flare) return Math.min(Math.hypot(x - s.x, z - s.z) - s.r, flareDistance(s.cone.flare, x, z));
             return Math.hypot(x - s.x, z - s.z) - s.r;
         case "box": {
             const dx = x - s.x;
@@ -155,8 +170,8 @@ export function solidDistance(s: Solid, x: number, z: number, base = -Infinity, 
 function extentOf(s: Solid): {x: number; z: number; reach: number} {
     switch (s.shape) {
         case "circle":
-            // (A leaning trunk reaches out over its height.)
-            return {x: s.x, z: s.z, reach: s.r + (s.cone ? Math.hypot(s.cone.lx, s.cone.lz) * Math.max(s.y1 - s.cone.y, 0) + Math.max(s.cone.taper, 0) * Math.max(s.y1 - s.cone.y, 0) : 0)};
+            // (A leaning trunk reaches out over its height; a flared foot as far as its widest.)
+            return {x: s.x, z: s.z, reach: Math.max(s.r + (s.cone ? Math.hypot(s.cone.lx, s.cone.lz) * Math.max(s.y1 - s.cone.y, 0) + Math.max(s.cone.taper, 0) * Math.max(s.y1 - s.cone.y, 0) : 0), s.cone?.flare ? Math.hypot(s.cone.flare.x - s.x, s.cone.flare.z - s.z) + flareReach(s.cone.flare) : 0)};
         case "box":
             return {x: s.x, z: s.z, reach: Math.hypot(Math.max(-s.hx0, s.hx1), Math.max(-s.hz0, s.hz1))};
         case "segment":

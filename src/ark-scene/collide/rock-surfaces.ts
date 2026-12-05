@@ -14,7 +14,7 @@
 
 import {rockMeshes, rockMeshesReady} from "@/ark-scene/collide/rock-meshes-data";
 import {Matrix4, Quaternion, Vector3} from "three";
-import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
+import {BUTTRESS_FINS, buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
 import {COLUMN_KINDS, columnGeometry, columnTalus, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import {talusGeometry, talusMatrix} from "@/ark-scene/islands/wild/art/sandstone";
 import {DRAWN_LANDFORMS, landformMeshKey} from "@/ark-scene/islands/wild/art/landform-meshes";
@@ -110,8 +110,7 @@ export function drawnRockPlaces(): RockPlace[] {
     return out;
 }
 
-/** The jungle's buttress fins' shape: `canopy-kit.ts` buttressGeometry, as many fins as `jungle-render.ts` draws. */
-const BUTTRESS_FINS = 5;
+/** The jungle's buttress fins' shape: `canopy-kit.ts` buttressGeometry, as many fins as `jungle-render.ts` draws (BUTTRESS_FINS). */
 const FINS = `fins:${BUTTRESS_FINS}`;
 
 /**

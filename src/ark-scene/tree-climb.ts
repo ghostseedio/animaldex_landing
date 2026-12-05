@@ -24,11 +24,26 @@
 
 import {limbRise} from "@/ark-control/limb-rise";
 import {assetAttachRows, type TreeWind} from "@/ark-scene/tree-assets";
+import {flareRadiusAlong, hasFlare, type TrunkFlare} from "@/ark-control/trunk-flare";
+import {arkWorld} from "@/ark-scene/world";
 
 type Vec = {x: number; y: number; z: number};
 
 /** A trunk in the world: its axis through (x, y, z) at its foot, drifting (lx, lz) per metre up; its radius r0 there, tapering by `taper` a metre. */
-export type Trunk = {x: number; y: number; z: number; lx: number; lz: number; r0: number; taper: number; /** The highest it is climbed (m above its foot). */ height: number};
+export type Trunk = {x: number; y: number; z: number; lx: number; lz: number; r0: number; taper: number; /** The highest it is climbed (m above its foot). */ height: number; /** Its foot as drawn, where it flares past the cone (`trunk-flare.ts`): climbed from its outline, up its surface. */ flare?: TrunkFlare};
+
+/**
+ * The bark's radius at height `y` (world) on the side `dx, dz` (unit) from its axis: its cone's, or its drawn foot's
+ * where that reaches further (lane SURFACES 12-05: a climber walked to the cone's bark inside an emergent's flared foot).
+ */
+export function barkRadius(trunk: Trunk, y: number, dx: number, dz: number): number {
+    const cone = Math.max(trunk.r0 + trunk.taper * (y - trunk.y), trunk.r0 * 0.25, 0.02);
+    if (!trunk.flare) return cone;
+    // (The foot's reach from its root, less how far the axis sits from that root along this side.)
+    const h = y - trunk.y;
+    const off = (trunk.x + trunk.lx * h - trunk.flare.x) * dx + (trunk.z + trunk.lz * h - trunk.flare.z) * dz;
+    return Math.max(cone, flareRadiusAlong(trunk.flare, y, dx, dz) - off);
+}
 
 /** An end of a climb: a spot, its surface's normal, and (on a tree) the way its limb runs. */
 export type ClimbSpot = {x: number; y: number; z: number; nx: number; ny: number; nz: number};
@@ -122,7 +137,9 @@ export function placedTrunk(asset: string, wind: Pick<TreeWind, "root" | "rotati
         r0: fit.r0 * wind.scale,
         taper: fit.taper,
         // (Up to where its crown is: its limbs leave the trunk below its tallest bark point and a little over it.)
-        height: Math.max(fit.top * 1.6, 1) * wind.scale
+        height: Math.max(fit.top * 1.6, 1) * wind.scale,
+        // (Its foot as drawn where it flares past the cone, world v3: `trunk-flare.ts`. v2 stays as it was.)
+        ...(arkWorld() === "v3" && hasFlare(asset) ? {flare: {asset, x: wind.root.x, y: wind.root.y, z: wind.root.z, rot: wind.rotation, k: wind.scale}} : {})
     };
 }
 
@@ -135,13 +152,14 @@ export function trunkFromBark(point: ClimbSpot, radius: number, foot: number, he
 /** The trunk's surface at height `y` (world) round azimuth `az` (atan2(dx, dz)): the point on its skin, its outward normal, its up. */
 export function trunkFrame(trunk: Trunk, y: number, az: number): {p: Vec; n: Vec; t: Vec} {
     const h = y - trunk.y;
-    const r = Math.max(trunk.r0 + trunk.taper * h, trunk.r0 * 0.25, 0.02) + BARK_SKIN;
     const dx = Math.sin(az);
     const dz = Math.cos(az);
+    const r = barkRadius(trunk, y, dx, dz) + BARK_SKIN;
     const p = {x: trunk.x + trunk.lx * h + dx * r, y, z: trunk.z + trunk.lz * h + dz * r};
-    // Its up along the bark: the axis's drift and the taper's lean out.
-    const tx = trunk.lx + trunk.taper * dx;
-    const tz = trunk.lz + trunk.taper * dz;
+    // Its up along the bark: the axis's drift and the taper's lean out (on a flared foot, its surface's own slope).
+    const slope = trunk.flare ? (barkRadius(trunk, y + 0.05, dx, dz) - barkRadius(trunk, y - 0.05, dx, dz)) / 0.1 : trunk.taper;
+    const tx = trunk.lx + slope * dx;
+    const tz = trunk.lz + slope * dz;
     const tl = Math.hypot(tx, 1, tz);
     const t = {x: tx / tl, y: 1 / tl, z: tz / tl};
     const d = dx * t.x + dz * t.z;
@@ -161,8 +179,9 @@ function axisAt(trunk: Trunk, y: number): {x: number; z: number} {
 /** How far a spot is out of the trunk's bark (m; 0 or less: on it). */
 export function offBark(trunk: Trunk, spot: Vec): number {
     const c = axisAt(trunk, spot.y);
-    const r = trunk.r0 + trunk.taper * (spot.y - trunk.y);
-    return Math.hypot(spot.x - c.x, spot.z - c.z) - r;
+    const d = Math.hypot(spot.x - c.x, spot.z - c.z);
+    const r = trunk.flare && d > 1e-6 ? barkRadius(trunk, spot.y, (spot.x - c.x) / d, (spot.z - c.z) / d) : trunk.r0 + trunk.taper * (spot.y - trunk.y);
+    return d - r;
 }
 
 // MARK: - The path
@@ -379,7 +398,7 @@ export function treeClimbAt(climb: TreeClimb, u: number, groundAt: (x: number, z
     }
     const flat = Math.hypot(here.f.x, here.f.z);
     const yaw = flat > 1e-3 ? Math.atan2(here.f.x * (backing ? -1 : 1), here.f.z * (backing ? -1 : 1)) : Math.atan2(-n.x, -n.z);
-    const trunkR = seg.kind === "trunk" && seg.trunk ? Math.max(seg.trunk.r0 + seg.trunk.taper * (here.p.y - seg.trunk.y), seg.trunk.r0 * 0.25, 0.02) + BARK_SKIN : 0;
+    const trunkR = seg.kind === "trunk" && seg.trunk ? (seg.trunk.flare ? barkRadius(seg.trunk, here.p.y, Math.sin(azimuthOf(seg.trunk, here.p)), Math.cos(azimuthOf(seg.trunk, here.p))) : Math.max(seg.trunk.r0 + seg.trunk.taper * (here.p.y - seg.trunk.y), seg.trunk.r0 * 0.25, 0.02)) + BARK_SKIN : 0;
     return {x: here.p.x, y: here.p.y, z: here.p.z, nx: n.x, ny: n.y, nz: n.z, fx, fy, fz, yaw, onTree: seg.kind !== "ground", down: descending && climb.headFirst, backing, trunkR};
 }
 

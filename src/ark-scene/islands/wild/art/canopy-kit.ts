@@ -123,6 +123,17 @@ export function mossSleeveGeometry(): BufferGeometry {
     return b.geometry();
 }
 
+/** How many fins a buttressed foot is drawn with (`jungle-render.ts`), its walkers' surfaces and its colliders. */
+export const BUTTRESS_FINS = 5;
+
+/** The buttress fins' shapes (radius-1 trunk, scale 1): each one's way out (dx, dz), how far out along the ground and how high up the trunk it runs, and half its thickness. */
+export function buttressFins(fins: number): Array<{dx: number; dz: number; from: number; out: number; up: number; w: number}> {
+    return Array.from({length: fins}, (_, f) => {
+        const a = (f / fins) * Math.PI * 2 + 0.5 * hash(f + 51);
+        return {dx: Math.cos(a), dz: Math.sin(a), from: 0.9, out: 3.2 + 1.6 * hash(f + 53), up: 4.5 + 2.5 * hash(f + 57), w: 0.16};
+    });
+}
+
 /**
  * Buttress roots: `fins` thin plank fins round a trunk of radius 1 at scale 1, each running 4 out along the ground and
  * 6 up the trunk, its edge a concave sweep; the bark's pale grey. `capped` (the walkers' solid fins, lane SURFACES,
@@ -133,13 +144,7 @@ export function buttressGeometry(fins: number, capped = false): BufferGeometry {
     const bark = C("#a39b8b");
     const dark = C("#6f685c");
     const steps = 6;
-    for (let f = 0; f < fins; f++) {
-        const a = (f / fins) * Math.PI * 2 + 0.5 * hash(f + 51);
-        const dx = Math.cos(a);
-        const dz = Math.sin(a);
-        const out = 3.2 + 1.6 * hash(f + 53);
-        const up = 4.5 + 2.5 * hash(f + 57);
-        const w = 0.16;
+    for (const {dx, dz, out, up, w} of buttressFins(fins)) {
         const px = -dz * w;
         const pz = dx * w;
         // The edge: from (out, 0) along the ground to (0.9, up) on the trunk, sagging inward (concave).

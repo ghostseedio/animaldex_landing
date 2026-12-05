@@ -135,7 +135,8 @@ export class ForestSurfaces {
             if (r.trunk && r.trunk.shape === "circle") {
                 const foot = at(r.trunk.x, r.trunk.y0, r.trunk.z);
                 const top = o.y + (r.trunk.y1 - o.y) * s;
-                const cone = r.trunk.cone ? {...r.trunk.cone, y: o.y + (r.trunk.cone.y - o.y) * s} : undefined;
+                const flare = r.trunk.cone?.flare;
+                const cone = r.trunk.cone ? {...r.trunk.cone, y: o.y + (r.trunk.cone.y - o.y) * s, ...(flare ? {flare: {...flare, ...at(flare.x, flare.y, flare.z), k: flare.k * s}} : {})} : undefined;
                 trunks.push({...r.trunk, x: foot.x, z: foot.z, y0: foot.y, y1: top, r: r.trunk.r * s, ...(cone ? {cone} : {})});
             }
             for (const p of r.places) {

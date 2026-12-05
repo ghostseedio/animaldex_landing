@@ -29,7 +29,7 @@ import {jungleStranglers, jungleTrees, wildJungle} from "@/ark-scene/islands/wil
 import {BAND_RECIPES, JUNGLE_PLANT_KINDS, PLANT_CELL, plantsIn, type JunglePlantKind, type PlantPlacement} from "@/ark-scene/islands/wild/art/jungle-recipe";
 import {epiphyteGeometry, plantGeometry} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {lianaLinks, treeHolds, vineCurtains} from "@/ark-scene/islands/wild/art/lianas";
-import {stranglerGeometry, buttressGeometry, crownGeometry, jungleCrowns, jungleFeet, jungleFillers, mossSleeveGeometry, umbrellaGeometry, vineLeavesGeometry} from "@/ark-scene/islands/wild/art/canopy-kit";
+import {BUTTRESS_FINS, stranglerGeometry, buttressGeometry, crownGeometry, jungleCrowns, jungleFeet, jungleFillers, mossSleeveGeometry, umbrellaGeometry, vineLeavesGeometry} from "@/ark-scene/islands/wild/art/canopy-kit";
 import manifest from "@/ark-scene/assets-manifest.json";
 
 const ASSETS = (manifest as unknown as {assets: Record<string, {height: number; trunk_radius?: number}>}).assets;
@@ -426,7 +426,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     sleeves.count = 0;
     sleeves.frustumCulled = false;
     sleeves.receiveShadow = true;
-    const buttresses = new InstancedMesh(buttressGeometry(5), woodMaterial, FOOT_CAP);
+    const buttresses = new InstancedMesh(buttressGeometry(BUTTRESS_FINS), woodMaterial, FOOT_CAP);
     buttresses.name = "jungle-buttresses";
     buttresses.count = 0;
     buttresses.frustumCulled = false;
