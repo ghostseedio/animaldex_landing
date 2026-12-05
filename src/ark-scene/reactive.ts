@@ -1900,7 +1900,15 @@ export class ReactiveLayer {
                 const tail = {x: other.shared.x - Math.sin(other.shared.yaw) * other.length * 0.45, y: other.shared.y + other.length * 0.2, z: other.shared.z - Math.cos(other.shared.yaw) * other.length * 0.45};
                 return {...base, action: "approach_kin", target, speed: 2 * len, look: tail, face, crouch: 0.15};
             }
-            return {...base, action: "chase", target, speed: 40, look: null, label: null, face};
+            // (REACTION POSES, lane CALLS: the squirrels go up the trunk and back down as they go round it (Thompson 1977: chases
+            // spiral up and down trunks), each on the bark facing it, its posed climb playing by the distance it covers.
+            // The climb an ESTIMATE: up to about four of its lengths, never over 2.5 m, the pursuer a moment behind.)
+            const lag = leading ? 0 : 0.25;
+            const u = Math.min(Math.max((t - lag) / (pair.seconds - lag), 0), 1);
+            const lift = Math.min(len * 4, 2.5) * Math.sin(Math.PI * u) ** 0.7;
+            const climbing = lift > 0.05;
+            const onBark = climbing ? Math.atan2(pair.cx - p.x, pair.cz - p.z) : face;
+            return {...base, action: "chase", target, speed: 40, look: null, label: null, face: onBark, lift};
         }
         // A groom: the one who started sits by the other's side, facing it, its head working along its back; the other dozes.
         if (!leading) {

@@ -6264,7 +6264,8 @@ const walkOf = (slug: string): number => {
                 if (onGround) pose.base = Math.max(heightAt(pose.x, pose.z), 0);
             }
             pose.yaw += led ? led.bodyYaw : o.bodyYaw;
-            pose.base -= o.crouch * c.modelHeight * 0.08;
+            // (REACTION POSES: a posed display, a play bow, a goose's low hiss, carries its own stance: not lowered again.)
+            if (!c.entry.rig?.now.name.startsWith("react_")) pose.base -= o.crouch * c.modelHeight * 0.08;
             // (Cross reactions: a flush, a mobbing dive, a chase on the wing: lifted off its place for the moment.)
             if (o.lift) pose.base += o.lift;
             if (o.cross) c.entry.crossAt = {x: pose.x, y: pose.base, z: pose.z};
@@ -8581,7 +8582,7 @@ const walkOf = (slug: string): number => {
         // reactive crouch lowers the body).
         const action = !state.flying && !entry.visitor && !place.canopy && !place.micro && !place.burrow && !where.water ? entry.reactive?.action ?? null : null;
         const walkNow = groundClip(slug);
-        const reacting = reactiveClip(action, (name) => Boolean(clip(name)), !walkNow?.ground_speed || speed > walkNow.ground_speed * 1.2);
+        const reacting = reactiveClip(action, (name) => Boolean(clip(name)), !walkNow?.ground_speed || speed > walkNow.ground_speed * 1.2, entry.reactive?.cross, entry.reactive?.lift ?? 0);
         // (STRUGGLE, coordinator 70: a run asked for by a flee, a hunt's chase or a charge is its gallop once the pace is
         // nearer the gallop's own than the run's (`paceClip`): a real stride at a chase's speed, the paws planted.)
         const runOrGallop = (name: string): string => {

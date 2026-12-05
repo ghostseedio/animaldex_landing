@@ -87,6 +87,8 @@ import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brach
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
 import {posedPaddleRows, strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose";
 import {posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
+import {posedReactionRows, reactionClipOf} from "@/ark-scene/locomotion/reaction-pose";
+import type {CrossRuleId} from "@/ark-scene/cross-reactions";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
 import {floatRow, LOWER_BY, measureLying, measureLyingClip, SIDE_GAP, type LyingMeasure} from "@/ark-scene/locomotion/pose-gate";
@@ -939,6 +941,17 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         if (cat) {
             rowsData = cat.data;
             for (const clip of cat.clips) clips[clip.name] = clip as unknown as RigClipData;
+        }
+    }
+    // REACTION POSES (lane CALLS for coordinator 70, 2026-12-05): the cross reactions' displays no rig bakes (a dog's bark
+    // and play bow, a cat's arch, a mobbing dive, a goose's neck-out hiss, a primate standing to stare and grooming, an
+    // elephant's head-high threat, a zebra's kick, a squirrel's tail flicks and its climb), posed from its skeleton by its
+    // role (`locomotion/reaction-pose.ts`); played while the reactive layer has it in one (`reactiveClip`). (`__arkPosedReactions = false`: none.)
+    if ((globalThis as {__arkPosedReactions?: boolean}).__arkPosedReactions !== false) {
+        const reactions = posedReactionRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array} : null);
+        if (reactions) {
+            rowsData = reactions.data;
+            for (const clip of reactions.clips) if (!clips[clip.name]) clips[clip.name] = clip as unknown as RigClipData;
         }
     }
     // Lane ark-sleep: a primate sleeps sitting hunched, posed from its skeleton (`locomotion/sit-sleep-pose.ts`), not
@@ -1852,7 +1865,10 @@ export function baseStep(from: RigBase, to: RigBase, has: (name: string) => bool
  * a sentinel stands up and scans (its idle, upright, without a scan); withdrawn or frozen, its idle (the reactive
  * crouch lowers the body). Null: the action has no clip of its own.
  */
-export function reactiveClip(action: string | null | undefined, has: (name: string) => boolean, fast: boolean): {name: string; byDistance: boolean} | null {
+export function reactiveClip(action: string | null | undefined, has: (name: string) => boolean, fast: boolean, cross?: CrossRuleId | null, lift = 0): {name: string; byDistance: boolean} | null {
+    // (REACTION POSES: the cross reaction's own display where its rig was posed one; a squirrel's climb by the distance it climbs.)
+    const posed = reactionClipOf(cross, action, lift);
+    if (posed && has(posed)) return {name: posed, byDistance: posed === "react_climb"};
     switch (action) {
         // (Cross reactions: a short flight off the ground, a flush, a mobbing dive, a chase on the wing: its wing beats.)
         case "sally":
