@@ -306,3 +306,46 @@ test("player: context calls play from the caller's own bank, alarms first and ta
     }
     assert.equal(audio.log.filter((l) => l.animalId === "a2" && l.type.startsWith("calm") && l.at < 33_000 && l.at > 31_000).length, 0, `no calm call over its roar (${before} before)`);
 });
+
+test("player: a catch's cue (an animal not in the frame, a held prey) plays once from its own bank when it is in; none past the wait, none for a held bank", async () => {
+    const log: string[] = [];
+    const ctx = new FakeContext();
+    const audio = new ArkAudio({soundBase: "https://store.example", tier: "high", fetch: fakeFetch(log), createContext: () => ctx as unknown as AudioContext});
+    audio.unlock();
+    const prey: ArkAudioAnimal = {id: "prey", speciesProfileId: "species-7", x: 3, y: 1, z: 2, mood: "alarm"};
+    audio.cue(prey, {type: "alarm", urgency: 1, aerial: true}, 0);
+    for (let t = 0; t < 1_000; t += 100) {
+        ctx.currentTime = t / 1000;
+        audio.step(frame(t, []));
+        await settle();
+    }
+    assert.equal(audio.cuedPlayed, 1);
+    const played = ctx.sources.length;
+    for (let t = 1_000; t < 3_000; t += 100) {
+        ctx.currentTime = t / 1000;
+        audio.step(frame(t, []));
+        await settle();
+    }
+    assert.equal(audio.cuedPlayed, 1, "played once");
+    assert.equal(ctx.sources.length, played);
+    // Its bank still on its way past the wait: not played late.
+    const slow = new ArkAudio({soundBase: "https://store.example", tier: "high", fetch: async (url: string) => { await new Promise((r) => setTimeout(r, 50)); return fakeFetch([])(url); }, createContext: () => new FakeContext() as unknown as AudioContext});
+    slow.unlock();
+    slow.cue({...prey, speciesProfileId: "species-8"}, {type: "alarm", urgency: 1, aerial: true}, 0);
+    slow.step(frame(0, []));
+    slow.step(frame(2_000, []));
+    await new Promise((r) => setTimeout(r, 200));
+    slow.step(frame(2_100, []));
+    await settle();
+    slow.step(frame(2_200, []));
+    assert.equal(slow.cuedPlayed, 0);
+    // A held bank: never fetched, never played.
+    const held = Array.from(ARK_HELD_SOUND_BANKS)[0];
+    audio.cue({...prey, id: "h", speciesProfileId: held}, {type: "alarm", urgency: 1, aerial: true}, 3_000);
+    for (let t = 3_000; t < 4_000; t += 100) {
+        audio.step(frame(t, []));
+        await settle();
+    }
+    assert.equal(audio.cuedPlayed, 1);
+    assert.ok(!log.some((url) => url.includes(held)));
+});

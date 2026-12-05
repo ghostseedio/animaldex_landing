@@ -101,6 +101,9 @@ export type ArkAudioOptions = {
     onCredits?: () => void;
 };
 
+/** Lane CALLS: how long a cued call waits for its bank to arrive (ms); a catch's cry later than this is not played. */
+const CUE_WAIT_MS = 1500;
+
 /** How far ahead calls are put on the audio clock (ms), and how often the plan is made (ms). */
 const LOOKAHEAD_MS = 1500;
 const PLAN_EVERY_MS = 250;
@@ -353,6 +356,47 @@ export class ArkAudio {
         return undefined;
     }
 
+    /**
+     * Lane CALLS (a catch, PC-FEEL 12-05): calls cued for a moment by the scene (`cue`), each a bout from the caller's own
+     * bank, played once its manifest and recording are in (an animal held, no longer drawn, as a caught prey, too).
+     * One whose bank is still on its way waits at most `CUE_WAIT_MS`; none, or held back: dropped.
+     */
+    private cued: Array<{animal: ArkAudioAnimal; call: ArkContextCall; until: number}> = [];
+    /** How many cued bouts were played (tests). */
+    cuedPlayed = 0;
+
+    cue(animal: ArkAudioAnimal, call: ArkContextCall, nowMs: number) {
+        if (!this.on || this.disposed) return;
+        this.cued.push({animal, call, until: nowMs + CUE_WAIT_MS});
+        if (this.cued.length > 16) this.cued.shift();
+    }
+
+    private stepCued(listener: ArkListener, nowMs: number) {
+        if (!this.cued.length) return;
+        const base = this.options.soundBase;
+        this.cued = this.cued.filter((cue) => {
+            if (!base || nowMs > cue.until) return false;
+            const a = cue.animal;
+            let waiting = false;
+            const voice = callVoice({species_profile_id: a.speciesProfileId, kind_species_profile_id: a.kindSpeciesProfileId}, (id) => {
+                const manifest = this.manifestOf(id);
+                if (manifest === undefined) waiting = true;
+                return manifest && manifest.credits.length ? manifest : null;
+            });
+            if (!voice) return waiting;
+            const manifest = this.manifests.get(voice.speciesProfileId)!;
+            const buffer = this.bufferOf(soundAudioUrl(base, voice.speciesProfileId, manifest), nowMs);
+            if (buffer === undefined) return true;
+            if (!buffer) return false;
+            const carry = voiceCarry(voiceProfile({voiceSpeciesProfileId: voice.speciesProfileId, slug: a.slug, plan: a.plan}), this.tier);
+            const bout = contextBout({id: a.id, x: a.x, y: a.y, z: a.z, ref: carry.ref, max: carry.max}, cue.call, {calls: manifest.calls, grains: manifest.grains, ioi: manifest.rhythm?.ioi ?? null}, listener, nowMs, this.tier);
+            let played = false;
+            for (const call of bout) played = this.play(call, buffer, manifest, nowMs, CALL_PRIORITY[cue.call.type], voice.speciesProfileId) || played;
+            if (played) this.cuedPlayed++;
+            return false;
+        });
+    }
+
     /** Sounds that failed to arrive: how many times in a row, and when they may be asked for again (`performance.now()`). */
     private readonly retries = new Map<string, {count: number; until: number}>();
 
@@ -474,6 +518,8 @@ export class ArkAudio {
             const bout = contextBout(source, c, {calls: voice.manifest.calls, grains: voice.manifest.grains, ioi: voice.manifest.rhythm?.ioi ?? null}, frame.listener, nowMs, this.tier);
             for (const call of bout) this.play(call, buffer, voice.manifest, nowMs, CALL_PRIORITY[c.type], voice.speciesProfileId);
         }
+        // Lane CALLS: the calls cued for a moment (a catch's cry), alarms' priority.
+        this.stepCued(frame.listener, nowMs);
         // Alarms at once (they take the place of the quietest calm call when the cap is full).
         for (const id of frame.alarms) {
             if (called.has(id)) continue;

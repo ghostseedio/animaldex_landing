@@ -103,6 +103,10 @@ import {
 } from "@/lib/ark-liveliness";
 import {ARK_SOUND_TIERS, callMood, type ArkCallMood, type ArkSoundTier} from "@/lib/ark-sound";
 import type {ArkCallType, ArkContextCall} from "@/lib/ark-call-context";
+import {strikeSounds} from "@/lib/ark-strike-sound";
+import {bodyOf as mapBodyOf} from "@/ark-scene/map/species";
+import {callRepertoire} from "@/ark-scene/call-repertoire";
+
 
 /** A schedule pose as the scene has it (`behaviour-schedule.ts` `TripPose` plus its doing). */
 export type LivePose = {x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string};
@@ -182,6 +186,9 @@ type Young = {age: ArkAge; parent: string | null; at: number};
 /** One parent's (or helper's) visit to its young: where it set out from, where it stands with them, and how long the walk or flight takes. */
 type VisitRun = {key: string; plan: VisitPlan; anchor: LivePose; place: {x: number; z: number; yaw: number}; spot: Pt; go: number; back: number; flies: boolean; youngId: string; kind: "nurse" | "feed"};
 type Shelter = {/** The kind it was asked for (the cache key; `kind` may have fallen back to hunkering). */ asked: ShelterKind; kind: ShelterKind; spot: {x: number; y: number; z: number} | null; travelMs: number; /** The spot's height over the ground (a roost up a tree), worked out once. */ up: number};
+
+/** An animal in a catch (`strikeSound`): its id, its own (and its kind's) bank, its model slug and drawn length (m). */
+export type StrikeAnimal = {id: string; speciesProfileId: string; kindSpeciesProfileId?: string | null; slug: string; length?: number};
 
 export class ArkLiveliness {
     readonly root = new Group();
@@ -1080,6 +1087,20 @@ export class ArkLiveliness {
     /** BLOOD MEALS: the mosquitoes on the wing this frame (`live-bites.ts`), for their whine (`ark-whine.ts`). */
     heardWhines(whines: ReadonlyArray<{id: string; x: number; y: number; z: number; hz: number}>) {
         this.whinesNow = whines;
+    }
+
+    /**
+     * Lane CALLS (a catch, PC-FEEL 12-05): the moment a hunter takes its prey, in practice and live. The prey's distress
+     * cry from its own bank (played though it is held from now on), the strike's snap, and the hunter's growl or hiss
+     * where its kind gives one (`ark-strike-sound.ts`). At the catch's place (m, the scene's frame); sound off: nothing.
+     */
+    strikeSound(at: {x: number; y: number; z: number}, prey: StrikeAnimal, hunter: StrikeAnimal) {
+        if (!this.audio.playing) return;
+        const rule = strikeSounds({body: mapBodyOf(prey.slug)}, {body: mapBodyOf(hunter.slug), warning: callRepertoire(hunter.slug).warning});
+        const voice = (a: StrikeAnimal) => ({id: a.id, speciesProfileId: a.speciesProfileId, kindSpeciesProfileId: a.kindSpeciesProfileId ?? null, x: at.x, y: at.y, z: at.z, mood: "alarm" as const, slug: a.slug, plan: null, visible: true});
+        if (rule.prey) this.audio.cue(voice(prey), rule.prey, this.nowMs);
+        if (rule.hunter) this.audio.cue(voice(hunter), rule.hunter, this.nowMs);
+        if (rule.snap) this.waterFx.push({kind: "swat", swat: "snap", id: hunter.id, at: this.nowMs, x: at.x, y: at.y, z: at.z, size: Math.max(hunter.length ?? 0.5, 0.05), strength: 1});
     }
 
     /** Lane CALLS: the calls the reactive layer started this frame (`ReactiveLayer.callsNow`), for the sound. */
