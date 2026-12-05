@@ -671,6 +671,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
     /** BITE (app DECISIONS 639): the nearest animal of a host kind of hers (`kinds`, the session's `hosts`) within a bite's reach, or null. */
     liveHost?: (id: string, kinds: readonly string[]) => {id: string; name: string} | null;
+    /** SWAT (app DECISIONS 641): the nearest mosquito of these kinds (the session's `swatKinds`) within a person's reach, or null. */
+    liveMosquito?: (id: string, kinds: readonly string[]) => {id: string; name: string} | null;
     /** Another player's steered animal's act, named for the live log (`control/scene-watch.ts`, `live/steered-lines.ts`). */
     steeredAct?: (r: import("@/ark-scene/control/scene-watch").SteeredActIn) => void;
     /** The steered acts named since last asked (the live log drains them). */

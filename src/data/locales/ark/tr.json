@@ -1509,7 +1509,8 @@
                 "court": "Kur yap",
                 "eggs": "Yumurta ye",
                 "challenge": "Meydan oku",
-                "bite": "Sok"
+                "bite": "Sok",
+                "swat": "Şaplak"
             },
             "buttons": {
                 "run": "Koş",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Yakında dişi yok",
                 "tooYoung": "Meydan okumak için çok genç",
                 "noHost": "Menzilde konak yok",
-                "fed": "Tok: bir sonraki sokmadan önce sindiriyor"
+                "fed": "Tok: bir sonraki sokmadan önce sindiriyor",
+                "noMosquito": "Menzilde sivrisinek yok"
             },
             "huntOn": "Avlanıyor: vazgeçmek için tekrar bas",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Yakında yumurta var: Avla düğmesine bas",
                 "eatEggs": "Yakında yumurta var: Yumurta ye düğmesine bas",
                 "rival": "Rakip bir {name} karşına dikildi: yerini koru (Meydan oku) ya da geri çekil",
-                "host": "{name} menzilde: Sok düğmesine bas"
+                "host": "{name} menzilde: Sok düğmesine bas",
+                "mosquito": "{name} menzilde: Şaplak düğmesine bas"
             },
             "nest": {
                 "going": "Yumurtalara gidiyor: devralmak için yönlendir",
@@ -1667,7 +1670,16 @@
                     "standing": "Ayakta"
                 }
             },
-            "powerMoment": "Güç anı: {power}"
+            "powerMoment": "Güç anı: {power}",
+            "swat": {
+                "hit": "Vurdun",
+                "missed": "Iskaladın: kaçtı",
+                "swattedYou": "Şaplak yedin: el daha hızlıydı",
+                "missedYou": "Bir şaplak seni ıskaladı",
+                "flyOff": "Uç! Bir el geliyor",
+                "flewOff": "Elden kurtuldun",
+                "itFlewOff": "El inmeden uçup gitti"
+            }
         }
     },
     "talkPage": {

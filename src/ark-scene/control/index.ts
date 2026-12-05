@@ -37,7 +37,7 @@ import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type Came
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
-import {behaviourClipsAt, behavioursOf, buttonsOf, contestDisplayOf, courtDisplayOf, PLAY_ID, withBiteButton, withChallengeButton, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, buttonsOf, contestDisplayOf, courtDisplayOf, PLAY_ID, withBiteButton, withChallengeButton, withSwatButton, withEggButton, withPlayFor, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -206,7 +206,7 @@ export type ControlEvent =
     | {kind: "denied"; reason: ControlDeniedReason}
     | {kind: "released"; reason: ReleaseReason}
     /** A controlled hunter locked on to this player's animal. */
-    | {kind: "hunted"; hunterIdx: number}
+    | {kind: "hunted"; hunterIdx: number; /** SWAT: a person's hand at this steered mosquito: her dodge window ("Fly off!"). */ swat?: true}
     /** The engine's outcome (to the actor and every watcher): the scene plays it (`addMeals`, `addEscapes`, `addMatings`). */
     | {kind: "outcome"; act: Extract<ServerAct, {act: "outcome"}>; mine: boolean; /** PC-FEEL egg raids: the strike was a raid on a clutch. */ nest?: boolean}
     | {kind: "refused"; seq: number; line: string}
@@ -267,6 +267,8 @@ export type LiveTargets = {
     contest?: (rivalId: string, femaleId: string, result: ChallengeResult | null) => void;
     /** BITE (app DECISIONS 639): the nearest animal of a host kind of hers (`kinds`, the session's `hosts`) in a bite's reach, or null. */
     host?: (kinds: readonly string[]) => {id: string; name: string} | null;
+    /** SWAT (app DECISIONS 641): the nearest mosquito of these kinds (the session's `swatKinds`) in a person's reach, or null. */
+    mosquito?: (kinds: readonly string[]) => {id: string; name: string} | null;
     /** PC-FEEL (egg raids): the nearest clutch it may raid (`kinds` the server's egg kinds, `within` its search), where a nest is, and the parent's defence played. */
     nest?: (kinds: readonly string[], within?: number) => SteerNest | null;
     nestAt?: (broodId: string) => {x: number; z: number} | null;
@@ -281,6 +283,8 @@ export type LiveTargets = {
 
 /** BITE (app DECISIONS 639): one bite a gonotrophic cycle, as engine-live holds it: 3.5 Ark days (blood-meals.ts GONOTROPHIC_DAYS) of 14/365 real days each. */
 const BITE_COOLDOWN_MS = 3.5 * (14 / 365) * 86_400_000;
+/** SWAT (app DECISIONS 641): one swat a person an engine step, as engine-live holds it (`struck_this_step`): 1/96 Ark day, about 35 s. */
+const SWAT_STEP_MS = (14 / 365) * 86_400_000 / 96;
 
 export class LiveDriver implements ControlDriver {
     readonly kind = "live" as const;
@@ -291,7 +295,14 @@ export class LiveDriver implements ControlDriver {
     /** PC-FEEL steering item 2: the live hunt's autopilot (practice's `huntStep`), till it strikes, the prey goes, or it is called off. */
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
-    private readonly pending = new Map<number, "hunt" | "court" | "move" | "challenge" | "bite">();
+    private readonly pending = new Map<number, "hunt" | "court" | "move" | "challenge" | "bite" | "swat">();
+    /** SWAT (app DECISIONS 641): control-ok's `swat` (a person with swatting on) and the island's mosquito kinds. */
+    private swatter = false;
+    private swatKinds: readonly string[] = [];
+    /** SWAT: its last swat (ms): one an engine step. */
+    private swatAt = -Infinity;
+    /** SWAT: the steered mosquito flew off in its window: the refusal that follows is said by the flight, not "Not here". */
+    private swatFlew = false;
     /** BITE (app DECISIONS 639): control-ok's `bite` (a female bites; a male is told once that only females do) and her host kinds. */
     private biter: "female" | "male" | null = null;
     private hostKinds: readonly string[] = [];
@@ -308,7 +319,7 @@ export class LiveDriver implements ControlDriver {
     private readonly kindButtons: readonly KindButton[];
     /** Hunting allowed (the own answer's `hunting`; no flags given: allowed): Eat eggs is a strike too. */
     private readonly huntingOn: boolean;
-    private eggButtons: {kinds: number; young: boolean; contest: boolean; bite: boolean; buttons: readonly KindButton[]} | null = null;
+    private eggButtons: {kinds: number; young: boolean; contest: boolean; bite: boolean; swat: boolean; buttons: readonly KindButton[]} | null = null;
     /** PLAY: not grown yet (control-ok's `young`, the engine's life stage): Play shows for a kind whose young play. */
     private young = false;
     /**
@@ -319,8 +330,9 @@ export class LiveDriver implements ControlDriver {
         const kinds = this.net.eggKinds().length;
         const contest = this.contestOn && !this.young;
         const bite = this.biter === "female" && !this.young;
-        if (this.eggButtons?.kinds !== kinds || this.eggButtons.young !== this.young || this.eggButtons.contest !== contest || this.eggButtons.bite !== bite) {
-            this.eggButtons = {kinds, young: this.young, contest, bite, buttons: withBiteButton(withChallengeButton(withPlayFor(withEggButton(this.kindButtons, this.huntingOn && kinds > 0), this.animal.slug, this.young), contest), bite)};
+        const swat = this.swatter;
+        if (this.eggButtons?.kinds !== kinds || this.eggButtons.young !== this.young || this.eggButtons.contest !== contest || this.eggButtons.bite !== bite || this.eggButtons.swat !== swat) {
+            this.eggButtons = {kinds, young: this.young, contest, bite, swat, buttons: withSwatButton(withBiteButton(withChallengeButton(withPlayFor(withEggButton(this.kindButtons, this.huntingOn && kinds > 0), this.animal.slug, this.young), contest), bite), swat)};
         }
         return this.eggButtons.buttons;
     }
@@ -411,6 +423,9 @@ export class LiveDriver implements ControlDriver {
         this.biter = session.bite ?? null;
         this.hostKinds = session.hosts ?? [];
         if (this.biter === "male" && !toldMale) this.emit({kind: "line", line: HUD_WORDS.bite.onlyFemales});
+        // (SWAT: a person with swatting on swats the mosquitoes of the island's kinds.)
+        this.swatter = session.swat === true;
+        this.swatKinds = session.swatKinds ?? [];
         // (SENSES: what it senses, as the engine finds: the engine's switches, all off when the server sent none.)
         this.targets.senses?.(session.senses ?? {wind: false, trails: false, calls: false});
         this.emit({kind: "started", session});
@@ -420,8 +435,15 @@ export class LiveDriver implements ControlDriver {
         switch (act.act) {
             case "threat":
                 this.huntedAt = this.now();
-                this.emit({kind: "hunted", hunterIdx: act.hunterIdx});
+                this.emit({kind: "hunted", hunterIdx: act.hunterIdx, ...(act.swat ? {swat: true as const} : {})});
                 return;
+            case "flew": {
+                // (SWAT: the steered mosquito left contact inside her window. The swatter has its swat pending; she has none.)
+                const swatting = Array.from(this.pending.values()).includes("swat");
+                if (swatting) this.swatFlew = true;
+                this.emit({kind: "line", line: swatting ? HUD_WORDS.swat.itFlewOff : HUD_WORDS.swat.flewOff});
+                return;
+            }
             case "outcome": {
                 // (Decision 544: shown whenever it comes, after a not_now refusal for its seq too.)
                 if (act.seq !== undefined) this.pending.delete(act.seq);
@@ -455,6 +477,14 @@ export class LiveDriver implements ControlDriver {
             case "refusal":
                 this.raids.delete(act.seq);
                 if (this.pending.get(act.seq) === "bite") this.pending.delete(act.seq);
+                if (this.pending.get(act.seq) === "swat") {
+                    this.pending.delete(act.seq);
+                    // (She flew off: already said.)
+                    if (this.swatFlew) {
+                        this.swatFlew = false;
+                        return;
+                    }
+                }
                 if (this.challenging && this.challenging.seq === act.seq) {
                     this.challenging = null;
                     this.active = null;
@@ -573,6 +603,16 @@ export class LiveDriver implements ControlDriver {
             const seq = this.net.bite(gate.hostId);
             if (seq === null) return;
             this.pending.set(seq, "bite");
+        } else if (button.kind === "swat") {
+            // SWAT (app DECISIONS 641): a person's swat at the mosquito in reach; engine-live decides it (a steered one first
+            // gets her dodge window, the room's), and a hit kills her at the act's step (her 'swatted' event on every screen).
+            const gate = this.swatGate();
+            if ("why" in gate) return;
+            const seq = this.net.swat(gate.mosquitoId);
+            if (seq === null) return;
+            this.swatAt = nowMs;
+            this.swatFlew = false;
+            this.pending.set(seq, "swat");
         } else if (button.kind === "challenge") {
             // CHALLENGE (app DECISIONS 614): its kind's contest plays at once, here and on every watcher's screen (relayed
             // like Court's display); the rival squares up; the engine decides by the wild contest rule.
@@ -613,6 +653,13 @@ export class LiveDriver implements ControlDriver {
         if (this.now() - this.bitAt < BITE_COOLDOWN_MS) return {why: HUD_WORDS.greyed.fed};
         const host = this.targets.host?.(this.hostKinds) ?? null;
         return host ? {hostId: host.id, name: host.name} : {why: HUD_WORDS.greyed.noHost};
+    }
+
+    /** SWAT's gate: the mosquito in reach, or why not (busy, swatted this step, none near). */
+    private swatGate(): {mosquitoId: string; name: string} | {why: string} {
+        if (this.pending.size > 0 || this.challenging || this.courting || this.now() - this.swatAt < SWAT_STEP_MS) return {why: HUD_WORDS.refusal.not_now};
+        const m = this.targets.mosquito?.(this.swatKinds) ?? null;
+        return m ? {mosquitoId: m.id, name: m.name} : {why: HUD_WORDS.greyed.noMosquito};
     }
 
     /** CHALLENGE's gate: the rival and the female, or why not (busy, spent, out of season, none near). */
@@ -841,6 +888,11 @@ export class LiveDriver implements ControlDriver {
                 const why = waiting || this.courting ? HUD_WORDS.refusal.not_now : !this.targets.partner?.() ? HUD_WORDS.greyed.noPartner : null;
                 return {...base, enabled: why === null, why};
             }
+            if (b.kind === "swat") {
+                const gate = this.swatGate();
+                const why = "why" in gate ? gate.why : null;
+                return {...base, enabled: why === null, why};
+            }
             if (b.kind === "bite") {
                 const gate = this.biteGate();
                 const why = "why" in gate ? gate.why : null;
@@ -901,6 +953,11 @@ export class LiveDriver implements ControlDriver {
             const gate = this.biteGate();
             if (!("why" in gate)) return {tone: "hunt", text: HUD_WORDS.prompts.host(gate.name), glow: "bite"};
         }
+        // (SWAT: a mosquito in a person's reach.)
+        if (this.buttons.some((b) => b.kind === "swat")) {
+            const gate = this.swatGate();
+            if (!("why" in gate)) return {tone: "hunt", text: HUD_WORDS.prompts.mosquito(gate.name), glow: "swat"};
+        }
         // (CHALLENGE: a rival beside her squares up: hold ground (Challenge) or back off (walk away: nothing is sent).)
         if (this.buttons.some((b) => b.kind === "challenge")) {
             const gate = this.challengeGate();
@@ -954,6 +1011,7 @@ export class LiveDriver implements ControlDriver {
         if (act.kind === "hunt" && act.result === "caught" && act.ate === false) return HUD_WORDS.caughtSated;
         if (act.kind === "challenge") return outcomeLine({kind: "challenge", result: act.result as ChallengeResult, mine: true});
         if (act.kind === "bite") return HUD_WORDS.bite.mine;
+        if (act.kind === "swat") return act.result === "swatted" ? HUD_WORDS.swat.hit : HUD_WORDS.swat.missed;
         return act.kind === "hunt" ? outcomeLine({kind: "hunt", result: act.result as HuntResult}) : act.kind === "bond" ? outcomeLine({kind: "bond"}) : outcomeLine({kind: "move"});
     }
 
@@ -1107,10 +1165,12 @@ export class PlayerControl {
         else if (event.kind === "outcome" && event.act.kind === "challenge" && event.act.preyId === this.driver.animalId) this.say(outcomeLine({kind: "challenge", result: event.act.result as ChallengeResult, mine: false}));
         // (BITE: another player's mosquito bit this one: harmless, said.)
         else if (event.kind === "outcome" && event.act.kind === "bite" && event.act.preyId === this.driver.animalId) this.say(HUD_WORDS.bite.bitten);
+        // (SWAT: another player swatted at this mosquito: hit (she dies at the step) or missed.)
+        else if (event.kind === "outcome" && event.act.kind === "swat" && event.act.preyId === this.driver.animalId) this.say(event.act.result === "swatted" ? HUD_WORDS.swat.swattedYou : HUD_WORDS.swat.missedYou);
         else if (event.kind === "refused" || event.kind === "void") this.say(event.line);
         // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
         // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).
-        else if (event.kind === "hunted") this.say(HUD_WORDS.hunted);
+        else if (event.kind === "hunted") this.say(event.swat ? HUD_WORDS.swat.flyOff : HUD_WORDS.hunted);
         else if (event.kind === "line") this.say(event.line);
     }
 

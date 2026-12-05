@@ -24,7 +24,7 @@
  */
 
 import {createHash, createHmac, randomUUID} from "node:crypto";
-import type {BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import type {SwatAct, SwatRequest, BiteAct, BiteRequest, BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import {CHALLENGE_RESULTS, CONTEST_SYSTEMS, ENGINE_MOVES, HUNT_RESULTS, MAX_HOST_KINDS, REFUSAL_CODES, type ChallengeResult, type ContestSystemName, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
 import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
 import {ARK_ZONES, type ArkArea, type ArkZone} from "@/ark-scene/types";
@@ -71,7 +71,7 @@ export type EngineClientOptions = {
     log?: (line: string) => void;
 };
 
-type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move" | "/v1/challenge" | "/v1/bite";
+type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move" | "/v1/challenge" | "/v1/bite" | "/v1/swat";
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -131,7 +131,9 @@ function readCheck(b: Obj): SessionCheck | null {
     // (BITE's `bite` and a female's `hosts`: an older engine-live sends neither.)
     const bite = b.bite === "female" || b.bite === "male" ? b.bite : null;
     const hosts = bite === "female" && Array.isArray(b.hosts) ? b.hosts.filter(isId).slice(0, MAX_HOST_KINDS) : [];
-    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {}), ...(isObj(b.senses) ? {senses: {wind: b.senses.wind === true, trails: b.senses.trails === true, calls: b.senses.calls === true}} : {}), ...(bite ? {bite} : {}), ...(hosts.length ? {hosts} : {})};
+    // (SWAT's `swat` and its mosquito kinds: an older engine-live sends neither.)
+    const swatKinds = b.swat === true && Array.isArray(b.swatKinds) ? b.swatKinds.filter(isId).slice(0, MAX_HOST_KINDS) : [];
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {}), ...(isObj(b.senses) ? {senses: {wind: b.senses.wind === true, trails: b.senses.trails === true, calls: b.senses.calls === true}} : {}), ...(bite ? {bite} : {}), ...(hosts.length ? {hosts} : {}), ...(b.swat === true ? {swat: true as const, swatKinds} : {})};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
@@ -151,6 +153,12 @@ function readChallenge(b: Obj): {ok: true; act: ChallengeAct} | null {
     const a = b.act;
     if (!isObj(a) || !isId(a.id) || a.kind !== "challenge" || !(CHALLENGE_RESULTS as readonly unknown[]).includes(a.result) || !isId(a.rivalId) || !isId(a.femaleId) || !isNum(a.step) || !isNum(a.at)) return null;
     return {ok: true, act: {id: a.id, kind: "challenge", result: a.result as ChallengeResult, rivalId: a.rivalId, femaleId: a.femaleId, step: a.step, at: a.at}};
+}
+
+function readSwat(b: Obj): {ok: true; act: SwatAct} | null {
+    const a = b.act;
+    if (!isObj(a) || !isId(a.id) || a.kind !== "swat" || !isId(a.mosquitoId) || (a.result !== "swatted" && a.result !== "missed") || !isNum(a.step) || !isNum(a.at)) return null;
+    return {ok: true, act: {id: a.id, kind: "swat", mosquitoId: a.mosquitoId, result: a.result, step: a.step, at: a.at}};
 }
 
 function readBite(b: Obj): {ok: true; act: BiteAct} | null {
@@ -205,6 +213,10 @@ export class HttpEngine implements EngineClient {
 
     bite(request: BiteRequest): Promise<{ok: true; act: BiteAct} | EngineRefusal> {
         return this.post("/v1/bite", request, this.actWait(request), readBite, this.resendUntil(request));
+    }
+
+    swat(request: SwatRequest): Promise<{ok: true; act: SwatAct} | EngineRefusal> {
+        return this.post("/v1/swat", request, this.actWait(request), readSwat, this.resendUntil(request));
     }
 
     /** An act is sent again only before its `notAfter` (engine-live starts no put at or after it, live-intents §3.1). */

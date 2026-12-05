@@ -1509,7 +1509,8 @@
                 "court": "Cortejar",
                 "eggs": "Comer ovos",
                 "challenge": "Desafiar",
-                "bite": "Picar"
+                "bite": "Picar",
+                "swat": "Esmagar"
             },
             "buttons": {
                 "run": "Correr",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Nenhuma fêmea por perto",
                 "tooYoung": "Jovem demais para desafiar",
                 "noHost": "Nenhum hospedeiro ao alcance",
-                "fed": "Saciada: digere antes da próxima picada"
+                "fed": "Saciada: digere antes da próxima picada",
+                "noMosquito": "Nenhum mosquito ao alcance"
             },
             "huntOn": "Caçando: aperte de novo para cancelar",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Ovos por perto: aperte Caçar",
                 "eatEggs": "Ovos por perto: aperte Comer ovos",
                 "rival": "Um rival ({name}) se planta na sua frente: segure a posição (Desafiar) ou recue",
-                "host": "{name} ao alcance: aperte Picar"
+                "host": "{name} ao alcance: aperte Picar",
+                "mosquito": "{name} ao alcance: aperte Esmagar"
             },
             "nest": {
                 "going": "Indo atrás dos ovos: controle-o para assumir",
@@ -1667,7 +1670,16 @@
                     "standing": "Parado"
                 }
             },
-            "powerMoment": "Momento de poder: {power}"
+            "powerMoment": "Momento de poder: {power}",
+            "swat": {
+                "hit": "Esmagado",
+                "missed": "Errou: escapou",
+                "swattedYou": "Palmada: a mão foi mais rápida",
+                "missedYou": "Uma palmada falhou você",
+                "flyOff": "Voe! Vem uma mão",
+                "flewOff": "Escapou da mão",
+                "itFlewOff": "Voou antes de a mão cair"
+            }
         }
     },
     "talkPage": {

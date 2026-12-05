@@ -61,6 +61,10 @@ export type SessionCheck = CheckFacts & {
     bite?: "female" | "male";
     /** BITE: a female's host kinds (her kind's hosts and people), at most `MAX_HOST_KINDS`. Absent: none. */
     hosts?: string[];
+    /** SWAT (app DECISIONS 641): a steered person with swatting, blood_meals and player_hunting on gets Swat. Absent: no Swat. */
+    swat?: true;
+    /** SWAT: the mosquito kinds on its island (at most `MAX_HOST_KINDS`): Swat glows near one. */
+    swatKinds?: string[];
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
@@ -95,6 +99,15 @@ export type ChallengeAct = {id: string; kind: "challenge"; result: ChallengeResu
 export type BiteRequest = SessionEnvelope & {hostId: string; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "home"};
 export type BiteAct = {id: string; kind: "bite"; hostId: string; step: number; at: number};
 
+/**
+ * `/v1/swat` (app DECISIONS 641): a steered person's swat at a mosquito, decided whole by engine-live (the odds and one keyed
+ * draw): `missed`, or `swatted` (the tick kills her at the act's step, a real death every viewer's log says). `evidence`
+ * is the room's, as a bite's: `pose` a steered mosquito held in contact through her dodge window, `home` the person
+ * indoors on the town, else `disc`.
+ */
+export type SwatRequest = SessionEnvelope & {mosquitoId: string; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "home"};
+export type SwatAct = {id: string; kind: "swat"; mosquitoId: string; result: "swatted" | "missed"; step: number; at: number};
+
 export interface EngineClient {
     sessionCheck(request: SessionCheckRequest): Promise<SessionCheck | EngineRefusal>;
     hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal>;
@@ -102,6 +115,7 @@ export interface EngineClient {
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal>;
     challenge(request: ChallengeRequest): Promise<{ok: true; act: ChallengeAct} | EngineRefusal>;
     bite(request: BiteRequest): Promise<{ok: true; act: BiteAct} | EngineRefusal>;
+    swat(request: SwatRequest): Promise<{ok: true; act: SwatAct} | EngineRefusal>;
 }
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
@@ -113,5 +127,6 @@ export const noEngine: EngineClient = {
     bond: async () => NOT_NOW,
     move: async () => NOT_NOW,
     challenge: async () => NOT_NOW,
-    bite: async () => NOT_NOW
+    bite: async () => NOT_NOW,
+    swat: async () => NOT_NOW
 };

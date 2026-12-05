@@ -1509,7 +1509,8 @@
                 "court": "Baltsen",
                 "eggs": "Eieren eten",
                 "challenge": "Uitdagen",
-                "bite": "Steken"
+                "bite": "Steken",
+                "swat": "Meppen"
             },
             "buttons": {
                 "run": "Rennen",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Geen vrouwtje in de buurt",
                 "tooYoung": "Te jong om uit te dagen",
                 "noHost": "Geen gastheer binnen bereik",
-                "fed": "Verzadigd: ze verteert eerst voor de volgende steek"
+                "fed": "Verzadigd: ze verteert eerst voor de volgende steek",
+                "noMosquito": "Geen mug binnen bereik"
             },
             "huntOn": "Jagen bezig: druk nogmaals om af te breken",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Eieren in de buurt: druk op Jagen",
                 "eatEggs": "Eieren in de buurt: druk op Eieren eten",
                 "rival": "Een rivaal, {name}, zet zich schrap: Standhouden (Uitdagen) of Terugtrekken",
-                "host": "{name} binnen bereik: druk op Steken"
+                "host": "{name} binnen bereik: druk op Steken",
+                "mosquito": "{name} binnen bereik: druk op Meppen"
             },
             "nest": {
                 "going": "Hij gaat op de eieren af: bestuur hem om het over te nemen",
@@ -1667,7 +1670,16 @@
                     "standing": "Staat"
                 }
             },
-            "powerMoment": "Krachtmoment: {power}"
+            "powerMoment": "Krachtmoment: {power}",
+            "swat": {
+                "hit": "Raak",
+                "missed": "Mis: hij ontsnapte",
+                "swattedYou": "Gemept: de hand was sneller",
+                "missedYou": "Een mep miste je",
+                "flyOff": "Vlieg weg! Er komt een hand",
+                "flewOff": "De hand ontweken",
+                "itFlewOff": "Hij vloog weg voordat de hand neerkwam"
+            }
         }
     },
     "talkPage": {

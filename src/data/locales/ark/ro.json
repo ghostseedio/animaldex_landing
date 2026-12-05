@@ -1509,7 +1509,8 @@
                 "court": "Curtează",
                 "eggs": "Mănâncă ouă",
                 "challenge": "Provoacă",
-                "bite": "Înțeapă"
+                "bite": "Înțeapă",
+                "swat": "Plesnește"
             },
             "buttons": {
                 "run": "Aleargă",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Nicio femelă în apropiere",
                 "tooYoung": "Prea tânăr ca să provoace",
                 "noHost": "Nicio gazdă în apropiere",
-                "fed": "Sătulă: digeră înainte de următoarea înțepătură"
+                "fed": "Sătulă: digeră înainte de următoarea înțepătură",
+                "noMosquito": "Niciun țânțar în apropiere"
             },
             "huntOn": "Vânătoare în curs: apasă din nou ca s-o oprești",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Ouă în apropiere: apasă Vânează",
                 "eatEggs": "Ouă în apropiere: apasă Mănâncă ouă",
                 "rival": "Un rival ({name}) i se pune în față: ține-ți poziția (Provoacă) sau dă-te înapoi",
-                "host": "{name} la îndemână: apasă Înțeapă"
+                "host": "{name} la îndemână: apasă Înțeapă",
+                "mosquito": "{name} la îndemână: apasă Plesnește"
             },
             "nest": {
                 "going": "Se duce spre ouă: preia controlul",
@@ -1667,7 +1670,16 @@
                     "standing": "În picioare"
                 }
             },
-            "powerMoment": "Moment de putere: {power}"
+            "powerMoment": "Moment de putere: {power}",
+            "swat": {
+                "hit": "Nimerit",
+                "missed": "Ratat: a scăpat",
+                "swattedYou": "Palmă: mâna a fost mai rapidă",
+                "missedYou": "O palmă te-a ratat",
+                "flyOff": "Zboară! Vine o mână",
+                "flewOff": "Ai scăpat de mână",
+                "itFlewOff": "A zburat înainte să cadă mâna"
+            }
         }
     },
     "talkPage": {

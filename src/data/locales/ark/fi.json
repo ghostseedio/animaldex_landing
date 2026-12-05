@@ -1509,7 +1509,8 @@
                 "court": "Kosiskele",
                 "eggs": "Syö munia",
                 "challenge": "Haasta",
-                "bite": "Pistä"
+                "bite": "Pistä",
+                "swat": "Läimäise"
             },
             "buttons": {
                 "run": "Juokse",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Ei naarasta lähellä",
                 "tooYoung": "Liian nuori haastamaan",
                 "noHost": "Ei isäntää ulottuvilla",
-                "fed": "Kylläinen: se sulattaa ennen seuraavaa pistoa"
+                "fed": "Kylläinen: se sulattaa ennen seuraavaa pistoa",
+                "noMosquito": "Ei hyttystä ulottuvilla"
             },
             "huntOn": "Saalistus käynnissä: peru painamalla uudelleen",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Munia lähellä: paina Saalista",
                 "eatEggs": "Munia lähellä: paina Syö munia",
                 "rival": "Kilpailija ({name}) asettuu vastakkain: Pidä pintasi (Haasta) tai Peräänny",
-                "host": "Ulottuvilla: {name}. Paina Pistä"
+                "host": "Ulottuvilla: {name}. Paina Pistä",
+                "mosquito": "Ulottuvilla: {name}. Paina Läimäise"
             },
             "nest": {
                 "going": "Se menee munien luo: ohjaa ottaaksesi vallan",
@@ -1667,7 +1670,16 @@
                     "standing": "Seisoo"
                 }
             },
-            "powerMoment": "Voimahetki: {power}"
+            "powerMoment": "Voimahetki: {power}",
+            "swat": {
+                "hit": "Osuit",
+                "missed": "Ohi: se pääsi karkuun",
+                "swattedYou": "Läimäisty: käsi oli nopeampi",
+                "missedYou": "Läimäys meni ohi",
+                "flyOff": "Lennä pois! Käsi tulee",
+                "flewOff": "Pääsit käden alta",
+                "itFlewOff": "Se lensi pois ennen kuin käsi osui"
+            }
         }
     },
     "talkPage": {

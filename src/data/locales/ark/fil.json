@@ -1509,7 +1509,8 @@
                 "court": "Manligaw",
                 "eggs": "Kumain ng itlog",
                 "challenge": "Hamunin",
-                "bite": "Kagat"
+                "bite": "Kagat",
+                "swat": "Hampas"
             },
             "buttons": {
                 "run": "Takbo",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Walang babae sa malapit",
                 "tooYoung": "Masyado pang bata para humamon",
                 "noHost": "Walang host na maaabot",
-                "fed": "Busog: tinutunaw muna niya bago ang susunod na kagat"
+                "fed": "Busog: tinutunaw muna niya bago ang susunod na kagat",
+                "noMosquito": "Walang lamok na maaabot"
             },
             "huntOn": "Nangangaso: pindutin ulit para itigil",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "May itlog sa malapit: pindutin ang Manghuli",
                 "eatEggs": "May itlog sa malapit: pindutin ang Kumain ng itlog",
                 "rival": "Humaharap ang karibal na {name}: Manindigan (Hamunin) o Umatras",
-                "host": "{name} sa abot: pindutin ang Kagat"
+                "host": "{name} sa abot: pindutin ang Kagat",
+                "mosquito": "{name} sa abot: pindutin ang Hampas"
             },
             "nest": {
                 "going": "Papunta sa mga itlog: ikaw na ang magpatakbo",
@@ -1667,7 +1670,16 @@
                     "standing": "Nakatayo"
                 }
             },
-            "powerMoment": "Sandali ng lakas: {power}"
+            "powerMoment": "Sandali ng lakas: {power}",
+            "swat": {
+                "hit": "Natamaan mo",
+                "missed": "Mintis: nakatakas",
+                "swattedYou": "Nahampas: mas mabilis ang kamay",
+                "missedYou": "Nagmintis ang hampas sa iyo",
+                "flyOff": "Lumipad! May kamay na paparating",
+                "flewOff": "Nakaiwas sa kamay",
+                "itFlewOff": "Lumipad bago tumama ang kamay"
+            }
         }
     },
     "talkPage": {

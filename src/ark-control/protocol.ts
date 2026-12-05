@@ -419,7 +419,10 @@ export type RefusalCode = (typeof REFUSAL_CODES)[number];
 export const VOID_REASONS = ["off", "late", "hunter_gone", "prey_gone", "island_changed", "hunter_fed", "too_few"] as const;
 export type VoidReason = (typeof VOID_REASONS)[number];
 
-export const ACT_KINDS = ["hunt", "bond", "move", "challenge", "bite"] as const;
+export const ACT_KINDS = ["hunt", "bond", "move", "challenge", "bite", "swat"] as const;
+/** SWAT (app DECISIONS 641): a swat's result, the engine's (one keyed draw at the wild swat's odds). */
+export const SWAT_RESULTS = ["swatted", "missed"] as const;
+export type SwatResult = (typeof SWAT_RESULTS)[number];
 /** BITE (app DECISIONS 639): a female's host kinds in `control-ok` (36-character ids: inside a text frame). */
 export const MAX_HOST_KINDS = 16;
 /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its result, the engine's (the wild contest rule). */
@@ -469,6 +472,8 @@ export type ClientAct =
     | {t: "act"; act: "challenge"; seq: number; rivalId: string; femaleId: string}
     /** BITE (app DECISIONS 639): a steered female mosquito bites a host in reach (engine-live decides; harmless to the host). */
     | {t: "act"; act: "bite"; seq: number; hostId: string}
+    /** SWAT (app DECISIONS 641): a steered person swats a mosquito in reach (engine-live decides; a steered one first gets her dodge window). */
+    | {t: "act"; act: "swat"; seq: number; mosquitoId: string}
     | {t: "act"; act: "consent"; offerId: string; accept: boolean}
     | {t: "act"; act: "move"; seq: number; move: EngineMove}
     | {t: "act"; act: "narrate"; seq: number; recipe: NarrateRecipe}
@@ -484,7 +489,10 @@ export type TextToServer =
 
 /** The act channel, server → client. */
 export type ServerAct =
-    | {t: "act"; act: "threat"; hunterIdx: number}
+    /** A steered prey is warned of a hunter in contact (§8.5); `swat`: it is a person's hand coming at a steered mosquito ("Fly off!"). */
+    | {t: "act"; act: "threat"; hunterIdx: number; swat?: true}
+    /** SWAT: the steered mosquito left contact inside her dodge window: to her and to the swatter (whose press is then refused `not_here`). */
+    | {t: "act"; act: "flew"; swatterIdx: number; mosquitoIdx: number}
     | {
           t: "act";
           act: "outcome";
@@ -492,8 +500,8 @@ export type ServerAct =
           seq?: number;
           actId: string;
           kind: ActKind;
-          /** A hunt's result; `bond` for a bond; `made` for a move; `won` or `lost` for a challenge (the actor's); `bit` for a bite (`preyId` the host). */
-          result: HuntResult | "bond" | "made" | ChallengeResult | "bit";
+          /** A hunt's result; `bond` for a bond; `made` for a move; `won` or `lost` for a challenge (the actor's); `bit` for a bite (`preyId` the host); `swatted` or `missed` for a swat (`preyId` the mosquito). */
+          result: HuntResult | "bond" | "made" | ChallengeResult | "bit" | SwatResult;
           hunterIdx: number;
           preyIdx?: number;
           preyId?: string;
@@ -517,7 +525,7 @@ export type TextToClient =
     | {t: "joined"; idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean}
     | {t: "left"; idx: number}
     | {t: "presence"; idx: number; label: string; named: boolean}
-    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number; /** PC-FEEL: the server knows its hunger (a hunter's check and the Ark day): METER's HUNGRY flag is then its Fed, set or clear. Absent: not known (no "not hungry" claim). */ hunger?: true; /** Lane SURFACES: its energy over its day at the start (`lib/ark-day-energy.ts`, from its sleep and its kind's activity). Absent: not known. */ energy?: ArkEnergy; /** PLAY (ARK-FOOD 12-04): not grown yet (the session check's `young`): Play shows for a kind whose young play. Absent: grown or not known. */ young?: true; /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's males contest for females (engine-live's mating system), Court on. Absent: no Challenge. */ contest?: ContestSystemName; /** BITE (app DECISIONS 639): its kind takes blood: a `female` gets Bite, a `male` is told only females bite. Absent: neither. */ bite?: "female" | "male"; /** BITE: a female's host kinds (at most `MAX_HOST_KINDS`): Bite glows near one. */ hosts?: string[]; /** SENSES (owner 12-04): the engine's sense switches as engine-live reads them (voyage_config wind_scent, scent_trails, long_calls), so the page senses as the engine finds. Absent: all off. */ senses?: SenseSwitches}
+    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number; /** PC-FEEL: the server knows its hunger (a hunter's check and the Ark day): METER's HUNGRY flag is then its Fed, set or clear. Absent: not known (no "not hungry" claim). */ hunger?: true; /** Lane SURFACES: its energy over its day at the start (`lib/ark-day-energy.ts`, from its sleep and its kind's activity). Absent: not known. */ energy?: ArkEnergy; /** PLAY (ARK-FOOD 12-04): not grown yet (the session check's `young`): Play shows for a kind whose young play. Absent: grown or not known. */ young?: true; /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's males contest for females (engine-live's mating system), Court on. Absent: no Challenge. */ contest?: ContestSystemName; /** BITE (app DECISIONS 639): its kind takes blood: a `female` gets Bite, a `male` is told only females bite. Absent: neither. */ bite?: "female" | "male"; /** BITE: a female's host kinds (at most `MAX_HOST_KINDS`): Bite glows near one. */ hosts?: string[]; /** SWAT (app DECISIONS 641): a person with swatting on gets Swat. Absent: no Swat. */ swat?: true; /** SWAT: the mosquito kinds on its island (at most `MAX_HOST_KINDS`): Swat glows near one. */ swatKinds?: string[]; /** SENSES (owner 12-04): the engine's sense switches as engine-live reads them (voyage_config wind_scent, scent_trails, long_calls), so the page senses as the engine finds. Absent: all off. */ senses?: SenseSwitches}
     | {t: "control-denied"; reason: ControlDeniedReason}
     | {t: "released"; reason: ReleaseReason}
     | {t: "notice"; key: NoticeKey}
@@ -596,6 +604,8 @@ function readClientAct(m: Obj): ClientAct | null {
             return isSeq(m.seq) && isUuid(m.rivalId) && isUuid(m.femaleId) && m.rivalId !== m.femaleId ? {t: "act", act: "challenge", seq: m.seq, rivalId: m.rivalId, femaleId: m.femaleId} : null;
         case "bite":
             return isSeq(m.seq) && isUuid(m.hostId) ? {t: "act", act: "bite", seq: m.seq, hostId: m.hostId} : null;
+        case "swat":
+            return isSeq(m.seq) && isUuid(m.mosquitoId) ? {t: "act", act: "swat", seq: m.seq, mosquitoId: m.mosquitoId} : null;
         case "consent":
             return isUuid(m.offerId) && typeof m.accept === "boolean" ? {t: "act", act: "consent", offerId: m.offerId, accept: m.accept} : null;
         case "move":
@@ -655,17 +665,25 @@ function hostsField(v: unknown[]): {hosts?: string[]} {
     return hosts.length ? {hosts} : {};
 }
 
+/** SWAT: the island's mosquito kinds, uuids only, at most `MAX_HOST_KINDS`; none: no field. */
+function swatKindsField(v: unknown[]): {swatKinds?: string[]} {
+    const swatKinds = v.filter(isUuid).slice(0, MAX_HOST_KINDS);
+    return swatKinds.length ? {swatKinds} : {};
+}
+
 const isLabel = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= LABEL_CHARS;
 
 function readServerAct(m: Obj): ServerAct | null {
     switch (m.act) {
         case "threat":
-            return isIdx(m.hunterIdx) ? {t: "act", act: "threat", hunterIdx: m.hunterIdx} : null;
+            return isIdx(m.hunterIdx) ? {t: "act", act: "threat", hunterIdx: m.hunterIdx, ...(m.swat === true ? {swat: true as const} : {})} : null;
+        case "flew":
+            return isIdx(m.swatterIdx) && isIdx(m.mosquitoIdx) ? {t: "act", act: "flew", swatterIdx: m.swatterIdx, mosquitoIdx: m.mosquitoIdx} : null;
         case "outcome": {
             if (!isUuid(m.actId) || !oneOf(ACT_KINDS, m.kind) || !isIdx(m.hunterIdx) || !isFiniteNum(m.at)) return null;
-            const resultOk = m.kind === "hunt" ? oneOf(HUNT_RESULTS, m.result) : m.kind === "bond" ? m.result === "bond" : m.kind === "challenge" ? oneOf(CHALLENGE_RESULTS, m.result) : m.kind === "bite" ? m.result === "bit" : m.result === "made";
+            const resultOk = m.kind === "hunt" ? oneOf(HUNT_RESULTS, m.result) : m.kind === "bond" ? m.result === "bond" : m.kind === "challenge" ? oneOf(CHALLENGE_RESULTS, m.result) : m.kind === "bite" ? m.result === "bit" : m.kind === "swat" ? oneOf(SWAT_RESULTS, m.result) : m.result === "made";
             if (!resultOk) return null;
-            const out: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: m.actId, kind: m.kind, result: m.result as HuntResult | "bond" | "made" | ChallengeResult | "bit", hunterIdx: m.hunterIdx, at: m.at};
+            const out: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: m.actId, kind: m.kind, result: m.result as HuntResult | "bond" | "made" | ChallengeResult | "bit" | SwatResult, hunterIdx: m.hunterIdx, at: m.at};
             if (m.femaleId !== undefined) {
                 if (m.kind !== "challenge" || !isUuid(m.femaleId)) return null;
                 out.femaleId = m.femaleId;
@@ -728,7 +746,7 @@ export function parseServerText(text: unknown): TextToClient | null {
             const isRangeAt = (v: unknown): v is {x: number; z: number} => typeof v === "object" && v !== null && isFiniteNum((v as {x: unknown}).x) && isFiniteNum((v as {z: unknown}).z);
             const start = readStartPose(m.start);
             return isUuid(m.sessionId) && typeof m.resumeToken === "string" && TOKEN.test(m.resumeToken) && isIdx(m.idx) && isUuid(m.animalId) && typeof m.slug === "string" && m.slug.length <= 120 && start && isFiniteNum(m.sessionLeft) && isFiniteNum(m.dayLeft) && isFiniteNum(m.stamina)
-                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {}), ...(typeof m.searchM === "number" && Number.isFinite(m.searchM) && m.searchM > 0 && m.searchM <= 2000 ? {searchM: m.searchM} : {}), ...(m.hunger === true ? {hunger: true as const} : {}), ...(isArkEnergy(m.energy) ? {energy: {value: m.energy.value, awake: m.energy.awake, since: m.energy.since}} : {}), ...(m.young === true ? {young: true as const} : {}), ...(oneOf(CONTEST_SYSTEMS, m.contest) ? {contest: m.contest} : {}), ...(m.senses && typeof m.senses === "object" ? {senses: senseSwitchesOf(m.senses as Record<string, unknown>)} : {}), ...(m.bite === "female" || m.bite === "male" ? {bite: m.bite} : {}), ...(m.bite === "female" && Array.isArray(m.hosts) ? hostsField(m.hosts) : {})}
+                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {}), ...(typeof m.searchM === "number" && Number.isFinite(m.searchM) && m.searchM > 0 && m.searchM <= 2000 ? {searchM: m.searchM} : {}), ...(m.hunger === true ? {hunger: true as const} : {}), ...(isArkEnergy(m.energy) ? {energy: {value: m.energy.value, awake: m.energy.awake, since: m.energy.since}} : {}), ...(m.young === true ? {young: true as const} : {}), ...(oneOf(CONTEST_SYSTEMS, m.contest) ? {contest: m.contest} : {}), ...(m.senses && typeof m.senses === "object" ? {senses: senseSwitchesOf(m.senses as Record<string, unknown>)} : {}), ...(m.bite === "female" || m.bite === "male" ? {bite: m.bite} : {}), ...(m.bite === "female" && Array.isArray(m.hosts) ? hostsField(m.hosts) : {}), ...(m.swat === true ? {swat: true as const, ...(Array.isArray(m.swatKinds) ? swatKindsField(m.swatKinds) : {})} : {})}
                 : null;
         }
         case "control-denied":

@@ -1509,7 +1509,8 @@
                 "court": "Kurtiser",
                 "eggs": "Spis æg",
                 "challenge": "Udfordr",
-                "bite": "Stik"
+                "bite": "Stik",
+                "swat": "Smæk"
             },
             "buttons": {
                 "run": "Løb",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Ingen hun i nærheden",
                 "tooYoung": "For ung til at udfordre",
                 "noHost": "Ingen vært inden for rækkevidde",
-                "fed": "Mæt: hun fordøjer før næste stik"
+                "fed": "Mæt: hun fordøjer før næste stik",
+                "noMosquito": "Ingen myg inden for rækkevidde"
             },
             "huntOn": "Jagt i gang: tryk igen for at afbryde",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Æg i nærheden: tryk på Jag",
                 "eatEggs": "Æg i nærheden: tryk på Spis æg",
                 "rival": "En rival, {name}, gør sig klar: Stå fast (Udfordr) eller Træk dig tilbage",
-                "host": "{name} inden for rækkevidde: tryk på Stik"
+                "host": "{name} inden for rækkevidde: tryk på Stik",
+                "mosquito": "{name} inden for rækkevidde: tryk på Smæk"
             },
             "nest": {
                 "going": "Den går efter æggene: styr for at tage over",
@@ -1667,7 +1670,16 @@
                     "standing": "Står"
                 }
             },
-            "powerMoment": "Kraftøjeblik: {power}"
+            "powerMoment": "Kraftøjeblik: {power}",
+            "swat": {
+                "hit": "Ramt",
+                "missed": "Forbi: den slap væk",
+                "swattedYou": "Smækket: hånden var for hurtig",
+                "missedYou": "Et smæk ramte forbi dig",
+                "flyOff": "Flyv væk! En hånd kommer",
+                "flewOff": "Undslap hånden",
+                "itFlewOff": "Den fløj væk før hånden ramte"
+            }
         }
     },
     "talkPage": {

@@ -86,6 +86,8 @@ export type SceneForControl = {
     livePlay?: (id: string, partnerId: string) => void;
     /** CHALLENGE (app DECISIONS 614): its rival and the female, and the contest played (`ArkSceneHandle`). */
     liveHost?: (id: string, kinds: readonly string[]) => {id: string; name: string} | null;
+    /** SWAT (app DECISIONS 641): the nearest mosquito of these kinds in a person's reach. */
+    liveMosquito?: (id: string, kinds: readonly string[]) => {id: string; name: string} | null;
     liveRival?: (id: string) => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
     liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
     /** PC-FEEL (owner 12-04): Court pressed: `by` displays to its partner (none given: the one near), a rival near squares up. */
@@ -268,6 +270,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             play: (partnerId) => scene.livePlay?.(id, partnerId),
             rival: () => scene.liveRival?.(id) ?? null,
             host: (kinds) => scene.liveHost?.(id, kinds) ?? null,
+            mosquito: (kinds) => scene.liveMosquito?.(id, kinds) ?? null,
             contest: (rivalId, femaleId, result) => scene.liveContest?.(id, rivalId, femaleId, result),
             court: () => {
                 const partner = scene.liveCourt?.(id) ?? null;

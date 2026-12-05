@@ -1509,7 +1509,8 @@
                 "court": "Courtiser",
                 "eggs": "Manger les œufs",
                 "challenge": "Défier",
-                "bite": "Piquer"
+                "bite": "Piquer",
+                "swat": "Écraser"
             },
             "buttons": {
                 "run": "Courir",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Aucune femelle à proximité",
                 "tooYoung": "Trop jeune pour défier",
                 "noHost": "Aucun hôte à portée",
-                "fed": "Repue : elle digère avant la prochaine piqûre"
+                "fed": "Repue : elle digère avant la prochaine piqûre",
+                "noMosquito": "Aucun moustique à portée"
             },
             "huntOn": "Chasse en cours : appuyez à nouveau pour l'annuler",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Œufs à proximité : appuyez sur Chasser",
                 "eatEggs": "Œufs à proximité : appuyez sur Manger les œufs",
                 "rival": "Un rival ({name}) vous fait face : tenez bon (Défier) ou reculez",
-                "host": "{name} à portée : appuyez sur Piquer"
+                "host": "{name} à portée : appuyez sur Piquer",
+                "mosquito": "{name} à portée : appuyez sur Écraser"
             },
             "nest": {
                 "going": "Il va vers les œufs : prenez le contrôle",
@@ -1667,7 +1670,16 @@
                     "standing": "Debout"
                 }
             },
-            "powerMoment": "Moment de pouvoir : {power}"
+            "powerMoment": "Moment de pouvoir : {power}",
+            "swat": {
+                "hit": "Écrasé",
+                "missed": "Raté : il s'est échappé",
+                "swattedYou": "Une tape : la main a été plus rapide",
+                "missedYou": "Une tape t'a manqué",
+                "flyOff": "Envole-toi ! Une main arrive",
+                "flewOff": "Tu as esquivé la main",
+                "itFlewOff": "Il s'est envolé avant que la main tombe"
+            }
         }
     },
     "talkPage": {

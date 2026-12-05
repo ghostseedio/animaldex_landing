@@ -260,18 +260,30 @@ export function courtsOf(slug: string): boolean {
     });
 }
 
-export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"} | {kind: "eggs"} | {kind: "challenge"} | {kind: "bite"};
+export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"} | {kind: "eggs"} | {kind: "challenge"} | {kind: "bite"} | {kind: "swat"};
 
 /**
  * BITE (app DECISIONS 639): a steered female of a blood-feeding kind (the session check's `bite: "female"`) gets Bite,
  * last; at `BUTTONS_MOST`, in place of its last behaviour. A male gets none (the HUD says only females bite).
  */
 export function withBiteButton(buttons: readonly KindButton[], on: boolean): readonly KindButton[] {
-    if (!on || buttons.some((b) => b.kind === "bite")) return buttons;
+    return withLastButton(buttons, on, "bite");
+}
+
+/**
+ * SWAT (app DECISIONS 641): a steered person with swatting on (the session check's `swat`) gets Swat, last; at
+ * `BUTTONS_MOST`, in place of its last behaviour.
+ */
+export function withSwatButton(buttons: readonly KindButton[], on: boolean): readonly KindButton[] {
+    return withLastButton(buttons, on, "swat");
+}
+
+function withLastButton(buttons: readonly KindButton[], on: boolean, kind: "bite" | "swat"): readonly KindButton[] {
+    if (!on || buttons.some((b) => b.kind === kind)) return buttons;
     const behaviours = buttons.filter((b) => b.kind === "behaviour");
     const others = buttons.filter((b) => b.kind !== "behaviour");
     const keep = behaviours.slice(0, Math.max(0, Math.min(behaviours.length, BUTTONS_MOST - others.length - 1)));
-    return [...keep, ...others, {kind: "bite"}];
+    return [...keep, ...others, {kind}];
 }
 
 /**

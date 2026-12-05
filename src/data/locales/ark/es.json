@@ -1509,7 +1509,8 @@
                 "court": "Cortejar",
                 "eggs": "Comer huevos",
                 "challenge": "Desafiar",
-                "bite": "Picar"
+                "bite": "Picar",
+                "swat": "Aplastar"
             },
             "buttons": {
                 "run": "Correr",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Ninguna hembra cerca",
                 "tooYoung": "Demasiado joven para desafiar",
                 "noHost": "Ningún huésped al alcance",
-                "fed": "Saciada: digiere antes de la próxima picadura"
+                "fed": "Saciada: digiere antes de la próxima picadura",
+                "noMosquito": "Ningún mosquito al alcance"
             },
             "huntOn": "Cazando: pulsa de nuevo para cancelarlo",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Huevos cerca: pulsa Cazar",
                 "eatEggs": "Huevos cerca: pulsa Comer huevos",
                 "rival": "Un rival ({name}) se te planta: mantén tu posición (Desafiar) o retrocede",
-                "host": "{name} a tu alcance: pulsa Picar"
+                "host": "{name} a tu alcance: pulsa Picar",
+                "mosquito": "{name} a tu alcance: pulsa Aplastar"
             },
             "nest": {
                 "going": "Va hacia los huevos: dirígelo para tomar el mando",
@@ -1667,7 +1670,16 @@
                     "standing": "De pie"
                 }
             },
-            "powerMoment": "Momento de poder: {power}"
+            "powerMoment": "Momento de poder: {power}",
+            "swat": {
+                "hit": "Lo aplastaste",
+                "missed": "Fallaste: se escapó",
+                "swattedYou": "Manotazo: la mano fue más rápida",
+                "missedYou": "Un manotazo te falló",
+                "flyOff": "¡Vuela! Viene una mano",
+                "flewOff": "Esquivaste la mano",
+                "itFlewOff": "Voló antes de que cayera la mano"
+            }
         }
     },
     "talkPage": {

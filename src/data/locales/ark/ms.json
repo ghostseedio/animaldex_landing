@@ -1509,7 +1509,8 @@
                 "court": "Pikat",
                 "eggs": "Makan telur",
                 "challenge": "Cabar",
-                "bite": "Gigit"
+                "bite": "Gigit",
+                "swat": "Tepuk"
             },
             "buttons": {
                 "run": "Lari",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Tiada betina berdekatan",
                 "tooYoung": "Terlalu muda untuk mencabar",
                 "noHost": "Tiada perumah dalam jangkauan",
-                "fed": "Kenyang: ia mencerna sebelum gigitan seterusnya"
+                "fed": "Kenyang: ia mencerna sebelum gigitan seterusnya",
+                "noMosquito": "Tiada nyamuk dalam jangkauan"
             },
             "huntOn": "Memburu: tekan lagi untuk membatalkan",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Telur berdekatan: tekan Buru",
                 "eatEggs": "Telur berdekatan: tekan Makan telur",
                 "rival": "{name} pesaing bersedia menyerang: Bertahan (Cabar) atau Berundur",
-                "host": "{name} dalam jangkauan: tekan Gigit"
+                "host": "{name} dalam jangkauan: tekan Gigit",
+                "mosquito": "{name} dalam jangkauan: tekan Tepuk"
             },
             "nest": {
                 "going": "Menuju telur: kemudi untuk mengambil alih",
@@ -1667,7 +1670,16 @@
                     "standing": "Berdiri"
                 }
             },
-            "powerMoment": "Detik kuasa: {power}"
+            "powerMoment": "Detik kuasa: {power}",
+            "swat": {
+                "hit": "Kena",
+                "missed": "Terlepas: ia melarikan diri",
+                "swattedYou": "Ditepuk: tangan lebih pantas",
+                "missedYou": "Tepukan tersasar daripadamu",
+                "flyOff": "Terbang! Ada tangan datang",
+                "flewOff": "Terlepas daripada tangan",
+                "itFlewOff": "Ia terbang sebelum tangan mendarat"
+            }
         }
     },
     "talkPage": {

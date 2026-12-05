@@ -84,7 +84,7 @@ test("chase: the strike at a controlled prey carries the run's lead, both speeds
 
 test("chase: the prey's player is told a hunter is on it (the threat), so the escape is theirs to run", () => {
     assert.match(HUD_WORDS.hunted, /run/);
-    assert.match(readFileSync(new URL("../ark-scene/control/index.ts", import.meta.url), "utf8"), /event\.kind === "hunted"\) this\.say\(HUD_WORDS\.hunted\)/);
+    assert.match(readFileSync(new URL("../ark-scene/control/index.ts", import.meta.url), "utf8"), /event\.kind === "hunted"\) this\.say\(event\.swat \? HUD_WORDS\.swat\.flyOff : HUD_WORDS\.hunted\)/, "(SWAT: a hand at a steered mosquito says Fly off instead)");
 });
 
 test("chase: PvP's switch comes from engine-live's session check (absent: off); the room's own option still decides where given", async () => {

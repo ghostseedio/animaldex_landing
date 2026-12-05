@@ -1509,7 +1509,8 @@
                 "court": "Dvoriť sa",
                 "eggs": "Zjesť vajcia",
                 "challenge": "Vyzvať",
-                "bite": "Štípnuť"
+                "bite": "Štípnuť",
+                "swat": "Plesknúť"
             },
             "buttons": {
                 "run": "Bežať",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Nablízku nie je samica",
                 "tooYoung": "Príliš mladé na vyzvanie",
                 "noHost": "Žiadny hostiteľ v dosahu",
-                "fed": "Nasýtená: trávi pred ďalším štípnutím"
+                "fed": "Nasýtená: trávi pred ďalším štípnutím",
+                "noMosquito": "Žiadny komár v dosahu"
             },
             "huntOn": "Lov prebieha: stlačte znova a zrušíte ho",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Vajcia nablízku: stlačte „Loviť“",
                 "eatEggs": "Vajcia nablízku: stlačte „Zjesť vajcia“",
                 "rival": "Sok {name} sa stavia do pozície: vytrvajte („Vyzvať“) alebo ustúpte",
-                "host": "{name} v dosahu: stlačte „Štípnuť“"
+                "host": "{name} v dosahu: stlačte „Štípnuť“",
+                "mosquito": "{name} v dosahu: stlačte „Plesknúť“"
             },
             "nest": {
                 "going": "Mieri k vajciam: prevezmite riadenie",
@@ -1667,7 +1670,16 @@
                     "standing": "Stojí"
                 }
             },
-            "powerMoment": "Chvíľa sily: {power}"
+            "powerMoment": "Chvíľa sily: {power}",
+            "swat": {
+                "hit": "Trafený",
+                "missed": "Vedľa: uletel",
+                "swattedYou": "Plesknutie: ruka bola rýchlejšia",
+                "missedYou": "Plesknutie ťa minulo",
+                "flyOff": "Odleť! Blíži sa ruka",
+                "flewOff": "Únik pred rukou",
+                "itFlewOff": "Odletel skôr, ako ruka dopadla"
+            }
         }
     },
     "talkPage": {

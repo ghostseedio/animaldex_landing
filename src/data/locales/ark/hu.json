@@ -1509,7 +1509,8 @@
                 "court": "Udvarlás",
                 "eggs": "Tojásevés",
                 "challenge": "Kihívás",
-                "bite": "Csípés"
+                "bite": "Csípés",
+                "swat": "Lecsapás"
             },
             "buttons": {
                 "run": "Futás",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Nincs a közelben nőstény",
                 "tooYoung": "Túl fiatal a kihíváshoz",
                 "noHost": "Nincs gazda a közelben",
-                "fed": "Jóllakott: emészt a következő csípés előtt"
+                "fed": "Jóllakott: emészt a következő csípés előtt",
+                "noMosquito": "Nincs szúnyog a közelben"
             },
             "huntOn": "Vadászat folyamatban: nyomd meg újra a lefújáshoz",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Tojások a közelben: nyomd meg a „Vadászat” gombot",
                 "eatEggs": "Tojások a közelben: nyomd meg a „Tojásevés” gombot",
                 "rival": "{name} rivális szembeszáll veled: tartsd a helyed („Kihívás”) vagy hátrálj",
-                "host": "{name} elérhető közelségben: nyomd meg a „Csípés” gombot"
+                "host": "{name} elérhető közelségben: nyomd meg a „Csípés” gombot",
+                "mosquito": "{name} elérhető közelségben: nyomd meg a „Lecsapás” gombot"
             },
             "nest": {
                 "going": "A tojásokhoz tart: vedd át az irányítást",
@@ -1667,7 +1670,16 @@
                     "standing": "Áll"
                 }
             },
-            "powerMoment": "Az erő pillanata: {power}"
+            "powerMoment": "Az erő pillanata: {power}",
+            "swat": {
+                "hit": "Eltaláltad",
+                "missed": "Mellé: elmenekült",
+                "swattedYou": "Lecsaptak: a kéz gyorsabb volt",
+                "missedYou": "Egy csapás elkerült",
+                "flyOff": "Repülj el! Jön egy kéz",
+                "flewOff": "Elkerülted a kezet",
+                "itFlewOff": "Elrepült, mielőtt a kéz lecsapott"
+            }
         }
     },
     "talkPage": {

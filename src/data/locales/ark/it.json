@@ -1509,7 +1509,8 @@
                 "court": "Corteggia",
                 "eggs": "Mangia uova",
                 "challenge": "Sfida",
-                "bite": "Pungi"
+                "bite": "Pungi",
+                "swat": "Schiaccia"
             },
             "buttons": {
                 "run": "Corri",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Nessuna femmina vicino",
                 "tooYoung": "Troppo giovane per sfidare",
                 "noHost": "Nessun ospite a portata",
-                "fed": "Sazia: digerisce prima della prossima puntura"
+                "fed": "Sazia: digerisce prima della prossima puntura",
+                "noMosquito": "Nessuna zanzara a portata"
             },
             "huntOn": "Caccia in corso: premi di nuovo per annullarla",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Uova vicine: premi Caccia",
                 "eatEggs": "Uova vicine: premi Mangia uova",
                 "rival": "Un rivale ({name}) ti affronta: tieni la posizione (Sfida) o fatti indietro",
-                "host": "{name} a portata: premi Pungi"
+                "host": "{name} a portata: premi Pungi",
+                "mosquito": "{name} a portata: premi Schiaccia"
             },
             "nest": {
                 "going": "Sta andando verso le uova: guidalo per prendere il controllo",
@@ -1667,7 +1670,16 @@
                     "standing": "In piedi"
                 }
             },
-            "powerMoment": "Momento di potere: {power}"
+            "powerMoment": "Momento di potere: {power}",
+            "swat": {
+                "hit": "Presa",
+                "missed": "Mancata: è scappata",
+                "swattedYou": "Schiaffo: la mano è stata più veloce",
+                "missedYou": "Uno schiaffo ti ha mancato",
+                "flyOff": "Vola via! Arriva una mano",
+                "flewOff": "Hai schivato la mano",
+                "itFlewOff": "È volata via prima che la mano arrivasse"
+            }
         }
     },
     "talkPage": {

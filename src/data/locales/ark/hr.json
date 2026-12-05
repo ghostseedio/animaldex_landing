@@ -1509,7 +1509,8 @@
                 "court": "Udvaraj se",
                 "eggs": "Jedi jaja",
                 "challenge": "Izazovi",
-                "bite": "Ubodi"
+                "bite": "Ubodi",
+                "swat": "Pljesni"
             },
             "buttons": {
                 "run": "Trči",
@@ -1577,7 +1578,8 @@
                 "noFemale": "U blizini nema ženke",
                 "tooYoung": "Premlada za izazov",
                 "noHost": "Nema domaćina u dosegu",
-                "fed": "Sita: probavlja prije sljedećeg uboda"
+                "fed": "Sita: probavlja prije sljedećeg uboda",
+                "noMosquito": "Nema komarca u dosegu"
             },
             "huntOn": "Lov traje: pritisni ponovno da ga prekineš",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Jaja u blizini: pritisni „Lovi“",
                 "eatEggs": "Jaja u blizini: pritisni „Jedi jaja“",
                 "rival": "Suparnik {name} staje u stav: drži položaj („Izazovi“) ili se povuci",
-                "host": "{name} na dohvat: pritisni „Ubodi“"
+                "host": "{name} na dohvat: pritisni „Ubodi“",
+                "mosquito": "{name} na dohvat: pritisni „Pljesni“"
             },
             "nest": {
                 "going": "Ide po jaja: preuzmi upravljanje",
@@ -1667,7 +1670,16 @@
                     "standing": "Stoji"
                 }
             },
-            "powerMoment": "Trenutak moći: {power}"
+            "powerMoment": "Trenutak moći: {power}",
+            "swat": {
+                "hit": "Pogođen",
+                "missed": "Promašaj: pobjegao je",
+                "swattedYou": "Pljesak: ruka je bila brža",
+                "missedYou": "Udarac te promašio",
+                "flyOff": "Odleti! Ruka dolazi",
+                "flewOff": "Umaknuto ruci",
+                "itFlewOff": "Odletio je prije nego što je ruka pala"
+            }
         }
     },
     "talkPage": {

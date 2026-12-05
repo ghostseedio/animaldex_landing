@@ -1509,7 +1509,8 @@
                 "court": "Tán tỉnh",
                 "eggs": "Ăn trứng",
                 "challenge": "Thách đấu",
-                "bite": "Đốt"
+                "bite": "Đốt",
+                "swat": "Đập"
             },
             "buttons": {
                 "run": "Chạy",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Gần đây không có con cái",
                 "tooYoung": "Còn quá nhỏ để thách đấu",
                 "noHost": "Không có vật chủ trong tầm",
-                "fed": "No rồi: nó tiêu hóa trước lần đốt sau"
+                "fed": "No rồi: nó tiêu hóa trước lần đốt sau",
+                "noMosquito": "Không có muỗi trong tầm"
             },
             "huntOn": "Đang săn: nhấn lần nữa để hủy",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Có trứng gần đây: nhấn Săn",
                 "eatEggs": "Có trứng gần đây: nhấn Ăn trứng",
                 "rival": "Đối thủ {name} đang thủ thế: Giữ vững (Thách đấu) hoặc Lùi lại",
-                "host": "{name} trong tầm: nhấn Đốt"
+                "host": "{name} trong tầm: nhấn Đốt",
+                "mosquito": "{name} trong tầm: nhấn Đập"
             },
             "nest": {
                 "going": "Đang tới chỗ trứng: điều khiển để tiếp quản",
@@ -1667,7 +1670,16 @@
                     "standing": "Đang đứng"
                 }
             },
-            "powerMoment": "Khoảnh khắc sức mạnh: {power}"
+            "powerMoment": "Khoảnh khắc sức mạnh: {power}",
+            "swat": {
+                "hit": "Đập trúng",
+                "missed": "Trượt: nó thoát rồi",
+                "swattedYou": "Bị đập: bàn tay nhanh hơn",
+                "missedYou": "Một cú đập trượt bạn",
+                "flyOff": "Bay đi! Có bàn tay tới",
+                "flewOff": "Thoát khỏi bàn tay",
+                "itFlewOff": "Nó bay trước khi bàn tay hạ xuống"
+            }
         }
     },
     "talkPage": {

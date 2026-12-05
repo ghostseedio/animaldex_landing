@@ -61,7 +61,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {BiteRequest, CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import type {SwatRequest, BiteRequest, CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -242,7 +242,15 @@ const ACT_MEMORY_MAX = 2000;
 const ACT_MEMORY_MS = 30 * 60_000;
 
 /** A PvP strike being held (rule book §7.6): the press's seq and the hunter's pose at it, the prey's session, since when. */
-type Hold = {seq: number; prey: string; since: number; contact: HuntRequest["contact"]};
+type Hold = {seq: number; prey: string; since: number; contact: HuntRequest["contact"]; /** SWAT: a swat's dodge window, not a strike's. */ swat?: true};
+
+/**
+ * SWAT (app DECISIONS 641): a steered mosquito's dodge window, from the warning to the hand landing. An ESTIMATE, not a
+ * cited value: a game allowance for the player's own reaction (a simple visual reaction is ~200-250 ms) plus a move out of
+ * contact, so a player who sees "Fly off!" has a fair chance. Whether she escapes is the player's; whether a swat that
+ * lands kills is the engine's draw (the wild odds). Tune it on play.
+ */
+export const SWAT_DODGE_MS = 600;
 /** A Court offer to a controlled partner's player (rule book §9). `apart`: the pair's distance at the offer (m). */
 type Offer = {id: string; from: string; to: string; seq: number; expiresAt: number; apart: number};
 /** One pass's view of the room's controlled animals, shared by every socket's area. */
@@ -377,10 +385,11 @@ function sleeperOf(animal: Pick<StoreAnimal, "id" | "species_profile_id" | "kind
  * its day now, from its sleep and its kind's activity on the island's clock (`lib/ark-day-energy.ts`, the engine's own
  * awake rule); nothing when it is not known (no activity, or it never sleeps in a day).
  */
-/** BITE (app DECISIONS 639): control-ok's `bite` and a female's `hosts`, from the session check; absent: neither. */
-function biteFields(check: SessionCheck): {bite?: "female" | "male"; hosts?: string[]} {
-    if (!check.bite) return {};
-    return check.bite === "female" && check.hosts?.length ? {bite: "female", hosts: check.hosts} : {bite: check.bite};
+/** BITE (app DECISIONS 639): control-ok's `bite` and a female's `hosts`, from the session check; absent: neither. SWAT: its `swat` and `swatKinds`. */
+function biteFields(check: SessionCheck): {bite?: "female" | "male"; hosts?: string[]; swat?: true; swatKinds?: string[]} {
+    const swat = check.swat ? {swat: true as const, ...(check.swatKinds?.length ? {swatKinds: check.swatKinds} : {})} : {};
+    if (!check.bite) return swat;
+    return {...(check.bite === "female" && check.hosts?.length ? {bite: "female" as const, hosts: check.hosts} : {bite: check.bite}), ...swat};
 }
 
 /** SENSES: control-ok's `senses` from the session check's (each switch a strict true), absent when engine-live sent none. */
@@ -1068,6 +1077,7 @@ export class Room {
         if (m.act === "court") return this.court(s, m);
         if (m.act === "challenge") return this.challenge(s, m);
         if (m.act === "bite") return this.bite(s, m);
+        if (m.act === "swat") return this.swat(s, m);
         if (m.act === "move") return this.move(s, m);
     }
 
@@ -1221,12 +1231,21 @@ export class Room {
             const prey = this.sessions.get(hold.prey);
             if (!prey || !this.touching(s, prey, now)) {
                 this.holds.delete(id);
+                // SWAT: she flew off inside her window: both players are told, then the press is refused.
+                if (hold.swat && prey) {
+                    const flew = {t: "act" as const, act: "flew" as const, swatterIdx: s.idx, mosquitoIdx: prey.idx};
+                    const mine = this.clientOf(s);
+                    const hers = this.clientOf(prey);
+                    if (mine) this.sendText(mine, flew);
+                    if (hers) this.sendText(hers, flew);
+                }
                 this.refuse(s, hold.seq, "not_here");
                 continue;
             }
-            if (now - hold.since < CONTACT_HOLD_MS) continue;
+            if (now - hold.since < (hold.swat ? SWAT_DODGE_MS : CONTACT_HOLD_MS)) continue;
             this.holds.delete(id);
-            this.hunt(s, hold.seq, {kind: "animal", id: prey.animalId}, hold.contact, "pose", true);
+            if (hold.swat) this.swatAsk(s, hold.seq, prey.animalId, hold.contact, "pose", true);
+            else this.hunt(s, hold.seq, {kind: "animal", id: prey.animalId}, hold.contact, "pose", true);
         }
     }
 
@@ -1430,6 +1449,48 @@ export class Room {
                 const bitten = this.sessionFor(act.hostId);
                 this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "bite", result: "bit", hunterIdx: s.idx, preyId: act.hostId, ...(bitten ? {preyIdx: bitten.idx} : {}), at: act.at});
             }
+        );
+    }
+
+    /**
+     * SWAT (app DECISIONS 641): a steered person's swat at a mosquito. engine-live decides it whole (a person, the mosquito a
+     * blood feeder present on its island, the odds by her phase, one keyed draw). Here the reach on the room's own poses:
+     * a steered mosquito must be in contact at the press, and is then warned ("Fly off!") and must stay in contact through
+     * `SWAT_DODGE_MS` (else both are told she flew off and the press is refused `not_here`), then goes as `pose`; a free one
+     * goes as `home` from a room indoors on the town (a town mosquito keeps to the houses), else `disc`. A steered mosquito
+     * another person steers is PvP: off with the room's `pvp` switch, as a strike. No stamina: a swat is a slap. A hit ends
+     * no session here: the tick kills her at the act's step, and her session ends as a death.
+     */
+    private swat(s: Session, m: Extract<ClientAct, {act: "swat"}>): void {
+        if (!s.check.swat || m.mosquitoId === s.animalId) return this.refuse(s, m.seq, "not_here");
+        const p = s.motion.last;
+        const contact = {x: round2(p.x), z: round2(p.z), y: round2(p.y), at: p.received};
+        const mosquito = this.sessionFor(m.mosquitoId);
+        if (mosquito) {
+            if (!(this.o.pvp ?? s.check.pvp === true)) return this.refuse(s, m.seq, "not_now");
+            if (!this.touching(s, mosquito, this.o.now())) return this.refuse(s, m.seq, "not_here");
+            if (!this.takeAsk(s)) return this.refuse(s, m.seq, "not_now");
+            this.holds.set(s.id, {seq: m.seq, prey: mosquito.id, since: this.o.now(), contact, swat: true});
+            const hers = this.clientOf(mosquito);
+            if (hers) this.sendText(hers, {t: "act", act: "threat", hunterIdx: s.idx, swat: true});
+            return;
+        }
+        const home = this.island === "town" && !!this.o.terrain.indoors?.roomAt(p.x, p.z, p.y);
+        this.swatAsk(s, m.seq, m.mosquitoId, contact, home ? "home" : "disc");
+    }
+
+    private swatAsk(s: Session, seq: number, mosquitoId: string, contact: SwatRequest["contact"], evidence: SwatRequest["evidence"], paid = false): void {
+        this.ask(
+            s,
+            seq,
+            (engineSeq) => this.o.engine.swat({...this.sessionEnvelope(s, engineSeq), mosquitoId, contact, evidence}),
+            (answer) => {
+                if (!answer.ok) return;
+                const act = answer.act;
+                const hers = this.sessionFor(act.mosquitoId);
+                this.sendOutcome(s, seq, {t: "act", act: "outcome", actId: act.id, kind: "swat", result: act.result, hunterIdx: s.idx, preyId: act.mosquitoId, ...(hers ? {preyIdx: hers.idx} : {}), at: act.at});
+            },
+            paid
         );
     }
 

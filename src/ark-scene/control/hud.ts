@@ -40,7 +40,7 @@ export const HUD_WORDS = {
     /** SEAHORSE (owner 12-05): its own keys: slow upright swimming, its swim bladder, its tail's hold (`seahorse-hold.ts`). */
     keysHintSeahorse: "WASD or arrows to swim, upright and slow · Shift for a short dash · E/Space rise, Q/C sink, by its swim bladder · F: hold on with its tail · 1-6 its buttons · drag to look round · Esc to stop",
     /** The two buttons that are not a behaviour (a behaviour's word is its data's own: `buttonLabel`). */
-    actions: {hunt: "Hunt", court: "Court", eggs: "Eat eggs", challenge: "Challenge", bite: "Bite"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
+    actions: {hunt: "Hunt", court: "Court", eggs: "Eat eggs", challenge: "Challenge", bite: "Bite", swat: "Swat"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
     buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb", jump: "Jump"} satisfies Record<HeldButton | PressButton, string>,
     blocked: {cant_swim: "It can't swim there", cant_climb: "It can't climb that", terrain: "It can't go there", steep: "Too steep", pen: "That's another pen", paddle: "Too far to paddle"} satisfies Record<NonNullable<MoverState["blocked"]>, string>,
     notices: {slow: "Your connection is slow", stumble: "It stumbles", one_way_drop: "A drop it can't climb back up", cant_climb: "It can't climb that", cant_swim: "It can't swim there", cant_fly: "It can't fly", enclosure: "That's another pen"} satisfies Record<NoticeKey, string>,
@@ -48,7 +48,7 @@ export const HUD_WORDS = {
     refusal: {not_due: "Not yet", cooling_down: "It needs a rest first", cap_reached: "Enough for today", not_here: "Not here", not_now: "Not just now"} satisfies Record<RefusalCode, string>,
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
     /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
-    greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats nearby", noPartner: "No partner within reach", noEggs: "No eggs it eats within reach", noPlaymate: "No playmate near", hungryPlay: "Too hungry to play", unsafePlay: "Not safe to play: danger near", noRival: "No rival here", notSeason: "Not the season", noFemale: "No female near", tooYoung: "Too young to challenge", noHost: "No host within reach", fed: "Fed: she digests before the next bite"},
+    greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats nearby", noPartner: "No partner within reach", noEggs: "No eggs it eats within reach", noPlaymate: "No playmate near", hungryPlay: "Too hungry to play", unsafePlay: "Not safe to play: danger near", noRival: "No rival here", notSeason: "Not the season", noFemale: "No female near", tooYoung: "Too young to challenge", noHost: "No host within reach", fed: "Fed: she digests before the next bite", noMosquito: "No mosquito within reach"},
     /** The live hunt's autopilot on: Hunt calls it off. */
     huntOn: "Hunting: press again to call it off",
     /** The one-line goal (`goalLine`). */
@@ -65,6 +65,11 @@ export const HUD_WORDS = {
     challenged: {won: "A rival beat you: back off", lost: "You held your ground"} satisfies Record<ChallengeResult, string>,
     /** BITE (app DECISIONS 639): her blood meal (the engine's); the host's player's line; a steered male, told once. */
     bite: {mine: "She took a blood meal", bitten: "Bitten by a mosquito", onlyFemales: "Only females bite"},
+    /**
+     * SWAT (app DECISIONS 641): the swatter's results (the engine's); the steered mosquito's: swatted, missed, warned
+     * (her dodge window), escaped; and the swatter's when she flew off in the window.
+     */
+    swat: {hit: "Swatted it", missed: "Missed: it got away", swattedYou: "Swatted: the hand was too quick", missedYou: "A swat missed you", flyOff: "Fly off! A hand is coming", flewOff: "Escaped the hand", itFlewOff: "It flew off before your hand landed"},
     /** PC-FEEL (resume12): the one prompt while steering (`LiveDriver.prompt`), highest first. Templates in
      * `PROMPT_WORDS` (the reader's language, `applySteerWords`). */
     prompts: {
@@ -81,7 +86,9 @@ export const HUD_WORDS = {
         /** CHALLENGE: a rival male beside the female: hold ground (Challenge) or back off. */
         rival: (name: string) => prompt("rival", {name: name.toLowerCase()}),
         /** BITE: a host of hers in reach. */
-        host: (name: string) => prompt("host", {name})
+        host: (name: string) => prompt("host", {name}),
+        /** SWAT: a mosquito in a person's reach. */
+        mosquito: (name: string) => prompt("mosquito", {name})
     },
     /** PC-FEEL (egg raids): the autopilot to a clutch, and a raid's outcomes. */
     nest: {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs", destroyed: "Took the eggs, but isn't hungry: it leaves them", drove: "The parent drove it off", stuck: "Can't reach the eggs from here"},
@@ -95,7 +102,7 @@ export const HUD_WORDS = {
 } as const;
 
 /** The prompts' English templates (`ark.steer.prompts`): `{name}` a kind's name, `{display}` a courtship display's. */
-const PROMPT_WORDS: Record<"threat" | "prey" | "partner" | "courting" | "outOfSeason" | "rest" | "hungry" | "eggs" | "eatEggs" | "rival" | "host", string> = {
+const PROMPT_WORDS: Record<"threat" | "prey" | "partner" | "courting" | "outOfSeason" | "rest" | "hungry" | "eggs" | "eatEggs" | "rival" | "host" | "mosquito", string> = {
     threat: "A {name} is near: get away",
     prey: "{name} in reach: press Hunt",
     partner: "{name} nearby: press Court",
@@ -106,7 +113,8 @@ const PROMPT_WORDS: Record<"threat" | "prey" | "partner" | "courting" | "outOfSe
     eggs: "Eggs nearby: press Hunt",
     eatEggs: "Eggs nearby: press Eat eggs",
     rival: "A rival {name} squares up: Hold ground (Challenge) or Back off",
-    host: "{name} in reach: press Bite"
+    host: "{name} in reach: press Bite",
+    mosquito: "{name} in reach: press Swat"
 };
 
 function prompt(key: keyof typeof PROMPT_WORDS, values: Record<string, string>): string {
@@ -190,7 +198,7 @@ export function buttonLabel(b: KindButton): string {
 export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null; /** PC-FEEL (resume12): the prompt points to it. */ glow?: boolean};
 
 /** PC-FEEL (resume12): the one prompt the HUD shows while steering; `glow` the button it points to. */
-export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | "eggs" | "challenge" | "bite" | null; /** SENSES (owner 12-04): the sense that found what it names: an icon before it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null};
+export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | "eggs" | "challenge" | "bite" | "swat" | null; /** SENSES (owner 12-04): the sense that found what it names: an icon before it. */ sense?: "sight" | "smell" | "hearing" | "trail" | null};
 
 /**
  * SENSES: each sense's icon (14 px, the text's colour), the relation lines' own shapes (`relation-lines.ts` drawSense):

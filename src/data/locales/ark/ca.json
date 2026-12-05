@@ -1509,7 +1509,8 @@
                 "court": "Festeja",
                 "eggs": "Menja ous",
                 "challenge": "Desafia",
-                "bite": "Picar"
+                "bite": "Picar",
+                "swat": "Esclafar"
             },
             "buttons": {
                 "run": "Corre",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Cap femella a prop",
                 "tooYoung": "Massa jove per desafiar",
                 "noHost": "Cap hoste a l'abast",
-                "fed": "Tipa: digereix abans de la propera picada"
+                "fed": "Tipa: digereix abans de la propera picada",
+                "noMosquito": "Cap mosquit a l'abast"
             },
             "huntOn": "Caçant: prem de nou per cancel·lar-ho",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Ous a prop: prem Caça",
                 "eatEggs": "Ous a prop: prem Menja ous",
                 "rival": "Un rival, {name}, es planta davant: Resisteix (Desafia) o Retrocedeix",
-                "host": "{name} a l'abast: prem Picar"
+                "host": "{name} a l'abast: prem Picar",
+                "mosquito": "{name} a l'abast: prem Esclafar"
             },
             "nest": {
                 "going": "Va cap als ous: dirigeix-lo per prendre'n el control",
@@ -1667,7 +1670,16 @@
                     "standing": "Està dret"
                 }
             },
-            "powerMoment": "Moment de poder: {power}"
+            "powerMoment": "Moment de poder: {power}",
+            "swat": {
+                "hit": "L'has esclafat",
+                "missed": "Fallat: s'ha escapat",
+                "swattedYou": "Cop encertat: la mà ha estat més ràpida",
+                "missedYou": "Un cop t'ha fallat",
+                "flyOff": "Vola! Ve una mà",
+                "flewOff": "Has esquivat la mà",
+                "itFlewOff": "Ha volat abans que la mà toqués"
+            }
         }
     },
     "talkPage": {

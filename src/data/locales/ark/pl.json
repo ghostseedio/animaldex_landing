@@ -1509,7 +1509,8 @@
                 "court": "Zalecaj się",
                 "eggs": "Jedz jaja",
                 "challenge": "Wyzwij",
-                "bite": "Ukąś"
+                "bite": "Ukąś",
+                "swat": "Pacnij"
             },
             "buttons": {
                 "run": "Biegnij",
@@ -1577,7 +1578,8 @@
                 "noFemale": "W pobliżu nie ma samicy",
                 "tooYoung": "Za młode, by rzucić wyzwanie",
                 "noHost": "Brak żywiciela w zasięgu",
-                "fed": "Najedzona: trawi przed kolejnym ukłuciem"
+                "fed": "Najedzona: trawi przed kolejnym ukłuciem",
+                "noMosquito": "Brak komara w zasięgu"
             },
             "huntOn": "Trwa polowanie: naciśnij ponownie, by je odwołać",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Jaja w pobliżu: naciśnij „Poluj”",
                 "eatEggs": "Jaja w pobliżu: naciśnij „Jedz jaja”",
                 "rival": "Rywal {name} staje do starcia: stój twardo („Wyzwij”) albo się wycofaj",
-                "host": "{name} w zasięgu: naciśnij „Ukąś”"
+                "host": "{name} w zasięgu: naciśnij „Ukąś”",
+                "mosquito": "{name} w zasięgu: naciśnij „Pacnij”"
             },
             "nest": {
                 "going": "Idzie po jaja: przejmij sterowanie",
@@ -1667,7 +1670,16 @@
                     "standing": "Stoi"
                 }
             },
-            "powerMoment": "Chwila mocy: {power}"
+            "powerMoment": "Chwila mocy: {power}",
+            "swat": {
+                "hit": "Trafiony",
+                "missed": "Pudło: uciekł",
+                "swattedYou": "Pacnięcie: dłoń była szybsza",
+                "missedYou": "Klaps cię ominął",
+                "flyOff": "Odlatuj! Nadchodzi dłoń",
+                "flewOff": "Unik przed dłonią",
+                "itFlewOff": "Odleciał, zanim dłoń opadła"
+            }
         }
     },
     "talkPage": {

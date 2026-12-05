@@ -1509,7 +1509,8 @@
                 "court": "Kurtiser",
                 "eggs": "Spis egg",
                 "challenge": "Utfordre",
-                "bite": "Stikk"
+                "bite": "Stikk",
+                "swat": "Klask"
             },
             "buttons": {
                 "run": "Løp",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Ingen hunn i nærheten",
                 "tooYoung": "For ung til å utfordre",
                 "noHost": "Ingen vert innen rekkevidde",
-                "fed": "Mett: hun fordøyer før neste stikk"
+                "fed": "Mett: hun fordøyer før neste stikk",
+                "noMosquito": "Ingen mygg innen rekkevidde"
             },
             "huntOn": "Jakt pågår: trykk igjen for å avbryte",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Egg i nærheten: trykk på Jakt",
                 "eatEggs": "Egg i nærheten: trykk på Spis egg",
                 "rival": "En rival, {name}, gjør seg klar: Stå imot (Utfordre) eller Trekk deg tilbake",
-                "host": "{name} innen rekkevidde: trykk på Stikk"
+                "host": "{name} innen rekkevidde: trykk på Stikk",
+                "mosquito": "{name} innen rekkevidde: trykk på Klask"
             },
             "nest": {
                 "going": "Den går mot eggene: styr for å ta over",
@@ -1667,7 +1670,16 @@
                     "standing": "Står"
                 }
             },
-            "powerMoment": "Kraftøyeblikk: {power}"
+            "powerMoment": "Kraftøyeblikk: {power}",
+            "swat": {
+                "hit": "Truffet",
+                "missed": "Bom: den slapp unna",
+                "swattedYou": "Klasket: hånden var for rask",
+                "missedYou": "Et klask bommet på deg",
+                "flyOff": "Fly unna! En hånd kommer",
+                "flewOff": "Slapp unna hånden",
+                "itFlewOff": "Den fløy før hånden traff"
+            }
         }
     },
     "talkPage": {

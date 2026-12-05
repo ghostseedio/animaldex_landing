@@ -1509,7 +1509,8 @@
                 "court": "Balzen",
                 "eggs": "Eier fressen",
                 "challenge": "Herausfordern",
-                "bite": "Stechen"
+                "bite": "Stechen",
+                "swat": "Klatschen"
             },
             "buttons": {
                 "run": "Rennen",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Kein Weibchen in der Nähe",
                 "tooYoung": "Zu jung zum Herausfordern",
                 "noHost": "Kein Wirt in Reichweite",
-                "fed": "Satt: Sie verdaut vor dem nächsten Stich"
+                "fed": "Satt: Sie verdaut vor dem nächsten Stich",
+                "noMosquito": "Keine Mücke in Reichweite"
             },
             "huntOn": "Jagd läuft: Drücke erneut, um sie abzubrechen",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Eier in der Nähe: Drücke „Jagen“",
                 "eatEggs": "Eier in der Nähe: Drücke „Eier fressen“",
                 "rival": "Rivale {name} baut sich auf: Standhalten (Herausfordern) oder Zurückweichen",
-                "host": "{name} in Reichweite: Drücke „Stechen“"
+                "host": "{name} in Reichweite: Drücke „Stechen“",
+                "mosquito": "{name} in Reichweite: Drücke „Klatschen“"
             },
             "nest": {
                 "going": "Es geht zu den Eiern: Steuere, um zu übernehmen",
@@ -1667,7 +1670,16 @@
                     "standing": "Steht"
                 }
             },
-            "powerMoment": "Kraftmoment: {power}"
+            "powerMoment": "Kraftmoment: {power}",
+            "swat": {
+                "hit": "Erwischt",
+                "missed": "Daneben: sie ist entkommen",
+                "swattedYou": "Erwischt: Die Hand war schneller",
+                "missedYou": "Ein Schlag hat dich verfehlt",
+                "flyOff": "Flieg weg! Eine Hand kommt",
+                "flewOff": "Der Hand entkommen",
+                "itFlewOff": "Sie flog weg, bevor die Hand traf"
+            }
         }
     },
     "talkPage": {

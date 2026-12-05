@@ -34,12 +34,29 @@ export const DEATH_DYING_SECONDS = DEATH_WEAKEN_SECONDS + DEATH_FALL_SECONDS;
 const KEEP = 48;
 
 /** Where it died: its feet's place on the ground, and how it was turned; `from`: how high it was then (a flyer on the wing, a climber), when over the ground. */
-export type DeathSpot = {x: number; z: number; base: number; yaw: number; from?: number | null};
+export type DeathSpot = {
+    x: number;
+    z: number;
+    base: number;
+    yaw: number;
+    from?: number | null;
+    /**
+     * SWATTED hand-off (CALLS' `live-bites.ts` swatRestOf): its act drew its fall and holds it where it fell until this
+     * moment (epoch s); its body is hidden till then (no second body, no weakening act), then lies still as it fell
+     * (`back`: on its back, a swatted mosquito's).
+     */
+    lieFrom?: number | null;
+    back?: boolean;
+};
+
+/** SWATTED: how long a swatted death keeps asking for its fall's rest (its bite's plan may come a moment after it). */
+export const SWAT_REST_WAIT = 5;
 
 /**
  * Why it died, for the act's look (never a wound): old age and starvation are the same slow weakening; `wounds` (E5's
  * hunt styles, a bite-and-wait hunter's prey: NOT sent yet) is a hook: the same collapse, begun from its limp. `swatted`
- * (a mosquito killed by the host it came to bite): the same slow weakening for now (a later lane draws its swat).
+ * (a mosquito killed by the host it came to bite): its fall is its bite's act (`live-bites.ts`); its body takes over
+ * where that fall left it (`DeathSpot.lieFrom`), or, with no bite drawn, the same slow weakening.
  */
 export type DeathCause = "old" | "starved" | "swatted" | "wounds";
 
@@ -85,6 +102,11 @@ export function deathBodyPose(spot: DeathSpot, key: string, t0: number, epoch: n
     const u = epoch - t0;
     const side = unit(`${key}#side`) < 0.5 ? -1 : 1;
     const fade = smooth((u - (DEATH_BODY_SECONDS - DEATH_FADE_SECONDS)) / DEATH_FADE_SECONDS);
+    if (typeof spot.lieFrom === "number") {
+        // (SWATTED: its act has it until then; after, still where it fell, as it fell.)
+        const hidden = epoch < spot.lieFrom || fade >= 0.999;
+        return {x: spot.x, z: spot.z, base: spot.base, yaw: spot.yaw, pitch: 0, roll: spot.back ? Math.PI : 0, scale: 1, dim: fade, hidden, state: "lie", speed: 0, dead: true, ...(spot.back ? {} : {lying: side})};
+    }
     if (u < DEATH_DYING_SECONDS) {
         // Weakening: its head sinks and it sways on its feet, more as it goes (one already hurt begins lower); one in the
         // air or up a tree comes down to the ground first. Then over onto its side, slowly.
@@ -146,10 +168,12 @@ export class LiveDeaths<E> {
         return this.deaths.find((x) => x.key === key) ?? null;
     }
 
-    private place(d: Live<E>): DeathSpot | null {
+    private place(d: Live<E>, epoch: number = Infinity): DeathSpot | null {
         if (!d.asked) {
-            d.asked = true;
             d.spot = this.host.spotOf(d);
+            // (SWATTED: asked again for a few seconds while its fall's rest is not known yet: its bite's plan may come
+            // after the death's record.)
+            d.asked = !(d.cause === "swatted" && typeof d.spot?.lieFrom !== "number" && epoch < d.t0 + SWAT_REST_WAIT);
         }
         return d.spot;
     }
@@ -166,8 +190,10 @@ export class LiveDeaths<E> {
                 // (Its place is still worked out when its line is tapped.)
                 continue;
             }
-            const spot = this.place(d);
+            const spot = this.place(d, epoch);
             if (!spot) continue;
+            // (SWATTED: no body before its fall's rest is known: the weakening act would play at the wrong place.)
+            if (d.cause === "swatted" && typeof spot.lieFrom !== "number" && !d.asked) continue;
             d.ghost ??= this.host.ghost(d, spot);
             if (d.ghost) this.host.setAct(d.ghost, deathBodyPose(spot, d.key, d.t0, epoch, d.cause ?? null));
         }
@@ -194,7 +220,7 @@ export class LiveDeaths<E> {
             if (epoch < d.t0 || epoch > d.t0 + DEATH_BODY_SECONDS) continue;
             const spot = this.place(d);
             if (!spot) continue;
-            out.push({key: d.key, name: d.animal.name, x: spot.x, z: spot.z, base: spot.base, from: d.t0 + DEATH_DYING_SECONDS, until: d.t0 + DEATH_BODY_SECONDS - DEATH_FADE_SECONDS});
+            out.push({key: d.key, name: d.animal.name, x: spot.x, z: spot.z, base: spot.base, from: typeof spot.lieFrom === "number" ? spot.lieFrom : d.t0 + DEATH_DYING_SECONDS, until: d.t0 + DEATH_BODY_SECONDS - DEATH_FADE_SECONDS});
         }
         return out;
     }

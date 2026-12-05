@@ -1509,7 +1509,8 @@
                 "court": "求偶",
                 "eggs": "吃蛋",
                 "challenge": "挑战",
-                "bite": "叮咬"
+                "bite": "叮咬",
+                "swat": "拍打"
             },
             "buttons": {
                 "run": "奔跑",
@@ -1577,7 +1578,8 @@
                 "noFemale": "附近没有雌性",
                 "tooYoung": "太小，不能挑战",
                 "noHost": "附近没有宿主",
-                "fed": "吃饱了：下一次叮咬前在消化"
+                "fed": "吃饱了：下一次叮咬前在消化",
+                "noMosquito": "附近没有蚊子"
             },
             "huntOn": "捕猎中：再按一次取消",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "附近有蛋：按“捕猎”",
                 "eatEggs": "附近有蛋：按“吃蛋”",
                 "rival": "对手{name}摆开了架势：坚守（“挑战”）或退后",
-                "host": "{name}够得着了：按“叮咬”"
+                "host": "{name}够得着了：按“叮咬”",
+                "mosquito": "{name}够得着了：按“拍打”"
             },
             "nest": {
                 "going": "正奔向蛋：操控它来接手",
@@ -1667,7 +1670,16 @@
                     "standing": "站立中"
                 }
             },
-            "powerMoment": "动物之力时刻：{power}"
+            "powerMoment": "动物之力时刻：{power}",
+            "swat": {
+                "hit": "拍中了",
+                "missed": "没拍中：它逃了",
+                "swattedYou": "被拍中：手更快",
+                "missedYou": "一巴掌没拍中你",
+                "flyOff": "快飞！手来了",
+                "flewOff": "躲开了那只手",
+                "itFlewOff": "手落下前它就飞走了"
+            }
         }
     },
     "talkPage": {

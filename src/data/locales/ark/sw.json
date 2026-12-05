@@ -1509,7 +1509,8 @@
                 "court": "Chumbia",
                 "eggs": "Kula mayai",
                 "challenge": "Changamoto",
-                "bite": "Uma"
+                "bite": "Uma",
+                "swat": "Piga"
             },
             "buttons": {
                 "run": "Kimbia",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Hakuna jike karibu",
                 "tooYoung": "Mdogo mno kupewa changamoto",
                 "noHost": "Hakuna mwenyeji karibu",
-                "fed": "Ameshiba: anayeyusha kabla ya kuuma tena"
+                "fed": "Ameshiba: anayeyusha kabla ya kuuma tena",
+                "noMosquito": "Hakuna mbu karibu"
             },
             "huntOn": "Anawinda: bonyeza tena kusitisha",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Mayai yako karibu: bonyeza Winda",
                 "eatEggs": "Mayai yako karibu: bonyeza Kula mayai",
                 "rival": "{name} mpinzani anajiweka tayari: Shikilia msimamo (Changamoto) au Rudi nyuma",
-                "host": "{name} yuko karibu kufikika: bonyeza Uma"
+                "host": "{name} yuko karibu kufikika: bonyeza Uma",
+                "mosquito": "{name} yuko karibu kufikika: bonyeza Piga"
             },
             "nest": {
                 "going": "Anaelekea kwenye mayai: elekeza ili kuchukua usukani",
@@ -1667,7 +1670,16 @@
                     "standing": "Amesimama"
                 }
             },
-            "powerMoment": "Wakati wa nguvu: {power}"
+            "powerMoment": "Wakati wa nguvu: {power}",
+            "swat": {
+                "hit": "Umempiga",
+                "missed": "Umekosa: ametoroka",
+                "swattedYou": "Umepigwa: mkono ulikuwa wa kasi zaidi",
+                "missedYou": "Kofi limekukosa",
+                "flyOff": "Ruka! Mkono unakuja",
+                "flewOff": "Umeukwepa mkono",
+                "itFlewOff": "Ameruka kabla mkono haujatua"
+            }
         }
     },
     "talkPage": {

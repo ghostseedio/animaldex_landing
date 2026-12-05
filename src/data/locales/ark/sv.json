@@ -1509,7 +1509,8 @@
                 "court": "Uppvakta",
                 "eggs": "Ät ägg",
                 "challenge": "Utmana",
-                "bite": "Stick"
+                "bite": "Stick",
+                "swat": "Smäll"
             },
             "buttons": {
                 "run": "Spring",
@@ -1577,7 +1578,8 @@
                 "noFemale": "Ingen hona i närheten",
                 "tooYoung": "För ung för att utmana",
                 "noHost": "Ingen värd inom räckhåll",
-                "fed": "Mätt: hon smälter maten före nästa stick"
+                "fed": "Mätt: hon smälter maten före nästa stick",
+                "noMosquito": "Ingen mygga inom räckhåll"
             },
             "huntOn": "Jakt pågår: tryck igen för att avbryta",
             "goal": {
@@ -1612,7 +1614,8 @@
                 "eggs": "Ägg i närheten: tryck på Jaga",
                 "eatEggs": "Ägg i närheten: tryck på Ät ägg",
                 "rival": "En rival, {name}, gör sig redo: Stå på dig (Utmana) eller Backa",
-                "host": "{name} inom räckhåll: tryck på Stick"
+                "host": "{name} inom räckhåll: tryck på Stick",
+                "mosquito": "{name} inom räckhåll: tryck på Smäll"
             },
             "nest": {
                 "going": "Den går mot äggen: styr för att ta över",
@@ -1667,7 +1670,16 @@
                     "standing": "Står"
                 }
             },
-            "powerMoment": "Kraftögonblick: {power}"
+            "powerMoment": "Kraftögonblick: {power}",
+            "swat": {
+                "hit": "Träff",
+                "missed": "Miss: den kom undan",
+                "swattedYou": "Smälld: handen var snabbare",
+                "missedYou": "En smäll missade dig",
+                "flyOff": "Flyg undan! En hand kommer",
+                "flewOff": "Undkom handen",
+                "itFlewOff": "Den flög innan handen träffade"
+            }
         }
     },
     "talkPage": {
