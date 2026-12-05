@@ -176,7 +176,10 @@ function streets(out: SceneryOut, plan: TownPlan) {
         const centre = centroid(w.poly);
         // (p5 (rural): the duck pond's water at its own level, its bed's middle plus its depth, as `drawn-ground.ts` has it.)
         const level = w.id === "rural_pond" ? H(centre.x, centre.z) + w.depth : w.kind === "farm_pond" ? Math.min(...w.poly.map((p) => H(p.x, p.z))) - 0.25 : w.level;
-        fan(out.fresh, w.poly, centre, level, (x, z) => level - H(x, z));
+        // (The millpond with a ring 2.5 m in from its shore at the canal's depth, so its water reads as the canal's it joins
+        // at the outfall, a shallow margin only at the shore: from its coved rim straight to the 2 m middle, its outer half
+        // read as a shallow silt-brown against the canal's teal. Coordinator 70, 12-05.)
+        fan(out.fresh, w.poly, centre, level, (x, z) => level - H(x, z), w.kind === "millpond" ? {inset: 2.5, depth: 1.5} : undefined);
     }
 }
 
@@ -340,11 +343,38 @@ export function canalCopingTris(): number[] {
 /** The canal walls' coping's width (m). */
 const CANAL_COPING_THICK = 0.55;
 
-function fan(geo: Geo, poly: Poly, centre: Pt, y: number, depthAt?: (x: number, z: number) => number) {
+function fan(geo: Geo, poly: Poly, centre: Pt, y: number, depthAt?: (x: number, z: number) => number, ring?: {inset: number; depth: number}) {
     const g = (x: number, z: number) => Math.min(Math.max(depthAt!(x, z), 0.05), FRESH_DEPTH_SCALE) / FRESH_DEPTH_SCALE;
     // (The middle's at least 2 m, as a millpond or a duck pond is dug: the ground under it is drawn shallower, and at
     // a metre the water from above was its pale bed in a brown wash, no pond. The rim's is its own.)
-    const middle = depthAt ? Math.max(g(centre.x, centre.z), 2 / FRESH_DEPTH_SCALE) : 0;
+    // (With a ring, its depth is the middle's too: the millpond one water with the canal, 1.5 m, as it reads.)
+    const middle = depthAt ? Math.max(g(centre.x, centre.z), (ring ? ring.depth : 2) / FRESH_DEPTH_SCALE) : 0;
+    if (ring && depthAt) {
+        // (A ring `inset` m in from each rim corner towards the middle at `depth` m (or its ground's, if deeper): the shore's
+        // shallows a band, the rest of the pond its own deep water.)
+        const inner = poly.map((p) => {
+            const l = Math.hypot(centre.x - p.x, centre.z - p.z) || 1;
+            const k = Math.min(ring.inset / l, 0.5);
+            return {x: p.x + (centre.x - p.x) * k, z: p.z + (centre.z - p.z) * k};
+        });
+        const deep = (q: Pt) => Math.max(g(q.x, q.z), ring.depth / FRESH_DEPTH_SCALE);
+        const put = (p: Pt, q: Pt, r: Pt, gp: number, gq: number, gr: number) => {
+            geo.tri([p.x, y, p.z], [q.x, y, q.z], [r.x, y, r.z], tone("#000000"));
+            if (!Array.isArray(geo.col)) return;
+            const c = geo.col.length - 9;
+            geo.col[c + 1] = gp;
+            geo.col[c + 4] = gq;
+            geo.col[c + 7] = gr;
+        };
+        for (let i = 0; i < poly.length; i++) {
+            const j = (i + 1) % poly.length;
+            const [a, b, ia, ib] = [poly[i], poly[j], inner[i], inner[j]];
+            put(centre, ib, ia, middle, deep(ib), deep(ia));
+            put(ia, ib, b, deep(ia), deep(ib), g(b.x, b.z));
+            put(ia, b, a, deep(ia), g(b.x, b.z), g(a.x, a.z));
+        }
+        return;
+    }
     for (let i = 0; i < poly.length; i++) {
         const a = poly[i];
         const b = poly[(i + 1) % poly.length];

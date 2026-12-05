@@ -216,6 +216,8 @@ const TOWN_DIGESTS = {
     // (ark-world-2: the street limes in the middle of their slabs with their tree pits (`treePits`), none where a pit would not lie on a slab; the plan only.)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    // (Then the millpond's water a ring 2.5 m in from its shore at the canal's 1.5 m, its middle too: one water with the
+    // canal it joins, coordinator 70's look note; was "f0048490588b52ff".)
     plan: "56752be89490fd32",
     // (Lane ark-its-day: the nocturnal house's day round 15:00, its night residents fed at dusk; the areas carry the times.)
     // (3.3 fix, roof-perch.ts: the roofs', eaves' and ledges' perches lifted onto the drawn roofs: their heights only.)
@@ -266,7 +268,7 @@ const TOWN_DIGESTS = {
     // east_road's lane and two signs left out; was "74a94bb8b18c5d6b".)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
-    sceneryAndBuildings: "f0048490588b52ff",
+    sceneryAndBuildings: "fcc926b56c9ee868",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
