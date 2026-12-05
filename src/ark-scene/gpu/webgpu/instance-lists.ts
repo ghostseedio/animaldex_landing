@@ -15,8 +15,8 @@
  * matrices' interleaved views made anew, their version kept in step), and a mesh that gains or loses colours has its
  * material built again (`checkInstanceLists`, the renderer's `render`: the build differs).
  */
-import {InstanceNode, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, type BufferAttribute, type InstancedMesh, type Node} from "three/webgpu";
-import {instancedBufferAttribute, mat4, normalLocal, positionLocal, transformNormal, varyingProperty, type ShaderNodeObject} from "three/tsl";
+import {BatchNode, InstanceNode, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, type BufferAttribute, type InstancedMesh, type Node} from "three/webgpu";
+import {Fn, drawIndex, float, instanceIndex, instancedBufferAttribute, int, ivec2, mat3, mat4, normalLocal, positionLocal, tangentLocal, textureLoad, textureSize, transformNormal, varyingProperty, vec3, type ShaderNodeObject} from "three/tsl";
 
 type N = ShaderNodeObject<Node>;
 const COLOUR = 4;
@@ -67,6 +67,56 @@ InstanceNode.prototype.setup = function (this: InstanceNode & {instanceMesh: Ins
 // (Nothing to keep in step on the node: the lists are the mesh's, each draw's.)
 InstanceNode.prototype.update = function () {};
 
+/**
+ * A batch (BatchedMesh) the same way: r170 reads the batch's own textures (its draw order, matrices and colours) into
+ * the build and keys the build on them, a build per batch (the town's ground and paving: six each, 400 ms a build).
+ * Here each texture the build reads is the drawn batch's, set before each draw (as RIG-FIX's instance lists, `ports/rig/
+ * instance-data.ts`); the key is "batched, with colours or not". A batch's new textures (grown) are read as they come.
+ */
+type Batch = {_indirectTexture: object; _matricesTexture: object; _colorsTexture: object | null};
+const batchTexture = (pick: (batch: Batch) => object | null, first: Batch, at?: unknown): N =>
+    (textureLoad(pick(first) as never, at as never) as unknown as N).onObjectUpdate(((frame: {object: Batch}) => pick(frame.object) ?? undefined) as never) as unknown as N;
+const indirectOf = (b: Batch) => b._indirectTexture;
+const matricesOf = (b: Batch) => b._matricesTexture;
+const coloursOf = (b: Batch) => b._colorsTexture;
+BatchNode.prototype.setup = function (this: BatchNode & {batchMesh: Batch; batchingIdNode: N | null}, builder) {
+    const first = this.batchMesh;
+    const b = builder as unknown as {getDrawIndex: () => unknown; hasGeometryAttribute: (name: string) => boolean};
+    if (this.batchingIdNode === null) this.batchingIdNode = (b.getDrawIndex() === null ? instanceIndex : drawIndex) as unknown as N;
+    // (r170's own, each texture read through `batchTexture`.)
+    const getIndirectIndex = (Fn(([id]: [N]) => {
+        const size = textureSize(batchTexture(indirectOf, first) as never, 0 as never) as unknown as N;
+        const x = int(id).modInt(int(size));
+        const y = int(id).div(int(size));
+        return (batchTexture(indirectOf, first, ivec2(x, y)) as N).x;
+    }) as unknown as {setLayout: (l: object) => (id: N) => N}).setLayout({name: "getIndirectIndex", type: "uint", inputs: [{name: "id", type: "int"}]});
+    const indirectId = getIndirectIndex(int(this.batchingIdNode) as unknown as N);
+    const size = textureSize(batchTexture(matricesOf, first) as never, 0 as never) as unknown as N;
+    const j = (float(indirectId).mul(4).toInt() as unknown as N).toVar() as N;
+    const x = j.modInt(size);
+    const y = j.div(int(size));
+    const batchingMatrix = mat4(
+        batchTexture(matricesOf, first, ivec2(x, y)) as never,
+        batchTexture(matricesOf, first, ivec2(x.add(1), y)) as never,
+        batchTexture(matricesOf, first, ivec2(x.add(2), y)) as never,
+        batchTexture(matricesOf, first, ivec2(x.add(3), y)) as never
+    ) as unknown as N;
+    if (first._colorsTexture !== null) {
+        const getBatchingColor = (Fn(([id]: [N]) => {
+            const width = (textureSize(batchTexture(coloursOf, first) as never, 0 as never) as unknown as N).x;
+            const cx = id.modInt(width);
+            const cy = id.div(width);
+            return (batchTexture(coloursOf, first, ivec2(cx, cy)) as N).rgb;
+        }) as unknown as {setLayout: (l: object) => (id: N) => N}).setLayout({name: "getBatchingColor", type: "vec3", inputs: [{name: "id", type: "int"}]});
+        varyingProperty("vec3", "vBatchColor").assign(getBatchingColor(indirectId) as never);
+    }
+    const bm = mat3(batchingMatrix as never) as unknown as N & {[k: number]: N};
+    positionLocal.assign(batchingMatrix.mul(positionLocal) as never);
+    const transformedNormal = normalLocal.div(vec3(bm[0].dot(bm[0]), bm[1].dot(bm[1]), bm[2].dot(bm[2])) as never);
+    normalLocal.assign(bm.mul(transformedNormal) as never);
+    if (b.hasGeometryAttribute("tangent")) tangentLocal.mulAssign(bm as never);
+};
+
 type NodeAttribute = {name: string; node?: {attribute?: BufferAttribute | InterleavedBufferAttribute | null; arkSlot?: number} | null};
 type RenderObjectShape = {
     object: InstancedMesh & {isInstancedMesh?: boolean};
@@ -100,11 +150,26 @@ function ownBuild(material: Record<string, unknown> & {isNodeMaterial?: boolean;
     return Boolean(material.isNodeMaterial) && (Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey") || Object.keys(material).some((key) => key.endsWith("Node") && material[key] != null));
 }
 
+const BATCH_KEY = {uuid: "batch"};
+
 function fixRenderObjectClass(proto: RenderObjectShape) {
     const materialKey = proto.getMaterialCacheKey;
     proto.getMaterialCacheKey = function (this: RenderObjectShape) {
         const object = this.object;
         const own = ownBuild(this.material) ? `|m${this.material.id}` : "";
+        if ((object as {isBatchedMesh?: boolean}).isBatchedMesh) {
+            // (r170 adds the batch's own textures: stand-ins for the call, the build shared; batched, with colours or not.)
+            const batch = object as unknown as Batch;
+            const matrices = batch._matricesTexture, colours = batch._colorsTexture;
+            batch._matricesTexture = BATCH_KEY;
+            batch._colorsTexture = colours ? BATCH_KEY : null;
+            try {
+                return `${materialKey.call(this)}|b${colours ? "c" : ""}${own}`;
+            } finally {
+                batch._matricesTexture = matrices;
+                batch._colorsTexture = colours;
+            }
+        }
         if (!object.isInstancedMesh) return `${materialKey.call(this)}${own}`;
         // (r170 adds the mesh's uuid past one instance: left out, the build shared; instanced, with colours or not, instead.)
         const count = object.count;

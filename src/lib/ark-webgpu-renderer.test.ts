@@ -114,8 +114,10 @@ test("instanced meshes share one build (keyed instanced, with colours or not) an
             this.initialCacheKey = this.getCacheKey();
         }
         getMaterialCacheKey(): unknown {
-            // (As r170: an instanced mesh past one instance keyed on its uuid.)
-            return `m${(this.object.count as number) > 1 ? this.object.uuid : ""}`;
+            // (As r170: a batch keyed on its textures, an instanced mesh past one instance on its uuid.)
+            const o = this.object as {isBatchedMesh?: boolean; _matricesTexture?: {uuid: string}; _colorsTexture?: {uuid: string} | null; count?: number; uuid?: string};
+            if (o.isBatchedMesh) return `m${o._matricesTexture?.uuid}${o._colorsTexture ? o._colorsTexture.uuid : ""}`;
+            return `m${(o.count as number) > 1 ? o.uuid : ""}`;
         }
         getCacheKey() {
             return String(this.getMaterialCacheKey());
@@ -149,6 +151,13 @@ test("instanced meshes share one build (keyed instanced, with colours or not) an
     assert.notEqual(keyOf(a, portedA), keyOf(b, {...portedA, id: 9}), "two ported materials: two builds");
     assert.equal(keyOf(a, portedA), keyOf(b, portedA), "one ported material on two meshes: one build");
     assert.equal(keyOf(plain, portedB), "m|m8");
+    // Batches: r170's key takes each batch's textures (stand-ins for the call): one build, the batch's own textures kept.
+    const batchA = {isBatchedMesh: true, uuid: "ba", count: 1, _matricesTexture: {uuid: "t1"}, _colorsTexture: null};
+    const batchB = {isBatchedMesh: true, uuid: "bb", count: 1, _matricesTexture: {uuid: "t2"}, _colorsTexture: {uuid: "c2"}};
+    assert.equal(objects.createRenderObject(batchA).getMaterialCacheKey(), "mbatch|b");
+    assert.equal(objects.createRenderObject({...batchA, _matricesTexture: {uuid: "t9"}}).getMaterialCacheKey(), "mbatch|b", "another batch: the same build");
+    assert.equal(objects.createRenderObject(batchB).getMaterialCacheKey(), "mbatchbatch|bc", "with colours: another");
+    assert.equal(batchB._matricesTexture.uuid, "t2", "its textures kept");
     const sharing = (id: number) => ({id, isNodeMaterial: true, colorNode: {}, userData: {arkSharedBuild: true}});
     assert.equal(keyOf(a, sharing(10)), keyOf(b, sharing(11)), "a port that reads each material per draw: shared");
     a.instanceColor = new InstancedBufferAttribute(new Float32Array(120), 3);
