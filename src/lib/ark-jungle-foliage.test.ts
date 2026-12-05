@@ -71,3 +71,31 @@ test("round stems: smooth normals round them, no side painted dark (the tree fer
         assert.ok(col[i * 3] >= c.r * 0.75 * 0.8 - 1e-6, "never darker than the foot's darkest shade");
     }
 });
+
+test("a slit opens a narrow split at the boundary, never a missing segment (the monstera's black bars)", () => {
+    const leaf = (slit?: (t: number, side: number) => boolean) => {
+        const b = new Builder();
+        const c = new Color("#2b6326");
+        blade(b, [0, 0, 0], 0, 0, 1, 0.4, 0, () => 1, {base: c, tip: c, rib: c}, 6, 0.5, {slit});
+        return b.geometry().getAttribute("position").array as Float32Array;
+    };
+    const whole = leaf();
+    const split = leaf((t, side) => side > 0 && Math.abs(t - 0.5) < 1e-6);
+    assert.equal(split.length, whole.length, "the same triangles");
+    // (Along the leaf's length, x: the right half's edge corners near t 0.5 pulled back from it by the gap, both sides.)
+    const near = Array.from(split).filter((_, i) => i % 3 === 0).filter((x) => Math.abs(x - 0.5) < 0.05);
+    assert.ok(near.some((x) => Math.abs(x - 0.478) < 1e-3) && near.some((x) => Math.abs(x - 0.522) < 1e-3), "the split's two lips");
+});
+
+test("the stems' bark: the stem corners marked, fissures, lichen and a darker foot in the plants' material", async () => {
+    const stem = plantGeometry("tree-fern", 0).getAttribute("aStem").array as Float32Array;
+    assert.ok(stem.some((v) => v > 0.5) && stem.some((v) => v < 0.5), "stems marked, leaves not");
+    const {plantMaterial} = await import("@/ark-scene/islands/wild/art/jungle-render");
+    const {ShaderLib} = await import("three");
+    const shader = {uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader};
+    plantMaterial().onBeforeCompile(shader as never, null as never);
+    assert.match(shader.vertexShader, /vBark = vec4\(position\.x, barkW\.y \+ barkSeed, position\.z/);
+    assert.match(shader.fragmentShader, /float crack = abs\(arkNoise/);
+    assert.match(shader.fragmentShader, /float lichen = /);
+    assert.match(shader.fragmentShader, /mix\(0\.5, 1\.0, smoothstep\(0\.0, 0\.7, vBark\.w\)\)/);
+});

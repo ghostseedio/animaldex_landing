@@ -54,6 +54,10 @@ export class Builder {
         g.setAttribute("aBend", new BufferAttribute(new Float32Array(this.bends), 1));
         g.computeVertexNormals();
         foliageNormals(this.positions, this.leafy, g.getAttribute("normal").array as Float32Array);
+        // (1 on a round stem's corners: the material draws bark on them, `jungle-render.ts` plantMaterial.)
+        const stem = new Float32Array(this.leafy.length * 3);
+        for (let t = 0; t < this.leafy.length; t++) if (this.leafy[t] === 2) stem.fill(1, t * 3, t * 3 + 3);
+        g.setAttribute("aStem", new BufferAttribute(stem, 1));
         g.computeBoundingSphere();
         return g;
     }
@@ -126,7 +130,9 @@ export function hash(n: number): number {
 /**
  * A blade along an arc: from `base`, out along the heading `a` (rad), lifted by `lift` (rad) and drooping by `droop`
  * (m at its tip), `length` long; its half-width at t (0 base … 1 tip) is `width * shape(t)`; folded a little along its
- * midrib (glossy leaves are never flat). `cut(t, side)` leaves out a triangle (the monstera's splits); `jag` tears it.
+ * midrib (glossy leaves are never flat). `cut(t, side)` leaves out a triangle; `slit(t, side)` opens a narrow split
+ * from the edge to the midrib at the segment boundary t (side -1 the left half, 1 the right: a monstera's splits;
+ * LOOK 12-05: cutting whole segments out read as wide black bars over the floor); `jag` tears it.
  */
 export function blade(
     b: Builder,
@@ -140,7 +146,7 @@ export function blade(
     colours: {base: Color; tip: Color; rib: Color},
     segments: number,
     bendFrom: number,
-    opts: {cut?: (t: number, side: number) => boolean; jag?: number; seed?: number} = {}
+    opts: {cut?: (t: number, side: number) => boolean; slit?: (t: number, side: number) => boolean; jag?: number; seed?: number} = {}
 ): V3 {
     const dx = Math.cos(a);
     const dz = Math.sin(a);
@@ -153,32 +159,43 @@ export function blade(
         const r = length * t * Math.cos(lift);
         return [base[0] + dx * r, base[1] + length * t * Math.sin(lift) - droop * t * t, base[2] + dz * r];
     };
-    let prev: {l: V3; m: V3; r: V3; t: number} | null = null;
+    // (A half's edge at t: side -1 the left, 1 the right, folded down from the midrib.)
+    const edgeAt = (t: number, side: number, tear: number): V3 => {
+        const m = along(t);
+        const w = width * shape(t) * tear;
+        return [m[0] - side * px * w, m[1] - 0.18 * w, m[2] - side * pz * w];
+    };
+    // (A split's half width at the edge, in t: a few centimetres on a monstera's leaf.)
+    const gap = 0.022;
+    let prev: {m: V3; t: number; tear: number} | null = null;
     const c = new Color();
     const cr = new Color();
     for (let s = 0; s <= segments; s++) {
         const t = s / segments;
         const m = along(t);
         const tear = opts.jag ? 1 - opts.jag * hash((opts.seed ?? 0) * 31 + s) : 1;
-        const w = width * shape(t) * tear;
-        const fold = 0.18 * w;
-        const l: V3 = [m[0] + px * w, m[1] - fold, m[2] + pz * w];
-        const r: V3 = [m[0] - px * w, m[1] - fold, m[2] - pz * w];
         if (prev) {
             c.copy(colours.base).lerp(colours.tip, t);
             cr.copy(colours.rib).lerp(colours.tip, t * 0.5);
             const bend0 = bendFrom + (1 - bendFrom) * prev.t;
             const bend1 = bendFrom + (1 - bendFrom) * t;
-            if (!opts.cut?.(t, -1)) {
-                b.tri(prev.m, prev.l, m, cr, c, cr, bend0, bend0, bend1);
-                b.tri(prev.l, l, m, c, c, cr, bend0, bend1, bend1);
-            }
-            if (!opts.cut?.(t, 1)) {
-                b.tri(prev.m, m, prev.r, cr, cr, c, bend0, bend1, bend0);
-                b.tri(prev.r, m, r, c, cr, c, bend0, bend1, bend1);
+            for (const side of [-1, 1]) {
+                if (opts.cut?.(t, side)) continue;
+                // (A split at either end of this segment: its edge drawn short of the boundary, the midrib whole.)
+                const open0 = s > 1 && Boolean(opts.slit?.(prev.t, side));
+                const open1 = s < segments && Boolean(opts.slit?.(t, side));
+                const e0 = edgeAt(open0 ? prev.t + gap : prev.t, side, prev.tear);
+                const e1 = edgeAt(open1 ? t - gap : t, side, tear);
+                if (side < 0) {
+                    b.tri(prev.m, e0, m, cr, c, cr, bend0, bend0, bend1);
+                    b.tri(e0, e1, m, c, c, cr, bend0, bend1, bend1);
+                } else {
+                    b.tri(prev.m, m, e0, cr, cr, c, bend0, bend1, bend0);
+                    b.tri(e0, m, e1, c, cr, c, bend0, bend1, bend1);
+                }
             }
         }
-        prev = {l, m, r, t};
+        prev = {m, t, tear};
     }
     b.leaf = wasLeaf;
     return along(1);
@@ -241,7 +258,7 @@ function monstera(): BufferGeometry {
         const seed = i;
         blade(b, top, a, -0.1 - 0.25 * hash(i + 22), 0.72, 0.36, 0.18, (t) => Math.pow(Math.sin(Math.PI * Math.min(t * 0.92 + 0.08, 1)), 0.6), {base: C("#18421b"), tip: C("#24561f"), rib: C("#3f7a33")}, 9, 0.45, {
             // The splits: every other segment's outer triangles gone over the blade's outer part.
-            cut: (t, side) => t > 0.3 && t < 0.9 && (Math.round(t * 9) + (side > 0 ? 1 : 0) + seed) % 2 === 0 && hash(seed * 7 + Math.round(t * 9) + side) > 0.25
+            slit: (t, side) => t > 0.3 && t < 0.95 && hash(seed * 7 + Math.round(t * 9) + side) > 0.55
         });
     }
     return b.geometry();

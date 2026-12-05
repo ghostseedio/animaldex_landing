@@ -69,12 +69,28 @@ function hash(n: number): number {
 /** The plants' material: vertex colours, glossy, two-sided, its leaves bending by `aBend`, shaded by the canopy. */
 export function plantMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0, side: DoubleSide});
-    material.customProgramCacheKey = () => "ark-jungle-plant-2";
+    material.customProgramCacheKey = () => "ark-jungle-plant-4";
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uJungleTime = ARK_TIME;
         shader.uniforms.uDaylight = ARK_DAYLIGHT;
         shader.vertexShader = shader.vertexShader
-            .replace("#include <common>", "#include <common>\nattribute float aBend;\nuniform float uJungleTime;")
+            .replace("#include <common>", "#include <common>\nattribute float aBend;\nattribute float aStem;\nuniform float uJungleTime;\nvarying vec4 vBark;")
+            // (LOOK 12-05: a stem's bark by where it stands in the world, and its height above its foot.)
+            .replace(
+                "#include <worldpos_vertex>",
+                `#include <worldpos_vertex>
+                {
+                    // (Round the stem by the plant's own x/z, up it by the world's height, each plant offset by where it stands.)
+                    vec4 barkW = vec4(transformed, 1.0);
+                    float barkSeed = 0.0;
+                    #ifdef USE_INSTANCING
+                    barkW = instanceMatrix * barkW;
+                    barkSeed = fract(instanceMatrix[3].x * 0.137 + instanceMatrix[3].z * 0.291) * 40.0;
+                    #endif
+                    barkW = modelMatrix * barkW;
+                    vBark = vec4(position.x, barkW.y + barkSeed, position.z, aStem > 0.5 ? abs(position.y) + 0.001 : 0.0);
+                }`
+            )
             .replace(
                 "#include <begin_vertex>",
                 `#include <begin_vertex>
@@ -93,7 +109,28 @@ export function plantMaterial(): MeshStandardMaterial {
                 }`
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", "#include <common>\nuniform float uDaylight;")
+            .replace("#include <common>", `#include <common>\nuniform float uDaylight;\nvarying vec4 vBark;\n${NOISE_GLSL}`)
+            // LOOK (12-05, the coordinator: "flat brown with no bark"): on a stem (vBark.w, its height above its foot),
+            // vertical fissures (noise stretched up the trunk), pale lichen patches, and a darker, damper foot.
+            .replace(
+                "#include <color_fragment>",
+                `#include <color_fragment>
+                if (vBark.w > 0.0) {
+                    // About twenty bark ridges round a stem: ridged noise stretched up it, the cracks where it crosses the middle.
+                    float bu = atan(vBark.z, vBark.x) * 3.5;
+                    float bv = vBark.y;
+                    float crack = abs(arkNoise(vec2(bu, bv * 0.7)) - 0.5) * 2.0;
+                    float crack2 = abs(arkNoise(vec2(bu * 2.3 + 3.0, bv * 2.5)) - 0.5) * 2.0;
+                    diffuseColor.rgb *= 1.0 - 0.65 * smoothstep(0.2, 0.03, crack) - 0.3 * smoothstep(0.14, 0.02, crack2);
+                    // The plates between them: lighter and darker.
+                    diffuseColor.rgb *= 0.8 + 0.45 * arkNoise(vec2(bu * 0.9 + 7.0, bv * 3.0));
+                    // Pale grey-green lichen in patches, none in the wet foot.
+                    float lichen = smoothstep(0.69, 0.76, arkNoise(vec2(bu * 0.6, bv * 3.0) + 5.0) * 0.75 + arkNoise(vec2(bu * 2.6, bv * 11.0)) * 0.25) * smoothstep(0.25, 0.9, vBark.w);
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.28, 0.16), lichen * 0.55);
+                    // The foot: darker and damp.
+                    diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.7, vBark.w));
+                }`
+            )
             // LOOK (12-05): the leaves' normals are foliage normals (`jungle-plants.ts` Builder), the same on both faces:
             // the back's is not flipped, so a leaf seen from below is lit as the plant is (it went black).
             .replace(
