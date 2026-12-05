@@ -13,7 +13,7 @@ import type {ArkSnapshot} from "@/ark-scene/types";
  */
 
 const ENTRY = "src/app/[locale]/(composited)/ark/ark-view.tsx";
-const SCENE_TABLES = ["node_modules/three/", "src/ark-scene/map/species.json", "src/ark-scene/species-stats.json", "src/ark-scene/depth-bands.json", "src/ark-scene/assets-manifest.json", "src/ark-scene/layers.json"];
+const SCENE_TABLES = ["node_modules/three/", "src/ark-scene/map/species.json", "src/ark-scene/species-stats.json", "src/ark-scene/depth-bands.json", "src/ark-scene/assets-manifest.json", "src/ark-scene/layers.json", "src/ark-scene/real-mass.json"];
 
 test("the Ark page's static imports: no three.js, no scene tables, under 200 KB minified", async () => {
     const result = await build({

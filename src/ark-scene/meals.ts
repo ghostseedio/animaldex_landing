@@ -23,6 +23,10 @@
 
 import {ARK_DAY_MS} from "@/ark-scene/positions/positions";
 import {subdueOf, type RecordSubdue, type Subdue} from "@/ark-scene/subdue";
+import realMass from "@/ark-scene/real-mass.json";
+
+/** slug -> [kg, newborn share, grown share, adult age (Ark days), 1 an estimate] (`scripts/ark-real-mass.mts`). */
+const REAL_MASS = (realMass as unknown as {kinds: Record<string, [number, number, number, number, number]>}).kinds;
 
 /** Ark seconds per real second (about 26.1). */
 export const ARK_TIME_SCALE = 86_400_000 / ARK_DAY_MS;
@@ -32,7 +36,7 @@ export type MealSide = {
     slug: string;
     /** Its model's body plan (`mammal`, `bird`, `fish`, `snake`, `frog`, `reptile`, `turtle`…), when known. */
     plan: string | null;
-    /** Body mass (kg): `stats.ts` massFromSize of its size stat. */
+    /** Body mass (kg): the engine's, at its age (`animalMassKg`). */
     massKg: number;
     /** Drawn length (m). */
     length: number;
@@ -178,6 +182,43 @@ const BUILD: Record<Kind, number> = {mammal: 0.5, bird: 0.12, snake: 0.06, swimm
 export function bodyMassKg(side: Pick<MealSide, "plan" | "slug" | "flies">, lengthM: number): number {
     const l = Math.max(lengthM, 0.005);
     return Math.pow(l / 0.33, 3) * BUILD[mealKind(side)];
+}
+
+/**
+ * REAL MASS (coordinator 70 for CALLS, 2026-12-05: "the web scene's bodyMassKg gives the Sumatran tiger 56 kg (real adult
+ * 75-140) and the pig-tailed macaque 2 kg (real 5-15) ... make the scene read the same real mass as the engine (one source;
+ * no second estimate)"): its kind's body mass as the engine has it (`real-mass.json`, scripts/ark-real-mass.mts: rules.ts
+ * massKg with voyage_config.real_mass on: the stored adult mass, else the size scale), or null for a kind the table does
+ * not hold (one newer than the table: then `bodyMassKg`, labelled an estimate). `estimate`: the engine's own flag.
+ */
+export function kindMassKg(slug: string): {kg: number; estimate: boolean} | null {
+    const row = REAL_MASS[slug];
+    return row ? {kg: row[0], estimate: row[4] === 1} : null;
+}
+
+/**
+ * How grown it is, as a share of its kind's adult mass, as the engine reckons it (gape.ts grownShare): an arrival came
+ * aboard grown (1); one born aboard weighs its class's newborn share at birth and grows in a straight line to full at
+ * `grown` of its kind's adult age (rules.ts adultAgeDays). 1 when its kind or its age is unknown.
+ */
+export function grownShare(slug: string, animal: {origin?: string | null; born_ark_day?: number | null}, arkDay: number | null): number {
+    const row = REAL_MASS[slug];
+    if (!row || animal.origin !== "born" || animal.born_ark_day == null || arkDay == null || !Number.isFinite(arkDay)) return 1;
+    const [, birth, grown, adult] = row;
+    const full = Math.max(grown * adult, 1e-9);
+    const age = Math.max(arkDay - animal.born_ark_day, 0);
+    return age >= full ? 1 : birth + (1 - birth) * (age / full);
+}
+
+/**
+ * The scene's one body mass for an animal (kg): its kind's (`kindMassKg`) times how grown it is (`grownShare`), the
+ * engine's own (gape.ts preyMassKg); for a kind the table lacks, `bodyMassKg` of its drawn length. Not here: the
+ * engine's individual mass factor (individual_traits, about ±15%: its breeding values are not in the snapshot) and any
+ * sex scaling (the engine has none for mass).
+ */
+export function animalMassKg(side: Pick<MealSide, "plan" | "slug" | "flies">, lengthM: number, animal: {origin?: string | null; born_ark_day?: number | null}, arkDay: number | null): number {
+    const kind = kindMassKg(side.slug);
+    return kind ? kind.kg * grownShare(side.slug, animal, arkDay) : bodyMassKg(side, lengthM);
 }
 
 /** Swallowed whole (a snake always; a frog or a fish its mouthful; a bird a small catch; a mammal only a morsel). */

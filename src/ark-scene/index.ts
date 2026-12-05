@@ -460,7 +460,7 @@ import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behavio
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn} from "@/ark-scene/blood-setting";
-import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
+import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
@@ -13633,7 +13633,8 @@ const walkOf = (slug: string): number => {
         const plan = library.get(slug)?.behaviour?.plan ?? (coat === "fur" ? "mammal" : coat === "feathers" ? "bird" : null);
         const flies = FLYERS.has(slug) && ZONE_SITES[entry.animal.zone]?.kind !== "sea";
         const length = Math.max(entry.trueLength, 0.01);
-        return {slug, plan, flies, water, length, massKg: bodyMassKg({slug, plan, flies}, length), diet: (entry.sched?.profile ?? behaviourProfile(slug, plan)).diet};
+        // (REAL MASS, coordinator 70: the engine's kind mass at its age, one source; `animalMassKg`.)
+        return {slug, plan, flies, water, length, massKg: animalMassKg({slug, plan, flies}, length, entry.animal, arkDayNow(current, worldMs())), diet: (entry.sched?.profile ?? behaviourProfile(slug, plan)).diet};
     };
     /** Where a model's mouth is (its foremost vertices, model units), per species; then scaled to the entry. */
     const mouthPoints = new Map<string, {x: number; y: number; z: number; minY: number; bodyLength: number} | null>();
