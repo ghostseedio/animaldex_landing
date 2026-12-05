@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import {biteActs, biteItems, biteText} from "@/ark-scene/live/bite-lines";
-import {BITE_FEED, BITE_FROM, BITE_PROBE, biteEngorged, bitePhase, bitePlan, bitePoseAt, hostReaction, LiveBites, type BiteBody} from "@/ark-scene/live-bites";
+import {biteActs, biteItems, biteText, swatActs, swatByHand} from "@/ark-scene/live/bite-lines";
+import {BITE_FEED, BITE_FROM, BITE_LAND, BITE_PROBE, biteEngorged, bitePhase, bitePlan, bitePoseAt, hostReaction, LiveBites, SWAT_FALL, SWAT_LIE, swatMove, swatPlan, swatRest, type BiteBody} from "@/ark-scene/live-bites";
 import type {ActPose} from "@/ark-scene/acts";
 import {lookStateOf, lookStateSpecies, regionMask, stateTarget, stepStrength} from "@/ark-scene/look-state";
 import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
@@ -28,7 +28,7 @@ const row = (n: number, more: Record<string, unknown> = {}) => ({id: n, kind: "b
 test("a blood meal's row: acted at its own second, said as its own line, in every language", () => {
     const acts = biteActs({events: [row(7)]}, 0);
     assert.equal(acts.length, 1);
-    assert.deepEqual({...acts[0], t0: 0}, {key: "blood_meal:7", mosquito: id(1), host: id(2), mosquitoSlug: "mosquito", hostSlug: "grey-wagtail", t0: 0});
+    assert.deepEqual({...acts[0], t0: 0}, {key: "blood_meal:7", mosquito: id(1), host: id(2), mosquitoSlug: "mosquito", hostSlug: "grey-wagtail", t0: 0, moment: T});
     assert.equal(acts[0].t0, arkActStart(Date.parse(AT) / 1000, T, "blood_meal:7"));
     // (An older read's payload moment; a row naming one animal twice, or none: nothing acted.)
     assert.equal(biteActs([row(8, {t: undefined, payload: {t: T}})], 0)[0].t0, arkActStart(Date.parse(AT) / 1000, T, "blood_meal:8"));
@@ -185,4 +185,106 @@ test("a past bite replays: the mosquito and her host, the live row's own act and
     assert.equal(replay.t0, replay.feed.bites?.[0].t0);
     const text = arkReplayText(replay, null, "en");
     assert.ok(JSON.stringify(text).includes("A Yellow Fever Mosquito bit a Grey Wagtail"), JSON.stringify(text));
+});
+
+const swatRow = (n: number, phase: "approach" | "feeding", t: number, more: Record<string, unknown> = {}) => ({...row(n), kind: "swatted", t, hostSpecies: undefined, payload: {phase, t, hostSpecies: "h"}, other: animal(3, "Human", "human", "hum"), ...more});
+
+test("SWATTED: the record's swat, its phase and moment; the host's blow by its kind", () => {
+    const [sw] = swatActs({events: [swatRow(11, "feeding", T + 30), row(7)]}, 0);
+    assert.equal(sw.key, "swatted:11");
+    assert.equal(sw.phase, "feeding");
+    assert.equal(sw.moment, T + 30);
+    assert.equal(sw.host, id(3));
+    assert.equal(sw.animal?.id, id(1), "her record, for her body");
+    assert.equal(sw.t0, arkActStart(Date.parse(AT) / 1000, T + 30, "swatted:11"));
+    assert.equal(swatActs([swatRow(12, "approach", T, {payload: undefined, phase: "approach"})], 0)[0].phase, "approach", "on the row as the read sends it");
+    assert.equal(swatActs([row(7)], 0).length, 0, "a bite is not a swat");
+    assert.ok(swatByHand("human") && !swatByHand("grey-wagtail"));
+    assert.equal(swatMove("human", "m").state, "swipe");
+    assert.equal(swatMove("domestic-cattle", "m").state, "tail_wave");
+    assert.equal(swatMove("grey-wagtail", "b").state, "strike", "a bird's snap");
+    assert.equal(swatMove("horse", "m").state, "shake", "a skin twitch");
+    assert.equal(swatMove("samoyed", "m").state, "strike", "a dog by its breed's name");
+});
+
+test("SWATTED: a feeding swat ends her meal in the blow, she falls and lies on her back; an approach is cut short before she lands", () => {
+    const human: BiteBody = {x: 0, y: 0, z: 0, yaw: 0.4, length: 0.5, height: 1.7};
+    const plan = bitePlan({seed: "blood_meal:7", mosquito, host: human, hostSlug: "human", hostBody: "m"});
+    const fed = swatPlan(plan, {key: "swatted:11", phase: "feeding", after: 30}, "human", "m");
+    const sw = fed.swat!;
+    assert.equal(sw.at, plan.landed + 30);
+    assert.ok(sw.at < plan.fed, "inside her meal");
+    assert.equal(fed.seconds, sw.at + SWAT_FALL + SWAT_LIE);
+    assert.equal(sw.move.state, "swipe");
+    assert.ok(sw.move.at < sw.at && sw.move.at + sw.move.seconds > sw.at, "the blow lands within the move");
+    assert.equal(bitePoseAt(fed, sw.at - 0.1, human, id(3))?.state, "eat");
+    const hit = bitePoseAt(fed, sw.at + 0.01, human, id(3))!;
+    assert.equal(hit.dead, true);
+    assert.ok(hit.bite!.k > 0.9, "still at her spot as the blow lands");
+    assert.equal(bitePoseAt(fed, sw.at + 0.3, human, id(3))!.bite!.k, 0, "off the coat");
+    assert.equal(bitePhase(fed, sw.at + 0.5), "fall");
+    const lying = bitePoseAt(fed, sw.at + SWAT_FALL + 5, human, id(3))!;
+    const rest = swatRest(fed, sw, human);
+    assert.equal(bitePhase(fed, sw.at + SWAT_FALL + 5), "dead");
+    assert.deepEqual([lying.x, lying.z, lying.base, lying.roll], [rest.x, rest.z, human.y, Math.PI], "on her back on the ground under her host");
+    assert.ok(Math.hypot(rest.x - human.x, rest.z - human.z) < 0.6, "at her host's feet");
+    assert.equal(biteEngorged(fed, sw.at + 10), biteEngorged(plan, sw.at), "as full as she was");
+    assert.ok(biteEngorged(fed, sw.at) > 0 && biteEngorged(fed, sw.at) < 1);
+    // A bite's own reaction after the blow: none.
+    assert.ok(!fed.react || fed.react.at + fed.react.seconds < sw.move.at);
+    // Approach: never landed, never fed.
+    const app = swatPlan(plan, {key: "swatted:12", phase: "approach"}, "grey-wagtail", "b");
+    assert.ok(app.swat!.at < plan.landed && app.swat!.at > plan.landed - BITE_LAND);
+    assert.equal(biteEngorged(app, app.swat!.at + 1), 0);
+    assert.equal(app.swat!.move.state, "strike");
+    for (let t = 0; t < app.seconds; t += 0.5) assert.notEqual(bitePhase(app, t), "probe");
+});
+
+test("SWATTED, the layer: a feeding swat joins its bite (the host's blow, her fall); an approach swat is its own act; her body's place for her death", () => {
+    type E = {id: string; act: ActPose | null};
+    const human: BiteBody = {x: 0, y: 0, z: 0, yaw: 0.4, length: 0.5, height: 1.7};
+    const ents = new Map<string, E>([[id(1), {id: id(1), act: null}], [id(3), {id: id(3), act: null}], [id(4), {id: id(4), act: null}]]);
+    const layer = new LiveBites<E>({
+        find: (i) => ents.get(i) ?? null,
+        at: (e) => (e.id === id(3) ? human : mosquito),
+        slug: (e) => (e.id === id(3) ? "human" : "mosquito"),
+        body: () => "m",
+        canReact: () => true,
+        setAct: (e, pose) => {
+            e.act = pose;
+        },
+        busy: () => false
+    });
+    const [bite] = biteActs([row(7, {other: animal(3, "Human", "human", "hum")})], 0);
+    const [sw] = swatActs([swatRow(11, "feeding", T + 30)], 0);
+    layer.addBites([bite]);
+    layer.addSwats([sw, sw]);
+    assert.equal(layer.size, 1, "one act: her bite, ended by the swat");
+    layer.step(bite.t0 + 1);
+    const d = layer.debug()[0];
+    assert.equal(d.swatKey, "swatted:11");
+    assert.equal(d.swatAt, d.landed! + 30);
+    layer.step(bite.t0 + d.swatMove!.at + 0.05);
+    assert.equal(ents.get(id(3))!.act?.state, "swipe", "the hand comes down");
+    layer.step(bite.t0 + d.swatAt! + 0.6);
+    assert.equal(ents.get(id(1))!.act?.dead, true);
+    const rest = layer.swatRestOf(id(1))!;
+    assert.equal(rest.at, bite.t0 + d.swatAt! + SWAT_FALL);
+    assert.equal(rest.base, human.y);
+    layer.step(bite.t0 + d.seconds! + 1);
+    assert.equal(ents.get(id(1))!.act, null);
+    assert.equal(layer.size, 0);
+    // An approach swat, no bite row: her own act, cut short.
+    const [ap] = swatActs([swatRow(12, "approach", T)], 0);
+    layer.addSwats([ap]);
+    layer.step(ap.t0 + 0.5);
+    const a = layer.debug()[0];
+    assert.equal(a.key, "swatted:12");
+    assert.ok(a.swatAt! < a.landed!);
+    // A swat read before its bite: the bite takes it on when it comes.
+    const later = new LiveBites<E>({find: (i) => ents.get(i) ?? null, at: (e) => (e.id === id(3) ? human : mosquito), slug: (e) => (e.id === id(3) ? "human" : "mosquito"), body: () => "m", canReact: () => true, setAct: () => {}, busy: () => false});
+    later.addSwats([sw]);
+    later.addBites([bite]);
+    later.step(bite.t0 + 1);
+    assert.deepEqual(later.debug().filter((x) => !x.over).map((x) => [x.key, x.swatKey, Math.round((x.swatAt! - x.landed!) * 1000) / 1000]), [["blood_meal:7", "swatted:11", 30]]);
 });

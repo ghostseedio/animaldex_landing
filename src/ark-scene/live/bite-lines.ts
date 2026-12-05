@@ -15,11 +15,12 @@
 import {arkWithArticle, type ArkLiveItem, type ArkLiveText} from "@/lib/ark-live-log";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkActStart} from "@/lib/ark-act-hold";
+import type {ArkEventAnimal} from "@/lib/ark-life";
 
 const ENGLISH = {bloodMeal: "{aAnimal} bit {aOther}"} as const;
 
 type Animal = {id?: unknown; name?: unknown; species_profile_id?: unknown; model_slug?: unknown; zone?: unknown};
-type Row = {id?: unknown; kind?: unknown; at?: unknown; t?: unknown; hostSpecies?: unknown; animal?: Animal | null; other?: Animal | null; payload?: {t?: unknown; hostSpecies?: unknown} | null};
+type Row = {id?: unknown; kind?: unknown; at?: unknown; t?: unknown; hostSpecies?: unknown; phase?: unknown; animal?: Animal | null; other?: Animal | null; payload?: {t?: unknown; hostSpecies?: unknown; phase?: unknown} | null};
 
 const ID = /^[0-9a-f-]{8,64}$/i;
 const rowsOf = (raw: unknown): Row[] => (Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as {events?: unknown}).events) ? (raw as {events: Row[]}).events : []);
@@ -29,13 +30,48 @@ const slugOf = (a: Animal | null | undefined) => (a && typeof a.model_slug === "
 const speciesOf = (a: Animal) => (typeof a.species_profile_id === "string" && a.species_profile_id ? a.species_profile_id : `slug:${String(a.model_slug ?? "")}`);
 
 /** A bite as the scene acts it: the mosquito and its host, and the act's start on the shared clock (epoch s). */
-export type BiteRecord = {key: string; mosquito: string; host: string; mosquitoSlug: string | null; hostSlug: string | null; t0: number};
+export type BiteRecord = {key: string; mosquito: string; host: string; mosquitoSlug: string | null; hostSlug: string | null; t0: number; /** The bite's own moment (epoch s, the row's `t`), when it says. */ moment?: number | null};
+
+/**
+ * SWATTING (ANIMATIONS' `swatted` record, AnimalDex migration 20270117190000, switch `swatting`): a biting female killed
+ * by her host's blow. `phase` "approach": as she came in (no `blood_meal` row for that bite; `moment` the bite's own
+ * moment); "feeding": as she fed (the `blood_meal` row first, the same step and host; `moment` its bite moment plus
+ * FEED_SECONDS, 30 s). A person swats with a hand; a mammal flicks its tail or twitches its skin, a bird snaps (on the
+ * approach only). Said by the live log (ANIMATIONS' line); her body afterwards is `live-deaths.ts`'. `animal`: her record as sent.
+ */
+export type SwatRecord = BiteRecord & {phase: "approach" | "feeding"; animal: ArkEventAnimal | null};
 
 /** The bite's own moment (epoch s): the row's `t`, else its payload's (an older read), else null. */
 export function biteMoment(row: Row): number | null {
     const t = typeof row.t === "number" ? row.t : typeof row.payload?.t === "number" ? row.payload.t : NaN;
     return Number.isFinite(t) ? t : null;
 }
+
+const phaseOf = (row: Row): "approach" | "feeding" => ((row.phase ?? row.payload?.phase) === "feeding" ? "feeding" : "approach");
+/** Her record as sent, when it is whole enough to stand her in (`ArkEventAnimal`'s own fields). */
+function eventAnimal(a: Animal | null | undefined): ArkEventAnimal | null {
+    if (!a || !idOf(a) || typeof a.model_slug !== "string" || !a.model_slug || typeof a.species_profile_id !== "string" || typeof a.zone !== "string") return null;
+    return a as unknown as ArkEventAnimal;
+}
+
+/** The rows' swats for the scene to act (`from`, ms: none older). */
+export function swatActs(raw: unknown, from: number): SwatRecord[] {
+    const out: SwatRecord[] = [];
+    for (const row of rowsOf(raw)) {
+        if (!row || typeof row !== "object" || row.kind !== "swatted") continue;
+        const at = typeof row.at === "string" ? Date.parse(row.at) : NaN;
+        const mosquito = idOf(row.animal);
+        const host = idOf(row.other);
+        if (!mosquito || !host || mosquito === host || !Number.isFinite(at) || at < from) continue;
+        const key = `swatted:${String(row.id)}`;
+        const moment = biteMoment(row);
+        out.push({key, mosquito, host, mosquitoSlug: slugOf(row.animal), hostSlug: slugOf(row.other), t0: arkActStart(at / 1000, moment, key), moment, phase: phaseOf(row), animal: eventAnimal(row.animal)});
+    }
+    return out;
+}
+
+/** Whether a host is a person (by its model): a hand's swat; any other host's blow is a flick or a snap. */
+export const swatByHand = (slug: string | null | undefined) => Boolean(slug && (slug === "human" || /(^|-)(human|person)(-|$)/.test(slug)));
 
 /** The rows' bites for the scene to act (`from`, ms: none older). */
 export function biteActs(raw: unknown, from: number): BiteRecord[] {
@@ -47,7 +83,8 @@ export function biteActs(raw: unknown, from: number): BiteRecord[] {
         const host = idOf(row.other);
         if (!mosquito || !host || mosquito === host || !Number.isFinite(at) || at < from) continue;
         const key = `blood_meal:${String(row.id)}`;
-        out.push({key, mosquito, host, mosquitoSlug: slugOf(row.animal), hostSlug: slugOf(row.other), t0: arkActStart(at / 1000, biteMoment(row), key)});
+        const moment = biteMoment(row);
+        out.push({key, mosquito, host, mosquitoSlug: slugOf(row.animal), hostSlug: slugOf(row.other), t0: arkActStart(at / 1000, moment, key), moment});
     }
     return out;
 }

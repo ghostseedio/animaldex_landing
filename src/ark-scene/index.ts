@@ -13885,6 +13885,9 @@ const walkOf = (slug: string): number => {
         spotOf: (death) => {
             const e = deathEntryOf(death);
             if (!e) return null;
+            // SWATTED: a swatted mosquito's body lies where her fall in her host's blow ended (`live-bites.ts` swatRest).
+            const swatted = liveBites.swatRestOf(death.animal.id);
+            if (swatted) return {x: swatted.x, z: swatted.z, base: swatted.base, yaw: swatted.yaw, from: null};
             // p5 (humans): a logging death lies where the server judged its home (inside the cleared stand).
             if (death.at) return {x: death.at.x, z: death.at.z, base: Math.max(standGround(death.at.x, death.at.z), -0.3), yaw: e.place.yaw ?? 0};
             // Where its schedule had it at the death's time (pure in the clock and its id); else where it lived.
@@ -17583,6 +17586,7 @@ const walkOf = (slug: string): number => {
         setCourtTimes: (times) => setArkCourtTimes(times), // (the scene's own courtships give way to the record's)
         addContests: (contests) => liveCourts.addContests(contests), // CONTESTS
         addBites: (bites) => liveBites.addBites(bites), // BLOOD MEALS
+        addSwats: (swats) => liveBites.addSwats(swats), // SWATTED
         setCarcasses: (read) => setCarcassRows(read?.carcasses ?? []), // CARCASSES
         setForestry: (record) => forest.setRecord(record), // p5 (humans)
         setCarers: (record) => {

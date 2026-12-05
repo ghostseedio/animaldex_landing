@@ -25,7 +25,7 @@
 
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
-import {biteActs, biteItems, biteText} from "@/ark-scene/live/bite-lines";
+import {biteActs, biteItems, biteText, swatActs} from "@/ark-scene/live/bite-lines";
 import {arkEventRows, decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -794,6 +794,15 @@ export class ArkLive {
         if (biting.length) {
             try {
                 this.options.scene()?.addBites?.(biting);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        }
+        // SWATTED (ANIMATIONS' `swatted` rows; their line is the log's death line): acted after the bites they end.
+        const swats = swatActs(raw, from);
+        if (swats.length) {
+            try {
+                this.options.scene()?.addSwats?.(swats);
             } catch {
                 // (A scene without it: the log says it all the same.)
             }
