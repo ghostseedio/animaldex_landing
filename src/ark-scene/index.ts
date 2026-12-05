@@ -2084,7 +2084,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             fly(view.target, view.distance, 1.4, view.polar, view.azimuth);
         },
         fillShare: (at) => TIER_SETTINGS[at].fill,
-        renderTarget: () => (post as unknown as {composer?: {readBuffer?: WebGLRenderTarget} | null}).composer?.readBuffer ?? null
+        renderTarget: () => (post as unknown as {composer?: {readBuffer?: WebGLRenderTarget} | null}).composer?.readBuffer ?? null,
+        // PERF 12-05: the underwater haze's programs made ahead (`runtime/index.ts` warmFogs): a dive draws with them at once.
+        variantFogs: () => [underFog],
+        variantFogSoon: () => {
+            const sea = ARK_ENVIRONMENT.seaLevel.value;
+            return controls.target.y < sea - 0.2 || (camera.position.y - sea < 3 && heightAt(camera.position.x, camera.position.z) < sea);
+        }
     });
     // The rigs: the release's set beside the model set (or the page's own folder), then the v1 fallback set, each
     // manifest read once; a species plays from the first set that lists it. Nothing while motion is reduced.

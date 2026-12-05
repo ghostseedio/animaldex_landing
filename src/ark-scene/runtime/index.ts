@@ -23,7 +23,7 @@ import {refreshPeriod, RenderGovernor, type ArkPower, type ArkRenderMode} from "
 import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/runtime/hold";
 import {castEye} from "@/ark-scene/runtime/cast-eye";
 import {InputBudget} from "@/ark-scene/runtime/input-budget";
-import {FrameBudget, LoadPlanner, warmShaders} from "@/ark-scene/runtime/load";
+import {FrameBudget, LoadPlanner, warmFogVariants, warmShaders} from "@/ark-scene/runtime/load";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
 import {parsePowerMessage, parseVisibleMessage, watchBrowserPower} from "@/ark-scene/runtime/power";
 import {RuntimeUi} from "@/ark-scene/runtime/ui";
@@ -78,7 +78,7 @@ export type ArkRuntimeStats = {
     /** Queued far models dropped because the camera left their kinds. */
     pruned: number;
     /** New materials kept out of the frame while their shaders compiled (`runtime/hold.ts`); null in a recording. */
-    shaderHold: (ShaderHoldStats & {/** Objects whose shaders were compiled ahead of their first draw (`warmLate`). */ warmedAhead: number}) | null;
+    shaderHold: (ShaderHoldStats & {/** Objects whose shaders were compiled ahead of their first draw (`warmLate`). */ warmedAhead: number; /** The scene's parts whose underwater programs were made ahead (`warmFogs`). */ fogWarmed: number}) | null;
     /** The display's refresh rate as measured (Hz; 0: not yet), and the ms between frames a fast display is drawn at (0: every refresh). */
     display: {hz: number; capMs: number};
     /** The reader's hand on the view (`input-budget.ts`): in hand now, the open holds' reasons, and the background slices' budget (ms). */
@@ -129,6 +129,13 @@ export type ArkRuntimeContext = {
     fillShare: (tier: QualityTier) => number;
     /** The render target the scene's materials draw into (the post chain's), for the shader warm-up. */
     renderTarget: () => WebGLRenderTarget | null;
+    /**
+     * PERF 12-05: the fogs the scene switches to (under water, `FogExp2`): every material's program for each is compiled
+     * ahead, in idle moments (`warmFogs`), so the switch draws with programs it has (absent: none).
+     */
+    variantFogs?: () => ReadonlyArray<NonNullable<Scene["fog"]>>;
+    /** A switch to one of them is near (the view's target under water, the camera just over it): warmed faster. */
+    variantFogSoon?: () => boolean;
     /** Part C: the one world's ground (the town's inside its square), for the camera's floor; absent: the wild island's. */
     groundAt?: (x: number, z: number) => number;
     /**
@@ -156,6 +163,10 @@ const FIRST_VIEW_KINDS = 60;
 
 /** The mount's steps' share per frame (ms) before the first frame. */
 const MOUNT_SLICE_MS = 25;
+
+/** The underwater programs' warm-up (`warmFogs`): parts begun every fourth frame while within this (ms); a dive near, every frame. */
+const FOG_WARM_SLICE_MS = 6;
+const FOG_WARM_SOON_MS = 12;
 
 /** The shader warm-up's synchronous share per frame (ms). */
 const WARM_SLICE_MS = 30;
@@ -315,6 +326,33 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         for (const object of found) void warmShaders(ctx.renderer, object, ctx.camera as Camera, 3000, ctx.scene);
         ctx.renderer.setRenderTarget(previous);
         lateWarmed += found.length;
+    };
+
+    /**
+     * PERF 12-05 (mid phone, a follow-cam jump to a sea animal: 50 programs compiled in the frame the camera went under
+     * water, 0.6-1.8 s): three keys a program on the fog's kind, so the switch to the underwater haze (`FogExp2`) made
+     * every material of the world compile again where it was drawn, and the shader hold never looks at a material it has
+     * drawn. So in idle moments, a few of the scene's parts at a time, each part's programs are made for each such fog
+     * (compiled by the driver in parallel; three keeps every program a material has made), then for the fog it has now,
+     * so each material is left with the very program it draws with (a material not drawn yet with its own program on
+     * its way, as `warmLate` does). Again every half minute or so for what has come in under the parts since.
+     */
+    const fogWarmed = new WeakSet<Object3D>();
+    let fogWarmedParts = 0;
+    let fogsAllWarmed = false;
+    const warmFogs = (budgetMs: number) => {
+        if (!hold || warming || shaders !== "ready" || !ctx.variantFogs || fogsAllWarmed) return;
+        const target = ctx.renderTarget();
+        const previous = ctx.renderer.getRenderTarget();
+        if (target) ctx.renderer.setRenderTarget(target);
+        const before = ctx.scene.children.filter((part) => fogWarmed.has(part)).length;
+        fogsAllWarmed = warmFogVariants(ctx.renderer, ctx.scene, ctx.camera as Camera, ctx.variantFogs(), fogWarmed, budgetMs);
+        fogWarmedParts += ctx.scene.children.filter((part) => fogWarmed.has(part)).length - before;
+        ctx.renderer.setRenderTarget(previous);
+    };
+    const fogRewarm = () => {
+        for (const part of ctx.scene.children) fogWarmed.delete(part);
+        fogsAllWarmed = false;
     };
 
     // Input: anything the reader does brings the full frame rate back at once. A press, a drag, the wheel or a key (not
@@ -836,6 +874,11 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 hold.active = true;
                 compileHeld();
                 if (drawn % 120 === 60) warmLate();
+                else if (ctx.variantFogSoon?.()) warmFogs(FOG_WARM_SOON_MS);
+                else if (drawn % 4 === 2) warmFogs(FOG_WARM_SLICE_MS);
+                if (drawn % 2400 === 1200) fogRewarm();
+                // (New parts, the town joining, a part streamed in: theirs too.)
+                else if (fogsAllWarmed && drawn % 240 === 120 && !ctx.scene.children.every((part) => fogWarmed.has(part))) fogsAllWarmed = false;
             }
             // Far models for what the view draws as models (the tier's nearest kinds in view), nearest first; the rest
             // when the camera comes to them. A few times a second is enough.
@@ -908,7 +951,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                     viewComplete: viewIsComplete(),
                     viewKinds: inView.length,
                     pruned,
-                    shaderHold: hold ? {...hold.stats(), warmedAhead: lateWarmed} : null,
+                    shaderHold: hold ? {...hold.stats(), warmedAhead: lateWarmed, fogWarmed: fogWarmedParts} : null,
                     display: {hz: Math.round(1000 / (refreshPeriod(stampGaps, stampCount) || Infinity)), capMs: Math.round(governor.displayInterval() * 10) / 10},
                     interaction: {interacting: input.interacting(), holds: input.reasons(), backgroundMs: Math.round(input.backgroundBudgetMs() * 10) / 10}
                 };

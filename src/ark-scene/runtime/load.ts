@@ -159,3 +159,42 @@ export class FrameBudget {
         this.runs++;
     }
 }
+
+/**
+ * PERF 12-05 (`runtime/index.ts` warmFogs): the programs of a scene's parts for each fog it switches to (under water,
+ * `FogExp2`: three keys a program on the fog's kind), then for the fog it has now, so every material is left with the
+ * program it draws with. Parts begun while within `budgetMs`, each once (`done`); the scene's fog always given back.
+ * Returns whether every part of the scene is done.
+ */
+export function warmFogVariants<S extends Object3D & {fog: unknown}>(
+    renderer: {compile: (scene: Object3D, camera: Camera, target?: S | null) => unknown},
+    scene: S,
+    camera: Camera,
+    fogs: ReadonlyArray<unknown>,
+    done: WeakSet<Object3D>,
+    budgetMs: number,
+    now: () => number = () => performance.now()
+): boolean {
+    const own = scene.fog;
+    // (Under one of them now: those programs are the ones drawn.)
+    if (!fogs.length || (own && fogs.includes(own))) return false;
+    const started = now();
+    try {
+        for (const part of scene.children) {
+            if (now() - started > budgetMs) break;
+            if (done.has(part)) continue;
+            done.add(part);
+            for (const fog of fogs) {
+                scene.fog = fog;
+                renderer.compile(part, camera, scene);
+            }
+            scene.fog = own;
+            renderer.compile(part, camera, scene);
+        }
+    } catch {
+        // (A part disposed meanwhile: the rest next time.)
+    } finally {
+        scene.fog = own;
+    }
+    return scene.children.every((part) => done.has(part));
+}
