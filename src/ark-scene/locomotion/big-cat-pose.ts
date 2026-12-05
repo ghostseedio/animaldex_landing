@@ -52,6 +52,23 @@ export const LEAP_AT = {crouch: 0.22, off: 0.32, swipe0: 0.46, swipe1: 0.56, lev
 export const LEAP_EASE: readonly [number, number] = [0.08, 0.9];
 export const SWIPE_ARC: readonly [number, number] = [170, 70];
 
+/**
+ * feed_lie (a loop, `FEED_LIE_SECONDS`, two tugs a loop): lying on its chest over the carcass in front of it, the hind
+ * legs folded under, the fore legs out forward pinning it, the head down at it; each tug the head bites in, then pulls
+ * up and back with a twist of the head (to the left on the first, the right on the second), the fore legs bracing.
+ * The jaw's work is the chew's (`chew.ts`, a carnivore's shear while it eats). ESTIMATES (flagged): every angle and timing
+ * (from film of lions and tigers feeding; no measured study read).
+ */
+export const FEED_LIE_SECONDS = 3.2;
+export const FEED_LIE_FRAMES = 32;
+/** The neck's aim (degrees from straight down, + toward the head) biting in and at the top of a tug; the head's twist. */
+export const FEED_NECK: readonly [number, number] = [62, 92];
+export const FEED_TWIST_DEG = 28;
+/** The chest down: the body pitched this far nose-down about its hind feet (degrees). */
+export const FEED_CHEST_DEG = 6;
+/** The carcass the gate keeps it out of: across in front of its chest, its middle `FEED_CARCASS.ahead` of its body length past the mesh's middle, a lying body `radius` lengths thick. */
+export const FEED_CARCASS = {ahead: 0.42, radius: 0.09, halfWidth: 0.35} as const;
+
 /** Does this rig take the big-cat clips: a big cat (by slug), four legs, standing. */
 export function bigCatShaped(slug: string, rig: LocoRig): boolean {
     if (rig.sitting || !hasRole(slug, "bigCat")) return false;
@@ -168,6 +185,130 @@ export class BigCatPose {
         const lift = Math.max(grounded ? foot : Math.max(foot, 0), this.groundY - this.lowestVertex(world));
         if (lift) for (const m of world) m.elements[13] += lift;
         return world;
+    }
+
+    /** feed_lie's pose at `phase` (0…1, a loop of two tugs). */
+    feedLie(phase: number, world: Matrix4[]): Matrix4[] {
+        const rig = this.rig;
+        rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
+        const u = ((phase % 1) + 1) % 1;
+        const half = u < 0.5 ? u / 0.5 : (u - 0.5) / 0.5;
+        const side = u < 0.5 ? 1 : -1;
+        // A tug: biting in (to 0.45), the pull up and back with the twist (to 0.62), easing back down.
+        const tug = half < 0.45 ? 0 : half < 0.62 ? ease((half - 0.45) / 0.17) : 1 - ease((half - 0.62) / 0.38);
+        const press = half < 0.45 ? Math.sin((Math.PI * half) / 0.45) : 0;
+        for (const leg of rig.legs) {
+            // Hind: folded flat under the body, the thigh forward, the hock back, the foot along the ground.
+            if (leg.end === "hind") this.aimLeg(world, leg, {upper: 78, lower: -96, foot: 88});
+            // Fore: the elbows back under the chest, the forearms out forward on the carcass, the paws curled down on it.
+            else this.aimLeg(world, leg, {upper: -78, lower: 88 - 6 * tug, foot: 84 - 10 * tug});
+        }
+        this.tailBack(world, 98);
+        // The neck down to the carcass (bitten in, then pulled up), the head twisted on the pull.
+        if (rig.neck >= 0 && rig.head >= 0) {
+            this.aim(world, rig.neck, rig.head, lerp(FEED_NECK[0], FEED_NECK[1], tug) - 4 * press);
+            const neckAt = at(world[rig.neck], new Vector3());
+            const headAt = at(world[rig.head], new Vector3());
+            const axis = headAt.clone().sub(neckAt);
+            if (axis.lengthSq() > 1e-12) rotateSubtree(rig, world, rig.head, new Quaternion().setFromAxisAngle(axis.normalize(), side * FEED_TWIST_DEG * DEG * tug), headAt);
+        }
+        // Chest down, nose a little lower, the pull rocking it back a touch.
+        this.pitchAll(world, -FEED_CHEST_DEG + 2 * tug, this.hindFeet());
+        // Down until its lowest point lies on the ground: the chest and belly on it, nothing under it.
+        this.settle(world);
+        // Lying on both ends: tipped about its front's contact until its rear (behind its middle) is down on the ground too.
+        if (this.skin) {
+            for (let pass = 0; pass < 3; pass++) {
+                const rear = this.lowestPart(world, -1);
+                const front = this.lowestPart(world, 1);
+                const up = rear.y - this.groundY;
+                const run = Math.abs(front.z - rear.z);
+                if (up <= 1e-4 * this.rig.height || run < 1e-6) break;
+                this.pitchAll(world, Math.atan2(up, run) / DEG, new Vector3(0, front.y, front.z));
+                this.settle(world);
+            }
+        }
+        return world;
+    }
+
+    /** Its whole pose dropped (or lifted) until its lowest point is on the ground (its feet's, without a skin). */
+    private settle(world: Matrix4[]): void {
+        const drop = this.groundY - this.lowestVertex(world);
+        const foot = this.groundY - this.lowestFoot(world);
+        const lift = Number.isFinite(drop) ? drop : foot;
+        if (lift) for (const m of world) m.elements[13] += lift;
+    }
+
+    /** The lowest vertex of its front (`end` 1) or rear (-1) half, about its legs' middle: where it is (y, z). */
+    private lowestPart(world: Matrix4[], end: 1 | -1): {y: number; z: number} {
+        const skin = this.skin!;
+        const mid = this.rig.legs.reduce((sum, leg) => sum + leg.hip[2], 0) / Math.max(this.rig.legs.length, 1);
+        world.forEach((m, i) => this.skinM[i].multiplyMatrices(m, this.inv[i]));
+        let low = {y: Infinity, z: 0};
+        const n = skin.positions.length / 3;
+        for (let i = 0; i < n; i++) {
+            let y = 0, z = 0;
+            for (let k = 0; k < 4; k++) {
+                const w = skin.weights[i * 4 + k];
+                if (!w) continue;
+                const e = this.skinM[skin.joints[i * 4 + k]].elements;
+                const px = skin.positions[i * 3], py = skin.positions[i * 3 + 1], pz = skin.positions[i * 3 + 2];
+                y += w * (e[1] * px + e[5] * py + e[9] * pz + e[13]);
+                z += w * (e[2] * px + e[6] * py + e[10] * pz + e[14]);
+            }
+            if (end * this.fwd * (z - mid) < 0) continue;
+            if (y < low.y) low = {y, z};
+        }
+        return low;
+    }
+
+    /**
+     * feed_lie's carcass gate (`FEED_CARCASS`): the carcass a lying cylinder across in front of its chest on the ground;
+     * `inside`, how many of its body's vertices (those not mostly on its head, neck or fore legs) are in it; `reach`, how
+     * far its head is from the carcass's surface (body lengths). Null without a skin.
+     */
+    carcassCheck(world: Matrix4[]): {inside: number; body: number; reach: number} | null {
+        const skin = this.skin;
+        if (!skin) return null;
+        const rig = this.rig;
+        const length = rig.length > 1e-6 ? rig.length : 1;
+        const r = FEED_CARCASS.radius * length;
+        const half = FEED_CARCASS.halfWidth * length;
+        const mid = (rig.legs.reduce((sum, leg) => sum + leg.hip[2], 0) / Math.max(rig.legs.length, 1));
+        const cz = mid + this.fwd * FEED_CARCASS.ahead * length;
+        const cy = this.groundY + r;
+        // (Head, neck and fore legs may touch it: the bones under the neck and the fore legs' upper bones.)
+        const free = new Set<number>();
+        const mark = (b: number) => {
+            if (b < 0 || free.has(b)) return;
+            free.add(b);
+            for (const c of rig.below[b] ?? []) mark(c);
+        };
+        mark(rig.neck >= 0 ? rig.neck : rig.head);
+        for (const leg of rig.legs) if (leg.end === "fore") mark(leg.upper);
+        world.forEach((m, i) => this.skinM[i].multiplyMatrices(m, this.inv[i]));
+        let inside = 0, body = 0;
+        const n = skin.positions.length / 3;
+        for (let i = 0; i < n; i++) {
+            let x = 0, y = 0, z = 0, top = 0, topBone = -1;
+            for (let k = 0; k < 4; k++) {
+                const w = skin.weights[i * 4 + k];
+                if (!w) continue;
+                const j = skin.joints[i * 4 + k];
+                if (w > top) (top = w), (topBone = j);
+                const e = this.skinM[j].elements;
+                const px = skin.positions[i * 3], py = skin.positions[i * 3 + 1], pz = skin.positions[i * 3 + 2];
+                x += w * (e[0] * px + e[4] * py + e[8] * pz + e[12]);
+                y += w * (e[1] * px + e[5] * py + e[9] * pz + e[13]);
+                z += w * (e[2] * px + e[6] * py + e[10] * pz + e[14]);
+            }
+            if (free.has(topBone)) continue;
+            body++;
+            if (Math.abs(x) <= half && Math.hypot(y - cy, z - cz) < r * 0.9) inside++;
+        }
+        const head = at(world[rig.head >= 0 ? rig.head : rig.neck], B);
+        const reach = (Math.hypot(head.y - cy, head.z - cz) - r) / length;
+        return {inside, body, reach};
     }
 
     /** The lowest point of its mesh as posed (its rest mesh skinned to `world`); +Infinity without a skin. */
@@ -328,23 +469,43 @@ function hook(u: number): LegAngles {
 
 /** The posed clips' metadata (played as any rig clip; `rise`: the leap's top in mesh units, carried in the clip). */
 export type PosedBigCatClip =
+    | {name: "feed_lie"; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: 0; pass: true; posed: true}
     | {name: "clamber"; row: number; rows: number; frames: number; loop: true; seconds: number; ground_speed: number; stride: number; pass: true; posed: true; pitch: number}
     | {name: "leap_swipe"; row: number; rows: number; frames: number; loop: false; seconds: number; ground_speed: 0; pass: true; posed: true; rise: number; swipe: [number, number]};
 
+/** feed_lie's gate: at most this share of its body's vertices in the carcass, and its head within this of it (body lengths) biting in. ESTIMATES. */
+export const FEED_GATE = {inside: 0.005, reach: 0.12} as const;
+
+/** Does feed_lie pass its gate on this rig (no frame with its body in the carcass, its head at it when it bites in)? True without a skin to check. */
+export function feedLieFits(pose: BigCatPose, world: Matrix4[]): boolean {
+    for (let k = 0; k < FEED_LIE_FRAMES; k++) {
+        const check = pose.carcassCheck(pose.feedLie(k / FEED_LIE_FRAMES, world));
+        if (!check) return true;
+        if (check.inside > FEED_GATE.inside * check.body) return false;
+        // (Biting in: the first frame of each tug.)
+        if ((k === 0 || k === FEED_LIE_FRAMES / 2) && check.reach > FEED_GATE.reach) return false;
+    }
+    return true;
+}
+
 /**
- * A big cat's clamber and leap_swipe rows appended after its own, and their clips; null for a rig that can't take them.
- * `skin` (its rest mesh): no vertex under the ground in a leap frame, none into the bark in a clamber frame.
+ * A big cat's posed rows appended after its own, and their clips; null for a rig that can't take them. `want`: clamber
+ * and leap_swipe (`climb`), feed_lie (`feed`), each only where its rig bakes none. `skin` (its rest mesh): no vertex
+ * under the ground in a leap or a lie frame, none into the bark in a clamber frame, none of its body in the carcass.
  */
-export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number, skin: BigCatSkin | null = null): {data: Uint16Array; clips: PosedBigCatClip[]} | null {
+export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, bones: number, toHalf: (value: number) => number, skin: BigCatSkin | null = null, want: {climb: boolean; feed: boolean} = {climb: true, feed: false}): {data: Uint16Array; clips: PosedBigCatClip[]} | null {
     if (!bigCatShaped(slug, rig)) return null;
     const pose = new BigCatPose(rig, skin);
     const per = bones * 12;
     const own = data.length / per;
-    const climbRows = CLAMBER_FRAMES + 1;
-    const leapRows = LEAP_FRAMES + 1;
-    const out = new Uint16Array(data.length + (climbRows + leapRows) * per);
-    out.set(data, 0);
     const world = rig.bones.map(() => new Matrix4());
+    const feeds = want.feed && feedLieFits(pose, world);
+    const climbRows = want.climb ? CLAMBER_FRAMES + 1 : 0;
+    const leapRows = want.climb ? LEAP_FRAMES + 1 : 0;
+    const feedRows = feeds ? FEED_LIE_FRAMES + 1 : 0;
+    if (!climbRows && !feedRows) return null;
+    const out = new Uint16Array(data.length + (climbRows + leapRows + feedRows) * per);
+    out.set(data, 0);
     const row = new Float32Array(per);
     const put = (k: number) => {
         pose.row(world, row);
@@ -359,14 +520,19 @@ export function posedBigCatRows(slug: string, rig: LocoRig, data: Uint16Array, b
         pose.leap(k / LEAP_FRAMES, world);
         put(climbRows + k);
     }
+    for (let k = 0; k < feedRows; k++) {
+        pose.feedLie((k % FEED_LIE_FRAMES) / FEED_LIE_FRAMES, world);
+        put(climbRows + leapRows + k);
+    }
     const length = rig.length > 1e-6 ? rig.length : 1;
     const h = rig.legHeight > 1e-6 ? rig.legHeight : rig.height * 0.6;
     const stride = CLAMBER_STRIDE_BL * length;
     return {
         data: out,
         clips: [
-            {name: "clamber", row: own, rows: climbRows, frames: CLAMBER_FRAMES, loop: true, seconds: CLAMBER_SECONDS, ground_speed: stride / CLAMBER_SECONDS, stride, pass: true, posed: true, pitch: CLAMBER_PITCH_DEG},
-            {name: "leap_swipe", row: own + climbRows, rows: leapRows, frames: LEAP_FRAMES, loop: false, seconds: LEAP_SECONDS, ground_speed: 0, pass: true, posed: true, rise: LEAP_RISE_H * h, swipe: [LEAP_AT.swipe0, LEAP_AT.swipe1]}
+            ...(feeds ? [{name: "feed_lie" as const, row: own + climbRows + leapRows, rows: feedRows, frames: FEED_LIE_FRAMES, loop: true as const, seconds: FEED_LIE_SECONDS, ground_speed: 0 as const, pass: true as const, posed: true as const}] : []),
+            ...(!climbRows ? [] : [{name: "clamber", row: own, rows: climbRows, frames: CLAMBER_FRAMES, loop: true, seconds: CLAMBER_SECONDS, ground_speed: stride / CLAMBER_SECONDS, stride, pass: true, posed: true, pitch: CLAMBER_PITCH_DEG},
+            {name: "leap_swipe", row: own + climbRows, rows: leapRows, frames: LEAP_FRAMES, loop: false, seconds: LEAP_SECONDS, ground_speed: 0, pass: true, posed: true, rise: LEAP_RISE_H * h, swipe: [LEAP_AT.swipe0, LEAP_AT.swipe1]}] as PosedBigCatClip[])
         ]
     };
 }

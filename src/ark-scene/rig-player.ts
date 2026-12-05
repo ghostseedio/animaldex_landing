@@ -959,8 +959,12 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
     }
     // ANIMATIONS (PC-FEEL for coordinator 70, 2026-12-05): a big cat's clamber up a leaning trunk and its leap and swipe,
     // posed from its skeleton (`locomotion/big-cat-pose.ts`), where its rig bakes neither. (`__arkPosedBigCat = false`: none.)
-    if (!clips.clamber && !clips.leap_swipe && (globalThis as {__arkPosedBigCat?: boolean}).__arkPosedBigCat !== false) {
-        const cat = posedBigCatRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array} : null);
+    // (feed_lie, ANIMATIONS for coordinator 70: lying over its carcass at a meal, two tugs a loop, where its rig bakes no
+    // feed of its own; played for a big cat's meal on meat, `feed_prone`. Gated on its mesh: its body out of the carcass,
+    // its head at it.)
+    const wantCat = {climb: !clips.clamber && !clips.leap_swipe, feed: !clips.feed && !clips.feed_lie};
+    if ((wantCat.climb || wantCat.feed) && (globalThis as {__arkPosedBigCat?: boolean}).__arkPosedBigCat !== false) {
+        const cat = posedBigCatRows(slug, rig, rowsData, bones, DataUtils.toHalfFloat, position && joints && weights ? {positions: position.array, joints: joints.array, weights: weights.array} : null, wantCat);
         if (cat) {
             rowsData = cat.data;
             for (const clip of cat.clips) clips[clip.name] = clip as unknown as RigClipData;

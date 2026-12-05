@@ -53,9 +53,10 @@ async function main() {
     // Carers: `?kept=1` adds kept animals of the fixture's kinds: zoo residents, farm animals, pets in tanks and gardens.
     const like = (slug: string) => fixture.animals.find((a) => a.model_slug === slug)!;
     const keptSpec: Array<[string, "zoo" | "farm" | "house", number, string?]> = params.get("kept") === "1"
-        ? [["african-lion", "zoo", 2, "big_cats-1"], ["meerkat", "zoo", 3, "small_mammals-1"], ["emperor-penguin", "zoo", 3, "penguin_seal_pools-1"], ["scarlet-macaw", "zoo", 2, "aviaries-1"],
+        ? [[params.get("cats") ?? "african-lion", "zoo", 2, "big_cats-1"], ["meerkat", "zoo", 3, "small_mammals-1"], ["emperor-penguin", "zoo", 3, "penguin_seal_pools-1"], ["scarlet-macaw", "zoo", 2, "aviaries-1"],
            ["domestic-goat", "farm", 4], ["mallard", "farm", 3], ["african-clawed-frog", "house", 6], ["domestic-cat", "house", 4], ["green-sea-turtle", "house", 1]]
         : [];
+    // (`?cats=cheetah`: the zoo's big cats of that kind: one whose rig bakes no feed lies over its meat, feed_lie.)
     // ZOO FEEDING TIME: `?feed=1` adds a grazers' paddock and a primate house to the zoo's residents (the fixture has no
     // primate: a chimpanzee's model on a fixture animal's record).
     if (params.get("feed") === "1") keptSpec.push(["plains-zebra", "zoo", 4, "savanna_paddocks-1"], ["chimpanzee", "zoo", 3, "primate_house-1"]);
@@ -228,7 +229,7 @@ async function main() {
         type Debug = {controls: {minDistance: number}; carers?: () => Array<{kind: string; pose: string; x: number; z: number}>; animalsXZ?: () => Array<{id: string; slug: string; x: number; z: number}>; townPlace?: (id: string) => {enclosure?: ZooEnclosure} | null; carerPosts?: () => ReadonlyArray<{kind: string; x: number; z: number; visits: ReadonlyArray<readonly [number, number, number?]>}>};
         const rig = window as unknown as {__arkDebug: Debug};
         // (The scene's own enclosure, from a resident's place: the layout of the enclosures open now.)
-        const kinds: Record<string, string> = {big_cats: "african-lion", savanna_paddocks: "plains-zebra", primate_house: "chimpanzee", penguin_seal_pools: "emperor-penguin", small_mammals: "meerkat"};
+        const kinds: Record<string, string> = {big_cats: params.get("cats") ?? "african-lion", savanna_paddocks: "plains-zebra", primate_house: "chimpanzee", penguin_seal_pools: "emperor-penguin", small_mammals: "meerkat"};
         const type = enclosure.replace(/-\d+$/, "");
         const mine = (rig.__arkDebug.animalsXZ?.() ?? []).filter((a) => a.slug === kinds[type]);
         // (The v3 world houses some on the safari: the residents' own enclosure, whatever its id.)
@@ -254,7 +255,8 @@ async function main() {
         await wait(2500);
         await frames(4);
         const keepers = (rig.__arkDebug.carers?.() ?? []).filter((c) => c.kind === "keeper" && Math.hypot(c.x - o.x - spot.stand.x, c.z - o.z - spot.stand.z) < 6);
-        return JSON.stringify({enclosure: e.id, type: e.type, safari: Boolean(e.slot.safari), s, keeper: keepers.map((k) => ({pose: k.pose, offFence: +Math.hypot(k.x - o.x - spot.hatch.x, k.z - o.z - spot.hatch.z).toFixed(2)})), diag});
+        const why = mine.map((a) => (rig.__arkDebug as unknown as {zooFeedWhy?: (id: string) => unknown}).zooFeedWhy?.(a.id) ?? null);
+        return JSON.stringify({enclosure: e.id, type: e.type, safari: Boolean(e.slot.safari), s, why, keeper: keepers.map((k) => ({pose: k.pose, offFence: +Math.hypot(k.x - o.x - spot.hatch.x, k.z - o.z - spot.hatch.z).toFixed(2)})), diag});
     };
     (api as unknown as {feeding: typeof feeding}).feeding = feeding;
     /**

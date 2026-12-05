@@ -8745,7 +8745,8 @@ const walkOf = (slug: string): number => {
         // (EATING stage 2: a big cat feeding prone over its catch, on its rig's own feed clip where it has one, the big-cat
         // remakes'; else its lying pose, never sitting up over it.)
         const mealClip = mealState === "dig" && !recipeClip("dig", (name) => Boolean(clip(name))) ? "eat" : mealState === "feed_prone" ? "rest" : mealState;
-        const proneFeed = mealState === "feed_prone" && !recipeAct && clip("feed") ? {name: "feed", play: "loop" as const} : null;
+        // (A big cat whose rig bakes no feed: its posed feed_lie, lying over the carcass: `big-cat-pose.ts`.)
+        const proneFeed = mealState === "feed_prone" && !recipeAct ? (clip("feed") ? {name: "feed", play: "loop" as const} : clip("feed_lie") ? {name: "feed_lie", play: "loop" as const} : null) : null;
         // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
         const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
         // (PEACOCK TRAIN FAN: only a male raises a train, `peacock-fan.ts`; a peahen's display is the kind's own.)
@@ -15116,7 +15117,7 @@ const walkOf = (slug: string): number => {
     // ZOO FEEDING TIME (owner via coordinator 70, 12-05: "I can't see the animals eat, yet their health increases"): a zoo
     // resident near the camera walks to its piece of the keeper's food once it has landed and eats it, head down on its
     // eat clip (a big cat lying over its meat), until it is eaten (`islands/town/zoo-feed.ts`; the piece shrinks on the
-    // same clock in `render/zoo-life.ts`). From where it is drawn as it starts, at a walk.
+    // same clock in `render/zoo-life.ts`). From where it is drawn as it starts, at a walk counted from its piece's landing.
     const ZOO_FEED_NEAR = 90;
     const zooFeeders = new Map<Entry, {from: {x: number; z: number}; at: number; pose: ActPose | null}>();
     let zooFeedScanAt = -Infinity;
@@ -15151,7 +15152,8 @@ const walkOf = (slug: string): number => {
             let feeder = mine;
             if (!feeder) {
                 const body = bodyOf(e);
-                feeder = {from: {x: body.x, z: body.z}, at: item.s, pose: null};
+                // (Its walk counted from the piece's landing, not from when this viewer first drew it: every viewer the same.)
+                feeder = {from: {x: body.x, z: body.z}, at: Math.min(item.landAt, item.s), pose: null};
                 zooFeeders.set(e, feeder);
             }
             // Its mouth at the piece: its body back from it by its reach, facing it, from the way it came.
@@ -15160,7 +15162,8 @@ const walkOf = (slug: string): number => {
             const yaw = d > 0.05 ? Math.atan2(dx, dz) : 0;
             const reach = e.length * 0.45 + item.size * 0.3;
             const way = Math.max(d - reach, 0);
-            const pace = Math.min(Math.max(e.length * 0.9, 0.5), 1.6);
+            // (A walk's pace, m/s: about 1 to 1.6 for most bodies; a small one no slower than 0.9.)
+            const pace = Math.min(Math.max(e.length * 0.9, 0.9), 1.6);
             const walked = (item.s - feeder.at) * pace;
             const k = way > 1e-3 ? Math.min(walked / way, 1) : 1;
             const x = feeder.from.x + (d > 0.05 ? (dx / d) * way * k : 0);
@@ -17072,6 +17075,13 @@ const walkOf = (slug: string): number => {
         forest: () => forest.debug(), // p5 (humans)
         carers: () => carerOut.map((h) => ({carer: h.carer, kind: h.kind, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw})), // decision 418
         carerPosts: () => carerPosts, // (ZOO FEEDING TIME: the keepers' visits, for the harness's stills)
+        // (ZOO FEEDING TIME: why a resident is or is not walking to its food, for the harness.)
+        zooFeedWhy: (id: string) => {
+            const e = entryById.get(id);
+            if (!e) return null;
+            const islandMs = pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000;
+            return {near: zooFeedNear.includes(e), feeding: zooFeeders.has(e), act: e.act ? e.act.state : null, steered: Boolean(e.steered), held: Boolean(e.held), visitor: Boolean(e.visitor), moment: Boolean(e.moment), pinned: mealPins.has(id), item: island?.zooFeedOf?.(id, islandMs) ?? null, fed: island?.zooFedOf?.(id, islandMs) ?? null};
+        },
         people: () => ({rigged: humanFigures.rigged, drawn: {...humanFigures.drawn}, out: townHumans.out.map((h) => ({id: h.id, what: h.what, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw, face: h.face}))}), // p6 (people)
         dogWalks: () => ({walked: townHumans.dogs.map((d) => ({id: d.id, walker: d.walker, x: d.x, y: d.y, z: d.z, yaw: d.yaw, sniffing: d.sniffing})), pins: walkPins.slice(), live: Array.from(dogActs.keys()), pairs: dogWalks.pairing.walkerOf.size, home: dogWalks.pairing.home.length}), // p5 (humans, dogs)
         /** MATING ACTS (development): an animal's body as drawn now, world space: its vertices (x y z) and triangles. */

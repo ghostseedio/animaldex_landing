@@ -50,13 +50,14 @@ try {
     const page = await browser.newPage({viewport: {width: 1280, height: 800}});
     page.on("pageerror", (e) => console.log("pageerror", String(e).slice(0, 300)));
     const world = arg("world", "v3");
-    await page.goto(`${base}?kept=1&carers=1&feed=1&humans=0&dogs=0&hours=7.5&world=${world}`, {timeout: 600000});
+    await page.goto(`${base}?kept=1&carers=1&feed=1&humans=0&dogs=0&hours=7.5&world=${world}${process.argv.includes("--cats") ? `&cats=${process.argv[process.argv.indexOf("--cats") + 1]}` : ""}`, {timeout: 600000});
     await page.waitForFunction(() => window.__humansReady === true, null, {timeout: 900000});
     // [name, enclosure, visit start (island hours), s into the visit, distance, polar, turn, on]
     const shots = [
         ["cats-keeper-in", "big_cats-1", null, 1.6, 7, 1.15, 0.5, "keeper"],
         ["cats-throw", "big_cats-1", null, 4.4, 10, 1.1, 0.7, "food"],
         ["cats-eating", "big_cats-1", null, 70, 9, 1.0, 0.5, "food"],
+        ["cats-lying", "big_cats-1", null, 150, 7, 0.7, 0.3, "food"],
         ["grazers-throw", "savanna_paddocks-1", null, 4.4, 11, 1.1, 0.7, "food"],
         ["grazers-eating", "savanna_paddocks-1", null, 80, 11, 1.0, 0.5, "food"],
         ["primates-eating", "primate_house-1", null, 70, 8, 1.0, 0.5, "food"],

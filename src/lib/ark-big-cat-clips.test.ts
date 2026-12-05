@@ -1,6 +1,6 @@
 /**
  * ANIMATIONS (PC-FEEL for coordinator 70, 2026-12-05): a big cat's posed `clamber` and `leap_swipe`
- * (`locomotion/big-cat-pose.ts`) on the real lion and cheetah skeletons.
+ * (`locomotion/big-cat-pose.ts`) on the real lion and cheetah skeletons; and feed_lie, lying over its carcass at a meal.
  */
 
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import path from "node:path";
 import test from "node:test";
 import {DataUtils, Matrix4, Vector3} from "three";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {BigCatPose, bigCatShaped, CLAMBER_FRAMES, CLAMBER_PITCH_DEG, LEAP_AT, LEAP_FRAMES, LEAP_RISE_H, posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
+import {BigCatPose, bigCatShaped, CLAMBER_FRAMES, CLAMBER_PITCH_DEG, FEED_CARCASS, FEED_GATE, FEED_LIE_FRAMES, FEED_LIE_SECONDS, feedLieFits, LEAP_AT, LEAP_FRAMES, LEAP_RISE_H, posedBigCatRows} from "@/ark-scene/locomotion/big-cat-pose";
 
 const rawOf = (slug: string) => JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures", `${slug}.json`), "utf8")) as RawSkeleton;
 const rigOf = (slug: string) => buildLocoRig(rawOf(slug));
@@ -92,4 +92,74 @@ test("nothing under the ground (coordinator 70: the lion sank to its head in the
         const y0 = rig.bones[rig.hips].restWorld.elements[13];
         assert.ok(pose.leap(LEAP_AT.crouch, fresh(pose))[rig.hips].elements[13] - y0 < -0.25 * rig.legHeight, `${slug} crouches`);
     }
+});
+
+test("feed_lie (coordinator 70: a big cat lying at its meal): on the ground, belly down, its body out of the carcass and its head at it; a loop of two tugs twisting each way", () => {
+    for (const slug of ["african-lion", "cheetah"]) {
+        const raw = rawOf(slug);
+        const rig = buildLocoRig(raw);
+        const skin = {positions: raw.positions, joints: raw.joints, weights: raw.weights};
+        const pose = new BigCatPose(rig, skin);
+        const probe = new BigCatPose(rig, skin);
+        const ground = pose.groundY;
+        const eps = 1e-4 * rig.height;
+        const hipsRest = rig.bones[rig.hips].restWorld.elements[13];
+        for (let k = 0; k < FEED_LIE_FRAMES; k++) {
+            const w = pose.feedLie(k / FEED_LIE_FRAMES, fresh(pose));
+            // Lying: its lowest point on the ground, nothing under it; the hips well down from standing.
+            const low = probe.lowestVertex(w);
+            assert.ok(Math.abs(low - ground) <= eps, `${slug} frame ${k}: lowest ${((low - ground) / rig.height).toFixed(3)} heights from the ground`);
+            assert.ok(w[rig.hips].elements[13] - hipsRest < -0.3 * rig.legHeight, `${slug} frame ${k}: lying, not standing`);
+            const check = probe.carcassCheck(w)!;
+            assert.ok(check.inside <= FEED_GATE.inside * check.body, `${slug} frame ${k}: ${check.inside} of ${check.body} body vertices in the carcass`);
+            // Its head never far from the carcass (it eats it).
+            assert.ok(check.reach < 0.3, `${slug} frame ${k}: head ${check.reach.toFixed(2)} lengths off the carcass`);
+        }
+        assert.ok(feedLieFits(pose, fresh(pose)), `${slug}: the gate`);
+        // A loop: its first frame is its last's next.
+        const a = pose.feedLie(0, fresh(pose)), b = pose.feedLie(1, fresh(pose));
+        rig.bones.forEach((_, i) => assert.ok(at(a[i]).distanceTo(at(b[i])) < 1e-6 * rig.length, `${slug} bone ${i} loops`));
+        // The tugs twist the head each way: its up axis tips one way on the first tug and the other on the second.
+        const twistAxis = (u: number) => {
+            const w = pose.feedLie(u, fresh(pose));
+            const e = w[rig.head].elements;
+            return e[1];
+        };
+        assert.notEqual(Math.sign(twistAxis(0.31) - twistAxis(0.02)), Math.sign(twistAxis(0.81) - twistAxis(0.52)) || 2, `${slug}: twists each way`);
+    }
+});
+
+test("feed_lie's gate catches a body in the carcass, and its rows come only where wanted", () => {
+    const raw = rawOf("african-lion");
+    const rig = buildLocoRig(raw);
+    // Its own skin plus a few vertices on the hips that the lie carries into the carcass's middle: its body in it.
+    const skinned = {positions: raw.positions, joints: raw.joints, weights: raw.weights};
+    const real = new BigCatPose(rig, skinned);
+    const posed = real.feedLie(0, fresh(real));
+    const mid = rig.legs.reduce((sum, l) => sum + l.hip[2], 0) / rig.legs.length;
+    const centre = new Vector3(0, real.groundY + FEED_CARCASS.radius * rig.length, mid + real.fwd * FEED_CARCASS.ahead * rig.length);
+    const back = posed[rig.hips].clone().invert().premultiply(rig.bones[rig.hips].restWorld);
+    const extra = [-0.02, 0, 0.02].map((dx) => centre.clone().add(new Vector3(dx * rig.length, 0, 0)).applyMatrix4(back));
+    const bad = {
+        positions: [...Array.from(raw.positions), ...extra.flatMap((v) => [v.x, v.y, v.z])],
+        joints: [...Array.from(raw.joints), ...extra.flatMap(() => [rig.hips, 0, 0, 0])],
+        weights: [...Array.from(raw.weights), ...extra.flatMap(() => [1, 0, 0, 0])]
+    };
+    const check = new BigCatPose(rig, bad).carcassCheck(posed)!;
+    assert.ok(check.inside >= 3, `${check.inside} in it`);
+    assert.equal(feedLieFits(new BigCatPose(rig, bad), fresh(real)), false, "a body in the carcass fails it");
+    assert.equal(feedLieFits(real, fresh(real)), true, "its own body does not");
+    const per = rig.bones.length * 12;
+    const own = new Uint16Array(per * 3);
+    const both = posedBigCatRows("african-lion", rig, own, rig.bones.length, DataUtils.toHalfFloat, skinned, {climb: true, feed: true})!;
+    assert.deepEqual(both.clips.map((c) => c.name), ["feed_lie", "clamber", "leap_swipe"]);
+    const feed = both.clips[0];
+    assert.ok(feed.name === "feed_lie" && feed.loop && feed.seconds === FEED_LIE_SECONDS && feed.rows === FEED_LIE_FRAMES + 1);
+    assert.equal(both.data.length, own.length + both.clips.reduce((s, c) => s + c.rows, 0) * per);
+    const feedOnly = posedBigCatRows("african-lion", rig, own, rig.bones.length, DataUtils.toHalfFloat, skinned, {climb: false, feed: true})!;
+    assert.deepEqual(feedOnly.clips.map((c) => c.name), ["feed_lie"]);
+    assert.equal(feedOnly.clips[0].row, 3);
+    assert.equal(posedBigCatRows("african-lion", rig, own, rig.bones.length, DataUtils.toHalfFloat, skinned, {climb: false, feed: false}), null);
+    // The default (as before this): the climb clips alone.
+    assert.deepEqual(posedBigCatRows("cheetah", rigOf("cheetah"), new Uint16Array(rigOf("cheetah").bones.length * 12 * 3), rigOf("cheetah").bones.length, DataUtils.toHalfFloat)!.clips.map((c) => c.name), ["clamber", "leap_swipe"]);
 });
