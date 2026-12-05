@@ -44,6 +44,7 @@ import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS} fr
 import {canopyTree, DECOR_SINK, FLOWER_SHAPE, LEAF_LIFT, limbAt} from "@/ark-scene/micro-decor";
 import {ZONE_PALETTES} from "@/ark-scene/palettes";
 import {seeded} from "@/ark-scene/world";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {buildReef} from "@/ark-scene/reef-render";
 import {FishView} from "@/ark-scene/fish-render";
 import {ChunkedInstances} from "@/ark-scene/streaming/instances";
@@ -773,7 +774,8 @@ vArkCard = arkCard;`)
     transformed += vec3(sin(arkTime * 6.30413 + transformed.y * 3.1 + root.x), sin(arkTime * 5.09985 + transformed.x * 2.7 + root.z) * 0.6, cos(arkTime * 5.69675 + transformed.z * 2.9)) * 0.035 * arkCard * gust;
 }`);
     };
-    return material;
+    // WEBGPU: the same in TSL (`gpu/webgpu/ports/vegetation/foliage.ts`); the material itself on WebGL.
+    return gpuPort("vegetation:foliage", material, {windAmount, windHeight, cards});
 }
 
 /**

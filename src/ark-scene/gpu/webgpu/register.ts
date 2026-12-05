@@ -14,3 +14,5 @@ import "@/ark-scene/gpu/webgpu/ports/rig/planar";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/water";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/ground";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/rock";
+// Lane RIG-FIX: the island's trees, shrubs, ferns and grass (vegetation.ts foliageMaterial, with the press, clear and grazing).
+import "@/ark-scene/gpu/webgpu/ports/vegetation/foliage";

@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import path from "node:path";
+import test from "node:test";
+
+// WEBGPU, lane RIG-FIX (12-05, "island_far trees drawn grey"): the foliage material's TSL port ("vegetation:foliage").
+// Its pictures are checked against WebGL's by the parity script; here, the wiring and what the GLSL does that it keeps.
+
+const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+const port = read("src/ark-scene/gpu/webgpu/ports/vegetation/foliage.ts");
+
+test("the foliage material hands itself to the port, and the WebGPU build registers it", () => {
+    const vegetation = read("src/ark-scene/vegetation.ts");
+    assert.match(vegetation, /return gpuPort\("vegetation:foliage", material, \{windAmount, windHeight, cards\}\);/);
+    assert.match(read("src/ark-scene/gpu/webgpu/register.ts"), /import "@\/ark-scene\/gpu\/webgpu\/ports\/vegetation\/foliage";/);
+    assert.match(port, /registerGpuPort<FoliagePortOptions>\("vegetation:foliage"/);
+    // Once a material (the wrappers and rocks build on the same one).
+    assert.match(port, /if \(material\.userData\.arkFoliagePorted\) return material;/);
+});
+
+test("the port draws the leaf picture on cards only, tints leaves by their instance and turns the stock vertex colour off", () => {
+    // (The grey trees: r170's materialColor carries the map, over every crown; the GLSL multiplies it by vArkCard.)
+    assert.doesNotMatch(port.match(/^import \{[^}]*\} from "three\/tsl";/m)![0], /\bmaterialColor\b/);
+    assert.match(port, /mix\(vec4\(1\), texture\(map, uv\(\)\), card\)/);
+    assert.match(port, /mix\(vec3\(1\), tint, leaf\)/);
+    assert.match(port, /material\.vertexColors = false;/);
+});
+
+test("the port keeps every wrapper the GLSL foliage has (press, bare rounds, grazing) and reads the plant's frame from the instance texture", () => {
+    for (const wrapper of ["withGrassPress", "withGrassClear", "withGrazing"]) assert.match(read("src/ark-scene/vegetation.ts"), new RegExp(`${wrapper}\\(`));
+    assert.match(port, /\/-press\\b\/\.test\(key\)/);
+    assert.match(port, /\/-clear\\b\/\.test\(key\)/);
+    assert.match(port, /defines\?\.ARK_GRAZED/);
+    // No extra vertex buffers (WebGPU allows 8): the instance's columns come from the instance texture.
+    for (const column of ["arkM0", "arkM1", "arkM2", "arkM3"]) assert.match(port, new RegExp(`list\\("${column}"\\)`));
+    assert.doesNotMatch(port, /instanceMatrix|attribute\("arkM/);
+});
