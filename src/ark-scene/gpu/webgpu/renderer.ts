@@ -6,6 +6,7 @@
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
 import {fixBackend, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import {drawPendingPmrem} from "@/ark-scene/gpu/webgpu/core";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
@@ -28,6 +29,8 @@ export class ArkWebGPURenderer extends WebGPURenderer {
             const objects = (this as unknown as {_objects?: object})._objects;
             if (objects) fixRenderObjects(objects as never);
             checkInstanceLists();
+            // (The PMREMs asked for before init, drawn before this render can sample them: `core.ts`.)
+            drawPendingPmrem(this);
         }
         this.arkDepth++;
         const target = this.getRenderTarget();

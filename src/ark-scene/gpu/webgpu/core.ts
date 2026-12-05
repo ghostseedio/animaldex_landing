@@ -65,18 +65,92 @@ pmremProto.fromScene = function (this: Pmrem, scene: unknown, sigma = 0, near = 
     target.texture.addEventListener("dispose", () => {
         gone = true;
     });
-    void renderer.init().then(() => {
+    // (Drawn later, but of the scene as it is now: the caller may change it the moment this returns. The lighting's day
+    // sky shows its dome, makes its light and hides the dome again, all at once: drawn as it was by then, black.)
+    const asCalled = sceneState(scene as StateScene, true);
+    const draw = () => {
         if (gone) return;
         const before = renderer.getRenderTarget();
-        this._setSize(256);
-        this._sceneToCubeUV(scene, near, far, target);
-        if (sigma > 0) this._blur(target, 0, 0, sigma);
-        this._applyPMREM(target);
-        this._cleanup(target);
-        renderer.setRenderTarget(before);
-    });
+        const now = sceneState(scene as StateScene, false);
+        applySceneState(asCalled);
+        try {
+            this._setSize(256);
+            this._sceneToCubeUV(scene, near, far, target);
+            if (sigma > 0) this._blur(target, 0, 0, sigma);
+            this._applyPMREM(target);
+            this._cleanup(target);
+        } finally {
+            applySceneState(now);
+            renderer.setRenderTarget(before);
+        }
+    };
+    // (Drawn before anything samples it: the caller puts the texture in the scene at once (scene.environment), and a
+    // render target's texture sampled before its first draw is made as a plain texture by r170, every draw into it
+    // after lost: the day's light stayed black. So at the start of the renderer's next render (`renderer.ts`), or when
+    // init is done, whichever comes first.)
+    const pending = pendingPmrem(renderer);
+    pending.push(draw);
+    void renderer.init().then(() => drawPendingPmrem(renderer));
     return target;
 };
+/** PMREMs asked for before `renderer` was up, not drawn yet. */
+function pendingPmrem(renderer: object): Array<() => void> {
+    const holder = renderer as {arkPendingPmrem?: Array<() => void>};
+    return (holder.arkPendingPmrem ??= []);
+}
+
+/** Draw the PMREMs asked for before `renderer` was up (once it is): before its next render samples them. */
+export function drawPendingPmrem(renderer: object): void {
+    const holder = renderer as {arkPendingPmrem?: Array<() => void>; _initialized?: boolean};
+    if (!holder._initialized || !holder.arkPendingPmrem?.length) return;
+    const draws = holder.arkPendingPmrem.splice(0);
+    for (const draw of draws) draw();
+}
+
+/** The patched `fromScene` (for tests: their three may be another copy of the module). */
+export const arkPmremFromScene = pmremProto.fromScene;
+
+type StateObject = {visible: boolean; position: {clone: () => unknown; copy: (v: never) => unknown}; quaternion: {clone: () => unknown; copy: (v: never) => unknown}; scale: {clone: () => unknown; copy: (v: never) => unknown}; material?: unknown};
+type StateScene = {traverse: (f: (o: StateObject) => void) => void};
+type Held = {value: unknown};
+type SceneState = {objects: Array<[StateObject, boolean, unknown, unknown, unknown]>; uniforms: Array<[Held, unknown]>};
+
+/** A uniform's value as it is now: a number as is, a texture by reference, a vector or colour (or a list of them) copied. */
+function heldValue(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(heldValue);
+    const v = value as {isTexture?: boolean; clone?: () => unknown} | null;
+    if (v && typeof v === "object" && !v.isTexture && typeof v.clone === "function") return v.clone();
+    return value;
+}
+
+/**
+ * What a deferred PMREM draw needs of `scene`: each object's visibility and place, each material's uniform values,
+ * copied (`copy`: the state it was asked for) or as the objects themselves (to put back after: code keeps those).
+ */
+function sceneState(scene: StateScene, copy: boolean): SceneState {
+    const state: SceneState = {objects: [], uniforms: []};
+    const seen = new Set<unknown>();
+    scene.traverse((o) => {
+        state.objects.push([o, o.visible, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+        for (const material of ([] as unknown[]).concat(o.material ?? [])) {
+            const uniforms = (material as {uniforms?: Record<string, Held>} | null)?.uniforms;
+            if (!uniforms || seen.has(uniforms)) continue;
+            seen.add(uniforms);
+            for (const held of Object.values(uniforms)) if (held && typeof held === "object" && "value" in held) state.uniforms.push([held, copy ? heldValue(held.value) : held.value]);
+        }
+    });
+    return state;
+}
+
+function applySceneState(state: SceneState): void {
+    for (const [o, visible, position, quaternion, scale] of state.objects) {
+        o.visible = visible;
+        o.position.copy(position as never);
+        o.quaternion.copy(quaternion as never);
+        o.scale.copy(scale as never);
+    }
+    for (const [held, value] of state.uniforms) held.value = value;
+}
 
 /**
  * An instanced geometry's `instanceCount` is Infinity until set (three's default); the WebGL renderer draws as many as
