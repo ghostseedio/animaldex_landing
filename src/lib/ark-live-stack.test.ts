@@ -10,25 +10,24 @@ function now(id: string, at = 0): ArkLiveItem {
     return {id, kind: "hunting", source: "now", key: `now:hunting:${id}`, animal: "Grey Heron", other: null, count: 1, eggs: null, focus: {animalId: id, speciesId: "heron", zone: null}, activity: null, group: null};
 }
 
-test("the stack: 4 lines at once, 3 at a phone's width, the newest kept", () => {
+test("the stack: 2 lines at once (the owner's UI clean-up, 12-05: \"max 2 lines visible, fades\"), the newest kept", () => {
     assert.equal(arkLiveStackMax(1440), ARK_LIVE_STACK_MAX);
     assert.equal(arkLiveStackMax(390), ARK_LIVE_STACK_MAX_PHONE);
-    assert.equal(ARK_LIVE_STACK_MAX, 4);
-    assert.equal(ARK_LIVE_STACK_MAX_PHONE, 3);
+    assert.equal(ARK_LIVE_STACK_MAX, 2);
+    assert.equal(ARK_LIVE_STACK_MAX_PHONE, 2);
     assert.deepEqual(arkLiveStackPick(["a", "b", "c", "d", "e"], 4), ["b", "c", "d", "e"]);
     assert.deepEqual(arkLiveStackPick(["a", "b", "c", "d", "e"], 3), ["c", "d", "e"]);
     assert.deepEqual(arkLiveStackPick(["a"], 4), ["a"]);
     assert.deepEqual(arkLiveStackPick(["a"], 0), []);
 });
 
-test("the older a line, the fainter: 1, 0.7, 0.45, 0.25, times its own fade at the end of its life", () => {
-    assert.deepEqual(ARK_LIVE_STACK_STEPS, [1, 0.7, 0.45, 0.25]);
-    const full = [0, 1, 2, 3].map((rank) => arkLiveStackOpacity(rank, 10_000));
-    assert.deepEqual(full, [1, 0.7, 0.45, 0.25]);
-    for (let i = 1; i < full.length; i++) assert.ok(full[i] < full[i - 1]);
-    assert.equal(arkLiveStackOpacity(9, 10_000), 0.25, "past the steps: the faintest");
+test("the older line is fainter: 1, then 0.55, times its own fade at the end of its life", () => {
+    assert.deepEqual(ARK_LIVE_STACK_STEPS, [1, 0.55]);
+    const full = [0, 1].map((rank) => arkLiveStackOpacity(rank, 10_000));
+    assert.deepEqual(full, [1, 0.55]);
+    assert.equal(arkLiveStackOpacity(9, 10_000), 0.55, "past the steps: the faintest");
     assert.equal(arkLiveStackOpacity(0, 1500), 0.5, "half its fade left: half");
-    assert.equal(arkLiveStackOpacity(1, 1500), 0.35);
+    assert.equal(arkLiveStackOpacity(1, 1500), 0.275);
     assert.equal(arkLiveStackOpacity(0, 0), 0);
     assert.equal(arkLiveStackOpacity(0, -400), 0, "never below 0");
     assert.equal(arkLiveStackOpacity(-1, 99_999), 1, "never above 1");
@@ -51,7 +50,7 @@ test("fit: as many as the room above a card holds, the newest always, never a li
 test("a line goes on its own after about 8-12 s; in a burst each stays readable at least 1.5 s before the next pushes it up", () => {
     for (const life of [ARK_LIVE_LOG_DEFAULTS.serverLife, ARK_LIVE_LOG_DEFAULTS.seenLife, ARK_LIVE_LOG_DEFAULTS.nowLife]) assert.ok(life >= 8_000 && life <= 12_000, `${life} ms`);
     assert.ok(ARK_LIVE_LOG_DEFAULTS.gap >= 1_500);
-    assert.equal(ARK_LIVE_LOG_DEFAULTS.maxLines, ARK_LIVE_STACK_MAX);
+    assert.ok(ARK_LIVE_LOG_DEFAULTS.maxLines >= ARK_LIVE_STACK_MAX, "the log holds at least what the stack shows");
     // 40 of the schedule's moments at once (and 40 more a moment later): shown one at a time, never sooner than the gap.
     const log = new ArkLiveLog({seenGap: 0});
     log.push(Array.from({length: 40}, (_, i) => now(`a${i}`)), 0);
@@ -99,4 +98,16 @@ test("the view: transforms and opacity only, reduced motion fades without slidin
     assert.ok(/arkLiveStackTagged\(rank\)/.test(view), "the tag on the newest line only");
     assert.ok(!/setInterval|requestAnimationFrame/.test(view), "no per-frame work of its own: the controller's tick renders");
     assert.ok(/this\.timers\.forEach\(\(timer\) => clearTimeout\(timer\)\)/.test(view), "dispose clears the leaving lines' timers");
+});
+
+test("the chip opens the recent lines (owner's UI clean-up, 12-05: \"tap to expand history\"): gone ones too, each still a button; Esc closes", () => {
+    const view = readFileSync(new URL("../ark-scene/live/log-view.ts", import.meta.url), "utf8");
+    assert.match(view, /export const ARK_LIVE_HISTORY_MAX = 10;/);
+    assert.match(view, /chip\.addEventListener\("click", \(\) => this\.setExpanded\(!this\.expanded\)\)/);
+    assert.doesNotMatch(view, /chip\.disabled = true/);
+    assert.match(view, /this\.chip\.setAttribute\("aria-expanded", String\(this\.expanded\)\)/);
+    assert.match(view, /if \(event\.key !== "Escape" \|\| !this\.expanded\) return;/);
+    // (Copies: the log grows a group's line in place.)
+    assert.match(view, /this\.history\.set\(line\.id, \{\.\.\.line\}\)/);
+    assert.match(view, /const row = this\.makeRow\(line\);/);
 });

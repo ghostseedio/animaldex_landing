@@ -3,18 +3,19 @@
  * the previous one up and have them fade out, show maybe 3-4 at once"). Pure: what the scene's DOM log
  * (`src/ark-scene/live/log-view.ts`) draws for the lines `ArkLiveLog` holds (oldest first, newest at the foot).
  *
- * - At most 4 lines at once, 3 at a phone's width (4 two-line rows there cover the animals the reader is watching).
- * - The older a line is in the stack, the fainter: 1, 0.7, 0.45, 0.25 from the newest up.
+ * - At most 2 lines at once (the owner's UI clean-up, 12-05: "max 2 lines visible, fades; tap to expand history"; it
+ *   was 4, 3 at a phone's width); the "Live" chip opens the recent lines (`log-view.ts`).
+ * - The older a line is in the stack, the fainter: 1, then 0.55.
  * - Each line also fades on its own over the last stretch of its life (`ARK_LIVE_LOG_DEFAULTS`: about 8-12 s).
  * - Only the newest line carries its tag ("Now", "Seen"): an older one is no longer happening now.
  */
 
 /** Lines on screen at most, wide and at a phone's width (below `ARK_LIVE_STACK_PHONE_PX`). */
-export const ARK_LIVE_STACK_MAX = 4;
-export const ARK_LIVE_STACK_MAX_PHONE = 3;
+export const ARK_LIVE_STACK_MAX = 2;
+export const ARK_LIVE_STACK_MAX_PHONE = 2;
 export const ARK_LIVE_STACK_PHONE_PX = 640;
 /** The opacity of each place in the stack, from the newest (the foot) up. */
-export const ARK_LIVE_STACK_STEPS: readonly number[] = [1, 0.7, 0.45, 0.25];
+export const ARK_LIVE_STACK_STEPS: readonly number[] = [1, 0.55];
 /** The last stretch of a line's life over which it fades out (ms). */
 export const ARK_LIVE_STACK_FADE_MS = 3000;
 

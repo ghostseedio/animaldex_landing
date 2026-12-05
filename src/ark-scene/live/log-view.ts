@@ -15,6 +15,10 @@
  * top and clear of the population panel), each goes on its own at the end of its life, and only the newest carries its
  * "Now" / "Seen" tag. Moves are transforms and opacity only (FLIP: one read of the rows before and after a change, never
  * per frame); with reduced motion nothing slides, lines only fade.
+ *
+ * The owner's UI clean-up (12-05, brief item 7: "max 2 lines visible, fades; tap to expand history"): the stack is 2
+ * lines, and the "Live" chip opens the recent lines (the last `HISTORY_MAX` said, gone ones too, oldest first, each
+ * still a button to fly to it) in place of the stack, until it is pressed again (or Esc).
  */
 
 import type {ArkLiveLine} from "@/lib/ark-live-log";
@@ -37,6 +41,8 @@ const TOP_CLEAR = 64;
 const LEAVE_MS = 420;
 const SLIDE_MS = 320;
 const EASE = "cubic-bezier(.2,.8,.2,1)";
+/** The recent lines the chip opens (the newest last). */
+export const ARK_LIVE_HISTORY_MAX = 10;
 
 type Row = {
     id: string;
@@ -106,6 +112,10 @@ export class ArkLiveLogView {
     /** Lines that did not fit above a card: not drawn again while they are in the log (they are older than all shown). */
     private readonly dropped = new Set<string>();
     private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+    /** The recent lines (their newest copies), oldest first; and the list the chip opens them in. */
+    private readonly history = new Map<string, ArkLiveLine>();
+    private readonly past: HTMLDivElement;
+    private expanded = false;
     private collapsed: boolean;
     private covered = false;
     private labels: ArkLiveLogLabels;
@@ -139,9 +149,14 @@ export class ArkLiveLogView {
         list.setAttribute("aria-live", "polite");
         list.setAttribute("aria-relevant", "additions");
         Object.assign(list.style, {display: "flex", flexDirection: "column", alignItems: "flex-start", gap: `${ROW_GAP}px`, maxWidth: "100%"});
+        // The recent lines, opened by the chip (in place of the stack; scrolls when they are many).
+        const past = document.createElement("div");
+        past.id = `${id}-past`;
+        past.dataset.arkLivePast = "";
+        Object.assign(past.style, {display: "none", flexDirection: "column", alignItems: "flex-start", gap: `${ROW_GAP}px`, maxWidth: "100%", maxHeight: "min(20rem, 55vh)", overflowY: "auto", overscrollBehavior: "contain", pointerEvents: "auto"});
         const chip = document.createElement("button");
         chip.type = "button";
-        chip.setAttribute("aria-controls", id);
+        chip.setAttribute("aria-controls", past.id);
         Object.assign(chip.style, {
             pointerEvents: "auto",
             display: "inline-flex",
@@ -167,11 +182,17 @@ export class ArkLiveLogView {
         chevron.innerHTML = CHEVRON;
         Object.assign(chevron.style, {display: "inline-flex", opacity: "0.75", transition: options.reducedMotion ? "none" : "transform 200ms ease"});
         chip.append(dot, chipLabel, chevron);
-        // (Always open: the chip is the log's title only, not a button that folds it.)
-        chip.disabled = true;
-        chip.style.cursor = "default";
-        chevron.style.display = "none";
-        root.append(list, chip);
+        // (Always open, it never folds away (owner 2026-11-23); the chip opens the recent lines, 12-05.)
+        chip.dataset.arkLiveChip = "";
+        chip.addEventListener("click", () => this.setExpanded(!this.expanded));
+        root.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || !this.expanded) return;
+            event.stopPropagation();
+            this.setExpanded(false);
+            this.chip.focus();
+        });
+        root.append(past, list, chip);
+        this.past = past;
         host.appendChild(root);
         this.host = host;
         this.root = root;
@@ -190,15 +211,45 @@ export class ArkLiveLogView {
     private applyLabels() {
         this.chipLabel.textContent = this.labels.title;
         this.list.setAttribute("aria-label", this.labels.logLabel);
-        this.chip.setAttribute("aria-label", this.labels.title);
-        this.chip.removeAttribute("title");
+        this.past.setAttribute("aria-label", this.labels.logLabel);
+        const say = this.expanded ? this.labels.hide : this.labels.show;
+        this.chip.setAttribute("aria-label", `${this.labels.title}: ${say}`);
+        this.chip.title = say;
     }
 
     private applyCollapsed(chevron = this.chevron()) {
-        this.list.style.display = this.collapsed ? "none" : "flex";
-        this.chip.removeAttribute("aria-expanded");
-        if (chevron) chevron.style.transform = this.collapsed ? "rotate(0deg)" : "rotate(180deg)";
+        this.list.style.display = this.collapsed || this.expanded ? "none" : "flex";
+        this.past.style.display = this.expanded ? "flex" : "none";
+        this.chip.setAttribute("aria-expanded", String(this.expanded));
+        if (chevron) chevron.style.transform = this.expanded ? "rotate(0deg)" : "rotate(180deg)";
         this.applyLabels();
+    }
+
+    /** The chip: the recent lines open (in place of the stack), or closed again. */
+    setExpanded(expanded: boolean) {
+        if (this.expanded === expanded) return;
+        this.expanded = expanded;
+        if (expanded) this.drawPast();
+        else this.past.replaceChildren();
+        this.applyCollapsed();
+        if (!expanded) this.fit();
+    }
+
+    get isExpanded(): boolean {
+        return this.expanded;
+    }
+
+    /** The recent lines, oldest first, the newest at the foot (scrolled to), each at full strength and still a button. */
+    private drawPast() {
+        this.past.replaceChildren(
+            ...Array.from(this.history.values()).map((line) => {
+                const row = this.makeRow(line);
+                row.el.style.transition = "none";
+                if (row.tag) row.tag.style.display = "none";
+                return row.el;
+            })
+        );
+        this.past.scrollTop = this.past.scrollHeight;
     }
 
     setLabels(labels: ArkLiveLogLabels) {
@@ -244,6 +295,18 @@ export class ArkLiveLogView {
 
     /** The lines as they are now (oldest first); `now` sets each one's fade. */
     render(lines: readonly ArkLiveLine[], now: number) {
+        // The recent lines for the chip: each line's newest copy, a changed one (a group grown) moved to the newest.
+        let grew = false;
+        for (const line of lines) {
+            const had = this.history.get(line.id);
+            if (had && had.count === line.count && had.updatedAt === line.updatedAt) continue;
+            this.history.delete(line.id);
+            // (A copy: the log grows a group's line in place.)
+            this.history.set(line.id, {...line});
+            grew = true;
+        }
+        while (this.history.size > ARK_LIVE_HISTORY_MAX) this.history.delete(this.history.keys().next().value as string);
+        if (grew && this.expanded) this.drawPast();
         const present = new Set(lines.map((line) => line.id));
         this.dropped.forEach((id) => {
             if (!present.has(id)) this.dropped.delete(id);
@@ -344,7 +407,7 @@ export class ArkLiveLogView {
      * and when a card comes or goes; the older lines that do not fit leave and are not drawn again.
      */
     private fit() {
-        if (this.collapsed || !this.root.isConnected) return;
+        if (this.collapsed || this.expanded || !this.root.isConnected) return;
         const live = Array.from(this.rows.values()).filter((row) => !row.leaving);
         if (live.length < 2) return;
         const view = this.root.ownerDocument.defaultView;
@@ -439,5 +502,6 @@ export class ArkLiveLogView {
         this.root.remove();
         this.rows.clear();
         this.dropped.clear();
+        this.history.clear();
     }
 }
