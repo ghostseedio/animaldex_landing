@@ -3,6 +3,7 @@
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
 import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, NodeBuilder, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
@@ -263,3 +264,37 @@ NodeBuilder.prototype.build = function (this: NodeBuilder & FlatBuilder) {
         material.flatShading = true;
     }
 };
+
+/**
+ * PERF (first view): r170 works an operator's, a math call's or a swizzle's type out from its operands' each time it is
+ * asked, and generating a graph asks at every use: a long chain (`a.add(b).mul(c)...`) asked again from each link,
+ * quadratic in its length (OperatorNode's getNodeType was 21 of the 37 s of node builds on the real snapshot's first
+ * view). Kept once worked out, per node and output, for one flow of one build stage and shader stage (the builder's
+ * cache, made anew for each flow, and its stages): within those a node's type is its operands', which do not change.
+ * The setup stage is left as it was (the graph still being made).
+ */
+type TypeBuilder = {cache: object; getBuildStage: () => string; shaderStage: string};
+const typeCaches = new WeakMap<object, {stage: string; types: Map<object, Map<unknown, string>>}>();
+function rememberTypes(proto: {getNodeType: (builder: TypeBuilder, output?: unknown) => string}) {
+    const getNodeType = proto.getNodeType;
+    proto.getNodeType = function (this: object, builder: TypeBuilder, output?: unknown) {
+        const buildStage = builder.getBuildStage?.();
+        if (buildStage !== "analyze" && buildStage !== "generate") return getNodeType.call(this, builder, output);
+        const stage = `${buildStage}:${builder.shaderStage}`;
+        let cache = typeCaches.get(builder.cache);
+        if (!cache || cache.stage !== stage) {
+            cache = {stage, types: new Map()};
+            typeCaches.set(builder.cache, cache);
+        }
+        let byOutput = cache.types.get(this);
+        if (!byOutput) cache.types.set(this, (byOutput = new Map()));
+        const key = output ?? null;
+        let type = byOutput.get(key);
+        if (type === undefined) {
+            type = getNodeType.call(this, builder, output);
+            byOutput.set(key, type);
+        }
+        return type;
+    };
+}
+for (const made of [add(float(1), float(2)), abs(float(1)), vec3(1).xy]) rememberTypes(Object.getPrototypeOf((made as unknown as {self: object}).self));
