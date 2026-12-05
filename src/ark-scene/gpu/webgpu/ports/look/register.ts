@@ -8,6 +8,10 @@ import {ARK_GRADE} from "@/ark-scene/grade";
 import type {GradeNode} from "@/ark-scene/gpu/webgpu/post-chain";
 import {arkFogScene, setArkFogNode} from "@/ark-scene/gpu/webgpu/fog";
 import {lookAirFog} from "@/ark-scene/gpu/webgpu/ports/look/air";
+import {lookAnimal, type AnimalRigHooks} from "@/ark-scene/gpu/webgpu/ports/look/animal-look";
+import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
+import {lookDefines} from "@/ark-scene/animal-look";
+import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
 import {gradePass} from "@/ark-scene/gpu/webgpu/ports/look/grade";
 import {lookLowGradeOutput} from "@/ark-scene/gpu/webgpu/ports/look/low-grade-output";
@@ -41,6 +45,24 @@ registerGpuPort<{uniforms: Record<string, {value: unknown}>}>("look:landform", (
 registerGpuPort<{time: {value: number}}>("look:landform-foam", (m, p) => lookLandformFoam(m as never, p));
 registerGpuPort<{uniforms: Record<string, {value: unknown}>}>("look:sandstone", (m, p) => lookSandstone(m as Node, p));
 registerGpuPort("look:snow-floe", (m) => lookSnowFloe(m as Node));
+
+// The animals' look (A5) on RIG-FIX's animal node material ("rig:animal" hands it on as "look:animal"): its hooks in
+// `material.userData.arkRigNodes`, its uniforms in `material.userData.arkUniforms`. With the pass off: untouched.
+// (The tier is read once, when the material is made: WebGL recompiles on a tier change, this does not yet.)
+registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
+    const material = target as Node & {userData: Record<string, unknown>; map?: unknown};
+    const nodes = material.userData.arkRigNodes as AnimalRigHooks | undefined;
+    const defines = lookDefines(material as never);
+    if (!nodes || !("ARK_LOOK" in defines)) return;
+    const port = lookAnimal(material as never, nodes, material.userData.arkUniforms as never, {
+        tier: Math.max(0, Math.min(2, Number(defines.ARK_LOOK_TIER) || 0)) as 0 | 1 | 2,
+        shell: "ARK_SHELL" in defines,
+        petCoat: Boolean(options?.petCoat),
+        map: (material.map ?? null) as never
+    }, {rim: arkRim as never, daylight: arkDaylight as never});
+    // (For the lighting hook: the coat's second highlight and the light through thin edges, from the key light.)
+    material.userData.arkLookKeyLight = port.keyLight;
+});
 
 // ShaderMaterial looks: a node stand-in each.
 registerGpuPort<{haze: boolean}>("look:sky", (m, p) => lookSky(m as ShaderMaterial, p));
