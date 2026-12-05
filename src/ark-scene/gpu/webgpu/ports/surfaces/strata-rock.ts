@@ -10,7 +10,7 @@
  * - The height map read at level 0 (inside a branch, where WGSL takes no derivatives); the relief's derivatives in the
  *   normal node, at its top.
  */
-import {Fn, If, abs, attribute, cross, dFdx, dFdy, dot, float, floor, fract, length, materialColor, materialRoughness, max, min, mix, normalView, normalWorld, normalize, positionView, positionWorld, reference, sign, sin, smoothstep, sqrt, step, varyingProperty, vec2, vec3, vec4} from "three/tsl";
+import {Fn, If, abs, attribute, cross, dFdx, dFdy, dot, float, floor, fract, length, materialColor, materialRoughness, max, min, mix, normalView, normalWorld, normalize, positionView, positionWorld, reference, sign, sin, smoothstep, sqrt, step, varyingProperty, vec2, vec3, vec4, property} from "three/tsl";
 import type {MeshStandardNodeMaterial, Node, ShaderNodeObject} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {TOWN_GROUND} from "@/ark-scene/islands/town/render/surface-detail";
@@ -78,9 +78,13 @@ function portStrataRock(material: object): void {
     const vertexColours = m.vertexColors;
     m.vertexColors = false;
     const ground = textureRef(TOWN_GROUND as unknown as Uniforms, "map");
-    const relief = float(0).toVar("rkRelief");
-    const wetness = float(0).toVar("rkWet");
+    // (Declared, not `toVar`: r170 emits a shared var's initialiser again in each slot that builds it, so the other
+    // slots read its starting value, never the colour step's. Set at the colour step's top. SURFACES 12-06.)
+    const relief = property("float", "rkRelief") as unknown as N;
+    const wetness = property("float", "rkWet") as unknown as N;
     m.colorNode = (Fn((builder: Built) => {
+        relief.assign(0);
+        wetness.assign(0);
         const base0 = (colourBefore ? vec4(colourBefore) : vec4(materialColor as N)).toVar();
         if (kit) townCutDiscard();
         let diffuse: N = base0.rgb;

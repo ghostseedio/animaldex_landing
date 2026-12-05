@@ -8,7 +8,7 @@
  * - The GLSL sets the colour whole, the roughness and metalness after the town kit's, and adds the light as emission:
  *   so here, with the kit's cutaway (its tint is none: no soak, no cloud) kept.
  */
-import {Fn, abs, attribute, exp, float, floor, fract, materialEmissive, max, min, mix, mod, reference, select, sin, step, vec2, vec3, vec4} from "three/tsl";
+import {Fn, abs, attribute, exp, float, floor, fract, materialEmissive, max, min, mix, mod, reference, select, sin, step, vec2, vec3, vec4, property} from "three/tsl";
 import type {MeshStandardNodeMaterial, Node, ShaderNodeObject} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {SWATCHES} from "@/ark-scene/islands/town/render/buildings";
@@ -40,10 +40,15 @@ function portPanes(material: object): void {
     const kit = townWeatherOf(m);
     const night = reference("value", "float", TOWN_LIGHT.lampOn) as N;
     const time = arkTime as N;
-    const glassV = float(0).toVar("paneGlass");
-    const curtainV = float(0).toVar("paneCurtain");
-    const emitV = vec3(0).toVar("paneEmit");
+    // (Declared, not `toVar`: r170 emits a shared var's initialiser again in each slot that builds it, so the other
+    // slots read its starting value, never the colour step's. Set at the colour step's top. SURFACES 12-06.)
+    const glassV = property("float", "paneGlass") as unknown as N;
+    const curtainV = property("float", "paneCurtain") as unknown as N;
+    const emitV = property("vec3", "paneEmit") as unknown as N;
     m.colorNode = (Fn(() => {
+        glassV.assign(0);
+        curtainV.assign(0);
+        emitV.assign(vec3(0));
         if (kit) townCutDiscard();
         const win = attribute("aWin", "vec3") as N;
         const size = attribute("aWinSize", "float") as N;

@@ -235,7 +235,9 @@ export class ArkPost {
             this.photoScene = new PhotoScenePass(this.scene, this.camera);
             composer.addPass(this.photoScene);
         } else composer.addPass(new RenderPass(this.scene, this.camera));
-        if (this.tier === "high") {
+        // (Development: __arkGtaoOff, as the WebGPU chain's (`gpu/webgpu/post-chain.ts`): the parity A/B without the occlusion.)
+        const gtaoOff = process.env.NODE_ENV !== "production" && (globalThis as {__arkGtaoOff?: boolean}).__arkGtaoOff === true;
+        if (this.tier === "high" && !gtaoOff) {
             const gtao = new GTAOPass(this.scene, this.camera, this.width, this.height);
             gtao.blendIntensity = 0.85;
             gtao.updateGtaoMaterial({radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12});

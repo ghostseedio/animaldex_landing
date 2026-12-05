@@ -6,7 +6,7 @@
  * the island's decor rocks), on RIG-FIX's "vegetation:foliage" colour: the ground's rock texture three ways (gradient
  * reads, the derivatives taken at the top), moss on the tops, the wet dark foot and the salt line, wet stone shining.
  */
-import {Fn, If, abs, attribute, dFdx, dFdy, dot, float, int, materialColor, materialRoughness, mix, nodeObject, normalWorld, normalize, positionWorld, pow, reference, smoothstep, texture, vec2, vec3, vec4} from "three/tsl";
+import {Fn, If, abs, attribute, dFdx, dFdy, dot, float, int, materialColor, materialRoughness, mix, nodeObject, normalWorld, normalize, positionWorld, pow, reference, smoothstep, texture, vec2, vec3, vec4, property} from "three/tsl";
 import {DataArrayTexture, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
@@ -64,8 +64,11 @@ function portVegRock(material: object): void {
         });
         return node as unknown as N;
     };
-    const wetness = float(0).toVar("vegRockWet");
+    // (Declared, not `toVar`: r170 emits a shared var's initialiser again in each slot that builds it, so the other
+    // slots read its starting value, never the colour step's. Set at the colour step's top. SURFACES 12-06.)
+    const wetness = property("float", "vegRockWet") as unknown as N;
     m.colorNode = (Fn(() => {
+        wetness.assign(0);
         const base = (before ? vec4(before) : vec4(materialColor as N)).toVar();
         const w = (positionWorld as N).toVar();
         const n = normalize(normalWorld as N).toVar();

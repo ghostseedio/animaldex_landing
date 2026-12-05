@@ -4,7 +4,7 @@
  * `roughnessmap_fragment` steps: the stone lifted to a weathered grey, the ground's rock texture three ways (gradient
  * reads, the derivatives taken at the top), lichen, the sea's wet mark and salt line, rain, the snow dusting up high.
  */
-import {Fn, abs, attribute, dFdx, dFdy, dot, float, int, materialColor, max, mix, nodeObject, normalWorld, normalize, positionWorld, pow, reference, smoothstep, step, texture, vec3, vec4, If} from "three/tsl";
+import {Fn, abs, attribute, dFdx, dFdy, dot, float, int, materialColor, max, mix, nodeObject, normalWorld, normalize, positionWorld, pow, reference, smoothstep, step, texture, vec3, vec4, If, property} from "three/tsl";
 import {DataArrayTexture, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
@@ -33,12 +33,15 @@ function portRock(material: object, params: RockPortParams): void {
         });
         return node as unknown as N;
     };
-    const rockWet = float(0).toVar("rockWet");
+    // (Declared, not `toVar`: r170 emits a shared var's initialiser again in each slot that builds it, so the other
+    // slots read its starting value, never the colour step's. Set at the colour step's top. SURFACES 12-06.)
+    const rockWet = property("float", "rockWet") as unknown as N;
     // (Three's own step multiplies by the vertex colours after `colorNode`: the GLSL works on the product.)
     const vertexColours = m.vertexColors;
     m.vertexColors = false;
     const diffuse0 = vertexColours ? vec4(materialColor as N).rgb.mul(attribute("color", "vec3")) : vec4(materialColor as N).rgb;
     m.colorNode = (Fn(() => {
+        rockWet.assign(0);
         const w = (positionWorld as N).toVar();
         const n = normalize(normalWorld as N).toVar();
         const dx = dFdx(w).toVar();

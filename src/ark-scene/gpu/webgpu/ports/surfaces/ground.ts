@@ -10,13 +10,14 @@
  * MeshStandardMaterial. What differs:
  * - Every texture read is a gradient read, the derivatives taken once at the top (WGSL takes none in a branch).
  * - The GLSL's globals (arkWet, arkSnowy, arkPuddle, arkBend, arkGroundDetailN) are vars the colour step writes and the
- *   roughness and normal steps read (three builds them in that order).
+ *   roughness and normal steps read (three builds them in that order): declared (`property`), set at the colour
+ *   step's top; a shared `toVar` is initialised again in each step that builds it.
  * - Snow in shade leaning blue (`lights_fragment_end`: the indirect diffuse × (0.8, 0.94, 1.28)) is left out: a node
  *   material's light sum is not open to a port. TODO(lights): PERF's core, if it opens one.
  */
 import {
     Fn, If, abs, attribute, cameraPosition, cameraViewMatrix, clamp, cos, cross, dFdx, dFdy, distance, dot, exp, float, floor, fract, fwidth, int, length, materialColor, max, min,
-    mix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalize, positionWorld, pow, reference, select, sin, smoothstep, sqrt, step, texture, uint, uniformArray, vec2, vec3, vec4
+    mix, modelWorldMatrix, nodeObject, normalLocal, normalView, normalize, positionWorld, pow, property, reference, select, sin, smoothstep, sqrt, step, texture, uint, uniformArray, vec2, vec3, vec4
 } from "three/tsl";
 import {Color, DataArrayTexture, Vector4, type MeshStandardNodeMaterial, type Node, type ShaderNodeObject, type Texture} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
@@ -190,11 +191,15 @@ function portGround(material: object, params: GroundPortParams): void {
     const HEADLAND = 0.7;
 
     // The GLSL's globals, written by the colour step and read by the roughness and normal steps.
-    const arkWet = float(0).toVar("arkWet");
-    const arkSnowy = float(0).toVar("arkSnowy");
-    const arkPuddle = float(0).toVar("arkPuddle");
-    const arkBend = vec3(0).toVar("arkBend");
-    const arkGroundDetailN = vec3(0, 0, 1).toVar("arkGroundDetailN");
+    // (Declared, not `toVar`: r170 emits a shared var's initialiser again in each slot that builds it, so the roughness
+    // and normal steps reset them to their starting values just before reading them: the detail normal was never on
+    // the ground (the forest floor flat, RIG-FIX's flip readiness, 12-06). Their starting values are set at the top of
+    // the colour step, as the GLSL's globals'.)
+    const arkWet = property("float", "arkWet") as unknown as N;
+    const arkSnowy = property("float", "arkSnowy") as unknown as N;
+    const arkPuddle = property("float", "arkPuddle") as unknown as N;
+    const arkBend = property("vec3", "arkBend") as unknown as N;
+    const arkGroundDetailN = property("vec3", "arkGroundDetailN") as unknown as N;
 
     // (Three's own step multiplies the colour by the vertex colours after `colorNode`: the GLSL works on the product.)
     m.vertexColors = false;
@@ -207,6 +212,11 @@ function portGround(material: object, params: GroundPortParams): void {
     const geoNormal = normalize(modelWorldMatrix.mul(vec4(normalLocal, 0)).xyz);
 
     m.colorNode = (Fn(() => {
+        arkWet.assign(0);
+        arkSnowy.assign(0);
+        arkPuddle.assign(0);
+        arkBend.assign(vec3(0));
+        arkGroundDetailN.assign(vec3(0, 0, 1));
         const world = (positionWorld as N).toVar();
         const p = world.xz.toVar();
         const vArkNormal = geoNormal.toVar();
