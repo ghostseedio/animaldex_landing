@@ -16,6 +16,7 @@
  * material built again (`checkInstanceLists`, the renderer's `render`: the build differs).
  */
 import {BatchNode, InstanceNode, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, type BufferAttribute, type InstancedMesh, type Node} from "three/webgpu";
+import {arkLightsKey} from "@/ark-scene/gpu/webgpu/lights";
 import {Fn, drawIndex, float, instanceIndex, instancedBufferAttribute, int, ivec2, mat3, mat4, normalLocal, positionLocal, tangentLocal, textureLoad, textureSize, transformNormal, varyingProperty, vec3, type ShaderNodeObject} from "three/tsl";
 
 type N = ShaderNodeObject<Node>;
@@ -156,7 +157,7 @@ function fixRenderObjectClass(proto: RenderObjectShape) {
     const materialKey = proto.getMaterialCacheKey;
     proto.getMaterialCacheKey = function (this: RenderObjectShape) {
         const object = this.object;
-        const own = ownBuild(this.material) ? `|m${this.material.id}` : "";
+        const own = (ownBuild(this.material) ? `|m${this.material.id}` : "") + arkLightsKey(this.material);
         if ((object as {isBatchedMesh?: boolean}).isBatchedMesh) {
             // (r170 adds the batch's own textures: stand-ins for the call, the build shared; batched, with colours or not.)
             const batch = object as unknown as Batch;

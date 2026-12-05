@@ -6,6 +6,7 @@ import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeom
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
+import {setArkKeyLight} from "@/ark-scene/gpu/webgpu/lights";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 
 /**
@@ -214,6 +215,8 @@ const findSun = () => {
 };
 /** The sun as the core finds it (null before the scene has one). */
 export const currentSun = (): DirectionalLight | null => findSun();
+// (The lighting hook's key light (`lights.ts`): the sun, as the GLSL's directLight after the directional lights.)
+setArkKeyLight(currentSun);
 sunDirectionWorld.onRenderUpdate(() => {
     const light = findSun();
     const value = sunDirectionWorld.value;

@@ -12,6 +12,7 @@ import {lookAnimal, lookFeatherLight, lookPetCoat, lookPetCoatRoughness, type An
 import {materialRoughness, property, uniform} from "three/tsl";
 import {arkDaylight, arkRim} from "@/ark-scene/gpu/webgpu/uniforms";
 import {lookDefines} from "@/ark-scene/animal-look";
+import {keyLitBy, registerArkKeyLight, type ArkKeyLightInput, type ArkKeyLightTerms} from "@/ark-scene/gpu/webgpu/lights";
 import type {AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {lookFoliage} from "@/ark-scene/gpu/webgpu/ports/look/foliage";
 import {gradePass} from "@/ark-scene/gpu/webgpu/ports/look/grade";
@@ -88,12 +89,18 @@ registerGpuPort<AnimalMaterialOptions>("look:animal", (target, options) => {
         const feather = uniform(options.feather);
         terms.push((light) => lookFeatherLight(feather as never, light));
     }
-    // (For the lighting hook: the key light's extra terms, summed: the look's coat and edges, the feather light.)
-    material.userData.arkLookKeyLight = terms.length === 0 ? null : (light: Parameters<KeyLight>[0]) => {
+    // (The key light's extra terms, summed (the look's coat and edges, the feather light), by the core's lighting hook.)
+    if (terms.length === 0) return;
+    animalKeyLight.set(material, (light) => {
         const parts = terms.map((term) => term(light));
         return {specular: parts.map((p) => p.specular).reduce((x, y) => x.add(y)), diffuse: parts.map((p) => p.diffuse).reduce((x, y) => x.add(y))};
-    };
+    });
+    keyLitBy(material as never, "look:animal");
 });
+
+/** LOOK_LIGHT (and A8's FEATHER_LIGHT) on an animal material: its terms, as its port made them. */
+const animalKeyLight = new WeakMap<object, (light: ArkKeyLightInput) => ArkKeyLightTerms>();
+registerArkKeyLight("look:animal", (material, light) => animalKeyLight.get(material)?.(light) ?? null);
 
 // ShaderMaterial looks: a node stand-in each.
 registerGpuPort<{haze: boolean}>("look:sky", (m, p) => lookSky(m as ShaderMaterial, p));

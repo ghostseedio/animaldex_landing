@@ -10,10 +10,11 @@
  *   (`townLampLights`, a LightingNode added to the material's lights, as the GLSL's RE_Direct): nothing by day.
  */
 import {Discard, Fn, If, cameraPosition, cameraViewMatrix, clamp, distance, dot, float, floor, int, ivec2, materialColor, materialRoughness, max, min, mix, normalWorld, normalize, positionWorld, reference, smoothstep, textureLoad, vec2, vec3, vec4} from "three/tsl";
-import {DataTexture, LightingNode, NodeMaterial, RGBAFormat, UnsignedByteType, type Material, type Node, type ShaderNodeObject} from "three/webgpu";
+import {DataTexture, LightingNode, RGBAFormat, UnsignedByteType, type Material, type NodeMaterial, type Node, type ShaderNodeObject} from "three/webgpu";
 import {TOWN_CUT, TOWN_CUT_RADIUS, TOWN_LAMP_HEIGHT, TOWN_LAMP_REACH, TOWN_LAMP_TEXELS, TOWN_LIGHT} from "@/ark-scene/islands/town/render/materials";
 import {arkEnv, arkTime, arkWind} from "@/ark-scene/gpu/webgpu/uniforms";
 import {arkFbm} from "@/ark-scene/gpu/webgpu/noise";
+import {litBy, registerArkLight} from "@/ark-scene/gpu/webgpu/lights";
 
 type N = ShaderNodeObject<Node>;
 
@@ -137,29 +138,15 @@ class TownLampLightNode extends LightingNode {
     }
 }
 
+registerArkLight("calls:town-lamps", () => new TownLampLightNode());
+
 /**
- * The street lamps on `material` (a lit node material): added to its lights at each build. Kept in `userData` (a
- * material's clone keeps it: the town's batch, sided and plain copies), read by one wrap of NodeMaterial.setupLights.
- * PERF's shared extra-lights hook takes this over (the same LightingNode) when it lands.
+ * The street lamps on `material` (a lit node material): added to its lights at each build, by the core's shared
+ * lighting hook (`gpu/webgpu/lights.ts`; the name in `userData`: a material's clone keeps it, the town's batch, sided
+ * and plain copies).
  */
 export function townLampLights(material: Material): void {
-    material.userData.arkTownLamps = true;
-    installLightsHook();
-}
-
-let hooked = false;
-function installLightsHook() {
-    if (hooked) return;
-    hooked = true;
-    const proto = NodeMaterial.prototype as unknown as {setupLights: (builder: unknown) => unknown};
-    const setupLights = proto.setupLights;
-    proto.setupLights = function (this: Material, input: unknown) {
-        const builder = input as {renderer: {lighting: {createNode: (lights: unknown[]) => unknown}}};
-        const lights = setupLights.call(this, input) as {getLights: () => unknown[]} | null;
-        if (!this.userData?.arkTownLamps || !lights) return lights;
-        // (A node of its own per build: one shared by several materials lit only the first built.)
-        return builder.renderer.lighting.createNode([...lights.getLights(), new TownLampLightNode()]);
-    };
+    litBy(material, "calls:town-lamps");
 }
 
 /** The kit's colour factor (soak and cloud shade), or null where the material does its own colour. */
