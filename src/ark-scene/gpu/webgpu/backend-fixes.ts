@@ -20,6 +20,7 @@
  * pipeline (left out of the frame, as the WebGL build's shader hold does), and a render that throws gives its target back.
  */
 import {fixPolygonOffset, type OffsetBackend} from "@/ark-scene/gpu/webgpu/polygon-offset";
+import {fixBlendStencil, fixGlStencilClear, type BlendStencilBackend, type GlStencilBackend} from "@/ark-scene/gpu/webgpu/blend-stencil";
 
 type Typed = ArrayBufferView & {length: number; BYTES_PER_ELEMENT: number; constructor: unknown};
 export type Utils = {
@@ -191,14 +192,20 @@ type AnyBackend = DrawBackend & {isWebGPUBackend?: boolean; isWebGLBackend?: boo
  */
 export function fixBackend(backend: AnyBackend) {
     if (backend.arkFixed) return;
+    // (The WebGL2 backend makes its utilities at init: on `?gpu=webgl2` it exists from the renderer's making, and fixed
+    // then, before them, its fixes were never made. RIG-FIX 12-05.)
+    if (backend.isWebGLBackend && !backend.attributeUtils) return;
     backend.arkFixed = true;
     if (backend.isWebGPUBackend) {
         if (backend.attributeUtils) fixAttributeUpload(backend.attributeUtils as Utils);
         fixUnindexedBatches(backend);
         // (CALLS: polygon offset as the pipeline's depth bias; the WebGL2 backend sets it per draw itself.)
         fixPolygonOffset(backend as unknown as OffsetBackend);
+        // (RIG-FIX: blending and the stencil (both sides, its reference) as WebGL's, `blend-stencil.ts`.)
+        fixBlendStencil(backend as unknown as BlendStencilBackend);
     } else if (backend.isWebGLBackend && backend.attributeUtils) {
         fixGlAttributeUpload(backend.attributeUtils as GlUtils);
+        fixGlStencilClear(backend as unknown as GlStencilBackend);
     }
     fixDraws(backend);
 }

@@ -64,14 +64,14 @@ WebGL2 backend).
   point, instanced by the texture's matrix columns, slid onto `arkPlane`; its `setupOutput` writes the multiply colour
   with the fog's factor (the fog given the slid point's depth: r170's fog reads `positionView`). Harness through a
   composer as the high and medium tiers draw (linear target with a stencil): mean 0.000/255 with the stencil off.
-  Core, reported to PERF: r170's WebGPU pipeline blends only a `transparent` material (WebGL: any non-Normal blending),
-  its WebGPU backend never sets the stencil reference (every stencil draw at ref 0: the contact never draws), and the
-  WebGL2 backend draws nothing with `stencilWrite`. On the low tier (straight to the screen) WebGL multiplies the
+  With the core's blend and stencil fixes (`gpu/webgpu/blend-stencil.ts`: blending as WebGL's for opaque materials,
+  both stencil sides, the reference per draw, the clear at 0; on WebGL2 the clear under the full mask), stencil on:
+  0.000/255 on WebGPU and the WebGL2 backend, planar, contact and fog. On the low tier (straight to the screen) WebGL multiplies the
   encoded picture, the node build the linear one (its shadows lighter there).
 - The port runs once a material (`userData.arkRigNodes` set): animalMaterial ports itself, and a second call would wrap
   its own nodes.
-- Model maps: in r170 a node material's `clone()` drops `map`, `color` and `roughness` (NodeMaterial.copy skips the stock
-  fields), and GLTFLoader clones every material: in the node build the animals load white. Core (three-shim), told PERF.
+- Model maps: r170's node-material `clone()` dropped `map`, `color` and `roughness`, and GLTFLoader clones every
+  material (the animals loaded white): fixed in core, `gpu/webgpu/material-copy.ts` (7c93c62c4).
 - Lane LOOK's: LOOK_* (a kind with a look draws LOOK_FINISH's rim; the plain rim is drawn here only without one),
   sex coat and feather, pet coat, reflection. Their colour terms compose on this `colorNode` (they multiply or mix after
   it). Their rest-pose vertex edits (antler fold, swell) must come before the skin: ask RIG-FIX for the hook.
