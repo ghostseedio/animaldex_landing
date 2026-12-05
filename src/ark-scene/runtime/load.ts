@@ -14,7 +14,7 @@
  *   instead of blocking the first frame's first use of each.
  */
 
-import type {Camera, Object3D, WebGLRenderer} from "three";
+import {BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Scene, WebGLRenderTarget, type Camera, type Material, type Object3D, type WebGLRenderer} from "three";
 
 type Sighting = {distance: number; visible: boolean; frame: number};
 
@@ -108,7 +108,7 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
                 return;
             }
             // (Programs created now, compiling in the driver's own time where it can.)
-            const compiled = gl.compile.call(renderer, scene, camera, lightsFrom);
+            const compiled = compileClipping(renderer as unknown as ClipCompileRenderer, scene, camera, lightsFrom);
             if (!(compiled instanceof Set)) {
                 finish("failed");
                 return;
@@ -136,6 +136,116 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
             finish("failed");
         }
     });
+}
+
+/**
+ * PERF 12-05: three's `compile` keys each program on the clipping state the renderer's last draw left behind (only a
+ * draw sets it, material by material): the burrow cutaway's clipped materials (the ground, the grass, the plants,
+ * `layers-scene.ts` clip: four planes kept for good) were warmed for no planes, and their programs made again in the
+ * frame that first drew them for the warmed fog (mid phone, follow-cam dive: the ground's chunks and the foliage, ten
+ * programs). So what is compiled together is what clips alike, and the renderer is first left in that clipping state by
+ * one draw of nothing of its own (a triangle of no area, a 1×1 target, a camera of its own; the renderer's frame and draw
+ * counts given back).
+ */
+export type ClipCompileRenderer = {
+    compile: (scene: Object3D, camera: Camera, target?: never) => unknown;
+    render?: (scene: Object3D, camera: Camera) => void;
+    getRenderTarget?: () => unknown;
+    setRenderTarget?: (target: never) => void;
+    info?: {render: object};
+    localClippingEnabled?: boolean;
+};
+
+/** How a material clips: "" not at all, else its planes and whether it keeps their intersection ("4i"). */
+export function clipKeyOf(material: Material | null | undefined, localClipping: boolean): string {
+    const planes = localClipping ? material?.clippingPlanes : null;
+    return planes && planes.length ? `${planes.length}${material!.clipIntersection ? "i" : ""}` : "";
+}
+
+function clipKeysUnder(object: Object3D, localClipping: boolean, into: Set<string>): Set<string> {
+    object.traverse((child) => {
+        const material = (child as Mesh).material as Material | Material[] | undefined;
+        if (!material) return;
+        if (Array.isArray(material)) for (const one of material) into.add(clipKeyOf(one, localClipping));
+        else into.add(clipKeyOf(material, localClipping));
+    });
+    return into;
+}
+
+type Primer = {target: WebGLRenderTarget; camera: PerspectiveCamera; scenes: Map<string, Scene>};
+const primers = new WeakMap<object, Primer>();
+
+/** The renderer left in the clipping state a material clipping as `key` draws with (one draw of nothing). */
+export function primeClipping(renderer: ClipCompileRenderer, key: string) {
+    if (!renderer.render || !renderer.getRenderTarget || !renderer.setRenderTarget || !renderer.info) return;
+    let primer = primers.get(renderer);
+    if (!primer) primers.set(renderer, (primer = {target: new WebGLRenderTarget(1, 1, {depthBuffer: false}), camera: new PerspectiveCamera(), scenes: new Map()}));
+    let scene = primer.scenes.get(key);
+    if (!scene) {
+        const material = new MeshBasicMaterial({colorWrite: false, depthWrite: false, depthTest: false, fog: false});
+        const planes = parseInt(key, 10) || 0;
+        if (planes) {
+            material.clippingPlanes = Array.from({length: planes}, () => new Plane());
+            material.clipIntersection = key.endsWith("i");
+        }
+        // One triangle of no area (no fragment drawn): an empty range is left out before three's set-up
+        // (`empty-draws.ts`), which is where the clipping state is set.
+        const geometry = new BufferGeometry();
+        geometry.setAttribute("position", new BufferAttribute(new Float32Array(9), 3));
+        const mesh = new Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        primer.scenes.set(key, (scene = new Scene()));
+        scene.add(mesh);
+    }
+    const info = renderer.info.render;
+    const counts = {...info};
+    const previous = renderer.getRenderTarget();
+    try {
+        renderer.setRenderTarget(primer.target as never);
+        renderer.render(scene, primer.camera);
+    } finally {
+        renderer.setRenderTarget(previous as never);
+        // (The scene keys caches on the renderer's frame count: this draw is not a frame.)
+        Object.assign(info, counts);
+    }
+}
+
+/**
+ * `renderer.compile(object, camera, lightsFrom)` with each program keyed on the clipping its material draws with: a
+ * part that clips one way is compiled at once, a mixed one child by child (a mixed object with a material of its own,
+ * once for each way). The materials compiled, as `compile` returns them.
+ */
+export function compileClipping(renderer: ClipCompileRenderer, object: Object3D, camera: Camera, lightsFrom: Object3D | null, primed: {key: string | null} = {key: null}): Set<object> | null {
+    if (renderer.localClippingEnabled !== true) {
+        const compiled = renderer.compile(object, camera, lightsFrom as never);
+        return compiled instanceof Set ? (compiled as Set<object>) : null;
+    }
+    const out = new Set<object>();
+    let failed = false;
+    const compile = (part: Object3D, key: string) => {
+        if (primed.key !== key) {
+            primeClipping(renderer, key);
+            primed.key = key;
+        }
+        const compiled = renderer.compile(part, camera, lightsFrom as never);
+        if (compiled instanceof Set) compiled.forEach((material) => out.add(material as object));
+        else failed = true;
+    };
+    const walk = (part: Object3D) => {
+        const keys = clipKeysUnder(part, true, new Set());
+        if (keys.size === 0) return;
+        if (keys.size === 1) {
+            compile(part, keys.values().next().value as string);
+            return;
+        }
+        if ((part as Mesh).material) {
+            keys.forEach((key) => compile(part, key));
+            return;
+        }
+        for (const child of part.children) walk(child);
+    };
+    walk(object);
+    return failed ? null : out;
 }
 
 /** A per-frame time budget: `spend(work)` runs work while the budget lasts (always at least once a frame). */
@@ -167,7 +277,7 @@ export class FrameBudget {
  * Returns whether every part of the scene is done.
  */
 export function warmFogVariants<S extends Object3D & {fog: unknown}>(
-    renderer: {compile: (scene: Object3D, camera: Camera, target?: S | null) => unknown},
+    renderer: ClipCompileRenderer,
     scene: S,
     camera: Camera,
     fogs: ReadonlyArray<unknown>,
@@ -179,6 +289,8 @@ export function warmFogVariants<S extends Object3D & {fog: unknown}>(
     // (Under one of them now: those programs are the ones drawn.)
     if (!fogs.length || (own && fogs.includes(own))) return false;
     const started = now();
+    // (Each part compiled as its materials clip, `compileClipping`.)
+    const primed = {key: null as string | null};
     try {
         for (const part of scene.children) {
             if (now() - started > budgetMs) break;
@@ -186,10 +298,10 @@ export function warmFogVariants<S extends Object3D & {fog: unknown}>(
             done.add(part);
             for (const fog of fogs) {
                 scene.fog = fog;
-                renderer.compile(part, camera, scene);
+                compileClipping(renderer, part, camera, scene, primed);
             }
             scene.fog = own;
-            renderer.compile(part, camera, scene);
+            compileClipping(renderer, part, camera, scene, primed);
         }
     } catch {
         // (A part disposed meanwhile: the rest next time.)

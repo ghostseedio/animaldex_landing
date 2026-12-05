@@ -697,6 +697,9 @@ export class NearDetail {
         for (const kind of KINDS) {
             const mesh = new InstancedMesh(geometry[kind], kind === "litter" ? litterMaterial : material, CAP[kind]);
             mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+            // (Its colours made now, white, as `setColorAt` would make them: the shared material's coloured program is the one
+            // warmed before its first draw, not compiled in that frame. PERF 12-05.)
+            mesh.setColorAt(0, new Color(1, 1, 1));
             mesh.count = 0;
             mesh.frustumCulled = false;
             mesh.receiveShadow = true;

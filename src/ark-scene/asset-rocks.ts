@@ -32,6 +32,8 @@ import {holdTransform} from "@/ark-scene/held-transform";
 import {BoundsFold, instanceSpheres, uploadRange} from "@/ark-scene/streaming/bounds";
 
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
+/** Every instance's colour before its first tint (what `setColorAt` fills a new colour list with). */
+const WHITE = new Color(1, 1, 1);
 type Level = typeof LEVELS[number];
 type Instance = {x: number; y: number; z: number; matrix: Matrix4; tint: Color};
 /**
@@ -404,6 +406,9 @@ export class AssetInstances {
                     // draw (the bigger wild island's ground plants on the floor, P3): drawn at rest.
                     if (Object.keys(geometry.morphAttributes).length) geometry.morphAttributes = {};
                     const mesh = new InstancedMesh(geometry, lod.doubleSided ? materials.double : materials.front, entry.instances.length);
+                    // (Its colours made now, white, as `setColorAt` would make them: the shaders warmed before its first draw are the
+                    // ones it draws with. Made at the first tint, the shared material's coloured program was compiled in that frame. PERF 12-05.)
+                    mesh.setColorAt(0, WHITE);
                     mesh.count = 0;
                     // Culled against the view by the bounds of the instances drawn at this level (set in update).
                     mesh.frustumCulled = true;

@@ -34,6 +34,8 @@ import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setT
 import {holdTransform} from "@/ark-scene/held-transform";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
+/** Every instance's colour before its first tint (what `setColorAt` fills a new colour list with). */
+const WHITE = new Color(1, 1, 1);
 /** Lane SEAT: the side of the squares the trees are found by for a held animal's point (m; at least the widest crown). */
 const TREE_CELL = 16;
 /** Lane SEAT: how far from its perch a held animal's middle may be (m): a peafowl's is half a metre over its limb. */
@@ -418,6 +420,9 @@ export class AssetTrees {
                     if (!geometry) return;
                     const set = entry.conifer ? this.coniferMaterials : this.materials;
                     const mesh = new InstancedMesh(geometry, lod.doubleSided ? set.double : set.front, entry.instances.length);
+                    // (Its colours made now, white, as `setColorAt` would make them: the shaders warmed before its first draw are the
+                    // ones it draws with. Made at the first tint, the shared material's coloured program was compiled in that frame. PERF 12-05.)
+                    mesh.setColorAt(0, WHITE);
                     mesh.count = 0;
                     mesh.frustumCulled = false;
                     mesh.castShadow = lod.level !== "card" && this.shadows;
@@ -432,6 +437,7 @@ export class AssetTrees {
                     if (lod.level === "lod0") {
                         // The same full tree for the few round the camera, with the near fade.
                         const near = new InstancedMesh(geometry, lod.doubleSided ? set.nearDouble : set.nearFront, entry.instances.length);
+                        near.setColorAt(0, WHITE);
                         near.count = 0;
                         near.visible = false;
                         near.frustumCulled = false;
