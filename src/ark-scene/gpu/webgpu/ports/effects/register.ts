@@ -5,6 +5,7 @@
 import type {Points, ShaderMaterial} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {effectsFallsMist, effectsFallsSpray} from "@/ark-scene/gpu/webgpu/ports/effects/falls";
+import {effectsIconTokens} from "@/ark-scene/gpu/webgpu/ports/effects/icons";
 import {effectsSpiderWebs} from "@/ark-scene/gpu/webgpu/ports/effects/webs";
 import {effectsMotes, effectsPropsMist, effectsPropsPoints, type PropsPointsKind} from "@/ark-scene/gpu/webgpu/ports/effects/props";
 
@@ -14,3 +15,4 @@ registerGpuPort<PropsPointsKind>("effects:props-points", (o, p) => effectsPropsP
 registerGpuPort("effects:props-mist", (m) => effectsPropsMist(m as ShaderMaterial));
 registerGpuPort("effects:motes", (o) => effectsMotes(o as Points));
 registerGpuPort("effects:spider-webs", (m) => effectsSpiderWebs(m as ShaderMaterial));
+registerGpuPort("effects:icon-tokens", (m) => effectsIconTokens(m as ShaderMaterial));

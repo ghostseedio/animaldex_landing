@@ -9,9 +9,10 @@ import {readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import "./ark-webgpu-test-globals";
-import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector2, Vector3} from "three/webgpu";
+import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Texture, Vector2, Vector3} from "three/webgpu";
 import {effectsFallsMist, effectsFallsSpray} from "@/ark-scene/gpu/webgpu/ports/effects/falls";
 import {effectsMotes, effectsPropsMist, effectsPropsPoints} from "@/ark-scene/gpu/webgpu/ports/effects/props";
+import {effectsIconTokens} from "@/ark-scene/gpu/webgpu/ports/effects/icons";
 import {effectsSpiderWebs} from "@/ark-scene/gpu/webgpu/ports/effects/webs";
 import {gpuPortNames} from "@/ark-scene/gpu/ports";
 import "@/ark-scene/gpu/webgpu/ports/effects/register";
@@ -115,4 +116,14 @@ test("the webs keep the scene's uniforms, one pass both sides, drawn by their ow
     assert.ok(gpuPortNames().includes("effects:spider-webs"));
     const webs = readFileSync(path.join(process.cwd(), "src/ark-scene/spider-webs-draw.ts"), "utf8");
     assert.match(webs, /this\.material = gpuPort\("effects:spider-webs", new ShaderMaterial\(\{/);
+});
+
+test("the far animals' icon tokens keep the scene's uniforms, fogged, placed and coloured by nodes", () => {
+    const uniforms = {atlas: {value: new Texture()}, daylight: {value: 1}, worldPerPixel: {value: 0.01}, minPixels: {value: 24}, maxPixels: {value: 46}, dimTint: {value: new Color()}, mineRing: {value: new Color()}, selectedRing: {value: new Color()}};
+    const material = effectsIconTokens(new ShaderMaterial({uniforms, transparent: true, depthWrite: false, fog: true})) as unknown as {uniforms: unknown; fog: boolean; positionNode: unknown; colorNode: unknown; fragmentNode: unknown};
+    assert.equal(material.uniforms, uniforms);
+    assert.ok(material.fog && material.positionNode && material.colorNode && material.fragmentNode === null);
+    assert.ok(gpuPortNames().includes("effects:icon-tokens"));
+    const icons = readFileSync(path.join(process.cwd(), "src/ark-scene/icons.ts"), "utf8");
+    assert.match(icons, /material\.uniforms\.daylight = ARK_DAYLIGHT;[\s\S]{0,120}this\.material = gpuPort\("effects:icon-tokens", material\);/);
 });

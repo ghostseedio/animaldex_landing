@@ -35,6 +35,7 @@ import {
     type Camera,
     type WebGLRenderer
 } from "three";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {fetchOk, readUntilIn} from "@/ark-scene/model-files";
 import {ARK_DAYLIGHT, MARKER_LIGHT_GLSL} from "@/ark-scene/glsl";
 
@@ -179,7 +180,7 @@ export class IconTokens {
         this.texture.minFilter = LinearMipmapLinearFilter;
         this.texture.magFilter = LinearFilter;
         this.texture.flipY = false;
-        this.material = new ShaderMaterial({
+        const material = new ShaderMaterial({
             vertexShader: VERTEX,
             fragmentShader: FRAGMENT,
             uniforms: UniformsUtils.merge([
@@ -200,8 +201,10 @@ export class IconTokens {
             depthWrite: false,
             fog: true
         });
-        this.material.uniforms.atlas.value = this.texture;
-        this.material.uniforms.daylight = ARK_DAYLIGHT;
+        material.uniforms.atlas.value = this.texture;
+        material.uniforms.daylight = ARK_DAYLIGHT;
+        // (WEBGPU: given with its atlas and daylight set, "effects:icon-tokens".)
+        this.material = gpuPort("effects:icon-tokens", material);
         this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), this.material, 1);
         this.mesh.frustumCulled = false;
         this.mesh.renderOrder = 5;
