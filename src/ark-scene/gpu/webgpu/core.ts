@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, NodeBuilder, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, Node, NodeBuilder, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {abs, add, float, vec3} from "three/tsl";
 import {registerGpuPort, registerGpuService} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
@@ -301,3 +301,54 @@ function rememberTypes(proto: {getNodeType: (builder: TypeBuilder, output?: unkn
     };
 }
 for (const made of [add(float(1), float(2)), abs(float(1)), vec3(1).xy]) rememberTypes(Object.getPrototypeOf((made as unknown as {self: object}).self));
+
+/**
+ * PERF (first view): r170's builder keeps a build's nodes in arrays and asks `includes` before each push, quadratic in
+ * the graph's size (addNode and addSequentialNode were ~1 of the ~8 s of node builds on the real snapshot's first view).
+ * A set beside each array answers the same question; keyed by the array, so one the builder makes anew starts empty.
+ */
+type ListedBuilder = {nodes: unknown[]; sequentialNodes: unknown[]; setHashNode: (node: unknown, hash: string) => void};
+const listed = new WeakMap<unknown[], Set<unknown>>();
+function inList(list: unknown[], node: unknown) {
+    let seen = listed.get(list);
+    if (!seen || seen.size !== list.length) listed.set(list, (seen = new Set(list)));
+    if (seen.has(node)) return true;
+    seen.add(node);
+    list.push(node);
+    return false;
+}
+const builderProto = NodeBuilder.prototype as unknown as ListedBuilder & {addNode: (node: {getHash: (builder: unknown) => string}) => void; addSequentialNode: (node: unknown) => void};
+builderProto.addNode = function (this: ListedBuilder, node: {getHash: (builder: unknown) => string}) {
+    if (!inList(this.nodes, node)) this.setHashNode(node, node.getHash(this));
+};
+builderProto.addSequentialNode = function (this: ListedBuilder, node: unknown) {
+    inList(this.sequentialNodes, node);
+};
+
+/**
+ * PERF (first view): a node's children (r170's `getChildren`, read by every node's default setup and by traverse) as a
+ * plain list from the node's own keys, the same nodes in the same order as r170's generator (its `for...in` over a
+ * node, then into each array or plain object), which was the single largest self time of the node builds (~1.3 s), read
+ * from the node itself rather than through the proxy r170 calls it on.
+ */
+type NodeLike = {isNode?: boolean};
+(Node.prototype as unknown as {getChildren: () => NodeLike[]}).getChildren = function (this: {getSelf: () => Record<string, unknown>}) {
+    // r170 asks through the TSL proxy (`nodeObject`): its traps answer each key and each read; the node itself is plain.
+    const node = this.getSelf();
+    const children: NodeLike[] = [];
+    for (const property of Object.keys(node)) {
+        if (property.startsWith("_")) continue;
+        const object = node[property] as unknown;
+        if (Array.isArray(object)) {
+            for (const child of object) if (child && (child as NodeLike).isNode === true) children.push(child);
+        } else if (object && (object as NodeLike).isNode === true) {
+            children.push(object as NodeLike);
+        } else if (object && typeof object === "object" && !ArrayBuffer.isView(object)) {
+            for (const key in object) {
+                const child = (object as Record<string, unknown>)[key] as NodeLike | null;
+                if (child && child.isNode === true) children.push(child);
+            }
+        }
+    }
+    return children;
+};

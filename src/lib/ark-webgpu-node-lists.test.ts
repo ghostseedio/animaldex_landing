@@ -1,0 +1,76 @@
+/**
+ * PERF (2026-12-05, WebGPU first view): `gpu/webgpu/core.ts` answers r170's node children from the node's own keys
+ * (rather than its generator through the TSL proxy) and keeps a set beside the builder's node lists. Same answers as
+ * r170's: the same children in the same order, each node listed once.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import "./ark-webgpu-test-globals";
+import * as tsl from "three/tsl";
+import {NodeBuilder, Texture} from "three/webgpu";
+import "@/ark-scene/gpu/webgpu/core";
+
+// r170's getNodeChildren (src/nodes/core/NodeUtils.js), as the reference.
+function* r170Children(node: Record<string, unknown>) {
+    for (const property in node) {
+        if (property.startsWith("_")) continue;
+        const object = node[property] as Record<string, unknown> | null;
+        if (Array.isArray(object)) {
+            for (const child of object) if (child && child.isNode === true) yield child;
+        } else if (object && object.isNode === true) {
+            yield object;
+        } else if (typeof object === "object" && object !== null) {
+            for (const key in object) {
+                const child = object[key] as {isNode?: boolean} | null;
+                if (child && child.isNode === true) yield child;
+            }
+        }
+    }
+}
+
+test("a node's children are r170's, asked of the node or of its TSL proxy", () => {
+    const a = tsl.uniform(2);
+    const made = [
+        tsl.add(tsl.float(1), a, tsl.vec3(1, 2, 3).x),
+        tsl.mix(tsl.vec3(0), tsl.vec3(1), a.mul(0.5)),
+        tsl.vec4(tsl.positionLocal, 1).xyz,
+        tsl.uniformArray([1, 2, 3]),
+        tsl.Fn(() => tsl.positionLocal.add(1))(),
+        tsl.texture(new Texture(), tsl.uv().mul(2)),
+    ];
+    let compared = 0;
+    for (const proxy of made) {
+        const node = (proxy as unknown as {getSelf: () => Record<string, unknown> & {getChildren: () => Iterable<unknown>}}).getSelf();
+        const expected = Array.from(r170Children(node));
+        assert.deepEqual(Array.from((proxy as unknown as {getChildren: () => Iterable<unknown>}).getChildren()), expected);
+        assert.deepEqual(Array.from(node.getChildren()), expected);
+        assert.ok(Array.isArray(node.getChildren()), "answered by the Ark's list, not r170's generator");
+        compared += expected.length;
+    }
+    assert.ok(compared > 8, "the graphs have children to compare");
+});
+
+test("the builder lists each node once, in the order first added, as r170 does", () => {
+    const builder = Object.create(NodeBuilder.prototype) as {
+        nodes: unknown[];
+        sequentialNodes: unknown[];
+        hashNodes: Record<string, unknown>;
+        addNode: (node: unknown) => void;
+        addSequentialNode: (node: unknown) => void;
+    };
+    builder.nodes = [];
+    builder.sequentialNodes = [];
+    builder.hashNodes = {};
+    const [a, b, c] = [tsl.float(1), tsl.float(2), tsl.uniform(3)].map((n) => (n as unknown as {getSelf: () => unknown}).getSelf());
+    for (const node of [a, b, a, c, b, c]) builder.addNode(node);
+    assert.deepEqual(builder.nodes, [a, b, c]);
+    assert.equal(Object.keys(builder.hashNodes).length, 3);
+    builder.nodes.push(tsl.float(9));
+    builder.addNode(a);
+    assert.equal(builder.nodes.length, 4, "a node pushed by other code is still known");
+    builder.nodes = [];
+    builder.addNode(a);
+    assert.deepEqual(builder.nodes, [a], "a new list starts empty");
+    for (const node of [c, c, a]) builder.addSequentialNode(node);
+    assert.deepEqual(builder.sequentialNodes, [c, a]);
+});
