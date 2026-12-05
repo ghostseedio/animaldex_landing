@@ -52,6 +52,31 @@ const CAST: Array<[string, string, number]> = [
     ["meerkat", "meerkat", 6],
     ["meagle", "martial-eagle", 1]
 ];
+/** ANIMATIONS (the swamp eel's trace): per watched animal, its drawn middle's height each frame (`sample` reads and resets it). */
+const yTrace = new Map<string, {last: number | null; maxDy: number; below: number; frames: number}>();
+let traceIds: string[] = [];
+let traceOn = false;
+let traceEntries: (() => Array<{animal: {id: string}; middle?: {x: number; y: number; z: number} | null}>) | null = null;
+function watchTrace(ids: string[]) {
+    traceIds = ids;
+    if (traceOn || typeof requestAnimationFrame === "undefined") return;
+    traceOn = true;
+    const frame = () => {
+        const list = traceEntries?.() ?? [];
+        for (const id of traceIds) {
+            const e = list.find((x) => x.animal.id === id);
+            if (!e?.middle) continue;
+            const t = yTrace.get(id) ?? {last: null, maxDy: 0, below: 0, frames: 0};
+            if (t.last !== null) t.maxDy = Math.max(t.maxDy, Math.abs(e.middle.y - t.last));
+            t.last = e.middle.y;
+            t.frames++;
+            if (e.middle.y < heightAt(e.middle.x, e.middle.z) - 0.01) t.below++;
+            yTrace.set(id, t);
+        }
+        requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+}
 // The locomotion course's cast (`?cast=slug:plan,slug:plan`): one of each, prefixed "c<n>".
 const COURSE_CAST: Array<{slug: string; plan: string}> = (new URLSearchParams(typeof location === "undefined" ? "" : location.search).get("cast") ?? "")
     .split(",")
@@ -159,6 +184,7 @@ async function mountScenes(el: HTMLElement) {
     const handle: ArkSceneHandle = mountArk(el, {snapshot, modelBase, closeUpBase: MODELS.replace(/\/ark$/, "/ark-closeup"), rigBase, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: 10, onReady: () => (ready = true), ...islandOptions});
     handle.setEnvironment({seaLevel: 0, wetness: 0, snow: 0, wind: 0.2, storm: 0, windDirection: 0.4});
     const debug = () => (window as unknown as {__arkDebug: Debug}).__arkDebug;
+    traceEntries = () => debug().entries() as unknown as Array<{animal: {id: string}; middle?: {x: number; y: number; z: number} | null}>;
     const ids: Record<string, string[]> = Object.fromEntries(CAST.map(([prefix, , n]) => [prefix, Array.from({length: n}, (_, i) => castId(prefix, i))]));
     const settle = async (maxMs = 120_000) => {
         const until = performance.now() + maxMs;
@@ -1070,11 +1096,22 @@ async function mountScenes(el: HTMLElement) {
         },
         sample: (watch: string[]) => {
             const entries = debug().entries();
+            watchTrace(watch);
             return watch.map((id) => {
                 const e = entries.find((x) => x.animal.id === id);
                 const rig = e?.rig ?? null;
+                const tr = yTrace.get(id);
+                const middle = (e as {middle?: {x: number; y: number; z: number} | null} | undefined)?.middle ?? null;
+                yTrace.set(id, {last: tr?.last ?? null, maxDy: 0, below: 0, frames: 0});
                 return {
                     id,
+                    // (ANIMATIONS, the swamp eel's trace: its drawn middle's height, the ground under it, and per frame since
+                    // the last sample the largest height step and the frames its middle was under the ground.)
+                    y: middle ? Math.round(middle.y * 1000) / 1000 : null,
+                    ground: middle ? Math.round(heightAt(middle.x, middle.z) * 1000) / 1000 : null,
+                    maxDyFrame: tr ? Math.round(tr.maxDy * 1000) / 1000 : null,
+                    belowFrames: tr?.below ?? null,
+                    frames: tr?.frames ?? null,
                     slug: e?.animal.model_slug,
                     air: e ? Math.round(e.air * 100) / 100 : null,
                     clip: rig?.now.name ?? null,

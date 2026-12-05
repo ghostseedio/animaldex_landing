@@ -99,6 +99,18 @@ const answer = (state: ContinuityState, x: number, y: number, z: number, caught:
 };
 
 /**
+ * The height the guard follows for a pose `y` (ANIMATIONS, the owner's swamp eel, 2026-12-05). In the water (`wet`) its
+ * height is never judged (a dive, a breath and the waves are the water layer's): the last frame's drawn height is moved
+ * to where it is now, so no leap is read up or down. It was judged there as 0, the sea's level: on a lake above the sea
+ * (the wild island's wetland), the first frame out on its bank read as a leap the whole bank's height, the eel was held
+ * that far under the ground and walked back up over `CATCH_SECONDS`, all over the place.
+ */
+export function continuityHeight(state: ContinuityState | null, y: number, wet: boolean): number {
+    if (wet && state) state.y = y + state.oy;
+    return y;
+}
+
+/**
  * One frame: the pose function's answer (rx, ry, rz) at t (s), the state from last frame (or null, the first). Returns
  * where to draw it and what was done (one reused object: read it before the next call); updates (or makes) the state.
  */

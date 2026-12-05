@@ -459,7 +459,7 @@ import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type Sc
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
-import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
+import {ContinuityCounter, continuityHeight, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {releaseFlight} from "@/ark-scene/positions/release-flight";
 import {planRunning} from "@/ark-scene/plan-hold";
@@ -527,6 +527,15 @@ const FLOAT_IDLE_RATE = 0.3;
  * slow drift: a land mammal is not a floater and keeps its legs going to hold its head up. An estimate.
  */
 const TREAD_RATE = 0.7;
+/** ANIMATIONS (the swamp eel at the bank): back into its water band from the bank only where the bed is this far (m) under the surface. */
+const EDGE_HYSTERESIS = 0.03;
+/**
+ * ANIMATIONS (the owner's swamp eel, 2026-12-05): a long water burrower in its den (`headOutDen`) goes in this far (of
+ * the way that hides a den sleeper, so it is never hidden) and lies tail down the hole at this pitch (radians, nose
+ * up), its head at the mouth: Monopterus rests in its burrow with its head at the opening. The pitch is an estimate.
+ */
+const HEAD_OUT_DEN = 0.8;
+const HEAD_OUT_PITCH = 0.6;
 /** Rigs not drawn for this long are let go (keeping this many). */
 const RIG_KEEP_SECONDS = 45;
 const RIG_KEEP = 24;
@@ -886,6 +895,8 @@ type Entry = {
     seat?: SeatState;
     /** PC-FEEL: steered and still at the water's surface: since when, and how far into its rest posture (0-1). */
     restAfloat?: {still: number; k: number; at: number};
+    /** ANIMATIONS: in its water band last frame (the edge's hysteresis); undefined: not yet known. */
+    inBand?: boolean;
     /** ANIMATIONS: its posed dog paddle's strokes so far (two a cycle, a foreleg each): a new one leaves a wake ring. */
     paddleStroke?: number;
     /** PC-FEEL 12: steered, where it was last frame (on its feet, in the water, aloft); when it last went in from its feet (s: its entry clip plays once). */
@@ -5520,6 +5531,12 @@ const walkOf = (slug: string): number => {
      * the hole over 1.6 s once it is settled there, and comes out as it sets off (shared: its trip and pose). Looked at
      * or followed, it stays half in at the way in.
      */
+    /** ANIMATIONS: a long-bodied swimmer that burrows (an eel, a swamp eel, a bichir): in its den its head shows at the way in. */
+    const headOutDen = (entry: Entry): boolean => {
+        if (!entry.swim) return false;
+        const plan = library.get(entry.animal.model_slug)?.behaviour?.plan ?? modelBase(entry.animal.model_slug)?.plan;
+        return plan === "legless" || plan === "fish";
+    };
     const stepDen = (entry: Entry, dt: number) => {
         const own = entry.sched;
         const trip = own?.trip;
@@ -5530,6 +5547,9 @@ const walkOf = (slug: string): number => {
             if (settled && !at.moving && Math.hypot(at.x - trip.to.x, at.z - trip.to.z) < Math.max(entry.length * 2, 1.5)) want = 1;
         }
         if (want && (selectedId === entry.animal.id || followId === entry.animal.id)) want = 0.55;
+        // (ANIMATIONS, the owner's swamp eel 2026-12-05: a long water burrower lies in its burrow with its head at the
+        // mouth, never sunk whole out of sight: `headOutDen`, drawn tail down the hole.)
+        if (want && headOutDen(entry)) want = Math.min(want, HEAD_OUT_DEN);
         // (A recording's pinned animal (`pinShared`, development only) plays its pin and never goes in.)
         if (sharedPins.size && sharedPins.has(entry.animal.id)) want = 0;
         const now = entry.denIn ?? 0;
@@ -6914,7 +6934,12 @@ const walkOf = (slug: string): number => {
         // (A recipe's act owns its pose, a dive under the surface; one at the surface, a dabble's swim and up-end, rides at
         // its float line all the same: lane MA3, a dabbling duck stood on the water.)
         const atSurface = Boolean(act?.own) && band !== null && waterMotion(band) === "float" && !at.aloft && Math.abs(at.y - waterTop) < 0.06;
-        if (inDepthBand(band, at, ground, waterTop) && (!act?.own || atSurface)) {
+        // (ANIMATIONS, the owner's swamp eel 2026-12-05: on a shallow lip, where the bed and the surface are within a
+        // frame's wobble, it flipped between its band and the bank every frame. Out on the bank, it takes the water again
+        // only where the bed is `EDGE_HYSTERESIS` under the surface; in the water, it leaves at the surface's line as before.)
+        const inBand = inDepthBand(band, at, ground, waterTop) && (entry.inBand !== false || ground < waterTop - EDGE_HYSTERESIS);
+        if (band && !at.aloft) entry.inBand = inBand;
+        if (inBand && (!act?.own || atSurface)) {
             const clock = clockNow();
             // (Awake, its breath on its way there: `breath-trip.ts`.)
             const breath = entry.state.breathing ? scheduledBreath(own) ?? breathAt(entry.seed, clock, entry.state.asleep) : 0;
@@ -7434,9 +7459,10 @@ const walkOf = (slug: string): number => {
         const surface = where.surface;
         const wet = Boolean(where.water || where.edge);
         const rx = surface ? surface.x : where.x, rz = surface ? surface.z : where.z;
-        const ry = surface ? surface.y : wet ? 0 : where.base;
         const slug = entry.animal.model_slug;
         const prev = entry.continuity ?? undefined;
+        // (In the water its height is followed, never judged: `continuityHeight`, the owner's swamp eel.)
+        const ry = continuityHeight(prev ?? null, surface ? surface.y : where.base, wet && !surface);
         const cause = prev ? continuityCause(entry, prev) : "";
         const timedAt = perf.on ? performance.now() : 0;
         const {state, step} = continuityStep(prev ?? null, rx, ry, rz, now, {top: fastestOf(slug), walk: walkOf(slug), length: entry.length});
@@ -9909,7 +9935,12 @@ const walkOf = (slug: string): number => {
                 }
             }
             if (sunkBy > 0 && entry.middle) entry.middle.y -= sunkBy;
-            if (entry.denIn) where.base -= entry.denIn * modelHeight * 1.1;
+            if (entry.denIn && headOutDen(entry)) {
+                // (Tail first down the hole, nose up at the way in, its head just over the ground (`HEAD_OUT_DEN`).)
+                const k = entry.denIn / HEAD_OUT_DEN;
+                where.pitch -= k * HEAD_OUT_PITCH;
+                where.base -= k * (Math.sin(HEAD_OUT_PITCH) * entry.length * 0.5 - modelHeight * 0.5);
+            } else if (entry.denIn) where.base -= entry.denIn * modelHeight * 1.1;
             // A catch lying on its side (`meal-acts.ts`): its body turned by the roll, lowered so its side meets the ground.
             if (act?.lying && !where.water) {
                 const box = (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry.boundingBox ?? null;
