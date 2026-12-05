@@ -358,7 +358,7 @@ import {groundOfTown} from "@/lib/ark-footsteps";
 import {setTownCut, townWeather} from "@/ark-scene/islands/town/render/materials"; // PC-FEEL item 1: the indoor cutaway
 import {townIndoors} from "@/ark-control/indoors-town"; // PC-FEEL item 1: the rooms the server has
 import type {IndoorRoom} from "@/ark-control/indoors";
-import {townPlan} from "@/ark-scene/islands/town/plan"; // humans visible
+import {HARBOUR_BASIN, townPlan} from "@/ark-scene/islands/town/plan"; // humans visible (HARBOUR_BASIN: SMALL LIFE)
 import {decodeHumanBonds} from "@/ark-scene/humans/couples"; // p5 (humans, couples)
 import {DogWalks, dogWalkPlaces, isHouseDog, townWalkers} from "@/ark-scene/humans/dog-walks"; // p5 (humans, dogs)
 import {DogLeads} from "@/ark-scene/humans/leads"; // p5 (humans, dogs)
@@ -1487,12 +1487,20 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             smallHabitatAt: (x, z, wetness) => {
                 const isl = island;
                 if (!isl || !isl.contains(x, z)) return null;
-                const surface = sampleTownGround(x - isl.origin.x, z - isl.origin.z).surface;
+                const lx = x - isl.origin.x;
+                const lz = z - isl.origin.z;
+                const surface = sampleTownGround(lx, lz).surface;
                 const ground = heightAt(x, z);
+                // (Fresh, still water: the canal, the millpond, the farm and the countryside ponds; not the harbour's
+                // basin, which is the sea's. Its box test as `ground.ts`'s own.)
+                const b = HARBOUR_BASIN;
+                const c = Math.cos(b.rot);
+                const sn = Math.sin(b.rot);
+                const harbour = Math.abs((lx - b.x) * c + (lz - b.z) * sn) <= b.w / 2 && Math.abs(-(lx - b.x) * sn + (lz - b.z) * c) <= b.d / 2;
                 const top = Math.max(waterTopAt(x, z), ground);
                 const kind = groundOfTown(surface);
                 const damp = Math.min(Math.max((wetness - 0.2) / 0.4, 0), 1);
-                const haze = surface === "water" ? 1 : kind === "mud" ? 0.8 : kind === "grass" || kind === "leaves" ? 0.6 * damp : 0;
+                const haze = surface === "water" ? (harbour ? 0 : 1) : kind === "mud" ? 0.8 : kind === "grass" || kind === "leaves" ? 0.6 * damp : 0;
                 return {haze, plankton: planktonFit(top - ground), top, ground, zone: surface === "desert" ? "desert" : "grassland"};
             },
             // sig-young: water deep enough to swim in (a grebe's, a swan's, a hippo's young ride only over it, `young-ways.ts`).
@@ -6259,6 +6267,7 @@ const walkOf = (slug: string): number => {
     const smallFeeding: SmallAnchor[] = [];
     const SMALL_REACH = 30;
     let smallAnchorsMs = 0;
+    let smallIsland: ArkIslandScene | null = null;
     const smallLifeAnchors = (list: Array<{entry: Entry; distance: number; pose: Pose; modelHeight: number}>) => {
         const started = performance.now();
         smallFlies.length = 0;
@@ -6318,6 +6327,11 @@ const walkOf = (slug: string): number => {
         }
         smallSpecks.length = kept;
         liveliness.setSmallAnchors({flies: smallFlies, specks: smallSpecks, feeding: smallFeeding}, gardenPlantsNear);
+        // (The town's ground answers once the town is up: the haze's and the shallows' homes are found again then.)
+        if (smallIsland !== island) {
+            smallIsland = island;
+            liveliness.smallLife.reset();
+        }
         smallAnchorsMs += (performance.now() - started - smallAnchorsMs) * 0.05;
     };
 
@@ -16543,6 +16557,8 @@ const walkOf = (slug: string): number => {
                 insectForagers: insectsDoing().filter((e) => e.sched!.pose!.doing === "forage").slice(0, 40).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: e.sched!.pose!.x, z: e.sched!.pose!.z, aloft: e.sched!.pose!.aloft, length: e.length}))
             }),
             surfaceHere: (x: number, z: number) => surfaceAt(x, z, liveliness.environment),
+            smallHabitatHere: (x: number, z: number) => liveliness.smallHabitat(x, z),
+            townOrigin: () => island?.origin ?? null,
             gardenPlants: () => {
                 gardenPlantsNear(0, 0, 0);
                 return gardenBedPlants;

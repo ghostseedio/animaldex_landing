@@ -79,3 +79,13 @@ test("the scene: anchors from the drawn animals (flies on big grazers and carcas
     // (Nothing of the layer's is ever an animal: it is never in the scene's animals, its tap targets or its counts.)
     assert.doesNotMatch(scene, /smallLife[^\n]*(entries\.push|tapTargets|counts\.near)/);
 });
+
+// LOOK (coordinator 70, 12-05: "check and enable midges over the town ponds and canal at twilight"): the town's fresh
+// water, mud and damp grass hold the haze; the harbour basin (the sea's) does not; the homes are found again once the town
+// is in (it joins after the wild island's first frame).
+test("the town's haze: over its fresh water, mud and damp grass, never the harbour basin; found again when the town joins", () => {
+    const src = readFileSync(path.join(process.cwd(), "src/ark-scene/index.ts"), "utf8");
+    assert.match(src, /const haze = surface === "water" \? \(harbour \? 0 : 1\) : kind === "mud" \? 0\.8 : kind === "grass" \|\| kind === "leaves" \? 0\.6 \* damp : 0;/);
+    assert.match(src, /const b = HARBOUR_BASIN;/);
+    assert.match(src, /if \(smallIsland !== island\) \{\n\s+smallIsland = island;\n\s+liveliness\.smallLife\.reset\(\);/);
+});

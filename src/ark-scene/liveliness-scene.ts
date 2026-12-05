@@ -292,7 +292,7 @@ export class ArkLiveliness {
     };
 
     /** SMALL LIFE: where the haze and the plankton live, the top of the ground or the water, the zone (its seasons). */
-    private readonly smallHabitat: SmallHabitat = (x, z) => {
+    readonly smallHabitat: SmallHabitat = (x, z) => {
         const town = this.options.hooks.smallHabitatAt?.(x, z, this.environment.wetness);
         if (town) return town;
         const surface = surfaceAt(x, z, this.environment);
