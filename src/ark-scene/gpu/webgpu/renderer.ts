@@ -7,6 +7,7 @@ import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists, fixInstanceSlots} from "@/ark-scene/gpu/webgpu/instance-lists";
 import {fixBackend, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
 import {drawPendingPmrem} from "@/ark-scene/gpu/webgpu/core";
+import {fixHemisphereLight} from "@/ark-scene/gpu/webgpu/hemisphere-light";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
@@ -14,6 +15,7 @@ export class ArkWebGPURenderer extends WebGPURenderer {
         const webgl2 = typeof location !== "undefined" && /[?&]gpu=webgl2(&|$)/.test(location.search);
         super(webgl2 ? {...parameters, forceWebGL: true} : parameters);
         fixBackend(this.backend as never);
+        fixHemisphereLight(this);
     }
 
     private arkDepth = 0;

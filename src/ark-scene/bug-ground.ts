@@ -35,6 +35,7 @@ import {
     Vector3
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_ENV, ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {drawnGroundHeight} from "@/ark-scene/grounding/drawn-ground";
 import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
@@ -530,7 +531,8 @@ vec4 mvPosition;
         shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>
 normal = normalize(normal * faceDirection);`);
     };
-    return material;
+    // (WebGPU: the node renderer never runs the above; "surfaces:bug-blades" is it in TSL.)
+    return gpuPort("surfaces:bug-blades", material, {clear: CLEAR, count: CLEAR_COUNT});
 }
 
 type ClearIn = {x: number; y: number; z: number; length: number};
