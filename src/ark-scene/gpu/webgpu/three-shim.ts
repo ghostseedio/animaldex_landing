@@ -10,6 +10,8 @@
  * scene's code makes its renderer as before. The looks' own shading comes in by `gpu/ports.ts`.
  */
 export * from "three/webgpu";
+// (A node material's clone keeps its map, colour and the rest, as the stock one's: `material-copy.ts`.)
+import "@/ark-scene/gpu/webgpu/material-copy";
 export {ArkWebGPURenderer as WebGLRenderer} from "@/ark-scene/gpu/webgpu/renderer";
 export {
     MeshStandardNodeMaterial as MeshStandardMaterial,
