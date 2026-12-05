@@ -186,6 +186,7 @@ import {AssetTrees} from "@/ark-scene/asset-trees";
 import {AssetFloor, AssetRocks} from "@/ark-scene/asset-rocks";
 import {holdTransform} from "@/ark-scene/held-transform";
 import {requestNavGround, resetNavGround} from "@/ark-scene/nav-ground";
+import {navCellsPending} from "@/ark-scene/behaviour-nav";
 import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
 import {buildVegetation} from "@/ark-scene/vegetation";
@@ -2487,7 +2488,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // PERF 12-04: the wild island's walk grid's heights from a worker, and the town's (round 3), each taken by its build
     // once in and checked (`nav-ground.ts`).
     resetNavGround();
-    if (scheduleOn && !options.recording) requestNavGround(island ? [{kind: "wild"}, {kind: "town", origin: island.origin}] : [{kind: "wild"}]);
+    // (PERF 12-05: not the wild grid's while its whole cells are on their way from the places worker, `prebuild.ts`.)
+    if (scheduleOn && !options.recording) requestNavGround([...(navCellsPending() ? [] : [{kind: "wild"} as const]), ...(island ? [{kind: "town", origin: island.origin} as const] : [])]);
     /** The town's animals waiting for its behaviour world: once it is built, their schedules are made and wired. */
     const townWorldReady = () => {
         const isl = island;

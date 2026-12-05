@@ -25,6 +25,8 @@ import {primeWildScenery} from "@/ark-scene/islands/wild/scenery";
 import type {ArkZone} from "@/ark-scene/types";
 import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
+import {expectScheduleSamplerPoints, primeScheduleSamplerPoints, type ScheduleSamplerPoints} from "@/ark-scene/world-sampler";
+import {expectNavCells, primeNavCells, type NavCells} from "@/ark-scene/behaviour-nav";
 import {prewarmWorld, type ArkPrewarm} from "@/ark-scene/runtime/prewarm";
 import {loadArkWorldData, reportArkWorldData} from "@/ark-scene/runtime/world-data";
 
@@ -53,6 +55,8 @@ export {packGrass, unpackGrass};
 
 /** From this many animals the places go to a worker: every Ark (the map's sampler is then never built in the mount). */
 export const PLACES_IN_WORKER_FROM = 0;
+/** PERF 12-05: the longest the page's schedule world waits for the worker's sampler points (then it builds them itself). */
+const SCHEDULE_POINTS_WAIT_MS = 30_000;
 
 export type ArkPrebuild = ArkSceneryPrebuild & {places: Array<[string, Placement]> | null; capacities?: Array<[ArkZone, number]> | null};
 export type ArkPrebuildInput = {grass: number; animals: ArkAnimal[] | null; tier?: QualityTier};
@@ -119,6 +123,58 @@ function ask<T>(make: () => Worker, message: unknown, timeoutMs: number): Promis
 }
 
 /**
+ * PERF 12-05: the wild schedule world from a second places worker: the behaviour sampler's points, then the walk grid's
+ * cells (`world-sampler.ts`, `behaviour-nav.ts`), each primed as it comes. Until each comes (or `waitMs` passes, or the
+ * worker fails) the page's builds wait for it rather than make it; after, they make whatever was not primed, as before.
+ */
+function askScheduleWorld(url: string, wild: boolean, waitMs: number): void {
+    if (typeof Worker === "undefined") return;
+    let worker: Worker;
+    try {
+        worker = new Worker(url);
+    } catch {
+        return;
+    }
+    expectScheduleSamplerPoints(true);
+    expectNavCells(true);
+    const detail: Record<string, unknown> = {};
+    const mark = () => {
+        try {
+            performance.mark("ark:schedule-world", {detail});
+        } catch {
+            // (No User Timing detail here.)
+        }
+    };
+    const done = (why?: string) => {
+        clearTimeout(timer);
+        worker.terminate();
+        expectScheduleSamplerPoints(false);
+        expectNavCells(false);
+        if (why) detail.error = why;
+        mark();
+    };
+    const timer = setTimeout(() => done("timeout"), waitMs);
+    worker.onmessage = (event: MessageEvent<{scheduleSamplerPoints?: ScheduleSamplerPoints | null; navCells?: NavCells | null; ms?: number; error?: string}>) => {
+        const data = event.data;
+        if ("scheduleSamplerPoints" in data) {
+            detail.points = primeScheduleSamplerPoints(data.scheduleSamplerPoints);
+            detail.pointsMs = data.ms ?? null;
+            expectScheduleSamplerPoints(false);
+            // (Not primed, the cells are still the page's own: they are for the sampler's version, checked when taken.)
+            if (data.error || !data.scheduleSamplerPoints) done(data.error ?? "no points");
+            return;
+        }
+        if ("navCells" in data) {
+            detail.cells = primeNavCells(data.navCells);
+            detail.cellsMs = data.ms ?? null;
+            done(data.error ?? undefined);
+        }
+    };
+    worker.onerror = () => done("error");
+    worker.postMessage({animals: [], noHamlet: wild, scheduleSampler: true});
+}
+
+/**
  * Do the mount's heavy work in workers, then prime the modules. `workerUrl` / `placesWorkerUrl`: the built workers,
  * by default the site's `/ark/ark-prebuild-worker.js` and `/ark/ark-prebuild-places-worker.js` (scripts/build-ark-bundle.mjs,
  * run by `npm run build`'s prebuild; the same files the apps' embed loads). Missing (`next dev` without
@@ -145,6 +201,9 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     const places = big
         ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js")), {animals, noHamlet: wild}, timeout)
         : Promise.resolve({data: null as {places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>} | null, error: undefined});
+    // PERF 12-05: and beside it a second instance for the wild schedule world's sampler points (`world-sampler.ts`), so the
+    // page's build of that world (the prewarm's, then the mount's) makes none of them; then its walk grid's cells.
+    if (big) askScheduleWorld(forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js"), wild, Math.min(timeout, SCHEDULE_POINTS_WAIT_MS));
     // PERF audit 12-04 (`prewarm.ts`, the archipelago's mount): the scenery primed as soon as its worker answers, and the
     // world's cached builds done on the main thread while it waits for the places (on a phone the longer of the two).
     let placesIn = false;

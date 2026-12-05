@@ -76,7 +76,7 @@ test("the version: the build's, or the page's own; none leaves the address bare;
     assert.equal(arkCodeSuffix(), "?v=abc123def456", "an empty page version is no version");
 });
 
-test("every worker the scene starts is asked for with the version: the scenery, places, replay, read and town workers, on either world", async () => {
+test("every worker the scene starts is asked for with the version: the scenery, places (and the schedule sampler points), replay, read and town workers, on either world", async () => {
     process.env[ENV] = "abc123def456";
     const snapshot = decodeArkSnapshot(base)!;
     const animals = snapshot.animals;
@@ -93,6 +93,8 @@ test("every worker the scene starts is asked for with the version: the scenery, 
         assert.deepEqual(names, [
             "/ark/ark-prebuild-places-worker.js",
             "/ark/ark-prebuild-places-worker.js",
+            "/ark/ark-prebuild-places-worker.js",
+            // (PERF 12-05: the second instance beside the places', for the schedule sampler's points.)
             "/ark/ark-prebuild-places-worker.js",
             "/ark/ark-prebuild-worker.js",
             "/ark/ark-town-worker.js"

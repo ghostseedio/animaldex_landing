@@ -841,12 +841,47 @@ export function navGrid(sampler: ArkWorldSampler): NavGrid {
     return made;
 }
 
+/**
+ * PERF 12-05: the wild walk grid's cells as the places worker's second instance works them out (`prebuild.ts`, after the
+ * behaviour sampler's points, on this very engine from the same sampler), so the page's sliced build makes none of them
+ * (~2.2 s of the mid phone's main thread). Taken by the build for a sampler of their version (and size), once.
+ */
+let primedCells: NavCells | null = null;
+let cellsPending = false;
+/** The worker's cells are on their way: the schedule world's build waits for them (`ScheduleWorldBuild`), not builds them. */
+export function expectNavCells(on: boolean): void {
+    cellsPending = on;
+}
+export function navCellsPending(): boolean {
+    return cellsPending;
+}
+export function primeNavCells(cells: NavCells | null | undefined): "primed" | "none" | "built" {
+    if (!cells) return "none";
+    if (grids.has(cells.version)) return "built";
+    primedCells = cells;
+    return "primed";
+}
+/** The cells for the worker's answer: every task run here (the heights its own, not the heights worker's), clearances too. */
+export function navCellsNow(sampler: ArkWorldSampler): NavCells {
+    const job = navCellTasks(sampler, false);
+    return new SlicedBuild(job.tasks, () => job.cells).run();
+}
+
 /** The grid for this sampler built a row at a time (`SlicedBuild.step`); it becomes `navGrid`'s once done. */
 export function navGridBuild(sampler: ArkWorldSampler): SlicedBuild<NavGrid> {
     const known = grids.get(sampler.version);
     if (known) return new SlicedBuild<NavGrid>([], () => known);
     const pending = building.get(sampler);
     if (pending) return pending;
+    const given = primedCells;
+    if (given && given.version === sampler.version && given.size === extentOf(sampler).size) {
+        primedCells = null;
+        return new SlicedBuild<NavGrid>([], () => {
+            const made = new NavGrid(sampler, given);
+            keep(made);
+            return made;
+        });
+    }
     const job = navCellTasks(sampler);
     const build = new SlicedBuild<NavGrid>(job.tasks, () => {
         const made = new NavGrid(sampler, job.cells);

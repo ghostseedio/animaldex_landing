@@ -27,7 +27,7 @@ import {treeBody, type TreeBody} from "@/ark-scene/tree-spacing";
 import treeAttachFile from "@/ark-scene/tree-attach.json";
 import type {ArkZone} from "@/ark-scene/types";
 import {chunked, once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
-import {arkWildWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
 import {wildWaterDepth, wildWaterSurface, wildWaterSurfaceSmooth} from "@/ark-scene/islands/wild/map-v2";
 import {WETLAND} from "@/ark-scene/islands/wild/fields";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
@@ -363,10 +363,23 @@ export function sceneSampler(): ArkWorldSampler {
  * same points, ids and version), cut small so it can be built between frames. The graphics lane's
  * `allAttachPoints` is one task (it is theirs, and shared with the props); everything derived here is cut fine.
  */
-export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorldSampler} {
+export function sceneSamplerTasks(primed: ScheduleSamplerPoints | null = null): {tasks: BuildTask[]; finish: () => ArkWorldSampler} {
     const points = new Map<AttachTag, AttachPoint[]>();
     const indexes = new Map<AttachTag, GridIndex>();
+    // PERF 12-05: the places worker's points for this world (`scheduleSamplerPoints`), in their order: the tasks below
+    // that only make points (and their ground's lookups, ~3.9 s of the mid phone's main thread) are left out; the
+    // obstacles, the canopy, the rocks and the colliders are built here as before.
+    const skip = primed !== null;
+    if (primed) {
+        for (const [tag, list] of primed.points) {
+            points.set(tag, list);
+            const index = new GridIndex(8);
+            for (const point of list) index.add(point);
+            indexes.set(tag, index);
+        }
+    }
     const add = (point: Omit<AttachPoint, "id"> & {id?: string}) => {
+        if (skip) return;
         const list = points.get(point.tag) ?? [];
         const full = {...point, id: point.id ?? `${point.tag}:${list.length}`} as AttachPoint;
         list.push(full);
@@ -387,7 +400,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     tasks.push(once(() => {
         scenery = allAttachPoints();
     }));
-    tasks.push(chunked(() => scenery.length, 400, (i) => {
+    tasks.push(chunked(() => (skip ? 0 : scenery.length), 400, (i) => {
         const p = scenery[i];
         const tag = FROM_SCENERY[p.tag];
         if (!tag) return;
@@ -406,7 +419,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
         rocks = drawnRocks();
         for (const rock of rocks) rockOf.set(`${rock.x},${rock.z}`, rock);
         // The mountain's crags and boulders (scenery lane, rock-layout.ts): their tops too, to bask and perch on.
-        for (const rock of rocks) {
+        if (!skip) for (const rock of rocks) {
             if (!rock.source || rock.source === "decor") continue;
             add({tag: "rock_top", x: rock.x, y: rock.y1, z: rock.z, ...UP, yaw: 0, size: [0.02, Math.min(rock.hx1 - rock.hx0, rock.hz1 - rock.hz0) * 0.7], zone: surface(rock.x, rock.z).zone});
         }
@@ -416,13 +429,16 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
         if (TREE_KINDS.has(item.kind)) {
             const sx = item.x + 1.4 * item.scale;
             const sz = item.z + 1.1 * item.scale;
-            const s = surface(sx, sz);
-            if (s.waterDepth <= 0 && i % 2 === 0) add({tag: "shade", x: sx, y: s.height, z: sz, ...UP, yaw: item.rotation, size: [0.05, 4], zone: s.zone});
+            if (!skip) {
+                const s = surface(sx, sz);
+                if (s.waterDepth <= 0 && i % 2 === 0) add({tag: "shade", x: sx, y: s.height, z: sz, ...UP, yaw: item.rotation, size: [0.05, 4], zone: s.zone});
+            }
             obstacles.push([item.x, item.z, 0.35 * item.scale]);
             // (Its crown as drawn, for the flights over the woods: `canopyTop`.)
             const body = treeBody(item);
             if (body) canopy.add(body);
         } else if (item.kind === "rock") {
+            if (skip) return;
             const s = surface(item.x, item.z);
             // The rock as drawn (the map lane's drawnRocks: graphics batch 5's asset rock, turned and scaled as the
             // renderer places it): its top is where a small animal basks or perches; its box keeps walkers out (blocked).
@@ -445,9 +461,9 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
                 } else add({tag: "cave_mouth", x: item.x + Math.sin(item.rotation) * item.scale, y: s.height, z: item.z + Math.cos(item.rotation) * item.scale, nx: Math.sin(item.rotation), ny: 0, nz: Math.cos(item.rotation), yaw: item.rotation, size: [0.05, 2.5], zone: s.zone});
             }
         } else if (item.kind === "reed") {
-            add({tag: "reeds", x: item.x, y: item.y, z: item.z, ...UP, yaw: item.rotation, size: [0.02, 1.2], zone: surface(item.x, item.z).zone});
+            if (!skip) add({tag: "reeds", x: item.x, y: item.y, z: item.z, ...UP, yaw: item.rotation, size: [0.02, 1.2], zone: surface(item.x, item.z).zone});
         } else if (item.kind === "shrub" || item.kind === "cactus") {
-            if (i % 2 === 0) {
+            if (i % 2 === 0 && !skip) {
                 const s = surface(item.x + 0.7, item.z + 0.4);
                 if (s.waterDepth <= 0) add({tag: "shade", x: item.x + 0.7, y: s.height, z: item.z + 0.4, ...UP, yaw: item.rotation, size: [0.02, 0.9], zone: s.zone});
             }
@@ -508,7 +524,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     // (v2: the lake is 28 m across its middle with a wandering shore, so its edge is walked out to from halfway in, at
     // as many bearings as keep the spots about 4 m apart.)
     const lakeBearings = v2 ? Math.round((Math.PI * 2 * LAKE.r) / 4) : 28;
-    tasks.push(chunked(() => lakeBearings, 7, (k) => {
+    tasks.push(chunked(() => (skip ? 0 : lakeBearings), 7, (k) => {
         const a = (k / lakeBearings) * Math.PI * 2;
         if (v2) edge(LAKE.x + Math.cos(a) * LAKE.r * 0.5, LAKE.z + Math.sin(a) * LAKE.r * 0.5, a, "river_lake", LAKE.r * 1.2);
         else edge(LAKE.x + Math.cos(a) * (LAKE.r - 1), LAKE.z + Math.sin(a) * (LAKE.r - 1), a, "river_lake");
@@ -516,7 +532,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     // The river's banks (v2: the lower river and the upper, spring to lake; its wider reaches walked out to further).
     const reaches = v2 ? [RIVER, RIVER_UPPER] : [RIVER];
     for (const river of reaches) {
-        tasks.push(chunked(() => Math.max(river.length - 1, 0), 2, (seg) => {
+        tasks.push(chunked(() => (skip ? 0 : Math.max(river.length - 1, 0)), 2, (seg) => {
             const [ax, az] = river[seg];
             const [bx, bz] = river[seg + 1];
             const normal = Math.atan2(bx - ax, -(bz - az));
@@ -531,7 +547,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     if (v2) {
         const xs: number[] = [];
         for (let x = WETLAND.x - WETLAND.rx * 1.1; x <= WETLAND.x + WETLAND.rx * 1.1; x += 3) xs.push(x);
-        tasks.push(chunked(() => xs.length, 4, (c) => {
+        tasks.push(chunked(() => (skip ? 0 : xs.length), 4, (c) => {
             const x = xs[c];
             for (let z = WETLAND.z - WETLAND.rz * 1.1; z <= WETLAND.z + WETLAND.rz * 1.1; z += 3) {
                 if (wildWaterDepth(x, z) > 0) continue;
@@ -549,7 +565,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     }
     // The garden pond (drawn water over dry ground, so `surfaceAt` has no water there): where to drink is just outside
     // its ring of stones, facing the water (2026-11-11: a dog drank standing in it, from points 0.8 m inside).
-    tasks.push(chunked(() => (noHamlet() ? 0 : 6), 6, (k) => {
+    tasks.push(chunked(() => (skip || noHamlet() ? 0 : 6), 6, (k) => {
         const a = (k / 6) * Math.PI * 2;
         const r = GARDEN_POND.radius + POND_STONES + 0.25;
         const x = GARDEN_POND.x + Math.cos(a) * r;
@@ -557,7 +573,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
         add({tag: "water_edge", x, y: surface(x, z).height, z, ...UP, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), size: [0.02, 2.5], zone: "farm_garden"});
     }));
     // The sea's shore: just dry ground at the waterline all round the island (where seals, penguins and turtles go in and out).
-    tasks.push(chunked(() => 120, 12, (k) => {
+    tasks.push(chunked(() => (skip ? 0 : 120), 12, (k) => {
         const theta = (k / 120) * Math.PI * 2;
         const r = shoreRadius(theta);
         const s0 = surface(Math.cos(theta) * (r + 1.5), Math.sin(theta) * (r + 1.5));
@@ -569,7 +585,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     const step = 6;
     const columns: number[] = [];
     for (let x = -TERRAIN_HALF; x <= TERRAIN_HALF; x += step) columns.push(x);
-    tasks.push(chunked(() => columns.length, 1, (c) => {
+    tasks.push(chunked(() => (skip ? 0 : columns.length), 1, (c) => {
         const x = columns[c];
         for (let z = -TERRAIN_HALF; z <= TERRAIN_HALF; z += step) {
             const jitter = hashString(`${x},${z}`);
@@ -751,9 +767,17 @@ export function worldSamplerBuild(): SlicedBuild<ArkWorldSampler> {
         return new SlicedBuild<ArkWorldSampler>([], () => built);
     }
     if (building) return building;
-    const job = sceneSamplerTasks();
+    // (PERF 12-05: the places worker's points, when they are this world's; taken once.)
+    const given = primedPoints && primedPoints.key === scheduleSamplerKey() ? primedPoints : null;
+    primedPoints = null;
+    const job = sceneSamplerTasks(given);
     const build: SlicedBuild<ArkWorldSampler> = new SlicedBuild(job.tasks, () => {
-        const made = job.finish();
+        let made = job.finish();
+        if (given && made.version !== given.version) {
+            // (Never expected: the worker's sampler was another. Built here as before, all at once.)
+            console.warn("[ark] the places worker's behaviour points were for another sampler; built here");
+            made = sceneSampler();
+        }
         shared = made;
         if (building === build) building = null;
         return made;
@@ -764,6 +788,54 @@ export function worldSamplerBuild(): SlicedBuild<ArkWorldSampler> {
 export function resetWorldSampler() {
     shared = null;
     building = null;
+}
+
+/**
+ * PERF 12-05: the behaviour sampler's attach points as a second places worker works them out (`scheduleSamplerPoints`,
+ * `prebuild.ts` askScheduleWorld, in its own thread on this very engine), so the page's sliced build makes none of them: about 3.9 s of the
+ * mid phone's main thread before the first animal (the shade, the water's edges, the grass and ledge lattice, and their
+ * ground's lookups). `key`: the world they are for; `version`: the sampler's they came from (checked when it is done).
+ */
+export type ScheduleSamplerPoints = {key: string; version: string; points: Array<[AttachTag, AttachPoint[]]>};
+
+/** The world the behaviour sampler's points belong to: the world and its wild layout, islands mode, the hamlet's plots. */
+export function scheduleSamplerKey(): string {
+    return `${arkWorld()}|${arkWildWorld() && wildV3() ? "v3" : "-"}|${noHamlet() ? "islands" : "hamlet"}|${behaviourPlotsKey}`;
+}
+
+let primedPoints: ScheduleSamplerPoints | null = null;
+let pointsPending = false;
+/** The worker's points are on their way (`prebuild.ts` askScheduleWorld): the page's sliced builds wait for them, not build them. */
+export function expectScheduleSamplerPoints(on: boolean): void {
+    pointsPending = on;
+}
+/** Points are expected and nothing is built nor under way yet: a sliced build waits (`ScheduleWorldBuild`, the prewarm). */
+export function scheduleSamplerPointsPending(): boolean {
+    return pointsPending && !shared && !building && !installed;
+}
+
+/**
+ * Give the next sliced build the worker's points: "primed", or why they are ignored ("none"; "world": another world's;
+ * "started": the sampler is built or under way; "island": another island's sampler is in use).
+ */
+export function primeScheduleSamplerPoints(data: ScheduleSamplerPoints | null | undefined): "primed" | "none" | "world" | "started" | "island" {
+    if (!data) return "none";
+    if (data.key !== scheduleSamplerKey()) return "world";
+    if (installed) return "island";
+    if (shared || building) return "started";
+    primedPoints = data;
+    return "primed";
+}
+
+/** The behaviour sampler's points, by tag in the tags' order (the places worker's answer; built here when not yet). */
+export function scheduleSamplerPoints(): ScheduleSamplerPoints {
+    const sampler = worldSampler();
+    const points: Array<[AttachTag, AttachPoint[]]> = [];
+    for (const tag of ATTACH_TAGS) {
+        const list = sampler.attachPoints(tag);
+        if (list.length) points.push([tag, list.slice()]);
+    }
+    return {key: scheduleSamplerKey(), version: sampler.version, points};
 }
 
 // Islands mode flips (`no-hamlet.ts`): the behaviour world is the other world's, its plots back to the default (the

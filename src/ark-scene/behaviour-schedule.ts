@@ -29,7 +29,7 @@
 import {BURST_FLYERS, burstFlyer} from "@/ark-scene/burst-flyers";
 import {isSeahorse} from "@/ark-control/seahorse";
 import {bodyLengthsPerSecond, measuredPace, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
-import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
+import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navCellsPending, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
@@ -40,7 +40,7 @@ import {jumpArc, jumpOf} from "@/ark-control/jump";
 import {ledgeJumper} from "@/ark-control/ledge-kinds";
 import {ledgeBounds as boundsOf, ledgeHopK, ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
-import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
+import {scheduleSamplerPointsPending, worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {sameFace, STEEP_NY, WALL_DAY_BEHAVIOURS, WALL_DAY_SHARE, WALL_LIGHT_SHARE, WALL_REACH, wallClimb, wallClimbAt, wallDweller, wallPlaceSuits} from "@/ark-scene/wall-climb";
@@ -468,15 +468,18 @@ export function scheduleWorld(sampler: ArkWorldSampler): ScheduleWorld {
  * works for about its budget and returns the world once it is built; `spentMs` is the main-thread time it took.
  */
 export class ScheduleWorldBuild {
-    private sampler: SlicedBuild<ArkWorldSampler> | null;
+    /** (Undefined until the first step: PERF 12-05, so points primed by then, `primeScheduleSamplerPoints`, are used.) */
+    private sampler: SlicedBuild<ArkWorldSampler> | null | undefined;
     private nav: SlicedBuild<NavGrid> | null = null;
+    /** The sampler once built (its walk grid next). */
+    private made: ArkWorldSampler | null = null;
     private world: ScheduleWorld | null = null;
     /** Part C: another island's sampler (its own behaviour world in the one world, decision 141); absent: the shared one. */
     private readonly own: ArkWorldSampler | null;
 
     constructor(own?: ArkWorldSampler | null) {
         this.own = own ?? null;
-        this.sampler = this.own ? new SlicedBuild<ArkWorldSampler>([], () => this.own!) : worldSamplerBuild();
+        this.sampler = this.own ? new SlicedBuild<ArkWorldSampler>([], () => this.own!) : undefined;
     }
     spentMs = 0;
     slices = 0;
@@ -491,18 +494,32 @@ export class ScheduleWorldBuild {
         if (this.world) return this.world;
         const started = typeof performance !== "undefined" ? performance.now() : Date.now();
         const left = () => budgetMs - ((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
+        if (this.sampler === undefined) {
+            // (PERF 12-05: the places worker's points on their way, `prebuild.ts`: nothing to do till they come; `run` builds now.)
+            if (budgetMs !== Infinity && scheduleSamplerPointsPending()) return null;
+            this.sampler = worldSamplerBuild();
+        }
         this.slices++;
         if (this.sampler) {
             const sampler = this.sampler.step(budgetMs);
             if (sampler) {
                 this.sampler = null;
-                this.nav = navGridBuild(sampler);
+                this.made = sampler;
             }
+        }
+        if (this.made && !this.nav) {
+            // (PERF 12-05: the wild walk grid's cells from the places worker on their way, `prebuild.ts`: waited for.)
+            if (budgetMs !== Infinity && !this.own && navCellsPending()) return this.spend(started);
+            this.nav = navGridBuild(this.made);
         }
         if (this.nav && (left() > 0 || this.nav.done)) {
             const nav = this.nav.step(Math.max(left(), 0));
             if (nav) this.world = {sampler: this.own ?? worldSampler(), nav};
         }
+        return this.spend(started);
+    }
+
+    private spend(started: number): ScheduleWorld | null {
         const took = (typeof performance !== "undefined" ? performance.now() : Date.now()) - started;
         this.spentMs += took;
         this.longestMs = Math.max(this.longestMs, took);

@@ -5,7 +5,8 @@
  *
  * PERF 12-05: before its first job it primes the world's builds from the build's world data (`world-data.ts`), when
  * they are this world's, code's and engine's; and asked `{produceWorldData: version}` (the image's build,
- * `scripts/ark-world-data.mjs`) it answers with that file's text, worked out here.
+ * `scripts/ark-world-data.mjs`) it answers with that file's text, worked out here. Asked `{scheduleSampler: true}`
+ * (a second instance, beside the places'), the behaviour sampler's points.
  */
 
 import type {ArkAnimal} from "@/ark-scene/types";
@@ -13,8 +14,10 @@ import {placeAnimals} from "@/ark-scene/placement";
 import {zoneCapacities} from "@/ark-scene/map/capacity";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkWorldDataEncode, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
+import {scheduleSamplerPoints, worldSampler} from "@/ark-scene/world-sampler";
+import {navCellsNow} from "@/ark-scene/behaviour-nav";
 
-type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string};
+type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string; scheduleSampler?: boolean};
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<Job>) => void) | null; postMessage: (data: unknown) => void; location: {href: string}};
 
@@ -34,6 +37,27 @@ scope.onmessage = async (event) => {
     let primed = worldData.get(islands);
     if (!primed) worldData.set(islands, (primed = loadArkWorldData(scope.location.href)));
     const data = await primed;
+    if (event.data.scheduleSampler === true) {
+        // PERF 12-05: a second instance asked beside the places one for the behaviour sampler's points alone
+        // (`world-sampler.ts` scheduleSamplerPoints), for the page's schedule world, which then makes none of them.
+        // Then the wild walk grid's cells for that sampler (`behaviour-nav.ts` navCellsNow): a second message, its arrays moved.
+        let began = Date.now();
+        try {
+            scope.postMessage({scheduleSamplerPoints: scheduleSamplerPoints(), ms: Date.now() - began, worldData: {primed: data.primed, skipped: data.skipped}});
+        } catch (error) {
+            scope.postMessage({scheduleSamplerPoints: null, error: String(error), ms: Date.now() - began});
+            return;
+        }
+        began = Date.now();
+        try {
+            const cells = navCellsNow(worldSampler());
+            const moved = [cells.walk.buffer, cells.steep.buffer, cells.depth.buffer, cells.height.buffer, ...(cells.clear ? [cells.clear.buffer] : [])];
+            (scope.postMessage as (data: unknown, transfer: Transferable[]) => void)({navCells: cells, ms: Date.now() - began}, moved);
+        } catch (error) {
+            scope.postMessage({navCells: null, error: String(error), ms: Date.now() - began});
+        }
+        return;
+    }
     const started = Date.now();
     const places = Array.from(placeAnimals(event.data.animals).entries());
     // Rule E's per-zone capacities (map/capacity.ts): a pure table, 1.3 s of the phone profile's mount at the backfill.

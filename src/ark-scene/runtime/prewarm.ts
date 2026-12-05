@@ -14,7 +14,7 @@
 
 import {prepareAttachPoints} from "@/ark-scene/sampler";
 import {wildJungle} from "@/ark-scene/islands/wild/jungle";
-import {worldSamplerBuild} from "@/ark-scene/world-sampler";
+import {scheduleSamplerPointsPending, worldSamplerBuild} from "@/ark-scene/world-sampler";
 
 /** A slice of the prewarm (ms): the loader stays drawn between them; nothing else waits on the main thread. */
 export const PREWARM_SLICE_MS = 40;
@@ -41,6 +41,11 @@ export async function prewarmWorld(stop: () => boolean): Promise<ArkPrewarm> {
     if (stop()) return finish();
     wildJungle();
     done.push("jungle");
+    // (PERF 12-05: the places worker's points for it on their way, `prebuild.ts`: built with them, not before.)
+    while (scheduleSamplerPointsPending()) {
+        if (stop()) return finish();
+        await new Promise<void>((resolve) => setTimeout(resolve, 25));
+    }
     const build = worldSamplerBuild();
     for (;;) {
         if (stop()) return finish();
