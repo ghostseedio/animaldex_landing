@@ -12,7 +12,8 @@
  * - light shafts down through the treefall gaps and the thinner canopy, lit by the hour's sun;
  * - faint mist low over the floor.
  *
- * Draw calls: high and medium 12, low 6 (four plant kinds, the vines, the shafts). Instances: as many as the reach holds
+ * Draw calls: high and medium 12, low 6 (four plant kinds, the vines, the shafts); high and medium up to 7 more, each
+ * kind's far level past FAR_FROM (LOOK, 12-05: half the blades' segments; an empty kind is not drawn). Instances: as many as the reach holds
  * (the caps below), their matrices rewritten when the camera has moved 4 m (a few hundred microseconds).
  */
 
@@ -41,11 +42,14 @@ const NEAR_RING = 26;
 /** Vines are drawn this much thicker than their girth (a 9 cm liana is a hair at 20 m; the travel data keeps the real one). */
 const VINE_DRAWN = 2.2;
 
-type TierSpec = {reach: number; keep: number; kinds: readonly JunglePlantKind[]; epiphytes: boolean; mist: number; vines: number; shafts: number; haze: readonly number[]};
+/** Past this (m) a plant is drawn at its far level (`plantGeometry` lod 1), on the tiers with `far`. */
+const FAR_FROM = 24;
+
+type TierSpec = {reach: number; keep: number; kinds: readonly JunglePlantKind[]; epiphytes: boolean; mist: number; vines: number; shafts: number; haze: readonly number[]; far: boolean};
 const TIERS: Record<QualityTier, TierSpec> = {
-    high: {reach: 72, keep: 1, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 90, vines: 60, shafts: 26, haze: [4, 6, 8.5, 11.5, 15, 19.5, 25, 32, 41, 52]},
-    medium: {reach: 52, keep: 0.75, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 50, vines: 45, shafts: 18, haze: [5, 8, 12, 18, 26, 38]},
-    low: {reach: 34, keep: 0.55, kinds: ["alocasia", "fern", "tree-fern", "banana"], epiphytes: false, mist: 0, vines: 32, shafts: 10, haze: [7, 14, 26]}
+    high: {reach: 72, keep: 1, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 90, vines: 60, shafts: 26, haze: [4, 6, 8.5, 11.5, 15, 19.5, 25, 32, 41, 52], far: true},
+    medium: {reach: 52, keep: 0.75, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 50, vines: 45, shafts: 18, haze: [5, 8, 12, 18, 26, 38], far: true},
+    low: {reach: 34, keep: 0.55, kinds: ["alocasia", "fern", "tree-fern", "banana"], epiphytes: false, mist: 0, vines: 32, shafts: 10, haze: [7, 14, 26], far: false}
 };
 /** Instances a kind may draw at most (the high tier's reach, its densest stretch, with room). */
 const CAP: Record<JunglePlantKind, number> = {alocasia: 3400, monstera: 2400, fern: 6000, "tree-fern": 1000, banana: 1300, heliconia: 1300, palmlet: 1600};
@@ -65,7 +69,7 @@ function hash(n: number): number {
 /** The plants' material: vertex colours, glossy, two-sided, its leaves bending by `aBend`, shaded by the canopy. */
 export function plantMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0, side: DoubleSide});
-    material.customProgramCacheKey = () => "ark-jungle-plant";
+    material.customProgramCacheKey = () => "ark-jungle-plant-2";
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uJungleTime = ARK_TIME;
         shader.uniforms.uDaylight = ARK_DAYLIGHT;
@@ -90,12 +94,28 @@ export function plantMaterial(): MeshStandardMaterial {
             );
         shader.fragmentShader = shader.fragmentShader
             .replace("#include <common>", "#include <common>\nuniform float uDaylight;")
+            // LOOK (12-05): the leaves' normals are foliage normals (`jungle-plants.ts` Builder), the same on both faces:
+            // the back's is not flipped, so a leaf seen from below is lit as the plant is (it went black).
+            .replace(
+                "#include <normal_fragment_begin>",
+                `#include <normal_fragment_begin>
+                #ifdef DOUBLE_SIDED
+                normal *= faceDirection;
+                #endif`
+            )
             .replace(
                 "#include <emissivemap_fragment>",
                 `#include <emissivemap_fragment>
-                // The canopy's dimness (the floor is lit by what gets through) and a leaf's glow where light comes through it.
+                // The canopy's dimness (the floor is lit by what gets through) and a leaf's glow where light comes through it:
+                // a little whichever way it is seen, much more seen against the sun (LOOK, 12-05).
                 diffuseColor.rgb *= 0.82;
-                totalEmissiveRadiance += diffuseColor.rgb * 0.07 * uDaylight;`
+                totalEmissiveRadiance += diffuseColor.rgb * 0.05 * uDaylight;
+                #if NUM_DIR_LIGHTS > 0
+                {
+                    float back = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0);
+                    totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * (0.03 + 0.35 * pow(back, 4.0));
+                }
+                #endif`
             );
     };
     return material;
@@ -260,17 +280,22 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     let enabled = true;
     const meshes: Array<InstancedMesh | Mesh> = [];
     const plants = new Map<JunglePlantKind, InstancedMesh>();
+    // LOOK (12-05): each kind's far level past FAR_FROM (high and medium; low's reach is short, its plants all near).
+    const plantsFar = new Map<JunglePlantKind, InstancedMesh>();
     const material = plantMaterial();
     if (on) {
         for (const kind of JUNGLE_PLANT_KINDS) {
-            const mesh = new InstancedMesh(plantGeometry(kind), material, CAP[kind]);
-            mesh.count = 0;
-            mesh.name = `jungle-plant:${kind}`;
-            mesh.frustumCulled = false;
-            mesh.receiveShadow = true;
-            plants.set(kind, mesh);
-            meshes.push(mesh);
-            root.add(mesh);
+            for (const lod of [0, 1] as const) {
+                const mesh = new InstancedMesh(plantGeometry(kind, lod), material, CAP[kind]);
+                mesh.count = 0;
+                mesh.visible = false;
+                mesh.name = lod ? `jungle-plant-far:${kind}` : `jungle-plant:${kind}`;
+                mesh.frustumCulled = false;
+                mesh.receiveShadow = true;
+                (lod ? plantsFar : plants).set(kind, mesh);
+                meshes.push(mesh);
+                root.add(mesh);
+            }
         }
     }
     const epiphytes = new InstancedMesh(epiphyteGeometry(), material, EPIPHYTE_CAP);
@@ -577,6 +602,8 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         fresh = 0;
         pending = false;
         const counts = new Map<JunglePlantKind, number>();
+        const farCounts = new Map<JunglePlantKind, number>();
+        const farFrom = tier.far ? FAR_FROM * FAR_FROM : Infinity;
         for (let i = Math.floor((eye.x - R) / TILE); i <= Math.floor((eye.x + R) / TILE); i++) {
             for (let k = Math.floor((eye.z - R) / TILE); k <= Math.floor((eye.z + R) / TILE); k++) {
                 // (A tile wholly out of the reach is not planted.)
@@ -589,18 +616,24 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
                     if (d2 > R * R) continue;
                     // (The near ring whole, the rest thinning to a third at the reach, the small ferns faster.)
                     if (d2 > NEAR_RING * NEAR_RING && p.roll > tier.keep * (1 - (p.kind === "fern" ? 0.8 : 0.65) * Math.min((Math.sqrt(d2) - NEAR_RING) / Math.max(R - NEAR_RING, 1), 1))) continue;
-                    const n = counts.get(p.kind) ?? 0;
+                    const far = d2 > farFrom;
+                    const into = far ? farCounts : counts;
+                    const n = into.get(p.kind) ?? 0;
                     if (n >= CAP[p.kind]) continue;
                     q.setFromAxisAngle(up, p.yaw);
                     m.compose(pos.set(p.x, p.y, p.z), q, scl.setScalar(p.scale));
-                    plants.get(p.kind)!.setMatrixAt(n, m);
-                    counts.set(p.kind, n + 1);
+                    (far ? plantsFar : plants).get(p.kind)!.setMatrixAt(n, m);
+                    into.set(p.kind, n + 1);
                 }
             }
         }
-        for (const [kind, mesh] of Array.from(plants)) {
-            mesh.count = counts.get(kind) ?? 0;
-            mesh.instanceMatrix.needsUpdate = true;
+        for (const [list, from] of [[plants, counts], [plantsFar, farCounts]] as const) {
+            for (const [kind, mesh] of Array.from(list)) {
+                mesh.count = from.get(kind) ?? 0;
+                // (An empty kind is not drawn at all: no draw call.)
+                mesh.visible = mesh.count > 0;
+                mesh.instanceMatrix.needsUpdate = true;
+            }
         }
         // Tiles far behind are dropped (the cache never holds more than the reach's ring and a tile).
         for (const key of Array.from(tiles.keys())) {

@@ -21,14 +21,29 @@ import type {JunglePlantKind} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 export type V3 = [number, number, number];
 
+/** The level of detail the builders are making (`plantGeometry`): read by each new `Builder`. */
+let buildLod: 0 | 1 = 0;
+
 export class Builder {
     positions: number[] = [];
     colours: number[] = [];
     bends: number[] = [];
+    /**
+     * LOOK (the owner's "crude low-poly foreground plants", 12-05): which triangles are leaves (`blade`'s), 1 a
+     * triangle. Their normals are foliage normals (`geometry`): each corner's the blade's own smoothed over the leaf and
+     * turned up, the same whichever face is seen (the material does not flip the back's), so a leaf is never black from
+     * below and never faceted; stalks and trunks keep their faces'.
+     */
+    leafy: number[] = [];
+    /** Whether `tri` is drawing a leaf now (`blade` sets it). */
+    leaf = false;
+    /** 1: the far level (`plantGeometry`): blades with half their segments, tubes three-sided. */
+    readonly lod: 0 | 1 = buildLod;
     tri(a: V3, b: V3, c: V3, ca: Color, cb: Color, cc: Color, ba: number, bb: number, bc: number): void {
         this.positions.push(...a, ...b, ...c);
         this.colours.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cc.r, cc.g, cc.b);
         this.bends.push(ba, bb, bc);
+        this.leafy.push(this.leaf ? 1 : 0);
     }
     geometry(): BufferGeometry {
         const g = new BufferGeometry();
@@ -36,8 +51,59 @@ export class Builder {
         g.setAttribute("color", new BufferAttribute(new Float32Array(this.colours), 3));
         g.setAttribute("aBend", new BufferAttribute(new Float32Array(this.bends), 1));
         g.computeVertexNormals();
+        foliageNormals(this.positions, this.leafy, g.getAttribute("normal").array as Float32Array);
         g.computeBoundingSphere();
         return g;
+    }
+}
+
+/**
+ * The leaves' corners' normals: the faces' (turned up, weighted by area) summed at each place a corner stands (so a
+ * blade's two halves and its segments share one smooth normal), then leaned up and out from the plant's middle.
+ */
+function foliageNormals(pos: readonly number[], leafy: readonly number[], out: Float32Array): void {
+    const sums = new Map<string, [number, number, number]>();
+    const keyOf = (i: number) => `${Math.round(pos[i] * 1e4)},${Math.round(pos[i + 1] * 1e4)},${Math.round(pos[i + 2] * 1e4)}`;
+    for (let t = 0; t < leafy.length; t++) {
+        if (!leafy[t]) continue;
+        const o = t * 9;
+        const ux = pos[o + 3] - pos[o], uy = pos[o + 4] - pos[o + 1], uz = pos[o + 5] - pos[o + 2];
+        const vx = pos[o + 6] - pos[o], vy = pos[o + 7] - pos[o + 1], vz = pos[o + 8] - pos[o + 2];
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        if (ny < 0) {
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+        }
+        for (let k = 0; k < 3; k++) {
+            const key = keyOf(o + k * 3);
+            const sum = sums.get(key);
+            if (sum) {
+                sum[0] += nx;
+                sum[1] += ny;
+                sum[2] += nz;
+            } else sums.set(key, [nx, ny, nz]);
+        }
+    }
+    for (let t = 0; t < leafy.length; t++) {
+        if (!leafy[t]) continue;
+        for (let k = 0; k < 3; k++) {
+            const i = t * 9 + k * 3;
+            const sum = sums.get(keyOf(i))!;
+            const l = Math.hypot(sum[0], sum[1], sum[2]) || 1;
+            const r = Math.hypot(pos[i], pos[i + 2]);
+            const rx = r > 1e-3 ? pos[i] / r : 0;
+            const rz = r > 1e-3 ? pos[i + 2] / r : 0;
+            const x = (sum[0] / l) * 0.7 + rx * 0.15;
+            const y = (sum[1] / l) * 0.7 + 0.3;
+            const z = (sum[2] / l) * 0.7 + rz * 0.15;
+            const m = Math.hypot(x, y, z) || 1;
+            out[i] = x / m;
+            out[i + 1] = y / m;
+            out[i + 2] = z / m;
+        }
     }
 }
 
@@ -69,6 +135,9 @@ export function blade(
     const dz = Math.sin(a);
     const px = -dz;
     const pz = dx;
+    if (b.lod) segments = Math.max(2, Math.ceil(segments / 2));
+    const wasLeaf = b.leaf;
+    b.leaf = true;
     const along = (t: number): V3 => {
         const r = length * t * Math.cos(lift);
         return [base[0] + dx * r, base[1] + length * t * Math.sin(lift) - droop * t * t, base[2] + dz * r];
@@ -100,11 +169,13 @@ export function blade(
         }
         prev = {l, m, r, t};
     }
+    b.leaf = wasLeaf;
     return along(1);
 }
 
 /** A stalk or trunk: an n-sided tube from `a` to `b`, radius r0 at a to r1 at b. */
 export function tube(b: Builder, a: V3, top: V3, r0: number, r1: number, sides: number, colour: Color, bendA: number, bendB: number, dark = 0.75): void {
+    if (b.lod) sides = Math.min(sides, 3);
     const c0 = colour.clone().multiplyScalar(dark);
     for (let k = 0; k < sides; k++) {
         const a0 = (k / sides) * Math.PI * 2;
@@ -248,17 +319,25 @@ export function epiphyteGeometry(): BufferGeometry {
 
 const BUILDERS: Record<JunglePlantKind, () => BufferGeometry> = {alocasia, monstera, fern: () => fern(), "tree-fern": treeFern, banana, heliconia, palmlet};
 
-/** A kind's geometry (built once and shared). */
-const built = new Map<JunglePlantKind, BufferGeometry>();
-export function plantGeometry(kind: JunglePlantKind): BufferGeometry {
-    let g = built.get(kind);
-    if (!g) built.set(kind, (g = BUILDERS[kind]()));
+/** A kind's geometry (built once and shared); `lod` 1: its far level (half the blades' segments, three-sided stems). */
+const built = new Map<string, BufferGeometry>();
+export function plantGeometry(kind: JunglePlantKind, lod: 0 | 1 = 0): BufferGeometry {
+    const key = `${kind}:${lod}`;
+    let g = built.get(key);
+    if (!g) {
+        buildLod = lod;
+        try {
+            built.set(key, (g = BUILDERS[kind]()));
+        } finally {
+            buildLod = 0;
+        }
+    }
     return g;
 }
 
-/** Triangles per kind at scale 1 (the budget's measure). */
-export function plantTriangles(): Record<JunglePlantKind, number> {
+/** Triangles per kind at scale 1 (the budget's measure), at a level of detail. */
+export function plantTriangles(lod: 0 | 1 = 0): Record<JunglePlantKind, number> {
     const out = {} as Record<JunglePlantKind, number>;
-    for (const kind of Object.keys(BUILDERS) as JunglePlantKind[]) out[kind] = plantGeometry(kind).getAttribute("position").count / 3;
+    for (const kind of Object.keys(BUILDERS) as JunglePlantKind[]) out[kind] = plantGeometry(kind, lod).getAttribute("position").count / 3;
     return out;
 }
