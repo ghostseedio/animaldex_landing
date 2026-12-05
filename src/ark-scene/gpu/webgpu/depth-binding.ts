@@ -40,3 +40,46 @@ export function fixDepthSamplers(utils: BindingUtils | null | undefined): void {
         }
     };
 }
+
+/**
+ * The WebGL2 backend (LOOK 12-06, RIG-FIX's flip verdict: GL2 high all black since the GTAO): r170's GLSL builder reads a
+ * depth texture as a float only through `texture()` (it adds `.x`); its `texelFetch` (a `.load()`) and `textureLod` (a
+ * `.level()`) give the whole vec4 where the node, as WGSL, has a float: "cannot convert from 4-component vector to
+ * float", every high-tier post program that reads the scene's depth (the GTAO's normals from depth, its denoise) failed
+ * to compile and the chain drew nothing. Those two reads of a depth texture that compares nothing take its `.x` here; a
+ * comparison sampler's read is a float already.
+ */
+type DepthTexture = {isDepthTexture?: boolean; compareFunction?: unknown} | null | undefined;
+type GlslBuilder = {
+    generateTextureLoad: (texture: DepthTexture, ...rest: unknown[]) => string;
+    generateTextureLevel: (texture: DepthTexture, ...rest: unknown[]) => string;
+    arkDepthReads?: boolean;
+};
+
+/** A read of `texture` as the node has it: a plain depth texture's first channel. */
+export const depthRead = (texture: DepthTexture, snippet: string): string => (texture?.isDepthTexture && (texture.compareFunction ?? null) === null ? `${snippet}.x` : snippet);
+
+/** Patches a GLSL builder's class (once): its depth texture loads and level reads as floats. */
+export function fixGlDepthReads(builder: GlslBuilder): void {
+    const proto = Object.getPrototypeOf(builder) as GlslBuilder;
+    if (proto.arkDepthReads) return;
+    proto.arkDepthReads = true;
+    const load = proto.generateTextureLoad;
+    const level = proto.generateTextureLevel;
+    proto.generateTextureLoad = function (this: GlslBuilder, texture, ...rest) {
+        return depthRead(texture, load.call(this, texture, ...rest));
+    };
+    proto.generateTextureLevel = function (this: GlslBuilder, texture, ...rest) {
+        return depthRead(texture, level.call(this, texture, ...rest));
+    };
+}
+
+/** The WebGL2 backend's builders patched as they are made (`fixGlDepthReads`). */
+export function fixGlBuilders(backend: {createNodeBuilder: (...args: unknown[]) => unknown}): void {
+    const make = backend.createNodeBuilder.bind(backend);
+    backend.createNodeBuilder = (...args: unknown[]) => {
+        const builder = make(...args) as GlslBuilder;
+        fixGlDepthReads(builder);
+        return builder;
+    };
+}

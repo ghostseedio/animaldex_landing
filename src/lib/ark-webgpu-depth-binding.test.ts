@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {fixDepthSamplers, nonFilteringDepthSampler} from "@/ark-scene/gpu/webgpu/depth-binding";
+import {depthRead, fixDepthSamplers, fixGlBuilders, nonFilteringDepthSampler} from "@/ark-scene/gpu/webgpu/depth-binding";
 
 const NEAREST = 1003, LINEAR = 1006;
 const depth = (over: Record<string, unknown> = {}) => ({isSampler: true, texture: {isDepthTexture: true, compareFunction: null, minFilter: NEAREST, magFilter: NEAREST, ...over}});
@@ -36,4 +36,27 @@ test("the layout made for a group with one: that sampler non-filtering, the othe
     utils.createBindingsLayout({bindings: [{isSampler: true, texture: {}}]});
     assert.deepEqual(made.map((entries) => entries.map((e) => e.sampler?.type)), [["filtering", "non-filtering"], ["filtering"]]);
     assert.equal(device.createBindGroupLayout, create, "the device's own call back in place");
+});
+
+test("the WebGL2 backend reads a depth texture's loads and levels as a float, as WGSL", () => {
+    assert.equal(depthRead({isDepthTexture: true, compareFunction: null}, "texelFetch( t, p, 0 )"), "texelFetch( t, p, 0 ).x");
+    assert.equal(depthRead({isDepthTexture: true, compareFunction: 515}, "textureLod( t, p, 0.0 )"), "textureLod( t, p, 0.0 )", "a comparison's read is a float");
+    assert.equal(depthRead({isDepthTexture: false}, "texelFetch( t, p, 0 )"), "texelFetch( t, p, 0 )", "a colour texture");
+    assert.equal(depthRead(null, "texelFetch( t, p, 0 )"), "texelFetch( t, p, 0 )", "a storage array's load");
+    class Builder {
+        generateTextureLoad(_t: unknown, name: string) {
+            return `texelFetch( ${name} )`;
+        }
+        generateTextureLevel(_t: unknown, name: string) {
+            return `textureLod( ${name} )`;
+        }
+    }
+    const backend = {createNodeBuilder: () => new Builder()};
+    fixGlBuilders(backend as never);
+    const builder = backend.createNodeBuilder() as Builder;
+    backend.createNodeBuilder();
+    const depth = {isDepthTexture: true, compareFunction: null};
+    assert.equal(builder.generateTextureLoad(depth, "d"), "texelFetch( d ).x");
+    assert.equal(builder.generateTextureLevel(depth, "d"), "textureLod( d ).x");
+    assert.equal(builder.generateTextureLoad({}, "c"), "texelFetch( c )", "patched once: no second .x");
 });

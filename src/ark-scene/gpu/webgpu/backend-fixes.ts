@@ -20,7 +20,7 @@
  * pipeline (left out of the frame, as the WebGL build's shader hold does), and a render that throws gives its target back.
  */
 import {fixPolygonOffset, type OffsetBackend} from "@/ark-scene/gpu/webgpu/polygon-offset";
-import {fixDepthSamplers} from "@/ark-scene/gpu/webgpu/depth-binding";
+import {fixDepthSamplers, fixGlBuilders} from "@/ark-scene/gpu/webgpu/depth-binding";
 import {fixBlendStencil, fixGlStencilClear, type BlendStencilBackend, type GlStencilBackend} from "@/ark-scene/gpu/webgpu/blend-stencil";
 
 type Typed = ArrayBufferView & {length: number; BYTES_PER_ELEMENT: number; constructor: unknown};
@@ -179,6 +179,8 @@ export function fixBackend(backend: AnyBackend) {
     } else if (backend.isWebGLBackend && backend.attributeUtils) {
         fixGlAttributeUpload(backend.attributeUtils as GlUtils);
         fixGlStencilClear(backend as unknown as GlStencilBackend);
+        // (LOOK: a depth texture's loads and level reads as floats, as WGSL's, `depth-binding.ts`: the GTAO reads the depth.)
+        fixGlBuilders(backend as unknown as Parameters<typeof fixGlBuilders>[0]);
     }
     fixDraws(backend);
 }
