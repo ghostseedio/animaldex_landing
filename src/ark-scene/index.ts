@@ -285,6 +285,7 @@ function perchLimb(perchId: string | null): {radius: number} | null {
 }
 // Grounding (motion 100x pass, lane L3): true bases, the drawn ground, perches on real branches, the runtime check.
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
+import {preyReach, REACH_WORDS, type ReachWhy} from "@/ark-control/hunt-reach";
 import {openingStart} from "@/ark-scene/opening-light";
 import {benthicCreep, edgeBase, inPlaceLift, livesUnderWater, shadowFootprint, wadeBase} from "@/ark-scene/grounding/contact";
 import {descendsHeadFirst, placedTrunk, trunkFrame} from "@/ark-scene/tree-climb";
@@ -2741,8 +2742,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             void loadSenseTable();
         }
         if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
-        const at = me.middle;
-        const there = e.middle;
+        const at = ownMiddle(me);
+        const there = preyMiddle(e);
         if (!at || !there) return null;
         const a = me.animal;
         const kind = searchKindOf(kindIdOf(a));
@@ -11641,6 +11642,24 @@ const walkOf = (slug: string): number => {
         if (at.surface) return puppetMiddleAt.set(at.x + at.surface.nx * half, (at.base ?? at.surface.y) + at.surface.ny * half, at.z + at.surface.nz * half);
         return puppetMiddleAt.set(at.x, (at.base ?? Math.max(heightAt(at.x, at.z), 0)) + half, at.z);
     };
+    /**
+     * The middle of an animal for what it senses and reaches: the steered one's from its puppet (where its mover has it
+     * this frame; its entry's `middle` is the draw loop's, which a practice started away from where it was drawn left
+     * behind: coordinator 70's "nothing it eats within 80 m" beside a duck), any other its drawn middle.
+     */
+    const ownMiddle = (entry: Entry): Vector3 | null => (puppet?.id === entry.animal.id ? puppetMiddle(entry)?.clone() ?? null : null) ?? entry.middle;
+    /**
+     * A possible prey's middle (coordinator 70, 12-05: Hunt "picks only prey that is drawn"): its drawn middle, or, drawn
+     * as a token (a low tier draws only the pinned animals as models: no prey ever had a middle there, and Hunt said
+     * "nothing it eats within 80 m" beside a duck), where its schedule has it now, which is where its token stands. Null:
+     * not drawn at all (held, or within `near` of `from` only when given: a token's pose is worked out, so far ones are skipped).
+     */
+    const preyMiddle = (e: Entry, from?: {x: number; z: number}, near = 140): Vector3 | null => {
+        if (e.middle) return e.middle;
+        if (e.held || e.level !== "token" || e.act?.hidden) return null;
+        if (from && Math.hypot(e.place.x - from.x, e.place.z - from.z) > near) return null;
+        return middleNow(e);
+    };
     /** Where an animal's middle is now, drawn or not (off screen, or a layer not drawn from here). */
     const middleNow = (entry: Entry): Vector3 => {
         if (entry.middle) return entry.middle.clone();
@@ -13795,6 +13814,8 @@ const walkOf = (slug: string): number => {
      * One a meal is acting (its own stand-in) gives way to it; a kept animal never has one (the read lists the free dead).
      */
     const carcassGhosts = new Map<string, {ghost: Entry; row: ArkCarcass}>();
+    /** Coordinator 70, 12-05: why its Hunt has no prey (the nearest it eats and senses is out of its reach), by hunter. */
+    const preyWhy = new Map<string, string>();
     /** PC-FEEL catch coherence: practice's catches, dead for that practice only (by id), their bodies' stand-ins. */
     const practiceDead = new Map<string, Entry>();
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
@@ -16892,7 +16913,7 @@ const walkOf = (slug: string): number => {
                 applySteerWords(steerWords);
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, livePreyWhy: h.practicePreyWhy, livePreyReach: h.practicePreyReach, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveHost: h.liveHost, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => {
                         // GROWTH: today's steering used: the Pro line in the page (never a wall; never for Pro).
@@ -17193,30 +17214,68 @@ const walkOf = (slug: string): number => {
         },
         // (PC-FEEL item 3: the nearest prey its kind really eats, `canEat` (its food groups and species, in its size range),
         // drawn within 80 m and on the ground or in the water (a flyer's prey in the air too); and where one is drawn.)
+        // (PC-FEEL item 3: the prey its Hunt goes for. Coordinator 70, 12-05 (a tiger's Hunt "stuck" under a limpkin up a
+        // tree; "nothing it eats within 80 m" beside a duck; an undrawn red deer chosen): only one DRAWN now, that it
+        // senses (`senseNow`), that its kind really eats (`canEat`: its food groups and species, in its size range), and
+        // that it can get at where it is (`hunt-reach.ts`: its leap and swipe or its climb, the air, the water); of them
+        // the nearest, a bigger one counted further (the easiest first). None in reach: why, for its line (`practicePreyWhy`).)
         practicePrey: (id: string, within?: number) => {
             const me = findEntry(id);
-            if (!me?.middle) return null;
+            preyWhy.delete(id);
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here) return null;
             const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
             const rig = rigs.get(me.animal.model_slug);
             const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
             let best: Entry | null = null;
             let sense: Sense | null = null;
-            // (SENSES: the nearest it senses now (`senseNow`: its search range, the wind's cone, a trail), never one it
+            let blocked: {why: ReachWhy; name: string; d: number} | null = null;
+            const hunter = {slug: me.animal.model_slug, a: teleportAbilities(me.animal.model_slug), flies};
+            const mySize = me.sched?.profile.size ?? 30;
+            // (SENSES: only one it senses now (`senseNow`: its search range, the wind's cone, a trail), never one it
             // can't. `within` (the session check's `searchM`) is its range in still air; the senses reach past it.)
-            let bd = Math.max(within ?? 80, SENSE_LOOP_M);
+            const bound = Math.max(within ?? 80, SENSE_LOOP_M);
+            let bestScore = Infinity;
+            const diag: Array<[string, number, string]> | null = process.env.NODE_ENV !== "production" ? [] : null;
+            const note = (e: Entry, d: number, why: string) => {
+                if (diag && d < 30) diag.push([e.animal.model_slug, Math.round(d * 10) / 10, why]);
+            };
             for (const e of allEntries()) {
-                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
-                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
-                if (d >= bd || (e.air > 0.5 && !flies)) continue;
+                if (e === me || e.held || e.visitor || e.place.burrow || e.act?.dead) continue;
+                const there = preyMiddle(e, here);
+                if (!there) continue;
+                const d = Math.hypot(there.x - here.x, there.z - here.z);
+                const size = e.sched?.profile.size ?? 20;
+                const score = d * (1 + 0.5 * Math.min(Math.max(size / Math.max(mySize, 1), 0), 2));
+                if (d >= bound || score >= bestScore) continue;
                 const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
-                if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) continue;
+                if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) {
+                    note(e, d, "not eaten");
+                    continue;
+                }
                 const found = senseNow(me, e, "prey");
-                if (!found) continue;
+                if (!found) {
+                    note(e, d, "not sensed");
+                    continue;
+                }
+                const ground = heightAt(there.x, there.z);
+                const top = waterTopAt(there.x, there.z);
+                const why = preyReach(hunter, {base: there.y - e.drawnHeight * 0.5, ground, water: top > ground + 0.05 ? top : null, aloft: e.air > 0.5});
+                if (why) {
+                    note(e, d, why);
+                    if (!blocked || d < blocked.d) blocked = {why, name: encounterName(e), d};
+                    continue;
+                }
                 best = e;
-                bd = d;
+                bestScore = score;
                 sense = found;
             }
-            if (!best) return null;
+            // (Development: the near ones and why each was passed over, for the probes.)
+            if (diag) (window as unknown as {__arkPreyDiag?: unknown}).__arkPreyDiag = {at: [here.x, here.z], best: best?.animal.model_slug ?? null, passed: diag};
+            if (!best) {
+                if (blocked) preyWhy.set(id, `${REACH_WORDS[blocked.why]}: the ${blocked.name}`);
+                return null;
+            }
             const prey = intelProfile(best.animal.model_slug, null, best.stats.intelligence);
             return {id: best.animal.id, name: encounterName(best), length: best.length, flight: prey.flight, sense};
         },
@@ -17225,15 +17284,18 @@ const walkOf = (slug: string): number => {
         // 0.25·the prey's, measured here from its middle in any direction; the server checks the real contact).)
         liveStrike: (id: string) => {
             const me = findEntry(id);
-            if (!me?.middle) return null;
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here) return null;
             const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
             const rig = rigs.get(me.animal.model_slug);
             const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
             let best: Entry | null = null;
             let bd = Infinity;
             for (const e of allEntries()) {
-                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
-                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                if (e === me || e.held || e.visitor || e.place.burrow) continue;
+                const there = preyMiddle(e, here, 40);
+                if (!there) continue;
+                const d = Math.hypot(there.x - here.x, there.z - here.z);
                 const reach = MOUTH_SHARE * me.length + strikeReach(me.length, e.length) + 0.5 * e.length;
                 if (d > reach || d >= bd || (e.air > 0.5 && !flies)) continue;
                 const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
@@ -17248,7 +17310,8 @@ const walkOf = (slug: string): number => {
         // the poses' lag). engine-live re-checks reach on its own discs (or the room's poses, or a town home).
         liveHost: (id: string, kinds: readonly string[]) => {
             const me = findEntry(id);
-            if (!me?.middle || !kinds.length) return null;
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here || !kinds.length) return null;
             const set = new Set(kinds.map((k) => k.toLowerCase()));
             let best: Entry | null = null;
             let bd = Infinity;
@@ -17256,7 +17319,7 @@ const walkOf = (slug: string): number => {
                 if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
                 const kind = (e.animal.kind_species_profile_id || e.animal.species_profile_id || "").toLowerCase();
                 if (!set.has(kind) && !set.has((e.animal.species_profile_id || "").toLowerCase())) continue;
-                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                const d = Math.hypot(e.middle.x - here.x, e.middle.z - here.z);
                 if (d > BITE_REACH_M + 0.5 * e.length || d >= bd) continue;
                 best = e;
                 bd = d;
@@ -17265,7 +17328,23 @@ const walkOf = (slug: string): number => {
         },
         practicePreyAt: (id: string) => {
             const e = findEntry(id);
-            return e?.middle ? {x: e.middle.x, z: e.middle.z} : null;
+            const there = e && !e.held ? preyMiddle(e) : null;
+            return there ? {x: there.x, z: there.z} : null;
+        },
+        // (Coordinator 70, 12-05: why the nearest prey it eats and senses is not its Hunt's: "Up a tree, out of reach: the limpkin".)
+        practicePreyWhy: (id: string) => preyWhy.get(id) ?? null,
+        // (Whether it can still get at the prey its hunt is on (null: yes), each frame: out of reach, the hunt goes to another.)
+        practicePreyReach: (id: string, preyId: string) => {
+            const me = findEntry(id);
+            const e = findEntry(preyId);
+            const there = e && !e.held ? preyMiddle(e) : null;
+            if (!me || !e || !there) return null;
+            const rig = rigs.get(me.animal.model_slug);
+            const flies = (rig ? rigFlies(rig) : false) || intelProfile(me.animal.model_slug, null, me.stats.intelligence).plan === "flying_bird";
+            const ground = heightAt(there.x, there.z);
+            const top = waterTopAt(there.x, there.z);
+            const why = preyReach({slug: me.animal.model_slug, a: teleportAbilities(me.animal.model_slug), flies}, {base: there.y - e.drawnHeight * 0.5, ground, water: top > ground + 0.05 ? top : null, aloft: e.air > 0.5});
+            return why ? REACH_WORDS[why] : null;
         },
         // (PC-FEEL catch coherence, 12-05: practice's catch dead for this practice only. Its living entry held (not drawn,
         // so no longer anyone's prey, `practicePrey`), its body laid on its side where it fell, as a carcass is
@@ -17273,10 +17352,14 @@ const walkOf = (slug: string): number => {
         practiceCaught: (preyId: string, hunterId: string) => {
             const e = findEntry(preyId);
             const me = findEntry(hunterId);
-            if (!e?.middle || !me || practiceDead.has(preyId)) return null;
+            const there = e ? preyMiddle(e) : null;
+            if (!e || !there || !me || practiceDead.has(preyId)) return null;
             const plan = mealPlan(mealSideOf(me, false), mealSideOf(e, false), `practice:${preyId}`);
-            const x = e.middle.x;
-            const z = e.middle.z;
+            // (Laid at its mouth, the way it faces, so it eats over it: its mouth's reach ahead and half the body.)
+            const at = puppet?.id === hunterId ? puppet.at() : null;
+            const ahead = MOUTH_SHARE * me.length + 0.35 * e.length;
+            const x = at ? at.x + Math.sin(at.yaw) * ahead : there.x;
+            const z = at ? at.z + Math.cos(at.yaw) * ahead : there.z;
             const ghost = Object.assign(newEntry(e.animal, {...e.place, x, z}, null), {ghost: true});
             ghost.leader = null;
             const random = mealRandom(`${preyId}#practice`);

@@ -768,7 +768,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 const met = handle?.practiceEncounter?.(run.animal.id) ?? null;
                 if (met) run.room.setCourt(met.court);
                 // (PC-FEEL item 3: the nearest prey its kind eats, and where a prey is drawn, for Hunt's autopilot.)
-                if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null);
+                // (Coordinator 70, 12-05: prey only in its reach; why not, for Hunt's greyed line; and each frame whether its hunt's still is.)
+                if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null, handle.practicePreyWhy?.(run.animal.id) ?? null, (id) => handle.practicePreyReach?.(run.animal.id, id) ?? null);
                 // (PC-FEEL egg raids: the nearest drawn nest its kind raids, by the engine's table (the scene's); a raid held off plays the guard.)
                 const nest = handle?.practiceNest?.(run.animal.id) ?? null;
                 run.room.setNest(nest && nest.odds !== undefined ? {broodId: nest.broodId, name: nest.name, x: nest.x, z: nest.z, odds: nest.odds} : null);

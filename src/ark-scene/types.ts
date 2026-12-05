@@ -697,6 +697,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveNestDefended?: (broodId: string, hunterId: string) => void;
     /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
     practicePreyAt?: (id: string) => {x: number; z: number} | null;
+    /** Coordinator 70, 12-05: why its Hunt has no prey now ("Up a tree, out of reach: the limpkin"), or null. */
+    practicePreyWhy?: (id: string) => string | null;
+    /** Whether it can still get at that prey where it is now: null, or why not ("Up a tree, out of reach"). */
+    practicePreyReach?: (id: string, preyId: string) => string | null;
     /**
      * Practice (PC-FEEL catch coherence, 12-05): its catch, dead for this practice only: the living one hidden, its body
      * laid where it fell, its meal the engine's (`meals.ts` mealPlan: `seconds` of eating); null: not drawn.

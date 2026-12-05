@@ -555,6 +555,9 @@ export class PracticeRoom {
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
     private preyAt: ((id: string) => {x: number; z: number} | null) | null = null;
+    /** Coordinator 70, 12-05: why no prey is its Hunt's ("Up a tree, out of reach: the limpkin"), and whether it can still get at one. */
+    private preyWhy: string | null = null;
+    private preyReach: ((id: string) => string | null) | null = null;
     /** PC-FEEL egg raids: the nearest nest it raids (the scene's word, with no prey near), the raid on, a raid held off to show. */
     private nestNow: PracticeNest | null = null;
     private raid: PracticeNest | null = null;
@@ -566,6 +569,8 @@ export class PracticeRoom {
     huntLine: string | null = null;
     /** The owner, 12-05: told of its own catch (the prey's id), for the page's live log. */
     onCaught: ((preyId: string) => void) | null = null;
+    /** Its hunt went on to another prey (its id): the page's prey focus follows (coordinator 70's Hunt focus). */
+    onRetarget: ((preyId: string) => void) | null = null;
     private huntLineUntil = 0;
     /** PC-FEEL item 4: why it did not jump what is in its way (the HUD's hint, briefly), and until when (ms). */
     private hint: {text: string; until: number} | null = null;
@@ -751,7 +756,7 @@ export class PracticeRoom {
     refusal(button: PracticeButton, touch = false): string | null {
         if (button.kind === "hunt") {
             if (this.hunt || this.raid) return null;
-            if (!this.preyNow && !this.nestNow) return SHARED_ONLY_WHY.hunt;
+            if (!this.preyNow && !this.nestNow) return this.preyWhy ?? SHARED_ONLY_WHY.hunt;
             // Hunting costs stamina (meters.ts, as live): spent, it rests first.
             if (!canStrike(this.meters, this.lastCheckS())) return SPENT_WHY;
             const at = this.place(touch);
@@ -780,10 +785,12 @@ export class PracticeRoom {
     /**
      * PC-FEEL item 3: the scene's nearest prey its kind eats now (null: none near), and where a prey is drawn (by id).
      */
-    setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null): void {
+    setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null, why: string | null = null, reach: ((id: string) => string | null) | null = null): void {
         // (Its practice catch is dead for this practice: never its prey again.)
         this.preyNow = prey && this.caught.has(prey.id) ? null : prey;
         this.preyAt = at;
+        this.preyWhy = why;
+        this.preyReach = reach;
     }
 
     /** PC-FEEL egg raids: the nearest nest it raids now (null: none near), for Hunt with no prey near. */
@@ -857,7 +864,7 @@ export class PracticeRoom {
                 return {kind: "hunt_off", line: RAID_WORDS.left};
             }
             const why = this.refusal(button, touch);
-            if (why || (!this.preyNow && !this.nestNow)) return {kind: "refused", why: why ?? SHARED_ONLY_WHY.hunt};
+            if (why || (!this.preyNow && !this.nestNow)) return {kind: "refused", why: why ?? this.preyWhy ?? SHARED_ONLY_WHY.hunt};
             // (Prey first, as live ranks it; with none near, the eggs.)
             if (this.preyNow) return {kind: "hunt", target: this.preyNow, line: this.startHunt(this.preyNow, now)};
             return this.startRaid(this.nestNow!, now);
@@ -1079,7 +1086,12 @@ export class PracticeRoom {
         const seen = this.preyAt?.(h.target.id) ?? null;
         if (seen) this.preySeen = {x: seen.x, z: seen.z, at: now};
         const prey = seen ?? (this.preySeen && now - this.preySeen.at < 2000 ? this.preySeen : null);
+        // (Coordinator 70, 12-05: "Hunt never gets stuck". Out of its reach now (up a tree, under the water, in the air):
+        // it goes for the next prey in reach, or stops and says why.)
+        const beyond = this.preyReach?.(h.target.id) ?? null;
+        if (beyond) return this.huntElsewhere(`${beyond}: the ${h.target.name}`, player, now);
         const res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey, player, now / 1000);
+        if (res.outcome === "lost" && this.preyNow && this.preyNow.id !== h.target.id && !this.caught.has(this.preyNow.id)) return this.huntElsewhere(res.line ?? "", player, now);
         this.hunt = res.hunt;
         this.huntLine = res.line;
         // Its strike, caught or not (the rush's lunge), costs stamina as live's does (meters.ts `payStrike`).
@@ -1098,6 +1110,23 @@ export class PracticeRoom {
             }
         }
         return res.input;
+    }
+
+    /** Its hunt's prey out of reach or lost: on to the next prey in reach (its line says so), else the hunt ends with why. */
+    private huntElsewhere(why: string, player: ControlInput, now: number): ControlInput {
+        const old = this.hunt!.target.id;
+        const next = this.preyNow && this.preyNow.id !== old && !this.caught.has(this.preyNow.id) ? this.preyNow : null;
+        this.hunt = null;
+        this.huntLineUntil = now + 3500;
+        if (next) {
+            const line = this.startHunt(next, now);
+            this.huntLine = why ? `${why} · ${line}` : line;
+            this.onRetarget?.(next.id);
+            return player;
+        }
+        this.huntLine = why;
+        this.log(`[ark practice] hunt: ${why}`);
+        return player;
     }
 
     /**

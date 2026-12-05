@@ -76,6 +76,9 @@ export type SceneForControl = {
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
     livePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number} | null;
     livePreyAt?: (id: string) => {x: number; z: number} | null;
+    /** Coordinator 70, 12-05: why no prey is its Hunt's now ("Up a tree, out of reach: the limpkin"); whether it can still get at one. */
+    livePreyWhy?: (id: string) => string | null;
+    livePreyReach?: (id: string, preyId: string) => string | null;
     /** PC-FEEL (resume12): the nearest near enough to hunt it, and the nearest it could court (`ArkSceneHandle`). */
     liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
@@ -257,6 +260,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             strike: () => scene.liveStrike?.(id) ?? null,
             prey: (within) => scene.livePrey?.(id, within) ?? null,
             preyAt: (preyId) => scene.livePreyAt?.(preyId) ?? null,
+            preyWhy: () => scene.livePreyWhy?.(id) ?? null,
+            preyReach: (preyId) => scene.livePreyReach?.(id, preyId) ?? null,
             threat: () => scene.liveThreat?.(id) ?? null,
             partner: () => scene.liveCourt?.(id) ?? null,
             playmate: () => scene.livePlaymate?.(id) ?? null,

@@ -246,6 +246,9 @@ export type LiveTargets = {
     /** PC-FEEL steering item 2 (live auto-hunt): the nearest animal its kind eats within 80 m (the scene's `practicePrey`), and where one is drawn (world frame). */
     prey?: (within?: number) => HuntTarget | null;
     preyAt?: (id: string) => {x: number; z: number} | null;
+    /** Coordinator 70, 12-05: why no prey is its Hunt's (after `prey` found none), and whether it can still get at one. */
+    preyWhy?: () => string | null;
+    preyReach?: (id: string) => string | null;
     court?: () => string | null;
     /** PC-FEEL (resume12): the nearest animal near enough to hunt it (its detection range, a kind that eats it). */
     threat?: () => {id: string; name: string; distance: number; sense?: SteerPrompt["sense"]} | null;
@@ -724,7 +727,21 @@ export class LiveDriver implements ControlDriver {
             return player;
         }
         const me = mover.state();
-        const res = huntStep(h, {x: me.x, z: me.z, y: me.y, length: Math.max(mover.a.D, 0.03), mode: me.mode, canJump: jumpOf(mover.a) !== null, stamina: this.meter?.stamina ?? 1}, prey, player, nowMs / 1000);
+        // (Coordinator 70, 12-05: "Hunt never gets stuck": its prey out of reach now (up a tree, under the water, in the
+        // air), or lost, it goes for the next prey in reach, or stops and says why.)
+        const beyond = this.targets.preyReach?.(h.target.id) ?? null;
+        const res = beyond ? null : huntStep(h, {x: me.x, z: me.z, y: me.y, length: Math.max(mover.a.D, 0.03), mode: me.mode, canJump: jumpOf(mover.a) !== null, stamina: this.meter?.stamina ?? 1}, prey, player, nowMs / 1000);
+        if (!res || res.outcome === "lost") {
+            const next = this.targets.prey?.(this.searchM ?? undefined) ?? null;
+            const why = beyond ? `${beyond}: the ${h.target.name}` : (res?.line ?? "");
+            this.hunt = null;
+            if (next && next.id !== h.target.id) {
+                this.startHunt(next, nowMs);
+                return player;
+            }
+            if (why) this.emit({kind: "line", line: why});
+            return player;
+        }
         this.hunt = res.hunt;
         // (Its catch distance reached with no strike target: the server's reach is the judge, so it strikes at it anyway.)
         if (res.outcome === "caught") {
@@ -802,7 +819,7 @@ export class LiveDriver implements ControlDriver {
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
                 if (this.hunt || this.nestHunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
-                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.(this.searchM ?? undefined) && !this.nestNear() ? HUD_WORDS.greyed.noPrey : null;
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.(this.searchM ?? undefined) && !this.nestNear() ? (this.targets.preyWhy?.() ?? HUD_WORDS.greyed.noPrey) : null;
                 // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
