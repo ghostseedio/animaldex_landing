@@ -37,13 +37,15 @@ export class Builder {
     leafy: number[] = [];
     /** Whether `tri` is drawing a leaf now (`blade` sets it). */
     leaf = false;
+    /** Whether `tri` is drawing a round stem now (`tube` sets it): smooth normals round it, not a face's each side. */
+    round = false;
     /** 1: the far level (`plantGeometry`): blades with half their segments, tubes three-sided. */
     readonly lod: 0 | 1 = buildLod;
     tri(a: V3, b: V3, c: V3, ca: Color, cb: Color, cc: Color, ba: number, bb: number, bc: number): void {
         this.positions.push(...a, ...b, ...c);
         this.colours.push(ca.r, ca.g, ca.b, cb.r, cb.g, cb.b, cc.r, cc.g, cc.b);
         this.bends.push(ba, bb, bc);
-        this.leafy.push(this.leaf ? 1 : 0);
+        this.leafy.push(this.leaf ? 1 : this.round ? 2 : 0);
     }
     geometry(): BufferGeometry {
         const g = new BufferGeometry();
@@ -59,26 +61,28 @@ export class Builder {
 
 /**
  * The leaves' corners' normals: the faces' (turned up, weighted by area) summed at each place a corner stands (so a
- * blade's two halves and its segments share one smooth normal), then leaned up and out from the plant's middle.
+ * blade's two halves and its segments share one smooth normal), then leaned up and out from the plant's middle. A
+ * round stem's (`tube`, 2): its faces' summed the same way, as they face (a smooth trunk, not a prism's flat sides).
  */
 function foliageNormals(pos: readonly number[], leafy: readonly number[], out: Float32Array): void {
     const sums = new Map<string, [number, number, number]>();
-    const keyOf = (i: number) => `${Math.round(pos[i] * 1e4)},${Math.round(pos[i + 1] * 1e4)},${Math.round(pos[i + 2] * 1e4)}`;
+    const keyOf = (i: number, kind: number) => `${kind}:${Math.round(pos[i] * 1e4)},${Math.round(pos[i + 1] * 1e4)},${Math.round(pos[i + 2] * 1e4)}`;
     for (let t = 0; t < leafy.length; t++) {
-        if (!leafy[t]) continue;
+        const kind = leafy[t];
+        if (!kind) continue;
         const o = t * 9;
         const ux = pos[o + 3] - pos[o], uy = pos[o + 4] - pos[o + 1], uz = pos[o + 5] - pos[o + 2];
         const vx = pos[o + 6] - pos[o], vy = pos[o + 7] - pos[o + 1], vz = pos[o + 8] - pos[o + 2];
         let nx = uy * vz - uz * vy;
         let ny = uz * vx - ux * vz;
         let nz = ux * vy - uy * vx;
-        if (ny < 0) {
+        if (kind === 1 && ny < 0) {
             nx = -nx;
             ny = -ny;
             nz = -nz;
         }
         for (let k = 0; k < 3; k++) {
-            const key = keyOf(o + k * 3);
+            const key = keyOf(o + k * 3, kind);
             const sum = sums.get(key);
             if (sum) {
                 sum[0] += nx;
@@ -88,11 +92,18 @@ function foliageNormals(pos: readonly number[], leafy: readonly number[], out: F
         }
     }
     for (let t = 0; t < leafy.length; t++) {
-        if (!leafy[t]) continue;
+        const kind = leafy[t];
+        if (!kind) continue;
         for (let k = 0; k < 3; k++) {
             const i = t * 9 + k * 3;
-            const sum = sums.get(keyOf(i))!;
+            const sum = sums.get(keyOf(i, kind))!;
             const l = Math.hypot(sum[0], sum[1], sum[2]) || 1;
+            if (kind === 2) {
+                out[i] = sum[0] / l;
+                out[i + 1] = sum[1] / l;
+                out[i + 2] = sum[2] / l;
+                continue;
+            }
             const r = Math.hypot(pos[i], pos[i + 2]);
             const rx = r > 1e-3 ? pos[i] / r : 0;
             const rz = r > 1e-3 ? pos[i + 2] / r : 0;
@@ -176,15 +187,24 @@ export function blade(
 /** A stalk or trunk: an n-sided tube from `a` to `b`, radius r0 at a to r1 at b. */
 export function tube(b: Builder, a: V3, top: V3, r0: number, r1: number, sides: number, colour: Color, bendA: number, bendB: number, dark = 0.75): void {
     if (b.lod) sides = Math.min(sides, 3);
-    const c0 = colour.clone().multiplyScalar(dark);
+    // LOOK (12-05, the coordinator: "pitch-black tree trunks by day"): round, its normals smooth round it, its bark's
+    // shade varying side to side between `dark` and full and darker at its foot; every other side was `dark` (a striped
+    // prism, the tree ferns' near black).
+    const wasRound = b.round;
+    b.round = true;
+    const foot = new Color();
+    const head = new Color();
     for (let k = 0; k < sides; k++) {
         const a0 = (k / sides) * Math.PI * 2;
         const a1 = ((k + 1) / sides) * Math.PI * 2;
         const p = (o: V3, r: number, ang: number): V3 => [o[0] + Math.cos(ang) * r, o[1], o[2] + Math.sin(ang) * r];
-        const lit = k % 2 ? colour : c0;
-        b.tri(p(a, r0, a0), p(top, r1, a0), p(a, r0, a1), lit, lit, lit, bendA, bendB, bendA);
-        b.tri(p(a, r0, a1), p(top, r1, a0), p(top, r1, a1), lit, lit, lit, bendA, bendB, bendB);
+        const shade = dark + (1 - dark) * hash(k * 7.31 + r0 * 113 + sides);
+        head.copy(colour).multiplyScalar(shade);
+        foot.copy(colour).multiplyScalar(shade * 0.8);
+        b.tri(p(a, r0, a0), p(top, r1, a0), p(a, r0, a1), foot, head, foot, bendA, bendB, bendA);
+        b.tri(p(a, r0, a1), p(top, r1, a0), p(top, r1, a1), foot, head, head, bendA, bendB, bendB);
     }
+    b.round = wasRound;
 }
 
 const heart = (t: number) => (t < 0.18 ? 0.55 + 2.2 * t : Math.pow(Math.max(1 - (t - 0.18) / 0.82, 0), 0.75)) * 0.95;
@@ -240,7 +260,7 @@ function treeFern(): BufferGeometry {
     const b = new Builder();
     const h = 2.8;
     // (A slight lean, the fibrous trunk thickening to its foot.)
-    tube(b, [0, 0, 0], [0.12, h, 0.05], 0.16, 0.11, 6, C("#3a2a1e"), 0, 0.25, 0.6);
+    tube(b, [0, 0, 0], [0.12, h, 0.05], 0.16, 0.11, 8, C("#7d6046"), 0, 0.25, 0.75);
     const crown: V3 = [0.12, h, 0.05];
     const fronds = 9;
     for (let f = 0; f < fronds; f++) {
@@ -295,7 +315,7 @@ function heliconia(): BufferGeometry {
 function palmlet(): BufferGeometry {
     const b = new Builder();
     const h = 1.7;
-    tube(b, [0, 0, 0], [0.06, h, 0], 0.05, 0.04, 4, C("#4a3b26"), 0, 0.3, 0.7);
+    tube(b, [0, 0, 0], [0.06, h, 0], 0.05, 0.04, 5, C("#857660"), 0, 0.3, 0.8);
     const crown: V3 = [0.06, h, 0];
     const fronds = 8;
     for (let f = 0; f < fronds; f++) {

@@ -109,7 +109,10 @@ export function plantMaterial(): MeshStandardMaterial {
                 // The canopy's dimness (the floor is lit by what gets through) and a leaf's glow where light comes through it:
                 // a little whichever way it is seen, much more seen against the sun (LOOK, 12-05).
                 diffuseColor.rgb *= 0.82;
-                totalEmissiveRadiance += diffuseColor.rgb * 0.05 * uDaylight;
+                // (And the sky's light from the gaps and the floor's bounce, most on the edges turned from the eye: a
+                // stem is lit round, never a void, LOOK 12-05.)
+                float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+                totalEmissiveRadiance += diffuseColor.rgb * uDaylight * (0.1 + 0.2 * rim * rim);
                 #if NUM_DIR_LIGHTS > 0
                 {
                     float back = max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.0);

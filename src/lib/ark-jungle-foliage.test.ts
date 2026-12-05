@@ -51,4 +51,23 @@ test("the plants' material: the back face's normal kept, the sun through the lea
     plantMaterial().onBeforeCompile(shader as never, null as never);
     assert.match(shader.fragmentShader, /#include <normal_fragment_begin>\s*#ifdef DOUBLE_SIDED\s*normal \*= faceDirection;/);
     assert.match(shader.fragmentShader, /directionalLights\[0\]\.color \* \(0\.03 \+ 0\.35 \* pow\(back, 4\.0\)\)/);
+    // (The sky's fill and a rim: a stem is never a void.)
+    assert.match(shader.fragmentShader, /uDaylight \* \(0\.1 \+ 0\.2 \* rim \* rim\)/);
+});
+
+test("round stems: smooth normals round them, no side painted dark (the tree ferns' trunks were near black)", () => {
+    const b = new Builder();
+    const c = new Color("#7d6046");
+    tube(b, [0, 0, 0], [0, 2, 0], 0.16, 0.11, 8, c, 0, 0.25, 0.75);
+    const g = b.geometry();
+    const n = g.getAttribute("normal").array as Float32Array;
+    const p = g.getAttribute("position").array as Float32Array;
+    const col = g.getAttribute("color").array as Float32Array;
+    for (let i = 0; i < p.length / 3; i++) {
+        // (Each corner's normal points out from the axis, as the corner does.)
+        const r = Math.hypot(p[i * 3], p[i * 3 + 2]);
+        const dot = (n[i * 3] * p[i * 3] + n[i * 3 + 2] * p[i * 3 + 2]) / r;
+        assert.ok(dot > 0.97, `corner ${i}: round (${dot.toFixed(3)})`);
+        assert.ok(col[i * 3] >= c.r * 0.75 * 0.8 - 1e-6, "never darker than the foot's darkest shade");
+    }
 });

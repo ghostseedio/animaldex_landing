@@ -189,12 +189,17 @@ export function buttressGeometry(fins: number, capped = false): BufferGeometry {
 export function vineLeavesGeometry(): BufferGeometry {
     const b = new Builder();
     const stem = C("#5a5432");
-    const dark = C("#35602a");
-    const light = C("#73a443");
+    // LOOK (12-05, the coordinator: "retone the lime vine triangles"): heart-shaped leaves (a philodendron's, a
+    // pothos's) on short stalks, alternate down the vine, in a forest green with a paler midrib; four a metre, three
+    // segments each (the same triangles as the six two-segment lime diamonds they were, at this mesh's 7000 instances).
+    const base = C("#24491f");
+    const tip = C("#3b6a2c");
+    const rib = C("#6a8f48");
+    const heart = (t: number) => (t < 0.22 ? 0.6 + 1.8 * t : Math.pow(Math.max(1 - (t - 0.22) / 0.78, 0), 0.8)) * 0.95;
     tube(b, [0, 0, 0], [0.02, -1, 0], 0.03, 0.028, 3, stem, 0.6, 1);
-    for (let i = 0; i < 6; i++) {
-        const y = -0.06 - 0.16 * i;
-        blade(b, [0, y, 0], i * 2.4 + hash(i + 61), -0.35, 0.3 + 0.1 * hash(i + 67), 0.11, 0.06, (t) => Math.sin(Math.PI * Math.min(t + 0.08, 1)), {base: dark, tip: light, rib: dark}, 2, 0.7);
+    for (let i = 0; i < 4; i++) {
+        const y = -0.08 - 0.24 * i;
+        blade(b, [0, y, 0], i * Math.PI + 0.6 * hash(i + 61), -0.55 - 0.2 * hash(i + 63), 0.34 + 0.12 * hash(i + 67), 0.14, 0.1, heart, {base, tip, rib}, 3, 0.7);
     }
     return b.geometry();
 }
