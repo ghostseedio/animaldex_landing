@@ -46,6 +46,24 @@ function fromAffine(m: N, world: N): N {
     return vec3(dot(r0, d), dot(r1, d), dot(r2, d)).div(dot(c0, r0));
 }
 
+/**
+ * The reflection's height above the water (interpolated) with its plane's strength (0–1) and tint (0, 1 or 2: the
+ * same at every vertex of an instance) in one float: whole bands of 128 carry the tint and the strength (8 bits), the
+ * height (clamped to ±64 m, then +64) the part within the band; interpolating keeps the band (a convex mix of values in
+ * [0, 128) stays there). Height to ~1.5 cm, the strength to 1/255.
+ */
+export function packReflect(above: N, strength: N, tint: N): N {
+    const band = floor(clamp(tint, 0, 3).add(0.5)).add(floor(clamp(strength, 0, 1).mul(255).add(0.5)).mul(4));
+    return clamp(above, -64, 63.9).add(64).add(band.mul(128)) as N;
+}
+
+/** `packReflect`'s parts again. */
+export function unpackReflect(packed: N): {above: N; strength: N; tint: N} {
+    const band = floor(packed.div(128));
+    const strengthBand = floor(band.div(4));
+    return {above: packed.sub(band.mul(128)).sub(64) as N, strength: strengthBand.div(255) as N, tint: band.sub(strengthBand.mul(4)) as N};
+}
+
 /** The flipped-in normal, for the look's normal (or alone): call before the look sets its own. */
 export function lookReflectNormal(material: MeshStandardNodeMaterial): void {
     material.normalNode = (((material.normalNode as N | null) ?? normalView) as N).mul(faceDirection) as never;
@@ -56,9 +74,10 @@ export function lookReflect(material: MeshStandardNodeMaterial, nodes: AnimalRig
     const planes = uniformArray(reflect.arkReflect.value as Vector4[], "vec4") as unknown as N;
     const time = uniform(0).onRenderUpdate(() => reflect.arkReflectTime.value) as unknown as N;
     const daylight = uniform(0).onRenderUpdate(() => reflect.arkReflectDaylight.value) as unknown as N;
-    // (Varyings: (the point on the water, the height above it), (strength, tint).)
+    // (One varying: the point on the water, and in w the height above it with the plane's strength and tint packed in
+    // (`packReflect`): a mirrored animal with the look, the sun's shadow and the fog passes 14 vertex outputs with it, of
+    // the 16 allowed (one more is an invalid pipeline, the frame frozen on high, 12-06). Guarded: ark-webgpu-reflect-varyings.)
     const vAt = varyingProperty("vec4", "vArkReflectAt") as unknown as N;
-    const vPlane = varyingProperty("vec2", "vArkReflect") as unknown as N;
     const nudge = property("float", "arkReflectNudge") as unknown as N;
     nodes.posed.push((v) => {
         const plane = planes.element(instanceIndex as never);
@@ -75,8 +94,7 @@ export function lookReflect(material: MeshStandardNodeMaterial, nodes: AnimalRig
         const t = clamp(h.sub(cameraPosition.y).div(min(ray.y, -1e-4)), 0, 1);
         const q = cameraPosition.add(ray.mul(t)).toVar();
         nudge.assign(length(m.sub(q)).mul(5e-6));
-        vAt.assign(vec4(q, above));
-        vPlane.assign(plane.yz);
+        vAt.assign(vec4(q, packReflect(above, plane.y, plane.z)));
         v.p.assign(fromAffine(toWorld, q));
     });
     const target = material as Outputting;
@@ -94,14 +112,15 @@ export function lookReflect(material: MeshStandardNodeMaterial, nodes: AnimalRig
         const dimmed = output.call(this, builder, out);
         this.fog = fog;
         const reflected = Fn(() => {
-            If(vAt.w.lessThan(0), () => {
+            const {above, strength, tint: kind} = unpackReflect(vAt.w);
+            If(above.lessThan(0), () => {
                 Discard();
             });
-            const tint = select(vPlane.y.lessThan(0.5), vec3(0.17, 0.26, 0.2), select(vPlane.y.lessThan(1.5), vec3(0.16, 0.42, 0.36), vec3(0.16, 0.52, 0.52))).mul(daylight.mul(0.65).add(0.35));
+            const tint = select(kind.lessThan(0.5), vec3(0.17, 0.26, 0.2), select(kind.lessThan(1.5), vec3(0.16, 0.42, 0.36), vec3(0.16, 0.52, 0.52))).mul(daylight.mul(0.65).add(0.35));
             const eye = normalize(cameraPosition.sub(vAt.xyz));
             const fresnel = pow(float(1).sub(clamp(eye.y, 0, 1)), 5).mul(0.98).add(0.02);
-            const fade = float(1).sub(smoothstep(0, 3, vAt.w).mul(0.55));
-            return vec4(mix(dimmed.rgb.mul(0.78), tint, 0.16), clamp(vPlane.x.mul(fade).mul(fresnel.mul(0.28).add(0.72)), 0, 1));
+            const fade = float(1).sub(smoothstep(0, 3, above).mul(0.55));
+            return vec4(mix(dimmed.rgb.mul(0.78), tint, 0.16), clamp(strength.mul(fade).mul(fresnel.mul(0.28).add(0.72)), 0, 1));
         })() as unknown as N;
         return base.call(this, builder, reflected);
     };
