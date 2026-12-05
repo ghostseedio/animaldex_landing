@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     ARK_MEASURE_EVENTS,
     arkDeviceOf,
+    arkGpuOf,
     arkPlatformOf,
     arkMeasureProps,
     arkMeasureRow,
@@ -275,4 +276,17 @@ test("world data: an outcome and an engine's math fingerprint, the platform's fa
     assert.equal(arkPlatformOf("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36"), "linux");
     assert.equal(arkPlatformOf("SomethingElse/1.0"), "other");
     assert.equal(arkPlatformOf(""), null);
+});
+
+test("ark_open carries what the browser can draw with (webgpu, webgl2, none), a capability counted, nothing else", () => {
+    assert.equal(arkGpuOf(true, true), "webgpu");
+    assert.equal(arkGpuOf(false, true), "webgl2");
+    assert.equal(arkGpuOf(false, false), "none");
+    assert.deepEqual(arkMeasureProps("ark_open", {source: "ark_page", gpu: "webgl2"}), {source: "ark_page", gpu: "webgl2"});
+    assert.deepEqual(arkMeasureProps("ark_open", {source: "ark_page", gpu: "NVIDIA GeForce RTX 4090"}), {source: "ark_page"}, "an adapter's name is dropped");
+    assert.deepEqual(arkMeasureProps("ark_session_seconds", {source: "ark_page", seconds: 3, gpu: "webgpu"}), {source: "ark_page", seconds: 3}, "only the open");
+    const report = normalizeArkMeasureReport({event: "ark_open", props: {source: "chat_panel", gpu: "webgpu"}})!;
+    assert.equal(arkMeasureRow(report).gpu, "webgpu");
+    assert.equal("gpu" in arkMeasureRow(report, undefined, false), false, "before the migration: the open without it");
+    assert.equal("gpu" in arkMeasureRow(normalizeArkMeasureReport({event: "ark_open", props: {source: "chat_panel"}})!), false);
 });

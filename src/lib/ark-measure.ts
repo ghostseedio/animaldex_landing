@@ -73,6 +73,18 @@ export type ArkWorldDataDetail = (typeof ARK_WORLD_DATA_DETAILS)[number];
 export const ARK_PLATFORMS = ["android", "ios", "mac", "windows", "linux", "other"] as const;
 export type ArkPlatform = (typeof ARK_PLATFORMS)[number];
 
+/**
+ * What the browser can draw the Ark with (`ark_open` only, landing migration 20261206120000): WebGPU (`navigator.gpu`),
+ * else WebGL2, else neither. A capability, counted: the share of visitors the WebGPU flip leaves on the WebGL2 backend.
+ */
+export const ARK_GPUS = ["webgpu", "webgl2", "none"] as const;
+export type ArkGpu = (typeof ARK_GPUS)[number];
+
+/** The capability from what the browser offers: WebGPU first, as the Ark's scene picks. */
+export function arkGpuOf(hasWebGpu: boolean, hasWebGl2: boolean): ArkGpu {
+    return hasWebGpu ? "webgpu" : hasWebGl2 ? "webgl2" : "none";
+}
+
 /** A session longer than this is a tab left open: it is capped, not dropped. */
 export const ARK_SESSION_MAX_SECONDS = 6 * 60 * 60;
 
@@ -88,11 +100,13 @@ export type ArkMeasureProps = {
     detail?: ArkMeasureDetail | ArkWorldDataDetail;
     /** An engine's math fingerprint (`arkMathFingerprint`: 14 hex digits, the same on every browser of one engine build). */
     math?: string;
+    /** What the browser can draw with (`ark_open`). */
+    gpu?: ArkGpu;
 };
 
 /** The properties each event may carry; anything else is dropped before it leaves the browser or reaches the table. */
 const ALLOWED: Record<ArkMeasureEvent, {required: Array<keyof ArkMeasureProps>; optional: Array<keyof ArkMeasureProps>}> = {
-    ark_open: {required: ["source"], optional: []},
+    ark_open: {required: ["source"], optional: ["gpu"]},
     ark_session_seconds: {required: ["source", "seconds"], optional: []},
     ark_animal_tap: {required: [], optional: ["source", "species_profile_id", "is_mine"]},
     ark_follow_animal: {required: [], optional: ["source", "species_profile_id"]},
@@ -148,6 +162,8 @@ function cleanProp(key: keyof ArkMeasureProps, value: unknown, event: ArkMeasure
         }
         case "math":
             return typeof value === "string" && /^[0-9a-f]{14}$/.test(value) ? value : undefined;
+        case "gpu":
+            return typeof value === "string" && (ARK_GPUS as readonly string[]).includes(value) ? (value as ArkGpu) : undefined;
     }
 }
 
@@ -218,7 +234,7 @@ export function normalizeArkMeasureReport(raw: unknown): ArkMeasureReport | null
 }
 
 /** The row /api/ark-events writes. Without a context it is the row from before visitor ids (landing migration 20261126120000). */
-export function arkMeasureRow(report: ArkMeasureReport, context?: ArkMeasureContext) {
+export function arkMeasureRow(report: ArkMeasureReport, context?: ArkMeasureContext, withGpu = true) {
     const {props} = report;
     return {
         ...(context ? {visitor_id: report.visitorId ?? null, device: context.device, internal: context.internal} : {}),
@@ -235,6 +251,8 @@ export function arkMeasureRow(report: ArkMeasureReport, context?: ArkMeasureCont
         ...(props.detail ? {detail: props.detail} : {}),
         // (Only `ark_world_data` carries these: before migration 20261205120000 only it fails to write.)
         ...(report.event === "ark_world_data" ? {math: props.math ?? null, platform: context?.platform ?? null} : {}),
+        // (Only `ark_open` carries it: before migration 20261206120000 its opens are written without it, `withGpu` false.)
+        ...(withGpu && props.gpu ? {gpu: props.gpu} : {}),
         signed_in: report.signedIn
     };
 }

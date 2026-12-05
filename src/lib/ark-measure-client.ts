@@ -9,7 +9,7 @@
  */
 
 import {trackEvent} from "@/lib/analytics";
-import {arkMeasureProps, type ArkMeasureEvent, type ArkMeasureProps, type ArkSource} from "@/lib/ark-measure";
+import {arkGpuOf, arkMeasureProps, type ArkGpu, type ArkMeasureEvent, type ArkMeasureProps, type ArkSource} from "@/lib/ark-measure";
 
 export const ARK_EVENTS_ENDPOINT = "/api/ark-events";
 const ARRIVAL_SEEN_ENDPOINT = "/api/ark/seen";
@@ -62,6 +62,29 @@ export function trackArk(event: ArkMeasureEvent, props: ArkMeasureProps = {}) {
     }
 }
 
+let gpu: ArkGpu | null = null;
+/**
+ * What this browser can draw the Ark with (once a page): WebGPU when it offers `navigator.gpu`, else WebGL2 when a
+ * context can be made (then let go), else neither. Undefined when it cannot be told.
+ */
+export function arkGpu(): ArkGpu | undefined {
+    if (!inBrowser()) return undefined;
+    if (gpu) return gpu;
+    try {
+        const webGpu = Boolean((navigator as Navigator & {gpu?: unknown}).gpu);
+        let webGl2 = false;
+        if (!webGpu) {
+            const context = document.createElement("canvas").getContext("webgl2");
+            webGl2 = Boolean(context);
+            context?.getExtension("WEBGL_lose_context")?.loseContext();
+        }
+        gpu = arkGpuOf(webGpu, webGl2);
+        return gpu;
+    } catch {
+        return undefined;
+    }
+}
+
 /**
  * One visit to an Ark surface: `ark_open` now, and `ark_session_seconds`
  * (the time it was on screen, the tab in front) once, when it closes or the
@@ -69,7 +92,7 @@ export function trackArk(event: ArkMeasureEvent, props: ArkMeasureProps = {}) {
  */
 export function startArkSession(source: ArkSource): () => void {
     if (!inBrowser()) return () => undefined;
-    trackArk("ark_open", {source});
+    trackArk("ark_open", {source, gpu: arkGpu()});
     let shownMs = 0;
     let since: number | null = document.visibilityState === "visible" ? performance.now() : null;
     let ended = false;

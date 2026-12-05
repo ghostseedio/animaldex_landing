@@ -28,11 +28,13 @@ export type ArkMeasureWriteResult = {recorded: boolean; reason?: "off" | "log" |
 let missingTableLogged = false;
 /** Set once a write finds the visitor columns missing (before landing migration 20261126120000); later writes skip them. */
 let visitorColumnsMissing = false;
+/** No `gpu` column yet (landing migration 20261206120000 not applied): opens written without it. */
+let gpuColumnMissing = false;
 
 export async function recordArkMeasureEvent(report: ArkMeasureReport, context?: ArkMeasureContext): Promise<ArkMeasureWriteResult> {
     const mode = arkMeasureRecording();
     if (mode === "off") return {recorded: false, reason: "off"};
-    const row = arkMeasureRow(report, visitorColumnsMissing ? undefined : context);
+    const row = arkMeasureRow(report, visitorColumnsMissing ? undefined : context, !gpuColumnMissing);
     if (mode === "log") {
         console.info("[ark-measure] not written outside production", row);
         return {recorded: false, reason: "log"};
@@ -49,6 +51,13 @@ export async function recordArkMeasureEvent(report: ArkMeasureReport, context?: 
         });
         if (response.ok) return {recorded: true};
         const text = await response.text().catch(() => "");
+        // (An open's `gpu` before landing migration 20261206120000: the open written without it, not lost. Before the
+        // visitor columns' check below, which any PGRST204 would set off.)
+        if ("gpu" in row && !gpuColumnMissing && /PGRST204/.test(text) && /'gpu'|"gpu"|\bgpu\b/.test(text)) {
+            gpuColumnMissing = true;
+            console.warn("[ark-measure] gpu column missing: apply landing migration 20261206120000");
+            return recordArkMeasureEvent(report, context);
+        }
         // PGRST204: a column the table does not have. Write the older row rather than lose the event.
         // (Not for `ark_world_data`: its own columns, `math` and `platform`, are missing before landing migration
         // 20261205120000, and only its rows fail then.)
