@@ -84,35 +84,6 @@ export function fixAttributeUpload(utils: Utils) {
     };
 }
 
-/**
- * r170 keys an object's build (`RenderObject.getMaterialCacheKey`) on its material and geometry, and an instanced mesh's
- * on its own id only while it draws more than one: meshes drawing none or one with the same material shared one build
- * (its instance lists the first one's), and a mesh given new lists kept the build on its old ones. An instanced mesh's
- * key is its own and its lists' (`instance-lists.ts` asks for the build again when they change).
- */
-const listIds = new WeakMap<object, number>();
-let nextListId = 1;
-const listId = (list: object | null | undefined) => {
-    if (!list) return 0;
-    let id = listIds.get(list);
-    if (id === undefined) listIds.set(list, (id = nextListId++));
-    return id;
-};
-let keysFixed = false;
-export function fixInstancedKeys(renderObject: object) {
-    if (keysFixed) return;
-    keysFixed = true;
-    const proto = Object.getPrototypeOf(renderObject) as {getMaterialCacheKey: (this: KeyedObject) => unknown};
-    const key = proto.getMaterialCacheKey;
-    proto.getMaterialCacheKey = function (this: KeyedObject) {
-        const base = key.call(this);
-        const o = this.object;
-        if (!o.isInstancedMesh) return base;
-        return `${base}|${o.uuid}:${listId(o.instanceMatrix)}:${listId(o.instanceColor)}`;
-    };
-}
-type KeyedObject = {object: {isInstancedMesh?: boolean; uuid: string; instanceMatrix?: object | null; instanceColor?: object | null}};
-
 /** Set while a batch without an index is drawn: the pass's `drawIndexed` is a plain `draw` meanwhile. */
 let unindexedBatch = false;
 let encoderFixed = false;
@@ -142,11 +113,10 @@ export function fixUnindexedBatches(backend: DrawBackend) {
     };
 }
 
-/** Either backend's draw: instanced builds keyed on their lists, an instanced mesh drawing none left out. */
+/** Either backend's draw: an instanced mesh drawing none left out (its build shared, its lists bound: `instance-lists.ts`). */
 function fixDraws(backend: DrawBackend) {
     const draw = backend.draw;
     backend.draw = function (this: DrawBackend, renderObject: RenderObjectLike, info: unknown) {
-        fixInstancedKeys(renderObject);
         // (r170 draws one of an instanced mesh's none, `count > 1 ? count : 1`: WebGL draws none.)
         if (renderObject.object.isInstancedMesh && renderObject.object.count === 0) return;
         return draw.call(this, renderObject, info);

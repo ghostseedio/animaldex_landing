@@ -5,7 +5,8 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {fixAttributeUpload, fixInstancedKeys} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import "./ark-webgpu-test-globals";
+import {fixAttributeUpload} from "@/ark-scene/gpu/webgpu/backend-fixes";
 
 type Write = {offset: number; bytes: number[]};
 function fakeUtils() {
@@ -94,28 +95,79 @@ test("a 16-bit list put in place of the 32-bit copy is made anew (r170 keeps the
     assert.deepEqual(writes.map((w) => [w.offset, w.bytes.length]), [[0, 12]]);
 });
 
-test("an instanced mesh's build is keyed on itself and its lists: none shared, new lists a new key; other objects as three keys them", () => {
+test("instanced meshes share one build (keyed instanced, with colours or not) and each binds its own lists as drawn", async () => {
+    const {fixInstanceSlots, instanceColumn, instanceColour} = await import("@/ark-scene/gpu/webgpu/instance-lists");
+    const {InstancedBufferAttribute} = await import("three/webgpu");
+    type Attr = {isInterleavedBufferAttribute?: boolean; data?: {array: unknown; version: number}; offset?: number};
+    const stock: Record<string, unknown> = {id: 1, isNodeMaterial: true, colorNode: null};
+    const column = (k: 0 | 1 | 2 | 3) => ({name: `nodeAttribute${k}`, node: instanceColumn(k) as unknown as object});
+    const nodeAttributes = [{name: "position", node: null}, column(0), column(1), column(2), column(3), {name: "colour", node: instanceColour() as unknown as object}];
     class RenderObject {
-        constructor(public object: Record<string, unknown>) {}
-        getMaterialCacheKey() {
-            return 42;
+        attributes: Attr[] | null = null;
+        vertexBuffers: unknown[] | null = null;
+        initialCacheKey: unknown;
+        geometry = {getAttribute: (name: string) => (name === "position" ? ({name} as Attr) : undefined)};
+        constructor(
+            public object: Record<string, unknown>,
+            public material: Record<string, unknown> = stock
+        ) {
+            this.initialCacheKey = this.getCacheKey();
+        }
+        getMaterialCacheKey(): unknown {
+            // (As r170: an instanced mesh past one instance keyed on its uuid.)
+            return `m${(this.object.count as number) > 1 ? this.object.uuid : ""}`;
+        }
+        getCacheKey() {
+            return String(this.getMaterialCacheKey());
+        }
+        getNodeBuilderState() {
+            return {nodeAttributes};
+        }
+        getAttributes(): Attr[] {
+            throw new Error("replaced");
         }
     }
-    const matrices = {}, colours = {};
-    const mesh = {isInstancedMesh: true, uuid: "m1", instanceMatrix: matrices, instanceColor: null as object | null};
-    const other = {isInstancedMesh: true, uuid: "m2", instanceMatrix: {}, instanceColor: null};
-    const plain = {uuid: "p"};
-    fixInstancedKeys(new RenderObject(mesh));
-    const key = (o: Record<string, unknown>) => new RenderObject(o).getMaterialCacheKey() as unknown;
-    const first = key(mesh);
-    assert.equal(key(mesh), first);
-    assert.notEqual(key(other), first);
-    assert.equal(key(plain), 42);
-    mesh.instanceColor = colours;
-    const coloured = key(mesh);
-    assert.notEqual(coloured, first);
-    mesh.instanceMatrix = {};
-    assert.notEqual(key(mesh), coloured);
+    class RenderObjects {
+        createRenderObject(object: Record<string, unknown>, material?: Record<string, unknown>) {
+            return new RenderObject(object, material);
+        }
+    }
+    const objects = new RenderObjects();
+    fixInstanceSlots(objects);
+    const list = (n: number) => new InstancedBufferAttribute(new Float32Array(16 * n), 16);
+    const a = {isInstancedMesh: true, uuid: "a", count: 40, instanceMatrix: list(40), instanceColor: null as object | null};
+    const b = {isInstancedMesh: true, uuid: "b", count: 900, instanceMatrix: list(900), instanceColor: null};
+    const plain = {uuid: "p", count: 1};
+    const ra = objects.createRenderObject(a), rb = objects.createRenderObject(b), rp = objects.createRenderObject(plain);
+    assert.equal(ra.initialCacheKey, rb.initialCacheKey, "one build for both");
+    assert.notEqual(ra.initialCacheKey, rp.initialCacheKey, "instanced or not: two builds");
+    assert.equal(ra.getMaterialCacheKey(), "m|i");
+    assert.equal(a.count, 40, "its count kept");
+    // A material with nodes or a key of its own (a port's graph may hold its own values): its build is its own.
+    const portedA = {id: 7, isNodeMaterial: true, colorNode: {}}, portedB = {id: 8, isNodeMaterial: true, customProgramCacheKey: () => "ark-x"};
+    const keyOf = (o: Record<string, unknown>, m: Record<string, unknown>) => objects.createRenderObject(o, m).initialCacheKey;
+    assert.notEqual(keyOf(a, portedA), keyOf(b, {...portedA, id: 9}), "two ported materials: two builds");
+    assert.equal(keyOf(a, portedA), keyOf(b, portedA), "one ported material on two meshes: one build");
+    assert.equal(keyOf(plain, portedB), "m|m8");
+    const sharing = (id: number) => ({id, isNodeMaterial: true, colorNode: {}, userData: {arkSharedBuild: true}});
+    assert.equal(keyOf(a, sharing(10)), keyOf(b, sharing(11)), "a port that reads each material per draw: shared");
+    a.instanceColor = new InstancedBufferAttribute(new Float32Array(120), 3);
+    assert.equal(ra.getMaterialCacheKey(), "m|ic", "with colours: another build");
+    // Each binds its own matrices (four per-instance views of one buffer) and colours.
+    const got = ra.getAttributes();
+    assert.equal(got.length, 6);
+    assert.deepEqual(got.slice(1, 5).map((v) => [v.data?.array === a.instanceMatrix.array, v.offset]), [[true, 0], [true, 4], [true, 8], [true, 12]]);
+    assert.equal(got[5], a.instanceColor);
+    assert.equal(ra.vertexBuffers?.length, 3, "position, the matrices' buffer, the colours");
+    assert.equal(rb.getAttributes()[1].data?.array, b.instanceMatrix.array);
+    // Moved: the views' buffer follows the list's version; new lists: bound anew.
+    a.instanceMatrix.needsUpdate = true;
+    assert.equal(ra.getAttributes()[1].data?.version, a.instanceMatrix.version);
+    assert.equal(ra.getAttributes(), got, "the same lists: the same attributes");
+    a.instanceMatrix = list(80);
+    const regrown = ra.getAttributes();
+    assert.notEqual(regrown, got);
+    assert.equal(regrown[1].data?.array, a.instanceMatrix.array);
 });
 
 test("geometries: an attribute let go since is made again at the same draw number; a disposed geometry set up afresh", async () => {

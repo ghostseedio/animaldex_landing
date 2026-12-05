@@ -4,6 +4,7 @@
  */
 import "@/ark-scene/gpu/webgpu/core";
 import "@/ark-scene/gpu/webgpu/post-chain";
+import "@/ark-scene/gpu/webgpu/warm";
 import "@/ark-scene/gpu/webgpu/shadows";
 import "@/ark-scene/gpu/webgpu/ports/look/register";
 import "@/ark-scene/gpu/webgpu/ports/calls/register";

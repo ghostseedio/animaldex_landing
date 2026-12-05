@@ -4,7 +4,7 @@
  * (`instance-lists.ts`), and a render that throws gives its target back.
  */
 import {WebGPURenderer} from "three/webgpu";
-import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
+import {checkInstanceLists, fixInstanceSlots} from "@/ark-scene/gpu/webgpu/instance-lists";
 import {fixBackend, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
 import {drawPendingPmrem} from "@/ark-scene/gpu/webgpu/core";
 
@@ -18,6 +18,22 @@ export class ArkWebGPURenderer extends WebGPURenderer {
 
     private arkDepth = 0;
 
+    /** Its render objects as the scene needs them before any is made (a warm-up's `compileAsync` makes them, not `render`). */
+    private arkFixObjects() {
+        const objects = (this as unknown as {_objects?: object})._objects;
+        if (objects) {
+            fixRenderObjects(objects as never);
+            fixInstanceSlots(objects);
+        }
+    }
+
+    init() {
+        return super.init().then((renderer) => {
+            this.arkFixObjects();
+            return renderer;
+        });
+    }
+
     render(scene: Parameters<WebGPURenderer["render"]>[0], camera: Parameters<WebGPURenderer["render"]>[1]) {
         // (A frame's own render, not one inside it (a shadow's): the instanced meshes' lists looked at, `instance-lists.ts`.)
         if (this.arkDepth === 0) {
@@ -26,8 +42,7 @@ export class ArkWebGPURenderer extends WebGPURenderer {
             // (Made at `init`: its attributes' lifetime, `fixGeometries`.)
             const geometries = (this as unknown as {_geometries?: object})._geometries;
             if (geometries) fixGeometries(geometries as never);
-            const objects = (this as unknown as {_objects?: object})._objects;
-            if (objects) fixRenderObjects(objects as never);
+            this.arkFixObjects();
             checkInstanceLists();
             // (The PMREMs asked for before init, drawn before this render can sample them: `core.ts`.)
             drawPendingPmrem(this);

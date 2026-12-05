@@ -9,9 +9,10 @@
  * - `quadsFor`: a point cloud as instanced quads over the very arrays the CPU writes (WebGPU points are one pixel
  *   wide), as LOOK's `points.ts`.
  */
-import {Fn, cameraProjectionMatrix, attribute, instancedBufferAttribute, reference, screenSize, vec4} from "three/tsl";
+import {Fn, cameraProjectionMatrix, attribute, reference, screenSize, vec4} from "three/tsl";
+import {instanceColumn} from "@/ark-scene/gpu/webgpu/instance-lists";
 import {
-    BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, Mesh, MeshBasicNodeMaterial, type InstancedMesh, type Node,
+    BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, type InstancedMesh, type Node,
     type Object3D, type Points, type ShaderMaterial, type ShaderNodeObject
 } from "three/webgpu";
 
@@ -50,26 +51,11 @@ export function standIn(source: ShaderMaterial): CallsStandIn {
     return m;
 }
 
-const origins = new WeakMap<object, InstancedInterleavedBuffer>();
-
-/** The drawn instance's place (object space), from the mesh's list as the material is built. */
+/** The drawn instance's place (object space): the shared instance slots (`instance-lists.ts`, the drawn mesh's own list). */
 export const instanceOrigin = Fn((builder: {object: Object3D}) => {
     const mesh = builder.object as InstancedMesh;
     if (!mesh?.isInstancedMesh) return vec4(0, 0, 0, 1);
-    const list = mesh.instanceMatrix;
-    let buffer = origins.get(list);
-    if (!buffer) {
-        buffer = new InstancedInterleavedBuffer(list.array as Float32Array, 16, 1);
-        origins.set(list, buffer);
-    }
-    const value = instancedBufferAttribute(buffer, "vec4", 16, 12);
-    // (Sent again when the instances move: the list's version, as three's own InstanceNode.)
-    value.onObjectUpdate((frame: {object: Object3D | null}) => {
-        const m = frame.object as InstancedMesh | null;
-        const b = m && origins.get(m.instanceMatrix);
-        if (m && b && b.version !== m.instanceMatrix.version) b.version = m.instanceMatrix.version;
-    });
-    return value;
+    return instanceColumn(3);
 }) as unknown as () => N;
 
 /**

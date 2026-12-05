@@ -16,6 +16,8 @@
 
 import {BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Scene, WebGLRenderTarget, type Camera, type Material, type Object3D, type WebGLRenderer} from "three";
 
+import {gpuService, type NodeWarm} from "@/ark-scene/gpu/ports";
+
 type Sighting = {distance: number; visible: boolean; frame: number};
 
 /** Seen within this many frames counts as seen now. */
@@ -98,14 +100,15 @@ export function warmShaders(renderer: WebGLRenderer, scene: Object3D, camera: Ca
             resolve(how);
         };
         const timer = setTimeout(() => finish("timeout"), timeoutMs);
-        // WEBGPU: the node renderer's own parallel compile (its pipelines made off the frame), awaited.
+        // WEBGPU: the node renderer's own parallel compile (its pipelines made off the frame), awaited, on the render
+        // objects the frame draws (`gpu/webgpu/warm.ts`: not r170's own keys for a part of the scene, all made again).
         if (process.env.ARK_GPU === "webgpu") {
-            const nodes = renderer as unknown as {compileAsync?: (scene: Object3D, camera: Camera, target?: Object3D | null) => Promise<unknown>};
-            if (typeof nodes.compileAsync !== "function") {
+            const warm = gpuService<NodeWarm>("core:warm");
+            if (!warm) {
                 finish("failed");
                 return;
             }
-            nodes.compileAsync(scene, camera, lightsFrom).then(() => finish("ready"), () => finish("failed"));
+            warm(renderer, scene, camera, lightsFrom).then(() => finish("ready"), () => finish("failed"));
             return;
         }
         try {

@@ -1,55 +1,183 @@
 /**
- * WEBGPU: an instanced mesh's lists as three r170's node renderer reads them (`InstanceNode`, made anew at each build of
- * the mesh's material).
+ * WEBGPU: an instanced mesh's lists as three r170's node renderer reads them (`InstanceNode`), one build shared by every
+ * instanced mesh of a material.
  *
- * - The matrices are a uniform array of the mesh's `count` when it was built (at most 1000), else a vertex list. The
- *   scene builds its meshes empty or nearly and fills them after: a uniform array of the count then (the instances past
- *   it read its last), or one over a binding's 64 KB (every draw of the frame thrown away); on the WebGL2 backend one
- *   over its 16 KB uniform block (the program refused). Built for the whole list, a uniform array where it fits.
- * - It keeps the arrays it was built with. The scene gives a mesh new lists when they grow (`marks.ts`, `meal-traces.ts`,
- *   `herd-specks.ts`, the tongues, the reef) or its colours after (`setColorAt` makes them): the old buffer drawn past its
- *   end (the frame's command buffer thrown away), or no colours. A mesh whose lists are other than it was built with has
- *   its material built again before the next frame (`checkInstanceLists`, the renderer's `render`).
+ * r170 builds each instanced mesh's material on its own (its render object's key takes the mesh's uuid) and bakes the
+ * mesh into it: the matrices as a uniform array of its count (each count its own shader), else its own vertex buffer,
+ * its colours its own. The first view built ~1,100 materials (961 used by one mesh each) and made ~1,000 pipelines (PERF,
+ * 12-05: 55 s of an 82 s first view in the node builds). Here the build reads four per-instance vec4 slots and a colour
+ * slot (`instanceColumn`, `instanceColour`: one node each, shared by every build), and each render object binds them to
+ * its own mesh's lists as it is drawn (`fixInstanceSlots`: the slots' attributes looked up per object, as a geometry's
+ * attributes are): the key drops the uuid and takes "instanced, with or without colours" instead.
+ *
+ * The scene gives a mesh new lists when they grow (`marks.ts`, `meal-traces.ts`, `herd-specks.ts`, the tongues, the
+ * reef) or colours after (`setColorAt` makes them): the slots follow the mesh's current lists at each draw (the
+ * matrices' interleaved views made anew, their version kept in step), and a mesh that gains or loses colours has its
+ * material built again (`checkInstanceLists`, the renderer's `render`: the build differs).
  */
-import {InstanceNode} from "three/webgpu";
+import {InstanceNode, InstancedBufferAttribute, InstancedInterleavedBuffer, InterleavedBufferAttribute, type BufferAttribute, type InstancedMesh, type Node} from "three/webgpu";
+import {instancedBufferAttribute, mat4, normalLocal, positionLocal, transformNormal, varyingProperty, type ShaderNodeObject} from "three/tsl";
 
-type ListMesh = {count: number; instanceMatrix: {count: number} | null; instanceColor: object | null; material: {needsUpdate: boolean} | Array<{needsUpdate: boolean}>};
+type N = ShaderNodeObject<Node>;
+const COLOUR = 4;
 
-const built = new WeakMap<ListMesh, {matrix: object | null; color: object | null}>();
-let meshes: Array<WeakRef<ListMesh>> = [];
+/** The slot nodes: built once against stand-in lists, bound per object (`fixInstanceSlots`). */
+const standIn = new InstancedInterleavedBuffer(new Float32Array(16), 16, 1);
+const standInColour = new InstancedBufferAttribute(new Float32Array(3), 3);
+const slotted = <T>(node: T, slot: number): T => {
+    (node as {arkSlot?: number}).arkSlot = slot;
+    return node;
+};
+const columns = [0, 1, 2, 3].map((k) => slotted(instancedBufferAttribute(standIn as never, "vec4", 16, k * 4) as unknown as N, k));
+const colour = slotted(instancedBufferAttribute(standInColour as never, "vec3") as unknown as N, COLOUR);
 
-type BackendOwner = {backend: {isWebGLBackend?: boolean; gl?: WebGL2RenderingContext; device?: {limits: {maxUniformBufferBindingSize: number}} | null}};
-const blockMatrices = new WeakMap<object, number>();
-/** How many 4×4 matrices one uniform block holds on the renderer's backend (at most r170's 1000). */
-function matricesInBlock(renderer: BackendOwner): number {
-    const backend = renderer.backend;
-    let n = blockMatrices.get(backend);
-    if (n === undefined) {
-        const bytes = backend.isWebGLBackend && backend.gl ? (backend.gl.getParameter(backend.gl.MAX_UNIFORM_BLOCK_SIZE) as number) : (backend.device?.limits.maxUniformBufferBindingSize ?? 65536);
-        n = Math.min(1000, Math.floor(bytes / 64));
-        blockMatrices.set(backend, n);
+/** Column `k` of the drawn instance's matrix (0–2 its axes, scaled; 3 where it stands), object space. */
+export const instanceColumn = (k: 0 | 1 | 2 | 3): N => columns[k];
+/** The drawn instance's colour (the mesh's instanceColor). */
+export const instanceColour = (): N => colour;
+
+type Lists = {matrix: BufferAttribute; array: ArrayLike<number>; buffer: InstancedInterleavedBuffer; views: InterleavedBufferAttribute[]};
+const lists = new WeakMap<object, Lists>();
+/** The mesh's matrices as four per-instance vec4 views, kept on its current list and in step with its version. */
+function listsOf(mesh: InstancedMesh): Lists {
+    const matrix = mesh.instanceMatrix;
+    let made = lists.get(mesh);
+    if (!made || made.matrix !== matrix || made.array !== matrix.array) {
+        const buffer = new InstancedInterleavedBuffer(matrix.array as Float32Array, 16, 1);
+        buffer.setUsage(matrix.usage);
+        const views = [0, 1, 2, 3].map((k) => {
+            const view = new InterleavedBufferAttribute(buffer, 4, k * 4);
+            // (Stepped per instance, as r170's BufferAttributeNode marks its own.)
+            (view as unknown as {isInstancedBufferAttribute: boolean}).isInstancedBufferAttribute = true;
+            return view;
+        });
+        made = {matrix, array: matrix.array, buffer, views};
+        lists.set(mesh, made);
     }
-    return n;
+    if (made.buffer.version !== matrix.version) made.buffer.version = matrix.version;
+    return made;
 }
 
-const instanceSetup = InstanceNode.prototype.setup;
+InstanceNode.prototype.setup = function (this: InstanceNode & {instanceMesh: InstancedMesh}, builder) {
+    const matrix = mat4(columns[0], columns[1], columns[2], columns[3]);
+    positionLocal.assign(matrix.mul(positionLocal).xyz);
+    if ((builder as unknown as {hasGeometryAttribute: (name: string) => boolean}).hasGeometryAttribute("normal")) normalLocal.assign(transformNormal(normalLocal, matrix));
+    if (this.instanceMesh.instanceColor) varyingProperty("vec3", "vInstanceColor").assign(colour);
+};
+// (Nothing to keep in step on the node: the lists are the mesh's, each draw's.)
+InstanceNode.prototype.update = function () {};
+
+type NodeAttribute = {name: string; node?: {attribute?: BufferAttribute | InterleavedBufferAttribute | null; arkSlot?: number} | null};
+type RenderObjectShape = {
+    object: InstancedMesh & {isInstancedMesh?: boolean};
+    material: Record<string, unknown> & {id: number; isNodeMaterial?: boolean};
+    geometry: {getAttribute: (name: string) => BufferAttribute | InterleavedBufferAttribute | undefined};
+    attributes: Array<BufferAttribute | InterleavedBufferAttribute> | null;
+    vertexBuffers: unknown[] | null;
+    staticVao?: unknown;
+    initialCacheKey: string | number;
+    arkLists?: Lists | null;
+    arkColour?: BufferAttribute | null;
+    getNodeBuilderState: () => {nodeAttributes: NodeAttribute[]};
+    getMaterialCacheKey: () => string | number;
+    getAttributes: () => Array<BufferAttribute | InterleavedBufferAttribute>;
+    getCacheKey: () => string | number;
+};
+
+/**
+ * Whether a material's build is its own (shared only by the meshes drawing that material): one with nodes of its own or
+ * a key of its own. The Ark keeps its looks' WebGL keys (`customProgramCacheKey`, one string for every tree, rock or
+ * animal material of a kind), and a port's graph may take the building material's own values as it is built
+ * (`uniform(builder.material.color)`, its options as uniforms): another material on that build drew with the first's.
+ * A stock node material (its values read per draw, `materialReference`) is shared by its key alone, as three shares it,
+ * and so is a port's that reads them per draw and says so (`userData.arkSharedBuild`).
+ */
+function ownBuild(material: Record<string, unknown> & {isNodeMaterial?: boolean; userData?: {arkSharedBuild?: boolean}}): boolean {
+    // (Asked when a render object is keyed, not each frame: a port's nodes may be set after the material is made.)
+    // A port whose graph reads every material's values as each is drawn (`onObjectUpdate(({material}) => ...)`,
+    // `materialReference`) says so: `material.userData.arkSharedBuild = true`, its build shared by its key.
+    if (material.userData?.arkSharedBuild) return false;
+    return Boolean(material.isNodeMaterial) && (Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey") || Object.keys(material).some((key) => key.endsWith("Node") && material[key] != null));
+}
+
+function fixRenderObjectClass(proto: RenderObjectShape) {
+    const materialKey = proto.getMaterialCacheKey;
+    proto.getMaterialCacheKey = function (this: RenderObjectShape) {
+        const object = this.object;
+        const own = ownBuild(this.material) ? `|m${this.material.id}` : "";
+        if (!object.isInstancedMesh) return `${materialKey.call(this)}${own}`;
+        // (r170 adds the mesh's uuid past one instance: left out, the build shared; instanced, with colours or not, instead.)
+        const count = object.count;
+        object.count = 1;
+        try {
+            return `${materialKey.call(this)}|i${object.instanceColor ? "c" : ""}${own}`;
+        } finally {
+            object.count = count;
+        }
+    };
+    proto.getAttributes = function (this: RenderObjectShape) {
+        const object = this.object;
+        const mine = object.isInstancedMesh ? listsOf(object) : null;
+        const myColour = (object.isInstancedMesh && object.instanceColor) || null;
+        if (this.attributes !== null && (this.arkLists ?? null) === mine && (this.arkColour ?? null) === myColour) return this.attributes;
+        const attributes: Array<BufferAttribute | InterleavedBufferAttribute> = [];
+        const buffers = new Set<unknown>();
+        for (const nodeAttribute of this.getNodeBuilderState().nodeAttributes) {
+            const slot = nodeAttribute.node?.arkSlot;
+            const attribute =
+                slot !== undefined && mine
+                    ? slot === COLOUR
+                        ? (myColour ?? standInColour)
+                        : mine.views[slot]
+                    : nodeAttribute.node && nodeAttribute.node.attribute
+                      ? nodeAttribute.node.attribute
+                      : this.geometry.getAttribute(nodeAttribute.name);
+            if (attribute === undefined) continue;
+            attributes.push(attribute);
+            buffers.add((attribute as InterleavedBufferAttribute).isInterleavedBufferAttribute ? (attribute as InterleavedBufferAttribute).data : attribute);
+        }
+        this.attributes = attributes;
+        this.vertexBuffers = Array.from(buffers);
+        this.arkLists = mine;
+        this.arkColour = myColour;
+        // (The WebGL2 backend's vertex array was made for the old lists.)
+        this.staticVao = undefined;
+        return attributes;
+    };
+}
+
+type RenderObjectsLike = {arkSlots?: boolean; createRenderObject: (...args: unknown[]) => RenderObjectShape};
+/** Before the renderer's first frame: its render objects bind the slots per object (above). */
+export function fixInstanceSlots(objects: object) {
+    const proto = Object.getPrototypeOf(objects) as RenderObjectsLike;
+    if (proto.arkSlots) return;
+    proto.arkSlots = true;
+    const create = proto.createRenderObject;
+    let fixed = false;
+    proto.createRenderObject = function (this: RenderObjectsLike, ...args: unknown[]) {
+        const renderObject = create.apply(this, args);
+        if (!fixed) {
+            fixed = true;
+            fixRenderObjectClass(Object.getPrototypeOf(renderObject) as RenderObjectShape);
+            // (The first one was keyed before: keyed again.)
+            renderObject.initialCacheKey = renderObject.getCacheKey();
+        }
+        return renderObject;
+    };
+}
+
+type ListMesh = {instanceColor: object | null; material: {needsUpdate: boolean} | Array<{needsUpdate: boolean}>};
+const built = new WeakMap<ListMesh, boolean>();
+let meshes: Array<WeakRef<ListMesh>> = [];
+const setup = InstanceNode.prototype.setup;
 InstanceNode.prototype.setup = function (this: InstanceNode & {instanceMesh: ListMesh}, builder) {
     const mesh = this.instanceMesh;
     if (!built.has(mesh)) meshes.push(new WeakRef(mesh));
-    built.set(mesh, {matrix: mesh.instanceMatrix, color: mesh.instanceColor});
-    const count = mesh.count;
-    // (Its uniform array for the whole list where that fits the backend's uniform block (WebGPU 64 KB: 1000, r170's own
-    // line; the WebGL2 backend's often 16 KB: 256), else the vertex list (r170 takes that past 1000).)
-    const capacity = Math.max(mesh.instanceMatrix?.count ?? count, 1);
-    mesh.count = capacity <= matricesInBlock((builder as unknown as {renderer: BackendOwner}).renderer) ? capacity : 1001;
-    try {
-        return instanceSetup.call(this, builder);
-    } finally {
-        mesh.count = count;
-    }
+    built.set(mesh, Boolean(mesh.instanceColor));
+    return setup.call(this, builder);
 };
 
-/** Before a frame: every instanced mesh given other lists since its material was built has it built again. */
+/** Before a frame: every instanced mesh that gained or lost colours since its material was built has it built again. */
 export function checkInstanceLists() {
     let gone = 0;
     for (const ref of meshes) {
@@ -58,9 +186,9 @@ export function checkInstanceLists() {
             gone++;
             continue;
         }
-        const was = built.get(mesh);
-        if (!was || (was.matrix === mesh.instanceMatrix && was.color === mesh.instanceColor)) continue;
-        built.set(mesh, {matrix: mesh.instanceMatrix, color: mesh.instanceColor});
+        const had = built.get(mesh);
+        if (had === undefined || had === Boolean(mesh.instanceColor)) continue;
+        built.set(mesh, Boolean(mesh.instanceColor));
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.needsUpdate = true;
     }
     if (gone > 64) meshes = meshes.filter((ref) => ref.deref());

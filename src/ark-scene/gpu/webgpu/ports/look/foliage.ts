@@ -17,11 +17,12 @@
 import {
     Fn, abs, atan2, attribute, cameraViewMatrix, cos, diffuseColor, dot, faceDirection, float, fract, materialColor, max, mix,
     normalView, positionWorld, normalize, positionGeometry, positionView, pow, select, sin, smoothstep, transformedNormalView,
-    varying, vec2, vec3, vec4, instancedBufferAttribute
+    varying, vec2, vec3, vec4
 } from "three/tsl";
-import {InstancedInterleavedBuffer, type InstancedMesh, type MeshStandardNodeMaterial, type Object3D} from "three/webgpu";
+import {type InstancedMesh, type MeshStandardNodeMaterial, type Object3D} from "three/webgpu";
 import {arkDaylight, arkTime, sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
 import {arkNoise} from "@/ark-scene/gpu/webgpu/noise";
+import {instanceColumn} from "@/ark-scene/gpu/webgpu/instance-lists";
 
 /** The GLSL patch's time window (`jungle-render.ts` WINDOW, s): the sway's periods divide it. */
 const WINDOW = 600;
@@ -30,25 +31,14 @@ const W330 = (2 * Math.PI * 330) / WINDOW;
 const W110 = (2 * Math.PI * 110) / WINDOW;
 
 /**
- * One column of each of a mesh's instance matrices (0–2 its axes, scaled; 3 where it stands), per instance, kept in step
- * with the matrices. A node graph has no instanceMatrix[n]: the mesh's own instanceMatrix array is read again as an
- * interleaved per-instance buffer (one per mesh, shared by the columns).
+ * One column of each of a mesh's instance matrices (0–2 its axes, scaled; 3 where it stands), per instance: the shared
+ * instance slots (`instance-lists.ts`, bound to the drawn mesh's own list); not instanced, the identity's column.
  */
-const buffers = new WeakMap<Object3D, InstancedInterleavedBuffer>();
 type Vec4Node = ReturnType<typeof vec4>;
 export const instanceColumnOf = (column: 0 | 1 | 2 | 3) => Fn((builder: {object: Object3D}) => {
     const object = builder.object as InstancedMesh;
     if (!object?.isInstancedMesh) return column === 3 ? vec4(0, 0, 0, 1) : vec4(column === 0 ? 1 : 0, column === 1 ? 1 : 0, column === 2 ? 1 : 0, 0);
-    const buffer = buffers.get(object) ?? new InstancedInterleavedBuffer(object.instanceMatrix.array as Float32Array, 16, 1);
-    buffers.set(object, buffer);
-    const value = instancedBufferAttribute(buffer, "vec4", 16, column * 4);
-    // (Re-uploaded when the instances move: the instanceMatrix's version, as three's own InstanceNode.)
-    value.onObjectUpdate((frame) => {
-        const mesh = frame.object as InstancedMesh | null;
-        const b = mesh && buffers.get(mesh);
-        if (mesh && b && b.version !== mesh.instanceMatrix.version) b.version = mesh.instanceMatrix.version;
-    });
-    return value;
+    return instanceColumn(column);
 }) as unknown as () => Vec4Node;
 
 /** Where each of a mesh's instances stands (its matrix's last column). */

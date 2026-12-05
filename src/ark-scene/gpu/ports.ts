@@ -66,6 +66,8 @@ export type NodePostChain = {
     dispose(): void;
 };
 export type NodePostFactory = (renderer: unknown, scene: unknown, camera: unknown) => NodePostChain;
+/** The node build's warm-up of `root` (`gpu/webgpu/warm.ts`): made on the render objects the frame draws (`world`, its scene). */
+export type NodeWarm = (renderer: unknown, root: unknown, camera: unknown, world: unknown) => Promise<unknown>;
 
 /** Which ports are registered (the parity page lists what is still drawn stock). */
 export function gpuPortNames(): string[] {

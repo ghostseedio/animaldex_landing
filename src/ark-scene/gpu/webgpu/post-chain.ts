@@ -10,7 +10,7 @@
  * carry the hour's balance on every tier. Not yet: GTAO (high), the light shafts (high), the photo filter and depth of
  * field (photo mode).
  */
-import {PostProcessing, type Camera, type Scene, type WebGPURenderer} from "three/webgpu";
+import {DepthStencilFormat, PostProcessing, UnsignedInt248Type, type Camera, type RenderTarget, type Scene, type WebGPURenderer} from "three/webgpu";
 import {Fn, abs, convertToTexture, float, pass, renderOutput, uniform, uv, vec2, vec4, type ShaderNodeObject} from "three/tsl";
 import type {Node, TextureNode} from "three/webgpu";
 import {bloom} from "three/examples/jsm/tsl/display/BloomNode.js";
@@ -45,6 +45,10 @@ function tiltPass(source: T, amount: N, across: boolean): N {
 
 type Disposable = {dispose?: () => void};
 
+/** Each renderer's scene pass target (the warm-up compiles into the target the frame draws the scene into, `warm.ts`). */
+const passTargets = new WeakMap<object, RenderTarget>();
+export const scenePassTarget = (renderer: object): RenderTarget | null => passTargets.get(renderer) ?? null;
+
 class ArkNodePost implements NodePostChain {
     private post: PostProcessing | null = null;
     /** The tier's two outputs (with the tilt-shift and without), built once: a swap is a new output, no new targets. */
@@ -66,8 +70,17 @@ class ArkNodePost implements NodePostChain {
         const post = new PostProcessing(this.renderer);
         // (The output transform is placed by hand: the grade and the anti-aliasing work on the sRGB picture, as WebGL's.)
         post.outputColorTransform = false;
-        const scenePass = pass(this.scene, this.camera);
+        // (With the renderer's stencil (the animals' planar shadows test it, `ports/rig/planar.ts`): r170's pass has a
+        // depth-only texture, and a pipeline testing the stencil on it is invalid (the shadows never drawn on medium/high).)
+        const stencil = (this.renderer as unknown as {stencil?: boolean}).stencil === true;
+        const scenePass = pass(this.scene, this.camera, stencil ? ({stencilBuffer: true} as never) : undefined);
+        if (stencil) {
+            const depth = (scenePass as unknown as {renderTarget: RenderTarget}).renderTarget.depthTexture as unknown as {format: number; type: number};
+            depth.format = DepthStencilFormat;
+            depth.type = UnsignedInt248Type;
+        }
         this.made.push(scenePass as unknown as Disposable);
+        passTargets.set(this.renderer, (scenePass as unknown as {renderTarget: RenderTarget}).renderTarget);
         let colour = node(scenePass.getTextureNode("output"));
         if (tier === "high") {
             const b = bloom(colour, 0.22, 0.55, 0.92);
@@ -113,6 +126,7 @@ class ArkNodePost implements NodePostChain {
     }
 
     dispose() {
+        passTargets.delete(this.renderer);
         for (const made of this.made) made.dispose?.();
         this.made = [];
         this.post = null;

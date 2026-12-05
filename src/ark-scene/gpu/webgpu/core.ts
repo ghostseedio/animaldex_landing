@@ -178,7 +178,8 @@ Object.defineProperty(InstancedBufferGeometry.prototype, "instanceCount", {
  * instead, or fail on its attributes): left out, each counted once (`arkGpuUnported`), until its lane's port takes its place.
  */
 const unported = new Set<string>();
-const renderer = Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: (object: Object3D, material: Material, ...rest: unknown[]) => unknown};
+type ObjectStep = (object: Object3D, material: Material, ...rest: unknown[]) => unknown;
+const renderer = Object.getPrototypeOf(WebGPURenderer.prototype) as {_renderObjectDirect: ObjectStep; _createObjectPipeline: ObjectStep};
 const renderDirect = renderer._renderObjectDirect;
 renderer._renderObjectDirect = function (this: unknown, object: Object3D, material: Material, ...rest: unknown[]) {
     const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
@@ -187,6 +188,13 @@ renderer._renderObjectDirect = function (this: unknown, object: Object3D, materi
         return;
     }
     return renderDirect.call(this, object, material, ...rest);
+};
+// (Nor compiled ahead: `compileAsync` makes each object's pipeline through `_createObjectPipeline`, not the draw.)
+const createPipeline = renderer._createObjectPipeline;
+renderer._createObjectPipeline = function (this: unknown, object: Object3D, material: Material, ...rest: unknown[]) {
+    const m = material as Material & {isShaderMaterial?: boolean; isNodeMaterial?: boolean};
+    if (m.isShaderMaterial && !m.isNodeMaterial) return;
+    return createPipeline.call(this, object, material, ...rest);
 };
 /** The looks the node renderer leaves out (not ported yet), by name. */
 export const arkGpuUnported = (): string[] => Array.from(unported).sort();
