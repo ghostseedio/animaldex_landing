@@ -44,7 +44,7 @@ import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
-import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {landBelow, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
@@ -2210,10 +2210,18 @@ export class PracticeRoom {
         return Math.min(Math.max((this.lastNow - meal.started) / (meal.seconds * 1000), 0), 1);
     }
 
+    /** Eating its catch, walking up to it, or done eating it within `SATED_PROMPT_MS`. */
+    sated(now: number): boolean {
+        return this.meal !== null || now - this.mealEndedAt < SATED_PROMPT_MS;
+    }
+
+    private mealEndedAt = -Infinity;
+
     private endMeal(now: number): void {
         const meal = this.meal;
         if (!meal) return;
         this.meal = null;
+        this.mealEndedAt = now;
         const share = meal.started === null ? 0 : Math.min((now - meal.started) / (meal.seconds * 1000), 1);
         this.ateShare = Math.max(this.ateShare, share);
         this.log(`[ark practice] ate ${Math.round(share * 100)}% of its catch (practice: nothing is recorded)`);

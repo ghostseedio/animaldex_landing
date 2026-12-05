@@ -56,3 +56,10 @@ test("another animal chosen while steering ends it (live and practice), and the 
     assert.ok(panel.includes("window.addEventListener(ARK_STEER_AWAY_EVENT, away)") && panel.includes("const away = () => stop()"), "practice stops");
     assert.ok(!lines.includes("filter((x) => x.sense !== null)"), "every line in its range, not only what it senses");
 });
+
+test("eating (and a few seconds after), no prey or nest is pointed out (coordinator 70, 12-05: a fed predator ignores prey)", () => {
+    const all = {...base, buttons: [{kind: "hunt" as const}, {kind: "eggs" as const}], prey: {name: "Bar-headed Goose"}, nest: true};
+    assert.equal(practicePrompt({...all, sated: true}), null);
+    assert.equal(practicePrompt({...all, sated: true, threat: {name: "Dhole"}})?.tone, "danger", "danger is still said");
+    assert.equal(practicePrompt({...all, sated: false})?.text, HUD_WORDS.prompts.prey("Bar-headed Goose"));
+});

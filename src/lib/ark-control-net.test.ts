@@ -514,6 +514,15 @@ test("net (PC-FEEL resume12): the session check's searchM reaches the page; prom
     partner = {id: "v", name: "coyote", inSeason: false};
     assert.deepEqual(driver.prompt(), {tone: "info", text: "Coyote nearby, not in season", glow: null});
     assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, true);
+    // (Coordinator 70, 12-05: its own catch eaten, no prey is pointed out while it eats (the scene plays its meal), nor
+    // till 8 s after it is steered off it.)
+    partner = null;
+    prey = {id: "r2", name: "rabbit", length: 0.4, flight: 20};
+    assert.equal(driver.prompt()?.glow, "hunt");
+    (driver as unknown as {onAct: (a: unknown) => void}).onAct({t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "caught", hunterIdx: 0, at: 1, seq: 7, preyId: "r"});
+    assert.equal(driver.prompt(), null, "eating: no prey pointed out");
+    clock.advance(60_000);
+    assert.equal(driver.prompt(), null, "still on its meal (not steered off it)");
     driver.stop();
     await settle(3);
 });

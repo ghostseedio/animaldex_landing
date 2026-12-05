@@ -166,3 +166,18 @@ test("practice: a kill it cannot walk up to (too far, or in its way) is eaten wh
     assert.deepEqual(stuck, ["prey-1"]);
     assert.ok(r.eating !== null, "it eats");
 });
+
+test("practice: sated while it walks up to its kill and eats it, and 8 s after (no prey pointed out)", async () => {
+    const {SATED_PROMPT_MS} = await import("@/ark-practice/hunt");
+    const {r} = caughtRoom();
+    let t = 1e5;
+    r.step(NO_INPUT, 1 / 60, t);
+    assert.equal(r.sated(t), false);
+    r.eatCatch("prey-1", 5, t);
+    assert.equal(r.sated(t), true, "its meal begun");
+    for (let i = 0; i < 60 * 8 && (r.eating === null || r.eating < 1); i++) r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    assert.equal(r.eating, null, "eaten");
+    assert.equal(r.sated(t), true, "just done");
+    assert.equal(r.sated(t + SATED_PROMPT_MS + 1), false);
+});

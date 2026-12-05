@@ -723,7 +723,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     nest: nest !== null,
                     partner: handle?.liveCourt?.(run.animal.id) ?? null,
                     stamina: f.stamina,
-                    busy: run.room.huntLine !== null
+                    busy: run.room.huntLine !== null,
+                    sated: run.room.sated(now)
                 });
                 setPrompt((p) => (p?.text === next?.text && p?.sense === next?.sense ? p : next));
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)

@@ -127,3 +127,9 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
     }
     return {input, hunt, outcome: null, line};
 }
+
+/**
+ * After its meal (ms), no prey or nest is pointed out (coordinator 70, 12-05: "suppress prey/hunt prompts while a meal is
+ * in progress, and for a few seconds after, as a satiated predator would ignore prey").
+ */
+export const SATED_PROMPT_MS = 8000;

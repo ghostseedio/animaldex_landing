@@ -27,7 +27,7 @@ import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
 import {calmForMoment, heldStance, nextMoment, MOMENT_START_GRACE_S} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
-import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import type {Abilities} from "@/ark-control/species";
@@ -349,6 +349,9 @@ export class LiveDriver implements ControlDriver {
     /** When moments may begin (epoch s): `MOMENT_START_GRACE_S` after its first step. */
     private momentsFrom: number | null = null;
     private huntedAt = -Infinity;
+    /** Its own last catch eaten (ms), and when it was steered off that meal (null: not yet): `justAte`. */
+    private ateAt = -Infinity;
+    private leftMealAt: number | null = null;
 
     constructor(
         private readonly world: ControlWorld,
@@ -430,6 +433,11 @@ export class LiveDriver implements ControlDriver {
                 }
                 const outcome: ControlEvent = {kind: "outcome", act, mine: act.seq !== undefined, ...(raid ? {nest: true} : {})};
                 if (act.kind === "bite" && act.seq !== undefined) this.bitAt = this.now();
+                // (Its own catch, eaten: fed, it is shown no prey till it has been steered off its meal a while: `justAte`.)
+                if (act.kind === "hunt" && act.result === "caught" && act.ate !== false && act.seq !== undefined) {
+                    this.ateAt = this.now();
+                    this.leftMealAt = null;
+                }
                 if (act.kind === "challenge") {
                     // (CHALLENGE: the engine's result; the loser leaves (the scene), and the line says who won.)
                     if (this.challenging && act.seq === this.challenging.seq) this.challenging = null;
@@ -857,6 +865,21 @@ export class LiveDriver implements ControlDriver {
      * refused): a predator near enough to hunt it; prey to strike or to hunt (in its kind's detection range, `searchM`,
      * not spent); a partner the engine would let it court, in season (out of season: said, no press); stamina low; hungry.
      */
+    /**
+     * Coordinator 70, 12-05: "suppress prey/hunt prompts while a meal is in progress (and for a few seconds after), as a
+     * satiated predator would ignore prey". From its own catch eaten until `SATED_PROMPT_MS` after it is steered off its
+     * meal (walking on, more than a couple of seconds after the catch; the meal the scene plays holds it till then).
+     */
+    private justAte(): boolean {
+        if (!Number.isFinite(this.ateAt)) return false;
+        const now = this.now();
+        if (this.leftMealAt === null) {
+            if (now - this.ateAt > 2000 && (this.mover?.state().speed ?? 0) > 0.3) this.leftMealAt = now;
+            return true;
+        }
+        return now - this.leftMealAt < SATED_PROMPT_MS;
+    }
+
     prompt(): SteerPrompt | null {
         if (!this.mover) return null;
         const hasHunt = this.buttons.some((b) => b.kind === "hunt");
@@ -865,12 +888,13 @@ export class LiveDriver implements ControlDriver {
         const threat = this.targets.threat?.() ?? null;
         if (threat) return {tone: "danger", text: HUD_WORDS.prompts.threat(threat.name), glow: null, ...(threat.sense ? {sense: threat.sense} : {})};
         const free = this.pending.size === 0 && !this.hunt;
-        if (hasHunt && free && !this.spent()) {
+        const sated = this.justAte();
+        if (hasHunt && free && !sated && !this.spent()) {
             const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
             if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt", ...(prey.sense ? {sense: prey.sense} : {})};
             if (this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eggs, glow: "hunt"};
         }
-        if (hasEggs && free && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
+        if (hasEggs && free && !sated && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
         if (hasCourt && this.courting) return {tone: "court", text: HUD_WORDS.prompts.courting(this.courting.display.label, this.courting.name), glow: null};
         // (BITE: a host of hers in reach.)
         if (this.buttons.some((b) => b.kind === "bite")) {
