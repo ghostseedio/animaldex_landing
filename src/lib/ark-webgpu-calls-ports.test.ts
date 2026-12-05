@@ -17,11 +17,11 @@ test("CALLS' WebGPU ports: each name asked for is registered, each registered na
     const register = read("src/ark-scene/gpu/webgpu/ports/calls/register.ts");
     const registered = new Set(Array.from(register.matchAll(/registerGpuPort(?:<[^>]*>)?\("(calls:[a-z-]+)"/g), (m) => m[1]));
     const asked = new Set<string>();
-    for (const file of ["src/ark-scene/marks.ts", "src/ark-scene/weather-fx.ts", "src/ark-scene/traces.ts", "src/ark-scene/dust.ts", "src/ark-scene/islands/town/render/materials.ts"]) {
+    for (const file of ["src/ark-scene/marks.ts", "src/ark-scene/weather-fx.ts", "src/ark-scene/traces.ts", "src/ark-scene/dust.ts", "src/ark-scene/islands/town/render/materials.ts", "src/ark-scene/islands/town/render/surfaces.ts"]) {
         for (const m of Array.from(read(file).matchAll(/"(calls:[a-z-]+)"/g))) asked.add(m[1]);
     }
     assert.deepEqual(Array.from(asked).sort(), Array.from(registered).sort());
-    assert.deepEqual(Array.from(registered).sort(), ["calls:dust", "calls:find-dots", "calls:rain", "calls:rain-ripples", "calls:selection-rings", "calls:town-weather", "calls:trace-prints", "calls:trace-ripples", "calls:trace-worn", "calls:wind-leaves"]);
+    assert.deepEqual(Array.from(registered).sort(), ["calls:dust", "calls:find-dots", "calls:rain", "calls:rain-ripples", "calls:selection-rings", "calls:town-ground", "calls:town-paving", "calls:town-weather", "calls:trace-prints", "calls:trace-ripples", "calls:trace-worn", "calls:wind-leaves"]);
     assert.match(read("src/ark-scene/gpu/webgpu/register.ts"), /import "@\/ark-scene\/gpu\/webgpu\/ports\/calls\/register";/);
     // (The scene adds the dust's drawn object, the quads in the WebGPU build, never the Points itself.)
     assert.doesNotMatch(read("src/ark-scene/index.ts"), /scene\.add\(dust\.points\)/);

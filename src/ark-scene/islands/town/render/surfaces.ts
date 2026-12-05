@@ -23,6 +23,7 @@ import {ARK_GROUND_TEXTURES, GROUND_MEANS} from "@/ark-scene/ground-textures";
 import {ARK_BUG_GROUND_GLSL} from "@/ark-scene/bug-ground-glsl";
 import {ARK_ENV} from "@/ark-scene/glsl";
 import {patchTownShader} from "@/ark-scene/islands/town/render/materials";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {TOWN_LAYER_MEANS, TOWN_LAYER_METRES, TOWN_TEXTURES} from "@/ark-scene/islands/town/render/textures";
 import {GRATE, MANHOLE} from "@/ark-scene/islands/town/render/streets";
 import {ZOO_HOLES_GLSL, ZOO_POOLS} from "@/ark-scene/islands/town/render/zoo-pools";
@@ -274,7 +275,8 @@ export function townGroundMaterial(): MeshStandardMaterial {
         shader.fragmentShader = shader.fragmentShader.replace(/(float townCloudShade\(vec3 world\) \{[\s\S]*?\n\})/, `$1\n${PAVE_PARS}\n${ARK_BUG_GROUND_GLSL}`);
     };
     material.customProgramCacheKey = () => "town-ground-4";
-    return material;
+    // (WebGPU: the same in TSL, "calls:town-ground"; the WebGL build gets the material back untouched.)
+    return gpuPort("calls:town-ground", material);
 }
 
 // MARK: - The paving
@@ -472,5 +474,5 @@ export function townPavingMaterial(): MeshStandardMaterial {
         shader.fragmentShader = shader.fragmentShader.replace("    diffuseColor.rgb = col;\n}", "    diffuseColor.rgb = col * townCloudShade(vTownWorld);\n}").replace(/(float townCloudShade\(vec3 world\) \{[\s\S]*?\n\})/, `$1\n${PAVE_PARS}\n${ARK_BUG_GROUND_GLSL}`);
     };
     material.customProgramCacheKey = () => "town-paving-3";
-    return material;
+    return gpuPort("calls:town-paving", material);
 }
