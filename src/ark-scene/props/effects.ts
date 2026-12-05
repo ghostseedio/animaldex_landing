@@ -15,13 +15,15 @@
  * None at the low tier (the tier's `particles` is 0); fewer at medium.
  */
 
-import {AdditiveBlending, BufferAttribute, BufferGeometry, Color, Mesh, NormalBlending, PlaneGeometry, Points, ShaderMaterial, Vector3, type Group} from "three";
+import {AdditiveBlending, BufferAttribute, BufferGeometry, Color, Mesh, NormalBlending, PlaneGeometry, Points, ShaderMaterial, Vector3, type Group, type Object3D} from "three";
+import {gpuObject, gpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
 import type {PropsConditions} from "@/ark-scene/props/conditions";
 import {namedPlace, propRandom} from "@/ark-scene/props/sampler";
 import {LAKE, RIVER, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
-type Field = {points: Points; material: ShaderMaterial; base: number};
+/** `shown` is what the scene draws: the Points, or under WebGPU the quads standing in for them ("effects:props-points"). */
+type Field = {points: Points; shown: Object3D; material: ShaderMaterial; base: number};
 
 const SOFT_FRAGMENT = `
 uniform vec3 tint;
@@ -63,7 +65,12 @@ function field(positions: number[], seeds: number[], vertex: string, fragment: s
     points.frustumCulled = false;
     points.renderOrder = options.order ?? 7;
     points.visible = false;
-    return {points, material, base: seeds.length};
+    const kind = {
+        vertex: vertex === SMOKE_VERTEX ? "smoke" : vertex === MOTH_VERTEX ? "moth" : vertex === DEW_VERTEX ? "dew" : "drift",
+        fragment: fragment === GLINT_FRAGMENT ? "glint" : "soft"
+    };
+    const shown = gpuObject<Points, Object3D>("effects:props-points", points, kind);
+    return {points, shown, material, base: seeds.length};
 }
 
 // MARK: - Smoke
@@ -195,7 +202,7 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
     const random = propRandom("effects");
     const fields: Field[] = [];
     const add = (f: Field) => {
-        group.add(f.points);
+        group.add(f.shown);
         fields.push(f);
         return f;
     };
@@ -246,6 +253,7 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
         const f = field(positions, seeds, DRIFT_VERTEX, SOFT_FRAGMENT, {tint: {value: new Color(tint)}, wind: windUniform, box: {value: new Vector3(...size)}, speed: {value: speed}, size: {value: pointSize}});
         // Follow the ground: the box sits on it at its middle.
         f.points.position.set(centre.x, centre.y, centre.z);
+        f.shown.position.copy(f.points.position);
         return add(f);
     };
     const snowPeak = drift({x: peak.x, y: peak.y - 6, z: peak.z}, [44, 9, 44], 700, "#f6f9ff", 4, 0.05);
@@ -298,13 +306,16 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
                 position.setY(i, highest(Math.min(Math.max(row, 0), segments), Math.min(Math.max(col, 0), segments)) + lift);
             }
             position.needsUpdate = true;
-            const material = new ShaderMaterial({
-                vertexShader: MIST_VERTEX,
-                fragmentShader: MIST_FRAGMENT,
-                uniforms: {arkTime: ARK_TIME, opacity: {value: 0}, tint: {value: new Color("#e9eef0")}, centre: {value: new Vector3(at.x, 0, at.z)}, radius: {value: at.r}},
-                transparent: true,
-                depthWrite: false
-            });
+            const material = gpuPort(
+                "effects:props-mist",
+                new ShaderMaterial({
+                    vertexShader: MIST_VERTEX,
+                    fragmentShader: MIST_FRAGMENT,
+                    uniforms: {arkTime: ARK_TIME, opacity: {value: 0}, tint: {value: new Color("#e9eef0")}, centre: {value: new Vector3(at.x, 0, at.z)}, radius: {value: at.r}},
+                    transparent: true,
+                    depthWrite: false
+                })
+            );
             const mesh = new Mesh(plane, material);
             mesh.position.set(at.x, 0, at.z);
             mesh.renderOrder = 9;
@@ -318,6 +329,10 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
     void zoneAt;
 
     let particles = 1;
+    const show = (f: Field, on: boolean) => {
+        f.points.visible = on;
+        f.shown.visible = on;
+    };
     const setCount = (f: Field) => f.points.geometry.setDrawRange(0, Math.round(f.base * particles));
     return {
         setTier: (value) => {
@@ -336,26 +351,26 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
             const near = (p: {x: number; y: number; z: number}, r: number) => Math.hypot(camera.x - p.x, camera.y - p.y, camera.z - p.z) < r;
             // Smoke: a fire is lit in the cold and of an evening, less in the rain's downpour.
             const smokeOn = on && near(chimney, 160) ? Math.min(1, 0.35 + c.cold * 0.7 + c.night * 0.4) * (1 - 0.5 * c.rain) : 0;
-            smoke.points.visible = smokeOn > 0.02;
+            show(smoke, smokeOn > 0.02);
             smoke.material.uniforms.opacity.value = smokeOn;
-            moths.points.visible = on && c.night > 0.3 && near(porch, 40) && c.rain < 0.5;
+            show(moths, on && c.night > 0.3 && near(porch, 40) && c.rain < 0.5);
             moths.material.uniforms.opacity.value = c.night;
-            dew.points.visible = on && c.dew > 0.05;
+            show(dew, on && c.dew > 0.05);
             dew.material.uniforms.opacity.value = c.dew;
-            beads.points.visible = on && beads.base > 0;
+            show(beads, on && beads.base > 0);
             // Silk catches a little light at any hour; dawn's dew makes it shine.
             beads.material.uniforms.opacity.value = 0.18 + 0.82 * c.dew + 0.4 * c.wetness;
-            slime.points.visible = on && slime.base > 0;
+            show(slime, on && slime.base > 0);
             slime.material.uniforms.opacity.value = Math.min(1, 0.2 + c.wetness * 0.9 + c.dawn * 0.4);
             const blowing = on ? Math.max(0, Math.min(1, (c.wind - 0.35) * 2.5)) : 0;
-            snowPeak.points.visible = blowing > 0 && c.cold > 0.55 && c.snowCover > 0.3 && near(snowPeak.points.position, 140);
+            show(snowPeak, blowing > 0 && c.cold > 0.55 && c.snowCover > 0.3 && near(snowPeak.points.position, 140));
             snowPeak.material.uniforms.opacity.value = blowing * c.snowCover;
-            snowIce.points.visible = blowing > 0 && c.cold > 0.45 && near(snowIce.points.position, 120);
+            show(snowIce, blowing > 0 && c.cold > 0.45 && near(snowIce.points.position, 120));
             snowIce.material.uniforms.opacity.value = blowing;
             const dusty = blowing * Math.max(0, 1 - c.wetness * 3);
-            dustSavanna.points.visible = dusty > 0.02 && near(dustSavanna.points.position, 130);
+            show(dustSavanna, dusty > 0.02 && near(dustSavanna.points.position, 130));
             dustSavanna.material.uniforms.opacity.value = dusty * 0.6;
-            dustDesert.points.visible = dusty > 0.02 && near(dustDesert.points.position, 130);
+            show(dustDesert, dusty > 0.02 && near(dustDesert.points.position, 130));
             dustDesert.material.uniforms.opacity.value = dusty * 0.7;
             const mist = on ? c.mist : 0;
             mistMeshes.forEach((mesh, k) => {
@@ -365,8 +380,9 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
         },
         setGlints: (webBeads, slimePoints) => {
             const rebuild = (old: Field, positions: Float32Array, tint: string, size: number) => {
-                group.remove(old.points);
+                group.remove(old.shown);
                 old.points.geometry.dispose();
+                if (old.shown !== old.points) (old.shown as Mesh).geometry.dispose();
                 old.material.dispose();
                 fields.splice(fields.indexOf(old), 1);
                 const seeds = Array.from({length: positions.length / 3}, (_, k) => (k * 0.618) % 1);
@@ -381,6 +397,7 @@ export function buildEffects(group: Group, chimney: Vector3): Effects {
         dispose: () => {
             for (const f of fields) {
                 f.points.geometry.dispose();
+                if (f.shown !== f.points) (f.shown as Mesh).geometry.dispose();
                 f.material.dispose();
             }
             for (const mesh of mistMeshes) mesh.geometry.dispose();

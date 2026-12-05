@@ -57,7 +57,7 @@ export function quadsFor(points: Points, perPoint: string[]): Mesh {
 }
 
 /** The clip position of a quad's corner round a view-space centre, `sizePx` drawing-buffer pixels across. */
-const quadCorner = (view: N, sizePx: N): N => {
+export const quadCorner = (view: N, sizePx: N): N => {
     const clip = cameraProjectionMatrix.mul(view);
     const corner = attribute("position", "vec3").xy;
     return vec4(clip.xy.add(corner.mul(sizePx).div(screenSize).mul(clip.w)), clip.zw);

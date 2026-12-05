@@ -11,6 +11,7 @@ import test from "node:test";
 import "./ark-webgpu-test-globals";
 import {BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector2, Vector3} from "three/webgpu";
 import {effectsFallsMist, effectsFallsSpray} from "@/ark-scene/gpu/webgpu/ports/effects/falls";
+import {effectsPropsMist, effectsPropsPoints} from "@/ark-scene/gpu/webgpu/ports/effects/props";
 import {gpuPortNames} from "@/ark-scene/gpu/ports";
 import "@/ark-scene/gpu/webgpu/ports/effects/register";
 
@@ -52,4 +53,41 @@ test("the falls name their ports where their materials are made", () => {
     assert.match(falls, /group\.add\(gpuObject<Points, Mesh>\("effects:falls-spray", spray, \{window: WINDOW\}\)\);/);
     const register = readFileSync(path.join(process.cwd(), "src/ark-scene/gpu/webgpu/register.ts"), "utf8");
     assert.match(register, /import "@\/ark-scene\/gpu\/webgpu\/ports\/effects\/register";/);
+});
+
+test("the props' particle fields become quads over the Points' seeds, drawn and placed by nodes", () => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(12), 3));
+    const seeds = new BufferAttribute(new Float32Array(4), 1);
+    geometry.setAttribute("seed", seeds);
+    geometry.setDrawRange(0, 3);
+    const uniforms = {arkTime: {value: 0}, pixelRatio: {value: 2}, opacity: {value: 0}, tint: {value: new Color()}, wind: {value: new Float32Array([0.5, 0.2])}, box: {value: new Vector3(4, 1, 4)}, speed: {value: 1}, size: {value: 0.05}, sun: {value: new Vector3(0, 1, 0)}};
+    for (const vertex of ["smoke", "moth", "dew", "drift"] as const) {
+        for (const fragment of ["soft", "glint"] as const) {
+            const points = new Points(geometry, new ShaderMaterial({uniforms, transparent: true, depthWrite: false}));
+            const mesh = effectsPropsPoints(points, {vertex, fragment});
+            assert.equal((mesh.geometry.getAttribute("seed") as BufferAttribute).array, seeds.array);
+            const material = mesh.material as unknown as {fog: boolean; vertexNode: unknown; fragmentNode: unknown};
+            assert.ok(material.vertexNode && material.fragmentNode, `${vertex}/${fragment}`);
+            assert.equal(material.fog, false, "unfogged, as the GLSL");
+            mesh.onBeforeRender(null as never, null as never, null as never, null as never, null as never, null as never);
+            assert.equal((mesh.geometry as unknown as {instanceCount: number}).instanceCount, 3);
+        }
+    }
+});
+
+test("the props' mist keeps the scene's uniforms and is drawn by a fragment node", () => {
+    const uniforms = {arkTime: {value: 0}, opacity: {value: 0}, tint: {value: new Color()}, centre: {value: new Vector3()}, radius: {value: 9}};
+    const material = effectsPropsMist(new ShaderMaterial({uniforms, transparent: true, depthWrite: false})) as unknown as {uniforms: unknown; transparent: boolean; depthWrite: boolean; fragmentNode: unknown};
+    assert.equal(material.uniforms, uniforms);
+    assert.ok(material.transparent && !material.depthWrite && material.fragmentNode);
+});
+
+test("the props name their ports where their materials and points are made, and draw what stands in", () => {
+    assert.ok(gpuPortNames().includes("effects:props-points") && gpuPortNames().includes("effects:props-mist"));
+    const effects = readFileSync(path.join(process.cwd(), "src/ark-scene/props/effects.ts"), "utf8");
+    assert.match(effects, /gpuObject<Points, Object3D>\("effects:props-points", points, kind\)/);
+    assert.match(effects, /gpuPort\(\s*"effects:props-mist",\s*new ShaderMaterial\(\{\s*vertexShader: MIST_VERTEX/);
+    assert.match(effects, /group\.add\(f\.shown\)/);
+    assert.equal(effects.match(/\.points\.visible = /g)?.length, 1, "shown and hidden together (show())");
 });
