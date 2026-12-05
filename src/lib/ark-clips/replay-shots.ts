@@ -1,6 +1,6 @@
 import {arkReplayModels, planArkBoutReplay, planArkEventReplay, type ArkBout, type ArkEventReplay, type ArkReplayKind} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
-import {arkMomentCues, arkMomentHook} from "@/lib/ark-clips/moment-copy";
+import {arkMomentCues, arkMomentHook, MOMENT_TITLE_TAIL} from "@/lib/ark-clips/moment-copy";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {END_SECONDS, MIN_CLIP_SECONDS, slugify, type ArkClipInput, type ArkCue, type ArkMark, type ArkShotPlan} from "@/lib/ark-clips/shots";
 
@@ -71,7 +71,7 @@ function planOfReplay(replay: ArkEventReplay, input: Omit<ArkReplayShotInput, "r
     return {
         kind: replay.kind,
         slug,
-        title: momentHook ? `${momentHook}: real animals on the AnimalDex Ark` : `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
+        title: momentHook ? `${momentHook}${MOMENT_TITLE_TAIL}` : `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
         hookText: momentHook ? momentHook.toUpperCase() : hook,
         direction: {
             kind: replay.kind,

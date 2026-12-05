@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {arkMomentsPerDay, isArkMomentRow, nextArkMomentToPublish} from "@/lib/ark-clips/auto-publish";
 import {arkMomentShareCopy} from "@/lib/ark-clips/captions";
+import {MOMENT_TITLE_TAIL} from "@/lib/ark-clips/moment-copy";
 import {arkClipExperiment} from "@/lib/ark-clips/publish";
 import {KIND_DIMENSIONS} from "@/lib/social-lab/arms";
 import type {ArkShotPlan} from "@/lib/ark-clips/shots";
@@ -57,4 +58,12 @@ test("the lab learns moment types; the copy credits the sounds and names no one"
     assert.ok(copy.youtube.title.length <= 100);
     assert.ok(copy.x.text.endsWith("https://animaldex.app/ark"));
     assert.ok(!/@[a-z]/i.test(copy.instagram.caption.replace(/@animaldex/gi, "")));
+    // (12-05: the hook as written, names capitalised, from the title; each sentence with its stop.)
+    const tiger = arkMomentShareCopy({...plan, title: `This Sumatran Tiger shows its Power: Dense Stealth${MOMENT_TITLE_TAIL}`, hookText: "THIS SUMATRAN TIGER SHOWS ITS POWER: DENSE STEALTH"} as ArkShotPlan);
+    assert.ok(tiger.youtube.title.startsWith("This Sumatran Tiger shows its Power: Dense Stealth"), tiger.youtube.title);
+    assert.match(tiger.x.text, /^This Sumatran Tiger shows its Power: Dense Stealth\. The Red-tailed Hawk ate an Eastern Gray Squirrel\. Real animals/);
+    assert.match(copy.tiktok.caption, /^Red-tailed hawk on the hunt/);
+    // (A play bout has no record's sentence: no blank line, no double space.)
+    const bout = arkMomentShareCopy({...plan, cues: []} as unknown as ArkShotPlan);
+    assert.ok(!bout.tiktok.caption.includes("\n\n") && !bout.x.text.includes("  "), JSON.stringify(bout));
 });

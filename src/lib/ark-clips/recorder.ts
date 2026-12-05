@@ -381,7 +381,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         // GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE … and keep the
         // stealthy stalk inside the clip"): the still where the star is seen (the shot's `looks`), and where the clip's
         // first second does not show it, a cold open of that moment before the clip as filmed.
-        const chosen = options.moment && replayReport ? arkStillAndOpen(replayReport.looks, cuts, marks, replayReport.keyAt === null ? null : timeAfterCuts(replayReport.keyAt, cuts)) : null;
+        const chosen = options.moment && replayReport?.acted ? arkStillAndOpen(replayReport.looks, cuts, marks, replayReport.keyAt === null ? null : timeAfterCuts(replayReport.keyAt, cuts)) : null;
         let stillAt = chosen?.stillAt ?? null;
         if (chosen?.coldFrom != null) {
             const opened = path.join(work, "raw-open.mp4");

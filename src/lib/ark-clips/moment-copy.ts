@@ -11,6 +11,8 @@ import {END_SECONDS, type ArkCue, type ArkMark} from "@/lib/ark-clips/shots";
  * players. Species only; never a user (`replay/README.md` rule 4).
  */
 
+/** The end of a moment's title after its hook (`replay-shots.ts`); the share copy takes the hook back from it (`captions.ts`). */
+export const MOMENT_TITLE_TAIL = ": real animals on the AnimalDex Ark";
 export const ARK_MOMENT_REAL_LINE = "Real animals, captured by our players";
 export const ARK_MOMENT_END_LINE = "Watch it live";
 

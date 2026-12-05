@@ -1,6 +1,6 @@
 import type {PlanScene, TimelineEntry, VideoPlan} from "@/lib/content-video/plan";
 import type {ShareCopy} from "@/lib/social/share-copy";
-import {ARK_MOMENT_REAL_LINE} from "@/lib/ark-clips/moment-copy";
+import {ARK_MOMENT_REAL_LINE, MOMENT_TITLE_TAIL} from "@/lib/ark-clips/moment-copy";
 import {soundCreditsLine} from "@/lib/ark-clips/soundtrack";
 import {ARK_END_URL, placeCues, type ArkMarks, type ArkShotPlan} from "@/lib/ark-clips/shots";
 
@@ -72,8 +72,13 @@ function speciesTag(name: string | undefined): string {
  * are real animals captured by players, the link, the sound credits (the recordings' licences ask for them), tags.
  */
 export function arkMomentShareCopy(plan: ArkShotPlan): ShareCopy {
-    const hook = plan.hookText.charAt(0) + plan.hookText.slice(1).toLowerCase();
-    const record = plan.cues.find((cue) => cue.label === "From the Ark’s record")?.text ?? "";
+    // (The hook as written, its names' capitals kept: the title's (`replay-shots.ts`); the screen's is upper case.
+    // Lower-casing that gave "This sumatran tiger shows its power: dense stealth".)
+    const own = plan.title.endsWith(MOMENT_TITLE_TAIL) ? plan.title.slice(0, -MOMENT_TITLE_TAIL.length) : "";
+    const hook = own || plan.hookText.charAt(0) + plan.hookText.slice(1).toLowerCase();
+    // (A sentence ends with its stop: the X line ran "…a Scarlet Macaw Real animals…".)
+    const sentence = (text: string) => (text && !/[.!?…]$/.test(text) ? `${text}.` : text);
+    const record = sentence(plan.cues.find((cue) => cue.label === "From the Ark’s record")?.text ?? "");
     const url = `https://${ARK_END_URL}`;
     const credits = soundCreditsLine(plan.soundCredits ?? []);
     const species = plan.direction.replay ? Array.from(new Set(plan.direction.replay.cast.map((member) => member.record.name))).slice(0, 2) : [];
@@ -81,10 +86,10 @@ export function arkMomentShareCopy(plan: ArkShotPlan): ShareCopy {
     const story = [record, `${ARK_MOMENT_REAL_LINE}: every animal on the Ark was photographed in real life by someone using AnimalDex.`].filter(Boolean).join("\n");
     return {
         youtube: {title: `${hook} 🐾 ${species[0] ?? "the Ark"} #Shorts`.slice(0, 100), description: `${story}\n\nWatch the Ark live: ${url}\n\n${credits ? `${credits}\n\n` : ""}${tags} #Shorts`},
-        tiktok: {caption: `${hook} 🐾\n${record}\nReal animals, captured by our players. Watch live: animaldex.app/ark\n${tags}${credits ? `\n${credits}` : ""}`.slice(0, 2100)},
+        tiktok: {caption: `${hook} 🐾\n${record ? `${record}\n` : ""}Real animals, captured by our players. Watch live: animaldex.app/ark\n${tags}${credits ? `\n${credits}` : ""}`.slice(0, 2100)},
         instagram: {caption: `${hook} 🐾\n\n${story}\n\nWatch the Ark live: link in bio (animaldex.app/ark)\n\n${credits ? `${credits}\n\n` : ""}${tags}`.slice(0, 2100)},
         facebook: {caption: `${hook}\n\n${story}\n\nWatch the Ark live: ${url}${credits ? `\n\n${credits}` : ""}`},
-        x: {text: `${`${hook}. ${record}`.slice(0, 180)} Real animals, captured by our players: ${url}`}
+        x: {text: `${[sentence(hook), record].filter(Boolean).join(" ").slice(0, 180)} Real animals, captured by our players: ${url}`}
     };
 }
 

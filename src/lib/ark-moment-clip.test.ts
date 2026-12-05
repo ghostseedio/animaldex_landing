@@ -71,6 +71,8 @@ test("the still and the opening show the star (12-05): a hidden telling moment m
     // (The recorder takes them: the still in the poster, the cold open before the clip, and the shot samples its looks.)
     const recorder = readFileSync(new URL("./ark-clips/recorder.ts", import.meta.url), "utf8");
     assert.match(recorder, /arkStillAndOpen\(replayReport\.looks/);
+    // (Only for an act the scene played: a bout it never acted got a cold open of a walk.)
+    assert.match(recorder, /options\.moment && replayReport\?\.acted \? arkStillAndOpen\(/);
     assert.match(recorder, /marksAfterColdOpen\(marks, ARK_COLD_OPEN\)/);
     // (Filmed with the published models, never a dev server's stale store: the scan and the recording alike.)
     assert.equal(recorder.match(/searchParams\.set\("models", ARK_RECORD_MODELS\)/g)?.length, 2);
@@ -89,4 +91,14 @@ test("a courtship is filmed from the female's side (12-05, the peacock's fan): w
     assert.match(shot, /\.filter\(\(q\) => toWatcher === null \|\| Math\.cos\(q - toWatcher\) > 0\)/);
     assert.match(shot, /upright \? \(toWatcher !== null && Math\.cos\(line - toWatcher\) > 0 \? line : line \+ Math\.PI\)/);
     assert.match(shot, /toWatcher !== null \? \(Math\.cos\(across - toWatcher\) >= 0 \? across : across \+ Math\.PI\)/);
+});
+
+test("a raptor's strike, cinematic (12-05): looked for low, and round the pair rather than over a trunk", () => {
+    const shot = readFileSync(new URL("../ark-scene/replay/shot.ts", import.meta.url), "utf8");
+    assert.match(shot, /const RAPTOR_ACTS = new Set\(\["talon", "drop", "hover", "stoop"\]\)/);
+    assert.match(shot, /lowStrike \? CINE_LOW_TILTS :/);
+    assert.match(shot, /if \(lowStrike\) \{\n\s+const turned = \{\.\.\.next, azimuth: next\.azimuth \+ strikeTurn\};/);
+    // (Never over the top: the low tilts lift the eye at most a little.)
+    const tilts = /const CINE_LOW_TILTS = \[([^\]]+)\]/.exec(shot)![1].split(",").map(Number);
+    assert.ok(Math.min(...tilts) >= -0.15, String(tilts));
 });

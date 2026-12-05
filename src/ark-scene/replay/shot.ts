@@ -40,6 +40,7 @@ import type {ArkCameraView, ArkLocated, ArkSceneHandle} from "@/ark-scene/types"
 import {islandHours} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
 import {arkBodiesFill, arkBodiesSpan, arkFillScale} from "@/ark-scene/replay/fill";
+import {huntActOf} from "@/ark-scene/hunt-acts";
 
 const FOV = 38;
 /**
@@ -140,6 +141,16 @@ const CINE_PAIR = 1.7;
 /** GROWTH v3: two framed together are seen this far round (rad) from the line between them: one a little before the other. */
 // (GROWTH v4: 0.45 → 0.32: nearer along their line, so the fill rule can bring the subject up to a third of the picture with the other still in it.)
 const CINE_PAIR_QUARTER = 0.32;
+/**
+ * GROWTH (coordinator 70, 12-05: "for raptor kills prefer a low side angle on the strike"): a bird of prey's own hunt
+ * acts (`hunt-acts.ts`); from its lunge on, a cinematic shot's clear view is looked for at its own height and lower only,
+ * never over the top (a buzzard's catch on the woodland floor was filmed from overhead, through a blurred wing).
+ */
+const RAPTOR_ACTS = new Set(["talon", "drop", "hover", "stoop"]);
+const CINE_LOW_TILTS = [0, 0.08, 0.16, -0.12];
+/** A raptor's strike: the most the eye rises over a trunk before the camera goes round to another bearing (rad), and the bearings tried. */
+const STRIKE_LIFT = 0.22;
+const STRIKE_TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, Math.PI];
 /** GROWTH v4: a bout's two are together within this many of their lengths; it is watched this long at most (s). */
 const BOUT_CLOSE_LENGTHS = 3;
 const BOUT_MOST_SECONDS = 14;
@@ -301,6 +312,10 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         if (report.keyAt === null) report.keyAt = Math.round((clip + offset) * 100) / 100;
     };
     const cutOnce = new Set<string>();
+    /** A raptor's strike, cinematic: the clear view looked for low only (`CINE_LOW_TILTS`). */
+    let lowStrike = false;
+    /** The bearing round the pair the strike is seen from, kept (rad). */
+    let strikeTurn = 0;
     /** The cast member the town's indoor cutaway is on (`indoors`). */
     let cutOn: string | null = null;
     let playing: {over: boolean} | null = null;
@@ -558,7 +573,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             searchedAt = clip;
             sights.searches++;
             // (Cinematic: level first and a little lower, then a little higher, before over the top.)
-            const tilts = (cine ? [0, 0.08, -0.15, -0.3, -0.5, 0.14 - want.polar] : [0, -0.3, -0.6, 0.14 - want.polar, 0.3, 0.52]).filter((tilt, index, all) => all.findIndex((other) => Math.abs(tilted(want.polar, other) - tilted(want.polar, tilt)) < 0.08) === index);
+            const tilts = (cine ? (lowStrike ? CINE_LOW_TILTS : [0, 0.08, -0.15, -0.3, -0.5, 0.14 - want.polar]) : [0, -0.3, -0.6, 0.14 - want.polar, 0.3, 0.52]).filter((tilt, index, all) => all.findIndex((other) => Math.abs(tilted(want.polar, other) - tilted(want.polar, tilt)) < 0.08) === index);
             let best: {turn: number; tilt: number; near: number; clear: boolean} | null = null;
             let least = Infinity;
             let fresh = true;
@@ -950,6 +965,11 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             // Up over its quarry it is filmed from five times farther back, the ground moving slowly under it.)
             const aloft = Boolean(h && q && h.y - q.y > Math.max(h.length * 3, 2.5));
             return toward(gap !== null && gap <= STALK_TOGETHER ? frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 60}) : frameOf([hunter], {widen: aloft ? 5 : 1.3, polar: aloft ? POLAR_CHASE : undefined}), dt, 4);
+        }
+        if (cine && kind === "meal" && !lowStrike && RAPTOR_ACTS.has(huntActOf(replay.cast.find((member) => member.record.id === hunter)?.record.model_slug ?? "") ?? "")) {
+            // (The strike from low and side on: any view kept from the stalk looked for again, low.)
+            lowStrike = true;
+            pick = null;
         }
         if (state !== "chase") {
             // From the hunter to its quarry, where the chase comes: an edit (with the lines of sight, only when it is far).
@@ -1347,6 +1367,20 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
      */
     function clearEye(next: ArkCameraView | null, dt: number): ArkCameraView | null {
         if (!next || !handle.eyeLift) return next;
+        // (GROWTH 12-05, a raptor's strike: kept low and side on. Where its height would have the eye rise over a trunk or
+        // a crown, round the two to a bearing that needs no rising; kept while it stays clear, so one cut, not a swing.)
+        if (lowStrike) {
+            const turned = {...next, azimuth: next.azimuth + strikeTurn};
+            if (handle.eyeLift(turned.target, turned) <= STRIKE_LIFT) next = turned;
+            else {
+                const turn = STRIKE_TURNS.find((t) => handle.eyeLift!(next!.target, {...next!, azimuth: next!.azimuth + t}) <= STRIKE_LIFT * 0.5);
+                if (turn !== undefined) {
+                    strikeTurn = turn;
+                    eyeLifted = 0;
+                    next = {...next, azimuth: next.azimuth + turn};
+                } else next = turned;
+            }
+        }
         const need = handle.eyeLift(next.target, next);
         if (need > eyeLifted) eyeLifted = need - eyeLifted > 0.5 ? need : Math.min(need, eyeLifted + EYE_RISE * dt);
         else eyeLifted = Math.max(need, eyeLifted - EYE_SETTLE * dt);
