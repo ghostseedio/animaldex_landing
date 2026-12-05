@@ -285,3 +285,58 @@ test("render objects follow their mesh's geometry: same layout in place, another
     assert.equal(again.attributes, null);
     assert.equal(objects.get(mesh).arkRefresh, true);
 });
+
+test("the shadow pass shares the build of a material that shares its own, keyed by that material's key", async () => {
+    const {fixInstanceSlots} = await import("@/ark-scene/gpu/webgpu/instance-lists");
+    type M = Record<string, unknown> & {customProgramCacheKey: () => string};
+    // (As r170: the override's key is its type and its nodes' identity, `getCacheKey(material)`.)
+    const nodeKey = (m: M) => `ov:${["positionNode", "depthNode", "fragmentNode"].map((k) => (m[k] as {id?: number} | null)?.id ?? "-").join(",")}`;
+    const override = {id: 99, isNodeMaterial: true, isShadowNodeMaterial: true, positionNode: null, depthNode: null, fragmentNode: {id: 1}} as unknown as M;
+    override.customProgramCacheKey = function (this: M) {
+        return nodeKey(this);
+    };
+    class RenderObject {
+        initialCacheKey: string;
+        constructor(
+            public object: {material: unknown},
+            public material: M
+        ) {
+            this.initialCacheKey = this.getMaterialCacheKey();
+        }
+        getMaterialCacheKey(): string {
+            return this.material.customProgramCacheKey();
+        }
+        getCacheKey() {
+            return this.getMaterialCacheKey();
+        }
+    }
+    class RenderObjects {
+        createRenderObject(object: {material: unknown}, material: M) {
+            return new RenderObject(object, material);
+        }
+    }
+    const objects = new RenderObjects();
+    fixInstanceSlots(objects);
+    const animal = (id: number, shared: boolean, shadowNode: unknown = null) => ({
+        material: {id, isNodeMaterial: true, positionNode: {id: 100 + id}, depthNode: null, shadowNode, customProgramCacheKey: () => "animal-rig", userData: {arkSharedBuild: shared}},
+    });
+    // (r170 gives the override the mesh material's nodes for the draw, then puts its own back.)
+    const shadowKey = (mesh: ReturnType<typeof animal>) => {
+        const own = {positionNode: override.positionNode, fragmentNode: override.fragmentNode};
+        override.positionNode = mesh.material.positionNode;
+        if (mesh.material.shadowNode) override.fragmentNode = mesh.material.shadowNode;
+        try {
+            return objects.createRenderObject(mesh, override).initialCacheKey;
+        } finally {
+            Object.assign(override, own);
+        }
+    };
+    const a = shadowKey(animal(1, true)), b = shadowKey(animal(2, true));
+    assert.equal(a, b, "two sharing materials, their own positionNodes: one shadow build");
+    assert.equal(a, "ov:-,-,1|shadow-of:animal-rig|p|m99", "the override's own key without the given nodes, then the material's");
+    assert.notEqual(shadowKey(animal(3, false)), shadowKey(animal(4, false)), "materials with builds of their own: their own shadow builds");
+    assert.notEqual(shadowKey(animal(5, true, {id: 7})), a, "given the material's shadowNode: another");
+    assert.equal(override.positionNode, null, "the override's nodes put back");
+    assert.equal(Object.prototype.hasOwnProperty.call(override, "customProgramCacheKey"), true);
+    assert.equal(override.customProgramCacheKey(), "ov:-,-,1", "and its key");
+});

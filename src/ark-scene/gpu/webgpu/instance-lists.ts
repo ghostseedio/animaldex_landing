@@ -146,17 +146,63 @@ type RenderObjectShape = {
 function ownBuild(material: Record<string, unknown> & {isNodeMaterial?: boolean; userData?: {arkSharedBuild?: boolean}}): boolean {
     // (Asked when a render object is keyed, not each frame: a port's nodes may be set after the material is made.)
     // A port whose graph reads every material's values as each is drawn (`onObjectUpdate(({material}) => ...)`,
-    // `materialReference`) says so: `material.userData.arkSharedBuild = true`, its build shared by its key.
+    // `materialReference`) says so: `material.userData.arkSharedBuild = true`, its build shared by its key. Its shadow
+    // build is shared too (`sharedShadowKey`): drawn with the override material, its nodes read the mesh's own.
     if (material.userData?.arkSharedBuild) return false;
     return Boolean(material.isNodeMaterial) && (Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey") || Object.keys(material).some((key) => key.endsWith("Node") && material[key] != null));
 }
 
 const BATCH_KEY = {uuid: "batch"};
 
+/**
+ * PERF (first view): the shadow pass draws each mesh with r170's one override material, given the mesh material's
+ * positionNode (and its depthNode, its shadowNode as the fragment), and keys it by those nodes' identity: every animal
+ * material its own shadow build (110 builds, ~2.7 s of the real snapshot's first view) though their own builds are
+ * shared. For a material that shares its build (`userData.arkSharedBuild`: its nodes read the drawn material per
+ * draw, the shadow pass's the mesh's own, `ports/rig/drawn.ts`), the override's key is made of that material's key
+ * instead, with which of its nodes it was given: the shadow builds shared as its own are.
+ */
+type ShadowKeyed = {
+    customProgramCacheKey: () => string;
+    isShadowNodeMaterial?: boolean;
+    positionNode?: unknown;
+    depthNode?: unknown;
+    fragmentNode?: unknown;
+    shadowNode?: unknown;
+    userData?: {arkSharedBuild?: boolean};
+};
+function sharedShadowKey<T>(override: ShadowKeyed, source: unknown, run: () => T): T {
+    const from = source as ShadowKeyed | null | undefined;
+    if (!override.isShadowNodeMaterial || !from || Array.isArray(from) || from === override || !from.userData?.arkSharedBuild) return run();
+    if (from.positionNode == null || override.positionNode !== from.positionNode) return run();
+    const {positionNode, depthNode, fragmentNode} = override;
+    const given = `p${from.depthNode != null && depthNode === from.depthNode ? "d" : ""}${from.shadowNode != null && fragmentNode === from.shadowNode ? "s" : ""}`;
+    override.positionNode = null;
+    if (given.includes("d")) override.depthNode = null;
+    if (given.includes("s")) override.fragmentNode = null;
+    let own: string;
+    try {
+        own = override.customProgramCacheKey();
+    } finally {
+        Object.assign(override, {positionNode, depthNode, fragmentNode});
+    }
+    const key = `${own}|shadow-of:${from.customProgramCacheKey()}|${given}`;
+    const hadKey = Object.prototype.hasOwnProperty.call(override, "customProgramCacheKey");
+    const customProgramCacheKey = override.customProgramCacheKey;
+    override.customProgramCacheKey = () => key;
+    try {
+        return run();
+    } finally {
+        if (hadKey) override.customProgramCacheKey = customProgramCacheKey;
+        else delete (override as Partial<ShadowKeyed>).customProgramCacheKey;
+    }
+}
+
 function fixRenderObjectClass(proto: RenderObjectShape) {
-    const materialKey = proto.getMaterialCacheKey;
+    const stockKey = proto.getMaterialCacheKey;
     proto.getMaterialCacheKey = function (this: RenderObjectShape) {
         const object = this.object;
+        const materialKey = () => sharedShadowKey(this.material as unknown as ShadowKeyed, (object as {material?: unknown}).material, () => stockKey.call(this));
         const own = (ownBuild(this.material) ? `|m${this.material.id}` : "") + arkLightsKey(this.material);
         if ((object as {isBatchedMesh?: boolean}).isBatchedMesh) {
             // (r170 adds the batch's own textures: stand-ins for the call, the build shared; batched, with colours or not.)
@@ -165,18 +211,18 @@ function fixRenderObjectClass(proto: RenderObjectShape) {
             batch._matricesTexture = BATCH_KEY;
             batch._colorsTexture = colours ? BATCH_KEY : null;
             try {
-                return `${materialKey.call(this)}|b${colours ? "c" : ""}${own}`;
+                return `${materialKey()}|b${colours ? "c" : ""}${own}`;
             } finally {
                 batch._matricesTexture = matrices;
                 batch._colorsTexture = colours;
             }
         }
-        if (!object.isInstancedMesh) return `${materialKey.call(this)}${own}`;
+        if (!object.isInstancedMesh) return `${materialKey()}${own}`;
         // (r170 adds the mesh's uuid past one instance: left out, the build shared; instanced, with colours or not, instead.)
         const count = object.count;
         object.count = 1;
         try {
-            return `${materialKey.call(this)}|i${object.instanceColor ? "c" : ""}${own}`;
+            return `${materialKey()}|i${object.instanceColor ? "c" : ""}${own}`;
         } finally {
             object.count = count;
         }
