@@ -29,6 +29,7 @@
 import type {ActPose} from "@/ark-scene/acts";
 import {swatByHand, type BiteRecord, type SwatRecord} from "@/ark-scene/live/bite-lines";
 import {hash32} from "@/lib/ark-clock";
+import type {FxSwat} from "@/lib/ark-footsteps";
 
 /** Probing, s (Chagas et al. 2014: medians 29 and 40.5 s). */
 export const BITE_PROBE: readonly [number, number] = [24, 40];
@@ -285,10 +286,17 @@ export type BiteHost<E> = {
     canReact: (entry: E) => boolean;
     setAct: (entry: E, pose: ActPose | null) => void;
     busy: (entry: E) => boolean;
+    /** SWATTED: the blow's sound (`ark-footsteps.ts` "swat"), at its moment (epoch ms) where it lands; absent: none. */
+    sound?: (blow: {id: string; at: number; x: number; y: number; z: number; swat: FxSwat}) => void;
 };
 
+/** The blow's sound by the host's move: a hand's slap, a tail's swish, a snap's click; a skin twitch none. */
+export function swatSound(state: string): FxSwat | null {
+    return state === "swipe" ? "slap" : state === "tail_wave" ? "swish" : state === "strike" ? "snap" : null;
+}
+
 type SwatAt = {key: string; phase: "approach" | "feeding"; after: number | null};
-type Live<E> = {rec: BiteRecord; plan: BitePlan | null; acting: Map<E, string>; over: boolean; swat: SwatAt | null; blowHost: BiteBody | null};
+type Live<E> = {rec: BiteRecord; plan: BitePlan | null; acting: Map<E, string>; over: boolean; swat: SwatAt | null; blowHost: BiteBody | null; heard?: boolean};
 
 /** A feeding swat's bite: the same mosquito and host, bitten up to two minutes before the swat's moment. */
 const swatsBite = (bite: BiteRecord, swat: SwatRecord) => bite.mosquito === swat.mosquito && bite.host === swat.host && (typeof bite.moment !== "number" || typeof swat.moment !== "number" || (swat.moment - bite.moment >= 0 && swat.moment - bite.moment <= 120));
@@ -381,6 +389,13 @@ export class LiveBites<E> {
                     const sw = plan.swat;
                     // (From the blow on, where the host was at it: her fall and her body keep to that, not to its walk on.)
                     if (sw && t >= sw.at && !x.blowHost) x.blowHost = h.at(host, x.rec.t0 + sw.at);
+                    // (The blow heard once, as it lands: not when the act is first seen long after.)
+                    if (sw && t >= sw.at && !x.heard) {
+                        x.heard = true;
+                        const kind = swatSound(sw.move.state);
+                        const at = x.blowHost;
+                        if (kind && at && t - sw.at < 0.5) h.sound?.({id: x.rec.key, at: (x.rec.t0 + sw.at) * 1000, x: at.x, y: at.y + at.height * 0.5, z: at.z, swat: kind});
+                    }
                     const now = h.at(host, epoch);
                     const ref = sw && t >= sw.at ? x.blowHost : now;
                     const pose = ref ? bitePoseAt(plan, t, ref, x.rec.host) : null;

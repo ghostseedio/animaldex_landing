@@ -28,7 +28,7 @@
  * crisp bright selection-style rings; these are water. Visual only.
  */
 
-import type {ArkFxSound} from "@/lib/ark-footsteps";
+import {ENTRY_DEEP, type ArkFxSound} from "@/lib/ark-footsteps";
 import {BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type Object3D} from "three";
 
 /** How far from the camera the signs are drawn (m): a wide view over the sea is ~100–200 m from what it shows. */
@@ -89,6 +89,11 @@ export type SurfaceSample = {
     dry?: boolean;
     /** On its feet (not flying): its going in and out of the water is told. */
     walker?: boolean;
+    /** SWIM STROKES (lane CALLS): its strokes sound each on their own (`index.ts`): no paddling tick with its wake. */
+    strokes?: boolean;
+    /** Going in where the water is over its legs (a plunge, not a wade in), and its weight (kg), for its splash's sound. */
+    deep?: boolean;
+    massKg?: number;
     /** A furry quadruped: it shakes itself off when it comes out. */
     shakes?: boolean;
 };
@@ -97,6 +102,16 @@ export type SignTrack = {state: SurfaceState; x: number; z: number; t: number; s
 export const EVENT_GAP = 2.5;
 export type SignKind = "break" | "dive" | "land" | "lift" | "trail" | "enter" | "leave" | "shake";
 export type SignEvent = {kind: SignKind; x: number; z: number; surface: number; size: number; start: number; blow: boolean; strength?: number; yaw?: number; shakes?: boolean};
+
+/**
+ * A walker's going in as its splash sounds (0…1), from its going-in strength (its speed over `ENTRY_FULL_SPEED`): into
+ * water over its legs at `ENTRY_DEEP` m/s or more, a full plunge; a wade in, softer (lane CALLS, coordinator 70, 12-05:
+ * "an entry splash when a land animal enters deep water at speed").
+ */
+export function entryStrength(strength: number, deep: boolean): number {
+    if (!deep) return strength * 0.6;
+    return strength * ENTRY_FULL_SPEED >= ENTRY_DEEP ? 1 : strength;
+}
 
 /** A wake's strength (0…1) for a swimmer's speed at the surface. */
 const wakeStrength = (speed: number) => Math.min(Math.max((speed - WAKE_FROM) / (WAKE_FULL - WAKE_FROM), 0), 1);
@@ -344,11 +359,11 @@ export class SurfaceSignsView {
         if (result.event) this.push(result.event);
         const sound = (kind: ArkFxSound["kind"], at: number, y: number, strength: number) => {
             if (!sample.walker) return;
-            this.sounds.push({kind, id, at: at * 1000, x: sample.x, y, z: sample.z, size: Math.max(sample.length, 0.1), strength});
+            this.sounds.push({kind, id, at: at * 1000, x: sample.x, y, z: sample.z, size: Math.max(sample.length, 0.1), strength, ...(sample.massKg !== undefined && kind === "splash" ? {massKg: sample.massKg} : {})});
             if (this.sounds.length > 32) this.sounds.shift();
         };
         // (Its plunge, and the drips as it comes out.)
-        if (result.event?.kind === "enter") sound("splash", t, sample.surface, result.event.strength ?? 0.5);
+        if (result.event?.kind === "enter") sound("splash", t, sample.surface, entryStrength(result.event.strength ?? 0.5, Boolean(sample.deep)));
         if (result.event?.kind === "leave") sound("splash", t, sample.surface, 0.12);
         // (A furry quadruped come out: it shakes itself off a moment later, by where it came out, at its body's height.)
         if (result.event?.shakes) {
@@ -359,7 +374,7 @@ export class SurfaceSignsView {
         if (result.wake > 0.05 && t - (this.trailAt.get(id) ?? -1e9) >= TRAIL_EVERY) {
             this.trailAt.set(id, t);
             this.push({kind: "trail", x: sample.x, z: sample.z, surface: sample.surface, size: Math.max(sample.length, 0.3), start: t, blow: false, strength: result.wake, yaw: sample.yaw});
-            sound("paddle", t, sample.surface, result.wake);
+            if (!sample.strokes) sound("paddle", t, sample.surface, result.wake);
         }
     }
 

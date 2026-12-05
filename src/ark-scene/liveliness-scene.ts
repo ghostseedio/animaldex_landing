@@ -1038,6 +1038,11 @@ export class ArkLiveliness {
     }
 
     /** PERF 12-04: a walker's going into the water, swimming and coming out (`surface-signs.ts` takeSounds). */
+    /** Whether the Ark's sound is playing (the viewer has turned it on): nothing to decide for the ear otherwise. */
+    soundPlaying(): boolean {
+        return this.audio.playing;
+    }
+
     waterSounds(sounds: ArkFxSound[]) {
         if (!this.audio.playing || !sounds.length) return;
         for (const s of sounds) this.waterFx.push(s);

@@ -15,6 +15,13 @@
  * - Only the nearest few animals' steps (the tier's cap), and always the steered one's, quieter with distance.
  * - In the water: a splash as one goes in (louder and longer with its size and speed), paddling while it swims at the
  *   top, and a shake-off as a furry one comes out.
+ * - SWIM STROKES (lane CALLS, coordinator 70, 12-05, for ANIMATIONS' strokes): one slosh at each stroke of a foreleg
+ *   (or a foot, a tail beat, a set of rowing legs), on the stroke the rig is drawn making (`index.ts`, the posed
+ *   paddle's half cycles), by its weight (`strokeMass`): a tiger's heavy gulping strokes, a dog's quick lighter ones, a
+ *   macaque's light ones; a duck's feet a quiet paddle under the surface; a crocodile's sculling tail a soft swirl; an
+ *   insect's rowing nothing a person could hear. A walker's going in fast and deep is a plunge (`ENTRY_DEEP`).
+ * - SWATTED: the host's blow (`live-bites.ts` swatMove): a person's hand a sharp slap; a cow's tail a soft swish; a
+ *   dog's or a bird's snap a small click of the jaws or the bill; a horse's skin twitch nothing.
  */
 
 import type {SurfaceKind} from "@/ark-scene/sampler";
@@ -22,13 +29,17 @@ import type {ArkSoundTier} from "@/lib/ark-sound";
 
 export type StepFoot = "hoof" | "pad" | "claw" | "hop";
 export type StepGround = "grass" | "leaves" | "soil" | "sand" | "rock" | "mud" | "snow" | "floor" | "shallow";
-export type FxKind = "step" | "splash" | "paddle" | "shake";
+export type FxKind = "step" | "splash" | "paddle" | "shake" | "stroke" | "swat";
+/** A swim stroke's family (`locomotion/paddle-pose.ts` StrokeFamily; "own": a rig's own baked paddle). */
+export type FxStroke = "dog" | "bird" | "tucked" | "row" | "own";
+/** A host's blow at a mosquito (`live-bites.ts` swatMove's state): its sound; a skin twitch has none. */
+export type FxSwat = "slap" | "swish" | "snap";
 
 /** One sound to make: when (shared ms), where, of what. `size` is the animal's length (m), `strength` 0…1. */
-export type ArkFxSound = {kind: FxKind; id: string; at: number; x: number; y: number; z: number; size: number; strength: number; foot?: StepFoot; ground?: StepGround; steered?: boolean};
+export type ArkFxSound = {kind: FxKind; id: string; at: number; x: number; y: number; z: number; size: number; strength: number; foot?: StepFoot; ground?: StepGround; steered?: boolean; /** A stroke's family, and the swimmer's weight (kg). */ stroke?: FxStroke; massKg?: number; /** A swat's sound. */ swat?: FxSwat};
 
 /** The Sounds panel's line for them (no recording, nothing to credit but the making). */
-export const SYNTH_CREDIT = {text: "Footsteps, splashes, paddling and shake-offs: synthesised in the browser (no recordings)", page: null, license: "AnimalDex's own (no third-party audio)"} as const;
+export const SYNTH_CREDIT = {text: "Footsteps, splashes, swim strokes, paddling, swats and shake-offs: synthesised in the browser (no recordings)", page: null, license: "AnimalDex's own (no third-party audio)"} as const;
 
 /** Animals whose steps are heard at once (besides the steered one), and the sounds sounding at once, by tier. */
 export const FX_TIERS: Record<ArkSoundTier, {walkers: number; voices: number}> = {
@@ -40,6 +51,21 @@ export const FX_TIERS: Record<ArkSoundTier, {walkers: number; voices: number}> =
 /** Steps past this (m) are not heard; a splash carries further. */
 export const STEP_HEARD = 22;
 export const SPLASH_HEARD = 45;
+/** A swim stroke is heard to here (m): a slosh carries less than a plunge. A swat's slap: as a step. */
+export const STROKE_HEARD = 30;
+/** How far each kind of sound is heard (m). */
+export const fxHeard = (kind: FxKind) => (kind === "step" || kind === "swat" ? STEP_HEARD : kind === "stroke" ? STROKE_HEARD : SPLASH_HEARD);
+/** A walker going in faster than this (m/s) where the water is over its legs: a plunge, not a wade (ENTRY's strength 1). */
+export const ENTRY_DEEP = 2.5;
+
+/**
+ * A swimmer's weight as its strokes sound (0.05 … 2.2): the cube root of its mass against a 30 kg dog's (a stroke's
+ * water moved goes with the limb's size, the cube root of the weight): a 200 kg tiger about 1.9, a 25 kg dog about 0.94,
+ * an 8 kg macaque about 0.64, a 1 kg duck about 0.32, a water beetle the least.
+ */
+export const strokeMass = (massKg: number) => Math.min(Math.max(Math.cbrt(Math.max(massKg, 0) / 30), 0.05), 2.2);
+/** Each stroke family's loudness against a mammal's paddle: a duck's feet under the water, a tail's scull, an insect's legs on the film. */
+export const STROKE_LOUD: Record<FxStroke, number> = {dog: 1, own: 0.8, tucked: 0.45, bird: 0.3, row: 0.04};
 
 const HOOFED = /(^|-)(horse|pony|zebra|donkey|ass|mule|cow|cattle|ox|bull|calf|bison|buffalo|yak|gaur|banteng|deer|elk|wapiti|moose|reindeer|caribou|muntjac|chital|sambar|antelope|gazelle|impala|springbok|kudu|eland|oryx|gemsbok|addax|nyala|bongo|duiker|dik-dik|klipspringer|wildebeest|gnu|hartebeest|topi|waterbuck|kob|lechwe|reedbuck|sable|roan|okapi|giraffe|camel|dromedary|llama|alpaca|vicuna|guanaco|goat|ibex|markhor|tahr|chamois|sheep|mouflon|bighorn|argali|takin|musk-ox|muskox|pronghorn|saiga|chevrotain|pig|boar|hog|warthog|peccary|babirusa|rhinoceros|rhino|tapir|hippopotamus|hippo)(-|$)/;
 const FOOTLESS = new Set(["snake", "legless", "fish", "eel", "ray", "cetacean", "jellyfish", "string", "flying_insect"]);
@@ -157,13 +183,33 @@ const FOOT_TONE: Record<StepFoot, {pitch: number; level: number; decay: number; 
 /** A body's size factor: 0.2 (a mouse) … 1.6 (an elephant), by length. */
 const sizeOf = (length: number) => Math.min(Math.max(Math.sqrt(Math.max(length, 0.02) / 1.4), 0.2), 1.6);
 
-export function fxTone(sound: Pick<ArkFxSound, "kind" | "size" | "strength" | "foot" | "ground">, jitter = 0.5): FxTone {
+export function fxTone(sound: Pick<ArkFxSound, "kind" | "size" | "strength" | "foot" | "ground" | "stroke" | "massKg" | "swat">, jitter = 0.5): FxTone {
     const size = sizeOf(sound.size);
     const vary = 0.9 + jitter * 0.2;
     if (sound.kind === "splash") {
         // A plunge: a broad hiss falling from bright to dull, longer and louder with its size and speed.
         const s = Math.min(Math.max(sound.strength, 0), 1);
+        if (sound.massKg !== undefined) {
+            // (A plunge by its weight: a tiger's is deep and long, a macaque's a light slap of water.)
+            const m = strokeMass(sound.massKg);
+            return {filter: "lowpass", hz: (5600 - Math.min(m, 2) * 1300) * vary, endHz: 420 + 300 * (1 - s), q: 0.8, attack: 0.006, decay: 0.2 + 0.4 * s * Math.min(m, 2), level: Math.min(0.3 + 0.55 * s * Math.min(m, 1.8), 1.1), tremolo: 0, thumpHz: m > 0.9 && s > 0.5 ? 80 / m : 0};
+        }
         return {filter: "lowpass", hz: (5200 - size * 1400) * vary, endHz: 500 + 300 * (1 - s), q: 0.8, attack: 0.008, decay: 0.25 + 0.45 * s * Math.min(size, 1.2), level: Math.min(0.35 + 0.55 * s * size, 1.1), tremolo: 0, thumpHz: size > 0.8 ? 70 / size : 0};
+    }
+    if (sound.kind === "stroke") {
+        // A slosh: water pushed back by a limb, bright and falling to dull ("a gulp" in a heavy one, a low thump under it),
+        // longer and lower with its weight; quick and light in a small one.
+        const m = strokeMass(sound.massKg ?? 30 * Math.pow(Math.max(sound.size, 0.02) / 1.1, 3));
+        const loud = STROKE_LOUD[sound.stroke ?? "dog"];
+        const level = Math.min(0.5 * Math.pow(m, 1.2) * loud * (0.85 + 0.3 * Math.min(Math.max(sound.strength, 0), 1)), 0.95);
+        const hz = (1750 / Math.sqrt(m)) * vary;
+        return {filter: "bandpass", hz: Math.min(hz, 5200), endHz: Math.max(hz * 0.4, 260), q: sound.stroke === "bird" ? 1.4 : 0.9, attack: 0.012 + 0.02 * Math.min(m, 2), decay: 0.08 + 0.17 * Math.min(m, 2), level, tremolo: 0, thumpHz: m > 1.2 ? 85 / m : 0};
+    }
+    if (sound.kind === "swat") {
+        if (sound.swat === "slap") return {filter: "bandpass", hz: 2600 * vary, endHz: 1400, q: 0.8, attack: 0.0015, decay: 0.035, level: 0.85, tremolo: 0, thumpHz: 190};
+        // (A tail's swish: air through hair, rising and falling over a third of a second.)
+        if (sound.swat === "swish") return {filter: "bandpass", hz: 700 * vary, endHz: 2400, q: 1.2, attack: 0.12, decay: 0.1, level: 0.22, tremolo: 0, thumpHz: 0};
+        return {filter: "highpass", hz: 3400 * vary, endHz: 3000, q: 1.5, attack: 0.001, decay: 0.015, level: 0.18, tremolo: 0, thumpHz: 0};
     }
     if (sound.kind === "paddle") {
         return {filter: "bandpass", hz: (1400 - size * 300) * vary, endHz: 700, q: 0.9, attack: 0.02, decay: 0.16 + 0.08 * size, level: 0.22 + 0.12 * Math.min(size, 1.2), tremolo: 0, thumpHz: 0};

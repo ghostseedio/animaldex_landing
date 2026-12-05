@@ -288,3 +288,34 @@ test("SWATTED, the layer: a feeding swat joins its bite (the host's blow, her fa
     later.step(bite.t0 + 1);
     assert.deepEqual(later.debug().filter((x) => !x.over).map((x) => [x.key, x.swatKey, Math.round((x.swatAt! - x.landed!) * 1000) / 1000]), [["blood_meal:7", "swatted:11", 30]]);
 });
+
+test("SWATTED, heard: the blow's slap once as it lands, at its own moment; none when the act is first seen long after", () => {
+    type E = {id: string; act: ActPose | null};
+    const human: BiteBody = {x: 0, y: 0, z: 0, yaw: 0.4, length: 0.5, height: 1.7};
+    const heard: Array<{at: number; swat: string; y: number}> = [];
+    const make = () => {
+        const ents = new Map<string, E>([[id(1), {id: id(1), act: null}], [id(3), {id: id(3), act: null}]]);
+        return new LiveBites<E>({find: (i) => ents.get(i) ?? null, at: (e) => (e.id === id(3) ? human : mosquito), slug: (e) => (e.id === id(3) ? "human" : "mosquito"), body: () => "m", canReact: () => true, setAct: (e, p) => { e.act = p; }, busy: () => false, sound: (b) => heard.push(b)});
+    };
+    const [bite] = biteActs([row(7, {other: animal(3, "Human", "human", "hum")})], 0);
+    const [sw] = swatActs([swatRow(11, "feeding", T + 30)], 0);
+    const layer = make();
+    layer.addBites([bite]);
+    layer.addSwats([sw]);
+    layer.step(bite.t0 + 1);
+    const at = layer.debug()[0].swatAt!;
+    layer.step(bite.t0 + at - 0.05);
+    assert.equal(heard.length, 0);
+    layer.step(bite.t0 + at + 0.02);
+    layer.step(bite.t0 + at + 0.2);
+    assert.equal(heard.length, 1);
+    assert.equal(heard[0].swat, "slap");
+    assert.equal(heard[0].at, (bite.t0 + at) * 1000);
+    assert.equal(heard[0].y, human.y + human.height * 0.5);
+    // (Seen first a while after the blow: no slap out of time.)
+    const late = make();
+    late.addBites([bite]);
+    late.addSwats([sw]);
+    late.step(bite.t0 + at + 3);
+    assert.equal(heard.length, 1);
+});

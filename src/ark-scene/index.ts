@@ -118,6 +118,7 @@ import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAc
 import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
 import {paddleClip} from "@/ark-scene/locomotion/paddle-clip";
+import {strokeFamilyOf} from "@/ark-scene/locomotion/paddle-pose"; // SWIM STROKES (lane CALLS): a stroke's sound by its family
 import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -354,7 +355,7 @@ import {SleepCovers} from "@/ark-scene/humans/sleep-covers"; // humans polish
 import {towerApartments} from "@/ark-scene/islands/town/home-rooms"; // humans visible
 import {sampleTownGround} from "@/ark-scene/islands/town/ground"; // PERF 12-04: a footfall's ground in the town
 import {mistAt, mistBaseAround, stepMist} from "@/ark-scene/mist"; // Lane LOOK item 7
-import {groundOfTown} from "@/lib/ark-footsteps";
+import {groundOfTown, STROKE_HEARD, type FxStroke} from "@/lib/ark-footsteps";
 import {setTownCut, townWeather} from "@/ark-scene/islands/town/render/materials"; // PC-FEEL item 1: the indoor cutaway
 import {townIndoors} from "@/ark-control/indoors-town"; // PC-FEEL item 1: the rooms the server has
 import type {IndoorRoom} from "@/ark-control/indoors";
@@ -906,6 +907,9 @@ type Entry = {
     inBand?: boolean;
     /** ANIMATIONS: its posed dog paddle's strokes so far (two a cycle, a foreleg each): a new one leaves a wake ring. */
     paddleStroke?: number;
+    /** SWIM STROKES (lane CALLS): its paddle's strokes so far for their sound (any paddle, its own or posed), and its weight (kg). */
+    strokeSound?: number;
+    strokeMassKg?: number;
     /** PC-FEEL 12: steered, where it was last frame (on its feet, in the water, aloft); when it last went in from its feet (s: its entry clip plays once). */
     steerWet?: "feet" | "wet" | "air";
     /** PC-FEEL 11: steered, its drawn fall off a drop (`drop-fall.ts`), and how far through it is (0..1) while it falls. */
@@ -8842,6 +8846,19 @@ const walkOf = (slug: string): number => {
             }
             entry.paddleStroke = stroke;
         } else entry.paddleStroke = undefined;
+        // SWIM STROKES (lane CALLS, coordinator 70, 12-05): a slosh at each stroke the rig is drawn making (a foreleg's, a
+        // foot's, a tail beat, a set of rowing legs: two a cycle), by its weight and its stroke (`ark-footsteps.ts`), near
+        // the camera and with sound on only.
+        if (want === "paddle" && (where.water || where.afloat) && !reducedMotion && dt > 0 && liveliness.soundPlaying() && Math.abs(where.x - camera.position.x) < STROKE_HEARD && Math.abs(where.z - camera.position.z) < STROKE_HEARD) {
+            const stroke = Math.floor(state.now.phase * 2);
+            if (entry.strokeSound !== undefined && stroke !== entry.strokeSound) {
+                const posed = (playing as {posed?: boolean; family?: FxStroke}).posed ? (playing as {family?: FxStroke}).family : undefined;
+                const family: FxStroke = posed ?? strokeFamilyOf(model.behaviour?.plan) ?? "own";
+                entry.strokeMassKg ??= mealSideOf(entry, true).massKg;
+                liveliness.waterSounds([{kind: "stroke", id: entry.animal.id, at: worldMs(), x: where.x, y: where.base, z: where.z, size: entry.trueLength, strength: Math.min(state.ratio || 0.5, 1), stroke: family, massKg: entry.strokeMassKg, steered: Boolean(entry.steered)}]);
+            }
+            entry.strokeSound = stroke;
+        } else entry.strokeSound = undefined;
         if (state.from) {
             state.fade += dt / RIG_FADE_SECONDS;
             const from = rig.clips[state.from.name];
@@ -9355,7 +9372,7 @@ const walkOf = (slug: string): number => {
                     const dry = !(top > ground + 0.05) || where.base > top + 0.3;
                     // (Those the shake rule names, `water-shake.json`: the waterfowl, otters, a Labrador; and any furry quadruped.)
                     const shakes = Boolean(waterShakeOf(slug)) || (model?.behaviour?.plan === "quadruped" && !HAIRLESS.test(slug));
-                    (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: dry ? ground : top, length: entry.length, breathes: false, dry, walker: true, shakes}, epochNow);
+                    (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: dry ? ground : top, length: entry.length, breathes: false, dry, walker: true, shakes, strokes: entry.strokeSound !== undefined, deep: !dry && top - ground > modelHeight * 0.5, massKg: (entry.strokeMassKg ??= mealSideOf(entry, true).massKg)}, epochNow);
                 }
             }
             // Part B: where it is now, for the render distance; past it, not drawn (a marker in the map view).
@@ -14453,7 +14470,9 @@ const walkOf = (slug: string): number => {
         setAct: (entry, pose) => {
             entry.act = pose;
         },
-        busy: (entry) => Boolean(entry.steered || entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id) || liveCourts.pins().includes(entry.animal.id)) // (a player's own bite: her player's, as she steers it)
+        busy: (entry) => Boolean(entry.steered || entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id) || liveCourts.pins().includes(entry.animal.id)), // (a player's own bite: her player's, as she steers it)
+        // SWATTED: the blow's slap, swish or snap (`ark-footsteps.ts`), with the scene's other synthesised sounds.
+        sound: (blow) => liveliness.waterSounds([{kind: "swat", id: blow.id, at: blow.at, x: blow.x, y: blow.y, z: blow.z, size: 0.5, strength: 1, swat: blow.swat}])
     });
     const liveStrikes = new LiveStrikes<Entry>({
         find: (id) => {

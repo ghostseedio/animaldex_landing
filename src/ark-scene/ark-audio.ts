@@ -32,7 +32,7 @@ import {blendLoopSeam} from "@/ark-scene/ambient-beds";
 import {radialSpeed, whineDoppler, whineLevel, WHINE_HEARD, WHINE_REF} from "@/lib/ark-whine";
 import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
 import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
-import {FX_TIERS, SPLASH_HEARD, STEP_HEARD, SYNTH_CREDIT, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
+import {FX_TIERS, SYNTH_CREDIT, fxHeard, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
 import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, bedDuck, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
 import {callVoicing, STARTLE_RADIUS, voiceCarry, voiceProfile} from "@/lib/ark-voice-profile";
 
@@ -596,7 +596,7 @@ export class ArkAudio {
         });
         const cap = FX_TIERS[this.tier].voices;
         for (const sound of frame.fx ?? []) {
-            const heard = sound.kind === "step" ? STEP_HEARD : SPLASH_HEARD;
+            const heard = fxHeard(sound.kind);
             const mix = listenerMix(frame.listener, sound.x, sound.y, sound.z, 2.5, heard);
             if (mix.distance > heard) continue;
             const jitter = fxJitter(sound.id, sound.at);
