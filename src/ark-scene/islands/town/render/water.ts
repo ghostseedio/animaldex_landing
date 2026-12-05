@@ -10,6 +10,7 @@ import {DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RGBAFormat, 
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME} from "@/ark-scene/glsl";
 import {TOWN_HALF} from "@/ark-scene/islands/town/plan";
 import {FRESH_DEPTH_SCALE} from "@/ark-scene/islands/town/fresh-depth";
+import {gpuPort} from "@/ark-scene/gpu/ports";
 
 const VERTEX = `
 #include <fog_pars_vertex>
@@ -213,7 +214,8 @@ function waterMaterial(depth: DataTexture, fresh: boolean): ShaderMaterial {
     material.uniforms.skyZenith = ARK_SKY_ZENITH;
     material.uniforms.daylight = ARK_DAYLIGHT;
     if (!fresh) material.uniforms.seaLevel = ARK_ENV.seaLevel;
-    return material;
+    // (WebGPU: a stand-in drawing the same in TSL, reading these uniforms, "surfaces:town-water".)
+    return gpuPort("surfaces:town-water", material);
 }
 
 /** The sea (a plane far past the island, so the horizon is water) and the fresh water's surfaces (one mesh). */

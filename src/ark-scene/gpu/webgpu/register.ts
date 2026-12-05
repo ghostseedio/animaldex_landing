@@ -11,11 +11,12 @@ import "@/ark-scene/gpu/webgpu/ports/calls/register";
 import "@/ark-scene/gpu/webgpu/ports/rig/animal";
 import "@/ark-scene/gpu/webgpu/ports/rig/planar";
 // Lane SURFACES: the sea and fresh water (B3, B4, C20); the islands' ground and fields (B1, B2, A16); the rocks (B5);
-// the bedded stone (the falls' cliff, the wild rocks' lift, the zoo's strata rocks).
+// the bedded stone (the falls' cliff, the wild rocks' lift, the decor rocks, the zoo's strata rocks); the town's water (C20).
 import "@/ark-scene/gpu/webgpu/ports/surfaces/water";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/ground";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/rock";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/strata";
 import "@/ark-scene/gpu/webgpu/ports/surfaces/strata-rock";
+import "@/ark-scene/gpu/webgpu/ports/surfaces/town-water";
 // Lane RIG-FIX: the island's trees, shrubs, ferns and grass (vegetation.ts foliageMaterial, with the press, clear and grazing).
 import "@/ark-scene/gpu/webgpu/ports/vegetation/foliage";
