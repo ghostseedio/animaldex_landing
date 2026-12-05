@@ -6,6 +6,7 @@
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
 import {fixAttributeUpload, fixUnindexedBatches, type RenderObjectLike, type Utils} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import {fixPolygonOffset, type OffsetBackend} from "@/ark-scene/gpu/webgpu/polygon-offset";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
@@ -14,6 +15,7 @@ export class ArkWebGPURenderer extends WebGPURenderer {
         if (backend.isWebGPUBackend && backend.attributeUtils) {
             fixAttributeUpload(backend.attributeUtils);
             fixUnindexedBatches(backend);
+            fixPolygonOffset(backend as unknown as OffsetBackend);
         }
     }
 
