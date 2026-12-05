@@ -1317,7 +1317,8 @@ function finishClimb(next: MoverState, s: MoverState, input: ControlInput, dt: n
     const along = input.vertical !== 0 ? input.vertical : input.amount > 0.05 ? Math.cos(angleDelta(s.yaw, Math.atan2(input.dirX, input.dirZ))) * input.amount : 0;
     const vy = along * cap;
     let y = s.y + vy * dt;
-    const top = ground + Math.max(cell.climbTop, 0);
+    // (A scrambler, a tiger, a lion, gets only so high: `species.ts` climbTopM.)
+    const top = ground + Math.min(Math.max(cell.climbTop, 0), a.climbTopM ?? Infinity);
     y = Math.min(Math.max(y, ground), top);
     next.y = y;
     next.vy = vy;

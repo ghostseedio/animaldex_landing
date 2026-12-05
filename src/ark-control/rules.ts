@@ -277,7 +277,7 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             // (A flyer is in this mode only perched where a drawn tree's places are: `TerrainCell.perch`, lane SURFACES.)
             if (!a.canClimb && !(a.canFly && cell.perch !== undefined)) return {ok: false, reason: "mode"};
             if (!(cell.flags & CELL.CLIMB) && !(cell.flags & CELL.WALK)) return {ok: false, reason: "terrain"};
-            if (y > ground + Math.max(cell.climbTop, 0) + 0.3 || y < ground - 0.2) return {ok: false, reason: "altitude"};
+            if (y > ground + Math.min(Math.max(cell.climbTop, 0), a.climbTopM ?? Infinity) + 0.3 || y < ground - 0.2) return {ok: false, reason: "altitude"};
             if (!(cell.flags & CELL.CLIMB) && y > ground + 0.5) return {ok: false, reason: "altitude"};
             // (Review finding 7: a building's roof posts make its cells climbable, but only on the roof, never inside it.)
             if (cell.flags & CELL.BLOCKED && cell.flags & CELL.ROOF && y < (cell.floor ?? ground) - 0.3) return {ok: false, reason: "terrain"};

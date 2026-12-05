@@ -16,33 +16,17 @@
  *   - cheetahs barely: 2 m up a sloping trunk (an Ark estimate);
  *   - a tiger's leap and swipe reaches about 3.5 m (coordinator 70: "tigers leap about 3-4 m"; the NBC piece: no hard
  *     numbers are known, an Ark estimate in that range).
- * Scrambling is not yet a mover's way up (ANIMATIONS' clamber clip is asked for): till it is, a scrambler's reach is its
- * leap and swipe (`reachNow`), and `scrambleM` is what it will reach.
+ * A scrambler scrambles up a trunk to its `scrambleM` (the mover's climb, capped: `species.ts` climbTopM, its clamber
+ * clip drawn) and reaches what its forepaw reaches from there; on the ground, what its leap and swipe reaches.
  *
  * Pure: no DOM, no three.js.
  */
 
 import type {Abilities} from "@/ark-control/species";
 import {jumpOf} from "@/ark-control/jump";
+import {catReachOf, type ClimbWay} from "@/ark-control/cat-reach";
 
-export type ClimbWay = "full" | "scramble" | "none";
-
-/** The big cats' climbing and their leap-and-swipe reach (m to the forepaw, over the ground). */
-const CAT_REACH: ReadonlyArray<[RegExp, {climb: ClimbWay; scrambleM?: number; swipeM?: number}]> = [
-    [/(?:^|-)(?:leopard|jaguar)(?:-|$)/, {climb: "full"}],
-    [/(?:^|-)tiger$/, {climb: "scramble", scrambleM: 4.6, swipeM: 3.5}],
-    [/(?:^|-)lion$/, {climb: "scramble", scrambleM: 4, swipeM: 3}],
-    [/(?:^|-)cheetah$/, {climb: "scramble", scrambleM: 2}]
-];
-
-/** Not a cat named above: a tiger snake, a lionfish, a tiger shark. */
-const NOT_CAT = /(?:snake|shark|fish|moth|beetle|salamander|barb|lily|prawn|shrimp|heron|bittern|quoll|spider|tamarin|monkey|lionhead)/;
-
-export function catReachOf(slug: string): {climb: ClimbWay; scrambleM?: number; swipeM?: number} | null {
-    if (NOT_CAT.test(slug)) return null;
-    for (const [re, r] of CAT_REACH) if (re.test(slug)) return r;
-    return null;
-}
+export {catReachOf, type ClimbWay};
 
 /** How it climbs: a named big cat's own way, else a climber's full climb, else none. */
 export function climbWayOf(slug: string, a: Pick<Abilities, "canClimb">): ClimbWay {
@@ -56,9 +40,13 @@ export function swipeReachOf(slug: string, a: Abilities): number {
     return a.height + (jumpOf(a)?.height ?? 0);
 }
 
-/** How high over its ground it can get at a prey now (m): a full climber any height, else its leap and swipe. */
+/** How high over its ground it can get at a prey now (m): a full climber any height, a scrambler its scramble's, else its leap and swipe. */
 export function reachNow(slug: string, a: Abilities): number {
-    return climbWayOf(slug, a) === "full" && a.canClimb ? Infinity : swipeReachOf(slug, a);
+    const way = climbWayOf(slug, a);
+    if (way === "full" && a.canClimb) return Infinity;
+    const swipe = swipeReachOf(slug, a);
+    const scramble = way === "scramble" && a.canClimb ? catReachOf(slug)?.scrambleM ?? 0 : 0;
+    return Math.max(swipe, scramble);
 }
 
 /** Why a prey is out of its reach where it is, or null: in reach. */

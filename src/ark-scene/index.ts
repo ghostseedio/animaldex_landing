@@ -475,6 +475,7 @@ import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn} from "@/ark-scene/blood-setting";
 import {matingFamilyOf} from "@/ark-scene/mating-acts";
 import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
+import type {BiteSpot} from "@/ark-scene/subdue";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
@@ -14194,12 +14195,22 @@ const walkOf = (slug: string): number => {
      * the slope"): on its side, on the ground as it slopes under its length and its depth lying (back to hooves, about 0.4
      * of its length; its drawn height is not known until it is drawn), `groundedCarcass`; afloat in water.
      */
-    const layCarcass = (ghost: Entry, carcass: {x: number; z: number; yaw: number; lying: number}) => {
+    const layCarcass = (ghost: Entry, carcass: {x: number; z: number; yaw: number; lying: number}, blood: {amount: number; bite: BiteSpot} | null = null) => {
         const top = waterTopAt(carcass.x, carcass.z);
         const wet = top > heightAt(carcass.x, carcass.z) + 0.05;
         const lie = groundedCarcass(carcass, ghost.length, 0.4 * ghost.length, (x, z) => Math.max(heightAt(x, z), -0.3));
         const base = wet ? Math.max(lie.base, top - 0.16 * ghost.length) : lie.base;
-        ghost.act = {x: carcass.x, z: carcass.z, base, yaw: carcass.yaw, pitch: wet ? 0 : lie.pitch, roll: wet ? 0 : lie.roll, scale: 1, dim: 0, hidden: false, state: "lie", speed: 0, lying: carcass.lying, dead: true};
+        ghost.act = {x: carcass.x, z: carcass.z, base, yaw: carcass.yaw, pitch: wet ? 0 : lie.pitch, roll: wet ? 0 : lie.roll, scale: 1, dim: 0, hidden: false, state: "lie", speed: 0, lying: carcass.lying, dead: true, ...(blood ?? ghost.act?.blood ? {blood: blood ?? ghost.act!.blood} : {})};
+    };
+    /**
+     * Practice's kill's blood (the owner, 12-05: "why is there no blood"; blood always shows): the mark at the bite on its
+     * coat, the engine's own subdue rule's bite (a raptor's at the neck, a dog's at the rump); none on an insect, a fish or
+     * a body under 12 cm (`subdue.ts`'s rule, here for any kill laid down to be eaten, swallowed or not).
+     */
+    const practiceBlood = (prey: MealSide, subdue: {bite: BiteSpot}): {amount: number; bite: BiteSpot} | null => {
+        const plan = prey.plan ?? "";
+        if (plan === "arthropod" || plan === "fish" || prey.length < 0.12) return null;
+        return {amount: 1, bite: subdue.bite === "none" ? "neck" : subdue.bite};
     };
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
@@ -14247,6 +14258,16 @@ const walkOf = (slug: string): number => {
         });
     };
     /** The carcasses' traces: the bones where only bones are left, a small stain under a fresh one (behind `arkBlood`). */
+    /** Practice's kills' stains under them (the owner, 12-05: blood always shows), where its blood mark shows. */
+    const practiceTraces = (): TraceDraw[] => {
+        const out: TraceDraw[] = [];
+        practiceDead.forEach((ghost, id) => {
+            const act = ghost.act;
+            if (!act?.blood) return;
+            out.push({key: `practice:${id}`, x: act.x, y: Math.max(heightAt(act.x, act.z), 0), z: act.z, kind: "none", flattened: false, size: Math.max(ghost.length * 0.9, 0.25), amount: 1, alpha: 1, seed: id, stain: 1});
+        });
+        return out;
+    };
     const carcassTraces = (): TraceDraw[] => {
         const out: TraceDraw[] = [];
         carcassGhosts.forEach(({ghost, row}, id) => {
@@ -15184,7 +15205,7 @@ const walkOf = (slug: string): number => {
         stepDormant();
         stepDung();
         stepZooFeeds();
-        const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : []);
+        const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : [], practiceDead.size ? practiceTraces() : []);
         if (!next.length && !tracesNow.length) return;
         tracesNow = next;
         // (SEE-IT: its tufts and feathers in the eaten one's own coat colour, read off its model's texture.)
@@ -17836,7 +17857,13 @@ const walkOf = (slug: string): number => {
         practicePreyAt: (id: string) => {
             const e = findEntry(id);
             const there = e && !e.held ? preyMiddle(e) : null;
-            return there ? {x: there.x, z: there.z} : null;
+            if (!e || !there) return null;
+            // (Stage B of coordinator 70's tiger reach: how high it is over its floor (the ground, or the water's top), so
+            // the hunter leaps or scrambles up at a prey on a limb.)
+            const ground = heightAt(there.x, there.z);
+            const top = waterTopAt(there.x, there.z);
+            const floor = top > ground + 0.05 ? top : ground;
+            return {x: there.x, z: there.z, up: Math.max(there.y - e.drawnHeight * 0.5 - floor, 0)};
         },
         // (Coordinator 70, 12-05: why the nearest prey it eats and senses is not its Hunt's: "Up a tree, out of reach: the limpkin".)
         practicePreyWhy: (id: string) => preyWhy.get(id) ?? null,
@@ -17861,7 +17888,8 @@ const walkOf = (slug: string): number => {
             const me = findEntry(hunterId);
             const there = e ? preyMiddle(e) : null;
             if (!e || !there || !me || practiceDead.has(preyId)) return null;
-            const plan = mealPlan(mealSideOf(me, false), mealSideOf(e, false), `practice:${preyId}`);
+            const preySide = mealSideOf(e, false);
+            const plan = mealPlan(mealSideOf(me, false), preySide, `practice:${preyId}`);
             // (Coordinator 70, 12-05: "prey at the mouth", "the carcass FLOATS on the slope", "move the HUNTER to the
             // carcass". Where it fell, on its side across the way its hunter came, its back to it, on the ground as it
             // slopes (`groundedCarcass`); its hunter walks up to it and eats with its muzzle over its middle
@@ -17871,12 +17899,12 @@ const walkOf = (slug: string): number => {
             const {carcass, feed} = practiceCarcass(from, {x: there.x, z: there.z}, mouthOfModel(me) ?? null, me.length);
             const ghost = Object.assign(newEntry(e.animal, {...e.place, x: carcass.x, z: carcass.z}, null), {ghost: true});
             ghost.leader = null;
-            layCarcass(ghost, carcass);
+            layCarcass(ghost, carcass, arkBloodOn() ? practiceBlood(preySide, plan.subdue) : null);
             mealGhosts = [...mealGhosts, ghost];
             e.held = true;
             practiceDead.set(preyId, ghost);
             if (process.env.NODE_ENV !== "production") (window as unknown as {__arkMealAt?: unknown}).__arkMealAt = {from, carcass: ghost.act, feed, lengths: [me.length, ghost.length]};
-            return {seconds: plan.feedSeconds, feed};
+            return {seconds: plan.feedSeconds, feed, mantle: plan.subdue.method === "mantle_pin"};
         },
         practiceCarcassAtMouth: (preyId: string, hunterId: string) => {
             const ghost = practiceDead.get(preyId);

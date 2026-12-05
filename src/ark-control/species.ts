@@ -36,6 +36,7 @@
 
 import {burstEndurance, burstFlyer} from "@/ark-scene/burst-flyers";
 import climbSpeeds from "@/ark-control/climb-speeds.json";
+import {catReachOf, CLAMBER_LENGTHS_A_SECOND} from "@/ark-control/cat-reach";
 import paddleReaches from "@/ark-control/paddle-reach.json";
 import topSpeeds from "@/ark-control/top-speeds.json";
 import runCovers from "@/ark-control/run-covers.json";
@@ -237,6 +238,12 @@ export type Abilities = {
     breathes: boolean;
     canClimb: boolean;
     /**
+     * How high it climbs over the ground at its foot (m); absent: as high as what it climbs goes. A big cat that only
+     * scrambles (a tiger, a lion, a cheetah: `cat-reach.ts`) gets up a trunk to its scramble's height less half its
+     * length (its forepaws reach the rest).
+     */
+    climbTopM?: number;
+    /**
      * The steepest drawn ground it walks up on its own feet (rise over run), from its data (lane SURFACES, the owner
      * 2026-12-02: banks "refused only where the drawn slope is too steep for that species"): a clinger (its surface "any"
      * or "upside": a gecko, a spider, a snail) or any invertebrate on foot (a centipede, a crab, a beetle) any face short of sheer, `CLING_SLOPE`; a climber (its moves'
@@ -328,7 +335,10 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const breathes = canSwim && !gills;
     // (Lane SURFACES: a climber the behaviour data leaves without its climb move, a cat, a raccoon: `climb-speeds.json` climbs.)
     const climbs = hasMove(profile, "climb") || slug in CLIMBS;
-    const canClimb = !sessile && (climbs || profile.surface !== null);
+    // (PC-FEEL tiger reach stage B, coordinator 70: a tiger, a lion, a cheetah scrambles up a trunk so far: `cat-reach.ts`.)
+    const cat = catReachOf(slug);
+    const scramble = cat?.climb === "scramble" && cat.scrambleM !== undefined ? cat.scrambleM : null;
+    const canClimb = !sessile && (climbs || profile.surface !== null || scramble !== null);
     const canBurrow = !sessile && (profile.move === "burrow" || (hasMove(profile, "burrow") && FOSSORIAL.test(slug)));
 
     // Walking and running: the clips' own paces (body lengths a second), within the pace cap the scene plays them at.
@@ -384,7 +394,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // dive, else the provisional stoop; anyone else's steepest descent is its burst.)
     const dive = flight ? (diver ? Math.max(flightSpec(slug, D, plan)?.dive ?? provisionalDive(D), fly) : fly) : 0;
     // (Its measured climbing speed where one was found, `climb-speeds.json`, cited per row; else the schedule's share.)
-    const climb = canClimb ? CLIMB_SPEEDS[slug]?.[0] ?? CLIMBS[slug]?.[0] ?? CLIMB_SHARE * walk : 0;
+    // (A scrambler with none measured: its clamber clip's pace, `CLAMBER_LENGTHS_A_SECOND`.)
+    const climb = canClimb ? CLIMB_SPEEDS[slug]?.[0] ?? CLIMBS[slug]?.[0] ?? (scramble !== null ? CLAMBER_LENGTHS_A_SECOND * D : CLIMB_SHARE * walk) : 0;
     const burrow = canBurrow ? walk * BURROW_SHARE : 0;
     const wade = walks ? walk * WADE_SHARE : 0;
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
@@ -453,6 +464,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         gills,
         breathes,
         canClimb,
+        ...(scramble !== null ? {climbTopM: Math.max(scramble - 0.5 * D, 1)} : {}),
         clings: !sessile && walks && profile.surface !== null,
         ceilings: !sessile && walks && profile.surface === "upside",
         silk: !sessile && walks && profile.surface !== null && arthropodGroup(slug) === "spider",

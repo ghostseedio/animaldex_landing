@@ -3,7 +3,7 @@ import test from "node:test";
 import {readFileSync} from "node:fs";
 import {abilitiesOf} from "@/ark-control/species";
 import {NO_INPUT} from "@/ark-control/movement";
-import {climbWayOf, preyReach, reachNow, REACH_WORDS} from "@/ark-control/hunt-reach";
+import {climbWayOf, preyReach, reachNow, REACH_WORDS, swipeReachOf} from "@/ark-control/hunt-reach";
 import {PracticeRoom} from "@/ark-practice/room";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 
@@ -15,8 +15,9 @@ import {GridTerrain} from "@/lib/ark-control-fixtures";
 const hunter = (slug: string, flies = false) => ({slug, a: abilitiesOf(slug), flies});
 const at = (up: number, extra: Partial<{water: number | null; aloft: boolean}> = {}) => ({base: up, ground: 0, water: null, aloft: false, ...extra});
 
-test("a tiger reaches 3.5 m with its leap and swipe: a limpkin 5 m up a tree is out of reach, one on a 3 m limb is not", () => {
-    assert.equal(reachNow("sumatran-tiger", abilitiesOf("sumatran-tiger")), 3.5);
+test("a tiger reaches 4.6 m scrambling up a trunk (3.5 m with its leap and swipe): a limpkin 5 m up a tree is out of reach, one on a 3 m limb is not", () => {
+    assert.equal(reachNow("sumatran-tiger", abilitiesOf("sumatran-tiger")), 4.6);
+    assert.equal(swipeReachOf("sumatran-tiger", abilitiesOf("sumatran-tiger")), 3.5);
     assert.equal(climbWayOf("sumatran-tiger", abilitiesOf("sumatran-tiger")), "scramble");
     assert.equal(preyReach(hunter("sumatran-tiger"), at(5)), "up");
     assert.equal(REACH_WORDS.up, "Up a tree, out of reach");
@@ -77,4 +78,78 @@ test("the scene: Hunt's prey drawn (a model, or a token at its schedule's place)
     const live = readFileSync("src/ark-scene/control/index.ts", "utf8");
     assert.match(live, /const beyond = this\.targets\.preyReach\?\.\(h\.target\.id\)/);
     assert.match(live, /this\.targets\.preyWhy\?\.\(\) \?\? HUD_WORDS\.greyed\.noPrey/);
+});
+
+/**
+ * Stage B (coordinator 70, 12-05): a prey over what it reaches standing is got at in its own way, the catch only from
+ * there. A tiger leaps and swipes at one within 3.5 m (Sunquist 1981 / Karanth 2003: limbs at about 3 m with a rear-up
+ * swipe); scrambles up the trunk at one within 4.6 m; else it is out of reach and the hunt says so.
+ */
+const BENGAL = {id: "00000000-0000-4000-8000-0000000000c2", slug: "bengal-tiger", zone: "rainforest" as const, area: null};
+const PERCHED = {id: "perched-1", name: "Limpkin", length: 0.6, flight: 8};
+
+function reachRun(prey: {x: number; z: number; up: number}, start: {x: number; z: number}, seconds = 12) {
+    const r = new PracticeRoom({animal: BENGAL, start: {...start, yaw: Math.atan2(prey.x - start.x, prey.z - start.z)}, terrain: new GridTerrain(), now: 0});
+    r.setClips((name) => ["idle", "walk", "run", "pounce", "bite", "eat", "leap"].includes(name));
+    const caught: {t: number; mode: string; clip: string; y: number}[] = [];
+    const lines: string[] = [];
+    const modes = new Set<string>();
+    let maxY = -Infinity;
+    const mover = () => (r as unknown as {mover: {mode: string; clip: string; y: number}}).mover;
+    r.onCaught = () => caught.push({t, mode: mover().mode, clip: mover().clip, y: mover().y});
+    r.setPrey(PERCHED, () => ({...prey}));
+    let t = 0;
+    assert.equal(r.press({kind: "hunt"}, t).kind, "hunt");
+    for (let i = 0; i < 60 * seconds && !caught.length; i++) {
+        r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+        modes.add(mover().mode);
+        maxY = Math.max(maxY, mover().y);
+        if (r.huntLine && lines.at(-1) !== r.huntLine) lines.push(r.huntLine);
+    }
+    return {r, caught, lines, modes, maxY};
+}
+
+test("stage B: a limpkin 2.5 m up (over its standing reach, inside its 3.5 m swipe): the tiger leaps at it, and the catch is in the leap", () => {
+    const {caught, lines} = reachRun({x: 12, z: 0, up: 2.5}, {x: 0, z: 0});
+    assert.ok(lines.some((l) => l === "Leaping at the Limpkin"), lines.join(" | "));
+    assert.equal(caught.length, 1, lines.join(" | "));
+    assert.equal(caught[0].clip, "leap", `caught in its leap: ${JSON.stringify(caught[0])}`);
+});
+
+test("stage B: a limpkin 4.2 m up a tree (over its swipe, inside its scramble): the tiger takes hold of the trunk and goes up; the catch is from there", () => {
+    // (GridTerrain's tree: its trunk the cell at x 5, z −20; climbable cells round it, climbTop 8 m.)
+    const {caught, lines, modes, maxY} = reachRun({x: 6.5, z: -19.5, up: 4.2}, {x: -4, z: -19.5});
+    assert.ok(lines.some((l) => l === "Scrambling up at the Limpkin"), lines.join(" | "));
+    assert.ok(modes.has("climb"), Array.from(modes).join(","));
+    assert.equal(caught.length, 1, lines.join(" | "));
+    assert.equal(caught[0].mode, "climb");
+    const a = abilitiesOf("bengal-tiger");
+    assert.ok(caught[0].y - 0.5 + a.height * 1.1 >= 4.2, `up at it: ${caught[0].y}`);
+    assert.ok(maxY - 0.5 <= a.climbTopM! + 0.05, `no higher than its scramble: ${maxY}`);
+});
+
+test("stage B: a limpkin 6 m up: out of its reach; the hunt says so and ends (no next prey)", () => {
+    const {caught, lines, r} = reachRun({x: 12, z: 0, up: 6}, {x: 0, z: 0});
+    assert.equal(caught.length, 0);
+    assert.ok(lines.some((l) => l === `${REACH_WORDS.up}: the Limpkin`), lines.join(" | "));
+    assert.equal(r.hunting, null);
+});
+
+test("stage B: 4.2 m up with no trunk at hand: it tries for 6 s, then it is out of reach", () => {
+    const {caught, lines} = reachRun({x: 12, z: 0, up: 4.2}, {x: 0, z: 0}, 20);
+    assert.equal(caught.length, 0);
+    assert.ok(lines.some((l) => l === `${REACH_WORDS.up}: the Limpkin`), lines.join(" | "));
+});
+
+test("stage B: a scrambler's climb stops at its climbTopM, in the mover and in the server's rules", () => {
+    const a = abilitiesOf("bengal-tiger");
+    assert.ok(a.canClimb && a.climbTopM! > 3.5 && a.climbTopM! < 3.8, `bengal climbTopM ${a.climbTopM}`);
+    assert.ok(Math.abs(a.climb - (0.3 / 1.1) * a.D) < 1e-9, `the clamber clip's pace: ${a.climb}`);
+    const lion = abilitiesOf("african-lion");
+    assert.ok(lion.climbTopM! < a.climbTopM!, "a lion's scramble is lower");
+    assert.equal(abilitiesOf("jaguar").climbTopM, undefined, "a full climber has no cap");
+    const mover = readFileSync("src/ark-control/movement.ts", "utf8");
+    assert.match(mover, /Math\.min\(Math\.max\(cell\.climbTop, 0\), a\.climbTopM \?\? Infinity\)/);
+    const rules = readFileSync("src/ark-control/rules.ts", "utf8");
+    assert.match(rules, /Math\.min\(Math\.max\(cell\.climbTop, 0\), a\.climbTopM \?\? Infinity\) \+ 0\.3/);
 });

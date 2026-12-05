@@ -444,7 +444,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 handle.steeredAct?.({id: `practice:${animal.id}:${Date.now()}`, animalId: animal.id, by: null, mine: true, otherId: preyId, act: {kind: "hunt", ate: true}});
                 // (Catch coherence, 12-05: dead for this practice, its body where it fell, and the hunter eats it.)
                 const meal = handle.practiceCaught?.(preyId, animal.id) ?? null;
-                if (meal) room.eatCatch(preyId, meal.seconds, performance.now(), meal.feed);
+                if (meal) room.eatCatch(preyId, meal.seconds, performance.now(), meal.feed, {mantle: meal.mantle === true});
             };
             room.onMealStuck = (preyId) => handle.practiceCarcassAtMouth?.(preyId, animal.id);
             setButtons(room.buttons);

@@ -84,7 +84,7 @@ test("practice: it eats its catch for the engine's feed, after the catch moment;
 test("the scene: a practice catch held (not drawn, no one's prey), its body laid down; all back when practice stops", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,2600}e\.held = true;[\s\S]{0,600}return \{seconds: plan\.feedSeconds, feed\};/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,2600}e\.held = true;[\s\S]{0,600}return \{seconds: plan\.feedSeconds, feed, mantle: plan\.subdue\.method === "mantle_pin"\};/);
     assert.match(scene, /practiceCaughtClear: \(\) => \{[\s\S]{0,300}alive\.held = false;/);
     assert.match(panel, /handle\.practiceCaught\?\.\(preyId, animal\.id\)[\s\S]{0,120}room\.eatCatch\(preyId, meal\.seconds/);
     assert.equal(panel.match(/practiceCaughtClear\?\.\(\)/g)?.length, 2, "on Stop and on leaving the page");
@@ -148,10 +148,10 @@ test("practice: after the catch it walks up to its kill and turns to face it, th
 test("the page lays practice's carcass where it fell, grounded, and hands the room its feed spot; stuck, at its mouth", () => {
     const scene = readFileSync("src/ark-scene/index.ts", "utf8");
     const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
-    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}practiceCarcass\(from, \{x: there\.x, z: there\.z\}[\s\S]{0,400}layCarcass\(ghost, carcass\);/);
-    assert.match(scene, /const layCarcass = [\s\S]{0,300}groundedCarcass\(carcass, ghost\.length, 0\.4 \* ghost\.length/);
+    assert.match(scene, /practiceCaught: \(preyId: string, hunterId: string\) => \{[\s\S]{0,1600}practiceCarcass\(from, \{x: there\.x, z: there\.z\}[\s\S]{0,400}layCarcass\(ghost, carcass, arkBloodOn\(\) \? practiceBlood\(preySide, plan\.subdue\) : null\);/);
+    assert.match(scene, /const layCarcass = [\s\S]{0,400}groundedCarcass\(carcass, ghost\.length, 0\.4 \* ghost\.length/);
     assert.match(scene, /practiceCarcassAtMouth: [\s\S]{0,700}layCarcass\(ghost, practiceCarcass\(at, fell/);
-    assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed\)/);
+    assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed, \{mantle: meal\.mantle === true\}\)/);
     assert.match(panel, /room\.onMealStuck = \(preyId\) => handle\.practiceCarcassAtMouth\?\.\(preyId, animal\.id\)/);
 });
 
@@ -180,4 +180,73 @@ test("practice: sated while it walks up to its kill and eats it, and 8 s after (
     assert.equal(r.eating, null, "eaten");
     assert.equal(r.sated(t), true, "just done");
     assert.equal(r.sated(t + SATED_PROMPT_MS + 1), false);
+});
+
+/**
+ * The owner, 12-05 (via coordinator 70): a steered common buzzard's Hunt and kill, then "nothing happens, it just keeps on
+ * flying". A flyer has its prey only down on it (talons first), comes down at its kill and lands, mantles over it (a
+ * raptor: wings spread, `subdue.ts` mantle_pin), then tears at it; a take-off ends the meal.
+ */
+test("practice: a buzzard's kill: down on it to catch it, lands at it, mantles, then eats; a take-off ends it", () => {
+    const r = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000b7", slug: "common-buzzard", zone: "grassland", area: null}, start: {x: -8, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+    r.setClips((name) => ["idle", "walk", "run", "eat", "peck", "land", "takeoff", "flap", "glide", "pounce"].includes(name));
+    const mover = () => (r as unknown as {mover: {mode: string; y: number; x: number; z: number}}).mover;
+    let t = 0;
+    const step = (input = NO_INPUT) => r.step(input, 1 / 60, (t += 1000 / 60));
+    step({...NO_INPUT, takeoff: true, flap: true});
+    for (let i = 0; i < 60 * 3; i++) step({...NO_INPUT, flap: true, vertical: 1});
+    assert.equal(mover().mode, "air");
+    assert.ok(mover().y > 5, `up: ${mover().y}`);
+    const vole = {id: "vole-1", name: "Field Vole", length: 0.12, flight: 3};
+    const at = {x: 6, z: 0};
+    r.setPrey(vole, () => at);
+    const caught: Array<{y: number; mode: string}> = [];
+    r.onCaught = (id) => {
+        caught.push({y: mover().y, mode: mover().mode});
+        r.eatCatch(id, 30, t, {x: at.x - 0.25, z: at.z, yaw: Math.PI / 2}, {mantle: true});
+    };
+    assert.equal(r.press({kind: "hunt"}, t).kind, "hunt");
+    for (let i = 0; i < 60 * 30 && !caught.length; i++) step();
+    assert.equal(caught.length, 1, r.huntLine ?? "");
+    assert.ok(caught[0].y - 0.5 < 0.6, `down on it, not over it: ${caught[0].y.toFixed(2)} m (${caught[0].mode})`);
+    const clips: string[] = [];
+    for (let i = 0; i < 60 * 25 && !(r.eating !== null && r.eating > 0.15); i++) {
+        const f = step();
+        if (r.eating !== null && f.clips?.length) clips.push(f.clips[0]);
+    }
+    assert.equal(mover().mode, "ground", "landed at its kill");
+    assert.ok(Math.hypot(mover().x - (at.x - 0.25), mover().z - at.z) < 0.4, `at its kill: ${mover().x.toFixed(2)}, ${mover().z.toFixed(2)}`);
+    assert.equal(clips[0], "land", `mantles first (no display clip here): ${clips.slice(0, 3).join(",")}`);
+    assert.ok(clips.includes("eat"), `then tears at it: ${Array.from(new Set(clips)).join(",")}`);
+    for (let i = 0; i < 30; i++) step({...NO_INPUT, takeoff: true, flap: true});
+    assert.equal(r.eating, null, "a take-off ends the meal");
+});
+
+test("practice: blood on the kill (always on): the scene lays the bite mark on its coat and a stain under it; the mantle is the engine's mantle_pin", () => {
+    const src = readFileSync("src/ark-scene/index.ts", "utf8");
+    assert.match(src, /layCarcass\(ghost, carcass, arkBloodOn\(\) \? practiceBlood\(preySide, plan\.subdue\) : null\)/);
+    assert.match(src, /practiceDead\.size \? practiceTraces\(\) : \[\]/);
+    assert.match(src, /stain: 1\}\);/);
+    assert.match(src, /mantle: plan\.subdue\.method === "mantle_pin"/);
+    const panel = readFileSync("src/ark-practice/practice-panel.tsx", "utf8");
+    assert.match(panel, /room\.eatCatch\(preyId, meal\.seconds, performance\.now\(\), meal\.feed, \{mantle: meal\.mantle === true\}\)/);
+});
+
+test("practice: a buzzard's own rig (no eat clip): it mantles with its display (wings spread) and tears with its strike, the meal not over at once", () => {
+    const r = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000b8", slug: "common-buzzard", zone: "grassland", area: null}, start: {x: 0, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+    // (The rig's clips as the page has them, 12-05.)
+    const rig = ["bank_l", "bank_r", "call", "dig", "display", "dust_bathe", "flap", "get_up", "get_up_fast", "glide", "groom", "hop", "idle", "land", "lie", "lie_down", "perch", "plunge", "sleep", "sleep_tuck", "soar", "strike", "takeoff", "walk", "paddle"];
+    r.setClips((name) => rig.includes(name));
+    const at = {x: 1, z: 0};
+    let t = 0;
+    r.onCaught = (id) => r.eatCatch(id, 30, t, null, {mantle: true});
+    r.setPrey({id: "vole-2", name: "Field Vole", length: 0.12, flight: 3}, () => at);
+    assert.equal(r.press({kind: "hunt"}, t).kind, "hunt");
+    const clips: string[] = [];
+    for (let i = 0; i < 60 * 12; i++) {
+        const f = r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+        if (r.eating !== null && f.clips?.length && clips.at(-1) !== f.clips[0]) clips.push(f.clips[0]);
+    }
+    assert.ok(r.eating !== null && r.eating > 0.2, `still eating: ${r.eating}`);
+    assert.deepEqual(clips.slice(0, 2), ["display", "strike"], clips.join(","));
 });

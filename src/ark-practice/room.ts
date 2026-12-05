@@ -44,7 +44,8 @@ import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
-import {huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {catchDistance, huntStep, huntStyleOf, rushDistance, SATED_PROMPT_MS, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {REACH_WORDS, swipeReachOf} from "@/ark-control/hunt-reach";
 import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {landBelow, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
@@ -202,12 +203,31 @@ export type PracticeMeal = {
     /** Its nearest to its spot yet (m) and when it got there (ms): no nearer for `MEAL_STUCK_MS`, it is stuck. */
     best: number;
     bestAt: number;
+    /** A raptor's: it mantles over its kill (wings spread, tail fanned) before it tears at it (`subdue.ts` mantle_pin). */
+    mantle?: boolean;
+    /** A flyer's: when it came down at its kill (ms), its walk up timed from there; null: not down yet. */
+    landed?: number | null;
 };
 
 /** At most this long (ms) walking up to its kill before it eats where it is. */
 export const MEAL_APPROACH_MS = 6000;
+/** At most this long (ms) coming down at its kill from the air (a buzzard from 20 m at its 2.5 m/s landing sink: 8 s). */
+export const MEAL_LAND_MS = 15000;
+/**
+ * A rig with no eat clip (a buzzard's has none) tears at its kill with its strike, head down and pulling up, else its
+ * dig (head down at the ground): without one, its meal ended the moment it began ("ate 0%", the owner 12-05).
+ */
+const TEAR_CLIPS = ["strike", "dig"] as const;
+/** A raptor mantles over its kill this long (s) before it tears at it (Brown & Amadon 1968: wings and tail spread over a fresh kill). */
+export const MANTLE_S = 2.5;
 /** No nearer its spot for this long (ms; turning round to it takes a big cat about a second): something is in its way. */
 const MEAL_STUCK_MS = 2500;
+/** What it reaches standing, of its height (its jaws or forepaw up, est.). */
+const STAND_REACH = 1.1;
+/** How long it may try to get up at a prey over it (ms) before it is out of reach (no trunk at hand, a slip). */
+const REACH_TRY_MS = 6000;
+/** Under its prey up a tree (m past its catch distance): a trunk can stand in the way of the last step, the branch out from it. */
+const UNDER_M = 1.5;
 /** Near enough its spot to eat (m). */
 const MEAL_STAND_M = 0.12;
 /** How fast it turns on the spot to face its kill (rad/s). */
@@ -577,7 +597,7 @@ export class PracticeRoom {
     private preyNow: HuntTarget | null = null;
     private hunt: Hunt | null = null;
     private preySeen: {x: number; z: number; at: number} | null = null;
-    private preyAt: ((id: string) => {x: number; z: number} | null) | null = null;
+    private preyAt: ((id: string) => {x: number; z: number; up?: number} | null) | null = null;
     /** Coordinator 70, 12-05: why no prey is its Hunt's ("Up a tree, out of reach: the limpkin"), and whether it can still get at one. */
     private preyWhy: string | null = null;
     private preyReach: ((id: string) => string | null) | null = null;
@@ -611,6 +631,8 @@ export class PracticeRoom {
     private catchShow: KindBehaviour | null = null;
     /** Its eating clips (a feed, a bite, a peck its rig has), for the meal on its catch. */
     private feedShow: KindBehaviour | null = null;
+    /** A raptor's mantle over its kill (its landing flare's spread wings, held): `MANTLE_S`. */
+    private mantleShow: KindBehaviour | null = null;
     /** The meal on its practice catch, after the catch moment; null: none. */
     meal: PracticeMeal | null = null;
     /** Its practice catches (their ids): never offered or hunted again till it stops. */
@@ -743,7 +765,8 @@ export class PracticeRoom {
         this.rig = true;
         const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
         this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
-        this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "eat_hold", "bite", "peck", "graze"], seconds: 1}], seconds: 1}, has);
+        this.feedShow = playableBehaviour({id: "feed", label: "Eat", about: "its meal", source: "signature", clips: [], steps: [{clips: ["eat", "feed", "eat_hold", "bite", "peck", "graze", ...TEAR_CLIPS], seconds: 1}], seconds: 1}, has);
+        this.mantleShow = playableBehaviour({id: "mantle", label: "Mantle", about: "over its kill", source: "signature", clips: [], steps: [{clips: ["mantle", "display", "land"], seconds: MANTLE_S}], seconds: MANTLE_S}, has);
         const display = courtBehaviour(this.o.animal.slug);
         this.courtShow = display ? playableBehaviour(display, has) : null;
         const out: KindButton[] = [];
@@ -811,7 +834,7 @@ export class PracticeRoom {
     /**
      * PC-FEEL item 3: the scene's nearest prey its kind eats now (null: none near), and where a prey is drawn (by id).
      */
-    setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null, why: string | null = null, reach: ((id: string) => string | null) | null = null): void {
+    setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number; up?: number} | null, why: string | null = null, reach: ((id: string) => string | null) | null = null): void {
         // (Its practice catch is dead for this practice: never its prey again.)
         this.preyNow = prey && this.caught.has(prey.id) ? null : prey;
         this.preyAt = at;
@@ -1118,8 +1141,22 @@ export class PracticeRoom {
         // it goes for the next prey in reach, or stops and says why.)
         const beyond = this.preyReach?.(h.target.id) ?? null;
         if (beyond) return this.huntElsewhere(`${beyond}: the ${h.target.name}`, player, now);
-        const res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey, player, now / 1000);
+        // (Where its body is up and down: a flyer's catch is down on it.)
+        const preyY = prey ? Math.max(this.terrain.height(prey.x, prey.z), 0) + (seen?.up ?? 0) : 0;
+        let res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey && {x: prey.x, z: prey.z, y: preyY}, player, now / 1000);
         if (res.outcome === "lost" && this.preyNow && this.preyNow.id !== h.target.id && !this.caught.has(this.preyNow.id)) return this.huntElsewhere(res.line ?? "", player, now);
+        // (Coordinator 70's tiger reach, stage B: a prey over what it reaches standing is got at with its leap and swipe, or
+        // from up the trunk it scrambles: the catch counts only from there.)
+        // (It starts at it from under it (a trunk in the way of the last step, the branch out from it), and once at it keeps
+        // at it till it is there, wherever the hunt's reckoning on the ground has got to.)
+        const under = seen ? Math.hypot(seen.x - m.x, seen.z - m.z) <= catchDistance(this.a.D, h.target.length) + UNDER_M : false;
+        const reachingIt = this.reaching?.id === h.target.id;
+        if ((res.outcome === "caught" || reachingIt || under) && seen?.up !== undefined && seen.up > this.a.height * STAND_REACH) {
+            const lift = this.reachUp(h, seen.up, {x: seen.x, z: seen.z}, player, now);
+            if (lift) return lift;
+            if (res.outcome !== "caught") res = {input: NO_INPUT, hunt: null, outcome: "caught", line: `Caught the ${h.target.name} (practice): steer live for real catches`};
+            this.reaching = null;
+        } else if (res.outcome !== null) this.reaching = null;
         this.hunt = res.hunt;
         this.huntLine = res.line;
         // Its strike, caught or not (the rush's lunge), costs stamina as live's does (meters.ts `payStrike`).
@@ -1127,7 +1164,8 @@ export class PracticeRoom {
         if (res.outcome) {
             this.huntLineUntil = now + 3500;
             this.log(`[ark practice] hunt: ${res.outcome}`);
-            if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
+            // (Its catch moment on the ground or the water; a flyer's strike was its stoop: it comes down at its kill, `mealApproach`.)
+            if (res.outcome === "caught" && this.catchShow && m.mode !== "air") this.active = {behaviour: this.catchShow, since: now, held: true};
             if (res.outcome === "caught") {
                 // (Catch coherence, 12-05: killed for this practice: the page lays it down where it fell, never offers it
                 // again, and the hunter eats (`eatCatch`); the line says it is practice's.)
@@ -1138,6 +1176,45 @@ export class PracticeRoom {
             }
         }
         return res.input;
+    }
+
+    /** Since when it has been getting up at its hunt's prey (ms), and the prey: `reachUp`. */
+    private reaching: {id: string; since: number} | null = null;
+
+    /**
+     * Its prey over what it reaches standing (stage B of coordinator 70's tiger reach): within its leap and swipe
+     * (`hunt-reach.ts` swipeReachOf: a tiger 3.5 m), it leaps at it, and the catch is in the leap; within its climb
+     * (a scrambler's `climbTopM` and its own height over it, a full climber any height), it takes hold of the trunk
+     * under it and goes up, and the catch is from there; else (or not up there within `REACH_TRY_MS`: no trunk at hand)
+     * it is out of reach and the hunt goes to the next prey. Null: the catch counts now; else its input this frame.
+     */
+    private reachUp(h: Hunt, up: number, at: {x: number; z: number}, player: ControlInput, now: number): ControlInput | null {
+        const m = this.mover;
+        const name = h.target.name;
+        if (this.reaching?.id !== h.target.id) this.reaching = {id: h.target.id, since: now};
+        const ground = this.terrain.height(m.x, m.z);
+        const swipe = swipeReachOf(this.o.animal.slug, this.a);
+        const leaping = m.clip === "leap" && m.mode === "ground";
+        // (At it: the paw or the jaw on it, out along the branch from the trunk it is up.)
+        const close = Math.hypot(at.x - m.x, at.z - m.z) <= catchDistance(this.a.D, h.target.length) + UNDER_M;
+        if (close && leaping && up <= swipe) return null;
+        if (close && m.mode === "climb" && m.y - ground + this.a.height * STAND_REACH >= up) return null;
+        const keep = (input: ControlInput, line: string): ControlInput => {
+            this.hunt = {...h, phase: "rush", rushAt: h.rushAt ?? now / 1000};
+            this.huntLine = line;
+            return input;
+        };
+        if (now - this.reaching.since > REACH_TRY_MS) return this.huntElsewhere(`${REACH_WORDS.up}: the ${name}`, player, now);
+        const dx = at.x - m.x;
+        const dz = at.z - m.z;
+        const d = Math.hypot(dx, dz) || 1;
+        if (up <= swipe && jumpOf(this.a) && m.mode === "ground") return keep({...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: 0.4, jump: true}, `Leaping at the ${name}`);
+        const climbTo = (this.a.climbTopM ?? Infinity) + this.a.height * STAND_REACH;
+        if (this.a.canClimb && up <= climbTo) {
+            if (m.mode === "climb") return keep({...NO_INPUT, vertical: 1}, `Scrambling up at the ${name}`);
+            if (m.mode === "ground") return keep({...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: 1, climb: true}, `Scrambling up at the ${name}`);
+        }
+        return this.huntElsewhere(`${REACH_WORDS.up}: the ${name}`, player, now);
     }
 
     /** Its hunt's prey out of reach or lost: on to the next prey in reach (its line says so), else the hunt ends with why. */
@@ -2135,8 +2212,10 @@ export class PracticeRoom {
         if (meal && meal.started === null && meal.ready && !this.active && now >= meal.from) {
             meal.started = now;
             if (this.feedShow) {
-                const steps = this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds}));
-                this.active = {behaviour: {...this.feedShow, steps, seconds: meal.seconds}, since: now, held: pushing};
+                // (A raptor mantles over it first, then tears at it with its bill, head down, pulling up.)
+                const mantle = meal.mantle && this.mantleShow && meal.seconds > MANTLE_S * 2 ? this.mantleShow.steps.map((st) => ({...st, seconds: MANTLE_S})) : [];
+                const steps = [...mantle, ...this.feedShow.steps.map((st) => ({...st, seconds: meal.seconds - mantle.length * MANTLE_S}))];
+                this.active = {behaviour: {...this.feedShow, steps, clips: Array.from(new Set(steps.flatMap((st) => st.clips))), seconds: meal.seconds}, since: now, held: pushing};
             }
         }
         const active = this.active;
@@ -2145,7 +2224,7 @@ export class PracticeRoom {
         if (!active) return null;
         if (!pushing) active.held = false;
         const age = (now - active.since) / 1000;
-        if (age >= active.behaviour.seconds || (((pushing && !active.held) || input.jump) && age > 0.3)) {
+        if (age >= active.behaviour.seconds || (((pushing && !active.held) || input.jump || input.takeoff) && age > 0.3)) {
             this.active = null;
             if (this.meal?.started != null) this.endMeal(now);
             return null;
@@ -2157,10 +2236,12 @@ export class PracticeRoom {
      * Catch coherence: the meal on its practice catch, the engine's feed (`meals.ts` mealPlan: its seconds of eating) from
      * the page, which lays the carcass down. It eats once the catch moment is over; any new push or a jump ends it.
      */
-    eatCatch(preyId: string, seconds: number, now: number, feed: {x: number; z: number; yaw: number} | null = null): void {
+    eatCatch(preyId: string, seconds: number, now: number, feed: {x: number; z: number; yaw: number} | null = null, o: {mantle?: boolean} = {}): void {
         if (!this.caught.has(preyId) || !(seconds > 0)) return;
         const after = this.active?.behaviour === this.catchShow ? (this.active!.since + this.catchShow!.seconds * 1000) : now;
-        this.meal = {preyId, seconds, from: Math.max(after, now), started: null, feed, ready: feed === null, held: null, best: Infinity, bestAt: now};
+        // (A flyer in the air comes down at it first, even with no spot given: where it is under it.)
+        const down = feed ?? (this.mover.mode === "air" ? {x: this.mover.x, z: this.mover.z, yaw: this.mover.yaw} : null);
+        this.meal = {preyId, seconds, from: Math.max(after, now), started: null, feed: down, ready: down === null, held: null, best: Infinity, bestAt: now, mantle: o.mantle === true, landed: null};
     }
 
     /**
@@ -2170,7 +2251,7 @@ export class PracticeRoom {
      */
     private mealApproach(player: ControlInput, now: number, dt: number): ControlInput {
         const meal = this.meal!;
-        const pushing = player.amount > 0.1;
+        const pushing = player.amount > 0.1 || player.takeoff;
         meal.held ??= pushing;
         if (!pushing) meal.held = false;
         if (pushing && !meal.held) {
@@ -2179,6 +2260,23 @@ export class PracticeRoom {
         }
         const feed = meal.feed;
         const m = this.mover;
+        // (The owner, 12-05: a buzzard's kill and "it just keeps on flying". A flyer comes down at its kill, gliding in to
+        // it and landing (the mover's asked landing), then walks the rest; its stuck timer starts on the ground.)
+        if (feed && m.mode === "air") {
+            if (now - meal.from > MEAL_LAND_MS) {
+                meal.ready = true;
+                return NO_INPUT;
+            }
+            const ax = feed.x - m.x;
+            const az = feed.z - m.z;
+            const ad = Math.hypot(ax, az);
+            return {...NO_INPUT, dirX: ad > 0.05 ? ax / ad : 0, dirZ: ad > 0.05 ? az / ad : 0, amount: ad > 0.3 ? Math.min(ad / 3, 1) : 0, land: true};
+        }
+        if (feed && m.mode === "ground" && meal.landed === null) {
+            meal.landed = now;
+            meal.best = Infinity;
+            meal.bestAt = now;
+        }
         if (!feed || m.mode !== "ground") {
             meal.ready = true;
             return NO_INPUT;
@@ -2191,7 +2289,7 @@ export class PracticeRoom {
             meal.bestAt = now;
         }
         // (Something in its way, or too long at it: it eats where it stands, and the page lays its kill at its mouth.)
-        if (d > MEAL_STAND_M && (now - meal.bestAt > MEAL_STUCK_MS || now - meal.from > MEAL_APPROACH_MS)) {
+        if (d > MEAL_STAND_M && (now - meal.bestAt > MEAL_STUCK_MS || now - (meal.landed ?? meal.from) > MEAL_APPROACH_MS)) {
             meal.ready = true;
             this.onMealStuck?.(meal.preyId);
             return NO_INPUT;
