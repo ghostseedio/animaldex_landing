@@ -56,6 +56,11 @@ export type MealCatch = {
      * this height (its float line on the water's surface): no carry to the shore, never stood on the bed under it.
      */
     float?: number;
+    /**
+     * Drawn water over the drawn ground there (a town canal's, a pond's, the sea's): no place to feed or lie for one that
+     * does not swim. Absent: the ground's `clear` alone.
+     */
+    wet?: (x: number, z: number) => boolean;
 };
 
 /** How far it goes for a drink after a meal (m). */
@@ -91,6 +96,8 @@ export type MealScript = {
      * (`walkTo`), a hole dug (`digTo`), the catch put in and covered (`coverTo`); then the rest from there. Null: eaten.
      */
     cache: {at: {x: number; z: number; base: number; yaw: number}; pickTo: number; walkTo: number; digTo: number; coverTo: number} | null;
+    /** Taken up out of the water onto dry ground by one that does not swim (SURFACES): a walker carries it in its mouth. */
+    ashore?: boolean;
 };
 
 const smooth = (t: number) => {
@@ -111,6 +118,20 @@ function clearSpot(from: {x: number; z: number}, bearing: number, distance: numb
         }
     }
     return {x: from.x, z: from.z};
+}
+
+/** The nearest dry ground round a point (rings of 12 a metre apart, out to 8 m), or null. */
+function dryNear(from: {x: number; z: number}, clear: (x: number, z: number) => boolean, wet: (x: number, z: number) => boolean): {x: number; z: number} | null {
+    if (clear(from.x, from.z) && !wet(from.x, from.z)) return {x: from.x, z: from.z};
+    for (let r = 1; r <= 8; r++) {
+        for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * Math.PI * 2;
+            const x = from.x + Math.sin(a) * r;
+            const z = from.z + Math.cos(a) * r;
+            if (clear(x, z) && !wet(x, z)) return {x, z};
+        }
+    }
+    return null;
 }
 
 /** The meal's script from the catch (pure). */
@@ -203,6 +224,21 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
         feed = {x: p.x, z: p.z, base: c.ground(p.x, p.z), yaw: p.yaw};
         carry = 0.6;
     }
+    // SURFACES (coordinator 70's canal item, 12-06: "a Red-tailed Hawk's meal drawn under the quay at the canal wall's
+    // foot"): one that does not swim never feeds over the water, nor leaves its catch lying in it: it takes it up onto the
+    // nearest dry ground (a canal's towpath, its quay), facing away from the water. Its ground there was the canal's bed.
+    const wet = c.wet;
+    let ashore = false;
+    if (wet && !afloat && !c.predatorSwims && (wet(feed.x, feed.z) || (carry === 0 && wet(q.x, q.z)))) {
+        const dry = dryNear(feed, c.clear, wet);
+        if (dry) {
+            const from = wet(feed.x, feed.z) ? feed : q;
+            const away = Math.hypot(dry.x - from.x, dry.z - from.z) > 0.2 ? heading(dry.x - from.x, dry.z - from.z) : feed.yaw;
+            carry = Math.max(carry, Math.min(Math.max(Math.hypot(dry.x - p.x, dry.z - p.z) / 6, 1.2), 3));
+            feed = {x: dry.x, z: dry.z, base: c.ground(dry.x, dry.z), yaw: away};
+            ashore = true;
+        }
+    }
     // The prey lies in front of it, at its mouth (a swallowed one is picked up from there).
     const mouth = p.length * 0.45 + q.length * (plan.style === "swallow" ? 0.1 : 0.3);
     const lies = carry > 0 ? {x: feed.x + Math.sin(feed.yaw) * mouth, z: feed.z + Math.cos(feed.yaw) * mouth} : {x: q.x, z: q.z};
@@ -225,7 +261,7 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     const subdue = subdueGrip(c, method, S, Boolean(plan.subdue?.large), carry > 0 ? null : c.water);
     // (Where it feeds is where it held on, when it feeds where it caught it: no jump between the two.)
     if (S > 0 && carry === 0 && !plan.cache) feed = {x: subdue.grip.x, z: subdue.grip.z, base: c.float ?? (c.predatorSwims ? p.base : c.ground(subdue.grip.x, subdue.grip.z)), yaw: subdue.grip.yaw};
-    if (S > 0 && subdue.drag) {
+    if (S > 0 && subdue.drag && !ashore) {
         // (Dragged: it lies where it was dragged to.)
         carcass.x = subdue.drag.x;
         carcass.z = subdue.drag.z;
@@ -256,7 +292,7 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     const restWalk = Math.hypot(at.x - from.x, at.z - from.z) / walk;
     const restYaw = restWalk > 0.05 ? heading(at.x - from.x, at.z - from.z) + side * 0.8 : from.yaw;
     const rest = {at: {x: at.x, z: at.z, yaw: restYaw}, walkFrom: t, from: t + Math.min(restWalk, 20), to: t + Math.min(restWalk, 20) + plan.restSeconds};
-    return {plan, c, feed, carcass, side, subdue: {method, to: S, large: Boolean(plan.subdue?.large), blood: S > 0 && Boolean(plan.subdue?.blood), grip: subdue.grip, drag: subdue.drag}, carryFrom: S, carry, feedFrom, feedTo, drink, rest, leaves: feedTo, ends: rest.to, bouts: feedBouts(plan.seed, plan.feedSeconds), cache};
+    return {plan, c, feed, carcass, side, subdue: {method, to: S, large: Boolean(plan.subdue?.large), blood: S > 0 && Boolean(plan.subdue?.blood), grip: subdue.grip, drag: subdue.drag}, carryFrom: S, carry, feedFrom, feedTo, drink, rest, leaves: feedTo, ends: rest.to, bouts: feedBouts(plan.seed, plan.feedSeconds), cache, ...(ashore ? {ashore} : {})};
 }
 
 /** Where the bite is on the prey (m from its middle along its heading): the throat and neck ahead, the rump behind. */
@@ -654,6 +690,13 @@ function preyPose(s: MealScript, u: number, atCatch: ActPose, carcassEnd: number
     // (After a subdue it is already down: no getting up to lie down again.)
     const downFrom = s.subdue.to > 0 || s.plan.fallen ? 1 : 0;
     const v0 = u - s.carryFrom;
+    if (u < s.carry && s.c.kind !== "swoop" && s.ashore && u >= s.carryFrom) {
+        // (Taken up out of the water in its mouth, held off the ground, as a cached catch is carried.)
+        const pred = predatorAt(s, u);
+        const reach = s.c.mouth ? s.c.mouth.forward : s.c.predator.length * 0.5;
+        const up = s.c.mouth ? Math.min(s.c.mouth.up, s.c.predator.height * 0.6) : s.c.predator.height * 0.45;
+        return {x: pred.x + Math.sin(pred.yaw) * (reach + q.length * 0.1), z: pred.z + Math.cos(pred.yaw) * (reach + q.length * 0.1), base: pred.base + up - q.height * 0.5, yaw: pred.yaw + Math.PI / 2, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "lie", speed: 0, lying: 0.9, ...mark};
+    }
     if (u < s.carry && s.c.kind !== "swoop") return {...lying(Math.max(Math.min(v0 / 0.4, 1), downFrom)), x: s.subdue.drag?.x ?? s.c.prey.x, z: s.subdue.drag?.z ?? s.c.prey.z, lying: s.side * 0.9 * Math.max(Math.min(v0 / 0.4, 1), downFrom)};
     if (u < s.carry) {
         // Under its feet as it goes.

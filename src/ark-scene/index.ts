@@ -14215,6 +14215,8 @@ const walkOf = (slug: string): number => {
             predatorSwims,
             ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
             clear: (x, z) => heightAt(x, z) >= 0.02 && chaseGround(x, z),
+            // (SURFACES: the drawn water over the drawn ground, a town canal's too: one that does not swim never feeds there.)
+            wet: (x, z) => waterTopAt(x, z) > actDrawn(x, z) + 0.05,
             water: plan.drinkSeconds > 0 && !webAt ? waterEdgeNear(q.x, q.z) : null,
             walk: Math.max(moveSpeed(predator.animal, predator.length) * 0.5, 0.3),
             ...(webAt && p.surface ? {web: {surface: p.surface, wrapped: webAt.wrap !== false}} : {})

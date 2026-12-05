@@ -268,3 +268,30 @@ test("a body down on its flank lies in its rig's side pose, half way over or mor
     assert.equal(limpSide({}, true, false), false);
     assert.equal(limpSide(null, true, false), false);
 });
+
+test("SURFACES (canal item, 12-06): one that does not swim never feeds over a canal, nor leaves its catch on the canal's bed", () => {
+    // A town canal across x: its water inside |x| < 3.35 (its bed 1.7 m under the water), its walls' coping and the
+    // towpath beyond, 2.6 m up ("a Red-tailed Hawk's meal drawn under the quay at the canal wall's foot").
+    const wet = (x: number) => Math.abs(x) < 3.35;
+    const canal: Pick<MealCatch, "ground" | "clear" | "water" | "walk" | "wet"> = {ground: (x) => (wet(x) ? -0.55 : 2.6), clear: (x) => !wet(x), water: null, walk: 0.8, wet: (x) => wet(x)};
+    const dry = (s: ReturnType<typeof mealScript>, what: string) => {
+        assert.ok(!wet(s.feed.x) && Math.abs(s.feed.base - 2.6) < 1e-9, `${what}: it feeds on the bank (${s.feed.x.toFixed(2)}, ${s.feed.base})`);
+        assert.ok(!wet(s.carcass.x) && Math.abs(s.carcass.base - 2.6) < 1e-9, `${what}: its catch lies on the bank (${s.carcass.x.toFixed(2)}, ${s.carcass.base})`);
+    };
+    // A hawk stooping from over the water onto a rabbit at the canal's edge (too big to lift): it mantled where it struck,
+    // on the canal's bed.
+    const hawk = mealPlan(HAWK, RABBIT, "k-canal");
+    const struck = mealScript(hawk, {kind: "swoop", predator: {x: 2.9, z: 0, base: 3.2, yaw: Math.PI / 2, length: 0.55, height: 0.45}, prey: {x: 3.6, z: 0, base: 2.6, yaw: 0, length: 0.42, height: 0.25}, preyInWater: false, predatorSwims: false, ...canal});
+    dry(struck, "the hawk");
+    // A fox on the towpath taking a rat swimming at the wall: the rat lay on the bed under the water where it was taken.
+    const fox = mealPlan(side("red-fox", "mammal", 0.7), RAT, "f-canal");
+    const bank = mealScript(fox, {kind: "glide", predator: {x: 3.7, z: 0, base: 2.6, yaw: -Math.PI / 2, length: 0.7, height: 0.4}, prey: {x: 3.0, z: 0, base: 1.1, yaw: 0, length: 0.25, height: 0.12}, preyInWater: true, predatorSwims: false, ...canal});
+    dry(bank, "the fox");
+    assert.equal(bank.ashore, true);
+    // Carried up in its mouth, never through the canal's bed on the way.
+    const q0 = {x: 3.0, z: 0, base: 1.1, yaw: 0, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false};
+    for (let u = bank.carryFrom; u < bank.carry; u += 0.1) assert.ok(preyAt(bank, u, q0, bank.leaves).base > 1.5, `in its mouth at ${u.toFixed(1)}`);
+    // Without the water's place (`wet` absent), as before.
+    const blind = mealScript(hawk, {kind: "swoop", predator: {x: 2.9, z: 0, base: 3.2, yaw: Math.PI / 2, length: 0.55, height: 0.45}, prey: {x: 3.6, z: 0, base: 2.6, yaw: 0, length: 0.42, height: 0.25}, preyInWater: false, predatorSwims: false, ...canal, wet: undefined});
+    assert.equal(blind.feed.base, -0.55, "the old way: on the bed");
+});

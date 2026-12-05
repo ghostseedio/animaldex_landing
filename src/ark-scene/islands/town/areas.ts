@@ -19,7 +19,8 @@
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {S} from "@/ark-scene/islands/town/spread";
 import {buildingSolid, perchOnSurface, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
-import {corners, ellipse, hashText, hashTextOn, hashTextPrefix, inBox, inPoly, local, polylineAt, polylineLength, rng, sub, toLocal, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
+import {bridgeHeight} from "@/ark-scene/islands/town/canal-bridges";
+import {corners, ellipse, hashText, hashTextOn, hashTextPrefix, inBox, inPoly, local, polylineAt, polylineLength, polylineNearest, rng, sub, toLocal, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, townBuildingFloor, townHeight} from "@/ark-scene/islands/town/ground";
 import {clearForItem, houseDoorU, terraceDoorU} from "@/ark-scene/islands/town/doors";
 import {deadwoodFoot, townDeadwood} from "@/ark-scene/islands/town/deadwood";
@@ -708,11 +709,41 @@ export function primeTownAreas(areas: TownAreas): void {
     cached ??= areas;
 }
 
+/** From the canal's line (m): the bank's ground slopes down into the bed inside this (`ground.ts`), under the walls' coping (0.55 m of stone from the walls' face, `render/scenery.ts`). */
+const CANAL_BANK = CANAL_WIDTH / 2 + 0.55;
+/** The water's spots, in it by design (a duck's, a reed's). */
+const WATER_SPOTS = new Set<SpotWhere>(["canal", "millpond", "farm_pond", "pool"]);
+
+/**
+ * SURFACES (coordinator 70's canal item, 12-06: "a Red-tailed Hawk's meal drawn under the quay at the canal wall's foot;
+ * meals and perches must sit on the quay top or walkway"), the v3 town: a land spot over a canal bridge stands on its deck
+ * (the quay's perch where the quay crosses the canal's mouth was on the canal's bed, 3.2 m under the deck), and one in
+ * the canal's channel or under its walls' coping (the canal's outfall drains, a park's edge) is moved out onto the
+ * towpath behind the coping, at the same place along the canal: the ground under them there was the bank sloping down
+ * into the bed, inside the wall. Pure in the spot: the same on the page and the server.
+ */
+function clearOfCanal(s: TownSpot): TownSpot {
+    if (WATER_SPOTS.has(s.where) || s.wall) return s;
+    const deck = bridgeHeight(s.x, s.z, townHeight);
+    if (deck !== null) return deck > s.y ? {...s, y: deck} : s;
+    const near = polylineNearest(CANAL, s.x, s.z);
+    if (near.distance >= CANAL_BANK + 0.1) return s;
+    // (Out from the canal's line on the spot's own side; one on the line itself to the left of the canal's way.)
+    const ox = near.distance > 1e-3 ? (s.x - near.point.x) / near.distance : -near.dir.z;
+    const oz = near.distance > 1e-3 ? (s.z - near.point.z) / near.distance : near.dir.x;
+    const out = CANAL_BANK + 0.35;
+    const x = near.point.x + ox * out;
+    const z = near.point.z + oz * out;
+    if (bridgeHeight(x, z, townHeight) !== null) return s;
+    return {...s, x, z, y: townHeight(x, z) - (s.where === "drain" ? 0.3 : 0)};
+}
+
 export function townAreas(): TownAreas {
     if (cached) return cached;
     const plan = townPlan();
     const buildings = new Map(plan.buildings.map((b) => [b.id, b] as [string, Building]));
-    const spots = [...homeSpots(plan, buildings), ...farmSpots(plan), ...wildlifeSpots(plan), ...urbanSpots(plan), ...zooSpots(plan)];
+    const all = [...homeSpots(plan, buildings), ...farmSpots(plan), ...wildlifeSpots(plan), ...urbanSpots(plan), ...zooSpots(plan)];
+    const spots = TOWN_V3 ? all.map(clearOfCanal) : all;
     cached = {spots, households: townHouseholds(plan), enclosures: zooEnclosures(plan)};
     return cached;
 }

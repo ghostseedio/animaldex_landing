@@ -233,7 +233,9 @@ const TOWN_DIGESTS = {
     // (ZOO-GRAPHICS m7: the barns' roof perches 5 cm up, onto the new steel ridge cap, `sheds.ts` sheetRoof; nothing else.)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
-    areas: "542aa7477848c2a7",
+    // (Lane SURFACES, canal item 12-06: the land spots in the canal's channel, under its coping or under a bridge's deck
+    // onto the towpath or the deck (`areas.ts` clearOfCanal); was "542aa7477848c2a7".)
+    areas: "1a0715b16e4e6d59",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
@@ -316,7 +318,8 @@ const TOWN_DIGESTS = {
     // (ZOO-PENGUINS: a share of the penguins ashore on the exhibit's land spots, the seals on its water, `penguin-pool.ts`.)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
-    places: "32a7cf93e382d331"
+    // (Lane SURFACES, canal item 12-06: the canal spots moved (`clearOfCanal`); no fixture animal's place moved; was "32a7cf93e382d331".)
+    places: "671d7b803e306cd4"
 };
 
 test("the town's prebuild on the fixture: the same plan, areas, ground, scenery, buildings, zoo and places as before", async () => {
