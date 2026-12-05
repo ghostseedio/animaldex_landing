@@ -17,6 +17,7 @@
  * streaks (the haze stays). Visual only.
  */
 
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {islandWaterNow, waterLevelAt} from "@/ark-scene/water-level";
 import {
     Color,
@@ -278,7 +279,7 @@ export class WeatherFx {
         // A streak: a quad from its head (y 0) to its tail (y 1), widened across in pixels.
         const streak = new PlaneGeometry(1, 1);
         streak.translate(0, 0.5, 0);
-        this.rainMaterial = keepFrameAlpha(new ShaderMaterial({
+        this.rainMaterial = gpuPort("calls:rain", keepFrameAlpha(new ShaderMaterial({
             vertexShader: RAIN_VERTEX,
             fragmentShader: RAIN_FRAGMENT,
             uniforms: {
@@ -298,33 +299,33 @@ export class WeatherFx {
             transparent: true,
             depthWrite: false,
             side: DoubleSide
-        }));
+        })));
         this.rain = new Mesh(instanced(streak, TIER_DROPS.high, 11), this.rainMaterial);
         this.rain.frustumCulled = false;
         this.rain.renderOrder = 6;
         const ring = new PlaneGeometry(1, 1);
-        this.ringMaterial = keepFrameAlpha(new ShaderMaterial({
+        this.ringMaterial = gpuPort("calls:rain-ripples", keepFrameAlpha(new ShaderMaterial({
             vertexShader: RING_VERTEX,
             fragmentShader: RING_FRAGMENT,
             uniforms: {arkTime: ARK_TIME, daylight: ARK_DAYLIGHT, centre: {value: new Vector2()}, boxSize: {value: RING_BOX}, seaLevel: {value: 0}, amount: {value: 0}, opacity: {value: 0.55}, waterMask: {value: this.mask}, maskOrigin: {value: new Vector2(1e9, 1e9)}},
             transparent: true,
             depthWrite: false,
             side: DoubleSide
-        }), true);
+        }), true));
         // Flat on the water: the quad's x and y are the world's x and z.
         this.rings = new Mesh(instanced(ring, TIER_RINGS.high, 23), this.ringMaterial);
         this.rings.frustumCulled = false;
         // (After the water's surfaces (2): drawn in the same pass, the water was laid over them.)
         this.rings.renderOrder = 3;
         const leaf = new PlaneGeometry(1, 1);
-        this.leafMaterial = keepFrameAlpha(new ShaderMaterial({
+        this.leafMaterial = gpuPort("calls:wind-leaves", keepFrameAlpha(new ShaderMaterial({
             vertexShader: LEAF_VERTEX,
             fragmentShader: LEAF_FRAGMENT,
             uniforms: {arkTime: ARK_TIME, daylight: ARK_DAYLIGHT, box: {value: LEAF_BOX.clone()}, centre: {value: new Vector3()}, wind: {value: new Vector2()}, amount: {value: 0}},
             transparent: true,
             depthWrite: false,
             side: DoubleSide
-        }));
+        })));
         this.leaves = new Mesh(instanced(leaf, TIER_LEAVES.high, 37), this.leafMaterial);
         this.leaves.frustumCulled = false;
         this.root.add(this.rain, this.rings, this.leaves);

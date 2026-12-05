@@ -1540,7 +1540,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     liveliness.setReducedMotion(reducedMotion);
     scene.add(liveliness.root);
     const dust = new DustPuffs();
-    scene.add(dust.points);
+    scene.add(dust.drawn);
     /** REAL-REPRODUCTION (decision 440): the gametes, eggs, milt and fry of the kinds' own ways of breeding (one draw). */
     const reproFx = new ReproFx(scene);
     /** REAL-REPRODUCTION: spawning rocks now (where, the room kept round them, how far in). */

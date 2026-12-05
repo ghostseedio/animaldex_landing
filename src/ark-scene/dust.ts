@@ -5,7 +5,8 @@
  * same every time it is played.
  */
 
-import {BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial} from "three";
+import {BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial, type Object3D} from "three";
+import {gpuObject} from "@/ark-scene/gpu/ports";
 import type {Puff} from "@/ark-scene/acts";
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {seeded} from "@/ark-scene/world";
@@ -49,6 +50,8 @@ const BUBBLE = new Color("#e8f4f7");
 
 export class DustPuffs {
     readonly points: Points;
+    /** What the scene adds: the Points (WebGL), or its quads in the WebGPU build (`gpu/webgpu/ports/calls/dust.ts`). */
+    readonly drawn: Object3D;
     private readonly geometry = new BufferGeometry();
     private readonly material: ShaderMaterial;
     private readonly positions = new Float32Array(CAPACITY * 3);
@@ -75,6 +78,7 @@ export class DustPuffs {
         this.points.frustumCulled = false;
         this.points.renderOrder = 7;
         this.points.visible = false;
+        this.drawn = gpuObject("calls:dust", this.points);
     }
 
     setPixelRatio(ratio: number) {

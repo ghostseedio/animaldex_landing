@@ -5,6 +5,7 @@
  * draw call each.
  */
 
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {ARK_DAYLIGHT, ARK_TIME, MARKER_LIGHT_GLSL} from "@/ark-scene/glsl";
 import {
     CanvasTexture,
@@ -218,7 +219,7 @@ export class GroundRings {
     private readonly matrix = new Matrix4();
 
     constructor() {
-        this.material = new ShaderMaterial({
+        this.material = gpuPort("calls:selection-rings", new ShaderMaterial({
             vertexShader: `
 #include <common>
 #include <fog_pars_vertex>
@@ -259,7 +260,7 @@ void main() {
             polygonOffset: true,
             polygonOffsetFactor: -4,
             polygonOffsetUnits: -4
-        });
+        }));
         const geometry = new RingGeometry(0.7, 1, 72, 1);
         geometry.rotateX(-Math.PI / 2);
         this.mesh = new InstancedMesh(geometry, this.material, 1);
@@ -323,7 +324,7 @@ export class FindDots {
         // Lit by the hour (`glsl.ts` MARKER_LIGHT_GLSL: day-bright cream dots were the brightest things in a night
         // picture), toned as the lit world is on every tier (on the low tier, drawn straight to the screen, they
         // skipped the tone curve), and hazed by the fog as the ground under them is (they hung bright in a fog).
-        this.material = new ShaderMaterial({
+        this.material = gpuPort("calls:find-dots", new ShaderMaterial({
             vertexShader: `
 #include <common>
 #include <fog_pars_vertex>
@@ -366,7 +367,7 @@ void main() {
             transparent: true,
             depthWrite: false,
             fog: true
-        });
+        }));
         this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), this.material, 1);
         this.mesh.frustumCulled = false;
         this.mesh.renderOrder = 4;

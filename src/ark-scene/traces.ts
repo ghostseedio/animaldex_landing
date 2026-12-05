@@ -13,6 +13,7 @@
  * still showing depends on how long the viewer has watched.
  */
 
+import {gpuPort} from "@/ark-scene/gpu/ports";
 import {
     AddEquation,
     CustomBlending,
@@ -185,7 +186,9 @@ class Ring {
         this.attribute = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
         this.attribute.setUsage(DynamicDrawUsage);
         geometry.setAttribute("print", this.attribute);
-        const material = keepFrameAlpha(new ShaderMaterial({
+        // (WEBGPU: each fragment's own port, `gpu/webgpu/ports/calls/traces.ts`.)
+        const port = fragment === PRINT_FRAGMENT ? "calls:trace-prints" : fragment === RIPPLE_FRAGMENT ? "calls:trace-ripples" : "calls:trace-worn";
+        const material = gpuPort(port, keepFrameAlpha(new ShaderMaterial({
             vertexShader: PRINT_VERTEX,
             fragmentShader: fragment,
             uniforms: {now: this.now, daylight: ARK_DAYLIGHT},
@@ -194,7 +197,7 @@ class Ring {
             polygonOffset: true,
             polygonOffsetFactor: -2,
             polygonOffsetUnits: -2
-        }));
+        })));
         this.mesh = new InstancedMesh(geometry, material, capacity);
         this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         this.mesh.count = 0;
@@ -260,7 +263,7 @@ export class Traces {
         this.prints = new Ring(PRINT_FRAGMENT, caps.prints, this.time, 1);
         this.ripples = new Ring(RIPPLE_FRAGMENT, caps.ripples, this.time, 2);
         this.worn = new Ring(WORN_FRAGMENT, caps.worn, this.time, 0);
-        this.root.add(this.worn.mesh, this.prints.mesh, this.ripples.mesh, this.dust.points);
+        this.root.add(this.worn.mesh, this.prints.mesh, this.ripples.mesh, this.dust.drawn);
     }
 
     setTier(tier: QualityTier) {
