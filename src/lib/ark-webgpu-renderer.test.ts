@@ -161,3 +161,66 @@ test("geometries: an attribute let go since is made again at the same draw numbe
     assert.equal(geometries.data.has(geometry), false, "set up afresh when drawn again");
     assert.equal(listeners.length, 0);
 });
+
+test("render objects follow their mesh's geometry: same layout in place, another made afresh, a disposed one refreshed", async () => {
+    const {fixRenderObjects} = await import("@/ark-scene/gpu/webgpu/backend-fixes");
+    type Geo = {attributes: string[]; arkGen?: number};
+    class Monitor {
+        needsRefresh(_renderObject?: unknown, _frame?: unknown) {
+            return false;
+        }
+    }
+    class RO {
+        attributes: unknown = "cached";
+        vertexBuffers: unknown = "cached";
+        drawParams: unknown = "cached";
+        arkRefresh?: boolean;
+        arkGen?: number;
+        disposed = false;
+        monitor = new Monitor();
+        constructor(public geometry: Geo, private owner: Objects, private object: object) {}
+        getGeometryCacheKey() {
+            return this.geometry.attributes.join(",");
+        }
+        getMonitor() {
+            return this.monitor;
+        }
+        dispose() {
+            this.disposed = true;
+            this.owner.map.delete(this.object);
+        }
+    }
+    class Objects {
+        map = new Map<object, RO>();
+        get(object: {geometry: Geo}): RO {
+            let ro = this.map.get(object);
+            if (!ro) this.map.set(object, (ro = new RO(object.geometry, this, object)));
+            return ro;
+        }
+    }
+    const objects = new Objects();
+    fixRenderObjects(objects as never);
+    const mesh = {geometry: {attributes: ["position", "normal"]} as Geo};
+    const first = objects.get(mesh);
+    // (Its level swapped: the same layout.)
+    mesh.geometry = {attributes: ["position", "normal"]};
+    const same = objects.get(mesh);
+    assert.equal(same, first);
+    assert.equal(same.geometry, mesh.geometry);
+    assert.equal(same.attributes, null);
+    assert.equal(same.monitor.needsRefresh(same as never), true, "refreshed once");
+    assert.equal(same.monitor.needsRefresh(same as never), false);
+    // (Another layout: made afresh.)
+    mesh.geometry = {attributes: ["position", "normal", "uv"]};
+    const fresh = objects.get(mesh);
+    assert.notEqual(fresh, first);
+    assert.equal(first.disposed, true);
+    assert.equal(fresh.geometry, mesh.geometry);
+    // (Disposed and drawn again: its buffers made again.)
+    fresh.attributes = "cached";
+    mesh.geometry.arkGen = 1;
+    const again = objects.get(mesh);
+    assert.equal(again, fresh);
+    assert.equal(again.attributes, null);
+    assert.equal(objects.get(mesh).arkRefresh, true);
+});

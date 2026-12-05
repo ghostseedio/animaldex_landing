@@ -246,3 +246,73 @@ export function fixGeometries(geometries: GeometriesLike) {
         return out;
     };
 }
+
+/**
+ * r170 (`RenderObjects.get`): a render object keeps the geometry its mesh had when it was made. A mesh given another
+ * geometry (the ground's tiles between their levels, a released tile's stand-in) went on drawing the old one, and once
+ * that was disposed, with its buffers gone, its draw threw (`setIndexBuffer(undefined)`, LOOK 12-05: `ark-ground-71`
+ * going home from the tundra, a blank canvas). Now a render object follows its mesh's geometry: the same layout taken
+ * over in place, another layout made afresh. A geometry disposed and drawn again (`arkGen`, counted by `core.ts`) has its
+ * buffers made again. Either way the next draw refreshes the object (r170 refreshes only what its observer saw change).
+ */
+type GeometryLike = {arkGen?: number};
+type RenderObjectShape = {
+    geometry: GeometryLike;
+    attributes: unknown;
+    vertexBuffers: unknown;
+    drawParams: unknown;
+    arkGen?: number;
+    arkRefresh?: boolean;
+    getGeometryCacheKey: () => string;
+    getMonitor: () => object;
+    dispose: () => void;
+};
+type RenderObjectsLike = {get: (object: {geometry: GeometryLike}, ...rest: unknown[]) => RenderObjectShape; arkFixed?: boolean};
+type MonitorLike = {needsRefresh: (renderObject: RenderObjectShape, frame: unknown) => boolean; arkFixed?: boolean};
+
+function refreshMonitor(renderObject: RenderObjectShape) {
+    const proto = Object.getPrototypeOf(renderObject.getMonitor()) as MonitorLike;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    const needsRefresh = proto.needsRefresh;
+    proto.needsRefresh = function (this: MonitorLike, object: RenderObjectShape, frame: unknown) {
+        const asked = needsRefresh.call(this, object, frame);
+        if (object.arkRefresh) {
+            object.arkRefresh = false;
+            return true;
+        }
+        return asked;
+    };
+}
+
+function anew(renderObject: RenderObjectShape) {
+    renderObject.attributes = null;
+    renderObject.vertexBuffers = null;
+    renderObject.drawParams = null;
+    renderObject.arkRefresh = true;
+    refreshMonitor(renderObject);
+}
+
+export function fixRenderObjects(objects: RenderObjectsLike) {
+    const proto = Object.getPrototypeOf(objects) as RenderObjectsLike;
+    if (proto.arkFixed) return;
+    proto.arkFixed = true;
+    const get = proto.get;
+    proto.get = function (this: RenderObjectsLike, object, ...rest) {
+        let renderObject = get.call(this, object, ...rest);
+        const geometry = object.geometry;
+        if (!geometry) return renderObject;
+        const gen = geometry.arkGen ?? 0;
+        if (renderObject.geometry !== geometry) {
+            const layout = renderObject.getGeometryCacheKey();
+            renderObject.geometry = geometry;
+            if (renderObject.getGeometryCacheKey() !== layout) {
+                renderObject.dispose();
+                renderObject = get.call(this, object, ...rest);
+                refreshMonitor(renderObject);
+            } else anew(renderObject);
+        } else if ((renderObject.arkGen ?? 0) !== gen) anew(renderObject);
+        renderObject.arkGen = gen;
+        return renderObject;
+    };
+}

@@ -5,7 +5,7 @@
  */
 import {WebGPURenderer} from "three/webgpu";
 import {checkInstanceLists} from "@/ark-scene/gpu/webgpu/instance-lists";
-import {fixBackend, fixGeometries} from "@/ark-scene/gpu/webgpu/backend-fixes";
+import {fixBackend, fixGeometries, fixRenderObjects} from "@/ark-scene/gpu/webgpu/backend-fixes";
 
 export class ArkWebGPURenderer extends WebGPURenderer {
     constructor(parameters?: ConstructorParameters<typeof WebGPURenderer>[0]) {
@@ -25,6 +25,8 @@ export class ArkWebGPURenderer extends WebGPURenderer {
             // (Made at `init`: its attributes' lifetime, `fixGeometries`.)
             const geometries = (this as unknown as {_geometries?: object})._geometries;
             if (geometries) fixGeometries(geometries as never);
+            const objects = (this as unknown as {_objects?: object})._objects;
+            if (objects) fixRenderObjects(objects as never);
             checkInstanceLists();
         }
         this.arkDepth++;

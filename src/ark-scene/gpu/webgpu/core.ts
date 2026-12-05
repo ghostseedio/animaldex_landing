@@ -2,7 +2,7 @@
  * WEBGPU: the renderer core in the node build. Its ports (`gpu/ports.ts`, names `core:*`) and the fixes three r170's
  * node renderer needs to draw the scene the WebGL renderer draws.
  */
-import {AnalyticLightNode, DirectionalLight, InstancedBufferGeometry, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
+import {AnalyticLightNode, BufferGeometry, DirectionalLight, InstancedBufferGeometry, PMREMGenerator, WebGPURenderer, type Material, type Object3D, type Scene} from "three/webgpu";
 import {registerGpuPort} from "@/ark-scene/gpu/ports";
 import {bindArkFogScene} from "@/ark-scene/gpu/webgpu/fog";
 import {sunColour, sunDirectionWorld} from "@/ark-scene/gpu/webgpu/uniforms";
@@ -23,6 +23,59 @@ lightProto.setup = function (this: LightNodeShadow, builder: unknown) {
         if (this.baseColorNode) this.colorNode = this.baseColorNode;
     }
     return lightSetup.call(this, builder);
+};
+
+/**
+ * A geometry's disposals counted (`arkGen`): a render object drawing one disposed since makes its buffers again
+ * (`backend-fixes.ts` fixRenderObjects).
+ */
+const geometryProto = BufferGeometry.prototype as BufferGeometry & {arkGen?: number};
+const disposeGeometry = geometryProto.dispose;
+geometryProto.dispose = function (this: BufferGeometry & {arkGen?: number}) {
+    this.arkGen = (this.arkGen ?? 0) + 1;
+    return disposeGeometry.call(this);
+};
+
+/**
+ * r170's PMREM `fromScene` before the backend is up (the lighting makes the sky's light as the scene mounts, before the
+ * node renderer's async init is done) drew nothing: every `render` before init is dropped. The sky's light, most of the
+ * scene's light, was black until the sky next changed enough to be made again (coordinator 70, 12-05: "WebGPU about 32 vs
+ * 80 mean brightness"). As r171's `fromSceneAsync`: the target returned at once, drawn as soon as the backend is up.
+ */
+type Target = {depthBuffer: boolean; texture: {addEventListener: (type: string, listener: () => void) => void}};
+type Pmrem = {
+    _renderer: {_initialized: boolean; init: () => Promise<unknown>; getRenderTarget: () => unknown; setRenderTarget: (target: unknown) => void};
+    _setSize: (size: number) => void;
+    _allocateTargets: () => Target;
+    _sceneToCubeUV: (scene: unknown, near: number, far: number, target: Target) => void;
+    _blur: (target: Target, lodIn: number, lodOut: number, sigma: number) => void;
+    _applyPMREM: (target: Target) => void;
+    _cleanup: (target: Target) => void;
+    fromScene: (scene: unknown, sigma?: number, near?: number, far?: number) => Target;
+};
+const pmremProto = PMREMGenerator.prototype as unknown as Pmrem;
+const fromScene = pmremProto.fromScene;
+pmremProto.fromScene = function (this: Pmrem, scene: unknown, sigma = 0, near = 0.1, far = 100) {
+    const renderer = this._renderer;
+    if (renderer._initialized) return fromScene.call(this, scene, sigma, near, far);
+    this._setSize(256);
+    const target = this._allocateTargets();
+    target.depthBuffer = true;
+    let gone = false;
+    target.texture.addEventListener("dispose", () => {
+        gone = true;
+    });
+    void renderer.init().then(() => {
+        if (gone) return;
+        const before = renderer.getRenderTarget();
+        this._setSize(256);
+        this._sceneToCubeUV(scene, near, far, target);
+        if (sigma > 0) this._blur(target, 0, 0, sigma);
+        this._applyPMREM(target);
+        this._cleanup(target);
+        renderer.setRenderTarget(before);
+    });
+    return target;
 };
 
 /**
