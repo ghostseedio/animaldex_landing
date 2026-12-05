@@ -35,6 +35,7 @@
 
 import type {ActPose} from "@/ark-scene/acts";
 import {reproAct, reproFx, reproPlan, reproPose, staysPut, type FxEmitter, type Repro, type ReproPlan} from "@/ark-scene/repro";
+import {FAMILIES, matingPlan, postureAt, shownSeconds, type MatingFamily, type MatingPlan} from "@/ark-scene/mating-acts";
 
 /** A mating from the record: its two animals and when it happened (s, the shared clock). */
 export type MatingAct = {key: string; a: string; b: string; t0: number};
@@ -57,6 +58,8 @@ export type LiveMatingsHost<E> = {
     height: (entry: E) => number;
     /** Its rig's body plan (quadruped, flying_bird, fish…), or null. */
     plan: (entry: E) => string | null;
+    /** MATING ACTS: its kind's mating family (`mating-acts.ts` matingFamilyOf), or null: the plan's mount as before. */
+    family?: (entry: E) => MatingFamily | null;
     /** Its species' courtship from its recipes (display or dance), or null. */
     courtship: (entry: E) => Courtship | null;
     /** Its drawn sex (true male, false female, null neither). */
@@ -231,7 +234,7 @@ export const MATING_LIVE_SECONDS = 20 * 60;
 const KIN_MOST = 10;
 
 type Point = {x: number; z: number};
-export type MatingBody = Point & {pace: number; length: number; height: number; plan: string | null; courtship: Courtship | null; male: boolean | null};
+export type MatingBody = Point & {pace: number; length: number; height: number; plan: string | null; courtship: Courtship | null; male: boolean | null; /** MATING ACTS: its kind's mating family. */ family?: MatingFamily | null};
 
 export type MatingAttempt = {
     /** Where she stands for it, and the spot behind her he mounts from. */
@@ -269,6 +272,9 @@ export type MatingScript = {
     paired: number;
     m: {length: number; height: number; pace: number};
     f: {length: number; height: number; pace: number};
+    /** MATING ACTS: the pair's mating family (null: the plan's mount), and the cue of the act's real length when it is shown shortened. */
+    family?: MatingFamily | null;
+    cue?: "minutes" | "hours" | null;
 };
 
 type Live<E> = {act: MatingAct; script: MatingScript | null; failed: boolean; over: boolean; acting: Set<E>; contest?: {script: ContestScript; rival: string; maleFirst: boolean} | null; /** V1: how it was brought about (`far`: he started nearer; `housed`: in their enclosure; `brought`: he was brought beside her), the floor a housed pair stands on, and who was brought. */ how?: "far" | "housed" | "brought" | "free"; floor?: (x: number, z: number) => number; brought?: "a" | "b" | null; /** REAL-REPRODUCTION: the act of the kind's own way (no mount), and its kin's spots. */ repro?: ReproPlan | null; kin?: Point[]; /** V1 (brought): where she lives and where he lies beside her, both heading as she does. */ beside?: {she: Point; he: Point; yaw: number}};
@@ -430,7 +436,11 @@ export function matingScript(a: MatingBody, b: MatingBody, key: string, options:
     // and a walk of two seconds across a tank had the courtship over before anyone could have tapped it.)
     const way = Math.max(Math.hypot(toM.x - M.x, toM.z - M.z), Math.hypot(toF.x - F.x, toF.z - F.z));
     const walk = clamp(way / pace, options.housed ? HOUSED_WALK_LEAST : 2, Math.max(WALK_MAX, way / FAR_SPEED));
-    const mount = mountKind(M.plan ?? F.plan);
+    // (MATING ACTS: the kind's family; a posture-less one, people, lie together without a mount.)
+    const family = M.family ?? F.family ?? null;
+    const posed = family ? FAMILIES[family].posture : null;
+    const mount = family === "private" ? "alongside" : mountKind(M.plan ?? F.plan);
+    const shown = family && posed ? shownSeconds(family, mountSeconds(mount, M.length)) : null;
     let court: Courtship = options.atHer ? (M.courtship === "dance" || F.courtship === "dance" ? "dance" : "display") : options.housed ? (M.courtship === "dance" || F.courtship === "dance" ? "dance" : "display") : M.courtship ?? F.courtship ?? (mount === "perch" ? "display" : "chase");
     // After the courtship: where she stands and which way, with him behind her.
     let spot = toF;
@@ -460,7 +470,7 @@ export function matingScript(a: MatingBody, b: MatingBody, key: string, options:
         const approach = t;
         const rise = approach + (k === 0 ? APPROACH : FOLLOW);
         const on = rise + RISE;
-        const off = on + (took ? mountSeconds(mount, M.length) : FAILED_ON);
+        const off = on + (took ? shown?.seconds ?? mountSeconds(mount, M.length) : FAILED_ON);
         const end = off + OFF;
         attempts.push({spot: at, behind: add(at, hd, -half * 0.95), approach, rise, on, off, end, took});
         t = end;
@@ -490,7 +500,9 @@ export function matingScript(a: MatingBody, b: MatingBody, key: string, options:
         mounted: last.end,
         paired: last.end + (options.housed ? HOUSED_AFTER : AFTER),
         m: {length: M.length, height: M.height, pace: M.pace},
-        f: {length: F.length, height: F.height, pace: F.pace}
+        f: {length: F.length, height: F.height, pace: F.pace},
+        family,
+        cue: shown?.cue ?? null
     };
 }
 
@@ -540,18 +552,43 @@ export function mountPlace(sc: MatingScript, spot: Point, k: number): {p: Point;
     return {p: lerpP(behind, on, e), lift: lift * e, pitch: pitch * e};
 }
 
+/**
+ * MATING ACTS: his place and turn on or beside her by the pair's family (`mating-acts.ts` FAMILIES), `k` 0 behind her to
+ * 1 in place, `u` how far through the act (0..1) and `t` seconds into it (its sway, a canid's turn). Null: no posture
+ * (the plan's mount, `mountPlace`).
+ */
+export function familyPlace(sc: MatingScript, spot: Point, k: number, u: number, t: number): {p: Point; lift: number; pitch: number; roll: number; yaw: number; state: string; her: {lift: number; pitch: number; roll: number; state: string}} | null {
+    const base = sc.family ? FAMILIES[sc.family].posture : null;
+    if (!base) return null;
+    const q = postureAt(base, u, t);
+    const {m, f, dir} = sc;
+    const right = {x: dir.z, z: -dir.x};
+    const behind = add(spot, dir, -((m.length + f.length) / 2) * 0.95);
+    const on = add(add(spot, dir, q.along * f.length), right, q.side * f.length);
+    const e = ease(k);
+    return {
+        p: lerpP(behind, on, e),
+        lift: q.lift * f.height * e,
+        pitch: q.pitch * e,
+        roll: q.roll * e,
+        yaw: q.yaw * e,
+        state: q.his,
+        her: {lift: q.her.lift * f.height * e, pitch: q.her.pitch * e, roll: q.her.roll * e, state: e > 0.5 ? q.her.state : "scan"}
+    };
+}
+
 /** The act pose of one of the two at `s` seconds into the mating (`first`: the record's first animal). Pure. */
 export function matingPose(script: MatingScript, first: boolean, s: number, ground: (x: number, z: number) => number, otherId: string): ActPose | null {
     if (s < 0 || s >= script.paired) return null;
     const isM = first === script.firstMounts;
     const me = isM ? script.m : script.f;
-    const pose = (p: Point, yaw: number, state: string, speed = 0, extra: {lift?: number; pitch?: number} = {}, close = true): ActPose => ({
+    const pose = (p: Point, yaw: number, state: string, speed = 0, extra: {lift?: number; pitch?: number; roll?: number} = {}, close = true): ActPose => ({
         x: p.x,
         z: p.z,
         base: ground(p.x, p.z) + (extra.lift ?? 0),
         yaw,
         pitch: extra.pitch ?? 0,
-        roll: 0,
+        roll: extra.roll ?? 0,
         scale: 1,
         dim: 0,
         hidden: false,
@@ -578,7 +615,15 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
             const at = arcAt(ch, isM ? u - lag : u);
             return pose(at.p, at.yaw, "walk", ch.speed);
         }
-        if (c < COURT_SECONDS) return pose(to, facing, script.court === "dance" ? "dance" : isM ? "display" : "scan");
+        if (c < COURT_SECONDS) {
+            // MATING ACTS: the ratite's kantling: he sits and swings his spread wings left and right in turn, his neck
+            // twisting with them (Sauer & Sauer 1966, the ostrich); she crouches as it goes on.
+            if (script.family === "ratite") {
+                if (isM) return pose(to, facing + 0.35 * Math.sin(c * Math.PI), "rest", 0, {roll: 0.3 * Math.sin(c * Math.PI)});
+                return pose(to, facing, c > COURT_SECONDS * 0.5 ? "rest" : "scan");
+            }
+            return pose(to, facing, script.court === "dance" ? "dance" : isM ? "display" : "scan");
+        }
         // She turns to show him her back; he waits.
         if (isM) return pose(to, facing, "scan");
         return pose(to, turnTo(facing, script.heading, ease((c - COURT_SECONDS) / TURN)), "walk", 0.3);
@@ -599,6 +644,15 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
                 const k = ease((s - at.on) / FAILED_ON) * 0.25;
                 return pose(lerpP(at.spot, next ? next.spot : at.spot, k), script.heading, "walk", me.pace * 0.5);
             }
+            // (MATING ACTS: her posture through the act by the family: a bird's crouch, a body rolled belly to his.)
+            if (s >= at.rise && at.took) {
+                const k = Math.min((s - at.rise) / RISE, 1);
+                const fp = familyPlace(script, at.spot, k, s >= at.on ? (s - at.on) / Math.max(at.off - at.on, 1e-6) : 0, Math.max(s - at.on, 0));
+                if (fp) {
+                    const back = s >= at.off ? 1 - Math.min((s - at.off) / OFF, 1) : 1;
+                    return pose(at.spot, script.heading, back > 0.5 ? fp.her.state : "scan", 0, {lift: fp.her.lift * back, pitch: fp.her.pitch * back, roll: fp.her.roll * back});
+                }
+            }
             return pose(at.spot, script.heading, script.mount === "perch" && s >= at.rise ? "rest" : "scan");
         }
         if (s < at.rise) {
@@ -609,6 +663,8 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
             return pose(lerpP(start, at.behind, k), moving ? yawTo(start, at.behind) : script.heading, moving ? "walk" : "scan", moving ? me.pace : 0);
         }
         if (s < at.on) {
+            const fp = familyPlace(script, at.spot, (s - at.rise) / RISE, 0, 0);
+            if (fp) return pose(fp.p, script.heading + fp.yaw, "walk", 0.2, fp);
             const m = mountPlace(script, at.spot, (s - at.rise) / RISE);
             return pose(m.p, script.heading, "walk", 0.2, m);
         }
@@ -616,12 +672,20 @@ export function matingPose(script: MatingScript, first: boolean, s: number, grou
             // On her: a steady rhythm (forward and back a little, and the nose). A try that fails slips as she moves.
             const slip = at.took || !next ? 0 : ease((s - at.on) / FAILED_ON) * 0.25;
             const spot = next && !at.took ? lerpP(at.spot, next.spot, slip) : at.spot;
+            // (MATING ACTS: the family's posture through the act, its sway; the mounts keep their rhythm.)
+            const fp = familyPlace(script, spot, 1 - slip, (s - at.on) / Math.max(at.off - at.on, 1e-6), s - at.on);
+            if (fp) {
+                const beat = script.family === "mount" || script.family === "turtle" || (script.family === "canid_tie" && fp.yaw < 0.5) ? Math.sin((s - at.on) * Math.PI * 2 * 1.6) : 0;
+                return pose(add(fp.p, script.dir, me.length * 0.035 * beat), script.heading + fp.yaw, fp.state, 0, {lift: fp.lift, pitch: fp.pitch + 0.04 * beat, roll: fp.roll});
+            }
             const m = mountPlace(script, spot, 1 - slip);
             const beat = Math.sin((s - at.on) * Math.PI * 2 * 1.6);
             const push = script.mount === "mount" || script.mount === "low" ? me.length * 0.035 * beat : 0;
             return pose(add(m.p, script.dir, push), script.heading, "scan", 0, {lift: m.lift, pitch: m.pitch + (script.mount === "perch" ? 0.08 : 0.04) * beat});
         }
         // Off again, back behind where she stood.
+        const fp = familyPlace(script, at.spot, 1 - (s - at.off) / OFF, 1, at.off - at.on);
+        if (fp) return pose(fp.p, script.heading + fp.yaw, "walk", 0.2, fp);
         const m = mountPlace(script, at.spot, 1 - (s - at.off) / OFF);
         return pose(m.p, script.heading, "walk", 0.2, m);
     }
@@ -680,6 +744,21 @@ export class LiveMatings<E> {
         return out;
     }
 
+    /**
+     * MATING ACTS (CALLS: the calls hang on it): each mating the layer has a script for, its family and its parts on the
+     * shared clock (`mating-acts.ts` matingPlan, seconds after its t0, a rival contest's lead included), and which of the
+     * record's two is the male (the one that mounts).
+     */
+    plans(): Array<{key: string; a: string; b: string; t0: number; male: string; plan: MatingPlan}> {
+        const out: Array<{key: string; a: string; b: string; t0: number; male: string; plan: MatingPlan}> = [];
+        for (const m of this.matings) {
+            if (!m.script || m.failed) continue;
+            const lead = m.contest?.script.end ?? 0;
+            out.push({key: m.act.key, a: m.act.a, b: m.act.b, t0: m.act.t0, male: m.script.firstMounts ? m.act.a : m.act.b, plan: matingPlan(m.script.family ?? null, m.script, lead)});
+        }
+        return out;
+    }
+
     /** Every id a mating under way names now (drawn one by one, never as a herd's figure). */
     pins(): string[] {
         const out: string[] = [];
@@ -729,7 +808,7 @@ export class LiveMatings<E> {
 
     private body(entry: E, at: Point): MatingBody {
         const h = this.host;
-        return {x: at.x, z: at.z, pace: h.walk(entry), length: h.length(entry), height: h.height(entry), plan: h.plan(entry), courtship: h.courtship(entry), male: h.male(entry)};
+        return {x: at.x, z: at.z, pace: h.walk(entry), length: h.length(entry), height: h.height(entry), plan: h.plan(entry), courtship: h.courtship(entry), male: h.male(entry), family: h.family?.(entry) ?? null};
     }
 
     /** One frame at `epoch` (s, the shared clock): every mating under way poses its two. */
@@ -1026,13 +1105,13 @@ export class LiveMatings<E> {
     }
 
     /** (`meet`, `courted`, `mounted`, `end`: s after `t0`, a contest's lead included: when the two meet, when the mounts begin and end, when they part.) */
-    debug(): Array<{key: string; t0: number; phase: string; court?: Courtship; mount?: MountKind; tries?: number; paired?: number; contest?: ContestKind; rival?: string; contestEnd?: number; meet?: number; courted?: number; mounted?: number; end?: number; how?: "far" | "housed" | "brought" | "free"}> {
+    debug(): Array<{key: string; t0: number; phase: string; court?: Courtship; mount?: MountKind; family?: MatingFamily | null; cue?: "minutes" | "hours" | null; tookOn?: number; tookOff?: number; tries?: number; paired?: number; contest?: ContestKind; rival?: string; contestEnd?: number; meet?: number; courted?: number; mounted?: number; end?: number; how?: "far" | "housed" | "brought" | "free"}> {
         return this.matings.map((m) => ({
             key: m.act.key,
             t0: m.act.t0,
             phase: m.failed ? "skipped" : m.over ? "over" : m.script ? "acting" : "waiting",
             ...(m.how ? {how: m.how} : {}),
-            ...(m.script ? {court: m.script.court, mount: m.script.mount, tries: m.script.attempts.length, paired: Math.round(m.script.paired), meet: (m.contest?.script.end ?? 0) + m.script.walk, courted: (m.contest?.script.end ?? 0) + m.script.courted, mounted: (m.contest?.script.end ?? 0) + m.script.mounted, end: (m.contest?.script.end ?? 0) + m.script.paired} : {}),
+            ...(m.script ? {court: m.script.court, mount: m.script.mount, tries: m.script.attempts.length, paired: Math.round(m.script.paired), meet: (m.contest?.script.end ?? 0) + m.script.walk, courted: (m.contest?.script.end ?? 0) + m.script.courted, mounted: (m.contest?.script.end ?? 0) + m.script.mounted, end: (m.contest?.script.end ?? 0) + m.script.paired, family: m.script.family ?? null, cue: m.script.cue ?? null, tookOn: (m.contest?.script.end ?? 0) + m.script.attempts[m.script.attempts.length - 1].on, tookOff: (m.contest?.script.end ?? 0) + m.script.attempts[m.script.attempts.length - 1].off} : {}),
             ...(m.contest ? {contest: m.contest.script.kind, rival: m.contest.rival, contestEnd: Math.round(m.contest.script.end)} : {}),
             // REAL-REPRODUCTION: the kind's own act (no mount to look away from) and when its telling part runs.
             ...(m.repro ? {repro: m.repro.act, telling: [(m.contest?.script.end ?? 0) + m.script!.walk + m.repro.b - m.repro.walk, (m.contest?.script.end ?? 0) + m.script!.walk + m.repro.c - m.repro.walk]} : {})

@@ -460,6 +460,7 @@ import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behavio
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn} from "@/ark-scene/blood-setting";
+import {matingFamilyOf} from "@/ark-scene/mating-acts";
 import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
@@ -14060,6 +14061,8 @@ const walkOf = (slug: string): number => {
         length: (entry) => entry.length,
         height: (entry) => entry.drawnHeight,
         plan: (entry) => library.get(entry.animal.model_slug)?.behaviour?.plan ?? null,
+        // MATING ACTS (coordinator 70 for the owner, 12-05): the kind's mating family, its pair's posture (`mating-acts.ts`).
+        family: (entry) => matingFamilyOf(entry.animal.model_slug),
         // REAL-REPRODUCTION (decision 440): the kind's own way of breeding (a spawning night, a redd, amplexus, a pouch).
         repro: (entry) => reproOf(entry.animal.species_profile_id),
         // (Its kind close by, awake or not: on its spawning night they spawn with it, each where it is.)

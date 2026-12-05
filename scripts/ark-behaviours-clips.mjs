@@ -64,6 +64,23 @@ try {
 const PLANS = {
     birth: {distance: 6, shots: [[1, "she settles"], [9, "born"], [15, "licked"], [27, "getting up"], [31, "up on wobbly legs"], [38, "to her flank"], [50, "suckling"], [72, "back to their day"]]},
     den: {distance: 5, shots: [[1, "she settles"], [9, "the first cub"], [13, "both born"], [22, "licked"], [40, "suckling at her belly"], [70, "back to their day"]]},
+    // MATING ACTS: each family's pair: the courtship, the act (its middle and late), after. (`court`/`act`: from the mating's own script.)
+    matemount: {distance: 7, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matetie: {distance: 2.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matebird: {distance: 0.6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    materatite: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matewaterfowl: {distance: 1.8, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matelizard: {distance: 0.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matesnake: {distance: 2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateturtle: {distance: 0.9, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matecroc: {distance: 6, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateontop: {distance: 0.25, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateends: {distance: 0.3, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matewheel: {distance: 0.3, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matespider: {distance: 0.2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matebelly: {distance: 0.45, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    mateherm: {distance: 0.5, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
+    matereach: {distance: 2, shots: [["court-3", "courtship"], ["act-0.66", "the act"], ["act-0.33", "the act, later"], ["act-0.05", "the act, near its end"]]},
     contest: {distance: 9, shots: [[1, "the rival comes"], [8, "closing"], ["walk+2.1", "a clash"], ["walk+4", "backing off"], ["walk+7.3", "another clash"], ["end-3", "the rival runs"], ["end+6", "the pair: courtship"], ["end+40", "the mating"]]},
     // 3.3 batch (B)
     mob: {distance: 13, shots: [[0.2, "going up (2.3 s)"], [1.8, "the first dive (3.9 s)"], [4.4, "past its head (6.5 s)"], [5.2, "climbing away (7.3 s)"], [7.0, "the next one's turn (9.1 s)"], [9.6, "and the next (11.7 s)"], [12.2, "again (14.3 s)"], [17.4, "still at it (19.5 s)"], [14.4, "one of them, close (16.5 s)"], [15.2, "close, on the ring (17.3 s)"], [24.4, "breaking off (26.5 s)"], [34, "back to their day"]]},
@@ -560,7 +577,10 @@ for (const name of scenes) {
     const mating = info.matings[0];
     // (A contest's moments are from its own script: its walk is told by its end, 14–22 s of bouts and 5 s to run.)
     const end = mating?.contestEnd ?? 0;
-    const at = (s) => (typeof s === "number" ? s : s.startsWith("end") ? end + Number(s.slice(3)) : Math.max(end - 27, 2) + Number(s.slice(4)));
+    // (MATING ACTS: `court-N` N s before the courtship ends; `act-u` u of the way back from the act's end, the act being
+    // the last try: from its on to its off, `mounted` less the 1.2 s off.)
+    const took = mating?.tookOn !== undefined ? [mating.tookOn, mating.tookOff] : null;
+    const at = (s) => (typeof s === "number" ? s : s.startsWith("end") ? end + Number(s.slice(3)) : s.startsWith("court") ? (mating?.courted ?? 10) - Number(s.slice(6)) : s.startsWith("act") && took ? took[1] - Number(s.slice(4)) * (took[1] - took[0]) : Math.max(end - 27, 2) + Number(s.slice(4)));
     const dir = path.join(out, name);
     rmSync(dir, {recursive: true, force: true});
     mkdirSync(dir, {recursive: true});
@@ -605,7 +625,7 @@ for (const name of scenes) {
                 document.getElementById("note").textContent = `${label}\n${text}`;
                 return text;
             }
-            const text = await window.__behaviours.shot(s, point ? 2.2 : label.includes("close") && !name.startsWith("dung") ? 2.6 : d, name === "contest" && label.includes("runs") ? rival : label.includes("close") && !name.startsWith("dung") ? window.__behaviours.info().a : who, point, name === "contest" ? 2.4 : 0.7, name === "contest" ? 0.85 : 1.15);
+            const text = await window.__behaviours.shot(s, point ? 2.2 : label.includes("close") && !name.startsWith("dung") ? 2.6 : d, name === "contest" && label.includes("runs") ? rival : label.includes("close") && !name.startsWith("dung") ? window.__behaviours.info().a : who, point, name === "contest" ? 2.4 : 0.7, name === "contest" ? 0.85 : name.startsWith("mate") ? 1.4 : 1.15);
             if (label.includes("close") && !name.startsWith("dung")) await window.__behaviours.closeOn(window.__behaviours.info().a, name === "lure" ? d : 2.4);
             document.getElementById("note").textContent = `${label}\n${text}`;
             return text;

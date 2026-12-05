@@ -37,6 +37,23 @@ const SCENES: Record<string, Scene> = {
     birth: {zone: "grassland", hours: 9, kind: "birth", cast: [{slug: "plains-zebra", name: "Plains Zebra", n: 3, young: 1}]},
     // Cubs born in the den: tucked at her belly.
     den: {zone: "grassland", hours: 9, kind: "birth", cast: [{slug: "african-lion", name: "African Lion", n: 2, young: 2}]},
+    // MATING ACTS (coordinator 70 for the owner, 12-05): one pair of each family (`mating-acts.ts`), for the contact sheet.
+    matemount: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "plains-zebra", name: "Plains Zebra", n: 2}]},
+    matetie: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "red-fox", name: "Red Fox", n: 2}]},
+    matebird: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "house-sparrow", name: "House Sparrow", n: 2}]},
+    materatite: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "ostrich", name: "Ostrich", n: 2}]},
+    matewaterfowl: {zone: "river_lake", hours: 10, kind: "mating", cast: [{slug: "mallard", name: "Mallard", n: 2}]},
+    matelizard: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "common-wall-lizard", name: "Common Wall Lizard", n: 2}]},
+    matesnake: {zone: "rainforest", hours: 10, kind: "mating", cast: [{slug: "ball-python", name: "Ball Python", n: 2}]},
+    mateturtle: {zone: "grassland", hours: 10, kind: "mating", cast: [{slug: "greek-tortoise", name: "Greek Tortoise", n: 2}]},
+    matecroc: {zone: "river_lake", hours: 10, kind: "mating", cast: [{slug: "american-alligator", name: "American Alligator", n: 2}]},
+    mateontop: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "eastern-lubber-grasshopper", name: "Eastern Lubber Grasshopper", n: 2}]},
+    mateends: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "monarch-butterfly", name: "Monarch Butterfly", n: 2}]},
+    matewheel: {zone: "wetland", hours: 10, kind: "mating", cast: [{slug: "common-darter", name: "Common Darter", n: 2}]},
+    matespider: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "carolina-wolf-spider", name: "Carolina Wolf Spider", n: 2}]},
+    matebelly: {zone: "seashore", hours: 10, kind: "mating", cast: [{slug: "shore-crab", name: "Shore Crab", n: 2}]},
+    mateherm: {zone: "farm_garden", hours: 10, kind: "mating", cast: [{slug: "giant-african-land-snail", name: "Giant African Land Snail", n: 2}]},
+    matereach: {zone: "coral_reef", hours: 10, kind: "mating", cast: [{slug: "common-octopus", name: "Common Octopus", n: 2}]},
     // The rut: a rival stag first, then the mating.
     contest: {zone: "grassland", hours: 8, kind: "mating", cast: [{slug: "red-deer", name: "Red Deer", n: 6}]},
     // The webs of a garden's spiders, respun through the day.
@@ -468,10 +485,25 @@ async function main() {
             fake!.perf += 2100;
             fake!.date += 2100;
             await frames(3);
+            // (MATING ACTS: a pair framed from its side, between the two, by the act's heading; close for a small pair.)
+            const pa = scene.kind === "mating" && !point && !follow ? handle.locate(a) : null;
+            const pb = pa ? handle.locate(b) : null;
+            if (pa && pb) {
+                const act = debug.entries().find((e) => e.act && e.animal.id === b)?.act;
+                const side = act && Number.isFinite(act.yaw) ? Number(act.yaw) + Math.PI / 2 : azimuth;
+                const rig = debug as unknown as {controls: {minDistance: number}; camera: {near: number; updateProjectionMatrix: () => void}};
+                rig.controls.minDistance = Math.min(rig.controls.minDistance, distance);
+                rig.camera.near = 0.02;
+                rig.camera.updateProjectionMatrix();
+                const target = {x: (pa.x + pb.x) / 2, y: Math.max(pa.y, pb.y) + Math.max(pa.length, pb.length) * 0.25, z: (pa.z + pb.z) / 2};
+                const clear = handle.clearView?.(target, distance, polar, side);
+                handle.setView({target, distance, polar: clear?.polar ?? polar, azimuth: clear?.azimuth ?? side});
+            }
+            if (pa && pb) await frames(4);
             const acts = debug
                 .entries()
                 .filter((e) => e.act)
-                .map((e) => `${e.animal.id.slice(-3)} ${e.animal.model_slug} ${String(e.act!.meal ?? "-")} ${String(e.act!.state ?? "")}${e.act!.hidden ? " hidden" : ""}${e.act!.lying ? ` lying ${Number(e.act!.lying).toFixed(2)}` : ""}`);
+                .map((e) => `${e.animal.id.slice(-3)} ${e.animal.model_slug} ${String(e.act!.meal ?? "-")} ${String(e.act!.state ?? "")}${e.act!.hidden ? " hidden" : ""}${scene.kind === "mating" ? ` yaw ${Number(e.act!.yaw).toFixed(2)} pitch ${Number(e.act!.pitch ?? 0).toFixed(2)} roll ${Number(e.act!.roll ?? 0).toFixed(2)} base ${Number(e.act!.base ?? 0).toFixed(2)} at ${Number(e.act!.x).toFixed(2)},${Number(e.act!.z).toFixed(2)}` : ""}${e.act!.lying ? ` lying ${Number(e.act!.lying).toFixed(2)}` : ""}`);
             const status = (id: string) => (handle.animalStatus?.(id)?.line ?? handle.animalStatus?.(id)?.activity ?? "-");
             const said = Array.from(new Set((debug.seenNow?.() ?? []).filter((x) => x.line).map((x) => `log: ${x.line!.replace("{aAnimal}", `a ${x.name}`).replace("{animals}", `${x.name}s`)}`)));
             return `+${s.toFixed(1)} s   card a: ${status(a)}   card b: ${status(b)}   dung marks: ${api.dung().length}\n${acts.concat(said).join("\n")}${scene.kind === "lure" ? `\n${JSON.stringify(debug.lures?.())}` : ""}${scene.kind === "hatch" ? `\n${JSON.stringify(debug.drops?.())}` : ""}${scene.kind === "mob" ? `\n${JSON.stringify(debug.mobbing?.())} rigs ${JSON.stringify(scene.cast[0] ? Array.from({length: scene.cast[0].n}, (_, i) => (debug as unknown as {rigState: (id: string) => unknown}).rigState(castId(0, i))).concat((debug as unknown as {rigState: (id: string) => unknown}).rigState(foe)) : [])}` : ""}`;
