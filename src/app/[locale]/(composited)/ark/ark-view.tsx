@@ -747,7 +747,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         // paint, never in the page's first JavaScript.
         // (WORLD-LAYOUT: the server's switch picks both islands, v3 or today's, before the scene's modules load: the town's
         // layout is fixed as its module loads.)
-        const start = () => import("@/ark-scene/islands/wild-default")
+        const start = () => import("@/ark-scene/gpu/load-ports").then(({arkGpuReady}) => arkGpuReady()).then(() => import("@/ark-scene/islands/wild-default"))
             .then(({arkChooseWorlds}) => {
                 const asked = snapshotRef.current ?? first;
                 if (arkTwoIslands(asked)) arkChooseWorlds(asked.world_layout, undefined, location.search);

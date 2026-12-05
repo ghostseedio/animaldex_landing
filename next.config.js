@@ -506,7 +506,7 @@ module.exports = withNextIntl({
             }
         ];
     },
-    webpack: (config, {dev, isServer}) => {
+    webpack: (config, {dev, isServer, webpack}) => {
         // Localhost only: the Ark asks for ~230 files at once and the one dev server compiles and serves them in turn,
         // so a code chunk could queue past webpack's 120 s and fail (ChunkLoadError; the practice panel never arrived).
         // Wait up to 10 minutes instead. Production serves prebuilt files and keeps the default.
@@ -519,6 +519,25 @@ module.exports = withNextIntl({
             test: /\.md$/,
             use: 'raw-loader',
         });
+        // The Ark on WebGPU, GATED OFF until its first view is near the WebGL Ark's (the owner, 2026-12-05): with
+        // ARK_WEBGPU_DEFAULT=1 at build time the browser's bundles get the bare `three` as the node build under the stock
+        // names (src/ark-scene/gpu/webgpu/three-shim.ts, as scripts/build-ark-bundle.mjs makes ark-scene-webgpu.js), and
+        // the scene's ports are registered before it mounts (`gpu/load-ports.ts`). The server's bundles keep the stock
+        // build (three.webgpu.js needs a browser to load), and so does the Ask's voice call (its own WebGL renderer).
+        // Without it (the default): the WebGL Ark as today.
+        if (!isServer && process.env.ARK_WEBGPU_DEFAULT === "1") {
+            const threeShim = path.resolve(__dirname, "src/ark-scene/gpu/webgpu/three-shim.ts");
+            const stockThree = path.resolve(__dirname, "node_modules/three/build/three.module.js");
+            config.resolve.alias = {...config.resolve.alias, three$: threeShim};
+            config.module.rules.push(
+                // (The shim itself, and the voice call: the stock build.)
+                {include: [threeShim, path.resolve(__dirname, "src/components/ask-animaldex/voice-call")], resolve: {alias: {three$: stockThree}}}
+            );
+            config.plugins.push(new webpack.DefinePlugin({"process.env.ARK_GPU": JSON.stringify("webgpu")}));
+        } else {
+            // (The server's bundles, and the default build: the WebGL Ark, the ports' dynamic import dropped as dead code.)
+            config.plugins.push(new webpack.DefinePlugin({"process.env.ARK_GPU": JSON.stringify("webgl")}));
+        }
         return config;
     },
     images: {

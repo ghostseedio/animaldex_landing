@@ -86,7 +86,7 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
         // (WORLD-LAYOUT: the server's switch in the snapshot chooses v3 once it is on.)
         const wildIsland = arkTwoIslands(initial) ? arkChooseWorlds(initial.world_layout) : arkWildIslandFor(initial.world_layout);
         const world = arkTwoIslands(initial) && wildIsland !== "v1" ? import("@/ark-scene/world").then(({setArkWorld}) => setArkWorld(wildIsland)) : Promise.resolve();
-        world.then(() => Promise.all([import("@/ark-scene"), import("@/ark-scene/record-clock"), import("@/ark-scene/director"), log]))
+        world.then(() => import("@/ark-scene/gpu/load-ports")).then(({arkGpuReady}) => arkGpuReady()).then(() => Promise.all([import("@/ark-scene"), import("@/ark-scene/record-clock"), import("@/ark-scene/director"), log]))
             .then(async ([{mountArk}, {installRecordClock}, {createArkDirector}, eventLog]) => {
                 if (disposed) return;
                 // Part C, one world (decision 141): with two islands the town is built first and stands across the strait.

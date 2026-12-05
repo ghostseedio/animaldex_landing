@@ -28,6 +28,8 @@ test("the Ark page's static imports: no three.js, no scene tables, under 200 KB 
         jsx: "automatic",
         external: ["react", "react-dom", "next", "next/*", "@formatjs/*"],
         loader: {".json": "json", ".svg": "empty", ".css": "empty", ".glsl": "text"},
+        // (As next.config.js builds the page by default: the WebGL Ark, the WebGPU ports' import dropped as dead code.)
+        define: {"process.env.ARK_GPU": JSON.stringify("webgl")},
         logLevel: "silent"
     });
     const inputs = result.metafile.inputs;

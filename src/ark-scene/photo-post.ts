@@ -12,6 +12,7 @@
 import {DepthStencilFormat, DepthTexture, HalfFloatType, NearestFilter, ShaderMaterial, UnsignedInt248Type, Vector2, WebGLRenderTarget, type Camera, type PerspectiveCamera, type Scene, type WebGLRenderer} from "three";
 import {FullScreenQuad, Pass} from "three/examples/jsm/postprocessing/Pass.js";
 import {ARK_PHOTO, PHOTO_GLSL} from "@/ark-scene/photo-filters";
+import {gpuNodes} from "@/ark-scene/gpu/ports";
 
 export const PhotoShader = {
     uniforms: {tDiffuse: {value: null}, arkPhoto: ARK_PHOTO},
@@ -171,6 +172,9 @@ export class PhotoScenePass extends Pass {
     depthsAt(renderer: WebGLRenderer, uvs: ReadonlyArray<readonly [number, number]>): number[] | null {
         const camera = this.camera as PerspectiveCamera;
         if (!uvs.length || this.target.width < 2) return null;
+        // (WEBGPU: the node renderer has no synchronous read, and the probe's GLSL is not ported: no depths, as with no
+        // picture yet, until the photo hook's TSL probe (LOOK with PERF). The owner's switch, 2026-12-05.)
+        if (gpuNodes()) return null;
         if (!this.probe) {
             const target = new WebGLRenderTarget(DEPTH_PROBES, 1, {minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false});
             const material = new ShaderMaterial({

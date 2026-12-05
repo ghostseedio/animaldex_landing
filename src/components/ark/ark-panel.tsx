@@ -346,7 +346,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile}: {subject: ArkPa
         let handle: ArkSceneHandle | null = null;
         const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
         const models = (process.env.NEXT_PUBLIC_ARK_MODELS_URL?.trim() || `${TALKING_MODELS_BASE_URL}/ark`).replace(/\/+$/, "");
-        Promise.all([import("@/ark-scene"), loadTalkingModelManifest()])
+        Promise.all([import("@/ark-scene/gpu/load-ports").then(({arkGpuReady}) => arkGpuReady()).then(() => import("@/ark-scene")), loadTalkingModelManifest()])
             .then(([{mountArk}, manifest]) => {
                 if (disposed || !snapshot) return;
                 const modelSlug = talkingModelSlugFor(manifest, [subject.slug, subject.name]) ?? subject.slug;
