@@ -221,6 +221,26 @@ export function animalMassKg(side: Pick<MealSide, "plan" | "slug" | "flies">, le
     return kind ? kind.kg * grownShare(side.slug, animal, arkDay) : bodyMassKg(side, lengthM);
 }
 
+/** The engine's pack limit and background-food ratio, prod's `launch_ecology` (voyage_config, 20261115130000). */
+export const PACK_MAX_PREY_RATIO = 10;
+export const BACKGROUND_MASS_RATIO = 1000;
+
+/**
+ * Whether a predator would take this animal, by weight, using the engine's own predation check (ark-ecology rules.ts
+ * linkUsable, with prod's launch_ecology):
+ * - sizeOk (A8): prey heavier than the predator feeds only a group-living mammal (packHuntersMammalsOnly), and then
+ *   only up to `PACK_MAX_PREY_RATIO` times its weight (packHuntMaxPreyRatio);
+ * - isBackgroundPrey: prey `BACKGROUND_MASS_RATIO` or more times lighter is background food it never hunts.
+ * The engine weighs kinds; the scene weighs each animal at its age (`animalMassKg`). So a grown Bengal tiger (162.6 kg)
+ * is nothing to a spectacled caiman (10.9 kg), a saltwater crocodile (200 kg) is still a danger to it, and a cub may
+ * be prey to the caiman. Null when it would; else why not.
+ */
+export function preyByMass(predatorKg: number, preyKg: number, packMammal: boolean): "too big" | "too small" | null {
+    if (predatorKg >= BACKGROUND_MASS_RATIO * preyKg) return "too small";
+    if (preyKg <= predatorKg) return null;
+    return packMammal && preyKg <= PACK_MAX_PREY_RATIO * predatorKg ? null : "too big";
+}
+
 /** Swallowed whole (a snake always; a frog or a fish its mouthful; a bird a small catch; a mammal only a morsel). */
 export function swallowsWhole(predator: MealSide, prey: MealSide): boolean {
     const ratio = prey.massKg / Math.max(predator.massKg, 1e-6);

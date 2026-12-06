@@ -477,7 +477,7 @@ import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn, bloodFresh} from "@/ark-scene/blood-setting";
 import {matingFamilyOf, mountLiftOf} from "@/ark-scene/mating-acts";
-import {animalMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
+import {animalMassKg, isScavenger, mealKind, mealPlan, preyByMass, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import type {BiteSpot} from "@/ark-scene/subdue";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
@@ -18313,20 +18313,36 @@ const walkOf = (slug: string): number => {
         },
         liveThreat: (id: string) => {
             const me = findEntry(id);
-            if (!me?.middle) return null;
+            const here = me ? ownMiddle(me) : null;
+            if (!me || !here) return null;
             if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
             const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
+            // (DANGER REALISM, coordinator 70 queue item 4: a danger only from a predator that would take it, using the
+            // engine's own check by weight (`preyByMass`, this animal at its age), and that can reach where it is now
+            // (`preyReach`, its own Hunt's rule turned round): no 2 m caiman for a grown tiger, no fox under a perched
+            // bird, no cat for a gibbon at the top of the crown.)
+            const myKg = mealSideOf(me, true).massKg;
+            const ground = heightAt(here.x, here.z);
+            const top = waterTopAt(here.x, here.z);
+            const where = {base: here.y - me.drawnHeight * 0.5, ground, water: top > ground + 0.05 ? top : null, aloft: me.air > 0.5};
             let best: Entry | null = null;
             let bd = Infinity;
             let sense: Sense | null = null;
             for (const e of allEntries()) {
-                if (e === me || !e.middle || e.visitor || e.held || e.animal.enclosure || e.animal.area || (e.sleepNow?.t ?? 0) > 0.3) continue;
-                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                if (e === me || !e.middle || e.visitor || e.held || e.act?.dead || e.animal.enclosure || e.animal.area || (e.sleepNow?.t ?? 0) > 0.3) continue;
+                const d = Math.hypot(e.middle.x - here.x, e.middle.z - here.z);
                 if (d >= bd) continue;
                 const sheet = steerAtlas ? sheetOf(steerAtlas, e.animal.model_slug, e.animal.island ?? "wild") : null;
                 if (!sheet || d > detectionRange(sheet)) continue;
                 const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
                 if (!canEat(theirs, mine, e.sched?.profile.size ?? null, me.sched?.profile.size ?? null)) continue;
+                const side = mealSideOf(e, true);
+                const social = e.sched?.profile.social;
+                const packMammal = mealKind(side) === "mammal" && (theirs.hunt.includes("pack") || social === "pack" || social === "group" || social === "troop");
+                if (preyByMass(side.massKg, myKg, packMammal)) continue;
+                const rig = rigs.get(e.animal.model_slug);
+                const flies = (rig ? rigFlies(rig) : false) || theirs.plan === "flying_bird";
+                if (preyReach({slug: e.animal.model_slug, a: teleportAbilities(e.animal.model_slug), flies}, where)) continue;
                 // (SENSES: only a hunter it senses: one it can't see, smell or hear comes unannounced.)
                 const found = senseNow(me, e, "prey");
                 if (!found) continue;
