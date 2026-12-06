@@ -252,12 +252,22 @@ export type ArkRhythmShift = {cover: number; feed: number; still: number; move: 
 
 export const ARK_RHYTHM_COVER: Record<ArkRhythmThrive, number> = {prime: 0.78, good: 0.66, ordinary: 0.46};
 
-export function arkRhythmShift(thrive: ArkRhythmThrive | null | undefined, condition: ArkRhythmCondition): ArkRhythmShift {
+/**
+ * MEAL-SIZE INTERVALS (app DECISIONS 651): a sated predator, its next hunt (the engine's) at least an Ark day away, rests
+ * its meal off: lions lie up 20 to 21 hours a day and longer after gorging on a large kill (Schaller 1972, The Serengeti
+ * Lion), a snake lies coiled for days digesting (Secor 2008, J Exp Biol 211:3767). The numbers are ESTIMATES in that
+ * direction: its feeding's pull to a quarter, its resting's doubled, its travel's halved, its bouts twice as long.
+ */
+export const ARK_SATED_SHIFT = {feed: 0.25, still: 2.2, move: 0.5, bout: 2} as const;
+
+export function arkRhythmShift(thrive: ArkRhythmThrive | null | undefined, condition: ArkRhythmCondition, sated = false): ArkRhythmShift {
     const shift: ArkRhythmShift = {cover: ARK_RHYTHM_COVER[thrive ?? "ordinary"], feed: 1, still: thrive === "ordinary" || !thrive ? 1.35 : 1, move: 1, bout: 1};
     // Hungry: searching for food, rests cut short, bouts broken.
     if (condition === "hungry") Object.assign(shift, {feed: 1.7, still: 0.45, move: 1.3, bout: 0.34});
     // Old: slower, longer rests, less travel.
     if (condition === "old") Object.assign(shift, {still: shift.still * 1.9, move: 0.55, bout: 2});
+    // (Sated: on top of the rest; never with hungry, whose next hunt has come.)
+    if (sated) Object.assign(shift, {feed: shift.feed * ARK_SATED_SHIFT.feed, still: shift.still * ARK_SATED_SHIFT.still, move: shift.move * ARK_SATED_SHIFT.move, bout: shift.bout * ARK_SATED_SHIFT.bout});
     return shift;
 }
 

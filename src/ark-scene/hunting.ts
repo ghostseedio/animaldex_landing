@@ -79,6 +79,8 @@ function hashUnit(key: string): number {
 }
 const smooth = (u: number) => ease(Math.min(Math.max(u, 0), 1));
 
+/** MEAL-SIZE INTERVALS: a predator this many Ark days or more from its next hunt is sated (an Ark day is about 55 real minutes). */
+export const SATED_MIN_ARK_DAYS = 1;
 /** Real seconds one step lasts (15 Ark minutes). */
 const STEP_SECONDS = ARK_DAY_MS / STEPS_PER_ARK_DAY / 1000;
 /** The ways of searching done on foot (`hunt-search.ts`): a flyer that searches so is on the ground, not in the air. */
@@ -239,6 +241,18 @@ export class HuntingLayer {
             if (chance !== null) out.set(id, chance);
         }
         return out;
+    }
+
+    /**
+     * MEAL-SIZE INTERVALS (app DECISIONS 651): sated at `epochSeconds`: the read's next hunt for it (the engine's, which
+     * after a large kill is days away) is at least `SATED_MIN_ARK_DAYS` off, so its schedule rests its meal off
+     * (`sd-rhythm.ts` ARK_SATED_SHIFT). False with no read or no next hunt for it (not a hunter, the pool, the town).
+     */
+    sated(animal: {id: string}, epochSeconds: number): boolean {
+        const st = this.state;
+        const from = st?.from.get(animal.id);
+        if (!st || from === undefined) return false;
+        return from - (epochSeconds * 1000 - st.startedAtMs) / ARK_DAY_MS >= SATED_MIN_ARK_DAYS;
     }
 
     /** The predators the read names (their ids). */

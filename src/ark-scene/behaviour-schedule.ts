@@ -54,7 +54,7 @@ import {arkAwakeAtHour, type Sleep} from "@/ark-scene/sleep-hours";
 import {animalPersonality} from "@/lib/ark-clock";
 import {arkWildWorld, hashString} from "@/ark-scene/world";
 import {craterAt} from "@/ark-scene/islands/wild/crater";
-import {boutPhase, rhythmChoice} from "@/ark-scene/sd-rhythm";
+import {boutPhase, rhythmChoice, satedWeights} from "@/ark-scene/sd-rhythm";
 import type {ArkCondition, ArkZone, ArkThrive} from "@/ark-scene/types";
 import {roostOffset, sleepSpacing, sleepStyle} from "@/ark-scene/sleep";
 import {sleepCover} from "@/ark-scene/sleep-sites";
@@ -277,6 +277,11 @@ export type ScheduleAnimal = {
     roost?: Spot | null;
     /** Its own sleep, when it is active at any hour (`sleep-hours.ts` arkSleepOf): it sleeps in bouts of its own. */
     sleep?: Sleep | null;
+    /**
+     * MEAL-SIZE INTERVALS (app DECISIONS 651): is it sated at a time (epoch s): a wild predator whose next hunt, the
+     * engine's, is at least an Ark day away (`hunting.ts` sated). Its slots then rest more (`sd-rhythm.ts`). Absent: never.
+     */
+    sated?: ((epochSeconds: number) => boolean) | null;
 };
 
 /** A predator as its prey sees it: its own schedule animal, profile and activity. */
@@ -381,9 +386,11 @@ function pick(profile: ArkBehaviourProfile, id: string, hoursNow: number, roll: 
  * roll and the hour of the bout's first slot, so a LOW species keeps at one thing for minutes, a HIGH one switches slot by
  * slot). Without SD: today's choice, to the bit.
  */
-function rhythmPick(profile: ArkBehaviourProfile, animal: ScheduleAnimal, slot: number, hours: number, roll: number, personality: {boldness: number; curiosity: number}, avoid: ArkBehaviour | null): ArkBehaviour {
-    const rhythm = animal.kept ? null : rhythmChoice(profile, animal.thrive, animal.condition);
-    if (!rhythm) return pick(profile, animal.id, hours, roll, personality.boldness, personality.curiosity, avoid);
+function rhythmPick(profile: ArkBehaviourProfile, animal: ScheduleAnimal, slot: number, hours: number, roll: number, personality: {boldness: number; curiosity: number}, avoid: ArkBehaviour | null, start = slotStart(animal, slot)): ArkBehaviour {
+    // (MEAL-SIZE INTERVALS: a sated predator at this slot's start rests its meal off: `sd-rhythm.ts` ARK_SATED_SHIFT.)
+    const sated = !animal.kept && animal.sated?.(start) === true;
+    const rhythm = animal.kept ? null : rhythmChoice(profile, animal.thrive, animal.condition, sated);
+    if (!rhythm) return pick(profile, animal.id, hours, roll, personality.boldness, personality.curiosity, avoid, sated ? satedWeights(profile) : profile.weights);
     if (rhythm.bout <= 1) return pick(profile, animal.id, hours, roll, personality.boldness, personality.curiosity, avoid, rhythm.weights);
     const phase = boutPhase(hashString(`${animal.id}#bout`), rhythm.bout);
     const block = Math.floor((slot + phase) / rhythm.bout);
@@ -2254,7 +2261,7 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
     }
     // Its own choice; a group member is a little less likely to do just what its leader does now.
     const leaderDoing = group ? leaderIntentAt(world, group, start + 1, hoursAt).doing : null;
-    let behaviour = rhythmPick(profile, animal, slot, hours, random(), personality, leaderDoing as ArkBehaviour | null);
+    let behaviour = rhythmPick(profile, animal, slot, hours, random(), personality, leaderDoing as ArkBehaviour | null, start);
     // A browser's grazing is at bushes and trees.
     let doing: ArkDoing = behaviour as ArkDoing;
     if ((behaviour === "graze" || behaviour === "forage") && (profile.diet === "browser" || profile.diet === "fruit") && walks(profile) && !flyer) doing = "browse";

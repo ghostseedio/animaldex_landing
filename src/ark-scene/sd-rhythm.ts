@@ -14,7 +14,7 @@
 import table from "@/ark-scene/sd-rhythm.json";
 import type {ArkBehaviour, ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {ArkCondition, ArkThrive} from "@/ark-scene/types";
-import {ARK_RHYTHM_COVER, arkRhythmShift, SD_CATEGORIES, SD_TEMPO, type SdCategory, type SdFrequency, type SdMix} from "@/lib/ark-sd-rhythm";
+import {ARK_RHYTHM_COVER, ARK_SATED_SHIFT, arkRhythmShift, SD_CATEGORIES, SD_TEMPO, type SdCategory, type SdFrequency, type SdMix} from "@/lib/ark-sd-rhythm";
 
 const ROWS = (table as {species: Record<string, string>}).species;
 
@@ -57,13 +57,13 @@ const choices = new Map<string, RhythmChoice | null>();
 /**
  * Its choosing at its state, or null where its kind has no SD (today's rules). Remembered per species and state.
  */
-export function rhythmChoice(profile: ArkBehaviourProfile, thrive: ArkThrive | null | undefined, condition: ArkCondition | null | undefined): RhythmChoice | null {
-    const key = `${profile.slug}|${thrive ?? "ordinary"}|${condition ?? ""}`;
+export function rhythmChoice(profile: ArkBehaviourProfile, thrive: ArkThrive | null | undefined, condition: ArkCondition | null | undefined, sated = false): RhythmChoice | null {
+    const key = `${profile.slug}|${thrive ?? "ordinary"}|${condition ?? ""}${sated ? "|sated" : ""}`;
     if (choices.has(key)) return choices.get(key)!;
     const sd = speciesSdRhythm(profile.slug);
     let out: RhythmChoice | null = null;
     if (sd && !flies(profile)) {
-        const shift = arkRhythmShift(thrive ?? "ordinary", condition === "hungry" || condition === "old" ? condition : null);
+        const shift = arkRhythmShift(thrive ?? "ordinary", condition === "hungry" || condition === "old" ? condition : null, sated);
         const base = profile.weights;
         const entries = Object.entries(base) as Array<[ArkBehaviour, number]>;
         const mass = entries.reduce((s, [, w]) => s + w, 0);
@@ -94,6 +94,23 @@ export function rhythmChoice(profile: ArkBehaviourProfile, thrive: ArkThrive | n
         out = {weights, bout: Math.max(Math.round(SD_TEMPO[sd.tempo].bout * shift.bout), 1), socialPull: 1 + 3 * social};
     }
     choices.set(key, out);
+    return out;
+}
+
+/**
+ * MEAL-SIZE INTERVALS: a sated animal's pull where its kind has no SD (or flies): its own weights with the sated shift on
+ * its feeding, resting and travelling (`ARK_SATED_SHIFT`). Fewer flights, never new ones. Remembered per species.
+ */
+const satedMemo = new Map<string, Partial<Record<ArkBehaviour, number>>>();
+export function satedWeights(profile: ArkBehaviourProfile): Partial<Record<ArkBehaviour, number>> {
+    let out = satedMemo.get(profile.slug);
+    if (out) return out;
+    out = {};
+    for (const [b, w] of Object.entries(profile.weights) as Array<[ArkBehaviour, number]>) {
+        const kind = BEHAVIOUR_KIND[b];
+        out[b] = w * (kind === "feed" ? ARK_SATED_SHIFT.feed : kind === "still" ? ARK_SATED_SHIFT.still : kind === "move" ? ARK_SATED_SHIFT.move : 1);
+    }
+    satedMemo.set(profile.slug, out);
     return out;
 }
 
