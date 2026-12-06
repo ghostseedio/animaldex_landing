@@ -55,7 +55,7 @@ over (rare, visual): a micro animal's murmuration or swarm, a bee's hive trips, 
 | memory (RSS) | 535–580 MB (old-gen cap 420 MB) | ~1.1 GB (old-gen cap 900 MB, `ARK_FEED_WORKER_HEAP_MB`) |
 | engine VM | none | none (the kill path: below) |
 
-## `GET /live/v1/feed?since=<t>&roster=<v>`
+## `GET /live/v1/feed?since=<t>&roster=<v>[&island=wild|town]`
 
 Header `X-Ark-Feed-Key: <key>` (one of `ARK_FEED_KEYS`; else 404). nginx proxies `/live/v1/feed` to :8789.
 
@@ -70,6 +70,9 @@ Header `X-Ark-Feed-Key: <key>` (one of `ARK_FEED_KEYS`; else 404). nginx proxies
   as `World.getTownEnclosures()` has it on Roblox), `"pet"`, `"farm"` or `"town"` (its own wildlife). Every town animal is
   protected on Roblox.
 
+- `island` (optional): only that island's rows (by the roster's `home`: `""` wild, else town); the body then says
+  `"i":"wild"|"town"`, and its `full` frame and `gone` speak only of that island. The roster is always whole (indices
+  are the same for every island). Absent: every island. Roblox asks only for the islands its players are on.
 - `t`: the frame's moment (epoch seconds, whole); pass it back as `since` for a delta (rows changed since that frame, and
   `gone`). Frames are held 20 s; an older or unknown `since` gets a full frame (`full: 1`).
 - `r`: the roster version. `roster` comes only when the asked `roster` is not current; a new version renumbers `i`, so its
@@ -89,7 +92,15 @@ once per version), a 1 Hz delta 13–21 KB (5–8 KB gzip; 370–630 changed row
 Egress is metered separately from ark-control's (`ARK_FEED_EGRESS_CAP_USD`, default $10 a month at $0.19/GiB ≈ 52 GiB).
 With the town that is ~0.5 GiB a day per Roblox server polling non-stop (gzip), ≈ 100 server-days a month; past the cap
 the feed answers 503 and Roblox shows only its own NPCs. Raise the cap with the player count (each always-on server ≈
-$3 a month), or add a per-island query (a server with no player in the town asks only the wild island: not built yet).
+$3 a month). The per-island query cuts it where nobody is in the town.
+
+Measured per island (gzip; 2026-12-06 snapshot; the roster 244 KB / ~73 KB gzip comes once per version either way):
+
+| `island` | rows | full frame (no roster) | 1 Hz delta | a day per server (deltas + a full frame a minute) |
+|---|---|---|---|---|
+| (all) | 2,464 | 81 KB (26 KB gz) | 12–13 KB (4.7–4.9 KB gz) | ~0.42 GiB (≈ $2.40 a month) |
+| `wild` | 1,034 | 32 KB (10 KB gz) | ~3 KB (1.3–1.4 KB gz) | ~0.12 GiB (≈ $0.70 a month) |
+| `town` | 1,430 | 49 KB (16 KB gz) | 9–14 KB (3.5–5 KB gz) | ~0.34 GiB (≈ $1.90 a month) |
 
 ## `POST /live/v1/feed/kill` (behind the engine's switch, default OFF)
 

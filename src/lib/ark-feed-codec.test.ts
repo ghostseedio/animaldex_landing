@@ -37,6 +37,13 @@ test("a delta carries changed rows and gone indices; a roster change forces a fu
     assert.equal(fresh.k, 0);
 });
 
+test("a one-island body says its island; an every-island body says none", () => {
+    const f: FeedFrame = {t: 5, rows: new Map([[0, "[0,1,1,1,0,17,3,0,0]"]])};
+    assert.equal(JSON.parse(feedBody({world: "v3", roster: 1, kills: false, island: "wild"}, f, null, null, 1)).i, "wild");
+    assert.equal(JSON.parse(feedBody({world: "v3", roster: 1, kills: false, island: "town"}, f, null, null, 1)).i, "town");
+    assert.equal(JSON.parse(feedBody({world: "v3", roster: 1, kills: false}, f, null, null, 1)).i, undefined);
+});
+
 test("a still animal keeps its text; a moving or re-clipped one does not", () => {
     const prev = "[4,100,10,200,50,17,3,0,0]";
     assert.equal(steadyRow(prev, "[4,101,10,199,52,17,3,0,0]"), prev);

@@ -88,7 +88,8 @@ export type FeedFrame = {
     rows: Map<number, string>;
 };
 
-export type FrameHeader = {world: string; roster: number; kills: boolean};
+/** `island`: the rows of one island only (`?island=`), said in the body as `"i"`; absent: every island. */
+export type FrameHeader = {world: string; roster: number; kills: boolean; island?: "wild" | "town"};
 
 /**
  * The body for one request: the whole frame (`since` absent, unknown or too old) or the rows changed since the frame at
@@ -96,6 +97,7 @@ export type FrameHeader = {world: string; roster: number; kills: boolean};
  */
 export function feedBody(head: FrameHeader, now: FeedFrame, since: FeedFrame | null, roster: FeedRoster | null, rosterAsked: number | null): string {
     const parts: string[] = [`"v":${FEED_VERSION}`, `"t":${now.t.toFixed(2)}`, `"w":${JSON.stringify(head.world)}`, `"r":${head.roster}`, `"k":${head.kills ? 1 : 0}`];
+    if (head.island) parts.push(`"i":${JSON.stringify(head.island)}`);
     // A roster change renumbers: a delta across it would mean nothing.
     const full = !since || rosterAsked !== head.roster;
     parts.push(`"full":${full ? 1 : 0}`);

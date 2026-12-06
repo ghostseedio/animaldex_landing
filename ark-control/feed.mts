@@ -11,8 +11,9 @@
  * animals laid over (`/v1/steered`, every second). Nothing here talks to the engine VM: no load on it.
  *
  * Routes:
- *   GET /v1/feed?since=<t>&roster=<v>   `X-Ark-Feed-Key: <key>` (else 404): the frame (a delta since `t` when that frame is
- *                                      still held, the roster only when `v` is not the current one). 503 while there is no
+ *   GET /v1/feed?since=<t>&roster=<v>[&island=wild|town]   `X-Ark-Feed-Key: <key>` (else 404): the frame (a delta since
+ *                                      `t` when that frame is still held, the roster only when `v` is not the current one;
+ *                                      `island`: that island's rows only, so a server with no player in the town skips it). 503 while there is no
  *                                      fresh frame, past the month's byte cap, or when the snapshot's island is not ours.
  *   POST /v1/feed/kill                  `X-Ark-Feed-Key` (else 404): a Roblox server's claimed catch of a real Ark animal by a real
  *                                      predator (docs/ark/external-kills.md). Checked here (the animal in the frame, wild, not
@@ -250,23 +251,45 @@ function cut(t: number): void {
     for (const k of Array.from(ahead.keys())) if (k <= t) ahead.delete(k);
 }
 
-function body(sinceRaw: string | null, rosterRaw: string | null): {body: Buffer; gz: Buffer | null; full: boolean} | null {
-    const f = lastServed;
-    if (!f) return null;
-    const r = rosters.get(f.v);
+/** One island's rows of a served frame (the roster stays whole, so indices are the same for every island), memoised. */
+const islandFrames = new Map<string, FeedFrame & {v: number}>();
+function onlyIsland(frame: FeedFrame & {v: number}, island: "wild" | "town" | null, r: Roster): FeedFrame & {v: number} {
+    if (!island) return frame;
+    const key = `${frame.t}|${frame.v}|${island}`;
+    let out = islandFrames.get(key);
+    if (!out) {
+        const rows = new Map<number, string>();
+        const town = island === "town";
+        frame.rows.forEach((row, i) => {
+            if (Boolean(r.entries[i]?.home) === town) rows.set(i, row);
+        });
+        out = {t: frame.t, v: frame.v, rows};
+        islandFrames.set(key, out);
+        if (islandFrames.size > 4 * KEEP_BEHIND_S) for (const k of Array.from(islandFrames.keys()).slice(0, islandFrames.size - 2 * KEEP_BEHIND_S)) islandFrames.delete(k);
+    }
+    return out;
+}
+
+function body(sinceRaw: string | null, rosterRaw: string | null, islandRaw: string | null): {body: Buffer; gz: Buffer | null; full: boolean} | null {
+    const f0 = lastServed;
+    if (!f0) return null;
+    const r = rosters.get(f0.v);
     if (!r) return null;
+    const island = islandRaw === "wild" || islandRaw === "town" ? islandRaw : null;
+    const f = onlyIsland(f0, island, r);
     const sinceT = sinceRaw !== null ? Math.round(Number(sinceRaw)) : NaN;
-    const since = Number.isFinite(sinceT) ? served.get(sinceT) ?? null : null;
+    const since0 = Number.isFinite(sinceT) ? served.get(sinceT) ?? null : null;
+    const since = since0 ? onlyIsland(since0, island, r) : null;
     const sinceOk = since && since.v === f.v ? since : null;
     const asked = rosterRaw !== null && /^\d{1,9}$/.test(rosterRaw) ? Number(rosterRaw) : null;
-    const key = `${sinceOk ? sinceOk.t : "-"}|${asked === f.v ? "same" : "new"}`;
+    const key = `${sinceOk ? sinceOk.t : "-"}|${asked === f.v ? "same" : "new"}|${island ?? "all"}`;
     if (bodyCacheT !== f.t) {
         bodyCache.clear();
         bodyCacheT = f.t;
     }
     let hit = bodyCache.get(key);
     if (!hit) {
-        const text = feedBody({world, roster: f.v, kills: killsOn}, f, sinceOk, r.wire, asked);
+        const text = feedBody({world, roster: f.v, kills: killsOn, ...(island ? {island} : {})}, f, sinceOk, r.wire, asked);
         const buf = Buffer.from(text);
         hit = {body: buf, gz: buf.length > 1024 ? gzipSync(buf, {level: 6}) : null};
         bodyCache.set(key, hit);
@@ -483,7 +506,7 @@ const server = createServer((req, res) => {
         counts.stale++;
         return send(res, 503, {ok: false, code: worldOk ? "stale" : "world"});
     }
-    const b = body(url.searchParams.get("since"), url.searchParams.get("roster"));
+    const b = body(url.searchParams.get("since"), url.searchParams.get("roster"), url.searchParams.get("island"));
     if (!b) return send(res, 503, {ok: false, code: "stale"});
     if (b.full) counts.full++;
     else counts.delta++;
