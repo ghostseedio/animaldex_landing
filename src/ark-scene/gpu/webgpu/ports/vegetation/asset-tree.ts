@@ -28,6 +28,7 @@ import {arkNoise} from "@/ark-scene/gpu/webgpu/noise";
 import {cutoutShadow} from "@/ark-scene/gpu/webgpu/shadows";
 import {instanceLists} from "@/ark-scene/gpu/webgpu/ports/rig/instance-data";
 import {gustAt, gustiness, nearFadeDiscard} from "@/ark-scene/gpu/webgpu/ports/vegetation/foliage";
+import {treeFoot} from "@/ark-scene/gpu/webgpu/ports/vegetation/tree-foot";
 import {LEAF_CELLS, LEAF_CUT, leafAtlasTexture, leafCellUniform} from "@/ark-scene/leaf-atlas";
 
 type N = ShaderNodeObject<Node>;
@@ -97,6 +98,13 @@ registerGpuPort<AssetTreePortOptions>("vegetation:asset-tree", (target, options)
     material.positionNode = built((builder: {object?: {isInstancedMesh?: boolean}}) => {
         const instanced = builder.object?.isInstancedMesh === true;
         const p = vec3(positionGeometry).toVar() as unknown as N;
+        if (instanced) {
+            // LOOK 12-06: a buttressed foot on a slope (`tree-foot-skirt.ts`): its lowest band taken down to the ground
+            // under it where that is lower (the downhill fins no longer hang); zeros (every other tree) leave it be.
+            const foot = treeFoot() as unknown as N;
+            const ground = foot.x.mul(p.x).add(foot.y.mul(p.z)).add(foot.z);
+            p.y.assign(select(p.y.lessThan(foot.w), min(p.y, ground), p.y));
+        }
         const root = instanced ? list("arkM3").xyz : (vec3(0) as unknown as N);
         const gust = length(wind);
         const along = wind.div(max(gust, 1e-3));

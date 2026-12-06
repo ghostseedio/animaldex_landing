@@ -32,7 +32,9 @@ import {arkWildWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
 import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setTreeDetailResolver, TreeCells, treeDetailHeld, treeDetailMost, treeDetailVersion} from "@/ark-scene/tree-detail";
 import {holdTransform} from "@/ark-scene/held-transform";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
+import {hasFlare, type TrunkFlare} from "@/ark-control/trunk-flare";
+import {footSkirt} from "@/ark-scene/tree-foot-skirt";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 /** Every instance's colour before its first tint (what `setColorAt` fills a new colour list with). */
@@ -45,7 +47,21 @@ const PERCH_REACH = 1;
 type TreeStats = {ms: number[]; full: number; version: number; held: number};
 type Level = typeof LEVELS[number];
 
-type Instance = {/** Lane SEAT: its asset ("oak-a"), for its attach points' levels. */ asset: string; x: number; y: number; z: number; scale: number; height: number; radius: number; matrix: Matrix4; tint: Color; fill: boolean; rank: number; woods: boolean; /** p5 (humans): in a logging stand (`setOverride`). */ ov?: boolean; /** p5 (humans): a buttressed rainforest emergent (its stump keeps its fins). */ buttress?: boolean};
+type Instance = {/** Lane SEAT: its asset ("oak-a"), for its attach points' levels. */ asset: string; x: number; y: number; z: number; scale: number; height: number; radius: number; matrix: Matrix4; tint: Color; fill: boolean; rank: number; woods: boolean; /** p5 (humans): in a logging stand (`setOverride`). */ ov?: boolean; /** p5 (humans): a buttressed rainforest emergent (its stump keeps its fins). */ buttress?: boolean; /** LOOK 12-06, the node build: its flared foot, and that foot's skirt down a slope once drawn (`tree-foot-skirt.ts`). */ flare?: TrunkFlare; skirt?: [number, number, number, number] | null};
+
+/**
+ * LOOK 12-06 (the node build): each drawn instance's foot skirt (`tree-foot-skirt.ts`), four floats an instance in the
+ * mesh's `userData.arkFoot`, its `arkFootVersion` moved when they are written (the tree port's per-mesh texture).
+ */
+function writeSkirt(mesh: InstancedMesh, i: number, instance: Instance): void {
+    if (instance.flare && instance.skirt === undefined) instance.skirt = footSkirt(instance.flare, instance.matrix.elements, (x, z) => sampleGround(x, z).height);
+    const skirt = instance.skirt;
+    let data = mesh.userData.arkFoot as Float32Array | undefined;
+    if (!data || data.length < mesh.instanceMatrix.count * 4) data = mesh.userData.arkFoot = new Float32Array(mesh.instanceMatrix.count * 4);
+    if (skirt) data.set(skirt, i * 4);
+    else data.fill(0, i * 4, i * 4 + 4);
+    mesh.userData.arkFootVersion = ((mesh.userData.arkFootVersion as number | undefined) ?? 0) + 1;
+}
 
 /**
  * p5 (humans): logging and replanting (`forestry/forest-trees.ts`). `covers` marks the trees a stand holds (asked once
@@ -365,6 +381,8 @@ export class AssetTrees {
     private cells: TreeCells<Instance> | null = null;
     private readonly holding = (x: number, y: number, z: number): readonly Instance[] => this.cells?.holding(x, y, z) ?? [];
     private shadows = true;
+    /** LOOK 12-06: the node build draws the buttressed feet's skirts (`tree-foot-skirt.ts`). */
+    private readonly skirts = gpuNodes();
     // p5 (humans): logging stands' trees (`setOverride`).
     private override: TreeOverride | null = null;
     private readonly overMatrix = new Matrix4();
@@ -374,6 +392,7 @@ export class AssetTrees {
         const rotation = new Quaternion();
         const scale = new Vector3();
         const up = new Vector3(0, 1, 0);
+        const skirts = this.skirts;
         const add = (item: {kind: string; x: number; y: number; z: number; scale: number; rotation: number}, fill: boolean, rank: number) => {
             // Where the tree stands, shared with the attach points (none on bare rock faces high on the mountain).
             const asset = assetTreePlacement(item as never);
@@ -391,7 +410,9 @@ export class AssetTrees {
             const frac = (value: number) => value - Math.floor(value);
             const shade = 0.9 + 0.2 * frac(item.x * 7.13 + item.z * 3.71);
             const zone = fill ? zoneAt(sampleGround(item.x, item.z)) : null;
-            entry.instances.push({asset: asset.id, x: item.x, y: item.y, z: item.z, scale: asset.scale, height: asset.height, radius: asset.radius, matrix, tint: new Color(shade, shade * (0.97 + 0.06 * frac(item.z * 5.3)), shade), fill, rank, woods: zone === "rainforest" || zone === "woodland", buttress: entry.holdCrown});
+            // (LOOK 12-06, the node build: a buttressed foot's skirt down the slope it stands on, worked out at its first draw.)
+            const flare = skirts && hasFlare(asset.id) ? {asset: asset.id, x: asset.x, y: asset.y, z: asset.z, rot: asset.rotation, k: asset.scale} : undefined;
+            entry.instances.push({asset: asset.id, x: item.x, y: item.y, z: item.z, scale: asset.scale, height: asset.height, radius: asset.radius, matrix, tint: new Color(shade, shade * (0.97 + 0.06 * frac(item.z * 5.3)), shade), fill, rank, woods: zone === "rainforest" || zone === "woodland", buttress: entry.holdCrown, ...(flare ? {flare} : {})});
         };
         worldDecor().forEach((item) => add(item, false, 0));
         forestFill().forEach((item) => add(item, true, item.rank));
@@ -564,6 +585,7 @@ export class AssetTrees {
                     if (across < entry.crown * instance.scale + margin && above < entry.height * instance.scale + margin && above > -margin) {
                         entry.near.setMatrixAt(nearCount, matrix);
                         entry.near.setColorAt(nearCount, instance.tint);
+                        if (this.skirts) writeSkirt(entry.near, nearCount, instance);
                         nearCount++;
                         continue;
                     }
@@ -581,6 +603,7 @@ export class AssetTrees {
                 if (!mesh) continue;
                 mesh.setMatrixAt(counts[level], matrix);
                 mesh.setColorAt(counts[level], instance.tint);
+                if (this.skirts) writeSkirt(mesh, counts[level], instance);
                 counts[level]++;
             }
             for (const level of LEVELS) {
