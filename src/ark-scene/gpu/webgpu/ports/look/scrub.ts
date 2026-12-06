@@ -5,7 +5,8 @@
  * Colour work is all factors and adds on top of the material's colour, so its vertexColors and the instance colours
  * (three applies both after colorNode, multiplying) keep working; it builds on an existing colorNode if another port set one.
  */
-import {Fn, cameraPosition, clamp, diffuseColor, floor, fract, length, materialColor, max, mix, modelWorldMatrix, normalGeometry, normalize, positionWorld, smoothstep, vec3, vec4} from "three/tsl";
+import {Fn, cameraPosition, clamp, diffuseColor, faceDirection, floor, fract, length, materialColor, max, mix, modelWorldMatrix, normalGeometry, normalView, normalize, positionWorld, smoothstep, vec3, vec4} from "three/tsl";
+import {DoubleSide} from "three/webgpu";
 import type {MeshStandardNodeMaterial, Node, ShaderNodeObject} from "three/webgpu";
 
 type N = ShaderNodeObject<Node>;
@@ -40,5 +41,8 @@ export function lookScrub(material: MeshStandardNodeMaterial): void {
     material.colorNode = vec4(dappled.add(silver), base.a);
     const emissive = (material.emissiveNode as N | null) ?? vec3(0, 0, 0);
     material.emissiveNode = emissive.add(diffuseColor.rgb.mul(0.09));
+    // (LOOK 12-06: the near sagebrush's leaf cards, both faces: lit by their foliage normal from either side, never a
+    // back face turned dark. three turns a back face's normal after normalNode; times faceDirection, the two cancel.)
+    if (material.side === DoubleSide) material.normalNode = normalize(normalView).mul(faceDirection);
 }
 

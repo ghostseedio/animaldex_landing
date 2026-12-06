@@ -26,7 +26,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
 import {ASSET_BASE} from "@/ark-scene/tree-pick";
-import {gpuPort} from "@/ark-scene/gpu/ports";
+import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 import {arkWildWorld} from "@/ark-scene/world";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
@@ -35,7 +35,7 @@ import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
 import {COVE, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
-import {barrelCactusGeometry, grassTuftGeometry, nestGeometry, sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, snagGeometry, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS, topDressingOf, type TopItem, type TopKind, yuccaGeometry} from "@/ark-scene/islands/wild/art/sandstone";
+import {barrelCactusGeometry, grassTuftGeometry, nestGeometry, sageLeafTexture, sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, snagGeometry, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS, topDressingOf, type TopItem, type TopKind, yuccaGeometry} from "@/ark-scene/islands/wild/art/sandstone";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
 type KitAsset = {height: number; radius: number};
@@ -884,6 +884,13 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     };
     scrubMaterial.customProgramCacheKey = () => "ark-canyon-scrub";
     gpuPort("look:scrub", scrubMaterial);
+    // (LOOK 12-06, the node build's near sagebrush: its leaves alpha-cut cards of `sageLeafTexture`, both faces lit, the
+    // bark at the texture's white corner; the far crown keeps the solid material.)
+    let scrubNearMaterial = scrubMaterial;
+    if (gpuNodes()) {
+        scrubNearMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true, side: DoubleSide, map: sageLeafTexture(), alphaTest: 0.42});
+        gpuPort("look:scrub", scrubNearMaterial);
+    }
     const topMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true, side: DoubleSide});
     const topMeshes: InstancedMesh[] = [];
     if (on) {
@@ -908,7 +915,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         }
         const bushes = columnScrub();
         if (bushes.length) {
-            scrub = new InstancedMesh(scrubGeometry(), scrubMaterial, bushes.length);
+            scrub = new InstancedMesh(scrubGeometry(), scrubNearMaterial, bushes.length);
             scrub.name = "canyon-scrub";
             scrub.castShadow = false;
             scrub.receiveShadow = true;
@@ -1084,6 +1091,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             scrub?.geometry.dispose();
             scrubFar?.geometry.dispose();
             scrubMaterial.dispose();
+            if (scrubNearMaterial !== scrubMaterial) scrubNearMaterial.dispose();
             for (const mesh of topMeshes) mesh.geometry.dispose();
             topMaterial.dispose();
             frontGeometry?.dispose();

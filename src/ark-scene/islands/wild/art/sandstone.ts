@@ -13,7 +13,7 @@
  * finest level), so what is drawn is what is stood on. Pure and seeded; metres, foot at y 0, x east, z south, y up.
  */
 
-import {BufferGeometry, Color, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Quaternion, Vector3} from "three";
+import {BufferGeometry, Color, DataTexture, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshStandardMaterial, Quaternion, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector3} from "three";
 import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 
@@ -597,6 +597,8 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
     const normals: number[] = [];
     const colors: number[] = [];
     const indices: number[] = [];
+    // (The node build's near crown only: each vertex's place in `sageLeafTexture`, the bark at its opaque corner.)
+    const uvs: number[] = [];
     const crown = new Vector3(0, 0.3, 0);
     const v = new Vector3();
     const n = new Vector3();
@@ -628,7 +630,7 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
                 const up = 0.5 + 0.5 * dy;
                 const out = Math.min(Math.hypot(cx + dx * r, cz + dz * r) / 0.5, 1);
                 const shade = (0.42 + 0.5 * up * (0.55 + 0.45 * out)) * (0.9 + 0.2 * hash(k * 7.7 + i * 5.1 + j * 2.9));
-                const silver = (twiggy ? 0.08 : 0.05) * up;
+                const silver = 0.05 * up;
                 colors.push(shade + silver, shade + silver, shade * 0.97 + silver);
             }
         }
@@ -661,41 +663,89 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
             for (let i = 0; i < 4; i++) {
                 n.set(Math.cos(a), 0.3, Math.sin(a)).normalize();
                 normals.push(n.x, n.y, n.z);
-                colors.push(0.38, 0.35, 0.31);
+                if (twiggy) colors.push(0.62, 0.57, 0.5);
+                else colors.push(0.38, 0.35, 0.31);
+                if (twiggy) uvs.push(SAGE_BARK_UV, SAGE_BARK_UV);
             }
             indices.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3, b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
         }
     };
+    // (A leaf card: one quad of `sageLeafTexture` from `at` out along `dir`, `size` long, turned `roll` about its own
+    // line; lit as foliage, out from the crown's heart and up; darker low and inside, paler and silver out at the top.)
+    const card = (ax: number, ay: number, az: number, dx: number, dy: number, dz: number, size: number, roll: number) => {
+        const d = v.set(dx, dy, dz).normalize().clone();
+        const side = new Vector3(-d.z, 0, d.x);
+        if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+        side.normalize().applyAxisAngle(d, roll).multiplyScalar(size * 0.5);
+        const b0 = positions.length / 3;
+        const tip = [ax + d.x * size, ay + d.y * size, az + d.z * size];
+        for (const [p, u, w] of [[[ax, ay, az], 0, 0], [[ax, ay, az], 1, 0], [tip, 1, 1], [tip, 0, 1]] as const) {
+            const sx = (u - 0.5) * 2;
+            const x = p[0] + side.x * sx, y = Math.max(p[1] + side.y * sx, 0.06), z = p[2] + side.z * sx;
+            positions.push(x, y, z);
+            n.set(x, y, z).sub(crown).normalize().add(v.set(0, 0.6, 0)).normalize();
+            normals.push(n.x, n.y, n.z);
+            const out = Math.min(Math.hypot(x, z) / 0.45, 1);
+            const shade = (0.5 + 0.35 * Math.min(y / 0.6, 1) + 0.2 * out * w) * (0.92 + 0.16 * hash(b0 * 0.37 + u * 1.3));
+            colors.push(shade + 0.06 * w, shade + 0.06 * w, shade * 0.97 + 0.06 * w);
+            uvs.push(u, w);
+        }
+        indices.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+    };
     if (twiggy) {
-        // (LOOK 12-05/06, coordinator 70: "real sagebrush is more open and twiggy than these puffy cloud clumps". Three
-        // gnarled grey stems leaning out from one foot, each forking into three twigs; the leaves in small clusters at
-        // the twigs' ends, beside them and low on the stems: a rounded, broken crown of small tufts with sky and twigs
-        // between, leafy down to the ground.)
+        // (LOOK 12-05/06, coordinator 70: "real sagebrush is more open and twiggy than these puffy cloud clumps"; then
+        // "still big faceted green balls on sticks ... many SMALL, fine, silver-grey leaf clusters (feathery, wedge-shaped
+        // 3-lobed leaves) dense along gnarled grey-brown twigs, a soft, fuzzy outline". Three gnarled stems from one foot,
+        // each forking into three crooked twigs with side twiglets; the leaves alpha-cut cards of small three-toothed
+        // wedges (`sageLeafTexture`): crossed at every twig's end, along the twigs and low on the stems. No balls.)
         let tip = 0;
         for (let q = 0; q < 3; q++) {
             const a = (q / 3) * Math.PI * 2 + 0.5 + 0.4 * hash(q * 1.9 + 3);
             const fx = Math.cos(a) * 0.03, fz = Math.sin(a) * 0.03;
             const mx = Math.cos(a) * 0.12, my = 0.16 + 0.08 * hash(q * 2.7 + 5), mz = Math.sin(a) * 0.12;
-            // (The stem from the ground to its fork, with small tufts low on it: sagebrush is leafy down to the ground.)
-            stick(fx, -0.04, fz, mx, my, mz, 0.024);
-            for (let s = 0; s < 2; s++) {
-                const along = s ? 0.95 : 0.5;
-                const side = a + (s ? -1.1 : 1.1);
-                clump(fx + (mx - fx) * along + Math.cos(side) * 0.07, 0.1 + (my - 0.1) * along, fz + (mz - fz) * along + Math.sin(side) * 0.07, 0.075 + 0.02 * hash(q * 5.3 + s * 1.7 + 29), q * 4.1 + s * 2.3 + 31, 4, 2);
+            // (The stem, kinked half way: gnarled.)
+            const kx = (fx + mx) / 2 + Math.cos(a + 1.6) * 0.025, ky = (my - 0.04) / 2, kz = (fz + mz) / 2 + Math.sin(a + 1.6) * 0.025;
+            stick(fx, -0.04, fz, kx, ky, kz, 0.026);
+            stick(kx, ky, kz, mx, my, mz, 0.022);
+            // (Leafy low on the stem: sagebrush is leafy down to the ground.)
+            for (let s2 = 0; s2 < 2; s2++) {
+                const side = a + (s2 ? -1.2 : 1.2);
+                card(kx, ky + 0.02, kz, Math.cos(side), 0.5, Math.sin(side), 0.15 + 0.03 * hash(q * 5.3 + s2 * 1.7 + 29), q * 1.3 + s2 * 2.1);
             }
             for (let k = 0; k < 3; k++) {
                 const b = a + (k - 1) * (0.7 + 0.3 * hash(tip * 3.1 + 7));
                 // (The tips on a dome: the outer ones lower, the inner higher.)
                 const reach = 0.18 + 0.24 * hash(tip * 4.3 + 11);
-                const ty = 0.56 - 1.0 * (reach - 0.18) + 0.06 * hash(tip * 5.7 + 13);
+                const ty = 0.5 - 0.9 * (reach - 0.18) + 0.06 * hash(tip * 5.7 + 13);
                 const tx = Math.cos(b) * reach, tz = Math.sin(b) * reach;
-                stick(mx, my, mz, tx, ty - 0.04, tz, 0.011);
-                // (A cluster at the twig's end, and a smaller one beside the twig.)
-                clump(tx, ty, tz, 0.1 + 0.035 * hash(tip * 6.1 + 17), tip * 2.3 + 9, 5, 2);
+                // (Crooked: a bend a third of the way out.)
+                const bx = mx + (tx - mx) * 0.4 + Math.cos(b + 1.5) * 0.03 * (hash(tip * 2.2 + 5) - 0.5) * 2;
+                const by = my + (ty - my) * 0.45;
+                const bz = mz + (tz - mz) * 0.4 + Math.sin(b + 1.5) * 0.03 * (hash(tip * 2.2 + 5) - 0.5) * 2;
+                stick(mx, my, mz, bx, by, bz, 0.012);
+                stick(bx, by, bz, tx, ty - 0.05, tz, 0.009);
+                // (A side twiglet off the bend, with its own leaves.)
                 const w = b + (tip % 2 ? 0.9 : -0.9);
-                clump(mx + (tx - mx) * 0.6 + Math.cos(w) * 0.07, my + (ty - my) * 0.6 + 0.03, mz + (tz - mz) * 0.6 + Math.sin(w) * 0.07, 0.065 + 0.025 * hash(tip * 8.3 + 19), tip * 3.9 + 21, 4, 2);
+                const sx = bx + Math.cos(w) * 0.1, sy = by + 0.08, sz = bz + Math.sin(w) * 0.1;
+                stick(bx, by, bz, sx, sy, sz, 0.006);
+                card(sx, sy - 0.03, sz, Math.cos(w), 0.9, Math.sin(w), 0.13 + 0.03 * hash(tip * 8.3 + 19), tip * 0.9);
+                card(sx, sy - 0.03, sz, Math.cos(w), 0.9, Math.sin(w), 0.12, tip * 0.9 + 1.6);
+                // (Along the twig.)
+                card(bx, by, bz, Math.cos(b), 0.7, Math.sin(b), 0.14, tip * 1.7 + 0.4);
+                // (The twig's end: a crossed spray, out and up.)
+                for (let c = 0; c < 3; c++) card(tx, ty - 0.07, tz, Math.cos(b) * 0.6, 1, Math.sin(b) * 0.6, 0.17 + 0.04 * hash(tip * 6.1 + c * 2.3 + 17), (c / 3) * Math.PI + tip * 0.5);
                 tip++;
             }
+        }
+        // (The rounded crown's mass: sprays over a dome round the twigs, out and up from its heart, thinner low down;
+        // dense enough for the soft, fuzzy outline, open enough for the twigs to show through.)
+        for (let f = 0; f < 54; f++) {
+            const up = 0.15 + 0.85 * ((f + 0.5) / 54);
+            const around = f * 2.39996 + 0.3;
+            const r = 0.3 + 0.12 * hash(f * 3.7 + 41);
+            const ring = Math.sqrt(1 - up * up);
+            const x = Math.cos(around) * ring * r * 1.15, z = Math.sin(around) * ring * r * 1.15, y = 0.2 + up * 0.32 * (0.85 + 0.3 * hash(f * 1.9 + 43));
+            card(x * 0.7, y - 0.06, z * 0.7, x, 0.25 + up, z, 0.2 + 0.07 * hash(f * 5.1 + 47), f * 1.1);
         }
     }
     const legacy = lod === 0 && !twiggy;
@@ -733,8 +783,94 @@ export function scrubGeometry(lod: 0 | 1 = 0): BufferGeometry {
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
     geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    if (twiggy) geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
     return geometry;
+}
+
+/** Where the near sagebrush's bark samples `sageLeafTexture`: its opaque white corner. */
+const SAGE_BARK_UV = 0.02;
+const SAGE = 128;
+let sageTexture: DataTexture | null = null;
+
+/**
+ * LOOK 12-06 (coordinator 70): the near sagebrush's leaves (the node build), painted in code: from the card's foot, a
+ * few fine twiglets fanning up and out, each set with small wedge-shaped leaves notched into three teeth at their ends
+ * (Artemisia tridentata's), pale silver-grey with a little green, the gaps clear (alpha 0: cut). A white opaque corner
+ * for the bark (`SAGE_BARK_UV`). Deterministic; the instance's tint and the vertex shade colour it.
+ */
+export function sageLeafTexture(): DataTexture {
+    if (sageTexture) return sageTexture;
+    const data = new Uint8Array(SAGE * SAGE * 4);
+    const cover = new Float32Array(SAGE * SAGE);
+    const tone = new Float32Array(SAGE * SAGE);
+    // A wedge leaf: from (x, y) along angle `a`, `l` long, widening to `w` at its end, three teeth there.
+    const leaf = (x: number, y: number, a: number, l: number, w: number, t: number) => {
+        const c = Math.cos(a), s = Math.sin(a);
+        const r = l + w;
+        for (let py = Math.max(0, Math.floor(y - r)); py <= Math.min(SAGE - 1, Math.ceil(y + r)); py++) {
+            for (let px = Math.max(0, Math.floor(x - r)); px <= Math.min(SAGE - 1, Math.ceil(x + r)); px++) {
+                let hit = 0;
+                for (let k = 0; k < 4; k++) {
+                    const dx = px + (k & 1 ? 0.75 : 0.25) - x, dy = py + (k & 2 ? 0.75 : 0.25) - y;
+                    const u = (dx * c + dy * s) / l;
+                    const v = (-dx * s + dy * c) / w;
+                    if (u < 0 || u > 1) continue;
+                    const half = 0.15 + 0.85 * Math.pow(u, 0.7);
+                    if (Math.abs(v) > half) continue;
+                    // (The three teeth: the end cut back between them.)
+                    if (u > 1 - 0.22 * Math.abs(Math.sin(Math.PI * 1.5 * (v / half + 1)))) continue;
+                    hit++;
+                }
+                const i = py * SAGE + px;
+                if (hit && hit / 4 >= cover[i] * 0.5) {
+                    cover[i] = Math.max(cover[i], hit / 4);
+                    tone[i] = t;
+                }
+            }
+        }
+    };
+    const twig = (x0: number, y0: number, a: number, len: number, seed: number) => {
+        const steps = 14;
+        for (let j = 0; j <= steps; j++) {
+            const f = j / steps;
+            const x = x0 + Math.cos(a) * len * f, y = y0 + Math.sin(a) * len * f;
+            const i = Math.round(y) * SAGE + Math.round(x);
+            if (i >= 0 && i < cover.length) {
+                cover[i] = 1;
+                tone[i] = 0.55;
+            }
+            if (j >= 2) {
+                const side = (j % 2 ? 1 : -1) * (0.6 + 0.5 * hash(seed + j * 1.7));
+                const size = 7 + 5 * f;
+                leaf(x, y, a + side, size, size * 0.34, 0.85 + 0.3 * hash(seed * 3.1 + j));
+            }
+        }
+        leaf(x0 + Math.cos(a) * len, y0 + Math.sin(a) * len, a, 11, 4, 1.05);
+    };
+    // (Upward on the card is +v: the texture's rows from the bottom, `flipY` off.)
+    for (let k = 0; k < 9; k++) {
+        const a = Math.PI / 2 + (k - 4) * 0.27 + 0.12 * (hash(k * 4.1 + 1) - 0.5);
+        twig(64 + (k - 4) * 3, 4, a, 80 + 34 * hash(k * 2.7 + 3) - Math.abs(k - 4) * 8, k * 11 + 5);
+    }
+    for (let i = 0; i < cover.length; i++) {
+        const t = tone[i];
+        // Silver-grey with a little green; the tips paler.
+        data[i * 4] = Math.min(255, Math.round(212 * t));
+        data[i * 4 + 1] = Math.min(255, Math.round(218 * t));
+        data[i * 4 + 2] = Math.min(255, Math.round(200 * t));
+        data[i * 4 + 3] = Math.round(255 * Math.min(cover[i], 1));
+    }
+    // The bark's corner: opaque white.
+    for (let py = 0; py < 6; py++) for (let px = 0; px < 6; px++) data.set([255, 255, 255, 255], (py * SAGE + px) * 4);
+    sageTexture = new DataTexture(data, SAGE, SAGE, RGBAFormat, UnsignedByteType);
+    sageTexture.colorSpace = SRGBColorSpace;
+    sageTexture.magFilter = LinearFilter;
+    sageTexture.minFilter = LinearMipmapLinearFilter;
+    sageTexture.generateMipmaps = true;
+    sageTexture.flipY = false;
+    sageTexture.needsUpdate = true;
+    return sageTexture;
 }
 
 const NOISE = `

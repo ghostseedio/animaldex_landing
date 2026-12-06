@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import {scrubGeometry} from "@/ark-scene/islands/wild/art/sandstone";
+import {sageLeafTexture, scrubGeometry} from "@/ark-scene/islands/wild/art/sandstone";
 
 // LOOK (coordinator 70, 12-05: "the dark low-poly mounds (desert, mesa tops) look crude"): the canyon scrub is a shrub's
 // crown of leafy clumps on stems, with foliage normals and its own shade, not a flat-shaded dome with a dark skirt.
@@ -69,24 +69,37 @@ test("the scrub's far crown: two clumps, under a sixth of the full crown's trian
 
 // LOOK (coordinator 70, 12-06: "the twiggy, more open sagebrush", on the WebGPU path; WebGL's crown frozen as it was):
 // three stems from one foot, three twigs each, the leaves in small tufts at and along the twigs, sky between.
-test("the node build's scrub: open and twiggy (3 stems × 3 twigs, small tufts), as cheap; WebGL's crown unchanged", () => {
+test("the node build's scrub: gnarled twigs under alpha-cut silver leaf sprays (no balls), as cheap; WebGL's crown unchanged", () => {
     const legacy = scrubGeometry();
     const was = process.env.ARK_GPU;
     process.env.ARK_GPU = "webgpu";
     try {
         const g = scrubGeometry();
         const pos = g.getAttribute("position");
+        const uv = g.getAttribute("uv");
         const tris = (g.getIndex()?.count ?? 0) / 3;
-        assert.ok(tris > 400 && tris <= 600, `${tris} triangles`);
+        assert.ok(tris > 300 && tris <= 600, `${tris} triangles`);
+        assert.ok(uv && uv.count === pos.count, "every vertex has its place in the leaf texture");
+        // The leaf cards (uv off the bark's corner): many, small, and every one a flat quad (no ball's rings).
+        let cardVerts = 0;
+        for (let i = 0; i < uv.count; i++) if (uv.getX(i) !== 0.02) cardVerts++;
+        assert.ok(cardVerts / 4 >= 80, `${cardVerts / 4} leaf cards`);
         let low = 0;
         let maxR = 0;
         for (let i = 0; i < pos.count; i++) {
-            if (pos.getY(i) < 0.07 - 1e-6) low++;
+            if (pos.getY(i) < 0.06 - 1e-6) low++;
             maxR = Math.max(maxR, Math.hypot(pos.getX(i), pos.getZ(i)));
         }
         assert.ok(low <= 12, `only the three stems' feet reach the ground: ${low}`);
-        assert.ok(maxR < 0.62, `about a metre across at scale 1: ${maxR}`);
-        assert.notEqual(pos.count, legacy.getAttribute("position").count, "its own crown");
+        assert.ok(maxR < 0.66, `about a metre across at scale 1: ${maxR}`);
+        // The leaves' texture: fine leaves with gaps between (cut), and an opaque corner for the bark.
+        const tex = sageLeafTexture();
+        const data = tex.image.data as Uint8Array;
+        let clear = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] < 107) clear++;
+        const share = clear / (data.length / 4);
+        assert.ok(share > 0.3 && share < 0.85, `gaps between the leaves: ${share}`);
+        assert.equal(data[3], 255);
         const far = scrubGeometry(1);
         assert.equal(far.getAttribute("position").count, (() => {
             delete process.env.ARK_GPU;
@@ -97,4 +110,5 @@ test("the node build's scrub: open and twiggy (3 stems × 3 twigs, small tufts),
         else process.env.ARK_GPU = was;
     }
     assert.equal(scrubGeometry().getAttribute("position").count, legacy.getAttribute("position").count, "WebGL's as it was");
+    assert.equal(scrubGeometry().getAttribute("uv"), undefined, "WebGL's has no leaf cards");
 });
