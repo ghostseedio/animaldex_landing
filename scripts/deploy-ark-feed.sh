@@ -21,12 +21,20 @@
 # read-only root (the byte meter's directory is the one writable mount), logs capped at 3 x 10 MB, restart unless
 # stopped. It reads the site's own /api/ark/voyage and ark-control's /v1/steered on localhost; it talks to the engine VM
 # only for a Roblox catch (engine-live /v1/external-kill, a few a day) and the kill switch (/v1/external-status, every 30 s). Never runs during a web deploy (its `animaldex-next` side container).
+#
+# On its own VM (VM-PLAN, 12-06): set ARK_FEED_UPSTREAM=http://<web VM internal IP>:8786 in this script's environment
+# (the web VM's internal nginx listener: install-nginx-ark-control.sh with ARK_FEED_ORIGIN). The feed then reads
+# the snapshot and the steered animals through it, listens on this VM's internal IP (ARK_FEED_BIND, default from the
+# GCE metadata) for the web VM's nginx, and may use more of the machine: ARK_FEED_CPUS (default 1.5 there, else 0.5),
+# ARK_FEED_CPU_SHARES (1024 there, else 128), ARK_FEED_MEMORY (1500m there, else 1400m).
 set -euo pipefail
 
 CONTAINER="animaldex-ark-feed"
 PORT=8789
 REPO="ghcr.io/ghostseedio/animaldex_landing"
 ENV_FILE="${ARK_FEED_ENV_FILE:-/opt/animaldex/shared/ark-feed.env}"
+UPSTREAM="${ARK_FEED_UPSTREAM:-}"
+BIND="${ARK_FEED_BIND:-}"
 STATE_DIR="${ARK_FEED_STATE_DIR:-/var/lib/ark-feed}"
 
 say() { echo "ark-feed: $*"; }
@@ -45,13 +53,28 @@ if [ "$cmd" = "status" ]; then
     if exists "$CONTAINER"; then
         docker ps -a --filter "name=^${CONTAINER}$" --format 'container : {{.Names}} {{.Image}} ({{.Status}})'
         docker stats --no-stream --format 'usage     : {{.CPUPerc}} CPU, {{.MemUsage}}' "$CONTAINER" || true
-        curl -sS --max-time 5 "http://127.0.0.1:${PORT}/health" || echo "(no answer on :${PORT})"
+        h="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER" 2>/dev/null | sed -n 's/^ARK_FEED_HOST=//p' | head -1)"
+        curl -sS --max-time 5 "http://${h:-127.0.0.1}:${PORT}/health" || echo "(no answer on ${h:-127.0.0.1}:${PORT})"
         echo
     else
         echo "container : none"
     fi
     exit 0
 fi
+
+if [ -n "$UPSTREAM" ]; then
+    [[ "$UPSTREAM" =~ ^http://[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{2,5}$ ]] || die "ARK_FEED_UPSTREAM must be http://<internal IP>:<port>, got '${UPSTREAM:0:60}'"
+    if [ -z "$BIND" ]; then
+        BIND="$(curl -fsS --max-time 3 -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip 2>/dev/null || true)"
+    fi
+    [[ "$BIND" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || die "no internal IP to listen on (set ARK_FEED_BIND), got '${BIND:0:40}'"
+    CPUS="${ARK_FEED_CPUS:-1.5}"; SHARES="${ARK_FEED_CPU_SHARES:-1024}"; MEMORY="${ARK_FEED_MEMORY:-1500m}"
+else
+    BIND="${BIND:-127.0.0.1}"
+    CPUS="${ARK_FEED_CPUS:-0.5}"; SHARES="${ARK_FEED_CPU_SHARES:-128}"; MEMORY="${ARK_FEED_MEMORY:-1400m}"
+fi
+VOYAGE="${UPSTREAM:-http://127.0.0.1:3001}/api/ark/voyage"
+STEERED="${UPSTREAM:-http://127.0.0.1:8787}/v1/steered"
 
 [ "$(id -u)" = 0 ] || [ -n "${ARK_FEED_STATE_DIR:-}" ] || die "run it with sudo"
 command -v docker >/dev/null || die "docker is not installed"
@@ -72,15 +95,15 @@ IMAGE="${ARK_FEED_IMAGE:-${REPO}:sha-${arg}}"
 perm="$(stat -c '%a' "$ENV_FILE" 2>/dev/null || stat -f '%Lp' "$ENV_FILE")"
 [ "$perm" = 600 ] || [ "$perm" = 400 ] || die "$ENV_FILE must be mode 0600 (it is $perm)"
 grep -qE '^ARK_FEED_KEYS=.{32,}' "$ENV_FILE" || die "$ENV_FILE has no ARK_FEED_KEYS of at least 32 characters"
-if grep -qE '^ARK_FEED_(HOST|PORT|METER_FILE|VOYAGE_URL)=' "$ENV_FILE"; then die "$ENV_FILE may not set HOST, PORT, METER_FILE or VOYAGE_URL"; fi
+if grep -qE '^ARK_FEED_(HOST|PORT|METER_FILE|VOYAGE_URL|STEERED_URL)=' "$ENV_FILE"; then die "$ENV_FILE may not set HOST, PORT, METER_FILE, VOYAGE_URL or STEERED_URL"; fi
 
 RUN=(docker run -d --name "$CONTAINER" --restart unless-stopped --network host
-    --memory "${ARK_FEED_MEMORY:-1400m}" --memory-swap "${ARK_FEED_MEMORY:-1400m}" --cpus 0.5 --cpu-shares 128 --oom-score-adj 900
+    --memory "$MEMORY" --memory-swap "$MEMORY" --cpus "$CPUS" --cpu-shares "$SHARES" --oom-score-adj 900
     --read-only --tmpfs "/tmp:rw,noexec,nosuid,size=16m" --cap-drop ALL --security-opt no-new-privileges
     --log-driver json-file --log-opt max-size=10m --log-opt max-file=3
     --env-file "$ENV_FILE"
-    -e ARK_FEED_HOST=127.0.0.1 -e "ARK_FEED_PORT=$PORT" -e ARK_FEED_METER_FILE=/var/lib/ark-feed/meter.json
-    -e ARK_FEED_VOYAGE_URL=http://127.0.0.1:3001/api/ark/voyage
+    -e "ARK_FEED_HOST=$BIND" -e "ARK_FEED_PORT=$PORT" -e ARK_FEED_METER_FILE=/var/lib/ark-feed/meter.json
+    -e "ARK_FEED_VOYAGE_URL=$VOYAGE" -e "ARK_FEED_STEERED_URL=$STEERED"
     -e "NODE_OPTIONS=--dns-result-order=ipv4first --max-old-space-size=128"
     -v "${STATE_DIR}:/var/lib/ark-feed"
     --label "animaldex.ark-feed.sha=$arg"
@@ -101,10 +124,10 @@ if exists "$CONTAINER"; then
     docker rm -f "$CONTAINER" >/dev/null
 fi
 "${RUN[@]}" >/dev/null
-say "started on 127.0.0.1:${PORT}; waiting for its first frame (the schedule's first wiring takes about a minute)"
+say "started on ${BIND}:${PORT}; waiting for its first frame (the schedule's first wiring takes about a minute)"
 for _ in $(seq 1 60); do
-    if curl -fsS --max-time 3 "http://127.0.0.1:${PORT}/health" 2>/dev/null | grep -q '"ok":true'; then
-        curl -sS --max-time 3 "http://127.0.0.1:${PORT}/health"
+    if curl -fsS --max-time 3 "http://${BIND}:${PORT}/health" 2>/dev/null | grep -q '"ok":true'; then
+        curl -sS --max-time 3 "http://${BIND}:${PORT}/health"
         echo
         say "serving"
         exit 0

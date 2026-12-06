@@ -18,6 +18,11 @@
 # proxies to the app (127.0.0.1:3001 or the animaldex_app upstream). Every edited file is backed up under
 # /opt/animaldex/shared/nginx-ark-control-backup-<time>/ first; `nginx -t` must pass or everything is put back; nginx is
 # reloaded gracefully (no dropped connections). NGINX_DIR / BACKUP_ROOT move the paths for a local test.
+#
+# The feed on its own VM (VM-PLAN, 12-06): ARK_FEED_ORIGIN=<feed VM internal IP>:8789 routes /live/v1/feed there, and
+# ARK_FEED_INTERNAL_LISTEN=<this VM's internal IP>:8786 adds a listener on the VPC for that VM only (nginx allow + the GCP
+# firewall): GET /api/ark/voyage (the site's snapshot) and GET /v1/steered (ark-control's, behind its stats token), so
+# the feed reads both as it would on localhost. Neither set: the feed on 127.0.0.1:8789, no listener (as before).
 set -euo pipefail
 
 NGINX_DIR="${NGINX_DIR:-/etc/nginx}"
@@ -27,6 +32,16 @@ SNIPPET="snippets/ark-control.conf"
 INCLUDE="include snippets/ark-control.conf;"
 LAST="$BACKUP_ROOT/nginx-ark-control-backup.last"
 APP_RE='proxy_pass[[:space:]]+http://((127\.0\.0\.1|localhost):3001|animaldex_app)'
+
+FEED_ORIGIN="${ARK_FEED_ORIGIN:-127.0.0.1:8789}"
+INTERNAL_LISTEN="${ARK_FEED_INTERNAL_LISTEN:-}"
+IPV4_RE='[0-9]{1,3}(\.[0-9]{1,3}){3}'
+[[ "$FEED_ORIGIN" =~ ^${IPV4_RE}:[0-9]{2,5}$ ]] || { echo "ARK_FEED_ORIGIN must be <IPv4>:<port>" >&2; exit 2; }
+FEED_IP="${FEED_ORIGIN%:*}"
+if [ -n "$INTERNAL_LISTEN" ]; then
+    [[ "$INTERNAL_LISTEN" =~ ^${IPV4_RE}:[0-9]{2,5}$ ]] || { echo "ARK_FEED_INTERNAL_LISTEN must be <IPv4>:<port>" >&2; exit 2; }
+    [ "$FEED_IP" != 127.0.0.1 ] || { echo "ARK_FEED_INTERNAL_LISTEN needs ARK_FEED_ORIGIN (the feed VM's address)" >&2; exit 2; }
+fi
 
 mode=install
 case "${1:-}" in
@@ -87,6 +102,37 @@ limit_req_zone $binary_remote_addr zone=ark_control_up:10m rate=30r/m;
 EOF
     else
         echo "# No per-address limits: nginx does not restore the real address from CF-Connecting-IP yet (re-run after it does)."
+    fi
+    if [ -n "$INTERNAL_LISTEN" ]; then
+        local app="127.0.0.1:3001"
+        if nginx -T 2>/dev/null | grep -qE '^[[:space:]]*upstream[[:space:]]+animaldex_app[[:space:]]*\{'; then app="animaldex_app"; fi
+        cat <<INTERNAL
+# ROBLOX-SYNC: the Roblox feed's own VM ($FEED_IP) reads the snapshot and the steered animals here, on the VPC only.
+server {
+    listen $INTERNAL_LISTEN;
+    allow $FEED_IP;
+    deny all;
+    access_log off;
+    location = /api/ark/voyage {
+        limit_except GET { deny all; }
+        proxy_pass http://$app/api/ark/voyage;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host animaldex.app;
+        proxy_read_timeout 20s;
+    }
+    location = /v1/steered {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:8787/v1/steered;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 5s;
+    }
+    location / {
+        return 404;
+    }
+}
+INTERNAL
     fi
 }
 
@@ -182,7 +228,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 conf_body > "$WORK/conf"
-snippet_body > "$WORK/snippet"
+snippet_body | sed "s|127\.0\.0\.1:8789|$FEED_ORIGIN|g" > "$WORK/snippet"
 changed=()
 for f in "${sites[@]}"; do
     add_include "$f" > "$WORK/$(echo "$f" | tr / _)"

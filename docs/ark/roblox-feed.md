@@ -137,3 +137,14 @@ small requests a minute to the engine VM, and one per claimed catch. Without `AR
    metres) and doing it; one zoo row (`home` "zoo:…") the same way in the town.
 6. Cloudflare: if a WAF/bot rule challenges non-browser clients, add a skip rule for `/live/v1/feed*` (Roblox's servers
    are not browsers).
+
+### On its own VM (coordinator decision 12-06)
+
+The same container on a small separate VM (e2-small, Seoul, same zone as the web VM). The public route stays on the web
+VM's nginx, which proxies `/live/v1/feed*` to the feed VM's internal IP. The feed reads the snapshot and the steered
+animals back through one internal nginx listener on the web VM, which only that VM may use:
+- `install-nginx-ark-control.sh` with `ARK_FEED_ORIGIN=<feed VM IP>:8789 ARK_FEED_INTERNAL_LISTEN=<web VM IP>:8786`;
+- `deploy-ark-feed.sh` with `ARK_FEED_UPSTREAM=http://<web VM IP>:8786`. It listens on the VM's internal IP and may
+  use 1.5 CPU and 1500m there.
+
+The full runbook (machine, cost, firewall, env, deploy, verify, rollback) is AnimalDex-work `roblox-sync/VM-PLAN.md`.
