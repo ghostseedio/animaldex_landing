@@ -30,6 +30,17 @@ test("CALLS' two: the Sumatran tiger and the pig-tailed macaque weigh what the e
     assert.ok(macaque.kg >= 5 && macaque.kg <= 15 && !macaque.estimate, `${macaque.kg} kg`);
 });
 
+test("the REAL_MASS data pass (12-06): subspecies their own figure, invertebrates no longer far too heavy", () => {
+    const tiger = KINDS["sumatran-tiger"][0];
+    assert.ok(tiger >= 75 && tiger <= 140, `Sumatran tiger ${tiger} kg: P. t. sumatrae's own (was P. tigris' 162.6)`);
+    assert.ok(KINDS["pill-millipede"][0] < 0.001, `pill millipede ${KINDS["pill-millipede"][0]} kg`);
+    assert.ok(KINDS["japanese-spider-crab"][0] <= 20, `Japanese spider crab ${KINDS["japanese-spider-crab"][0]} kg`);
+    assert.ok(KINDS["melipona-stingless-bee"][0] < 0.001, `stingless bee ${KINDS["melipona-stingless-bee"][0]} kg`);
+    for (const [slug, [kg]] of Object.entries(KINDS)) {
+        if (/-(beetle|moth|butterfly|bee|wasp|ant|fly|spider|scorpion)$/.test(slug)) assert.ok(kg <= 0.15, `${slug} ${kg} kg`);
+    }
+});
+
 test("born aboard: its class's newborn share at birth, a straight line to full at its grown age (gape.ts grownShare); arrivals are grown", () => {
     const [kg, birth, grown, adult] = KINDS["red-fox"];
     const born = (day: number) => ({origin: "born" as const, born_ark_day: day});
