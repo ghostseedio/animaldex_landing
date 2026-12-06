@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Pääsit pakoon",
                 "wounded": "Haavoittunut, mutta pääsit pakoon"
+            },
+            "matingCue": {
+                "minutes": "Kestää minuutteja",
+                "hours": "Kestää tunteja"
             }
         }
     },

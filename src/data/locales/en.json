@@ -6136,6 +6136,10 @@
       "npc": {
         "escaped": "You got away",
         "wounded": "Hurt, but you got away"
+      },
+      "matingCue": {
+        "minutes": "Lasts minutes",
+        "hours": "Lasts hours"
       }
     }
   },

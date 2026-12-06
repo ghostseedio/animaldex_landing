@@ -394,6 +394,8 @@ import {ARK_WATCH_HIDDEN, ARK_WATCH_IDLE, ARK_WATCH_MOST, arkWatchGiveUp, arkWat
 import {LiveMeals, type MealAct} from "@/ark-scene/live-meals";
 import {CONTEST_MAX_APART, LiveMatings} from "@/ark-scene/live-matings";
 import {MatingCallClock} from "@/ark-scene/mating-calls-live";
+import {MATING_CUE_MOST_M, MatingCueTags, matingCuesNow} from "@/ark-scene/mating-cue";
+import {steerMateOf, steerMatePlan, steerMatePoses, type SteerMate} from "@/ark-scene/steered-mating";
 import {callRepertoire} from "@/ark-scene/call-repertoire";
 import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating tap)
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
@@ -2251,8 +2253,42 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * (the same pose path), never followed by the camera.
      */
     const remotes = new Map<string, ArkPuppet>();
+    /**
+     * MATING ACTS STAGE 2 (item 3): a steered animal's Court answered yes, played as its kind's own mating act
+     * (`steered-mating.ts`), by the steered one's id: its drawn body is the act's while it lasts (`puppetFor`), its partner's
+     * an act (`ActPose`); the mover, and what is sent, stay where the player left it.
+     */
+    const steerMates = new Map<string, {m: SteerMate; act: ActPose | null; drawn: {base: ArkPuppet; as: ArkPuppet} | null}>();
+    /** Answered yes, waiting for her to come to him (the reactive layer's `court_answer`), till when (world s). */
+    const steerMateWaits = new Map<string, {partner: string; until: number}>();
+    const steerMateDrawn = (id: string, base: ArkPuppet): ArkPuppet => {
+        const one = steerMates.get(id);
+        if (!one) return base;
+        if (one.drawn?.base === base) return one.drawn.as;
+        const mine = () => {
+            const p = steerMatePoses(one.m, worldMs() / 1000);
+            return p ? (one.m.steeredId === one.m.maleId ? p.male : p.female) : null;
+        };
+        const as: ArkPuppet = {
+            ...base,
+            at: () => {
+                const raw = base.at();
+                const me = raw ? mine() : null;
+                return raw && me ? {x: me.x, z: me.z, yaw: me.yaw, base: me.base, pitch: me.pitch, roll: me.roll, moving: me.speed > 0} : raw;
+            },
+            clips: () => {
+                const me = mine();
+                return me ? [me.state] : (base.clips?.() ?? null);
+            }
+        };
+        one.drawn = {base, as};
+        return as;
+    };
     /** The puppet drawing an animal: the viewer's own steered one, or another player's (`remotes`). */
-    const puppetFor = (id: string): ArkPuppet | null => (puppet?.id === id ? puppet : remotes.get(id) ?? null);
+    const puppetFor = (id: string): ArkPuppet | null => {
+        const base = puppet?.id === id ? puppet : remotes.get(id) ?? null;
+        return base && steerMates.size ? steerMateDrawn(id, base) : base;
+    };
     const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
     /** Development: the CONTACT census's frame end (`contact-census.ts`), once it is loaded. */
     let censusTick: ((nowMs: number) => void) | null = null;
@@ -4154,6 +4190,29 @@ const walkOf = (slug: string): number => {
     };
     const tagPoint = new Vector3();
     /** Where an animal's tag starts: over its head, over the selection box when that is over it; null out of sight. */
+    /**
+     * MATING ACTS STAGE 2 (item 1): a long act's time cue by the pair while the act that took is shown ("Lasts hours"),
+     * under the two, between them (`mating-cue.ts`; words `ark.steer.matingCue`).
+     */
+    let matingCueTags: MatingCueTags | null = null;
+    const cuePoint = new Vector3();
+    const placeMatingCues = () => {
+        const cues = (liveMatings.size || steerMates.size) && !reducedMotion && !options.recording ? matingCuesNow([...(liveMatings.size ? liveMatings.plans() : []), ...steerMatePlans()], worldMs() / 1000) : [];
+        if (!cues.length && !matingCueTags?.size) return;
+        const pairOf = new Map(cues.map((c) => [c.key, c] as const));
+        (matingCueTags ??= new MatingCueTags(labelLayer)).place(cues, (key) => {
+            const c = pairOf.get(key);
+            const a = c ? findEntry(c.a) : null;
+            const b = c ? findEntry(c.b) : null;
+            if (!a?.middle || !b?.middle || a.held || b.held) return null;
+            cuePoint.copy(a.middle).add(b.middle).multiplyScalar(0.5);
+            if (camera.position.distanceTo(cuePoint) > MATING_CUE_MOST_M) return null;
+            // (Under the pair, at their feet: over their heads are the name and the bar tags.)
+            cuePoint.setY(Math.min(a.middle.y - a.drawnHeight * 0.5, b.middle.y - b.drawnHeight * 0.5)).project(camera);
+            if (!(cuePoint.z < 1 && Math.abs(cuePoint.x) < 1.02 && Math.abs(cuePoint.y) < 1.02)) return null;
+            return {x: ((cuePoint.x + 1) / 2) * width, y: ((1 - cuePoint.y) / 2) * height};
+        }, (steerWords as {matingCue?: unknown} | null)?.matingCue ?? null);
+    };
     const tagSpot = (id: string): {x: number; y: number} | null => {
         const entry = findEntry(id);
         const middle = entry?.middle;
@@ -15903,8 +15962,91 @@ const walkOf = (slug: string): number => {
         });
         if (ids.length || liveSeeking.size) liveSeeking.set(ids, epoch);
     };
+    /**
+     * MATING ACTS STAGE 2 (item 3): the steered matings, a frame. One answered yes starts once she has come to him and he
+     * stands (the act from where both are); under way, her pose is its act's, and it ends early when the player moves on
+     * (the stick has him again where his mover is) or the steering ends.
+     */
+    const steerMateBase = (id: string) => (puppet?.id === id ? puppet : remotes.get(id) ?? null);
+    const steerMateBody = (e: Entry) => ({x: e.middle!.x, z: e.middle!.z, base: e.middle!.y - e.drawnHeight * 0.5, yaw: e.rig?.yaw ?? e.yawNow ?? 0, length: e.length, height: e.trueHeight ?? e.drawnHeight});
+    const stepSteerMates = (epoch: number) => {
+        steerMateWaits.forEach((w, id) => {
+            const base = steerMateBase(id);
+            const me = findEntry(id);
+            const her = findEntry(w.partner);
+            if (!base || !me || !her || epoch > w.until || reducedMotion || steerMates.has(id) || steerMateBase(w.partner) || her.held || her.visitor) {
+                steerMateWaits.delete(id);
+                return;
+            }
+            const at = base.at();
+            if (!at || at.moving || at.aloft || at.surface || at.ride || at.climbing || at.wall || at.silk !== undefined || at.water === "surface" || at.water === "under" || !her.middle || her.act) return;
+            // (She comes to about a body length and a half, `reactive.ts` rule C; started there.)
+            const keep = (me.length + her.length) * 0.75 + 0.2;
+            if (Math.hypot(at.x - her.middle.x, at.z - her.middle.z) > keep * 1.25 + 0.3) return;
+            steerMateWaits.delete(id);
+            // (The male mounts, whichever of the two is steered; unknown, the steered one.)
+            const mine = sexLook(id, me.animal.model_slug).sex;
+            const theirs = sexLook(her.animal.id, her.animal.model_slug).sex;
+            const steeredMale = mine === "male" || (mine !== "female" && theirs !== "male") || (mine === "female" && theirs === "female");
+            const steered = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, length: me.length, height: me.trueHeight ?? me.drawnHeight};
+            const partner = steerMateBody(her);
+            const m = steerMateOf({
+                key: `steer:${id}:${her.animal.id}:${Math.round(epoch)}`,
+                t0: epoch,
+                slug: me.animal.model_slug,
+                plan: library.get(me.animal.model_slug)?.behaviour?.plan ?? null,
+                maleId: steeredMale ? id : her.animal.id,
+                femaleId: steeredMale ? her.animal.id : id,
+                steeredId: id,
+                her: steeredMale ? partner : steered,
+                him: steeredMale ? steered : partner
+            });
+            if (m) steerMates.set(id, {m, act: null, drawn: null});
+        });
+        steerMates.forEach((one, id) => {
+            const {m} = one;
+            const otherId = m.maleId === id ? m.femaleId : m.maleId;
+            const other = findEntry(otherId);
+            const base = steerMateBase(id);
+            const p = steerMatePoses(m, epoch);
+            const raw = base?.at() ?? null;
+            if (!p || !base || !raw || !other || other.held || (p.phase !== "out" && raw.moving) || reducedMotion) {
+                if (other && one.act && other.act === one.act) other.act = null;
+                steerMates.delete(id);
+                return;
+            }
+            // (Another act took her meanwhile (a meal's chase): hers, and this one ends.)
+            if (other.act && other.act !== one.act) {
+                steerMates.delete(id);
+                return;
+            }
+            const q = m.maleId === otherId ? p.male : p.female;
+            const act: ActPose = {
+                x: q.x,
+                z: q.z,
+                base: q.base,
+                yaw: q.yaw,
+                pitch: q.pitch,
+                roll: q.roll,
+                scale: 1,
+                dim: 0,
+                hidden: false,
+                state: q.state,
+                speed: q.speed,
+                with: id,
+                // (RATITE SIT: a ratite's seated states on the rig's own clips, as the record's matings; MATING ACTS: raised.)
+                ...(m.family === "ratite" && (q.state === "rest" || q.state === "display") ? {court: true as const} : {}),
+                ...(q.raised ? {raised: true as const} : {})
+            };
+            other.act = act;
+            one.act = act;
+        });
+    };
+    /** The steered matings' plans on the shared clock, as the record's (`LiveMatings.plans`): their calls and time cue. */
+    const steerMatePlans = () => Array.from(steerMates.values(), ({m}) => ({key: m.key, a: m.maleId, b: m.femaleId, t0: m.t0, male: m.maleId, plan: steerMatePlan(m)}));
     /** The live world's meals, a frame (after the replay's acts): poses, and their pins for the herds. */
     const stepLiveMeals = () => {
+        if (steerMates.size || steerMateWaits.size) stepSteerMates(worldMs() / 1000);
         if (!reducedMotion) {
             const epoch = worldMs() / 1000;
             readSeeking(epoch);
@@ -15921,13 +16063,15 @@ const walkOf = (slug: string): number => {
             broods.layer.step(worldMs() / 1000, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0), true);
             broods.draw.end();
         }
-        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !liveBites.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
+        if ((!liveMeals.size && !liveMatings.size && !steerMates.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !liveBites.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
-        if (liveMatings.size) {
-            liveMatings.step(epoch);
+        if (liveMatings.size) liveMatings.step(epoch);
+        if (liveMatings.size || steerMates.size) {
             // Lane CALLS (MATING ACTS, the sound): the kind's documented calls at their moment, from its own bank (`mating-calls-live.ts`).
-            const due = matingCalls.due(liveMatings.plans(), epoch, (id) => {
+            // (STAGE 2: a steered Court's act too, from its own plan.)
+            const plans = steerMates.size ? [...(liveMatings.size ? liveMatings.plans() : []), ...steerMatePlans()] : liveMatings.plans();
+            const due = matingCalls.due(plans, epoch, (id) => {
                 const slug = entryById.get(id)?.animal.model_slug;
                 return slug ? {slug, body: mapBodyOf(slug), courtship: callRepertoire(slug).courtship} : null;
             });
@@ -16956,6 +17100,7 @@ const walkOf = (slug: string): number => {
         placeSelectionBars();
         if (!options.recording) pollBarMoments(startedAt);
         barTags?.place(tagSpot, startedAt);
+        placeMatingCues();
         perf.lap("labels");
         runtime.drawnFrame(startedAt, Math.max(inset, 0));
         perf.lap("runtime");
@@ -17894,6 +18039,8 @@ const walkOf = (slug: string): number => {
             const partner = known ? (findEntry(known) ?? null) : court && !("why" in court) ? court.partner : null;
             if (!partner) return null;
             courtedBy.set(partner.animal.id, {by, answer: accepted ? "receptive" : "refuse", until: now + (accepted ? COURT_STAY_S : COURT_LEAVE_S), clips});
+            // (MATING ACTS STAGE 2: answered yes, the pair's own act once she has come to him: `stepSteerMates`.)
+            if (accepted) steerMateWaits.set(by, {partner: partner.animal.id, until: now + COURT_STAY_S});
             const sex = sexLook(partner.animal.id, partner.animal.model_slug).sex;
             return {name: partner.animal.kind_name ?? partner.animal.name, sex: sex === "male" || sex === "female" ? sex : null, paired: /mate|pair/.test(partner.animal.state?.kind ?? "")};
         },
@@ -17906,6 +18053,8 @@ const walkOf = (slug: string): number => {
             // partner `courtOf` found; one the record has already paired (a mate found, moved to its mate) moves off.)
             const receptive = !/mate|pair/.test(court.partner.animal.state?.kind ?? "");
             courtedBy.set(court.partner.animal.id, {by: id, answer: receptive ? "receptive" : "refuse", until: now + 8, clips});
+            // (MATING ACTS STAGE 2: in practice too, the pair's own act once she has come to him.)
+            if (receptive) steerMateWaits.set(id, {partner: court.partner.animal.id, until: now + 8});
             if (court.rival) courtedBy.set(court.rival.animal.id, {by: id, answer: "rival", until: now + 8, clips: []});
             const name = encounterName(court.partner);
             return {line: receptive ? `The ${name} answers your display` : `The ${name} isn't interested`};
@@ -19178,6 +19327,7 @@ const walkOf = (slug: string): number => {
             canvas.remove();
             selectionBars?.dispose();
             barTags?.dispose();
+            matingCueTags?.dispose();
             labelLayer.remove();
         }
     } satisfies ArkSceneHandle;

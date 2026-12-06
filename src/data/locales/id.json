@@ -6138,6 +6138,10 @@
       "npc": {
         "escaped": "Kamu lolos",
         "wounded": "Terluka, tapi kamu lolos"
+      },
+      "matingCue": {
+        "minutes": "Berlangsung beberapa menit",
+        "hours": "Berlangsung berjam-jam"
       }
     }
   },

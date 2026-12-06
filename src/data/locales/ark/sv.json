@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Du kom undan",
                 "wounded": "Skadad, men du kom undan"
+            },
+            "matingCue": {
+                "minutes": "Varar i minuter",
+                "hours": "Varar i timmar"
             }
         }
     },

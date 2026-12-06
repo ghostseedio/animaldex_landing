@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Umetoroka",
                 "wounded": "Umejeruhiwa, lakini umetoroka"
+            },
+            "matingCue": {
+                "minutes": "Huchukua dakika",
+                "hours": "Huchukua saa"
             }
         }
     },

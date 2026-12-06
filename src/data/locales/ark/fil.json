@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Nakatakas ka",
                 "wounded": "Sugatan, pero nakatakas ka"
+            },
+            "matingCue": {
+                "minutes": "Tumatagal nang ilang minuto",
+                "hours": "Tumatagal nang ilang oras"
             }
         }
     },

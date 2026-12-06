@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Anda terlepas",
                 "wounded": "Cedera, tetapi anda terlepas"
+            },
+            "matingCue": {
+                "minutes": "Berlangsung beberapa minit",
+                "hours": "Berlangsung berjam-jam"
             }
         }
     },

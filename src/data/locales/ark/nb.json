@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Du slapp unna",
                 "wounded": "Skadet, men du slapp unna"
+            },
+            "matingCue": {
+                "minutes": "Varer i minutter",
+                "hours": "Varer i timer"
             }
         }
     },

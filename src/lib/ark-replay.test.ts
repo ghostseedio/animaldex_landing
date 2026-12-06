@@ -366,6 +366,41 @@ test("a mating's shot cuts to the end of a long walk, pulls away at the mount, a
     }
 });
 
+test("MATING ACTS STAGE 2: a killcam's mating films the act at a natural distance, never the pull up and away", () => {
+    const replay = plan(10);
+    const key = replay.feed.matings![0].key;
+    const run = (mount: "natural" | undefined) => {
+        const acted = fakeScene({matings: [{key, t0: replay.t0, phase: "acting", meet: 28, courted: 39, mounted: 60, end: 180}]});
+        acted.put(id(1), 0, 0);
+        acted.put(id(3), 3, 0);
+        const shot = createArkReplayShot({handle: acted.handle, replay, aspect: () => 9 / 16, lead: 1, look: "cinematic", ...(mount ? {mount} : {})});
+        const seen: Array<{distance: number; s: number}> = [];
+        try {
+            shot.begin();
+            let world = replay.t0 - 1;
+            for (let t = 0; shot.doneAt() === null && t < 120; t += 0.5) {
+                pinArkClock(world);
+                const view = shot.step(t, 0.5);
+                if (view) seen.push({distance: view.distance, s: arkEpochSeconds() - replay.t0});
+                world = arkEpochSeconds() + 0.5;
+            }
+            return {report: shot.report(), seen};
+        } finally {
+            shot.end();
+        }
+    };
+    const natural = run("natural");
+    assert.deepEqual(natural.report.cuts.map((cut) => cut.why), ["to the end of the walk to each other", "the rest of the act"]);
+    const during = natural.seen.filter((v) => v.s > 39.5 && v.s < 60);
+    assert.ok(during.length > 4, "the act is on screen");
+    const court = natural.seen.filter((v) => v.s > 30 && v.s < 38.5);
+    const most = Math.max(...during.map((v) => v.distance));
+    assert.ok(most < Math.max(...court.map((v) => v.distance)) * 2.2, `a natural distance through the act (${most.toFixed(1)} m), not pulled away`);
+    // (The editorial default still pulls away: what a live watch and the moment clips keep.)
+    const cutaway = run(undefined);
+    assert.deepEqual(cutaway.report.cuts.map((cut) => cut.why), ["to the end of the walk to each other", "past the mount"]);
+});
+
 test("a chase's shot: the hunter first, then its quarry, and the two together when the hunter is on it; a long stalk is cut to its end", () => {
     const replay = plan(15);
     const key = replay.feed.escapes![0].key;

@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Bạn đã thoát",
                 "wounded": "Bị thương, nhưng bạn đã thoát"
+            },
+            "matingCue": {
+                "minutes": "Kéo dài vài phút",
+                "hours": "Kéo dài hàng giờ"
             }
         }
     },

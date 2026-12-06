@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Je bent ontsnapt",
                 "wounded": "Gewond, maar je bent ontsnapt"
+            },
+            "matingCue": {
+                "minutes": "Duurt minuten",
+                "hours": "Duurt uren"
             }
         }
     },

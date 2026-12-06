@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Kaçmayı başardın",
                 "wounded": "Yaralandın ama kaçtın"
+            },
+            "matingCue": {
+                "minutes": "Dakikalarca sürer",
+                "hours": "Saatlerce sürer"
             }
         }
     },

@@ -154,6 +154,10 @@ const STRIKE_TURNS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, 
 /** GROWTH v4: a bout's two are together within this many of their lengths; it is watched this long at most (s). */
 const BOUT_CLOSE_LENGTHS = 3;
 const BOUT_MOST_SECONDS = 14;
+/** MATING ACTS STAGE 2: a killcam's mating (`mount: "natural"`) holds the pair this much wider than their tight framing. */
+const MATE_NATURAL_WIDEN = 1.7;
+/** MATING ACTS STAGE 2: how much of the act a killcam shows before it cuts to the act's end (s). */
+const MATE_NATURAL_SHOWN = 10;
 const cinePolar = (polar: number) => Math.min(Math.max(CINE_LEVEL - (POLAR - polar) * 0.4, CINE_LOWEST), CINE_HIGHEST);
 /** V1: an act in a tank, a cage or a room is filmed from this high (the angle from straight above): down through its top. */
 const POLAR_HOUSED = 0.34;
@@ -175,7 +179,9 @@ export type ArkReplayShotOptions = {
     /** Seconds of the animals' own day before the event (the clock is pinned this long before it). */
     lead: number;
     /** A mating's mount: the camera pulls away (the default, the audit's editorial judgement), or films it. */
-    mount?: "cutaway" | "show";
+    /** MATING ACTS STAGE 2 (coordinator 70, 12-06), `natural`: a killcam's replay films the family act (`mating-acts.ts`) with
+     *  both whole, from an ordinary distance and height (`MATE_NATURAL_WIDEN`), never the cinematic close camera. */
+    mount?: "cutaway" | "show" | "natural";
     /** Keep the roster as it was at the event's time (who came aboard later is left out). Default true. */
     asOf?: boolean;
     /**
@@ -274,7 +280,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     const t0 = replay.t0;
     const key = `replay:${replay.eventId}`;
     const live = Boolean(options.live);
-    const cine = options.look === "cinematic";
+    const cineShot = options.look === "cinematic";
+    const cine = cineShot;
     const cast: ArkCast = options.cast ?? attachArkCast(handle);
     const ids = replay.cast.map((member) => member.record.id);
     const byRole = (role: string) => replay.cast.filter((member) => member.role === role).map((member) => member.record.id);
@@ -384,7 +391,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
      * The view that holds these animals: the two farthest apart framed together (the selection's pair framing), or the
      * one alone at its meeting distance; side on to the line between them, from the island's outer side.
      */
-    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>; /** GROWTH v3, cinematic: two apart seen from a quarter along the line between them (a courtship, a contest). */ quarter?: boolean; /** GROWTH (12-05, the peacock's fan): the quarter on this one's side, over its shoulder: what is shown to it is seen. */ shownTo?: string} = {}): Frame | null => {
+    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>; /** GROWTH v3, cinematic: two apart seen from a quarter along the line between them (a courtship, a contest). */ quarter?: boolean; /** GROWTH (12-05, the peacock's fan): the quarter on this one's side, over its shoulder: what is shown to it is seen. */ shownTo?: string; /** MATING ACTS STAGE 2: a killcam's mating at a natural distance: the ordinary framing, not the cinematic close one. */ natural?: boolean} = {}): Frame | null => {
+        const cine = cineShot && !style.natural;
         const all = located(list);
         const drawn = all.filter((at) => at.shown !== false);
         let who = drawn.length ? drawn : all;
@@ -740,7 +748,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                 return toward(frameOf(ids, {widen: 1.15, first: ids[0], ...high}), dt);
             }
             enter("rest");
-        } else if (options.mount !== "show" && act.how !== "brought") {
+        } else if (options.mount !== "show" && options.mount !== "natural" && act.how !== "brought") {
             if (state !== "away" && state !== "rest" && state !== "over") enter("away");
             if (state === "away") {
                 // Up and away as it begins; then on to the two resting together.
@@ -756,6 +764,11 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             }
         } else if (now < mounted + 2.4) {
             enter("mount");
+            if (options.mount === "natural") {
+                // (Its first seconds, then on to its end: the act's own length is the time cue's, `mating-cue.ts`.)
+                if (now > courted + MATE_NATURAL_SHOWN && now < mounted - 2.5) cut(mounted - 2, "the rest of the act");
+                return toward(frameOf(ids, {widen: MATE_NATURAL_WIDEN, natural: true, ...high}), dt);
+            }
             return toward(frameOf(ids, {widen: 1.1, ...high}), dt);
         } else enter("rest");
         if (state === "rest" && clip - stateAt > 2.5) tell();

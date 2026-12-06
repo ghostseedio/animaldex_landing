@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Megmenekültél",
                 "wounded": "Megsebesültél, de megmenekültél"
+            },
+            "matingCue": {
+                "minutes": "Percekig tart",
+                "hours": "Órákig tart"
             }
         }
     },

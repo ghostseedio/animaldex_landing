@@ -24,6 +24,8 @@ const MOST_SECONDS: Record<string, number> = {mated: 150, birth: 60, death: 40, 
 /** KILLCAM: a replay's linger and its longest (s): its cuts keep the act itself to about 10–15 s. */
 const REPLAY_LINGER_SECONDS = 2;
 const REPLAY_MOST_SECONDS = 24;
+/** MATING ACTS STAGE 2: a mating's replay runs longer: the walk's end, the courtship and the act itself (`MATE_NATURAL_SHOWN` of it). */
+const REPLAY_MOST_KIND: Record<string, number> = {mated: 40};
 
 export type ArkWatchEnd = "done" | "touched" | "replaced" | "disposed" | "skipped";
 
@@ -92,8 +94,9 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
     const now = options.now ?? (() => performance.now() / 1000);
     const frame = options.frame ?? ((step: () => void) => void requestAnimationFrame(step));
     const replayed = Boolean(options.replayed);
-    // (KILLCAM: a replay is the moment clips' cinematic camera, low and close, the subject a third of the picture.)
-    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: replayed ? 1.5 : 0.5, live: !replayed, cast: options.cast, ...(replayed ? {look: "cinematic" as const} : {})});
+    // (KILLCAM: a replay is the moment clips' cinematic camera, low and close, the subject a third of the picture; a
+    // mating's act itself at a natural distance, both whole: MATING ACTS STAGE 2, coordinator 70, 12-06.)
+    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: replayed ? 1.5 : 0.5, live: !replayed, cast: options.cast, ...(replayed ? {look: "cinematic" as const} : {}), ...(replayed && replay.kind === "mated" ? {mount: "natural" as const} : {})});
     const from = handle.view();
     const began = now();
     let last = began;
@@ -130,7 +133,7 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
         const view = shot.step(t, dt);
         if (view) handle.setView(t < FLY_SECONDS ? mixArkViews(from, view, ease(t / FLY_SECONDS)) : view);
         const done = shot.doneAt();
-        if (((done !== null && t > done + (replayed ? REPLAY_LINGER_SECONDS : LINGER_SECONDS)) || t > (replayed ? REPLAY_MOST_SECONDS : MOST_SECONDS[replay.kind] ?? 90)) && t >= (options.minSeconds ?? 0)) {
+        if (((done !== null && t > done + (replayed ? REPLAY_LINGER_SECONDS : LINGER_SECONDS)) || t > (replayed ? REPLAY_MOST_KIND[replay.kind] ?? REPLAY_MOST_SECONDS : MOST_SECONDS[replay.kind] ?? 90)) && t >= (options.minSeconds ?? 0)) {
             stop("done");
             return;
         }

@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "T'has escapat",
                 "wounded": "Ferit, però t'has escapat"
+            },
+            "matingCue": {
+                "minutes": "Dura minuts",
+                "hours": "Dura hores"
             }
         }
     },

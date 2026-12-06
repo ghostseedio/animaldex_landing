@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Utiekol si",
                 "wounded": "Zranený, ale utiekol si"
+            },
+            "matingCue": {
+                "minutes": "Trvá minúty",
+                "hours": "Trvá hodiny"
             }
         }
     },

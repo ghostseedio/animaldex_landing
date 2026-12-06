@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Du bist entkommen",
                 "wounded": "Verletzt, aber entkommen"
+            },
+            "matingCue": {
+                "minutes": "Dauert Minuten",
+                "hours": "Dauert Stunden"
             }
         }
     },

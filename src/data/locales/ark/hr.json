@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Pobjegao si",
                 "wounded": "Ranjen, ali pobjegao si"
+            },
+            "matingCue": {
+                "minutes": "Traje minutama",
+                "hours": "Traje satima"
             }
         }
     },

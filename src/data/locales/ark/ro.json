@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "Ai scăpat",
                 "wounded": "Rănit, dar ai scăpat"
+            },
+            "matingCue": {
+                "minutes": "Durează minute",
+                "hours": "Durează ore"
             }
         }
     },

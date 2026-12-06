@@ -1689,6 +1689,10 @@
             "npc": {
                 "escaped": "你逃脫了",
                 "wounded": "受了傷，但你逃脫了"
+            },
+            "matingCue": {
+                "minutes": "持續數分鐘",
+                "hours": "持續數小時"
             }
         }
     },
