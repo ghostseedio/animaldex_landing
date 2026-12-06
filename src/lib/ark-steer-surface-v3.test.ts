@@ -10,6 +10,12 @@ import {solidDistance, type Solid} from "@/ark-control/solids";
 import {rockStepUp, type AnimalFacts} from "@/ark-control/rules";
 import type {ArkZone} from "@/ark-scene/types";
 import {worldSampler, type ArkWorldSampler} from "@/ark-scene/world-sampler";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as the drawn waterline here is measured at: at the wall clock's high water (+0.2 to +0.35 m) the centipede
+// stops short of the moved waterline ("1.32 m short, 0.000 m deep"), on main some hours of the day. PC-FEEL for coordinator 70, 12-06;
+// the tide's own cases: ark-sea-tide, ark-tide-shore.)
+setSeaLevelSource(() => 0);
 
 /**
  * The precise surface (the owner, 2026-12-02: "we need better rock collision and angled ground / e.g. banks or slopes, i

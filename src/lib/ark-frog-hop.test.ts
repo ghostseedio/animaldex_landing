@@ -12,6 +12,12 @@ import {CELL, CELL_SIZE, WATER_KIND, type Terrain, type TerrainCell} from "@/ark
 import {SolidIndex} from "@/ark-control/solids";
 import {NO_INPUT} from "@/ark-control/movement";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as these fixtures were made for: at the wall clock's high water (+0.2 to +0.35 m) the flat fixture ground
+// is awash and the frog makes no hop ("0 hops"), on main some hours of the day. PC-FEEL for coordinator 70, 12-06; the tide's own
+// cases: ark-sea-tide, ark-tide-shore.)
+setSeaLevelSource(() => 0);
 
 const HALF = 50;
 /** Flat ground at `high` m west of x = `edge`, east of it `low` m (fresh water `pool` m deep over it when `pool` > 0). */

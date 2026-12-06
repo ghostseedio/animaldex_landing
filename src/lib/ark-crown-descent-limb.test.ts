@@ -8,6 +8,12 @@ import {NO_INPUT} from "@/ark-control/movement";
 import {CLIMB_LEAP_DROP_M, trunkJumpOf} from "@/ark-control/crown-descent";
 import {newMotion, validatePose, type ValidateContext} from "@/ark-control/validate";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as these fixtures were made for: at the wall clock's high water (+0.2 to +0.35 m) the tree's foot at 0 m stands
+// in the sea and the squirrel and the macaque come down into it, paddling,
+// on main some hours of the day. PC-FEEL for coordinator 70, 12-06; the tide's own cases: ark-sea-tide, ark-tide-shore.)
+setSeaLevelSource(() => 0);
 
 /**
  * The way down from a branch (the owner, 2026-12-05, S or Down on a branch: "walk back along the branch to the trunk,

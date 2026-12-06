@@ -17,6 +17,12 @@ import {townWaterSurface} from "@/ark-scene/islands/town/drawn-ground";
 import {homeSites} from "@/ark-scene/islands/town/tanks";
 import {gardenRoomOf, towerApartments} from "@/ark-scene/islands/town/home-rooms";
 import {resolveContainer} from "@/ark-scene/islands/town/containers";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as these fixtures were made for: at the wall clock's high water (+0.2 to +0.35 m) a fixture walked by the harbour
+// is under 0.1 m of water and the validator refuses it ("depth at 0.1 m"),
+// on main some hours of the day. PC-FEEL for coordinator 70, 12-06; the tide's own cases: ark-sea-tide, ark-tide-shore.)
+setSeaLevelSource(() => 0);
 
 /**
  * Lane PC-LIVE-TERRAIN, the town: Part C's island in its own frame, through `townWorldSampler` and `setIslandWater`.
