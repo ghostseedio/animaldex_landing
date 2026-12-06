@@ -463,7 +463,10 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     // (Where it comes down, a deck holds it up.)
     // (Where it comes down, a deck holds it up, and a rock's or a log's top under its feet: `standingCell`.)
     let {cell, ground} = standingCell(terrain, nx, nz, "ground", y);
-    const hit = arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M, s.scramble);
+    // (Rising in place under its ledge it goes through nothing it was not in: no verdict, so its run on over the ledge is
+    // kept. Lane SURFACES for PC-FEEL, 12-06: hopping out from the water at a bank's face, the column it rose in read
+    // the bank's top as its ground, the rise was a "terrain" hit and its speed was zeroed: it came down in the water.)
+    const hit = rising ? null : arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M, s.scramble);
     if (hit) {
         // It hit something: it drops where it is.
         next.blocked = hit === "enclosure" ? "pen" : "terrain";
@@ -495,7 +498,15 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         return next;
     }
     // (Still in the air: over the ground or a deck, never lifted onto a top it was checked under: the arc's own height.)
-    next.y = Math.max(y, standingCell(terrain, next.x, next.z, "ground").ground);
+    const floor = standingCell(terrain, next.x, next.z, "ground").ground;
+    if (floor > y && vy > 0) {
+        // (Lifted onto the ground under it while still rising, its arc's top stays where it was: what it has left to rise
+        // less the lift. Lane SURFACES for PC-FEEL, 12-06: a fox paddling at high water hopped out against the bank's face,
+        // stopped there, was lifted onto the bank's top 0.55 m up at its full rise, and rose to 1.1 m: over the exit leap's
+        // reach from the water's surface (`validate.ts`), refused three times.)
+        next.vy = Math.sqrt(Math.max(vy * vy - 2 * GRAVITY * (floor - y), 0));
+    }
+    next.y = Math.max(y, floor);
     return next;
 }
 
@@ -1134,6 +1145,12 @@ function hopOut(next: MoverState, s: MoverState, input: ControlInput, dt: number
         next.y = s.y;
         next.x = s.x;
         next.z = s.z;
+        // (At the bank's very face, the ground of its own place already the bank's top over it: up in place until its feet
+        // clear it, then on over it (`finishLeap`'s `ledgeUp`). On at once, its first step went into the face and stopped
+        // it there, and it came down in the water where it rose. Lane SURFACES for PC-FEEL, 12-06: a fox paddling at high
+        // water at a bank 0.55 m up. Out in open water its arc is as it was.)
+        const under = standingCell(terrain, s.x, s.z, "ground", from + j.height).ground;
+        next.ledgeUp = under > s.y + 0.05 && s.y < land.ground ? land.ground + 0.02 : null;
         return finishLeap(next, next, dt, ctx);
     }
     return null;
