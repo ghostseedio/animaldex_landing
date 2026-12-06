@@ -5,7 +5,8 @@
  *   {"v":1, "t":<epoch s, 2 decimals>, "w":"v3", "r":<roster version>, "k":0|1, "full":0|1,
  *    "a":[[i, x, y, z, yaw, clip, doing, speed, flags], ...],      rows that changed since `since` (all when full)
  *    "gone":[i, ...],                                               delta only: rows no longer in the frame
- *    "roster":{"v":n, "id":[...], "slug":[...], "name":[...], "zone":[...], "sex":[...]}   only when the asked one differs }
+ *    "roster":{"v":n, "id":[...], "slug":[...], "name":[...], "zone":[...], "sex":[...], "home":[...]}   only when the asked
+ *             one differs; home: "" wild island, else the town's "zoo:<enclosure id>" | "pet" | "farm" | "town" }
  *
  * - `i` is the animal's index in the roster (the roster's arrays are parallel); a new roster version renumbers.
  * - x, y, z: decimetres in the web island frame (x east, y up, z south, island centre at 0); yaw: centiradians, 0 = +z.
@@ -50,7 +51,8 @@ export type FeedRow = {
     flags: number;
 };
 
-export type FeedRoster = {v: number; id: string[]; slug: string[]; name: string[]; zone: string[]; sex: (string | null)[]};
+/** `home`: "" on the wild island; a town animal's "zoo:<enclosure id>" | "pet" | "farm" | "town" (protected on Roblox). */
+export type FeedRoster = {v: number; id: string[]; slug: string[]; name: string[]; zone: string[]; sex: (string | null)[]; home: string[]};
 
 const clipIndex = new Map<string, number>(FEED_CLIPS.map((c, i) => [c, i]));
 const doingIndex = new Map<string, number>(FEED_DOINGS.map((d, i) => [d, i]));

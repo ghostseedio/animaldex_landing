@@ -34,7 +34,8 @@ export type FeedPose = {
     asleep: boolean;
 };
 
-export type FeedRosterEntry = {id: string; slug: string; name: string; zone: string; sex: string | null};
+/** `home`: absent or null on the wild island; a town animal's "zoo:<enclosure id>" | "pet" | "farm" | "town" (`town.ts`). */
+export type FeedRosterEntry = {id: string; slug: string; name: string; zone: string; sex: string | null; home?: string | null};
 
 export type FeedPoses = {
     world: FeedWorld;

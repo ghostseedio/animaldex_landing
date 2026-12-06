@@ -24,7 +24,7 @@ test("a row is whole decimetres, centiradians and indices", () => {
 test("a delta carries changed rows and gone indices; a roster change forces a full frame", () => {
     const a: FeedFrame = {t: 100, rows: new Map([[0, "[0,1,1,1,0,17,3,0,0]"], [1, "[1,5,5,5,0,0,4,10,1]"], [2, "[2,9,9,9,0,17,3,0,0]"]])};
     const b: FeedFrame = {t: 101, rows: new Map([[0, "[0,1,1,1,0,17,3,0,0]"], [1, "[1,6,5,5,0,0,4,10,1]"]])};
-    const roster = {v: 3, id: ["x", "y", "z"], slug: ["a", "b", "c"], name: ["", "", ""], zone: ["", "", ""], sex: [null, null, null]};
+    const roster = {v: 3, id: ["x", "y", "z"], slug: ["a", "b", "c"], name: ["", "", ""], zone: ["", "", ""], sex: [null, null, null], home: ["", "", "zoo:aviaries-1"]};
     const delta = JSON.parse(feedBody({world: "v3", roster: 3, kills: false}, b, a, roster, 3));
     assert.equal(delta.full, 0);
     assert.deepEqual(delta.a, [[1, 6, 5, 5, 0, 0, 4, 10, 1]]);

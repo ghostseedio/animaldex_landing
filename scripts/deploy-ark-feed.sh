@@ -10,13 +10,17 @@
 #
 # Opt-in: nothing runs until the env file exists (mode 0600, root): ARK_FEED_KEYS (the Roblox secret), and to lay the
 # steered animals over the schedule ARK_FEED_STEERED_TOKEN (= ark-control's ARK_CONTROL_STATS_TOKEN); optional
-# ARK_FEED_STATS_TOKEN, ARK_FEED_EGRESS_CAP_USD (10). The script sets HOST, PORT, METER_FILE and VOYAGE_URL itself.
+# ARK_FEED_STATS_TOKEN, ARK_FEED_EGRESS_CAP_USD (10), ARK_FEED_TOWN (1: the town's animals too; 0: the wild island
+# only), and for Roblox's kill path (docs/ark/external-kills.md; absent: every catch escapes) ARK_ENGINE_LIVE_URL,
+# ARK_ENGINE_LIVE_KEY, ARK_ENGINE_LIVE_KEY_ID exactly as ark-control's env has them. The script sets HOST, PORT,
+# METER_FILE and VOYAGE_URL itself. ARK_FEED_MEMORY (this script's environment, default 1400m): the container's limit.
 #
-# The container: --network host on 127.0.0.1:8789, 700 MB with no swap, half a CPU at an eighth of the default weight,
+# The container: --network host on 127.0.0.1:8789, 1.4 GB with no swap (measured 12-06 with the town: ~1.1 GB RSS;
+# the wild island alone ~0.6 GB), half a CPU at an eighth of the default weight,
 # the kernel's FIRST choice under memory pressure (--oom-score-adj 900: before ark-control's 500 and the site), a
 # read-only root (the byte meter's directory is the one writable mount), logs capped at 3 x 10 MB, restart unless
-# stopped. It reads the site's own /api/ark/voyage and ark-control's /v1/steered on localhost; it never talks to the
-# engine VM. Never runs during a web deploy (its `animaldex-next` side container).
+# stopped. It reads the site's own /api/ark/voyage and ark-control's /v1/steered on localhost; it talks to the engine VM
+# only for a Roblox catch (engine-live /v1/external-kill, a few a day) and the kill switch (/v1/external-status, every 30 s). Never runs during a web deploy (its `animaldex-next` side container).
 set -euo pipefail
 
 CONTAINER="animaldex-ark-feed"
@@ -71,7 +75,7 @@ grep -qE '^ARK_FEED_KEYS=.{32,}' "$ENV_FILE" || die "$ENV_FILE has no ARK_FEED_K
 if grep -qE '^ARK_FEED_(HOST|PORT|METER_FILE|VOYAGE_URL)=' "$ENV_FILE"; then die "$ENV_FILE may not set HOST, PORT, METER_FILE or VOYAGE_URL"; fi
 
 RUN=(docker run -d --name "$CONTAINER" --restart unless-stopped --network host
-    --memory 700m --memory-swap 700m --cpus 0.5 --cpu-shares 128 --oom-score-adj 900
+    --memory "${ARK_FEED_MEMORY:-1400m}" --memory-swap "${ARK_FEED_MEMORY:-1400m}" --cpus 0.5 --cpu-shares 128 --oom-score-adj 900
     --read-only --tmpfs "/tmp:rw,noexec,nosuid,size=16m" --cap-drop ALL --security-opt no-new-privileges
     --log-driver json-file --log-opt max-size=10m --log-opt max-file=3
     --env-file "$ENV_FILE"
