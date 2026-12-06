@@ -53,6 +53,7 @@ import {arkIslandSnapshot} from "@/lib/ark-islands";
 import {arkWildIslandFor} from "@/ark-scene/islands/wild-default";
 import type {ArkAnimal} from "@/ark-scene/types";
 import type {FeedRosterEntry} from "@/ark-feed/poses";
+import {feedClock} from "@/ark-feed/age";
 
 const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ark-feed ${line}\n`);
 const env = process.env;
@@ -139,7 +140,7 @@ worker.on("message", (m: {type: string; townOrigin?: {x: number; z: number}; ros
             v: m.rosterVersion,
             entries,
             index: new Map(entries.map((e, i) => [e.id, i])),
-            wire: {v: m.rosterVersion, id: entries.map((e) => e.id), slug: entries.map((e) => e.slug), name: entries.map((e) => e.name), zone: entries.map((e) => e.zone), sex: entries.map((e) => e.sex), home: entries.map((e) => e.home ?? "")}
+            wire: {v: m.rosterVersion, id: entries.map((e) => e.id), slug: entries.map((e) => e.slug), name: entries.map((e) => e.name), zone: entries.map((e) => e.zone), sex: entries.map((e) => e.sex), home: entries.map((e) => e.home ?? ""), age: entries.map((e) => e.age ?? null), clock: voyageClock}
         };
         rosters.set(r.v, r);
         for (const v of Array.from(rosters.keys())) if (v < r.v - 1) rosters.delete(v);
@@ -163,6 +164,9 @@ worker.postMessage({type: "horizon", seconds: AHEAD_S});
 // MARK: The snapshot (the page's own read)
 
 let etag = "";
+/** The roster's `clock` (`ark-feed/age.ts`): the voyage's Ark day 0 and an Ark day's length, for the young's ages. */
+let voyageClock: [number, number] | null = null;
+
 async function readVoyage(): Promise<void> {
     counts.voyageReads++;
     try {
@@ -174,6 +178,7 @@ async function readVoyage(): Promise<void> {
         const rawSnap = (raw.snapshot ?? raw) as {world_layout?: Parameters<typeof arkWildIslandFor>[0]};
         const snap = decodeArkSnapshot(rawSnap);
         if (!snap) throw new Error("not a snapshot");
+        voyageClock = feedClock((rawSnap as {voyage?: {started_at?: string | null}}).voyage?.started_at) ?? voyageClock;
         // The island the page draws now: the feed serves only when it is the one the Roblox world is built from.
         const island = arkWildIslandFor(rawSnap.world_layout ?? null, undefined, "");
         worldOk = island === world;

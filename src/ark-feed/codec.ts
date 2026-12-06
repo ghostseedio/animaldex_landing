@@ -5,8 +5,11 @@
  *   {"v":1, "t":<epoch s, 2 decimals>, "w":"v3", "r":<roster version>, "k":0|1, "full":0|1,
  *    "a":[[i, x, y, z, yaw, clip, doing, speed, flags], ...],      rows that changed since `since` (all when full)
  *    "gone":[i, ...],                                               delta only: rows no longer in the frame
- *    "roster":{"v":n, "id":[...], "slug":[...], "name":[...], "zone":[...], "sex":[...], "home":[...]}   only when the asked
- *             one differs; home: "" wild island, else the town's "zoo:<enclosure id>" | "pet" | "farm" | "town" }
+ *    "roster":{"v":n, "id":[...], "slug":[...], "name":[...], "zone":[...], "sex":[...], "home":[...], "age":[...],
+ *              "clock":[t0, daySeconds]}   only when the asked one differs; home: "" wild island, else the town's
+ *             "zoo:<enclosure id>" | "pet" | "farm" | "town"; age: [born Ark day, grow days, birth scale] for an animal
+ *             born aboard, null for one that came aboard grown (`ark-feed/age.ts`); clock: the voyage's Ark day 0 in
+ *             epoch seconds and an Ark day's length, so ageDays = (t - t0) / daySeconds - born at any frame's `t` }
  *
  * - `i` is the animal's index in the roster (the roster's arrays are parallel); a new roster version renumbers.
  * - x, y, z: decimetres in the web island frame (x east, y up, z south, island centre at 0); yaw: centiradians, 0 = +z.
@@ -52,7 +55,7 @@ export type FeedRow = {
 };
 
 /** `home`: "" on the wild island; a town animal's "zoo:<enclosure id>" | "pet" | "farm" | "town" (protected on Roblox). */
-export type FeedRoster = {v: number; id: string[]; slug: string[]; name: string[]; zone: string[]; sex: (string | null)[]; home: string[]};
+export type FeedRoster = {v: number; id: string[]; slug: string[]; name: string[]; zone: string[]; sex: (string | null)[]; home: string[]; age: ([number, number, number] | null)[]; clock: [number, number] | null};
 
 const clipIndex = new Map<string, number>(FEED_CLIPS.map((c, i) => [c, i]));
 const doingIndex = new Map<string, number>(FEED_DOINGS.map((d, i) => [d, i]));

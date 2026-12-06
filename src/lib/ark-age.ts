@@ -123,6 +123,19 @@ export function chosenParent(id: string, parents: string[] | null | undefined): 
     return aboard[hash32(id, "parent") % aboard.length];
 }
 
+/** A born animal's growth plan: Ark days from birth to full size, and its size at birth (times the adult's). */
+export function growPlan(plan: string | null | undefined, care: ArkCare): {growDays: number; birthScale: number} {
+    const p = plan ?? "";
+    return {growDays: care.independentDays ? Math.max(care.independentDays * 2, 10) : PLAN_GROW_DAYS[p] ?? 200, birthScale: PLAN_BIRTH_SCALE[p] ?? 0.3};
+}
+
+/** Growth (0 newborn … 1 grown) and drawn scale at `ageDays` on a plan (`growPlan`): ageOf's own curve. */
+export function growthAt(ageDays: number, plan: {growDays: number; birthScale: number}): {growth: number; scale: number} {
+    const f = clamp01(ageDays / plan.growDays);
+    const growth = f >= 1 ? 1 : 1 - (1 - f) ** 2;
+    return {growth, scale: f >= 1 ? 1 : plan.birthScale + (1 - plan.birthScale) * growth};
+}
+
 export function ageOf(animal: ArkAgeInput, arkDay: number, plan: string | null | undefined, care: ArkCare): ArkAge {
     const p = plan ?? "";
     const ways = care.ways ?? null;
@@ -141,14 +154,13 @@ export function ageOf(animal: ArkAgeInput, arkDay: number, plan: string | null |
     if (animal.origin !== "born" || animal.born_ark_day == null) return adult(old ? "old" : "adult", null);
 
     const ageDays = Math.max(0, arkDay - animal.born_ark_day);
-    const growDays = care.independentDays ? Math.max(care.independentDays * 2, 10) : PLAN_GROW_DAYS[p] ?? 200;
+    const gp = growPlan(p, care);
+    const growDays = gp.growDays;
     const independent = care.independentDays ?? growDays * 0.5;
     const f = clamp01(ageDays / growDays);
     if (f >= 1) return adult(old ? "old" : "adult", ageDays);
 
-    const growth = 1 - (1 - f) ** 2;
-    const birth = PLAN_BIRTH_SCALE[p] ?? 0.3;
-    const scale = birth + (1 - birth) * growth;
+    const {growth, scale} = growthAt(ageDays, gp);
     const dependent = ageDays < independent;
     const parentId = chosenParent(animal.id, animal.parents);
     let follow: ArkAge["follow"] = null;

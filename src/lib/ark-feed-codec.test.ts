@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {feedAge, feedClock} from "@/ark-feed/age";
+import {growPlan, growthAt, speciesCare} from "@/lib/ark-age";
 import {encodeRow, feedBody, FEED_CLIPS, FEED_DOINGS, foldYaw, steadyRow, type FeedFrame} from "@/ark-feed/codec";
 import {CLIPS} from "@/ark-control/protocol";
 
@@ -24,7 +26,7 @@ test("a row is whole decimetres, centiradians and indices", () => {
 test("a delta carries changed rows and gone indices; a roster change forces a full frame", () => {
     const a: FeedFrame = {t: 100, rows: new Map([[0, "[0,1,1,1,0,17,3,0,0]"], [1, "[1,5,5,5,0,0,4,10,1]"], [2, "[2,9,9,9,0,17,3,0,0]"]])};
     const b: FeedFrame = {t: 101, rows: new Map([[0, "[0,1,1,1,0,17,3,0,0]"], [1, "[1,6,5,5,0,0,4,10,1]"]])};
-    const roster = {v: 3, id: ["x", "y", "z"], slug: ["a", "b", "c"], name: ["", "", ""], zone: ["", "", ""], sex: [null, null, null], home: ["", "", "zoo:aviaries-1"]};
+    const roster = {v: 3, id: ["x", "y", "z"], slug: ["a", "b", "c"], name: ["", "", ""], zone: ["", "", ""], sex: [null, null, null], home: ["", "", "zoo:aviaries-1"], age: [null, [40.5, 140, 0.35], null], clock: [1762638321, 3312.329] as [number, number]};
     const delta = JSON.parse(feedBody({world: "v3", roster: 3, kills: false}, b, a, roster, 3));
     assert.equal(delta.full, 0);
     assert.deepEqual(delta.a, [[1, 6, 5, 5, 0, 0, 4, 10, 1]]);
@@ -50,4 +52,27 @@ test("a still animal keeps its text; a moving or re-clipped one does not", () =>
     assert.equal(steadyRow(prev, "[4,104,10,200,50,17,3,0,0]"), "[4,104,10,200,50,17,3,0,0]");
     assert.equal(steadyRow(prev, "[4,100,10,200,50,18,3,0,0]"), "[4,100,10,200,50,18,3,0,0]");
     assert.equal(steadyRow("[4,0,0,0,313,17,3,0,0]", "[4,0,0,0,-313,17,3,0,0]"), "[4,0,0,0,313,17,3,0,0]");
+});
+
+test("the roster's age column: born animals only, and the reader's growth matches the web's own curve", () => {
+    assert.equal(feedAge({origin: "arrived", born_ark_day: 77.077, model_slug: "platypus"}, "mammal"), null);
+    assert.equal(feedAge({origin: "born", born_ark_day: null, model_slug: "red-fox"}, "mammal"), null);
+    const a = feedAge({origin: "born", born_ark_day: 120.12345, model_slug: "red-fox"}, "mammal");
+    assert.ok(a);
+    const [born, growDays, birthScale] = a!;
+    assert.equal(born, 120.123);
+    const plan = growPlan("mammal", speciesCare("red-fox", "mammal"));
+    assert.equal(growDays, Math.round(plan.growDays * 100) / 100);
+    assert.equal(birthScale, plan.birthScale);
+    // what the reader does: ageDays from the clock, then growthAt's curve (Roblox ArkSync.growthOf mirrors it)
+    const clock = feedClock("2026-11-08T21:45:21Z")!;
+    assert.equal(clock[0], Date.parse("2026-11-08T21:45:21Z") / 1000);
+    assert.ok(Math.abs(clock[1] - (86400 * 14) / 365) < 1e-3);
+    const t = clock[0] + (born + growDays / 2) * clock[1];
+    const ageDays = (t - clock[0]) / clock[1] - born;
+    const g = growthAt(ageDays, plan);
+    assert.ok(Math.abs(g.growth - 0.75) < 1e-6, "half the grow days: 1 - 0.5^2");
+    assert.ok(Math.abs(g.scale - (plan.birthScale + (1 - plan.birthScale) * 0.75)) < 1e-6);
+    assert.deepEqual(growthAt(growDays * 2, plan), {growth: 1, scale: 1});
+    assert.deepEqual(growthAt(0, plan), {growth: 0, scale: plan.birthScale});
 });

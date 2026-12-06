@@ -73,6 +73,12 @@ Header `X-Ark-Feed-Key: <key>` (one of `ARK_FEED_KEYS`; else 404). nginx proxies
 - `island` (optional): only that island's rows (by the roster's `home`: `""` wild, else town); the body then says
   `"i":"wild"|"town"`, and its `full` frame and `gone` speak only of that island. The roster is always whole (indices
   are the same for every island). Absent: every island. Roblox asks only for the islands its players are on.
+- `age` (per roster entry; coordinator 12-06): `[born Ark day, grow days, birth scale]` for an animal born aboard, null for
+  one that came aboard grown; `clock`: `[t0, daySeconds]`, the voyage's Ark day 0 (epoch s) and an Ark day's length
+  (~3,314 s). A reader's age at a frame's `t`: `ageDays = (t - t0) / daySeconds - born`; growth `1 - (1 - f)^2` with
+  `f = clamp(ageDays / growDays)`, drawn scale `birth + (1 - birth) * growth` (the web's `ark-age.ts` ageOf, via
+  `growPlan` / `growthAt`). Nothing per frame: an Ark day is ~55 minutes, so ages are worked out, never sent.
+  12-06: 1,199 of 2,464 born aboard, 655 still growing; the column is ~23 KB raw (~2.4 KB gzip) once per roster version.
 - `t`: the frame's moment (epoch seconds, whole); pass it back as `since` for a delta (rows changed since that frame, and
   `gone`). Frames are held 20 s; an older or unknown `since` gets a full frame (`full: 1`).
 - `r`: the roster version. `roster` comes only when the asked `roster` is not current; a new version renumbers `i`, so its

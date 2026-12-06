@@ -15,6 +15,7 @@
  */
 
 import type {ArkAnimal} from "@/ark-scene/types";
+import {feedAge, type FeedAge} from "@/ark-feed/age";
 
 export type FeedWorld = "v2" | "v3";
 
@@ -35,7 +36,7 @@ export type FeedPose = {
 };
 
 /** `home`: absent or null on the wild island; a town animal's "zoo:<enclosure id>" | "pet" | "farm" | "town" (`town.ts`). */
-export type FeedRosterEntry = {id: string; slug: string; name: string; zone: string; sex: string | null; home?: string | null};
+export type FeedRosterEntry = {id: string; slug: string; name: string; zone: string; sex: string | null; home?: string | null; age?: FeedAge | null};
 
 export type FeedPoses = {
     world: FeedWorld;
@@ -87,7 +88,7 @@ export async function loadFeedPoses(world: FeedWorld): Promise<(animals: ArkAnim
         const places = placeAnimals(animals);
         type Profile = ReturnType<typeof behaviourProfile>;
         type SA = import("@/ark-scene/behaviour-schedule").ScheduleAnimal;
-        type Subject = {animal: ArkAnimal; place: NonNullable<ReturnType<typeof places.get>>; length: number; sched: {profile: Profile; animal: SA} | null};
+        type Subject = {animal: ArkAnimal; place: NonNullable<ReturnType<typeof places.get>>; length: number; sched: {profile: Profile; animal: SA} | null; age: FeedAge | null};
         const subjects: Subject[] = [];
         for (const animal of animals) {
             const place = places.get(animal.id);
@@ -104,7 +105,8 @@ export async function loadFeedPoses(world: FeedWorld): Promise<(animals: ArkAnim
                           profile: behaviourProfile(animal.model_slug, plan),
                           animal: sched.withLazyRoost({id: animal.id, zone: animal.zone, home: {x: place.x, y: place.ground, z: place.z}, length: body.display, sea: ZONE_SITES[animal.zone]?.kind === "sea"}, () => scheduleRoost(place, animal.zone))
                       }
-                    : null
+                    : null,
+                age: feedAge(animal, plan)
             });
         }
         // The scene's wiring: groups, spaced homes, threats, recipes.
@@ -177,7 +179,7 @@ export async function loadFeedPoses(world: FeedWorld): Promise<(animals: ArkAnim
             l.trip = sched.tripAt(sw, l.subject!.profile, l.subject!.animalAt(t), t, hoursAt, l.subject!.activity, l.trip);
             return l.trip;
         };
-        const roster: FeedRosterEntry[] = subjects.map((s) => ({id: s.animal.id, slug: s.animal.model_slug, name: safeName(s.animal.name), zone: s.animal.zone, sex: s.animal.sex === "m" || s.animal.sex === "f" ? s.animal.sex : null}));
+        const roster: FeedRosterEntry[] = subjects.map((s) => ({id: s.animal.id, slug: s.animal.model_slug, name: safeName(s.animal.name), zone: s.animal.zone, sex: s.animal.sex === "m" || s.animal.sex === "f" ? s.animal.sex : null, age: s.age}));
         const buildMs = Date.now() - started;
 
         return {

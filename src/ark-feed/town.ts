@@ -19,6 +19,7 @@
 
 import type {ArkAnimal} from "@/ark-scene/types";
 import {safeName, type FeedPose, type FeedRosterEntry} from "@/ark-feed/poses";
+import {feedAge, type FeedAge} from "@/ark-feed/age";
 
 /** The roster's home code of a town animal: "zoo:<enclosure id>", "pet", "farm" or "town" (its own wildlife). */
 export function homeCode(area: string | null | undefined, townArea: string | null | undefined, enclosure: string | null | undefined): string {
@@ -75,7 +76,7 @@ export async function loadTownPoses(): Promise<(animals: ArkAnimal[]) => Promise
         type Profile = ReturnType<typeof behaviourProfile>;
         type SA = import("@/ark-scene/behaviour-schedule").ScheduleAnimal;
         type Place = NonNullable<ReturnType<typeof places.get>>;
-        type Subject = {animal: ArkAnimal; place: Place; length: number; height: number; home: string; sched: {profile: Profile; animal: SA} | null};
+        type Subject = {animal: ArkAnimal; place: Place; length: number; height: number; home: string; sched: {profile: Profile; animal: SA} | null; age: FeedAge | null};
         const byId = new Map<string, Subject>();
         const subjects: Subject[] = [];
         const makeSched = (animal: ArkAnimal, place: Place, length: number): Subject["sched"] => {
@@ -115,7 +116,7 @@ export async function loadTownPoses(): Promise<(animals: ArkAnimal[]) => Promise
             const plan = modelBase(animal.model_slug)?.plan ?? null;
             const body = arkBody(animal, plan);
             const tp = isl.townPlace(animal.id);
-            const s: Subject = {animal, place, length: body.display, height: Math.max(body.display * 0.3, 0.05), home: homeCode(animal.area, tp?.area, tp?.enclosure?.id ?? (tp?.area === "zoo" ? tp.place : null)), sched: null};
+            const s: Subject = {animal, place, length: body.display, height: Math.max(body.display * 0.3, 0.05), home: homeCode(animal.area, tp?.area, tp?.enclosure?.id ?? (tp?.area === "zoo" ? tp.place : null)), sched: null, age: feedAge(animal, plan)};
             s.sched = makeSched(animal, place, body.display);
             subjects.push(s);
             byId.set(animal.id, s);
@@ -213,7 +214,7 @@ export async function loadTownPoses(): Promise<(animals: ArkAnimal[]) => Promise
             l.trip = trip = sched.tripAt(sw, own.profile, who, t, hoursAt, l.s.animal.activity, previous);
             return trip;
         };
-        const roster: FeedRosterEntry[] = subjects.map((s) => ({id: s.animal.id, slug: s.animal.model_slug, name: safeName(s.animal.name), zone: s.animal.zone, sex: s.animal.sex === "m" || s.animal.sex === "f" ? s.animal.sex : null, home: s.home}));
+        const roster: FeedRosterEntry[] = subjects.map((s) => ({id: s.animal.id, slug: s.animal.model_slug, name: safeName(s.animal.name), zone: s.animal.zone, sex: s.animal.sex === "m" || s.animal.sex === "f" ? s.animal.sex : null, home: s.home, age: s.age}));
 
         const poseOne = (l: (typeof live)[number], t: number): FeedPose | null => {
             const s = l.s;
