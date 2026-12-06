@@ -6,6 +6,8 @@
  *   counts, no ids.
  * - `GET /stats`: only with `Authorization: Bearer <ARK_CONTROL_STATS_TOKEN>` (else 404): CPU, memory, sockets, the
  *   rooms' counters, the tick's lateness, the byte meter. Never a user id, a pose or a ticket.
+ * - `GET /v1/steered`: only with the stats token (else 404), not routed by nginx: every room's steered animals' poses for the
+ *   Roblox feed (`feed.mts`, ROBLOX-SYNC). Animal ids and poses only.
  * - `GET /dev/ticket?user=&animal=` (and `slug`, `zone`, `island`, `area`, `enclosure`): development only (the memory store mints a ticket).
  *
  * The upgrade (`/v1/live?island=wild|town`): a URL that carries a ticket is refused 400 (the ticket comes in the control
@@ -382,6 +384,17 @@ export class ControlApp {
         if (req.method !== "GET") return this.json(res, 405, {ok: false});
         if (url.pathname === "/health") return this.json(res, 200, this.health());
         if (url.pathname === "/stats") return this.authorised(req) ? this.json(res, 200, this.stats()) : this.json(res, 404, {ok: false});
+        // ROBLOX-SYNC: the steered animals' poses for the Roblox feed (`ark-control/feed.mts`, on this host). Behind the stats
+        // token like /stats (nginx routes neither): animal ids and poses only, never a user, a session or a label.
+        if (url.pathname === "/v1/steered") {
+            if (!this.authorised(req)) return this.json(res, 404, {ok: false});
+            const now = Date.now();
+            const rooms: Record<string, unknown> = {};
+            this.o.rooms.forEach((room, island) => {
+                rooms[island] = room.steeredPoses(now);
+            });
+            return this.json(res, 200, {ok: true, at: now, rooms});
+        }
         if (url.pathname === "/dev/ticket" && this.o.dev) {
             this.devTicket(url, res).catch(() => this.json(res, 500, {ok: false}));
             return;

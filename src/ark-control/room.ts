@@ -1832,6 +1832,20 @@ export class Room {
     }
 
     /** The clip watchers see: a strike or plunge only just after an outcome for that animal's act. */
+    /**
+     * ROBLOX-SYNC (`ark-feed`): every steered animal's pose now, as watchers are shown it (the shown clip), for the Roblox
+     * feed to lay over the schedule's pose of the same animal. Animal ids and poses only: no user, session, label or ticket.
+     */
+    steeredPoses(now: number): Array<{animalId: string; x: number; y: number; z: number; yaw: number; mode: Mode; clip: Clip; speed: number; at: number}> {
+        const out: Array<{animalId: string; x: number; y: number; z: number; yaw: number; mode: Mode; clip: Clip; speed: number; at: number}> = [];
+        for (const s of Array.from(this.sessions.values())) {
+            const p = s.motion.last;
+            const sig = signals(s.meters, now / 1000);
+            out.push({animalId: s.animalId, x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying, p.mode), speed: p.speed, at: p.received});
+        }
+        return out;
+    }
+
     private shownClip(s: Session, clip: Clip, now: number, lying: boolean, mode: Mode): Clip {
         // (PC-FEEL: worn out in the water, resting where it floats, never lying down: `restClip`.)
         if (lying) return restClip(mode);

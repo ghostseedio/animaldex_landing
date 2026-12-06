@@ -2,6 +2,7 @@
 # nginx routes for the Ark's live server (`animaldex-ark-control` on 127.0.0.1:8787; docs/ark/live-server.md):
 #   /live/v1/live   the WebSocket (Upgrade map, HTTP/1.1, X-Real-IP, a 300 s read timeout, no buffering)
 #   /live/health    its public health (no user data); /stats stays local (127.0.0.1:8787/stats, behind its token)
+#   /live/v1/feed, /live/v1/feed/kill   the Roblox feed (`animaldex-ark-feed` on 127.0.0.1:8789, ROBLOX-SYNC; its own key)
 # Per-address limits (connections and upgrade rate) are written ONLY when nginx already restores the visitor's address
 # from Cloudflare (`real_ip_header CF-Connecting-IP` with `set_real_ip_from` lines): before that every visitor comes from
 # a few Cloudflare edges, and a per-address limit would lock real people out.
@@ -118,6 +119,24 @@ location = /live/health {
     proxy_http_version 1.1;
     proxy_set_header Connection "";
     proxy_read_timeout 10s;
+    add_header Cache-Control "no-store" always;
+}
+# ROBLOX-SYNC: the Roblox feed (scripts/deploy-ark-feed.sh; docs/ark/roblox-feed.md). Its key is checked by the feed itself;
+# without the feed container this answers 502 and Roblox keeps its own NPCs.
+location = /live/v1/feed {
+    proxy_pass http://127.0.0.1:8789/v1/feed;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_read_timeout 10s;
+    client_max_body_size 4k;
+    add_header Cache-Control "no-store" always;
+}
+location = /live/v1/feed/kill {
+    proxy_pass http://127.0.0.1:8789/v1/feed/kill;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_read_timeout 20s;
+    client_max_body_size 4k;
     add_header Cache-Control "no-store" always;
 }
 EOF

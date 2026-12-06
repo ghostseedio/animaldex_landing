@@ -41,6 +41,32 @@ const result = await build({
     logLevel: "info"
 });
 
+// ROBLOX-SYNC: the Roblox feed (`feed.mts`, its own container from the same image) and its schedule worker. They carry the
+// page's schedule code (src/ark-feed → src/ark-scene), so they are bundled apart from the live server: ark-control's
+// bundle, BUILD and restarts are unchanged by them.
+const feed = await build({
+    entryPoints: {feed: join(here, "feed.mts"), "feed-worker": join(here, "feed-worker.mts")},
+    outdir: join(here, "dist"),
+    outExtension: {".js": ".mjs"},
+    bundle: true,
+    platform: "node",
+    target: "node22",
+    format: "esm",
+    tsconfig: join(root, "tsconfig.json"),
+    loader: {".json": "json"},
+    define: {__ARK_CONTROL_STAMP__: JSON.stringify(stamp())},
+    banner: {js: "import {createRequire as __cr} from 'node:module'; const require = __cr(import.meta.url);"},
+    minify: false,
+    sourcemap: true,
+    metafile: true,
+    logLevel: "info"
+});
+const feedWrong = Object.keys(feed.metafile.inputs).filter((path) => /node_modules\/(react|react-dom|next)\//.test(path));
+if (feedWrong.length) {
+    console.error(`ark-feed bundle pulls in web modules:\n${feedWrong.slice(0, 20).join("\n")}`);
+    process.exit(1);
+}
+
 // Fail the build if the web app slipped into the server (React, Next). three.js comes in today through the room core's
 // terrain (src/ark-control/terrain.ts → ark-scene/props/home-layout → decor → islands/wild's barrel → its renderer): it is
 // imported but never drawn with, and Node runs it; the build says so rather than hiding it.
