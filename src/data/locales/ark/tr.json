@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Bu kişinin Ark Puanı, gemiye çıkmasına yardım ettiği türler iyi durumdayken artar.",
             "lives": {
                 "alive": "Ark'ta yaşıyor",
-                "aliveDay": "Ark'ta yaşıyor · {n}. gün",
+                "aliveAge": "Ark'ta yaşıyor · {age}",
+                "ageOld": "yaş: {age}",
+                "aliveShort": "Yaşıyor · {age}",
+                "goneShort": "Artık yok",
+                "notAboardShort": "Gemide değil",
                 "recovering": "İyileşiyor",
+                "recoveringBack": "İyileşiyor · {when} dönüyor",
                 "notAboard": "Ark'ta değil",
                 "gone": "Artık yok · {ago}",
                 "goneEaten": "Artık yok · yendi, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Başka birini yakala",
                 "recatchNoLocation": "Başkasını yakalamak {name} adlı hayvanı geri getiremez: fotoğrafının konumu yok.",
                 "recatchHint": "Başka bir günde, en az 50 m uzakta bir {kind} yakala, {name} geri gelir.",
+                "reasonNotRevivable": "{name} bu kartla geri dönemez.",
+                "reasonHeartsOff": "Hayvanları geri getirme şu an duraklatıldı.",
                 "reviveTitle": "{name} geri getirilsin mi?",
                 "reviveBody": "{name} 1 kalple adasına geri döner. {cost} Kredi tutar.",
                 "reviveBodyFree": "{name} 1 kalple adasına geri döner.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} adlı hayvanı geri getirmek için {cost} Krediye ihtiyacın var.",
                 "reviveFailed": "Olmadı. Birazdan tekrar dene.",
                 "reviveNotRevivable": "{name} kalple geri getirilemez.",
+                "getCredits": "Kredi al",
                 "fromArk": "Ark'tan",
-                "lastMessage": "Son mesaj"
+                "lastMessage": "Son mesaj",
+                "statChip": "{stat} +{n} kartında",
+                "statDominance": "Baskınlık",
+                "statSpeed": "Hız",
+                "statSize": "Boyut",
+                "statIntelligence": "Zekâ"
             }
         }
     },

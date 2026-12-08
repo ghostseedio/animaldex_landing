@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "تزداد نتيجة هذا الشخص في Ark عندما تكون الأنواع التي ساعد في إحضارها إلى المتن بخير.",
             "lives": {
                 "alive": "حي في Ark",
-                "aliveDay": "حي في Ark · اليوم {n}",
+                "aliveAge": "حي في Ark · {age}",
+                "ageOld": "العمر: {age}",
+                "aliveShort": "حي · {age}",
+                "goneShort": "رحل",
+                "notAboardShort": "ليس على المتن",
                 "recovering": "يتعافى",
+                "recoveringBack": "يتعافى · يعود {when}",
                 "notAboard": "ليس في Ark",
                 "gone": "رحل · {ago}",
                 "goneEaten": "رحل · افتُرس، {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "التقط آخر",
                 "recatchNoLocation": "التقاط آخر لن يعيد {name} للحياة: صورته بلا موقع.",
                 "recatchHint": "التقط {kind} في يوم آخر وعلى بُعد 50 م على الأقل، فيعود {name}.",
+                "reasonNotRevivable": "لا يمكن أن يعود {name} من هذه البطاقة.",
+                "reasonHeartsOff": "إعادة الحيوانات إلى الحياة متوقفة مؤقتًا الآن.",
                 "reviveTitle": "هل تعيد إحياء {name}؟",
                 "reviveBody": "يعود {name} إلى جزيرته بقلب واحد. التكلفة {cost} رصيد.",
                 "reviveBodyFree": "يعود {name} إلى جزيرته بقلب واحد.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "تحتاج إلى {cost} رصيد لإحياء {name}.",
                 "reviveFailed": "لم يتم ذلك. حاول مرة أخرى بعد قليل.",
                 "reviveNotRevivable": "لا يمكن إحياء {name} بقلب.",
+                "getCredits": "احصل على رصيد",
                 "fromArk": "من Ark",
-                "lastMessage": "آخر رسالة"
+                "lastMessage": "آخر رسالة",
+                "statChip": "{stat} +{n} على بطاقتك",
+                "statDominance": "الهيمنة",
+                "statSpeed": "السرعة",
+                "statSize": "الحجم",
+                "statIntelligence": "الذكاء"
             }
         }
     },

@@ -1110,7 +1110,7 @@ function AskConversation({
                             animalMessageId: message.id,
                             createdAt: message.createdAt,
                             // 3.4 C5: its real Ark life, shown with "From the Ark" and the stat chip.
-                            ...(message.arkKind ? {arkMessage: {kind: message.arkKind, ...(message.statLine ? {stat: message.statLine} : {})}} : {})
+                            ...(message.arkKind ? {arkMessage: {kind: message.arkKind}} : {})
                         })
                     );
                     return merged.merged.length > 0 ? merged.messages : current;
@@ -3102,7 +3102,7 @@ function AskConversation({
                                         {message.role === "assistant" && message.arkMessage ? (
                                             // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
                                             // "From the Ark" (Ark Lite on the animal) and the stat chip.
-                                            <ArkMessageLabel kind={message.arkMessage.kind} stat={message.arkMessage.stat ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} />
+                                            <ArkMessageLabel kind={message.arkMessage.kind} messageId={message.animalMessageId ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} locale={locale} />
                                         ) : null}
                                         <AnimalMessageRow
                                             message={message}
@@ -3324,14 +3324,14 @@ function AskConversation({
                                     // Nothing in the middle at the tab's root (the owner, 2026-11-06, after the Claude app): the
                                     // name and the switch live in the composer's pill, with the AI tag.
                                     <span className="flex-1" />                                ) : (
-                                    <span className={`min-w-0 truncate text-[15px] font-semibold leading-5 text-white ${arkLife ? "shrink-0 max-w-[45%]" : ""}`}>
+                                    <span className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white">
                                         {messenger ? speakerName : animalName ?? labels.title}
                                     </span>
                                 )}
                                 {/* SPEC 3.1: the AI tag, always visible in the chat's header. */}
                                 <AiTag label={labels.aiTagLabel} linksToSafety />
                                 {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). */}
-                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" fluid /> : null}
+                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact /> : null}
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>

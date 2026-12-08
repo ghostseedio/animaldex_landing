@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Skóre Ark tejto osoby rastie, keď sa darí druhom, ktoré sa vďaka nej dostali na palubu.",
             "lives": {
                 "alive": "Žije v Ark",
-                "aliveDay": "Žije v Ark · deň {n}",
+                "aliveAge": "Žije v Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Žije · {age}",
+                "goneShort": "Už nie je",
+                "notAboardShort": "Nie na palube",
                 "recovering": "Zotavuje sa",
+                "recoveringBack": "Zotavuje sa · vráti sa {when}",
                 "notAboard": "Nie je v Ark",
                 "gone": "Už nie je · {ago}",
                 "goneEaten": "Už nie je · zožraté, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Chytiť ďalšie",
                 "recatchNoLocation": "Chytením ďalšieho sa {name} nevráti: jeho fotka nemá polohu.",
                 "recatchHint": "Chyťte zviera druhu {kind} v iný deň, aspoň 50 m ďaleko, a {name} sa vráti.",
+                "reasonNotRevivable": "{name} sa z tejto karty nemôže vrátiť.",
+                "reasonHeartsOff": "Vracanie zvierat je teraz pozastavené.",
                 "reviveTitle": "Oživiť zviera {name}?",
                 "reviveBody": "{name} sa vráti na svoj ostrov s 1 srdcom. Stojí to {cost} kreditov.",
                 "reviveBodyFree": "{name} sa vráti na svoj ostrov s 1 srdcom.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Na oživenie zvieraťa {name} potrebujete {cost} kreditov.",
                 "reviveFailed": "Nepodarilo sa to. Skúste to o chvíľu znova.",
                 "reviveNotRevivable": "Zviera {name} sa nedá oživiť srdcom.",
+                "getCredits": "Získať kredity",
                 "fromArk": "Z Ark",
-                "lastMessage": "Posledná správa"
+                "lastMessage": "Posledná správa",
+                "statChip": "{stat} +{n} na vašej karte",
+                "statDominance": "Dominancia",
+                "statSpeed": "Rýchlosť",
+                "statSize": "Veľkosť",
+                "statIntelligence": "Inteligencia"
             }
         }
     },

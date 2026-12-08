@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "ציון Ark של האדם הזה עולה כשהמינים שעזר להעלות לסיפון מסתדרים טוב.",
             "lives": {
                 "alive": "חי ב-Ark",
-                "aliveDay": "חי ב-Ark · יום {n}",
+                "aliveAge": "חי ב-Ark · {age}",
+                "ageOld": "גיל: {age}",
+                "aliveShort": "חי · {age}",
+                "goneShort": "איננו",
+                "notAboardShort": "לא על הסיפון",
                 "recovering": "מחלים",
+                "recoveringBack": "מחלים · חוזר {when}",
                 "notAboard": "לא ב-Ark",
                 "gone": "איננו · {ago}",
                 "goneEaten": "איננו · נטרף, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "לתפוס עוד אחד",
                 "recatchNoLocation": "תפיסת עוד אחד לא תחזיר את {name}: לתמונה שלו אין מיקום.",
                 "recatchHint": "תפסו {kind} ביום אחר, במרחק של 50 מטר לפחות, ו-{name} יחזור.",
+                "reasonNotRevivable": "{name} לא יכול לחזור מהקלף הזה.",
+                "reasonHeartsOff": "החזרת חיות מושהית כרגע.",
                 "reviveTitle": "להחזיר את {name} לחיים?",
                 "reviveBody": "{name} חוזר לאי שלו עם לב אחד. זה עולה {cost} קרדיטים.",
                 "reviveBodyFree": "{name} חוזר לאי שלו עם לב אחד.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "צריך {cost} קרדיטים כדי להחזיר את {name} לחיים.",
                 "reviveFailed": "זה לא הצליח. נסו שוב בעוד רגע.",
                 "reviveNotRevivable": "אי אפשר להחזיר את {name} לחיים עם לב.",
+                "getCredits": "קבלת קרדיטים",
                 "fromArk": "מ-Ark",
-                "lastMessage": "ההודעה האחרונה"
+                "lastMessage": "ההודעה האחרונה",
+                "statChip": "{stat} +{n} בקלף שלך",
+                "statDominance": "שליטה",
+                "statSpeed": "מהירות",
+                "statSize": "גודל",
+                "statIntelligence": "תבונה"
             }
         }
     },

@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "তাঁরা যে প্রজাতিগুলোকে জাহাজে আনতে সাহায্য করেছেন সেগুলো ভালো থাকলে তাঁদের Ark স্কোর বাড়ে।",
             "lives": {
                 "alive": "Ark-এ বেঁচে আছে",
-                "aliveDay": "Ark-এ বেঁচে আছে · দিন {n}",
+                "aliveAge": "Ark-এ বেঁচে আছে · {age}",
+                "ageOld": "বয়স {age}",
+                "aliveShort": "বেঁচে আছে · {age}",
+                "goneShort": "আর নেই",
+                "notAboardShort": "জাহাজে নেই",
                 "recovering": "সেরে উঠছে",
+                "recoveringBack": "সেরে উঠছে · ফিরবে {when}",
                 "notAboard": "Ark-এ নেই",
                 "gone": "আর নেই · {ago}",
                 "goneEaten": "আর নেই · শিকার হয়েছে, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "আরেকটি ধরুন",
                 "recatchNoLocation": "আরেকটি ধরলে {name} ফিরবে না: এর ছবিতে লোকেশন নেই।",
                 "recatchHint": "অন্য দিনে, অন্তত ৫০ মিটার দূরে একটি {kind} ধরুন, তাহলে {name} ফিরে আসবে।",
+                "reasonNotRevivable": "এই কার্ড দিয়ে {name} আর ফিরে আসতে পারবে না।",
+                "reasonHeartsOff": "প্রাণীদের ফিরিয়ে আনা এখন সাময়িকভাবে বন্ধ আছে।",
                 "reviveTitle": "{name}-কে ফিরিয়ে আনবেন?",
                 "reviveBody": "{name} ১টি হৃদয় নিয়ে তার দ্বীপে ফিরে আসে। এতে {cost} ক্রেডিট লাগে।",
                 "reviveBodyFree": "{name} ১টি হৃদয় নিয়ে তার দ্বীপে ফিরে আসে।",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name}-কে ফিরিয়ে আনতে আপনার {cost} ক্রেডিট লাগবে।",
                 "reviveFailed": "এটা হয়নি। একটু পরে আবার চেষ্টা করুন।",
                 "reviveNotRevivable": "{name}-কে হৃদয় দিয়ে ফিরিয়ে আনা যাবে না।",
+                "getCredits": "ক্রেডিট নিন",
                 "fromArk": "Ark থেকে",
-                "lastMessage": "শেষ বার্তা"
+                "lastMessage": "শেষ বার্তা",
+                "statChip": "আপনার কার্ডে {stat} +{n}",
+                "statDominance": "আধিপত্য",
+                "statSpeed": "গতি",
+                "statSize": "আকার",
+                "statIntelligence": "বুদ্ধি"
             }
         }
     },

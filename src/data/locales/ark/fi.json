@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Hänen Ark pisteensä nousevat, kun lajeilla, jotka hän auttoi kyytiin, menee hyvin.",
             "lives": {
                 "alive": "Elää Arkissa",
-                "aliveDay": "Elää Arkissa · päivä {n}",
+                "aliveAge": "Elää Arkissa · {age}",
+                "ageOld": "{age} vanha",
+                "aliveShort": "Elää · {age}",
+                "goneShort": "Poissa",
+                "notAboardShort": "Ei kyydissä",
                 "recovering": "Toipuu",
+                "recoveringBack": "Toipuu · palaa {when}",
                 "notAboard": "Ei Arkissa",
                 "gone": "Poissa · {ago}",
                 "goneEaten": "Poissa · tuli syödyksi, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Nappaa toinen",
                 "recatchNoLocation": "Toisen nappaaminen ei palauta eläintä {name}: sen kuvassa ei ole sijaintia.",
                 "recatchHint": "Nappaa {kind} eri päivänä, vähintään 50 m päästä, niin {name} palaa.",
+                "reasonNotRevivable": "{name} ei pääse takaisin tällä kortilla.",
+                "reasonHeartsOff": "Eläinten palauttaminen on tauolla juuri nyt.",
                 "reviveTitle": "Herätetäänkö {name} henkiin?",
                 "reviveBody": "{name} palaa saarelleen 1 sydämellä. Se maksaa {cost} krediittiä.",
                 "reviveBodyFree": "{name} palaa saarelleen 1 sydämellä.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Tarvitset {cost} krediittiä, jotta {name} voidaan herättää henkiin.",
                 "reviveFailed": "Se ei onnistunut. Yritä hetken päästä uudelleen.",
                 "reviveNotRevivable": "Eläintä {name} ei voi herättää henkiin sydämellä.",
+                "getCredits": "Hanki krediittejä",
                 "fromArk": "Arkista",
-                "lastMessage": "Viimeisin viesti"
+                "lastMessage": "Viimeisin viesti",
+                "statChip": "{stat} +{n} kortillasi",
+                "statDominance": "Dominanssi",
+                "statSpeed": "Nopeus",
+                "statSize": "Koko",
+                "statIntelligence": "Älykkyys"
             }
         }
     },

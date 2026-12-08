@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Wynik Ark tej osoby rośnie, gdy dobrze mają się gatunki, które dzięki niej trafiły na pokład.",
             "lives": {
                 "alive": "Żyje w Ark",
-                "aliveDay": "Żyje w Ark · dzień {n}",
+                "aliveAge": "Żyje w Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Żyje · {age}",
+                "goneShort": "Odeszło",
+                "notAboardShort": "Nie na pokładzie",
                 "recovering": "Dochodzi do siebie",
+                "recoveringBack": "Dochodzi do siebie · wraca {when}",
                 "notAboard": "Poza Ark",
                 "gone": "Odeszło · {ago}",
                 "goneEaten": "Odeszło · zjedzone, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Złap kolejne",
                 "recatchNoLocation": "Złapanie kolejnego nie przywróci zwierzęcia {name}: jego zdjęcie nie ma lokalizacji.",
                 "recatchHint": "Złap zwierzę gatunku {kind} innego dnia, co najmniej 50 m dalej, a {name} wróci.",
+                "reasonNotRevivable": "{name} nie może wrócić z tej karty.",
+                "reasonHeartsOff": "Przywracanie zwierząt jest teraz wstrzymane.",
                 "reviveTitle": "Przywrócić zwierzę {name}?",
                 "reviveBody": "{name} wraca na swoją wyspę z 1 sercem. To kosztuje {cost} kredytów.",
                 "reviveBodyFree": "{name} wraca na swoją wyspę z 1 sercem.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Potrzebujesz {cost} kredytów, aby przywrócić zwierzę {name}.",
                 "reviveFailed": "Nie udało się. Spróbuj ponownie za chwilę.",
                 "reviveNotRevivable": "Zwierzęcia {name} nie można przywrócić sercem.",
+                "getCredits": "Zdobądź kredyty",
                 "fromArk": "Z Ark",
-                "lastMessage": "Ostatnia wiadomość"
+                "lastMessage": "Ostatnia wiadomość",
+                "statChip": "{stat} +{n} na twojej karcie",
+                "statDominance": "Dominacja",
+                "statSpeed": "Szybkość",
+                "statSize": "Rozmiar",
+                "statIntelligence": "Inteligencja"
             }
         }
     },

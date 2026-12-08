@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Alama za Ark za mtu huyu huongezeka pale aina za wanyama alizosaidia kuingia ndani zinapofanya vizuri.",
             "lives": {
                 "alive": "Yu hai ndani ya Ark",
-                "aliveDay": "Yu hai ndani ya Ark · siku ya {n}",
+                "aliveAge": "Yu hai ndani ya Ark · {age}",
+                "ageOld": "umri wa {age}",
+                "aliveShort": "Yu hai · {age}",
+                "goneShort": "Hayupo tena",
+                "notAboardShort": "Hayupo ndani",
                 "recovering": "Anapona",
+                "recoveringBack": "Anapona · anarudi {when}",
                 "notAboard": "Hayupo kwenye Ark",
                 "gone": "Hayupo tena · {ago}",
                 "goneEaten": "Hayupo tena · aliliwa, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Kamata mwingine",
                 "recatchNoLocation": "Kumkamata mwingine hakumrudishi {name}: picha yake haina eneo.",
                 "recatchHint": "Kamata {kind} siku nyingine, angalau mita 50 kutoka hapo, naye {name} atarudi.",
+                "reasonNotRevivable": "{name} hawezi kurudi kupitia kadi hii.",
+                "reasonHeartsOff": "Kurudisha wanyama kumesitishwa kwa sasa.",
                 "reviveTitle": "Umrudishe {name}?",
                 "reviveBody": "{name} anarudi kisiwani kwake akiwa na moyo 1. Inagharimu Credits {cost}.",
                 "reviveBodyFree": "{name} anarudi kisiwani kwake akiwa na moyo 1.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Unahitaji Credits {cost} ili kumrudisha {name}.",
                 "reviveFailed": "Haikufaulu. Jaribu tena baada ya muda mfupi.",
                 "reviveNotRevivable": "{name} hawezi kurudishwa kwa moyo.",
+                "getCredits": "Pata Credits",
                 "fromArk": "Kutoka Ark",
-                "lastMessage": "Ujumbe wa mwisho"
+                "lastMessage": "Ujumbe wa mwisho",
+                "statChip": "{stat} +{n} kwenye kadi yako",
+                "statDominance": "Utawala",
+                "statSpeed": "Kasi",
+                "statSize": "Ukubwa",
+                "statIntelligence": "Akili"
             }
         }
     },

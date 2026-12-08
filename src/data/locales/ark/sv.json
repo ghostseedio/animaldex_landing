@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Deras Ark poäng ökar när det går bra för de arter de har hjälpt ombord.",
             "lives": {
                 "alive": "Lever i Ark",
-                "aliveDay": "Lever i Ark · dag {n}",
+                "aliveAge": "Lever i Ark · {age}",
+                "ageOld": "{age} gammal",
+                "aliveShort": "Lever · {age}",
+                "goneShort": "Borta",
+                "notAboardShort": "Inte ombord",
                 "recovering": "Återhämtar sig",
+                "recoveringBack": "Återhämtar sig · tillbaka {when}",
                 "notAboard": "Inte i Ark",
                 "gone": "Borta · {ago}",
                 "goneEaten": "Borta · uppäten, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Fånga ett till",
                 "recatchNoLocation": "Att fånga ett till kan inte återuppliva {name}: fotot saknar plats.",
                 "recatchHint": "Fånga ett djur av arten {kind} en annan dag, minst 50 m bort, så kommer {name} tillbaka.",
+                "reasonNotRevivable": "{name} kan inte komma tillbaka från det här kortet.",
+                "reasonHeartsOff": "Att få tillbaka djur är pausat just nu.",
                 "reviveTitle": "Återuppliva {name}?",
                 "reviveBody": "{name} kommer tillbaka till sin ö med 1 hjärta. Det kostar {cost} krediter.",
                 "reviveBodyFree": "{name} kommer tillbaka till sin ö med 1 hjärta.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Du behöver {cost} krediter för att återuppliva {name}.",
                 "reviveFailed": "Det gick inte. Försök igen om en stund.",
                 "reviveNotRevivable": "{name} kan inte återupplivas med ett hjärta.",
+                "getCredits": "Skaffa krediter",
                 "fromArk": "Från Ark",
-                "lastMessage": "Senaste meddelandet"
+                "lastMessage": "Senaste meddelandet",
+                "statChip": "{stat} +{n} på ditt kort",
+                "statDominance": "Dominans",
+                "statSpeed": "Fart",
+                "statSize": "Storlek",
+                "statIntelligence": "Intelligens"
             }
         }
     },

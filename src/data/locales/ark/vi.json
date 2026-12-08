@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Điểm Ark của họ tăng khi những loài họ đã giúp đưa lên tàu sống tốt.",
             "lives": {
                 "alive": "Đang sống trên Ark",
-                "aliveDay": "Đang sống trên Ark · ngày {n}",
+                "aliveAge": "Đang sống trên Ark · {age}",
+                "ageOld": "{age} tuổi",
+                "aliveShort": "Đang sống · {age}",
+                "goneShort": "Đã ra đi",
+                "notAboardShort": "Không có trên tàu",
                 "recovering": "Đang hồi phục",
+                "recoveringBack": "Đang hồi phục · trở lại {when}",
                 "notAboard": "Không có trên Ark",
                 "gone": "Đã ra đi · {ago}",
                 "goneEaten": "Đã ra đi · bị ăn thịt, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Bắt thêm con khác",
                 "recatchNoLocation": "Bắt con khác không thể hồi sinh {name}: ảnh của nó không có vị trí.",
                 "recatchHint": "Bắt một con {kind} vào ngày khác, cách ít nhất 50 m, và {name} sẽ trở lại.",
+                "reasonNotRevivable": "{name} không thể quay lại từ thẻ này.",
+                "reasonHeartsOff": "Việc hồi sinh động vật đang tạm dừng.",
                 "reviveTitle": "Hồi sinh {name}?",
                 "reviveBody": "{name} trở về đảo của nó với 1 trái tim. Tốn {cost} Credits.",
                 "reviveBodyFree": "{name} trở về đảo của nó với 1 trái tim.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Bạn cần {cost} Credits để hồi sinh {name}.",
                 "reviveFailed": "Chưa được. Hãy thử lại sau giây lát.",
                 "reviveNotRevivable": "Không thể hồi sinh {name} bằng trái tim.",
+                "getCredits": "Nhận Credits",
                 "fromArk": "Từ Ark",
-                "lastMessage": "Tin nhắn cuối"
+                "lastMessage": "Tin nhắn cuối",
+                "statChip": "{stat} +{n} trên thẻ của bạn",
+                "statDominance": "Thống trị",
+                "statSpeed": "Tốc độ",
+                "statSize": "Kích thước",
+                "statIntelligence": "Trí thông minh"
             }
         }
     },

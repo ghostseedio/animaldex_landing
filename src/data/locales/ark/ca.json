@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "La puntuació Ark d'aquesta persona creix quan van bé les espècies que ha ajudat a portar a bord.",
             "lives": {
                 "alive": "Viu a l'Ark",
-                "aliveDay": "Viu a l'Ark · dia {n}",
+                "aliveAge": "Viu a l'Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Viu · {age}",
+                "goneShort": "Ja no hi és",
+                "notAboardShort": "No és a bord",
                 "recovering": "Es recupera",
+                "recoveringBack": "Es recupera · torna {when}",
                 "notAboard": "No és a l'Ark",
                 "gone": "Ja no hi és · {ago}",
                 "goneEaten": "Ja no hi és · devorat, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Captura'n un altre",
                 "recatchNoLocation": "Capturar-ne un altre no pot fer tornar {name}: la seva foto no té ubicació.",
                 "recatchHint": "Captura un altre de la seva espècie ({kind}) un altre dia, a almenys 50 m de distància, i {name} tornarà.",
+                "reasonNotRevivable": "{name} no pot tornar des d'aquesta carta.",
+                "reasonHeartsOff": "Fer tornar els animals està en pausa ara mateix.",
                 "reviveTitle": "Vols revifar {name}?",
                 "reviveBody": "{name} torna a la seva illa amb 1 cor. Costa {cost} crèdits.",
                 "reviveBodyFree": "{name} torna a la seva illa amb 1 cor.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Necessites {cost} crèdits per revifar {name}.",
                 "reviveFailed": "No ha funcionat. Torna-ho a provar d'aquí a una estona.",
                 "reviveNotRevivable": "{name} no es pot revifar amb un cor.",
+                "getCredits": "Aconsegueix crèdits",
                 "fromArk": "De l'Ark",
-                "lastMessage": "Últim missatge"
+                "lastMessage": "Últim missatge",
+                "statChip": "{stat} +{n} a la teva carta",
+                "statDominance": "Dominància",
+                "statSpeed": "Velocitat",
+                "statSize": "Mida",
+                "statIntelligence": "Intel·ligència"
             }
         }
     },

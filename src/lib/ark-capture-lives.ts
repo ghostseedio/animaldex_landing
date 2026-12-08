@@ -2,14 +2,22 @@
  * 3.4 Companions (AnimalDex-work/app34-companions/SPEC.md): whether each of the owner's cards' animals is alive in the
  * Ark, and the dead chat's revive. The web's side of the server reads S1 and S2. Pure.
  *
- * - S1 `ark_capture_lives_v1(p_capture_ids uuid[])` (as the reader, own captures only): per capture its animal, a status
- *   (alive | recovering | gone | not_aboard), hearts, Ark day age, the death (when, how, by whom), whether a heart can
- *   revive it and at what price, whether a re-catch can (and why not), and how it came back.
- * - S2 `ark_revive_with_heart_v1(p_capture_id uuid)`: spends 1 heart (5 Credits when there is no spare), revives the
- *   animal, answers the new S1 row. Errors: not_gone, not_yours, not_revivable, insufficient_credits.
+ * Shapes as live on production (AnimalDex migrations 20270119100000–20270119140000, CONTRACT-NOTES.md):
+ * - S1 `ark_capture_lives_v1(p_capture_ids uuid[])`, signed in only (the reader's own captures among the ids, at most
+ *   500): status alive | recovering | gone | not_aboard, hearts / hearts_max, ark_day_age, died_at, death_kind (eaten,
+ *   starved, died_old, deforested, swatted), killer_species_name, revivable_by_heart, revive_heart_cost_credits (5),
+ *   recatch_eligible + recatch_reason_if_not (not_gone | not_revivable | hearts_off | no_location), the latest revive
+ *   (revived_at, revived_by heart | recatch, revived_by_capture_id, revived_by_captured_at), recover_cause + returns_at.
+ * - S2 `ark_revive_with_heart_v1(p_capture_id uuid)`: spends the card's spare heart, else 5 Credits; answers the card's
+ *   new S1 row. Errors (the message is the code): not_authenticated, not_yours, not_gone, not_revivable,
+ *   insufficient_credits.
+ * - C5 `ark_story_meta_v1(p_message_ids uuid[])` (at most 200): per `ark_story` / `ark_farewell` message its animal,
+ *   card, worth and stat_gains [{stat, points}]: one chip per stat, "+1 Speed on your card".
  *
- * The tag (D3): one small glass tag on the card and the chat header: "Alive in the Ark · day N" (+ hearts),
- * "Recovering", "Gone · eaten by a Lion, 2 days ago", "Not on the Ark". No read (a server without S1, a failure): no tag.
+ * The tag (D3): "Alive in the Ark · 2 years old" (+ hearts), "Recovering", "Gone · eaten by a Lion, 2 days ago", "Not
+ * on the Ark"; the short form where room is tight ("Alive · 2 yrs", "Gone"), the full line on tap. The age is always in
+ * words (round 2): under 60 Ark days "N days old", under 730 "N months old" (days / 30), else "N years old"
+ * (days / 365); never the raw Ark day. No read (a failure, signed out): no tag.
  * The dead chat (D4): the composer gives way to the revive bar. The server's own refusal (S4, HTTP 409
  * `{code: "animal_gone"}`) shows the bar too, even before S1 says so.
  */
@@ -18,28 +26,39 @@ import {fillArkWords} from "@/lib/ark-words";
 
 export type ArkCaptureLifeStatus = "alive" | "recovering" | "gone" | "not_aboard";
 export type ArkDeathKind = "eaten" | "died_old" | "starved" | "swatted" | "deforested" | "other";
+/** Why a re-catch cannot revive it (S1 `recatch_reason_if_not`); null when it can. */
+export type ArkRecatchReason = "not_gone" | "not_revivable" | "hearts_off" | "no_location";
 
 export type ArkCaptureLife = {
     captureId: string;
     animalId: string | null;
     status: ArkCaptureLifeStatus;
     hearts: number | null;
+    heartsMax: number;
+    /** The Ark day of its life aboard (1 on arrival; a gone one's, on the day it died). Shown only as words. */
     arkDayAge: number | null;
     diedAt: string | null;
     deathKind: ArkDeathKind | null;
     killerName: string | null;
     revivableByHeart: boolean;
-    /** Credits a heart revive costs now: 0 when the reader has a spare heart, 5 otherwise (D5). */
+    /** The price of the heart when there is no spare one (S1 says 5); `arkReviveCharge` is what it costs now. */
     reviveCostCredits: number;
     recatchEligible: boolean;
-    recatchReason: string | null;
+    recatchReason: ArkRecatchReason | null;
     revivedAt: string | null;
     revivedBy: "heart" | "recatch" | null;
+    revivedByCaptureId: string | null;
+    /** When the re-catch photo was taken: "Revived by your [date] photo". */
+    revivedByCapturedAt: string | null;
+    recoverCause: string | null;
+    /** A recovering animal's return, as wall-clock time. */
+    returnsAt: string | null;
+    speciesProfileId: string | null;
 };
 
 /** The price of a heart (D5: the existing `debate_heal_one_heart`), when the read does not say. */
 export const ARK_REVIVE_HEART_CREDITS = 5;
-/** The server takes at most this many ids per call. */
+/** The web route takes at most this many ids per call (the server's own limit is 500). */
 export const ARK_LIVES_SERVER_MAX = 100;
 export const ARK_LIVES_MAX_BATCH = 60;
 export const ARK_LIVES_DEBOUNCE_MS = 120;
@@ -67,16 +86,16 @@ function iso(value: unknown): string | null {
     return raw && Number.isFinite(Date.parse(raw)) ? raw : null;
 }
 
-/** The server's death kinds, as the Ark's own words name them (and a few likely spellings of the same). */
+/** The server's death kinds (S1 `death_kind`); one it does not have yet reads as "other" (the plain "Gone"). */
 export function arkDeathKind(value: unknown): ArkDeathKind | null {
     const raw = text(value)?.toLowerCase();
     if (!raw) return null;
-    if (raw === "eaten" || raw === "predation" || raw === "killed" || raw === "hunted") return "eaten";
-    if (raw === "died_old" || raw === "death_old" || raw === "old_age" || raw === "old") return "died_old";
-    if (raw === "starved" || raw === "starvation") return "starved";
-    if (raw === "swatted") return "swatted";
-    if (raw === "deforested") return "deforested";
-    return "other";
+    return raw === "eaten" || raw === "died_old" || raw === "starved" || raw === "swatted" || raw === "deforested" ? raw : "other";
+}
+
+/** S1 `recatch_reason_if_not`: one of the four, or null (none, or a reason this client does not know). */
+export function arkRecatchReason(value: unknown): ArkRecatchReason | null {
+    return value === "not_gone" || value === "not_revivable" || value === "hearts_off" || value === "no_location" ? value : null;
 }
 
 /** One S1 row (the server's snake_case, or this file's own shape as the web's routes hand it on), or null when it is not whole. */
@@ -93,11 +112,17 @@ export function decodeArkCaptureLife(raw: unknown): ArkCaptureLife | null {
     const cost = count(field("revive_heart_cost_credits", "reviveCostCredits"));
     const by = field("revived_by", "revivedBy");
     const revivedBy = by === "heart" || by === "recatch" ? by : null;
+    const id = (value: unknown) => {
+        const raw = text(value)?.toLowerCase() ?? null;
+        return isArkLifeId(raw) ? raw : null;
+    };
+    const hearts = count(row.hearts);
     return {
         captureId,
         animalId: isArkLifeId(animalId) ? animalId : null,
         status,
-        hearts: count(row.hearts),
+        hearts: hearts === null ? null : Math.min(hearts, 3),
+        heartsMax: count(field("hearts_max", "heartsMax")) || 3,
         arkDayAge: count(field("ark_day_age", "arkDayAge")),
         diedAt: iso(field("died_at", "diedAt")),
         deathKind: arkDeathKind(field("death_kind", "deathKind")),
@@ -105,9 +130,14 @@ export function decodeArkCaptureLife(raw: unknown): ArkCaptureLife | null {
         revivableByHeart: field("revivable_by_heart", "revivableByHeart") === true,
         reviveCostCredits: cost ?? ARK_REVIVE_HEART_CREDITS,
         recatchEligible: field("recatch_eligible", "recatchEligible") === true,
-        recatchReason: text(field("recatch_reason_if_not", "recatchReason")),
+        recatchReason: arkRecatchReason(field("recatch_reason_if_not", "recatchReason")),
         revivedAt: iso(field("revived_at", "revivedAt")),
-        revivedBy
+        revivedBy,
+        revivedByCaptureId: id(field("revived_by_capture_id", "revivedByCaptureId")),
+        revivedByCapturedAt: iso(field("revived_by_captured_at", "revivedByCapturedAt")),
+        recoverCause: text(field("recover_cause", "recoverCause")),
+        returnsAt: iso(field("returns_at", "returnsAt")),
+        speciesProfileId: id(field("species_profile_id", "speciesProfileId"))
     };
 }
 
@@ -127,8 +157,17 @@ export function decodeArkCaptureLives(raw: unknown, asked: readonly string[]): R
 
 export type ArkLifeWords = {
     alive: string;
-    aliveDay: string;
+    /** "Alive in the Ark · {age}", the age as `ageOld` ("2 years old"). */
+    aliveAge: string;
+    /** "{age} old" around the reader's language's own "2 years" (Intl, which knows each language's plurals). */
+    ageOld: string;
+    /** The short tag (a chat header): "Alive · {age}" with the short age ("2 yrs"), "Gone", "Not aboard". */
+    aliveShort: string;
+    goneShort: string;
+    notAboardShort: string;
     recovering: string;
+    /** "Recovering · back {when}" ("in 5 hours", "tomorrow"). */
+    recoveringBack: string;
     notAboard: string;
     gone: string;
     goneEaten: string;
@@ -150,6 +189,9 @@ export type ArkLifeWords = {
     recatchButton: string;
     recatchNoLocation: string;
     recatchHint: string;
+    /** Why neither a heart nor a re-catch can bring it back (`not_revivable`), or reviving is off (`hearts_off`). */
+    reasonNotRevivable: string;
+    reasonHeartsOff: string;
     /** The revive sheet. */
     reviveTitle: string;
     reviveBody: string;
@@ -161,16 +203,29 @@ export type ArkLifeWords = {
     reviveShort: string;
     reviveFailed: string;
     reviveNotRevivable: string;
+    /** Each bundle's own `ark.hearts.getCredits` (the existing string): opens the Credit store when short. */
+    getCredits: string;
     /** Story and farewell messages (C5). */
     fromArk: string;
     lastMessage: string;
+    /** One chip per stat the moment earned: "+{n} {stat} on your card". */
+    statChip: string;
+    statDominance: string;
+    statSpeed: string;
+    statSize: string;
+    statIntelligence: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
 export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     alive: "Alive in the Ark",
-    aliveDay: "Alive in the Ark · day {n}",
+    aliveAge: "Alive in the Ark · {age}",
+    ageOld: "{age} old",
+    aliveShort: "Alive · {age}",
+    goneShort: "Gone",
+    notAboardShort: "Not aboard",
     recovering: "Recovering",
+    recoveringBack: "Recovering · back {when}",
     notAboard: "Not on the Ark",
     gone: "Gone · {ago}",
     goneEaten: "Gone · eaten, {ago}",
@@ -190,6 +245,8 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     recatchButton: "Catch another",
     recatchNoLocation: "Catching another can't revive {name}: its photo has no location.",
     recatchHint: "Catch a {kind} on another day, at least 50 m away, and {name} comes back.",
+    reasonNotRevivable: "{name} can't come back from this card.",
+    reasonHeartsOff: "Bringing animals back is paused right now.",
     reviveTitle: "Revive {name}?",
     reviveBody: "{name} comes back to its island with 1 heart. It costs {cost} Credits.",
     reviveBodyFree: "{name} comes back to its island with 1 heart.",
@@ -200,8 +257,14 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     reviveShort: "You need {cost} Credits to revive {name}.",
     reviveFailed: "That didn't go through. Try again in a moment.",
     reviveNotRevivable: "{name} can't be revived with a heart.",
+    getCredits: "Get Credits",
     fromArk: "From the Ark",
-    lastMessage: "Last message"
+    lastMessage: "Last message",
+    statChip: "+{n} {stat} on your card",
+    statDominance: "Dominance",
+    statSpeed: "Speed",
+    statSize: "Size",
+    statIntelligence: "Intelligence"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {
@@ -232,21 +295,61 @@ export function arkLifeAgo(at: string, locale: string, now = Date.now()): string
     return rtf.format(-Math.round(days / 30), "month");
 }
 
-export type ArkLifeTag = {tone: "alive" | "recovering" | "gone" | "off"; text: string; hearts: number | null};
+/** The age rule (round 2): under 60 Ark days in days, under 730 in months (days / 30), else in years (days / 365). */
+export function arkAgeUnit(days: number): {unit: "day" | "month" | "year"; n: number} {
+    const d = Math.max(1, Math.floor(days));
+    if (d < 60) return {unit: "day", n: d};
+    if (d < 730) return {unit: "month", n: Math.floor(d / 30)};
+    return {unit: "year", n: Math.floor(d / 365)};
+}
 
-/** The tag's words for a life (D3). */
+/** "2 years" / "2 yrs" in the reader's language (Intl's units carry each language's plural forms). */
+export function arkAgeText(days: number, locale: string, display: "long" | "short"): string {
+    const {unit, n} = arkAgeUnit(days);
+    const format = (tag: string) => new Intl.NumberFormat(tag, {style: "unit", unit, unitDisplay: display}).format(n);
+    try {
+        return format(locale || "en");
+    } catch {
+        return format("en");
+    }
+}
+
+/** "in 5 hours", "tomorrow" (Intl), from now. */
+function arkLifeIn(at: string, locale: string, now: number): string {
+    const minutes = Math.max(1, Math.round(((Date.parse(at) || now) - now) / 60_000));
+    const rtf = (() => {
+        try {
+            return new Intl.RelativeTimeFormat(locale || "en", {numeric: "auto"});
+        } catch {
+            return new Intl.RelativeTimeFormat("en", {numeric: "auto"});
+        }
+    })();
+    if (minutes < 60) return rtf.format(minutes, "minute");
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return rtf.format(hours, "hour");
+    return rtf.format(Math.round(hours / 24), "day");
+}
+
+export type ArkLifeTag = {tone: "alive" | "recovering" | "gone" | "off"; text: string; short: string; hearts: number | null};
+
+/** The tag's words for a life (D3): the full line and the short form. */
 export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: string, now = Date.now()): ArkLifeTag {
     switch (life.status) {
-        case "alive":
+        case "alive": {
+            const days = life.arkDayAge;
             return {
                 tone: "alive",
-                text: life.arkDayAge !== null ? fillArkWords(words.aliveDay, {n: life.arkDayAge.toLocaleString(locale || "en")}) : words.alive,
+                text: days !== null && days > 0 ? fillArkWords(words.aliveAge, {age: fillArkWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
+                short: days !== null && days > 0 ? fillArkWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
                 hearts: life.hearts
             };
-        case "recovering":
-            return {tone: "recovering", text: words.recovering, hearts: life.hearts};
+        }
+        case "recovering": {
+            const back = life.returnsAt && Date.parse(life.returnsAt) > now ? fillArkWords(words.recoveringBack, {when: arkLifeIn(life.returnsAt, locale, now)}) : words.recovering;
+            return {tone: "recovering", text: back, short: words.recovering, hearts: life.hearts};
+        }
         case "not_aboard":
-            return {tone: "off", text: words.notAboard, hearts: null};
+            return {tone: "off", text: words.notAboard, short: words.notAboardShort, hearts: null};
         case "gone": {
             const ago = arkLifeAgo(life.diedAt ?? new Date(now).toISOString(), locale, now);
             const template = life.deathKind === "eaten"
@@ -256,16 +359,17 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
                         : life.deathKind === "swatted" ? words.goneSwatted
                             : life.deathKind === "deforested" ? words.goneDeforested
                                 : words.gone;
-            return {tone: "gone", text: fillArkWords(template, {ago, killer: life.killerName ?? ""}), hearts: null};
+            return {tone: "gone", text: fillArkWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
         }
     }
 }
 
-/** "Revived by your 9 Dec photo" / "Revived with a heart" on the card that came back, or null. */
+/** "Revived by your 9 Dec photo" (the re-catch photo's date) / "Revived with a heart" on the card that came back, or null. */
 export function arkRevivedNote(life: ArkCaptureLife, words: ArkLifeWords, locale: string): string | null {
     if (life.status === "gone" || !life.revivedBy) return null;
     if (life.revivedBy === "heart") return words.revivedHeart;
-    const at = life.revivedAt ? new Date(life.revivedAt) : null;
+    const when = life.revivedByCapturedAt ?? life.revivedAt;
+    const at = when ? new Date(when) : null;
     let date = "";
     try {
         date = at ? at.toLocaleDateString(locale || "en", {day: "numeric", month: "short"}) : "";
@@ -280,11 +384,24 @@ export function arkChatLocked(life: ArkCaptureLife | null | undefined, refused: 
     return refused || life?.status === "gone";
 }
 
-/** The re-catch line under the bar (D6): the rule, or why it cannot work (no location on either photo). */
-export function arkRecatchNote(life: ArkCaptureLife | null | undefined, words: ArkLifeWords, name: string, kind: string): string {
-    const reason = life?.recatchReason?.toLowerCase() ?? "";
-    if (life && !life.recatchEligible && /location|gps|place/.test(reason)) return fillArkWords(words.recatchNoLocation, {name});
-    return fillArkWords(words.recatchHint, {name, kind});
+/**
+ * The re-catch line under the bar (D6), by S1's reason: eligible (or no read): the rule and "Catch another";
+ * `no_location`: the photo has no location; `not_revivable`: this card cannot bring it back; `hearts_off`: reviving is
+ * paused. Only the eligible case (or an unknown one) offers "Catch another".
+ */
+export function arkRecatchNote(life: ArkCaptureLife | null | undefined, words: ArkLifeWords, name: string, kind: string): {note: string; offer: boolean} {
+    if (!life || life.recatchEligible || !life.recatchReason || life.recatchReason === "not_gone") {
+        return {note: fillArkWords(words.recatchHint, {name, kind}), offer: true};
+    }
+    if (life.recatchReason === "no_location") return {note: fillArkWords(words.recatchNoLocation, {name}), offer: false};
+    if (life.recatchReason === "hearts_off") return {note: words.reasonHeartsOff, offer: false};
+    return {note: fillArkWords(words.reasonNotRevivable, {name}), offer: false};
+}
+
+/** What a heart revive costs now (S2): nothing with a spare heart on the card, else the heart's price. */
+export function arkReviveCharge(life: ArkCaptureLife | null | undefined): number {
+    if (!life) return ARK_REVIVE_HEART_CREDITS;
+    return (life.hearts ?? 0) >= 1 ? 0 : life.reviveCostCredits;
 }
 
 // MARK: The revive (S2)
@@ -307,6 +424,11 @@ export function isMissingArkLivesFunction(error: {code?: string | null; message?
 
 // MARK: The 409 (S4)
 
+/** The chat's refusal body, exactly as the server's (`supabase/functions/_shared/ark-chat-lock.ts` `animalGoneBody`). */
+export function arkAnimalGoneBody(captureId: string): {code: "animal_gone"; error: "animal_gone"; capture_id: string} {
+    return {code: "animal_gone", error: "animal_gone", capture_id: captureId};
+}
+
 /** The chat server's refusal of a turn to a dead animal (`{code: "animal_gone"}`, HTTP 409). */
 export function isAnimalGoneResponse(status: number, body: unknown): boolean {
     if (status !== 409) return false;
@@ -322,13 +444,44 @@ export function arkMessageKind(kind: unknown): ArkMessageKind | null {
     return kind === "ark_story" || kind === "ark_farewell" ? kind : null;
 }
 
-/** The stat chip's text ("+2 Speed on your card"), from the row when the server gives one. */
-export function arkMessageStatLine(row: unknown): string | null {
-    const value = row && typeof row === "object" ? row as Record<string, unknown> : null;
-    const direct = text(value?.stat_line);
-    if (direct) return direct.slice(0, 80);
-    const meta = value?.meta && typeof value.meta === "object" ? value.meta as Record<string, unknown> : null;
-    return text(meta?.stat_line)?.slice(0, 80) ?? null;
+export type ArkStatGain = {stat: "dominance" | "speed" | "size" | "intelligence"; points: number};
+export type ArkStoryMeta = {messageId: string; kind: ArkMessageKind; animalId: string | null; captureId: string | null; worth: string | null; statGains: ArkStatGain[]};
+
+/** The server takes at most this many message ids per `ark_story_meta_v1` call. */
+export const ARK_STORY_META_MAX = 200;
+
+/** `ark_story_meta_v1` rows (or this file's own shape, as the web route hands them on), by message id. */
+export function decodeArkStoryMeta(raw: unknown): Record<string, ArkStoryMeta> {
+    const rows = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as {meta?: unknown}).meta) ? (raw as {meta: unknown[]}).meta : [];
+    const out: Record<string, ArkStoryMeta> = {};
+    for (const item of rows) {
+        const row = item && typeof item === "object" ? item as Record<string, unknown> : null;
+        if (!row) continue;
+        const field = (snake: string, camel: string) => (row[snake] !== undefined ? row[snake] : row[camel]);
+        const messageId = text(field("message_id", "messageId"))?.toLowerCase() ?? null;
+        const kind = arkMessageKind(row.kind);
+        if (!isArkLifeId(messageId) || !kind) continue;
+        const id = (value: unknown) => {
+            const v = text(value)?.toLowerCase() ?? null;
+            return isArkLifeId(v) ? v : null;
+        };
+        const gains = field("stat_gains", "statGains");
+        const statGains = (Array.isArray(gains) ? gains : []).flatMap((gain): ArkStatGain[] => {
+            const g = gain && typeof gain === "object" ? gain as Record<string, unknown> : null;
+            const stat = g?.stat;
+            const points = count(g?.points);
+            if ((stat !== "dominance" && stat !== "speed" && stat !== "size" && stat !== "intelligence") || !points) return [];
+            return [{stat, points}];
+        });
+        out[messageId] = {messageId, kind, animalId: id(field("animal_id", "animalId")), captureId: id(field("capture_id", "captureId")), worth: text(row.worth), statGains};
+    }
+    return out;
+}
+
+/** One chip per stat: "+1 Speed on your card". */
+export function arkStatChips(gains: readonly ArkStatGain[], words: ArkLifeWords, locale = "en"): string[] {
+    const names: Record<ArkStatGain["stat"], string> = {dominance: words.statDominance, speed: words.statSpeed, size: words.statSize, intelligence: words.statIntelligence};
+    return gains.map((gain) => fillArkWords(words.statChip, {n: gain.points.toLocaleString(locale || "en"), stat: names[gain.stat]}));
 }
 
 /** Ark Lite, focused on the animal when known (C5: the label's tap). */

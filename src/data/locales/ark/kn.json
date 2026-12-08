@@ -1831,8 +1831,13 @@
             "thriveOrdinary": "ಸಾಧಾರಣ",
             "lives": {
                 "alive": "Ark ನಲ್ಲಿ ಜೀವಂತವಾಗಿದೆ",
-                "aliveDay": "Ark ನಲ್ಲಿ ಜೀವಂತವಾಗಿದೆ · ದಿನ {n}",
+                "aliveAge": "Ark ನಲ್ಲಿ ಜೀವಂತವಾಗಿದೆ · {age}",
+                "ageOld": "ವಯಸ್ಸು {age}",
+                "aliveShort": "ಜೀವಂತ · {age}",
+                "goneShort": "ಇನ್ನಿಲ್ಲ",
+                "notAboardShort": "ಹಡಗಿನಲ್ಲಿ ಇಲ್ಲ",
                 "recovering": "ಚೇತರಿಸಿಕೊಳ್ಳುತ್ತಿದೆ",
+                "recoveringBack": "ಚೇತರಿಸಿಕೊಳ್ಳುತ್ತಿದೆ · {when} ಮರಳುತ್ತದೆ",
                 "notAboard": "Ark ನಲ್ಲಿ ಇಲ್ಲ",
                 "gone": "ಇನ್ನಿಲ್ಲ · {ago}",
                 "goneEaten": "ಇನ್ನಿಲ್ಲ · ಬೇಟೆಯಾಯಿತು, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "ಇನ್ನೊಂದನ್ನು ಹಿಡಿಯಿರಿ",
                 "recatchNoLocation": "ಇನ್ನೊಂದನ್ನು ಹಿಡಿದರೆ {name} ಮರಳಿ ಬರುವುದಿಲ್ಲ: ಅದರ ಫೋಟೋಗೆ ಸ್ಥಳವಿಲ್ಲ.",
                 "recatchHint": "ಬೇರೆ ದಿನ, ಕನಿಷ್ಠ 50 ಮೀ ದೂರದಲ್ಲಿ ಒಂದು {kind} ಹಿಡಿಯಿರಿ, ಆಗ {name} ಮರಳಿ ಬರುತ್ತದೆ.",
+                "reasonNotRevivable": "ಈ ಕಾರ್ಡ್‌ನಿಂದ {name} ಮರಳಿ ಬರಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+                "reasonHeartsOff": "ಪ್ರಾಣಿಗಳನ್ನು ಮರಳಿ ತರುವುದನ್ನು ಸದ್ಯಕ್ಕೆ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
                 "reviveTitle": "{name} ಗೆ ಮರುಜೀವ ನೀಡುವುದೇ?",
                 "reviveBody": "{name} 1 ಹೃದಯದೊಂದಿಗೆ ತನ್ನ ದ್ವೀಪಕ್ಕೆ ಮರಳುತ್ತದೆ. ಇದಕ್ಕೆ {cost} ಕ್ರೆಡಿಟ್‌ಗಳು ಬೇಕು.",
                 "reviveBodyFree": "{name} 1 ಹೃದಯದೊಂದಿಗೆ ತನ್ನ ದ್ವೀಪಕ್ಕೆ ಮರಳುತ್ತದೆ.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} ಗೆ ಮರುಜೀವ ನೀಡಲು ನಿಮಗೆ {cost} ಕ್ರೆಡಿಟ್‌ಗಳು ಬೇಕು.",
                 "reviveFailed": "ಅದು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
                 "reviveNotRevivable": "{name} ಗೆ ಹೃದಯದಿಂದ ಮರುಜೀವ ನೀಡಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+                "getCredits": "ಕ್ರೆಡಿಟ್‌ಗಳನ್ನು ಪಡೆಯಿರಿ",
                 "fromArk": "Ark ನಿಂದ",
-                "lastMessage": "ಕೊನೆಯ ಸಂದೇಶ"
+                "lastMessage": "ಕೊನೆಯ ಸಂದೇಶ",
+                "statChip": "ನಿಮ್ಮ ಕಾರ್ಡ್‌ನಲ್ಲಿ {stat} +{n}",
+                "statDominance": "ಪ್ರಾಬಲ್ಯ",
+                "statSpeed": "ವೇಗ",
+                "statSize": "ಗಾತ್ರ",
+                "statIntelligence": "ಬುದ್ಧಿ"
             }
         }
     },

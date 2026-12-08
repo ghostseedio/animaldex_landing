@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "对方帮助登船的物种过得好时，对方的 Ark 评分就会上升。",
             "lives": {
                 "alive": "在 Ark 中活着",
-                "aliveDay": "在 Ark 中活着 · 第 {n} 天",
+                "aliveAge": "在 Ark 中活着 · {age}",
+                "ageOld": "年龄 {age}",
+                "aliveShort": "活着 · {age}",
+                "goneShort": "已离开",
+                "notAboardShort": "未登船",
                 "recovering": "恢复中",
+                "recoveringBack": "恢复中 · {when}回来",
                 "notAboard": "不在 Ark 上",
                 "gone": "已离开 · {ago}",
                 "goneEaten": "已离开 · 被吃掉，{ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "再抓一只",
                 "recatchNoLocation": "再抓一只也无法让{name}复活：它的照片没有位置信息。",
                 "recatchHint": "换一天，在至少 50 米外抓一只{kind}，{name}就会回来。",
+                "reasonNotRevivable": "{name}无法靠这张卡片回来。",
+                "reasonHeartsOff": "让动物回来的功能暂时关闭了。",
                 "reviveTitle": "要让{name}复活吗？",
                 "reviveBody": "{name}会带着 1 颗心回到它的岛上，需要 {cost} 积分。",
                 "reviveBodyFree": "{name}会带着 1 颗心回到它的岛上。",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "复活{name}需要 {cost} 积分。",
                 "reviveFailed": "没有成功。请稍后再试。",
                 "reviveNotRevivable": "{name}无法用心复活。",
+                "getCredits": "获取积分",
                 "fromArk": "来自 Ark",
-                "lastMessage": "最后一条消息"
+                "lastMessage": "最后一条消息",
+                "statChip": "你的卡片上 {stat} +{n}",
+                "statDominance": "统治力",
+                "statSpeed": "速度",
+                "statSize": "体型",
+                "statIntelligence": "智力"
             }
         }
     },

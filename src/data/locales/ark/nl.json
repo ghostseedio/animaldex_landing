@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Hun Ark-score groeit als het goed gaat met de soorten die zij aan boord hebben helpen brengen.",
             "lives": {
                 "alive": "Leeft in de Ark",
-                "aliveDay": "Leeft in de Ark · dag {n}",
+                "aliveAge": "Leeft in de Ark · {age}",
+                "ageOld": "{age} oud",
+                "aliveShort": "Leeft · {age}",
+                "goneShort": "Weg",
+                "notAboardShort": "Niet aan boord",
                 "recovering": "Herstelt",
+                "recoveringBack": "Herstelt · komt {when} terug",
                 "notAboard": "Niet in de Ark",
                 "gone": "Weg · {ago}",
                 "goneEaten": "Weg · opgegeten, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Vang er nog een",
                 "recatchNoLocation": "Er nog een vangen haalt {name} niet terug: de foto heeft geen locatie.",
                 "recatchHint": "Vang een {kind} op een andere dag, minstens 50 m verderop, en {name} komt terug.",
+                "reasonNotRevivable": "{name} kan met deze kaart niet terugkomen.",
+                "reasonHeartsOff": "Dieren terughalen staat nu even op pauze.",
                 "reviveTitle": "{name} terughalen?",
                 "reviveBody": "{name} komt met 1 hart terug op zijn eiland. Dat kost {cost} credits.",
                 "reviveBodyFree": "{name} komt met 1 hart terug op zijn eiland.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Je hebt {cost} credits nodig om {name} terug te halen.",
                 "reviveFailed": "Dat is niet gelukt. Probeer het zo nog eens.",
                 "reviveNotRevivable": "{name} kan niet met een hart worden teruggehaald.",
+                "getCredits": "Credits halen",
                 "fromArk": "Uit de Ark",
-                "lastMessage": "Laatste bericht"
+                "lastMessage": "Laatste bericht",
+                "statChip": "{stat} +{n} op je kaart",
+                "statDominance": "Dominantie",
+                "statSpeed": "Snelheid",
+                "statSize": "Grootte",
+                "statIntelligence": "Intelligentie"
             }
         }
     },

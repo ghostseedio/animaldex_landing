@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Az ő Ark pontszáma nő, ha jól boldogulnak azok a fajok, amelyeket segített a fedélzetre hozni.",
             "lives": {
                 "alive": "Él az Arkban",
-                "aliveDay": "Él az Arkban · {n}. nap",
+                "aliveAge": "Él az Arkban · {age}",
+                "ageOld": "kor: {age}",
+                "aliveShort": "Él · {age}",
+                "goneShort": "Már nincs",
+                "notAboardShort": "Nincs a fedélzeten",
                 "recovering": "Lábadozik",
+                "recoveringBack": "Lábadozik · {when} tér vissza",
                 "notAboard": "Nincs az Arkon",
                 "gone": "Már nincs · {ago}",
                 "goneEaten": "Már nincs · megették, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Kapj el még egyet",
                 "recatchNoLocation": "Még egy elkapásával nem jön vissza {name}: a fotójának nincs helyadata.",
                 "recatchHint": "Kapj el még egy példányt a fajtájából ({kind}) másik napon, legalább 50 m-re, és {name} visszatér.",
+                "reasonNotRevivable": "{name} nem hozható vissza ezzel a kártyával.",
+                "reasonHeartsOff": "Az állatok visszahozása most szünetel.",
                 "reviveTitle": "{name} visszahozása?",
                 "reviveBody": "{name} 1 szívvel tér vissza a szigetére. Ez {cost} kreditbe kerül.",
                 "reviveBodyFree": "{name} 1 szívvel tér vissza a szigetére.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} visszahozásához {cost} kredit kell.",
                 "reviveFailed": "Ez nem sikerült. Próbáld újra egy kis idő múlva.",
                 "reviveNotRevivable": "{name} nem hozható vissza szívvel.",
+                "getCredits": "Kredit vásárlása",
                 "fromArk": "Az Arkról",
-                "lastMessage": "Utolsó üzenet"
+                "lastMessage": "Utolsó üzenet",
+                "statChip": "{stat} +{n} a kártyádon",
+                "statDominance": "Dominancia",
+                "statSpeed": "Gyorsaság",
+                "statSize": "Méret",
+                "statIntelligence": "Intelligencia"
             }
         }
     },

@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "उनका Ark स्कोर तब बढ़ता है, जब उन्होंने जिन प्रजातियों को सवार कराने में मदद की, वे अच्छी हालत में रहती हैं।",
             "lives": {
                 "alive": "Ark में ज़िंदा",
-                "aliveDay": "Ark में ज़िंदा · दिन {n}",
+                "aliveAge": "Ark में ज़िंदा · {age}",
+                "ageOld": "आयु {age}",
+                "aliveShort": "ज़िंदा · {age}",
+                "goneShort": "अब नहीं रहा",
+                "notAboardShort": "सवार नहीं",
                 "recovering": "ठीक हो रहा है",
+                "recoveringBack": "ठीक हो रहा है · {when} लौटेगा",
                 "notAboard": "Ark में नहीं",
                 "gone": "अब नहीं रहा · {ago}",
                 "goneEaten": "अब नहीं रहा · शिकार हुआ, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "एक और पकड़ें",
                 "recatchNoLocation": "एक और पकड़ने से {name} वापस नहीं आएगा: उसकी फ़ोटो में लोकेशन नहीं है।",
                 "recatchHint": "किसी और दिन, कम से कम 50 मीटर दूर इसी प्रजाति का एक और ({kind}) पकड़ें, तो {name} वापस आ जाएगा।",
+                "reasonNotRevivable": "इस कार्ड से {name} वापस नहीं आ सकता।",
+                "reasonHeartsOff": "जानवरों को वापस लाना अभी रोक दिया गया है।",
                 "reviveTitle": "{name} को वापस लाएँ?",
                 "reviveBody": "{name} 1 दिल के साथ अपने द्वीप पर लौट आता है। इसमें {cost} क्रेडिट लगते हैं।",
                 "reviveBodyFree": "{name} 1 दिल के साथ अपने द्वीप पर लौट आता है।",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} को वापस लाने के लिए आपको {cost} क्रेडिट चाहिए।",
                 "reviveFailed": "यह नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।",
                 "reviveNotRevivable": "{name} को दिल से वापस नहीं लाया जा सकता।",
+                "getCredits": "क्रेडिट पाएँ",
                 "fromArk": "Ark से",
-                "lastMessage": "आख़िरी संदेश"
+                "lastMessage": "आख़िरी संदेश",
+                "statChip": "आपके कार्ड पर {stat} +{n}",
+                "statDominance": "प्रभुत्व",
+                "statSpeed": "गति",
+                "statSize": "आकार",
+                "statIntelligence": "बुद्धि"
             }
         }
     },

@@ -1831,8 +1831,13 @@
             "thriveOrdinary": "સામાન્ય",
             "lives": {
                 "alive": "Ark માં જીવંત",
-                "aliveDay": "Ark માં જીવંત · દિવસ {n}",
+                "aliveAge": "Ark માં જીવંત · {age}",
+                "ageOld": "ઉંમર {age}",
+                "aliveShort": "જીવંત · {age}",
+                "goneShort": "હવે નથી",
+                "notAboardShort": "સવાર નથી",
                 "recovering": "સાજું થઈ રહ્યું છે",
+                "recoveringBack": "સાજું થઈ રહ્યું છે · {when} પાછું આવશે",
                 "notAboard": "Ark પર નથી",
                 "gone": "હવે નથી · {ago}",
                 "goneEaten": "હવે નથી · શિકાર થયું, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "બીજું પકડો",
                 "recatchNoLocation": "બીજું પકડવાથી {name} પાછું નહીં આવે: તેના ફોટામાં લોકેશન નથી.",
                 "recatchHint": "બીજા દિવસે, ઓછામાં ઓછા 50 મીટર દૂર એક {kind} પકડો, તો {name} પાછું આવશે.",
+                "reasonNotRevivable": "{name} આ કાર્ડથી પાછું આવી શકતું નથી.",
+                "reasonHeartsOff": "પ્રાણીઓને પાછા લાવવાનું હાલમાં થોભાવેલું છે.",
                 "reviveTitle": "{name} ને ફરી જીવંત કરવું?",
                 "reviveBody": "{name} 1 હૃદય સાથે તેના ટાપુ પર પાછું આવે છે. તેનો ખર્ચ {cost} ક્રેડિટ છે.",
                 "reviveBodyFree": "{name} 1 હૃદય સાથે તેના ટાપુ પર પાછું આવે છે.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} ને ફરી જીવંત કરવા તમને {cost} ક્રેડિટ જોઈએ.",
                 "reviveFailed": "એ થયું નહીં. થોડી વારમાં ફરી પ્રયાસ કરો.",
                 "reviveNotRevivable": "{name} ને હૃદયથી ફરી જીવંત કરી શકાતું નથી.",
+                "getCredits": "ક્રેડિટ મેળવો",
                 "fromArk": "Ark તરફથી",
-                "lastMessage": "છેલ્લો સંદેશ"
+                "lastMessage": "છેલ્લો સંદેશ",
+                "statChip": "તમારા કાર્ડ પર {stat} +{n}",
+                "statDominance": "પ્રભુત્વ",
+                "statSpeed": "ઝડપ",
+                "statSize": "કદ",
+                "statIntelligence": "બુદ્ધિ"
             }
         }
     },

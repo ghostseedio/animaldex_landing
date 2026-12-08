@@ -58,8 +58,8 @@ export type AskMessage = {
     /** A message the animal wrote by itself (`animal_messages`), by its server id. */
     animalMessageId?: string;
     /**
-     * 3.4 Companions C5: a message about its real Ark life (`ark_story`) or its last one (`ark_farewell`), with the
-     * stat chip's text when the event moved one ("+2 Speed on your card").
+     * 3.4 Companions C5: a message about its real Ark life (`ark_story`) or its last one (`ark_farewell`); its animal and
+     * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`).
      */
     arkMessage?: AskArkMessage;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
@@ -154,13 +154,12 @@ export function askThreadKey(subject: {scope: "species" | "general"; slug?: stri
     return "general";
 }
 
-export type AskArkMessage = {kind: "ark_story" | "ark_farewell"; stat?: string};
+export type AskArkMessage = {kind: "ark_story" | "ark_farewell"};
 
 function arkMessageField(raw: unknown): Pick<AskMessage, "arkMessage"> {
     const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
     if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell")) return {};
-    const stat = typeof row.stat === "string" && row.stat.trim() ? row.stat.trim().slice(0, 80) : null;
-    return {arkMessage: {kind: row.kind, ...(stat ? {stat} : {})}};
+    return {arkMessage: {kind: row.kind}};
 }
 
 export function createAskMessage(

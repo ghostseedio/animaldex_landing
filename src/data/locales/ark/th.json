@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "คะแนน Ark ของผู้ใช้คนนี้จะเพิ่มขึ้นเมื่อชนิดสัตว์ที่เขาช่วยพาขึ้นเรืออยู่ดี",
             "lives": {
                 "alive": "ยังมีชีวิตใน Ark",
-                "aliveDay": "ยังมีชีวิตใน Ark · วันที่ {n}",
+                "aliveAge": "ยังมีชีวิตใน Ark · {age}",
+                "ageOld": "อายุ {age}",
+                "aliveShort": "มีชีวิต · {age}",
+                "goneShort": "จากไปแล้ว",
+                "notAboardShort": "ไม่ได้ขึ้นเรือ",
                 "recovering": "กำลังพักฟื้น",
+                "recoveringBack": "กำลังพักฟื้น · กลับมา{when}",
                 "notAboard": "ไม่ได้อยู่ใน Ark",
                 "gone": "จากไปแล้ว · {ago}",
                 "goneEaten": "จากไปแล้ว · ถูกกิน, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "จับอีกตัว",
                 "recatchNoLocation": "การจับตัวอื่นไม่ช่วยชุบชีวิต {name}: รูปของมันไม่มีตำแหน่ง",
                 "recatchHint": "จับ {kind} ในวันอื่น ห่างออกไปอย่างน้อย 50 ม. แล้ว {name} จะกลับมา",
+                "reasonNotRevivable": "{name} กลับมาจากการ์ดใบนี้ไม่ได้",
+                "reasonHeartsOff": "การนำสัตว์กลับมาถูกพักไว้ชั่วคราวตอนนี้",
                 "reviveTitle": "ชุบชีวิต {name} ไหม",
                 "reviveBody": "{name} จะกลับไปที่เกาะของมันพร้อมหัวใจ 1 ดวง ใช้ {cost} เครดิต",
                 "reviveBodyFree": "{name} จะกลับไปที่เกาะของมันพร้อมหัวใจ 1 ดวง",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "คุณต้องใช้ {cost} เครดิตเพื่อชุบชีวิต {name}",
                 "reviveFailed": "ไม่สำเร็จ ลองอีกครั้งในอีกสักครู่",
                 "reviveNotRevivable": "ชุบชีวิต {name} ด้วยหัวใจไม่ได้",
+                "getCredits": "รับเครดิต",
                 "fromArk": "จาก Ark",
-                "lastMessage": "ข้อความล่าสุด"
+                "lastMessage": "ข้อความล่าสุด",
+                "statChip": "{stat} +{n} ในการ์ดของคุณ",
+                "statDominance": "ความเหนือกว่า",
+                "statSpeed": "ความเร็ว",
+                "statSize": "ขนาด",
+                "statIntelligence": "สติปัญญา"
             }
         }
     },

@@ -1831,8 +1831,13 @@
             "thriveOrdinary": "సాధారణం",
             "lives": {
                 "alive": "Ark లో బతికే ఉంది",
-                "aliveDay": "Ark లో బతికే ఉంది · రోజు {n}",
+                "aliveAge": "Ark లో బతికే ఉంది · {age}",
+                "ageOld": "వయసు {age}",
+                "aliveShort": "బతికే ఉంది · {age}",
+                "goneShort": "ఇక లేదు",
+                "notAboardShort": "Ark లో లేదు",
                 "recovering": "కోలుకుంటోంది",
+                "recoveringBack": "కోలుకుంటోంది · {when} తిరిగి వస్తుంది",
                 "notAboard": "Ark లో లేదు",
                 "gone": "ఇక లేదు · {ago}",
                 "goneEaten": "ఇక లేదు · వేటకు గురైంది, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "ఇంకొకటి పట్టండి",
                 "recatchNoLocation": "ఇంకొకటి పట్టుకుంటే {name} తిరిగి రాదు: దాని ఫోటోలో లొకేషన్ లేదు.",
                 "recatchHint": "వేరే రోజు, కనీసం 50 మీ దూరంలో ఒక {kind}ను పట్టండి, అప్పుడు {name} తిరిగి వస్తుంది.",
+                "reasonNotRevivable": "{name} ఈ కార్డ్‌తో తిరిగి రాలేదు.",
+                "reasonHeartsOff": "జంతువులను తిరిగి తీసుకురావడం ప్రస్తుతం ఆపివేయబడింది.",
                 "reviveTitle": "{name}ను తిరిగి బతికించాలా?",
                 "reviveBody": "{name} 1 హృదయంతో తన ద్వీపానికి తిరిగి వస్తుంది. దీనికి {cost} క్రెడిట్‌లు అవుతాయి.",
                 "reviveBodyFree": "{name} 1 హృదయంతో తన ద్వీపానికి తిరిగి వస్తుంది.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name}ను తిరిగి బతికించడానికి మీకు {cost} క్రెడిట్‌లు కావాలి.",
                 "reviveFailed": "అది జరగలేదు. కాసేపాగి మళ్లీ ప్రయత్నించండి.",
                 "reviveNotRevivable": "{name}ను హృదయంతో తిరిగి బతికించలేం.",
+                "getCredits": "క్రెడిట్‌లు పొందండి",
                 "fromArk": "Ark నుండి",
-                "lastMessage": "చివరి సందేశం"
+                "lastMessage": "చివరి సందేశం",
+                "statChip": "మీ కార్డ్‌లో {stat} +{n}",
+                "statDominance": "ఆధిపత్యం",
+                "statSpeed": "వేగం",
+                "statSize": "పరిమాణం",
+                "statIntelligence": "తెలివి"
             }
         }
     },

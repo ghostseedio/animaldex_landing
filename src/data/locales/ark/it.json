@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Il punteggio Ark di questa persona cresce quando le specie che ha aiutato a portare a bordo stanno bene.",
             "lives": {
                 "alive": "Vive nell'Ark",
-                "aliveDay": "Vive nell'Ark · giorno {n}",
+                "aliveAge": "Vive nell'Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Vive · {age}",
+                "goneShort": "Non c'è più",
+                "notAboardShort": "Non a bordo",
                 "recovering": "In convalescenza",
+                "recoveringBack": "In convalescenza · torna {when}",
                 "notAboard": "Non è nell'Ark",
                 "gone": "Non c'è più · {ago}",
                 "goneEaten": "Non c'è più · mangiato, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Cattura un altro",
                 "recatchNoLocation": "Catturarne un altro non può riportare in vita {name}: la sua foto non ha una posizione.",
                 "recatchHint": "Cattura un altro esemplare ({kind}) in un altro giorno, ad almeno 50 m di distanza, e {name} torna.",
+                "reasonNotRevivable": "{name} non può tornare con questa carta.",
+                "reasonHeartsOff": "Riportare indietro gli animali è in pausa per ora.",
                 "reviveTitle": "Riportare in vita {name}?",
                 "reviveBody": "{name} torna sulla sua isola con 1 cuore. Costa {cost} crediti.",
                 "reviveBodyFree": "{name} torna sulla sua isola con 1 cuore.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Ti servono {cost} crediti per riportare in vita {name}.",
                 "reviveFailed": "Non è andato a buon fine. Riprova tra un momento.",
                 "reviveNotRevivable": "{name} non può essere riportato in vita con un cuore.",
+                "getCredits": "Ottieni crediti",
                 "fromArk": "Dall'Ark",
-                "lastMessage": "Ultimo messaggio"
+                "lastMessage": "Ultimo messaggio",
+                "statChip": "{stat} +{n} sulla tua carta",
+                "statDominance": "Dominanza",
+                "statSpeed": "Velocità",
+                "statSize": "Taglia",
+                "statIntelligence": "Intelligenza"
             }
         }
     },

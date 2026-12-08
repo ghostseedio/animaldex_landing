@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Бал Ark цієї людини зростає, коли видам, які опинилися на борту завдяки їй, ведеться добре.",
             "lives": {
                 "alive": "Живе в Ark",
-                "aliveDay": "Живе в Ark · день {n}",
+                "aliveAge": "Живе в Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Живе · {age}",
+                "goneShort": "Більше немає",
+                "notAboardShort": "Не на борту",
                 "recovering": "Відновлюється",
+                "recoveringBack": "Відновлюється · повернеться {when}",
                 "notAboard": "Не в Ark",
                 "gone": "Більше немає · {ago}",
                 "goneEaten": "Більше немає · здобич хижака, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Спіймати ще",
                 "recatchNoLocation": "Інша спіймана тварина не поверне тварину {name}: на фото немає геопозиції.",
                 "recatchHint": "Спіймай тварину виду {kind} в інший день, щонайменше за 50 м від першого місця, і тварина {name} повернеться.",
+                "reasonNotRevivable": "{name} не може повернутися з цієї картки.",
+                "reasonHeartsOff": "Повернення тварин зараз призупинено.",
                 "reviveTitle": "Повернути до життя тварину {name}?",
                 "reviveBody": "Тварина {name} повернеться на свій острів з 1 серцем. Це коштує {cost} кредитів.",
                 "reviveBodyFree": "Тварина {name} повернеться на свій острів з 1 серцем.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Щоб повернути до життя тварину {name}, потрібно {cost} кредитів.",
                 "reviveFailed": "Не вдалося. Спробуй ще раз трохи згодом.",
                 "reviveNotRevivable": "Тварину {name} не можна повернути до життя серцем.",
+                "getCredits": "Отримати кредити",
                 "fromArk": "З Ark",
-                "lastMessage": "Останнє повідомлення"
+                "lastMessage": "Останнє повідомлення",
+                "statChip": "{stat} +{n} на твоїй картці",
+                "statDominance": "Домінування",
+                "statSpeed": "Швидкість",
+                "statSize": "Розмір",
+                "statIntelligence": "Інтелект"
             }
         }
     },

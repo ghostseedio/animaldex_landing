@@ -26,5 +26,5 @@ test("the development override turns the website's switches on, never in product
 });
 
 test("the website reads every switch the apps read (iOS AppFeature)", () => {
-    assert.deepEqual([...WEB_FEATURE_FLAGS].sort(), ["arena_stakes", "card_packs", "creator_earnings", "guide_sales", "instagram_import", "sponsored_challenges", "talk_front_door", "trades"]);
+    assert.deepEqual([...WEB_FEATURE_FLAGS].sort(), ["arena_stakes", "ark_chat_death_lock", "card_packs", "creator_earnings", "guide_sales", "instagram_import", "sponsored_challenges", "talk_front_door", "trades"]);
 });

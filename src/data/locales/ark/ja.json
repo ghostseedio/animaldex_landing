@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "この人が乗船させる手助けをした種が元気にしていると、この人の Ark スコアが上がります。",
             "lives": {
                 "alive": "Arkで生きている",
-                "aliveDay": "Arkで生きている · {n}日目",
+                "aliveAge": "Arkで生きている · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "生きている · {age}",
+                "goneShort": "いなくなった",
+                "notAboardShort": "未乗船",
                 "recovering": "回復中",
+                "recoveringBack": "回復中 · {when}戻ります",
                 "notAboard": "Arkにはいません",
                 "gone": "いなくなった · {ago}",
                 "goneEaten": "いなくなった · 食べられた、{ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "もう1匹つかまえる",
                 "recatchNoLocation": "もう1匹つかまえても{name}は復活できません。写真に位置情報がありません。",
                 "recatchHint": "別の日に、50m以上離れた場所で{kind}をつかまえると、{name}が戻ってきます。",
+                "reasonNotRevivable": "{name}は、このカードでは戻ってこられません。",
+                "reasonHeartsOff": "動物を戻す機能は、いまお休み中です。",
                 "reviveTitle": "{name}を復活させますか？",
                 "reviveBody": "{name}はハート1つで島に戻ります。{cost}クレジットかかります。",
                 "reviveBodyFree": "{name}はハート1つで島に戻ります。",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name}を復活させるには{cost}クレジットが必要です。",
                 "reviveFailed": "うまくいきませんでした。少ししてからもう一度お試しください。",
                 "reviveNotRevivable": "{name}はハートでは復活できません。",
+                "getCredits": "クレジットを入手",
                 "fromArk": "Arkから",
-                "lastMessage": "最後のメッセージ"
+                "lastMessage": "最後のメッセージ",
+                "statChip": "カードの{stat} +{n}",
+                "statDominance": "支配力",
+                "statSpeed": "スピード",
+                "statSize": "サイズ",
+                "statIntelligence": "知能"
             }
         }
     },

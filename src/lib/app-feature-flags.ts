@@ -30,7 +30,9 @@ export const WEB_FEATURE_FLAGS = [
     "card_packs",
     "instagram_import",
     "sponsored_challenges",
-    "arena_stakes"
+    "arena_stakes",
+    // 3.4 Companions S4: the chat refuses a turn on a card whose Ark animal is gone (`lib/ark-chat-death-lock.ts`).
+    "ark_chat_death_lock"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

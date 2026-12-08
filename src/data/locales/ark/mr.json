@@ -1831,8 +1831,13 @@
             "thriveOrdinary": "साधारण",
             "lives": {
                 "alive": "Ark मध्ये जिवंत",
-                "aliveDay": "Ark मध्ये जिवंत · दिवस {n}",
+                "aliveAge": "Ark मध्ये जिवंत · {age}",
+                "ageOld": "वय {age}",
+                "aliveShort": "जिवंत · {age}",
+                "goneShort": "आता नाही",
+                "notAboardShort": "जहाजावर नाही",
                 "recovering": "बरे होत आहे",
+                "recoveringBack": "बरे होत आहे · {when} परत येईल",
                 "notAboard": "Ark मध्ये नाही",
                 "gone": "आता नाही · {ago}",
                 "goneEaten": "आता नाही · शिकार झाली, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "आणखी एक पकडा",
                 "recatchNoLocation": "आणखी एक पकडल्याने {name} परत येणार नाही: त्याच्या फोटोमध्ये लोकेशन नाही.",
                 "recatchHint": "दुसऱ्या दिवशी, किमान 50 मीटर दूर एक {kind} पकडा, म्हणजे {name} परत येईल.",
+                "reasonNotRevivable": "या कार्डने {name} परत येऊ शकत नाही.",
+                "reasonHeartsOff": "प्राण्यांना परत आणणे सध्या थांबवले आहे.",
                 "reviveTitle": "{name} ला पुन्हा जिवंत करायचे?",
                 "reviveBody": "{name} 1 हृदयासह आपल्या बेटावर परत येते. यासाठी {cost} क्रेडिट लागतात.",
                 "reviveBodyFree": "{name} 1 हृदयासह आपल्या बेटावर परत येते.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} ला पुन्हा जिवंत करण्यासाठी तुम्हाला {cost} क्रेडिट लागतील.",
                 "reviveFailed": "ते झाले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.",
                 "reviveNotRevivable": "{name} ला हृदयाने पुन्हा जिवंत करता येत नाही.",
+                "getCredits": "क्रेडिट मिळवा",
                 "fromArk": "Ark कडून",
-                "lastMessage": "शेवटचा संदेश"
+                "lastMessage": "शेवटचा संदेश",
+                "statChip": "तुमच्या कार्डवर {stat} +{n}",
+                "statDominance": "वर्चस्व",
+                "statSpeed": "वेग",
+                "statSize": "आकार",
+                "statIntelligence": "बुद्धी"
             }
         }
     },

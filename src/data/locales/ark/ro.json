@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Scorul Ark al acestei persoane crește atunci când le merge bine speciilor pe care le-a ajutat să urce la bord.",
             "lives": {
                 "alive": "Trăiește în Ark",
-                "aliveDay": "Trăiește în Ark · ziua {n}",
+                "aliveAge": "Trăiește în Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Trăiește · {age}",
+                "goneShort": "Nu mai e",
+                "notAboardShort": "Nu e la bord",
                 "recovering": "Se reface",
+                "recoveringBack": "Se reface · revine {when}",
                 "notAboard": "Nu e în Ark",
                 "gone": "Nu mai e · {ago}",
                 "goneEaten": "Nu mai e · mâncat, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Prinde încă unul",
                 "recatchNoLocation": "Dacă prinzi încă unul, nu poți readuce la viață animalul {name}: poza lui nu are locație.",
                 "recatchHint": "Prinde un animal din specia {kind} într-o altă zi, la cel puțin 50 m distanță, și {name} se întoarce.",
+                "reasonNotRevivable": "{name} nu se poate întoarce cu această carte.",
+                "reasonHeartsOff": "Readucerea animalelor la viață este oprită momentan.",
                 "reviveTitle": "Readuci la viață animalul {name}?",
                 "reviveBody": "{name} se întoarce pe insula lui cu 1 inimă. Costă {cost} credite.",
                 "reviveBodyFree": "{name} se întoarce pe insula lui cu 1 inimă.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Ai nevoie de {cost} credite ca să readuci la viață animalul {name}.",
                 "reviveFailed": "Nu a mers. Încearcă din nou peste puțin timp.",
                 "reviveNotRevivable": "Animalul {name} nu poate fi readus la viață cu o inimă.",
+                "getCredits": "Obține credite",
                 "fromArk": "Din Ark",
-                "lastMessage": "Ultimul mesaj"
+                "lastMessage": "Ultimul mesaj",
+                "statChip": "{stat} +{n} pe cartea ta",
+                "statDominance": "Dominanță",
+                "statSpeed": "Viteză",
+                "statSize": "Mărime",
+                "statIntelligence": "Inteligență"
             }
         }
     },

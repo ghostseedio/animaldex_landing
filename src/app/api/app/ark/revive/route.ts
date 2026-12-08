@@ -29,13 +29,8 @@ export async function POST(request: Request) {
         const status = code === "insufficient_credits" ? 402 : code === "failed" ? 502 : 409;
         return NextResponse.json({ok: false, code}, {status, headers: HEADERS});
     }
+    // S2 answers the card's new S1 row (a one-row table).
     const row = Array.isArray(data) ? data[0] : data;
-    // (A function that answers its refusal as a row, `{error: "insufficient_credits"}`, rather than raising it.)
-    const refusal = row && typeof row === "object" ? (row as Record<string, unknown>).error ?? (row as Record<string, unknown>).code : null;
-    if (typeof refusal === "string" && !(row as Record<string, unknown>).status) {
-        const code = arkReviveCode(refusal);
-        return NextResponse.json({ok: false, code}, {status: code === "insufficient_credits" ? 402 : code === "failed" ? 502 : 409, headers: HEADERS});
-    }
     const life = decodeArkCaptureLife(row);
     return NextResponse.json({ok: true, life}, {headers: HEADERS});
 }

@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Skor Ark mereka meningkat apabila jenis haiwan yang mereka bantu bawa naik ke kapal berada dalam keadaan baik.",
             "lives": {
                 "alive": "Hidup di Ark",
-                "aliveDay": "Hidup di Ark · hari ke-{n}",
+                "aliveAge": "Hidup di Ark · {age}",
+                "ageOld": "berumur {age}",
+                "aliveShort": "Hidup · {age}",
+                "goneShort": "Sudah tiada",
+                "notAboardShort": "Tidak di kapal",
                 "recovering": "Sedang pulih",
+                "recoveringBack": "Sedang pulih · kembali {when}",
                 "notAboard": "Tiada di Ark",
                 "gone": "Sudah tiada · {ago}",
                 "goneEaten": "Sudah tiada · dimakan, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Tangkap yang lain",
                 "recatchNoLocation": "Menangkap yang lain tidak dapat menghidupkan semula {name}: fotonya tiada lokasi.",
                 "recatchHint": "Tangkap {kind} pada hari lain, sekurang-kurangnya 50 m jauhnya, dan {name} akan kembali.",
+                "reasonNotRevivable": "{name} tidak dapat kembali melalui kad ini.",
+                "reasonHeartsOff": "Membawa haiwan kembali dijeda buat sementara waktu.",
                 "reviveTitle": "Hidupkan {name} semula?",
                 "reviveBody": "{name} kembali ke pulaunya dengan 1 hati. Kosnya {cost} Kredit.",
                 "reviveBodyFree": "{name} kembali ke pulaunya dengan 1 hati.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Anda perlukan {cost} Kredit untuk menghidupkan {name} semula.",
                 "reviveFailed": "Itu tidak berjaya. Cuba lagi sebentar lagi.",
                 "reviveNotRevivable": "{name} tidak dapat dihidupkan semula dengan hati.",
+                "getCredits": "Dapatkan Kredit",
                 "fromArk": "Dari Ark",
-                "lastMessage": "Mesej terakhir"
+                "lastMessage": "Mesej terakhir",
+                "statChip": "{stat} +{n} pada kad anda",
+                "statDominance": "Dominasi",
+                "statSpeed": "Kelajuan",
+                "statSize": "Saiz",
+                "statIntelligence": "Kecerdasan"
             }
         }
     },

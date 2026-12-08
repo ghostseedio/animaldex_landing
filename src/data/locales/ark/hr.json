@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Rezultat Ark te osobe raste kad dobro prolaze vrste koje su zahvaljujući njoj došle na brod.",
             "lives": {
                 "alive": "Živi u Arku",
-                "aliveDay": "Živi u Arku · dan {n}",
+                "aliveAge": "Živi u Arku · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Živi · {age}",
+                "goneShort": "Više nije tu",
+                "notAboardShort": "Nije na brodu",
                 "recovering": "Oporavlja se",
+                "recoveringBack": "Oporavlja se · vraća se {when}",
                 "notAboard": "Nije u Arku",
                 "gone": "Više nije tu · {ago}",
                 "goneEaten": "Više nije tu · pojedeno, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Uhvati još jednu",
                 "recatchNoLocation": "Hvatanje još jedne ne može oživjeti životinju {name}: njezina fotografija nema lokaciju.",
                 "recatchHint": "Uhvati životinju vrste {kind} drugi dan, najmanje 50 m dalje, i {name} se vraća.",
+                "reasonNotRevivable": "{name} se ne može vratiti s ove kartice.",
+                "reasonHeartsOff": "Vraćanje životinja trenutačno je pauzirano.",
                 "reviveTitle": "Oživjeti {name}?",
                 "reviveBody": "{name} se vraća na svoj otok s 1 srcem. Košta {cost} kredita.",
                 "reviveBodyFree": "{name} se vraća na svoj otok s 1 srcem.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Treba ti {cost} kredita da oživiš životinju {name}.",
                 "reviveFailed": "Nije uspjelo. Pokušaj ponovno za trenutak.",
                 "reviveNotRevivable": "Životinju {name} nije moguće oživjeti srcem.",
+                "getCredits": "Nabavi kredite",
                 "fromArk": "Iz Arka",
-                "lastMessage": "Zadnja poruka"
+                "lastMessage": "Zadnja poruka",
+                "statChip": "{stat} +{n} na tvojoj kartici",
+                "statDominance": "Dominacija",
+                "statSpeed": "Brzina",
+                "statSize": "Veličina",
+                "statIntelligence": "Inteligencija"
             }
         }
     },

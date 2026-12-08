@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "이분이 탑승시키는 데 도움을 준 종이 잘 지내면 이분의 Ark 점수가 올라요.",
             "lives": {
                 "alive": "Ark에서 살아 있음",
-                "aliveDay": "Ark에서 살아 있음 · {n}일째",
+                "aliveAge": "Ark에서 살아 있음 · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "살아 있음 · {age}",
+                "goneShort": "사라짐",
+                "notAboardShort": "탑승 안 함",
                 "recovering": "회복 중",
+                "recoveringBack": "회복 중 · {when} 돌아와요",
                 "notAboard": "Ark에 없음",
                 "gone": "사라짐 · {ago}",
                 "goneEaten": "사라짐 · 잡아먹힘, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "한 마리 더 잡기",
                 "recatchNoLocation": "한 마리를 더 잡아도 {name}을(를) 되살릴 수 없어요. 사진에 위치 정보가 없어요.",
                 "recatchHint": "다른 날, 50m 넘게 떨어진 곳에서 {kind}을(를) 잡으면 {name}이(가) 돌아와요.",
+                "reasonNotRevivable": "{name}은(는) 이 카드로는 돌아올 수 없어요.",
+                "reasonHeartsOff": "동물을 되살리는 기능은 지금 잠시 멈춰 있어요.",
                 "reviveTitle": "{name}을(를) 되살릴까요?",
                 "reviveBody": "{name}은(는) 하트 1개와 함께 섬으로 돌아와요. {cost}크레딧이 들어요.",
                 "reviveBodyFree": "{name}은(는) 하트 1개와 함께 섬으로 돌아와요.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name}을(를) 되살리려면 {cost}크레딧이 필요해요.",
                 "reviveFailed": "처리되지 않았어요. 잠시 후 다시 시도해 주세요.",
                 "reviveNotRevivable": "{name}은(는) 하트로 되살릴 수 없어요.",
+                "getCredits": "크레딧 받기",
                 "fromArk": "Ark에서 온 소식",
-                "lastMessage": "마지막 메시지"
+                "lastMessage": "마지막 메시지",
+                "statChip": "내 카드의 {stat} +{n}",
+                "statDominance": "지배력",
+                "statSpeed": "속도",
+                "statSize": "크기",
+                "statIntelligence": "지능"
             }
         }
     },

@@ -220,7 +220,9 @@ import {
     saveAskVisitorNote
 } from "@/lib/ask-animaldex/chat-records-server";
 import {chatMessageOrigin} from "@/lib/ask-animaldex/chat-history";
-import {arkTurnRefused, readArkChatDeathLock} from "@/lib/ark-chat-death-lock";
+import {ARK_CHAT_DEATH_LOCK_FLAG, arkAnimalGoneBody, arkTurnRefused} from "@/lib/ark-chat-death-lock";
+import {loadAppFeatureFlags} from "@/data/app-feature-flags";
+import {isAppFeatureOn} from "@/lib/app-feature-flags";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -291,15 +293,17 @@ export async function POST(request: Request) {
         : null;
     heldStancesEarly?.catch(() => undefined);
     const viewer = await resolveAskViewer(request);
-    // 3.4 Companions S4: a turn to the reader's own animal that is gone in the Ark is refused (409 animal_gone), before
-    // any allowance is taken; behind `ark_chat_death_lock` (off: as today). Greetings are exempt.
+    // 3.4 Companions S4 (`lib/ark-chat-death-lock.ts`): a turn on a card whose Ark animal is gone is refused with the
+    // server's own 409 `{code: "animal_gone"}`, before any allowance is taken; behind app_feature_flags
+    // `ark_chat_death_lock` (off: as today). Greetings and an emergency (the crisis word list) are never refused.
     if (viewer.signedIn && !isGreeting && subject.captureId && await arkTurnRefused({
         isGreeting,
+        isEmergency: ASK_CRISIS_PATTERN.test(question ?? ""),
         captureId: subject.captureId,
-        reader: viewer.client as unknown as Parameters<typeof arkTurnRefused>[0]["reader"],
-        lockOn: () => readArkChatDeathLock(createSupabaseServiceClient() as unknown as Parameters<typeof readArkChatDeathLock>[0])
+        service: createSupabaseServiceClient() as unknown as Parameters<typeof arkTurnRefused>[0]["service"],
+        lockOn: async () => isAppFeatureOn(await loadAppFeatureFlags(), ARK_CHAT_DEATH_LOCK_FLAG)
     })) {
-        return askJson({ok: false, code: "animal_gone", error: "animal_gone"}, 409);
+        return askJson(arkAnimalGoneBody(subject.captureId.toLowerCase()), 409);
     }
     // Who they are by age (`age-band.ts`, SPEC 3.1): under 13, Talk is closed;
     // 13 to 17, teen mode; unknown (and every signed-out reader), as before.

@@ -1,70 +1,46 @@
 /**
- * 3.4 Companions S4 on the web's own chat route (`/api/ask/stream`, which answers with its own models and so never
- * passes the apps' edge functions): a user turn on a card whose animal is gone in the Ark is refused with HTTP 409
- * `{code: "animal_gone"}`, before any allowance or Credit is taken. Greetings are exempt (and the farewell is the
- * server's own message, never a turn).
+ * 3.4 Companions S4 on the web (SPEC D4; DECISIONS 654, 660): a card whose Ark animal is gone takes no new turns.
  *
- * Behind the switch `ark_chat_death_lock` (the public `voyage_config` key, true = on; absent or anything else: off, so
- * old clients behave as today until it is flipped with the clients). Its read is kept a minute per server. The
- * animal's state is S1 (`ark_capture_lives_v1`, as the reader: only their own card can say gone). Any error, or a
- * server without S1: not gone (the turn goes on as today).
+ * The web's chat (`/api/ask/stream`) answers with its own models rather than through `generate-applied-insight`, so it
+ * checks the same thing the server's lock does (`supabase/functions/_shared/ark-chat-lock.ts`) and answers the same
+ * refusal: HTTP 409 `{code: "animal_gone", error: "animal_gone", capture_id}` (`arkAnimalGoneBody`).
+ * - The switch: `app_feature_flags` key `ark_chat_death_lock`, read as the web reads every app switch
+ *   (`app_feature_flags_v1`, `data/app-feature-flags.ts`, kept a minute). Off, unread or failed: the turn goes on.
+ * - The check: `ark_chat_capture_gone_v1(p_capture_id)` (service role), true only when that card's own Ark animal is
+ *   eaten, starved, died_old, deforested or swatted. Recovering, alive, rehomed, never aboard: false. Any error: false.
+ * - Never refused: a greeting, an emergency (the crisis word list: the helplines must still answer), a chat with no
+ *   card. Group chats have their own route and are never locked.
+ *
+ * Pure: the route hands in the switch read and the service client.
  */
 
-import {decodeArkCaptureLives, isArkLifeId} from "@/lib/ark-capture-lives";
+import {arkAnimalGoneBody, isArkLifeId} from "@/lib/ark-capture-lives";
 
-export const ARK_CHAT_DEATH_LOCK_KEY = "ark_chat_death_lock";
-export const ARK_CHAT_DEATH_LOCK_TTL_MS = 60_000;
+export const ARK_CHAT_DEATH_LOCK_FLAG = "ark_chat_death_lock";
 
-type ConfigReader = {
-    from: (table: "voyage_config") => {
-        select: (columns: "value") => {
-            eq: (column: "key", value: string) => {maybeSingle: () => PromiseLike<{data: {value: unknown} | null; error: unknown}>};
-        };
-    };
+type GoneReader = {
+    rpc: (fn: "ark_chat_capture_gone_v1", args: {p_capture_id: string}) => PromiseLike<{data: unknown; error: unknown}>;
 };
 
-type LivesReader = {
-    rpc: (fn: "ark_capture_lives_v1", args: {p_capture_ids: string[]}) => PromiseLike<{data: unknown; error: unknown}>;
-};
-
-let kept: {at: number; on: boolean} | null = null;
-
-/** Whether the lock is on: `ARK_CHAT_DEATH_LOCK=1` in the server's environment, else the key, read at most once a minute. */
-export async function readArkChatDeathLock(service: ConfigReader | null, now = Date.now(), env: Record<string, string | undefined> = process.env): Promise<boolean> {
-    if (env.ARK_CHAT_DEATH_LOCK === "1") return true;
-    if (kept && now - kept.at < ARK_CHAT_DEATH_LOCK_TTL_MS) return kept.on;
-    let on = false;
-    try {
-        const read = service ? await service.from("voyage_config").select("value").eq("key", ARK_CHAT_DEATH_LOCK_KEY).maybeSingle() : null;
-        on = Boolean(read && !read.error && read.data?.value === true);
-    } catch {
-        on = false;
-    }
-    kept = {at: now, on};
-    return on;
-}
-
-/** Tests: forget the kept read. */
-export function forgetArkChatDeathLock(): void {
-    kept = null;
-}
-
-/** Whether this turn is refused: a turn (not a greeting) on the reader's own card whose animal is gone. */
+/** Whether this turn is refused: not a greeting or an emergency, on a card whose animal is gone, with the switch on. */
 export async function arkTurnRefused(input: {
     isGreeting: boolean;
+    isEmergency: boolean;
     captureId: string | null | undefined;
-    reader: LivesReader | null;
+    service: GoneReader | null;
     lockOn: () => Promise<boolean>;
 }): Promise<boolean> {
-    if (input.isGreeting || !input.reader) return false;
+    if (input.isGreeting || input.isEmergency || !input.service) return false;
     const captureId = typeof input.captureId === "string" ? input.captureId.toLowerCase() : "";
     if (!isArkLifeId(captureId)) return false;
     if (!(await input.lockOn().catch(() => false))) return false;
     try {
-        const {data, error} = await input.reader.rpc("ark_capture_lives_v1", {p_capture_ids: [captureId]});
-        if (error) return false;
-        return decodeArkCaptureLives(data, [captureId])[captureId]?.status === "gone";
+        const {data, error} = await input.service.rpc("ark_chat_capture_gone_v1", {p_capture_id: captureId});
+        return !error && data === true;
     } catch {
         return false;
     }
 }
+
+/** The refusal (HTTP 409), as the server's. */
+export {arkAnimalGoneBody};

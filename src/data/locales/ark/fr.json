@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Le score Ark de cette personne augmente quand les espèces qu'elle a aidé à faire monter à bord vont bien.",
             "lives": {
                 "alive": "Vit dans l'Ark",
-                "aliveDay": "Vit dans l'Ark · jour {n}",
+                "aliveAge": "Vit dans l'Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Vit · {age}",
+                "goneShort": "Disparu",
+                "notAboardShort": "Pas à bord",
                 "recovering": "En convalescence",
+                "recoveringBack": "En convalescence · revient {when}",
                 "notAboard": "Pas dans l'Ark",
                 "gone": "Disparu · {ago}",
                 "goneEaten": "Disparu · mangé, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "En attraper un autre",
                 "recatchNoLocation": "En attraper un autre ne peut pas faire revivre {name} : sa photo n'a pas de lieu.",
                 "recatchHint": "Attrape un autre de son espèce ({kind}) un autre jour, à au moins 50 m, et {name} revient.",
+                "reasonNotRevivable": "{name} ne peut pas revenir avec cette carte.",
+                "reasonHeartsOff": "Faire revenir les animaux est en pause pour le moment.",
                 "reviveTitle": "Faire revivre {name} ?",
                 "reviveBody": "{name} revient sur son île avec 1 cœur. Ça coûte {cost} crédits.",
                 "reviveBodyFree": "{name} revient sur son île avec 1 cœur.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Il te faut {cost} crédits pour faire revivre {name}.",
                 "reviveFailed": "Ça n'a pas marché. Réessaie dans un instant.",
                 "reviveNotRevivable": "{name} ne peut pas revivre avec un cœur.",
+                "getCredits": "Obtenir des crédits",
                 "fromArk": "Depuis l'Ark",
-                "lastMessage": "Dernier message"
+                "lastMessage": "Dernier message",
+                "statChip": "{stat} +{n} sur ta carte",
+                "statDominance": "Dominance",
+                "statSpeed": "Vitesse",
+                "statSize": "Taille",
+                "statIntelligence": "Intelligence"
             }
         }
     },

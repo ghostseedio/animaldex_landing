@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Skóre Ark tohoto člověka roste, když se daří druhům, které se díky tomuto člověku dostaly na palubu.",
             "lives": {
                 "alive": "Žije v Ark",
-                "aliveDay": "Žije v Ark · den {n}",
+                "aliveAge": "Žije v Ark · {age}",
+                "ageOld": "{age}",
+                "aliveShort": "Žije · {age}",
+                "goneShort": "Už není",
+                "notAboardShort": "Není na palubě",
                 "recovering": "Zotavuje se",
+                "recoveringBack": "Zotavuje se · vrátí se {when}",
                 "notAboard": "Není v Ark",
                 "gone": "Už není · {ago}",
                 "goneEaten": "Už není · sežráno, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Chytit dalšího",
                 "recatchNoLocation": "Chycením dalšího se {name} nevrátí: jeho fotka nemá polohu.",
                 "recatchHint": "Chyť dalšího ({kind}) v jiný den, aspoň 50 m daleko, a {name} se vrátí.",
+                "reasonNotRevivable": "{name} se z této karty nemůže vrátit.",
+                "reasonHeartsOff": "Vracení zvířat je teď pozastavené.",
                 "reviveTitle": "Oživit zvíře {name}?",
                 "reviveBody": "{name} se vrátí na svůj ostrov s 1 srdcem. Stojí to {cost} kreditů.",
                 "reviveBodyFree": "{name} se vrátí na svůj ostrov s 1 srdcem.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "K oživení zvířete {name} potřebuješ {cost} kreditů.",
                 "reviveFailed": "Nepovedlo se to. Zkus to za chvíli znovu.",
                 "reviveNotRevivable": "Zvíře {name} nejde oživit srdcem.",
+                "getCredits": "Získat kredity",
                 "fromArk": "Z Ark",
-                "lastMessage": "Poslední zpráva"
+                "lastMessage": "Poslední zpráva",
+                "statChip": "{stat} +{n} na tvé kartě",
+                "statDominance": "Dominance",
+                "statSpeed": "Rychlost",
+                "statSize": "Velikost",
+                "statIntelligence": "Inteligence"
             }
         }
     },

@@ -32,7 +32,11 @@ test("3.4 S4 on the web: the lock is checked before the turn is taken", () => {
     const lock = route.indexOf("await arkTurnRefused(");
     const take = route.indexOf("takeAskTurn(request, viewer");
     assert.ok(lock > 0 && take > lock, "arkTurnRefused before takeAskTurn");
-    assert.match(route, /askJson\(\{ok: false, code: "animal_gone", error: "animal_gone"\}, 409\)/);
+    // The server's own body (arkAnimalGoneBody), its switch (app_feature_flags), never an emergency.
+    assert.match(route, /return askJson\(arkAnimalGoneBody\(subject\.captureId\.toLowerCase\(\)\), 409\)/);
+    assert.match(route, /isAppFeatureOn\(await loadAppFeatureFlags\(\), ARK_CHAT_DEATH_LOCK_FLAG\)/);
+    assert.match(route, /isEmergency: ASK_CRISIS_PATTERN\.test\(question \?\? ""\)/);
+    assert.doesNotMatch(read("src/lib/ark-chat-death-lock.ts"), /voyage_config/);
 });
 
 test("3.4 C3-C5: the tag, the dead chat and the Ark messages are in the chat", () => {
@@ -44,6 +48,17 @@ test("3.4 C3-C5: the tag, the dead chat and the Ark messages are in the chat", (
     for (const file of [`${APP}/collection/collection-catalog.tsx`, `${APP}/capture/[id]/capture-detail-client.tsx`, `${APP}/collection/species/[slug]/species-view-client.tsx`]) {
         assert.match(read(file), /<ArkLifeTag captureId=/, file);
     }
+    // Round 2: the chat header's tag is the short form (tap for the full line), never cut off.
+    assert.match(chat, /<ArkLifeTagView life=\{arkLife\} words=\{lifeWords\} locale=\{locale\} className="ml-0\.5" compact \/>/);
+    // The Profile history grid: the short form on the owner's own tiles in the app.
+    const profile = read("src/app/[locale]/(composited)/u/[handle]/profile-content.tsx");
+    assert.match(profile, /<ArkLifeTag captureId=\{capture\.id\} compact interactive=\{false\}/);
+    assert.match(profile, /arkLife=\{surface === "app" && viewer\.isOwner\}/);
+    // C5: the stat chips from ark_story_meta_v1, by the message's own id.
+    assert.match(chat, /<ArkMessageLabel kind=\{message\.arkMessage\.kind\} messageId=\{message\.animalMessageId \?\? null\}/);
+    assert.match(read("src/app/api/app/ark/story-meta/route.ts"), /rpc\("ark_story_meta_v1", \{p_message_ids: ids\}\)/);
+    assert.match(read("src/app/api/app/ark/lives/route.ts"), /rpc\("ark_capture_lives_v1", \{p_capture_ids: ids\}\)/);
+    assert.match(read("src/app/api/app/ark/revive/route.ts"), /rpc\("ark_revive_with_heart_v1", \{p_capture_id: captureId\}\)/);
 });
 
 test("3.4 D2: the embed's phone rule and its host messages are documented and wired", () => {

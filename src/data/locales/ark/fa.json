@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "امتیاز Ark این فرد بالا می‌رود وقتی گونه‌هایی که به آمدنشان به کشتی کمک کرده است، حالشان خوب است.",
             "lives": {
                 "alive": "زنده در Ark",
-                "aliveDay": "زنده در Ark · روز {n}",
+                "aliveAge": "زنده در Ark · {age}",
+                "ageOld": "سن: {age}",
+                "aliveShort": "زنده · {age}",
+                "goneShort": "دیگر نیست",
+                "notAboardShort": "سوار نشده",
                 "recovering": "در حال بهبود",
+                "recoveringBack": "در حال بهبود · {when} برمی‌گردد",
                 "notAboard": "در Ark نیست",
                 "gone": "دیگر نیست · {ago}",
                 "goneEaten": "دیگر نیست · خورده شد، {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "یکی دیگر بگیر",
                 "recatchNoLocation": "گرفتن یکی دیگر {name} را برنمی‌گرداند: عکسش مکان ندارد.",
                 "recatchHint": "یکی از همین نوع ({kind}) را روز دیگری و دست‌کم ۵۰ متر دورتر بگیر تا {name} برگردد.",
+                "reasonNotRevivable": "{name} با این کارت نمی‌تواند برگردد.",
+                "reasonHeartsOff": "برگرداندن حیوانات فعلاً متوقف است.",
                 "reviveTitle": "{name} برگردانده شود؟",
                 "reviveBody": "{name} با ۱ قلب به جزیره‌اش برمی‌گردد. هزینه‌اش {cost} اعتبار است.",
                 "reviveBodyFree": "{name} با ۱ قلب به جزیره‌اش برمی‌گردد.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "برای برگرداندن {name} به {cost} اعتبار نیاز داری.",
                 "reviveFailed": "انجام نشد. کمی بعد دوباره امتحان کن.",
                 "reviveNotRevivable": "{name} را نمی‌شود با قلب برگرداند.",
+                "getCredits": "گرفتن اعتبار",
                 "fromArk": "از Ark",
-                "lastMessage": "آخرین پیام"
+                "lastMessage": "آخرین پیام",
+                "statChip": "{stat} +{n} روی کارت تو",
+                "statDominance": "سلطه",
+                "statSpeed": "سرعت",
+                "statSize": "اندازه",
+                "statIntelligence": "هوش"
             }
         }
     },

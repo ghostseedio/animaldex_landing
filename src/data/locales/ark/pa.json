@@ -1831,8 +1831,13 @@
             "thriveOrdinary": "ਆਮ",
             "lives": {
                 "alive": "Ark ਵਿੱਚ ਜਿਊਂਦਾ",
-                "aliveDay": "Ark ਵਿੱਚ ਜਿਊਂਦਾ · ਦਿਨ {n}",
+                "aliveAge": "Ark ਵਿੱਚ ਜਿਊਂਦਾ · {age}",
+                "ageOld": "ਉਮਰ {age}",
+                "aliveShort": "ਜਿਊਂਦਾ · {age}",
+                "goneShort": "ਹੁਣ ਨਹੀਂ ਰਿਹਾ",
+                "notAboardShort": "ਸਵਾਰ ਨਹੀਂ",
                 "recovering": "ਠੀਕ ਹੋ ਰਿਹਾ ਹੈ",
+                "recoveringBack": "ਠੀਕ ਹੋ ਰਿਹਾ ਹੈ · {when} ਵਾਪਸ ਆਵੇਗਾ",
                 "notAboard": "Ark ਵਿੱਚ ਨਹੀਂ",
                 "gone": "ਹੁਣ ਨਹੀਂ ਰਿਹਾ · {ago}",
                 "goneEaten": "ਹੁਣ ਨਹੀਂ ਰਿਹਾ · ਸ਼ਿਕਾਰ ਹੋਇਆ, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "ਇੱਕ ਹੋਰ ਫੜੋ",
                 "recatchNoLocation": "ਇੱਕ ਹੋਰ ਫੜਨ ਨਾਲ {name} ਵਾਪਸ ਨਹੀਂ ਆਵੇਗਾ: ਇਸ ਦੀ ਫ਼ੋਟੋ ਵਿੱਚ ਲੋਕੇਸ਼ਨ ਨਹੀਂ ਹੈ।",
                 "recatchHint": "ਕਿਸੇ ਹੋਰ ਦਿਨ, ਘੱਟੋ-ਘੱਟ 50 ਮੀਟਰ ਦੂਰ ਇੱਕ {kind} ਫੜੋ, ਤਾਂ {name} ਵਾਪਸ ਆ ਜਾਵੇਗਾ।",
+                "reasonNotRevivable": "ਇਸ ਕਾਰਡ ਨਾਲ {name} ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਦਾ।",
+                "reasonHeartsOff": "ਜਾਨਵਰਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆਉਣਾ ਹੁਣ ਕੁਝ ਸਮੇਂ ਲਈ ਰੋਕਿਆ ਗਿਆ ਹੈ।",
                 "reviveTitle": "{name} ਨੂੰ ਵਾਪਸ ਲਿਆਉਣਾ ਹੈ?",
                 "reviveBody": "{name} 1 ਦਿਲ ਨਾਲ ਆਪਣੇ ਟਾਪੂ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ। ਇਸ ਦੀ ਕੀਮਤ {cost} ਕ੍ਰੈਡਿਟ ਹੈ।",
                 "reviveBodyFree": "{name} 1 ਦਿਲ ਨਾਲ ਆਪਣੇ ਟਾਪੂ 'ਤੇ ਵਾਪਸ ਆਉਂਦਾ ਹੈ।",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} ਨੂੰ ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਤੁਹਾਨੂੰ {cost} ਕ੍ਰੈਡਿਟ ਚਾਹੀਦੇ ਹਨ।",
                 "reviveFailed": "ਇਹ ਨਹੀਂ ਹੋਇਆ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
                 "reviveNotRevivable": "{name} ਨੂੰ ਦਿਲ ਨਾਲ ਵਾਪਸ ਨਹੀਂ ਲਿਆਂਦਾ ਜਾ ਸਕਦਾ।",
+                "getCredits": "ਕ੍ਰੈਡਿਟ ਲਓ",
                 "fromArk": "Ark ਤੋਂ",
-                "lastMessage": "ਆਖ਼ਰੀ ਸੁਨੇਹਾ"
+                "lastMessage": "ਆਖ਼ਰੀ ਸੁਨੇਹਾ",
+                "statChip": "ਤੁਹਾਡੇ ਕਾਰਡ 'ਤੇ {stat} +{n}",
+                "statDominance": "ਦਬਦਬਾ",
+                "statSpeed": "ਰਫ਼ਤਾਰ",
+                "statSize": "ਆਕਾਰ",
+                "statIntelligence": "ਬੁੱਧੀ"
             }
         }
     },

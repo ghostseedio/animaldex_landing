@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "جب انہوں نے جن اقسام کو سوار کرانے میں مدد کی وہ اچھی حالت میں ہوں تو ان کا Ark اسکور بڑھتا ہے۔",
             "lives": {
                 "alive": "Ark میں زندہ",
-                "aliveDay": "Ark میں زندہ · دن {n}",
+                "aliveAge": "Ark میں زندہ · {age}",
+                "ageOld": "عمر {age}",
+                "aliveShort": "زندہ · {age}",
+                "goneShort": "اب نہیں رہا",
+                "notAboardShort": "سوار نہیں",
                 "recovering": "صحت یاب ہو رہا ہے",
+                "recoveringBack": "صحت یاب ہو رہا ہے · {when} واپس آئے گا",
                 "notAboard": "Ark میں نہیں",
                 "gone": "اب نہیں رہا · {ago}",
                 "goneEaten": "اب نہیں رہا · شکار ہوا، {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "ایک اور پکڑیں",
                 "recatchNoLocation": "ایک اور پکڑنے سے {name} واپس نہیں آئے گا: اس کی تصویر میں مقام نہیں ہے۔",
                 "recatchHint": "کسی اور دن، کم از کم 50 میٹر دور ایک {kind} پکڑیں، تو {name} واپس آ جائے گا۔",
+                "reasonNotRevivable": "اس کارڈ سے {name} واپس نہیں آ سکتا۔",
+                "reasonHeartsOff": "جانوروں کو واپس لانا فی الحال روکا گیا ہے۔",
                 "reviveTitle": "{name} کو واپس لائیں؟",
                 "reviveBody": "{name} 1 دل کے ساتھ اپنے جزیرے پر واپس آ جاتا ہے۔ اس پر {cost} کریڈٹ لگتے ہیں۔",
                 "reviveBodyFree": "{name} 1 دل کے ساتھ اپنے جزیرے پر واپس آ جاتا ہے۔",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "{name} کو واپس لانے کے لیے آپ کو {cost} کریڈٹ چاہییں۔",
                 "reviveFailed": "یہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
                 "reviveNotRevivable": "{name} کو دل سے واپس نہیں لایا جا سکتا۔",
+                "getCredits": "کریڈٹ حاصل کریں",
                 "fromArk": "Ark سے",
-                "lastMessage": "آخری پیغام"
+                "lastMessage": "آخری پیغام",
+                "statChip": "آپ کے کارڈ پر {stat} +{n}",
+                "statDominance": "غلبہ",
+                "statSpeed": "رفتار",
+                "statSize": "جسامت",
+                "statIntelligence": "ذہانت"
             }
         }
     },

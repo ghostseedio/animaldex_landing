@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Ark poengsummen deres vokser når artene de har hjulpet om bord, har det bra.",
             "lives": {
                 "alive": "I live i Ark",
-                "aliveDay": "I live i Ark · dag {n}",
+                "aliveAge": "I live i Ark · {age}",
+                "ageOld": "{age} gammel",
+                "aliveShort": "I live · {age}",
+                "goneShort": "Borte",
+                "notAboardShort": "Ikke om bord",
                 "recovering": "Kommer seg",
+                "recoveringBack": "Kommer seg · er tilbake {when}",
                 "notAboard": "Ikke i Ark",
                 "gone": "Borte · {ago}",
                 "goneEaten": "Borte · spist, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Fang et nytt",
                 "recatchNoLocation": "Å fange et nytt kan ikke gjenopplive {name}: bildet har ingen posisjon.",
                 "recatchHint": "Fang et dyr av arten {kind} en annen dag, minst 50 m unna, så kommer {name} tilbake.",
+                "reasonNotRevivable": "{name} kan ikke komme tilbake fra dette kortet.",
+                "reasonHeartsOff": "Å hente dyr tilbake er satt på pause akkurat nå.",
                 "reviveTitle": "Gjenoppliv {name}?",
                 "reviveBody": "{name} kommer tilbake til øya si med 1 hjerte. Det koster {cost} kreditter.",
                 "reviveBodyFree": "{name} kommer tilbake til øya si med 1 hjerte.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Du trenger {cost} kreditter for å gjenopplive {name}.",
                 "reviveFailed": "Det gikk ikke. Prøv igjen om litt.",
                 "reviveNotRevivable": "{name} kan ikke gjenopplives med et hjerte.",
+                "getCredits": "Skaff kreditter",
                 "fromArk": "Fra Ark",
-                "lastMessage": "Siste melding"
+                "lastMessage": "Siste melding",
+                "statChip": "{stat} +{n} på kortet ditt",
+                "statDominance": "Dominans",
+                "statSpeed": "Fart",
+                "statSize": "Størrelse",
+                "statIntelligence": "Intelligens"
             }
         }
     },

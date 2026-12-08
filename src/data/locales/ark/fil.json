@@ -1831,8 +1831,13 @@
             "scoreAboutTheirs": "Tumataas ang kanyang Iskor sa Ark kapag maayos ang kalagayan ng mga uring tinulungan niyang maisakay.",
             "lives": {
                 "alive": "Buhay sa Ark",
-                "aliveDay": "Buhay sa Ark · araw {n}",
+                "aliveAge": "Buhay sa Ark · {age}",
+                "ageOld": "edad: {age}",
+                "aliveShort": "Buhay · {age}",
+                "goneShort": "Wala na",
+                "notAboardShort": "Hindi nakasakay",
                 "recovering": "Nagpapagaling",
+                "recoveringBack": "Nagpapagaling · babalik {when}",
                 "notAboard": "Wala sa Ark",
                 "gone": "Wala na · {ago}",
                 "goneEaten": "Wala na · kinain, {ago}",
@@ -1852,6 +1857,8 @@
                 "recatchButton": "Humuli ng isa pa",
                 "recatchNoLocation": "Hindi mapapabalik si {name} ng paghuli ng iba: walang lokasyon ang litrato nito.",
                 "recatchHint": "Humuli ng {kind} sa ibang araw, hindi bababa sa 50 m ang layo, at babalik si {name}.",
+                "reasonNotRevivable": "Hindi makakabalik si {name} mula sa card na ito.",
+                "reasonHeartsOff": "Naka-pause muna ang pagbabalik ng mga hayop ngayon.",
                 "reviveTitle": "Buhayin muli si {name}?",
                 "reviveBody": "Babalik si {name} sa isla nito na may 1 puso. Nagkakahalaga ito ng {cost} Credits.",
                 "reviveBodyFree": "Babalik si {name} sa isla nito na may 1 puso.",
@@ -1862,8 +1869,14 @@
                 "reviveShort": "Kailangan mo ng {cost} Credits para buhayin muli si {name}.",
                 "reviveFailed": "Hindi iyon natuloy. Subukan ulit maya-maya.",
                 "reviveNotRevivable": "Hindi mabubuhay muli si {name} gamit ang puso.",
+                "getCredits": "Kumuha ng Credits",
                 "fromArk": "Mula sa Ark",
-                "lastMessage": "Huling mensahe"
+                "lastMessage": "Huling mensahe",
+                "statChip": "{stat} +{n} sa card mo",
+                "statDominance": "Pangingibabaw",
+                "statSpeed": "Bilis",
+                "statSize": "Laki",
+                "statIntelligence": "Talino"
             }
         }
     },

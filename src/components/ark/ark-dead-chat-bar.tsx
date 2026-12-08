@@ -5,22 +5,28 @@ import Link from "@/app/[locale]/_components/link";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {arkLivesStore} from "@/components/ark/ark-life-tag";
+import {useArkStoryMeta} from "@/components/ark/ark-story-meta";
 import {
-    ARK_REVIVE_HEART_CREDITS,
+    arkLiteHref,
     arkRecatchNote,
+    arkReviveCharge,
+    arkStatChips,
     decodeArkCaptureLife,
     type ArkCaptureLife,
     type ArkLifeWords,
     type ArkReviveCode
 } from "@/lib/ark-capture-lives";
 import {fillArkWords} from "@/lib/ark-words";
-import {arkLiteHref} from "@/lib/ark-capture-lives";
 
 /**
  * The dead chat (3.4 Companions D4, C4): once the card's animal has died in the Ark, its chat is read-only and the
  * composer gives way to this bar: "[Name] is gone. Revive · 1 heart (5 Credits)" and "Or catch another [kind]: a
  * different day, somewhere else". Revive opens a confirm sheet with the Credits balance, then the server's revive (S2);
  * short of Credits, the web's Credit store (Paddle, `PurchaseChoice`). "Catch another" opens Capture with the rule.
+ *
+ * The re-catch line follows S1's `recatch_reason_if_not`: the rule and "Catch another" when it can work; otherwise why
+ * not (no location on the photo, not this card's to bring back, reviving paused) and no button. Short of Credits:
+ * "Get Credits" (the existing words) opens the Credit store.
  *
  * Fallbacks: without S1's row (only the server's 409 said it is gone) there is no Revive, only the re-catch line; a
  * server without S2 says the revive did not go through.
@@ -37,7 +43,10 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     const [sheet, setSheet] = useState(false);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<{code: ArkReviveCode; text: string} | null>(null);
-    const cost = life ? life.reviveCostCredits : ARK_REVIVE_HEART_CREDITS;
+    // Free with a spare heart on the card, else the heart's price (S2 spends the spare first).
+    const cost = arkReviveCharge(life);
+    const recatch = arkRecatchNote(life, words, name, kind);
+    const [store, setStore] = useState(false);
     const canRevive = Boolean(life?.revivableByHeart);
     // The shell's balance, or (outside it, or before it has one) the balance read when the sheet opens.
     const [readBalance, setReadBalance] = useState<number | null>(null);
@@ -56,6 +65,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     }, [credits]);
     useEffect(() => {
         if (sheet) refreshBalance();
+        if (!sheet) setStore(false);
     }, [sheet, refreshBalance]);
 
     const revive = useCallback(async () => {
@@ -113,16 +123,18 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                         {reviveLabel}
                     </button>
                 ) : null}
-                <Link
-                    href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"
-                    data-testid="ark-recatch"
-                >
-                    {words.recatchButton}
-                </Link>
+                {recatch.offer ? (
+                    <Link
+                        href={`/app/capture?recatch=${encodeURIComponent(captureId)}`}
+                        className="inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/[0.06]"
+                        data-testid="ark-recatch"
+                    >
+                        {words.recatchButton}
+                    </Link>
+                ) : null}
             </div>
-            <p className="mt-2.5 text-[13px] leading-5 text-white/65">{fillArkWords(words.recatchLine, {kind})}</p>
-            <p className="mt-1 text-[12px] leading-4 text-white/45" data-testid="ark-recatch-note">{arkRecatchNote(life, words, name, kind)}</p>
+            {recatch.offer ? <p className="mt-2.5 text-[13px] leading-5 text-white/65">{fillArkWords(words.recatchLine, {kind})}</p> : null}
+            <p className="mt-1 text-[12px] leading-4 text-white/45" data-testid="ark-recatch-note" data-offer={recatch.offer ? "1" : "0"}>{recatch.note}</p>
 
             {sheet ? (
                 <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 sm:items-center" onClick={() => !busy && setSheet(false)} role="presentation">
@@ -143,11 +155,21 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                             <p className="mt-1 text-sm font-semibold tabular-nums text-white" data-testid="ark-revive-balance">{fillArkWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p>
                         ) : null}
                         {problem ? <p className="mt-3 text-sm leading-5 text-amber-200" role="alert">{problem.text}</p> : null}
-                        {short || problem?.code === "insufficient_credits" ? (
-                            <PurchaseChoice needed={cost} balance={balance ?? 0} returnPath="/app/companions" source="ark_revive" onRefresh={refreshBalance} />
+                        {(short || problem?.code === "insufficient_credits") && !store ? (
+                            <button
+                                type="button"
+                                onClick={() => setStore(true)}
+                                className="mt-4 min-h-12 w-full rounded-full bg-primary-400 px-5 text-sm font-black text-black transition-colors hover:bg-primary-300"
+                                data-testid="ark-revive-get-credits"
+                            >
+                                {words.getCredits}
+                            </button>
+                        ) : null}
+                        {store ? (
+                            <PurchaseChoice needed={cost || 5} balance={balance ?? 0} returnPath="/app/companions" source="ark_revive" onRefresh={refreshBalance} />
                         ) : null}
                         <div className="mt-5 flex flex-col gap-2">
-                            {!short ? (
+                            {!short && problem?.code !== "insufficient_credits" ? (
                                 <button
                                     type="button"
                                     autoFocus
@@ -172,13 +194,16 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
 
 /**
  * "From the Ark" over an `ark_story` (its real Ark life) or "From the Ark · Last message" over an `ark_farewell`
- * (3.4 C5), with the story's stat chip ("+2 Speed on your card"). The label opens Ark Lite on the animal.
+ * (3.4 C5), then one chip per stat the moment earned ("+1 Speed on your card", `ark_story_meta_v1`). The label opens
+ * Ark Lite on the message's own animal (the meta's `animal_id`; the card's while the meta is unread).
  */
-export function ArkMessageLabel({kind, stat, animalId, words}: {kind: "ark_story" | "ark_farewell"; stat: string | null; animalId: string | null; words: ArkLifeWords}) {
+export function ArkMessageLabel({kind, messageId, animalId, words, locale}: {kind: "ark_story" | "ark_farewell"; messageId: string | null; animalId: string | null; words: ArkLifeWords; locale: string}) {
+    const meta = useArkStoryMeta(messageId);
+    const chips = meta ? arkStatChips(meta.statGains, words, locale) : [];
     return (
         <div className="mb-1 flex flex-wrap items-center gap-1.5 pl-9" data-testid="ark-message-label" data-kind={kind}>
             <Link
-                href={arkLiteHref(animalId)}
+                href={arkLiteHref(meta?.animalId ?? animalId)}
                 className="inline-flex h-[22px] items-center gap-1 rounded-full bg-primary-400/12 px-2 text-[0.66rem] font-black uppercase tracking-[0.06em] text-primary-200 ring-1 ring-primary-400/25 transition-colors hover:bg-primary-400/20"
             >
                 <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -188,7 +213,9 @@ export function ArkMessageLabel({kind, stat, animalId, words}: {kind: "ark_story
                 </svg>
                 {kind === "ark_farewell" ? `${words.fromArk} · ${words.lastMessage}` : words.fromArk}
             </Link>
-            {stat ? <span className="inline-flex h-[22px] items-center rounded-full bg-white/[0.07] px-2 text-[0.66rem] font-bold text-white/80 ring-1 ring-white/10" data-testid="ark-message-stat">{stat}</span> : null}
+            {chips.map((chip) => (
+                <span key={chip} className="inline-flex h-[22px] items-center rounded-full bg-white/[0.07] px-2 text-[0.66rem] font-bold text-white/80 ring-1 ring-white/10" data-testid="ark-message-stat">{chip}</span>
+            ))}
         </div>
     );
 }

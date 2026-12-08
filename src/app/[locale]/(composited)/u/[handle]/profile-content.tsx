@@ -61,6 +61,7 @@ import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+import ArkLifeTag from "@/components/ark/ark-life-tag";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 export type ProfileTab = "history" | "stats" | "diary" | "shop" | "locations";
@@ -451,8 +452,11 @@ function ProfileViewsCard({stats, words}: {stats: ProfileViewStats; words: PageP
     );
 }
 
-/** iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker. */
-function ProfileGridCell({item, isOwn = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; words: PageProfileWords}) {
+/**
+ * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
+ * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
+ */
+export function ProfileGridCell({item, isOwn = false, arkLife = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
     return (
         <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black">
@@ -483,6 +487,7 @@ function ProfileGridCell({item, isOwn = false, words}: {item: ProfileGridItem<Pu
                     </svg>
                 </span>
             ) : null}
+            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-2.25rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             <span className="sr-only">{capture.animalName}</span>
         </Link>
     );
@@ -1271,7 +1276,7 @@ export default function ProfileContent({
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
                             {gridItems.slice(0, historyLimit).map((item) => (
-                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} words={words} />
+                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} words={words} />
                             ))}
                         </div>
                     )}
