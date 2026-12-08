@@ -1,5 +1,9 @@
 # Unit tests, lint and types on GitHub's machines, so lanes don't run the full suite on the owner's Mac.
 # Run by hand on any branch: gh workflow run ark-unit.yml -R ghostseedio/animaldex_landing --ref <branch>
+#
+# The unit tests run in 8 shards side by side (node --test --test-shard, the same files as `npm test`): one runner
+# took over 40 minutes for the whole suite and was cut off (Dec 2026). The bundles, lint, ark-control and types run in
+# their own job beside them. The run is green only when every shard and the checks are.
 name: Ark unit tests
 on:
   workflow_dispatch:
@@ -7,9 +11,13 @@ on:
     branches: [main]
 jobs:
   unit:
-    name: npm test, eslint, tsc
+    name: npm test (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,12 +26,31 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --no-audit --no-fund
-      - name: Unit tests (src/lib/**/*.test.ts)
-        run: npm test 2>&1 | tee unit.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Unit tests (src/lib/**/*.test.ts, this shard's files)
+        # The same files as `npm test` (package.json), split by file.
+        run: npx tsx --test --test-shard=${{ matrix.shard }}/8 'src/lib/**/*.test.ts' 2>&1 | tee unit.log; test ${PIPESTATUS[0]} -eq 0
         env:
           # This workflow holds no Supabase credentials on purpose (any branch can dispatch it), so the database privilege
           # contract is skipped here with its reason printed; src/lib/database-privilege-contract.test.ts says how it runs.
           DATABASE_CONTRACT_OPTIONAL: "1"
+      - name: Summary
+        if: always()
+        run: |
+          echo "shard ${{ matrix.shard }}/8" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^# (tests|pass|fail|skipped)" unit.log >> "$GITHUB_STEP_SUMMARY" || true
+          grep -E "^not ok " unit.log >> "$GITHUB_STEP_SUMMARY" || true
+  checks:
+    name: Ark bundles, eslint, ark-control, tsc
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
       - name: Ark bundles (the apps' Ark page needs public/ark/ark-ui.js and ark-ui.css; the build fails without them)
         run: |
           ARK_STAMP_EMBED=1 npm run build:ark
@@ -41,9 +68,15 @@ jobs:
           node ark-control/build.mjs
           test -s ark-control/dist/server.mjs || { echo "missing ark-control/dist/server.mjs"; exit 1; }
       - name: Types (the known .svg module error is ignored; anything else fails)
+        # The whole project needs a big heap: on the default one tsc can die without an "error TS" line (Dec 4).
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
         run: |
-          npx tsc --noEmit -p . 2>&1 | tee tsc.log || true
+          set +e
+          npx tsc --noEmit -p . > tsc.log 2>&1
+          code=$?
+          set -e
+          cat tsc.log
           if grep -E "error TS" tsc.log | grep -v -E "\.svg" ; then exit 1; fi
-      - name: Summary
-        if: always()
-        run: grep -E "^# (pass|fail|skipped)" unit.log >> "$GITHUB_STEP_SUMMARY" || true
+          # A non-zero exit with no type error at all is a crash, not a pass.
+          if [ "$code" -ne 0 ] && ! grep -q "error TS" tsc.log; then echo "tsc exited $code without a type error"; exit 1; fi
