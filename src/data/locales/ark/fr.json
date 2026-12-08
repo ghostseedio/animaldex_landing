@@ -971,7 +971,13 @@
             "showLess": "Afficher moins",
             "tapKind": "Touchez une espèce pour voir qui a amené chaque animal",
             "animalsMore": "+{count} de plus",
-            "you": "Vous"
+            "you": "Vous",
+            "warnTitle": "Conçu pour les ordinateurs",
+            "warnBody": "L'Ark complet en 3D est conçu pour les ordinateurs. Sur un téléphone, il peut ramer, chauffer ou se fermer.",
+            "warnOpen": "Ouvrir quand même",
+            "warnShare": "Copier ou partager le lien pour mon ordinateur",
+            "warnCopied": "Lien copié",
+            "warnClose": "Pas maintenant"
         },
         "moments": {
             "label": "Ark",

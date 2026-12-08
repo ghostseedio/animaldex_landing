@@ -5420,7 +5420,13 @@
       "showLess": "Tampilkan lebih sedikit",
       "tapKind": "Ketuk satu jenis untuk melihat siapa yang membawa masing-masing",
       "animalsMore": "+{count} lagi",
-      "you": "Kamu"
+      "you": "Kamu",
+      "warnTitle": "Dibuat untuk komputer",
+      "warnBody": "Ark 3D lengkap dibuat untuk komputer. Di ponsel, ia bisa lambat, panas, atau tertutup sendiri.",
+      "warnOpen": "Tetap buka",
+      "warnShare": "Salin atau bagikan tautan untuk komputerku",
+      "warnCopied": "Tautan disalin",
+      "warnClose": "Nanti saja"
     },
     "moments": {
       "label": "Ark",

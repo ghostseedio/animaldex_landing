@@ -971,7 +971,13 @@
             "showLess": "Vis mindre",
             "tapKind": "Trykk på en art for å se hvem som tok med hvert dyr",
             "animalsMore": "+{count} til",
-            "you": "Deg"
+            "you": "Deg",
+            "warnTitle": "Laget for datamaskiner",
+            "warnBody": "Hele 3D-Ark er laget for datamaskiner. På en telefon kan den bli treg, bli varm eller lukke seg.",
+            "warnOpen": "Åpne likevel",
+            "warnShare": "Kopier eller del lenken til datamaskinen min",
+            "warnCopied": "Lenke kopiert",
+            "warnClose": "Ikke nå"
         },
         "moments": {
             "label": "Ark",

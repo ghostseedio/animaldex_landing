@@ -13,7 +13,7 @@ import {ARK_POSTER} from "@/lib/ark-poster";
  * (`ark-scene/lite/lite-view.ts`), over the world, with its own "Latest on the Ark" from the server's record and who
  * brought each animal (the founders read). Its code is fetched only when shown.
  */
-export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocale, talk, ready3d, onOpen3d, eventsUrl, founders}: {
+export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocale, talk, ready3d, onOpen3d, eventsUrl, founders, phone}: {
     snapshot: ArkSnapshot | null;
     hearts: Record<string, number> | null;
     words: ArkWords;
@@ -24,11 +24,13 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
     onOpen3d: () => void;
     eventsUrl: string | null;
     founders: ArkFounders;
+    /** A phone (D2): "Open the 3D Ark" warns first, until "Open anyway" (the warning is Lite's own code). */
+    phone?: () => boolean;
 }) {
     const hostRef = useRef<HTMLDivElement | null>(null);
     const liteRef = useRef<ArkLiteHandle | null>(null);
-    const latest = useRef({snapshot, hearts, words, locale, ready3d, onOpen3d, founders});
-    latest.current = {snapshot, hearts, words, locale, ready3d, onOpen3d, founders};
+    const latest = useRef({snapshot, hearts, words, locale, ready3d, onOpen3d, founders, phone});
+    latest.current = {snapshot, hearts, words, locale, ready3d, onOpen3d, founders, phone};
 
     useEffect(() => {
         const host = hostRef.current;
@@ -46,7 +48,8 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
                 talk,
                 eventsUrl,
                 endangeredUrl: linkLocale && linkLocale !== "en" ? `/${linkLocale}/ark/endangered` : "/ark/endangered",
-                onOpen3d: () => latest.current.onOpen3d()
+                onOpen3d: () => latest.current.onOpen3d(),
+                phone: () => latest.current.phone?.() ?? false
             });
             liteRef.current = lite;
             lite.setFounders(now.founders);

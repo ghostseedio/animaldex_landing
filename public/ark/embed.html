@@ -454,7 +454,12 @@
  * ?lang=<app language> (any of the apps' 44: the Ark's words from /api/ark/words, English key by key,
  * the page's lang and dir, the herds' counts), ?label=<the world's accessible name; default: the Ark's own, in ?lang>,
  * ?regions=1 (the seven regions' names drawn over the world from far, in ?lang),
- * ?lite=1|0 (the lighter view; absent: the device decides), ?fixture=1 (a development build of the bundle only: the v2
+ * ?view=lite|3d (3.4 Companions D2, what the apps pass: `view=lite` opens Ark Lite at once, never building the 3D Ark unless
+ * asked; its "Open the 3D Ark" first warns that the 3D Ark is made for computers: Open anyway (remembered on the device,
+ * localStorage animaldex:ark:3d-ok) or Copy or share the link for my computer, sent to the host as {type: "ark:share-link",
+ * url} (https://animaldex.app/ark, or /ark?focus=<id> when this page was given ?focus=<id>); absent: as before, the device
+ * decides), ?focus=<animal id> (only the shared link's focus here; the camera's focus is the host's ark:select),
+ * ?lite=1|0 (the 3D Ark's lighter tier; absent: the device decides), ?fixture=1 (a development build of the bundle only: the v2
  * fixture with its made-up founders; a production bundle ignores it, so production only ever shows the real Ark).
  * ?insetTop=<px>, ?insetBottom=<px>: what the host draws over the world's top and foot (the iOS panel: insetTop=52); the
  * sound button, the bars, the log and the reset button keep clear of it, and of the safe area.
@@ -481,6 +486,8 @@
  *   {type: "ark:rhythm-of", id}                                  an animal's rhythm against its kind's System Dynamics, answered with ark:rhythm
  *   {type: "ark:herd", key}                                      a herd (a very popular species): fly to it, or null to clear
  *   {type: "ark:lite", value}                                    the lighter view: true, false, or null (the device decides)
+ *   {type: "ark:view", view: "3d" | "lite"}                      Ark Lite or the 3D Ark (3.4 D2: the host's own Full 3D control, after
+ *                                                                its own warning); "3d" is remembered as the device's choice
  *   {type: "ark:visible", visible}                               the panel shown (true) or covered / the app in the background (false):
  *                                                                nothing is drawn while false, and the Ark is not read again
  *                                                                (docs/ark/runtime-bridge.md)
@@ -511,6 +518,8 @@
  * {type: "ark:talk", speciesSlug, animalId} when the Talk button in that box is tapped: the app opens its own chat with
  * that species (speciesSlug is the animal's model_slug, the Talk pages' slug),
  * {type: "ark:sound", on} when the viewer turns sound on or off,
+ * {type: "ark:view", view} when Ark Lite or the 3D Ark is shown, {type: "ark:share-link", url} when "Copy or share the link for
+ * my computer" is tapped on the 3D warning (the host opens its share sheet with that url),
  * {type: "ark:extinct", available, extinctions: [...]} in answer to the host's {type: "ark:extinct"} (Lost from the Ark,
  * /api/ark/extinct; available false: no read yet, show nothing; docs/ark/EXTINCT-CONTRACT.md),
  * {type: "ark:open-species", species_profile_id, page_slug, name} when a lost species is tapped in the bars' "Lost from
@@ -603,6 +612,17 @@ window.AnimalDexArkStart = function () {
     }
     viewChoice = decided;
   }
+  // The phone rule (3.4 Companions, D2): the apps ask `?view=lite` (Lite at once); on a phone or in the apps, "Open the
+  // 3D Ark" first warns that it is made for computers (Open anyway, remembered on the device; or the link for my computer).
+  var appAskedLite = params.get("view") === "lite";
+  var phone = false;
+  try { phone = Boolean(Ark.arkIsPhone && Ark.arkIsPhone({userAgent: navigator.userAgent, coarse: window.matchMedia ? matchMedia("(pointer: coarse)").matches : null, shortSide: Math.min(screen.width || 0, screen.height || 0) || null})); } catch (x) {}
+  function warn3d() {
+    if (!Ark.arkNeeds3dWarning) return false;
+    var accepted = null;
+    try { accepted = localStorage.getItem(Ark.ARK_3D_OK_KEY); } catch (x) {}
+    return Ark.arkNeeds3dWarning({phone: phone, appAskedLite: appAskedLite, accepted: accepted});
+  }
   // The 3D Ark is built only once wanted (on Lite, never unless asked for); Lite shown over it while `liteShown`.
   var want3d = viewChoice.view !== "lite";
   var liteShown = false;
@@ -630,6 +650,16 @@ window.AnimalDexArkStart = function () {
       onProfile: function (handle) {
         if (!hasHost()) return false;
         tell({type: "ark:open-profile", handle: handle});
+        return true;
+      },
+      // The 3D warning (D2): "Open anyway" remembered on the device; the link for my computer to the host's own share
+      // sheet ({type: "ark:share-link", url}), or with no host the browser's share sheet or the clipboard.
+      warn3d: warn3d,
+      onAccept3d: function () { try { localStorage.setItem(Ark.ARK_3D_OK_KEY, "1"); } catch (x) {} },
+      computerLink: function () { return Ark.arkComputerLink ? Ark.arkComputerLink("https://animaldex.app", params.get("focus")) : "https://animaldex.app/ark"; },
+      onShareLink: function (url) {
+        if (!hasHost()) return false;
+        tell({type: "ark:share-link", url: url});
         return true;
       }
     });
@@ -1246,6 +1276,9 @@ window.AnimalDexArkStart = function () {
     else if (scene && message.type === "ark:talk-text") scene.talkText(String(message.chunk || ""));
     else if (scene && message.type === "ark:talk-pulse") scene.talkPulse(Number(message.level) || 0);
     else if (live && message.type === "ark:herd") live.selectHerd(message.key || null);
+    // The host's own Full 3D control (D2: its own warning sheet, then "Open anyway"): {type: "ark:view", view: "3d"|"lite"}.
+    else if (message.type === "ark:view" && message.view === "3d" && liteAble) open3d();
+    else if (message.type === "ark:view" && message.view === "lite" && liteAble) showLite();
     else if (live && message.type === "ark:lite") live.setLite(message.value === true ? true : message.value === false ? false : null);
     else if (scene && message.type === "ark:sound" && message.value === false) setSound(false);
     else if (live && message.type === "ark:day") dayFor(live, message);

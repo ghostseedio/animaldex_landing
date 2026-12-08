@@ -971,7 +971,13 @@
             "showLess": "Zobrazit méně",
             "tapKind": "Klepněte na druh a uvidíte, kdo které zvíře přivezl",
             "animalsMore": "+{count} dalších",
-            "you": "Vy"
+            "you": "Vy",
+            "warnTitle": "Vytvořeno pro počítače",
+            "warnBody": "Celý 3D Ark je vytvořený pro počítače. V telefonu může být pomalý, zahřívat se nebo se zavřít.",
+            "warnOpen": "Přesto otevřít",
+            "warnShare": "Zkopírovat nebo sdílet odkaz pro můj počítač",
+            "warnCopied": "Odkaz zkopírován",
+            "warnClose": "Teď ne"
         },
         "moments": {
             "label": "Ark",

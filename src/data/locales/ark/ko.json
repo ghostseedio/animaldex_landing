@@ -971,7 +971,13 @@
             "showLess": "간단히 보기",
             "tapKind": "종류를 탭하면 누가 각 동물을 데려왔는지 볼 수 있어요",
             "animalsMore": "+{count}개 더",
-            "you": "나"
+            "you": "나",
+            "warnTitle": "컴퓨터용으로 만들어졌어요",
+            "warnBody": "전체 3D Ark는 컴퓨터용으로 만들어졌어요. 휴대폰에서는 느려지거나 뜨거워지거나 꺼질 수 있어요.",
+            "warnOpen": "그래도 열기",
+            "warnShare": "내 컴퓨터용 링크 복사 또는 공유",
+            "warnCopied": "링크를 복사했어요",
+            "warnClose": "나중에"
         },
         "moments": {
             "label": "Ark",

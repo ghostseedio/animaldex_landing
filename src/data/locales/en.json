@@ -5418,7 +5418,13 @@
       "showLess": "Show less",
       "tapKind": "Tap a kind to see who brought each one",
       "animalsMore": "+{count} more",
-      "you": "You"
+      "you": "You",
+      "warnTitle": "Made for computers",
+      "warnBody": "The full 3D Ark is made for computers. On a phone it may be slow, get hot or close.",
+      "warnOpen": "Open anyway",
+      "warnShare": "Copy or share the link for my computer",
+      "warnCopied": "Link copied",
+      "warnClose": "Not now"
     },
     "moments": {
       "label": "Ark",

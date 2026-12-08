@@ -971,7 +971,13 @@
             "showLess": "Ver menos",
             "tapKind": "Toca una especie para ver quién trajo cada animal",
             "animalsMore": "+{count} más",
-            "you": "Tú"
+            "you": "Tú",
+            "warnTitle": "Hecho para ordenadores",
+            "warnBody": "El Ark en 3D completo está hecho para ordenadores. En un móvil puede ir lento, calentarse o cerrarse.",
+            "warnOpen": "Abrir de todos modos",
+            "warnShare": "Copiar o compartir el enlace para mi ordenador",
+            "warnCopied": "Enlace copiado",
+            "warnClose": "Ahora no"
         },
         "moments": {
             "label": "Ark",

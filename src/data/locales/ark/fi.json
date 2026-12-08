@@ -971,7 +971,13 @@
             "showLess": "Näytä vähemmän",
             "tapKind": "Napauta lajia nähdäksesi, kuka toi minkäkin eläimen",
             "animalsMore": "+{count} lisää",
-            "you": "Sinä"
+            "you": "Sinä",
+            "warnTitle": "Tehty tietokoneille",
+            "warnBody": "Täysi 3D-Ark on tehty tietokoneille. Puhelimella se voi olla hidas, kuumentua tai sulkeutua.",
+            "warnOpen": "Avaa silti",
+            "warnShare": "Kopioi tai jaa linkki omalle tietokoneelleni",
+            "warnCopied": "Linkki kopioitu",
+            "warnClose": "Ei nyt"
         },
         "moments": {
             "label": "Ark",

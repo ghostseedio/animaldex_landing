@@ -971,7 +971,13 @@
             "showLess": "Mostra meno",
             "tapKind": "Tocca una specie per vedere chi ha portato ciascun animale",
             "animalsMore": "+{count} altri",
-            "you": "Tu"
+            "you": "Tu",
+            "warnTitle": "Pensato per i computer",
+            "warnBody": "L'Ark completo in 3D è pensato per i computer. Su un telefono può essere lento, scaldarsi o chiudersi.",
+            "warnOpen": "Apri comunque",
+            "warnShare": "Copia o condividi il link per il mio computer",
+            "warnCopied": "Link copiato",
+            "warnClose": "Non ora"
         },
         "moments": {
             "label": "Ark",

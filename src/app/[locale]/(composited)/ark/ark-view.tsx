@@ -9,7 +9,7 @@ import {openArkMenu, useArkMenuHowHref} from "@/app/[locale]/(composited)/_compo
 import {ArkPoster, ArkToast, ArkWorldTools, ARK_GLASS} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import {useArkLive} from "@/app/[locale]/(composited)/ark/use-ark-live";
 import ArkLiteLayer from "@/app/[locale]/(composited)/ark/ark-lite-layer";
-import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkLiteWords, type ArkView} from "@/lib/ark-lite";
+import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkIsPhone, arkLiteWords, type ArkView} from "@/lib/ark-lite";
 import {readArkPopulationThen, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkPageSummary} from "@/lib/ark-page-summary";
 import {arkNewArrivals} from "@/lib/ark-new-arrivals";
@@ -689,6 +689,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // it). Lite is shown over the world; "Open the 3D Ark" builds it, "Switch to Ark Lite" (after 20 s without the 3D
     // Ark's first frame) shows Lite while the 3D Ark goes on loading behind.
     const [arkView, setArkView] = useState<ArkView | null>(null);
+    /** A phone (D2, set with the view): "Open the 3D Ark" warns first (Lite's own `lib/ark-lite-warning.ts`). */
+    const phoneRef = useRef(false);
+    const isPhone = useCallback(() => phoneRef.current, []);
     const [liteShown, setLiteShown] = useState(false);
     const [liteOffer, setLiteOffer] = useState(false);
     const rememberView = useCallback((view: ArkView) => {
@@ -712,7 +715,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             stored = null;
         }
         const memoryGB = (navigator as Navigator & {deviceMemory?: number}).deviceMemory ?? null;
-        const first = arkChooseView({asked: new URLSearchParams(window.location.search).get("view"), stored, memoryGB});
+        // The phone rule (D2): a phone browser opens Lite at once, after an asked view and its own last choice.
+        const phone = arkIsPhone({
+            userAgent: navigator.userAgent,
+            coarse: window.matchMedia?.("(pointer: coarse)").matches ?? null,
+            shortSide: Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0) || null
+        });
+        phoneRef.current = phone;
+        const first = arkChooseView({asked: new URLSearchParams(window.location.search).get("view"), stored, memoryGB, phone});
         if (first.why !== "default") apply(first.view);
         else void import("@/ark-scene/runtime/pace").then(({arkCpuScore}) => apply(arkChooseView({memoryGB, cpuMs: arkCpuScore()}).view)).catch(() => apply("3d"));
         return () => {
@@ -1553,6 +1563,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         onOpen3d={open3d}
                         eventsUrl={fixture ? null : "/api/ark/events"}
                         founders={founders}
+                        phone={isPhone}
                     />
                 ) : null}
 

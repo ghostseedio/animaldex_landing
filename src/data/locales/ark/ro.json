@@ -971,7 +971,13 @@
             "showLess": "Arată mai puțin",
             "tapKind": "Atinge o specie ca să vezi cine a adus fiecare animal",
             "animalsMore": "+{count} în plus",
-            "you": "Tu"
+            "you": "Tu",
+            "warnTitle": "Făcut pentru computere",
+            "warnBody": "Ark complet în 3D este făcut pentru computere. Pe telefon poate fi lent, se poate încălzi sau se poate închide.",
+            "warnOpen": "Deschide oricum",
+            "warnShare": "Copiază sau distribuie linkul pentru computerul meu",
+            "warnCopied": "Link copiat",
+            "warnClose": "Nu acum"
         },
         "moments": {
             "label": "Ark",

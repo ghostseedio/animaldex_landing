@@ -28,7 +28,8 @@ import {arkDayForHost, arkStatusForHost} from "@/lib/ark-animal-status";
 import {arkSelectionExtras} from "@/lib/ark-selection-extras";
 import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {arkRankedSpecies} from "@/lib/ark-population-change";
-import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkLiteWords} from "@/lib/ark-lite";
+import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkIsPhone, arkLiteWords} from "@/lib/ark-lite";
+import {ARK_3D_OK_KEY, arkComputerLink, arkNeeds3dWarning} from "@/lib/ark-lite-warning";
 import {mountArkLite} from "@/ark-scene/lite/lite-view";
 import {ARK_POSTER_BLURRED} from "@/lib/ark-poster";
 import {arkCpuScore} from "@/ark-scene/runtime/pace";
@@ -83,6 +84,11 @@ declare global {
             arkLiteWords: typeof arkLiteWords;
             ARK_LITE_OFFER_MS: typeof ARK_LITE_OFFER_MS;
             ARK_VIEW_KEY: typeof ARK_VIEW_KEY;
+            /** The phone rule (D2): a phone, the 3D warning, "Open anyway" remembered, the link for my computer. */
+            arkIsPhone: typeof arkIsPhone;
+            arkNeeds3dWarning: typeof arkNeeds3dWarning;
+            ARK_3D_OK_KEY: typeof ARK_3D_OK_KEY;
+            arkComputerLink: typeof arkComputerLink;
             arkCpuScore: typeof arkCpuScore;
             ARK_POSTER_BLURRED: typeof ARK_POSTER_BLURRED;
             /** A host's push of an unchanged Ark (`ark:snapshot`): found out in slices, nothing decoded (`runtime/same.ts`). */
@@ -136,6 +142,10 @@ window.AnimalDexArk = {
     arkLiteWords,
     ARK_LITE_OFFER_MS,
     ARK_VIEW_KEY,
+    arkIsPhone,
+    arkNeeds3dWarning,
+    ARK_3D_OK_KEY,
+    arkComputerLink,
     arkCpuScore,
     ARK_POSTER_BLURRED,
     sameArkPush,

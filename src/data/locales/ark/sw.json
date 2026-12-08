@@ -971,7 +971,13 @@
             "showLess": "Onyesha kidogo",
             "tapKind": "Gusa aina moja kuona nani alileta kila mmoja",
             "animalsMore": "+{count} zaidi",
-            "you": "Wewe"
+            "you": "Wewe",
+            "warnTitle": "Imetengenezwa kwa kompyuta",
+            "warnBody": "Ark kamili ya 3D imetengenezwa kwa kompyuta. Kwenye simu inaweza kuwa polepole, kupata joto au kujifunga.",
+            "warnOpen": "Fungua hata hivyo",
+            "warnShare": "Nakili au shiriki kiungo cha kompyuta yangu",
+            "warnCopied": "Kiungo kimenakiliwa",
+            "warnClose": "Si sasa"
         },
         "moments": {
             "label": "Ark",

@@ -971,7 +971,13 @@
             "showLess": "Kevesebb",
             "tapKind": "Koppints egy fajra, hogy lásd, ki melyik állatot hozta",
             "animalsMore": "+{count} további",
-            "you": "Te"
+            "you": "Te",
+            "warnTitle": "Számítógépre készült",
+            "warnBody": "A teljes 3D Ark számítógépre készült. Telefonon lassú lehet, felmelegedhet, vagy bezáródhat.",
+            "warnOpen": "Megnyitás így is",
+            "warnShare": "Link másolása vagy megosztása a számítógépemre",
+            "warnCopied": "Link kimásolva",
+            "warnClose": "Most nem"
         },
         "moments": {
             "label": "Ark",

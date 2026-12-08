@@ -26,6 +26,7 @@ import {ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_POLL_MS, ARK_LI
 import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type ArkLiteMine, type ArkLiteModel, type ArkLiteViewWords} from "@/lib/ark-lite";
 import {arkAgoText} from "@/lib/ark-loading";
+import {arkComputerLink, arkLiteWarnWords, arkNeeds3dWarning, arkRead3dOk, arkRemember3dOk, type ArkLiteWarnWords} from "@/lib/ark-lite-warning";
 import {arkSelectionExtras} from "@/lib/ark-selection-extras";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkNowMs, arkSyncClock} from "@/ark-scene/shared-clock";
@@ -54,6 +55,22 @@ export type ArkLiteOptions = {
     onProfile?: ((handle: string) => boolean) | null;
     /** "Endangered now" (`/ark/endangered`, with the site locale's prefix) on the header, or null: no link (the apps' embed has its own native entry). */
     endangeredUrl?: string | null;
+    /**
+     * The 3D warning (D2, `arkNeeds3dWarning`): asked at each tap of "Open the 3D Ark"; true shows "Made for computers"
+     * first (Open anyway / Copy or share the link for my computer). Absent: `phone`'s rule, else no warning (desktop).
+     */
+    warn3d?: (() => boolean) | null;
+    /**
+     * /ark's phone rule, without a `warn3d` of its own: true warns until "Open anyway" on this device (`ARK_3D_OK_KEY`).
+     * Kept here, with Lite's code, so /ark's first JavaScript carries none of it.
+     */
+    phone?: (() => boolean) | null;
+    /** "Open anyway" picked: remember it on the device. Absent: `ARK_3D_OK_KEY` in localStorage. */
+    onAccept3d?: (() => void) | null;
+    /** The link for my computer (`arkComputerLink`). Absent: this site's /ark, with the page's `?focus=`. */
+    computerLink?: (() => string) | null;
+    /** The link handed to the host to share (the apps' own share sheet); true when the host took it. */
+    onShareLink?: ((url: string) => boolean) | null;
 };
 
 export type ArkLiteHandle = {
@@ -170,6 +187,16 @@ button.arkl-more{border:0;background:none;padding:6px 4px;font:600 11.5px/1.2 ${
 .arkl-ev.new{animation:arkl-new 2.4s ease-out}
 @keyframes arkl-new{0%{background:rgba(200,250,99,.32)}100%{background:transparent}}
 .arkl-feedmore{display:block;margin:6px auto 0;border:0;background:none;color:rgba(255,252,244,.7);font:600 12px/1.2 ${FONT};padding:6px 10px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.arkl-warn{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+.arkl-warn[hidden]{display:none}
+.arkl-sheet{box-sizing:border-box;width:100%;max-width:30rem;margin:0 auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px) + var(--ark-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.14);background:rgba(20,26,20,.97);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:10px}
+@media (min-width:640px){.arkl-warn{align-items:center}.arkl-sheet{border:1px solid rgba(255,255,255,.14)}}
+.arkl-sheet h2{margin:0;font:700 18px/1.25 ${FONT}}
+.arkl-sheet p{margin:0 0 6px;color:rgba(255,252,244,.78);font-size:14px;line-height:1.4}
+.arkl-sheet button{min-height:46px;padding:10px 14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,252,244,.96);font:700 14px/1.2 ${FONT};cursor:pointer;text-align:center}
+.arkl-sheet button.go{background:#c8fa63;border-color:#c8fa63;color:#14200c}
+.arkl-sheet button.close{border:0;background:none;color:rgba(255,252,244,.6);font-weight:600;min-height:40px}
+.arkl-sheet .done{min-height:18px;color:#c8fa63;font-size:12.5px;font-weight:600;text-align:center}
 @media (prefers-reduced-motion:reduce){.arkl-live i,.arkl-ev.new{animation:none}}
 `;
 
@@ -218,6 +245,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     let words: Loose = options.words;
     let locale = options.locale || "en";
     let lite: ArkLiteViewWords = arkLiteWords(sub(words, "liteView"));
+    let warn: ArkLiteWarnWords = arkLiteWarnWords(sub(words, "liteView"));
     let snapshot: ArkSnapshot | null = null;
     let hearts: Readonly<Record<string, number>> | null = null;
     let ready = false;
@@ -367,6 +395,74 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     };
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);
 
+    // The 3D warning (D2): "Made for computers", over Lite, until a choice; focus goes back to the button after.
+    let warning: HTMLElement | null = null;
+    const phone = options.phone;
+    const warn3d = options.warn3d ?? (phone ? () => arkNeeds3dWarning({phone: phone(), accepted: arkRead3dOk()}) : null);
+    const accept3d = options.onAccept3d ?? arkRemember3dOk;
+    const computerLink = options.computerLink ?? (() => typeof location !== "undefined" ? arkComputerLink(location.origin, new URLSearchParams(location.search).get("focus")) : arkComputerLink(""));
+    function closeWarning(back: HTMLElement | null) {
+        warning?.remove();
+        warning = null;
+        back?.focus?.();
+    }
+    function showWarning(from: HTMLElement) {
+        closeWarning(null);
+        const layer = el("div", "arkl-warn");
+        layer.dataset.arkLiteWarn = "1";
+        const sheet = el("div", "arkl-sheet");
+        sheet.setAttribute("role", "dialog");
+        sheet.setAttribute("aria-modal", "true");
+        const title = el("h2", undefined, warn.warnTitle);
+        title.id = "arkl-warn-title";
+        sheet.setAttribute("aria-labelledby", title.id);
+        sheet.appendChild(title);
+        sheet.appendChild(el("p", undefined, warn.warnBody));
+        const go = el("button", "go", warn.warnOpen);
+        go.type = "button";
+        go.dataset.arkLiteWarnOpen = "1";
+        go.addEventListener("click", () => {
+            accept3d();
+            closeWarning(null);
+            options.onOpen3d();
+        });
+        const share = el("button", undefined, warn.warnShare);
+        share.type = "button";
+        share.dataset.arkLiteWarnShare = "1";
+        const done = el("p", "done");
+        done.setAttribute("role", "status");
+        done.setAttribute("aria-live", "polite");
+        share.addEventListener("click", () => {
+            const url = computerLink();
+            if (options.onShareLink?.(url)) return;
+            const nav = typeof navigator !== "undefined" ? navigator : null;
+            const copy = () => {
+                const write = nav?.clipboard?.writeText?.(url);
+                if (write) void write.then(() => { done.textContent = warn.warnCopied; }).catch(() => { done.textContent = url; });
+                else done.textContent = url;
+            };
+            // A phone's own share sheet where there is one (send it to yourself), else the clipboard.
+            if (nav && typeof nav.share === "function") void nav.share({title: warn.warnTitle, url}).catch((error: unknown) => {
+                if (!(error instanceof DOMException && error.name === "AbortError")) copy();
+            });
+            else copy();
+        });
+        const close = el("button", "close", warn.warnClose);
+        close.type = "button";
+        close.addEventListener("click", () => closeWarning(from));
+        sheet.append(go, share, done, close);
+        layer.appendChild(sheet);
+        layer.addEventListener("click", (event) => {
+            if (event.target === layer) closeWarning(from);
+        });
+        layer.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") closeWarning(from);
+        });
+        root.appendChild(layer);
+        warning = layer;
+        go.focus();
+    }
+
     function header(model: ArkLiteModel): HTMLElement {
         const head = el("header", "arkl-head");
         head.appendChild(el("h1", "arkl-title", lite.title));
@@ -380,7 +476,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         button.type = "button";
         button.appendChild(el("span", "dot"));
         button.appendChild(el("span", undefined, ready ? lite.ready3d : lite.open3d));
-        button.addEventListener("click", () => options.onOpen3d());
+        button.addEventListener("click", () => {
+            if (!ready && warn3d?.()) showWarning(button);
+            else options.onOpen3d();
+        });
         open.appendChild(button);
         if (!ready) open.appendChild(el("p", "arkl-note", lite.slowNote));
         head.appendChild(open);
@@ -580,6 +679,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             if (nextTalk !== undefined) talk = nextTalk;
             locale = nextLocale || locale;
             lite = arkLiteWords(sub(words, "liteView"));
+            warn = arkLiteWarnWords(sub(words, "liteView"));
             renderFeed();
             render();
         },
@@ -596,6 +696,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             const was = shown;
             shown = next;
             root.hidden = !next;
+            if (!next) closeWarning(null);
             if (next && !was) readFeed();
         },
         dispose: () => {

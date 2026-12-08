@@ -971,7 +971,13 @@
             "showLess": "Ipakita nang kaunti",
             "tapKind": "I-tap ang isang uri para makita kung sino ang nagdala sa bawat isa",
             "animalsMore": "+{count} pa",
-            "you": "Ikaw"
+            "you": "Ikaw",
+            "warnTitle": "Ginawa para sa mga computer",
+            "warnBody": "Ang buong 3D na Ark ay ginawa para sa mga computer. Sa phone, puwede itong bumagal, uminit o magsara.",
+            "warnOpen": "Buksan pa rin",
+            "warnShare": "Kopyahin o ibahagi ang link para sa computer ko",
+            "warnCopied": "Nakopya ang link",
+            "warnClose": "Huwag muna"
         },
         "moments": {
             "label": "Ark",

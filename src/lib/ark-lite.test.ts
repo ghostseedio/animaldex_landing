@@ -3,7 +3,8 @@ import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
-import {ARK_LITE_CPU_MS, ARK_LITE_ENGLISH, ARK_LITE_KINDS, arkChooseView, arkLiteKindAnimals, arkLiteModel, arkLiteWords, arkReadView} from "./ark-lite";
+import {ARK_LITE_CPU_MS, ARK_LITE_ENGLISH, ARK_LITE_KINDS, arkChooseView, arkIsPhone, arkLiteKindAnimals, arkLiteModel, arkLiteWords, arkReadView} from "./ark-lite";
+import {ARK_LITE_WARN_ENGLISH, arkComputerLink, arkLiteWarnWords, arkNeeds3dWarning} from "./ark-lite-warning";
 import {ARK_LITE_FEED_FOLD_MS, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed} from "./ark-lite-feed";
 import {decodeArkEvents} from "./ark-life";
 
@@ -47,6 +48,46 @@ test("arkChooseView: asked, then stored, then the device", () => {
     assert.equal(arkReadView("LITE"), null);
 });
 
+test("arkChooseView: the phone rule (D2): a phone opens Lite at once, after an asked view and its own last choice", () => {
+    assert.deepEqual(arkChooseView({phone: true, memoryGB: 8}), {view: "lite", why: "phone"});
+    assert.deepEqual(arkChooseView({phone: true, stored: "3d"}), {view: "3d", why: "stored"});
+    assert.deepEqual(arkChooseView({phone: true, asked: "3d"}), {view: "3d", why: "asked"});
+    // Desktop is unchanged.
+    assert.deepEqual(arkChooseView({phone: false, memoryGB: 8}), {view: "3d", why: "default"});
+});
+
+test("arkIsPhone: phones, not tablets or desktops", () => {
+    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+    const pixel = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+    const tab = "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+    const ipadOs = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+    const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+    assert.equal(arkIsPhone({userAgent: iphone}), true);
+    assert.equal(arkIsPhone({userAgent: pixel}), true);
+    assert.equal(arkIsPhone({userAgent: tab, coarse: true, shortSide: 800}), false);
+    // An iPad asks for the desktop site: a finger, but a big screen.
+    assert.equal(arkIsPhone({userAgent: ipadOs, coarse: true, shortSide: 820}), false);
+    assert.equal(arkIsPhone({userAgent: mac, coarse: false, shortSide: 900}), false);
+    // A phone whose browser asks for the desktop site: a finger and a small screen.
+    assert.equal(arkIsPhone({userAgent: mac, coarse: true, shortSide: 390}), true);
+    assert.equal(arkIsPhone({}), false);
+});
+
+test("arkNeeds3dWarning: on a phone or in the apps until Open anyway; never on desktop", () => {
+    assert.equal(arkNeeds3dWarning({phone: true}), true);
+    assert.equal(arkNeeds3dWarning({phone: false, appAskedLite: true}), true);
+    assert.equal(arkNeeds3dWarning({phone: true, accepted: "1"}), false);
+    assert.equal(arkNeeds3dWarning({phone: false}), false);
+    assert.equal(arkNeeds3dWarning({phone: false, accepted: null}), false);
+});
+
+test("arkComputerLink: /ark on the site, with the focused animal", () => {
+    assert.equal(arkComputerLink("https://animaldex.app"), "https://animaldex.app/ark");
+    assert.equal(arkComputerLink("http://localhost:3000", "a1b2-c3"), "http://localhost:3000/ark?focus=a1b2-c3");
+    assert.equal(arkComputerLink("not an origin", "x"), "https://animaldex.app/ark?focus=x");
+    assert.equal(arkComputerLink("https://animaldex.app", "<script>"), "https://animaldex.app/ark");
+});
+
 test("arkLiteModel: the reader's own animals newest first, regions with their biggest kinds, the reader's first", () => {
     const animals = [
         animal("a1", {species_profile_id: "lion", name: "Lion", model_slug: "lion", zone: "grassland", arrived_at: "2026-11-02T00:00:00Z"}),
@@ -84,16 +125,22 @@ test("arkLiteWords: a language's words, English where one is missing", () => {
     assert.deepEqual(arkLiteWords(null), ARK_LITE_ENGLISH);
 });
 
+test("arkLiteWarnWords: the 3D warning's words, English where one is missing", () => {
+    assert.deepEqual(arkLiteWarnWords(null), ARK_LITE_WARN_ENGLISH);
+    assert.equal(arkLiteWarnWords({warnOpen: "Buka saja", warnBody: " "}).warnOpen, "Buka saja");
+    assert.equal(arkLiteWarnWords({warnBody: " "}).warnBody, ARK_LITE_WARN_ENGLISH.warnBody);
+});
+
 test("every language has Ark Lite's words, English the same as ARK_LITE_ENGLISH", () => {
     const root = path.join(process.cwd(), "src/data/locales");
     const english = JSON.parse(readFileSync(path.join(root, "en.json"), "utf8")).ark.liteView;
-    assert.deepEqual(english, ARK_LITE_ENGLISH);
+    assert.deepEqual(english, {...ARK_LITE_ENGLISH, ...ARK_LITE_WARN_ENGLISH});
     const files = ["id.json", ...readdirSync(path.join(root, "ark")).filter((f) => f.endsWith(".json")).map((f) => `ark/${f}`)];
     assert.ok(files.length >= 44);
     for (const file of files) {
         const lite = JSON.parse(readFileSync(path.join(root, file), "utf8")).ark.liteView;
         assert.ok(lite, file);
-        for (const key of Object.keys(ARK_LITE_ENGLISH)) assert.ok(typeof lite[key] === "string" && lite[key].trim(), `${file} ${key}`);
+        for (const key of [...Object.keys(ARK_LITE_ENGLISH), ...Object.keys(ARK_LITE_WARN_ENGLISH)]) assert.ok(typeof lite[key] === "string" && lite[key].trim(), `${file} ${key}`);
         assert.ok(lite.kindsMore.includes("{count}"), `${file} kindsMore`);
     }
 });

@@ -971,7 +971,13 @@
             "showLess": "Thu gọn",
             "tapKind": "Chạm vào một loài để xem ai đã mang từng con",
             "animalsMore": "+{count} nữa",
-            "you": "Bạn"
+            "you": "Bạn",
+            "warnTitle": "Dành cho máy tính",
+            "warnBody": "Ark 3D đầy đủ được làm cho máy tính. Trên điện thoại, nó có thể chậm, nóng máy hoặc tự đóng.",
+            "warnOpen": "Vẫn mở",
+            "warnShare": "Sao chép hoặc chia sẻ liên kết cho máy tính của tôi",
+            "warnCopied": "Đã sao chép liên kết",
+            "warnClose": "Để sau"
         },
         "moments": {
             "label": "Ark",

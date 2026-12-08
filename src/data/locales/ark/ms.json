@@ -971,7 +971,13 @@
             "showLess": "Tunjuk kurang",
             "tapKind": "Ketik satu jenis untuk melihat siapa yang membawa setiap satu",
             "animalsMore": "+{count} lagi",
-            "you": "Anda"
+            "you": "Anda",
+            "warnTitle": "Dibuat untuk komputer",
+            "warnBody": "Ark 3D penuh dibuat untuk komputer. Pada telefon, ia mungkin perlahan, menjadi panas atau tertutup.",
+            "warnOpen": "Buka juga",
+            "warnShare": "Salin atau kongsi pautan untuk komputer saya",
+            "warnCopied": "Pautan disalin",
+            "warnClose": "Bukan sekarang"
         },
         "moments": {
             "label": "Ark",

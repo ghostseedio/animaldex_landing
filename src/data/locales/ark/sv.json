@@ -971,7 +971,13 @@
             "showLess": "Visa mindre",
             "tapKind": "Tryck på en art för att se vem som tog med varje djur",
             "animalsMore": "+{count} till",
-            "you": "Du"
+            "you": "Du",
+            "warnTitle": "Gjord för datorer",
+            "warnBody": "Hela 3D-Ark är gjord för datorer. På en telefon kan den bli långsam, bli varm eller stängas.",
+            "warnOpen": "Öppna ändå",
+            "warnShare": "Kopiera eller dela länken till min dator",
+            "warnCopied": "Länk kopierad",
+            "warnClose": "Inte nu"
         },
         "moments": {
             "label": "Ark",

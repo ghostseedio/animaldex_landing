@@ -971,7 +971,13 @@
             "showLess": "Prikaži manje",
             "tapKind": "Dodirnite vrstu da vidite tko je koju životinju doveo",
             "animalsMore": "+{count} više",
-            "you": "Vi"
+            "you": "Vi",
+            "warnTitle": "Napravljeno za računala",
+            "warnBody": "Cijeli 3D Ark napravljen je za računala. Na mobitelu može biti spor, zagrijati se ili se zatvoriti.",
+            "warnOpen": "Ipak otvori",
+            "warnShare": "Kopiraj ili podijeli poveznicu za moje računalo",
+            "warnCopied": "Poveznica kopirana",
+            "warnClose": "Ne sada"
         },
         "moments": {
             "label": "Ark",

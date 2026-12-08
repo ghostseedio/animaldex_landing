@@ -971,7 +971,13 @@
             "showLess": "Zobraziť menej",
             "tapKind": "Ťuknite na druh a uvidíte, kto ktoré zviera priviezol",
             "animalsMore": "+{count} ďalších",
-            "you": "Vy"
+            "you": "Vy",
+            "warnTitle": "Vytvorené pre počítače",
+            "warnBody": "Celý 3D Ark je vytvorený pre počítače. V telefóne môže byť pomalý, zahrievať sa alebo sa zavrieť.",
+            "warnOpen": "Napriek tomu otvoriť",
+            "warnShare": "Skopírovať alebo zdieľať odkaz pre môj počítač",
+            "warnCopied": "Odkaz skopírovaný",
+            "warnClose": "Teraz nie"
         },
         "moments": {
             "label": "Ark",

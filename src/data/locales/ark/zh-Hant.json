@@ -971,7 +971,13 @@
             "showLess": "收合",
             "tapKind": "點一下物種，看看每隻是誰帶來的",
             "animalsMore": "+{count} 隻",
-            "you": "你"
+            "you": "你",
+            "warnTitle": "為電腦而生",
+            "warnBody": "完整的 3D Ark 是為電腦設計的。在手機上可能會卡頓、發燙或自動關閉。",
+            "warnOpen": "仍然開啟",
+            "warnShare": "複製或分享連結，到電腦上開啟",
+            "warnCopied": "連結已複製",
+            "warnClose": "暫時不要"
         },
         "moments": {
             "label": "Ark",

@@ -971,7 +971,13 @@
             "showLess": "Vis mindre",
             "tapKind": "Tryk på en art for at se, hvem der bragte hvert dyr",
             "animalsMore": "+{count} mere",
-            "you": "Dig"
+            "you": "Dig",
+            "warnTitle": "Lavet til computere",
+            "warnBody": "Den fulde 3D-Ark er lavet til computere. På en telefon kan den være langsom, blive varm eller lukke.",
+            "warnOpen": "Åbn alligevel",
+            "warnShare": "Kopiér eller del linket til min computer",
+            "warnCopied": "Link kopieret",
+            "warnClose": "Ikke nu"
         },
         "moments": {
             "label": "Ark",

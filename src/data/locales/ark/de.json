@@ -971,7 +971,13 @@
             "showLess": "Weniger anzeigen",
             "tapKind": "Tippe auf eine Art, um zu sehen, wer welches Tier mitgebracht hat",
             "animalsMore": "+{count} weitere",
-            "you": "Du"
+            "you": "Du",
+            "warnTitle": "Für Computer gemacht",
+            "warnBody": "Die komplette 3D-Ark ist für Computer gemacht. Auf dem Handy kann sie langsam werden, heiß laufen oder sich schließen.",
+            "warnOpen": "Trotzdem öffnen",
+            "warnShare": "Link für meinen Computer kopieren oder teilen",
+            "warnCopied": "Link kopiert",
+            "warnClose": "Jetzt nicht"
         },
         "moments": {
             "label": "Ark",

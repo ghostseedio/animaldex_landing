@@ -971,7 +971,13 @@
             "showLess": "Pokaż mniej",
             "tapKind": "Dotknij gatunku, aby zobaczyć, kto przywiózł każde zwierzę",
             "animalsMore": "+{count} więcej",
-            "you": "Ty"
+            "you": "Ty",
+            "warnTitle": "Stworzone dla komputerów",
+            "warnBody": "Pełny Ark w 3D jest stworzony dla komputerów. Na telefonie może działać wolno, nagrzewać się albo się zamykać.",
+            "warnOpen": "Otwórz mimo to",
+            "warnShare": "Skopiuj lub udostępnij link na mój komputer",
+            "warnCopied": "Link skopiowany",
+            "warnClose": "Nie teraz"
         },
         "moments": {
             "label": "Ark",

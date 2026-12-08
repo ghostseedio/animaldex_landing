@@ -971,7 +971,13 @@
             "showLess": "閉じる",
             "tapKind": "種類をタップすると、それぞれを連れてきた人が見られます",
             "animalsMore": "+{count}件",
-            "you": "あなた"
+            "you": "あなた",
+            "warnTitle": "パソコン向けです",
+            "warnBody": "フル3DのArkはパソコン向けです。スマートフォンでは、動きが重くなったり、熱くなったり、閉じたりすることがあります。",
+            "warnOpen": "それでも開く",
+            "warnShare": "パソコン用にリンクをコピー・共有",
+            "warnCopied": "リンクをコピーしました",
+            "warnClose": "今はしない"
         },
         "moments": {
             "label": "Ark",

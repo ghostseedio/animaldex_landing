@@ -971,7 +971,13 @@
             "showLess": "Minder tonen",
             "tapKind": "Tik op een soort om te zien wie elk dier meebracht",
             "animalsMore": "+{count} meer",
-            "you": "Jij"
+            "you": "Jij",
+            "warnTitle": "Gemaakt voor computers",
+            "warnBody": "De volledige 3D-Ark is gemaakt voor computers. Op een telefoon kan hij traag zijn, heet worden of sluiten.",
+            "warnOpen": "Toch openen",
+            "warnShare": "Link kopiëren of delen voor mijn computer",
+            "warnCopied": "Link gekopieerd",
+            "warnClose": "Niet nu"
         },
         "moments": {
             "label": "Ark",

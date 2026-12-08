@@ -13,6 +13,13 @@
  * - a device that says it has 2 GB of memory or less (Chromium's `deviceMemory`, or the app's own `?mem=`), or whose
  *   one-off CPU score is far past the low tier's slow line: Lite, with "Open the 3D Ark" on it;
  * - everyone else: the 3D Ark, and "Switch to Ark Lite" on the loading card once it has waited `ARK_LITE_OFFER_MS`.
+ *
+ * The phone rule (3.4 Companions, decision D2, 2026-12-08): a phone browser on /ark opens Lite at once (after an asked
+ * view and the reader's own last choice), and the apps' embed opens it when the app asks `?view=lite`. On a phone or in
+ * the apps, "Open the 3D Ark" first warns that the 3D Ark is made for computers: Open anyway, or Copy or share the link
+ * for my computer. "Open anyway" is remembered on the device. Desktop is unchanged: no phone rule, no warning. The
+ * warning's code and words are in `lib/ark-lite-warning.ts`, loaded with Lite's page and not with /ark's first
+ * JavaScript (the page-weight budget, `ark-page-weight.test.ts`).
  */
 
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
@@ -37,9 +44,11 @@ export type ArkViewSignals = {
     stored?: string | null;
     memoryGB?: number | null;
     cpuMs?: number | null;
+    /** A phone browser (`arkIsPhone`): Lite at once (D2). */
+    phone?: boolean;
 };
 
-export type ArkViewChoice = {view: ArkView; why: "asked" | "stored" | "memory" | "cpu" | "default"};
+export type ArkViewChoice = {view: ArkView; why: "asked" | "stored" | "phone" | "memory" | "cpu" | "default"};
 
 export function arkReadView(value: unknown): ArkView | null {
     return value === "lite" || value === "3d" ? value : null;
@@ -51,11 +60,40 @@ export function arkChooseView(signals: ArkViewSignals): ArkViewChoice {
     if (asked) return {view: asked, why: "asked"};
     const stored = arkReadView(signals.stored);
     if (stored) return {view: stored, why: "stored"};
+    if (signals.phone === true) return {view: "lite", why: "phone"};
     const memory = signals.memoryGB;
     if (typeof memory === "number" && memory > 0 && memory <= ARK_LITE_MEMORY_GB) return {view: "lite", why: "memory"};
     const cpu = signals.cpuMs;
     if (typeof cpu === "number" && Number.isFinite(cpu) && cpu > ARK_LITE_CPU_MS) return {view: "lite", why: "cpu"};
     return {view: "3d", why: "default"};
+}
+
+// MARK: The phone rule (D2)
+
+export type ArkPhoneSignals = {
+    userAgent?: string | null;
+    /** `matchMedia("(pointer: coarse)")`: the main pointer is a finger. */
+    coarse?: boolean | null;
+    /** The screen's shorter side in CSS pixels (`Math.min(screen.width, screen.height)`). */
+    shortSide?: number | null;
+};
+
+/** At or under this shorter screen side (CSS px), a touch-first device is a phone. iPads and tablets are wider. */
+export const ARK_PHONE_SHORT_SIDE = 600;
+
+/**
+ * Whether this is a phone: a mobile user agent that is not a tablet (iPhone, iPod, Android with "Mobile", any "Mobi"),
+ * or a finger-first device with a small screen. iPads (which say "Macintosh") and Android tablets (no "Mobile") are not
+ * phones; they keep the 3D Ark, as desktop does.
+ */
+export function arkIsPhone(signals: ArkPhoneSignals): boolean {
+    const ua = signals.userAgent ?? "";
+    if (/iPad|Tablet/i.test(ua)) return false;
+    if (/iPhone|iPod/i.test(ua)) return true;
+    if (/Android/i.test(ua)) return /Mobile/i.test(ua);
+    if (/Mobi/i.test(ua)) return true;
+    const side = signals.shortSide;
+    return signals.coarse === true && typeof side === "number" && side > 0 && side <= ARK_PHONE_SHORT_SIDE;
 }
 
 // MARK: What it shows

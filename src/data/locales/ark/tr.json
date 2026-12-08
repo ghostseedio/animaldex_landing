@@ -971,7 +971,13 @@
             "showLess": "Daha az göster",
             "tapKind": "Her birini kimin getirdiğini görmek için bir türe dokun",
             "animalsMore": "+{count} daha",
-            "you": "Sen"
+            "you": "Sen",
+            "warnTitle": "Bilgisayarlar için yapıldı",
+            "warnBody": "Tam 3D Ark bilgisayarlar için yapıldı. Telefonda yavaş çalışabilir, ısınabilir ya da kapanabilir.",
+            "warnOpen": "Yine de aç",
+            "warnShare": "Bilgisayarım için bağlantıyı kopyala veya paylaş",
+            "warnCopied": "Bağlantı kopyalandı",
+            "warnClose": "Şimdi değil"
         },
         "moments": {
             "label": "Ark",

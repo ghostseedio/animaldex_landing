@@ -971,7 +971,13 @@
             "showLess": "Mostra'n menys",
             "tapKind": "Toca una espècie per veure qui ha portat cada animal",
             "animalsMore": "+{count} més",
-            "you": "Tu"
+            "you": "Tu",
+            "warnTitle": "Pensat per a ordinadors",
+            "warnBody": "L'Ark complet en 3D està pensat per a ordinadors. Al mòbil pot anar lent, escalfar-se o tancar-se.",
+            "warnOpen": "Obre'l igualment",
+            "warnShare": "Copia o comparteix l'enllaç per al meu ordinador",
+            "warnCopied": "Enllaç copiat",
+            "warnClose": "Ara no"
         },
         "moments": {
             "label": "Ark",
