@@ -26,7 +26,9 @@ test("an earthworm comes up when the ground is soaked, at night or in a soaking 
 });
 
 test("drawn under the soil and not drawn while down; its schedule's pose is the one it surfaces on", () => {
-    assert.match(scene, /const where = soilPose\(entry, guardContinuity\(entry, pose\(entry, model, modelHeight, now\), now\), modelHeight, now\);/);
+    // (SURFACES dcc54861b hoisted the schedule's pose into `posed` to read its depth first; the same pose surfaces.)
+    assert.match(scene, /const posed = pose\(entry, model, modelHeight, now\);/);
+    assert.match(scene, /const where = soilPose\(entry, guardContinuity\(entry, posed, now\), modelHeight, now\);/);
     assert.match(scene, /\(entry\.soil !== undefined && entry\.soil <= 0\.02\) \|\|/);
     assert.match(scene, /return \{\.\.\.p, base: p\.base - down \* Math\.max\(modelHeight \* 2, 0\.04\)/);
 });
