@@ -4,6 +4,7 @@ import {createContext, useContext} from "react";
 import {useCallback} from "react";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
 import {userFacingError} from "@/lib/user-facing-error";
+import {ARK_LIFE_WORDS_EN, type ArkLifeWords} from "@/lib/ark-capture-lives";
 
 export type AppShellChrome = {
     isAuthenticated: boolean;
@@ -20,6 +21,8 @@ export type AppShellChrome = {
     setBottomNavHidden: (hidden: boolean) => void;
     /** The person's name, for the chat's fixed greeting (the owner, 2026-11-06). */
     profileName?: string | null;
+    /** 3.4 Companions: the alive tag's, the dead chat's and the Ark messages' words (`companions.ark.lives`). */
+    lifeWords?: ArkLifeWords;
 };
 
 const noopChrome: AppShellChrome = {
@@ -52,9 +55,15 @@ export function useAppShellChrome() {
     return useContext(AppShellChromeContext);
 }
 
+/** The alive tag's words, English outside the shell (the dev gallery, the tests). */
+export function useArkLifeWords(): ArkLifeWords {
+    return useContext(AppShellChromeContext).lifeWords ?? ARK_LIFE_WORDS_EN;
+}
+
 /** Routes whose phone layout is a fixed-height surface (snap feed) rather than a scrolling page. */
 export function isDiscoverShellRoute(pathname: string) {
-    return pathname === "/app/explore" || pathname.startsWith("/p/");
+    // (3.4 D1: /app is Discover, the app's first tab again.)
+    return pathname === "/app" || pathname === "/app/explore" || pathname.startsWith("/p/");
 }
 
 /**

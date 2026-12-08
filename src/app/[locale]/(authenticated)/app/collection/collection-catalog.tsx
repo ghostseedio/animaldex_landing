@@ -6,6 +6,7 @@ import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
 import {useCompanions} from "@/components/companions/use-companions";
 import {ownCardLevel} from "@/lib/companion-bond";
 import Link from "@/app/[locale]/_components/link";
+import ArkLifeTag from "@/components/ark/ark-life-tag";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {canonicalPowerKey, displayPowerLabel} from "@/lib/power-set-tags";
@@ -828,6 +829,8 @@ export default function CollectionCatalog({
                                         <span className="truncate text-[0.62rem] font-black uppercase tracking-wider text-primary-200/75">{item.principle}</span>
                                         <span className="text-[0.62rem] font-bold text-white/25">R{item.gameStats?.rarity ?? item.rarity}</span>
                                     </div>
+                                    {/* Alive in the Ark or not (3.4 D3): nothing until the server says, nothing without its read. */}
+                                    {item.captured && item.captureId ? <div className="mt-2 flex min-w-0"><ArkLifeTag captureId={item.captureId} /></div> : null}
                                 </div>
                             </Link>
                         ))}

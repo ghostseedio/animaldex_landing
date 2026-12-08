@@ -57,6 +57,11 @@ export type AskMessage = {
     followUpResolution?: AskFollowUpResolution;
     /** A message the animal wrote by itself (`animal_messages`), by its server id. */
     animalMessageId?: string;
+    /**
+     * 3.4 Companions C5: a message about its real Ark life (`ark_story`) or its last one (`ark_farewell`), with the
+     * stat chip's text when the event moved one ("+2 Speed on your card").
+     */
+    arkMessage?: AskArkMessage;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -149,6 +154,15 @@ export function askThreadKey(subject: {scope: "species" | "general"; slug?: stri
     return "general";
 }
 
+export type AskArkMessage = {kind: "ark_story" | "ark_farewell"; stat?: string};
+
+function arkMessageField(raw: unknown): Pick<AskMessage, "arkMessage"> {
+    const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
+    if (!row || (row.kind !== "ark_story" && row.kind !== "ark_farewell")) return {};
+    const stat = typeof row.stat === "string" && row.stat.trim() ? row.stat.trim().slice(0, 80) : null;
+    return {arkMessage: {kind: row.kind, ...(stat ? {stat} : {})}};
+}
+
 export function createAskMessage(
     role: AskMessageRole,
     text: string,
@@ -165,6 +179,7 @@ export function createAskMessage(
         ...(overrides.companionEvent ? {companionEvent: overrides.companionEvent} : {}),
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
         ...(overrides.animalMessageId ? {animalMessageId: overrides.animalMessageId} : {}),
+        ...arkMessageField(overrides.arkMessage),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
@@ -280,6 +295,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...companionEventField(row.companionEvent),
         ...followUpFields(row),
         ...(typeof row.animalMessageId === "string" && row.animalMessageId ? {animalMessageId: row.animalMessageId} : {}),
+        ...arkMessageField(row.arkMessage),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

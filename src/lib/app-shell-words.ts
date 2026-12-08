@@ -5,6 +5,9 @@
  */
 
 export const APP_SHELL_WORDS_EN = {
+    /** 3.4 Companions D1: the menu's five, in order: Discover · Talk · Capture · Collection · Profile. */
+    discover: "Discover",
+    talk: "Talk",
     companions: "Companions",
     collection: "Collection",
     explore: "Explore",

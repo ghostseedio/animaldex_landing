@@ -10,6 +10,7 @@
  * in the thread.
  */
 
+import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
@@ -200,6 +201,12 @@ function readerUtcOffset(): number {
 }
 
 export class AskUnavailableError extends Error {}
+/** 3.4 Companions S4: the chat server refused a turn to an animal that has died in the Ark (HTTP 409 `animal_gone`). */
+export class AskAnimalGoneError extends Error {
+    constructor() {
+        super("animal_gone");
+    }
+}
 export class AskEmptyError extends Error {}
 
 type StreamEvent = {
@@ -309,6 +316,8 @@ export function useAskThread(params: {
     onDebateRequest?: (request: DebateRequest) => void;
     onAnswered?: (info: {question: string; followUps: number}) => void;
     onFailed?: (reason: string) => void;
+    /** 3.4 Companions S4: a turn refused with 409 `animal_gone` (the chat shows the revive bar; the turn is taken back). */
+    onAnimalGone?: () => void;
     /**
      * Rich answers (docs/rich-chat/SPEC.md, section 1.1): how many monospace
      * characters fit across the reply column, once measured. Set, every
@@ -596,6 +605,10 @@ export function useAskThread(params: {
                 body: JSON.stringify(requestBody)
             });
 
+            if (response.status === 409) {
+                const payload = await response.json().catch(() => ({}));
+                if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
+            }
             if (response.status === 429) {
                 const payload = await response.json().catch(() => ({})) as {
                     retryAfterSeconds?: number;
@@ -722,7 +735,13 @@ export function useAskThread(params: {
                 }
             }
         } catch (error) {
-            if (controller.signal.aborted) {
+            if (error instanceof AskAnimalGoneError) {
+                // The animal is gone (S4): no reply comes and the turn is taken back (never charged: the server
+                // refuses before the allowance); the chat locks with the revive bar.
+                cancelFlush();
+                replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
+                callbacks.current.onAnimalGone?.();
+            } else if (controller.signal.aborted) {
                 // Stopping is a reader action, not a failure. What the reader
                 // already saw of the reply is theirs to keep, as in the app;
                 // with nothing shown, the placeholder goes and the question

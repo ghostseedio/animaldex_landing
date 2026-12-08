@@ -26,6 +26,7 @@ type AppShellProps = {
 
 const PREFETCH_ROUTES = [
     "/app",
+    "/app/companions",
     "/app/collection",
     "/app/explore",
     "/app/profile",
@@ -180,8 +181,9 @@ export default function AppShell({
         words,
         toggleMenu,
         setBottomNavHidden,
-        profileName
-    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, toggleMenu, profileName]);
+        profileName,
+        lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives
+    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, toggleMenu, profileName, companionWords]);
 
     return (
         <AppShellChromeContext.Provider value={chrome}>

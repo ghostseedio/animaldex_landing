@@ -77,7 +77,7 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     talk: TalkWords;
     locale: string;
 }) {
-    const pathname = usePathname() ?? "/app";
+    const pathname = usePathname() ?? "/app/companions";
     const {setBottomNavHidden, toggleMenu, profileName} = useAppShellChrome();
     // The phone's tab bar goes away while the chat fills the tab; the drawer carries the other tabs.
     // Before the first paint, so the shell's row is never drawn above the chat for a frame.

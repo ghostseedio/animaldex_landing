@@ -6,7 +6,13 @@
  * interface, everything will be accessed via the hamburger side menu now
  * like claude app"). On a wide screen it is the sidebar; on a phone the
  * slide-over the hamburger opens. It leads with the places, then their
- * animals, and ends with Capture and the account row, as iOS has it.
+ * animals, and ends with the account row, as iOS has it.
+ *
+ * 3.4 Companions (D1, 2026-12-08): the places lead in the apps' tab order,
+ * Discover · Talk · Capture · Collection · Profile, Capture the big one in
+ * the middle (as the apps' centre button); Messages and Missions follow as
+ * the secondary places. The app opens on Discover (/app); Talk is
+ * /app/companions.
  */
 
 import {usePathname, useRouter} from "next/navigation";
@@ -55,12 +61,19 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
         ? entries.filter(({row, line}) => row.displayName.toLowerCase().includes(needle) || row.animal.toLowerCase().includes(needle) || (line.text ?? "").toLowerCase().includes(needle))
         : entries.slice(0, RECENTS_LIMIT);
     const closeSearch = () => { setSearchOpen(false); setQuery(""); };
-    const places: {href: string; label: string; icon: AppIconName; badge?: number; testId: string}[] = [
+    const tabs: {href: string; label: string; icon: AppIconName; badge?: number; testId: string; big?: boolean}[] = [
+        {href: "/app", label: words.discover, icon: "explore", testId: "discover"},
+        {href: "/app/companions", label: words.talk, icon: "companions", testId: "talk"},
+        {href: "/app/capture", label: words.capture, icon: "camera", testId: "capture", big: true},
         {href: "/app/collection", label: words.collection, icon: "collection", testId: "collection"},
-        {href: "/app/explore", label: words.explore, icon: "explore", testId: "explore"},
+        ...(isAuthenticated ? [{href: "/app/profile", label: words.profile, icon: "profile" as const, testId: "profile-tab"}] : [])
+    ];
+    const secondary: {href: string; label: string; icon: AppIconName; badge?: number; testId: string; big?: boolean}[] = [
         {href: "/app/messages", label: words.messages, icon: "message", badge: unreadMessageCount, testId: "messages"},
         {href: "/app/missions", label: words.missions, icon: "mission", testId: "missions"}
     ];
+    const places = [...tabs, ...secondary];
+    const here = pathname.slice(localePrefix.length) || "/";
     const band = (text: string) => (
         <p className="bg-[#12351C]/60 px-4 pb-2 pt-3.5 text-[11px] font-black uppercase tracking-[0.08em] text-white/40">{text}</p>
     );
@@ -68,8 +81,8 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
         rememberCompanion(speciesProfileId);
         window.dispatchEvent(new CustomEvent(COMPANIONS_SWITCH_EVENT, {detail: speciesProfileId}));
         onClose?.();
-        // Already on the tab, the chat takes the switch itself: no round trip for the page it is on.
-        if ((pathname.slice(localePrefix.length) || "/") !== "/app") router.push(`${localePrefix}/app`);
+        // Already on Talk, the chat takes the switch itself: no round trip for the page it is on.
+        if ((pathname.slice(localePrefix.length) || "/") !== "/app/companions") router.push(`${localePrefix}/app/companions`);
     };
     return (
         <div className="relative flex h-full min-h-0 flex-col bg-[#0b0b0b]" data-testid={`side-menu-${variant}`}>
@@ -88,13 +101,17 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                 {/* No ✕ (the owner, 2026-11-06): it closes as the Claude app's does, with a tap past it or a pick. */}
             </div>
             <div className="shrink-0 px-2 pb-1">
-                {places.map((place) => (
+                {places.map((place, index) => (
                     <Link
                         key={place.href}
                         href={place.href}
                         onClick={onClose}
                         prefetch
-                        className="flex h-[52px] items-center gap-3.5 rounded-card px-3.5 text-[17px] text-white transition-colors hover:bg-white/[0.06]"
+                        aria-current={here === place.href ? "page" : undefined}
+                        className={place.big
+                            // Capture, the big one in the middle (the apps' centre button), lime as it always was.
+                            ? "my-1 flex h-[52px] items-center gap-3.5 rounded-pill bg-primary-400 px-3.5 text-[17px] font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
+                            : `flex h-[52px] items-center gap-3.5 rounded-card px-3.5 text-[17px] text-white transition-colors hover:bg-white/[0.06] ${here === place.href ? "bg-white/[0.07]" : ""} ${index === tabs.length ? "mt-1 border-t border-white/[0.06]" : ""}`}
                         data-testid={`side-menu-${place.testId}`}
                     >
                         <AppIcon name={place.icon} className="h-[22px] w-[22px]" />
@@ -156,7 +173,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                     </div>
                 </div>
             ) : null}
-            {/* The person's face bottom-left and Capture bottom-right, floating as glass over the list, no bar (the owner, 2026-11-06: "floating in the sidemenu"). */}
+            {/* The person's face bottom-left, floating as glass over the list, no bar (the owner, 2026-11-06: "floating in the sidemenu"); Capture is the big row in the places since 3.4. */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pl-4 pr-3 [&>*]:pointer-events-auto">
                 {isAuthenticated && profile ? (
                     <Link href="/app/profile" onClick={onClose} aria-label={words.openProfile} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 backdrop-blur-xl transition hover:bg-white/15" data-testid="side-menu-profile">
@@ -170,14 +187,6 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                         {words.signIn}
                     </Link>
                 )}
-                <Link
-                    href="/app/capture"
-                    onClick={onClose}
-                    className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-primary-400 px-[18px] text-[13px] font-black text-black transition-colors hover:bg-primary-300 active:bg-primary-500"
-                    data-testid="side-menu-capture"
-                >
-                    <AppIcon name="camera" /> {words.capture}
-                </Link>
             </div>
         </div>
     );

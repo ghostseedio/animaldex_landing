@@ -220,6 +220,7 @@ import {
     saveAskVisitorNote
 } from "@/lib/ask-animaldex/chat-records-server";
 import {chatMessageOrigin} from "@/lib/ask-animaldex/chat-history";
+import {arkTurnRefused, readArkChatDeathLock} from "@/lib/ark-chat-death-lock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -290,6 +291,16 @@ export async function POST(request: Request) {
         : null;
     heldStancesEarly?.catch(() => undefined);
     const viewer = await resolveAskViewer(request);
+    // 3.4 Companions S4: a turn to the reader's own animal that is gone in the Ark is refused (409 animal_gone), before
+    // any allowance is taken; behind `ark_chat_death_lock` (off: as today). Greetings are exempt.
+    if (viewer.signedIn && !isGreeting && subject.captureId && await arkTurnRefused({
+        isGreeting,
+        captureId: subject.captureId,
+        reader: viewer.client as unknown as Parameters<typeof arkTurnRefused>[0]["reader"],
+        lockOn: () => readArkChatDeathLock(createSupabaseServiceClient() as unknown as Parameters<typeof readArkChatDeathLock>[0])
+    })) {
+        return askJson({ok: false, code: "animal_gone", error: "animal_gone"}, 409);
+    }
     // Who they are by age (`age-band.ts`, SPEC 3.1): under 13, Talk is closed;
     // 13 to 17, teen mode; unknown (and every signed-out reader), as before.
     const service = createSupabaseServiceClient();

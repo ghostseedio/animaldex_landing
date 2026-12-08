@@ -14,6 +14,7 @@ import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {decodeAnimalStep, type AnimalStep} from "@/lib/your-step";
+import {ARK_LIFE_WORDS_EN} from "@/lib/ark-capture-lives";
 
 export type BondStrands = {lesson: number; practice: number; life: number};
 
@@ -490,7 +491,9 @@ export const ARK_COPY = {
         error: {
             needsAdult: "Confirm you're 18 or over first."
         }
-    }
+    },
+    /** 3.4 Companions: the alive tag, the dead chat and its revive, the Ark's story and farewell messages (`lib/ark-capture-lives.ts`). */
+    lives: ARK_LIFE_WORDS_EN
 } as const;
 
 export const ROSTER_COPY = {

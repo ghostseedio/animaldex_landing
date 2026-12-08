@@ -8,12 +8,17 @@
  */
 
 import type {AskMessage} from "@/lib/ask-animaldex/thread";
+import {arkMessageKind, arkMessageStatLine, type ArkMessageKind} from "@/lib/ark-capture-lives";
 
 export type AskAnimalInboxMessage = {
     id: string;
     body: string;
     createdAt: string;
     unread: boolean;
+    /** 3.4 Companions C5: `ark_story` / `ark_farewell` (shown with "From the Ark"); absent for every other kind. */
+    arkKind?: ArkMessageKind;
+    /** The story's stat chip ("+2 Speed on your card"), when the server gives one. */
+    statLine?: string;
 };
 
 /** The words the server writes for the Ark arrival (`animal_messages` kind `arrival`, migration 20261127190000). */
@@ -36,7 +41,16 @@ export function parseAskAnimalMessages(raw: unknown): AskAnimalInboxMessage[] {
         const body = typeof row?.body === "string" ? row.body.trim() : "";
         const createdAt = typeof row?.created_at === "string" && Number.isFinite(Date.parse(row.created_at)) ? row.created_at : null;
         if (!id || !body || !createdAt) return [];
-        return [{id, body, createdAt, unread: row?.read_at === null || row?.read_at === undefined}];
+        const arkKind = arkMessageKind(row?.kind);
+        const statLine = arkKind === "ark_story" ? arkMessageStatLine(row) : null;
+        return [{
+            id,
+            body,
+            createdAt,
+            unread: row?.read_at === null || row?.read_at === undefined,
+            ...(arkKind ? {arkKind} : {}),
+            ...(statLine ? {statLine} : {})
+        }];
     });
 }
 

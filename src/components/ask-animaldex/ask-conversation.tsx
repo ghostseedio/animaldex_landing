@@ -76,6 +76,9 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import {usePathname, useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
+import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {arkChatLocked} from "@/lib/ark-capture-lives";
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {askContextRequestBody, fetchAskContext} from "@/components/ask-animaldex/ask-context-prefetch";
@@ -733,6 +736,13 @@ function AskConversation({
     const [loopLoaded, setLoopLoaded] = useState(false);
     const words = labels.companions;
     const openStep = ownerChat ? companionLoop?.openStep ?? null : null;
+    // 3.4 Companions: is the card's animal alive in the Ark (S1, `lib/ark-capture-lives.ts`)? Gone (or the server's
+    // 409 `animal_gone`, S4), the chat is read-only: history stays, the composer gives way to the revive bar (D4).
+    const lifeCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
+    const arkLife = useArkCaptureLife(lifeCaptureId);
+    const [goneRefused, setGoneRefused] = useState<string | null>(null);
+    const deadChat = Boolean(lifeCaptureId) && arkChatLocked(arkLife, goneRefused !== null && goneRefused === lifeCaptureId);
+    const lifeWords = words.ark.lives;
     /** The step as the server now holds it, here and on every other surface showing it. */
     const setOpenStep = useCallback((step: AnimalStep | null) => {
         setCompanionLoop((current) => ({...(current ?? EMPTY_COMPANION_LOOP), openStep: step, openTrial: step?.step ?? null}));
@@ -849,6 +859,13 @@ function AskConversation({
         principleName: hints.principleName,
         viewer: {signedIn: context?.signedIn ?? false, hasWildProfile: context?.hasWildProfile ?? false},
         ownerChat,
+        // S4: the server refused the turn, the animal is gone: the bar now, and its life read again.
+        onAnimalGone: () => {
+            if (!lifeCaptureId) return;
+            setGoneRefused(lifeCaptureId);
+            arkLivesStore()?.forget(lifeCaptureId);
+            arkLivesStore()?.request(lifeCaptureId);
+        },
         onCompanion: (update) => {
             setCompanionLoop(update.loop);
             noteOpenStep(companionSpeciesProfileId, update.loop.openStep);
@@ -1089,7 +1106,12 @@ function AskConversation({
                 const incoming = parseAskAnimalMessages(payload.messages);
                 transformThread((current) => {
                     const merged = mergeAskAnimalMessages(incoming, current, (message) =>
-                        createAskMessage("assistant", askAnimalMessageDisplayText(message.body, words.ark.arrivedLine), {animalMessageId: message.id, createdAt: message.createdAt})
+                        createAskMessage("assistant", askAnimalMessageDisplayText(message.body, words.ark.arrivedLine), {
+                            animalMessageId: message.id,
+                            createdAt: message.createdAt,
+                            // 3.4 C5: its real Ark life, shown with "From the Ark" and the stat chip.
+                            ...(message.arkKind ? {arkMessage: {kind: message.arkKind, ...(message.statLine ? {stat: message.statLine} : {})}} : {})
+                        })
                     );
                     return merged.merged.length > 0 ? merged.messages : current;
                 });
@@ -1859,7 +1881,7 @@ function AskConversation({
      * starts typing, and when the suggestions are stale.
      */
     const dockedSuggestions = useMemo(() => {
-        if (!messenger || animalTalking || quota.reached || composer.trim()) return [] as string[];
+        if (!messenger || animalTalking || quota.reached || deadChat || composer.trim()) return [] as string[];
         const openers = suggestions.slice(0, 3).map((item) => item.prompt);
         const newest = messages[messages.length - 1];
         if (!newest) return awaitingGreeting ? [] : openers;
@@ -1867,7 +1889,7 @@ function AskConversation({
         if (Date.now() - Date.parse(newest.createdAt) >= ASK_SUGGESTION_FRESHNESS_MS) return [];
         if (!hasConversation && newest.followUpPrompts.length === 0) return openers;
         return newest.followUpPrompts.slice(0, 3);
-    }, [messenger, animalTalking, quota.reached, composer, suggestions, messages, awaitingGreeting, hasConversation]);
+    }, [messenger, animalTalking, quota.reached, deadChat, composer, suggestions, messages, awaitingGreeting, hasConversation]);
 
     // MARK: Your step (3.2), everything inline (docs/your-step/INLINE.md)
 
@@ -3077,6 +3099,11 @@ function AskConversation({
                                                 text={askTimeLabel(new Date(message.createdAt), {locale, today: labels.today, yesterday: labels.yesterday})}
                                             />
                                         ) : null}
+                                        {message.role === "assistant" && message.arkMessage ? (
+                                            // 3.4 C5: its real Ark life (or its last message), as the unprompted message it is, with
+                                            // "From the Ark" (Ark Lite on the animal) and the stat chip.
+                                            <ArkMessageLabel kind={message.arkMessage.kind} stat={message.arkMessage.stat ?? null} animalId={arkLife?.animalId ?? null} words={lifeWords} />
+                                        ) : null}
                                         <AnimalMessageRow
                                             message={message}
                                             labels={labels}
@@ -3273,7 +3300,7 @@ function AskConversation({
                             // Present, the way a contact shows as online.
                             <span className="relative shrink-0">
                                 <AskAnimalFace url={faceUrl} size={32} />
-                                <span aria-hidden="true" className="absolute bottom-0 right-0 h-[9px] w-[9px] rounded-full border-2 border-canvas-950 bg-primary-400" />
+                                {deadChat ? null : <span aria-hidden="true" className="absolute bottom-0 right-0 h-[9px] w-[9px] rounded-full border-2 border-canvas-950 bg-primary-400" />}
                             </span>
                         ) : faceUrl ? (
                             <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white/15">
@@ -3297,12 +3324,14 @@ function AskConversation({
                                     // Nothing in the middle at the tab's root (the owner, 2026-11-06, after the Claude app): the
                                     // name and the switch live in the composer's pill, with the AI tag.
                                     <span className="flex-1" />                                ) : (
-                                    <span className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white">
+                                    <span className={`min-w-0 truncate text-[15px] font-semibold leading-5 text-white ${arkLife ? "shrink-0 max-w-[45%]" : ""}`}>
                                         {messenger ? speakerName : animalName ?? labels.title}
                                     </span>
                                 )}
                                 {/* SPEC 3.1: the AI tag, always visible in the chat's header. */}
                                 <AiTag label={labels.aiTagLabel} linksToSafety />
+                                {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). */}
+                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" fluid /> : null}
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>
@@ -3543,7 +3572,19 @@ function AskConversation({
                         </button>
                     ) : null}
                     {/* No chips above the bar (the owner, 2026-11-06): a step, a debate or a Trial keeps its own card in the thread. */}
-                    {messenger && quota.reached && !showingMemory ? (
+                    {deadChat && lifeCaptureId && !showingMemory && !showingBond ? (
+                        // 3.4 D4: gone in the Ark, the chat is read-only: the revive bar in the composer's place.
+                        <div className="pb-1">
+                            <ArkDeadChatBar
+                                captureId={lifeCaptureId}
+                                life={arkLife ?? null}
+                                name={speakerName}
+                                kind={animalName ?? speakerName}
+                                words={lifeWords}
+                                onRevived={() => setGoneRefused(null)}
+                            />
+                        </div>
+                    ) : messenger && quota.reached && !showingMemory ? (
                         <div className="pb-1">{limitNoticeContent}</div>
                     ) : (
                         <>

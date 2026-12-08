@@ -2,6 +2,7 @@
 
 import {useMemo, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
+import ArkLifeTag from "@/components/ark/ark-life-tag";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import AnimalDetailTabBar, {type AnimalDetailTab} from "@/components/animal-detail/animal-detail-tab-bar";
 import AnimalStoryCard from "@/components/animal-detail/animal-story-card";
@@ -200,6 +201,7 @@ export default function SpeciesViewClient({
                                 <p className="text-[11px] font-semibold text-white/45">{words.latestCapture}</p>
                                 <p className="truncate text-base font-bold text-white">{latest.animalName}</p>
                                 {latestWhen ? <p className="text-xs text-white/50">{latestWhen}</p> : null}
+                                <div className="mt-1.5 flex min-w-0"><ArkLifeTag captureId={latest.captureId} /></div>
                             </div>
                             <Link href={`/app/capture/${encodeURIComponent(latest.captureId)}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-black text-primary-400">
                                 {words.openCaptureCard}
