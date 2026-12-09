@@ -2,6 +2,7 @@
 
 import {useCallback, useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
+import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {arkLivesStore} from "@/components/ark/ark-life-tag";
@@ -40,6 +41,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
     words: ArkLifeWords;
     onRevived: (life: ArkCaptureLife | null) => void;
 }) {
+    const locale = useAppLocale();
     const credits = useOptionalAppCredits();
     const [sheet, setSheet] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -82,7 +84,7 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
             if (!response.ok || body.ok !== true) {
                 const code = body.code ?? "failed";
                 const text = code === "insufficient_credits"
-                    ? fillArkWords(words.reviveShort, {cost: String(cost), name})
+                    ? fillArkWords(words.reviveShort, {cost, name}, locale)
                     : code === "not_revivable" ? fillArkWords(words.reviveNotRevivable, {name}) : words.reviveFailed;
                 setProblem({code, text});
                 if (code === "insufficient_credits") refreshBalance();
@@ -107,9 +109,9 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
         } finally {
             setBusy(false);
         }
-    }, [captureId, cost, credits, name, onRevived, refreshBalance, words]);
+    }, [captureId, cost, credits, locale, name, onRevived, refreshBalance, words]);
 
-    const reviveLabel = cost > 0 ? fillArkWords(words.reviveButton, {cost: String(cost)}) : words.reviveButtonFree;
+    const reviveLabel = cost > 0 ? fillArkWords(words.reviveButton, {cost}, locale) : words.reviveButtonFree;
     return (
         <div className="border border-white/12 bg-white/[0.04] px-4 py-3.5 backdrop-blur-xl" data-testid="ark-dead-chat-bar">
             <p className="text-[15px] font-semibold leading-5 text-white">{fillArkWords(words.deadTitle, {name})}</p>
@@ -150,13 +152,13 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                     >
                         <h2 id="ark-revive-title" className="font-display text-[20px] font-bold leading-6 text-white">{fillArkWords(words.reviveTitle, {name})}</h2>
                         <p className="mt-2 text-sm leading-6 text-white/75">
-                            {cost > 0 ? fillArkWords(words.reviveBody, {name, cost: String(cost)}) : fillArkWords(words.reviveBodyFree, {name})}
+                            {cost > 0 ? fillArkWords(words.reviveBody, {name, cost}, locale) : fillArkWords(words.reviveBodyFree, {name})}
                         </p>
                         {cost > 0 && balance !== null ? (
                             <p className="mt-1 text-sm font-semibold tabular-nums text-white" data-testid="ark-revive-balance">{fillArkWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p>
                         ) : null}
                         {/* R6: the monthly plan's Credits only (the yearly plan's come once a year: never "every month" for it). */}
-                        {cost > 0 ? <p className="mt-1 text-xs leading-5 text-white/50" data-testid="ark-revive-pro-monthly">{fillArkWords(words.reviveProMonthly, {credits: String(PRO_MONTHLY_CREDITS)})}</p> : null}
+                        {cost > 0 ? <p className="mt-1 text-xs leading-5 text-white/50" data-testid="ark-revive-pro-monthly">{fillArkWords(words.reviveProMonthly, {credits: PRO_MONTHLY_CREDITS}, locale)}</p> : null}
                         {problem ? <p className="mt-3 text-sm leading-5 text-amber-200" role="alert">{problem.text}</p> : null}
                         {(short || problem?.code === "insufficient_credits") && !store ? (
                             <button

@@ -9,10 +9,14 @@ import {
     arkMomentPowerLine,
     arkMomentRowsFromRpc,
     arkMomentWords,
+    ARK_MOMENT_FEED_MIN_POSTS,
+    mergeFeedArkMoments,
     parseArkMoment,
     parseArkMoments,
+    parseFeedArkMoments,
     placeArkMoments,
     planArkMomentSlots,
+    planFeedArkMoments,
     type ArkMoment
 } from "./ark-moments";
 import en from "../data/locales/en.json";
@@ -242,4 +246,117 @@ test("S8: null and malformed clip / Power fields hide them without dropping the 
 test("S8: the Power line follows the reader's words (French spacing)", () => {
     const m = parseArkMoment(s8)!;
     assert.equal(arkMomentPowerLine(m, {...ARK_MOMENT_ENGLISH, powerLine: "{power} : {line}"}), "Mimic Intelligence : Echo with mind.");
+});
+
+// ---- 3.4 P3c: moments ranked into the feed (discover_feed_items_v2)
+
+/** The moment object of `discover_feed_items_v2`: the same row, no `slot`. */
+const {slot: _ownSlot, ...v2own} = own;
+const {slot: _pubSlot, ...v2pub} = pub;
+const MOMENT_A = {...v2own, moment_id: "0b6d7a51-3c1e-4f0a-9d2b-0000000000a1"};
+const MOMENT_B = {...v2pub, moment_id: "0b6d7a51-3c1e-4f0a-9d2b-0000000000a2"};
+const MOMENT_C = {...v2pub, moment_id: "0b6d7a51-3c1e-4f0a-9d2b-0000000000a3"};
+const postIds = (count: number) => Array.from({length: count}, (_, i) => `capture-p${i + 1}`);
+const feedMoments = (...entries: {row: unknown; afterPostId: string | null; earlierPostIds?: string[]}[]) => parseFeedArkMoments(entries);
+const slotsOf = (placed: {moment: ArkMoment; slot: number}[]) => placed.map((p) => [p.moment.id, p.slot]);
+
+test("rows without a slot are accepted (v2); the old read still orders and caps by slot", () => {
+    const parsed = parseArkMoment(v2own)!;
+    assert.equal(parsed.id, own.moment_id);
+    assert.equal(parsed.afterPostId, undefined, "an old-path moment carries no anchor");
+    assert.deepEqual(parseArkMoments([v2pub, v2own]).map((m) => m.id), [own.moment_id, pub.moment_id]);
+    assert.equal(parseArkMoment(v2own, {afterPostId: "capture-p4", earlierPostIds: ["capture-p3"]})!.afterPostId, "capture-p4");
+});
+
+test("feed moments keep the feed's order, each once, with the post they follow, and no cap of two", () => {
+    const list = feedMoments(
+        {row: MOMENT_B, afterPostId: "capture-p9", earlierPostIds: ["capture-p8"]},
+        {row: {...MOMENT_A, kind: "hunt"}, afterPostId: "capture-p4"},
+        {row: MOMENT_A, afterPostId: "capture-p4"},
+        {row: MOMENT_A, afterPostId: "capture-p5"},
+        {row: MOMENT_C, afterPostId: null}
+    );
+    assert.deepEqual(list.map((m) => m.id), [MOMENT_B.moment_id, MOMENT_A.moment_id, MOMENT_C.moment_id]);
+    assert.equal(list[0].afterPostId, "capture-p9");
+    assert.deepEqual(list[0].earlierPostIds, ["capture-p8"]);
+    assert.equal(list[1].afterPostId, "capture-p4");
+    assert.equal(list[2].afterPostId, null);
+    assert.deepEqual(parseFeedArkMoments("nope"), []);
+    assert.deepEqual(parseFeedArkMoments([null, 3, []]), []);
+});
+
+test("pages append moments, a moment held already is not added again", () => {
+    const one = feedMoments({row: MOMENT_A, afterPostId: "capture-p4"});
+    const two = feedMoments({row: MOMENT_A, afterPostId: "capture-p4"}, {row: MOMENT_B, afterPostId: "capture-p12"});
+    assert.deepEqual(mergeFeedArkMoments(one, two).map((m) => m.id), [MOMENT_A.moment_id, MOMENT_B.moment_id]);
+    assert.deepEqual(mergeFeedArkMoments([], []), []);
+});
+
+test("feed placement: a moment goes right after the post it follows", () => {
+    const moments = feedMoments({row: MOMENT_A, afterPostId: "capture-p5"}, {row: MOMENT_B, afterPostId: "capture-p14"});
+    const plan = planFeedArkMoments(postIds(20), moments, null);
+    assert.deepEqual(slotsOf(plan), [[MOMENT_A.moment_id, 5], [MOMENT_B.moment_id, 14]]);
+    // Through the same renderer as the old path: after post 5 and after post 14.
+    type Slot = {kind: "post"; id: string} | {kind: "moment"; id: string};
+    const feed: Slot[] = postIds(20).map((id) => ({kind: "post", id}));
+    const placed = placeArkMoments<Slot>(feed, plan, (m) => ({kind: "moment", id: m.id}));
+    const at = (id: string) => placed.findIndex((s) => s.kind === "moment" && s.id === id);
+    assert.deepEqual(placed[at(MOMENT_A.moment_id) - 1], {kind: "post", id: "capture-p5"});
+    assert.deepEqual(placed[at(MOMENT_B.moment_id) - 1], {kind: "post", id: "capture-p14"});
+});
+
+test("feed placement: a post that is not rendered puts the moment after the nearest earlier post that is", () => {
+    const moments = feedMoments({row: MOMENT_A, afterPostId: "capture-p6", earlierPostIds: ["capture-p5", "capture-p4", "capture-p3"]});
+    const ids = postIds(20).filter((id) => id !== "capture-p6" && id !== "capture-p5");
+    // p6 and p5 were filtered out; p4 is the nearest earlier one left, at position 4.
+    assert.deepEqual(slotsOf(planFeedArkMoments(ids, moments, null)), [[MOMENT_A.moment_id, 4]]);
+    // Nothing of its chain rendered: it waits (not placed), never guessed.
+    assert.deepEqual(planFeedArkMoments(postIds(20).slice(8), moments, null), []);
+    // Deduped from the loaded list entirely: position follows the posts that remain.
+    const rest = ["capture-p1", "capture-p2", "capture-p4", "capture-p7", "capture-p8"];
+    assert.deepEqual(slotsOf(planFeedArkMoments(rest, feedMoments({row: MOMENT_A, afterPostId: "capture-p5", earlierPostIds: ["capture-p4"]}), null)), [[MOMENT_A.moment_id, 3]]);
+});
+
+test("feed placement: never before the 4th slot", () => {
+    assert.equal(ARK_MOMENT_FEED_MIN_POSTS, 3);
+    for (const after of ["capture-p1", "capture-p2", "capture-p3"]) {
+        const [placed] = planFeedArkMoments(postIds(12), feedMoments({row: MOMENT_A, afterPostId: after}), null);
+        assert.equal(placed.slot, 3, `after ${after} -> after the 3rd post at the earliest`);
+    }
+    // A moment with no post before it on its page also waits for the 4th slot.
+    assert.equal(planFeedArkMoments(postIds(12), feedMoments({row: MOMENT_A, afterPostId: null}), null)[0].slot, 3);
+    type Slot = {kind: string; id: string};
+    const feed: Slot[] = postIds(12).map((id) => ({kind: "post", id}));
+    const placed = placeArkMoments<Slot>(feed, planFeedArkMoments(postIds(12), feedMoments({row: MOMENT_A, afterPostId: "capture-p1"}), null), (m) => ({kind: "moment", id: m.id}));
+    assert.ok(placed.findIndex((s) => s.kind === "moment") >= 3, "at least three slots come before it");
+    // Fewer posts than the earliest place: not shown yet.
+    assert.deepEqual(planFeedArkMoments(postIds(2), feedMoments({row: MOMENT_A, afterPostId: "capture-p1"}), null).map((p) => p.slot), [3]);
+    const short = placeArkMoments<Slot>(postIds(2).map((id) => ({kind: "post", id})), planFeedArkMoments(postIds(2), feedMoments({row: MOMENT_A, afterPostId: "capture-p1"}), null), (m) => ({kind: "moment", id: m.id}));
+    assert.equal(short.some((s) => s.kind === "moment"), false);
+});
+
+test("feed placement: never two moments adjacent, nor one on the poll's place", () => {
+    // Both moments land after the same post (the server's anchor was filtered for one): the second moves on one post.
+    const both = feedMoments({row: MOMENT_A, afterPostId: "capture-p7"}, {row: MOMENT_B, afterPostId: "capture-p7"});
+    assert.deepEqual(slotsOf(planFeedArkMoments(postIds(20), both, null)), [[MOMENT_A.moment_id, 7], [MOMENT_B.moment_id, 8]]);
+    type Slot = {kind: string; id: string};
+    const feed: Slot[] = postIds(20).map((id) => ({kind: "post", id}));
+    const placed = placeArkMoments<Slot>(feed, planFeedArkMoments(postIds(20), both, null), (m) => ({kind: "moment", id: m.id}));
+    for (let i = 1; i < placed.length; i += 1) assert.ok(!(placed[i].kind === "moment" && placed[i - 1].kind === "moment"), "no two moments side by side");
+    // The poll sits after post 7: the moment goes after post 8.
+    assert.deepEqual(slotsOf(planFeedArkMoments(postIds(20), feedMoments({row: MOMENT_A, afterPostId: "capture-p7"}), 7)), [[MOMENT_A.moment_id, 8]]);
+    // Three moments on one place spread over three posts.
+    const three = feedMoments({row: MOMENT_A, afterPostId: "capture-p9"}, {row: MOMENT_B, afterPostId: "capture-p9"}, {row: MOMENT_C, afterPostId: "capture-p9"});
+    assert.deepEqual(slotsOf(planFeedArkMoments(postIds(20), three, 10)).map((x) => x[1]), [9, 11, 12]);
+});
+
+test("feed placement: a later page never moves an earlier moment's place", () => {
+    const first = feedMoments({row: MOMENT_A, afterPostId: "capture-p5"});
+    const before = planFeedArkMoments(postIds(8), first, null);
+    const later = [...first, ...feedMoments({row: MOMENT_B, afterPostId: "capture-p15"})];
+    const after = planFeedArkMoments(postIds(24), later, null);
+    assert.deepEqual(slotsOf(before), [[MOMENT_A.moment_id, 5]]);
+    assert.deepEqual(slotsOf(after), [[MOMENT_A.moment_id, 5], [MOMENT_B.moment_id, 15]]);
+    assert.deepEqual(planFeedArkMoments([], later, null), []);
+    assert.deepEqual(planFeedArkMoments(postIds(8), [], null), []);
 });

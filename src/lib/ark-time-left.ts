@@ -1082,7 +1082,7 @@ export const ARK_TIME_LEFT_ENGLISH: ArkTimeLeftWords = {
     stageAdult: "Adult",
     stageOld: "Old",
     ageIs: "{age} old",
-    ageExplain: "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.",
+    ageExplain: "The Ark runs faster than real life: one real day is about {n, plural, one {# Ark day} other {# Ark days}}, so animals live whole lives in weeks.",
     ageIsAbout: "about {age} old",
     ageIsAtLeast: "at least {age} old",
     ageMonths: "{months} Ark months",

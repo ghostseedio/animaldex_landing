@@ -69,7 +69,7 @@ test("every language has the line's four words, with its placeholders", () => {
         const ark = JSON.parse(readFileSync(file, "utf8")).companions.ark as Record<string, string>;
         assert.ok(ark.deathEnded?.includes("{species}"), `${file} deathEnded`);
         assert.ok(ark.deathLivedOne?.trim() && !ark.deathLivedOne.includes("{"), `${file} deathLivedOne`);
-        assert.ok(ark.deathLivedMany?.includes("{days}"), `${file} deathLivedMany`);
+        assert.ok(/\{days[,}]/.test(ark.deathLivedMany ?? ""), `${file} deathLivedMany`);
         assert.ok(ark.deathSee?.trim(), `${file} deathSee`);
     }
 });

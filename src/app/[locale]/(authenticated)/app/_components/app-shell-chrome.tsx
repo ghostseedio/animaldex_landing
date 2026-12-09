@@ -1,5 +1,6 @@
 "use client";
 
+import {ARK_PHASE2_WORDS_EN, type ArkPhase2Words} from "@/lib/ark-phase2-words";
 import {createContext, useContext} from "react";
 import {useCallback} from "react";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
@@ -21,6 +22,8 @@ export type AppShellChrome = {
     profileName?: string | null;
     /** 3.4 Companions: the alive tag's, the dead chat's and the Ark messages' words (`companions.ark.lives`). */
     lifeWords?: ArkLifeWords;
+    /** 3.4 Phase 2: earnings, "Your animals", Moments, video pages, nearby (`companions.ark.*`, lib/ark-phase2-words.ts). */
+    phase2Words?: ArkPhase2Words;
 };
 
 const noopChrome: AppShellChrome = {
@@ -44,6 +47,11 @@ export function useAppShellChrome() {
 /** The alive tag's words, English outside the shell (the dev gallery, the tests). */
 export function useArkLifeWords(): ArkLifeWords {
     return useContext(AppShellChromeContext).lifeWords ?? ARK_LIFE_WORDS_EN;
+}
+
+/** 3.4 Phase 2's words in the reader's language (English where the shell has none). */
+export function useArkPhase2Words(): ArkPhase2Words {
+    return useContext(AppShellChromeContext).phase2Words ?? ARK_PHASE2_WORDS_EN;
 }
 
 /** Routes whose phone layout is a fixed-height surface (snap feed) rather than a scrolling page. */

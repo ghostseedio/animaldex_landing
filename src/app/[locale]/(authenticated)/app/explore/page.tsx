@@ -27,7 +27,7 @@ export default async function ExplorePage({
     params: {locale: string};
 }) {
     const initialSegment = searchParams?.view === "collectors" ? "collectors" : "discover";
-    const [{timeline, featured, nextCursor}, collectors, context, debatesEnabled, debates, words, messages] = await Promise.all([
+    const [{timeline, featured, nextCursor, arkMoments, arkMomentsFromFeed}, collectors, context, debatesEnabled, debates, words, messages] = await Promise.all([
         getDiscoverTimelineBundle(INITIAL_DISCOVER_TIMELINE_LIMIT),
         getDiscoverCollectors(INITIAL_COLLECTOR_LIMIT),
         getAuthenticatedAppContext(),
@@ -52,6 +52,7 @@ export default async function ExplorePage({
             debates={debatesEnabled ? debates : []}
             debateWords={debatesEnabled ? words : null}
             arkMomentWords={arkMomentWords(messages)}
+            feedArkMoments={arkMomentsFromFeed ? arkMoments ?? [] : null}
         />
         </AppHomeWordsProvider>
     );

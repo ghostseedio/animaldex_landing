@@ -1,5 +1,6 @@
 "use client";
 
+import {phase2WordsOf} from "@/lib/ark-phase2-words";
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
 import SideMenu from "@/app/[locale]/(authenticated)/app/_components/side-menu";
@@ -158,7 +159,8 @@ export default function AppShell({
         words,
         setBottomNavHidden,
         profileName,
-        lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives
+        lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives,
+        phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark)
     }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, companionWords]);
     const navWords = (companionWords ?? COMPANION_WORDS_EN).ark.appNav;
     // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,

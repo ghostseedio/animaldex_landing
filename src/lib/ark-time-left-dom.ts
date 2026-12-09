@@ -4,6 +4,7 @@
  * (`ark-time-left.tsx`), drawn into the slot a reader's own animal card leaves for it, for any of their animals. Imported
  * lazily, when an animal is shown; the slot stays empty when nothing is known of it.
  */
+import {fillPluralWords} from "@/lib/plural-words";
 
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import {arkLifeText, arkTimeLeftWordsFrom, arkTimeLeftWorldOf} from "@/lib/ark-time-left";
@@ -11,9 +12,9 @@ import {arkLifeOutlookFor, arkTimeLeftFetch, type ArkTimeLeftFetch} from "@/lib/
 import {ARK_DAYS_PER_REAL_DAY} from "@/lib/ark-time-left-constants";
 
 /** R12's line in the reader's words (`ark.timeLeft.ageExplain`), English where missing; n from the engine's clock. */
-export function arkAgeExplainLine(timeLeft: Loose): string {
-    const raw = typeof timeLeft?.ageExplain === "string" && timeLeft.ageExplain.trim() ? timeLeft.ageExplain : "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.";
-    return raw.replace("{n}", String(Math.round(ARK_DAYS_PER_REAL_DAY)));
+export function arkAgeExplainLine(timeLeft: Loose, locale = "en"): string {
+    const raw = typeof timeLeft?.ageExplain === "string" && timeLeft.ageExplain.trim() ? timeLeft.ageExplain : "The Ark runs faster than real life: one real day is about {n, plural, one {# Ark day} other {# Ark days}}, so animals live whole lives in weeks.";
+    return fillPluralWords(raw, {n: Math.round(ARK_DAYS_PER_REAL_DAY)}, locale);
 }
 
 type Loose = Record<string, unknown> | null | undefined;
@@ -45,7 +46,7 @@ export async function fillArkTimeLeft(slot: HTMLElement, animal: ArkAnimal, snap
         button.setAttribute("aria-expanded", "false");
         button.dataset.testid = "ark-lite-age";
         button.append(el("i", "sw"), document.createTextNode(text.age), el("span", "agi", "i"));
-        const why = el("p", "agw", arkAgeExplainLine((words?.timeLeft ?? null) as Loose));
+        const why = el("p", "agw", arkAgeExplainLine((words?.timeLeft ?? null) as Loose, locale));
         why.hidden = true;
         why.dataset.testid = "ark-lite-age-why";
         button.addEventListener("click", () => {

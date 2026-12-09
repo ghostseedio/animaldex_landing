@@ -13,6 +13,8 @@
  * itself is no longer there). A death that spends a heart is not final
  * (`recovering`): no line; the chat's animal is resting, and says so itself.
  */
+import {fillPluralWords} from "@/lib/plural-words";
+
 
 export type ArkCardDeath = {
     animalId: string;
@@ -65,8 +67,7 @@ export function decodeArkCardDeath(lives: unknown, arrivedAt: string | null = nu
 export function arkCardDeathLines(death: ArkCardDeath, species: string, words: ArkCardDeathWords, locale = "en"): {ended: string; lived: string | null} {
     const ended = words.deathEnded.replace("{species}", species);
     if (death.daysAboard === null) return {ended, lived: null};
-    const days = new Intl.NumberFormat(locale).format(death.daysAboard);
-    return {ended, lived: death.daysAboard === 1 ? words.deathLivedOne : words.deathLivedMany.replace("{days}", days)};
+    return {ended, lived: death.daysAboard === 1 ? words.deathLivedOne : fillPluralWords(words.deathLivedMany, {days: death.daysAboard}, locale)};
 }
 
 /**

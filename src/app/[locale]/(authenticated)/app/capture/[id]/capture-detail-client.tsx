@@ -35,6 +35,7 @@ import {captureValidityNotice} from "@/lib/capture-validity-notice";
 import {CAPTURE_WORDS_EN, type CaptureWords} from "@/lib/capture-words";
 import CaptureMetadataBand from "@/components/animal-detail/capture-metadata-band";
 import ArkCaptureBand from "@/components/animal-detail/ark-capture-band";
+import MomentsStrip from "@/components/capture-videos/moments-strip";
 import type {ArkWords} from "@/lib/ark-words";
 import type {AppCaptureDetail} from "@/data/authenticated-app";
 import type {DiscoverCaptureItem, DiscoverCollectorRef, DiscoverMediaAsset} from "@/data/discover-timeline";
@@ -626,6 +627,8 @@ export default function CaptureDetailClient({
                         {descriptor ? (
                             <p className="mt-2 max-w-2xl text-[15px] font-medium leading-6 text-white/[0.62]">{descriptor}</p>
                         ) : null}
+                        {/* Moments: the animal's videos (3.4 round 3), the owner's own card only; the newest plays free, older ones with Pro. */}
+                        {viewer.isOwner ? <MomentsStrip captureId={capture.id} className="mt-4" /> : null}
                     </header>
 
                     <div className="px-5 pt-5">

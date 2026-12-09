@@ -33,15 +33,23 @@ import {createSupabasePublicClient, createSupabaseServerClient} from "@/lib/supa
 import {animalLevel} from "@/lib/animal-level";
 import {
     DISCOVER_ACTIVITY_MIN_NOVELTY,
+    DISCOVER_FEED_ITEMS_FUNCTION,
     RANKED_MISSING,
-    appendRenewedRankedPage,
+    appendRenewedFeedItems,
     callRankedFeedWithOneRetry,
+    captureRowsOfFeedItems,
     composeRankedTimeline,
+    discoverFeedItemsArgs,
     discoverRankedFeedArgs,
+    feedMomentPageEntries,
     newDiscoverSessionAsOf,
+    parseFeedItemsV2,
     planRankedPage,
-    rankedFeedHasMore
+    rankedFeedHasMore,
+    splitFeedItemsV2,
+    type FeedItemV2
 } from "@/lib/discover-ranked-feed";
+import type {ArkMomentFeedEntry} from "@/lib/ark-moments";
 import {getViewerUserId} from "@/lib/viewer";
 
 type DiscoverSupabaseClient = NonNullable<
@@ -316,7 +324,10 @@ export type DiscoverTimelineCursor = {
     /**
      * The last capture already delivered. The capture feed is keyset-paged in
      * the database from here, so a deep scroll reads the next captures instead
-     * of re-reading the newest ones and discarding them.
+     * of re-reading the newest ones and discarding them. In the ranked feed from
+     * `discover_feed_items_v2` it is the last ITEM the page ended on: a moment's id
+     * when the page ended on an Ark moment, so that moment is not served again at
+     * the top of the next page.
      */
     afterCaptureId?: string | null;
     /**
@@ -1725,6 +1736,48 @@ async function fetchRankedDiscoverFeedRows(
     return await hydrateDiscoverFeedMediaRows(supabase, result);
 }
 
+/**
+ * One page of the ranked session feed: the items in the server's order, and what the server sent in all (the page is
+ * "full" when that reaches the limit, captures and moments together). `fromFeedItems` is true when
+ * `discover_feed_items_v2` answered (Ark moments ride inside the feed); false when it is the shipped v1 (captures only).
+ */
+type RankedFeedPage = {items: FeedItemV2[]; received: number; fromFeedItems: boolean};
+
+/**
+ * `discover_feed_items_v2` first (captures and Ark moments as one ranked list); a server without it (PGRST202) is
+ * answered by `discover_feed_ranked_v1` exactly as before, with no moments (the page then reads them the old way).
+ * RANKED_MISSING when neither function is on the server; any other failure is retried once and then thrown.
+ */
+async function fetchRankedDiscoverFeedPage(
+    supabase: DiscoverSupabaseClient,
+    limit: number,
+    afterItemId: string | null,
+    asOf: string
+): Promise<RankedFeedPage | typeof RANKED_MISSING> {
+    const answer = await callRankedFeedWithOneRetry(
+        async () => {
+            const {data, error} = await supabase.rpc(DISCOVER_FEED_ITEMS_FUNCTION, discoverFeedItemsArgs({asOf, limit, afterItemId}));
+            return {data: (data ?? null) as unknown, error};
+        },
+        {label: DISCOVER_FEED_ITEMS_FUNCTION}
+    );
+    if (answer !== RANKED_MISSING) {
+        const parsed = parseFeedItemsV2(answer);
+        // The card rows are v1's rows, so they get v1's media hydration, then go back to their places.
+        const hydrated = await hydrateDiscoverFeedMediaRows(supabase, captureRowsOfFeedItems(parsed.items) as QueryRow[]);
+        let next = 0;
+        const items = parsed.items.map((item) => (item.kind === "capture" ? {...item, row: hydrated[next++] ?? item.row} : item));
+        return {items, received: parsed.received, fromFeedItems: true};
+    }
+    const rows = await fetchRankedDiscoverFeedRows(supabase, limit, afterItemId, asOf);
+    if (rows === RANKED_MISSING) return RANKED_MISSING;
+    return {
+        items: rows.map((row) => ({kind: "capture" as const, id: readString(row, "capture_id") ?? "", row})),
+        received: rows.length,
+        fromFeedItems: false
+    };
+}
+
 /** `discover_feed_shuffled_v1` clamps its page to this. */
 const DISCOVER_FEED_RPC_MAX_LIMIT = 80;
 
@@ -1840,7 +1893,20 @@ async function fetchRecentPublicCaptureRows(supabase: DiscoverSupabaseClient, li
     return rows;
 }
 
-export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTimelineCursor | null = null) {
+/**
+ * A page of the Discover feed. `arkMoments` / `arkMomentsFromFeed` are present only when `discover_feed_items_v2`
+ * answered (3.4 P3c): the Ark moments the server ranked into this page, each with the post it follows, and the flag that
+ * tells the client not to read moments the old way. A server without v2 sends neither.
+ */
+export type DiscoverTimelineBundle = {
+    timeline: DiscoverTimelineItem[];
+    featured: DiscoverFeaturedItem[];
+    nextCursor: DiscoverTimelineCursor | null;
+    arkMoments?: ArkMomentFeedEntry[];
+    arkMomentsFromFeed?: boolean;
+};
+
+export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTimelineCursor | null = null): Promise<DiscoverTimelineBundle> {
     const supabase = createSupabaseServerClient();
     if (!supabase) {
         return {timeline: [] as DiscoverTimelineItem[], featured: [] as DiscoverFeaturedItem[], nextCursor: null as DiscoverTimelineCursor | null};
@@ -1854,25 +1920,33 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
 
     // The ranked session feed is for signed-in readers (the RPC is not open to anon).
     const viewerId = await getViewerUserId();
-    let rankedRows: QueryRow[] | null = null;
+    // The ranked page's items in the server's order: captures, and (from `discover_feed_items_v2`) Ark moments.
+    let rankedItems: FeedItemV2[] | null = null;
+    let rankedFromFeedItems = false;
     let rankedHasMore = false;
     let sessionAsOf = "";
+    // The item a cursor page continues after (null on a first page, and on a cursor that carries no session).
+    let cursorItemId: string | null = null;
     if (viewerId) {
         const plan = planRankedPage(cursor);
         sessionAsOf = plan.asOf;
+        cursorItemId = plan.afterCaptureId;
         try {
-            const first = await fetchRankedDiscoverFeedRows(supabase, limit, plan.afterCaptureId, plan.asOf);
+            const first = await fetchRankedDiscoverFeedPage(supabase, limit, plan.afterCaptureId, plan.asOf);
             if (first !== RANKED_MISSING) {
-                rankedRows = first;
-                rankedHasMore = rankedFeedHasMore(first.length, limit);
+                rankedItems = first.items;
+                rankedFromFeedItems = first.fromFeedItems;
+                // Judged on the items the server sent (captures and moments together), against the limit.
+                rankedHasMore = rankedFeedHasMore(first.received, limit);
                 if (plan.afterCaptureId && !rankedHasMore) {
                     // The session's list is exhausted: start one new session and append its first page.
                     // Only when that has nothing either does the feed end ("You're caught up").
                     const renewedAsOf = newDiscoverSessionAsOf();
-                    const renewed = await fetchRankedDiscoverFeedRows(supabase, limit, null, renewedAsOf);
+                    const renewed = await fetchRankedDiscoverFeedPage(supabase, limit, null, renewedAsOf);
                     if (renewed !== RANKED_MISSING) {
-                        const merged = appendRenewedRankedPage(first, renewed, limit, (row) => readString(row, "capture_id"));
-                        rankedRows = merged.rows;
+                        const merged = appendRenewedFeedItems(first, renewed, limit);
+                        rankedItems = merged.items;
+                        rankedFromFeedItems = first.fromFeedItems || renewed.fromFeedItems;
                         rankedHasMore = merged.hasMore;
                         sessionAsOf = renewedAsOf;
                     }
@@ -1896,7 +1970,7 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
         behaviorPrinciples,
         speciesHref
     ] = await Promise.all([
-        rankedRows ? Promise.resolve(rankedRows) : fetchDiscoverFeedRows(supabase, candidateLimit, afterCaptureId),
+        rankedItems ? Promise.resolve(captureRowsOfFeedItems(rankedItems) as QueryRow[]) : fetchDiscoverFeedRows(supabase, candidateLimit, afterCaptureId),
         readUnseenActivity(supabase, "discover_alignment_timeline_unseen_v1", "discover_alignment_timeline_v1", "*", "completed_at", activityLimit),
         readUnseenActivity(supabase, "discover_principle_fusion_timeline_unseen_v1", "discover_principle_fusion_timeline_v1", "*", "created_at", activityLimit),
         readUnseenActivity(supabase, "discover_trade_history_unseen_v1", "discover_trade_history_v1", "id,completed_at,created_at,offerer_user_id,receiver_user_id,offerer_capture_id,receiver_capture_id,offerer_profile_display_name,offerer_profile_username,receiver_profile_display_name,receiver_profile_username,offerer_animal_name,receiver_animal_name,offerer_image_bucket,offerer_image_path,offerer_image_mime_type,offerer_image_media_kind,receiver_image_bucket,receiver_image_path,receiver_image_mime_type,receiver_image_media_kind", "completed_at", activityLimit),
@@ -1916,7 +1990,7 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
     const trades = ((tradeResult.data ?? []) as unknown as QueryRow[]).map(mapTradeRow);
     const animalTrials = ((animalTrialResult.data ?? []) as unknown as QueryRow[]).map((row) => mapAnimalTrialRow(row, speciesHref));
 
-    if (rankedRows) {
+    if (rankedItems) {
         // The server decided the order of the captures: keep it. Activity cards are slotted in
         // between. The feed has ended when the server sent fewer captures than asked for.
         const hasMore = rankedHasMore;
@@ -1926,15 +2000,24 @@ export async function getDiscoverTimelineBundle(limit = 60, cursor: DiscoverTime
             .map((item) => item as DiscoverTimelineItem);
         const activity: DiscoverTimelineItem[] = [...alignments, ...fusions, ...challenges, ...trades, ...animalTrials];
         const page = composeRankedTimeline(captureItems, activity, {feedEnded: !hasMore});
-        const lastRow = rankedRows[rankedRows.length - 1];
-        const lastCaptureId = lastRow ? readString(lastRow, "capture_id") : null;
+        // The next page starts after the last ITEM the server sent: a capture, or a moment when the page ended on one.
+        const lastCaptureId = rankedItems[rankedItems.length - 1]?.id || null;
         const lastItem = page[page.length - 1];
         return {
             timeline: page,
             featured: buildDiscoverFeatured(captures),
             nextCursor: hasMore && lastItem && lastCaptureId
                 ? {...timelineCursorForItem(lastItem, lastCaptureId), asOf: sessionAsOf}
-                : null
+                : null,
+            // Moments follow the nearest capture the page really shows (one dropped above is not an anchor).
+            ...(rankedFromFeedItems
+                ? {
+                    arkMoments: feedMomentPageEntries(
+                        splitFeedItemsV2(rankedItems, {cursorItemId, keepCapture: (id) => !excluded.has(id)}).moments
+                    ),
+                    arkMomentsFromFeed: true
+                }
+                : {})
         };
     }
 

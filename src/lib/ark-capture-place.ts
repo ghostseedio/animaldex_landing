@@ -91,8 +91,8 @@ export function arkDaysPerRealDayRounded(place: Pick<ArkCapturePlace, "arkDaysPe
 }
 
 /** R12's one line. */
-export function arkAgeExplainText(words: Pick<ArkLifeWords, "ageExplain">, place?: Pick<ArkCapturePlace, "arkDaysPerRealDay"> | null): string {
-    return fillArkWords(words.ageExplain, {n: String(arkDaysPerRealDayRounded(place))});
+export function arkAgeExplainText(words: Pick<ArkLifeWords, "ageExplain">, place?: Pick<ArkCapturePlace, "arkDaysPerRealDay"> | null, locale = "en"): string {
+    return fillArkWords(words.ageExplain, {n: arkDaysPerRealDayRounded(place)}, locale);
 }
 
 /** A date in the reader's language ("12 Dec"). */
@@ -129,7 +129,7 @@ export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | nul
         if (place.place === "zoo" && place.upkeepCredits !== null) {
             if (place.pro || place.upkeepCredits === 0) out.upkeep.push(words.upkeepPro);
             else {
-                out.upkeep.push(fillArkWords(words.upkeepLine, {credits: String(place.upkeepCredits), days: String(place.upkeepPeriodDays ?? 30), free: String(place.upkeepFreeDays ?? 7)}));
+                out.upkeep.push(fillArkWords(words.upkeepLine, {credits: place.upkeepCredits, days: place.upkeepPeriodDays ?? 30, free: place.upkeepFreeDays ?? 7}, locale));
                 if (place.upkeepDueAt) {
                     const date = arkPlaceDate(place.upkeepDueAt, locale);
                     const due = Date.parse(place.upkeepDueAt) > now;
