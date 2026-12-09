@@ -1,5 +1,5 @@
 {
-"about":"Data-gap lengths (true-scale lane, motion pass 3): typical healthy wild adult, both sexes averaged; hb = head and body (no tail) for mammals, snout-vent for lizards and crocodiles, carapace for turtles, the whole animal otherwise; total = to the tail tip; mass in kg. Written 2026-11-12 by Claude Code agents from their own knowledge (no API, no web), in the data-gap work's way (AnimalDex ark-data-gaps): generated, kept apart from stored values and labelled. Used only where the catalogue stores no length, and as the check on stored ones.",
+"about":"Data-gap lengths (true-scale lane, motion pass 3): typical healthy wild adult, both sexes averaged; hb = head and body (no tail) for mammals, snout-vent for lizards and crocodiles, carapace for turtles, the whole animal otherwise; total = to the tail tip; mass in kg. Written 2026-11-12 by Claude Code agents from their own knowledge (no API, no web), in the data-gap work's way (AnimalDex ark-data-gaps): generated, kept apart from stored values and labelled. Used only where the catalogue stores no length, and as the check on stored ones. Entries for the 85 species boarded on 2026-12-09 (lane C34-INDEX2) were written the same way on 2026-12-09 (Claude Code, own knowledge, no API, no web).",
 "generated_at":"2026-11-12",
 "species":{
 "aardvark":{
@@ -457,6 +457,13 @@
 "conf":"medium",
 "phrase":"Length 40-100 cm, 0.2-1.5 kg"
 },
+"american-flamingo":{
+"hb":1.3,
+"total":1.3,
+"mass":3.0,
+"conf":"high",
+"phrase":"Length 120-145 cm, 2.2-3.9 kg"
+},
 "american-giant-millipede":{
 "hb":0.1,
 "total":0.1,
@@ -786,6 +793,13 @@
 "conf":"high",
 "phrase":"SVL 9 cm, total 16-20 cm, 40 g"
 },
+"arrau":{
+"hb":0.7,
+"total":0.75,
+"mass":25.0,
+"conf":"medium",
+"phrase":"Carapace 50-90 cm (females larger), 20-65 kg"
+},
 "artichoke-plume-moth":{
 "hb":0.01,
 "total":0.01,
@@ -1108,6 +1122,13 @@
 "conf":"medium",
 "phrase":"Length 22-25 cm"
 },
+"australian-raven":{
+"hb":0.5,
+"total":0.5,
+"mass":0.65,
+"conf":"high",
+"phrase":"Length 46-53 cm, 0.5-0.7 kg"
+},
 "australian-sea-lion":{
 "hb":1.7,
 "total":1.7,
@@ -1128,6 +1149,13 @@
 "mass":3e-06,
 "conf":"medium",
 "phrase":"Worker 4 mm"
+},
+"australian-water-dragon":{
+"hb":0.25,
+"total":0.8,
+"mass":0.39,
+"conf":"medium",
+"phrase":"SVL 25 cm, total 60-100 cm, about 0.4 kg"
 },
 "australian-wood-duck":{
 "hb":0.47,
@@ -1317,6 +1345,13 @@
 "mass":2.5,
 "conf":"medium",
 "phrase":"HB 50 cm, tail 25 cm, 2.5 kg"
+},
+"banggai-cardinalfish":{
+"hb":0.07,
+"total":0.07,
+"mass":0.01,
+"conf":"high",
+"phrase":"Length 6-8 cm, about 10 g"
 },
 "bank-swallow":{
 "hb":0.13,
@@ -1696,6 +1731,13 @@
 "conf":"medium",
 "phrase":"HB 27 cm, tail 25 cm, 0.6 kg"
 },
+"black-and-white-casqued-hornbill":{
+"hb":0.7,
+"total":0.7,
+"mass":1.2,
+"conf":"medium",
+"phrase":"Length 65-75 cm, about 1.2 kg"
+},
 "black-and-white-ruffed-lemur":{
 "hb":0.55,
 "total":1.15,
@@ -1772,6 +1814,13 @@
 "mass":0.03,
 "conf":"medium",
 "phrase":"Length 19-20 cm, 30 g"
+},
+"black-collared-hawk":{
+"hb":0.49,
+"total":0.49,
+"mass":0.77,
+"conf":"medium",
+"phrase":"Length 46-51 cm, 0.7-0.85 kg"
 },
 "black-crested-coquette":{
 "hb":0.07,
@@ -1850,6 +1899,13 @@
 "conf":"high",
 "phrase":"Length 65-82 cm, about 1.3 kg"
 },
+"black-headed-jumping-spider":{
+"hb":0.0065,
+"total":0.0065,
+"mass":0.0002,
+"conf":"medium",
+"phrase":"Body 5-8 mm"
+},
 "black-horse-fly":{
 "hb":0.022,
 "total":0.022,
@@ -1919,6 +1975,13 @@
 "mass":4.5,
 "conf":"high",
 "phrase":"Length 1.0-1.2 m, 3.5-6.7 kg"
+},
+"black-pacu":{
+"hb":0.8,
+"total":0.8,
+"mass":10.0,
+"conf":"medium",
+"phrase":"Length 60-100 cm, 5-30 kg"
 },
 "black-planthopper":{
 "hb":0.009,
@@ -2060,12 +2123,26 @@
 "conf":"high",
 "phrase":"HB 1.15 m, tail 17 cm, 25-45 kg"
 },
+"blackspotted-puffer":{
+"hb":0.28,
+"total":0.28,
+"mass":0.4,
+"conf":"medium",
+"phrase":"Length 20-33 cm, about 0.4 kg"
+},
 "blacktip-reef-shark":{
 "hb":1.5,
 "total":1.5,
 "mass":14.0,
 "conf":"high",
 "phrase":"Total 1.5 m, about 14 kg"
+},
+"bladder-snail":{
+"hb":0.012,
+"total":0.012,
+"mass":0.0002,
+"conf":"high",
+"phrase":"Shell 8-15 mm"
 },
 "blakistons-fish-owl":{
 "hb":0.68,
@@ -2221,6 +2298,13 @@
 "conf":"medium",
 "phrase":"Length 41 cm, about 250 g"
 },
+"blue-jay":{
+"hb":0.28,
+"total":0.28,
+"mass":0.088,
+"conf":"high",
+"phrase":"Length 25-30 cm, 70-100 g"
+},
 "blue-linckia-sea-star":{
 "hb":0.2,
 "total":0.2,
@@ -2340,6 +2424,13 @@
 "conf":"medium",
 "phrase":"Length 25-35 cm, about 1 kg"
 },
+"bluefin-trevally":{
+"hb":0.7,
+"total":0.7,
+"mass":5.5,
+"conf":"medium",
+"phrase":"Length 50-100 cm, 3-15 kg"
+},
 "bluefin-tuna":{
 "hb":2.0,
 "total":2.0,
@@ -2360,6 +2451,13 @@
 "mass":0.01,
 "conf":"high",
 "phrase":"Length 10 cm, about 10 g"
+},
+"blunt-tailed-snake":{
+"hb":0.02,
+"total":0.02,
+"mass":0.0003,
+"conf":"medium",
+"phrase":"Body 15-25 mm, a millipede"
 },
 "boa-constrictor":{
 "hb":2.5,
@@ -2543,6 +2641,13 @@
 "conf":"high",
 "phrase":"HB 40 cm, tail 8 cm, 6-11 kg"
 },
+"bottle-gourd-plume-moth":{
+"hb":0.008,
+"total":0.008,
+"mass":2e-05,
+"conf":"medium",
+"phrase":"Body 7-9 mm, wingspan 12-16 mm"
+},
 "bowfin":{
 "hb":0.6,
 "total":0.6,
@@ -2598,6 +2703,13 @@
 "mass":0.5,
 "conf":"high",
 "phrase":"Length 45-51 cm, 500 g"
+},
+"brandts-cormorant":{
+"hb":0.85,
+"total":0.85,
+"mass":2.2,
+"conf":"high",
+"phrase":"Length 75-90 cm, 1.8-2.7 kg"
 },
 "brangus-cattle":{
 "hb":2.2,
@@ -2675,6 +2787,13 @@
 "mass":0.0006,
 "conf":"medium",
 "phrase":"Body 39-48 mm, about 0.6 g"
+},
+"broad-scarlet":{
+"hb":0.042,
+"total":0.042,
+"mass":0.0006,
+"conf":"high",
+"phrase":"Body 40-44 mm, wingspan 65-70 mm"
 },
 "brolga":{
 "hb":1.2,
@@ -2801,6 +2920,13 @@
 "mass":0.013,
 "conf":"medium",
 "phrase":"Length 13-14 cm, 11-15 g"
+},
+"brown-trout":{
+"hb":0.4,
+"total":0.4,
+"mass":1.0,
+"conf":"high",
+"phrase":"Wild adult 25-60 cm, about 1 kg"
 },
 "brown-widow-spider":{
 "hb":0.01,
@@ -3012,6 +3138,13 @@
 "conf":"low",
 "phrase":"Body 12 mm, wingspan 25 mm"
 },
+"cackling-goose":{
+"hb":0.63,
+"total":0.63,
+"mass":1.6,
+"conf":"high",
+"phrase":"Length 56-70 cm, 1.2-2.0 kg"
+},
 "cacomistle":{
 "hb":0.42,
 "total":0.87,
@@ -3159,6 +3292,13 @@
 "conf":"high",
 "phrase":"SVL 10-15 cm, about 400 g"
 },
+"cape-barren-goose":{
+"hb":0.88,
+"total":0.88,
+"mass":4.0,
+"conf":"high",
+"phrase":"Length 75-100 cm, 3-5 kg"
+},
 "cape-buffalo":{
 "hb":2.6,
 "total":3.35,
@@ -3277,6 +3417,13 @@
 "mass":0.02,
 "conf":"low",
 "phrase":"SVL 10 cm, total 22 cm, about 20 g"
+},
+"carpet-python":{
+"hb":2.5,
+"total":2.5,
+"mass":7.0,
+"conf":"high",
+"phrase":"Total 2-4 m, 3-15 kg"
 },
 "carrion-beetle":{
 "hb":0.018,
@@ -3411,6 +3558,13 @@
 "conf":"medium",
 "phrase":"Length 35-50 cm, about 800 g"
 },
+"chalk-browed-mockingbird":{
+"hb":0.24,
+"total":0.24,
+"mass":0.064,
+"conf":"high",
+"phrase":"Length 23-25 cm, about 64 g"
+},
 "chambered-nautilus":{
 "hb":0.2,
 "total":0.3,
@@ -3424,6 +3578,13 @@
 "mass":35.0,
 "conf":"high",
 "phrase":"HB 1.15 m, tail 4 cm, 25-50 kg"
+},
+"changeable-hawk-eagle":{
+"hb":0.65,
+"total":0.65,
+"mass":1.4,
+"conf":"high",
+"phrase":"Length 55-75 cm, 1.0-1.8 kg"
 },
 "charolais-cattle":{
 "hb":2.3,
@@ -3480,6 +3641,20 @@
 "mass":0.55,
 "conf":"high",
 "phrase":"Length 48-52 cm, 450-650 g"
+},
+"chilean-recluse-spider":{
+"hb":0.012,
+"total":0.012,
+"mass":0.0001,
+"conf":"medium",
+"phrase":"Body 8-15 mm, leg span up to 40 mm"
+},
+"chilean-sea-urchin":{
+"hb":0.09,
+"total":0.09,
+"mass":0.3,
+"conf":"medium",
+"phrase":"Test 7-12 cm across, about 300 g"
 },
 "chilean-swallow":{
 "hb":0.13,
@@ -4076,6 +4251,13 @@
 "conf":"medium",
 "phrase":"Body 5 cm, wingspan 14 cm"
 },
+"common-glow-worm":{
+"hb":0.018,
+"total":0.018,
+"mass":0.0002,
+"conf":"medium",
+"phrase":"Female larviform 15-25 mm, male 10-15 mm"
+},
 "common-grass-blue":{
 "hb":0.01,
 "total":0.01,
@@ -4230,12 +4412,26 @@
 "conf":"high",
 "phrase":"Length 7-9 m, 5-9 t"
 },
+"common-mole":{
+"hb":0.14,
+"total":0.17,
+"mass":0.085,
+"conf":"high",
+"phrase":"HB 12-16 cm, tail 3 cm, 70-110 g"
+},
 "common-molly":{
 "hb":0.07,
 "total":0.07,
 "mass":0.006,
 "conf":"medium",
 "phrase":"Length 6-8 cm, about 6 g"
+},
+"common-moorhen":{
+"hb":0.34,
+"total":0.34,
+"mass":0.34,
+"conf":"high",
+"phrase":"Length 32-35 cm, 250-420 g"
 },
 "common-murre":{
 "hb":0.42,
@@ -4292,6 +4488,13 @@
 "mass":8e-05,
 "conf":"medium",
 "phrase":"Length 12-18 mm, about 80 mg"
+},
+"common-pipistrelle":{
+"hb":0.042,
+"total":0.075,
+"mass":0.0057,
+"conf":"high",
+"phrase":"HB 3.5-5 cm, tail 2.5-3.5 cm, wingspan 20-25 cm, 3-8 g"
 },
 "common-poorwill":{
 "hb":0.19,
@@ -4404,6 +4607,13 @@
 "mass":0.01,
 "conf":"medium",
 "phrase":"Height 15-20 cm, about 10 g"
+},
+"common-snake-necked-turtle":{
+"hb":0.25,
+"total":0.3,
+"mass":1.3,
+"conf":"high",
+"phrase":"Carapace 20-30 cm, about 1.3 kg"
 },
 "common-snapping-turtle":{
 "hb":0.3,
@@ -4622,6 +4832,13 @@
 "conf":"medium",
 "phrase":"Body 7 mm, wingspan 15 mm"
 },
+"cotton-leafworm":{
+"hb":0.016,
+"total":0.016,
+"mass":0.0001,
+"conf":"medium",
+"phrase":"Body 14-18 mm, wingspan 30-40 mm"
+},
 "cotton-pygmy-goose":{
 "hb":0.32,
 "total":0.32,
@@ -4797,6 +5014,13 @@
 "conf":"medium",
 "phrase":"Length 16 cm, 30-40 g"
 },
+"crimson-rosella":{
+"hb":0.34,
+"total":0.34,
+"mass":0.124,
+"conf":"high",
+"phrase":"Length 32-36 cm, 110-140 g"
+},
 "crimson-sunbird":{
 "hb":0.14,
 "total":0.14,
@@ -4915,6 +5139,13 @@
 "mass":0.25,
 "conf":"medium",
 "phrase":"Length 38-45 cm, 200-280 g"
+},
+"cuyabana-may-beetle":{
+"hb":0.018,
+"total":0.018,
+"mass":0.0006,
+"conf":"medium",
+"phrase":"Length 1.5-2 cm"
 },
 "cyclodes-moth":{
 "hb":0.017,
@@ -5062,6 +5293,13 @@
 "mass":0.2,
 "conf":"high",
 "phrase":"HB 17 cm, tail 13 cm, 170-300 g"
+},
+"delicate-skink":{
+"hb":0.048,
+"total":0.095,
+"mass":0.0012,
+"conf":"high",
+"phrase":"SVL 4-5.5 cm, total 9-10 cm, about 1.2 g"
 },
 "delta-guppy":{
 "hb":0.045,
@@ -5588,6 +5826,13 @@
 "conf":"high",
 "phrase":"Length 11-14 mm, ~40 mg"
 },
+"eastern-carpenter-bee":{
+"hb":0.022,
+"total":0.022,
+"mass":0.0006,
+"conf":"high",
+"phrase":"Length 19-25 mm"
+},
 "eastern-chipmunk":{
 "hb":0.16,
 "total":0.25,
@@ -5629,6 +5874,13 @@
 "mass":0.2,
 "conf":"medium",
 "phrase":"SVL 30 cm, total 80-100 cm, ~200 g"
+},
+"eastern-gray-kangaroo":{
+"hb":1.1,
+"total":2.0,
+"mass":35.0,
+"conf":"high",
+"phrase":"HB 0.95-1.4 m, tail 0.8-1.0 m, 17-66 kg"
 },
 "eastern-gray-squirrel":{
 "hb":0.28,
@@ -5839,6 +6091,13 @@
 "mass":0.025,
 "conf":"medium",
 "phrase":"Body 7-10 cm excluding horns, ~25 g"
+},
+"elephant-hawk-moth":{
+"hb":0.035,
+"total":0.035,
+"mass":0.0007,
+"conf":"high",
+"phrase":"Body 3-4 cm, wingspan 6-7 cm"
 },
 "elephantnose-fish":{
 "hb":0.2,
@@ -6133,6 +6392,13 @@
 "mass":0.055,
 "conf":"high",
 "phrase":"Length 27-29 cm, ~55 g"
+},
+"european-bison":{
+"hb":2.8,
+"total":3.4,
+"mass":600.0,
+"conf":"high",
+"phrase":"HB 2.1-3.5 m, tail 0.6 m, 300-920 kg"
 },
 "european-chub":{
 "hb":0.4,
@@ -6540,6 +6806,13 @@
 "conf":"high",
 "phrase":"Length 14-15 cm, ~50 g"
 },
+"fish-crow":{
+"hb":0.39,
+"total":0.39,
+"mass":0.285,
+"conf":"high",
+"phrase":"Length 36-41 cm, 230-320 g"
+},
 "fisher":{
 "hb":0.6,
 "total":0.97,
@@ -6693,6 +6966,13 @@
 "mass":0.35,
 "conf":"medium",
 "phrase":"Length 30 cm, ~0.35 kg"
+},
+"forest-semilooper-moth":{
+"hb":0.015,
+"total":0.015,
+"mass":0.0003,
+"conf":"low",
+"phrase":"Body 13-17 mm, wingspan 3-4 cm"
 },
 "forest-wagtail":{
 "hb":0.17,
@@ -6854,6 +7134,13 @@
 "mass":1e-06,
 "conf":"high",
 "phrase":"Length 2.5 mm, ~1 mg"
+},
+"fruit-piercing-moth":{
+"hb":0.032,
+"total":0.032,
+"mass":0.0015,
+"conf":"medium",
+"phrase":"Body 3-3.5 cm, wingspan 9-10 cm"
 },
 "gaboon-viper":{
 "hb":1.3,
@@ -7457,6 +7744,13 @@
 "conf":"low",
 "phrase":"Body 1.5 cm, wingspan 4 cm, 0.2 g"
 },
+"golden-algae-eater":{
+"hb":0.22,
+"total":0.22,
+"mass":0.2,
+"conf":"medium",
+"phrase":"Length 20-28 cm, about 0.2 kg"
+},
 "golden-eagle":{
 "hb":0.85,
 "total":0.85,
@@ -7631,6 +7925,13 @@
 "mass":0.015,
 "conf":"high",
 "phrase":"Length 14 cm, about 15 g"
+},
+"grass-funnel-web-spider":{
+"hb":0.014,
+"total":0.014,
+"mass":0.0004,
+"conf":"low",
+"phrase":"Body 10-18 mm"
 },
 "grass-moth":{
 "hb":0.012,
@@ -8066,6 +8367,13 @@
 "conf":"high",
 "phrase":"SVL 6.3 cm, total 15.5 cm, 5 g"
 },
+"green-barred-woodpecker":{
+"hb":0.28,
+"total":0.28,
+"mass":0.127,
+"conf":"medium",
+"phrase":"Length 27-30 cm, about 125 g"
+},
 "green-basilisk":{
 "hb":0.22,
 "total":0.7,
@@ -8332,6 +8640,13 @@
 "conf":"medium",
 "phrase":"Length 38 cm, about 130 g"
 },
+"gulf-fritillary":{
+"hb":0.028,
+"total":0.028,
+"mass":0.0006,
+"conf":"high",
+"phrase":"Body 2.5-3 cm, wingspan 6-9 cm"
+},
 "guppy":{
 "hb":0.04,
 "total":0.04,
@@ -8359,6 +8674,13 @@
 "mass":0.00015,
 "conf":"medium",
 "phrase":"Body 2 cm, about 150 mg"
+},
+"hairy-shore-crab":{
+"hb":0.04,
+"total":0.04,
+"mass":0.02,
+"conf":"medium",
+"phrase":"Carapace 3-5 cm wide"
 },
 "halfmoon-betta":{
 "hb":0.065,
@@ -8751,6 +9073,20 @@
 "mass":4e-06,
 "conf":"low",
 "phrase":"Worker body 6 mm, about 4 mg"
+},
+"hooded-crane":{
+"hb":0.95,
+"total":0.95,
+"mass":3.7,
+"conf":"medium",
+"phrase":"Length 90-100 cm, 3-4 kg"
+},
+"hooded-crow":{
+"hb":0.48,
+"total":0.48,
+"mass":0.54,
+"conf":"high",
+"phrase":"Length 45-50 cm, 400-650 g"
 },
 "hooded-seal":{
 "hb":2.3,
@@ -9179,6 +9515,13 @@
 "conf":"high",
 "phrase":"Length 1.3 m, about 6.5 kg"
 },
+"jack-jumper-ant":{
+"hb":0.012,
+"total":0.012,
+"mass":5e-05,
+"conf":"medium",
+"phrase":"Worker 10-14 mm"
+},
 "jack-russell-terrier":{
 "hb":0.45,
 "total":0.6,
@@ -9354,6 +9697,13 @@
 "conf":"medium",
 "phrase":"HB 50 cm, tail 65 cm, 6-7 kg"
 },
+"javanese-forest-scorpion":{
+"hb":0.07,
+"total":0.11,
+"mass":0.02,
+"conf":"medium",
+"phrase":"Body 7 cm, total 10-12 cm, about 20 g"
+},
 "javanese-grasshopper":{
 "hb":0.07,
 "total":0.07,
@@ -9459,6 +9809,13 @@
 "conf":"medium",
 "phrase":"HB 90 cm, tail 40 cm, 40-65 kg"
 },
+"katydid":{
+"hb":0.04,
+"total":0.04,
+"mass":0.003,
+"conf":"medium",
+"phrase":"Body 3-5 cm, wings folded"
+},
 "kea":{
 "hb":0.48,
 "total":0.48,
@@ -9493,6 +9850,13 @@
 "mass":2.0,
 "conf":"medium",
 "phrase":"About 55 cm long, 1.8-2.3 kg"
+},
+"khapra-beetle":{
+"hb":0.0025,
+"total":0.0025,
+"mass":1e-06,
+"conf":"high",
+"phrase":"Adult 2-3 mm"
 },
 "kiang":{
 "hb":2.0,
@@ -9816,6 +10180,13 @@
 "conf":"low",
 "phrase":"Sweat bee, body 6-8 mm"
 },
+"laughing-gull":{
+"hb":0.39,
+"total":0.39,
+"mass":0.31,
+"conf":"high",
+"phrase":"Length 36-41 cm, 230-350 g"
+},
 "laughing-kookaburra":{
 "hb":0.45,
 "total":0.45,
@@ -9899,6 +10270,13 @@
 "mass":90.0,
 "conf":"medium",
 "phrase":"HB 1.2 m, ewe 80, ram 120 kg"
+},
+"leopard":{
+"hb":1.3,
+"total":2.2,
+"mass":52.0,
+"conf":"high",
+"phrase":"HB 1.0-1.9 m, tail 0.7-1.0 m, 30-90 kg"
 },
 "leopard-cat":{
 "hb":0.5,
@@ -10306,6 +10684,13 @@
 "conf":"medium",
 "phrase":"Total 0.7-1.2 m, 1.5-4 kg"
 },
+"longsnout-seahorse":{
+"hb":0.16,
+"total":0.16,
+"mass":0.01,
+"conf":"medium",
+"phrase":"Height 12-17.5 cm, about 10 g"
+},
 "longspine-snipefish":{
 "hb":0.13,
 "total":0.13,
@@ -10690,6 +11075,13 @@
 "mass":5e-05,
 "conf":"medium",
 "phrase":"Body 15 mm, wingspan 4 cm"
+},
+"maple-spanworm-moth":{
+"hb":0.016,
+"total":0.016,
+"mass":0.0003,
+"conf":"low",
+"phrase":"Body 14-18 mm, wingspan 30-45 mm"
 },
 "marabou-stork":{
 "hb":1.3,
@@ -11440,6 +11832,13 @@
 "conf":"medium",
 "phrase":"Body 2.5 cm, wingspan 4.5 cm, ~0.4 g"
 },
+"narrow-stingless-bee":{
+"hb":0.0045,
+"total":0.0045,
+"mass":1e-06,
+"conf":"medium",
+"phrase":"Worker 4-5 mm"
+},
 "narwhal":{
 "hb":4.2,
 "total":4.2,
@@ -11489,6 +11888,13 @@
 "conf":"high",
 "phrase":"Length 20 cm, 26-34 g"
 },
+"new-zealand-fantail":{
+"hb":0.16,
+"total":0.16,
+"mass":0.0075,
+"conf":"high",
+"phrase":"Length 16 cm with its long tail, 7-9 g"
+},
 "new-zealand-fur-seal":{
 "hb":1.7,
 "total":1.7,
@@ -11537,6 +11943,13 @@
 "mass":0.09,
 "conf":"medium",
 "phrase":"Length 22-25 cm, 70-110 g"
+},
+"nile-crocodile":{
+"hb":2.1,
+"total":4.0,
+"mass":250.0,
+"conf":"high",
+"phrase":"SVL about 2.1 m, total 3.5-5 m, 220-410 kg"
 },
 "nile-lechwe":{
 "hb":1.5,
@@ -11705,6 +12118,13 @@
 "mass":0.048,
 "conf":"high",
 "phrase":"Length 23-28 cm, 40-58 g"
+},
+"northern-palm-squirrel":{
+"hb":0.15,
+"total":0.29,
+"mass":0.12,
+"conf":"high",
+"phrase":"HB 14-16 cm, tail 13-15 cm, 100-140 g"
 },
 "northern-pig-tailed-macaque":{
 "hb":0.55,
@@ -12406,6 +12826,13 @@
 "conf":"high",
 "phrase":"Length 5 cm, about 2 g"
 },
+"pandorus-sphinx-moth":{
+"hb":0.04,
+"total":0.04,
+"mass":0.0015,
+"conf":"high",
+"phrase":"Body 4 cm, wingspan 9-11 cm"
+},
 "panther-chameleon":{
 "hb":0.17,
 "total":0.38,
@@ -12489,6 +12916,13 @@
 "mass":4.0,
 "conf":"high",
 "phrase":"HB 45-53 cm, tail 40-55 cm, 3.2-5.9 kg"
+},
+"patagonian-blenny":{
+"hb":0.45,
+"total":0.45,
+"mass":1.5,
+"conf":"medium",
+"phrase":"Length 30-60 cm, 1-3 kg"
 },
 "patagonian-hog-nosed-skunk":{
 "hb":0.37,
@@ -12616,6 +13050,13 @@
 "conf":"medium",
 "phrase":"Body 13-16 mm, about 0.2 g"
 },
+"pennsylvania-leatherwing":{
+"hb":0.012,
+"total":0.012,
+"mass":5e-05,
+"conf":"high",
+"phrase":"Length 10-14 mm"
+},
 "pere-davids-deer":{
 "hb":1.7,
 "total":2.1,
@@ -12657,6 +13098,13 @@
 "mass":55.0,
 "conf":"medium",
 "phrase":"HB 1.2-1.5 m, tail 85 cm, 35-90 kg"
+},
+"peruvian-anchovy":{
+"hb":0.15,
+"total":0.15,
+"mass":0.025,
+"conf":"high",
+"phrase":"Length 12-20 cm, about 25 g"
 },
 "pesquets-parrot":{
 "hb":0.46,
@@ -12706,6 +13154,13 @@
 "mass":1.3,
 "conf":"medium",
 "phrase":"SVL ~33 cm, total 0.9-1.0 m, 1-2 kg"
+},
+"philippine-tangerine-tarantula":{
+"hb":0.055,
+"total":0.055,
+"mass":0.02,
+"conf":"medium",
+"phrase":"Body 5-6 cm, leg span about 12 cm"
 },
 "philippine-tarsier":{
 "hb":0.13,
@@ -13154,6 +13609,13 @@
 "mass":15.0,
 "conf":"high",
 "phrase":"HB 66 cm, tail 65 cm, 10-20 kg"
+},
+"promethea-silkmoth":{
+"hb":0.028,
+"total":0.028,
+"mass":0.001,
+"conf":"high",
+"phrase":"Body 2.5-3 cm, wingspan 7.5-10 cm"
 },
 "pronghorn":{
 "hb":1.35,
@@ -13637,6 +14099,13 @@
 "mass":5.5,
 "conf":"high",
 "phrase":"HB 67 cm, tail 40 cm, 4-8 kg"
+},
+"red-handed-tamarin":{
+"hb":0.25,
+"total":0.64,
+"mass":0.54,
+"conf":"high",
+"phrase":"HB 22-28 cm, tail 36-42 cm, 0.4-0.6 kg"
 },
 "red-handfish":{
 "hb":0.08,
@@ -14464,6 +14933,13 @@
 "conf":"high",
 "phrase":"Length 1.4-1.5 m, 5-7 kg"
 },
+"saffron-finch":{
+"hb":0.14,
+"total":0.14,
+"mass":0.017,
+"conf":"high",
+"phrase":"Length 13.5-14 cm, 15-20 g"
+},
 "sahara-desert-ant":{
 "hb":0.009,
 "total":0.009,
@@ -14512,6 +14988,13 @@
 "mass":0.8,
 "conf":"high",
 "phrase":"Length 46-52 cm, 0.55-1.1 kg"
+},
+"salmon-pink-bird":{
+"hb":0.09,
+"total":0.09,
+"mass":0.1,
+"conf":"high",
+"phrase":"Body 8-10 cm, leg span up to 25 cm, 60-100 g"
 },
 "salmon-shark":{
 "hb":2.4,
@@ -14779,6 +15262,13 @@
 "conf":"low",
 "phrase":"Body 6-15 cm, about 100 g"
 },
+"sea-star":{
+"hb":0.14,
+"total":0.14,
+"mass":0.1,
+"conf":"low",
+"phrase":"Arm tip to arm tip 10-20 cm"
+},
 "secretarybird":{
 "hb":1.25,
 "total":1.25,
@@ -14953,6 +15443,13 @@
 "mass":2000.0,
 "conf":"high",
 "phrase":"Length 4-6 m, 1.5-3 t"
+},
+"short-snouted-seahorse":{
+"hb":0.13,
+"total":0.13,
+"mass":0.005,
+"conf":"medium",
+"phrase":"Height 12-15 cm, about 5 g"
 },
 "shortfin-mako":{
 "hb":2.8,
@@ -15402,6 +15899,13 @@
 "conf":"medium",
 "phrase":"Length 30 cm, about 150 g"
 },
+"somali-wild-ass":{
+"hb":2.0,
+"total":2.45,
+"mass":250.0,
+"conf":"high",
+"phrase":"HB 2.0-2.2 m, tail 0.4-0.5 m, 230-275 kg"
+},
 "song-sparrow":{
 "hb":0.15,
 "total":0.15,
@@ -15640,6 +16144,13 @@
 "conf":"medium",
 "phrase":"Length 4-6 cm, about 3 g"
 },
+"spanish-slug":{
+"hb":0.12,
+"total":0.12,
+"mass":0.02,
+"conf":"high",
+"phrase":"Extended 10-15 cm, 15-25 g"
+},
 "speckled-padloper-tortoise":{
 "hb":0.08,
 "total":0.09,
@@ -15695,6 +16206,13 @@
 "mass":8.0,
 "conf":"medium",
 "phrase":"HB 50 cm, tail 75 cm, 6-10 kg"
+},
+"spined-loach":{
+"hb":0.1,
+"total":0.1,
+"mass":0.007,
+"conf":"medium",
+"phrase":"Length 8-12 cm, about 7 g"
 },
 "spinifex-hopping-mouse":{
 "hb":0.1,
@@ -16025,6 +16543,13 @@
 "conf":"high",
 "phrase":"HB 11 cm, tail 7 cm, 40-85 g"
 },
+"starry-pufferfish":{
+"hb":0.5,
+"total":0.5,
+"mass":3.0,
+"conf":"medium",
+"phrase":"Length 30-120 cm, typically 40-60 cm, 2-6 kg"
+},
 "stars-and-stripes-pufferfish":{
 "hb":0.38,
 "total":0.38,
@@ -16122,6 +16647,13 @@
 "mass":0.03,
 "conf":"low",
 "phrase":"Body about 5 cm, about 30 g"
+},
+"strawberry-leaf-beetle":{
+"hb":0.0035,
+"total":0.0035,
+"mass":2e-05,
+"conf":"medium",
+"phrase":"Oval body about 4 mm"
 },
 "strawberry-poison-dart-frog":{
 "hb":0.021,
@@ -16697,6 +17229,13 @@
 "conf":"medium",
 "phrase":"Total 3.5-5 m (tail half), 150-250 kg"
 },
+"thyme-plume":{
+"hb":0.01,
+"total":0.01,
+"mass":2e-05,
+"conf":"medium",
+"phrase":"Body 9-11 mm, wingspan 20-26 mm"
+},
 "tibetan-fox":{
 "hb":0.62,
 "total":0.92,
@@ -16738,6 +17277,13 @@
 "mass":400.0,
 "conf":"high",
 "phrase":"Total 3-4.3 m, 325-600 kg"
+},
+"tiger-snake":{
+"hb":1.2,
+"total":1.2,
+"mass":0.93,
+"conf":"high",
+"phrase":"Total 1-1.5 m (up to 2 m), 0.9-1.5 kg"
 },
 "tiger-wolf-spider":{
 "hb":0.015,
@@ -16913,6 +17459,13 @@
 "mass":0.008,
 "conf":"medium",
 "phrase":"SVL 6 cm, total 12 cm, about 8 g"
+},
+"tropical-kingbird":{
+"hb":0.22,
+"total":0.22,
+"mass":0.037,
+"conf":"high",
+"phrase":"Length 20-23 cm, 33-45 g"
 },
 "tropical-leatherleaf-slug":{
 "hb":0.08,
@@ -17103,6 +17656,13 @@
 "conf":"low",
 "phrase":"Body 3 cm, wingspan 8 cm, 0.8 g"
 },
+"undulated-moray-eel":{
+"hb":0.9,
+"total":0.9,
+"mass":1.5,
+"conf":"medium",
+"phrase":"Length 0.8-1.5 m, 1-3 kg"
+},
 "upland-goose":{
 "hb":0.65,
 "total":0.65,
@@ -17270,6 +17830,13 @@
 "mass":45.0,
 "conf":"high",
 "phrase":"HB 1.5 m, tail 20 cm, 35-65 kg"
+},
+"vine-weevil":{
+"hb":0.009,
+"total":0.009,
+"mass":2e-05,
+"conf":"high",
+"phrase":"Length 8-10 mm"
 },
 "vinegaroon":{
 "hb":0.05,
@@ -17516,6 +18083,13 @@
 "conf":"medium",
 "phrase":"Length 1.5 m, 6-8.5 kg"
 },
+"waxy-monkey-leaf-frog":{
+"hb":0.09,
+"total":0.09,
+"mass":0.07,
+"conf":"high",
+"phrase":"SVL 7.5-12 cm, 60-80 g"
+},
 "weddell-seal":{
 "hb":3.0,
 "total":3.0,
@@ -17628,6 +18202,13 @@
 "conf":"high",
 "phrase":"HB 1.3-1.7 m, males 170 kg, females 75 kg"
 },
+"western-gull":{
+"hb":0.62,
+"total":0.62,
+"mass":0.92,
+"conf":"high",
+"phrase":"Length 55-68 cm, 0.8-1.2 kg"
+},
 "western-hognose-snake":{
 "hb":0.5,
 "total":0.5,
@@ -17718,6 +18299,13 @@
 "mass":2.8,
 "conf":"high",
 "phrase":"Length 70-90 cm, 2.5-3.5 kg"
+},
+"white-breasted-nuthatch":{
+"hb":0.14,
+"total":0.14,
+"mass":0.021,
+"conf":"high",
+"phrase":"Length 13-14 cm, 18-30 g"
 },
 "white-browed-fantail":{
 "hb":0.18,
@@ -17872,6 +18460,13 @@
 "mass":0.12,
 "conf":"low",
 "phrase":"Total 20-25 cm, about 120 g"
+},
+"whitetip-reef-shark":{
+"hb":1.4,
+"total":1.4,
+"mass":15.0,
+"conf":"high",
+"phrase":"Total 1.0-1.6 m, 13-18 kg"
 },
 "whooper-swan":{
 "hb":1.5,

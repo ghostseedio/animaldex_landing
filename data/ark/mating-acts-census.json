@@ -503,6 +503,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "american-flamingo",
+   "name": "American Flamingo",
+   "family": "bird",
+   "why": "Aves (Phoenicopteriformes)"
+  },
+  {
    "slug": "american-giant-millipede",
    "name": "American Giant Millipede",
    "family": "belly",
@@ -797,6 +803,12 @@
    "why": "Cordylidae"
   },
   {
+   "slug": "arrau",
+   "name": "Arrau",
+   "family": "turtle",
+   "why": "Testudines"
+  },
+  {
    "slug": "artichoke-plume-moth",
    "name": "Artichoke Plume Moth",
    "family": "end_to_end",
@@ -1073,6 +1085,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "australian-raven",
+   "name": "Australian Raven",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "australian-sea-lion",
    "name": "Australian Sea Lion",
    "family": "mount",
@@ -1089,6 +1107,12 @@
    "name": "Australian Stingless Bee",
    "family": "on_top",
    "why": "Hymenoptera"
+  },
+  {
+   "slug": "australian-water-dragon",
+   "name": "Australian Water Dragon",
+   "family": "lizard",
+   "why": "Agamidae"
   },
   {
    "slug": "australian-wood-duck",
@@ -1251,6 +1275,12 @@
    "name": "Banded Palm Civet",
    "family": "mount",
    "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "banggai-cardinalfish",
+   "name": "Banggai Cardinalfish",
+   "family": "spawn",
+   "why": "Perciformes (plan fish)"
   },
   {
    "slug": "bank-swallow",
@@ -1589,6 +1619,12 @@
    "why": "Mammalia (Macroscelidea)"
   },
   {
+   "slug": "black-and-white-casqued-hornbill",
+   "name": "Black-and-white-casqued Hornbill",
+   "family": "bird",
+   "why": "Aves (Bucerotiformes)"
+  },
+  {
    "slug": "black-and-white-ruffed-lemur",
    "name": "Black-and-white Ruffed Lemur",
    "family": "mount",
@@ -1653,6 +1689,12 @@
    "name": "Black-capped Bulbul",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "black-collared-hawk",
+   "name": "Black-collared Hawk",
+   "family": "bird",
+   "why": "Aves (Accipitriformes)"
   },
   {
    "slug": "black-crested-coquette",
@@ -1721,6 +1763,12 @@
    "why": "Aves (Pelecaniformes)"
   },
   {
+   "slug": "black-headed-jumping-spider",
+   "name": "Black-headed Jumping Spider",
+   "family": "spider",
+   "why": "Araneae"
+  },
+  {
    "slug": "black-horse-fly",
    "name": "Black Horse Fly",
    "family": "on_top",
@@ -1779,6 +1827,12 @@
    "name": "Black-necked Swan",
    "family": "waterfowl",
    "why": "Anatidae"
+  },
+  {
+   "slug": "black-pacu",
+   "name": "Black Pacu",
+   "family": "spawn",
+   "why": "Characiformes (plan fish)"
   },
   {
    "slug": "black-planthopper",
@@ -1901,10 +1955,22 @@
    "why": "Mammalia (Artiodactyla)"
   },
   {
+   "slug": "blackspotted-puffer",
+   "name": "Blackspotted Puffer",
+   "family": "spawn",
+   "why": "Tetraodontiformes (plan fish)"
+  },
+  {
    "slug": "blacktip-reef-shark",
    "name": "Blacktip Reef Shark",
    "family": "belly",
    "why": "Elasmobranchii"
+  },
+  {
+   "slug": "bladder-snail",
+   "name": "Bladder snail",
+   "family": "on_top",
+   "why": "Gastropoda: on her shell"
   },
   {
    "slug": "blakistons-fish-owl",
@@ -2039,6 +2105,12 @@
    "why": "Aves (Psittaciformes)"
   },
   {
+   "slug": "blue-jay",
+   "name": "Blue Jay",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "blue-linckia-sea-star",
    "name": "Blue Linckia Sea Star",
    "family": "spawn_night",
@@ -2141,6 +2213,12 @@
    "why": "its way of breeding: spawn_pair"
   },
   {
+   "slug": "bluefin-trevally",
+   "name": "Bluefin Trevally",
+   "family": "spawn",
+   "why": "Perciformes (plan fish)"
+  },
+  {
    "slug": "bluefin-tuna",
    "name": "Bluefin Tuna",
    "family": "spawn_night",
@@ -2157,6 +2235,12 @@
    "name": "Bluestreak Cleaner Wrasse",
    "family": "spawn_pair",
    "why": "its way of breeding: spawn_pair"
+  },
+  {
+   "slug": "blunt-tailed-snake",
+   "name": "Blunt-tailed Snake",
+   "family": "belly",
+   "why": "Diplopoda: coiled together, belly to belly"
   },
   {
    "slug": "boa-constrictor",
@@ -2315,6 +2399,12 @@
    "why": "Canidae"
   },
   {
+   "slug": "bottle-gourd-plume-moth",
+   "name": "Bottle gourd plume moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "bowfin",
    "name": "Bowfin",
    "family": "spawn_pair",
@@ -2361,6 +2451,12 @@
    "name": "Brahminy Kite",
    "family": "bird",
    "why": "Aves (Accipitriformes)"
+  },
+  {
+   "slug": "brandts-cormorant",
+   "name": "Brandt's Cormorant",
+   "family": "bird",
+   "why": "Aves (Suliformes)"
   },
   {
    "slug": "brangus-cattle",
@@ -2425,6 +2521,12 @@
   {
    "slug": "broad-bodied-chaser",
    "name": "Broad-bodied Chaser",
+   "family": "wheel",
+   "why": "Odonata"
+  },
+  {
+   "slug": "broad-scarlet",
+   "name": "Broad Scarlet",
    "family": "wheel",
    "why": "Odonata"
   },
@@ -2535,6 +2637,12 @@
    "name": "Brown-throated Sunbird",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "brown-trout",
+   "name": "Brown Trout",
+   "family": "spawn",
+   "why": "Salmoniformes (plan fish)"
   },
   {
    "slug": "brown-widow-spider",
@@ -2723,6 +2831,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "cackling-goose",
+   "name": "Cackling Goose",
+   "family": "waterfowl",
+   "why": "Anatidae"
+  },
+  {
    "slug": "cacomistle",
    "name": "Cacomistle",
    "family": "mount",
@@ -2843,6 +2957,12 @@
    "why": "its way of breeding: amplexus"
   },
   {
+   "slug": "cape-barren-goose",
+   "name": "Cape Barren Goose",
+   "family": "waterfowl",
+   "why": "Anatidae"
+  },
+  {
    "slug": "cape-buffalo",
    "name": "Cape Buffalo",
    "family": "mount",
@@ -2943,6 +3063,12 @@
    "name": "Carpet Chameleon",
    "family": "lizard",
    "why": "Chamaeleonidae"
+  },
+  {
+   "slug": "carpet-python",
+   "name": "Carpet Python",
+   "family": "snake",
+   "why": "Pythonidae"
   },
   {
    "slug": "carrion-beetle",
@@ -3059,6 +3185,12 @@
    "why": "its way of breeding: spawn_pair"
   },
   {
+   "slug": "chalk-browed-mockingbird",
+   "name": "Chalk-browed Mockingbird",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "chambered-nautilus",
    "name": "Chambered Nautilus",
    "family": "reach",
@@ -3069,6 +3201,12 @@
    "name": "Chamois",
    "family": "mount",
    "why": "Mammalia (Artiodactyla)"
+  },
+  {
+   "slug": "changeable-hawk-eagle",
+   "name": "Changeable Hawk-Eagle",
+   "family": "bird",
+   "why": "Aves (Accipitriformes)"
   },
   {
    "slug": "charolais-cattle",
@@ -3117,6 +3255,18 @@
    "name": "Chihuahuan Raven",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "chilean-recluse-spider",
+   "name": "Chilean Recluse Spider",
+   "family": "spider",
+   "why": "Araneae"
+  },
+  {
+   "slug": "chilean-sea-urchin",
+   "name": "Chilean Sea Urchin",
+   "family": "spawn_night",
+   "why": "Echinoidea: spawns"
   },
   {
    "slug": "chilean-swallow",
@@ -3629,6 +3779,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "common-glow-worm",
+   "name": "Common Glow-worm",
+   "family": "on_top",
+   "why": "Coleoptera"
+  },
+  {
    "slug": "common-grass-blue",
    "name": "Common Grass Blue",
    "family": "end_to_end",
@@ -3761,10 +3917,22 @@
    "why": "Balaenopteridae: belly to belly in the water"
   },
   {
+   "slug": "common-mole",
+   "name": "Common Mole",
+   "family": "mount",
+   "why": "Mammalia (Soricomorpha)"
+  },
+  {
    "slug": "common-molly",
    "name": "Common Molly",
    "family": "spawn",
    "why": "Poeciliidae (by name: no taxonomy row): a brief thrust from her side"
+  },
+  {
+   "slug": "common-moorhen",
+   "name": "Common Moorhen",
+   "family": "bird",
+   "why": "Aves (Gruiformes)"
   },
   {
    "slug": "common-murre",
@@ -3813,6 +3981,12 @@
    "name": "Common Pill Woodlouse",
    "family": "on_top",
    "why": "Isopoda"
+  },
+  {
+   "slug": "common-pipistrelle",
+   "name": "Common Pipistrelle",
+   "family": "mount",
+   "why": "Mammalia (Chiroptera)"
   },
   {
    "slug": "common-poorwill",
@@ -3909,6 +4083,12 @@
    "name": "Common Seahorse",
    "family": "pouch",
    "why": "its way of breeding: male_pregnancy"
+  },
+  {
+   "slug": "common-snake-necked-turtle",
+   "name": "Common Snake-necked Turtle",
+   "family": "turtle",
+   "why": "Testudines"
   },
   {
    "slug": "common-snapping-turtle",
@@ -4103,6 +4283,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "cotton-leafworm",
+   "name": "Cotton Leafworm",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "cotton-pygmy-goose",
    "name": "Cotton Pygmy Goose",
    "family": "waterfowl",
@@ -4253,6 +4439,12 @@
    "why": "Aves (Piciformes)"
   },
   {
+   "slug": "crimson-rosella",
+   "name": "Crimson Rosella",
+   "family": "bird",
+   "why": "Aves (Psittaciformes)"
+  },
+  {
    "slug": "crimson-sunbird",
    "name": "Crimson Sunbird",
    "family": "bird",
@@ -4353,6 +4545,12 @@
    "name": "Curl-crested Aracari",
    "family": "bird",
    "why": "Aves (Piciformes)"
+  },
+  {
+   "slug": "cuyabana-may-beetle",
+   "name": "Cuyabana May Beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
   },
   {
    "slug": "cyclodes-moth",
@@ -4479,6 +4677,12 @@
    "name": "Degu",
    "family": "mount",
    "why": "Mammalia (Rodentia)"
+  },
+  {
+   "slug": "delicate-skink",
+   "name": "Delicate Skink",
+   "family": "lizard",
+   "why": "Scincidae"
   },
   {
    "slug": "delta-guppy",
@@ -4979,6 +5183,12 @@
    "why": "Hemiptera"
   },
   {
+   "slug": "eastern-carpenter-bee",
+   "name": "Eastern Carpenter Bee",
+   "family": "on_top",
+   "why": "Hymenoptera"
+  },
+  {
    "slug": "eastern-chipmunk",
    "name": "Eastern Chipmunk",
    "family": "mount",
@@ -5013,6 +5223,12 @@
    "name": "Eastern Glass Lizard",
    "family": "snake",
    "why": "Anguidae"
+  },
+  {
+   "slug": "eastern-gray-kangaroo",
+   "name": "Eastern Gray Kangaroo",
+   "family": "mount",
+   "why": "Mammalia (Diprotodontia)"
   },
   {
    "slug": "eastern-gray-squirrel",
@@ -5199,6 +5415,12 @@
    "name": "Elephant Beetle",
    "family": "on_top",
    "why": "Coleoptera"
+  },
+  {
+   "slug": "elephant-hawk-moth",
+   "name": "Elephant Hawk-moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "elephantnose-fish",
@@ -5451,6 +5673,12 @@
    "name": "European Bee-eater",
    "family": "bird",
    "why": "Aves (Coraciiformes)"
+  },
+  {
+   "slug": "european-bison",
+   "name": "European Bison",
+   "family": "mount",
+   "why": "Mammalia (Artiodactyla)"
   },
   {
    "slug": "european-chub",
@@ -5807,6 +6035,12 @@
    "why": "Aves (Psittaciformes)"
   },
   {
+   "slug": "fish-crow",
+   "name": "Fish Crow",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "fisher",
    "name": "Fisher",
    "family": "mount",
@@ -5937,6 +6171,12 @@
    "name": "Flying Gurnard",
    "family": "spawn_night",
    "why": "its way of breeding: broadcast"
+  },
+  {
+   "slug": "forest-semilooper-moth",
+   "name": "Forest Semilooper Moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "forest-wagtail",
@@ -6075,6 +6315,12 @@
    "name": "Fruit Fly",
    "family": "on_top",
    "why": "Diptera"
+  },
+  {
+   "slug": "fruit-piercing-moth",
+   "name": "Fruit-piercing moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "gaboon-viper",
@@ -6599,6 +6845,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "golden-algae-eater",
+   "name": "Golden Algae Eater",
+   "family": "spawn",
+   "why": "Cypriniformes (plan fish)"
+  },
+  {
    "slug": "golden-eagle",
    "name": "Golden Eagle",
    "family": "bird",
@@ -6741,6 +6993,12 @@
    "name": "Gouldian Finch",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "grass-funnel-web-spider",
+   "name": "grass funnel-web spider",
+   "family": "spider",
+   "why": "Araneae"
   },
   {
    "slug": "grass-moth",
@@ -7115,6 +7373,12 @@
    "why": "Dactyloidae"
   },
   {
+   "slug": "green-barred-woodpecker",
+   "name": "Green-barred Woodpecker",
+   "family": "bird",
+   "why": "Aves (Piciformes)"
+  },
+  {
    "slug": "green-basilisk",
    "name": "Green Basilisk",
    "family": "lizard",
@@ -7343,6 +7607,12 @@
    "why": "Aves (Cuculiformes)"
   },
   {
+   "slug": "gulf-fritillary",
+   "name": "Gulf Fritillary",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "guppy",
    "name": "Guppy",
    "family": "spawn",
@@ -7365,6 +7635,12 @@
    "name": "Hairy Rove Beetle",
    "family": "on_top",
    "why": "Coleoptera"
+  },
+  {
+   "slug": "hairy-shore-crab",
+   "name": "Hairy Shore Crab",
+   "family": "belly",
+   "why": "Decapoda"
   },
   {
    "slug": "halfmoon-betta",
@@ -7701,6 +7977,18 @@
    "name": "Honeypot Ant",
    "family": "on_top",
    "why": "Hymenoptera"
+  },
+  {
+   "slug": "hooded-crane",
+   "name": "Hooded Crane",
+   "family": "bird",
+   "why": "Aves (Gruiformes)"
+  },
+  {
+   "slug": "hooded-crow",
+   "name": "Hooded Crow",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
   },
   {
    "slug": "hooded-seal",
@@ -8069,6 +8357,12 @@
    "why": "Aves (Ciconiiformes)"
   },
   {
+   "slug": "jack-jumper-ant",
+   "name": "Jack Jumper Ant",
+   "family": "on_top",
+   "why": "Hymenoptera"
+  },
+  {
    "slug": "jackdaw",
    "name": "Jackdaw",
    "family": "bird",
@@ -8213,6 +8507,12 @@
    "why": "Mammalia (Primates)"
   },
   {
+   "slug": "javanese-forest-scorpion",
+   "name": "Javanese Forest Scorpion",
+   "family": "spermatophore",
+   "why": "Scorpiones"
+  },
+  {
    "slug": "javanese-grasshopper",
    "name": "Javanese Grasshopper",
    "family": "on_top",
@@ -8303,6 +8603,12 @@
    "why": "Canidae"
   },
   {
+   "slug": "katydid",
+   "name": "Katydid",
+   "family": "on_top",
+   "why": "Orthoptera"
+  },
+  {
    "slug": "kea",
    "name": "Kea",
    "family": "bird",
@@ -8331,6 +8637,12 @@
    "name": "Khaki Campbell Duck",
    "family": "waterfowl",
    "why": "Anatidae"
+  },
+  {
+   "slug": "khapra-beetle",
+   "name": "Khapra Beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
   },
   {
    "slug": "kiang",
@@ -8609,6 +8921,12 @@
    "why": "Hymenoptera"
   },
   {
+   "slug": "laughing-gull",
+   "name": "Laughing Gull",
+   "family": "bird",
+   "why": "Aves (Charadriiformes)"
+  },
+  {
    "slug": "laughing-kookaburra",
    "name": "Laughing Kookaburra",
    "family": "bird",
@@ -8685,6 +9003,12 @@
    "name": "Leicester Longwool Sheep",
    "family": "mount",
    "why": "Mammalia (Artiodactyla)"
+  },
+  {
+   "slug": "leopard",
+   "name": "Leopard",
+   "family": "mount",
+   "why": "Mammalia (Carnivora)"
   },
   {
    "slug": "leopard-cat",
@@ -9035,6 +9359,12 @@
    "why": "its way of breeding: spawn_pair"
   },
   {
+   "slug": "longsnout-seahorse",
+   "name": "Longsnout Seahorse",
+   "family": "spawn",
+   "why": "Syngnathiformes (plan fish)"
+  },
+  {
    "slug": "longspine-snipefish",
    "name": "Longspine Snipefish",
    "family": "spawn_pair",
@@ -9373,6 +9703,12 @@
   {
    "slug": "map-butterfly",
    "name": "Map Butterfly",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
+   "slug": "maple-spanworm-moth",
+   "name": "Maple Spanworm Moth",
    "family": "end_to_end",
    "why": "Lepidoptera"
   },
@@ -10025,6 +10361,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "narrow-stingless-bee",
+   "name": "Narrow Stingless Bee",
+   "family": "on_top",
+   "why": "Hymenoptera"
+  },
+  {
    "slug": "narwhal",
    "name": "Narwhal",
    "family": "belly",
@@ -10063,6 +10405,12 @@
   {
    "slug": "new-zealand-bellbird",
    "name": "New Zealand Bellbird",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "new-zealand-fantail",
+   "name": "New Zealand fantail",
    "family": "bird",
    "why": "Aves (Passeriformes)"
   },
@@ -10107,6 +10455,12 @@
    "name": "Night Parrot",
    "family": "bird",
    "why": "Aves (Psittaciformes)"
+  },
+  {
+   "slug": "nile-crocodile",
+   "name": "Nile Crocodile",
+   "family": "croc",
+   "why": "Crocodylia"
   },
   {
    "slug": "nile-lechwe",
@@ -10251,6 +10605,12 @@
    "name": "Northern Mockingbird",
    "family": "bird",
    "why": "Aves (Passeriformes)"
+  },
+  {
+   "slug": "northern-palm-squirrel",
+   "name": "Northern Palm Squirrel",
+   "family": "mount",
+   "why": "Mammalia (Rodentia)"
   },
   {
    "slug": "northern-pig-tailed-macaque",
@@ -10859,6 +11219,12 @@
    "why": "its way of breeding: spawn_pair"
   },
   {
+   "slug": "pandorus-sphinx-moth",
+   "name": "Pandorus Sphinx Moth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "panther-chameleon",
    "name": "Panther Chameleon",
    "family": "lizard",
@@ -10929,6 +11295,12 @@
    "name": "Parma Wallaby",
    "family": "mount",
    "why": "Mammalia (Diprotodontia)"
+  },
+  {
+   "slug": "patagonian-blenny",
+   "name": "Patagonian Blenny",
+   "family": "spawn",
+   "why": "Perciformes (plan fish)"
   },
   {
    "slug": "patagonian-hog-nosed-skunk",
@@ -11039,6 +11411,12 @@
    "why": "Coleoptera"
   },
   {
+   "slug": "pennsylvania-leatherwing",
+   "name": "Pennsylvania Leatherwing",
+   "family": "on_top",
+   "why": "Coleoptera"
+  },
+  {
    "slug": "pere-davids-deer",
    "name": "Pere David's Deer",
    "family": "mount",
@@ -11073,6 +11451,12 @@
    "name": "Persian Leopard",
    "family": "mount",
    "why": "Mammalia (Carnivora)"
+  },
+  {
+   "slug": "peruvian-anchovy",
+   "name": "Peruvian Anchovy",
+   "family": "spawn",
+   "why": "Clupeiformes (plan fish)"
   },
   {
    "slug": "pesquets-parrot",
@@ -11115,6 +11499,12 @@
    "name": "Philippine Sailfin Lizard",
    "family": "lizard",
    "why": "Agamidae"
+  },
+  {
+   "slug": "philippine-tangerine-tarantula",
+   "name": "Philippine Tangerine Tarantula",
+   "family": "spider",
+   "why": "Araneae"
   },
   {
    "slug": "philippine-tarsier",
@@ -11505,6 +11895,12 @@
    "name": "Proboscis Monkey",
    "family": "mount",
    "why": "Mammalia (Primates)"
+  },
+  {
+   "slug": "promethea-silkmoth",
+   "name": "Promethea Silkmoth",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
   },
   {
    "slug": "pronghorn",
@@ -11919,6 +12315,12 @@
    "name": "Red Fox",
    "family": "canid_tie",
    "why": "Canidae"
+  },
+  {
+   "slug": "red-handed-tamarin",
+   "name": "Red-handed Tamarin",
+   "family": "mount",
+   "why": "Mammalia (Primates)"
   },
   {
    "slug": "red-handfish",
@@ -12641,6 +13043,12 @@
    "why": "Aves (Ciconiiformes)"
   },
   {
+   "slug": "saffron-finch",
+   "name": "Saffron Finch",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
+  },
+  {
    "slug": "sahara-desert-ant",
    "name": "Sahara Desert Ant",
    "family": "on_top",
@@ -12681,6 +13089,12 @@
    "name": "Salmon-crested Cockatoo",
    "family": "bird",
    "why": "Aves (Psittaciformes)"
+  },
+  {
+   "slug": "salmon-pink-bird",
+   "name": "Salmon Pink Bird",
+   "family": "spider",
+   "why": "Araneae"
   },
   {
    "slug": "salmon-shark",
@@ -12917,6 +13331,12 @@
    "why": "its way of breeding: broadcast"
   },
   {
+   "slug": "sea-star",
+   "name": "Sea Star",
+   "family": "spawn_night",
+   "why": "Asteroidea: spawns"
+  },
+  {
    "slug": "secretarybird",
    "name": "Secretarybird",
    "family": "bird",
@@ -13077,6 +13497,12 @@
    "name": "Short-finned Pilot Whale",
    "family": "belly",
    "why": "Delphinidae: belly to belly in the water"
+  },
+  {
+   "slug": "short-snouted-seahorse",
+   "name": "Short-snouted Seahorse",
+   "family": "spawn",
+   "why": "Syngnathiformes (plan fish)"
   },
   {
    "slug": "shortfin-mako",
@@ -13475,6 +13901,12 @@
    "why": "Aves (Columbiformes)"
   },
   {
+   "slug": "somali-wild-ass",
+   "name": "Somali Wild Ass",
+   "family": "mount",
+   "why": "Mammalia (Perissodactyla)"
+  },
+  {
    "slug": "song-sparrow",
    "name": "Song Sparrow",
    "family": "bird",
@@ -13679,6 +14111,12 @@
    "why": "Nudibranchia"
   },
   {
+   "slug": "spanish-slug",
+   "name": "Spanish Slug",
+   "family": "hermaphrodite",
+   "why": "Stylommatophora"
+  },
+  {
    "slug": "speckled-padloper-tortoise",
    "name": "Speckled Padloper Tortoise",
    "family": "turtle",
@@ -13725,6 +14163,12 @@
    "name": "Spider Monkey",
    "family": "mount",
    "why": "Mammalia (Primates)"
+  },
+  {
+   "slug": "spined-loach",
+   "name": "Spined Loach",
+   "family": "spawn",
+   "why": "Cypriniformes (plan fish)"
   },
   {
    "slug": "spinifex-hopping-mouse",
@@ -14009,6 +14453,12 @@
    "why": "Mammalia (Soricomorpha)"
   },
   {
+   "slug": "starry-pufferfish",
+   "name": "Starry Pufferfish",
+   "family": "spawn",
+   "why": "Tetraodontiformes (plan fish)"
+  },
+  {
    "slug": "stars-and-stripes-pufferfish",
    "name": "Stars and Stripes Pufferfish",
    "family": "spawn_pair",
@@ -14091,6 +14541,12 @@
    "name": "Strawberry Hermit Crab",
    "family": "belly",
    "why": "Decapoda"
+  },
+  {
+   "slug": "strawberry-leaf-beetle",
+   "name": "Strawberry leaf beetle",
+   "family": "on_top",
+   "why": "Coleoptera"
   },
   {
    "slug": "strawberry-poison-dart-frog",
@@ -14585,6 +15041,12 @@
    "why": "Elasmobranchii"
   },
   {
+   "slug": "thyme-plume",
+   "name": "Thyme Plume",
+   "family": "end_to_end",
+   "why": "Lepidoptera"
+  },
+  {
    "slug": "tibetan-fox",
    "name": "Tibetan Fox",
    "family": "canid_tie",
@@ -14619,6 +15081,12 @@
    "name": "Tiger Shark",
    "family": "belly",
    "why": "Elasmobranchii"
+  },
+  {
+   "slug": "tiger-snake",
+   "name": "Tiger Snake",
+   "family": "snake",
+   "why": "Elapidae"
   },
   {
    "slug": "tiger-wolf-spider",
@@ -14775,6 +15243,12 @@
    "name": "Tropical House Gecko",
    "family": "lizard",
    "why": "Gekkonidae"
+  },
+  {
+   "slug": "tropical-kingbird",
+   "name": "Tropical Kingbird",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
   },
   {
    "slug": "tropical-leatherleaf-slug",
@@ -14945,6 +15419,12 @@
    "why": "Lepidoptera"
   },
   {
+   "slug": "undulated-moray-eel",
+   "name": "Undulated Moray Eel",
+   "family": "snake",
+   "why": "plan legless"
+  },
+  {
    "slug": "upland-goose",
    "name": "Upland Goose",
    "family": "waterfowl",
@@ -15087,6 +15567,12 @@
    "name": "Vicuna",
    "family": "mount",
    "why": "Mammalia (Artiodactyla)"
+  },
+  {
+   "slug": "vine-weevil",
+   "name": "Vine Weevil",
+   "family": "on_top",
+   "why": "Coleoptera"
   },
   {
    "slug": "vinegaroon",
@@ -15299,6 +15785,12 @@
    "why": "Aves (Gruiformes)"
   },
   {
+   "slug": "waxy-monkey-leaf-frog",
+   "name": "Waxy Monkey Leaf Frog",
+   "family": "amplexus",
+   "why": "Anura"
+  },
+  {
    "slug": "weddell-seal",
    "name": "Weddell Seal",
    "family": "mount",
@@ -15395,6 +15887,12 @@
    "why": "Mammalia (Primates)"
   },
   {
+   "slug": "western-gull",
+   "name": "Western Gull",
+   "family": "bird",
+   "why": "Aves (Charadriiformes)"
+  },
+  {
    "slug": "western-hognose-snake",
    "name": "Western Hognose Snake",
    "family": "snake",
@@ -15471,6 +15969,12 @@
    "name": "White-bellied Sea Eagle",
    "family": "bird",
    "why": "Aves (Accipitriformes)"
+  },
+  {
+   "slug": "white-breasted-nuthatch",
+   "name": "White-breasted Nuthatch",
+   "family": "bird",
+   "why": "Aves (Passeriformes)"
   },
   {
    "slug": "white-browed-fantail",
@@ -15603,6 +16107,12 @@
    "name": "Whitemargin Stargazer",
    "family": "spawn_night",
    "why": "its way of breeding: broadcast"
+  },
+  {
+   "slug": "whitetip-reef-shark",
+   "name": "Whitetip reef shark",
+   "family": "belly",
+   "why": "Elasmobranchii"
   },
   {
    "slug": "whooper-swan",
