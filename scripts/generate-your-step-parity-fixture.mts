@@ -40,6 +40,9 @@ const companion = await load("animal-companion.ts");
 const profile = await load("animal-power-profile.ts");
 const voice = await load("animal-voice.ts");
 const debate = await load("animal-debate.ts");
+// 3.4 C34-TALK: the one "what's next" chip and the Ark story a hello may pick up.
+const next = await load("animal-next.ts");
+const nextData = await load("animal-next-data.ts");
 // Life Sim (docs/life-sim/CONTRACT.md; the edge lane, AnimalDex 5a1ff095).
 const ark = await load("ark-sim.ts");
 
@@ -227,10 +230,61 @@ function lifeSimFixture() {
     };
 }
 
+// 3.4 C34-TALK (animal-next.ts): what the animal may offer next, its hidden line, and what the server takes from it.
+const nextOwner = {
+    audience: "owner", holdsSpecies: true, greeting: false, call: false, aboutTrial: false, safety: false, openToAction: false,
+    sensitive: false, teen: false, offersSteps: true, warmup: {available: true, passed: false}, readyTrials: 3, arkAlive: true, letPass: []
+};
+const nextInputs = [
+    nextOwner,
+    {...nextOwner, openToAction: true},
+    {...nextOwner, warmup: {available: true, passed: true}, arkAlive: false},
+    {...nextOwner, audience: "public", holdsSpecies: false},
+    {...nextOwner, audience: "visitor", openToAction: true},
+    {...nextOwner, offersSteps: false, openToAction: true},
+    {...nextOwner, call: true},
+    {...nextOwner, aboutTrial: true},
+    {...nextOwner, safety: true},
+    {...nextOwner, teen: true, openToAction: true, sensitive: true},
+    {...nextOwner, teen: true, openToAction: true, sensitive: false},
+    {...nextOwner, openToAction: true, sensitive: true},
+    {...nextOwner, letPass: ["training", "ark"]}
+];
+const nextReplies = [
+    "A T. rex weighed as much as an elephant.\n§§FOLLOW_UPS§§\nHow fast could it run?\nNEXT: training | Try my Warmup?",
+    "Hi!\n§§FOLLOW_UPS§§\n- NEXT: trial | Do my Trial",
+    'NEXT: ask | **"How big were their eggs?"**',
+    "NEXT: ark | Earn 15 XP on the Ark",
+    "NEXT: ark",
+    `NEXT: ask | ${"why do the biggest dinosaurs have such tiny little arms ".repeat(3)}`,
+    "Just this."
+];
+const nextFixture = {
+    NEXT_TYPES: next.NEXT_TYPES,
+    NEXT_RULES: next.NEXT_RULES,
+    NEXT_OUTPUT_LINE: next.NEXT_OUTPUT_LINE,
+    buildNextOptions: nextInputs.map((input) => ({input, output: next.buildNextOptions(input)})),
+    nextOptionsLines: [[], next.buildNextOptions(nextOwner), next.buildNextOptions({...nextOwner, openToAction: true})].map((input) => ({input, output: next.nextOptionsLines(input)})),
+    extractNextLine: nextReplies.map((input) => ({input, options: next.buildNextOptions(nextOwner), output: next.extractNextLine(input, next.buildNextOptions(nextOwner))})),
+    offersLetPass: [
+        [{type: "training", event: "shown"}, {type: "ark", event: "tapped"}, {type: "ark", event: "shown"}, {type: "ask", event: "shown"}, {type: "nonsense", event: "shown"}],
+        [{type: "catch", event: "shown"}, {type: "catch", event: "tapped"}],
+        [{type: "trial", event: "tapped"}, {type: "trial", event: "shown"}],
+        []
+    ].map((input) => ({input, output: next.offersLetPass(input)})),
+    ownerWarmup: [{warmup: {available: true, passed: false}}, {warmup: {available: false, passed: true}}, {warmup: "x"}, {}, null, undefined]
+        .map((input) => ({input: input ?? null, output: nextData.ownerWarmup(input)})),
+    arkStoryTodayLines: [
+        {story: {body: "I slipped past a leopard.", at: "t"}, options: {greeting: true}},
+        {story: {body: "I slipped past a leopard.", at: "t"}, options: {greeting: false}}
+    ].map((input) => ({input, output: nextData.arkStoryTodayLines(input.story, input.options)}))
+};
+
 const card = 'Want to try?\n```animaldex-card\n{"kind":"training","title":"Warmup","body":"Two questions.","cta":"Take it"}\n```';
 const fixture = {
-    source: {repo: "AnimalDex", ref, commit, files: ["animal-focus.ts", "animal-companion.ts", "animal-power-profile.ts", "animal-voice.ts", "animal-debate.ts", "ark-sim.ts"]},
+    source: {repo: "AnimalDex", ref, commit, files: ["animal-focus.ts", "animal-companion.ts", "animal-power-profile.ts", "animal-voice.ts", "animal-debate.ts", "ark-sim.ts", "animal-next.ts", "animal-next-data.ts"]},
     lifeSim: lifeSimFixture(),
+    next: nextFixture,
     // Proof bonus + debates fixes (owner, 2026-10-31).
     proof: {
         stepReportMediaLine: [
@@ -372,6 +426,8 @@ const fixture = {
         ownerLoopDebate: sections({mode: "auto", supportedVisuals: ["flow", "scale", "chart", "card", "debate"], companionLoop: {offersSteps: true, debates: true}, suggestSteps: true, stories: true}),
         ownerLoopDebateNoSteps: sections({mode: "auto", supportedVisuals: ["flow", "scale", "chart", "photo", "card", "debate"], companionLoop: {offersSteps: false, debates: true}, suggestSteps: false, stories: true}),
         ownerNoLoopDebate: sections({mode: "auto", supportedVisuals: ["flow", "scale", "chart", "card", "debate"], companionLoop: null, suggestSteps: true, stories: true}),
+        // 3.4 C34-TALK: the owner's chat that also draws the one next chip: the hidden NEXT line in the output shape.
+        ownerLoopNext: sections({mode: "auto", supportedVisuals: ["flow", "scale", "chart", "card"], companionLoop: {offersSteps: true}, suggestSteps: true, stories: true, next: true}),
         // SPEC section 6: a call whose request says "debate": the spoken offer, and the hand-over's hidden lines.
         callDebates: sections({mode: "auto", supportedVisuals: [], companionLoop: null, call: true, callDebates: true, suggestSteps: true, stories: true})
     }

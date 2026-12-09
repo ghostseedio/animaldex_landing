@@ -60,6 +60,17 @@ import {
     type ArkAdmin
 } from "@/lib/ask-animaldex/ark-sim";
 import {ANIMAL_GREETING_RULES} from "@/lib/ask-animaldex/grounding";
+import {
+    NEXT_OUTPUT_LINE,
+    NEXT_RULES,
+    NEXT_TYPES,
+    buildNextOptions,
+    extractNextLine,
+    nextOptionsLines,
+    offersLetPass,
+    type NextOptionsInput
+} from "@/lib/ask-animaldex/next";
+import {arkStoryTodayLines, ownerWarmup} from "@/lib/ask-animaldex/next-data";
 
 /** Lines from the first starting with `from` up to (not including) the next starting with `to`, as the fixture cut them. */
 function slice(prompt: string, from: string, to: string): string[] {
@@ -99,10 +110,14 @@ test("the fixture is the apps' main with step outcomes (owner, 2026-11-03)", () 
     // fresh step (AnimalDex e9d0e246: companion.chosen_way, its rule and the
     // lines that make room for it), then from main with steps that never run
     // out (AnimalDex 6ad99c4c: asking what to do or what's next gets the step,
-    // first mention or not), by scripts/generate-your-step-parity-fixture.mts.
-    assert.equal(fixture.source.ref, "main");
-    assert.match(fixture.source.commit, /^6ad99c4c/);
+    // first mention or not), then from the app's c34-talk-ios branch with the
+    // dynamic Talk (AnimalDex c941ff74b: the turn read's free fields, the
+    // one next chip, today's Ark story, the lesson that is not an agenda), by
+    // scripts/generate-your-step-parity-fixture.mts.
+    assert.equal(fixture.source.ref, "c941ff74b");
+    assert.match(fixture.source.commit, /^c941ff74b/);
     assert.equal(fixture.source.files.includes("ark-sim.ts"), true);
+    assert.equal(fixture.source.files.includes("animal-next.ts"), true);
 });
 
 test("step outcomes: the DONE line's outcome and the debate a step came from read as the server reads them", () => {
@@ -390,4 +405,42 @@ test("Life Sim: the outcome is recorded with the message ref, and again with the
     calls.length = 0;
     await recordStepOutcome(admin(() => ({data: {}, error: null})), {...params, chatMessageRef: null});
     assert.deepEqual(Object.keys(calls[0]).sort(), ["p_outcome", "p_trial_id", "p_user_id"]);
+});
+
+test("3.4 C34-TALK, the one next chip: the offers, the rules, the hidden line and what the server takes from it are the apps'", () => {
+    const server = fixture.next;
+    assert.deepEqual([...NEXT_TYPES], server.NEXT_TYPES);
+    sameLines(NEXT_RULES, server.NEXT_RULES, "next rules");
+    assert.equal(NEXT_OUTPUT_LINE, server.NEXT_OUTPUT_LINE);
+    for (const item of server.buildNextOptions) {
+        assert.deepEqual(buildNextOptions(item.input as NextOptionsInput), item.output, JSON.stringify(item.input));
+    }
+    for (const item of server.nextOptionsLines) {
+        sameLines(nextOptionsLines(item.input as never), item.output, `next options ${JSON.stringify(item.input)}`);
+    }
+    for (const item of server.extractNextLine) {
+        assert.deepEqual(extractNextLine(item.input, item.options as never), item.output, JSON.stringify(item.input));
+    }
+    for (const item of server.offersLetPass) {
+        assert.deepEqual(offersLetPass(item.input as never), item.output, JSON.stringify(item.input));
+    }
+    for (const item of server.ownerWarmup) {
+        assert.deepEqual(ownerWarmup(item.input as never), item.output, JSON.stringify(item.input));
+    }
+    for (const item of server.arkStoryTodayLines) {
+        sameLines(arkStoryTodayLines(item.input.story, item.input.options), item.output, `ark story ${JSON.stringify(item.input.options)}`);
+    }
+
+    // The owner's chat that draws the chip: the hidden NEXT line is in the output shape, and the rules close the prompt.
+    const options: Omit<AskPromptOptions, "scope"> = {mode: "auto", supportedVisuals: ["flow", "scale", "chart", "card"], companionLoop: {offersSteps: true}, suggestSteps: true, stories: true, next: true};
+    const owner = sections(options);
+    sameLines(owner.medium, fixture.prompts.ownerLoopNext.medium, "next owner medium");
+    sameLines(owner.loop, fixture.prompts.ownerLoopNext.loop, "next owner loop");
+    sameLines(owner.output, fixture.prompts.ownerLoopNext.output, "next owner output");
+    assert.equal(owner.output.includes(NEXT_OUTPUT_LINE), true);
+    const prompt = buildAskStreamingSystemPrompt({scope: "species", animalName: "African Lion", ...options});
+    assert.equal(prompt.includes(NEXT_RULES.join("\n")), true);
+    // A call, and a build that does not draw it, never carry the chip's lines.
+    assert.equal(buildAskStreamingSystemPrompt({scope: "species", animalName: "African Lion", ...options, call: true}).includes(NEXT_RULES.join("\n")), false);
+    assert.equal(buildAskStreamingSystemPrompt({scope: "species", animalName: "African Lion", ...options, next: false}).includes(NEXT_RULES.join("\n")), false);
 });
