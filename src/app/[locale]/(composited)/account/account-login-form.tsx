@@ -3,6 +3,7 @@
 import {FormEvent, useEffect, useState} from "react";
 import {useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
+import {COMMUNITY_GUIDELINES_HREF, SIGNUP_TERMS_FIELD, SIGNUP_TERMS_SHOWN, TERMS_HREF} from "@/lib/signup-terms";
 
 type AccountLoginFormProps = {
     labels: {
@@ -18,9 +19,11 @@ type AccountLoginFormProps = {
         /** The small word over the form's title. */
         loginFormEyebrow?: string;
         emailPlaceholder?: string;
-        /** "By creating an account, you agree to AnimalDex's {terms} and {privacy}." */
+        /** "By continuing you agree to the {terms} and {guidelines}. Read our {privacy}." (R14) */
         termsLine: string;
         termsLink: string;
+        /** The Community Guidelines: the Terms' community sections (User Content to User Responsibilities). */
+        guidelinesLink: string;
         privacyLink: string;
         continueWithGoogle: string;
         continueWithApple: string;
@@ -41,15 +44,18 @@ function FieldIcon({path}: {path: string}) {
     );
 }
 
-/** The Terms line with its two links in place of `{terms}` and `{privacy}`. */
-function TermsLine({template, termsLink, privacyLink}: {template: string; termsLink: string; privacyLink: string}) {
+/** The Terms line with its links in place of `{terms}`, `{guidelines}` and `{privacy}`. */
+function TermsLine({template, termsLink, guidelinesLink, privacyLink}: {template: string; termsLink: string; guidelinesLink: string; privacyLink: string}) {
     const linkClass = "font-semibold text-ink-200 underline underline-offset-2 transition-colors hover:text-primary-100";
+    const links: Record<string, {href: string; label: string}> = {
+        "{terms}": {href: TERMS_HREF, label: termsLink},
+        "{guidelines}": {href: COMMUNITY_GUIDELINES_HREF, label: guidelinesLink},
+        "{privacy}": {href: "/legal/privacy", label: privacyLink}
+    };
     return (
-        <p className="text-xs leading-5 text-ink-400">
-            {template.split(/(\{terms\}|\{privacy\})/).map((part, index) => part === "{terms}" ? (
-                <Link key={index} href="/legal/terms" className={linkClass}>{termsLink}</Link>
-            ) : part === "{privacy}" ? (
-                <Link key={index} href="/legal/privacy" className={linkClass}>{privacyLink}</Link>
+        <p className="text-xs leading-5 text-ink-400" data-testid="signup-terms-line">
+            {template.split(/(\{terms\}|\{guidelines\}|\{privacy\})/).map((part, index) => links[part] ? (
+                <Link key={index} href={links[part].href} className={linkClass}>{links[part].label}</Link>
             ) : part)}
         </p>
     );
@@ -108,7 +114,8 @@ function OAuthButton({provider, redirectTo, className, children}: {
                 form.method = "post";
                 form.action = "/api/auth/oauth";
                 form.hidden = true;
-                for (const [name, value] of [["provider", provider], ["next", redirectTo]]) {
+                // The Terms line is on this screen (R14): the callback records the agreement if this makes a new account.
+                for (const [name, value] of [["provider", provider], ["next", redirectTo], [SIGNUP_TERMS_FIELD, SIGNUP_TERMS_SHOWN]]) {
                     const input = document.createElement("input");
                     input.type = "hidden";
                     input.name = name;
@@ -193,6 +200,9 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
                         <AppleMark />
                         {labels.continueWithApple}
                     </OAuthButton>
+                    {/* Google and Apple make the account on first use, so the line sits by their buttons (R14). The email
+                        form below only signs in existing accounts. */}
+                    <TermsLine template={labels.termsLine} termsLink={labels.termsLink} guidelinesLink={labels.guidelinesLink} privacyLink={labels.privacyLink} />
                 </div>
 
                 <div className="flex items-center gap-3 px-6 py-6 sm:px-8">
@@ -246,9 +256,6 @@ export default function AccountLoginForm({labels, redirectTo}: AccountLoginFormP
                     >
                         {isSubmitting ? labels.loading : labels.submit}
                     </button>
-
-                    {/* Google and Apple create an account on first use, so the Terms line is for everyone here. */}
-                    <TermsLine template={labels.termsLine} termsLink={labels.termsLink} privacyLink={labels.privacyLink} />
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line-300 px-6 py-5 sm:px-8">

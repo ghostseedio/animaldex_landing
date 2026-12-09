@@ -15,6 +15,8 @@ import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {decodeAnimalStep, type AnimalStep} from "@/lib/your-step";
 import {ARK_LIFE_WORDS_EN} from "@/lib/ark-capture-lives";
+import {PROFILE_STATS_INFO_EN} from "@/lib/profile-stats-info";
+import {APP_NAV_WORDS_EN} from "@/lib/app-nav-words";
 
 export type BondStrands = {lesson: number; practice: number; life: number};
 
@@ -493,7 +495,11 @@ export const ARK_COPY = {
         }
     },
     /** 3.4 Companions: the alive tag, the dead chat and its revive, the Ark's story and farewell messages (`lib/ark-capture-lives.ts`). */
-    lives: ARK_LIFE_WORDS_EN
+    lives: ARK_LIFE_WORDS_EN,
+    /** 3.4 round 3 (R8, R15): the tab bar, the Profile's top rows, Talk's animal switcher (`lib/app-nav-words.ts`). */
+    appNav: APP_NAV_WORDS_EN,
+    /** 3.4 round 3 (R13): the Profile's Stats ⓘ lines and the collecting / Ark tiles (`lib/profile-stats-info.ts`). */
+    profileInfo: PROFILE_STATS_INFO_EN
 } as const;
 
 export const ROSTER_COPY = {

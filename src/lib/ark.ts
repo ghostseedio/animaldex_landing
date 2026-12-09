@@ -722,34 +722,40 @@ export function arkEffectiveVisibility(visibility: ArkDiaryVisibility | null, te
     return teen ? "private" : visibility ?? "public";
 }
 
-// MARK: - The profile's Stats order (contract section 9)
+// MARK: - The profile's Stats order (3.4 round 3, R13; was contract section 9)
 
 export type ArkProfileSection =
+    | "collection"
+    | "arkLives"
     | "arkScore"
-    | "bars"
     | "stepsPowers"
     | "qualities"
-    | "crew"
     | "problems"
+    | "collecting"
+    | "bars"
     | "follows"
     | "weekly"
-    | "collecting"
     | "bodyStats";
 
 /**
- * The Stats tab, top to bottom. `ark` is false on a server without Ark:
- * its three sections drop out and the rest keep their order. The Diary
- * counts show on your own profile, and on someone else's when they have
- * public debates to link to.
+ * The Stats tab, top to bottom (owner, 2026-12-09, R13): collecting first (animals caught, species, alive in the Ark,
+ * rarest), then the Ark (its animals' lives on your own profile, when S1 reads; the Ark Score), then Powers and steps
+ * (and the qualities they bring), then the rest (the collection's detail, life bars, follows, the week, body stats).
+ * `ark` is false on a server without Ark: its sections drop out and the rest keep their order. `lives`: the owner's
+ * Ark counts were read (`profile-stats-info.ts`). The Diary row shows on your own profile, and on someone else's
+ * when they have public debates, only while the Diary tab itself is shown (`diary`; hidden this round, R9).
  */
-export function arkProfileSections(params: {ark: boolean; isSelf: boolean; hasPublicDiary?: boolean; hasFollows?: boolean; hasWeek?: boolean}): ArkProfileSection[] {
-    const sections: ArkProfileSection[] = [];
-    if (params.ark) sections.push("arkScore", "bars", "stepsPowers");
-    sections.push("qualities", "crew");
-    if (params.isSelf || params.hasPublicDiary) sections.push("problems");
+export function arkProfileSections(params: {ark: boolean; isSelf: boolean; hasPublicDiary?: boolean; hasFollows?: boolean; hasWeek?: boolean; lives?: boolean; diary?: boolean}): ArkProfileSection[] {
+    const sections: ArkProfileSection[] = ["collection"];
+    if (params.isSelf && params.lives) sections.push("arkLives");
+    if (params.ark) sections.push("arkScore", "stepsPowers");
+    sections.push("qualities");
+    if ((params.isSelf || params.hasPublicDiary) && params.diary !== false) sections.push("problems");
+    sections.push("collecting");
+    if (params.ark) sections.push("bars");
     if (params.hasFollows !== false) sections.push("follows");
     if (params.hasWeek !== false) sections.push("weekly");
-    sections.push("collecting", "bodyStats");
+    sections.push("bodyStats");
     return sections;
 }
 

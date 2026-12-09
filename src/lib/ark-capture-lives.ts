@@ -197,6 +197,8 @@ export type ArkLifeWords = {
     reviveBody: string;
     reviveBodyFree: string;
     reviveBalance: string;
+    /** R6: one line under a paid revive, about the monthly plan only (the yearly plan's 42 come once a year). */
+    reviveProMonthly: string;
     reviveConfirm: string;
     reviveCancel: string;
     reviving: string;
@@ -214,6 +216,48 @@ export type ArkLifeWords = {
     statSpeed: string;
     statSize: string;
     statIntelligence: string;
+    /** Round 3 (R4/R12): the tag's sheet. */
+    sheetClose: string;
+    placeWild: string;
+    placeWildBody: string;
+    placeZoo: string;
+    placeZooBody: string;
+    placeHome: string;
+    placeHomeBody: string;
+    upkeepLine: string;
+    upkeepPro: string;
+    upkeepNext: string;
+    upkeepLeaves: string;
+    ageHow: string;
+    ageExplain: string;
+    whyUpkeep: string;
+    whyPhoto: string;
+    whyPairFull: string;
+    whyNoModel: string;
+    whyNever: string;
+    whyUnknown: string;
+    restoreButton: string;
+    restoreButtonFree: string;
+    restoreTitle: string;
+    restoreBody: string;
+    restoreConfirm: string;
+    restoreDone: string;
+    restoreShort: string;
+    catchOther: string;
+    releaseButton: string;
+    releaseTitle: string;
+    releaseBody: string;
+    releaseConfirm: string;
+    releaseDone: string;
+    releaseNotNow: string;
+    releaseShort: string;
+    /** R2 (the reveal's last screen) and R3 (Collection opens on My animals). */
+    revealAlive: string;
+    revealTalk: string;
+    collectionMine: string;
+    collectionSpecies: string;
+    collectionEmpty: string;
+    collectionCatch: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
@@ -251,6 +295,7 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     reviveBody: "{name} comes back to its island with 1 heart. It costs {cost} Credits.",
     reviveBodyFree: "{name} comes back to its island with 1 heart.",
     reviveBalance: "Your Credits: {balance}",
+    reviveProMonthly: "Pro monthly includes {credits} Credits every month.",
     reviveConfirm: "Revive",
     reviveCancel: "Not now",
     reviving: "Reviving…",
@@ -264,7 +309,47 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     statDominance: "Dominance",
     statSpeed: "Speed",
     statSize: "Size",
-    statIntelligence: "Intelligence"
+    statIntelligence: "Intelligence",
+    sheetClose: "Close",
+    placeWild: "Lives in the wild",
+    placeWildBody: "It finds its own food, and it can be hunted.",
+    placeZoo: "Lives in the zoo",
+    placeZooBody: "Keepers feed it, and it is safe.",
+    placeHome: "Lives with people",
+    placeHomeBody: "People feed it, and it is safe.",
+    upkeepLine: "Upkeep: {credits} Credits every {days} days, after {free} free days.",
+    upkeepPro: "Upkeep is free with Pro.",
+    upkeepNext: "Next upkeep: {date}.",
+    upkeepLeaves: "It leaves the Ark on {date} unless its upkeep is paid.",
+    ageHow: "How Ark ages work",
+    ageExplain: "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.",
+    whyUpkeep: "It left the Ark when its upkeep wasn't paid. Its card is still yours.",
+    whyPhoto: "Only animals whose photo can show on the Ark live there, and this photo can't.",
+    whyPairFull: "You already have a pair of its kind on the Ark. Catch a different animal to add a new one.",
+    whyNoModel: "Its kind isn't on the Ark yet. It comes aboard by itself once it is.",
+    whyNever: "This photo couldn't bring an animal aboard. Catch another to add one.",
+    whyUnknown: "It isn't living on the Ark right now.",
+    restoreButton: "Bring it back · {credits} Credits",
+    restoreButtonFree: "Bring it back · free with Pro",
+    restoreTitle: "Bring {name} back to the Ark?",
+    restoreBody: "It stays on the Ark for {days} days, and its upkeep renews after that. You can stop it any time.",
+    restoreConfirm: "Bring it back",
+    restoreDone: "{name} is back on the Ark.",
+    restoreShort: "You need {credits} Credits to bring {name} back.",
+    catchOther: "Catch a different animal",
+    releaseButton: "Release to the wild · {credits} Credits",
+    releaseTitle: "Release {name} to the wild?",
+    releaseBody: "It leaves the zoo and lives free. Zoo-raised animals struggle at first, and there is no refund once it is released.",
+    releaseConfirm: "Release · {credits} Credits",
+    releaseDone: "{name} lives free in the wild now.",
+    releaseNotNow: "It can't be released right now.",
+    releaseShort: "You need {credits} Credits to release {name}.",
+    revealAlive: "{name} is now alive in the Ark",
+    revealTalk: "Talk to it",
+    collectionMine: "My animals",
+    collectionSpecies: "All species",
+    collectionEmpty: "No animals yet. Catch your first one, and it comes to life in the Ark.",
+    collectionCatch: "Catch an animal"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {

@@ -8,11 +8,13 @@ import {healHeart} from "@/components/debates/use-debates";
 import {ARK_HEARTS_MAX, arkCanRestoreHeart, arkLivesText, arkRecoveringText, type ArkAnimalHearts, type ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import {fillArkWords} from "@/lib/ark-words";
 import {ArkHeartIcons} from "@/app/[locale]/(composited)/ark/ark-heart-icons";
+import {useArkLifeKnown} from "@/lib/ark-life-known";
 
 export {ArkHeartIcons};
 
 /**
- * Hearts are lives (AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md, section 6, "Card UI"), on the owner's own card only:
+ * Hearts are lives (AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md, section 6, "Card UI"), on the owner's own card only
+ * (3.4 round 3 R5: the restore row only while the alive tag's read is missing, see below):
  * ♥♥♡ with "2 lives in the Ark", "Recovering · returns tomorrow" while it is away, and "Restore a heart · 5 Credits"
  * whenever the card is below 3 (the existing path: `/api/app/hearts`, `heal_capture_heart_v1`), with "Each heart is one
  * more life for your animal in the Ark." under it. Out of Credits, a link to the site's Credits page.
@@ -34,6 +36,10 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
     const [restoring, setRestoring] = useState(false);
     const [problem, setProblem] = useState<{text: string; credits: boolean} | null>(null);
     const now = useNow(entry.status === "recovering");
+    // Round 3 R5: once the alive tag's read (S1) answers for this card, the tag, its sheet and the D4 revive are the one
+    // status and the one revive path: the old "Restore a heart · 5 Credits" row (`heal_capture_heart_v1`) steps aside.
+    const s1Known = useArkLifeKnown(entry.captureId);
+    const canRestore = arkCanRestoreHeart(entry) && !s1Known;
     useEffect(() => setProblem(null), [entry.captureId]);
     const restore = () => {
         if (restoring) return;
@@ -63,7 +69,7 @@ export function ArkLivesRow({entry, words, locale, cost, onRestored, heartsInHea
                     ) : null}
                 </p>
             ) : null}
-            {arkCanRestoreHeart(entry) ? (
+            {canRestore ? (
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <button
                         type="button"

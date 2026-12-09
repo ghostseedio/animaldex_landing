@@ -4,6 +4,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {getSupabaseAuthKey, getSupabasePublicKey, getSupabaseUrl, isSupabaseJwtKey} from "@/lib/supabase-http";
 import {getSiteUrl} from "@/lib/site";
 import {AUTH_NEXT_COOKIE} from "@/lib/auth-next";
+import {SIGNUP_TERMS_COOKIE, SIGNUP_TERMS_COOKIE_MAX_AGE, SIGNUP_TERMS_FIELD, SIGNUP_TERMS_SHOWN} from "@/lib/signup-terms";
 
 type OAuthProvider = "google" | "apple";
 
@@ -51,7 +52,9 @@ export async function POST(request: NextRequest) {
     return startOAuth(
         request,
         typeof provider === "string" ? provider as OAuthProvider : null,
-        sanitizeNextPath(typeof next === "string" ? next : null)
+        sanitizeNextPath(typeof next === "string" ? next : null),
+        // /account shows the Terms line by these buttons (R14); see lib/signup-terms.ts.
+        form?.get(SIGNUP_TERMS_FIELD) === SIGNUP_TERMS_SHOWN
     );
 }
 
@@ -61,11 +64,12 @@ export async function GET(request: NextRequest) {
     return startOAuth(
         request,
         requestUrl.searchParams.get("provider") as OAuthProvider | null,
-        sanitizeNextPath(requestUrl.searchParams.get("next"))
+        sanitizeNextPath(requestUrl.searchParams.get("next")),
+        false
     );
 }
 
-async function startOAuth(request: NextRequest, provider: OAuthProvider | null, nextPath: string) {
+async function startOAuth(request: NextRequest, provider: OAuthProvider | null, nextPath: string, termsShown: boolean) {
 
     if (!provider || !PROVIDERS.has(provider)) {
         return accountErrorRedirect(request, nextPath, "Unsupported sign-in provider.");
@@ -123,6 +127,11 @@ async function startOAuth(request: NextRequest, provider: OAuthProvider | null, 
     // Supabase drops a `redirect_to` it does not allow-list and returns to the
     // Site URL, losing `next`; the callback falls back to this.
     redirectResponse.cookies.set({name: AUTH_NEXT_COOKIE, value: nextPath, path: "/", httpOnly: true, sameSite: "lax", maxAge: 600});
+    // When this sign-in started from the screen with the Terms line: the callback records the agreement only for an
+    // account created after this moment (R14). Any other start clears an earlier one.
+    redirectResponse.cookies.set(termsShown
+        ? {name: SIGNUP_TERMS_COOKIE, value: String(Date.now()), path: "/", httpOnly: true, sameSite: "lax", maxAge: SIGNUP_TERMS_COOKIE_MAX_AGE}
+        : {name: SIGNUP_TERMS_COOKIE, value: "", path: "/", maxAge: 0});
 
     return redirectResponse;
 }

@@ -868,6 +868,8 @@ export type ArkTimeLeftWords = {
     stageOld: string;
     /** "{age} old" and "about {age} old" (an arrival counts as grown on arrival: its age is a rule, so "about"): {age} is "3 Ark years". */
     ageIs: string;
+    /** 3.4 round 3 R12: tapped, the age says why Ark ages run fast ("{n}" Ark days to a real day). */
+    ageExplain: string;
     ageIsAbout: string;
     /** A human arrival's age, a floor: "at least {age} old". */
     ageIsAtLeast: string;
@@ -1080,6 +1082,7 @@ export const ARK_TIME_LEFT_ENGLISH: ArkTimeLeftWords = {
     stageAdult: "Adult",
     stageOld: "Old",
     ageIs: "{age} old",
+    ageExplain: "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.",
     ageIsAbout: "about {age} old",
     ageIsAtLeast: "at least {age} old",
     ageMonths: "{months} Ark months",

@@ -12,11 +12,9 @@ export type AppShellChrome = {
     unreadMessageCount: number;
     /** The frame's words, and the error lines every screen shares (DECISIONS section 4). */
     words: AppShellWords;
-    toggleMenu: () => void;
     /**
-     * The Companions tab as the chat (the owner, 2026-11-06, after the Claude
-     * app): the phone's tab bar goes away under the conversation; its drawer
-     * carries the other tabs.
+     * A screen that needs the whole phone screen sends the tab bar away while it is up (3.4 round 3, R15); the bar
+     * also goes by itself while the keyboard is up.
      */
     setBottomNavHidden: (hidden: boolean) => void;
     /** The person's name, for the chat's fixed greeting (the owner, 2026-11-06). */
@@ -30,26 +28,14 @@ const noopChrome: AppShellChrome = {
     unreadCount: 0,
     unreadMessageCount: 0,
     words: APP_SHELL_WORDS_EN,
-    toggleMenu: () => undefined,
     setBottomNavHidden: () => undefined
 };
 
 export const AppShellChromeContext = createContext<AppShellChrome>(noopChrome);
 
 /**
- * Whether the side menu is open, apart from the rest of the chrome: only the
- * Explore bar's toggle shows it, and the screens that read the chrome must not
- * draw again on every open and close (perf pass, 2026-11-06).
- */
-export const AppShellMenuOpenContext = createContext(false);
-
-export function useAppShellMenuOpen() {
-    return useContext(AppShellMenuOpenContext);
-}
-
-/**
  * Lets a screen draw its own top bar (the Discover tab mirrors iOS
- * `DiscoverTopBar`) while still reaching the shell's badges and menu.
+ * `DiscoverTopBar`) while still reaching the shell's badges and words.
  */
 export function useAppShellChrome() {
     return useContext(AppShellChromeContext);
@@ -63,8 +49,21 @@ export function useArkLifeWords(): ArkLifeWords {
 /** Routes whose phone layout is a fixed-height surface (snap feed) rather than a scrolling page. */
 export function isDiscoverShellRoute(pathname: string) {
     // (3.4 D1: /app is Discover, the app's first tab again.)
-    return pathname === "/app" || pathname === "/app/explore" || pathname.startsWith("/p/");
+    // (/dev/discover-feed: the feed's dev preview in the real shell, 404 in production.)
+    return pathname === "/app" || pathname === "/app/explore" || pathname.startsWith("/p/") || pathname === "/dev/discover-feed";
 }
+
+/**
+ * The HUD-safe area of a full-screen Discover card on phones (3.4 round 3, R11), as two CSS variables the cards read
+ * (`var(--app-hud-top, 0px)`, `var(--app-tabbar-h, 0px)`), so no word, icon or button of a card sits behind a bar:
+ * - `--app-tabbar-h`: how much of the page's bottom the floating tab bar covers (the bar, its gap above the edge and the
+ *   home indicator). The shell sets it where the bar floats over the page (under 1024 px) and leaves it unset (0) where
+ *   no bar floats (desktop, a chat that hides the bar).
+ * - `--app-hud-top`: how much of the top the screen's own floating top bar covers, safe area included. Discover measures
+ *   its bar and sets it on its root (0 on desktop, where that bar is hidden).
+ */
+export const APP_TABBAR_HEIGHT_VAR = "--app-tabbar-h";
+export const APP_HUD_TOP_VAR = "--app-hud-top";
 
 /**
  * What a screen says when something fails (DECISIONS section 4; WEB-40):

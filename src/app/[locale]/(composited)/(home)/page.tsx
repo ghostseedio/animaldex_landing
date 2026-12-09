@@ -314,16 +314,17 @@ export default async function Home({params}: HomePageProps) {
                 >
                     <h1 className="max-w-5xl text-white">
                         <span className="block font-display text-[3.1rem] font-extrabold uppercase leading-[0.86] tracking-[-0.005em] [text-wrap:balance] sm:text-7xl lg:text-[6.25rem]">{t("hero.taglineLead")}</span>
-                        {/* Seven words in two lines (owner, 2026-11-16: "too much text … much more eye catching and easy to understand
-                            for the simplest of people"; then his own line, "Catch real animals - monitor them in 3D"). The slogan
-                            stays in the title, the description and the footer. */}
+                        {/* What the app does, first (R7, owner 2026-12-09): "Photograph any animal. It lives on and tells you its
+                            story." in two lines, few words (owner, 2026-11-16: "easy to understand for the simplest of people").
+                            The slogan stays in the description, the footer and the Organization's schema. */}
                         <span className="mt-3 block font-display-italic text-[2.1rem] font-semibold italic leading-[1.02] text-white/90 [text-wrap:balance] sm:text-5xl lg:mt-4 lg:text-[3.6rem]">{t("hero.taglineRest")}</span>
                     </h1>
-                    <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+                    {/* R7 (owner, 2026-12-09): the store badge is the hero's one button; the Ark is a quiet text link under it. */}
+                    <div className="mt-7 flex flex-col items-start gap-y-3">
                         <StoreBadges locale={locale} placement="home_hero" t={t} />
-                        <Link href="/ark" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white underline decoration-white/40 underline-offset-[6px] transition-colors hover:decoration-primary-400">
+                        <Link href="/ark" data-hero-ark-link="" className="inline-flex min-h-11 items-center gap-1.5 text-[0.8125rem] font-semibold text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60">
                             {t("hero.explore")}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
                         </Link>
                     </div>
                 </HomeArkHero>

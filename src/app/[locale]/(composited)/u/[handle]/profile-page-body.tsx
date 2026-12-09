@@ -12,6 +12,7 @@ import {
     getProfileViewerState
 } from "@/data/profile-authenticated";
 import {getCollectionBinders} from "@/data/collection-binders";
+import {getOwnerArkLifeCounts} from "@/data/profile-ark-lives";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {getPublicDebates} from "@/data/debates";
@@ -172,7 +173,7 @@ export async function ProfilePageBody({
         : Promise.all([getPublicDebates(profile.userId), getCompanionWords(locale)])
             .then(([debates, words]) => ({debates, words}))
             .catch(() => null);
-    const [listedPacks, social, virtualGuides, boughtGuides, publicDebates, featureFlags, viewerArk, arkSummary, arkCompanionWords] = await Promise.all([
+    const [listedPacks, social, virtualGuides, boughtGuides, publicDebates, featureFlags, viewerArk, arkSummary, arkCompanionWords, arkLives] = await Promise.all([
         listedPacksPromise,
         // Also records this visit as a profile view for a signed-in non-owner.
         getProfileSocialState(profile.userId),
@@ -185,7 +186,9 @@ export async function ProfilePageBody({
         // What a signed-out visitor sees: Ark Score, Steps and Powers (contract section 7).
         getPublicArkSummary(profile.userId).catch(() => null),
         // The Ark's labels for everyone (the companion words are otherwise the owner's).
-        companionWords ? Promise.resolve(companionWords) : getCompanionWords(locale)
+        companionWords ? Promise.resolve(companionWords) : getCompanionWords(locale),
+        // R13: your own cards' animals in the Ark (S1), for the Stats tab; null for anyone else or when unread.
+        viewer.isOwner ? getOwnerArkLifeCounts() : Promise.resolve(null)
     ]);
     const ark = viewerArk.stats || arkSummary
         ? {
@@ -352,6 +355,7 @@ export async function ProfilePageBody({
                 publicDebates={publicDebates}
                 ark={ark}
                 problemsWorkedThrough={viewerArk.problems}
+                arkLives={arkLives}
                 diaryWords={viewer.isOwner
                     ? Object.fromEntries(PROBLEM_DIARY_WORD_KEYS.map((key) => [key, t(`diary.${key}`)])) as ProblemDiaryWords
                     : null}

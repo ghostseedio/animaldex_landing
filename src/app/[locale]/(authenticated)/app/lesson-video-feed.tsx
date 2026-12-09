@@ -94,6 +94,53 @@ function LessonVideoPlayer({
 }
 
 /**
+ * 3.4 round 3, R10: one lesson video as a card in the Discover feed (the feed's own play button is gone). The same
+ * player as the videos feed below: it starts muted and loops, and keeps the viewer's sound choice from card to card.
+ * Mounted only while the card holds most of the screen, so only it loads and plays; the video sits inside the
+ * HUD-safe area (`--app-hud-top` / `--app-tabbar-h`, app-shell-chrome.tsx), so its controls never hide under a bar.
+ */
+export function DiscoverLessonVideoCard({
+    video,
+    soundOn,
+    onSoundChange,
+    words: wordsProp
+}: {
+    video: LessonVideo;
+    soundOn: boolean;
+    onSoundChange: (on: boolean) => void;
+    words?: AppHomeWords;
+}) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
+    const ref = useRef<HTMLDivElement | null>(null);
+    const [onScreen, setOnScreen] = useState(false);
+
+    useEffect(() => {
+        const node = ref.current;
+        if (!node || typeof IntersectionObserver === "undefined") return undefined;
+        const observer = new IntersectionObserver((entries) => {
+            const entry = entries[entries.length - 1];
+            if (entry) setOnScreen(entry.isIntersecting && entry.intersectionRatio >= 0.6);
+        }, {threshold: [0, 0.6, 0.85]});
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+
+    return (
+        <div
+            ref={ref}
+            data-testid="discover-video-card"
+            data-video-id={video.id}
+            className="relative h-full min-h-0 overflow-hidden bg-black pb-[var(--app-tabbar-h,0px)] pt-[var(--app-hud-top,0px)]"
+        >
+            {onScreen
+                ? <LessonVideoPlayer video={video} soundOn={soundOn} onSoundChange={onSoundChange} words={words} />
+                : <PageLoading label={words.lessonVideo} />}
+        </div>
+    );
+}
+
+/**
  * iOS `DiscoverLessonVideoFeedView`: every published lesson video, newest
  * first, one per snap slot, paged through /api/app/lesson-videos. Only the
  * video on screen is mounted, so only it loads and plays. Like iOS, nothing

@@ -87,6 +87,8 @@ type Props = {
     snapshot?: ArkSnapshot | null;
     /** Development's gallery: the capture's state instead of the read (`undefined` reads; null: none, the species' band). */
     captureState?: ArkCaptureState | null;
+    /** Round 3 R5: S1 answered for the owner's card; its alive tag and sheet say not-aboard / gone and hold the way back. */
+    lifeKnown?: boolean;
 };
 
 function ArkGlyph() {
@@ -116,7 +118,7 @@ function ThriveLine({band, line, words}: {band: ArkThrive; line: string; words: 
     );
 }
 
-export default function ArkCaptureBand({speciesProfileId, slug, name, words, onTalk, captureId = null, snapshot: given, captureState: givenState}: Props) {
+export default function ArkCaptureBand({speciesProfileId, slug, name, words, onTalk, captureId = null, snapshot: given, captureState: givenState, lifeKnown = false}: Props) {
     const [snapshot, setSnapshot] = useState<ArkSnapshot | null | undefined>(given);
     const [state, setState] = useState<{value: ArkCaptureState | null; read: boolean}>(() => ({value: givenState ?? null, read: givenState !== undefined || !captureId}));
     // The URL's locale (English has no prefix).
@@ -203,6 +205,8 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
         ? `/ark?focus=${encodeURIComponent(state.value.animalId)}&follow=1&from=capture`
         : `/ark?focus=${encodeURIComponent(focus)}&from=capture`;
 
+    // R5: one status, one revive path. With S1's answer the tag's sheet says it (gone, exported, not aboard).
+    if (lifeKnown && (view.kind === "was_aboard" || view.kind === "not_on_ark" || upkeepEntry?.state === "exported")) return null;
     // A gone animal waits for the upkeep read: an exported one is never said to have died.
     if (view.kind === "was_aboard" && upkeep === undefined) return null;
     // Exported from the Ark after its free week: why, the card is still theirs, and the way back.

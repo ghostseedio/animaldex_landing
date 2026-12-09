@@ -39,13 +39,13 @@ function Figure({title, value, delta, words}: {title: string; value: number; del
  * Life Sim's week (contract section 9, item 9): steps taken, the Ark Score
  * change and Powers this week, in place of captures.
  */
-function ArkWeek({week, ark, words, pageWords}: {week: ProfileStatsWeek; ark: NonNullable<ProfileStatsWeek["ark"]>; words: CompanionWords["ark"]; pageWords: PageProfileWords}) {
+function ArkWeek({week, ark, words, pageWords, info}: {week: ProfileStatsWeek; ark: NonNullable<ProfileStatsWeek["ark"]>; words: CompanionWords["ark"]; pageWords: PageProfileWords; info?: React.ReactNode}) {
     // Captures + thrive: this week's Ark Score points (`ark_points_week`, never below 0); v2's world change, or the old sum's, only from an older server.
     const change = ark.worldChange ?? ark.arkScoreChange;
     return (
         <section className="space-y-4 border-b border-white/[0.06] bg-[#12351C]/40 p-4" data-testid="profile-week-ark">
             <div className="flex items-baseline justify-between gap-2 text-[11px] text-white/40">
-                <span className="tracking-[0.1em]">{pageWords.weekThis}</span>
+                <span className="flex items-center gap-1 tracking-[0.1em]">{pageWords.weekThis}{info}</span>
                 <span>{rangeLabel(week.currentStart, week.currentEnd)}</span>
             </div>
             <div className="flex items-start gap-3.5">
@@ -66,8 +66,8 @@ function ArkWeek({week, ark, words, pageWords}: {week: ProfileStatsWeek; ark: No
 }
 
 /** iOS `ProfileWeeklyStatsCard`: "This Week", drawn entirely from `get_profile_stats_overview`. */
-export default function ProfileWeeklyStatsCard({week, arkWords = null, words = PAGE_PROFILE_WORDS_EN}: {week: ProfileStatsWeek; arkWords?: CompanionWords["ark"] | null; words?: PageProfileWords}) {
-    if (week.ark && arkWords) return <ArkWeek week={week} ark={week.ark} words={arkWords} pageWords={words} />;
+export default function ProfileWeeklyStatsCard({week, arkWords = null, words = PAGE_PROFILE_WORDS_EN, info = null}: {week: ProfileStatsWeek; arkWords?: CompanionWords["ark"] | null; words?: PageProfileWords; /** The ⓘ beside "This week" (R13): the Ark week's only, whose lines say what it counts. */ info?: React.ReactNode}) {
+    if (week.ark && arkWords) return <ArkWeek week={week} ark={week.ark} words={arkWords} pageWords={words} info={info} />;
     const hasActivity = week.captures > 0 || week.previousCaptures > 0;
     const peak = Math.max(1, ...week.daily.map((entry) => entry.captures));
     const best = week.daily.reduce<ProfileStatsWeek["daily"][number] | null>((top, entry) => (!top || entry.captures > top.captures ? entry : top), null);

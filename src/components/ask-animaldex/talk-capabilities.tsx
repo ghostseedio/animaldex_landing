@@ -20,6 +20,7 @@ import {AskTrialsSection} from "@/components/ask-animaldex/ask-special";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {rememberStorePlacement} from "@/lib/store-links";
 import {talkCapabilityAction} from "@/lib/ask-animaldex/talk";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import type {AnimalTrial} from "@/lib/animal-trials";
 import type {TalkCapabilityWords} from "@/lib/ask-animaldex/talk";
@@ -107,7 +108,8 @@ export default function TalkCapabilities({
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:justify-center" role="group" aria-label={fillWords(words.capabilities, {name})}>
                 <CapabilityChip icon={<FlagIcon />} label={fillWords(words.capTrials, {animal: name})} pressed={open === "trials"} onClick={() => toggle("trials")} testId="talk-capability-trials" />
                 <CapabilityChip icon={<StepIcon />} label={words.capStep} pressed={open === "step"} onClick={() => toggle("step")} testId="talk-capability-step" />
-                <CapabilityChip icon={<LockIcon />} label={words.capDebates} quiet pressed={open === "app"} onClick={() => toggle("app")} title={words.locked} testId="talk-capability-app" />
+                {/* 3.4 R9: Debates hidden (nobody used them); the chip and its app panel go with them. */}
+                {entryHidden("debates") ? null : <CapabilityChip icon={<LockIcon />} label={words.capDebates} quiet pressed={open === "app"} onClick={() => toggle("app")} title={words.locked} testId="talk-capability-app" />}
             </div>
             {open === "step" ? (
                 <p className="mx-auto max-w-[30rem] px-4 pt-3 text-center text-[13px] leading-5 text-ink-200" data-testid="talk-capability-step-panel">

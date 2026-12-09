@@ -91,6 +91,7 @@ export default async function AccountPage({params, searchParams}: AccountPagePro
                     emailPlaceholder: t("emailPlaceholder"),
                     termsLine: t("termsLine"),
                     termsLink: t("termsLink"),
+                    guidelinesLink: t("guidelinesLink"),
                     privacyLink: t("privacyLink"),
                     continueWithGoogle: t("continueWithGoogle"),
                     continueWithApple: t("continueWithApple"),

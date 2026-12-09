@@ -95,7 +95,7 @@ export const APP_SHELL_WORDS_EN = {
     seeProPlans: "See Pro plans",
     goPro: "Go Pro",
     notOnSale: "Credits and Pro aren’t on sale on the website right now. You can get them in the AnimalDex app.",
-    proIncludes: "Pro includes unlimited captures and 100 messages a day with any animal.",
+    proIncludes: "Pro includes unlimited captures, no zoo upkeep for your animals, and 100 messages a day with any animal.",
     refreshBalance: "Refresh balance",
     /** A capture's Grade chip and its explanation sheet (capture-grade-badge). */
     gradeLabel: "Grade",

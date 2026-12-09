@@ -17,6 +17,7 @@ import {
     type ArkReviveCode
 } from "@/lib/ark-capture-lives";
 import {fillArkWords} from "@/lib/ark-words";
+import {PRO_MONTHLY_CREDITS} from "@/lib/web-store-catalog";
 
 /**
  * The dead chat (3.4 Companions D4, C4): once the card's animal has died in the Ark, its chat is read-only and the
@@ -154,6 +155,8 @@ export default function ArkDeadChatBar({captureId, life, name, kind, words, onRe
                         {cost > 0 && balance !== null ? (
                             <p className="mt-1 text-sm font-semibold tabular-nums text-white" data-testid="ark-revive-balance">{fillArkWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p>
                         ) : null}
+                        {/* R6: the monthly plan's Credits only (the yearly plan's come once a year: never "every month" for it). */}
+                        {cost > 0 ? <p className="mt-1 text-xs leading-5 text-white/50" data-testid="ark-revive-pro-monthly">{fillArkWords(words.reviveProMonthly, {credits: String(PRO_MONTHLY_CREDITS)})}</p> : null}
                         {problem ? <p className="mt-3 text-sm leading-5 text-amber-200" role="alert">{problem.text}</p> : null}
                         {(short || problem?.code === "insufficient_credits") && !store ? (
                             <button

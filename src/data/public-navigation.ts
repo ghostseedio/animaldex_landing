@@ -55,18 +55,16 @@ export const ARK_FOOD_CHAIN_HREF = "/ark/food-chain";
 export const ABOUT_HREF = "/about";
 
 /**
- * 01 — AnimalDex: what the product is, and the ways in. Talking comes first
- * (the 2026-10-31 repositioning): the Talk page, how the animals work and the
- * article on advice fatigue, then the app.
+ * 01 — AnimalDex: what the product is, and the ways in. Exactly How it works ·
+ * Talk to an animal · Get the app (R7, owner 2026-12-09: "say what the app
+ * does, first"). The header shows them as its How it works link and its two
+ * buttons; advice fatigue, who it's for, the Instagram archive and Earn stay
+ * live by URL, in search and in internal links.
  */
 export const productLinks: PublicNavLink[] = [
-    {href: TALK_HREF, labelKey: "talkToAnAnimal"},
     {href: HOW_IT_WORKS_HREF, labelKey: "howItWorks"},
-    {href: ADVICE_FATIGUE_HREF, labelKey: "adviceFatigue"},
-    {href: "/use-cases", labelKey: "whosItFor"},
-    {href: START_COLLECTION_HREF, labelKey: "getTheApp"},
-    {href: INSTAGRAM_WILDLIFE_ARCHIVE_HREF, labelKey: "instagramWildlifeArchive"},
-    {href: EARN_ON_ANIMALDEX_HREF, labelKey: "earnOnAnimalDex"}
+    {href: TALK_HREF, labelKey: "talkToAnAnimal"},
+    {href: START_COLLECTION_HREF, labelKey: "getTheApp"}
 ];
 
 /**
@@ -113,19 +111,20 @@ export const resourceLinks: PublicNavLink[] = [
     {href: "/branding", labelKey: "brandAssets", preview: "brand"}
 ];
 
+/** How it works' own link: the header's product link (R7) and the footer's. */
+export const howItWorksNavLink: PublicNavLink = {href: HOW_IT_WORKS_HREF, labelKey: "howItWorks"};
+
 /**
- * The header (Nov 2026 front door): Talk · Find your animals · Get the app.
- * Talk to an animal is the lime button and Get the app the outline beside it;
- * Find your animals is the one link in the nav. Every other page stays live,
- * in the sitemap, search and internal links, just not in the header.
+ * The header (Nov 2026 front door, R7 2026-12-09): The Ark · Browse animals,
+ * then the product menu (`productLinks`): How it works as a link, Talk to an
+ * animal the lime button and Get the app the outline beside it. Every other
+ * page stays live, in the sitemap, search and internal links, just not in the
+ * header.
  */
 export const findYourAnimalsNavLink: PublicNavLink = {href: FIND_YOUR_ANIMALS_HREF, labelKey: "findYourAnimals"};
 /** The Ark leads the header's links (S1's audit, 2026-11-12: the world the product is about was in no navigation). */
 export const arkNavLink: PublicNavLink = {href: ARK_HREF, labelKey: "theArk"};
-export const headerNavLinks: PublicNavLink[] = [arkNavLink, findYourAnimalsNavLink];
-
-/** Kept for older callers: How it works' own link (it is in the footer now). */
-export const howItWorksNavLink: PublicNavLink = {href: HOW_IT_WORKS_HREF, labelKey: "howItWorks"};
+export const headerNavLinks: PublicNavLink[] = [arkNavLink, findYourAnimalsNavLink, howItWorksNavLink];
 
 /** The drawer keeps its accordion for sections; the slim header has none. */
 export const DEFAULT_MOBILE_ACCORDION_ID = "explore";

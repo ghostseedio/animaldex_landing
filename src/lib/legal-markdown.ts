@@ -31,3 +31,21 @@ export function legalMarkdownForPage(markdown: string): string {
         })
         .join("\n");
 }
+
+/**
+ * Gives each rendered h2 an id from its words ("User Content" → `user-content`), so a link can land on a section:
+ * the sign-in screen's Community Guidelines link is /legal/terms#user-content (R14). Headings that already carry
+ * attributes are left alone; the words are unchanged.
+ */
+export function withHeadingIds(html: string): string {
+    const used = new Set<string>();
+    return html.replace(/<h2>([\s\S]*?)<\/h2>/g, (whole, inner: string) => {
+        const text = inner.replace(/<[^>]+>/g, "").replace(/&#x26;|&amp;/g, "and").replace(/&[#\w]+;/g, " ");
+        const base = text.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        if (!base) return whole;
+        let id = base;
+        for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+        used.add(id);
+        return `<h2 id="${id}">${inner}</h2>`;
+    });
+}

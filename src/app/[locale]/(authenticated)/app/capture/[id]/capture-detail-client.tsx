@@ -6,7 +6,8 @@ import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import Image from "next/image";
 import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
-import ArkLifeTag from "@/components/ark/ark-life-tag";
+import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
 import {MediaCarousel} from "@/app/[locale]/(authenticated)/app/discover-timeline-cards";
@@ -44,6 +45,7 @@ import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import {CAPTURE_NICKNAME_EVENT, type CaptureNicknameDetail} from "@/lib/capture-nickname";
 import AnimalNameSheet from "@/components/companions/name-sheet";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {isEligibleToMarkAsPet} from "@/lib/capture-media-management";
 import {type CaptureReveal, captureRewardBreakdown, captureRewardShowcase, claimCaptureReveal} from "@/lib/capture-reveal";
 
@@ -269,7 +271,8 @@ export default function CaptureDetailClient({
     }, [speciesProfileId]);
     // 3.2 Debates on your own card: the hearts band's debates and opt-in, and
     // "Compare with other animals" on the Bond tab once its Power is earned.
-    const myDebates = useMyDebates({captureId: capture.id, active: viewer.isOwner});
+    // 3.4 R9: Debates hidden; never read, so the card offers none and its Stats tab lists none.
+    const myDebates = useMyDebates({captureId: capture.id, active: viewer.isOwner && !entryHidden("debates")});
     const powerEarned = animalBond.bond?.power.earned === true || animalPower.power?.isEarned === true;
     // This card's fused Powers, for Fusion on the Stats tab. The owner's own card only.
     const fusedPowers = useFusedPowers(viewer.isOwner ? capture.id : null);
@@ -283,6 +286,10 @@ export default function CaptureDetailClient({
     const talk = useCallback((message?: string) => openAsk(message), [openAsk]);
     // Set only when this card was opened by the capture flow that just made it.
     // Claimed once, so reopening or reloading the card plays nothing again.
+    // S1 answered for the owner's own card (round 3 R5): the old hearts band and the "was aboard" band step aside.
+    const ownArkLife = useArkCaptureLife(viewer.isOwner ? capture.id : null);
+    const arkLifeKnown = Boolean(ownArkLife);
+    const arkLifeWordsShell = useArkLifeWords();
     const [reveal, setReveal] = useState<CaptureReveal | null>(null);
     /** The reveal first (iOS `CaptureRevealFlowView`), then the card's reward cards. */
     const [revealStage, setRevealStage] = useState<"flow" | "rewards" | null>(null);
@@ -331,7 +338,7 @@ export default function CaptureDetailClient({
     const isSignedIn = Boolean(viewer.userId);
     const canInteract = isSignedIn && !viewer.isOwner;
     // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
-    const tradesOn = useAppFeatureFlag("trades");
+    const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
     const canOffer = tradesOn && canInteract && !capture.hasUncertaintyFallback;
 
 
@@ -615,7 +622,7 @@ export default function CaptureDetailClient({
                             <p className="mt-1 text-sm italic text-white/55 sm:text-base">{capture.scientificName}</p>
                         ) : null}
                         {/* Alive in the Ark or not (3.4 D3), on the owner's own card only (S1 answers nobody else's). */}
-                        {viewer.isOwner ? <div className="mt-2 flex min-w-0"><ArkLifeTag captureId={capture.id} /></div> : null}
+                        {viewer.isOwner ? <div className="mt-2 flex min-w-0"><ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} /></div> : null}
                         {descriptor ? (
                             <p className="mt-2 max-w-2xl text-[15px] font-medium leading-6 text-white/[0.62]">{descriptor}</p>
                         ) : null}
@@ -666,6 +673,8 @@ export default function CaptureDetailClient({
                                     onTalk={() => talk()}
                                     // The reader's own capture: the band says what it did (captures + thrive); anyone else's, the species' only.
                                     captureId={viewer.isOwner ? capture.id : null}
+                                    // R5: the alive tag says not-aboard / gone and its sheet holds the way back.
+                                    lifeKnown={viewer.isOwner && arkLifeKnown}
                                 />
                             </div>
                         ) : null}
@@ -703,7 +712,8 @@ export default function CaptureDetailClient({
                             />
                             {nativeRange ? <div className="-mx-5">{nativeRange}</div> : null}
                         </div>
-                        {capture.isDiscoverable ? <CaptureGiftsPanel captureId={capture.id} canSend={canInteract} /> : null}
+                        {/* 3.4 R9: gifts hidden. */}
+                        {capture.isDiscoverable && !entryHidden("gifts") ? <CaptureGiftsPanel captureId={capture.id} canSend={canInteract} /> : null}
                     </div>
 
                     {viewer.isOwner ? (
@@ -744,9 +754,11 @@ export default function CaptureDetailClient({
                         hidden={tab !== "battle"}
                         className={tab === "battle" ? "mt-5 px-5 pb-5" : "hidden"}
                     >
-                        {viewer.isOwner ? (
+                        {viewer.isOwner && !arkLifeKnown ? (
                             // 3.2 Debates: the hearts band where the battle tools were, under
-                            // the tab bar: hearts, healing, the roster opt-in, its debates.
+                            // the tab bar: hearts, healing, the roster opt-in, its debates. Round 3 R5: once S1
+                            // answers for this card, the alive tag (hearts beside it) and its sheet are the one
+                            // status and the one revive path; no debate/roster words, no "Restore a heart" row.
                             <div className="mb-5">
                                 <HeartsBand
                                     captureId={capture.id}
@@ -800,6 +812,9 @@ export default function CaptureDetailClient({
             {reveal && revealStage === "flow" ? (
                 // iOS CaptureRevealFlowView: identity, the discovery, then the animal.
                 <CaptureRevealFlow
+                    captureId={viewer.isOwner ? capture.id : null}
+                    lifeWords={arkLifeWordsShell}
+                    locale={locale ?? "en"}
                     photoSrc={capture.imageSrc}
                     slug={resolvedSpeciesSlug}
                     animalName={capture.animalName}

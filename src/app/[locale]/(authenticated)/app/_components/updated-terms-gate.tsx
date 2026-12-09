@@ -5,6 +5,7 @@ import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import {
     parseTermsStatus,
+    rememberServerAgreement,
     rememberTermsAccepted,
     termsGateBlocks,
     type TermsStatus,
@@ -42,7 +43,10 @@ export default function UpdatedTermsGate({preview = null}: {preview?: TermsStatu
             setUserId(id);
             const {data, error} = await supabase.rpc("terms_status_v1");
             if (cancelled || error) return;
-            setStatus(parseTermsStatus(data));
+            const read = parseTermsStatus(data);
+            // Agreed already (at sign-up or in an app): the first capture's Community Terms gate is skipped (R14).
+            rememberServerAgreement(browserStorage(), id, read);
+            setStatus(read);
         })().catch(() => {
             // Offline or the RPC is not there yet: let the person in, ask on the next load.
         });

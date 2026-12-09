@@ -5,7 +5,7 @@ import Link from "@/app/[locale]/_components/link";
 import {AppPage, AppPageHeader, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AppRequestError} from "@/lib/user-facing-error";
-import {creditBalanceLine, type CreditsWords} from "@/lib/credits-words";
+import {creditBalanceLine, proBenefitLines, proPlanDetail, type CreditsWords} from "@/lib/credits-words";
 import {useAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {startWebCheckout} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {useWebStoreAvailability} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
@@ -190,7 +190,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                         </div>
                         <p className="mt-2 text-sm text-white/55">{subscribedLine}</p>
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                            {webStoreProBenefits(selected).map((benefit) => (
+                            {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
                                 <li key={benefit.title} className="border-l border-white/10 pl-3">
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}
@@ -222,7 +222,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                             <span className="bg-primary-400 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.14em] text-black">{words.recommended}</span>
                         </div>
                         <h2 className="mt-2 font-display text-3xl font-bold text-white">{WEB_STORE_PRODUCTS.pro_upgrade.label}</h2>
-                        <p className="mt-2 text-sm leading-6 text-white/55">{pro.detail}</p>
+                        <p className="mt-2 text-sm leading-6 text-white/55">{proPlanDetail(selected, words, pro.detail)}</p>
                         {plansOnSale.length > 1 ? (
                             <div role="radiogroup" aria-label={words.choosePlan} className="mt-5 grid gap-3 sm:grid-cols-2">
                                 {plansOnSale.map((code) => {
@@ -253,7 +253,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                             <p className="mt-3 text-sm font-bold text-white/80">{priceOf(selected)}{trial ? ` · ${trial}` : ""}</p>
                         )}
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                            {webStoreProBenefits(selected).map((benefit) => (
+                            {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
                                 <li key={benefit.title} className="border-l border-white/10 pl-3">
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}

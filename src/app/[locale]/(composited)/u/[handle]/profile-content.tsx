@@ -55,6 +55,8 @@ import {GUIDE_BAND, GuideBandHeader} from "@/components/wildlife-guides/guide-ui
 import type {GuideBought} from "@/lib/virtual-wildlife-guides";
 import type {VirtualGuideProfile} from "@/data/virtual-wildlife-guides";
 import StoreLink from "@/components/store/store-link";
+import ProfileAppRows from "@/app/[locale]/(composited)/u/[handle]/profile-app-rows";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {ProfileDiaryTab} from "@/app/[locale]/(composited)/u/[handle]/profile-diary";
 import {PROBLEM_DIARY_WORDS_EN, type ProblemDiaryWords} from "@/lib/problem-diary";
 import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/ark-views";
@@ -62,6 +64,8 @@ import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import ArkLifeTag from "@/components/ark/ark-life-tag";
+import StatInfo from "@/components/ui/stat-info";
+import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts} from "@/lib/profile-stats-info";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 export type ProfileTab = "history" | "stats" | "diary" | "shop" | "locations";
@@ -251,6 +255,8 @@ type ProfileContentProps = {
     ark?: {stats: ArkStats | null; score: ArkScoreRead | null; weekChange: number | null; stepsTotal: number | null; powersEarned: number | null} | null;
     /** Problems worked through (your own Diary's count), for the Stats tab's Diary row. */
     problemsWorkedThrough?: number | null;
+    /** R13: your own cards' animals in the Ark (S1's pager, `data/profile-ark-lives.ts`); null when unread: no Ark block. */
+    arkLives?: ProfileArkLifeCounts | null;
     /**
      * The remote switches the Shop tab reads (iOS ShopStorefrontView): packs
      * while `card_packs` is on, earning by selling while `creator_earnings`
@@ -547,6 +553,7 @@ export default function ProfileContent({
     displayCurrency = "USD",
     ark = null,
     problemsWorkedThrough = null,
+    arkLives = null,
     shopFeatures = {cardPacks: false, guideSales: false, creatorEarnings: false}
 }: ProfileContentProps) {
     // Shop and Locations open from the app's drawer on your own profile
@@ -615,7 +622,8 @@ export default function ProfileContent({
     // when they have asked the public; the Shop when they list something;
     // Locations when you may see them and they have places.
     // Their public debates (the Diary has no public summaries, owner 2026-11-09).
-    const memberHasPublicDebates = (publicDebates?.debates.length ?? 0) > 0;
+    // 3.4 R9: the Diary tab (and Debates) hidden, so never a tab for someone's public debates.
+    const memberHasPublicDebates = !entryHidden("diary") && (publicDebates?.debates.length ?? 0) > 0;
     // Packs paused (card_packs off): the Shop is its guides.
     const shownPacks = shopFeatures.cardPacks ? listedPacks : [];
     const showsEarning = shopFeatures.creatorEarnings && (shopFeatures.cardPacks || shopFeatures.guideSales);
@@ -626,11 +634,13 @@ export default function ProfileContent({
             if (viewer.isOwner) {
                 // Your own profile: Cards · Stats · Diary, as iOS. Shop and Locations
                 // open from Settings and activity (`?tab=shop` / `?tab=locations`).
-                return drawerTab ? ["history", "stats", "diary", drawerTab] : ["history", "stats", "diary"];
+                // 3.4 R9: no Diary tab (`?tab=shop` / `?tab=locations` deep links still open theirs).
+                const own: ProfileTab[] = entryHidden("diary") ? ["history", "stats"] : ["history", "stats", "diary"];
+                return drawerTab ? [...own, drawerTab] : own;
             }
             const shown: ProfileTab[] = ["history", "stats"];
             if (memberHasPublicDebates) shown.push("diary");
-            if (memberHasShop) shown.push("shop");
+            if (memberHasShop && !entryHidden("shop")) shown.push("shop");
             if (profile.canViewLocations && memberHasPlaces) shown.push("locations");
             return shown;
         },
@@ -734,9 +744,17 @@ export default function ProfileContent({
         isSelf: viewer.isOwner,
         hasPublicDiary: memberHasPublicDebates,
         hasFollows: Boolean(followCounts),
-        hasWeek: true
+        hasWeek: true,
+        lives: viewer.isOwner && profileArkLivesShown(arkLives),
+        diary: !entryHidden("diary")
     });
-    const openDiary = () => setActiveTab("diary");
+    // R13: an ⓘ on every block title, its lines from the code that makes the number (`lib/profile-stats-info.ts`).
+    const infoWords = profileStatsInfoWords(arkWords.profileInfo);
+    const info = (lines: string[]) => <StatInfo lines={lines} label={infoWords.infoLabel} />;
+    const ownLives = viewer.isOwner && profileArkLivesShown(arkLives) ? arkLives : null;
+    const rarest = profile.insights.find((insight) => insight.title === "Rarest animal")?.capture ?? null;
+    // 3.4 R9: with the Diary tab hidden, nothing opens it.
+    const openDiary = entryHidden("diary") ? undefined : () => setActiveTab("diary");
     /** One section of the Stats tab, in the contract's order. */
     const statsSection = (section: ArkProfileSection): React.ReactNode => {
         switch (section) {
@@ -750,10 +768,11 @@ export default function ProfileContent({
                         locale={locale}
                         isSelf={viewer.isOwner}
                         animalsHref={`/u/${encodeURIComponent(profile.username)}/ark`}
+                        info={info([infoWords.score])}
                     />
                 ) : null;
             case "bars":
-                return arkStats ? <ArkBarsPanel key={section} stats={arkStats} words={arkWords} money={(usd) => formatDisplayMoney(usd, displayCurrency, locale)} locale={locale} /> : null;
+                return arkStats ? <ArkBarsPanel key={section} stats={arkStats} words={arkWords} money={(usd) => formatDisplayMoney(usd, displayCurrency, locale)} locale={locale} info={info([infoWords.life])} /> : null;
             case "stepsPowers":
                 return (
                     <ArkStepsPowersTiles
@@ -763,6 +782,7 @@ export default function ProfileContent({
                         words={arkWords}
                         locale={locale}
                         onOpenDiary={viewer.isOwner || memberHasPublicDebates ? openDiary : undefined}
+                        info={info([infoWords.steps])}
                     />
                 );
             case "qualities":
@@ -774,19 +794,65 @@ export default function ProfileContent({
                         isOwner={viewer.isOwner}
                         usernameHandle={`@${profile.username}`}
                         words={words}
+                        info={info([infoWords.qualities])}
                     />
                 );
-            case "crew":
+            case "collection":
+                // R13: collecting first. Animals caught and species (`user_profile_stats_v1`), alive in the Ark now (your
+                // own, S1), the rarest public card (`profile_insight_capture_ids_v1`).
                 return (
-                    <div key={section} className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] px-[18px] py-3.5" data-testid="profile-crew">
-                        <span className="text-[13px] font-semibold text-white">{arkWords.crew}</span>
-                        <span className="text-[13px] font-semibold text-white/60">
-                            {arkWords.crewLine
-                                .replace("{animals}", formatAppInteger(profile.captureCount, locale))
-                                .replace("{species}", formatAppInteger(profile.speciesCount, locale))}
-                        </span>
-                    </div>
+                    <section key={section} className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-collection">
+                        <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
+                            {arkWords.collecting}
+                            {info(profileCollectingInfo(infoWords, Boolean(ownLives)))}
+                        </p>
+                        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                            <div>
+                                <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.caught}</dt>
+                                <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white" data-testid="profile-collection-caught">{formatAppInteger(profile.captureCount, locale)}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.species}</dt>
+                                <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white">{formatAppInteger(profile.speciesCount, locale)}</dd>
+                            </div>
+                            {ownLives ? (
+                                <div>
+                                    <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.aliveNow}</dt>
+                                    <dd className="mt-1 text-[26px] font-extrabold leading-none tabular-nums" style={{color: THEME.neon}} data-testid="profile-collection-alive">{formatAppInteger(ownLives.alive, locale)}</dd>
+                                </div>
+                            ) : null}
+                            {rarest ? (
+                                <div className="min-w-0">
+                                    <dt className="text-[11px] font-medium uppercase text-white/40">{infoWords.rarest}</dt>
+                                    <dd className="mt-1.5 truncate text-[15px] font-bold leading-5 text-white" data-testid="profile-collection-rarest">{rarest.animalName}</dd>
+                                </div>
+                            ) : null}
+                        </dl>
+                    </section>
                 );
+            case "arkLives":
+                // R13: the Ark's side of your cards (S1): alive · recovering · gone · revived. Young raised: no read has it.
+                return ownLives ? (
+                    <section key={section} className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-lives">
+                        <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
+                            {infoWords.arkTitle}
+                            {info([infoWords.ark])}
+                        </p>
+                        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+                            {[
+                                {key: "alive", title: infoWords.alive, value: ownLives.alive, tint: THEME.neon},
+                                {key: "recovering", title: infoWords.recovering, value: ownLives.recovering, tint: "rgba(255,255,255,0.85)"},
+                                {key: "gone", title: infoWords.gone, value: ownLives.gone, tint: "rgba(255,255,255,0.85)"},
+                                {key: "revived", title: infoWords.revived, value: ownLives.revived, tint: "rgba(255,255,255,0.85)"}
+                            ].filter((item) => item.key !== "recovering" || item.value > 0).map(({key, title, value, tint}) => (
+                                <div key={key}>
+                                    <dt className="text-[11px] font-medium uppercase text-white/40">{title}</dt>
+                                    <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums" style={{color: tint}} data-testid={`profile-ark-lives-${key}`}>{formatAppInteger(value, locale)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                ) : null;
             case "problems": {
                 const count = viewer.isOwner ? problemsWorkedThrough : publicDebates?.debates.length ?? null;
                 return (
@@ -794,13 +860,14 @@ export default function ProfileContent({
                         key={section}
                         type="button"
                         onClick={openDiary}
-                        className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] px-[18px] py-3.5 text-left transition hover:bg-white/[0.03]"
+                        disabled={!openDiary}
+                        className="flex items-baseline justify-between gap-3 border-b border-white/[0.06] px-[18px] py-3.5 text-left transition enabled:hover:bg-white/[0.03]"
                         data-testid="profile-problems"
                     >
                         <span className="text-[13px] font-semibold text-white">{viewer.isOwner ? arkWords.problemsWorkedThrough : arkWords.publicDebates}</span>
                         <span className="flex items-baseline gap-1.5 text-[13px] font-bold text-white/70">
                             {count !== null ? formatAppInteger(count, locale) : null}
-                            <span aria-hidden="true" style={{color: THEME.neon}}>↗</span>
+                            {openDiary ? <span aria-hidden="true" style={{color: THEME.neon}}>↗</span> : null}
                         </span>
                     </button>
                 );
@@ -812,16 +879,15 @@ export default function ProfileContent({
             case "weekly":
                 return (
                     <div key={section}>
-                        {social?.week ? <ProfileWeeklyStatsCard week={social.week} arkWords={arkScore !== null ? arkWords : null} words={words} /> : null}
+                        {social?.week ? <ProfileWeeklyStatsCard week={social.week} arkWords={arkScore !== null ? arkWords : null} words={words} info={info([infoWords.week])} /> : null}
                         {!viewer.isOwner && viewer.isLoggedIn ? <HeadToHeadPrompt onOpen={() => setShowHeadToHead(true)} words={words} /> : null}
                     </div>
                 );
             case "collecting":
                 return (
                     <div key={section} data-testid="profile-collecting">
-                        {arkScore !== null ? (
-                            <p className="px-[18px] pb-1 pt-4 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{arkWords.collecting}</p>
-                        ) : (
+                        {/* R13: "Collecting" heads the tab now (the collection section); this is its detail. */}
+                        {arkScore !== null ? null : (
                             // No Ark on this server: the collector card stays the headline (never the trade-unlock bar).
                             <CollectorScoreCard
                                 score={profile.collectorScore}
@@ -840,6 +906,7 @@ export default function ProfileContent({
                             domestic={profile.domesticCount}
                             farm={profile.farmCount}
                             words={words}
+                            info={info([infoWords.settings])}
                         />
                         {viewer.isOwner ? (
                             <Link
@@ -858,12 +925,13 @@ export default function ProfileContent({
             case "bodyStats":
                 return (
                     <div key={section}>
-                        <AverageTraitsCard stats={profile.averageTraits} words={words} />
+                        <AverageTraitsCard stats={profile.averageTraits} words={words} info={info([infoWords.traits])} />
                         <ProfileInsightsSection
                             insights={insights}
                             isWildScope={isWildInsightScope}
                             onToggleWildScope={setIsWildInsightScope}
                             words={words}
+                            info={info([infoWords.insights])}
                         />
                     </div>
                 );
@@ -980,6 +1048,9 @@ export default function ProfileContent({
                     </div>
                 </div>
             </header>
+
+            {/* 3.4 round 3, R8: what lived only in the side menu (Messages, Notifications, the Ark, Missions). */}
+            {surface === "app" && viewer.isOwner ? <ProfileAppRows localePrefix={localePrefix} words={companionWords?.ark.appNav} /> : null}
 
             <div key={activeChromePreset} className={`mt-5 motion-safe:animate-[profileChromeFade_220ms_ease-out] ${inset}`}>
             {activeChromePreset === "spirit" ? (

@@ -31,6 +31,7 @@ import {pickCompanionToOpen, rememberCompanion, rememberedCompanion, type Compan
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {referAnimal} from "@/components/debates/use-debates";
 import {CompanionRow} from "./companion-row";
+import AnimalSwitcher from "./animal-switcher";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
 
@@ -50,9 +51,9 @@ function useFillToFoot(ref: React.RefObject<HTMLDivElement | null>): string | un
         if (!element) return;
         const measure = () => {
             const top = Math.max(0, Math.round(element.getBoundingClientRect().top + window.scrollY));
-            // No bars under the chat (the owner, 2026-11-06): it runs to the foot everywhere.
-            const reserve = 0;
-            setHeight(`calc(100dvh - ${top}px - ${reserve}px)`);
+            // It ends where the phone's floating tab bar starts (3.4 round 3, R15: the bar shows on arrival); with the
+            // keyboard up, or on a desktop, the bar is gone and the variable 0, so it runs to the foot.
+            setHeight(`calc(100dvh - ${top}px - var(--app-tabbar-h, 0px))`);
         };
         measure();
         window.addEventListener("resize", measure);
@@ -78,13 +79,9 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     locale: string;
 }) {
     const pathname = usePathname() ?? "/app/companions";
-    const {setBottomNavHidden, toggleMenu, profileName} = useAppShellChrome();
-    // The phone's tab bar goes away while the chat fills the tab; the drawer carries the other tabs.
-    // Before the first paint, so the shell's row is never drawn above the chat for a frame.
-    useIsomorphicLayoutEffect(() => {
-        setBottomNavHidden(true);
-        return () => setBottomNavHidden(false);
-    }, [setBottomNavHidden]);
+    // The phone's tab bar shows under the chat on arrival (contract notes, round 2) and goes while the composer has
+    // the keyboard (the shell sees the focus).
+    const {profileName} = useAppShellChrome();
     const rows = useMemo(() => entries.map((entry) => entry.row), [entries]);
     const [switchedTo, setSwitchedTo] = useState<string | null>(null);
     // A switch made in the chat itself ("Ask another animal", a referral card, "Try X's way",
@@ -130,8 +127,18 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     const othersUnread = current ? rows.filter((row) => row.speciesProfileId !== current.speciesProfileId && row.unreadCount > 0).length : 0;
     const captureId = current ? chatCaptureIdFor(cards, current.speciesProfileId, current.captureId) : null;
     const avatarUrl = current?.slug ? getSpeciesImageRoute(current.slug) : null;
-    // The shell's side menu (the owner, 2026-11-06): on a phone the slide-over; on a wide screen the sidebar is always there.
-    const openSwitcher = useCallback(() => toggleMenu(), [toggleMenu]);
+    // Their animals, with their alive tags (3.4 round 3, R8): on a phone the header's button opens the switcher; on a
+    // wide screen the sidebar lists them.
+    const [switcherOpen, setSwitcherOpen] = useState(false);
+    const openSwitcher = useCallback(() => setSwitcherOpen(true), []);
+    const closeSwitcher = useCallback(() => setSwitcherOpen(false), []);
+    const pickFromSwitcher = useCallback((speciesProfileId: string) => {
+        setSwitcherOpen(false);
+        const row = rows.find((candidate) => candidate.speciesProfileId === speciesProfileId);
+        if (row) rememberCompanion(row.speciesProfileId, Date.now(), {captureId: row.captureId, animal: row.animal, displayName: row.displayName, slug: row.slug});
+        startTransition(() => setSwitchedTo(speciesProfileId));
+    }, [rows]);
+    const lifeCaptureIdFor = useCallback((entry: CompanionsChatEntry) => chatCaptureIdFor(cards, entry.row.speciesProfileId, entry.row.captureId), [cards]);
     // Another of their animals, in this tab, on the problem it was sent (the inline-chat rule:
     // nothing in a conversation opens a window). False when it is not one of theirs here.
     const openAnimalInPlace = useCallback((target: {speciesProfileId: string | null; captureId: string | null}, referralId: string | null) => {
@@ -203,7 +210,8 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                 companionSpeciesProfileId: currentId
             },
             switcher: {
-                label: words.list.switcher,
+                // In every language (R8): the header's button opens the switcher of their animals.
+                label: words.ark.appNav.yourAnimals,
                 othersUnread,
                 onOpen: openSwitcher,
                 // The person's name, for the fixed greeting under the animal's face (the owner, 2026-11-06).
@@ -221,7 +229,7 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                 }
             }
         }
-        : null), [currentId, subject, openSwitcher, talk, avatarUrl, words.list.switcher, words.list.captureAnAnimal, words.list.takePhoto, words.list.uploadFromRoll, othersUnread, coarsePointer, onCaptureFile, profileName, rows.length, askAnotherAnimal, openAnimalInPlace]);
+        : null), [currentId, subject, openSwitcher, talk, avatarUrl, words.ark.appNav.yourAnimals, words.list.captureAnAnimal, words.list.takePhoto, words.list.uploadFromRoll, othersUnread, coarsePointer, onCaptureFile, profileName, rows.length, askAnotherAnimal, openAnimalInPlace]);
 
     const arkSubject = useMemo(() => ({slug: currentSlug, name: currentAnimal, speciesProfileId: currentId}), [currentSlug, currentAnimal, currentId]);
     if (!current || !page) return null;
@@ -254,11 +262,22 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                         <p className="px-5 pb-2 pt-5 font-display text-[20px] font-bold leading-6 text-white">{words.list.switcher}</p>
                         <div className="px-2 pb-3">
                             {entries.filter(({row}) => row.speciesProfileId !== current.speciesProfileId).map(({row, line, time}) => (
-                                <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={words} href={null} onSelect={() => void pickAnother(row, current.speciesProfileId)} compact />
+                                <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={words} href={null} onSelect={() => void pickAnother(row, current.speciesProfileId)} lifeCaptureId={chatCaptureIdFor(cards, row.speciesProfileId, row.captureId)} compact />
                             ))}
                         </div>
                     </div>
                 </div>
+            ) : null}
+            {switcherOpen ? (
+                <AnimalSwitcher
+                    entries={entries}
+                    currentId={current.speciesProfileId}
+                    lifeCaptureIdFor={lifeCaptureIdFor}
+                    words={words}
+                    locale={locale}
+                    onPick={pickFromSwitcher}
+                    onClose={closeSwitcher}
+                />
             ) : null}
         </div>
     );

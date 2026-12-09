@@ -8,6 +8,9 @@
  * slide-over the hamburger opens. It leads with the places, then their
  * animals, and ends with the account row, as iOS has it.
  *
+ * 3.4 round 3 (R8, 2026-12-09): the phone has no hamburger or slide-over any more (the tab bar and Profile carry the
+ * places); this menu is the desktop's sidebar only, its animals with their alive tags.
+ *
  * 3.4 Companions (D1, 2026-12-08): the places lead in the apps' tab order,
  * Discover · Talk · Capture · Collection · Profile, Capture the big one in
  * the middle (as the apps' centre button); Messages and Missions follow as
@@ -125,7 +128,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
                 {entries.length > 0 ? <p className="px-4 pb-1 pt-4 text-[15px] text-white/60">{companionWords.list.recents ?? "Recents"}</p> : null}
                 {recents.map(({row, line, time}) => (
-                    <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} compact />
+                    <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
                 ))}
                 {hasMore ? (
                     <button type="button" onClick={() => setShowAll(true)} className="flex h-11 w-full items-center gap-1.5 px-4 text-[15px] font-medium text-white/60 transition-colors hover:text-white" data-testid="side-menu-view-all">
@@ -165,7 +168,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                             </Link>
                         )) : null}
                         {found.map(({row, line, time}) => (
-                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} compact />
+                            <CompanionRow key={row.speciesProfileId} row={row} line={line} time={time} locale={locale} words={companionWords} href={null} onSelect={() => pick(row.speciesProfileId)} lifeCaptureId={row.captureId} compact />
                         ))}
                         {needle && found.length === 0 && !places.some((place) => place.label.toLowerCase().includes(needle)) ? (
                             <p className="px-4 pt-4 text-[15px] text-white/60">{companionWords.list.nothingMatches ?? "Nothing matches"}</p>

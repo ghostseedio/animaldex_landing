@@ -254,9 +254,9 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
 
     const en = JSON.parse(readRepo("src/data/locales/en.json"));
     const id = JSON.parse(readRepo("src/data/locales/id.json"));
-    // The owner's positioning (2026-11-12, SEO lane S3): catch real animals, AI companions, a 3D world.
-    assert.equal(en.meta.fullTitle, "AnimalDex: Catch Real Animals as AI Companions in a 3D World");
-    assert.match(id.meta.fullTitle, /Teman AI di Dunia 3D$/);
+    // Say what the app does, first (R7, owner 2026-12-09): the title is the line, then the brand.
+    assert.equal(en.meta.fullTitle, "Photograph Any Animal. It Lives On and Tells You Its Story | AnimalDex");
+    assert.match(id.meta.fullTitle, /^Foto Hewan Apa Saja\..*\| AnimalDex$/);
     assert.ok(en.meta.description.length <= 160 && id.meta.description.length <= 160, "the default descriptions fit a result");
     assert.equal(en.home.heroIdeaLead, "Take any idea to an animal.");
     // Hero A, the test's control, keeps its words.
@@ -268,16 +268,20 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     assert.doesNotMatch(en.home.heroSubhead, /\bPower\b/);
     assert.doesNotMatch(id.home.heroSubhead, /Kekuatan/);
     for (const copy of [en.meta.description, id.meta.description, en.home.intro, id.home.intro]) assert.ok(copy.length < 155, `${copy.length}: ${copy}`);
-    // The brand's slogan leads the default description (owner, 2026-11-14), in both languages.
-    assert.match(en.meta.description, /^AnimalDex: every animal has a lesson\./);
-    assert.match(id.meta.description, /^AnimalDex: setiap hewan punya pelajaran\./);
+    // The line leads the default description (R7, 2026-12-09) and the brand's slogan closes it (owner, 2026-11-14),
+    // in both languages.
+    assert.match(en.meta.description, /^Photograph any animal\./);
+    assert.match(id.meta.description, /^Foto hewan apa saja\./);
+    assert.match(en.meta.description, /Every animal has a lesson\.$/);
+    assert.match(id.meta.description, /Setiap hewan punya pelajaran\.$/);
     assert.match(en.meta.description, /the Ark/);
     assert.equal(en.landing.hero.slogan, "Every animal has a lesson.");
-    // (2026-11-16, the owner's words: the hero is "Catch real animals. / Monitor them in 3D."; the slogan is the
-    // footer's, the title's and the description's.)
+    // (R7, the owner's line 2026-12-09: the hero is "Photograph any animal. / It lives on and tells you its story.";
+    // the slogan is the footer's and the description's.)
     assert.equal(en.nav.description, en.landing.hero.slogan, "the footer says the slogan");
-    assert.equal(en.landing.hero.taglineLead, "Catch real animals.");
-    assert.equal(en.landing.hero.taglineRest, "Monitor them in 3D.");
+    assert.equal(en.landing.hero.taglineLead, "Photograph any animal.");
+    assert.equal(en.landing.hero.taglineRest, "It lives on and tells you its story.");
+    assert.equal(id.landing.hero.taglineLead, "Foto hewan apa saja.");
     assert.equal(en.landing.hero.taglineMiddle, undefined);
     assert.match(en.home.intro, /one small step/);
     // The audience band, cut to four (CC 3).

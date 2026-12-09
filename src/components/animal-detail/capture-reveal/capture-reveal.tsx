@@ -8,6 +8,9 @@ import {captureRevealHeader, captureRevealTimeline, type CaptureRevealPhase} fro
 import {MAX_STARS} from "@/lib/capture-star-rating";
 import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {ARK_LIFE_WORDS_EN, type ArkLifeWords} from "@/lib/ark-capture-lives";
+import {fillArkWords} from "@/lib/ark-words";
 
 /**
  * What a newly identified capture opens with: the reveal (iOS
@@ -170,7 +173,10 @@ export function CaptureRevealFlow({
     onTalk,
     onSeeCard,
     onShare,
-    words = CAPTURE_WORDS_EN.reveal
+    words = CAPTURE_WORDS_EN.reveal,
+    captureId = null,
+    lifeWords = ARK_LIFE_WORDS_EN,
+    locale = "en"
 }: {
     photoSrc: string;
     slug: string;
@@ -192,11 +198,27 @@ export function CaptureRevealFlow({
     onSeeCard: () => void;
     onShare?: (() => void) | null;
     words?: RevealWords;
+    /** 3.4 round 3 R2: the owner's new card; once its animal is aboard, the last screen says it is alive in the Ark. */
+    captureId?: string | null;
+    lifeWords?: ArkLifeWords;
+    locale?: string;
 }) {
     const [reduceMotion, setReduceMotion] = useState(false);
     const [phase, setPhase] = useState<CaptureRevealPhase>("identify");
     const finishedRef = useRef(false);
     const discovery = isNewSpecies && !isUncertain && dexNumber != null;
+    // R2: is its animal aboard yet? The arrival takes a moment: asked again a few times while the last screen is up.
+    const life = useArkCaptureLife(captureId);
+    const aboard = life?.status === "alive" || life?.status === "recovering";
+    useEffect(() => {
+        if (!captureId || phase !== "companion" || aboard) return undefined;
+        const timers = [5_000, 12_000, 25_000].map((delay) => window.setTimeout(() => {
+            const store = arkLivesStore();
+            store?.forget(captureId);
+            store?.request(captureId);
+        }, delay));
+        return () => timers.forEach((timer) => window.clearTimeout(timer));
+    }, [captureId, phase, aboard]);
 
     useEffect(() => {
         try {
@@ -265,14 +287,25 @@ export function CaptureRevealFlow({
                         <span className="grid h-[132px] w-[132px] place-items-center overflow-hidden rounded-full bg-white/[0.06] ring-[1.5px] ring-primary-400/45 shadow-[0_0_18px_rgba(167,244,50,.22)]">
                             <SpeciesArt slug={slug} size={104} />
                         </span>
+                        {aboard && life ? (
+                            // R2: "{Name} is now alive in the Ark", its tag, and the Power as ONE line under it.
+                            <div className="flex flex-col items-center gap-2" data-testid="reveal-alive">
+                                <h2 className="font-display text-[28px] font-black leading-tight text-white">{fillArkWords(lifeWords.revealAlive, {name: animalName})}</h2>
+                                <ArkLifeTagView life={life} words={lifeWords} locale={locale} interactive={false} />
+                                <p className="mt-1 max-w-full truncate text-[15px] leading-6" style={{color: NEON}} data-testid="reveal-power-line">
+                                    <span className="font-black">{companion.powerName}</span>{companion.lesson ? <span className="italic text-white/70"> · “{companion.lesson}”</span> : null}
+                                </p>
+                                {stars != null ? <span className="mt-1.5"><RevealStars stars={stars} words={words} reduceMotion={reduceMotion} /></span> : null}
+                            </div>
+                        ) : (
                         <div className="flex flex-col items-center gap-2">
                             <p className="text-sm font-semibold text-white/60">{animalName}</p>
                             <p className="mt-1 text-[10px] font-black uppercase tracking-[0.16em]" style={{color: NEON}}>{words.itsPower}</p>
                             <p className="font-display text-[30px] font-black leading-tight text-white">{companion.powerName}</p>
                             {companion.lesson ? <p className="mt-1 text-base italic leading-6" style={{color: NEON}}>“{companion.lesson}”</p> : null}
                             {stars != null ? <span className="mt-1.5"><RevealStars stars={stars} words={words} reduceMotion={reduceMotion} /></span> : null}
-                            {!powerEarned ? <p className="mt-0.5 text-[15px] leading-6 text-white/60">{words.yoursWhen}</p> : null}
                         </div>
+                        )}
                     </div>
                     {isNewSpecies && binders.length ? (
                         <div className="-mx-[18px] w-[calc(100%+36px)]">
@@ -296,6 +329,7 @@ export function CaptureRevealFlow({
                             style={{backgroundColor: NEON}}
                             data-testid="reveal-talk"
                         >
+                            <svg viewBox="0 0 24 24" className="mr-2 h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
                             {words.talkToIt}
                         </button>
                         <div className="flex gap-2.5">

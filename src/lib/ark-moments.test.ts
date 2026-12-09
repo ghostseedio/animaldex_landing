@@ -6,6 +6,7 @@ import {
     arkMomentAgo,
     arkMomentCaption,
     arkMomentHref,
+    arkMomentPowerLine,
     arkMomentRowsFromRpc,
     arkMomentWords,
     parseArkMoment,
@@ -51,6 +52,16 @@ const pub = {
     focus_animal_id: "5b0f2a9e-0f6e-4c1a-9a43-3a2d4f1b7c12",
     facts: {},
     credit: {display_name: "Lena", handle: "lena"}
+};
+
+/** S8 (3.4 round 3), real production values (2026-12-09): an African Grey Parrot's young, its Power, and a clip. */
+const s8 = {
+    ...own,
+    video_url: "https://example.supabase.co/storage/v1/object/public/ark-moments/clip.mp4",
+    poster_url: "https://example.supabase.co/storage/v1/object/public/ark-moments/clip.jpg",
+    video_seconds: 12.5,
+    power_name: "Mimic Intelligence",
+    power_line: "Echo with mind."
 };
 
 const caption = (row: Record<string, unknown>, locale = "en") => arkMomentCaption(parseArkMoment(row) as ArkMoment, ARK_MOMENT_ENGLISH, locale);
@@ -186,9 +197,49 @@ test("words: every locale file has every key, the same placeholders, and nothing
             const text: unknown = raw[key];
             assert.equal(typeof text, "string", `${name}: ${key}`);
             assert.equal(holes(text as string), holes(ARK_MOMENT_ENGLISH[key]), `${name}: ${key} placeholders`);
-            if (name !== "en" && key !== "label") assert.notEqual(text, ARK_MOMENT_ENGLISH[key], `${name}: ${key} untranslated`);
+            // The colon form of the Power line ("{power}: {line}") and a borrowed word may rightly read as in English.
+            if (name !== "en" && key !== "label" && key !== "powerLine" && key !== "powerLabel") assert.notEqual(text, ARK_MOMENT_ENGLISH[key], `${name}: ${key} untranslated`);
         }
     }
     for (const text of Object.values(ARK_MOMENT_ENGLISH)) assert.doesNotMatch(text, /\b(he|she|his|her|mother|father)\b/i);
     assert.equal(arkMomentWords(id).notNow !== "Not now", true);
+});
+
+test("S8: the clip and the Power are read when the server sends them", () => {
+    const m = parseArkMoment(s8)!;
+    assert.deepEqual(m.video, {url: s8.video_url, posterUrl: s8.poster_url, seconds: 12.5});
+    assert.deepEqual(m.power, {name: "Mimic Intelligence", line: "Echo with mind."});
+    assert.equal(arkMomentPowerLine(m, ARK_MOMENT_ENGLISH), "Mimic Intelligence: Echo with mind.");
+    // numeric through a client that sends it as text
+    assert.equal(parseArkMoment({...s8, video_seconds: "8"})!.video!.seconds, 8);
+});
+
+test("S8: an old server's row (no S8 columns) has no clip and no Power chip, and is still a moment", () => {
+    const m = parseArkMoment(own)!;
+    assert.equal(m.video, null);
+    assert.equal(m.power, null);
+    assert.equal(arkMomentPowerLine(m, ARK_MOMENT_ENGLISH), null);
+    assert.deepEqual(parseArkMoments([own, pub]).map((x) => x.id), [own.moment_id, pub.moment_id]);
+});
+
+test("S8: null and malformed clip / Power fields hide them without dropping the moment", () => {
+    const nulls = parseArkMoment({...own, video_url: null, poster_url: null, video_seconds: null, power_name: null, power_line: null})!;
+    assert.equal(nulls.video, null);
+    assert.equal(nulls.power, null);
+    // Only an https clip plays; a poster that is not https is left out, the clip stays.
+    assert.equal(parseArkMoment({...s8, video_url: "http://example.com/clip.mp4"})!.video, null);
+    assert.equal(parseArkMoment({...s8, video_url: "javascript:alert(1)"})!.video, null);
+    assert.equal(parseArkMoment({...s8, poster_url: "ftp://x"})!.video!.posterUrl, null);
+    assert.equal(parseArkMoment({...s8, video_seconds: -3})!.video!.seconds, null);
+    // A Power without its line shows the name alone; a line without a name shows nothing.
+    const nameOnly = parseArkMoment({...s8, power_line: "  "})!;
+    assert.deepEqual(nameOnly.power, {name: "Mimic Intelligence", line: null});
+    assert.equal(arkMomentPowerLine(nameOnly, ARK_MOMENT_ENGLISH), "Mimic Intelligence");
+    assert.equal(parseArkMoment({...s8, power_name: "", power_line: "Echo with mind."})!.power, null);
+    assert.equal(parseArkMoment({...s8, power_name: 42})!.power, null);
+});
+
+test("S8: the Power line follows the reader's words (French spacing)", () => {
+    const m = parseArkMoment(s8)!;
+    assert.equal(arkMomentPowerLine(m, {...ARK_MOMENT_ENGLISH, powerLine: "{power} : {line}"}), "Mimic Intelligence : Echo with mind.");
 });

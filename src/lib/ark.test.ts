@@ -268,15 +268,22 @@ test("a reveal goes under the reply that set its step; the thread reads one reve
     assert.deepEqual(revisions.map((revision) => revision.id), [id1(12), REVISION]);
 });
 
-test("the profile's Stats tab is in the contract's order, and its Ark sections drop out on an old server", () => {
-    assert.deepEqual(arkProfileSections({ark: true, isSelf: true}), [
-        "arkScore", "bars", "stepsPowers", "qualities", "crew", "problems", "follows", "weekly", "collecting", "bodyStats"
+test("the profile's Stats tab: collecting, then the Ark, then Powers and steps, then the rest (R13); Ark sections drop out on an old server", () => {
+    assert.deepEqual(arkProfileSections({ark: true, isSelf: true, lives: true}), [
+        "collection", "arkLives", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "bars", "follows", "weekly", "bodyStats"
     ]);
-    assert.deepEqual(arkProfileSections({ark: true, isSelf: false, hasPublicDiary: false, hasFollows: true}), [
-        "arkScore", "bars", "stepsPowers", "qualities", "crew", "follows", "weekly", "collecting", "bodyStats"
+    // No Ark counts read (S1 missing): no Ark block, never a guessed one.
+    assert.deepEqual(arkProfileSections({ark: true, isSelf: true}), [
+        "collection", "arkScore", "stepsPowers", "qualities", "problems", "collecting", "bars", "follows", "weekly", "bodyStats"
+    ]);
+    // The Diary tab hidden (R9): no row that opens it.
+    assert.ok(!arkProfileSections({ark: true, isSelf: true, diary: false}).includes("problems"));
+    // Someone else's counts are never read: no Ark block on their profile.
+    assert.deepEqual(arkProfileSections({ark: true, isSelf: false, hasPublicDiary: false, hasFollows: true, lives: true}), [
+        "collection", "arkScore", "stepsPowers", "qualities", "collecting", "bars", "follows", "weekly", "bodyStats"
     ]);
     assert.deepEqual(arkProfileSections({ark: false, isSelf: false, hasPublicDiary: true, hasFollows: false}), [
-        "qualities", "crew", "problems", "weekly", "collecting", "bodyStats"
+        "collection", "qualities", "problems", "collecting", "weekly", "bodyStats"
     ]);
 });
 

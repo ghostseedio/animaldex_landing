@@ -52,7 +52,7 @@ export const WEB_STORE_PRODUCTS: Record<WebStoreProductCode, WebStoreProduct> = 
         credits: 0,
         label: "AnimalDex Pro",
         period: "month",
-        detail: "Unlimited captures, 100 messages a day with any animal, and 42 Credits every month.",
+        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, no zoo upkeep, and 100 messages a day with any animal.",
         fallbackPrice: "$14.99/month",
         fallbackAmount: 14.99,
         fallbackCurrency: "USD"
@@ -63,7 +63,7 @@ export const WEB_STORE_PRODUCTS: Record<WebStoreProductCode, WebStoreProduct> = 
         credits: 0,
         label: "AnimalDex Pro (yearly)",
         period: "year",
-        detail: "Unlimited captures and 100 messages a day with any animal, billed once a year.",
+        detail: "Unlimited captures, no zoo upkeep for your animals, and 100 messages a day with any animal, billed once a year.",
         fallbackPrice: "$79.99/year",
         fallbackAmount: 79.99,
         fallbackCurrency: "USD"
@@ -85,24 +85,30 @@ export function webPurchaseProductCode(code: WebStoreProductCode): "purchase_25"
     return code === "pro_annual" ? "pro_upgrade" : code;
 }
 
-export type WebStoreBenefit = {title: string; detail?: string};
+/** What Pro adds each month on the monthly plan: the server's `pro_monthly_credit_amount()` (42). */
+export const PRO_MONTHLY_CREDITS = 42;
+
+/** Which benefit a line is, so the page can say it in the reader's language (`appCredits.benefit*`). */
+export type WebStoreBenefitKey = "captures" | "credits" | "upkeep" | "messages" | "voice" | "videos";
+export type WebStoreBenefit = {key: WebStoreBenefitKey; title: string; detail?: string};
 
 /**
- * What Pro bought on the website includes. Every line is implemented for an
- * account whose Pro comes from Paddle: spoken replies (animal_chat_speech_limit,
- * Pro 30 a day) and story videos (hasVerifiedPro) are app features, so they
- * say so; the web chat has no voice. Field-guide unlocks are not listed, and
- * Instagram Import is not either: it is paused (Nov 2026), so no buyer could use it.
+ * What Pro bought on the website includes, in the order a payer cares about (3.4 round 3, R6): unlimited captures
+ * first, then what keeps their animals alive in the Ark (the monthly Credits, which pay for a revive, and no zoo
+ * upkeep), then talking, voice and story videos. Every line is implemented for an account whose Pro comes from
+ * Paddle: free upkeep is the server's (`voyage_upkeep_sweep_v1` and `ark_upkeep_restore_v1` skip a Pro owner), a
+ * heart costs 5 Credits (S2) whatever the plan, spoken replies (animal_chat_speech_limit, Pro 30 a day) and story
+ * videos (hasVerifiedPro) are app features, so they say so; the web chat has no voice. Field-guide unlocks are not
+ * listed, and Instagram Import is not either: it is paused (Nov 2026), so no buyer could use it.
  */
 export const WEB_STORE_PRO_BENEFITS: readonly WebStoreBenefit[] = [
-    {title: "Hear every animal’s voice", detail: "30 spoken replies a day, in the app."},
-    {title: "Story videos of your animals", detail: "Made from your own captures, in the app."},
-    {title: "Unlimited captures", detail: "Photo and video captures don’t use Credits."},
-    {title: "100 messages a day with any animal"},
-    {title: "42 Credits every month", detail: "Added each time Pro renews. Unused Credits carry over."}
+    {key: "captures", title: "Unlimited captures", detail: "Photo and video captures don’t use Credits."},
+    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "To keep your animals alive: bringing one back costs 5. Added each time Pro renews; unused Credits carry over."},
+    {key: "upkeep", title: "No zoo upkeep", detail: "Your zoo, farm and pet animals stay on the Ark free."},
+    {key: "messages", title: "100 messages a day with any animal"},
+    {key: "voice", title: "Hear every animal’s voice", detail: "30 spoken replies a day, in the app."},
+    {key: "videos", title: "Story videos of your animals", detail: "Made from your own captures, in the app."}
 ];
-
-const MONTHLY_CREDITS_BENEFIT = "42 Credits every month";
 
 /**
  * The benefits of one Pro plan. Paddle Pro grants its 42 Credits once per
@@ -110,7 +116,7 @@ const MONTHLY_CREDITS_BENEFIT = "42 Credits every month";
  * yearly plan does not promise them every month.
  */
 export function webStoreProBenefits(code: WebStoreProductCode): readonly WebStoreBenefit[] {
-    return code === "pro_annual" ? WEB_STORE_PRO_BENEFITS.filter((benefit) => benefit.title !== MONTHLY_CREDITS_BENEFIT) : WEB_STORE_PRO_BENEFITS;
+    return code === "pro_annual" ? WEB_STORE_PRO_BENEFITS.filter((benefit) => benefit.key !== "credits") : WEB_STORE_PRO_BENEFITS;
 }
 
 export function isWebStoreProductCode(value: unknown): value is WebStoreProductCode {
