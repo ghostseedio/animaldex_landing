@@ -14,6 +14,7 @@
  */
 
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
+import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 
 export type AskMessageRole = "user" | "assistant";
 
@@ -62,6 +63,13 @@ export type AskMessage = {
      * stat chips are read by its `animalMessageId` (`ark_story_meta_v1`).
      */
     arkMessage?: AskArkMessage;
+    /**
+     * The one "what's next" the animal offered under this reply (3.4 C34-TALK,
+     * `next-chip.ts`): its type and its own words. Drawn only under the newest
+     * finished reply, and cleared once they tap it. Kept with the thread,
+     * like the apps' disk cache keeps it.
+     */
+    next?: AskNext;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -179,12 +187,19 @@ export function createAskMessage(
         ...(overrides.followUp ? {followUp: overrides.followUp} : {}),
         ...(overrides.animalMessageId ? {animalMessageId: overrides.animalMessageId} : {}),
         ...arkMessageField(overrides.arkMessage),
+        ...nextField(overrides.next),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
         ...debateIdField(overrides.debateId),
         ...warmupField(overrides.warmup)
     };
+}
+
+/** The offered next as stored, or nothing: an unknown type or an empty label is dropped, never the thread. */
+function nextField(raw: unknown): {next?: AskNext} {
+    const next = decodeAskNext(raw);
+    return next ? {next} : {};
 }
 
 /** A started debate's id as stored, or nothing. */
@@ -295,6 +310,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...followUpFields(row),
         ...(typeof row.animalMessageId === "string" && row.animalMessageId ? {animalMessageId: row.animalMessageId} : {}),
         ...arkMessageField(row.arkMessage),
+        ...nextField(row.next),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

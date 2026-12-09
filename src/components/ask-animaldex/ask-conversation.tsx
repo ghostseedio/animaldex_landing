@@ -103,6 +103,14 @@ import {
     type AskSuggestion
 } from "@/lib/ask-animaldex/subject";
 import {trackEvent} from "@/lib/analytics";
+import {
+    askFollowUpsShown,
+    askNextChipMessageId,
+    askNextOpensPlace,
+    askNextTapAction,
+    askNextTapBody,
+    type AskNext
+} from "@/lib/ask-animaldex/next-chip";
 import {useAiChatGate} from "@/components/ai-gate/ai-chat-gate";
 import {clearFrontDoorDraft, frontDoorMessageWaiting, takeFrontDoorMessage} from "@/components/talk-front-door/front-door-store";
 import {firstMessageOrigin} from "@/lib/talk-front-door";
@@ -867,6 +875,9 @@ function AskConversation({
         // owner, 2026-11-07: "messages seem to be lacking visuals"); a call
         // never sends the blocks.
         chatBlocks: true,
+        // The animal may offer one next thing under its reply (3.4 C34-TALK, `next-chip.ts`): a signed-in
+        // reader's one-to-one chat, never a Trial thread (a call never sends it, the hook knows).
+        nextChip: resolvedSubject.scope === "species" && context?.signedIn === true && !resolvedSubject.trialContext,
         principleName: hints.principleName,
         viewer: {signedIn: context?.signedIn ?? false, hasWildProfile: context?.hasWildProfile ?? false},
         ownerChat,
@@ -1307,6 +1318,12 @@ function AskConversation({
     }, [messages, retry]);
     // Typing counts as talking: Stop stays until the last word is shown.
     const animalTalking = isSending || pacer.revealing;
+    // The one "what's next" the animal offered: under the newest finished reply only, never while a turn is on its
+    // way or the reply is still being typed out; it goes the moment they say anything else (3.4 C34-TALK).
+    const nextChipId = useMemo(
+        () => askNextChipMessageId(messages, {sending: isSending, typingId: pacer.revealing ? pacer.messageId : null}),
+        [messages, isSending, pacer.revealing, pacer.messageId]
+    );
     // Tell anything beside the chat (the Ark panel) that it is talking, what appears, and each word heard.
     const voiceSubject = useMemo(() => ({slug: resolvedSubject.slug ?? null, speciesProfileId: context?.speciesProfileId ?? null}), [resolvedSubject.slug, context?.speciesProfileId]);
     const voiceTalking = messenger && (animalTalking || speech.isPlaying);
@@ -2622,8 +2639,35 @@ function AskConversation({
     // this render's closure through the ref, so a memoised row never calls a
     // stale one and never renders again just because a closure was remade.
     const openReferralInPlace = (referral: AskCompanionReferral) => page?.onOpenAnimal?.({speciesProfileId: referral.speciesProfileId, captureId: referral.captureId}, referral.id) ?? false;
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace};
+    /**
+     * The one next chip was tapped (3.4 C34-TALK, `next-chip.ts`): counted and kept (so an offer they let pass is
+     * not made again), gone from the reply, then what it offers: ask, training and trial send its words as their
+     * message; ark opens the Ark on this animal; catch opens the capture screen.
+     */
+    const openNext = (message: AskMessage) => {
+        const offered = message.next;
+        if (!offered) return;
+        trackEvent("chat_next_tapped", {type: offered.type, surface: "web"});
+        void fetch("/api/app/chat-next", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(askNextTapBody(offered, {speciesProfileId: companionSpeciesProfileId ?? null, captureId: resolvedSubject.captureId ?? null})),
+            keepalive: true
+        }).catch(() => undefined);
+        updateMessage(message.id, {next: undefined});
+        const action = askNextTapAction(offered, {hasArkPanel: arkPanel !== null, arkSlug: arkSpecies.slug});
+        if (action.kind === "send") {
+            submit(action.text, "chip");
+        } else if (action.kind === "ark" && action.panel && arkPanel) {
+            arkPanel.openPanel();
+        } else if (action.kind === "ark" && action.href) {
+            router.push(getLocalePath(locale, action.href));
+        } else if (action.kind === "catch") {
+            router.push(getLocalePath(locale, action.href));
+        }
+    };
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2634,6 +2678,7 @@ function AskConversation({
         onResolveFollowUp: (message, resolution) => rowClosuresRef.current.resolveFollowUp(message, resolution),
         onToggleVoice: (message) => rowClosuresRef.current.toggleVoice(message.id, message.text),
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
+        onNext: (message) => rowClosuresRef.current.openNext(message),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
     }), []);
     // Under the first real-problem reply on the public Talk chat, once: why to sign up (one object, so the row stays memoised).
@@ -3136,6 +3181,7 @@ function AskConversation({
                                             warmup={warmupProps(message)}
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
+                                            nextOffer={message.id === nextChipId ? message.next ?? null : null}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
                                             // Only the reply being played sees the phase change; the others keep the idle one.
                                             voicePhase={context?.signedIn ? (speech.phase.kind !== "idle" && speech.phase.messageId === message.id ? speech.phase : IDLE_PHASE) : null}
@@ -3207,6 +3253,7 @@ function AskConversation({
                                     copied={copiedId === message.id}
                                     actions={rowActions}
                                     companionEvent={companionSpeciesProfileId ? message.companionEvent : undefined}
+                                    nextOffer={message.id === nextChipId ? message.next ?? null : null}
                                     signInHref={signInHref}
                                 />
                             ))}
@@ -3269,6 +3316,7 @@ function AskConversation({
                                     questionRef={message.id === trailingQuestionId ? trailingQuestionRef : undefined}
                                     actions={rowActions}
                                     companionEvent={companionSpeciesProfileId ? message.companionEvent : undefined}
+                                    nextOffer={message.id === nextChipId ? message.next ?? null : null}
                                     signInHref={signInHref}
                                 />
                             ))}
@@ -4037,6 +4085,8 @@ type AskRowActions = {
     onResolveFollowUp: (message: AskMessage, resolution: AskFollowUpResolution) => Promise<boolean>;
     onToggleVoice: (message: AskMessage) => void;
     onAskAnother: (message: AskMessage) => void;
+    /** The one next chip under the newest reply was tapped (3.4 C34-TALK). */
+    onNext: (message: AskMessage) => void;
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
@@ -4071,12 +4121,15 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     warmup = null,
     signInHref,
     reportable = false,
+    nextOffer = null,
     resolvesFollowUp = false
 }: {
     message: AskMessage;
     labels: AskDrawerLabels;
     isLast: boolean;
     isSending: boolean;
+    /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
+    nextOffer?: AskNext | null;
     /** Waiting for the animal, or watching it type. */
     animalTalking: boolean;
     /** What the reply carries to do, inside its last bubble (docs/your-step/INLINE.md). */
@@ -4120,6 +4173,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const onResolveFollowUp = resolvesFollowUp ? (resolution: AskFollowUpResolution) => actions.onResolveFollowUp(message, resolution) : undefined;
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
+    const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
     if (message.role === "user") {
         return (
             <AskUserBubble
@@ -4261,7 +4315,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || askAnother) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || askAnother || nextChip) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
@@ -4281,6 +4335,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             ) : null}
                             {checkIn}
                             {event}
+                            {nextChip}
                             {askAnother ? (
                                 <div className="flex flex-col items-start gap-1.5" data-testid="ask-another">
                                     <button
@@ -4426,12 +4481,15 @@ const MessageBlock = memo(function MessageBlock({
     questionRef,
     actions,
     companionEvent,
+    nextOffer = null,
     signInHref
 }: {
     message: AskMessage;
     labels: AskDrawerLabels;
     isLast: boolean;
     isSending: boolean;
+    /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
+    nextOffer?: AskNext | null;
     photoUrl: string | null;
     photoAlt: string;
     /** The animal's face beside its replies, when the animal is the one answering. */
@@ -4556,10 +4614,13 @@ const MessageBlock = memo(function MessageBlock({
                 <CompanionEventBlock event={companionEvent} name={labels.title} labels={labels} />
             ) : null}
 
+            {/* The animal's own next thing, when it offered one: one at a time, so this reply's suggestions wait. */}
+            {finished && isLast && nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null}
+
             {/* Only the newest answer offers next questions. */}
-            {finished && isLast && message.followUpPrompts.length > 0 ? (
+            {finished && isLast && askFollowUpsShown(message, Boolean(nextOffer)).length > 0 ? (
                 <div className="flex flex-wrap gap-2">
-                    {message.followUpPrompts.slice(0, 3).map((prompt) => (
+                    {askFollowUpsShown(message, Boolean(nextOffer)).slice(0, 3).map((prompt) => (
                         <button
                             key={prompt}
                             type="button"
@@ -4576,6 +4637,31 @@ const MessageBlock = memo(function MessageBlock({
         </div>
     );
 });
+
+/**
+ * The one "what's next" under the animal's newest reply (3.4 C34-TALK,
+ * `next-chip.ts`): a quiet pill in the animal's own words, never a row. The
+ * ones that open a place (its place on the Ark, the camera) carry the small
+ * up-right arrow; the ones that send read as a reply the person might give.
+ * The button is 44 px tall to tap; the pill inside is the lighter look of the
+ * thread's other chips.
+ */
+function AskNextChip({next, onTap}: {next: AskNext; onTap: () => void}) {
+    return (
+        <button
+            type="button"
+            onClick={onTap}
+            className="group/next -my-1.5 inline-flex min-h-[44px] max-w-full items-center rounded-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            data-testid="chat-next-chip"
+            data-next-type={next.type}
+        >
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-primary-300/40 bg-primary-400/[0.08] px-3.5 py-1.5 text-[12px] font-semibold leading-[18px] text-primary-200 transition-colors group-hover/next:border-primary-300/65 group-hover/next:bg-primary-400/[0.14] group-active/next:bg-primary-400/[0.2]">
+                <span className="min-w-0 break-words">{next.label}</span>
+                {askNextOpensPlace(next.type) ? <ArrowUpRightIcon /> : null}
+            </span>
+        </button>
+    );
+}
 
 /**
  * Under the reply where the animal saw a step of theirs done ("Done together

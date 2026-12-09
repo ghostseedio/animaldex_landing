@@ -19,12 +19,18 @@ import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
  * `AnimalChatBlockContext`, so its replies draw the animal's Trial loops and
  * pictures (`animal-chat-blocks.tsx`, 2026-11-07); every one-to-one turn then
  * says "loop" and "image". Never on a call. "rich" stays last.
+ *
+ * `nextChip` (3.4 C34-TALK, `next-chip.ts`): the chat draws the one "what's
+ * next" chip under the newest reply, so every one-to-one turn says "next" and
+ * the animal may offer one (the server's `done.next`). Never on a call; before
+ * "rich", which stays last.
  */
 export function askTurnVisuals(params: {
     ownerVisuals: readonly string[] | null;
     richColumns: number | null | undefined;
     call?: boolean;
     chatBlocks?: boolean;
+    nextChip?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -33,6 +39,7 @@ export function askTurnVisuals(params: {
             if (!visuals.includes(name)) visuals.push(name);
         }
     }
+    if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
     return {

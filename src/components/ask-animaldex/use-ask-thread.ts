@@ -29,6 +29,7 @@ import {decorateFollowUps} from "@/lib/ask-animaldex/wild-profile";
 import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/persona";
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
+import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
 import {
     isEmptyCompanionEvent,
@@ -233,6 +234,8 @@ type StreamEvent = {
     companion?: unknown;
     /** The bond on the owner's own chat: the stage, the level, its strands. */
     bond?: unknown;
+    /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
+    next?: unknown;
     /** A check-in this reply raised, on the owner's own chat. */
     follow_up?: {id?: unknown; topic?: unknown};
     error?: string;
@@ -330,6 +333,12 @@ export function useAskThread(params: {
      * says "loop" and "image" (calls never do). Off unless the chat sets it.
      */
     chatBlocks?: boolean;
+    /**
+     * The chat draws the one "what's next" chip under the newest reply (3.4
+     * C34-TALK, `next-chip.ts`): every one-to-one turn says "next" (a call
+     * never does) and a reply's `done.next` is kept on it. Off unless the chat says so.
+     */
+    nextChip?: boolean;
 }) {
     const {threadKey, subject, locale, principleName} = params;
 
@@ -528,7 +537,8 @@ export function useAskThread(params: {
             companionEvent?: AskCompanionEvent,
             limitNotice?: AskLimitNotice,
             followUp?: AskMessage["followUp"],
-            failureKind?: AskFailureKind
+            failureKind?: AskFailureKind,
+            offered?: AskNext | null
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -544,6 +554,8 @@ export function useAskThread(params: {
                 // Kept with the reply it happened in, through reloads.
                 ...(!failed && companionEvent ? {companionEvent} : {}),
                 ...(!failed && followUp ? {followUp} : {}),
+                // The one next thing it offered (3.4 C34-TALK): kept with the reply, drawn under the newest only.
+                ...(!failed && offered ? {next: offered} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -572,7 +584,8 @@ export function useAskThread(params: {
                 ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                 richColumns: callbacks.current.richColumns,
                 call: Boolean(options.onCallEvent),
-                chatBlocks: callbacks.current.chatBlocks
+                chatBlocks: callbacks.current.chatBlocks,
+                nextChip: callbacks.current.nextChip
             }),
             subject: {
                 scope: subject.scope,
@@ -660,7 +673,17 @@ export function useAskThread(params: {
                         event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps,
                         event
                     );
-                    settle(split.answer, offers, false, takeCompanion(event.companion, event.bond), undefined, takeFollowUp(event.follow_up));
+                    settle(
+                        split.answer,
+                        offers,
+                        false,
+                        takeCompanion(event.companion, event.bond),
+                        undefined,
+                        takeFollowUp(event.follow_up),
+                        undefined,
+                        // Never on a call (the server sends none; nothing is drawn there either).
+                        options.onCallEvent ? null : decodeAskNext(event.next)
+                    );
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
                         setQuota({
@@ -834,7 +857,8 @@ export function useAskThread(params: {
                     ...askTurnVisuals({
                         ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                         richColumns: callbacks.current.richColumns,
-                        chatBlocks: callbacks.current.chatBlocks
+                        chatBlocks: callbacks.current.chatBlocks,
+                        nextChip: callbacks.current.nextChip
                     }),
                     locale,
                     utc_offset_minutes: readerUtcOffset(),
@@ -870,11 +894,14 @@ export function useAskThread(params: {
                     const split = splitStreamedReply(answer);
                     if (!split.answer.trim()) return;
                     settled = true;
+                    const offered = decodeAskNext(event.next);
                     update({
                         text: split.answer,
                         status: "complete",
                         followUpPrompts: (event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps).slice(0, 3),
-                        ...(companionEvent ? {companionEvent} : {})
+                        ...(companionEvent ? {companionEvent} : {}),
+                        // A hello may offer one too (its own Ark life, a question to ask it).
+                        ...(offered ? {next: offered} : {})
                     });
                 }
             });

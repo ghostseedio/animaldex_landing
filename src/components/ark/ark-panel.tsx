@@ -48,17 +48,18 @@ const MAX_WIDTH = 64;
 
 export type ArkPanelSubject = {slug: string | null; name: string | null; speciesProfileId: string | null};
 
-type ArkPanelContext = {open: boolean; toggle: () => void; show: (animal: ArkAnimal) => void; words: TalkWords};
+type ArkPanelContext = {open: boolean; toggle: () => void; show: (animal: ArkAnimal) => void; openPanel: () => void; words: TalkWords};
 const PanelContext = createContext<ArkPanelContext | null>(null);
 
 /**
- * For the chat beside the panel: whether it is open, and `show`, which opens
- * it on one of the reader's animals (the arrival line's "See it in the Ark").
- * Null in a chat without a panel.
+ * For the chat beside the panel: whether it is open, `show`, which opens
+ * it on one of the reader's animals (the arrival line's "See it in the Ark"),
+ * and `openPanel`, which opens it on the chat's own animal (the one next chip's
+ * "See my place on the Ark", 3.4 C34-TALK). Null in a chat without a panel.
  */
-export function useArkPanelControl(): {open: boolean; show: (animal: ArkAnimal) => void} | null {
+export function useArkPanelControl(): {open: boolean; show: (animal: ArkAnimal) => void; openPanel: () => void} | null {
     const context = useContext(PanelContext);
-    return useMemo(() => (context ? {open: context.open, show: context.show} : null), [context]);
+    return useMemo(() => (context ? {open: context.open, show: context.show, openPanel: context.openPanel} : null), [context]);
 }
 
 function readStored(key: string): string | null {
@@ -151,7 +152,9 @@ export function ArkSplit({subject, words, locale, children}: {subject: ArkPanelS
         emitArkArrival({animal, slug: subject.slug, speciesProfileId: subject.speciesProfileId});
         setOpenRemembered(true);
     }, [setOpenRemembered, subject.slug, subject.speciesProfileId]);
-    const context = useMemo(() => ({open, toggle, show, words}), [open, toggle, show, words]);
+    // The chat's own animal is the panel's camera already: opening it is all the next chip needs.
+    const openPanel = useCallback(() => setOpenRemembered(true), [setOpenRemembered]);
+    const context = useMemo(() => ({open, toggle, show, openPanel, words}), [open, toggle, show, openPanel, words]);
 
     // A phone: a right-to-left swipe across the chat (not from the screen's edge, not over something that scrolls sideways) opens the Ark.
     const chatRef = useRef<HTMLDivElement | null>(null);
