@@ -93,7 +93,8 @@ test("who moves to the safari: by the rule; each to a habitat fitting its stored
         if (a.model_slug === "ostrich") assert.equal(habitat, "plains", "the ostriches run with the plains herd");
         if (!habitat) continue;
         const area = SAFARI_AREAS.find((x) => x.habitat === habitat)!;
-        if (area.predator) assert.ok(p.diet === "meat", `${a.model_slug} in a predator's area`);
+        // (A predator's area holds the meat eaters and the river's crocodilians, which eat fish or meat by the residents rule; the nile crocodile has had its profile since 2026-12-09.)
+        if (area.predator) assert.ok(p.diet === "meat" || (habitat === "river" && p.diet === "fish"), `${a.model_slug} in a predator's area`);
         else assert.ok(ZONE_FITS[habitat].includes(p.zone), `${a.model_slug} (${p.zone}) in the ${habitat}`);
     }
     // Placed: the town's enclosures are the safari's; every area holds one kind of predator or only prey.
