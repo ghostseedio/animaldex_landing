@@ -5,7 +5,6 @@
 
 import { type NextType, offersLetPass } from "./next";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = { from: (table: string) => any };
 
 /// How far back an offer they let pass still counts.
