@@ -35,7 +35,10 @@ const DYNAMIC_ALLOWLIST = [
     "app/video-sitemap.xml/route.ts",
     // Species artwork relayed from the public bucket for Google Images (SEO pass 2): an image,
     // not a page; Cloudflare holds each file for 30 days (s-maxage), so the app is rarely asked.
-    "app/img/species/[file]/route.ts"
+    "app/img/species/[file]/route.ts",
+    // A public card's lesson/upload video (3.4 P3c): noindex, its file is a signed link that expires, so it is
+    // signed per request (a published Ark moment canonicalises to the cached /videos/ark-moment page).
+    "app/[locale]/(composited)/videos/card-video/[id]/page.tsx"
 ];
 
 const CATALOG_WALK_ALLOWLIST: string[] = [];
