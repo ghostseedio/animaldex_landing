@@ -1,0 +1,11 @@
+{"name": "heron", "voice_id": "AeRdCCKzvd23BpJoofzx", "voice_name": "Nathaniel - Engaging, British and Calm", "fallback_voice_id": "JBFqnCBsd6RMkjVDRZzb", "seed": 11,
+ "lines": [
+  {"id": "1", "text": "[calm] Every morning, I fish these shallows. [pause] And the fish here… are quick."},
+  {"id": "2", "text": "[eager] There! [short pause] [frustrated] …Missed."},
+  {"id": "3", "text": "[sighs] Too fast. [pause] Again."},
+  {"id": "4", "text": "[quietly] So this time… I don't chase. [pause] I stand still. [softly] Still as a reed."},
+  {"id": "5", "text": "[whispers] Wait… [long pause] [whispers] not yet…"},
+  {"id": "6", "text": "[intense] Now!"},
+  {"id": "7", "text": "[warmly] Breakfast. [pause] I didn't get faster. [pause] I got patient."},
+  {"id": "8", "text": "[softly] Wait for the right moment. [pause] Then move."}
+ ]}
