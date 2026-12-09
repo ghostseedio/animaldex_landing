@@ -5,6 +5,13 @@ import {CELL, LazyTerrain, WATER_KIND, type CellSource} from "@/ark-control/terr
 import {ISLANDS, openIsland} from "@/ark-control/islands";
 import {parityReport} from "@/lib/ark-control-parity";
 import {agreementCases, edgeCases, moverJudge, runAgreement, runEdges, serverJudge} from "@/lib/ark-control-agreement";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as the edge fixtures were made for. A sea cell's surface is the tide's at the wall clock
+// (`sea-level.ts`, ±0.35 m at springs), so with the real clock the shore and paddle edges moved with the time of day and
+// "EDGES" failed on CI some hours and passed others (lane C34-WEBPOLISH, 12-09). Pinned like ark-control-fixtures,
+// -island and -terrain-town; the tide's own cases set it themselves (ark-sea-tide, ark-tide-shore).)
+setSeaLevelSource(() => 0);
 
 /**
  * Lane PC-LIVE-TERRAIN, the wild island: world v2's (no hamlet), in its own frame. The terrain's cells are the scene's

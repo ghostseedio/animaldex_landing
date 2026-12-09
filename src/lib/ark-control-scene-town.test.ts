@@ -10,6 +10,13 @@ import {townWaterLevel, townWaterSurface} from "@/ark-scene/islands/town/drawn-g
 import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {townWorldSampler} from "@/ark-scene/islands/town/sampler";
 import {NO_INPUT} from "@/ark-control/movement";
+import {setSeaLevelSource} from "@/ark-control/sea-level";
+
+// (The sea at its mean, as the edge fixtures were made for. A sea cell's surface is the tide's at the wall clock
+// (`sea-level.ts`, ±0.35 m at springs), so with the real clock the shore and paddle edges moved with the time of day and
+// "EDGES" failed on CI some hours and passed others (lane C34-WEBPOLISH, 12-09). Pinned like ark-control-fixtures,
+// -island and -terrain-town; the tide's own cases set it themselves (ark-sea-tide, ark-tide-shore).)
+setSeaLevelSource(() => 0);
 
 /**
  * The page's town against the server's (lane PC-SCENE-MODULES): the scene's sampler across the strait (world frame,
