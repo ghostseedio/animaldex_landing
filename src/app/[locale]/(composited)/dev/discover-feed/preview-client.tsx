@@ -56,6 +56,11 @@ if (typeof window !== "undefined") {
         if (path.startsWith("/api/app/discover/ranking-siblings")) return Promise.resolve(json({items: [], hasMore: false, nextOffset: null}));
         if (path.startsWith("/api/ask/animal-messages")) return Promise.resolve(json({conversations: [], unread: 0}));
         if (path.startsWith("/api/app/discover/animal-trial")) return Promise.resolve(json({items: [], hasMore: false}));
+        // People's words translated on demand: a stub, no model call (owner 12-09 Translate button).
+        if (path.startsWith("/api/app/translate-user-text")) {
+            const body = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as {text?: string; locale?: string};
+            return new Promise((resolve) => window.setTimeout(() => resolve(json({text: `[${body.locale}] ${body.text}`})), 400));
+        }
         return original(input, init);
     };
 }
@@ -129,6 +134,13 @@ const trial: DiscoverAnimalTrialItem = {
     collector: person(5, "Noah Becker", "noahb"), evidenceSrc: `${IMG}/gorilla.webp`, href: "/app/explore"
 };
 
+/** A written ("application") Trial in Spanish, the owner's 12-09 report: `?written=1` puts it first. */
+const writtenTrial: DiscoverAnimalTrialItem = {
+    ...trial, id: "trial-written", postId: "0a0a0a0a-6666-4000-8000-000000000003", sortRank: 0,
+    title: "Cada vez que estudio un examen difícil lo hago a trozos, estudio una parte y otra cada minuto, cada segundo lo divido para que cuando venga el examen no tenga todo en uno sino todo en todo",
+    frequency: "APPLICATION", proofType: "application", evidenceSrc: null, collector: person(6, "Lucía Romero", "luciar")
+};
+
 /** Real production rows (ark_moments + the S8 Power, read 2026-12-09); the first with a clip as the CLIPS lane will add. */
 function momentRows(withPower: boolean) {
     const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600e3).toISOString();
@@ -158,7 +170,8 @@ export default function DiscoverFeedPreview({
     shellWords,
     momentWords,
     companionWords,
-    withPower
+    withPower,
+    written = false
 }: {
     locale: string;
     homeWords: AppHomeWords;
@@ -166,8 +179,10 @@ export default function DiscoverFeedPreview({
     momentWords: ArkMomentWords;
     companionWords: CompanionWords;
     withPower: boolean;
+    written?: boolean;
 }) {
     const timeline = useMemo<DiscoverTimelineItem[]>(() => [
+        ...(written ? [writtenTrial] : []),
         capture(1, "Gray Wolf", "eurasian-wolf.webp"),
         fusion,
         challenge,
@@ -185,7 +200,7 @@ export default function DiscoverFeedPreview({
         capture(10, "Huskies", "huskies-resting.webp"),
         capture(11, "Bonobos", "bonobos-grooming.webp"),
         capture(12, "Leghorn Chickens", "leghorn-chickens.webp")
-    ], []);
+    ], [written]);
     const moments = useMemo(() => parseArkMoments(momentRows(withPower)), [withPower]);
     return (
         <div className="fixed inset-0 z-[100] overflow-auto bg-black">

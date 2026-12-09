@@ -15,11 +15,12 @@ import DiscoverFeedPreview from "./preview-client";
  * production.
  *
  *   /dev/discover-feed[?power=0]   (power=0: the moments as an old server sends them, without the S8 columns)
+ *   /dev/discover-feed?written=1   (a written Trial in Spanish first: the Translate button, owner 12-09)
  */
 
 export const metadata: Metadata = {title: "Discover feed", robots: {index: false, follow: false}};
 
-export default async function DiscoverFeedPreviewPage({params, searchParams}: {params: {locale: string}; searchParams?: {power?: string}}) {
+export default async function DiscoverFeedPreviewPage({params, searchParams}: {params: {locale: string}; searchParams?: {power?: string; written?: string}}) {
     if (process.env.NODE_ENV === "production") notFound();
     const [messages, companionWords] = await Promise.all([loadLocaleMessages(params.locale).catch(() => null), getCompanionWords(params.locale)]);
     return (
@@ -30,6 +31,7 @@ export default async function DiscoverFeedPreviewPage({params, searchParams}: {p
             momentWords={arkMomentWords(messages)}
             companionWords={companionWords}
             withPower={searchParams?.power !== "0"}
+            written={searchParams?.written === "1"}
         />
     );
 }

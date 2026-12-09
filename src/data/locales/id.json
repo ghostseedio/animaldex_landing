@@ -7199,7 +7199,11 @@
     "seoKeywordAlignment": "keselarasan harian",
     "seoKeywordFusion": "fusi prinsip",
     "seoKeywordTrial": "uji coba hewan",
-    "seoKeywordTrade": "tukar-menukar"
+    "seoKeywordTrade": "tukar-menukar",
+    "translate": "Terjemahkan",
+    "translating": "Menerjemahkan...",
+    "showOriginal": "Tampilkan asli",
+    "translationUnavailable": "Terjemahan tidak tersedia"
   },
   "appMarket": {
     "tradesEyebrow": "Pertukaran kolektor",

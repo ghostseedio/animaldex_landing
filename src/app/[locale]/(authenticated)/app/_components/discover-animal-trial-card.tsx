@@ -17,6 +17,7 @@ import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-pow
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-motion-storyboard";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
+import TranslatedUserText from "@/components/translated-user-text";
 
 /**
  * An Animal Trial on the Discover timeline. Ported from iOS
@@ -184,7 +185,11 @@ export default function AnimalTrialCard({
                         {animalTrialStatusLabel(current, words)}
                     </p>
                     {isWritten ? (
-                        <p className="line-clamp-[8] whitespace-pre-line text-sm leading-6 text-white">{current.title}</p>
+                        // The person's own words: in another language than the app's they get a small Translate
+                        // under them, the card's one Translate button (owner 12-09).
+                        <TranslatedUserText contentKey={`discover-trial#${current.postId.toLowerCase()}#written`} text={current.title}>
+                            {(shown) => <p className="line-clamp-[8] whitespace-pre-line text-sm leading-6 text-white">{shown}</p>}
+                        </TranslatedUserText>
                     ) : (
                         <h3 className="font-display text-[1.75rem] font-extrabold leading-[1.05] text-white">{current.title}</h3>
                     )}
