@@ -1,7 +1,7 @@
 /**
  * 3.4 Phase 2 web words (`companions.ark.earn|yours|moments|videoPage|nearby` in the 45 bundles; English here, key by
  * key under any language's missing words; a test keeps these equal to en.json). Counts are ICU plurals: fill them with
- * fillArkWords(template, values, locale) so each language gets its real plural form (P1).
+ * fillPluralWords(template, values, locale) so each language gets its real plural form (P1).
  */
 
 export type ArkEarnWords = {

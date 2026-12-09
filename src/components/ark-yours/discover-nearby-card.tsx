@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 import type {NearbySpecies} from "@/lib/discover-nearby";
 
 /** One ask per page load: at most one card a session. */
@@ -66,7 +66,7 @@ export default function DiscoverNearbyCard() {
         };
     }, []);
     if (!species) return null;
-    const text = fillArkWords(species.seenThisWeek ? words.thisWeek : words.twoWeeks, {species: species.speciesName}, locale);
+    const text = fillPluralWords(species.seenThisWeek ? words.thisWeek : words.twoWeeks, {species: species.speciesName}, locale);
     return (
         <div data-timeline-snap-item className="snap-start">
             <section className="mx-3 my-3 rounded-[22px] border border-white/10 bg-white/[0.06] px-5 py-5 backdrop-blur-xl" data-testid="discover-nearby">

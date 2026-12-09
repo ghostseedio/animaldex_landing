@@ -4,7 +4,7 @@
  * young 3 each, escaped a predator 2, at most 10. Zoo / house / farm animals earn nothing. The read returns no rows while
  * the server switch is off; a missing function (PGRST202) hides the line.
  */
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 import type {ArkEarnWords} from "@/lib/ark-phase2-words";
 
 export type ArkEarnReason = {kind: "alive" | "ate" | "raised_young" | "escaped"; points: number};
@@ -83,12 +83,12 @@ export function arkEarnLine(
     if (place === "zoo") return words.zoo;
     if (place !== "wild") return null;
     if (!earnings || earnings.todayPoints <= 0) return words.earnsDaily;
-    const line = fillArkWords(words.earnedToday, {n: earnings.todayPoints}, locale);
+    const line = fillPluralWords(words.earnedToday, {n: earnings.todayPoints}, locale);
     const today = earnings.lastDay === arkEarnDay(now);
     const whys = today
         ? earnings.lastReasons.flatMap((r) => r.kind === "ate" ? [words.whyAte] : r.kind === "raised_young" ? [words.whyYoung] : r.kind === "escaped" ? [words.whyEscaped] : [])
         : [];
     if (!whys.length) return line;
-    const why = whys.length === 1 ? whys[0] : whys.slice(1).reduce((a, b) => fillArkWords(words.whyJoin, {a, b}), whys[0]);
-    return fillArkWords(words.earnedWhy, {line, why});
+    const why = whys.length === 1 ? whys[0] : whys.slice(1).reduce((a, b) => fillPluralWords(words.whyJoin, {a, b}), whys[0]);
+    return fillPluralWords(words.earnedWhy, {line, why});
 }

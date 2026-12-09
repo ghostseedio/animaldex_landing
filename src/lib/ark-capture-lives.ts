@@ -22,7 +22,7 @@
  * `{code: "animal_gone"}`) shows the bar too, even before S1 says so.
  */
 
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 export type ArkCaptureLifeStatus = "alive" | "recovering" | "gone" | "not_aboard";
 export type ArkDeathKind = "eaten" | "died_old" | "starved" | "swatted" | "deforested" | "other";
@@ -424,13 +424,13 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
             const days = life.arkDayAge;
             return {
                 tone: "alive",
-                text: days !== null && days > 0 ? fillArkWords(words.aliveAge, {age: fillArkWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
-                short: days !== null && days > 0 ? fillArkWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
+                text: days !== null && days > 0 ? fillPluralWords(words.aliveAge, {age: fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
+                short: days !== null && days > 0 ? fillPluralWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
                 hearts: life.hearts
             };
         }
         case "recovering": {
-            const back = life.returnsAt && Date.parse(life.returnsAt) > now ? fillArkWords(words.recoveringBack, {when: arkLifeIn(life.returnsAt, locale, now)}) : words.recovering;
+            const back = life.returnsAt && Date.parse(life.returnsAt) > now ? fillPluralWords(words.recoveringBack, {when: arkLifeIn(life.returnsAt, locale, now)}) : words.recovering;
             return {tone: "recovering", text: back, short: words.recovering, hearts: life.hearts};
         }
         case "not_aboard":
@@ -444,7 +444,7 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
                         : life.deathKind === "swatted" ? words.goneSwatted
                             : life.deathKind === "deforested" ? words.goneDeforested
                                 : words.gone;
-            return {tone: "gone", text: fillArkWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
+            return {tone: "gone", text: fillPluralWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
         }
     }
 }
@@ -461,7 +461,7 @@ export function arkRevivedNote(life: ArkCaptureLife, words: ArkLifeWords, locale
     } catch {
         date = at ? at.toISOString().slice(0, 10) : "";
     }
-    return fillArkWords(words.revivedRecatch, {date}).replace(/\s{2,}/g, " ");
+    return fillPluralWords(words.revivedRecatch, {date}).replace(/\s{2,}/g, " ");
 }
 
 /** Whether the chat is read-only: S1 says gone, or the server refused a turn with `animal_gone`. */
@@ -476,11 +476,11 @@ export function arkChatLocked(life: ArkCaptureLife | null | undefined, refused: 
  */
 export function arkRecatchNote(life: ArkCaptureLife | null | undefined, words: ArkLifeWords, name: string, kind: string): {note: string; offer: boolean} {
     if (!life || life.recatchEligible || !life.recatchReason || life.recatchReason === "not_gone") {
-        return {note: fillArkWords(words.recatchHint, {name, kind}), offer: true};
+        return {note: fillPluralWords(words.recatchHint, {name, kind}), offer: true};
     }
-    if (life.recatchReason === "no_location") return {note: fillArkWords(words.recatchNoLocation, {name}), offer: false};
+    if (life.recatchReason === "no_location") return {note: fillPluralWords(words.recatchNoLocation, {name}), offer: false};
     if (life.recatchReason === "hearts_off") return {note: words.reasonHeartsOff, offer: false};
-    return {note: fillArkWords(words.reasonNotRevivable, {name}), offer: false};
+    return {note: fillPluralWords(words.reasonNotRevivable, {name}), offer: false};
 }
 
 /** What a heart revive costs now (S2): nothing with a spare heart on the card, else the heart's price. */
@@ -566,7 +566,7 @@ export function decodeArkStoryMeta(raw: unknown): Record<string, ArkStoryMeta> {
 /** One chip per stat: "+1 Speed on your card". */
 export function arkStatChips(gains: readonly ArkStatGain[], words: ArkLifeWords, locale = "en"): string[] {
     const names: Record<ArkStatGain["stat"], string> = {dominance: words.statDominance, speed: words.statSpeed, size: words.statSize, intelligence: words.statIntelligence};
-    return gains.map((gain) => fillArkWords(words.statChip, {n: gain.points, stat: names[gain.stat]}, locale || "en"));
+    return gains.map((gain) => fillPluralWords(words.statChip, {n: gain.points, stat: names[gain.stat]}, locale || "en"));
 }
 
 /** Ark Lite, focused on the animal when known (C5: the label's tap). */

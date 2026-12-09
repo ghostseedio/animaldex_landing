@@ -19,7 +19,7 @@ import {
     type ArkMomentWords
 } from "@/lib/ark-moments";
 import {ARK_VIDEOPAGE_WORDS_EN, type ArkMomentsWords, type ArkVideoPageWords} from "@/lib/ark-phase2-words";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 export const CAPTURE_VIDEO_KINDS = ["moment", "story", "lesson", "upload"] as const;
 export type CaptureVideoKind = (typeof CAPTURE_VIDEO_KINDS)[number];
@@ -167,7 +167,7 @@ function powerLineOf(detail: Record<string, unknown>, words: ArkVideoPageWords, 
     const power = str(detail.power_name);
     if (!power) return null;
     const line = str(detail.power_line);
-    return line ? fillArkWords(words.powerLine, {power, line}, locale) : power;
+    return line ? fillPluralWords(words.powerLine, {power, line}, locale) : power;
 }
 
 const trimText = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`);
@@ -194,7 +194,7 @@ export function videoPageContent(input: {
         const moment = momentFromVideoRow(row);
         const caption = moment ? arkMomentCaption(moment, momentWords, locale) : null;
         const species = moment?.speciesName ?? str(row.detail.species_name) ?? cardName;
-        const title = species ? fillArkWords(words.momentTitle, {species}, locale) : (caption?.title ?? fillArkWords(words.cardTitle, {name: "AnimalDex"}, locale));
+        const title = species ? fillPluralWords(words.momentTitle, {species}, locale) : (caption?.title ?? fillPluralWords(words.cardTitle, {name: "AnimalDex"}, locale));
         const focus = moment ? moment.focusAnimalId : videoIdOf(row.detail.focus_animal_id);
         const lines = caption ? [caption.title, caption.facts].filter(Boolean) : [];
         return {
@@ -210,7 +210,7 @@ export function videoPageContent(input: {
     const kindLabel = row.kind === "lesson" ? kindWords.kindLesson : row.kind === "story" ? kindWords.kindStory : null;
     // An upload's caption is its card's title: the page's title already, so it is not said twice.
     const name = cardName ?? (row.kind === "upload" ? row.caption : null);
-    const title = name ? fillArkWords(words.cardTitle, {name}, locale) : (row.caption ?? fillArkWords(words.cardTitle, {name: "AnimalDex"}, locale));
+    const title = name ? fillPluralWords(words.cardTitle, {name}, locale) : (row.caption ?? fillPluralWords(words.cardTitle, {name: "AnimalDex"}, locale));
     const lines = row.caption && row.caption !== name && row.caption !== title ? [row.caption] : [];
     return {title, kindLabel, lines, powerLine: null, arkHref: null, description: trimText(lines.join(" · ") || title, 200)};
 }
@@ -324,7 +324,7 @@ export function arkMomentSitemapEntry(row: ArkMomentClipRow, speciesName: string
     });
     const caption = moment ? arkMomentCaption(moment, momentWords, "en") : null;
     const words = ARK_VIDEOPAGE_WORDS_EN;
-    const title = species ? fillArkWords(words.momentTitle, {species}) : (caption?.title ?? "AnimalDex Ark");
+    const title = species ? fillPluralWords(words.momentTitle, {species}) : (caption?.title ?? "AnimalDex Ark");
     const description = caption ? `${caption.title}. ${caption.facts}` : title;
     const seconds = typeof row.video_seconds === "string" ? Number(row.video_seconds) : row.video_seconds;
     return {

@@ -7,7 +7,7 @@ import VideoPageView from "@/components/video-page/video-page-view";
 import {getPublicCardPage, getPublicVideoPageData} from "@/data/capture-videos";
 import {arkMomentWords} from "@/lib/ark-moments";
 import {phase2WordsOf} from "@/lib/ark-phase2-words";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 import {
     arkMomentVideoPath,
     cardVideoPath,
@@ -109,7 +109,7 @@ export async function renderPublicVideoPage({route, params}: {route: PublicVideo
             {content.arkHref ? <Link href={content.arkHref} className={VIDEO_SECONDARY_ACTION}>{words.videoPage.seeInArk}</Link> : null}
             {card ? (
                 <Link href={card.href} className={VIDEO_SECONDARY_ACTION}>
-                    {card.name ? fillArkWords(words.videoPage.cardTitle, {name: card.name}, params.locale) : content.title}
+                    {card.name ? fillPluralWords(words.videoPage.cardTitle, {name: card.name}, params.locale) : content.title}
                 </Link>
             ) : null}
         </VideoPageView>

@@ -111,7 +111,7 @@ test("the video sitemap lists watch pages only, never a source article, and skip
 test("the video sitemap route is served per request from the watch-page serializer", () => {
     const route = readRepo("src/app/video-sitemap.xml/route.ts");
     assert.match(route, /export const dynamic = "force-dynamic"/);
-    assert.match(route, /serializeVideoSitemapXml\(getSiteUrl\(\), videos\)/);
+    assert.match(route, /serializeVideoSitemapXml\(getSiteUrl\(\), videos(, \w+)?\)/);
     const watch = readRepo("src/app/[locale]/(composited)/videos/[type]/[slug]/page.tsx");
     assert.match(watch, /alternates: \{canonical: path\}/);
     assert.doesNotMatch(watch, /robots:\s*\{\s*index:\s*false/);

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {fillPluralWords, hasPlural} from "@/lib/plural-words";
-import {fillArkWords} from "@/lib/ark-words";
 
 const RU = "Нужно {credits, plural, one {# кредит} few {# кредита} many {# кредитов} other {# кредита}}.";
 const PL = "{n, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}} dziś";
@@ -41,12 +40,12 @@ test("P1: Arabic days take zero / one / two / few / many / other, in Arabic digi
 
 test("P1: English, exact matches, nested placeholders and plain strings", () => {
     const en = "Upkeep: {credits, plural, one {# Credit} other {# Credits}} every {days, plural, one {# day} other {# days}} for {name}.";
-    assert.equal(fillArkWords(en, {credits: 1, days: 30, name: "Toni"}), "Upkeep: 1 Credit every 30 days for Toni.");
-    assert.equal(fillArkWords(en, {credits: 8, days: 1, name: "Toni"}), "Upkeep: 8 Credits every 1 day for Toni.");
+    assert.equal(fillPluralWords(en, {credits: 1, days: 30, name: "Toni"}), "Upkeep: 1 Credit every 30 days for Toni.");
+    assert.equal(fillPluralWords(en, {credits: 8, days: 1, name: "Toni"}), "Upkeep: 8 Credits every 1 day for Toni.");
     assert.equal(fillPluralWords("{n, plural, =0 {none yet} one {# clip of {name}} other {# clips of {name}}}", {n: 0, name: "Toni"}), "none yet");
     assert.equal(fillPluralWords("{n, plural, =0 {none yet} one {# clip of {name}} other {# clips of {name}}}", {n: 3, name: "Toni"}), "3 clips of Toni");
-    assert.equal(fillArkWords("Hello {name}, {missing}", {name: "Toni"}), "Hello Toni, {missing}");
-    assert.equal(fillArkWords("+{n} {stat} on your card", {n: 2, stat: "Speed"}), "+2 Speed on your card");
+    assert.equal(fillPluralWords("Hello {name}, {missing}", {name: "Toni"}), "Hello Toni, {missing}");
+    assert.equal(fillPluralWords("+{n} {stat} on your card", {n: 2, stat: "Speed"}), "+2 Speed on your card");
     assert.equal(hasPlural(en), true);
     assert.equal(hasPlural("+{n} {stat}"), false);
 });
@@ -81,4 +80,9 @@ test("P1: the 45 bundles' plural strings cover each language's categories (when 
             }
         }
     }
+});
+
+test("P1: the plural reader stays off /ark's static JavaScript (ark-words.ts never imports it; /app callers use fillPluralWords)", async () => {
+    const fs = await import("node:fs");
+    assert.doesNotMatch(fs.readFileSync("src/lib/ark-words.ts", "utf8"), /plural-words/);
 });

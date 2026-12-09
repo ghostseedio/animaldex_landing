@@ -7,7 +7,7 @@ import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/
 import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {isArkPro, onArkProChange, readArkPro} from "@/ark-scene/pro-gate";
 import type {ArkMomentsWords} from "@/lib/ark-phase2-words";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 import {
     captureVideoAccess,
     captureVideoKindLabel,
@@ -99,7 +99,7 @@ export default function MomentsStrip({captureId, className = ""}: {captureId: st
         <section className={`min-w-0 ${className}`} aria-label={words.title} data-testid="moments-strip">
             <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-sm font-bold text-white">{words.title}</h2>
-                <span className="text-xs font-semibold text-white/45">{fillArkWords(words.count, {n: videos.length}, locale)}</span>
+                <span className="text-xs font-semibold text-white/45">{fillPluralWords(words.count, {n: videos.length}, locale)}</span>
             </div>
             <ul className="-mx-5 mt-2.5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{scrollSnapType: "x proximity"}}>
                 {videos.map((video, index) => {

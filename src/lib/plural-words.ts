@@ -95,7 +95,7 @@ function pluralBranch(name: string, body: string, values: Values, locale: string
     return fillPluralWords(text.replace(/#/g, shown), values, locale);
 }
 
-/** fillArkWords with real plurals: ICU `{x, plural, …}` blocks resolved for `locale`, then `{name}` placeholders. */
+/** fillArkWords (ark-words.ts) with real plurals, kept out of /ark's static bundle: ICU `{x, plural, …}` blocks resolved for `locale`, then `{name}` placeholders. */
 export function fillPluralWords(template: string, values: Values, locale = "en"): string {
     if (!template.includes(", plural,") && !template.includes(",plural,")) {
         return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));

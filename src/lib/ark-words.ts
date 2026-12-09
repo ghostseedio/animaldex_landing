@@ -5,7 +5,6 @@
  * handed to the client components as a prop.
  */
 
-import {fillPluralWords} from "@/lib/plural-words";
 import type {ArkRegion, ArkZone} from "@/ark-scene/types";
 import type {ArkLiveWords} from "@/lib/ark-live-words";
 import type {ArkActivityWords, ArkCardWords} from "@/lib/ark-animal-status";
@@ -661,10 +660,6 @@ export const ARK_POWER_ENGLISH: ArkPowerWords = {
     mimicry: "mimicry"
 };
 
-/**
- * Fills `{name}` placeholders. A bundle string may also carry an ICU plural (`{n, plural, one {# day} other {# days}}`,
- * 3.4 P1): pass the reader's `locale` so the right form is picked (Intl.PluralRules); without it English rules apply.
- */
-export function fillArkWords(template: string, values: Record<string, string | number>, locale = "en"): string {
-    return fillPluralWords(template, values, locale);
+export function fillArkWords(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
 }

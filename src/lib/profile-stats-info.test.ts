@@ -62,13 +62,13 @@ test("every language has the R13 words and the revive sheet's monthly line, Engl
     for (const file of files) {
         const ark = JSON.parse(readFileSync(path.join(root, file), "utf8")).companions?.ark;
         for (const key of Object.keys(PROFILE_STATS_INFO_EN)) assert.ok(typeof ark?.profileInfo?.[key] === "string" && ark.profileInfo[key].trim(), `${file} profileInfo.${key}`);
-        assert.ok(String(ark?.lives?.reviveProMonthly ?? "").includes("{credits}"), `${file} lives.reviveProMonthly keeps {credits}`);
+        assert.ok(/\{credits[,}]/.test(String(ark?.lives?.reviveProMonthly ?? "")), `${file} lives.reviveProMonthly keeps {credits}`);
     }
 });
 
 test("R6: the revive sheet's line speaks of the monthly plan only", () => {
     assert.match(ARK_LIFE_WORDS_EN.reviveProMonthly, /monthly/i);
-    assert.ok(ARK_LIFE_WORDS_EN.reviveProMonthly.includes("{credits}"));
+    assert.match(ARK_LIFE_WORDS_EN.reviveProMonthly, /\{credits[,}]/);
 });
 
 test("R6: the Credit store's Pro lines in the reader's words, English where a word is missing, numbers filled in", () => {

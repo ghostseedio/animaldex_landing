@@ -11,7 +11,7 @@ import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/
 import {arkAgeExplainText, arkSheetLines, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 /**
  * The alive tag's sheet (3.4 round 3 R4, R12): tapping the tag on any status opens it.
@@ -99,7 +99,7 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
         <div data-testid="ark-life-sheet-confirm">
             <h3 className="font-display text-[18px] font-bold leading-6 text-white">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-white/75">{body}</p>
-            {credits > 0 && balance !== null ? <p className="mt-1 text-sm font-semibold tabular-nums text-white">{fillArkWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p> : null}
+            {credits > 0 && balance !== null ? <p className="mt-1 text-sm font-semibold tabular-nums text-white">{fillPluralWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p> : null}
             {problem ? <p className="mt-3 text-sm leading-5 text-amber-200" role="alert">{problem.text}</p> : null}
             {(short || problem?.short) && !store ? (
                 <button type="button" onClick={() => setStore(true)} className={`mt-4 ${PRIMARY}`} data-testid="ark-life-sheet-get-credits">{words.getCredits}</button>
@@ -181,13 +181,13 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             const body = await response.json().catch(() => ({})) as {ok?: boolean; code?: string};
             if (!response.ok || body.ok !== true) {
                 const short = body.code === "insufficient_credits";
-                setProblem({short, text: short ? fillArkWords(words.releaseShort, {credits: releaseCredits, name: who}, locale) : body.code && body.code !== "failed" ? words.releaseNotNow : words.reviveFailed});
+                setProblem({short, text: short ? fillPluralWords(words.releaseShort, {credits: releaseCredits, name: who}, locale) : body.code && body.code !== "failed" ? words.releaseNotNow : words.reviveFailed});
                 if (short) refresh();
                 return;
             }
             spent(releaseCredits);
             setConfirm(null);
-            setDone(fillArkWords(words.releaseDone, {name: who}));
+            setDone(fillPluralWords(words.releaseDone, {name: who}));
             setPlace(await readPlace(life.captureId));
             onChanged();
         } catch {
@@ -206,13 +206,13 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             const body = await response.json().catch(() => ({})) as {ok?: boolean; code?: string};
             if (!response.ok || body.ok !== true) {
                 const short = body.code === "insufficient_credits";
-                setProblem({short, text: short ? fillArkWords(words.restoreShort, {credits: restoreCredits, name: who}, locale) : words.reviveFailed});
+                setProblem({short, text: short ? fillPluralWords(words.restoreShort, {credits: restoreCredits, name: who}, locale) : words.reviveFailed});
                 if (short) refresh();
                 return;
             }
             spent(restoreCredits);
             setConfirm(null);
-            setDone(fillArkWords(words.restoreDone, {name: who}));
+            setDone(fillPluralWords(words.restoreDone, {name: who}));
             onChanged();
         } catch {
             setProblem({short: false, text: words.reviveFailed});
@@ -235,14 +235,14 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             >
                 {confirm === "release" && releaseCredits !== null ? (
                     <SpendConfirm
-                        title={fillArkWords(words.releaseTitle, {name: who})}
+                        title={fillPluralWords(words.releaseTitle, {name: who})}
                         body={words.releaseBody}
                         credits={releaseCredits}
                         balance={balance}
                         words={words}
                         busy={busy}
                         problem={problem}
-                        confirmLabel={busy ? words.reviving : fillArkWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
+                        confirmLabel={busy ? words.reviving : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
                         onConfirm={() => void release()}
                         onCancel={() => { setConfirm(null); setProblem(null); }}
                         onRefresh={refresh}
@@ -250,8 +250,8 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                     />
                 ) : confirm === "restore" && restoreCredits !== null ? (
                     <SpendConfirm
-                        title={fillArkWords(words.restoreTitle, {name: who})}
-                        body={fillArkWords(words.restoreBody, {days: place?.upkeepPeriodDays ?? 30}, locale)}
+                        title={fillPluralWords(words.restoreTitle, {name: who})}
+                        body={fillPluralWords(words.restoreBody, {days: place?.upkeepPeriodDays ?? 30}, locale)}
                         credits={restoreCredits}
                         balance={balance}
                         words={words}
@@ -269,7 +269,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
-                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
+                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillPluralWords(words.heartsLabel, {n: String(hearts)})}>
                                     {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
                                 </span>
                             ) : null}
@@ -305,7 +305,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                 {place?.area === "zoo" && releaseCredits !== null && !done ? (
                                     place.releaseAvailable ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
-                                            {fillArkWords(words.releaseButton, {credits: releaseCredits}, locale)}
+                                            {fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
                                         </button>
                                     ) : <p className="mt-2 text-[13px] leading-5 text-white/45">{words.releaseNotNow}</p>
                                 ) : null}
@@ -317,7 +317,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                 <p className="text-sm leading-6 text-white/75">{lines.why}</p>
                                 {!done && lines.action === "restore" && restoreCredits !== null ? (
                                     <button type="button" onClick={() => { setProblem(null); setConfirm("restore"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-restore">
-                                        {restoreCredits > 0 ? fillArkWords(words.restoreButton, {credits: restoreCredits}, locale) : words.restoreButtonFree}
+                                        {restoreCredits > 0 ? fillPluralWords(words.restoreButton, {credits: restoreCredits}, locale) : words.restoreButtonFree}
                                     </button>
                                 ) : null}
                                 {lines.action === "catch" || lines.action === "catch_other" || lines.action === "restore" ? (

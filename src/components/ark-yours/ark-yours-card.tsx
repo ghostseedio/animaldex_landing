@@ -5,7 +5,7 @@ import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {arkLivesStore, useAppLocale} from "@/components/ark/ark-life-tag";
 import {useArkLifeWords, useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {sortByArkLife} from "@/lib/ark-capture-place";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 type YoursAnimal = {captureId: string; name: string; kind: string; imageSrc: string; chatHref: string; todayPoints: number | null};
 type YoursAnswer = {available: boolean; animals: YoursAnimal[]; story: {captureId: string; body: string} | null};
@@ -93,7 +93,7 @@ export default function ArkYoursCard() {
                             </Link>
                             <ArkLifeTag captureId={animal.captureId} words={lifeWords} locale={locale} store={store} compact showHearts={false} interactive={false} name={animal.name} kind={animal.kind} faded={faded} className="mt-1" />
                             {animal.todayPoints && animal.todayPoints > 0 && !faded ? (
-                                <p className="mt-1 text-[12px] font-bold text-amber-200/90" data-testid="ark-yours-points">{fillArkWords(words.pointsToday, {n: animal.todayPoints}, locale)}</p>
+                                <p className="mt-1 text-[12px] font-bold text-amber-200/90" data-testid="ark-yours-points">{fillPluralWords(words.pointsToday, {n: animal.todayPoints}, locale)}</p>
                             ) : null}
                         </li>
                     );
