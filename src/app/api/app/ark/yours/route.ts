@@ -14,9 +14,25 @@ const SHOWN = 24;
 /**
  * GET: the signed-in reader's animals for Discover's "Your animals in the Ark" card (3.4 Phase 2 P4): their newest
  * cards (at most 24; the card sorts alive first with the alive tags it reads itself), today's Power points per card
- * (P2, `ark_capture_earnings_v1`; absent while the switch is off) and the newest Ark story line. Signed out:
+ * (P2, `ark_capture_earnings_v1`; absent while the switch is off) and the newest Ark story line of those cards
+ * (`ark_latest_story_v1`; the app roles cannot read `animal_messages` itself). Signed out:
  * `{available: false}`. No cards: `{available: true, animals: []}` (the card shows the capture prompt instead).
  */
+type LatestStoryRow = {capture_id?: string | null; created_at?: string | null; preview?: string | null};
+
+/** The newest line among `ark_latest_story_v1`'s rows (one per capture: its newest ark_story / ark_farewell). */
+function newestStory(data: unknown): {captureId: string; body: string} | null {
+    if (!Array.isArray(data)) return null;
+    let best: {captureId: string; body: string; at: number} | null = null;
+    for (const row of data as LatestStoryRow[]) {
+        const body = row?.preview?.trim();
+        if (!body || !row.capture_id) continue;
+        const at = Date.parse(row.created_at ?? "") || 0;
+        if (!best || at > best.at) best = {captureId: row.capture_id.toLowerCase(), body, at};
+    }
+    return best ? {captureId: best.captureId, body: best.body} : null;
+}
+
 export async function GET() {
     if (!requestHasSupabaseAuthCookie(cookies().getAll())) return NextResponse.json({available: false, animals: [], story: null}, {headers: HEADERS});
     const library = await getAppCapturesChecked(SHOWN).catch(() => null);
@@ -29,14 +45,12 @@ export async function GET() {
     if (supabase && ids.length) {
         const [earned, latest] = await Promise.all([
             supabase.rpc("ark_capture_earnings_v1", {p_capture_ids: ids}).then((r) => r, () => null),
-            supabase.from("animal_messages").select("capture_id, body").eq("kind", "ark_story")
-                .order("created_at", {ascending: false}).limit(1).then((r) => r, () => null)
+            supabase.rpc("ark_latest_story_v1", {p_capture_ids: ids}).then((r) => r, () => null)
         ]);
         if (earned && !earned.error) {
             points = Object.fromEntries(Object.values(decodeArkCaptureEarningsRows(earned.data, ids)).map((e) => [e.captureId, e.todayPoints]));
         }
-        const row = latest && !latest.error && Array.isArray(latest.data) ? latest.data[0] as {capture_id?: string | null; body?: string | null} | undefined : undefined;
-        if (row?.body && row.capture_id) story = {captureId: row.capture_id.toLowerCase(), body: row.body.trim()};
+        story = newestStory(latest && !latest.error ? latest.data : null);
     }
     return NextResponse.json({
         available: true,
