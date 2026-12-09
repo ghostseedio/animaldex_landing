@@ -270,7 +270,7 @@ import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
-import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
+import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
@@ -2406,6 +2406,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     scene.add(dogLeads.mesh);
     let dogRosterDirty = true;
     let walkPins: string[] = [];
+    // (Development only: `__arkDebug.pin(ids)`, the social clips' and mini stories' stars kept drawn one by one, as a
+    // replay's cast is, whatever the live budget's rotation rests (`scripts/ark-social-clips.mjs`).)
+    let debugPins: string[] = [];
     let walkPinsAt = 0;
     let walkPinsFrom: {x: number; z: number} | null = null;
     const dogActs = new Map<string, ActPose>();
@@ -4765,6 +4768,7 @@ const walkOf = (slug: string): number => {
         // 3.3 fix: the kept town animals nearest the look point are out to move (`near-kept.ts`).
         for (const id of nearKept) if (aboard.has(id)) pins.add(id);
         for (const id of walkPins) if (aboard.has(id)) pins.add(id); // p5 (humans, dogs): the dogs out on a walk
+        if (process.env.NODE_ENV !== "production") for (const id of debugPins) if (aboard.has(id)) pins.add(id);
         if (puppet && aboard.has(puppet.id)) pins.add(puppet.id); // Practice: the steered animal stays drawn through a refresh
         for (const id of Array.from(remotes.keys())) if (aboard.has(id)) pins.add(id); // (another player's, drawn one by one)
         // (Development: `window.__arkHerdOff = true` before mounting draws everyone one by one, to measure against.)
@@ -17730,6 +17734,10 @@ const walkOf = (slug: string): number => {
             }
         });
     }
+    // (Social clips and the mini stories, local only: an animal's own trip's episode at a world time, in its own island's
+    // world: its recipe, its blocks' times, and whether each catch is made (`scripts/ark-social-clips.mjs` --probe); and
+    // `pin`, the stars it films kept drawn.)
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {episodeOf: (id: string, epoch: number) => { const e = entryById.get(id); const own = e?.sched; if (!e || !own) return null; const trip: Trip = tripAt(worldOf(own.animal), own.profile, own.animal, epoch, scheduleHours, e.animal.activity, null); const ep = tripEpisode(worldOf(own.animal), trip); return {recipe: trip.recipe ?? null, doing: (trip as unknown as {doing?: string}).doing ?? null, ep: ep ? {recipe: ep.recipe, t0: ep.t0, t1: ep.t1, other: ep.other ?? null, keys: ep.keys.map((k) => ({b: k.block.id, t0: k.t0, t1: k.t1, from: k.from, to: k.to, caught: k.catch ? k.catch.ok : null}))} : null}; }, pin: (ids: string[]) => { debugPins = ids.slice(); setSnapshot(current, false); }});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {waterOuts: (id: string, from: number, slots: number) => { const e = entryById.get(id); const own = e?.sched; if (!e || !own) return []; const out: Array<{arrive: number; x: number; z: number}> = []; let previous: Trip | null = null; for (let k = 0; k < slots && out.length < 6; k++) { const trip: Trip = tripAt(worldOf(own.animal), own.profile, own.animal, from + k * SLOT_SECONDS + 1, scheduleHours, e.animal.activity, previous); previous = trip; const at = shakeStartOf(trip); if (at !== null) out.push({arrive: at, x: trip.to.x, z: trip.to.z}); } return out; }});
 
     // Player control (lane PC-SCENE-HOOKS, stage 1): one live session at a time, only with the `live` option. Its own

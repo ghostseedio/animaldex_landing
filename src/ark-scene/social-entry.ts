@@ -1,0 +1,241 @@
+/**
+ * Social clips page (lane SPECIES-ANIM-A2, development only; `scripts/ark-social-clips.mjs` builds and serves it).
+ * The live scene with the live Ark's own public snapshot (`/api/ark/voyage`, saved as `live.json`: real aboard animals,
+ * no made-up cast, no injected rows, no events), both islands, on a controlled clock. Nothing on the page but the scene.
+ *
+ * window.__social.find(recipe, slug, slots)  the aboard animals of `slug` whose own schedule plays `recipe`, and when
+ * window.__social.at(epoch)                  the world run up to that time (a tenth of a second a frame from 2 s before)
+ * window.__social.step(seconds, view)        the world on by `seconds`, the camera set to `view` (absolute or following)
+ */
+
+import "@/ark-scene/runtime/measure-world";
+import {decodeArkSnapshot, mountArk} from "@/ark-scene";
+import {Raycaster, Vector2, Vector3, type Camera, type Object3D, type Mesh, type BufferGeometry} from "three";
+import type {ArkSceneHandle} from "@/ark-scene/types";
+import {SLOT_SECONDS} from "@/ark-scene/behaviour-schedule";
+import type {ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
+
+const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
+const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
+
+const realDateNow = Date.now.bind(Date);
+const realPerfNow = performance.now.bind(performance);
+let fake: {date: number; perf: number} | null = null;
+Date.now = () => (fake ? fake.date : realDateNow());
+performance.now = () => (fake ? fake.perf : realPerfNow());
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const frames = (n: number) =>
+    new Promise<void>((resolve) => {
+        let left = n;
+        const tick = () => (--left <= 0 ? resolve() : requestAnimationFrame(tick));
+        requestAnimationFrame(tick);
+    });
+
+type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
+
+async function main() {
+    const params = new URLSearchParams(location.search);
+    const hours = Number(params.get("hours") ?? "10");
+    (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
+    const body = (await (await fetch("./live.json")).json()) as {snapshot: unknown};
+    const decoded = decodeArkSnapshot(body.snapshot as never);
+    if (!decoded) throw new Error("live snapshot did not decode");
+    // Nobody's own: the anonymous read marks no animal as mine; drop the bringers' labels too (never drawn, but kept off the page).
+    let snapshot = {...decoded, animals: decoded.animals.map((a) => ({...a, mine: false, brought_by: a.brought_by ? {label: "Voyager", named: false} : a.brought_by, bringers: (a.bringers ?? []).map(() => ({label: "Voyager", named: false}))}) as typeof a)};
+    // (?hold=<id prefix>: that real aboard animal left out of the first read and brought by `__social.bring()`, as the
+    // next live read brings a fresh capture: the arrival's own path, `update`.)
+    const hold = params.get("hold");
+    const whole = snapshot;
+    if (hold) snapshot = {...snapshot, animals: snapshot.animals.filter((a) => !a.id.startsWith(hold))};
+    const [{arkIslandSnapshot}, {loadTownScene}] = await Promise.all([import("@/lib/ark-islands"), import("@/ark-scene/islands/scene")]);
+    const split = arkIslandSnapshot as unknown as (s: typeof snapshot, island: "wild" | "town") => typeof snapshot;
+    const town = await loadTownScene({tier: "high", animals: split(snapshot, "town").animals});
+    let ready = false;
+    const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp", recording: params.get("user") !== "1", hours, onReady: () => (ready = true), island: town, wildAnimals: split(snapshot, "wild").animals, openIsland: (params.get("island") as "town" | "wild") ?? "town"} as never);
+    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: 0, wind: 0.15, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
+    const t0 = Date.UTC(2026, 10, 24, hours) / 1000 + 60;
+    const setAt = async (epoch: number) => {
+        const ms = epoch * 1000;
+        if (!fake) {
+            fake = {date: ms, perf: realPerfNow()};
+            handle.setClockScale(1, ms);
+        } else {
+            fake.perf += ms - fake.date;
+            fake.date = ms;
+        }
+        await frames(3);
+    };
+    await setAt(t0 - 20);
+    const until = realPerfNow() + 240_000;
+    while (realPerfNow() < until && (!ready || handle.loading())) await wait(250);
+    console.log("[social] loaded", ready, handle.loading(), snapshot.animals.length);
+    type Entry = {animal: {id: string; model_slug: string; activity: ArkBehaviourProfile["activity"] | null; island?: string | null; container?: string | null}; length: number; middle: {x: number; y: number; z: number} | null; sched?: {animal: unknown; profile: ArkBehaviourProfile; pose?: {act?: {recipe?: string; block?: string} | null}} | null};
+    const debug = (window as unknown as {__arkDebug: {entries: () => Entry[]; controls: {minDistance: number; maxDistance: number}; camera: {near: number; updateProjectionMatrix: () => void}}}).__arkDebug;
+    let smooth: View | null = null;
+    const api = {
+        t0,
+        hours,
+        /** The page's clock now (epoch s). */
+        now: () => fake!.date / 1000,
+        island: (which: "town" | "wild") => handle.islandView?.(which) ?? null,
+        flyToIsland: (which: "town" | "wild") => handle.flyToIsland?.(which),
+        census: (slug: string) => {
+            const all = debug.entries().filter((e) => e.animal.model_slug === slug);
+            return {drawn: all.length, scheduled: all.filter((e) => e.sched).length, islands: Array.from(new Set(all.map((e) => e.animal.island ?? "-")))};
+        },
+        /** `from`: the epoch the scan starts at (default t0: a season's acts are found in their own months); `per`: episodes kept per animal. */
+        find: (recipe: string, slug: string, slots = 90, max = 8, from = t0, per = 1) => {
+            type Got = {recipe: string | null; doing: string | null; ep: {recipe: string; t0: number; t1: number; other?: string | null; keys: Array<{b: string; t0: number; t1: number; from?: {x: number; y: number; z: number}; caught?: boolean | null}>} | null} | null;
+            const episodeOf = (debug as unknown as {episodeOf?: (id: string, epoch: number) => Got}).episodeOf;
+            if (!episodeOf) throw new Error("__arkDebug.episodeOf is missing (src/ark-scene/index.ts, dev builds only)");
+            const found: Array<Record<string, unknown>> = [];
+            const seen: Record<string, number> = {};
+            for (const e of debug.entries()) {
+                if (e.animal.model_slug !== slug || !e.sched) continue;
+                let mine = 0;
+                const done = new Set<number>();
+                for (let k = 0; k < slots && found.length < max && mine < per; k++) {
+                    const got = episodeOf(e.animal.id, from + k * SLOT_SECONDS + 1);
+                    const name = got?.ep?.recipe ?? got?.recipe ?? got?.doing ?? "-";
+                    seen[name] = (seen[name] ?? 0) + 1;
+                    if (!got?.ep || got.ep.recipe !== recipe || done.has(got.ep.t0)) continue;
+                    done.add(got.ep.t0);
+                    found.push({id: e.animal.id, container: e.animal.container ?? null, island: e.animal.island ?? null, t0: got.ep.t0, t1: got.ep.t1, other: got.ep.other ?? null, keys: got.ep.keys});
+                    mine++;
+                }
+                if (found.length >= max) break;
+            }
+            console.log("[social] trips of", slug, JSON.stringify(seen));
+            return found;
+        },
+        at: async (epoch: number) => {
+            await setAt(epoch - 2);
+            for (let i = 0; i < 20; i++) {
+                fake!.perf += 100;
+                fake!.date += 100;
+                await frames(1);
+            }
+            smooth = null;
+            return fake!.date / 1000;
+        },
+        /** What is drawn under a pixel (for finding a mesh's builder; nothing of this is drawn). */
+        pick: (px: number, py: number) => {
+            const d = debug as unknown as {camera: Camera; scene: Object3D};
+            const ray = new Raycaster();
+            ray.setFromCamera(new Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1), d.camera);
+            const hits = ray.intersectObject(d.scene, true).filter((h) => (h.object as Mesh).isMesh && h.object.visible).slice(0, 3);
+            return hits.map((h) => {
+                const names: string[] = [];
+                for (let o: Object3D | null = h.object; o; o = o.parent) names.push(`${o.name || o.type}`);
+                const m = h.object as Mesh;
+                const g = m.geometry as BufferGeometry;
+                const mat = Array.isArray(m.material) ? m.material : [m.material];
+                const attrs = Object.keys(g.attributes);
+                const i = h.face?.a ?? 0;
+                const col = g.getAttribute("color");
+                const extra = attrs.filter((a) => !["position", "normal", "color", "uv"].includes(a)).map((a) => `${a}=${Array.from({length: g.getAttribute(a).itemSize}, (_, k) => g.getAttribute(a).array[i * g.getAttribute(a).itemSize + k]).map((v) => +Number(v).toFixed(3)).join("/")}`);
+                return {dist: +h.distance.toFixed(2), point: [h.point.x, h.point.y, h.point.z].map((v) => +v.toFixed(2)), chain: names.join(" < "), material: mat.map((x) => `${x.type}:${x.name}`).join(","), attrs, color: col ? [col.getX(i), col.getY(i), col.getZ(i)].map((v) => +v.toFixed(3)) : null, extra, userData: JSON.stringify(m.userData).slice(0, 200)};
+            });
+        },
+        /** Where an animal is and what it is doing (for framing; nothing of this is drawn). */
+        /** Real milliseconds per frame over `n` frames, the world on 1/30 s a frame (frame cost; vsync off in the probe). */
+        cost: async (n: number) => {
+            const out: number[] = [];
+            for (let i = 0; i < n; i++) {
+                fake!.perf += 1000 / 30;
+                fake!.date += 1000 / 30;
+                const a = realPerfNow();
+                await frames(1);
+                out.push(realPerfNow() - a);
+            }
+            return out;
+        },
+        look: (id: string) => {
+            const at = handle.locate(id);
+            const e = debug.entries().find((x) => x.animal.id === id);
+            if (!at || !e) return null;
+            return {x: at.x, y: at.y, z: at.z, yaw: at.yaw, length: e.length, middle: e.middle, act: e.sched?.pose?.act ? `${e.sched.pose.act.recipe}/${e.sched.pose.act.block}` : null, shown: at.shown ?? null};
+        },
+        /**
+         * The world on by `seconds` (in steps of at most 1/30 s), then the camera: `follow` an animal's middle with
+         * `ease` smoothing (0..1 per frame), or a fixed view. Returns the act it is in.
+         */
+        step: async (seconds: number, view: {follow?: string; ease?: number; distance: number; polar: number; azimuth: number; target?: {x: number; y: number; z: number}; lift?: number}) => {
+            fake!.perf += seconds * 1000;
+            fake!.date += seconds * 1000;
+            await frames(1);
+            let target = view.target ?? null;
+            let act: string | null = null;
+            if (view.follow) {
+                const at = handle.locate(view.follow);
+                const e = debug.entries().find((x) => x.animal.id === view.follow);
+                if (at && e) {
+                    // (Its drawn middle, unless that is stale: a flyer is drawn only near the camera, and its last drawn
+                    // middle stays where it was; then where it is.)
+                    const fresh = e.middle && Math.hypot(e.middle.x - at.x, e.middle.z - at.z) < Math.max(2, e.length * 2) ? e.middle : null;
+                    const m = fresh ?? {x: at.x, y: at.y + e.length * 0.3, z: at.z};
+                    target = {x: m.x, y: m.y + (view.lift ?? 0), z: m.z};
+                    act = e.sched?.pose?.act ? `${e.sched.pose.act.recipe}/${e.sched.pose.act.block}` : null;
+                }
+            }
+            if (!target) target = smooth?.target ?? {x: 0, y: 0, z: 0};
+            const want: View = {target, distance: view.distance, polar: view.polar, azimuth: view.azimuth};
+            const k = view.ease ?? 1;
+            smooth = smooth
+                ? {target: {x: smooth.target.x + (want.target.x - smooth.target.x) * k, y: smooth.target.y + (want.target.y - smooth.target.y) * k, z: smooth.target.z + (want.target.z - smooth.target.z) * k}, distance: want.distance, polar: want.polar, azimuth: want.azimuth}
+                : want;
+            debug.controls.minDistance = 0.05;
+            debug.controls.maxDistance = 100000;
+            debug.camera.near = 0.02;
+            debug.camera.updateProjectionMatrix();
+            handle.setView(smooth);
+            await frames(1);
+            return act;
+        }
+    };
+    // The user's own camera (?user=1: not recording, so the scene's collision runs): advance the world, read the eye.
+    const cam = debug as unknown as {camera: {position: {x: number; y: number; z: number}}; controls: {target: {x: number; y: number; z: number}; minDistance: number}};
+    Object.assign(api, {
+        tick: async (seconds: number, n = 1) => {
+            for (let i = 0; i < n; i++) {
+                fake!.perf += (seconds / n) * 1000;
+                fake!.date += (seconds / n) * 1000;
+                await frames(1);
+            }
+        },
+        bring: () => handle.update(whole),
+        eye: () => ({eye: {...cam.camera.position}, target: {...cam.controls.target}, min: cam.controls.minDistance}),
+        view: (v: View) => handle.setView(v),
+        /** The aboard animals whose ids start so kept drawn one by one (`__arkDebug.pin`): the live budget's rotation would
+         *  rest them at some hours. Returns their full ids. */
+        pin: async (prefixes: string[]) => {
+            const ids = whole.animals.filter((a) => prefixes.some((p) => a.id.startsWith(p))).map((a) => a.id);
+            (debug as unknown as {pin?: (ids: string[]) => void}).pin?.(ids);
+            await frames(3);
+            return ids;
+        },
+        /** The full id of the drawn animal whose id starts so. */
+        idOf: (prefix: string) => debug.entries().find((e) => e.animal.id.startsWith(prefix))?.animal.id ?? null,
+        /** Follow an animal as the page's follow does (the controls' target kept on it). */
+        follow: (id: string) => (handle as unknown as {follow: (id: string | null) => void}).follow(id),
+        /** Where the animal's middle is on screen (-1..1 each way; |x|,|y| <= 1 and z < 1: in the frame) and its distance from the eye. */
+        onScreen: (id: string) => {
+            const e = debug.entries().find((x) => x.animal.id === id);
+            const at = handle.locate(id);
+            if (!e || !at) return null;
+            const m = e.middle ?? {x: at.x, y: at.y + e.length * 0.3, z: at.z};
+            const c = (debug as unknown as {camera: Camera}).camera;
+            const v = new Vector3(m.x, m.y, m.z);
+            const d = v.distanceTo(c.position);
+            v.project(c);
+            return {x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(3), d: +d.toFixed(2)};
+        }
+    });
+    (window as unknown as {__social: typeof api}).__social = api;
+    (window as unknown as {__socialReady: boolean}).__socialReady = true;
+}
+
+main().catch((error) => {
+    console.error("[social] failed", error instanceof Error ? error.stack : error);
+    (window as unknown as {__socialError: string}).__socialError = String(error);
+});
