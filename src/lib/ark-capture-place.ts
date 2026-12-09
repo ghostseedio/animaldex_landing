@@ -1,5 +1,5 @@
 import {ARK_DAYS_PER_REAL_DAY} from "@/lib/ark-time-left-constants";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 import {arkAgeText, isArkLifeId, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 
 /**
@@ -91,8 +91,8 @@ export function arkDaysPerRealDayRounded(place: Pick<ArkCapturePlace, "arkDaysPe
 }
 
 /** R12's one line. */
-export function arkAgeExplainText(words: Pick<ArkLifeWords, "ageExplain">, place?: Pick<ArkCapturePlace, "arkDaysPerRealDay"> | null): string {
-    return fillArkWords(words.ageExplain, {n: String(arkDaysPerRealDayRounded(place))});
+export function arkAgeExplainText(words: Pick<ArkLifeWords, "ageExplain">, place?: Pick<ArkCapturePlace, "arkDaysPerRealDay"> | null, locale = "en"): string {
+    return fillPluralWords(words.ageExplain, {n: arkDaysPerRealDayRounded(place)}, locale);
 }
 
 /** A date in the reader's language ("12 Dec"). */
@@ -120,7 +120,7 @@ export type ArkSheetLines = {
 /** The sheet's words for a life and (maybe) its place (R4). */
 export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | null, words: ArkLifeWords, locale: string, now = Date.now()): ArkSheetLines {
     const living = life.status === "alive" || life.status === "recovering";
-    const age = living && life.arkDayAge !== null ? fillArkWords(words.ageOld, {age: arkAgeText(life.arkDayAge, locale, "long")}) : null;
+    const age = living && life.arkDayAge !== null ? fillPluralWords(words.ageOld, {age: arkAgeText(life.arkDayAge, locale, "long")}) : null;
     const out: ArkSheetLines = {place: null, upkeep: [], age, why: null, action: null};
     if (living && place?.place) {
         if (place.place === "wild") out.place = {title: words.placeWild, body: words.placeWildBody};
@@ -129,12 +129,12 @@ export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | nul
         if (place.place === "zoo" && place.upkeepCredits !== null) {
             if (place.pro || place.upkeepCredits === 0) out.upkeep.push(words.upkeepPro);
             else {
-                out.upkeep.push(fillArkWords(words.upkeepLine, {credits: String(place.upkeepCredits), days: String(place.upkeepPeriodDays ?? 30), free: String(place.upkeepFreeDays ?? 7)}));
+                out.upkeep.push(fillPluralWords(words.upkeepLine, {credits: place.upkeepCredits, days: place.upkeepPeriodDays ?? 30, free: place.upkeepFreeDays ?? 7}, locale));
                 if (place.upkeepDueAt) {
                     const date = arkPlaceDate(place.upkeepDueAt, locale);
                     const due = Date.parse(place.upkeepDueAt) > now;
-                    if (place.upkeepRenews) out.upkeep.push(fillArkWords(words.upkeepNext, {date}));
-                    else if (due) out.upkeep.push(fillArkWords(words.upkeepLeaves, {date}));
+                    if (place.upkeepRenews) out.upkeep.push(fillPluralWords(words.upkeepNext, {date}));
+                    else if (due) out.upkeep.push(fillPluralWords(words.upkeepLeaves, {date}));
                 }
             }
         }

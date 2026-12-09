@@ -6,10 +6,12 @@ import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_compone
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
+import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
+import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {arkAgeExplainText, arkSheetLines, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 /**
  * The alive tag's sheet (3.4 round 3 R4, R12): tapping the tag on any status opens it.
@@ -30,6 +32,19 @@ async function readPlace(captureId: string): Promise<ArkCapturePlace | null> {
         if (!response.ok) return null;
         const body = await response.json() as {places?: Record<string, unknown>};
         return decodeArkCapturePlace(body.places?.[captureId.toLowerCase()]);
+    } catch {
+        return null;
+    }
+}
+
+/** P2: what the card's wild animal earned (null: no line; the read missing, off or failed). */
+async function readEarnings(captureId: string): Promise<ArkCaptureEarnings | null> {
+    try {
+        const response = await fetch(`/api/app/ark/earnings?captures=${encodeURIComponent(captureId)}`, {credentials: "same-origin", cache: "no-store"});
+        if (!response.ok) return null;
+        const body = await response.json() as {available?: boolean; earnings?: Record<string, unknown>};
+        if (!body.available) return null;
+        return decodeArkCaptureEarnings(body.earnings?.[captureId.toLowerCase()]) ?? null;
     } catch {
         return null;
     }
@@ -84,7 +99,7 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
         <div data-testid="ark-life-sheet-confirm">
             <h3 className="font-display text-[18px] font-bold leading-6 text-white">{title}</h3>
             <p className="mt-2 text-sm leading-6 text-white/75">{body}</p>
-            {credits > 0 && balance !== null ? <p className="mt-1 text-sm font-semibold tabular-nums text-white">{fillArkWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p> : null}
+            {credits > 0 && balance !== null ? <p className="mt-1 text-sm font-semibold tabular-nums text-white">{fillPluralWords(words.reviveBalance, {balance: balance.toLocaleString()})}</p> : null}
             {problem ? <p className="mt-3 text-sm leading-5 text-amber-200" role="alert">{problem.text}</p> : null}
             {(short || problem?.short) && !store ? (
                 <button type="button" onClick={() => setStore(true)} className={`mt-4 ${PRIMARY}`} data-testid="ark-life-sheet-get-credits">{words.getCredits}</button>
@@ -114,6 +129,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
 }) {
     const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(undefined);
     const [why, setWhy] = useState(false);
+    const [earnings, setEarnings] = useState<ArkCaptureEarnings | null | undefined>(undefined);
+    const [earnInfo, setEarnInfo] = useState(false);
+    const phase2 = useArkPhase2Words();
     const [confirm, setConfirm] = useState<"release" | "restore" | null>(null);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<Problem>(null);
@@ -126,6 +144,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
         let live = true;
         void readPlace(life.captureId).then((value) => {
             if (live) setPlace(value);
+        });
+        void readEarnings(life.captureId).then((value) => {
+            if (live) setEarnings(value);
         });
         return () => {
             live = false;
@@ -140,6 +161,11 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
     }, [busy, onClose]);
 
     const tag = arkLifeTag(life, words, locale);
+    const living = life.status === "alive" || life.status === "recovering";
+    // P2: only once the earnings read answered (switch on, function there); zoo's sentence or the wild line.
+    const earnLine = living && earnings
+        ? arkEarnLine(earnings, place?.place ?? null, phase2.earn, locale)
+        : null;
     const revived = arkRevivedNote(life, words, locale);
     const lines = arkSheetLines(life, place ?? null, words, locale);
     const who = name || kind;
@@ -155,13 +181,13 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             const body = await response.json().catch(() => ({})) as {ok?: boolean; code?: string};
             if (!response.ok || body.ok !== true) {
                 const short = body.code === "insufficient_credits";
-                setProblem({short, text: short ? fillArkWords(words.releaseShort, {credits: String(releaseCredits), name: who}) : body.code && body.code !== "failed" ? words.releaseNotNow : words.reviveFailed});
+                setProblem({short, text: short ? fillPluralWords(words.releaseShort, {credits: releaseCredits, name: who}, locale) : body.code && body.code !== "failed" ? words.releaseNotNow : words.reviveFailed});
                 if (short) refresh();
                 return;
             }
             spent(releaseCredits);
             setConfirm(null);
-            setDone(fillArkWords(words.releaseDone, {name: who}));
+            setDone(fillPluralWords(words.releaseDone, {name: who}));
             setPlace(await readPlace(life.captureId));
             onChanged();
         } catch {
@@ -180,13 +206,13 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             const body = await response.json().catch(() => ({})) as {ok?: boolean; code?: string};
             if (!response.ok || body.ok !== true) {
                 const short = body.code === "insufficient_credits";
-                setProblem({short, text: short ? fillArkWords(words.restoreShort, {credits: String(restoreCredits), name: who}) : words.reviveFailed});
+                setProblem({short, text: short ? fillPluralWords(words.restoreShort, {credits: restoreCredits, name: who}, locale) : words.reviveFailed});
                 if (short) refresh();
                 return;
             }
             spent(restoreCredits);
             setConfirm(null);
-            setDone(fillArkWords(words.restoreDone, {name: who}));
+            setDone(fillPluralWords(words.restoreDone, {name: who}));
             onChanged();
         } catch {
             setProblem({short: false, text: words.reviveFailed});
@@ -209,14 +235,14 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             >
                 {confirm === "release" && releaseCredits !== null ? (
                     <SpendConfirm
-                        title={fillArkWords(words.releaseTitle, {name: who})}
+                        title={fillPluralWords(words.releaseTitle, {name: who})}
                         body={words.releaseBody}
                         credits={releaseCredits}
                         balance={balance}
                         words={words}
                         busy={busy}
                         problem={problem}
-                        confirmLabel={busy ? words.reviving : fillArkWords(words.releaseConfirm, {credits: String(releaseCredits)})}
+                        confirmLabel={busy ? words.reviving : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
                         onConfirm={() => void release()}
                         onCancel={() => { setConfirm(null); setProblem(null); }}
                         onRefresh={refresh}
@@ -224,8 +250,8 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                     />
                 ) : confirm === "restore" && restoreCredits !== null ? (
                     <SpendConfirm
-                        title={fillArkWords(words.restoreTitle, {name: who})}
-                        body={fillArkWords(words.restoreBody, {days: String(place?.upkeepPeriodDays ?? 30)})}
+                        title={fillPluralWords(words.restoreTitle, {name: who})}
+                        body={fillPluralWords(words.restoreBody, {days: place?.upkeepPeriodDays ?? 30}, locale)}
                         credits={restoreCredits}
                         balance={balance}
                         words={words}
@@ -243,7 +269,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold leading-5 text-white/85" data-testid="ark-life-sheet-tag">
                             <span>{tag.text}</span>
                             {hearts !== null ? (
-                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
+                                <span className="tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillPluralWords(words.heartsLabel, {n: String(hearts)})}>
                                     {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
                                 </span>
                             ) : null}
@@ -257,7 +283,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                     {lines.age}
                                     <span aria-hidden="true" className="grid h-4 w-4 place-items-center rounded-full border border-white/35 text-[10px] font-black leading-none">i</span>
                                 </button>
-                                {why ? <p className="mt-1.5 text-[13px] leading-5 text-white/65" data-testid="ark-life-sheet-age-why">{arkAgeExplainText(words, place)}</p> : null}
+                                {why ? <p className="mt-1.5 text-[13px] leading-5 text-white/65" data-testid="ark-life-sheet-age-why">{arkAgeExplainText(words, place, locale)}</p> : null}
                             </div>
                         ) : null}
 
@@ -266,10 +292,20 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
                                 {lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
+                                {earnLine ? (
+                                    <div className="mt-2" data-testid="ark-life-sheet-earn" data-points={earnings?.todayPoints ?? ""}>
+                                        <button type="button" onClick={() => setEarnInfo((open) => !open)} aria-expanded={earnInfo} className="inline-flex items-center gap-1.5 text-left text-[13px] font-semibold leading-5 text-amber-200/90">
+                                            <span>{earnLine}</span>
+                                            <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-full border border-white/35 text-[10px] font-black leading-none text-white/70">i</span>
+                                            <span className="sr-only">{phase2.earn.infoLabel}</span>
+                                        </button>
+                                        {earnInfo ? <p className="mt-1 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-earn-info">{phase2.earn.info}</p> : null}
+                                    </div>
+                                ) : null}
                                 {place?.area === "zoo" && releaseCredits !== null && !done ? (
                                     place.releaseAvailable ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
-                                            {fillArkWords(words.releaseButton, {credits: String(releaseCredits)})}
+                                            {fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
                                         </button>
                                     ) : <p className="mt-2 text-[13px] leading-5 text-white/45">{words.releaseNotNow}</p>
                                 ) : null}
@@ -281,7 +317,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                 <p className="text-sm leading-6 text-white/75">{lines.why}</p>
                                 {!done && lines.action === "restore" && restoreCredits !== null ? (
                                     <button type="button" onClick={() => { setProblem(null); setConfirm("restore"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-restore">
-                                        {restoreCredits > 0 ? fillArkWords(words.restoreButton, {credits: String(restoreCredits)}) : words.restoreButtonFree}
+                                        {restoreCredits > 0 ? fillPluralWords(words.restoreButton, {credits: restoreCredits}, locale) : words.restoreButtonFree}
                                     </button>
                                 ) : null}
                                 {lines.action === "catch" || lines.action === "catch_other" || lines.action === "restore" ? (

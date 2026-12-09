@@ -6,6 +6,9 @@
  * record (a first young, a first of a kind aboard, your animal's young, ...) with the slot it asks for. Everything the
  * card says is built here from the row's `kind` and `facts` only, in words from the locale files (`ark.moments.*`),
  * never gendered (the Ark records no sex). An unknown kind or a malformed row is skipped (forward compatible).
+ *
+ * 3.4 P3c: `discover_feed_items_v2` ranks the moments into the feed itself. Its moment objects are the same row without
+ * `slot`; instead of a slot each carries the post it follows (`afterPostId`). See `planFeedArkMoments`.
  */
 
 import {fillArkWords} from "@/lib/ark-words";
@@ -58,7 +61,20 @@ export type ArkMoment = {
     video: ArkMomentVideo | null;
     /** Null on an old server or a species without a Power: no Power chip. */
     power: ArkMomentPower | null;
+    /**
+     * Only a moment that came inside the feed (`discover_feed_items_v2`): the post it follows (null when no post comes
+     * before it on its page). `slot` is then only a placeholder; `planFeedArkMoments` decides the position.
+     */
+    afterPostId?: string | null;
+    /** Only with `afterPostId`: the posts before that one, nearest first, used when it is not in the list (filtered, deduped). */
+    earlierPostIds?: string[];
 };
+
+/** A moment inside a feed page: the moment row and the posts it follows (what the page API carries). */
+export type ArkMomentFeedEntry = {afterPostId: string | null; earlierPostIds?: string[]; row: unknown};
+
+/** What a page of the feed carries when `discover_feed_items_v2` answered (an old server answers none of it). */
+export type ArkMomentFeedPage = {arkMoments?: ArkMomentFeedEntry[]; arkMomentsFromFeed?: boolean};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -117,8 +133,11 @@ function parseCredit(value: unknown): ArkMomentCredit | null {
     return displayName || handle ? {displayName, handle} : null;
 }
 
-/** One `discover_feed_ark_moments_v1` row, or null when its kind is unknown or it lacks what its words need. */
-export function parseArkMoment(row: unknown): ArkMoment | null {
+/**
+ * One `discover_feed_ark_moments_v1` row (or the moment object of `discover_feed_items_v2`: the same row without `slot`),
+ * or null when its kind is unknown or it lacks what its words need.
+ */
+export function parseArkMoment(row: unknown, anchor?: {afterPostId?: string | null; earlierPostIds?: readonly string[] | null}): ArkMoment | null {
     if (!row || typeof row !== "object" || Array.isArray(row)) return null;
     const r = row as Record<string, unknown>;
     const id = uuid(r.moment_id);
@@ -151,7 +170,13 @@ export function parseArkMoment(row: unknown): ArkMoment | null {
         // A credit belongs to public rows only.
         credit: own ? null : parseCredit(r.credit),
         video: parseVideo(r),
-        power: parsePower(r)
+        power: parsePower(r),
+        ...(anchor
+            ? {
+                afterPostId: str(anchor.afterPostId),
+                earlierPostIds: (anchor.earlierPostIds ?? []).filter((id): id is string => typeof id === "string" && id.length > 0)
+            }
+            : {})
     };
 }
 
@@ -168,6 +193,40 @@ export function parseArkMoments(rows: unknown): ArkMoment[] {
     }
     out.sort((a, b) => (a.tier === b.tier ? a.slot - b.slot : a.tier === "own" ? -1 : 1));
     return out.slice(0, ARK_MOMENTS_PER_SESSION);
+}
+
+/**
+ * The moments of the feed pages loaded so far (`discover_feed_items_v2`), in feed order: valid rows only, each once, no cap
+ * and no re-sorting (the server spaced them and ranked them). A row needs no `slot`; each keeps the post it follows.
+ */
+export function parseFeedArkMoments(entries: unknown): ArkMoment[] {
+    if (!Array.isArray(entries)) return [];
+    const seen = new Set<string>();
+    const out: ArkMoment[] = [];
+    for (const entry of entries) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+        const e = entry as Record<string, unknown>;
+        const moment = parseArkMoment(e.row, {
+            afterPostId: str(e.afterPostId),
+            earlierPostIds: Array.isArray(e.earlierPostIds) ? (e.earlierPostIds as unknown[]).filter((id): id is string => typeof id === "string") : []
+        });
+        if (!moment || seen.has(moment.id)) continue;
+        seen.add(moment.id);
+        out.push(moment);
+    }
+    return out;
+}
+
+/** The moments held so far plus a page's: appended in order, a moment already held (by id) is not added again. */
+export function mergeFeedArkMoments(current: readonly ArkMoment[], incoming: readonly ArkMoment[]): ArkMoment[] {
+    const have = new Set(current.map((moment) => moment.id));
+    const merged = [...current];
+    for (const moment of incoming) {
+        if (have.has(moment.id)) continue;
+        have.add(moment.id);
+        merged.push(moment);
+    }
+    return merged;
 }
 
 /**
@@ -200,6 +259,52 @@ export function planArkMomentSlots(moments: readonly ArkMoment[], pollSlot: numb
             slot = near + ARK_MOMENT_SPACING;
         }
         taken.push(slot);
+        placed.push({moment, slot});
+    }
+    return placed;
+}
+
+/** A moment that came inside the feed is never before the 4th slot: at least this many posts come before it. */
+export const ARK_MOMENT_FEED_MIN_POSTS = 3;
+
+/**
+ * Where each moment of the feed (`discover_feed_items_v2`) goes, as "after this many posts" so `placeArkMoments` and the
+ * other injected items (the poll, the videos) keep working on post counts. `postIds` are the rendered posts in order.
+ * - A moment goes right after the post it follows. When that post is not rendered (filtered, deduped) it goes after the
+ *   nearest earlier post that is (`earlierPostIds`, nearest first). With no post left to follow it waits (not placed).
+ *   A moment that follows nothing (none before it) goes at the earliest allowed place.
+ * - Never before the 4th slot: at least `ARK_MOMENT_FEED_MIN_POSTS` posts before it.
+ * - Never two moments adjacent, nor one beside the poll: each takes its own place, moving on to the next post
+ *   when its place is taken (the poll's slot counts as taken).
+ * Moments are taken in feed order, so a later page never moves the places of earlier ones.
+ */
+export function planFeedArkMoments(postIds: readonly string[], moments: readonly ArkMoment[], pollSlot: number | null): PlacedArkMoment[] {
+    if (moments.length === 0 || postIds.length === 0) return [];
+    const position = new Map<string, number>();
+    postIds.forEach((id, index) => {
+        if (!position.has(id)) position.set(id, index + 1);
+    });
+    const wanted: {moment: ArkMoment; base: number; order: number}[] = [];
+    moments.forEach((moment, order) => {
+        const chain = [moment.afterPostId, ...(moment.earlierPostIds ?? [])].filter((id): id is string => typeof id === "string" && id.length > 0);
+        let base: number | null = chain.length === 0 ? ARK_MOMENT_FEED_MIN_POSTS : null;
+        for (const id of chain) {
+            const at = position.get(id);
+            if (at !== undefined) {
+                base = at;
+                break;
+            }
+        }
+        if (base === null) return;
+        wanted.push({moment, base: Math.max(ARK_MOMENT_FEED_MIN_POSTS, base), order});
+    });
+    wanted.sort((a, b) => a.base - b.base || a.order - b.order);
+    const taken = new Set<number>(pollSlot !== null && Number.isFinite(pollSlot) ? [pollSlot] : []);
+    const placed: PlacedArkMoment[] = [];
+    for (const {moment, base} of wanted) {
+        let slot = base;
+        while (taken.has(slot)) slot += 1;
+        taken.add(slot);
         placed.push({moment, slot});
     }
     return placed;

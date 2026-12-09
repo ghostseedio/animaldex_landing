@@ -61,6 +61,9 @@ export async function GET(request: NextRequest) {
         timeline,
         nextCursor: bundle.nextCursor,
         hasMore: Boolean(bundle.nextCursor),
+        // 3.4 P3c: present only when `discover_feed_items_v2` answered; the client then takes its Ark moments from the pages
+        // (appending each page's) and does not read them the old way. A server without v2 sends neither.
+        ...(bundle.arkMomentsFromFeed ? {arkMoments: bundle.arkMoments ?? [], arkMomentsFromFeed: true} : {}),
         ...(hydrate ? {featured: bundle.featured, viewerUserId} : {})
     });
 }

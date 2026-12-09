@@ -22,7 +22,7 @@
  * `{code: "animal_gone"}`) shows the bar too, even before S1 says so.
  */
 
-import {fillArkWords} from "@/lib/ark-words";
+import {fillPluralWords} from "@/lib/plural-words";
 
 export type ArkCaptureLifeStatus = "alive" | "recovering" | "gone" | "not_aboard";
 export type ArkDeathKind = "eaten" | "died_old" | "starved" | "swatted" | "deforested" | "other";
@@ -283,7 +283,7 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     revivedRecatch: "Revived by your {date} photo",
     revivedHeart: "Revived with a heart",
     deadTitle: "{name} is gone.",
-    reviveButton: "Revive · 1 heart ({cost} Credits)",
+    reviveButton: "Revive · 1 heart ({cost, plural, one {# Credit} other {# Credits}})",
     reviveButtonFree: "Revive · 1 heart",
     recatchLine: "Or catch another {kind}: a different day, somewhere else",
     recatchButton: "Catch another",
@@ -292,14 +292,14 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     reasonNotRevivable: "{name} can't come back from this card.",
     reasonHeartsOff: "Bringing animals back is paused right now.",
     reviveTitle: "Revive {name}?",
-    reviveBody: "{name} comes back to its island with 1 heart. It costs {cost} Credits.",
+    reviveBody: "{name} comes back to its island with 1 heart. It costs {cost, plural, one {# Credit} other {# Credits}}.",
     reviveBodyFree: "{name} comes back to its island with 1 heart.",
     reviveBalance: "Your Credits: {balance}",
-    reviveProMonthly: "Pro monthly includes {credits} Credits every month.",
+    reviveProMonthly: "Pro monthly includes {credits, plural, one {# Credit} other {# Credits}} every month.",
     reviveConfirm: "Revive",
     reviveCancel: "Not now",
     reviving: "Reviving…",
-    reviveShort: "You need {cost} Credits to revive {name}.",
+    reviveShort: "You need {cost, plural, one {# Credit} other {# Credits}} to revive {name}.",
     reviveFailed: "That didn't go through. Try again in a moment.",
     reviveNotRevivable: "{name} can't be revived with a heart.",
     getCredits: "Get Credits",
@@ -317,33 +317,33 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     placeZooBody: "Keepers feed it, and it is safe.",
     placeHome: "Lives with people",
     placeHomeBody: "People feed it, and it is safe.",
-    upkeepLine: "Upkeep: {credits} Credits every {days} days, after {free} free days.",
+    upkeepLine: "Upkeep: {credits, plural, one {# Credit} other {# Credits}} every {days, plural, one {# day} other {# days}}, after {free, plural, one {# free day} other {# free days}}.",
     upkeepPro: "Upkeep is free with Pro.",
     upkeepNext: "Next upkeep: {date}.",
     upkeepLeaves: "It leaves the Ark on {date} unless its upkeep is paid.",
     ageHow: "How Ark ages work",
-    ageExplain: "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.",
+    ageExplain: "The Ark runs faster than real life: one real day is about {n, plural, one {# Ark day} other {# Ark days}}, so animals live whole lives in weeks.",
     whyUpkeep: "It left the Ark when its upkeep wasn't paid. Its card is still yours.",
     whyPhoto: "Only animals whose photo can show on the Ark live there, and this photo can't.",
     whyPairFull: "You already have a pair of its kind on the Ark. Catch a different animal to add a new one.",
     whyNoModel: "Its kind isn't on the Ark yet. It comes aboard by itself once it is.",
     whyNever: "This photo couldn't bring an animal aboard. Catch another to add one.",
     whyUnknown: "It isn't living on the Ark right now.",
-    restoreButton: "Bring it back · {credits} Credits",
+    restoreButton: "Bring it back · {credits, plural, one {# Credit} other {# Credits}}",
     restoreButtonFree: "Bring it back · free with Pro",
     restoreTitle: "Bring {name} back to the Ark?",
-    restoreBody: "It stays on the Ark for {days} days, and its upkeep renews after that. You can stop it any time.",
+    restoreBody: "It stays on the Ark for {days, plural, one {# day} other {# days}}, and its upkeep renews after that. You can stop it any time.",
     restoreConfirm: "Bring it back",
     restoreDone: "{name} is back on the Ark.",
-    restoreShort: "You need {credits} Credits to bring {name} back.",
+    restoreShort: "You need {credits, plural, one {# Credit} other {# Credits}} to bring {name} back.",
     catchOther: "Catch a different animal",
-    releaseButton: "Release to the wild · {credits} Credits",
+    releaseButton: "Release to the wild · {credits, plural, one {# Credit} other {# Credits}}",
     releaseTitle: "Release {name} to the wild?",
     releaseBody: "It leaves the zoo and lives free. Zoo-raised animals struggle at first, and there is no refund once it is released.",
-    releaseConfirm: "Release · {credits} Credits",
+    releaseConfirm: "Release · {credits, plural, one {# Credit} other {# Credits}}",
     releaseDone: "{name} lives free in the wild now.",
     releaseNotNow: "It can't be released right now.",
-    releaseShort: "You need {credits} Credits to release {name}.",
+    releaseShort: "You need {credits, plural, one {# Credit} other {# Credits}} to release {name}.",
     revealAlive: "{name} is now alive in the Ark",
     revealTalk: "Talk to it",
     collectionMine: "My animals",
@@ -424,13 +424,13 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
             const days = life.arkDayAge;
             return {
                 tone: "alive",
-                text: days !== null && days > 0 ? fillArkWords(words.aliveAge, {age: fillArkWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
-                short: days !== null && days > 0 ? fillArkWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
+                text: days !== null && days > 0 ? fillPluralWords(words.aliveAge, {age: fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
+                short: days !== null && days > 0 ? fillPluralWords(words.aliveShort, {age: arkAgeText(days, locale, "short")}) : words.alive,
                 hearts: life.hearts
             };
         }
         case "recovering": {
-            const back = life.returnsAt && Date.parse(life.returnsAt) > now ? fillArkWords(words.recoveringBack, {when: arkLifeIn(life.returnsAt, locale, now)}) : words.recovering;
+            const back = life.returnsAt && Date.parse(life.returnsAt) > now ? fillPluralWords(words.recoveringBack, {when: arkLifeIn(life.returnsAt, locale, now)}) : words.recovering;
             return {tone: "recovering", text: back, short: words.recovering, hearts: life.hearts};
         }
         case "not_aboard":
@@ -444,7 +444,7 @@ export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: st
                         : life.deathKind === "swatted" ? words.goneSwatted
                             : life.deathKind === "deforested" ? words.goneDeforested
                                 : words.gone;
-            return {tone: "gone", text: fillArkWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
+            return {tone: "gone", text: fillPluralWords(template, {ago, killer: life.killerName ?? ""}), short: words.goneShort, hearts: null};
         }
     }
 }
@@ -461,7 +461,7 @@ export function arkRevivedNote(life: ArkCaptureLife, words: ArkLifeWords, locale
     } catch {
         date = at ? at.toISOString().slice(0, 10) : "";
     }
-    return fillArkWords(words.revivedRecatch, {date}).replace(/\s{2,}/g, " ");
+    return fillPluralWords(words.revivedRecatch, {date}).replace(/\s{2,}/g, " ");
 }
 
 /** Whether the chat is read-only: S1 says gone, or the server refused a turn with `animal_gone`. */
@@ -476,11 +476,11 @@ export function arkChatLocked(life: ArkCaptureLife | null | undefined, refused: 
  */
 export function arkRecatchNote(life: ArkCaptureLife | null | undefined, words: ArkLifeWords, name: string, kind: string): {note: string; offer: boolean} {
     if (!life || life.recatchEligible || !life.recatchReason || life.recatchReason === "not_gone") {
-        return {note: fillArkWords(words.recatchHint, {name, kind}), offer: true};
+        return {note: fillPluralWords(words.recatchHint, {name, kind}), offer: true};
     }
-    if (life.recatchReason === "no_location") return {note: fillArkWords(words.recatchNoLocation, {name}), offer: false};
+    if (life.recatchReason === "no_location") return {note: fillPluralWords(words.recatchNoLocation, {name}), offer: false};
     if (life.recatchReason === "hearts_off") return {note: words.reasonHeartsOff, offer: false};
-    return {note: fillArkWords(words.reasonNotRevivable, {name}), offer: false};
+    return {note: fillPluralWords(words.reasonNotRevivable, {name}), offer: false};
 }
 
 /** What a heart revive costs now (S2): nothing with a spare heart on the card, else the heart's price. */
@@ -566,7 +566,7 @@ export function decodeArkStoryMeta(raw: unknown): Record<string, ArkStoryMeta> {
 /** One chip per stat: "+1 Speed on your card". */
 export function arkStatChips(gains: readonly ArkStatGain[], words: ArkLifeWords, locale = "en"): string[] {
     const names: Record<ArkStatGain["stat"], string> = {dominance: words.statDominance, speed: words.statSpeed, size: words.statSize, intelligence: words.statIntelligence};
-    return gains.map((gain) => fillArkWords(words.statChip, {n: gain.points.toLocaleString(locale || "en"), stat: names[gain.stat]}));
+    return gains.map((gain) => fillPluralWords(words.statChip, {n: gain.points, stat: names[gain.stat]}, locale || "en"));
 }
 
 /** Ark Lite, focused on the animal when known (C5: the label's tap). */

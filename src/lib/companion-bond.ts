@@ -10,6 +10,7 @@
  * shows without its bond parts rather than not at all.
  */
 
+import {ARK_EARN_WORDS_EN, ARK_MOMENTS_WORDS_EN, ARK_NEARBY_WORDS_EN, ARK_VIDEOPAGE_WORDS_EN, ARK_YOURS_WORDS_EN} from "@/lib/ark-phase2-words";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -391,7 +392,7 @@ export const ARK_COPY = {
      */
     deathEnded: "Your {species}'s life on the Ark has ended.",
     deathLivedOne: "It lived there for 1 day.",
-    deathLivedMany: "It lived there for {days} days.",
+    deathLivedMany: "It lived there for {days, plural, one {# day} other {# days}}.",
     deathSee: "See its kind in the Ark",
     /**
      * "See it in the Ark": what an animal says in its chat when it boards after waiting (`animal_messages` kind
@@ -499,7 +500,13 @@ export const ARK_COPY = {
     /** 3.4 round 3 (R8, R15): the tab bar, the Profile's top rows, Talk's animal switcher (`lib/app-nav-words.ts`). */
     appNav: APP_NAV_WORDS_EN,
     /** 3.4 round 3 (R13): the Profile's Stats ⓘ lines and the collecting / Ark tiles (`lib/profile-stats-info.ts`). */
-    profileInfo: PROFILE_STATS_INFO_EN
+    profileInfo: PROFILE_STATS_INFO_EN,
+    /** 3.4 Phase 2 (`lib/ark-phase2-words.ts`): P2 earnings line, P4 "Your animals", P3b Moments, P3c video pages, P5 nearby. */
+    earn: ARK_EARN_WORDS_EN,
+    yours: ARK_YOURS_WORDS_EN,
+    moments: ARK_MOMENTS_WORDS_EN,
+    videoPage: ARK_VIDEOPAGE_WORDS_EN,
+    nearby: ARK_NEARBY_WORDS_EN
 } as const;
 
 export const ROSTER_COPY = {

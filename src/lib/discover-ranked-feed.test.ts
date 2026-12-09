@@ -1,17 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+    DISCOVER_FEED_ITEMS_FUNCTION,
     DISCOVER_SESSION_CLOCK_MARGIN_MS,
+    FEED_MOMENT_ANCHOR_CHAIN,
     RANKED_MISSING,
+    appendRenewedFeedItems,
     appendRenewedRankedPage,
     callRankedFeedWithOneRetry,
+    captureRowsOfFeedItems,
+    capturePostId,
+    discoverFeedItemsArgs,
+    feedMomentPageEntries,
     isRankedFeedFunctionMissing,
+    parseFeedItemsV2,
     planRankedPage,
     composeRankedTimeline,
     discoverRankedFeedArgs,
     newDiscoverSessionAsOf,
     parseDiscoverSessionAsOf,
-    rankedFeedHasMore
+    rankedFeedHasMore,
+    splitFeedItemsV2
 } from "@/lib/discover-ranked-feed";
 
 const NOW = Date.parse("2026-11-17T14:00:00.000Z");
@@ -130,4 +139,114 @@ test("an exhausted session starts one new session and appends its page; the feed
     assert.equal(merged.hasMore, true, "the new session has a full page: the feed goes on");
     assert.equal(appendRenewedRankedPage(first, [], 8, id).hasMore, false, "a new session with nothing ends the feed");
     assert.deepEqual(appendRenewedRankedPage(first, [], 8, id).rows.map(id), ["a", "b"]);
+});
+
+// ---- 3.4 P3c: discover_feed_items_v2
+
+const cap = (n: number) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const mom = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const capRow = (n: number) => ({item_kind: "capture", item_id: cap(n), capture: {capture_id: cap(n), animal_name: `Animal ${n}`, media_assets: []}, moment: null});
+const momRow = (n: number) => ({item_kind: "ark_moment", item_id: mom(n), capture: null, moment: {moment_id: mom(n), kind: "first_aboard", tier: "public", ark_day: 12, species_name: "Song Sparrow"}});
+
+test("v2 takes the same arguments as v1 with the cursor named p_after_item_id", () => {
+    assert.equal(DISCOVER_FEED_ITEMS_FUNCTION, "discover_feed_items_v2");
+    const asOf = newDiscoverSessionAsOf(NOW);
+    const first = discoverFeedItemsArgs({asOf, limit: 8});
+    assert.deepEqual(first, {p_seed: asOf, p_limit: 8, p_as_of: asOf, p_scope: "recommended"});
+    assert.equal("p_after_item_id" in first, false);
+    const next = discoverFeedItemsArgs({asOf, limit: 8, afterItemId: CURSOR});
+    assert.equal(next.p_after_item_id, CURSOR);
+    assert.equal("p_after_capture_id" in next, false);
+    assert.equal(discoverFeedItemsArgs({asOf, limit: 500}).p_limit, 80);
+});
+
+test("v2 rows become v1 capture rows and moments in the server's order; an unknown kind is skipped but counted", () => {
+    const rows = [capRow(1), capRow(2), capRow(3), momRow(1), capRow(4), {item_kind: "ad", item_id: "x", capture: null, moment: null}, {item_kind: "capture", item_id: cap(9), capture: null}, null];
+    const parsed = parseFeedItemsV2(rows);
+    assert.equal(parsed.received, 8, "every row the server sent counts toward the limit");
+    assert.deepEqual(parsed.items.map((item) => `${item.kind}:${item.id}`), [
+        `capture:${cap(1)}`, `capture:${cap(2)}`, `capture:${cap(3)}`, `ark_moment:${mom(1)}`, `capture:${cap(4)}`
+    ]);
+    // The capture rows are the discover_feed_v1 rows (same keys), ready for the existing mapper.
+    assert.deepEqual(captureRowsOfFeedItems(parsed.items).map((row) => row.capture_id), [cap(1), cap(2), cap(3), cap(4)]);
+    assert.equal(captureRowsOfFeedItems(parsed.items)[0].animal_name, "Animal 1");
+    // A row whose capture object lacks its id gets the item id.
+    const bare = parseFeedItemsV2([{item_kind: "capture", item_id: cap(5), capture: {animal_name: "X"}, moment: null}]);
+    assert.equal(captureRowsOfFeedItems(bare.items)[0].capture_id, cap(5));
+    assert.deepEqual(parseFeedItemsV2(null), {items: [], received: 0});
+    assert.deepEqual(parseFeedItemsV2({}), {items: [], received: 0});
+});
+
+test("a moment follows the nearest capture before it; captures dropped by the timeline are not anchors", () => {
+    const {items} = parseFeedItemsV2([capRow(1), capRow(2), capRow(3), capRow(4), momRow(1), capRow(5), capRow(6)]);
+    const all = splitFeedItemsV2(items);
+    assert.equal(all.captureRows.length, 6);
+    assert.equal(all.moments.length, 1);
+    assert.equal(all.moments[0].afterCaptureId, cap(4));
+    assert.deepEqual(all.moments[0].earlierCaptureIds, [cap(3), cap(2), cap(1)]);
+    assert.equal(all.moments[0].row.moment_id, mom(1));
+    // Capture 4 is dropped (an alignment card already shows it): the moment follows capture 3.
+    const dropped = splitFeedItemsV2(items, {keepCapture: (id) => id !== cap(4)});
+    assert.deepEqual(dropped.captureRows.map((row) => row.capture_id), [cap(1), cap(2), cap(3), cap(5), cap(6)]);
+    assert.equal(dropped.moments[0].afterCaptureId, cap(3));
+    assert.deepEqual(dropped.moments[0].earlierCaptureIds, [cap(2), cap(1)]);
+    // The anchors the client gets are post ids.
+    assert.equal(capturePostId(cap(4)), `capture-${cap(4)}`);
+    assert.deepEqual(feedMomentPageEntries(all.moments)[0], {
+        afterPostId: `capture-${cap(4)}`,
+        earlierPostIds: [`capture-${cap(3)}`, `capture-${cap(2)}`, `capture-${cap(1)}`],
+        row: all.moments[0].row
+    });
+});
+
+test("a moment with no capture before it on its page follows the cursor item, or nothing on a first page", () => {
+    const {items} = parseFeedItemsV2([momRow(1), capRow(1)]);
+    assert.equal(splitFeedItemsV2(items, {cursorItemId: cap(0)}).moments[0].afterCaptureId, cap(0));
+    assert.equal(splitFeedItemsV2(items).moments[0].afterCaptureId, null);
+    assert.deepEqual(feedMomentPageEntries(splitFeedItemsV2(items).moments)[0].afterPostId, null);
+});
+
+test("the fallback chain is bounded and nearest first", () => {
+    const {items} = parseFeedItemsV2([...Array.from({length: 20}, (_, i) => capRow(i + 1)), momRow(1)]);
+    const [moment] = splitFeedItemsV2(items).moments;
+    assert.equal(moment.afterCaptureId, cap(20));
+    assert.equal(moment.earlierCaptureIds.length, FEED_MOMENT_ANCHOR_CHAIN);
+    assert.equal(moment.earlierCaptureIds[0], cap(19));
+});
+
+test("a page is full when the server sent the limit in ITEMS, moments included", () => {
+    // 7 captures and 1 moment: 8 items = full page = there is more, though only 7 captures arrived.
+    const full = parseFeedItemsV2([capRow(1), capRow(2), capRow(3), capRow(4), momRow(1), capRow(5), capRow(6), capRow(7)]);
+    assert.equal(captureRowsOfFeedItems(full.items).length, 7);
+    assert.equal(rankedFeedHasMore(full.received, 8), true);
+    // 7 items (6 captures and a moment): short = the end, whatever the capture count.
+    const short = parseFeedItemsV2([capRow(1), capRow(2), capRow(3), capRow(4), momRow(1), capRow(5), capRow(6)]);
+    assert.equal(rankedFeedHasMore(short.received, 8), false);
+});
+
+test("an exhausted v2 session appends the new session's items, once each, and judges 'more' on the new session's items", () => {
+    const first = parseFeedItemsV2([capRow(1), capRow(2)]);
+    const renewedRows = [capRow(2), capRow(10), capRow(11), momRow(1), capRow(12), capRow(13), capRow(14), capRow(15)];
+    const renewed = parseFeedItemsV2(renewedRows);
+    const merged = appendRenewedFeedItems(first, renewed, 8);
+    assert.deepEqual(merged.items.map((item) => item.id), [cap(1), cap(2), cap(10), cap(11), mom(1), cap(12), cap(13), cap(14), cap(15)]);
+    assert.equal(merged.hasMore, true);
+    // The moment follows the capture before it in the MERGED list, not one from the other session.
+    assert.equal(splitFeedItemsV2(merged.items).moments[0].afterCaptureId, cap(11));
+    // A repeated moment is not added twice.
+    const again = appendRenewedFeedItems(parseFeedItemsV2([capRow(1), momRow(1)]), parseFeedItemsV2([momRow(1), capRow(3)]), 8);
+    assert.deepEqual(again.items.map((item) => item.id), [cap(1), mom(1), cap(3)]);
+    assert.equal(again.hasMore, false);
+    assert.equal(appendRenewedFeedItems(first, parseFeedItemsV2([]), 8).hasMore, false, "a new session with nothing ends the feed");
+});
+
+test("a missing v2 function is reported as missing (the page then uses v1 and the old moments read)", async () => {
+    let calls = 0;
+    const answer = await callRankedFeedWithOneRetry(async () => {
+        calls += 1;
+        return {data: null, error: {code: "PGRST202", message: "Could not find the function public.discover_feed_items_v2(p_as_of, p_limit) in the schema cache"}};
+    }, {retryDelayMs: 0, label: DISCOVER_FEED_ITEMS_FUNCTION});
+    assert.equal(answer, RANKED_MISSING);
+    assert.equal(calls, 1);
+    await assert.rejects(callRankedFeedWithOneRetry(async () => ({data: null, error: {code: "XX000", message: "boom"}}), {retryDelayMs: 0, label: DISCOVER_FEED_ITEMS_FUNCTION}), /discover_feed_items_v2 failed: boom/);
 });

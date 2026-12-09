@@ -28,8 +28,22 @@ import {debateFeedSlotId, debateFeedSlots, initialFeedAnchor, planDebateFeed, ty
 import {ARK_COPY, type CompanionWords} from "@/lib/companion-bond";
 import FeedbackPollPost from "@/components/feedback-polls/feedback-poll-post";
 import {parseFeedbackPoll, placeFeedbackPoll, type FeedbackPoll} from "@/lib/feedback-polls";
+import ArkYoursCard from "@/components/ark-yours/ark-yours-card";
+import DiscoverNearbyCard from "@/components/ark-yours/discover-nearby-card";
 import ArkMomentPost from "@/components/ark-moments/ark-moment-post";
-import {ARK_MOMENT_ENGLISH, parseArkMoments, placeArkMoments, planArkMomentSlots, type ArkMoment, type ArkMomentWords} from "@/lib/ark-moments";
+import {
+    ARK_MOMENT_ENGLISH,
+    mergeFeedArkMoments,
+    parseArkMoments,
+    parseFeedArkMoments,
+    placeArkMoments,
+    planArkMomentSlots,
+    planFeedArkMoments,
+    type ArkMoment,
+    type ArkMomentFeedEntry,
+    type ArkMomentFeedPage,
+    type ArkMomentWords
+} from "@/lib/ark-moments";
 
 type DiscoverSegment = "discover" | "collectors";
 
@@ -39,7 +53,7 @@ const TIMELINE_PREFETCH_REMAINING = 3;
 /** Same asset iOS `DiscoverTopBar.wordmark` loads. */
 const DISCOVER_WORDMARK_URL = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/animaldex-text.webp";
 
-type DiscoverHydrationPayload = {
+type DiscoverHydrationPayload = ArkMomentFeedPage & {
     timeline?: DiscoverTimelineItem[];
     nextCursor?: DiscoverTimelineCursor | null;
     hasMore?: boolean;
@@ -297,7 +311,8 @@ export default function DiscoverHome({
     debates = [],
     debateWords = null,
     arkMomentWords = ARK_MOMENT_ENGLISH,
-    initialArkMoments = null
+    initialArkMoments = null,
+    feedArkMoments: initialFeedArkMoments = null
 }: {
     locale: string;
     timeline: DiscoverTimelineItem[];
@@ -335,6 +350,11 @@ export default function DiscoverHome({
     arkMomentWords?: ArkMomentWords;
     /** DEV fixtures only (/dev/discover-ark-moments): moments given instead of asked for. */
     initialArkMoments?: ArkMoment[] | null;
+    /**
+     * 3.4 P3c: the Ark moments the first page carried when `discover_feed_items_v2` answered (an array, even an empty one);
+     * null when it did not. With an array the session never reads moments the old way: they come with the pages.
+     */
+    feedArkMoments?: ArkMomentFeedEntry[] | null;
 }) {
     const router = useRouter();
     const {words: shellWords} = useAppShellChrome();
@@ -380,9 +400,34 @@ export default function DiscoverHome({
      */
     const [arkMoments, setArkMoments] = useState<ArkMoment[]>(initialArkMoments ?? []);
     const [dismissedArkMoments, setDismissedArkMoments] = useState<ReadonlySet<string>>(() => new Set());
-    const arkMomentsAskedRef = useRef(initialArkMoments !== null);
+    /**
+     * 3.4 P3c: when the pages come with `arkMomentsFromFeed` (`discover_feed_items_v2`), the moments are ranked into the feed
+     * by the server: they come with each page (appended, once each) and sit right after the post they follow
+     * (`planFeedArkMoments`). The old read above is then never made. Without it (an older server) nothing here applies.
+     */
+    const [feedArkMoments, setFeedArkMoments] = useState<ArkMoment[]>(() => parseFeedArkMoments(initialFeedArkMoments));
+    const [arkMomentsFromFeed, setArkMomentsFromFeed] = useState(initialFeedArkMoments !== null);
+    const arkMomentsFromFeedRef = useRef(initialFeedArkMoments !== null);
+    const arkMomentsAskedRef = useRef(initialArkMoments !== null || initialFeedArkMoments !== null);
     const arkMomentsSeenRef = useRef(new Set<string>());
-    const arkMomentPlan = useMemo(() => planArkMomentSlots(arkMoments, feedbackPollSlot), [arkMoments, feedbackPollSlot]);
+    /** A page's moments from the feed. A session that already asked the old way (or has fixtures) stays on that way. */
+    const takeFeedArkMoments = useCallback((page: ArkMomentFeedPage) => {
+        if (!page.arkMomentsFromFeed) return;
+        if (!arkMomentsFromFeedRef.current) {
+            if (arkMomentsAskedRef.current) return;
+            arkMomentsFromFeedRef.current = true;
+            arkMomentsAskedRef.current = true;
+            setArkMomentsFromFeed(true);
+        }
+        const incoming = parseFeedArkMoments(page.arkMoments);
+        if (incoming.length > 0) setFeedArkMoments((current) => mergeFeedArkMoments(current, incoming));
+    }, []);
+    /** The posts on screen, in order: where a feed moment finds the post it follows. */
+    const feedPostIds = useMemo(() => feedSlots.flatMap((slot) => (slot.kind === "post" ? [slot.item.id] : [])), [feedSlots]);
+    const arkMomentPlan = useMemo(
+        () => (arkMomentsFromFeed ? planFeedArkMoments(feedPostIds, feedArkMoments, feedbackPollSlot) : planArkMomentSlots(arkMoments, feedbackPollSlot)),
+        [arkMomentsFromFeed, feedPostIds, feedArkMoments, arkMoments, feedbackPollSlot]
+    );
     /**
      * 3.4 R10 "Discover is the one feed": the lesson / story videos (once a feed of their own behind a header button)
      * are cards among the posts (lib/discover-feed-videos.ts), signed in only, paged from /api/app/lesson-videos as the
@@ -454,8 +499,9 @@ export default function DiscoverHome({
                 })
                 .catch(() => undefined);
         }
-        if (!arkMomentsAskedRef.current) {
+        if (!arkMomentsAskedRef.current && !arkMomentsFromFeedRef.current) {
             arkMomentsAskedRef.current = true;
+            // Only without `discover_feed_items_v2` (an older server): the moments are asked for once, the old way.
             // Missing RPC, an error or no moments: the route answers [] and nothing is drawn.
             fetch(`/api/app/discover/ark-moments?${new URLSearchParams({seed: "web", asOf: feedSessionAsOfRef.current}).toString()}`, {cache: "no-store"})
                 .then((response) => (response.ok ? response.json() : null))
@@ -672,7 +718,14 @@ export default function DiscoverHome({
         setViewerUserId(initialViewerUserId);
         setHasMoreTimeline(Boolean(timelineCursor) || signedIn);
         activePostIdRef.current = initialFocusPostId ?? timeline[0]?.id ?? null;
-    }, [hydrateSignedInFeed, seedTimelineKey, timeline, timelineCursor, featured, initialViewerUserId, initialFocusPostId]);
+        // A new first page from `discover_feed_items_v2` brings its own moments; they replace the ones of the old list.
+        if (initialFeedArkMoments !== null) {
+            arkMomentsFromFeedRef.current = true;
+            arkMomentsAskedRef.current = true;
+            setArkMomentsFromFeed(true);
+            setFeedArkMoments(parseFeedArkMoments(initialFeedArkMoments));
+        }
+    }, [hydrateSignedInFeed, seedTimelineKey, timeline, timelineCursor, featured, initialViewerUserId, initialFocusPostId, initialFeedArkMoments]);
 
     useEffect(() => {
         const signedIn = hydrateSignedInFeed
@@ -747,6 +800,8 @@ export default function DiscoverHome({
             setNextTimelineCursor(payload.nextCursor ?? null);
             setHasMoreTimeline(Boolean(payload.nextCursor));
             if (payload.featured?.length) setFeaturedItems(payload.featured);
+            // Before the viewer is set: that is what starts the old moments read, which a feed that carries them skips.
+            takeFeedArkMoments(payload);
             if (payload.viewerUserId) setViewerUserId(payload.viewerUserId);
         } catch {
             if (requestId === timelineRequestIdRef.current) feedHydrationRef.current = "pending";
@@ -755,7 +810,7 @@ export default function DiscoverHome({
                 setIsLoadingTimeline(false);
             }
         }
-    }, [dropAlreadySeen, initialFocusPostId, timeline]);
+    }, [dropAlreadySeen, initialFocusPostId, takeFeedArkMoments, timeline]);
 
     const loadNextTimelinePage = useCallback(async () => {
         if (feedHydrationRef.current === "pending") {
@@ -786,7 +841,7 @@ export default function DiscoverHome({
                 setHasMoreTimeline(false);
                 return;
             }
-            const payload = await response.json() as {timeline?: DiscoverTimelineItem[]; nextCursor?: DiscoverTimelineCursor | null; hasMore?: boolean};
+            const payload = await response.json() as ArkMomentFeedPage & {timeline?: DiscoverTimelineItem[]; nextCursor?: DiscoverTimelineCursor | null; hasMore?: boolean};
             const receivedCount = payload.timeline?.length ?? 0;
             const nextItems = dropAlreadySeen(payload.timeline ?? []);
             hasPaginatedTimelineRef.current = true;
@@ -800,6 +855,7 @@ export default function DiscoverHome({
                 }
                 return merged;
             });
+            takeFeedArkMoments(payload);
             setNextTimelineCursor(payload.nextCursor ?? null);
             // Judged on what the server sent, not on what survived the seen
             // filter: a page of already-seen posts is not the end of the feed.
@@ -809,7 +865,7 @@ export default function DiscoverHome({
                 setIsLoadingTimeline(false);
             }
         }
-    }, [dropAlreadySeen, hasMoreTimeline, hydrateLiveFeed, isLoadingTimeline, nextTimelineCursor]);
+    }, [dropAlreadySeen, hasMoreTimeline, hydrateLiveFeed, isLoadingTimeline, nextTimelineCursor, takeFeedArkMoments]);
 
     // Signed-in readers get the live feed straight away; anonymous readers on
     // the first swipe/scroll. Both keep the shared post in view.
@@ -1039,7 +1095,9 @@ export default function DiscoverHome({
                             >
                                 {/* Flush stacking: iOS uses VStack(spacing: 0) so one
                                     swipe always lands on exactly one post. */}
-                                {renderSlots.map((slot) => slot.kind === "video" ? (
+                                {/* 3.4 Phase 2 P4: the reader's animals in the Ark, first in each session (natural height). */}
+                                {viewerUserId ? <div data-timeline-snap-item className="snap-start"><ArkYoursCard /></div> : null}
+                                {renderSlots.map((slot, slotIndex) => [slotIndex === 6 && viewerUserId ? <DiscoverNearbyCard key="discover-nearby" /> : null, slot.kind === "video" ? (
                                     // 3.4 R10: a lesson video among the posts, the videos feed's player. No slot id.
                                     <div key={`video-${slot.video.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
                                         <DiscoverLessonVideoCard video={slot.video} soundOn={lessonVideoSoundOn} onSoundChange={setLessonVideoSoundOn} />
@@ -1071,7 +1129,7 @@ export default function DiscoverHome({
                                     >
                                         <DiscoverTimelineCard item={slot.item} locale={locale} viewerUserId={viewerUserId} />
                                     </div>
-                                ))}
+                                )])}
                                 {isLoadingTimeline ? <TimelineLoadingSnap /> : null}
                                 {hasMoreTimeline ? (
                                     <div ref={timelineSentinelRef} aria-hidden="true" className="h-px" />
