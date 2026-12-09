@@ -24,7 +24,7 @@
  * screen ≥ 70% (`ARK_STORY_MIN_ON_SCREEN`): a pick that fails is reported and the next backup is filmed. Nothing is
  * uploaded or posted by this script (`--list` and the files only); costs go to the lane's ledger (cap $5).
  */
-import {mkdir, readFile, writeFile} from "node:fs/promises";
+import {mkdir, readdir, readFile, rename, writeFile} from "node:fs/promises";
 import {existsSync} from "node:fs";
 import path from "node:path";
 import {parseArgs} from "node:util";
@@ -152,6 +152,13 @@ for (const c of picks) console.log(`${c.score.toFixed(1).padStart(6)}  ${c.event
 
 await mkdir(outDir, {recursive: true});
 type Made = {voiceKey: string; voiceProblem: string | null; eventId: string; type: string; species: string; video: string; poster: string; discover: string; discoverPoster: string; seconds: number; discoverMB: number; onScreen: number | null; voice: string; smoothed: boolean; wordProblems: string[]; lines: string[]; lesson: string | null; caption: string; beats: unknown};
+// A clip that is not used goes to skipped/ beside the others: the folder holds only clips that may be shown.
+async function setAside(videoPath: string): Promise<void> {
+    const dir = path.dirname(videoPath);
+    const stem = path.basename(videoPath, ".mp4");
+    await mkdir(path.join(dir, "skipped"), {recursive: true});
+    for (const name of await readdir(dir)) if (name.startsWith(`${stem}.`)) await rename(path.join(dir, name), path.join(dir, "skipped", name));
+}
 const made: Made[] = [];
 const skipped: Array<{eventId: string; species: string; why: string}> = [];
 for (const pick of picks) {
@@ -199,12 +206,14 @@ for (const pick of picks) {
         if (clip.replay && !clip.replay.acted) {
             skipped.push({eventId: pick.eventId, species: pick.species, why: `not acted: ${clip.replay.reason}`});
             console.log(`  skipped: the scene did not act it`);
+            await setAside(clip.videoPath);
             continue;
         }
         const onScreen = clip.story?.onScreen ?? null;
         if (onScreen !== null && onScreen < ARK_STORY_MIN_ON_SCREEN) {
             skipped.push({eventId: pick.eventId, species: pick.species, why: `star on screen ${Math.round(onScreen * 100)}% (< ${ARK_STORY_MIN_ON_SCREEN * 100}%)`});
             console.log(`  skipped: the star is on screen ${Math.round(onScreen * 100)}% of the clip`);
+            await setAside(clip.videoPath);
             continue;
         }
         const caption = arkStoryCaption(script);
