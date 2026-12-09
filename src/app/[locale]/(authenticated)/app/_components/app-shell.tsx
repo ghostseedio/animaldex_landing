@@ -160,9 +160,10 @@ export default function AppShell({
         setBottomNavHidden,
         profileName,
         lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives,
-        phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark)
+        phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark),
+        navWords: (companionWords ?? COMPANION_WORDS_EN).ark.appNav
     }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, companionWords]);
-    const navWords = (companionWords ?? COMPANION_WORDS_EN).ark.appNav;
+    const navWords = chrome.navWords;
     // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,
     // not while the keyboard is up. While it shows, `--app-tabbar-h` is the page's bottom it covers (0 on a desktop).
     const showsTabBar = !bottomNavHidden && !keyboardUp && !tabBarHiddenOn(pathname);

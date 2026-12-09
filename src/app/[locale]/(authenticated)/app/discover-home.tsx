@@ -2,7 +2,8 @@
 
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
-import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {useAppNavWords, useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import BrandLockup from "@/components/brand/brand-lockup";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {AppEmpty, AppPrimaryLink} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {DiscoverTimelineCard} from "@/app/[locale]/(authenticated)/app/discover-timeline-cards";
@@ -50,8 +51,6 @@ type DiscoverSegment = "discover" | "collectors";
 const DISCOVER_PAGE_SIZE = 8;
 const COLLECTOR_PAGE_SIZE = 24;
 const TIMELINE_PREFETCH_REMAINING = 3;
-/** Same asset iOS `DiscoverTopBar.wordmark` loads. */
-const DISCOVER_WORDMARK_URL = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/animaldex-text.webp";
 
 type DiscoverHydrationPayload = ArkMomentFeedPage & {
     timeline?: DiscoverTimelineItem[];
@@ -111,13 +110,13 @@ function CollectorsButton({active, onToggle, className = ""}: {active: boolean; 
 }
 
 /**
- * iOS `DiscoverTopBar`: Collectors on the left, wordmark in the middle. No
- * videos button (3.4 R10: the lesson videos are cards in the feed). The
- * wordmark takes only the space between the two groups and shrinks to fit
- * it, so it never covers a button. Floats over the feed in glass, as the
- * iOS bar does (the owner, 2026-11-06, "like claude"); the posts keep their
- * chrome clear of it: DiscoverHome measures this bar (`data-discover-topbar`)
- * into `--app-hud-top`, which every card pads by (R11).
+ * iOS `DiscoverTopBar`: Collectors (the leaderboards trophy) in a glass circle on the left, and one glass pill in the
+ * middle with the AnimalDex lockup and the feed's scope, "For You" (3.4 R8). The web has no Following, so the pill
+ * has no dropdown. The pill is as wide as what it holds and sits on the screen's centre line (a spacer as wide as
+ * the trophy balances it), shrinking only when the phone is too narrow. No videos button (3.4 R10: the lesson
+ * videos are cards in the feed). Floats over the feed in glass, as the iOS bar does (the owner, 2026-11-06, "like
+ * claude"); the posts keep their chrome clear of it: DiscoverHome measures this bar (`data-discover-topbar`) into
+ * `--app-hud-top`, which every card pads by (R11).
  */
 function DiscoverTopBar({
     segment,
@@ -127,19 +126,26 @@ function DiscoverTopBar({
     onToggleCollectors: () => void;
 }) {
     const showsCollectors = segment === "collectors";
+    const navWords = useAppNavWords();
 
     // 3.4 R8 "one way to navigate": no hamburger; the tab bar carries the places, Profile the rest (Messages,
     // notifications, the Ark, settings).
-    const glass = "rounded-full bg-white/10 backdrop-blur-xl transition-colors hover:bg-white/15";
+    const glass = "rounded-full border border-white/[0.1] bg-[#26292c]/70 shadow-[0_6px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-colors hover:bg-[#2e3236]/75";
     return (
-        <div data-discover-topbar="" className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 pb-1 pt-[calc(0.25rem+env(safe-area-inset-top,0px))] lg:hidden">
-            <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-                <CollectorsButton active={showsCollectors} onToggle={onToggleCollectors} className={`h-11 w-11 ${glass}`} />
-            </div>
+        <div data-discover-topbar="" className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[2.875rem_minmax(0,1fr)_2.875rem] items-center gap-2 px-3 pb-1 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] lg:hidden">
+            <CollectorsButton active={showsCollectors} onToggle={onToggleCollectors} className={`pointer-events-auto h-[2.875rem] w-[2.875rem] ${glass}`} />
 
-            <Link href="/app/explore" aria-label="AnimalDex" className={`pointer-events-auto flex h-11 min-w-0 flex-1 items-center justify-center overflow-hidden px-4 ${glass}`}>
-                <img src={DISCOVER_WORDMARK_URL} alt="AnimalDex" className="h-7 w-auto min-w-0 max-w-full object-contain" />
+            <Link
+                href="/app/explore"
+                aria-label={`AnimalDex · ${navWords.forYou}`}
+                className={`pointer-events-auto flex h-[2.875rem] min-w-0 max-w-full items-center gap-2 justify-self-center overflow-hidden px-3 [@media(min-width:360px)]:gap-3 [@media(min-width:360px)]:px-4 ${glass}`}
+                data-testid="discover-scope-pill"
+            >
+                {/* Smaller on the narrowest phones (320 px), so "For You" is never cut. */}
+                <BrandLockup size={null} className="shrink-0 [--brand-size:16px] [@media(min-width:360px)]:[--brand-size:19px]" />
+                <span className="min-w-0 truncate text-[0.9375rem] font-semibold leading-none text-white [@media(min-width:360px)]:text-[1.0625rem]">{navWords.forYou}</span>
             </Link>
+            <span aria-hidden="true" />
         </div>
     );
 }

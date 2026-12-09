@@ -7,6 +7,8 @@
 export const APP_NAV_WORDS_EN = {
     /** The tab bar's name for a screen reader. */
     tabs: "Main navigation",
+    /** Discover's feed scope in the header pill (the apps' "For You"; the web has no Following). */
+    forYou: "For You",
     discover: "Discover",
     talk: "Talk",
     capture: "Capture",

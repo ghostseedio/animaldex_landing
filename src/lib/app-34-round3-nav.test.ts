@@ -107,3 +107,24 @@ test("R8/R15 words: the English source and the bundle shape agree", () => {
     const de = JSON.parse(read("src/data/locales/ark/de.json")) as {companions: {ark: {appNav: Record<string, string>}}};
     assert.deepEqual(Object.keys(de.companions.ark.appNav).sort(), Object.keys(APP_NAV_WORDS_EN).sort());
 });
+
+test("R8/R15 polish: Discover's header is the trophy circle + one centred pill (lockup + For You); the bar floats as the apps' capsule", () => {
+    const discover = read(`${APP}/discover-home.tsx`);
+    const header = discover.slice(discover.indexOf("function DiscoverTopBar("), discover.indexOf("function FeaturedPanel("));
+    // Trophy, the pill, and a spacer as wide as the trophy, so the pill sits on the screen's centre line.
+    assert.match(header, /grid-cols-\[2\.875rem_minmax\(0,1fr\)_2\.875rem\]/);
+    assert.match(header, /<CollectorsButton /);
+    assert.match(header, /justify-self-center/);
+    assert.match(header, /<BrandLockup /);
+    assert.match(header, /\{navWords\.forYou\}/);
+    // No wide wordmark image, no dropdown (the web has one scope).
+    assert.doesNotMatch(header, /<img |flex-1|chevron/);
+    const bar = read(`${APP}/_components/app-tab-bar.tsx`);
+    assert.match(bar, /data-testid="app-tab-bar"/);
+    const nav = bar.slice(bar.indexOf("<nav"), bar.indexOf("</nav>"));
+    for (const look of ["rounded-full", "inset-x-3", "backdrop-blur", "env(safe-area-inset-bottom"]) assert.ok(nav.includes(look), look);
+    // The apps' icons: Talk is chat bubbles, not a paw.
+    assert.match(bar, /\{tab: "talk", href: "\/app\/companions", icon: "talk"/);
+    assert.doesNotMatch(bar, /"companions"|AppIcon/);
+    assert.equal(APP_NAV_WORDS_EN.forYou, "For You");
+});

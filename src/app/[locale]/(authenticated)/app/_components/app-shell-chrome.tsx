@@ -6,6 +6,7 @@ import {useCallback} from "react";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
 import {userFacingError} from "@/lib/user-facing-error";
 import {ARK_LIFE_WORDS_EN, type ArkLifeWords} from "@/lib/ark-capture-lives";
+import {APP_NAV_WORDS_EN, type AppNavWords} from "@/lib/app-nav-words";
 
 export type AppShellChrome = {
     isAuthenticated: boolean;
@@ -24,6 +25,8 @@ export type AppShellChrome = {
     lifeWords?: ArkLifeWords;
     /** 3.4 Phase 2: earnings, "Your animals", Moments, video pages, nearby (`companions.ark.*`, lib/ark-phase2-words.ts). */
     phase2Words?: ArkPhase2Words;
+    /** 3.4 round 3: the tab bar's and Discover header's words (`companions.ark.appNav`, all 45 languages). */
+    navWords?: AppNavWords;
 };
 
 const noopChrome: AppShellChrome = {
@@ -52,6 +55,11 @@ export function useArkLifeWords(): ArkLifeWords {
 /** 3.4 Phase 2's words in the reader's language (English where the shell has none). */
 export function useArkPhase2Words(): ArkPhase2Words {
     return useContext(AppShellChromeContext).phase2Words ?? ARK_PHASE2_WORDS_EN;
+}
+
+/** The navigation words in the reader's language (English where the shell has none). */
+export function useAppNavWords(): AppNavWords {
+    return useContext(AppShellChromeContext).navWords ?? APP_NAV_WORDS_EN;
 }
 
 /** Routes whose phone layout is a fixed-height surface (snap feed) rather than a scrolling page. */
