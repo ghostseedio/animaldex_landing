@@ -29,7 +29,6 @@ import {debateFeedSlotId, debateFeedSlots, initialFeedAnchor, planDebateFeed, ty
 import {ARK_COPY, type CompanionWords} from "@/lib/companion-bond";
 import FeedbackPollPost from "@/components/feedback-polls/feedback-poll-post";
 import {parseFeedbackPoll, placeFeedbackPoll, type FeedbackPoll} from "@/lib/feedback-polls";
-import ArkYoursCard from "@/components/ark-yours/ark-yours-card";
 import DiscoverNearbyCard from "@/components/ark-yours/discover-nearby-card";
 import ArkMomentPost from "@/components/ark-moments/ark-moment-post";
 import {
@@ -1101,8 +1100,7 @@ export default function DiscoverHome({
                             >
                                 {/* Flush stacking: iOS uses VStack(spacing: 0) so one
                                     swipe always lands on exactly one post. */}
-                                {/* 3.4 Phase 2 P4: the reader's animals in the Ark, first in each session (natural height). */}
-                                {viewerUserId ? <div data-timeline-snap-item className="snap-start"><ArkYoursCard /></div> : null}
+                                {/* 3.4 Phase 2 P4 "Your animals in the Ark" card: off the feed (owner 12-09), Discover opens on the first post. Component kept in components/ark-yours. */}
                                 {renderSlots.map((slot, slotIndex) => [slotIndex === 6 && viewerUserId ? <DiscoverNearbyCard key="discover-nearby" /> : null, slot.kind === "video" ? (
                                     // 3.4 R10: a lesson video among the posts, the videos feed's player. No slot id.
                                     <div key={`video-${slot.video.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
