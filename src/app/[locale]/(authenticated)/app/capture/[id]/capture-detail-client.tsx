@@ -7,6 +7,7 @@ import Image from "next/image";
 import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import ArkPlaceLine from "@/components/ark/ark-place-line";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
@@ -624,6 +625,8 @@ export default function CaptureDetailClient({
                         ) : null}
                         {/* Alive in the Ark or not (3.4 D3), on the owner's own card only (S1 answers nobody else's). */}
                         {viewer.isOwner ? <div className="mt-2 flex min-w-0"><ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} /></div> : null}
+                        {/* Where it lives and what it costs, with its date (C34-UPKEEPUI, S7): a tap opens the tag's sheet (renew, release). */}
+                        {viewer.isOwner ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={capture.id} variant="card" name={companionName} kind={speciesName} /></div> : null}
                         {descriptor ? (
                             <p className="mt-2 max-w-2xl text-[15px] font-medium leading-6 text-white/[0.62]">{descriptor}</p>
                         ) : null}

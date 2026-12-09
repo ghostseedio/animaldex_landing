@@ -78,6 +78,7 @@ import {usePathname, useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import ArkPlaceLine from "@/components/ark/ark-place-line";
 import {arkChatLocked} from "@/lib/ark-capture-lives";
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
@@ -3373,6 +3374,8 @@ function AskConversation({
                                 // Whose it is, or its temperament once it has spoken, as in the app's header.
                                 <p className="truncate text-[11px] leading-4 text-ink-400">{headerStatus}</p>
                             ) : null}
+                            {/* C34-UPKEEPUI: where it lives and what it costs, with its date (S7), on the owner's own chat; a tap opens the tag's sheet. */}
+                            {arkLife && lifeCaptureId ? <ArkPlaceLine captureId={lifeCaptureId} life={arkLife} variant="header" words={lifeWords} locale={locale} name={speakerName} kind={animalName ?? speakerName} className="mt-0.5" /> : null}
                         </div>
                     </div>
                     {/* One icon at the tab's root (the owner, 2026-11-06): memory lives in the ••• menu there. */}

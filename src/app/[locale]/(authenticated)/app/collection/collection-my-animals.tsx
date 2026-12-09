@@ -61,7 +61,7 @@ export default function CollectionMyAnimals({animals}: {animals: MyAnimal[]}) {
                             <span className={`block truncate px-2.5 pt-2 text-sm font-bold ${gone ? "text-white/60" : "text-white"}`}>{animal.name}</span>
                         </Link>
                         <div className="flex min-w-0 px-2.5 pb-2.5 pt-1.5">
-                            <ArkLifeTag captureId={animal.captureId} compact name={animal.name} kind={animal.kind} words={words} locale={locale} faded={gone} />
+                            <ArkLifeTag captureId={animal.captureId} compact withPlace name={animal.name} kind={animal.kind} words={words} locale={locale} faded={gone} />
                         </div>
                     </li>
                 );

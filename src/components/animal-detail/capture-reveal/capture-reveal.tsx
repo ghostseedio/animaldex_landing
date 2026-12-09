@@ -9,6 +9,7 @@ import {MAX_STARS} from "@/lib/capture-star-rating";
 import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import ArkPlaceLine from "@/components/ark/ark-place-line";
 import {ARK_LIFE_WORDS_EN, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {fillArkWords} from "@/lib/ark-words";
 
@@ -292,6 +293,8 @@ export function CaptureRevealFlow({
                             <div className="flex flex-col items-center gap-2" data-testid="reveal-alive">
                                 <h2 className="font-display text-[28px] font-black leading-tight text-white">{fillArkWords(lifeWords.revealAlive, {name: animalName})}</h2>
                                 <ArkLifeTagView life={life} words={lifeWords} locale={locale} interactive={false} />
+                                {/* C34-UPKEEPUI: where it lives and what it costs (S7: the free week and the price), and, for a zoo animal that can go, "Release to the wild". */}
+                                {captureId ? <ArkPlaceLine captureId={captureId} life={life} variant="reveal" words={lifeWords} locale={locale} name={animalName} kind={animalName} /> : null}
                                 <p className="mt-1 max-w-full truncate text-[15px] leading-6" style={{color: NEON}} data-testid="reveal-power-line">
                                     <span className="font-black">{companion.powerName}</span>{companion.lesson ? <span className="italic text-white/70"> · “{companion.lesson}”</span> : null}
                                 </p>

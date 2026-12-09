@@ -1,6 +1,6 @@
 "use client";
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
@@ -8,9 +8,11 @@ import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {arkAgeExplainText, arkSheetLines, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {arkAgeExplainText, arkCanOfferRelease, arkSheetLines, arkUpkeepIsFree, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
-import {arkUpkeepKey} from "@/lib/ark-upkeep";
+import {arkUpkeepKey, arkUpkeepWords} from "@/lib/ark-upkeep";
+import {setArkUpkeepRenew} from "@/app/[locale]/(composited)/ark/ark-upkeep";
+import {fillArkWords} from "@/lib/ark-words";
 import {fillPluralWords} from "@/lib/plural-words";
 
 /**
@@ -22,6 +24,9 @@ import {fillPluralWords} from "@/lib/plural-words";
  *   restore, free with Pro), catch another, or catch a different animal (its pair is full).
  * - gone: the dead chat's revive bar (D4: revive with a heart, or catch another).
  * S7 (`/api/app/ark/place`) is read when the sheet opens; without it, only S1's lines (the tag, the age, gone's revive).
+ * C34-UPKEEPUI: the upkeep lines' own door (the reveal's "Release to the wild" opens straight on the release confirm,
+ * `startAt`), and, for a zoo animal that costs upkeep, the renewal switch (`ark_upkeep_renew_v1`): at its date it leaves
+ * the Ark unless renewing, and nothing is charged without the owner's renewal.
  */
 
 type Problem = {text: string; short: boolean} | null;
@@ -115,7 +120,54 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
     );
 }
 
-export default function ArkLifeSheet({life, words, locale, name, kind, onClose, onChanged}: {
+/** C34-UPKEEPUI: renewal on or off for a zoo animal that costs upkeep (the server's `ark_upkeep_renew_v1`; the words are the upkeep card's). */
+function RenewSwitch({place, onChanged}: {place: ArkCapturePlace; onChanged: () => void}) {
+    const words = useMemo(() => arkUpkeepWords(undefined), []);
+    const [renew, setRenew] = useState(place.upkeepRenews === true);
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => setRenew(place.upkeepRenews === true), [place.upkeepRenews]);
+    if (!place.animalId || place.upkeepCredits === null || place.upkeepCredits <= 0) return null;
+    const animalId = place.animalId;
+    const credits = place.upkeepCredits;
+    const toggle = () => {
+        if (busy) return;
+        const next = !renew;
+        setBusy(true);
+        setFailed(false);
+        setRenew(next);
+        void setArkUpkeepRenew(animalId, next, renew).then((ok) => {
+            setBusy(false);
+            if (!ok) {
+                setRenew(!next);
+                setFailed(true);
+                return;
+            }
+            onChanged();
+        });
+    };
+    return (
+        <div className="mt-2" data-testid="ark-life-sheet-renew" data-renew={renew ? "on" : "off"}>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={renew}
+                onClick={toggle}
+                disabled={busy}
+                className="inline-flex max-w-full items-center gap-2 text-left text-[13px] font-semibold leading-5 text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 disabled:opacity-60"
+            >
+                {/* A flex track, so a right-to-left page mirrors the knob. */}
+                <span aria-hidden="true" className={`flex h-4 w-7 shrink-0 items-center rounded-full px-[2px] transition-colors motion-reduce:transition-none ${renew ? "justify-end bg-primary-400" : "justify-start bg-white/[0.18]"}`}>
+                    <span className="h-3 w-3 rounded-full bg-white" />
+                </span>
+                <span className="min-w-0">{fillArkWords(words.renewLabel, {credits})}</span>
+            </button>
+            {failed ? <p role="alert" className="mt-1 text-[13px] leading-snug text-[#ffc9b8]">{words.renewFailed}</p> : null}
+        </div>
+    );
+}
+
+export default function ArkLifeSheet({life, words, locale, name, kind, startAt, initialPlace, onClose, onChanged}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -123,16 +175,21 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
     name: string;
     /** Its kind ("Red Fox"), for "catch another Red Fox". */
     kind: string;
+    /** C34-UPKEEPUI: "release" opens straight on the release confirm (the reveal's "Release to the wild"), once S7 says it can go. */
+    startAt?: "release";
+    /** The caller's own copy of S7's place, so the sheet opens on it at once (it is read again beside). */
+    initialPlace?: ArkCapturePlace | null;
     onClose: () => void;
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
 }) {
-    const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(undefined);
+    const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(initialPlace ?? undefined);
     const [why, setWhy] = useState(false);
     const [earnings, setEarnings] = useState<ArkCaptureEarnings | null | undefined>(undefined);
     const [earnInfo, setEarnInfo] = useState(false);
     const phase2 = useArkPhase2Words();
-    const [confirm, setConfirm] = useState<"release" | "restore" | null>(null);
+    const [confirm, setConfirm] = useState<"release" | "restore" | null>(() => (startAt === "release" && arkCanOfferRelease(initialPlace) ? "release" : null));
+    const startedRef = useRef(confirm === "release");
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<Problem>(null);
     const [done, setDone] = useState<string | null>(null);
@@ -152,6 +209,12 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
             live = false;
         };
     }, [life.captureId]);
+    useEffect(() => {
+        if (startAt !== "release" || startedRef.current || !arkCanOfferRelease(place)) return;
+        startedRef.current = true;
+        setProblem(null);
+        setConfirm("release");
+    }, [startAt, place]);
     useEffect(() => {
         const escape = (event: KeyboardEvent) => {
             if (event.key === "Escape" && !busy) onClose();
@@ -292,6 +355,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
                                 {lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
+                                {place && place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepDueAt && !done ? (
+                                    <RenewSwitch place={place} onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }} />
+                                ) : null}
                                 {earnLine ? (
                                     <div className="mt-2" data-testid="ark-life-sheet-earn" data-points={earnings?.todayPoints ?? ""}>
                                         <button type="button" onClick={() => setEarnInfo((open) => !open)} aria-expanded={earnInfo} className="inline-flex items-center gap-1.5 text-left text-[13px] font-semibold leading-5 text-amber-200/90">

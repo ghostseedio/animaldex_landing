@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {useEffect, useMemo, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import ProfileHeadToHeadSheet from "@/app/[locale]/(composited)/u/[handle]/profile-head-to-head";
@@ -50,6 +50,7 @@ import type {
 } from "@/data/profile-authenticated";
 import ProfileSocialControls from "@/app/[locale]/(composited)/u/[handle]/profile-social-controls";
 import {formatAppInteger} from "@/lib/format-numbers";
+import ArkZooUpkeepRow from "@/components/ark/ark-zoo-upkeep-row";
 import {OwnerShopGuides, PublicShopGuides, type ProfileShopLabels} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-guides";
 import {GUIDE_BAND, GuideBandHeader} from "@/components/wildlife-guides/guide-ui";
 import type {GuideBought} from "@/lib/virtual-wildlife-guides";
@@ -65,7 +66,7 @@ import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/a
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import ArkLifeTag from "@/components/ark/ark-life-tag";
 import StatInfo from "@/components/ui/stat-info";
-import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts} from "@/lib/profile-stats-info";
+import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts, type ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 export type ProfileTab = "history" | "stats" | "diary" | "shop" | "locations";
@@ -459,6 +460,36 @@ function ProfileViewsCard({stats, words}: {stats: ProfileViewStats; words: PageP
 }
 
 /**
+ * The Stats tab's "In the Ark" block (R13): the owner's alive · recovering · gone · revived chips (S1), and, C34-UPKEEPUI,
+ * one row under them: "Zoo upkeep: 3 animals · next due Dec 16" (S7; none for Pro, none, or a server without S7).
+ */
+export function ProfileArkLivesSection({lives, words, info, locale}: {lives: ProfileArkLifeCounts; words: ProfileStatsInfoWords; info: ReactNode; locale: string}) {
+    return (
+        <section className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-lives">
+            <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
+                {words.arkTitle}
+                {info}
+            </p>
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+                {[
+                    {key: "alive", title: words.alive, value: lives.alive, tint: THEME.neon},
+                    {key: "recovering", title: words.recovering, value: lives.recovering, tint: "rgba(255,255,255,0.85)"},
+                    {key: "gone", title: words.gone, value: lives.gone, tint: "rgba(255,255,255,0.85)"},
+                    {key: "revived", title: words.revived, value: lives.revived, tint: "rgba(255,255,255,0.85)"}
+                ].filter((item) => item.key !== "recovering" || item.value > 0).map(({key, title, value, tint}) => (
+                    <div key={key}>
+                        <dt className="text-[11px] font-medium uppercase text-white/40">{title}</dt>
+                        <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums" style={{color: tint}} data-testid={`profile-ark-lives-${key}`}>{formatAppInteger(value, locale)}</dd>
+                    </div>
+                ))}
+            </dl>
+            {/* C34-UPKEEPUI: how many zoo animals cost upkeep and the next date (S7); nothing for Pro, none, or without the read. */}
+            {lives.zooUpkeep ? <ArkZooUpkeepRow summary={lives.zooUpkeep} words={words} locale={locale} /> : null}
+        </section>
+    );
+}
+
+/**
  * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
  * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
  */
@@ -832,27 +863,7 @@ export default function ProfileContent({
                 );
             case "arkLives":
                 // R13: the Ark's side of your cards (S1): alive · recovering · gone · revived. Young raised: no read has it.
-                return ownLives ? (
-                    <section key={section} className="border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-lives">
-                        <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">
-                            {infoWords.arkTitle}
-                            {info([infoWords.ark])}
-                        </p>
-                        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-                            {[
-                                {key: "alive", title: infoWords.alive, value: ownLives.alive, tint: THEME.neon},
-                                {key: "recovering", title: infoWords.recovering, value: ownLives.recovering, tint: "rgba(255,255,255,0.85)"},
-                                {key: "gone", title: infoWords.gone, value: ownLives.gone, tint: "rgba(255,255,255,0.85)"},
-                                {key: "revived", title: infoWords.revived, value: ownLives.revived, tint: "rgba(255,255,255,0.85)"}
-                            ].filter((item) => item.key !== "recovering" || item.value > 0).map(({key, title, value, tint}) => (
-                                <div key={key}>
-                                    <dt className="text-[11px] font-medium uppercase text-white/40">{title}</dt>
-                                    <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums" style={{color: tint}} data-testid={`profile-ark-lives-${key}`}>{formatAppInteger(value, locale)}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </section>
-                ) : null;
+                return ownLives ? <ProfileArkLivesSection key={section} lives={ownLives} words={infoWords} info={info([infoWords.ark])} locale={locale} /> : null;
             case "problems": {
                 const count = viewer.isOwner ? problemsWorkedThrough : publicDebates?.debates.length ?? null;
                 return (
