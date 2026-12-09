@@ -34,8 +34,14 @@ export const ARK_LITE_FEED_SEED = 40;
 /** Lines shown folded, and once "Show more" is tapped. */
 export const ARK_LITE_FEED_SHORT = 6;
 export const ARK_LITE_FEED_LONG = 30;
-/** The record is read again this often while the page shows (the read is cached 30 s by the server). */
-export const ARK_LITE_FEED_POLL_MS = 30_000;
+/** The record is read again this often while the page shows (owner 12-09: real time; the engine steps once a minute). */
+export const ARK_LITE_FEED_POLL_MS = 15_000;
+/** A read's new lines come in one by one, spread over about the engine's minute, never faster or slower than these. */
+export const ARK_LITE_DRIP_SPREAD_MS = 55_000;
+export const ARK_LITE_DRIP_MIN_MS = 1_500;
+export const ARK_LITE_DRIP_MAX_MS = 8_000;
+/** Lines waiting to be shown at most (the oldest go straight into the record beyond this). */
+export const ARK_LITE_FEED_PENDING_MAX = 60;
 /** The first read reaches this far back (an hour is about 12 KB on a quiet Ark). */
 export const ARK_LITE_FEED_BACK_MS = 60 * 60_000;
 /** Lines of the same kind and species this close together fold into one. */

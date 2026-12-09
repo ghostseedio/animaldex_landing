@@ -22,7 +22,7 @@ import {closeCallText, rescueItems, rescueText} from "@/ark-scene/live/hearts-li
 import {broodText} from "@/ark-scene/live/brood-lines";
 import {arkLiveTextOf, arkSeenWordsOf, type ArkLiveWordsIn} from "@/ark-scene/live/controller";
 import {arkSeenStateText, arkSeenStates} from "@/ark-scene/seen/hooks";
-import {ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_POLL_MS, ARK_LITE_FEED_SHORT, arkLiteFeedBroods, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed, type ArkLiteFeedEntry} from "@/lib/ark-lite-feed";
+import {ARK_LITE_DRIP_MAX_MS, ARK_LITE_DRIP_MIN_MS, ARK_LITE_DRIP_SPREAD_MS, ARK_LITE_FEED_BACK_MS, ARK_LITE_FEED_LONG, ARK_LITE_FEED_PENDING_MAX, ARK_LITE_FEED_POLL_MS, ARK_LITE_FEED_SHORT, arkLiteFeedBroods, arkLiteFeedFromEvents, arkLiteFeedLines, arkLiteFeedMerge, arkLiteFeedSeed, type ArkLiteFeedEntry} from "@/lib/ark-lite-feed";
 import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type ArkLiteMine, type ArkLiteModel, type ArkLiteViewWords} from "@/lib/ark-lite";
 import {arkAgoText} from "@/lib/ark-loading";
@@ -116,19 +116,22 @@ const CSS = `
 .arkl-hearts{color:#ff6b7a;font-size:12px;letter-spacing:1px}
 .arkl-hearts .off{color:rgba(255,255,255,.25)}
 .arkl-tl{margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
-.arkl-tl .hd{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;cursor:pointer;list-style:none}
+.arkl-tl .hd{position:relative;margin:0;padding-inline-end:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start;cursor:pointer;list-style:none}
+.arkl-tl .hd>.tt{grid-column:1;grid-row:1}
+.arkl-tl .hd>.vv{grid-column:1;grid-row:2}
+.arkl-tl .hd .ch{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:2px;min-width:0}
 .arkl-tl .hd::-webkit-details-marker{display:none}
-.arkl-tl .hd .ch,.arkl-tl .hd .tr{flex:0 0 100%}
+.arkl-tl .hd .tr{grid-column:1/-1;margin-top:2px}
 .arkl-tl .hd .tr{display:flex;align-items:flex-start;gap:4px;font:600 11.5px/1.35 ${FONT};color:rgba(255,252,244,.7)}
 .arkl-tl .hd .tr.up{color:#7fd68f}
 .arkl-tl .hd .tr.down{color:#ffb454}
 .arkl-tl .hd .tr .ar{font-style:normal;font-size:9px;line-height:17px;flex:none}
 .arkl-tl .mn{margin:4px 0 0;color:rgba(255,252,244,.85);font-size:11.5px;line-height:1.35}
 .arkl-tl .mn.pw{font-weight:600;color:#c8fa63}
-.arkl-tl .hd::after{content:"";width:6px;height:6px;margin-inline-start:2px;border-inline-end:1.6px solid rgba(255,252,244,.5);border-bottom:1.6px solid rgba(255,252,244,.5);transform:translateY(-2px) rotate(45deg);align-self:center}
-.arkl-tl details[open]>.hd::after{transform:translateY(1px) rotate(225deg)}
-.arkl-tl .tt{font:700 10.5px/1.2 ${FONT};letter-spacing:.08em;text-transform:uppercase;color:rgba(255,252,244,.55)}
-.arkl-tl .vv{font:700 13.5px/1.3 ${FONT};color:rgba(255,252,244,.98)}
+.arkl-tl .hd::after{content:"";width:6px;height:6px;margin-inline-start:2px;border-inline-end:1.6px solid rgba(255,252,244,.5);border-bottom:1.6px solid rgba(255,252,244,.5);transform:rotate(45deg);position:absolute;inset-inline-end:2px;top:4px}
+.arkl-tl details[open]>.hd::after{transform:translateY(3px) rotate(225deg)}
+.arkl-tl .tt{font:700 10px/1.25 ${FONT};letter-spacing:.05em;text-transform:uppercase;color:rgba(255,252,244,.55)}
+.arkl-tl .vv{font:700 15px/1.25 ${FONT};color:rgba(255,252,244,.98)}
 .arkl-tl ul{list-style:none;margin:4px 0 0;padding:0}
 .arkl-tl li{position:relative;padding-inline-start:10px;color:rgba(255,252,244,.72);font-size:11.5px;line-height:1.35}
 .arkl-tl li::before{content:"";position:absolute;inset-inline-start:0;top:.55em;width:4px;height:4px;border-radius:2px;background:rgba(255,252,244,.4)}
@@ -144,7 +147,10 @@ const CSS = `
 .arkl-tl .bar .gap{flex:1;min-width:0}
 .arkl-tl .bar .end{min-width:6px;background:#7fd68f}
 .arkl-tl[data-tone="risk"] .bar .end{background:#ffb454}
-.arkl-talk{align-self:flex-start;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;border-radius:999px;background:#c8fa63;color:#14200c;font:700 12px/1 ${FONT};text-decoration:none;white-space:nowrap}
+.arkl-nmrow{display:flex;align-items:center;gap:8px;min-width:0}
+.arkl-nmrow .arkl-name{flex:1;min-width:0}
+.arkl-talk{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-4px -4px -4px 0;border-radius:18px;background:#c8fa63;color:#14200c;text-decoration:none}
+.arkl-talk svg{display:block}
 .arkl-region{padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(14,20,14,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .arkl-rtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700}
 .arkl-rtop .n{font-variant-numeric:tabular-nums;color:rgba(255,252,244,.8)}
@@ -240,6 +246,9 @@ function icon(className: string, slug: string | null, iconUrl: (slug: string) =>
     return box;
 }
 
+/** The chat bubble the 3D Ark's box uses for Talk (`selection-bars.ts`). */
+const CHAT_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a7.5 7.5 0 0 1-11.2 6.5L4 20l1.5-4.3A7.5 7.5 0 1 1 20 12z"/></svg>`;
+
 export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLiteHandle {
     ensureStyle();
     let words: Loose = options.words;
@@ -328,6 +337,45 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         renderFeed();
     }
 
+    /** Lines read but not shown yet: the engine moves once a minute, so a read brings a burst; they come in one by one
+     * over the next read's wait (owner 12-09: "it doesn't seem to update in real-time"). The first read shows at once. */
+    let pending: ArkLiteFeedEntry[] = [];
+    let readOnce = false;
+    let lastShown = 0;
+    let dripTimer: ReturnType<typeof setTimeout> | null = null;
+    function queueFeed(entries: ArkLiteFeedEntry[]) {
+        if (!entries.length) return;
+        if (!readOnce) {
+            feed = arkLiteFeedMerge(feed, entries);
+            return;
+        }
+        const known = new Set([...feed, ...pending].map((entry) => entry.id));
+        const fresh = entries.filter((entry) => !known.has(entry.id));
+        const all = [...pending, ...fresh].sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0) || a.id.localeCompare(b.id));
+        const over = Math.max(0, all.length - ARK_LITE_FEED_PENDING_MAX);
+        if (over) feed = arkLiteFeedMerge(feed, all.slice(0, over));
+        pending = all.slice(over);
+        scheduleDrip();
+    }
+    function scheduleDrip() {
+        if (dripTimer || !pending.length || disposed) return;
+        const gap = Math.min(ARK_LITE_DRIP_MAX_MS, Math.max(ARK_LITE_DRIP_MIN_MS, Math.floor(ARK_LITE_DRIP_SPREAD_MS / Math.max(1, pending.length))));
+        dripTimer = setTimeout(() => {
+            dripTimer = null;
+            if (disposed) return;
+            const next = pending.shift();
+            if (next && visible()) {
+                // Shown now: it goes on top (its time is when it is shown, within the minute the engine stepped).
+                lastShown = Math.max(arkNowMs(), lastShown + 1, Date.parse(next.at) || 0);
+                feed = arkLiteFeedMerge(feed, [{...next, at: new Date(lastShown).toISOString()}]);
+                renderFeed();
+            } else if (next) {
+                feed = arkLiteFeedMerge(feed, [next]);
+            }
+            scheduleDrip();
+        }, gap);
+    }
+
     function readFeed(again = 0) {
         const url = options.eventsUrl;
         if (!url || reading || disposed) return;
@@ -346,10 +394,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 for (const event of events) newest = Math.max(newest, Date.parse(event.at) || 0);
                 more = body.more === true && newest > from;
                 cursor = newest;
-                feed = arkLiteFeedMerge(feed, arkLiteFeedFromEvents(events, body.events ?? []));
+                const incoming: ArkLiteFeedEntry[] = [...arkLiteFeedFromEvents(events, body.events ?? [])];
                 // BROODS: the record's brood rows, in the 3D log's words (`brood-lines.ts`): words only, as the escapes below.
                 const broodLines = arkLiteFeedBroods(body.events ?? [], {words: sub(words, "broods") as ArkBroodWords | null, text: liveText(), locale, brood: () => null});
-                if (broodLines.length) feed = arkLiteFeedMerge(feed, broodLines);
+                incoming.push(...broodLines);
                 // V1: the record's escapes too (the 3D log reads them from the rows, `escape-lines.ts`): "A Plains Zebra got
                 // away from an African Lion". Words only here: Ark Lite has no world to act them in.
                 const rows = Array.isArray(body.events) ? body.events as Array<{id?: unknown; kind?: unknown; at?: unknown; animal?: {model_slug?: unknown} | null}> : [];
@@ -359,7 +407,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 });
                 if (escapes.length) {
                     for (const entry of escapes) cursor = Math.max(cursor ?? from, Date.parse(entry.at) || 0);
-                    feed = arkLiteFeedMerge(feed, escapes);
+                    incoming.push(...escapes);
                 }
                 // A heart a survived attack (`hearts-lines.ts`, behind the server's `hearts_escape`): an animal found starving and
                 // taken into care. The same words as the 3D log's; nothing with the switch off.
@@ -369,8 +417,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 });
                 if (rescues.length) {
                     for (const entry of rescues) cursor = Math.max(cursor ?? from, Date.parse(entry.at) || 0);
-                    feed = arkLiteFeedMerge(feed, rescues);
+                    incoming.push(...rescues);
                 }
+                queueFeed(incoming);
             })
             .catch(() => {
                 feedOk = false;
@@ -380,6 +429,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 if (disposed) return;
                 renderFeed();
                 if (more && again < 3) readFeed(again + 1);
+                else readOnce = true;
             });
     }
 
@@ -503,7 +553,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         const item = el("li", "arkl-card");
         item.appendChild(icon("arkl-icon", animal.placeholder ? null : animal.slug, options.iconUrl));
         const main = el("div", "arkl-main");
-        main.appendChild(el("span", "arkl-name", animal.name));
+        const nameRow = el("div", "arkl-nmrow");
+        nameRow.appendChild(el("span", "arkl-name", animal.name));
+        main.appendChild(nameRow);
         const regions = sub(words, "regions");
         const zones = sub(words, "zones");
         const where = [str(regions[animal.region], ""), str(zones[animal.zone], "")].filter(Boolean).join(" · ");
@@ -521,7 +573,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             main.appendChild(slot);
             void import("@/lib/ark-time-left-dom").then(({fillArkTimeLeft}) => fillArkTimeLeft(slot, full, snapshot, words, locale, () => slot.isConnected && !disposed));
         }
-        // (Talk under its words, never beside: "Talk to an Oriental Latrine Fly" would leave the name no room.)
+        // Talk: a round chat icon at the end of the name line (owner 12-09: "any talk button, make it a chat icon"), as the
+        // 3D Ark's box; its words are the button's label for a screen reader.
         const extras = arkSelectionExtras({
             animal: {name: animal.name, model_slug: animal.slug, placeholder: animal.placeholder, origin: animal.origin},
             founder: null,
@@ -529,12 +582,15 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             locale: options.linkLocale ?? null
         });
         if (extras.talk) {
-            const talk = el("a", "arkl-talk", extras.talk.label);
+            const talk = el("a", "arkl-talk");
+            talk.innerHTML = CHAT_ICON;
+            talk.setAttribute("aria-label", extras.talk.label);
+            talk.title = extras.talk.label;
             talk.href = extras.talk.href;
             talk.addEventListener("click", (event) => {
                 if (options.onTalk?.({id: animal.id, model_slug: animal.slug, name: animal.name})) event.preventDefault();
             });
-            main.appendChild(talk);
+            nameRow.appendChild(talk);
         }
         return item;
     }
@@ -702,6 +758,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         dispose: () => {
             disposed = true;
             clearInterval(timer);
+            if (dripTimer) clearTimeout(dripTimer);
             if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
             root.remove();
         }
