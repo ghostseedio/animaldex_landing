@@ -31,6 +31,12 @@ export type ArkMomentFacts = {
 
 export type ArkMomentCredit = {displayName: string | null; handle: string | null};
 
+/** S8 (3.4 round 3): the moment's own clip, once the CLIPS lane fills it (https only). */
+export type ArkMomentVideo = {url: string; posterUrl: string | null; seconds: number | null};
+
+/** S8: the species' Power and its one line (the motto, else the core lesson). Stored in English only. */
+export type ArkMomentPower = {name: string; line: string | null};
+
 export type ArkMoment = {
     id: string;
     kind: ArkMomentKind;
@@ -48,6 +54,10 @@ export type ArkMoment = {
     focusAnimalId: string | null;
     facts: ArkMomentFacts;
     credit: ArkMomentCredit | null;
+    /** Null on an old server (no S8 columns) and until the moment has a clip: the card without a clip. */
+    video: ArkMomentVideo | null;
+    /** Null on an old server or a species without a Power: no Power chip. */
+    power: ArkMomentPower | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,6 +83,30 @@ function parseFacts(value: unknown): ArkMomentFacts {
     const firstArkDay = int(raw.first_ark_day);
     if (firstArkDay !== null && firstArkDay >= 0) facts.firstArkDay = firstArkDay;
     return facts;
+}
+
+const httpsUrl = (value: unknown) => {
+    const text = str(value);
+    return text && /^https:\/\/[^\s]+$/i.test(text) ? text : null;
+};
+
+/** The S8 clip columns; a row without them (an old server) or without an https URL has no clip. */
+function parseVideo(raw: Record<string, unknown>): ArkMomentVideo | null {
+    const url = httpsUrl(raw.video_url);
+    if (!url) return null;
+    // numeric arrives as a number or, through some clients, a string.
+    const seconds = typeof raw.video_seconds === "string" ? Number(raw.video_seconds) : raw.video_seconds;
+    return {
+        url,
+        posterUrl: httpsUrl(raw.poster_url),
+        seconds: typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? seconds : null
+    };
+}
+
+/** The S8 Power columns; no name, no chip. */
+function parsePower(raw: Record<string, unknown>): ArkMomentPower | null {
+    const name = str(raw.power_name);
+    return name ? {name, line: str(raw.power_line)} : null;
 }
 
 function parseCredit(value: unknown): ArkMomentCredit | null {
@@ -115,7 +149,9 @@ export function parseArkMoment(row: unknown): ArkMoment | null {
         focusAnimalId: kind === "extinction" || kind === "ark_milestone" ? null : uuid(r.focus_animal_id),
         facts,
         // A credit belongs to public rows only.
-        credit: own ? null : parseCredit(r.credit)
+        credit: own ? null : parseCredit(r.credit),
+        video: parseVideo(r),
+        power: parsePower(r)
     };
 }
 
@@ -211,6 +247,10 @@ export type ArkMomentWords = {
     arkDay: string;
     broughtBy: string;
     fromLine: string;
+    /** S8: the Power chip's one line. */
+    powerLine: string;
+    /** S8: what a screen reader hears before it. */
+    powerLabel: string;
 };
 
 /** English, the source (`ark.moments` in src/data/locales/en.json says the same). */
@@ -234,7 +274,9 @@ export const ARK_MOMENT_ENGLISH: ArkMomentWords = {
     cameAboardOnDay: "It came aboard on day {day}.",
     arkDay: "Ark day {day}",
     broughtBy: "Brought aboard by {name}",
-    fromLine: "From {name}'s line"
+    fromLine: "From {name}'s line",
+    powerLine: "{power}: {line}",
+    powerLabel: "Power"
 };
 
 /** `ark.moments` from a locale file's messages, English key by key where one is missing. */
@@ -287,6 +329,13 @@ export function arkMomentCaption(moment: ArkMoment, words: ArkMomentWords, local
         credit = fillArkWords(moment.kind === "first_aboard" ? words.broughtBy : words.fromLine, {name});
     }
     return {title: titles[moment.kind](), facts: parts.join(" · "), credit};
+}
+
+/** The Power chip's line ("{Power}: {line}", or the name alone without a line); null hides the chip. */
+export function arkMomentPowerLine(moment: ArkMoment, words: ArkMomentWords): string | null {
+    if (!moment.power) return null;
+    if (!moment.power.line) return moment.power.name;
+    return fillArkWords(words.powerLine, {power: moment.power.name, line: moment.power.line});
 }
 
 /** The button: the Ark opened on the animal and following it, or the plain Ark (locale-prefixed by the app's Link). */

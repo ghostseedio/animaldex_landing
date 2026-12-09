@@ -1,4 +1,4 @@
-import {legalMarkdownForPage} from "@/lib/legal-markdown";
+import {legalMarkdownForPage, withHeadingIds} from "@/lib/legal-markdown";
 import {remark} from "remark";
 import html from "remark-html";
 import terms from "@/data/terms-of-service.md";
@@ -21,7 +21,8 @@ export default async function TermsOfService() {
     const processedContent = await remark()
         .use(html)
         .process(legalMarkdownForPage(terms));
-    const contentHtml = processedContent.toString();
+    // Section ids, so the sign-in screen's Community Guidelines link lands on them (R14).
+    const contentHtml = withHeadingIds(processedContent.toString());
 
     return (
         <div className="w-full text-center max-w-3xl px-4 mx-auto my-16 text-ink-200">
@@ -32,7 +33,7 @@ export default async function TermsOfService() {
             </aside>
             <div
                 className="prose prose-invert light:prose-stone prose-headings:font-bold prose-headings:font-display prose-headings:text-white
-                prose-a:text-primary-200 prose-a:underline prose-strong:text-white marker:text-ink-200 prose-li:text-left
+                prose-a:text-primary-200 prose-a:underline prose-strong:text-white marker:text-ink-200 prose-li:text-left prose-h2:scroll-mt-24
                 rounded-4xl border border-line-300 bg-surface-900/80 px-6 py-8 backdrop-blur"
                 dangerouslySetInnerHTML={{__html: contentHtml}}
             />

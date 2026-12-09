@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+import {appTabFor, isTextEntry, tabBarHiddenOn} from "@/lib/app-tab-bar";
+import {HIDDEN_ENTRY_POINTS, entryHidden} from "@/lib/hidden-entry-points";
+import {APP_NAV_WORDS_EN} from "@/lib/app-nav-words";
+import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+
+const APP = "src/app/[locale]/(authenticated)/app";
+const PROFILE = "src/app/[locale]/(composited)/u/[handle]";
+const read = (path: string) => readFileSync(path, "utf8");
+
+test("R15: every page sits under its tab, and the bar stays off composers and the scanner", () => {
+    assert.equal(appTabFor("/app"), "discover");
+    assert.equal(appTabFor("/app/explore"), "discover");
+    assert.equal(appTabFor("/p/abc"), "discover");
+    assert.equal(appTabFor("/app/companions"), "talk");
+    assert.equal(appTabFor("/app/collection"), "collection");
+    assert.equal(appTabFor("/app/capture/123"), "collection");
+    for (const path of ["/app/profile", "/app/settings/language", "/app/messages", "/app/notifications", "/app/missions"]) {
+        assert.equal(appTabFor(path), "profile", path);
+    }
+    assert.equal(appTabFor("/app/capture"), null);
+    assert.equal(tabBarHiddenOn("/app/capture"), true);
+    assert.equal(tabBarHiddenOn("/app/messages/u1"), true);
+    assert.equal(tabBarHiddenOn("/app/companions/group/g1"), true);
+    // Talk shows the bar on arrival (contract notes, round 2); it goes only while the keyboard is up.
+    assert.equal(tabBarHiddenOn("/app/companions"), false);
+    assert.equal(tabBarHiddenOn("/app/messages"), false);
+    assert.equal(tabBarHiddenOn("/app/capture/123"), false);
+});
+
+test("R15: the keyboard is up for text fields only", () => {
+    assert.equal(isTextEntry({tagName: "TEXTAREA"}), true);
+    assert.equal(isTextEntry({tagName: "INPUT", type: "search"}), true);
+    assert.equal(isTextEntry({tagName: "INPUT", type: ""}), true);
+    assert.equal(isTextEntry({tagName: "INPUT", type: "checkbox"}), false);
+    assert.equal(isTextEntry({tagName: "INPUT", type: "file"}), false);
+    assert.equal(isTextEntry({tagName: "TEXTAREA", readOnly: true}), false);
+    assert.equal(isTextEntry({tagName: "DIV", isContentEditable: true}), true);
+    assert.equal(isTextEntry({tagName: "BUTTON"}), false);
+    assert.equal(isTextEntry(null), false);
+});
+
+test("R15: the shell draws the tab bar in D1 order with Capture the big round one, and no slide-over", () => {
+    const bar = read(`${APP}/_components/app-tab-bar.tsx`);
+    const order = ["left.map(item)", "data-testid=\"tab-bar-capture\"", "right.map(item)"].map((needle) => bar.indexOf(needle));
+    assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], String(order));
+    assert.ok(bar.indexOf("tab: \"discover\"") < bar.indexOf("tab: \"talk\"") && bar.indexOf("tab: \"collection\"") < bar.indexOf("tab: \"profile\""));
+    assert.match(bar, /lg:hidden/);
+    assert.match(bar, /env\(safe-area-inset-bottom/);
+    const shell = read(`${APP}/_components/app-shell.tsx`);
+    assert.match(shell, /<AppTabBar/);
+    assert.match(shell, /\[--app-tabbar-h:calc\(4\.625rem\+env\(safe-area-inset-bottom,0px\)\)\] lg:\[--app-tabbar-h:0px\]/);
+    assert.doesNotMatch(shell, /variant="slideover"|data-testid="shell-menu"|setMenuOpen/);
+    // The desktop keeps its sidebar.
+    assert.match(shell, /variant="sidebar"/);
+});
+
+test("R8: no hamburger on Discover; Talk's menu button opens the animal switcher with alive tags", () => {
+    const discover = read(`${APP}/discover-home.tsx`);
+    assert.doesNotMatch(discover, /explore-menu-button|toggleMenu|useAppShellMenuOpen/);
+    assert.match(discover, /<CollectorsButton /);
+    const chat = read(`${APP}/companions/companions-chat.tsx`);
+    assert.match(chat, /const openSwitcher = useCallback\(\(\) => setSwitcherOpen\(true\), \[\]\);/);
+    assert.match(chat, /<AnimalSwitcher/);
+    assert.doesNotMatch(chat, /setBottomNavHidden\(true\)/);
+    assert.match(read(`${APP}/companions/animal-switcher.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
+    assert.match(read(`${APP}/companions/companion-row.tsx`), /<ArkLifeTag captureId=\{lifeCaptureId\}[^>]*compact interactive=\{false\}/);
+    assert.doesNotMatch(read(`${APP}/_components/app-shell-chrome.tsx`), /toggleMenu/);
+});
+
+test("R8: Profile's top rows carry Messages, Notifications, the Ark and Missions", () => {
+    const rows = read(`${PROFILE}/profile-app-rows.tsx`);
+    for (const href of ["/app/messages", "/app/notifications", "/ark", "/app/missions"]) assert.match(rows, new RegExp(`\\$\\{localePrefix\\}${href.replace(/\//g, "\\/")}\``), href);
+    assert.match(read(`${PROFILE}/profile-content.tsx`), /surface === "app" && viewer\.isOwner \? <ProfileAppRows /);
+});
+
+test("R9: the hidden features have no way in", () => {
+    for (const key of Object.keys(HIDDEN_ENTRY_POINTS) as (keyof typeof HIDDEN_ENTRY_POINTS)[]) assert.equal(entryHidden(key), true, key);
+    const chat = read("src/components/ask-animaldex/ask-conversation.tsx");
+    assert.match(chat, /const debatesOffered = !entryHidden\("debates"\) && /);
+    assert.match(read("src/components/ask-animaldex/talk-capabilities.tsx"), /entryHidden\("debates"\) \? null : <CapabilityChip icon=\{<LockIcon \/>\} label=\{words\.capDebates\}/);
+    const discover = read(`${APP}/discover-home.tsx`);
+    assert.match(discover, /if \(entryHidden\("debates"\) \|\| !debateWords/);
+    assert.match(discover, /!feedbackPollAskedRef\.current && !entryHidden\("feedPolls"\)/);
+    assert.match(read(`${APP}/explore/page.tsx`), /entryHidden\("debates"\) \? Promise\.resolve\(\[\]\) : getDiscoverDebates/);
+    assert.match(read(`${APP}/_components/discover-capture-actions.tsx`), /if \(entryHidden\("gifts"\)\) return;/);
+    assert.match(read(`${APP}/discover-timeline-cards.tsx`), /useAppFeatureFlag\("trades"\) && !entryHidden\("trades"\)/);
+    const card = read(`${APP}/capture/[id]/capture-detail-client.tsx`);
+    assert.match(card, /active: viewer\.isOwner && !entryHidden\("debates"\)/);
+    assert.match(card, /capture\.isDiscoverable && !entryHidden\("gifts"\) \? <CaptureGiftsPanel/);
+    const settings = read(`${APP}/settings/page.tsx`);
+    for (const feature of ["creatorEarnings", "shop", "guideSales", "gifts", "trades", "debates"]) assert.match(settings, new RegExp(`entryHidden\\("${feature}"\\)`), feature);
+    const profile = read(`${PROFILE}/profile-content.tsx`);
+    assert.match(profile, /entryHidden\("diary"\) \? \["history", "stats"\]/);
+    // The routes themselves stay, so deep links open.
+    for (const page of ["debates/page.tsx", "trades/page.tsx", "earnings/page.tsx", "guides/page.tsx", "settings/gifts/page.tsx", "missions/page.tsx"]) {
+        assert.ok(read(`${APP}/${page}`).length > 0, page);
+    }
+});
+
+test("R8/R15 words: the English source and the bundle shape agree", () => {
+    assert.deepEqual(COMPANION_WORDS_EN.ark.appNav, APP_NAV_WORDS_EN);
+    const en = JSON.parse(read("src/data/locales/en.json")) as {companions: {ark: {appNav: Record<string, string>}}};
+    assert.deepEqual(en.companions.ark.appNav, APP_NAV_WORDS_EN);
+    const de = JSON.parse(read("src/data/locales/ark/de.json")) as {companions: {ark: {appNav: Record<string, string>}}};
+    assert.deepEqual(Object.keys(de.companions.ark.appNav).sort(), Object.keys(APP_NAV_WORDS_EN).sort());
+});

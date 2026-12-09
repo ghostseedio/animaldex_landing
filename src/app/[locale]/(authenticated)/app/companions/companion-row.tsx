@@ -16,6 +16,7 @@ import {fillWords, type CompanionWords} from "@/lib/companion-bond";
 import {rosterNeed, type rosterLine} from "@/lib/companion-roster";
 import type {CompanionTabRow} from "@/lib/companion-rows";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import ArkLifeTag from "@/components/ark/ark-life-tag";
 
 export const NEON = "#A7F432";
 
@@ -32,7 +33,7 @@ export function yesterdayWord(locale: string): string {
  * One row, 64 tall, 16 inset: the art, then the text column with the
  * hairline under it (the separator starts at the text, never under the art).
  */
-export function CompanionRow({row, href, line, time, locale, words, onSelect, isCurrent = false, compact = false}: {
+export function CompanionRow({row, href, line, time, locale, words, onSelect, isCurrent = false, compact = false, lifeCaptureId = null}: {
     row: CompanionTabRow;
     href: string | null;
     line: ReturnType<typeof rosterLine>;
@@ -45,6 +46,11 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
     isCurrent?: boolean;
     /** The side menu's row (the owner, 2026-11-06): the face small, the line alone, no time, 44 tall. */
     compact?: boolean;
+    /**
+     * The compact row's alive tag (3.4 round 3, R3/R8: Talk's animal switcher and every list of their animals): the
+     * card whose life it shows (the one they talk through); none while the server has not answered or has no read.
+     */
+    lifeCaptureId?: string | null;
 }) {
     const unread = row.unreadCount > 0;
     if (compact && onSelect) {
@@ -69,6 +75,7 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
                         </span>
                     ) : null}
                 </span>
+                {lifeCaptureId ? <ArkLifeTag captureId={lifeCaptureId} locale={locale} compact interactive={false} showHearts={false} className="max-w-[45%]" /> : null}
                 {unread ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: row.muted ? "rgb(255 255 255 / 0.35)" : NEON}} /> : null}
             </button>
         );

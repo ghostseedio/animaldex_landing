@@ -1,6 +1,7 @@
 "use client";
 
-import {useEffect, useId, useRef, useState, useSyncExternalStore} from "react";
+import {useEffect, useState, useSyncExternalStore} from "react";
+import dynamic from "next/dynamic";
 import {
     arkLifeTag,
     arkRevivedNote,
@@ -13,6 +14,9 @@ import {
 import {fillArkWords} from "@/lib/ark-words";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {usePathname} from "next/navigation";
+
+/** The sheet, loaded on the first tap (its spend flows and the Credit store stay out of every list's first load). */
+const ArkLifeSheet = dynamic(() => import("@/components/ark/ark-life-sheet"), {ssr: false});
 
 /** The reader's language from the address (the app's links carry it: `/id/app/...`). */
 export function useAppLocale(): string {
@@ -78,11 +82,11 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
 };
 
 /**
- * The tag for a life already read. `compact`: the short form; tapped, the full line (and how it came back) opens under
- * it, opaque and square, until a tap elsewhere or Escape. `interactive={false}` (inside a link: a grid tile) keeps the
- * short form with the full line as its title.
+ * The tag for a life already read. Tapped (round 3 R4), it opens its sheet: where it lives, its age and why Ark ages run
+ * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
+ * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -92,28 +96,15 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     interactive?: boolean;
     /** False on a small tile (the profile grid): the hearts are on the card itself. */
     showHearts?: boolean;
+    /** The card's animal's name and kind, for the sheet's words ("Revive Luna", "catch another Red Fox"). */
+    name?: string;
+    kind?: string;
+    faded?: boolean;
 }) {
     const tag = arkLifeTag(life, words, locale, now);
     const revived = arkRevivedNote(life, words, locale);
     const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
     const [open, setOpen] = useState(false);
-    const rootRef = useRef<HTMLSpanElement | null>(null);
-    const panelId = useId();
-    useEffect(() => {
-        if (!open) return;
-        const away = (event: PointerEvent) => {
-            if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-        };
-        const escape = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setOpen(false);
-        };
-        document.addEventListener("pointerdown", away);
-        document.addEventListener("keydown", escape);
-        return () => {
-            document.removeEventListener("pointerdown", away);
-            document.removeEventListener("keydown", escape);
-        };
-    }, [open]);
     const full = revived ? `${tag.text} · ${revived}` : tag.text;
     const body = (
         <>
@@ -126,8 +117,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
             ) : null}
         </>
     );
-    const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tag.tone]}`;
-    if (!compact || !interactive) {
+    const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tag.tone]} ${faded ? "opacity-70" : ""}`;
+    if (!interactive) {
         return (
             <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-compact={compact ? "1" : undefined} title={compact ? full : revived ?? undefined}>
                 {body}
@@ -135,37 +126,44 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
         );
     }
     return (
-        <span ref={rootRef} className={`relative inline-flex shrink-0 ${className}`}>
+        <span className={`relative inline-flex min-w-0 max-w-full shrink-0 ${className}`}>
             <button
                 type="button"
                 className={`${chrome} transition-colors hover:bg-black/60`}
-                onClick={() => setOpen((value) => !value)}
-                aria-expanded={open}
-                aria-controls={panelId}
+                onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setOpen(true);
+                }}
+                aria-haspopup="dialog"
                 aria-label={full}
                 data-testid="ark-life-tag"
                 data-tone={tag.tone}
-                data-compact="1"
+                data-compact={compact ? "1" : undefined}
             >
                 {body}
             </button>
             {open ? (
-                <span
-                    id={panelId}
-                    role="status"
-                    className="absolute left-0 top-[calc(100%+6px)] z-[60] block w-max max-w-[min(18rem,calc(100vw-2rem))] border border-white/15 bg-[#0b0b0b] px-3 py-2 text-[0.75rem] font-semibold leading-5 text-white shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
-                    data-testid="ark-life-tag-full"
-                >
-                    {tag.text}
-                    {revived ? <span className="block font-normal text-white/60">{revived}</span> : null}
-                </span>
+                <ArkLifeSheet
+                    life={life}
+                    words={words}
+                    locale={locale}
+                    name={name}
+                    kind={kind}
+                    onClose={() => setOpen(false)}
+                    onChanged={() => {
+                        const store = arkLivesStore();
+                        store?.forget(life.captureId);
+                        store?.request(life.captureId);
+                    }}
+                />
             ) : null}
         </span>
     );
 }
 
 /** The tag for a card by its capture id: nothing until answered, nothing without the read. */
-export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts}: {
+export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded}: {
     captureId: string;
     words?: ArkLifeWords;
     locale?: string;
@@ -174,9 +172,12 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     compact?: boolean;
     interactive?: boolean;
     showHearts?: boolean;
+    name?: string;
+    kind?: string;
+    faded?: boolean;
 }) {
     const life = useArkCaptureLife(captureId, store);
     const shellWords = useArkLifeWords();
     const pathLocale = useAppLocale();
-    return life ? <ArkLifeTagView life={life} words={words ?? shellWords} locale={locale ?? pathLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} /> : null;
+    return life ? <ArkLifeTagView life={life} words={words ?? shellWords} locale={locale ?? pathLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} /> : null;
 }

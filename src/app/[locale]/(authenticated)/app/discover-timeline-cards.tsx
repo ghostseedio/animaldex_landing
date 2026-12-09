@@ -35,6 +35,7 @@ import {CloseIconButton} from "@/components/ui/icon-buttons";
 import ArkAboardChip from "@/components/ark/ark-aboard-chip";
 import {useOwnCardLevel} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 
@@ -583,11 +584,8 @@ export function MediaCarousel({
                     event.stopPropagation();
                     playExplicitly(asset);
                   }}
-                  className={`z-10 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-[0.68rem] font-black uppercase tracking-[0.12em] text-white/90 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/75 ${
-                    isFeedLayout
-                      ? "absolute bottom-3 right-3"
-                      : "absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-                  }`}
+                  // In the middle in the feed too (3.4 R11): its old bottom-right corner was under the action rail and the tab bar.
+                  className="absolute left-1/2 top-1/2 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-[0.68rem] font-black uppercase tracking-[0.12em] text-white/90 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/75"
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
                     <path d="M8 5.14v13.72L19 12Z" />
@@ -778,8 +776,13 @@ function TimelineShell({
 }) {
   const words = useHomeWords();
   const formatted = formatAppShortDate(date, locale);
+  // 3.4 R11: the post sits inside the HUD-safe area (under the floating top bar, above the tab bar: the variables in
+  // app-shell-chrome.tsx), centred there, and scrolls inside its slot when it is taller than that area (the feed's
+  // wheel lets it, to its edge), so neither its words nor its buttons ever hide behind a bar.
   return (
-    <article className="flex h-full min-h-0 snap-start snap-always scroll-mt-4 flex-col justify-center overflow-hidden border border-white/[0.08] bg-[#121212]/90 shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)] transition  hover:border-white/14">
+    <article className="flex h-full min-h-0 snap-start snap-always scroll-mt-4 flex-col overflow-hidden border border-white/[0.08] bg-[#121212]/90 pb-[var(--app-tabbar-h,0px)] pt-[var(--app-hud-top,0px)] shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)] transition  hover:border-white/14">
+      <div data-feed-inner-scroll="" className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="my-auto">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
         <ActivityBadge label={badge} />
         <div className="flex items-center gap-2.5">
@@ -798,6 +801,8 @@ function TimelineShell({
         </div>
       </div>
       {children}
+      </div>
+      </div>
     </article>
   );
 }
@@ -1231,7 +1236,8 @@ function CaptureCard({
 
   const isOwnPost = Boolean(viewerUserId && activeItem.collector.userId && viewerUserId === activeItem.collector.userId);
   // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
-  const tradesOn = useAppFeatureFlag("trades");
+  // 3.4 R9: trades hidden (no Offer on a post).
+  const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
   const canOffer = tradesOn && Boolean(viewerUserId) && !isOwnPost && !activeItem.isUncertain;
   // iOS: signed in, someone else's post, and an animal with a Power to speak
   // from (an identified species; an unclear photo has none).
@@ -1288,13 +1294,13 @@ function CaptureCard({
         </span>
       ) : null}
 
-      {/* iOS `overlayChrome`: 16/14pt insets, 10/8pt when compact; the chrome
-          never sits under the tab bar because the snap slot already ends above it.
-          On phones the top row starts under the floating bar
-          (`DiscoverTimelineLayout.topChromeClearance`, 52pt). */}
+      {/* iOS `overlayChrome`: 16/14pt insets, 10/8pt when compact, inside the
+          HUD-safe area (3.4 R11): the top row under the floating top bar, the
+          words and the action rail above the floating tab bar (the media runs
+          under both). The bars' heights are the variables in app-shell-chrome.tsx. */}
       {/* A soft scrim at the top, so a standalone phone's time and battery stay readable over bright media (the owner, 2026-11-07: media right to the top). */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[calc(3.5rem+env(safe-area-inset-top,0px))] bg-gradient-to-b from-black/50 via-black/20 to-transparent lg:hidden" />
-      <div className="pointer-events-none absolute inset-0 flex flex-col px-4 pb-3.5 pt-[calc(4.125rem+env(safe-area-inset-top,0px))] [@media(max-height:760px)]:px-2.5 [@media(max-height:760px)]:pb-2 [@media(max-height:760px)]:pt-[calc(3.75rem+env(safe-area-inset-top,0px))] lg:pt-3.5">
+      <div className="pointer-events-none absolute inset-0 flex flex-col px-4 pb-[calc(var(--app-tabbar-h,0px)+0.875rem)] pt-[calc(var(--app-hud-top,0px)+0.875rem)] [@media(max-height:760px)]:px-2.5 [@media(max-height:760px)]:pb-[calc(var(--app-tabbar-h,0px)+0.5rem)] [@media(max-height:760px)]:pt-[calc(var(--app-hud-top,0px)+0.5rem)]">
         <FeedTopOverlay
           collector={activeItem.collector}
           activityLabel={activityLabel}
@@ -1557,7 +1563,7 @@ function ChallengeBackstoryPanel({text}: {text: string}) {
   const preview = words.length > 10 ? `${words.slice(0, 10).join(" ")}…` : words.join(" ");
 
   return (
-    <div className="pointer-events-auto -mx-3.5 bg-[linear-gradient(to_bottom,rgba(0,0,0,0)_0%,rgba(0,0,0,0.42)_28%,rgba(0,0,0,0.78)_62%,rgba(0,0,0,0.92)_100%)] px-3.5 pb-4 pt-10">
+    <div className="pointer-events-auto -mx-3.5 bg-[linear-gradient(to_bottom,rgba(0,0,0,0)_0%,rgba(0,0,0,0.42)_28%,rgba(0,0,0,0.78)_62%,rgba(0,0,0,0.92)_100%)] px-3.5 pb-[calc(var(--app-tabbar-h,0px)+1rem)] pt-10">
       {expanded ? (
         <div className="space-y-1.5">
           <div className="max-h-[220px] overflow-y-auto whitespace-pre-line text-xs leading-5 text-white/90">
@@ -1630,7 +1636,8 @@ function ChallengeCard({
         />
       </div>
 
-      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 px-3.5 pt-2.5">
+      {/* 3.4 R11: Share and Info under the floating top bar, the write-up above the tab bar (app-shell-chrome.tsx). */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col gap-2 px-3.5 pt-[calc(var(--app-hud-top,0px)+0.625rem)]">
         <div className="pointer-events-auto flex items-center justify-end gap-1 [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.6))]">
           <span className="grid h-9 w-9 place-items-center text-white/[0.78] [&_svg]:h-[1.1rem] [&_svg]:w-[1.1rem] [&>button]:grid [&>button]:h-full [&>button]:w-full [&>button]:place-items-center [&>button]:p-0">
             <ShareDiscoverPostButton url={share.url} title={share.title} text={share.text} compact />

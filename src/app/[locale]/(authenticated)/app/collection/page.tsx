@@ -148,6 +148,7 @@ export default async function CollectionPage({params}: {params: {locale: string}
                             discoveryStats={discoveryStats}
                             binders={binderData.binders}
                             binderSummary={binderData.summary}
+                            myAnimals={captures.map((capture) => ({captureId: capture.captureId, name: capture.displayName || capture.animalName, kind: capture.animalName, imageSrc: capture.imageSrc, href: capture.href}))}
                             catalogWords={collectionCatalogWords(Object.fromEntries(Object.keys(CATALOG_WORDS_EN).map((key) => [key, t(key)]).filter(([key, value]) => value !== key)))}
                         />
                     </Suspense>

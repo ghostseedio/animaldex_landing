@@ -7,6 +7,7 @@ import {getSiteUrl} from "@/lib/site";
 import {AUTH_NEXT_COOKIE} from "@/lib/auth-next";
 import {FIRST_TOUCH_COOKIE} from "@/lib/first-touch";
 import {recordWebFunnelSignup} from "@/lib/web-funnel-server";
+import {isSignupFromTermsScreen, parseSignupTermsCookie, recordSignupTermsWithin, SIGNUP_TERMS_COOKIE} from "@/lib/signup-terms";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,8 @@ export async function GET(request: Request) {
     const cookieStore = cookies();
     const response = NextResponse.redirect(new URL(nextPath, origin));
     response.cookies.set(AUTH_NEXT_COOKIE, "", {path: "/", maxAge: 0});
+    const termsStartedAt = parseSignupTermsCookie(cookieStore.get(SIGNUP_TERMS_COOKIE)?.value);
+    response.cookies.set(SIGNUP_TERMS_COOKIE, "", {path: "/", maxAge: 0});
     const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
         cookies: {
             get(name) {
@@ -81,6 +84,16 @@ export async function GET(request: Request) {
         const redirectUrl = new URL(accountPathFor(nextPath), origin);
         redirectUrl.searchParams.set("error", bootstrapError instanceof Error ? bootstrapError.message : "Could not initialize account.");
         return NextResponse.redirect(redirectUrl);
+    }
+
+    // Terms at sign-up (R14): a brand-new account made from /account, whose sign-in buttons sit under "By continuing
+    // you agree to the Terms and Community Guidelines", gets the agreement recorded as the app's Terms gate records it
+    // (accept_terms_v1, current version, 'web'). Here, not on the first app load: this runs once, on the server, knows
+    // the account's creation time and the screen it came from, and lands before the app's gate would ask. Awaited
+    // briefly so the app opens already agreed; a failure only means the gate asks, as it does today.
+    if (isSignupFromTermsScreen({startedAt: termsStartedAt, accountCreatedAt: data.user?.created_at})) {
+        const outcome = await recordSignupTermsWithin(supabase);
+        if (outcome === "failed" || outcome === "unavailable") console.warn("[auth/callback] sign-up terms not recorded:", outcome);
     }
 
     // The front-door funnel's signup step, for a visitor in the home hero test.

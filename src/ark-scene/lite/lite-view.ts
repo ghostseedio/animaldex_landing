@@ -116,6 +116,10 @@ const CSS = `
 .arkl-hearts{color:#ff6b7a;font-size:12px;letter-spacing:1px}
 .arkl-hearts .off{color:rgba(255,255,255,.25)}
 .arkl-tl{margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
+.arkl-tl .agb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:underline;text-decoration-color:rgba(255,252,244,.3);text-underline-offset:3px}
+.arkl-tl .agb:focus-visible{outline:2px solid #a7f432;outline-offset:2px}
+.arkl-tl .agi{display:inline-grid;place-items:center;width:14px;height:14px;border:1px solid rgba(255,252,244,.4);border-radius:50%;font:800 9px/1 ${FONT};text-decoration:none}
+.arkl-tl .agw{margin:4px 0 0;font:500 12px/1.4 ${FONT};color:rgba(255,252,244,.72)}
 .arkl-tl .hd{position:relative;margin:0;padding-inline-end:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start;cursor:pointer;list-style:none}
 .arkl-tl .hd>.tt{grid-column:1;grid-row:1}
 .arkl-tl .hd>.vv{grid-column:1;grid-row:2}

@@ -2,10 +2,13 @@
 
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
-import {useAppShellChrome, useAppShellMenuOpen} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {AppEmpty, AppPrimaryLink} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {DiscoverTimelineCard} from "@/app/[locale]/(authenticated)/app/discover-timeline-cards";
-import LessonVideoFeed, {PlayRectangleIcon} from "@/app/[locale]/(authenticated)/app/lesson-video-feed";
+import {DiscoverLessonVideoCard} from "@/app/[locale]/(authenticated)/app/lesson-video-feed";
+import {mergeLessonVideos, type LessonVideo, type LessonVideoPage} from "@/lib/lesson-videos";
+import {discoverVideosReachable, placeDiscoverVideos} from "@/lib/discover-feed-videos";
 import type {DiscoverCollectorItem} from "@/data/discover-collectors";
 import type {DiscoverFeaturedItem, DiscoverTimelineCursor, DiscoverTimelineItem} from "@/data/discover-timeline";
 import {discoverPostPath} from "@/lib/discover-post";
@@ -18,7 +21,7 @@ import {
 } from "@/lib/discover-seen";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {getLocalePath} from "@/lib/site";
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type WheelEvent} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type WheelEvent} from "react";
 import {useRouter} from "next/navigation";
 import DebatePost from "@/components/debates/debate-post";
 import {debateFeedSlotId, debateFeedSlots, initialFeedAnchor, planDebateFeed, type Debate, type DebateFeedPlan, type DebateFeedSlot} from "@/lib/debates";
@@ -70,16 +73,7 @@ function seedTimelineWithFocus(timeline: DiscoverTimelineItem[], focus: Discover
     return [focus, ...timeline];
 }
 
-function CountBadge({count}: {count: number}) {
-    if (!count) return null;
-    return (
-        <span className="absolute -right-1.5 -top-1 rounded-full bg-primary-400 px-[5px] py-[2px] font-mono text-[9px] font-black leading-none text-black">
-            {count > 99 ? "99+" : count}
-        </span>
-    );
-}
-
-/** Collectors (the leaderboards), and back to the feed from there: right of the lesson videos button. */
+/** Collectors (the leaderboards), and back to the feed from there. */
 function CollectorsButton({active, onToggle, className = ""}: {active: boolean; onToggle: () => void; className?: string}) {
     const {words} = useAppShellChrome();
     return (
@@ -102,63 +96,30 @@ function CollectorsButton({active, onToggle, className = ""}: {active: boolean; 
     );
 }
 
-/** iOS `DiscoverTopBar.lessonVideosButton`: switches the feed to lesson videos, and back. */
-function LessonVideosButton({active, onToggle, className = ""}: {active: boolean; onToggle: () => void; className?: string}) {
-    const {words} = useAppShellChrome();
-    return (
-        <button
-            type="button"
-            onClick={onToggle}
-            aria-label={active ? words.exploreShowPosts : words.exploreLessonVideos}
-            aria-pressed={active}
-            className={`grid place-items-center rounded-[2px] ${active ? "text-primary-400" : "text-white"} ${className}`}
-        >
-            <PlayRectangleIcon filled={active} />
-        </button>
-    );
-}
-
 /**
- * iOS `DiscoverTopBar`: lesson videos then Collectors on the left, wordmark in
- * the middle, notifications on the right. No segments: the feed is Explore,
- * and Debates start in a chat (public ones pin to the top of the feed). The
+ * iOS `DiscoverTopBar`: Collectors on the left, wordmark in the middle. No
+ * videos button (3.4 R10: the lesson videos are cards in the feed). The
  * wordmark takes only the space between the two groups and shrinks to fit
  * it, so it never covers a button. Floats over the feed in glass, as the
  * iOS bar does (the owner, 2026-11-06, "like claude"); the posts keep their
- * chrome clear of it (`FeedTopOverlay`'s top padding).
+ * chrome clear of it: DiscoverHome measures this bar (`data-discover-topbar`)
+ * into `--app-hud-top`, which every card pads by (R11).
  */
 function DiscoverTopBar({
     segment,
-    showsLessonVideos,
-    onToggleCollectors,
-    onToggleLessonVideos
+    onToggleCollectors
 }: {
     segment: DiscoverSegment;
-    showsLessonVideos: boolean;
     onToggleCollectors: () => void;
-    onToggleLessonVideos: () => void;
 }) {
-    const chrome = useAppShellChrome();
-    const menuOpen = useAppShellMenuOpen();
     const showsCollectors = segment === "collectors";
 
-    // iOS: the hamburger leads, then the lesson videos and Collectors; the
-    // bell lives in the side menu.
+    // 3.4 R8 "one way to navigate": no hamburger; the tab bar carries the places, Profile the rest (Messages,
+    // notifications, the Ark, settings).
     const glass = "rounded-full bg-white/10 backdrop-blur-xl transition-colors hover:bg-white/15";
     return (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 pb-1 pt-[calc(0.25rem+env(safe-area-inset-top,0px))] lg:hidden">
+        <div data-discover-topbar="" className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 pb-1 pt-[calc(0.25rem+env(safe-area-inset-top,0px))] lg:hidden">
             <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-                <button
-                    type="button"
-                    onClick={chrome.toggleMenu}
-                    aria-label={menuOpen ? chrome.words.closeMenu : chrome.words.openMenu}
-                    className={`relative grid h-11 w-11 place-items-center text-white ${glass}`}
-                    data-testid="explore-menu-button"
-                >
-                    <AppIcon name={menuOpen ? "close" : "menu"} className="h-[1.35rem] w-[1.35rem]" />
-                    {chrome.isAuthenticated ? <CountBadge count={chrome.unreadCount} /> : null}
-                </button>
-                <LessonVideosButton active={showsLessonVideos} onToggle={onToggleLessonVideos} className={`h-11 w-11 ${glass}`} />
                 <CollectorsButton active={showsCollectors} onToggle={onToggleCollectors} className={`h-11 w-11 ${glass}`} />
             </div>
 
@@ -380,10 +341,8 @@ export default function DiscoverHome({
     const [segment, setSegment] = useState<DiscoverSegment>(initialSegment);
     const segmentRef = useRef<DiscoverSegment>(initialSegment);
     segmentRef.current = segment;
-    /** The play button in the header: the Discover segment shows lesson videos. */
-    const [showsLessonVideos, setShowsLessonVideos] = useState(false);
-    /** The post timeline is on screen (Discover segment, not in video mode). */
-    const timelineVisible = segment === "discover" && !showsLessonVideos;
+    /** The post timeline is on screen (the Discover segment; 3.4 R10: no separate video mode any more). */
+    const timelineVisible = segment === "discover";
     const timelineVisibleRef = useRef(timelineVisible);
     timelineVisibleRef.current = timelineVisible;
     const [timelineItems, setTimelineItems] = useState(timeline);
@@ -398,7 +357,8 @@ export default function DiscoverHome({
      * with the other debates among them, in the server's order.
      */
     const feedSlots = useMemo<DebateFeedSlot<DiscoverTimelineItem>[]>(() => {
-        if (!debateWords || debates.length === 0) return timelineItems.map((item) => ({kind: "post" as const, item}));
+        // 3.4 R9: no pinned (or any) debates in the feed.
+        if (entryHidden("debates") || !debateWords || debates.length === 0) return timelineItems.map((item) => ({kind: "post" as const, item}));
         const plan = planDebateFeed(debates, debatePlanRef.current);
         debatePlanRef.current = plan;
         return debateFeedSlots(timelineItems, debates, plan);
@@ -423,14 +383,36 @@ export default function DiscoverHome({
     const arkMomentsAskedRef = useRef(initialArkMoments !== null);
     const arkMomentsSeenRef = useRef(new Set<string>());
     const arkMomentPlan = useMemo(() => planArkMomentSlots(arkMoments, feedbackPollSlot), [arkMoments, feedbackPollSlot]);
-    type RenderSlot = DebateFeedSlot<DiscoverTimelineItem> | {kind: "poll"; poll: FeedbackPoll} | {kind: "arkMoment"; moment: ArkMoment};
+    /**
+     * 3.4 R10 "Discover is the one feed": the lesson / story videos (once a feed of their own behind a header button)
+     * are cards among the posts (lib/discover-feed-videos.ts), signed in only, paged from /api/app/lesson-videos as the
+     * feed reaches them. A failed or signed-out read is no video cards. Like the poll and the moments, a card in the
+     * list only: no slot id, so the feed's anchor, seen marks and URL never land on one.
+     */
+    const [lessonVideos, setLessonVideos] = useState<LessonVideo[]>([]);
+    const [lessonVideosBefore, setLessonVideosBefore] = useState<string | null>(null);
+    const [lessonVideosDone, setLessonVideosDone] = useState(false);
+    const lessonVideosLoadingRef = useRef(false);
+    /** Sound on for the videos once the viewer turns it on (the videos feed's rule), kept from card to card. */
+    const [lessonVideoSoundOn, setLessonVideoSoundOn] = useState(false);
+    /** Where the poll and the moments sit (kept after "Not now"), so the videos never move or land beside them. */
+    const injectedSlots = useMemo(
+        () => [...(feedbackPollSlot !== null ? [feedbackPollSlot] : []), ...arkMomentPlan.map(({slot}) => slot)],
+        [feedbackPollSlot, arkMomentPlan]
+    );
+    type RenderSlot = DebateFeedSlot<DiscoverTimelineItem> | {kind: "poll"; poll: FeedbackPoll} | {kind: "arkMoment"; moment: ArkMoment} | {kind: "video"; video: LessonVideo};
     const renderSlots = useMemo(
-        () => placeArkMoments<RenderSlot>(
-            placeFeedbackPoll<RenderSlot>(feedSlots, feedbackPoll, (poll) => ({kind: "poll", poll})),
-            arkMomentPlan.filter(({moment}) => !dismissedArkMoments.has(moment.id)),
-            (moment) => ({kind: "arkMoment", moment})
+        () => placeDiscoverVideos<RenderSlot, LessonVideo>(
+            placeArkMoments<RenderSlot>(
+                placeFeedbackPoll<RenderSlot>(feedSlots, feedbackPoll, (poll) => ({kind: "poll", poll})),
+                arkMomentPlan.filter(({moment}) => !dismissedArkMoments.has(moment.id)),
+                (moment) => ({kind: "arkMoment", moment})
+            ),
+            lessonVideos,
+            injectedSlots,
+            (video) => ({kind: "video", video})
         ),
-        [feedSlots, feedbackPoll, arkMomentPlan, dismissedArkMoments]
+        [feedSlots, feedbackPoll, arkMomentPlan, dismissedArkMoments, lessonVideos, injectedSlots]
     );
     const markArkMomentSeen = useCallback((moment: ArkMoment) => {
         if (arkMomentsSeenRef.current.has(moment.id)) return;
@@ -460,7 +442,8 @@ export default function DiscoverHome({
         if (!viewerUserId) return;
         feedSessionAsOfRef.current ??= new Date().toISOString();
         const query = new URLSearchParams({surface: "feed", seed: "web", asOf: feedSessionAsOfRef.current});
-        if (!feedbackPollAskedRef.current) {
+        // 3.4 R9: feed polls hidden (nobody answered them); never asked, so no card is placed.
+        if (!feedbackPollAskedRef.current && !entryHidden("feedPolls")) {
             feedbackPollAskedRef.current = true;
             fetch(`/api/app/discover/poll?${query.toString()}`, {cache: "no-store"})
                 .then((response) => (response.ok ? response.json() : null))
@@ -480,6 +463,42 @@ export default function DiscoverHome({
                 .catch(() => undefined);
         }
     }, [viewerUserId, locale]);
+    const loadLessonVideos = useCallback(async (before: string | null) => {
+        if (lessonVideosLoadingRef.current) return;
+        lessonVideosLoadingRef.current = true;
+        try {
+            const params = new URLSearchParams({locale});
+            if (before) params.set("before", before);
+            const response = await fetch(`/api/app/lesson-videos?${params.toString()}`, {headers: {Accept: "application/json"}});
+            // Signed out (401), a failed read or an empty page: the feed carries on without (more) videos.
+            if (!response.ok) {
+                setLessonVideosDone(true);
+                return;
+            }
+            const page = await response.json() as LessonVideoPage;
+            setLessonVideos((current) => mergeLessonVideos(current, page.items ?? []));
+            setLessonVideosBefore(page.nextBefore ?? null);
+            if (!page.nextBefore || !(page.items ?? []).length) setLessonVideosDone(true);
+        } catch {
+            setLessonVideosDone(true);
+        } finally {
+            lessonVideosLoadingRef.current = false;
+        }
+    }, [locale]);
+    const lessonVideosAskedRef = useRef(false);
+    useEffect(() => {
+        if (!viewerUserId || lessonVideosAskedRef.current) return;
+        lessonVideosAskedRef.current = true;
+        void loadLessonVideos(null);
+    }, [viewerUserId, loadLessonVideos]);
+    // The next page of videos once the loaded posts (and a few more on their way) reach past the videos loaded.
+    const loadedPostCount = useMemo(() => feedSlots.filter((slot) => slot.kind === "post").length, [feedSlots]);
+    useEffect(() => {
+        if (!lessonVideosAskedRef.current || lessonVideosDone || !lessonVideosBefore) return;
+        if (discoverVideosReachable(loadedPostCount + TIMELINE_PREFETCH_REMAINING, injectedSlots, lessonVideos.length) > lessonVideos.length) {
+            void loadLessonVideos(lessonVideosBefore);
+        }
+    }, [loadedPostCount, injectedSlots, lessonVideos.length, lessonVideosBefore, lessonVideosDone, loadLessonVideos]);
     const [collectorItems, setCollectorItems] = useState(collectors);
     const [hasMoreTimeline, setHasMoreTimeline] = useState(Boolean(timelineCursor));
     const [hasMoreCollectors, setHasMoreCollectors] = useState(collectors.length >= COLLECTOR_PAGE_SIZE);
@@ -968,34 +987,35 @@ export default function DiscoverHome({
     }, [timelineVisible, syncPostUrls, seenOutbox, timelineItems, feedSlots, syncUrlToPost, handleLeadingPost]);
 
     /**
-     * iOS `onLessonVideosTap`: back to the Discover segment and toggle. The
-     * button only lights up on Discover, so from Collectors it always turns
-     * the videos on (iOS toggles a state it was not showing there).
+     * 3.4 R11: the floating top bar's real height (whatever it holds; 0 on desktop, where it is hidden) as
+     * `--app-hud-top` for every card below it (app-shell-chrome.tsx). Until measured, the bar's usual height.
      */
-    function toggleLessonVideos() {
-        const next = !(showsLessonVideos && segment === "discover");
-        if (segment !== "discover") handleSegmentChange("discover");
-        setShowsLessonVideos(next);
-    }
-
-    const lessonVideosActive = showsLessonVideos && segment === "discover";
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const [hudTop, setHudTop] = useState<number | null>(null);
+    useLayoutEffect(() => {
+        const bar = rootRef.current?.querySelector<HTMLElement>("[data-discover-topbar]");
+        if (!bar) return undefined;
+        const measure = () => setHudTop(Math.ceil(bar.getBoundingClientRect().height));
+        measure();
+        if (typeof ResizeObserver === "undefined") return undefined;
+        const observer = new ResizeObserver(measure);
+        observer.observe(bar);
+        return () => observer.disconnect();
+    }, []);
 
     return (
-        <div className="relative flex h-full min-h-0 flex-col lg:block lg:h-auto lg:space-y-8">
+        <div
+            ref={rootRef}
+            className="relative flex h-full min-h-0 flex-col [--app-hud-top:calc(3.25rem+env(safe-area-inset-top,0px))] lg:block lg:h-auto lg:space-y-8 lg:[--app-hud-top:0px]"
+            style={hudTop !== null ? ({"--app-hud-top": `${hudTop}px`} as CSSProperties) : undefined}
+        >
             <DiscoverTopBar
                 segment={segment}
-                showsLessonVideos={lessonVideosActive}
                 onToggleCollectors={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
-                onToggleLessonVideos={toggleLessonVideos}
             />
 
-            {/* Desktop: the same two buttons, floating beside the feed column. */}
+            {/* Desktop: the same button, floating beside the feed column. */}
             <div className="pointer-events-none fixed left-[calc(17rem+2.5rem)] top-6 z-40 hidden lg:flex lg:items-center lg:gap-2">
-                <LessonVideosButton
-                    active={lessonVideosActive}
-                    onToggle={toggleLessonVideos}
-                    className="pointer-events-auto h-11 w-11 border border-white/10 bg-black"
-                />
                 <CollectorsButton
                     active={segment === "collectors"}
                     onToggle={() => handleSegmentChange(segment === "collectors" ? "discover" : "collectors")}
@@ -1009,9 +1029,7 @@ export default function DiscoverHome({
                 <div className="min-h-0 flex-1 lg:grid lg:w-full lg:grid-cols-[10rem_minmax(0,42rem)_20rem] lg:items-start lg:justify-between lg:gap-4 xl:grid-cols-[12rem_minmax(0,42rem)_20rem]">
                     <div aria-hidden="true" className="hidden lg:block" />
                     <div className="h-full min-h-0 min-w-0">
-                        {showsLessonVideos ? (
-                            <LessonVideoFeed locale={locale} />
-                        ) : feedSlots.length ? (
+                        {feedSlots.length ? (
                             <section
                                 ref={timelineScrollerRef}
                                 onWheel={handleTimelineWheel}
@@ -1021,7 +1039,12 @@ export default function DiscoverHome({
                             >
                                 {/* Flush stacking: iOS uses VStack(spacing: 0) so one
                                     swipe always lands on exactly one post. */}
-                                {renderSlots.map((slot) => slot.kind === "arkMoment" ? (
+                                {renderSlots.map((slot) => slot.kind === "video" ? (
+                                    // 3.4 R10: a lesson video among the posts, the videos feed's player. No slot id.
+                                    <div key={`video-${slot.video.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
+                                        <DiscoverLessonVideoCard video={slot.video} soundOn={lessonVideoSoundOn} onSoundChange={setLessonVideoSoundOn} />
+                                    </div>
+                                ) : slot.kind === "arkMoment" ? (
                                     // Like the poll: no /p page and no slot id, so the feed's anchor and URL never land on it.
                                     <div key={`ark-moment-${slot.moment.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
                                         <ArkMomentPost moment={slot.moment} words={arkMomentWords} locale={locale} onSeen={markArkMomentSeen} onDismiss={dismissArkMoment} />

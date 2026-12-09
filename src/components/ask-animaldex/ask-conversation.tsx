@@ -237,6 +237,7 @@ import {useDictation} from "@/components/ask-animaldex/use-dictation";
 import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictation-views";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
+import {entryHidden} from "@/lib/hidden-entry-points";
 
 /**
  * What only some chats ever draw, fetched when first drawn rather than with
@@ -2341,7 +2342,9 @@ function AskConversation({
     const hostCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
     const myDebates = useMyDebates({captureId: hostCaptureId, active: Boolean(hostCaptureId)});
     const powerEarned = animalBond.bond?.power.earned === true;
-    const debatesOffered = Boolean(ownerChat && hostCaptureId && myDebates.enabled && !aboutTrial);
+    // 3.4 R9: no new debate starts anywhere in the chat (••• menu, step sections, offers, the Bond panel); debates
+    // already in a thread still draw.
+    const debatesOffered = !entryHidden("debates") && Boolean(ownerChat && hostCaptureId && myDebates.enabled && !aboutTrial);
     const debateHost: DebateHost | null = hostCaptureId ? {
         captureId: hostCaptureId,
         name: speakerName,
@@ -3276,16 +3279,17 @@ function AskConversation({
         <>
                 <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage && page?.switcher ? "py-3" : onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
                     {onPage && page ? (
-                        // Below 1024 px the sidebar is a slide-over, opened from here.
+                        // Below 1024 px: on Talk the animal switcher (3.4 round 3, R8: their animals with their alive tags,
+                        // no app menu any more); elsewhere the page's own list.
                         <button
                             type="button"
                             onClick={page.onMenu}
-                            aria-label={page.words.openChats}
-                            title={page.words.openChats}
+                            aria-label={page.switcher ? page.switcher.label : page.words.openChats}
+                            title={page.switcher ? page.switcher.label : page.words.openChats}
                             className={`-ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors lg:hidden ${page.switcher ? "bg-white/10 text-white backdrop-blur-xl hover:bg-white/15" : "text-ink-200 hover:bg-white/8 hover:text-white active:bg-white/12"}`}
                             data-testid="talk-menu"
                         >
-                            <MenuIcon />
+                            {page.switcher ? <SwitchAnimalsIcon /> : <MenuIcon />}
                         </button>
                     ) : (
                         // Sheet grabber. Decorative on mobile only; the sheet is
@@ -3331,7 +3335,7 @@ function AskConversation({
                                 {/* SPEC 3.1: the AI tag, always visible in the chat's header. */}
                                 <AiTag label={labels.aiTagLabel} linksToSafety />
                                 {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). */}
-                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact /> : null}
+                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact name={speakerName} kind={animalName ?? speakerName} /> : null}
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>
@@ -5091,6 +5095,12 @@ const AttachIcon = () => (
 );
 const SpeakerSmallIcon = () => icon(<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5Zm10-1.5a4.5 4.5 0 0 1 0 7" />);
 const ExpandIcon = () => icon(<path d="M11.5 4H16v4.5M16 4l-5 5M8.5 16H4v-4.5M4 16l5-5" />);
+/** Talk's animal switcher (R8): two animals trading places. */
+const SwitchAnimalsIcon = () => (
+    <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 7h11.5m0 0-3-3m3 3-3 3M16 13H4.5m0 0 3-3m-3 3 3 3" />
+    </svg>
+);
 const MenuIcon = () => (
     <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" aria-hidden="true">
         <path d="M3.5 6h13M3.5 10h13M3.5 14h9" />

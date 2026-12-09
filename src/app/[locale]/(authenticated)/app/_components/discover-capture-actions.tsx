@@ -4,6 +4,7 @@ import Link from "@/app/[locale]/_components/link";
 import {useEffect, useState} from "react";
 import CaptureGiftSheet, {GiftGlyph} from "@/app/[locale]/(authenticated)/app/_components/capture-gift-sheet";
 import {parseGiftCatalog, showsGiftButton, type GiftCatalog} from "@/lib/capture-gifts";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
@@ -105,6 +106,8 @@ export default function DiscoverCaptureActions({
     const [catalog, setCatalog] = useState<GiftCatalog | null>(null);
 
     useEffect(() => {
+        // 3.4 R9: gifts hidden; the catalog is not read, so the post shows Endorse as without gifts.
+        if (entryHidden("gifts")) return;
         let cancelled = false;
         void (async () => {
             const response = await fetch("/api/app/gifts/catalog", {cache: "no-store"});
@@ -117,7 +120,7 @@ export default function DiscoverCaptureActions({
     }, []);
 
     // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
-    const tradesOn = useAppFeatureFlag("trades");
+    const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
 
     if (isOwnPost) return null;
 

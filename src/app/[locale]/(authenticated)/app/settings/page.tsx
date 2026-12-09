@@ -19,6 +19,7 @@ import {loadLocaleMessages} from "@/loaders/locale";
 import {appImportWords} from "@/lib/app-import-words";
 import type {Metadata} from "next";
 import {appStoreUrl} from "@/lib/store-links";
+import {entryHidden} from "@/lib/hidden-entry-points";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
@@ -71,7 +72,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
                     title={w.creditsUnlocks}
                     value={overview.isPro ? null : String(overview.creditBalance)}
                 />
-                {overview.showsEarnings ? (
+                {overview.showsEarnings && !entryHidden("creatorEarnings") ? (
                     <>
                         <SettingsDivider />
                         <SettingsNavigationRow href="/app/earnings" icon={SettingsIcons.earnings} title={w.earnings} subtitle={w.earningsSubtitle} />
@@ -82,23 +83,34 @@ export default async function SettingsPage({params}: {params: {locale: string}})
             {/* What used to be Profile tabs, then what you have given and traded; not on a new account's first visit (JRN-37). */}
             {overview.isNewAccount ? null : (
                 <>
+                    {/* 3.4 R9: Shop, Wildlife Guides, Gifts and Trades hidden (their pages stay for deep links). */}
                     <SettingsSection>
-                        <SettingsNavigationRow href="/app/profile?tab=shop" icon={SettingsIcons.shop} title={w.shop} />
-                        <SettingsDivider />
+                        {entryHidden("shop") ? null : (
+                            <>
+                                <SettingsNavigationRow href="/app/profile?tab=shop" icon={SettingsIcons.shop} title={w.shop} />
+                                <SettingsDivider />
+                            </>
+                        )}
                         <SettingsNavigationRow href="/app/profile?tab=locations" icon={SettingsIcons.location} title={w.locations} />
-                        <SettingsDivider />
-                        <SettingsNavigationRow href="/app/guides" icon={SettingsIcons.guides} title={w.wildlifeGuides} />
-                    </SettingsSection>
-
-                    <SettingsSection>
-                        <SettingsNavigationRow href="/app/settings/gifts" icon={SettingsIcons.gift} title={w.gifts} />
-                        {overview.showsTrades ? (
+                        {entryHidden("guideSales") ? null : (
                             <>
                                 <SettingsDivider />
-                                <SettingsNavigationRow href="/app/trades" icon={SettingsIcons.trade} title={w.trades} />
+                                <SettingsNavigationRow href="/app/guides" icon={SettingsIcons.guides} title={w.wildlifeGuides} />
                             </>
-                        ) : null}
+                        )}
                     </SettingsSection>
+
+                    {entryHidden("gifts") && (entryHidden("trades") || !overview.showsTrades) ? null : (
+                        <SettingsSection>
+                            {entryHidden("gifts") ? null : <SettingsNavigationRow href="/app/settings/gifts" icon={SettingsIcons.gift} title={w.gifts} />}
+                            {overview.showsTrades && !entryHidden("trades") ? (
+                                <>
+                                    {entryHidden("gifts") ? null : <SettingsDivider />}
+                                    <SettingsNavigationRow href="/app/trades" icon={SettingsIcons.trade} title={w.trades} />
+                                </>
+                            ) : null}
+                        </SettingsSection>
+                    )}
                 </>
             )}
 
@@ -112,7 +124,8 @@ export default async function SettingsPage({params}: {params: {locale: string}})
                 <SoundEffectsRow />
             </SettingsSection>
 
-            {debatesEnabled ? <DebateRosterSection initial={optedIn} words={words} /> : null}
+            {/* 3.4 R9: Debates hidden, so no public roster opt-in. */}
+            {debatesEnabled && !entryHidden("debates") ? <DebateRosterSection initial={optedIn} words={words} /> : null}
 
             {founderSettings?.enabled ? (
                 <ArkFounderNameSection initial={founderSettings} title={arkWords.eyebrow} words={arkWords.founders.settings} broughtBy={arkWords.founders.card.broughtBy} />

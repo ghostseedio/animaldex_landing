@@ -3,6 +3,7 @@ import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getDiscoverCollectors} from "@/data/discover-collectors";
 import {getDiscoverTimelineBundle} from "@/data/discover-timeline";
 import {getDiscoverDebates, loadDebatesEnabled} from "@/data/debates";
+import {entryHidden} from "@/lib/hidden-entry-points";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {arkMomentWords} from "@/lib/ark-moments";
@@ -30,8 +31,9 @@ export default async function ExplorePage({
         getDiscoverTimelineBundle(INITIAL_DISCOVER_TIMELINE_LIMIT),
         getDiscoverCollectors(INITIAL_COLLECTOR_LIMIT),
         getAuthenticatedAppContext(),
-        loadDebatesEnabled(),
-        getDiscoverDebates(12),
+        // 3.4 R9: Debates hidden, so the feed neither reads nor pins them.
+        entryHidden("debates") ? Promise.resolve(false) : loadDebatesEnabled(),
+        entryHidden("debates") ? Promise.resolve([]) : getDiscoverDebates(12),
         getCompanionWords(params.locale),
         loadLocaleMessages(params.locale).catch(() => null)
     ]);

@@ -8,6 +8,13 @@
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import {arkLifeText, arkTimeLeftWordsFrom, arkTimeLeftWorldOf} from "@/lib/ark-time-left";
 import {arkLifeOutlookFor, arkTimeLeftFetch, type ArkTimeLeftFetch} from "@/lib/ark-time-left-facts";
+import {ARK_DAYS_PER_REAL_DAY} from "@/lib/ark-time-left-constants";
+
+/** R12's line in the reader's words (`ark.timeLeft.ageExplain`), English where missing; n from the engine's clock. */
+export function arkAgeExplainLine(timeLeft: Loose): string {
+    const raw = typeof timeLeft?.ageExplain === "string" && timeLeft.ageExplain.trim() ? timeLeft.ageExplain : "The Ark runs faster than real life: one real day is about {n} Ark days, so animals live whole lives in weeks.";
+    return raw.replace("{n}", String(Math.round(ARK_DAYS_PER_REAL_DAY)));
+}
 
 type Loose = Record<string, unknown> | null | undefined;
 
@@ -31,9 +38,22 @@ export async function fillArkTimeLeft(slot: HTMLElement, animal: ArkAnimal, snap
     box.dataset.tone = outlook.tone;
     box.setAttribute("aria-label", text.label);
     if (text.age) {
+        // 3.4 round 3 R12: the age is a button; tapped, one line on why Ark ages run fast (the engine's own clock).
         const line = el("p", "ag");
-        line.append(el("i", "sw"), document.createTextNode(text.age));
-        box.appendChild(line);
+        const button = el("button", "agb") as HTMLButtonElement;
+        button.type = "button";
+        button.setAttribute("aria-expanded", "false");
+        button.dataset.testid = "ark-lite-age";
+        button.append(el("i", "sw"), document.createTextNode(text.age), el("span", "agi", "i"));
+        const why = el("p", "agw", arkAgeExplainLine((words?.timeLeft ?? null) as Loose));
+        why.hidden = true;
+        why.dataset.testid = "ark-lite-age-why";
+        button.addEventListener("click", () => {
+            why.hidden = !why.hidden;
+            button.setAttribute("aria-expanded", why.hidden ? "false" : "true");
+        });
+        line.appendChild(button);
+        box.append(line, why);
     }
     if (outlook.bar) {
         // Drawn only (the section's label says it in words). A flex row, so a right-to-left page mirrors it.

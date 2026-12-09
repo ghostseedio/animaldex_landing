@@ -36,16 +36,9 @@ function readRepo(...parts: string[]) {
 }
 
 test("public navigation keeps existing SEO routes", () => {
-    // Talking first (2026-10-31): the Talk page, how the animals work, the article, then the app.
-    assert.deepEqual(productLinks.map((link) => link.href), [
-        TALK_HREF,
-        HOW_IT_WORKS_HREF,
-        ADVICE_FATIGUE_HREF,
-        "/use-cases",
-        START_COLLECTION_HREF,
-        INSTAGRAM_WILDLIFE_ARCHIVE_HREF,
-        EARN_ON_ANIMALDEX_HREF
-    ]);
+    // The product menu, trimmed to exactly How it works · Talk to an animal · Get the app (R7, owner 2026-12-09).
+    assert.deepEqual(productLinks.map((link) => link.href), [HOW_IT_WORKS_HREF, TALK_HREF, START_COLLECTION_HREF]);
+    assert.deepEqual(productLinks.map((link) => link.labelKey), ["howItWorks", "talkToAnAnimal", "getTheApp"]);
     assert.deepEqual(exploreAnimalLinks.map((link) => link.href), [
         "/animals",
         "/comparisons",
@@ -106,12 +99,19 @@ test("the header's primary action is Talk to an animal, with Get the app beside 
     assert.match(talkLink, /speciesTalkHref/);
 });
 
-test("the header is Talk · Find your animals · Get the app (Nov 2026), with the search hubs in the footer", () => {
-    // Talk and Get the app are the header's two buttons; Find your animals is its one link.
+test("the header is The Ark · Browse animals · How it works, Get the app and Talk (R7), with the search hubs in the footer", () => {
+    // Talk and Get the app are the header's two buttons; with How it works they are the product menu (R7, 2026-12-09).
     // The Ark leads (SEO lane S3, 2026-11-12: the world was in no navigation), then Find your animals.
-    assert.deepEqual(headerNavLinks.map((link) => link.href), [ARK_HREF, FIND_YOUR_ANIMALS_HREF]);
+    assert.deepEqual(headerNavLinks.map((link) => link.href), [ARK_HREF, FIND_YOUR_ANIMALS_HREF, HOW_IT_WORKS_HREF]);
+    // Every product-menu entry is in the header once: the links in the nav, Talk and Get the app as its buttons.
+    const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
+    for (const link of productLinks) {
+        const inNav = headerNavLinks.some((nav) => nav.href === link.href);
+        const asButton = (link.href === TALK_HREF && /ctaHref=\{TALK_HREF\}/.test(header)) || (link.href === START_COLLECTION_HREF && /secondaryCtaHref=\{START_COLLECTION_HREF\}/.test(header));
+        assert.ok(inNav !== asButton, `${link.href} is in the header exactly once`);
+    }
     assert.equal(FIND_YOUR_ANIMALS_HREF, "/animals"); // "Browse animals" opens the catalog (owner, 2026-11-27)
-    for (const hub of ["/comparisons", "/tier-list", "/pokemon-animals", "/talk-to-animals", HOW_IT_WORKS_HREF, "/what-animal-am-i", "/blog"]) {
+    for (const hub of ["/comparisons", "/tier-list", "/pokemon-animals", "/talk-to-animals", ADVICE_FATIGUE_HREF, "/use-cases", INSTAGRAM_WILDLIFE_ARCHIVE_HREF, EARN_ON_ANIMALDEX_HREF, "/what-animal-am-i", "/blog"]) {
         assert.ok(!headerNavLinks.some((link) => link.href === hub), `${hub} should not be in the header`);
     }
     // The pages stay live and in the footer: the search hubs most people arrive through.

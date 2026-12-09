@@ -101,6 +101,12 @@ function idle(callback: () => void): () => void {
     return () => window.clearTimeout(id);
 }
 
+/**
+ * The scene's own controls (See it live, Click to explore): dark glass like the replay button, not a filled white
+ * button, so the store badge stays the hero's one primary action (R7, owner 2026-12-09).
+ */
+const SCENE_BUTTON = "inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-black/35 px-3.5 text-sm font-semibold text-white/90 backdrop-blur-md transition-colors hover:bg-black/55 hover:text-white";
+
 export default function HomeArkHero({locale, lang, words, poster, real, card, children}: {locale: string; lang: string; words: HomeArkHeroWords; poster: ReactNode; real: ReactNode; card: HomeArkHeroCard; children: ReactNode}) {
     const sectionRef = useRef<HTMLElement | null>(null);
     const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -341,7 +347,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                         <button
                             type="button"
                             onClick={() => setPhase("loading")}
-                            className="inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-white/90 px-3.5 text-sm font-bold text-[#06110b] shadow-[0_8px_30px_rgba(0,0,0,0.25)] transition-colors hover:bg-white"
+                            className={SCENE_BUTTON}
                         >
                             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg>
                             {words.seeLive}
@@ -352,7 +358,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                             type="button"
                             aria-pressed={exploring}
                             onClick={() => setExploring((value) => !value)}
-                            className="inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-white/90 px-3.5 text-sm font-bold text-[#06110b] shadow-[0_8px_30px_rgba(0,0,0,0.25)] transition-colors hover:bg-white"
+                            className={SCENE_BUTTON}
                         >
                             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                                 {exploring ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M5 3l14 8-6 1.5L10 19z" />}

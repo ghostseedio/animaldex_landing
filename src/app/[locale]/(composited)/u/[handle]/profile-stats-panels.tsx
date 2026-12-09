@@ -55,8 +55,8 @@ export function StatsPanel({
     );
 }
 
-function PanelTitle({children}: {children: React.ReactNode}) {
-    return <p className="text-[11px] font-semibold text-white/40">{children}</p>;
+function PanelTitle({children, info = null}: {children: React.ReactNode; info?: React.ReactNode}) {
+    return <p className="flex items-center gap-1 text-[11px] font-semibold text-white/40">{children}{info}</p>;
 }
 
 function PanelCaption({children}: {children: React.ReactNode}) {
@@ -193,13 +193,15 @@ export function SettingComparisonCard({
     zoo,
     domestic,
     farm,
-    words
+    words,
+    info = null
 }: {
     wild: number;
     zoo: number;
     domestic: number;
     farm: number;
     words: PageProfileWords;
+    info?: React.ReactNode;
 }) {
     // A thin bar and a legend (design pass, 2026-11-06, as iOS), not a slab
     // of colour: on a new account the old panel was one coloured rectangle.
@@ -213,7 +215,7 @@ export function SettingComparisonCard({
 
     return (
         <StatsPanel className="p-4">
-            <PanelTitle>{words.wildVsZoo}</PanelTitle>
+            <PanelTitle info={info}>{words.wildVsZoo}</PanelTitle>
             <div className="mt-3 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
                 {total === 0 ? (
                     <div className="h-full w-full bg-white/[0.08]" />
@@ -309,13 +311,16 @@ export function BestForTagsChartCard({
     title,
     isOwner = false,
     usernameHandle = "@collector",
-    words
+    words,
+    info = null
 }: {
     scores: ProfileBestForTag[];
     title: string;
     isOwner?: boolean;
     usernameHandle?: string;
     words: PageProfileWords;
+    /** The ⓘ beside the title (R13). */
+    info?: React.ReactNode;
 }) {
     const sorted = [...scores].sort((left, right) => {
         if (right.score !== left.score) return right.score - left.score;
@@ -327,7 +332,7 @@ export function BestForTagsChartCard({
     return (
         <StatsPanel className="flex flex-col gap-3.5 p-4">
             <div className="flex items-center gap-3">
-                <PanelTitle>{title}</PanelTitle>
+                <PanelTitle info={info}>{title}</PanelTitle>
                 <span className="ml-auto shrink-0">
                     <PanelCaption>{sorted.length === 0 ? words.noneEarnedYet : words.top25}</PanelCaption>
                 </span>
@@ -484,7 +489,7 @@ function ProfileRadarChart({stats, words}: {stats: ProfileAverageStats; words: P
     );
 }
 
-export function AverageTraitsCard({stats, words}: {stats: ProfileAverageStats; words: PageProfileWords}) {
+export function AverageTraitsCard({stats, words, info = null}: {stats: ProfileAverageStats; words: PageProfileWords; info?: React.ReactNode}) {
     const legend: Array<[string, number, string]> = [
         [words.traitDominance, stats.dominance, "rgba(255,59,48,0.88)"],
         [words.traitSpeed, stats.speed, "rgba(50,173,230,0.9)"],
@@ -497,7 +502,7 @@ export function AverageTraitsCard({stats, words}: {stats: ProfileAverageStats; w
     return (
         <StatsPanel className="flex flex-col gap-3.5 p-4">
             <div className="flex items-center gap-3">
-                <PanelTitle>{words.averageTraits}</PanelTitle>
+                <PanelTitle info={info}>{words.averageTraits}</PanelTitle>
                 <span className="ml-auto">
                     <PanelCaption>{isEmpty ? words.notEnoughData : words.collectionProfile}</PanelCaption>
                 </span>
@@ -587,12 +592,14 @@ export function ProfileInsightsSection({
     insights,
     isWildScope,
     onToggleWildScope,
-    words
+    words,
+    info = null
 }: {
     insights: ProfileInsight[];
     isWildScope: boolean;
     onToggleWildScope: (isWild: boolean) => void;
     words: PageProfileWords;
+    info?: React.ReactNode;
 }) {
     return (
         <>
@@ -602,6 +609,7 @@ export function ProfileInsightsSection({
                         <SparklesIcon />
                     </span>
                     <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.insights}</p>
+                    {info}
                     <div className="ml-auto flex items-center gap-1.5">
                         <span className={`text-xs font-medium ${isWildScope ? "text-white" : "text-white/[0.62]"}`}>
                             {words.insightsWild}

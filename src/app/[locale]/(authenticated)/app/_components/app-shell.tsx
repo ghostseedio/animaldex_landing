@@ -1,11 +1,12 @@
 "use client";
 
-import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {usePathname, useRouter} from "next/navigation";
-import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import SideMenu from "@/app/[locale]/(authenticated)/app/_components/side-menu";
+import AppTabBar from "@/app/[locale]/(authenticated)/app/_components/app-tab-bar";
 import {COMPANION_WORDS_EN, type CompanionWords} from "@/lib/companion-bond";
-import {AppShellChromeContext, AppShellMenuOpenContext, isDiscoverShellRoute} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {AppShellChromeContext, isDiscoverShellRoute} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {isTextEntry, tabBarHiddenOn} from "@/lib/app-tab-bar";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conversations";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
@@ -32,11 +33,8 @@ const PREFETCH_ROUTES = [
     "/app/profile",
     "/app/settings",
     "/app/missions",
-    "/app/trades",
     "/app/messages",
-    "/app/notifications",
-    "/app/earnings",
-    "/app/guides"
+    "/app/notifications"
 ];
 
 function localePrefix(pathname: string) {
@@ -57,35 +55,21 @@ export default function AppShell({
     words = APP_SHELL_WORDS_EN, companionWords}: AppShellProps) {
     const pathname = normalizedPath(usePathname() || "/app");
     const router = useRouter();
-    const [menuOpen, setMenuOpen] = useState(false);
-    // The phone's slide-over is a dialog in deed, not only in name (bug hunt,
-    // 2026-11-06): focus moves into it, Escape closes it, and the page behind
-    // is inert while it is up, so nobody tabs behind the menu.
-    const slideOverRef = useRef<HTMLDivElement>(null);
-    const pageRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!menuOpen) return;
-        const previous = document.activeElement as HTMLElement | null;
-        const page = pageRef.current;
-        // Focus first, while the page's styles are clean, and the page goes inert a task later:
-        // in one task, focus() forced a style pass over the whole page (every message of a long
-        // thread) inside the tap, 35 ms of a 50-80 ms task on a phone (perf pass, 2026-11-07).
-        slideOverRef.current?.focus();
-        const inertLater = window.setTimeout(() => page?.setAttribute("inert", ""), 0);
-        const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setMenuOpen(false);
-        };
-        document.addEventListener("keydown", onKey);
-        return () => {
-            window.clearTimeout(inertLater);
-            document.removeEventListener("keydown", onKey);
-            page?.removeAttribute("inert");
-            // Back where it was, a task after the closed menu is drawn, for the same reason.
-            window.setTimeout(() => previous?.focus?.(), 0);
-        };
-    }, [menuOpen]);
-    // The Companions chat hides the phone's tab bar while it is up.
+    // A screen may send the phone's tab bar away while it is up (`setBottomNavHidden`).
     const [bottomNavHidden, setBottomNavHidden] = useState(false);
+    // The keyboard is up (a text field has focus): the bar goes, as the apps' does, so a composer sits on the keyboard.
+    const [keyboardUp, setKeyboardUp] = useState(false);
+    useEffect(() => {
+        const update = () => setKeyboardUp(isTextEntry(document.activeElement as HTMLElement | null));
+        // Focus moves from one field to the next through the body: look once the move is over, so the bar does not blink.
+        const later = () => window.setTimeout(update, 0);
+        document.addEventListener("focusin", update);
+        document.addEventListener("focusout", later);
+        return () => {
+            document.removeEventListener("focusin", update);
+            document.removeEventListener("focusout", later);
+        };
+    }, []);
     const [sessionProfile, setSessionProfile] = useState<AppShellProps["profile"]>(null);
     const [sessionAuthenticated, setSessionAuthenticated] = useState(false);
     const accountHref = "/account";
@@ -97,10 +81,6 @@ export default function AppShell({
     // snap feed must fill the space between it and the tab bar without the
     // document scrolling underneath — so the shell becomes a fixed column.
     const isDiscoverRoute = isDiscoverShellRoute(pathname);
-
-    useEffect(() => {
-        setMenuOpen(false);
-    }, [pathname]);
 
     useEffect(() => {
         if (!hydrateFromSession || typeof document === "undefined") return;
@@ -159,7 +139,7 @@ export default function AppShell({
         router.push("/account");
         router.refresh();
     }, [router]);
-    // The menu's props hold still while the menu opens and closes, so the sidebar is not drawn again.
+    // The sidebar's props hold still while nothing in them changes, so it is not drawn again.
     const menuProfileName = resolvedProfile?.displayName ?? null;
     const menuProfileUsername = resolvedProfile?.username ?? null;
     const menuProfileAvatar = resolvedProfile?.avatarUrl ?? null;
@@ -168,29 +148,28 @@ export default function AppShell({
         [resolvedAuthenticated, menuProfileName, menuProfileUsername, menuProfileAvatar]
     );
 
-    // One value while nothing in it changes, and a toggle that never changes: every screen that
-    // reads the chrome (the Companions chat and its conversation) used to draw again on each
-    // menu open and close (perf pass, 2026-11-06).
-    const toggleMenu = useCallback(() => setMenuOpen((open) => !open), []);
-    const closeMenu = useCallback(() => setMenuOpen(false), []);
+    // One value while nothing in it changes: every screen that reads the chrome (the Companions chat and its
+    // conversation) draws again when it does (perf pass, 2026-11-06).
     const profileName = resolvedAuthenticated ? resolvedProfile?.displayName ?? null : null;
     const chrome = useMemo(() => ({
         isAuthenticated: resolvedAuthenticated,
         unreadCount: resolvedAuthenticated ? unreadCount : 0,
         unreadMessageCount: resolvedAuthenticated ? unreadMessageCount : 0,
         words,
-        toggleMenu,
         setBottomNavHidden,
         profileName,
         lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives
-    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, toggleMenu, profileName, companionWords]);
+    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, companionWords]);
+    const navWords = (companionWords ?? COMPANION_WORDS_EN).ark.appNav;
+    // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,
+    // not while the keyboard is up. While it shows, `--app-tabbar-h` is the page's bottom it covers (0 on a desktop).
+    const showsTabBar = !bottomNavHidden && !keyboardUp && !tabBarHiddenOn(pathname);
 
     return (
         <AppShellChromeContext.Provider value={chrome}>
-        <AppShellMenuOpenContext.Provider value={menuOpen}>
         {/* The web app mirrors the iOS app, which is dark-only, so it keeps its own
             palette when the marketing site is in the light theme. */}
-        <div className={`theme-dark bg-black text-white ${isDiscoverRoute ? "flex h-[100dvh] flex-col overflow-hidden lg:block lg:h-auto lg:min-h-screen lg:overflow-visible" : "min-h-screen"}`}>
+        <div className={`theme-dark bg-black text-white ${showsTabBar ? "[--app-tabbar-h:calc(4.625rem+env(safe-area-inset-bottom,0px))] lg:[--app-tabbar-h:0px]" : ""} ${isDiscoverRoute ? "flex h-[100dvh] flex-col overflow-hidden lg:block lg:h-auto lg:min-h-screen lg:overflow-visible" : "min-h-screen"}`}>
             {/* The side menu as the sidebar (the owner, 2026-11-06): one column beside the thread, as the Claude app has it. */}
             <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] flex-col border-r border-white/[0.08] bg-[#0b0b0b] lg:flex">
                 <SideMenu
@@ -206,56 +185,33 @@ export default function AppShell({
                 />
             </aside>
 
-            {/* No top bar (the owner, 2026-11-06): on a phone a lone hamburger leads the page, the way the Claude app's screens do; the chat draws its own. */}
-            <div ref={pageRef} className="contents">
-            {bottomNavHidden || isDiscoverRoute ? null : (
-                <div className="flex h-14 shrink-0 items-center px-3 pt-1 lg:hidden">
-                    {/* Glass, as the chat's and Explore's floating controls (the owner, 2026-11-06, "like claude"). */}
-                    <button type="button" onClick={() => setMenuOpen(true)} aria-label={words.openMenu} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white backdrop-blur-xl transition-colors hover:bg-white/15" data-testid="shell-menu">
-                        <AppIcon name="menu" className="h-5 w-5" />
-                        {resolvedAuthenticated && (unreadCount || unreadMessageCount || unreadAnimalMessages) ? <span className="absolute right-2 top-2 h-[7px] w-[7px] rounded-full bg-primary-400" /> : null}
-                    </button>
-                </div>
-            )}
-
+            {/* One way to navigate (3.4 round 3, R8): no hamburger and no slide-over on a phone; the tab bar below carries
+                the places and Profile the rest (Messages, notifications, the Ark, Missions, settings). */}
             <main
                 className={`bg-[radial-gradient(ellipse_at_top,_rgba(26,26,26,0.55)_0%,_rgba(0,0,0,0)_45%)] lg:ml-[17rem] lg:pb-0 ${
                     isDiscoverRoute
-                        // Bottom padding = floating tab bar (bottom-3 + ~4.2rem) so the last
-                        // snap slot ends above it, like iOS's safe-area inset.
-                        ? "min-h-0 flex-1 pb-4 lg:min-h-screen"
-                        : "min-h-screen pb-6"
+                        // The feed runs under the floating tab bar, as the apps' does; its cards keep their words and
+                        // buttons above `--app-tabbar-h` (R11).
+                        ? "min-h-0 flex-1 lg:min-h-screen"
+                        // A page's last row scrolls clear of the floating tab bar.
+                        : "min-h-screen pb-[calc(1.5rem+var(--app-tabbar-h,0px))]"
                 }`}
             >
                 <div className={`mx-auto w-full max-w-[92rem] ${isDiscoverRoute ? "h-full lg:px-10 lg:py-10" : "px-4 py-7 sm:px-7 lg:px-10 lg:py-10"}`}>{children}</div>
             </main>
-            </div>
             {/* The current Terms of Use must be agreed to use the app (20261130100000); above everything. */}
             {resolvedAuthenticated ? <UpdatedTermsGate/> : null}
-            {/* Outside the inert page (it holds the hamburger row and the main content), or the open menu could not be touched. */}
-            {menuOpen ? (
-                <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={words.openMenu}>
-                    <button type="button" aria-label={words.closeMenu} className="absolute inset-0 bg-black/70" onClick={closeMenu} />
-                    <div ref={slideOverRef} tabIndex={-1} className="talk-slide-over absolute inset-y-0 left-0 flex w-[86vw] max-w-[320px] flex-col border-r border-white/10 shadow-[12px_0_40px_rgba(0,0,0,0.45)] outline-none">
-                        <SideMenu
-                            variant="slideover"
-                            words={words}
-                            companionWords={companionWords ?? COMPANION_WORDS_EN}
-                            profile={menuProfile}
-                            isAuthenticated={resolvedAuthenticated}
-                            unreadCount={resolvedAuthenticated ? unreadCount : 0}
-                            unreadMessageCount={resolvedAuthenticated ? unreadMessageCount : 0}
-                            accountHref={accountHref}
-                            onClose={closeMenu}
-                            onSignOut={signOut}
-                        />
-                    </div>
-                </div>
+            {/* The phone's tab bar (3.4 round 3, R15): the apps' floating bar, Capture the big one in the middle. */}
+            {showsTabBar ? (
+                <AppTabBar
+                    path={pathname}
+                    words={navWords}
+                    isAuthenticated={resolvedAuthenticated}
+                    talkUnread={resolvedAuthenticated && unreadAnimalMessages > 0}
+                    profileUnread={resolvedAuthenticated && (unreadCount > 0 || unreadMessageCount > 0)}
+                />
             ) : null}
-
-            {/* No bottom nav (the owner, 2026-11-06): the side menu carries every place. */}
         </div>
-        </AppShellMenuOpenContext.Provider>
         </AppShellChromeContext.Provider>
     );
 }

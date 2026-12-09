@@ -28,3 +28,19 @@ test("the date under the title becomes a line, not a heading", () => {
     assert.equal(legalMarkdownForPage("## Terms\n#### Effective 1 May\n\nText\n## Accounts\n### Age"), "# Terms\n*Effective 1 May*\n\nText\n## Accounts\n### Age");
     assert.equal(legalMarkdownForPage("## Guide Terms\n#### Version 2\n### 1. Who\nx\n### 2. What"), "# Guide Terms\n*Version 2*\n## 1. Who\nx\n## 2. What");
 });
+
+test("the Terms' sections get ids, and the sign-in screen's Community Guidelines link lands on one (R14)", async () => {
+    const {withHeadingIds} = await import("@/lib/legal-markdown");
+    const {COMMUNITY_GUIDELINES_HREF, TERMS_HREF} = await import("@/lib/signup-terms");
+    assert.equal(withHeadingIds("<h2>User Content</h2><p>x</p><h2>Subscriptions, Purchases, and Credits</h2>"),
+        '<h2 id="user-content">User Content</h2><p>x</p><h2 id="subscriptions-purchases-and-credits">Subscriptions, Purchases, and Credits</h2>');
+    assert.equal(withHeadingIds("<h2>A &#x26; B</h2><h2>A and B</h2>"), '<h2 id="a-and-b">A &#x26; B</h2><h2 id="a-and-b-2">A and B</h2>');
+    assert.equal(withHeadingIds('<h2 id="kept">Kept</h2>'), '<h2 id="kept">Kept</h2>');
+    const [path, anchor] = COMMUNITY_GUIDELINES_HREF.split("#");
+    assert.equal(path, TERMS_HREF);
+    const terms = readFileSync(join(repoRoot, "src/data/terms-of-service.md"), "utf8");
+    assert.ok(terms.includes("\n## User Content\n"), "the Terms still have the section the link points at");
+    assert.equal(anchor, "user-content");
+    const page = readFileSync(join(repoRoot, "src/app/[locale]/legal/terms/page.tsx"), "utf8");
+    assert.match(page, /withHeadingIds\(/);
+});

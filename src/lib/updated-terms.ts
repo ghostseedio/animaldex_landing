@@ -64,6 +64,17 @@ export function cachedTermsAccepted(storage: TermsStorage | null, userId: string
     }
 }
 
+/**
+ * A status read from the server that says "agreed" (at sign-up, R14, or in any app) is remembered on this browser
+ * too, so the first-post Community Terms gate (a device flag, lib/community-terms.ts) does not ask again. Anything
+ * else changes nothing: someone who never agreed still meets the gate.
+ */
+export function rememberServerAgreement(storage: TermsStorage | null, userId: string | null, status: TermsStatus | null): boolean {
+    if (!userId || !status?.accepted) return false;
+    rememberTermsAccepted(storage, userId, status.version);
+    return true;
+}
+
 /** Remember the agreement, and the older Community Terms flag it includes. */
 export function rememberTermsAccepted(storage: TermsStorage | null, userId: string, version: string): void {
     try {

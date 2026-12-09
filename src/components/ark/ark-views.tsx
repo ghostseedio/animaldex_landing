@@ -442,7 +442,7 @@ export function ArkScoreExplainer({words}: {words: ArkWords}) {
  * explanation. v3 (`ark_points`) has no top, so no "of 100" and no bar; an
  * older server's 0–100 (or 0–500) keeps both until it switches.
  */
-export function ArkScoreCard({score, weekChange = null, words, locale, animalsHref, isSelf = false, explain = true}: {
+export function ArkScoreCard({score, weekChange = null, words, locale, animalsHref, isSelf = false, explain = true, info = null}: {
     score: Pick<ArkScoreRead, "value" | "outOf" | "world"> & Partial<Pick<ArkScoreRead, "points">>;
     /** This week's points (`ark_points_week`), or v2's change (`ark_world_week_change`). */
     weekChange?: number | null;
@@ -453,11 +453,13 @@ export function ArkScoreCard({score, weekChange = null, words, locale, animalsHr
     isSelf?: boolean;
     /** The one-time band (the shared Ark's score only, the reader's own). */
     explain?: boolean;
+    /** The ⓘ beside the title (the profile's Stats, R13). */
+    info?: ReactNode;
 }) {
     const share = arkScoreShare(score);
     return (
         <section className="border-b border-white/[0.06] px-[18px] py-5" data-testid="profile-ark-score" data-ark-world={score.world ? "true" : "false"} data-ark-points={score.points ? "true" : "false"}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.score}</p>
+            <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.score}{info}</p>
             <p className="mt-1 flex items-baseline gap-2">
                 <span className="font-display text-[44px] font-black leading-none tabular-nums" style={{color: NEON}} data-testid="profile-ark-score-value">
                     {new Intl.NumberFormat(locale).format(score.value)}
@@ -483,11 +485,11 @@ export function ArkScoreCard({score, weekChange = null, words, locale, animalsHr
 }
 
 /** 2. Life: the five bars (Experience alone for others without a public diary), each with its latest change. No total. */
-export function ArkBarsPanel({stats, words, money, locale}: {stats: ArkStats; words: ArkWords; money: (usd: number) => string; locale: string}) {
+export function ArkBarsPanel({stats, words, money, locale, info = null}: {stats: ArkStats; words: ArkWords; money: (usd: number) => string; locale: string; info?: ReactNode}) {
     const visible = arkVisibleStats(stats);
     return (
         <section className="flex flex-col gap-3 border-b border-white/[0.06] px-[18px] py-4" data-testid="profile-ark-bars" aria-label={words.life}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.life}</p>
+            <p className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.life}{info}</p>
             <ul className="flex flex-col gap-3">
                 {visible.map((stat) => {
                     const value = arkBarValue(stats, stat);
@@ -519,7 +521,7 @@ export function ArkBarsPanel({stats, words, money, locale}: {stats: ArkStats; wo
 }
 
 /** 3 and 4. Steps taken (worked / partly / didn't work, to the Diary) beside Powers earned. */
-export function ArkStepsPowersTiles({steps, powersEarned, words, locale, diaryHref, onOpenDiary}: {
+export function ArkStepsPowersTiles({steps, powersEarned, words, locale, diaryHref, onOpenDiary, info = null}: {
     steps: ArkStats["steps"];
     powersEarned: number;
     words: ArkWords;
@@ -527,10 +529,13 @@ export function ArkStepsPowersTiles({steps, powersEarned, words, locale, diaryHr
     /** The Diary: a link, or (on the profile, where it is a tab) a callback. */
     diaryHref?: string;
     onOpenDiary?: () => void;
+    /** The ⓘ for both tiles, in the block's top corner (a tile may be a button: never one inside it). */
+    info?: ReactNode;
 }) {
     const format = (n: number) => new Intl.NumberFormat(locale).format(n);
     return (
-        <section className="flex border-b border-white/[0.06]" data-testid="profile-ark-steps">
+        <section className="relative flex border-b border-white/[0.06]" data-testid="profile-ark-steps">
+            {info ? <span className="absolute right-2 top-3 z-[1]">{info}</span> : null}
             <Tile title={words.stepsTaken} value={format(steps.total)} href={diaryHref} onOpen={onOpenDiary}>
                 <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-semibold text-white/50">
                     <span><span style={{color: NEON}}>{format(steps.worked)}</span> {words.worked}</span>
