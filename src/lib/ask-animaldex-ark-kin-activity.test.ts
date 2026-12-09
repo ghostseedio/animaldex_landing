@@ -89,7 +89,7 @@ test("(a) flag off: the turn read asks no Ark question and its prompt is unchang
     const before = buildKindVerdictPrompt(verdictInput);
     assertEquals(buildKindVerdictPrompt({ ...verdictInput, askArk: false }), before);
     assert(!/\bark\b/i.test(before.replace(/Ark today/g, "")), "no Ark question with the flag off");
-    assert(before.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false}'));
+    assert(before.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false}'));
     // And a read without the key never says ark.
     assertEquals("ark" in parseTurnRead({ kind: "chat", safety: false, app: false }), false);
 });
@@ -97,7 +97,7 @@ test("(a) flag off: the turn read asks no Ark question and its prompt is unchang
 test("flag on: the turn read asks it, and an answer of true is kept", () => {
     const on = buildKindVerdictPrompt({ ...verdictInput, askArk: true });
     assert(on.includes("ark: are they asking about the Ark"));
-    assert(on.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "ark": true or false}'));
+    assert(on.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "ark": true or false, "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false}'));
     assertEquals(parseTurnRead({ kind: "chat", safety: false, app: false, ark: true }).ark, true);
     assertEquals("ark" in parseTurnRead({ kind: "chat", safety: false, app: false, ark: false }), false);
     assertEquals("ark" in parseTurnRead({ kind: "chat", safety: false, app: false, ark: "yes" }), false);

@@ -6,7 +6,7 @@ import test from "node:test";
 // supabase/functions/_shared at strategy/chat-engine: turn kinds, the angle,
 // routing, the crisis check, age bands and the reply guards, and the stream
 // route that wires them for the guest Talk API and the signed-in chat.
-import {heuristicTurnKind, resolveTurnKind, shorthandIn} from "@/lib/ask-animaldex/turn-kind";
+import {heuristicTurnKind, shorthandIn} from "@/lib/ask-animaldex/turn-kind";
 import {angleForClient, askRecordFacets, chooseAngle, parseAngleCandidates} from "@/lib/ask-animaldex/angle";
 import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
 import {crisisDecision, parseCrisisCheck} from "@/lib/ask-animaldex/crisis";
@@ -25,7 +25,6 @@ test("turn kinds: an idea, a decision, a problem, small talk, and shorthand spel
     assert.equal(heuristicTurnKind("should I move to Lisbon or stay?"), "decision");
     assert.equal(heuristicTurnKind("my flatmate keeps eating my food"), "problem");
     assert.equal(heuristicTurnKind("hi pet"), "chat");
-    assert.equal(resolveTurnKind("idea", "hi"), "idea");
     assert.deepEqual(shorthandIn("wdyn").map((item) => item.term), ["wdyn"]);
 });
 
@@ -47,10 +46,19 @@ test("the read: an idea's latches, the least obvious unheard one chosen, read as
     const section = askKindVerdictPromptSection(chosen!);
     assert.ok(section.startsWith("your_kinds_take — read before this reply"));
     assert.ok(section.includes('"from":"your System Dynamics"'));
-    assert.deepEqual(parseAskTurnRead({kind: "chat", safety: false, app: true}), {kind: "chat", safety: false, app: true, verdict: null});
+    assert.deepEqual(parseAskTurnRead({kind: "chat", safety: false, app: true}), {
+        kind: "chat",
+        safety: false,
+        app: true,
+        depth: null,
+        open_to_action: false,
+        sensitive: false,
+        verdict: null
+    });
     assert.equal(parseAskTurnRead({kind: "problem", safety: true, verdict: "Leave"}).verdict, null);
     const prompt = flat(buildAskKindVerdictPrompt({animalName: "African Lion", powerName: "Pride Command", message: "x", heard: ["lionesses encircle prey"]}));
-    assert.ok(prompt.includes("1. kind: what did they bring?"));
+    assert.ok(prompt.includes("0. needs: in one sentence, what they want from this reply"));
+    assert.ok(prompt.includes("1. kind: the shape of the take."));
     assert.ok(prompt.includes('already heard from it (find others): "lionesses encircle prey"'));
 });
 
@@ -81,7 +89,7 @@ test("the web packet's facets reach the latches, and the chip needs the species"
 
 test("routing: Haiku for a hello and small talk, the deep model at medium or more for a real turn", () => {
     const base = {
-        kind: "idea" as const,
+        depth: "full" as "full" | "light" | null,
         greeting: false,
         call: false,
         isPro: false,
@@ -91,16 +99,18 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
         chatModel: "claude-opus-5-5",
         callModel: "claude-haiku-5-5"
     };
-    assert.deepEqual(routeChatTurn({...base, kind: "chat"}), {tier: "small_talk", model: "claude-haiku-5-5", effort: "low", thinking: "off", fallback: false});
+    assert.deepEqual(routeChatTurn({...base, depth: "light"}), {tier: "small_talk", model: "claude-haiku-5-5", effort: "low", thinking: "off", fallback: false});
     assert.deepEqual(routeChatTurn(base), {tier: "deep", model: "claude-sonnet-5-5", effort: "medium", thinking: "adaptive", fallback: true});
     assert.deepEqual(routeChatTurn({...base, isPro: true}), {tier: "deep", model: "claude-opus-5-5", effort: "medium", thinking: "adaptive", fallback: true});
     assert.equal(routeChatTurn({...base, greeting: true}).model, "claude-haiku-5-5");
     assert.equal(parseChatRoutingConfig({turn_routing: false}).enabled, false);
+    // 3.4: a turn nobody could read goes to the deep model, never guessed from its words.
+    assert.deepEqual(routeChatTurn({...base, depth: null}), routeChatTurn(base));
 });
 
 test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
     const base = {
-        kind: "idea" as const, greeting: false, call: false, isPro: false, personaEffort: "low" as const,
+        depth: "full" as "full" | "light" | null, greeting: false, call: false, isPro: false, personaEffort: "low" as const,
         maxEffort: "medium", config: DEFAULT_CHAT_ROUTING, chatModel: "claude-opus-5-5", callModel: "claude-haiku-5-5"
     };
     assert.equal(deepModelFor(DEFAULT_CHAT_ROUTING, false), "claude-sonnet-5-5");
@@ -108,7 +118,7 @@ test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for every
     const config = parseChatRoutingConfig({deep_model_free: "claude-haiku-5-5", deep_model_pro: "claude-fable-5-2"});
     assert.deepEqual([deepModelFor(config, false), deepModelFor(config, true)], ["claude-haiku-5-5", "claude-fable-5-2"]);
     // Small talk stays on the fast model for Pro too (the reply-speed path).
-    assert.equal(routeChatTurn({...base, kind: "chat", isPro: true}).model, "claude-haiku-5-5");
+    assert.equal(routeChatTurn({...base, depth: "light", isPro: true}).model, "claude-haiku-5-5");
     // Routing off: the one chat model for Pro, the free model for the rest.
     const off = {...DEFAULT_CHAT_ROUTING, enabled: false};
     assert.equal(routeChatTurn({...base, config: off, isPro: true}).model, "claude-opus-5-5");
@@ -155,7 +165,7 @@ test("reply guards: a repeated picture, a step a day, the turn's guide", () => {
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "a different step please", now}), true);
     // A debate's chosen way waiting for its step (AnimalDex e9d0e246) always gets through, even over a same-day step.
     assert.equal(newStepAllowed({openTrial: open, newStep: "Something new", reportedDone: false, userMessage: "ok", chosenWay: true, now}), true);
-    const guide = turnGuideLines({kind: "chat", hasTake: false, message: "hru", replies: []});
+    const guide = turnGuideLines({kind: "chat", hasTake: false, message: "hru", replies: [], depth: "light"});
     assert.ok(guide[0].startsWith("this_turn — small talk."));
     assert.ok(guide.some((line) => line.includes("hru = how are you")));
 });
@@ -197,7 +207,7 @@ test("the stream route wires it: age gate, crisis before the limit, routing, the
     assert.ok(route.includes("secondOpinionFields({isPro: rate?.isPro === true"));
     assert.ok(route.includes("buildAskStreamingSystemBlocks(promptOptions)"));
     // turn_kind and angle ride in `closing`, spread into the done event itself (top level, as the apps read them).
-    assert.ok(route.includes("send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields});"));
+    assert.ok(route.includes("send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields, ...(next ? {next} : {})});"));
     assert.ok(route.includes('const fields = {turn_kind: "crisis" as TurnKind, angle: null, signed_in: viewer.signedIn, conversation_mode: "auto"};'));
     // A public chat's step only for a client that draws it.
     assert.ok(route.includes('const publicSteps = publicChat && advertised.includes("step") && !isCall && !isGreeting'));

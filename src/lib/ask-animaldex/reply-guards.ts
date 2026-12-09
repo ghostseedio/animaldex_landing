@@ -279,6 +279,10 @@ export function turnGuideLines(params: {
     kind: TurnKind | null;
     /// The model's read of the turn was there (a verdict section carries the take).
     hasTake: boolean;
+    /// The read's free fields (3.4 C34-TALK): what they want from this reply, and
+    /// how much it deserves. Small talk by its words is light with no needs.
+    needs?: string | null;
+    depth?: "light" | "full" | null;
     message: string;
     replies: string[];
     vocabulary?: Set<string>;
@@ -290,12 +294,22 @@ export function turnGuideLines(params: {
     rich?: boolean;
 }): string[] {
     const lines: string[] = [];
-    if (params.kind === "chat") {
+    const needs = (params.needs ?? "").replace(/\s+/g, " ").trim();
+    if (params.depth === "light") {
         lines.push(
             "this_turn — small talk. Answer lightly, the way a friend texts back: a line or two, warm, in your own voice. No",
             "advice, no verdict, no step.",
+            ...(needs ? [`What they want: ${JSON.stringify(needs)}.`] : []),
         );
-    } else if (params.kind === "idea" && !params.hasTake) {
+    } else if (needs) {
+        lines.push(
+            `this_turn — what they want from this reply, read before it: ${JSON.stringify(needs)}. Give them exactly that,`,
+            "fully and truly, as yourself. A question of fact (about you, your kind, other animals, dinosaurs, nature, anything)",
+            "gets the real answer with the detail a curious person wants, told the way only you would; a game or a story is",
+            "played properly, in character; company is company. Your lesson comes in only where their own life touches it.",
+        );
+    }
+    if (params.kind === "idea" && !params.hasTake) {
         lines.push(
             "this_turn — they brought an idea. Build on it from one real thing your kind does, from your record, into a new",
             "version of it nobody else would suggest. No side on whether to do it, no audit, no step unless they ask how to start.",

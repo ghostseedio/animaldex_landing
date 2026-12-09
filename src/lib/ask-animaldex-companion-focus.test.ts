@@ -202,7 +202,9 @@ test("the system prompt carries the loop on the owner's chat only, and the opt-o
     // A Trial thread has no loop.
     const trial = buildAskStreamingSystemPrompt({scope: "species", aboutTrial: true, animalName: "Lion", companionLoop: {offersSteps: true}});
     assert.equal(trial.includes("FOCUS:"), false);
-    assert.equal(companionLoopRules({offersSteps: true}).some((line) => /\bnever call it a Trial\b/i.test(line)), true);
+    // 3.4: the app names the step Your Trial, so the animal may too; never a challenge or homework.
+    assert.equal(companionLoopRules({offersSteps: true}).some((line) => /\bnever call it a Trial\b/i.test(line)), false);
+    assert.equal(companionLoopRules({offersSteps: true}).some((line) => line.includes("You may call it their Trial")), true);
     // 3.2: the owner's chat offers its Trials and its Warmup with cards, as the apps do.
     assert.equal(companionLoopRules({offersSteps: true}).some((line) => /with the trial card/.test(line)), true);
     assert.equal(optedOut.includes("set no steps and send no cards"), true);

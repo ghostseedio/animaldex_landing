@@ -107,6 +107,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
+import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
     ASK_CRISIS_PATTERN,
@@ -149,12 +150,35 @@ import {
 } from "@/lib/ask-animaldex/providers";
 import {askKindVerdictEnabled, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
 import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
-import {isDeepTurn, looksLikeAppQuestion, resolveTurnKind, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
+import {isDeepTurn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
+import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
+import {
+    buildNextOptions,
+    extractNextLine,
+    nextOptionsLines,
+    type NextOffer,
+    type NextOption,
+    type NextType
+} from "@/lib/ask-animaldex/next";
+import {
+    arkStoryTodayLines,
+    loadArkStoryToday,
+    loadNextLetPass,
+    ownerWarmup,
+    recordNextShown,
+    type ArkStoryToday
+} from "@/lib/ask-animaldex/next-data";
 import {smallTalkByWords} from "@/lib/ask-animaldex/small-talk";
 import {askTimingLine} from "@/lib/ask-animaldex/ask-timing";
 import {prestartAnswerSource} from "@/lib/ask-animaldex/answer-prestart";
 import {angleForClient, askRecordFacets, loadAnglesHeard, recordAngleHeard} from "@/lib/ask-animaldex/angle";
-import {deepModelFor, loadChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {
+    DEFAULT_CHAT_ROUTING,
+    debateSurfaces,
+    deepModelFor,
+    loadChatRoutingConfig,
+    routeChatTurn
+} from "@/lib/ask-animaldex/chat-routing";
 import {crisisCheckEnabled, crisisDecision, logSafetyEvent, requestCrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
@@ -571,7 +595,16 @@ export async function POST(request: Request) {
     // visitor, a call or a Trial thread; groups have their own route.
     const advertised = Array.isArray(body.supported_visuals) ? body.supported_visuals : [];
     const cards = speaksAsAnimal && ownsCapture && !isCall && !aboutTrial && advertised.includes("card");
-    const debateCards = cards && advertised.includes("debate");
+    // 3.4 C34-TALK: debates are hidden, so no offer is made unless animal_chat_config.debate_offers
+    // turns them back on, whatever the build says it draws (a 3.3 build still says "debate").
+    // A missing column, or no way to read it, is off.
+    const debateOffersOn = ((await routingConfigPending?.catch(() => null)) ?? DEFAULT_CHAT_ROUTING).debateOffers;
+    const {debateCards, callDebates} = debateSurfaces({
+        cards,
+        ownerCall: speaksAsAnimal && ownsCapture && isCall,
+        advertised,
+        debateOffers: debateOffersOn
+    });
     // Rich answers (docs/rich-chat/SPEC.md, section 1): a client that draws
     // headings, tables and text diagrams says "rich", with how many monospace
     // characters fit across its reply column. One-to-one replies only: never
@@ -580,8 +613,7 @@ export async function POST(request: Request) {
         ? {columns: askRichColumns(body.text_columns)}
         : null;
     // A call whose request says "debate" (SPEC section 6): the spoken offer,
-    // and a yes handed to the chat (`done.debate_request`).
-    const callDebates = speaksAsAnimal && ownsCapture && isCall && advertised.includes("debate");
+    // and a yes handed to the chat (`done.debate_request`); gated above (`callDebates`).
     // The animal may offer a debate once for a problem, from the first problem
     // (Debates v2), never in a crisis; `debate_chat_state` is read with the
     // owner's loop.
@@ -594,6 +626,20 @@ export async function POST(request: Request) {
     // rounds, one after the other. A hello's daily cap is read here too, unless
     // another animal sent them (referral_id), which the loop below decides.
     const referralRequested = typeof body.referral_id === "string" && UUID_PATTERN.test(body.referral_id.trim());
+    // 3.4 C34-TALK (`next.ts`): a build that draws the one "what's next" chip says "next" (one-to-one, never a
+    // call); only then is the rule in its prompt and `done.next` sent. The offers they let pass with this
+    // animal lately are never made again; a missing table (the migration not applied) reads as none.
+    const nextAsked = speaksAsAnimal && !isCall && advertised.includes("next");
+    const nextEventsPending: Promise<NextType[]> = nextAsked && viewer.userId && service
+        ? speciesIdPending.then((id) => (id ? loadNextLetPass(service, viewer.userId!, id) : []), () => [] as NextType[])
+        : Promise.resolve([] as NextType[]);
+    nextEventsPending.catch(() => undefined);
+    // Today's Ark story this animal already sent them, for a hello to pick up; only in the owner's own card thread.
+    const arkStoryPending: Promise<ArkStoryToday | null> = personalise && ownsCapture && !isCall && !aboutTrial && subject.captureId &&
+            viewer.userId && service
+        ? loadArkStoryToday(service, {userId: viewer.userId, captureId: subject.captureId, now: askedAt})
+        : Promise.resolve(null);
+    arkStoryPending.catch(() => undefined);
     // The chat is the Ark animal (`ark-chat.ts`): the edge's Ark reads for the owner's own turn, started beside the
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
@@ -703,11 +749,14 @@ export async function POST(request: Request) {
         const crisis = await crisisFor();
         if (crisis.crisis) return await crisisResponse(crisis);
     }
-    // What the turn is (`turn-kind.ts`): the verdict's read, else the words.
+    // What the turn is (`turn-kind.ts`): the verdict's read; none when it failed.
     // Its kind's verdict is used only when nobody is hurting them. Small talk
     // by its words does not wait: it is chat, with no side to take.
     const turnRead = smallTalk ? null : await kindVerdict;
-    const turnKind: TurnKind | null = isGreeting ? null : smallTalk ? "chat" : resolveTurnKind(turnRead?.kind ?? null, question ?? "");
+    // 3.4 C34-TALK: the read's own words, never a word list's guess. Its kind is only the take's shape and an
+    // admin label; the model is picked by its depth (light: a line back; full, or no read: the deep model).
+    const turnKind: TurnKind | null = isGreeting ? null : smallTalk ? "chat" : turnRead?.kind ?? null;
+    const turnDepth: AskTurnDepth | null = isGreeting ? null : smallTalk ? "light" : turnRead?.depth ?? null;
     const verdictForPrompt = turnRead?.verdict && !turnRead.safety ? turnRead.verdict : null;
     // The behaviour the take is built on, for the chip under the reply (SPEC 3.3).
     const chosenAngle = isDeepTurn(turnKind) ? verdictForPrompt?.latch ?? null : null;
@@ -781,7 +830,7 @@ export async function POST(request: Request) {
     // tell: from its character, the relationship and what it has told. The
     // animal matches the size of what was said; a short reply has no room
     // for a story.
-    const lengthTier = askReplyLengthFor({message: question ?? "", mode, history, turnKind});
+    const lengthTier = askReplyLengthFor({message: question ?? "", mode, history, turnKind, depth: turnDepth});
     const thisReply = isGreeting
         ? null
         : isCall
@@ -1005,7 +1054,7 @@ export async function POST(request: Request) {
     // model and the animal's capped effort; the site-wide assistant is unrouted.
     const route = speaksAsAnimal && !isCall && service
         ? routeChatTurn({
-            kind: turnKind,
+            depth: turnDepth,
             greeting: isGreeting,
             call: false,
             forceDeep: Boolean(stepReportId || aboutTrial),
@@ -1037,6 +1086,8 @@ export async function POST(request: Request) {
         ...(cards ? ["card" as const] : []),
         ...(debateCards ? ["debate" as const] : [])
     ];
+    // The one next chip (`next.ts`): this turn's options, built from the person's state, never a route.
+    const drawsNext = nextAsked && Boolean(speciesId);
     const promptOptions = {
         scope: packet.scope,
         supportedVisuals,
@@ -1062,51 +1113,84 @@ export async function POST(request: Request) {
         companionLoop: loop && !isCall ? {offersSteps: settings.suggestSteps, debates: debateCards} : null,
         call: isCall,
         rich,
+        // The build draws the one "what's next" chip (`next.ts`): its rule and the hidden NEXT line.
+        next: drawsNext,
         // A call that takes debates: the spoken offer and the hand-over (SPEC section 6).
         callDebates: isCall && callDebates && Boolean(loop) && settings.suggestSteps !== false
     };
     // The animal sees the conversation as real turns (its own replies as its
     // own), as in the apps; the site-wide assistant keeps it in the text.
     const historyTurns: AskConversationTurn[] | undefined = speaksAsAnimal ? askHistoryAsTurns(history) : undefined;
-    const userPrompt = isGreeting
-        ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral)})
-        : buildAskUserPrompt({
-            userQuestion: question ?? "",
-            packet,
-            conversationHistory: history,
-            recordInSystem: speaksAsAnimal,
-            historyAsTurns: speaksAsAnimal,
-            kindVerdict: verdictForPrompt,
-            // The turn's own guide (`reply-guards.ts`): its kind, their shorthand,
-            // the pictures and shape of the last replies, how they like answers,
-            // the app's facts for an app question, teen mode.
-            turnGuide: speaksAsAnimal
-                ? turnGuideLines({
-                    kind: turnKind,
-                    hasTake: Boolean(verdictForPrompt),
-                    message: question ?? "",
-                    replies: recentAnimalReplies(history),
-                    vocabulary: recordVocabulary([JSON.stringify(species ?? {})]),
-                    memory: personalise ? promptMemory : [],
-                    // The model's read decides; the word list is only for when the read failed.
-                    appQuestion: turnRead ? turnRead.app === true : looksLikeAppQuestion(question ?? ""),
-                    appFacts: rate
-                        ? {
-                            remaining: rate.remaining,
-                            limit: rate.limit,
-                            isPro: rate.isPro,
-                            resetsAt: rate.resetsAt ?? null,
-                            creditBalance: rate.creditBalance ?? null,
-                            creditsCanPay: rate.creditOverflow?.available ?? null,
-                            creditCost: rate.creditCost ?? null
-                        }
-                        : null,
-                    teenLines: teen ? TEEN_MODE_LINES : null,
-                    // Drawn rich: an idea may be sketched (as the apps' function).
-                    rich: Boolean(rich)
-                })
-                : null
-        });
+    const arkStory = await arkStoryPending;
+    const arkSelfFacts = arkReads ? await arkReads.self : null;
+    // In the days after its card's animal died, that thread's hello carries no Ark news.
+    const arkQuietAfterDeath = arkChat?.noted.self === "kin_after_death" && diedRecently(arkSelfFacts, askedAt);
+    const nextOptions: NextOption[] = drawsNext
+        ? buildNextOptions({
+            audience: isVisit ? "visitor" : publicChat ? "public" : "owner",
+            holdsSpecies: holdsSpecies === true,
+            greeting: isGreeting,
+            call: false,
+            aboutTrial,
+            safety: turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? ""),
+            openToAction: turnRead?.open_to_action === true || Boolean(stepReportId),
+            sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
+            teen,
+            offersSteps: settings.suggestSteps !== false,
+            warmup: ownerWarmup(owner?.progress),
+            readyTrials: species?.trials?.length ?? 0,
+            arkAlive: arkChat?.noted.self === "self",
+            letPass: await nextEventsPending
+        })
+        : [];
+    // Today's Ark story (a hello may pick it up) is for every build; the options are only for a build that draws the chip.
+    const arkStoryLines = arkStory && !arkQuietAfterDeath ? arkStoryTodayLines(arkStory, {greeting: isGreeting}) : [];
+    const nextGuide = drawsNext ? nextOptionsLines(nextOptions) : [];
+    const userPromptWith = (withNext: boolean) => {
+        const extra = [...arkStoryLines, ...(withNext ? nextGuide : [])];
+        return isGreeting
+            ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
+            : buildAskUserPrompt({
+                userQuestion: question ?? "",
+                packet,
+                conversationHistory: history,
+                recordInSystem: speaksAsAnimal,
+                historyAsTurns: speaksAsAnimal,
+                kindVerdict: verdictForPrompt,
+                // The turn's own guide (`reply-guards.ts`): its kind, their shorthand,
+                // the pictures and shape of the last replies, how they like answers,
+                // the app's facts for an app question, teen mode.
+                turnGuide: speaksAsAnimal
+                    ? [...turnGuideLines({
+                        kind: turnKind,
+                        hasTake: Boolean(verdictForPrompt),
+                        needs: turnRead?.needs ?? null,
+                        depth: turnDepth,
+                        message: question ?? "",
+                        replies: recentAnimalReplies(history),
+                        vocabulary: recordVocabulary([JSON.stringify(species ?? {})]),
+                        memory: personalise ? promptMemory : [],
+                        // The model's read decides; with no read, no guess from a word list.
+                        appQuestion: turnRead?.app === true,
+                        appFacts: rate
+                            ? {
+                                remaining: rate.remaining,
+                                limit: rate.limit,
+                                isPro: rate.isPro,
+                                resetsAt: rate.resetsAt ?? null,
+                                creditBalance: rate.creditBalance ?? null,
+                                creditsCanPay: rate.creditOverflow?.available ?? null,
+                                creditCost: rate.creditCost ?? null
+                            }
+                            : null,
+                        teenLines: teen ? TEEN_MODE_LINES : null,
+                        // Drawn rich: an idea may be sketched (as the apps' function).
+                        rich: Boolean(rich)
+                    }), ...extra]
+                    : null
+            });
+    };
+    const userPrompt = userPromptWith(true);
     const providers = availableAskProviders({animalVoice: speaksAsAnimal});
 
     // The owner's bond, as the apps get it on every turn.
@@ -1144,7 +1228,8 @@ export async function POST(request: Request) {
 
     const oneShot = async () => requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
-        userPrompt,
+        // The one-piece answer draws no chip: its prompt carries no next options.
+        userPrompt: userPromptWith(false),
         history: historyTurns,
         animalVoice: speaksAsAnimal,
         effort,
@@ -1337,7 +1422,12 @@ export async function POST(request: Request) {
                 // follow-ups are read, so they are never shown and never
                 // become chips.
                 const told = extractAskOwnStory(full);
-                const hidden = extractCompanionLines(told.raw);
+                // The NEXT line (`next.ts`) is taken out wherever it landed, and kept only when it is one of this
+                // turn's options with a label that speaks of no points.
+                const nexted: {raw: string; next: NextOffer | null} = drawsNext
+                    ? extractNextLine(told.raw, nextOptions)
+                    : {raw: told.raw, next: null};
+                const hidden = extractCompanionLines(nexted.raw);
                 const split = splitStreamedReply(hidden.raw);
                 if (split.answer.length > emitted) {
                     send({delta: split.answer.slice(emitted)});
@@ -1348,7 +1438,18 @@ export async function POST(request: Request) {
                     : {};
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
-                send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields});
+                const next = split.answer.trim() ? nexted.next : null;
+                send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields, ...(next ? {next} : {})});
+                // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
+                if (next && viewer.userId && speciesId && service) {
+                    void recordNextShown(service, {
+                        userId: viewer.userId,
+                        speciesProfileId: speciesId,
+                        captureId: subject.captureId ?? null,
+                        type: next.type,
+                        surface: "web"
+                    });
+                }
                 // What it drew, by its fence markers only, like the apps' timing line.
                 console.info(askTimingLine({answer: split.answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
                 if (split.answer.trim()) {

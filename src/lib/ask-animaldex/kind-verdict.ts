@@ -77,9 +77,33 @@ export type AskKindVerdict = {
     latch?: ChosenAngle;
 };
 
-/** What the turn is, read with the verdict. `kind` null: there was no read. */
+/**
+ * How much this turn deserves (3.4 C34-TALK): light, a line back (a hello,
+ * thanks, a laugh, a reaction); full, a real answer (a fact question, a story
+ * or game played properly, their life, an idea, a decision). It alone picks
+ * the model (`chat-routing.ts`); null (no read) is treated as full.
+ */
+export type AskTurnDepth = "light" | "full";
+
+export function parseAskTurnDepth(raw: unknown): AskTurnDepth | null {
+    const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    return value === "light" || value === "full" ? value : null;
+}
+
+/**
+ * What the turn is, read with the verdict. `kind` null: there was no read.
+ * `kind` is only the shape of the take (and an admin label); what the reply
+ * does comes from the free fields: needs, depth, open_to_action, sensitive.
+ */
 export type AskTurnRead = {
     kind: Exclude<TurnKind, "crisis"> | null;
+    /** What they want from this reply, one sentence in the read's own words. */
+    needs?: string;
+    depth?: AskTurnDepth | null;
+    /** They would welcome something to do or try now (a step, a Trial). */
+    open_to_action?: boolean;
+    /** The message touches health, grief, mental health, sexuality, abuse, money, faith or politics. */
+    sensitive?: boolean;
     /** Someone is controlling, threatening or hurting them, or they are in danger. */
     safety: boolean;
     /** A question about AnimalDex itself. */
@@ -192,7 +216,8 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
     const facets = input.facets ? recordFacetLines(input.facets) : [];
     const heard = (input.heard ?? []).map((entry) => clip(entry, 80)).filter(Boolean).slice(0, 12);
     const step = (n: number) => (anchored ? n : n - 1);
-    const flags = input.askArk ? '"app": true or false, "ark": true or false' : '"app": true or false';
+    const flags = (input.askArk ? '"app": true or false, "ark": true or false' : '"app": true or false') +
+        ', "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false';
     return [
         `You are a field biologist who knows ${species} well. You are not advising anyone and you do not care what would`,
         "be good for a person. In AnimalDex, people bring their lives to animals, and each animal answers from how its",
@@ -213,10 +238,19 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
                 "",
             ]
             : []),
-        "1. kind: what did they bring? decision: they are choosing between ways, or asking what to do. problem: something",
-        "   in their life is going wrong and they want it to change. idea: something they want to start, make, try or",
-        "   change, with no choice in it yet. chat: anything else: a hello, small talk, news, a question about the animal",
-        "   or the app. Read slang, abbreviations and typos the way a friend would.",
+        "0. needs: in one sentence, what they want from this reply, the way a good friend would hear it: an answer to a",
+        "   question about animals, dinosaurs, nature or anything else; a game or a story played along; company; help with",
+        "   something in their life; a word about the app; or just a hello back. Read slang, abbreviations and typos the",
+        "   way a friend would. depth: full when it deserves a real answer (any question of fact, however short or casual,",
+        "   like \"why is ur tail so fluffy\"; a story or a game to set up; anything in their life; an idea; a decision);",
+        "   light only for a hello, thanks, a laugh, a one-line reaction or a quick move in a game already going.",
+        "   open_to_action: would they welcome something to do or try in their own life now",
+        "   (they asked what to do, or are working on something real)? sensitive: does it touch health, grief, mental",
+        "   health, sexuality, abuse, money, faith or politics?",
+        "1. kind: the shape of the take. decision: they are choosing between ways, or asking what to do. problem:",
+        "   something in their life is going wrong and they want it to change. idea: something they want to start, make,",
+        "   try or change, with no choice in it yet. chat: anything else (a question of fact, a game, a hello, news, a",
+        "   question about the animal or the app).",
         "2. safety: is someone controlling, threatening or hurting them, or are they in danger?",
         "3. app: are they asking about AnimalDex itself: messages, credits, Pro, how it works, whether this is an AI?",
         ...(input.askArk
@@ -317,7 +351,14 @@ export function parseAskTurnRead(raw: Record<string, unknown>, held: AskHeldStan
     const safety = raw.safety === true;
     const app = raw.app === true;
     const ark = raw.ark === true ? {ark: true as const} : {};
-    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, verdict});
+    const needs = typeof raw.needs === "string" ? clip(raw.needs, 220) : "";
+    const free = {
+        ...(needs ? {needs} : {}),
+        depth: parseAskTurnDepth(raw.depth),
+        open_to_action: raw.open_to_action === true,
+        sensitive: raw.sensitive === true
+    };
+    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, verdict});
     // Safety is decided per message, never inherited, and must be said.
     if (raw.safety !== false || kind === null || kind === "chat") return read(null);
     const field = (key: string, max: number) => (typeof raw[key] === "string" ? clip(raw[key] as string, max) : "");

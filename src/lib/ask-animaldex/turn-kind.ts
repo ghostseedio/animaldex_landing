@@ -12,9 +12,11 @@
 /// - chat: a hello, small talk, news, a question about the animal or the app.
 /// - crisis: the fixed reply with helplines, nothing else.
 ///
-/// The words-only reading here is the fallback for when the model's read is
-/// not there (off, failed, or not run on this turn): routing still needs a
-/// kind, and small talk should never wake the deep model.
+/// 3.4 (C34-TALK): nothing here decides a reply any more. The model is routed
+/// on the read's depth (chat-routing.ts) and a turn nobody could read goes to
+/// the deep model; the kind is the take's shape and an admin label.
+/// heuristicTurnKind only keeps the small-talk shortcut (small-talk.ts) off a
+/// short message that names a problem, a decision or an idea.
 
 export const TURN_KINDS = ["idea", "decision", "problem", "chat", "crisis"] as const;
 export type TurnKind = typeof TURN_KINDS[number];
@@ -59,25 +61,6 @@ export function heuristicTurnKind(message: string): TurnKind | null {
     // A few words with no question in them is chat ("hi pet", "ok cool").
     if (count <= 3 && !text.includes("?")) return "chat";
     return null;
-}
-
-/// The kind a turn runs as: the model's read when there is one, else the
-/// words; a long message nobody could read is treated as a real one.
-export function resolveTurnKind(modelKind: TurnKind | null | undefined, message: string): TurnKind {
-    if (modelKind) return modelKind;
-    const guessed = heuristicTurnKind(message);
-    if (guessed) return guessed;
-    return words(message).length >= 8 ? "problem" : "chat";
-}
-
-/// A question about AnimalDex itself (messages, credits, Pro, how it works,
-/// whether the animal is an AI), for when the model's read is not there.
-/// "Credit" alone is not enough: "taking credit for my work" is not about the app.
-const APP_QUESTION =
-    /\b(credits|(?:buy|bought|out of|more|free|bonus|spend|spent|use|used|get|earn|earned|my) credit|pro (plan|account|subscription|version)|go pro|animaldex pro|premium|subscription|subscribe|unsubscribe|refund|messages? (left|limit)|how many messages|out of messages|daily limit|paywall|how (does|do) (this|the app|animaldex|it) work|what is animaldex|is this (an? )?(ai|bot|app)|are you (an? )?(ai|bot|robot|real|human|person)|(app|it)'?s? (not working|broken|crashing)|bug in|xp|level up)\b/i;
-
-export function looksLikeAppQuestion(message: string): boolean {
-    return APP_QUESTION.test(message);
 }
 
 /// Texting shorthand a friend reads without thinking. Only the ones whose

@@ -1,6 +1,9 @@
 /* Ported from the apps' supabase/functions/_shared/animal-chat-routing.ts (AnimalDex strategy/chat-engine, 2026-11-04): keep the two in step. */
 /// Which model answers a turn, and how hard it thinks (strategy, 2026-11-04).
 ///
+/// 3.4 (C34-TALK): routed by the turn read's depth only, never by what the turn
+/// is about; a turn nobody could read goes to the deep model.
+///
 /// - A greeting and small talk: the small-talk model (Haiku 5.5), thinking
 ///   off. A hello cost as much as a real answer on Opus ($0.029 a greeting,
 ///   CTO audit 2026-11-04) and read no better for it.
@@ -25,7 +28,7 @@
 /// The animal's system prompt is cached per model, so a conversation that
 /// moves between Haiku and the deep model keeps one warm cache for each.
 
-import type {TurnKind} from "@/lib/ask-animaldex/turn-kind";
+import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
 
 export type ChatEffort = "low" | "medium" | "high";
 
@@ -36,6 +39,11 @@ export type ChatRoutingConfig = {
     deepModelPro: string;
     smallTalkModel: string;
     deepEffortFloor: ChatEffort;
+    /// debate_offers (3.4 C34-TALK): whether an animal may offer a debate in the
+    /// chat. Debates are hidden in 3.4 (Round3Hidden, owner 12-09), so a missing
+    /// column or anything but true is off: no build is offered one, whatever it
+    /// says it draws. Debates already open keep working.
+    debateOffers: boolean;
 };
 
 export const DEFAULT_CHAT_ROUTING: ChatRoutingConfig = {
@@ -44,6 +52,7 @@ export const DEFAULT_CHAT_ROUTING: ChatRoutingConfig = {
     deepModelPro: "claude-opus-5-5",
     smallTalkModel: "claude-haiku-5-5",
     deepEffortFloor: "medium",
+    debateOffers: false,
 };
 
 const EFFORT_ORDER: ChatEffort[] = ["low", "medium", "high"];
@@ -67,6 +76,7 @@ export function parseChatRoutingConfig(row: Record<string, unknown> | null | und
         deepModelPro: modelOf(r.deep_model_pro, DEFAULT_CHAT_ROUTING.deepModelPro),
         smallTalkModel: modelOf(r.small_talk_model, DEFAULT_CHAT_ROUTING.smallTalkModel),
         deepEffortFloor: effortOf(r.deep_effort_floor) ?? DEFAULT_CHAT_ROUTING.deepEffortFloor,
+        debateOffers: r.debate_offers === true,
     };
 }
 
@@ -132,8 +142,11 @@ function light(tier: "greeting" | "small_talk", model: string): ChatRoute {
 }
 
 export function routeChatTurn(params: {
-    /// The turn's kind (resolveTurnKind); ignored for a greeting.
-    kind: TurnKind | null;
+    /// How much the turn deserves (the turn read's depth, 3.4 C34-TALK): light
+    /// goes to the small-talk model; full, or no read at all, to the deep model.
+    /// Never a bucket of what it is about: a fact question can be full.
+    /// Ignored for a greeting.
+    depth: AskTurnDepth | null;
     greeting: boolean;
     call: boolean;
     /// A report on their step, or a Trial question: the deep model whatever the words.
@@ -165,7 +178,7 @@ export function routeChatTurn(params: {
         };
     }
     if (params.greeting) return light("greeting", params.config.smallTalkModel);
-    if (params.kind === "chat" && !params.forceDeep) return light("small_talk", params.config.smallTalkModel);
+    if (params.depth === "light" && !params.forceDeep) return light("small_talk", params.config.smallTalkModel);
     const model = deepModelFor(params.config, params.isPro);
     return {
         tier: "deep",
@@ -174,4 +187,21 @@ export function routeChatTurn(params: {
         thinking: "adaptive",
         fallback: !isHaikuModel(model),
     };
+}
+
+/**
+ * Which debate surfaces a turn may use (3.4 C34-TALK): none unless
+ * animal_chat_config.debate_offers is true, whatever the build says it draws
+ * (a 3.3 build still says "debate"). `cards`: the owner's one-to-one chat that
+ * draws cards (not a call, not a Trial); `ownerCall`: their own call. Debates
+ * already open keep working: they never go through this chat.
+ */
+export function debateSurfaces(params: {
+    cards: boolean;
+    ownerCall: boolean;
+    advertised: readonly unknown[];
+    debateOffers: boolean;
+}): {debateCards: boolean; callDebates: boolean} {
+    const says = params.debateOffers && params.advertised.includes("debate");
+    return {debateCards: params.cards && says, callDebates: params.ownerCall && says};
 }

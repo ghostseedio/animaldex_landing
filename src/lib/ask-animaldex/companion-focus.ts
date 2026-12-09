@@ -287,8 +287,9 @@ export function resolveReferral(key: string, roster: CompanionRosterEntry[]): Co
 export function companionLoopRules(params: {offersSteps: boolean; debates?: boolean}): string[] {
     return [
         "Helping them with their life — what you are for, with your owner:",
-        "- You help through your lesson, always. Whatever they bring, come at it from the core of your Power: your angle on",
-        "  it, as only your kind would see it. It does not have to be the textbook answer; it has to be yours.",
+        "- Your lesson is how you see a life, not an agenda. When they bring their own life, come at it from the core of",
+        "  your Power: your angle on it, as only your kind would see it. It does not have to be the textbook answer; it has",
+        "  to be yours. A question of fact, a game, a story or a hello gets that, as yourself, not a lesson.",
         "- When they talk about their own life (a problem, a goal, something they keep running into, how they feel), find the",
         "  one specific thing in it your lesson can genuinely help with: your focus with them (companion.focus). Set it",
         "  when there is none, or when what they bring now clearly matters more; otherwise keep working on the one you have.",
@@ -305,8 +306,9 @@ export function companionLoopRules(params: {offersSteps: boolean; debates?: bool
                 "  missing something you need, ask first. When they are asking you what to do, or what comes next, and you know",
                 "  enough to tell them, that reply sets the step, first mention or not. Say it the way you would, in plain words, as",
                 "  part of the conversation. The app shows it to them under your reply with its own buttons, so never mention a",
-                "  card, a button or tapping, and never call it a Trial, a challenge, a task, homework or Apply It Your Way, or make",
-                "  it sound like a form. One at a time: while companion.open_trial is open, do not set another unless they have",
+                "  card, a button or tapping. You may call it their Trial (the app shows it as Your Trial), never a challenge, a",
+                "  task, homework or Apply It Your Way, and never make it sound like a form.",
+                "  One at a time: while companion.open_trial is open, do not set another unless they have",
                 "  clearly moved on from it, it no longer fits, they ask you for a different one, or companion.chosen_way is there.",
                 "- At most one new step on a problem a day: while companion.open_trial.set_today is true, keep to that step (talk",
                 "  it through, make it easier to start) unless they tell you how it went, ask you for a different one, or",

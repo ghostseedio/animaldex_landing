@@ -189,10 +189,10 @@ test("the web's turn read asks its Ark question only when told to, and keeps a t
     const input = {animalName: "Komodo Dragon", message: "What is my dragon doing on the Ark?"};
     const off = buildAskKindVerdictPrompt(input);
     assert.equal(off.includes("ark: are they asking about the Ark"), false);
-    assert.ok(off.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false}'));
+    assert.ok(off.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false}'));
     const on = buildAskKindVerdictPrompt({...input, askArk: true});
     assert.ok(on.includes("ark: are they asking about the Ark"));
-    assert.ok(on.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "ark": true or false}'));
+    assert.ok(on.includes('Chat: {"kind": "chat", "safety": true or false, "app": true or false, "ark": true or false, "needs": "one sentence", "depth": "light" or "full", "open_to_action": true or false, "sensitive": true or false}'));
     assert.equal(parseAskTurnRead({kind: "chat", safety: false, app: false, ark: true}).ark, true);
     assert.equal("ark" in parseAskTurnRead({kind: "chat", safety: false, app: false, ark: false}), false);
 });

@@ -51,6 +51,8 @@ export function askReplyLengthFor(params: {
     history?: Array<{role: string; content: string}>;
     // What this turn is (./turn-kind), when known.
     turnKind?: TurnKind | null;
+    // The read's depth (3.4): full is a few sentences at least, whatever it is about.
+    depth?: "light" | "full" | null;
 }): AskReplyLength {
     const message = params.message.trim();
     // Short messages only: the repeated pattern must never meet a long input.
@@ -73,7 +75,7 @@ export function askReplyLengthFor(params: {
     if (mine.length === 2 && mine[0] === mine[1] && mine[0] === TIERS[at] && at > 1) at -= 1;
 
     // An idea, decision or problem: a few sentences at least.
-    if (isDeepTurn(params.turnKind) && at < 2) at = 2;
+    if ((isDeepTurn(params.turnKind) || params.depth === "full") && at < 2) at = 2;
 
     return TIERS[at];
 }

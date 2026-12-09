@@ -647,12 +647,15 @@ function withWords(rules: string[], shortWords: number | null | undefined, scale
 export function buildAskGreetingUserPrompt(params: AskSpeciesPromptParams & {
     /** Another of their animals sent them here (companion.referral): it opens with the problem. */
     referral?: boolean;
+    /** 3.4 C34-TALK: today's Ark story (`next-data.ts`) and this turn's next options (`next.ts`), as data. */
+    turnGuide?: string[] | null;
 }): string {
     const {packet} = params;
     if (packet.scope !== "species" || !packet.species) throw new Error("greeting_needs_species");
     return [
         ...(params.recordInSystem ? [] : [`animal_name: ${packet.species.name}`]),
         ...speciesContextLines({...params, pageLine: pageContextLine(packet)}),
+        ...(params.turnGuide ?? []),
         "",
         ...(params.referral ? REFERRAL_OPENING_RULES : withWords(ANIMAL_GREETING_RULES, packet.shortWords, 0.7))
     ].filter(Boolean).join("\n");

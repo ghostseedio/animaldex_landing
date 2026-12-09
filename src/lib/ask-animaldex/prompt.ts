@@ -50,6 +50,7 @@ import {
 import {askNatureLines, type AskAnimalNature} from "@/lib/ask-animaldex/nature";
 import {ANIMAL_STORY_OUTPUT_LINE, ANIMAL_STORY_RULES} from "@/lib/ask-animaldex/stories";
 import {askGroupLoopRules} from "@/lib/ask-animaldex/group-rules";
+import {NEXT_OUTPUT_LINE, NEXT_RULES} from "@/lib/ask-animaldex/next";
 
 export const ASK_FOLLOW_UP_SENTINEL = "§§FOLLOW_UPS§§";
 
@@ -818,6 +819,10 @@ export type AskPromptOptions = {
     /// "rich"), `columns` its clamped `text_columns`. Never on a call, a group
     /// or debate turn, or a Trial thread (`richFormat` below).
     rich?: {columns: number} | null;
+    /// The build draws the one "what's next" chip (3.4 C34-TALK, `next.ts`): the
+    /// rule and the hidden NEXT line; this turn's options come in the turn guide.
+    /// One-to-one only: never on a call, in a group or on the site-wide assistant.
+    next?: boolean;
 };
 
 function localeRules(languageName: string | null | undefined): string[] {
@@ -1097,6 +1102,12 @@ export function buildAskStreamingSystemPrompt(options: AskPromptOptions): string
     return buildAskStreamingSystemBlocks(options).join("\n\n");
 }
 
+/** The hidden NEXT line (`next.ts`), after everything else. */
+const NEXT_OUTPUT_LINES = [
+    "Last, only when you offer a next thing, one more hidden line (never shown):",
+    NEXT_OUTPUT_LINE
+];
+
 /**
  * The streaming prompt as the request sends it: for an animal, the shared
  * rules and then the animal's own block (each cached on its own); the
@@ -1118,8 +1129,10 @@ export function buildAskStreamingSystemBlocks(options: AskPromptOptions): string
             ...(options.companionLoop && speciesMode(options) !== "training" ? COMPANION_OUTPUT_LINES : []),
             ...(publicStepsOn(options) ? PUBLIC_STEP_OUTPUT_LINES : []),
             ...(options.call && options.callDebates ? CALL_DEBATE_OUTPUT_LINES : []),
+            ...(options.next && !options.call ? NEXT_OUTPUT_LINES : []),
             ...followUpRules(options),
             `Write ${ASK_FOLLOW_UP_SENTINEL} exactly once, and never inside the answer.`,
+            ...(options.next && !options.call ? ["", ...NEXT_RULES] : []),
             "",
             ...animalLastCheck(options),
             ...speciesRecordSection(options)
