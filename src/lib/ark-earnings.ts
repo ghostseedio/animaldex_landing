@@ -6,6 +6,7 @@
  */
 import {fillPluralWords} from "@/lib/plural-words";
 import type {ArkEarnWords} from "@/lib/ark-phase2-words";
+import {zooEarnsLine, type CardXpWeights} from "@/lib/card-level";
 
 export type ArkEarnReason = {kind: "alive" | "ate" | "raised_young" | "escaped"; points: number};
 
@@ -71,16 +72,19 @@ export function arkEarnDay(now = Date.now()): string {
 /**
  * The tag sheet's one line (SPEC-P2 P2). Wild: "Earned 3 Power points today · it ate" (the why only from today's reasons
  * beyond just living); nothing earned yet today: "It earns Power points each day it lives in the wild." Zoo (any kept
- * area): the zoo sentence. Anything else (not living, unknown place): no line.
+ * area): "Zoo animals earn 2 XP a day. Wild ones earn up to 25." from `card_xp_weights_v1` (null without it). Anything
+ * else (not living, unknown place): no line.
  */
 export function arkEarnLine(
     earnings: ArkCaptureEarnings | null | undefined,
     place: "wild" | "zoo" | null | undefined,
     words: ArkEarnWords,
     locale = "en",
-    now = Date.now()
+    now = Date.now(),
+    weights: CardXpWeights | null = null
 ): string | null {
-    if (place === "zoo") return words.zoo;
+    // Kept animals earn the zoo's daily XP (C34-LEVELS): the sentence needs the server's weights; without them, no line.
+    if (place === "zoo") return zooEarnsLine(words.zoo, weights, locale);
     if (place !== "wild") return null;
     if (!earnings || earnings.todayPoints <= 0) return words.earnsDaily;
     const line = fillPluralWords(words.earnedToday, {n: earnings.todayPoints}, locale);

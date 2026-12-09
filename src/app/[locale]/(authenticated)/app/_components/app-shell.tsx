@@ -12,6 +12,7 @@ import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {useUnreadAnimalMessages} from "@/components/companions/use-animal-conversations";
 import {APP_SHELL_WORDS_EN, type AppShellWords} from "@/lib/app-shell-words";
 import UpdatedTermsGate from "@/app/[locale]/(authenticated)/app/_components/updated-terms-gate";
+import AppToastHost from "@/components/app-toast-host";
 
 type AppShellProps = {
     children: React.ReactNode;
@@ -204,6 +205,8 @@ export default function AppShell({
             </main>
             {/* The current Terms of Use must be agreed to use the app (20261130100000); above everything. */}
             {resolvedAuthenticated ? <UpdatedTermsGate/> : null}
+            {/* The app's one toast (C34-LEVELS: "+5 XP · Read its lesson", "It leaves the Ark on Dec 16."). */}
+            {resolvedAuthenticated ? <AppToastHost /> : null}
             {/* The phone's tab bar (3.4 round 3, R15): the apps' floating bar, Capture the big one in the middle. */}
             {showsTabBar ? (
                 <AppTabBar

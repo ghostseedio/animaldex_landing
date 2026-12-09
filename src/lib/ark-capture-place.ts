@@ -30,6 +30,9 @@ export type ArkCapturePlace = {
     pro: boolean;
     /** The Ark's clock (S7 reads `voyage_ark_day`: 365 / 14). */
     arkDaysPerRealDay: number;
+    /** `ark_capture_place_v2` (C34-LEVELS): set while this card's living WILD animal came out of the zoo by a release. Null from v1. */
+    releasedAt: string | null;
+    releasedFrom: "zoo" | null;
 };
 
 const REASONS: readonly ArkNotAboardReason[] = ["upkeep_lapsed", "photo_rule", "pair_full", "no_model", "released_never", "unknown"];
@@ -81,7 +84,9 @@ export function decodeArkCapturePlace(raw: unknown): ArkCapturePlace | null {
         releaseAvailable: typeof available === "boolean" ? available : null,
         releaseReasons: Array.isArray(reasons) ? reasons.filter((value): value is string => typeof value === "string") : [],
         pro: row.pro === true,
-        arkDaysPerRealDay: Number.isFinite(clock) && clock > 1 ? clock : ARK_DAYS_PER_REAL_DAY
+        arkDaysPerRealDay: Number.isFinite(clock) && clock > 1 ? clock : ARK_DAYS_PER_REAL_DAY,
+        releasedAt: iso(field("released_at", "releasedAt")),
+        releasedFrom: field("released_from", "releasedFrom") === "zoo" ? "zoo" : null
     };
 }
 
@@ -126,15 +131,20 @@ export type ArkSheetLines = {
     /** Not aboard: why, and what to do. */
     why: string | null;
     action: "restore" | "catch" | "catch_other" | null;
+    /** C34-LEVELS: "Released to the wild on Dec 9", under the Wild line of a released animal. */
+    releasedOn: string | null;
 };
 
 /** The sheet's words for a life and (maybe) its place (R4). */
 export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | null, words: ArkLifeWords, locale: string, now = Date.now()): ArkSheetLines {
     const living = life.status === "alive" || life.status === "recovering";
     const age = living && life.arkDayAge !== null ? fillPluralWords(words.ageOld, {age: arkAgeText(life.arkDayAge, locale, "long")}) : null;
-    const out: ArkSheetLines = {place: null, upkeep: [], age, why: null, action: null};
+    const out: ArkSheetLines = {place: null, upkeep: [], age, why: null, action: null, releasedOn: null};
     if (living && place?.place) {
-        if (place.place === "wild") out.place = {title: words.placeWild, body: words.placeWildBody};
+        if (place.place === "wild") {
+            out.place = {title: words.placeWild, body: words.placeWildBody};
+            if (arkIsReleased(place) && place.releasedAt) out.releasedOn = fillPluralWords(words.releasedOn, {date: arkPlaceDate(place.releasedAt, locale)});
+        }
         else if (place.area === "house" || place.area === "farm") out.place = {title: words.placeHome, body: words.placeHomeBody};
         else out.place = {title: words.placeZoo, body: words.placeZooBody};
         if (place.place === "zoo" && place.upkeepCredits !== null) {
@@ -180,10 +190,15 @@ export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | nul
 
 export type ArkPlaceWords = Pick<ArkLifeWords,
     "placeLineZoo" | "placeLineHome" | "placeLineFarm" | "placeLineWild" | "freeForDays" | "creditsPerMonth" | "creditsEveryDays"
-    | "upkeepFreeWithPro" | "freeThenPrice" | "keptUntilThen" | "priceNext" | "tileUpkeepIn" | "tileLeavesIn" | "tileAlive" | "tileZoo" | "tileWild">;
+    | "upkeepFreeWithPro" | "freeThenPrice" | "keptUntilThen" | "priceNext" | "tileUpkeepIn" | "tileLeavesIn" | "tileAlive" | "tileZoo" | "tileWild" | "zooToWild">;
 
 /** A fresh capture (its free week, no date) or a card / a chat (with its next date). */
 export type ArkPlaceMoment = "reveal" | "dated";
+
+/** A living wild animal that came out of the zoo by a release (S7 v2): its tag says "Zoo → Wild". */
+export function arkIsReleased(place: Pick<ArkCapturePlace, "place" | "releasedFrom"> | null | undefined): boolean {
+    return place?.place === "wild" && place.releasedFrom === "zoo";
+}
 
 /** Pro, or an owner whose upkeep S7 says is nothing: it costs them nothing. */
 export function arkUpkeepIsFree(place: Pick<ArkCapturePlace, "upkeepCredits" | "pro">): boolean {
@@ -224,6 +239,29 @@ export function arkPlaceLine(place: ArkCapturePlace | null | undefined, words: A
     return `${prefix} · ${fillPluralWords(words.freeThenPrice, {free, price})}`;
 }
 
+export type ArkZooHome = "pro" | "choose" | "kept" | "none";
+
+/**
+ * The tag sheet's zoo section for a living animal in the ZOO (never at home or on a farm), CLIENT-SPEC 6:
+ * `pro` (upkeep free: one line and the release below), `kept` (renewal is on: the "Renews every month" switch), `choose`
+ * (renewal off and its date still ahead: "Choose its home", three options, none picked: nothing is ever charged by
+ * default), else `none` (upkeep switched off, or past its date).
+ */
+export function arkZooHome(place: ArkCapturePlace | null | undefined, now = Date.now()): ArkZooHome {
+    if (!place || place.place !== "zoo" || place.area !== "zoo") return "none";
+    if (arkUpkeepIsFree(place) && (place.upkeepCredits !== null || place.pro)) return "pro";
+    if (place.upkeepCredits === null) return "none";
+    if (place.upkeepRenews === true) return "kept";
+    return place.upkeepDueAt && Date.parse(place.upkeepDueAt) > now ? "choose" : "none";
+}
+
+/** The release row's detail: free, the reason it cannot go now, or (the switch off) its price. */
+export function arkReleaseDetail(place: Pick<ArkCapturePlace, "releaseCredits" | "releaseAvailable">, words: Pick<ArkLifeWords, "releaseFreeDetail" | "releaseNotNow" | "releaseConfirm">, locale: string): string {
+    if (place.releaseAvailable !== true) return words.releaseNotNow;
+    if (!place.releaseCredits) return words.releaseFreeDetail;
+    return fillPluralWords(words.releaseConfirm, {credits: place.releaseCredits}, locale);
+}
+
 /** The reveal's "Release to the wild": a zoo animal (not one at home or on a farm) the server says can go now, with its price read. */
 export function arkCanOfferRelease(place: ArkCapturePlace | null | undefined): boolean {
     return Boolean(place && place.place === "zoo" && place.area === "zoo" && place.releaseAvailable === true && place.releaseCredits !== null && place.animalId);
@@ -241,6 +279,8 @@ export type ArkPlaceTile = {text: string; warns: boolean};
  */
 export function arkPlaceTile(place: ArkCapturePlace | null | undefined, status: ArkCaptureLife["status"] | null | undefined, words: ArkPlaceWords, locale: string, now = Date.now()): ArkPlaceTile | null {
     if (status !== "alive" || !place?.place) return null;
+    // A released animal says where it came from (C34-LEVELS): "Alive · Zoo → Wild".
+    if (arkIsReleased(place)) return {text: `${words.tileAlive} · ${words.zooToWild}`, warns: false};
     if (place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepCredits !== null && place.upkeepDueAt) {
         const ms = Date.parse(place.upkeepDueAt) - now;
         if (ms <= ARK_TILE_WARN_DAYS * 86_400_000) {
@@ -275,7 +315,7 @@ export function arkZooUpkeepRow(summary: ArkZooUpkeepSummary | null | undefined,
 /** The server's "function is not there" (before S7 is applied): no sheet extras, no retry storm. */
 export function isMissingArkPlaceFunction(error: {code?: string | null; message?: string | null} | null | undefined): boolean {
     if (!error) return false;
-    return error.code === "PGRST202" || error.code === "42883" || /ark_capture_place_v1/.test(error.message ?? "") && /does not exist|could not find/i.test(error.message ?? "");
+    return error.code === "PGRST202" || error.code === "42883" || /ark_capture_place_v[12]/.test(error.message ?? "") && /does not exist|could not find/i.test(error.message ?? "");
 }
 
 /** R3: "My animals" opens alive first, then recovering, then gone, then not aboard; unread lives keep their place last. */

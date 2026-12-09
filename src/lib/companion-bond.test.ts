@@ -179,7 +179,8 @@ test("the 3.2 words are the SPEC's, word for word, and none of the retired ones 
     assert.equal(YOUR_STEP_COPY.record.proof, "Proof");
     assert.equal(fillWords(YOUR_STEP_COPY.warmup.resultMessage, {right: 1, n: 3}), "I got 1 of 3 on your warmup.");
     assert.equal(fillWords(YOUR_STEP_COPY.trial.sectionTitle, {name: "Leo"}), "Leo's Trials");
-    const english = JSON.stringify(COMPANION_WORDS_EN);
+    // C34-LEVELS (CLIENT-SPEC 2, 12-09) names one Level sheet row "Pass its Training" (the Warmup, as iOS words it), so that group is left out here.
+    const english = JSON.stringify({...COMPANION_WORDS_EN, ark: {...COMPANION_WORDS_EN.ark, levels: undefined}});
     for (const retired of ["Lesson check", "lesson check", "Training", "Apply It Your Way", "Your Trial", "Prove it", "Try again tomorrow", "Animal Trials"]) {
         assert.equal(english.includes(retired), false, retired);
     }
