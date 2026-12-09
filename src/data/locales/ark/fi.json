@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Kaikki lajit",
                 "collectionEmpty": "Ei vielä eläimiä. Nappaa ensimmäinen, niin se herää eloon Arkissa.",
                 "collectionCatch": "Nappaa eläin",
-                "reviveProMonthly": "Kuukausittainen Pro sisältää {credits, plural, one {# krediitin} other {# krediittiä}} joka kuukausi."
+                "reviveProMonthly": "Kuukausittainen Pro sisältää {credits, plural, one {# krediitin} other {# krediittiä}} joka kuukausi.",
+                "placeLineZoo": "Elää Arkin eläintarhassa",
+                "placeLineHome": "Elää kotona Arkissa",
+                "placeLineFarm": "Elää maatilalla Arkissa",
+                "placeLineWild": "Elää luonnossa · etsii ruokansa itse",
+                "freeForDays": "{days, plural, one {ilmainen # päivän ajan} other {ilmainen # päivän ajan}}",
+                "creditsPerMonth": "{credits, plural, one {# krediitti kuukaudessa} other {# krediittiä kuukaudessa}}",
+                "creditsEveryDays": "{credits} krediittiä {days} päivän välein",
+                "upkeepFreeWithPro": "ylläpito ilmaista Prolla",
+                "freeThenPrice": "{free}, sitten {price}",
+                "keptUntilThen": "pysyy {date} asti, sitten {price}",
+                "priceNext": "{price} · seuraava {date}",
+                "releaseWild": "Päästä luontoon",
+                "tileUpkeepIn": "{n, plural, one {Ylläpito # päivän päästä} other {Ylläpito # päivän päästä}}",
+                "tileLeavesIn": "{n, plural, one {Lähtee # päivän päästä} other {Lähtee # päivän päästä}}",
+                "tileAlive": "Elossa",
+                "tileZoo": "Eläintarha",
+                "tileWild": "Villi"
             },
             "appNav": {
                 "tabs": "Päänavigointi",
@@ -1961,7 +1978,9 @@
                 "life": "Jokainen askel eläimen kanssa liikuttaa näitä palkkeja sen voiman tyypin mukaan: toimiva askel nostaa niitä, toimimaton maksaa vähän ja lisää kokemusta. Raha alkaa kokoelman arvosta.",
                 "week": "Askeleet ja voimat näytetyllä viikolla (UTC) edelliseen viikkoon verrattuna. Ark pisteet: viimeisten 7 päivän aikana ansaitut pisteet.",
                 "traits": "Eläinten keskimääräinen dominanssi, nopeus, koko, älykkyys ja harvinaisuus, kukin eläin kerran, sen parhaan kuvan lukemilla.",
-                "insights": "Julkinen kortti, joka johtaa kutakin listaa: paras kokonaisuutena taisteluvoiman mukaan, sitten korkein kussakin ominaisuudessa. Villi: vain villit eläimet."
+                "insights": "Julkinen kortti, joka johtaa kutakin listaa: paras kokonaisuutena taisteluvoiman mukaan, sitten korkein kussakin ominaisuudessa. Villi: vain villit eläimet.",
+                "zooUpkeep": "{n, plural, one {Eläintarhan ylläpito: # eläin} other {Eläintarhan ylläpito: # eläintä}}",
+                "zooUpkeepNext": "seuraava {date}"
             },
             "earn": {
                 "earnedToday": "Ansaittu tänään: {n, plural, one {# voimapiste} other {# voimapistettä}}",

@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "すべての種",
                 "collectionEmpty": "まだ動物がいません。最初の1匹をつかまえると、Arkで命を吹き込まれます。",
                 "collectionCatch": "動物をつかまえる",
-                "reviveProMonthly": "Pro 月額プランには毎月 {credits, plural, other {#クレジット}} が含まれます。"
+                "reviveProMonthly": "Pro 月額プランには毎月 {credits, plural, other {#クレジット}} が含まれます。",
+                "placeLineZoo": "Arkの動物園で暮らす",
+                "placeLineHome": "Arkの家で暮らす",
+                "placeLineFarm": "Arkの牧場で暮らす",
+                "placeLineWild": "野生で暮らす · 自分でえさを探す",
+                "freeForDays": "{days, plural, other {#日間無料}}",
+                "creditsPerMonth": "{credits, plural, other {月#クレジット}}",
+                "creditsEveryDays": "{days}日ごとに{credits}クレジット",
+                "upkeepFreeWithPro": "Proなら維持費は無料",
+                "freeThenPrice": "{free}、その後{price}",
+                "keptUntilThen": "{date}まで滞在、その後{price}",
+                "priceNext": "{price} · 次回{date}",
+                "releaseWild": "野生に放す",
+                "tileUpkeepIn": "{n, plural, other {維持費まであと#日}}",
+                "tileLeavesIn": "{n, plural, other {あと#日で去ります}}",
+                "tileAlive": "生存中",
+                "tileZoo": "動物園",
+                "tileWild": "野生"
             },
             "appNav": {
                 "tabs": "メインナビゲーション",
@@ -1961,7 +1978,9 @@
                 "life": "動物とのステップごとに、そのパワーの種類に応じてこれらのバーが動きます。うまくいけば上がり、うまくいかなければ少し下がって経験が増えます。お金はコレクションの価値からスタートします。",
                 "week": "表示中の週（UTC）のステップとパワーを、前の週と比べています。Ark スコア：過去7日間に獲得したポイント。",
                 "traits": "動物たちの支配力・スピード・サイズ・知能・レア度の平均。各動物は1回だけ、いちばん良い写真の数値で数えます。",
-                "insights": "各リストのトップに立つ公開カード：バトル力で総合1位、続いて各特性の最高値。野生：野生動物のみ。"
+                "insights": "各リストのトップに立つ公開カード：バトル力で総合1位、続いて各特性の最高値。野生：野生動物のみ。",
+                "zooUpkeep": "{n, plural, other {動物園の維持費：#匹}}",
+                "zooUpkeepNext": "次回{date}"
             },
             "earn": {
                 "earnedToday": "今日の獲得：{n, plural, other {能力ポイント#}}",

@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Alla arter",
                 "collectionEmpty": "Inga djur än. Fånga ditt första, så vaknar det till liv i Ark.",
                 "collectionCatch": "Fånga ett djur",
-                "reviveProMonthly": "Pro per månad ger {credits, plural, one {# kredit} other {# krediter}} varje månad."
+                "reviveProMonthly": "Pro per månad ger {credits, plural, one {# kredit} other {# krediter}} varje månad.",
+                "placeLineZoo": "Lever på zoo i Ark",
+                "placeLineHome": "Lever hemma i Ark",
+                "placeLineFarm": "Lever på en gård i Ark",
+                "placeLineWild": "Lever i det vilda · hittar sin egen mat",
+                "freeForDays": "{days, plural, one {gratis i # dag} other {gratis i # dagar}}",
+                "creditsPerMonth": "{credits, plural, one {# kredit i månaden} other {# krediter i månaden}}",
+                "creditsEveryDays": "{credits} krediter per {days} dagar",
+                "upkeepFreeWithPro": "underhåll gratis med Pro",
+                "freeThenPrice": "{free}, sedan {price}",
+                "keptUntilThen": "stannar till {date}, sedan {price}",
+                "priceNext": "{price} · nästa {date}",
+                "releaseWild": "Släpp ut i det vilda",
+                "tileUpkeepIn": "{n, plural, one {Underhåll om # dag} other {Underhåll om # dagar}}",
+                "tileLeavesIn": "{n, plural, one {Lämnar om # dag} other {Lämnar om # dagar}}",
+                "tileAlive": "Vid liv",
+                "tileZoo": "Zoo",
+                "tileWild": "Vild"
             },
             "appNav": {
                 "tabs": "Huvudnavigering",
@@ -1961,7 +1978,9 @@
                 "life": "Varje steg med ett djur flyttar de här staplarna efter sorten på dess Kraft: ett som fungerar höjer dem, ett som inte gör det kostar lite och ger Erfarenhet. Pengar utgår från samlingens värde.",
                 "week": "Steg och Krafter under den visade veckan (UTC), jämfört med veckan innan. Ark poäng: poäng intjänade de senaste 7 dagarna.",
                 "traits": "Genomsnittlig Dominans, Fart, Storlek, Intelligens och Sällsynthet för djuren, varje djur en gång, med siffrorna från dess bästa foto.",
-                "insights": "Det offentliga kortet som leder varje lista: bäst totalt efter stridskraft, sedan högst i varje egenskap. Vild: bara vilda djur."
+                "insights": "Det offentliga kortet som leder varje lista: bäst totalt efter stridskraft, sedan högst i varje egenskap. Vild: bara vilda djur.",
+                "zooUpkeep": "{n, plural, one {Zoounderhåll: # djur} other {Zoounderhåll: # djur}}",
+                "zooUpkeepNext": "nästa {date}"
             },
             "earn": {
                 "earnedToday": "Intjänat idag: {n, plural, one {# kraftpoäng} other {# kraftpoäng}}",

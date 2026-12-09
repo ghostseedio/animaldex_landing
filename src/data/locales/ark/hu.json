@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Minden faj",
                 "collectionEmpty": "Még nincs állatod. Kapd el az elsőt, és életre kel az Arkban.",
                 "collectionCatch": "Kapj el egy állatot",
-                "reviveProMonthly": "A havi Pro minden hónapban {credits, plural, one {# kreditet} other {# kreditet}} tartalmaz."
+                "reviveProMonthly": "A havi Pro minden hónapban {credits, plural, one {# kreditet} other {# kreditet}} tartalmaz.",
+                "placeLineZoo": "Az Ark állatkertjében él",
+                "placeLineHome": "Otthon él az Arkon",
+                "placeLineFarm": "Egy farmon él az Arkon",
+                "placeLineWild": "A vadonban él · maga keresi az élelmét",
+                "freeForDays": "{days, plural, one {# napig ingyenes} other {# napig ingyenes}}",
+                "creditsPerMonth": "{credits, plural, one {havi # kredit} other {havi # kredit}}",
+                "creditsEveryDays": "{days} naponta {credits} kredit",
+                "upkeepFreeWithPro": "a fenntartás ingyenes a Pro mellett",
+                "freeThenPrice": "{free}, utána {price}",
+                "keptUntilThen": "marad eddig: {date}, utána {price}",
+                "priceNext": "{price} · következő: {date}",
+                "releaseWild": "Szabadon engedés a vadonba",
+                "tileUpkeepIn": "{n, plural, one {Fenntartás # nap múlva} other {Fenntartás # nap múlva}}",
+                "tileLeavesIn": "{n, plural, one {# nap múlva távozik} other {# nap múlva távozik}}",
+                "tileAlive": "Él",
+                "tileZoo": "Állatkert",
+                "tileWild": "Vadon"
             },
             "appNav": {
                 "tabs": "Fő navigáció",
@@ -1961,7 +1978,9 @@
                 "life": "Minden állattal tett lépés az Ereje fajtája szerint mozgatja ezeket a sávokat: ami bevált, emeli őket, ami nem, kicsit levon és Tapasztalatot ad. A Pénz a gyűjtemény értékéből indul.",
                 "week": "Lépések és Erők a mutatott héten (UTC), az előző héthez képest. Ark pontszám: az elmúlt 7 napban szerzett pontok.",
                 "traits": "Az állatok átlagos Dominanciája, Gyorsasága, Mérete, Intelligenciája és Ritkasága, minden állat egyszer, a legjobb fotója számaival.",
-                "insights": "A nyilvános kártya, amely az egyes listákat vezeti: összességében a legjobb harci érték alapján, majd az egyes tulajdonságok csúcsa. Vadon: csak vadon élő állatok."
+                "insights": "A nyilvános kártya, amely az egyes listákat vezeti: összességében a legjobb harci érték alapján, majd az egyes tulajdonságok csúcsa. Vadon: csak vadon élő állatok.",
+                "zooUpkeep": "{n, plural, one {Állatkerti fenntartás: # állat} other {Állatkerti fenntartás: # állat}}",
+                "zooUpkeepNext": "következő: {date}"
             },
             "earn": {
                 "earnedToday": "Ma szerzett: {n, plural, one {# Erőpont} other {# Erőpont}}",

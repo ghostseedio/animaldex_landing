@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Tüm türler",
                 "collectionEmpty": "Henüz hayvan yok. İlkini yakala, Ark'ta hayat bulsun.",
                 "collectionCatch": "Bir hayvan yakala",
-                "reviveProMonthly": "Aylık Pro her ay {credits, plural, one {# Kredi} other {# Kredi}} içerir."
+                "reviveProMonthly": "Aylık Pro her ay {credits, plural, one {# Kredi} other {# Kredi}} içerir.",
+                "placeLineZoo": "Ark'ın hayvanat bahçesinde yaşıyor",
+                "placeLineHome": "Ark'ta evde yaşıyor",
+                "placeLineFarm": "Ark'ta bir çiftlikte yaşıyor",
+                "placeLineWild": "Doğada yaşıyor · yiyeceğini kendi buluyor",
+                "freeForDays": "{days, plural, one {# gün ücretsiz} other {# gün ücretsiz}}",
+                "creditsPerMonth": "{credits, plural, one {ayda # Kredi} other {ayda # Kredi}}",
+                "creditsEveryDays": "her {days} günde {credits} Kredi",
+                "upkeepFreeWithPro": "Pro ile bakım ücretsiz",
+                "freeThenPrice": "{free}, sonra {price}",
+                "keptUntilThen": "{date} tarihine kadar kalıyor, sonra {price}",
+                "priceNext": "{price} · sonraki: {date}",
+                "releaseWild": "Doğaya sal",
+                "tileUpkeepIn": "{n, plural, one {Bakım ücreti # gün sonra} other {Bakım ücreti # gün sonra}}",
+                "tileLeavesIn": "{n, plural, one {# gün sonra ayrılıyor} other {# gün sonra ayrılıyor}}",
+                "tileAlive": "Yaşıyor",
+                "tileZoo": "Hayvanat Bahçesi",
+                "tileWild": "Vahşi"
             },
             "appNav": {
                 "tabs": "Ana gezinme",
@@ -1961,7 +1978,9 @@
                 "life": "Bir hayvanla atılan her adım, bu çubukları Gücünün türüne göre oynatır: işe yarayan yükseltir, yaramayan biraz düşürür ve Deneyim ekler. Para, koleksiyonun değerinden başlar.",
                 "week": "Gösterilen haftadaki (UTC) adımlar ve Güçler, önceki haftayla karşılaştırmalı. Ark Puanı: son 7 günde kazanılan puanlar.",
                 "traits": "Hayvanların ortalama Baskınlık, Hız, Boyut, Zekâ ve Nadirlik değerleri; her hayvan bir kez, en iyi fotoğrafının değerleriyle.",
-                "insights": "Her listenin başındaki herkese açık kart: savaş gücüne göre genel olarak en iyisi, sonra her özellikte en yükseği. Vahşi: yalnızca vahşi hayvanlar."
+                "insights": "Her listenin başındaki herkese açık kart: savaş gücüne göre genel olarak en iyisi, sonra her özellikte en yükseği. Vahşi: yalnızca vahşi hayvanlar.",
+                "zooUpkeep": "{n, plural, one {Hayvanat bahçesi bakımı: # hayvan} other {Hayvanat bahçesi bakımı: # hayvan}}",
+                "zooUpkeepNext": "sonraki: {date}"
             },
             "earn": {
                 "earnedToday": "Bugün kazanılan: {n, plural, one {# Güç puanı} other {# Güç puanı}}",

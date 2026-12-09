@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "모든 종",
                 "collectionEmpty": "아직 동물이 없어요. 첫 동물을 잡으면 Ark에서 살아 움직여요.",
                 "collectionCatch": "동물 잡기",
-                "reviveProMonthly": "Pro 월간 구독에는 매달 {credits, plural, other {#크레딧}}이 포함돼요."
+                "reviveProMonthly": "Pro 월간 구독에는 매달 {credits, plural, other {#크레딧}}이 포함돼요.",
+                "placeLineZoo": "Ark 동물원에서 살아요",
+                "placeLineHome": "Ark의 집에서 살아요",
+                "placeLineFarm": "Ark의 농장에서 살아요",
+                "placeLineWild": "야생에서 살아요 · 먹이를 스스로 찾아요",
+                "freeForDays": "{days, plural, other {#일 무료}}",
+                "creditsPerMonth": "{credits, plural, other {월 # 크레딧}}",
+                "creditsEveryDays": "{days}일마다 {credits} 크레딧",
+                "upkeepFreeWithPro": "Pro에서는 유지비 무료",
+                "freeThenPrice": "{free}, 이후 {price}",
+                "keptUntilThen": "{date}까지 머물러요, 이후 {price}",
+                "priceNext": "{price} · 다음 {date}",
+                "releaseWild": "야생으로 풀어 주기",
+                "tileUpkeepIn": "{n, plural, other {#일 후 유지비}}",
+                "tileLeavesIn": "{n, plural, other {#일 후 떠나요}}",
+                "tileAlive": "살아 있음",
+                "tileZoo": "동물원",
+                "tileWild": "야생"
             },
             "appNav": {
                 "tabs": "주요 탐색",
@@ -1961,7 +1978,9 @@
                 "life": "동물과 함께한 할 일은 그 파워의 종류에 따라 이 바를 움직여요. 효과가 있으면 올라가고, 효과가 없으면 조금 깎이고 경험이 늘어요. 돈은 컬렉션의 가치에서 시작해요.",
                 "week": "표시된 주(UTC)의 할 일과 파워를 그 전 주와 비교해요. Ark 점수: 최근 7일 동안 얻은 점수예요.",
                 "traits": "동물들의 지배력, 속도, 크기, 지능, 희귀도 평균이에요. 동물마다 한 번씩, 가장 좋은 사진의 수치로 계산해요.",
-                "insights": "각 목록에서 1위인 공개 카드예요: 전투력 기준 종합 1위, 그다음 각 특성의 최고. 야생: 야생 동물만."
+                "insights": "각 목록에서 1위인 공개 카드예요: 전투력 기준 종합 1위, 그다음 각 특성의 최고. 야생: 야생 동물만.",
+                "zooUpkeep": "{n, plural, other {동물원 유지비: #마리}}",
+                "zooUpkeepNext": "다음 {date}"
             },
             "earn": {
                 "earnedToday": "오늘 {n, plural, other {능력 포인트 #점}} 획득",

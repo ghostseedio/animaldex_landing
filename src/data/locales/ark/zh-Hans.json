@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "所有物种",
                 "collectionEmpty": "还没有动物。抓到你的第一只，它就会在 Ark 中活过来。",
                 "collectionCatch": "抓一只动物",
-                "reviveProMonthly": "Pro 月度会员每月包含 {credits, plural, other {# 积分}}。"
+                "reviveProMonthly": "Pro 月度会员每月包含 {credits, plural, other {# 积分}}。",
+                "placeLineZoo": "生活在 Ark 的动物园里",
+                "placeLineHome": "在 Ark 的家里生活",
+                "placeLineFarm": "在 Ark 的农场里生活",
+                "placeLineWild": "生活在野外 · 自己寻找食物",
+                "freeForDays": "{days, plural, other {免费 # 天}}",
+                "creditsPerMonth": "{credits, plural, other {每月 # 积分}}",
+                "creditsEveryDays": "每 {days} 天 {credits} 积分",
+                "upkeepFreeWithPro": "Pro 免收照料费",
+                "freeThenPrice": "{free}，之后{price}",
+                "keptUntilThen": "可留到 {date}，之后{price}",
+                "priceNext": "{price} · 下次 {date}",
+                "releaseWild": "放归野外",
+                "tileUpkeepIn": "{n, plural, other {# 天后付照料费}}",
+                "tileLeavesIn": "{n, plural, other {# 天后离开}}",
+                "tileAlive": "活着",
+                "tileZoo": "动物园",
+                "tileWild": "野生"
             },
             "appNav": {
                 "tabs": "主导航",
@@ -1961,7 +1978,9 @@
                 "life": "和动物一起的每一步，都会按它的能力类型推动这些条：奏效的会提升，没奏效的会扣一点，并增加经验。金钱以收藏的价值为起点。",
                 "week": "所示一周（UTC）内的步骤和能力，与前一周对比。Ark 评分：最近 7 天获得的分数。",
                 "traits": "所有动物的统治力、速度、体型、智力和稀有度的平均值，每只动物只算一次，取其最佳照片的数值。",
-                "insights": "每个榜单排第一的公开卡片：先按战斗力看总体最佳，再看每项特性的最高者。野生：仅限野生动物。"
+                "insights": "每个榜单排第一的公开卡片：先按战斗力看总体最佳，再看每项特性的最高者。野生：仅限野生动物。",
+                "zooUpkeep": "{n, plural, other {动物园照料费：# 只动物}}",
+                "zooUpkeepNext": "下次 {date}"
             },
             "earn": {
                 "earnedToday": "今天获得 {n, plural, other {# 能力点}}",

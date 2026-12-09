@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Toate speciile",
                 "collectionEmpty": "Încă nu ai animale. Prinde-l pe primul, iar el prinde viață în Ark.",
                 "collectionCatch": "Prinde un animal",
-                "reviveProMonthly": "Abonamentul Pro lunar include {credits, plural, few {# credite} one {# credit} other {# de credite}} în fiecare lună."
+                "reviveProMonthly": "Abonamentul Pro lunar include {credits, plural, few {# credite} one {# credit} other {# de credite}} în fiecare lună.",
+                "placeLineZoo": "Trăiește la zoo în Ark",
+                "placeLineHome": "Trăiește acasă în Ark",
+                "placeLineFarm": "Trăiește la o fermă în Ark",
+                "placeLineWild": "Trăiește în sălbăticie · își găsește singur hrana",
+                "freeForDays": "{days, plural, one {gratuit # zi} few {gratuit # zile} other {gratuit # de zile}}",
+                "creditsPerMonth": "{credits, plural, one {# Credit pe lună} few {# Credite pe lună} other {# de Credite pe lună}}",
+                "creditsEveryDays": "{credits} Credite la fiecare {days} zile",
+                "upkeepFreeWithPro": "întreținere gratuită cu Pro",
+                "freeThenPrice": "{free}, apoi {price}",
+                "keptUntilThen": "rămâne până pe {date}, apoi {price}",
+                "priceNext": "{price} · următoarea pe {date}",
+                "releaseWild": "Eliberează în sălbăticie",
+                "tileUpkeepIn": "{n, plural, one {Întreținere peste # zi} few {Întreținere peste # zile} other {Întreținere peste # de zile}}",
+                "tileLeavesIn": "{n, plural, one {Pleacă peste # zi} few {Pleacă peste # zile} other {Pleacă peste # de zile}}",
+                "tileAlive": "În viață",
+                "tileZoo": "Zoo",
+                "tileWild": "Sălbatic"
             },
             "appNav": {
                 "tabs": "Navigare principală",
@@ -1961,7 +1978,9 @@
                 "life": "Fiecare pas cu un animal mișcă aceste bare după felul Puterii lui: unul care merge le ridică, unul care nu merge costă puțin și adaugă Experiență. Banii pornesc de la valoarea colecției.",
                 "week": "Pașii și Puterile din săptămâna afișată (UTC), față de săptămâna dinainte. Scor Ark: punctele obținute în ultimele 7 zile.",
                 "traits": "Media de Dominanță, Viteză, Mărime, Inteligență și Raritate a animalelor, fiecare animal o singură dată, cu cifrele celei mai bune poze a lui.",
-                "insights": "Cardul public din fruntea fiecărei liste: cel mai bun în total după puterea de luptă, apoi cel mai mare la fiecare trăsătură. Sălbatic: doar animale sălbatice."
+                "insights": "Cardul public din fruntea fiecărei liste: cel mai bun în total după puterea de luptă, apoi cel mai mare la fiecare trăsătură. Sălbatic: doar animale sălbatice.",
+                "zooUpkeep": "{n, plural, one {Întreținere la zoo: # animal} few {Întreținere la zoo: # animale} other {Întreținere la zoo: # de animale}}",
+                "zooUpkeepNext": "următoarea pe {date}"
             },
             "earn": {
                 "earnedToday": "Câștigate azi: {n, plural, few {# puncte de Putere} one {# punct de Putere} other {# de puncte de Putere}}",

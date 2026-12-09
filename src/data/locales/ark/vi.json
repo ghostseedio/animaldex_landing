@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Tất cả loài",
                 "collectionEmpty": "Chưa có con vật nào. Hãy bắt con đầu tiên, và nó sẽ sống dậy trên Ark.",
                 "collectionCatch": "Bắt một con vật",
-                "reviveProMonthly": "Gói Pro hằng tháng có {credits, plural, other {# Credits}} mỗi tháng."
+                "reviveProMonthly": "Gói Pro hằng tháng có {credits, plural, other {# Credits}} mỗi tháng.",
+                "placeLineZoo": "Sống trong sở thú của Ark",
+                "placeLineHome": "Sống ở nhà trên Ark",
+                "placeLineFarm": "Sống ở một trang trại trên Ark",
+                "placeLineWild": "Sống ngoài hoang dã · tự kiếm thức ăn",
+                "freeForDays": "{days, plural, other {miễn phí # ngày}}",
+                "creditsPerMonth": "{credits, plural, other {# Credit mỗi tháng}}",
+                "creditsEveryDays": "{credits} Credit mỗi {days} ngày",
+                "upkeepFreeWithPro": "phí chăm sóc miễn phí với Pro",
+                "freeThenPrice": "{free}, sau đó {price}",
+                "keptUntilThen": "ở lại đến {date}, sau đó {price}",
+                "priceNext": "{price} · lần tới {date}",
+                "releaseWild": "Thả về tự nhiên",
+                "tileUpkeepIn": "{n, plural, other {Phí chăm sóc sau # ngày}}",
+                "tileLeavesIn": "{n, plural, other {Rời đi sau # ngày}}",
+                "tileAlive": "Còn sống",
+                "tileZoo": "Sở thú",
+                "tileWild": "Hoang dã"
             },
             "appNav": {
                 "tabs": "Điều hướng chính",
@@ -1961,7 +1978,9 @@
                 "life": "Mỗi bước với một con vật làm các thanh này thay đổi theo loại Năng lực của nó: bước có hiệu quả nâng chúng lên, bước không hiệu quả trừ một chút và cộng Kinh nghiệm. Tiền bạc bắt đầu từ giá trị của bộ sưu tập.",
                 "week": "Các bước và Năng lực trong tuần đang hiển thị (UTC), so với tuần trước. Điểm Ark: điểm kiếm được trong 7 ngày qua.",
                 "traits": "Trung bình Thống trị, Tốc độ, Kích thước, Trí thông minh và Độ hiếm của các con vật, mỗi con tính một lần, theo chỉ số ảnh đẹp nhất của nó.",
-                "insights": "Thẻ công khai dẫn đầu mỗi danh sách: tốt nhất tổng thể theo sức chiến đấu, rồi cao nhất ở từng đặc điểm. Hoang dã: chỉ động vật hoang dã."
+                "insights": "Thẻ công khai dẫn đầu mỗi danh sách: tốt nhất tổng thể theo sức chiến đấu, rồi cao nhất ở từng đặc điểm. Hoang dã: chỉ động vật hoang dã.",
+                "zooUpkeep": "{n, plural, other {Phí chăm sóc sở thú: # con vật}}",
+                "zooUpkeepNext": "lần tới {date}"
             },
             "earn": {
                 "earnedToday": "Hôm nay nhận được {n, plural, other {# điểm Năng lực}}",

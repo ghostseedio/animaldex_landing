@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Todas as espécies",
                 "collectionEmpty": "Nenhum animal ainda. Capture o primeiro, e ele ganha vida na Ark.",
                 "collectionCatch": "Capturar um animal",
-                "reviveProMonthly": "O Pro mensal inclui {credits, plural, many {# de créditos} one {# crédito} other {# créditos}} todo mês."
+                "reviveProMonthly": "O Pro mensal inclui {credits, plural, many {# de créditos} one {# crédito} other {# créditos}} todo mês.",
+                "placeLineZoo": "Vive no zoológico da Ark",
+                "placeLineHome": "Vive em casa na Ark",
+                "placeLineFarm": "Vive em uma fazenda na Ark",
+                "placeLineWild": "Vive na natureza · encontra a própria comida",
+                "freeForDays": "{days, plural, one {grátis por # dia} many {grátis por # dias} other {grátis por # dias}}",
+                "creditsPerMonth": "{credits, plural, one {# Crédito por mês} many {# Créditos por mês} other {# Créditos por mês}}",
+                "creditsEveryDays": "{credits} Créditos a cada {days} dias",
+                "upkeepFreeWithPro": "manutenção grátis com o Pro",
+                "freeThenPrice": "{free}, depois {price}",
+                "keptUntilThen": "fica até {date}, depois {price}",
+                "priceNext": "{price} · próxima em {date}",
+                "releaseWild": "Soltar na natureza",
+                "tileUpkeepIn": "{n, plural, one {Manutenção em # dia} many {Manutenção em # dias} other {Manutenção em # dias}}",
+                "tileLeavesIn": "{n, plural, one {Sai em # dia} many {Sai em # dias} other {Sai em # dias}}",
+                "tileAlive": "Vivo",
+                "tileZoo": "Zoológico",
+                "tileWild": "Selvagem"
             },
             "appNav": {
                 "tabs": "Navegação principal",
@@ -1961,7 +1978,9 @@
                 "life": "Cada passo com um animal move estas barras conforme o tipo do seu Poder: um que dá certo as aumenta, um que não dá custa um pouco e soma Experiência. O Dinheiro começa pelo valor da coleção.",
                 "week": "Passos e Poderes na semana mostrada (UTC), comparados com a semana anterior. Pontuação Ark: pontos ganhos nos últimos 7 dias.",
                 "traits": "A média de Dominância, Velocidade, Tamanho, Inteligência e Raridade entre os animais, cada animal uma vez, com os números da sua melhor foto.",
-                "insights": "A carta pública que lidera cada lista: a melhor no geral pelo poder de batalha, depois a mais alta em cada atributo. Selvagem: só animais selvagens."
+                "insights": "A carta pública que lidera cada lista: a melhor no geral pelo poder de batalha, depois a mais alta em cada atributo. Selvagem: só animais selvagens.",
+                "zooUpkeep": "{n, plural, one {Manutenção do zoológico: # animal} many {Manutenção do zoológico: # animais} other {Manutenção do zoológico: # animais}}",
+                "zooUpkeepNext": "próxima em {date}"
             },
             "earn": {
                 "earnedToday": "Conquistados hoje: {n, plural, many {# de pontos de Poder} one {# ponto de Poder} other {# pontos de Poder}}",

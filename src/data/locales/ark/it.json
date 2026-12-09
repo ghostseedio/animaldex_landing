@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Tutte le specie",
                 "collectionEmpty": "Ancora nessun animale. Cattura il primo, e prenderà vita nell'Ark.",
                 "collectionCatch": "Cattura un animale",
-                "reviveProMonthly": "Pro mensile include {credits, plural, many {# di crediti} one {# credito} other {# crediti}} ogni mese."
+                "reviveProMonthly": "Pro mensile include {credits, plural, many {# di crediti} one {# credito} other {# crediti}} ogni mese.",
+                "placeLineZoo": "Vive nello zoo dell'Ark",
+                "placeLineHome": "Vive a casa nell'Ark",
+                "placeLineFarm": "Vive in una fattoria dell'Ark",
+                "placeLineWild": "Vive in natura · trova il cibo da solo",
+                "freeForDays": "{days, plural, one {gratis per # giorno} many {gratis per # giorni} other {gratis per # giorni}}",
+                "creditsPerMonth": "{credits, plural, one {# Credito al mese} many {# Crediti al mese} other {# Crediti al mese}}",
+                "creditsEveryDays": "{credits} Crediti ogni {days} giorni",
+                "upkeepFreeWithPro": "mantenimento gratis con Pro",
+                "freeThenPrice": "{free}, poi {price}",
+                "keptUntilThen": "resta fino al {date}, poi {price}",
+                "priceNext": "{price} · prossimo il {date}",
+                "releaseWild": "Libera in natura",
+                "tileUpkeepIn": "{n, plural, one {Mantenimento tra # giorno} many {Mantenimento tra # giorni} other {Mantenimento tra # giorni}}",
+                "tileLeavesIn": "{n, plural, one {Se ne va tra # giorno} many {Se ne va tra # giorni} other {Se ne va tra # giorni}}",
+                "tileAlive": "In vita",
+                "tileZoo": "Zoo",
+                "tileWild": "Selvatico"
             },
             "appNav": {
                 "tabs": "Navigazione principale",
@@ -1961,7 +1978,9 @@
                 "life": "Ogni passo con un animale muove queste barre secondo il tipo del suo Potere: uno che funziona le alza, uno che non funziona costa un po' e aggiunge Esperienza. Il Denaro parte dal valore della collezione.",
                 "week": "Passi e Poteri nella settimana mostrata (UTC), rispetto alla settimana prima. Punteggio Ark: punti ottenuti negli ultimi 7 giorni.",
                 "traits": "La media di Dominanza, Velocità, Taglia, Intelligenza e Rarità tra gli animali, ogni animale una volta, con i valori della sua foto migliore.",
-                "insights": "La carta pubblica in testa a ogni classifica: la migliore in assoluto per potenza in battaglia, poi la più alta in ogni tratto. Selvatico: solo animali selvatici."
+                "insights": "La carta pubblica in testa a ogni classifica: la migliore in assoluto per potenza in battaglia, poi la più alta in ogni tratto. Selvatico: solo animali selvatici.",
+                "zooUpkeep": "{n, plural, one {Mantenimento zoo: # animale} many {Mantenimento zoo: # animali} other {Mantenimento zoo: # animali}}",
+                "zooUpkeepNext": "prossimo il {date}"
             },
             "earn": {
                 "earnedToday": "Ottenuti oggi: {n, plural, many {# di punti di Potere} one {# punto di Potere} other {# punti di Potere}}",

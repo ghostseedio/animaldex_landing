@@ -103,7 +103,7 @@ export type WebStoreBenefit = {key: WebStoreBenefitKey; title: string; detail?: 
  */
 export const WEB_STORE_PRO_BENEFITS: readonly WebStoreBenefit[] = [
     {key: "captures", title: "Unlimited captures", detail: "Photo and video captures don’t use Credits."},
-    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "To keep your animals alive: bringing one back costs 5. Added each time Pro renews; unused Credits carry over."},
+    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added each time Pro renews, and unused Credits carry over."},
     {key: "upkeep", title: "No zoo upkeep", detail: "Your zoo, farm and pet animals stay on the Ark free."},
     {key: "messages", title: "100 messages a day with any animal"},
     {key: "voice", title: "Hear every animal’s voice", detail: "30 spoken replies a day, in the app."},

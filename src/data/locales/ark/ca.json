@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Totes les espècies",
                 "collectionEmpty": "Encara no tens animals. Captura el primer, i cobrarà vida a l'Ark.",
                 "collectionCatch": "Captura un animal",
-                "reviveProMonthly": "El Pro mensual inclou {credits, plural, many {# de crèdits} one {# crèdit} other {# crèdits}} cada mes."
+                "reviveProMonthly": "El Pro mensual inclou {credits, plural, many {# de crèdits} one {# crèdit} other {# crèdits}} cada mes.",
+                "placeLineZoo": "Viu al zoo de l'Ark",
+                "placeLineHome": "Viu a casa a l'Ark",
+                "placeLineFarm": "Viu en una granja de l'Ark",
+                "placeLineWild": "Viu en llibertat · troba el seu propi menjar",
+                "freeForDays": "{days, plural, one {gratis durant # dia} many {gratis durant # dies} other {gratis durant # dies}}",
+                "creditsPerMonth": "{credits, plural, one {# Crèdit al mes} many {# Crèdits al mes} other {# Crèdits al mes}}",
+                "creditsEveryDays": "{credits} Crèdits cada {days} dies",
+                "upkeepFreeWithPro": "manteniment gratuït amb Pro",
+                "freeThenPrice": "{free}, després {price}",
+                "keptUntilThen": "s'hi queda fins al {date}, després {price}",
+                "priceNext": "{price} · el pròxim, {date}",
+                "releaseWild": "Alliberar a la natura",
+                "tileUpkeepIn": "{n, plural, one {Manteniment d'aquí a # dia} many {Manteniment d'aquí a # dies} other {Manteniment d'aquí a # dies}}",
+                "tileLeavesIn": "{n, plural, one {Se'n va d'aquí a # dia} many {Se'n va d'aquí a # dies} other {Se'n va d'aquí a # dies}}",
+                "tileAlive": "Viu",
+                "tileZoo": "Zoo",
+                "tileWild": "Salvatge"
             },
             "appNav": {
                 "tabs": "Navegació principal",
@@ -1961,7 +1978,9 @@
                 "life": "Cada pas amb un animal mou aquestes barres segons el tipus del seu Poder: si funciona, pugen; si no, costa una mica i suma Experiència. Els Diners comencen pel valor de la col·lecció.",
                 "week": "Passos i Poders de la setmana mostrada (UTC), comparats amb la setmana anterior. Puntuació Ark: punts guanyats els últims 7 dies.",
                 "traits": "La mitjana de Dominància, Velocitat, Mida, Intel·ligència i Raresa dels animals, cada animal un cop, amb els números de la seva millor foto.",
-                "insights": "La carta pública que encapçala cada llista: la millor en general pel poder de combat i després la més alta en cada tret. Salvatge: només animals salvatges."
+                "insights": "La carta pública que encapçala cada llista: la millor en general pel poder de combat i després la més alta en cada tret. Salvatge: només animals salvatges.",
+                "zooUpkeep": "{n, plural, one {Manteniment del zoo: # animal} many {Manteniment del zoo: # animals} other {Manteniment del zoo: # animals}}",
+                "zooUpkeepNext": "el pròxim, {date}"
             },
             "earn": {
                 "earnedToday": "Guanyats avui: {n, plural, many {# de punts de Poder} one {# punt de Poder} other {# punts de Poder}}",

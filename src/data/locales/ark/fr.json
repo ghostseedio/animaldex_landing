@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Toutes les espèces",
                 "collectionEmpty": "Aucun animal pour l'instant. Attrape ton premier, et il prendra vie dans l'Ark.",
                 "collectionCatch": "Attraper un animal",
-                "reviveProMonthly": "Pro mensuel inclut {credits, plural, many {# de crédits} one {# crédit} other {# crédits}} chaque mois."
+                "reviveProMonthly": "Pro mensuel inclut {credits, plural, many {# de crédits} one {# crédit} other {# crédits}} chaque mois.",
+                "placeLineZoo": "Vit au zoo de l'Ark",
+                "placeLineHome": "Vit à la maison dans l'Ark",
+                "placeLineFarm": "Vit dans une ferme de l'Ark",
+                "placeLineWild": "Vit à l'état sauvage · trouve sa propre nourriture",
+                "freeForDays": "{days, plural, one {gratuit pendant # jour} many {gratuit pendant # jours} other {gratuit pendant # jours}}",
+                "creditsPerMonth": "{credits, plural, one {# crédit par mois} many {# crédits par mois} other {# crédits par mois}}",
+                "creditsEveryDays": "{credits} crédits tous les {days} jours",
+                "upkeepFreeWithPro": "entretien gratuit avec Pro",
+                "freeThenPrice": "{free}, puis {price}",
+                "keptUntilThen": "gardé jusqu'au {date}, puis {price}",
+                "priceNext": "{price} · prochain le {date}",
+                "releaseWild": "Relâcher dans la nature",
+                "tileUpkeepIn": "{n, plural, one {Entretien dans # jour} many {Entretien dans # jours} other {Entretien dans # jours}}",
+                "tileLeavesIn": "{n, plural, one {Part dans # jour} many {Part dans # jours} other {Part dans # jours}}",
+                "tileAlive": "En vie",
+                "tileZoo": "Zoo",
+                "tileWild": "Sauvage"
             },
             "appNav": {
                 "tabs": "Navigation principale",
@@ -1961,7 +1978,9 @@
                 "life": "Chaque étape avec un animal fait bouger ces barres selon le type de son Pouvoir : une étape qui marche les fait monter, une qui ne marche pas coûte un peu et ajoute de l'Expérience. L'Argent part de la valeur de la collection.",
                 "week": "Étapes et Pouvoirs de la semaine affichée (UTC), comparés à la semaine précédente. Score Ark : points gagnés sur les 7 derniers jours.",
                 "traits": "La moyenne de Dominance, Vitesse, Taille, Intelligence et Rareté des animaux, chaque animal une fois, avec les chiffres de sa meilleure photo.",
-                "insights": "La carte publique en tête de chaque liste : la meilleure au global selon la puissance de combat, puis la plus haute pour chaque trait. Sauvage : animaux sauvages uniquement."
+                "insights": "La carte publique en tête de chaque liste : la meilleure au global selon la puissance de combat, puis la plus haute pour chaque trait. Sauvage : animaux sauvages uniquement.",
+                "zooUpkeep": "{n, plural, one {Entretien au zoo : # animal} many {Entretien au zoo : # animaux} other {Entretien au zoo : # animaux}}",
+                "zooUpkeepNext": "prochain le {date}"
             },
             "earn": {
                 "earnedToday": "Gagné aujourd'hui : {n, plural, many {# de points de Pouvoir} one {# point de Pouvoir} other {# points de Pouvoir}}",

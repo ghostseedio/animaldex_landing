@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Alle soorten",
                 "collectionEmpty": "Nog geen dieren. Vang je eerste, en het komt tot leven in de Ark.",
                 "collectionCatch": "Vang een dier",
-                "reviveProMonthly": "Met Pro per maand krijg je elke maand {credits, plural, one {# credit} other {# credits}}."
+                "reviveProMonthly": "Met Pro per maand krijg je elke maand {credits, plural, one {# credit} other {# credits}}.",
+                "placeLineZoo": "Leeft in de dierentuin van de Ark",
+                "placeLineHome": "Leeft thuis in de Ark",
+                "placeLineFarm": "Leeft op een boerderij in de Ark",
+                "placeLineWild": "Leeft in het wild · zoekt zelf voedsel",
+                "freeForDays": "{days, plural, one {# dag gratis} other {# dagen gratis}}",
+                "creditsPerMonth": "{credits, plural, one {# Credit per maand} other {# Credits per maand}}",
+                "creditsEveryDays": "{credits} Credits per {days} dagen",
+                "upkeepFreeWithPro": "onderhoud gratis met Pro",
+                "freeThenPrice": "{free}, daarna {price}",
+                "keptUntilThen": "blijft tot {date}, daarna {price}",
+                "priceNext": "{price} · volgende op {date}",
+                "releaseWild": "Vrijlaten in het wild",
+                "tileUpkeepIn": "{n, plural, one {Onderhoud over # dag} other {Onderhoud over # dagen}}",
+                "tileLeavesIn": "{n, plural, one {Vertrekt over # dag} other {Vertrekt over # dagen}}",
+                "tileAlive": "Leeft",
+                "tileZoo": "Zoo",
+                "tileWild": "Wild"
             },
             "appNav": {
                 "tabs": "Hoofdnavigatie",
@@ -1961,7 +1978,9 @@
                 "life": "Elke stap met een dier beweegt deze balken volgens het soort Kracht: een stap die werkt laat ze stijgen, een die niet werkt kost een beetje en levert Ervaring op. Geld begint bij de waarde van de collectie.",
                 "week": "Stappen en Krachten in de getoonde week (UTC), vergeleken met de week ervoor. Ark-score: punten verdiend in de afgelopen 7 dagen.",
                 "traits": "De gemiddelde Dominantie, Snelheid, Grootte, Intelligentie en Zeldzaamheid van de dieren, elk dier één keer, met de cijfers van zijn beste foto.",
-                "insights": "De openbare kaart die elke lijst aanvoert: de beste in totaal op gevechtskracht, daarna de hoogste per eigenschap. Wild: alleen wilde dieren."
+                "insights": "De openbare kaart die elke lijst aanvoert: de beste in totaal op gevechtskracht, daarna de hoogste per eigenschap. Wild: alleen wilde dieren.",
+                "zooUpkeep": "{n, plural, one {Onderhoud dierentuin: # dier} other {Onderhoud dierentuin: # dieren}}",
+                "zooUpkeepNext": "volgende op {date}"
             },
             "earn": {
                 "earnedToday": "Vandaag {n, plural, one {# krachtpunt} other {# krachtpunten}} verdiend",

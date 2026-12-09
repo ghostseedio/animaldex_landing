@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "כל המינים",
                 "collectionEmpty": "עדיין אין חיות. תפסו את הראשונה, והיא תתעורר לחיים ב-Ark.",
                 "collectionCatch": "לתפוס חיה",
-                "reviveProMonthly": "Pro חודשי כולל {credits, plural, one {קרדיט אחד} two {שני קרדיטים} other {# קרדיטים}} בכל חודש."
+                "reviveProMonthly": "Pro חודשי כולל {credits, plural, one {קרדיט אחד} two {שני קרדיטים} other {# קרדיטים}} בכל חודש.",
+                "placeLineZoo": "חי בגן החיות של Ark",
+                "placeLineHome": "חי בבית ב-Ark",
+                "placeLineFarm": "חי בחווה ב-Ark",
+                "placeLineWild": "חי בטבע · מוצא לבד את המזון שלו",
+                "freeForDays": "{days, plural, one {חינם למשך יום אחד} two {חינם למשך יומיים} other {חינם למשך # ימים}}",
+                "creditsPerMonth": "{credits, plural, one {קרדיט # בחודש} two {# קרדיטים בחודש} other {# קרדיטים בחודש}}",
+                "creditsEveryDays": "{credits} קרדיטים כל {days} ימים",
+                "upkeepFreeWithPro": "התחזוקה חינם עם Pro",
+                "freeThenPrice": "{free}, ואחר כך {price}",
+                "keptUntilThen": "נשאר עד {date}, ואחר כך {price}",
+                "priceNext": "{price} · הבא ב-{date}",
+                "releaseWild": "שחרור לטבע",
+                "tileUpkeepIn": "{n, plural, one {תחזוקה בעוד יום אחד} two {תחזוקה בעוד יומיים} other {תחזוקה בעוד # ימים}}",
+                "tileLeavesIn": "{n, plural, one {עוזב בעוד יום אחד} two {עוזב בעוד יומיים} other {עוזב בעוד # ימים}}",
+                "tileAlive": "חי",
+                "tileZoo": "גן חיות",
+                "tileWild": "פראי"
             },
             "appNav": {
                 "tabs": "ניווט ראשי",
@@ -1961,7 +1978,9 @@
                 "life": "כל צעד עם חיה מזיז את הפסים האלה לפי סוג הכוח שלה: צעד שמצליח מעלה אותם, צעד שלא מצליח עולה מעט ומוסיף ניסיון. הכסף מתחיל משווי האוסף.",
                 "week": "צעדים וכוחות בשבוע המוצג (UTC), מול השבוע שלפניו. ציון Ark: נקודות שהושגו ב-7 הימים האחרונים.",
                 "traits": "הממוצע של שליטה, מהירות, גודל, תבונה ונדירות בין החיות, כל חיה פעם אחת, לפי הנתונים של התמונה הטובה ביותר שלה.",
-                "insights": "הכרטיס הציבורי שמוביל כל רשימה: הטוב ביותר בסך הכול לפי כוח קרב, ואז הגבוה ביותר בכל תכונה. פראי: רק חיות בר."
+                "insights": "הכרטיס הציבורי שמוביל כל רשימה: הטוב ביותר בסך הכול לפי כוח קרב, ואז הגבוה ביותר בכל תכונה. פראי: רק חיות בר.",
+                "zooUpkeep": "{n, plural, one {תחזוקה בגן החיות: חיה אחת} two {תחזוקה בגן החיות: # חיות} other {תחזוקה בגן החיות: # חיות}}",
+                "zooUpkeepNext": "הבא ב-{date}"
             },
             "earn": {
                 "earnedToday": "נצברו היום: {n, plural, one {נקודת יכולת אחת} two {שתי נקודות יכולת} other {# נקודות יכולת}}",

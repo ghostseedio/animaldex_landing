@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Spishi zote",
                 "collectionEmpty": "Bado huna wanyama. Kamata wa kwanza, naye atapata uhai ndani ya Ark.",
                 "collectionCatch": "Kamata mnyama",
-                "reviveProMonthly": "Pro ya kila mwezi inakupa {credits, plural, one {Credit #} other {Credits #}} kila mwezi."
+                "reviveProMonthly": "Pro ya kila mwezi inakupa {credits, plural, one {Credit #} other {Credits #}} kila mwezi.",
+                "placeLineZoo": "Anaishi kwenye zuu ya Ark",
+                "placeLineHome": "Anaishi nyumbani ndani ya Ark",
+                "placeLineFarm": "Anaishi shambani ndani ya Ark",
+                "placeLineWild": "Anaishi porini · hujitafutia chakula",
+                "freeForDays": "{days, plural, one {bure kwa siku #} other {bure kwa siku #}}",
+                "creditsPerMonth": "{credits, plural, one {Krediti # kwa mwezi} other {Krediti # kwa mwezi}}",
+                "creditsEveryDays": "Krediti {credits} kila siku {days}",
+                "upkeepFreeWithPro": "matunzo ni bure ukiwa na Pro",
+                "freeThenPrice": "{free}, kisha {price}",
+                "keptUntilThen": "atabaki hadi {date}, kisha {price}",
+                "priceNext": "{price} · yanayofuata {date}",
+                "releaseWild": "Mwachilie porini",
+                "tileUpkeepIn": "{n, plural, one {Matunzo baada ya siku #} other {Matunzo baada ya siku #}}",
+                "tileLeavesIn": "{n, plural, one {Ataondoka baada ya siku #} other {Ataondoka baada ya siku #}}",
+                "tileAlive": "Hai",
+                "tileZoo": "Zuu",
+                "tileWild": "Mwitu"
             },
             "appNav": {
                 "tabs": "Urambazaji mkuu",
@@ -1961,7 +1978,9 @@
                 "life": "Kila hatua na mnyama husogeza pau hizi kulingana na aina ya Nguvu yake: inayofanikiwa huzipandisha, isiyofanikiwa hupunguza kidogo na kuongeza Uzoefu. Fedha huanzia kwenye thamani ya mkusanyiko.",
                 "week": "Hatua na Nguvu katika wiki inayoonyeshwa (UTC), ikilinganishwa na wiki iliyotangulia. Alama za Ark: alama zilizopatikana katika siku 7 zilizopita.",
                 "traits": "Wastani wa Utawala, Kasi, Ukubwa, Akili na Uadimu wa wanyama, kila mnyama mara moja, kwa namba za picha yake bora.",
-                "insights": "Kadi ya umma inayoongoza kila orodha: bora kwa jumla kwa nguvu ya mapambano, kisha iliyo juu zaidi katika kila sifa. Mwitu: wanyama wa mwitu pekee."
+                "insights": "Kadi ya umma inayoongoza kila orodha: bora kwa jumla kwa nguvu ya mapambano, kisha iliyo juu zaidi katika kila sifa. Mwitu: wanyama wa mwitu pekee.",
+                "zooUpkeep": "{n, plural, one {Matunzo ya zuu: mnyama #} other {Matunzo ya zuu: wanyama #}}",
+                "zooUpkeepNext": "yanayofuata {date}"
             },
             "earn": {
                 "earnedToday": "Zilizopatikana leo: {n, plural, one {alama # ya Nguvu} other {alama # za Nguvu}}",

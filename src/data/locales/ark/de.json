@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Alle Arten",
                 "collectionEmpty": "Noch keine Tiere. Fang dein erstes, und es erwacht in der Ark zum Leben.",
                 "collectionCatch": "Ein Tier fangen",
-                "reviveProMonthly": "Pro monatlich enthält jeden Monat {credits, plural, one {# Credit} other {# Credits}}."
+                "reviveProMonthly": "Pro monatlich enthält jeden Monat {credits, plural, one {# Credit} other {# Credits}}.",
+                "placeLineZoo": "Lebt im Zoo der Ark",
+                "placeLineHome": "Lebt zu Hause in der Ark",
+                "placeLineFarm": "Lebt auf einem Bauernhof in der Ark",
+                "placeLineWild": "Lebt in der Wildnis · findet sein Futter selbst",
+                "freeForDays": "{days, plural, one {# Tag kostenlos} other {# Tage kostenlos}}",
+                "creditsPerMonth": "{credits, plural, one {# Credit im Monat} other {# Credits im Monat}}",
+                "creditsEveryDays": "{credits} Credits alle {days} Tage",
+                "upkeepFreeWithPro": "Unterhalt mit Pro kostenlos",
+                "freeThenPrice": "{free}, danach {price}",
+                "keptUntilThen": "bleibt bis {date}, danach {price}",
+                "priceNext": "{price} · nächster am {date}",
+                "releaseWild": "In die Wildnis entlassen",
+                "tileUpkeepIn": "{n, plural, one {Unterhalt in # Tag} other {Unterhalt in # Tagen}}",
+                "tileLeavesIn": "{n, plural, one {Geht in # Tag} other {Geht in # Tagen}}",
+                "tileAlive": "Lebt",
+                "tileZoo": "Zoo",
+                "tileWild": "Wild"
             },
             "appNav": {
                 "tabs": "Hauptnavigation",
@@ -1961,7 +1978,9 @@
                 "life": "Jeder Schritt mit einem Tier bewegt diese Balken je nach Art seiner Kraft: Einer, der klappt, hebt sie, einer, der nicht klappt, kostet etwas und bringt Erfahrung. Geld startet beim Wert der Sammlung.",
                 "week": "Schritte und Kräfte in der gezeigten Woche (UTC), verglichen mit der Woche davor. Ark-Punktzahl: Punkte aus den letzten 7 Tagen.",
                 "traits": "Durchschnittliche Dominanz, Tempo, Größe, Intelligenz und Seltenheit der Tiere, jedes Tier einmal, mit den Werten seines besten Fotos.",
-                "insights": "Die öffentliche Karte, die jede Liste anführt: insgesamt die beste nach Kampfkraft, dann die höchste in jeder Eigenschaft. Wild: nur wilde Tiere."
+                "insights": "Die öffentliche Karte, die jede Liste anführt: insgesamt die beste nach Kampfkraft, dann die höchste in jeder Eigenschaft. Wild: nur wilde Tiere.",
+                "zooUpkeep": "{n, plural, one {Zoo-Unterhalt: # Tier} other {Zoo-Unterhalt: # Tiere}}",
+                "zooUpkeepNext": "nächster am {date}"
             },
             "earn": {
                 "earnedToday": "Heute {n, plural, one {# Kraftpunkt} other {# Kraftpunkte}} verdient",

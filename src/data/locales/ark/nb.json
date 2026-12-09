@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Alle arter",
                 "collectionEmpty": "Ingen dyr ennå. Fang ditt første, så våkner det til live i Ark.",
                 "collectionCatch": "Fang et dyr",
-                "reviveProMonthly": "Pro månedlig gir deg {credits, plural, one {# kreditt} other {# kreditter}} hver måned."
+                "reviveProMonthly": "Pro månedlig gir deg {credits, plural, one {# kreditt} other {# kreditter}} hver måned.",
+                "placeLineZoo": "Lever i dyrehagen i Ark",
+                "placeLineHome": "Lever hjemme i Ark",
+                "placeLineFarm": "Lever på en gård i Ark",
+                "placeLineWild": "Lever i naturen · finner sin egen mat",
+                "freeForDays": "{days, plural, one {gratis i # dag} other {gratis i # dager}}",
+                "creditsPerMonth": "{credits, plural, one {# kreditt i måneden} other {# kreditter i måneden}}",
+                "creditsEveryDays": "{credits} kreditter per {days} dager",
+                "upkeepFreeWithPro": "stell gratis med Pro",
+                "freeThenPrice": "{free}, deretter {price}",
+                "keptUntilThen": "blir til {date}, deretter {price}",
+                "priceNext": "{price} · neste {date}",
+                "releaseWild": "Slipp fri i naturen",
+                "tileUpkeepIn": "{n, plural, one {Stell om # dag} other {Stell om # dager}}",
+                "tileLeavesIn": "{n, plural, one {Drar om # dag} other {Drar om # dager}}",
+                "tileAlive": "I live",
+                "tileZoo": "Zoo",
+                "tileWild": "Vill"
             },
             "appNav": {
                 "tabs": "Hovednavigasjon",
@@ -1961,7 +1978,9 @@
                 "life": "Hvert steg med et dyr flytter disse stolpene etter hva slags Kraft det har: et som virker, løfter dem, et som ikke virker, koster litt og gir Erfaring. Penger starter fra verdien av samlingen.",
                 "week": "Steg og Krefter i uken som vises (UTC), mot uken før. Ark poengsum: poeng opptjent de siste 7 dagene.",
                 "traits": "Gjennomsnittlig Dominans, Fart, Størrelse, Intelligens og Sjeldenhet for dyrene, hvert dyr én gang, med tallene fra det beste bildet.",
-                "insights": "Det offentlige kortet som topper hver liste: best totalt etter kampstyrke, så det høyeste for hver egenskap. Vill: bare ville dyr."
+                "insights": "Det offentlige kortet som topper hver liste: best totalt etter kampstyrke, så det høyeste for hver egenskap. Vill: bare ville dyr.",
+                "zooUpkeep": "{n, plural, one {Stell i dyrehagen: # dyr} other {Stell i dyrehagen: # dyr}}",
+                "zooUpkeepNext": "neste {date}"
             },
             "earn": {
                 "earnedToday": "Opptjent i dag: {n, plural, one {# kraftpoeng} other {# kraftpoeng}}",

@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Wszystkie gatunki",
                 "collectionEmpty": "Nie masz jeszcze zwierząt. Złap pierwsze, a ożyje w Ark.",
                 "collectionCatch": "Złap zwierzę",
-                "reviveProMonthly": "Pro miesięczny daje {credits, plural, few {# kredyty} many {# kredytów} one {# kredyt} other {# kredytu}} co miesiąc."
+                "reviveProMonthly": "Pro miesięczny daje {credits, plural, few {# kredyty} many {# kredytów} one {# kredyt} other {# kredytu}} co miesiąc.",
+                "placeLineZoo": "Żyje w zoo w Ark",
+                "placeLineHome": "Żyje w domu w Ark",
+                "placeLineFarm": "Żyje na farmie w Ark",
+                "placeLineWild": "Żyje na wolności · sam zdobywa pożywienie",
+                "freeForDays": "{days, plural, one {za darmo przez # dzień} few {za darmo przez # dni} many {za darmo przez # dni} other {za darmo przez # dnia}}",
+                "creditsPerMonth": "{credits, plural, one {# Kredyt miesięcznie} few {# Kredyty miesięcznie} many {# Kredytów miesięcznie} other {# Kredytu miesięcznie}}",
+                "creditsEveryDays": "{credits} Kredytów co {days} dni",
+                "upkeepFreeWithPro": "utrzymanie za darmo z Pro",
+                "freeThenPrice": "{free}, potem {price}",
+                "keptUntilThen": "zostaje do {date}, potem {price}",
+                "priceNext": "{price} · następna {date}",
+                "releaseWild": "Wypuść na wolność",
+                "tileUpkeepIn": "{n, plural, one {Opłata za # dzień} few {Opłata za # dni} many {Opłata za # dni} other {Opłata za # dnia}}",
+                "tileLeavesIn": "{n, plural, one {Odejdzie za # dzień} few {Odejdzie za # dni} many {Odejdzie za # dni} other {Odejdzie za # dnia}}",
+                "tileAlive": "Żyje",
+                "tileZoo": "Zoo",
+                "tileWild": "Dzikie"
             },
             "appNav": {
                 "tabs": "Główna nawigacja",
@@ -1961,7 +1978,9 @@
                 "life": "Każdy krok ze zwierzęciem przesuwa te paski zależnie od rodzaju jego Mocy: udany je podnosi, nieudany trochę kosztuje i dodaje Doświadczenia. Pieniądze startują od wartości kolekcji.",
                 "week": "Kroki i Moce w pokazanym tygodniu (UTC) w porównaniu z tygodniem wcześniej. Wynik Ark: punkty zdobyte w ostatnich 7 dniach.",
                 "traits": "Średnia Dominacja, Szybkość, Rozmiar, Inteligencja i Rzadkość zwierząt, każde zwierzę raz, według liczb z jego najlepszego zdjęcia.",
-                "insights": "Publiczna karta, która prowadzi na każdej liście: najlepsza ogólnie pod względem siły bojowej, potem najwyższa w każdej statystyce. Dzikie: tylko dzikie zwierzęta."
+                "insights": "Publiczna karta, która prowadzi na każdej liście: najlepsza ogólnie pod względem siły bojowej, potem najwyższa w każdej statystyce. Dzikie: tylko dzikie zwierzęta.",
+                "zooUpkeep": "{n, plural, one {Utrzymanie w zoo: # zwierzę} few {Utrzymanie w zoo: # zwierzęta} many {Utrzymanie w zoo: # zwierząt} other {Utrzymanie w zoo: # zwierzęcia}}",
+                "zooUpkeepNext": "następna {date}"
             },
             "earn": {
                 "earnedToday": "Zdobyto dziś: {n, plural, few {# punkty Mocy} many {# punktów Mocy} one {# punkt Mocy} other {# punktu Mocy}}",

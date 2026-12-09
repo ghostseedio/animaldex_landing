@@ -1920,7 +1920,24 @@
                 "collectionSpecies": "Všetky druhy",
                 "collectionEmpty": "Zatiaľ žiadne zvieratá. Chyťte svoje prvé a v Ark ožije.",
                 "collectionCatch": "Chytiť zviera",
-                "reviveProMonthly": "Mesačné Pro obsahuje každý mesiac {credits, plural, few {# kredity} many {# kreditu} one {# kredit} other {# kreditov}}."
+                "reviveProMonthly": "Mesačné Pro obsahuje každý mesiac {credits, plural, few {# kredity} many {# kreditu} one {# kredit} other {# kreditov}}.",
+                "placeLineZoo": "Žije v zoo v Arku",
+                "placeLineHome": "Žije doma v Arku",
+                "placeLineFarm": "Žije na farme v Arku",
+                "placeLineWild": "Žije v divočine · potravu si hľadá samo",
+                "freeForDays": "{days, plural, one {zadarmo # deň} few {zadarmo # dni} many {zadarmo # dňa} other {zadarmo # dní}}",
+                "creditsPerMonth": "{credits, plural, one {# kredit mesačne} few {# kredity mesačne} many {# kreditu mesačne} other {# kreditov mesačne}}",
+                "creditsEveryDays": "{credits} kreditov každých {days} dní",
+                "upkeepFreeWithPro": "starostlivosť zadarmo s Pro",
+                "freeThenPrice": "{free}, potom {price}",
+                "keptUntilThen": "zostáva do {date}, potom {price}",
+                "priceNext": "{price} · ďalší {date}",
+                "releaseWild": "Pustiť na slobodu",
+                "tileUpkeepIn": "{n, plural, one {Starostlivosť o # deň} few {Starostlivosť o # dni} many {Starostlivosť o # dňa} other {Starostlivosť o # dní}}",
+                "tileLeavesIn": "{n, plural, one {Odíde o # deň} few {Odíde o # dni} many {Odíde o # dňa} other {Odíde o # dní}}",
+                "tileAlive": "Žije",
+                "tileZoo": "Zoo",
+                "tileWild": "Divoké"
             },
             "appNav": {
                 "tabs": "Hlavná navigácia",
@@ -1961,7 +1978,9 @@
                 "life": "Každý krok so zvieraťom posunie tieto ukazovatele podľa druhu jeho Sily: ten, čo zaberie, ich zvýši, ten, čo nezaberie, trochu uberie a pridá Skúsenosti. Peniaze vychádzajú z hodnoty zbierky.",
                 "week": "Kroky a Sily v zobrazenom týždni (UTC) v porovnaní s predchádzajúcim. Skóre Ark: body získané za posledných 7 dní.",
                 "traits": "Priemerná Dominancia, Rýchlosť, Veľkosť, Inteligencia a Vzácnosť zvierat, každé zviera raz, podľa hodnôt jeho najlepšej fotky.",
-                "insights": "Verejná karta na čele každého zoznamu: najlepšia celkovo podľa bojovej sily, potom najvyššia v každej vlastnosti. Divoké: len divoké zvieratá."
+                "insights": "Verejná karta na čele každého zoznamu: najlepšia celkovo podľa bojovej sily, potom najvyššia v každej vlastnosti. Divoké: len divoké zvieratá.",
+                "zooUpkeep": "{n, plural, one {Starostlivosť v zoo: # zviera} few {Starostlivosť v zoo: # zvieratá} many {Starostlivosť v zoo: # zvieraťa} other {Starostlivosť v zoo: # zvierat}}",
+                "zooUpkeepNext": "ďalší {date}"
             },
             "earn": {
                 "earnedToday": "Dnes získané: {n, plural, few {# body Sily} many {# bodu Sily} one {# bod Sily} other {# bodov Sily}}",

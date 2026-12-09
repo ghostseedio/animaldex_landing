@@ -3296,7 +3296,24 @@
         "collectionSpecies": "All species",
         "collectionEmpty": "No animals yet. Catch your first one, and it comes to life in the Ark.",
         "collectionCatch": "Catch an animal",
-        "reviveProMonthly": "Pro monthly includes {credits, plural, one {# Credit} other {# Credits}} every month."
+        "reviveProMonthly": "Pro monthly includes {credits, plural, one {# Credit} other {# Credits}} every month.",
+        "placeLineZoo": "Lives in the Ark zoo",
+        "placeLineHome": "Lives at home in the Ark",
+        "placeLineFarm": "Lives on a farm in the Ark",
+        "placeLineWild": "Lives in the wild · finds its own food",
+        "freeForDays": "{days, plural, one {free for # day} other {free for # days}}",
+        "creditsPerMonth": "{credits, plural, one {# Credit a month} other {# Credits a month}}",
+        "creditsEveryDays": "{credits} Credits every {days} days",
+        "upkeepFreeWithPro": "upkeep free with Pro",
+        "freeThenPrice": "{free}, then {price}",
+        "keptUntilThen": "kept until {date}, then {price}",
+        "priceNext": "{price} · next {date}",
+        "releaseWild": "Release to the wild",
+        "tileUpkeepIn": "{n, plural, one {Upkeep in # day} other {Upkeep in # days}}",
+        "tileLeavesIn": "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
+        "tileAlive": "Alive",
+        "tileZoo": "Zoo",
+        "tileWild": "Wild"
       },
       "appNav": {
         "tabs": "Main navigation",
@@ -3337,7 +3354,9 @@
         "life": "Each step with an animal moves these bars by its Power's kind: one that works raises them, one that doesn't costs a little and adds Experience. Money starts from the collection's value.",
         "week": "Steps and Powers in the week shown (UTC), against the week before. Ark Score: points earned in the last 7 days.",
         "traits": "The average Dominance, Speed, Size, Intelligence and Rarity across the animals, each animal once, at its best photo's numbers.",
-        "insights": "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only."
+        "insights": "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only.",
+        "zooUpkeep": "{n, plural, one {Zoo upkeep: # animal} other {Zoo upkeep: # animals}}",
+        "zooUpkeepNext": "next due {date}"
       },
       "earn": {
         "earnedToday": "Earned {n, plural, one {# Power point} other {# Power points}} today",
@@ -3690,7 +3709,7 @@
     "benefitCaptures": "Unlimited captures",
     "benefitCapturesDetail": "Photo and video captures don’t use Credits.",
     "benefitCredits": "{credits} Credits every month",
-    "benefitCreditsDetail": "To keep your animals alive: bringing one back costs {cost}. Added each time Pro renews; unused Credits carry over.",
+    "benefitCreditsDetail": "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added each time Pro renews, and unused Credits carry over.",
     "benefitUpkeep": "No zoo upkeep",
     "benefitUpkeepDetail": "Your zoo, farm and pet animals stay on the Ark free.",
     "benefitMessages": "100 messages a day with any animal",
