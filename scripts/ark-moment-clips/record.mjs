@@ -206,6 +206,9 @@ try {
             let frames = 0;
             let seen = 0;
             const seenAt = [];
+            // (Samples of the picture's depth: how often at least half the subject's body was really drawn, not hidden.)
+            let looked = 0;
+            let clear = 0;
             let poster = null;
             const acts = new Map();
             for (;;) {
@@ -218,6 +221,10 @@ try {
                     seen += 1;
                     seenAt.push(frame.index);
                 }
+                if (frame.hidden !== null && frame.hidden !== undefined) {
+                    looked += 1;
+                    if (frame.hidden <= 0.5) clear += 1;
+                }
                 if (frame.act) acts.set(frame.act, (acts.get(frame.act) ?? 0) + 1);
                 if (frame.probe && flag("probe")) log(`    ${frame.index}: ${JSON.stringify(frame.probe)}`);
                 // The poster: a frame a third of the way in with the subject in it (the last such before then otherwise).
@@ -228,9 +235,10 @@ try {
             await encoded;
             await page.evaluate(() => window.__clips.end());
             const share = frames ? seen / frames : 0;
-            log(`  filmed ${frames} frames; subject in the picture ${(share * 100).toFixed(0)}%${acts.size ? `; acts ${[...acts].map(([a, n]) => `${a} ${n}`).join(", ")}` : ""}`);
-            if (shot.mode !== "zone" && share < 0.6) {
-                note(`the subject was in the picture only ${(share * 100).toFixed(0)}% of the clip`);
+            const visible = looked ? clear / looked : null;
+            log(`  filmed ${frames} frames; subject in the picture ${(share * 100).toFixed(0)}%, seen (not hidden) ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`}${acts.size ? `; acts ${[...acts].map(([a, n]) => `${a} ${n}`).join(", ")}` : ""}`);
+            if (shot.mode !== "zone" && (share < 0.6 || (visible !== null && visible < 0.7))) {
+                note(`the subject was not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
                 continue;
             }
             let bytes = statSync(file).size;
@@ -259,7 +267,7 @@ try {
                 note(`off-brief: ${problems.join(", ")}`);
                 continue;
             }
-            const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
+            const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
             if (!dry) {
                 const day = new Date().toISOString().slice(0, 10);
                 // (A new name every time: a public URL is cached, never written over: `blog-share-images`.)
