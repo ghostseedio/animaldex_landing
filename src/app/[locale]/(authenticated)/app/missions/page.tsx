@@ -1,7 +1,10 @@
 import {Suspense} from "react";
 import {AppPage} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import MissionsBoardView from "@/components/missions/missions-board";
-import MissionEvents from "./mission-events";
+import MissionEventsSection from "./mission-events";
+
+/** An async server component inside Suspense (this project's React types only know synchronous ones). */
+const MissionEvents = MissionEventsSection as unknown as (props: {locale: string}) => JSX.Element;
 
 /**
  * Missions (3.4 C34-MISSIONS): the board is one client read (`missions_v2`) that shows the person's last board from this device

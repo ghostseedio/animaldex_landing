@@ -312,12 +312,10 @@ export async function getOwnerProfileProgression(): Promise<AppProgression | nul
 
     return {
         overallScore,
-        arkScore: null,
         tradeUnlockScore: Number(row?.trade_unlock_score ?? 1000),
         tradeUnlocked: Boolean(row?.trade_unlocked_at),
         referralCode: null,
-        qualifiedReferrals: 0,
-        missions: []
+        qualifiedReferrals: 0
     };
 }
 
