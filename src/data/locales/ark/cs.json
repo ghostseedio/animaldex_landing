@@ -2071,6 +2071,22 @@
                 "learnLesson": "Poznej jeho poučení",
                 "tryTrial": "Zkus jeho Zkoušku",
                 "talk": "Promluv si s ním"
+            },
+            "missions": {
+                "yourNext": "Tvoje další mise",
+                "go": "Do toho",
+                "today": "Dnes",
+                "thisWeek": "Tento týden",
+                "milestones": "Milníky",
+                "resetsIn": "Obnoví se za {time}",
+                "ofCount": "{n} z {total}",
+                "creditsEach": "+{each} kreditů za každou · až {max} týdně",
+                "credits": "+{n} kreditů",
+                "allDone": "Na dnes je hotovo",
+                "allDoneLine": "Zítra budou nové mise. Tvá zvířata si XP nechávají.",
+                "footer": "XP připadnou zvířeti, se kterým úkol plníš.",
+                "complete": "Mise dokončena",
+                "loadFailed": "Mise se nepodařilo načíst."
             }
         }
     },

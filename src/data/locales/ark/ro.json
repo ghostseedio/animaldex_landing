@@ -2071,6 +2071,22 @@
                 "learnLesson": "Învață lecția lui",
                 "tryTrial": "Încearcă Proba lui",
                 "talk": "Vorbește cu el"
+            },
+            "missions": {
+                "yourNext": "Următoarea ta misiune",
+                "go": "Hai",
+                "today": "Azi",
+                "thisWeek": "Săptămâna aceasta",
+                "milestones": "Repere",
+                "resetsIn": "Se resetează în {time}",
+                "ofCount": "{n} din {total}",
+                "creditsEach": "+{each} Credite fiecare · până la {max} pe săptămână",
+                "credits": "+{n} Credite",
+                "allDone": "Totul e gata pentru azi",
+                "allDoneLine": "Mâine apar misiuni noi. Animalele tale își păstrează XP-ul.",
+                "footer": "XP-ul merge la animalul cu care ai făcut asta.",
+                "complete": "Misiune finalizată",
+                "loadFailed": "Misiunile nu s-au putut încărca."
             }
         }
     },

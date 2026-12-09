@@ -2071,6 +2071,22 @@
                 "learnLesson": "Pelajari pengajarannya",
                 "tryTrial": "Mulakan Percubaannya",
                 "talk": "Berbual dengannya"
+            },
+            "missions": {
+                "yourNext": "Misi anda seterusnya",
+                "go": "Mula",
+                "today": "Hari Ini",
+                "thisWeek": "Minggu ini",
+                "milestones": "Pencapaian",
+                "resetsIn": "Set semula dalam {time}",
+                "ofCount": "{n} daripada {total}",
+                "creditsEach": "+{each} Kredit setiap satu · sehingga {max} seminggu",
+                "credits": "+{n} Kredit",
+                "allDone": "Semua selesai untuk hari ini",
+                "allDoneLine": "Misi baharu esok. Haiwan anda mengekalkan XP mereka.",
+                "footer": "XP diberikan kepada haiwan yang bersama anda melakukannya.",
+                "complete": "Misi selesai",
+                "loadFailed": "Misi tidak dapat dimuatkan."
             }
         }
     },

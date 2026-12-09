@@ -16,7 +16,7 @@ import AppToastHost from "@/components/app-toast-host";
 
 type AppShellProps = {
     children: React.ReactNode;
-    profile: {displayName: string; username: string | null; avatarUrl: string | null} | null;
+    profile: {displayName: string; username: string | null; avatarUrl: string | null; id?: string | null} | null;
     /** The side menu's words for the animals (the owner, 2026-11-06); English where a page passes none. */
     companionWords?: CompanionWords;
     isAuthenticated: boolean;
@@ -97,7 +97,8 @@ export default function AppShell({
                 setSessionProfile({
                     displayName: payload.displayName?.trim() || payload.username?.trim() || "Collector",
                     username: payload.username?.trim() || null,
-                    avatarUrl: null
+                    avatarUrl: null,
+                    id: payload.user.id
                 });
             })
             .catch(() => undefined);
@@ -153,6 +154,7 @@ export default function AppShell({
     // One value while nothing in it changes: every screen that reads the chrome (the Companions chat and its
     // conversation) draws again when it does (perf pass, 2026-11-06).
     const profileName = resolvedAuthenticated ? resolvedProfile?.displayName ?? null : null;
+    const profileId = resolvedAuthenticated ? resolvedProfile?.id ?? null : null;
     const chrome = useMemo(() => ({
         isAuthenticated: resolvedAuthenticated,
         unreadCount: resolvedAuthenticated ? unreadCount : 0,
@@ -160,10 +162,11 @@ export default function AppShell({
         words,
         setBottomNavHidden,
         profileName,
+        profileId,
         lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives,
         phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark),
         navWords: (companionWords ?? COMPANION_WORDS_EN).ark.appNav
-    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, companionWords]);
+    }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, profileId, companionWords]);
     const navWords = chrome.navWords;
     // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,
     // not while the keyboard is up. While it shows, `--app-tabbar-h` is the page's bottom it covers (0 on a desktop).

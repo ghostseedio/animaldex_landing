@@ -2071,6 +2071,22 @@
                 "learnLesson": "Opi sen opetus",
                 "tryTrial": "Kokeile sen Koettelemusta",
                 "talk": "Juttele sen kanssa"
+            },
+            "missions": {
+                "yourNext": "Seuraava tehtäväsi",
+                "go": "Mene",
+                "today": "Tänään",
+                "thisWeek": "Tällä viikolla",
+                "milestones": "Virstanpylväät",
+                "resetsIn": "Nollautuu {time} kuluttua",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "+{each} krediittiä kustakin · enintään {max} viikossa",
+                "credits": "+{n} krediittiä",
+                "allDone": "Kaikki tehty tältä päivältä",
+                "allDoneLine": "Huomenna uusia tehtäviä. Eläimesi pitävät XP:nsä.",
+                "footer": "XP menee eläimelle, jonka kanssa teit sen.",
+                "complete": "Tehtävä suoritettu",
+                "loadFailed": "Tehtäviä ei voitu ladata."
             }
         }
     },

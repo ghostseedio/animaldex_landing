@@ -2071,6 +2071,22 @@
                 "learnLesson": "教訓を学ぶ",
                 "tryTrial": "トライアルに挑む",
                 "talk": "話しかける"
+            },
+            "missions": {
+                "yourNext": "次のミッション",
+                "go": "行く",
+                "today": "今日",
+                "thisWeek": "今週",
+                "milestones": "マイルストーン",
+                "resetsIn": "{time}後にリセット",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "1回につき+{each}クレジット · 週に最大{max}",
+                "credits": "+{n}クレジット",
+                "allDone": "今日はすべて完了",
+                "allDoneLine": "明日、新しいミッションが届きます。動物のXPはそのままです。",
+                "footer": "XPは、一緒に取り組んだ動物に入ります。",
+                "complete": "ミッション完了",
+                "loadFailed": "ミッションを読み込めませんでした。"
             }
         }
     },

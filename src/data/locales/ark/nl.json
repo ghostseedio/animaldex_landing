@@ -2071,6 +2071,22 @@
                 "learnLesson": "Leer zijn les",
                 "tryTrial": "Probeer zijn Proef",
                 "talk": "Praat ermee"
+            },
+            "missions": {
+                "yourNext": "Je volgende missie",
+                "go": "Ga",
+                "today": "Vandaag",
+                "thisWeek": "Deze week",
+                "milestones": "Mijlpalen",
+                "resetsIn": "Reset over {time}",
+                "ofCount": "{n} van {total}",
+                "creditsEach": "+{each} Credits per stuk · tot {max} per week",
+                "credits": "+{n} Credits",
+                "allDone": "Alles klaar voor vandaag",
+                "allDoneLine": "Morgen nieuwe missies. Je dieren houden hun XP.",
+                "footer": "De XP gaan naar het dier waarmee je het deed.",
+                "complete": "Missie voltooid",
+                "loadFailed": "Missies konden niet laden."
             }
         }
     },

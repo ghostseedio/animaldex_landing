@@ -1,5 +1,9 @@
-import {StandardAppTabSkeleton} from "@/app/[locale]/(authenticated)/app/_components/app-tab-loading";
+import MissionsSkeleton from "@/components/missions/missions-skeleton";
 
 export default function MissionsLoading() {
-    return <StandardAppTabSkeleton />;
+    return (
+        <div className="mx-auto w-full max-w-xl pt-12">
+            <MissionsSkeleton />
+        </div>
+    );
 }

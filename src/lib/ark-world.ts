@@ -335,41 +335,6 @@ export function arkMatchArrivals<T extends SnapshotAnimal>(
 /** When the chat reads the Ark again after a step worked: the outbox applies arrivals once a minute. */
 export const ARK_ARRIVAL_POLL_MS = [5_000, 15_000, 30_000, 50_000, 75_000, 105_000, 140_000] as const;
 
-// MARK: - Missions (contract A.4: they unlock on collection points)
-
-type MissionRow = {
-    is_locked?: unknown;
-    unlocked_at?: unknown;
-    unlock_collection_points?: unknown;
-    unlock_score_min?: unknown;
-    requires_trade_unlocked?: unknown;
-};
-
-/** The collection points a mission opens at, when the server says (`unlock_collection_points`). */
-export function missionUnlockCollectionPoints(row: MissionRow): number | null {
-    const points = integer(row.unlock_collection_points);
-    return points !== null && points > 0 ? points : null;
-}
-
-/**
- * Whether a mission is locked. The server's word first (a mission it opened
- * stays open); then collection points (verified Overall) against
- * `unlock_collection_points`. An older server, without that column, has
- * `unlock_score_min` on the Life Sim Ark scale: compared with the old Ark
- * Score when it is known, otherwise it stays locked until the server opens it.
- */
-export function missionIsLocked(row: MissionRow, reader: {collectionPoints: number; tradeUnlocked: boolean; legacyArkScore: number | null}): boolean {
-    if (typeof row.is_locked === "boolean") return row.is_locked;
-    if (row.unlocked_at) return false;
-    if (row.requires_trade_unlocked === true && !reader.tradeUnlocked) return true;
-    const points = missionUnlockCollectionPoints(row);
-    if (points !== null) return reader.collectionPoints < points;
-    if (row.unlock_collection_points !== undefined) return false;
-    const legacyMin = integer(row.unlock_score_min) ?? 0;
-    if (legacyMin <= 0) return false;
-    return reader.legacyArkScore === null ? true : reader.legacyArkScore < legacyMin;
-}
-
 // MARK: - /u/{handle}/ark (Part 3): one person's animals, as privacy allows
 
 export type ArkPersonSpecies = {

@@ -9,6 +9,7 @@ import {
     decodeCardXpWeights,
     decodeLessonXp,
     isCardLevelId,
+    lessonDayKey,
     type CardLevelRead,
     type CardXpWeights,
     type LessonSource,
@@ -140,48 +141,47 @@ export function getSessionWeights(): CardXpWeights | null {
     return sessionWeights;
 }
 
-// MARK: Lesson XP (once per card and source)
+// MARK: Lesson XP (once per card and source per local day)
 
-const KEY = "animaldex.lessonxp.v1";
+// v2 (C34-MISSIONS): the mark is the LOCAL DAY it was sent, so "Read an animal's lesson" counts every day. (v1 marks said "once ever".)
+const KEY = "animaldex.lessonxp.v2";
 const sentThisPage = new Set<string>();
 const sentKey = (captureId: string, source: LessonSource) => `${KEY}.${idOf(captureId)}.${source}`;
 
-export function lessonXpSent(captureId: string, source: LessonSource): boolean {
+export function lessonXpSent(captureId: string, source: LessonSource, now: Date = new Date()): boolean {
     const key = sentKey(captureId, source);
-    if (sentThisPage.has(key)) return true;
+    const day = lessonDayKey(now);
+    if (sentThisPage.has(`${key}.${day}`)) return true;
     try {
-        return window.localStorage.getItem(key) === "1";
+        return window.localStorage.getItem(key) === day;
     } catch {
         return false;
     }
 }
 
-function rememberLessonXp(captureId: string, source: LessonSource) {
+function rememberLessonXp(captureId: string, source: LessonSource, now: Date = new Date()) {
     const key = sentKey(captureId, source);
-    sentThisPage.add(key);
+    const day = lessonDayKey(now);
+    sentThisPage.add(`${key}.${day}`);
     try {
-        window.localStorage.setItem(key, "1");
+        window.localStorage.setItem(key, day);
     } catch {
         // Private window: it is remembered for this page only.
     }
 }
 
 /**
- * Tell the server the lesson was read / watched (fire and forget, once per card and source on this device; skipped when the
- * level read already says it is done). Resolves the result, or null when it was not asked or the call is missing / failed
- * (not remembered then, so a later visit asks again).
+ * Tell the server the lesson was read / watched (fire and forget, at most once per card and source per LOCAL DAY on this device,
+ * even when the level read already says it was done: the server pays the once-ever XP the first time and counts the day for the
+ * mission every time). Resolves the result, or null when it was not asked or the call is missing / failed (not remembered then,
+ * so a later visit asks again). `awarded` is 0 on every later day, so no toast.
  */
 export async function sendLessonXp(captureId: string, source: LessonSource): Promise<LessonXpResult | null> {
     if (typeof window === "undefined" || !isCardLevelId(idOf(captureId))) return null;
     if (lessonXpSent(captureId, source)) return null;
-    const steps = getCardLevelRead(captureId)?.steps;
-    if (steps && (source === "read_lesson" ? steps.readLesson : steps.watchedLessonVideo)) {
-        rememberLessonXp(captureId, source);
-        return null;
-    }
     // Remembered before the answer, so a second trigger while it is in flight asks nothing (a failure forgets it again).
-    const key = sentKey(captureId, source);
-    sentThisPage.add(key);
+    const pending = `${sentKey(captureId, source)}.${lessonDayKey()}`;
+    sentThisPage.add(pending);
     try {
         const response = await fetch("/api/app/card-level", {
             method: "POST",
@@ -192,7 +192,7 @@ export async function sendLessonXp(captureId: string, source: LessonSource): Pro
         const body = await response.json().catch(() => null) as {ok?: boolean; missing?: boolean; result?: unknown} | null;
         const result = body?.ok ? decodeLessonXp(body.result) : null;
         if (!result) {
-            sentThisPage.delete(key);
+            sentThisPage.delete(pending);
             return null;
         }
         rememberLessonXp(captureId, source);
@@ -200,7 +200,7 @@ export async function sendLessonXp(captureId: string, source: LessonSource): Pro
         if (result.awarded > 0) addCardXp(captureId, result.awarded, result.totalXp);
         return result;
     } catch {
-        sentThisPage.delete(key);
+        sentThisPage.delete(pending);
         return null;
     }
 }

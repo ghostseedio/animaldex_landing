@@ -2071,6 +2071,22 @@
                 "learnLesson": "Jifunze somo lake",
                 "tryTrial": "Jaribu Jaribio lake",
                 "talk": "Ongea naye"
+            },
+            "missions": {
+                "yourNext": "Misheni yako inayofuata",
+                "go": "Nenda",
+                "today": "Leo",
+                "thisWeek": "Wiki hii",
+                "milestones": "Hatua muhimu",
+                "resetsIn": "Inaanza upya baada ya {time}",
+                "ofCount": "{n} kati ya {total}",
+                "creditsEach": "+{each} krediti kwa kila moja · hadi {max} kwa wiki",
+                "credits": "+{n} krediti",
+                "allDone": "Yote yamekamilika kwa leo",
+                "allDoneLine": "Kesho kuna misheni mpya. Wanyama wako wanabaki na XP yao.",
+                "footer": "XP inaenda kwa mnyama uliyefanya naye.",
+                "complete": "Misheni imekamilika",
+                "loadFailed": "Misheni haikuweza kupakiwa."
             }
         }
     },

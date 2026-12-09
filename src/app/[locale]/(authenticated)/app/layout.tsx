@@ -23,7 +23,7 @@ export default async function AuthenticatedAppLayout({children, params}: {childr
         <AppCreditsProvider initialBalance={creditBalance}>
             <WebStoreAvailabilityProvider availability={paddleProductAvailability()}>
                 <AppShell
-                    profile={context ? {displayName: context.profile.displayName ?? context.profile.username ?? "Collector", username: context.profile.username, avatarUrl: context.profile.avatarUrl} : null}
+                    profile={context ? {displayName: context.profile.displayName ?? context.profile.username ?? "Collector", username: context.profile.username, avatarUrl: context.profile.avatarUrl, id: context.profile.id} : null}
                     isAuthenticated={Boolean(context)}
                     unreadCount={notifications.filter((item) => !item.readAt).length}
                     unreadMessageCount={unreadMessageCount}

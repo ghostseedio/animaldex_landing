@@ -159,6 +159,15 @@ export function decodeLessonXp(raw: unknown): LessonXpResult | null {
     return {awarded: whole(row.awarded) ?? 0, already: row.already === true, reason, totalXp: whole(row.total_xp ?? row.totalXp), level: whole(row.level)};
 }
 
+/**
+ * "2026-12-09": the reader's LOCAL day. A lesson read / watch is sent at most once per card and source per local day (C34-MISSIONS,
+ * CLIENT-SPEC 5: the mission "Read an animal's lesson" counts every day); the server pays the once-ever XP only the first time.
+ */
+export function lessonDayKey(date: Date = new Date()): string {
+    const two = (value: number) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
 /** Reading its lesson earns after the lesson band has been this long on screen in total (CLIENT-SPEC 3). */
 export const LESSON_READ_DWELL_MS = 8000;
 /** ...with at least this much of it in view (the whole of a band taller than the screen is never in view: half of the screen counts). */

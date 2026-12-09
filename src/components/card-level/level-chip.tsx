@@ -93,7 +93,7 @@ export function levelCardHref(captureId: string, row: "lesson" | "video" | "trai
  * moved on by the Level sheet's read and lesson awards), and a tap opens "How {name} levels up". `own` opens it with the
  * card's steps (`capture_level_v1`); anyone else's card opens the general sheet. Nothing while the XP is unknown.
  */
-export default function LevelChip({captureId, xp, own, name, kind = "", compact = false, className = "", actions}: {
+export default function LevelChip({captureId, xp, own, name, kind = "", compact = false, className = "", actions, autoOpen = false, onAutoOpened}: {
     captureId: string;
     xp: number | null | undefined;
     own: boolean;
@@ -105,13 +105,22 @@ export default function LevelChip({captureId, xp, own, name, kind = "", compact 
     className?: string;
     /** Where the sheet's rows go on this screen; the card's own page when not given. */
     actions?: Partial<LevelActions>;
+    /** C34-MISSIONS: the sheet is open when the chip first shows (a mission's Go to "How it levels up": `?levels=1` on the card). */
+    autoOpen?: boolean;
+    /** Told once the chip has taken its `autoOpen`. */
+    onAutoOpened?: () => void;
 }) {
     const router = useRouter();
     const words = useArkPhase2Words().levels;
     const lifeWords = useArkLifeWords();
     const locale = useAppLocale();
     const shownXp = useCardXp(captureId, xp);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(autoOpen);
+    useEffect(() => {
+        if (autoOpen) onAutoOpened?.();
+        // Once, when the chip first shows.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const [arkOpen, setArkOpen] = useState(false);
     const life = useArkCaptureLife(arkOpen ? captureId : null);
     const place = useArkCapturePlace(arkOpen && (life?.status === "alive" || life?.status === "recovering") ? captureId : null);

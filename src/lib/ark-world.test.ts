@@ -11,8 +11,6 @@ import {
     arkWorkedFinishers,
     decodeArkLife,
     decodeArkStepOffer,
-    missionIsLocked,
-    missionUnlockCollectionPoints,
     readArkScore,
     readArkWorldWeekChange
 } from "./ark-world";
@@ -157,21 +155,6 @@ test("an arrival sits under the reply that finished the worked step it came from
     // One animal, two steps a minute apart: it goes to the nearer, once.
     const close = arkMatchArrivals([{id: "x", createdAt: "2026-11-10T10:00:00Z"}, {id: "y", createdAt: "2026-11-10T10:01:00Z"}], [animal(7, "2026-11-10T10:00:50Z")], {speciesProfileId: FOX, slug: null});
     assert.deepEqual(Array.from(close.keys()), ["y"]);
-});
-
-test("missions open on collection points; an older server's Ark-scale number never opens one on its own", () => {
-    const reader = {collectionPoints: 300, tradeUnlocked: false, legacyArkScore: null};
-    assert.equal(missionIsLocked({unlock_collection_points: 250, unlock_score_min: 250}, reader), false);
-    assert.equal(missionIsLocked({unlock_collection_points: 1000, unlock_score_min: 1000}, reader), true);
-    assert.equal(missionIsLocked({unlock_collection_points: 1000, unlocked_at: "2026-11-01"}, reader), false);
-    assert.equal(missionIsLocked({unlock_collection_points: 0, requires_trade_unlocked: true}, reader), true);
-    assert.equal(missionIsLocked({is_locked: false, unlock_collection_points: 9999}, reader), false);
-    // Before 3.3: `unlock_score_min` is on the Ark scale (240 here = 1,200 Overall): never compared with Overall.
-    assert.equal(missionIsLocked({unlock_score_min: 240}, reader), true);
-    assert.equal(missionIsLocked({unlock_score_min: 240}, {...reader, legacyArkScore: 250}), false);
-    assert.equal(missionIsLocked({unlock_score_min: 0}, reader), false);
-    assert.equal(missionUnlockCollectionPoints({unlock_collection_points: "1200"}), 1200);
-    assert.equal(missionUnlockCollectionPoints({unlock_score_min: 1200}), null);
 });
 
 test("/u/{handle}/ark: your own animals, a named person's, or nobody's (anonymous by default)", () => {

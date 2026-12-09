@@ -2071,6 +2071,22 @@
                 "learnLesson": "Học bài học của nó",
                 "tryTrial": "Thử sức với Thử nghiệm của nó",
                 "talk": "Trò chuyện với nó"
+            },
+            "missions": {
+                "yourNext": "Nhiệm vụ tiếp theo của bạn",
+                "go": "Đi",
+                "today": "Hôm nay",
+                "thisWeek": "Tuần này",
+                "milestones": "Cột mốc",
+                "resetsIn": "Đặt lại sau {time}",
+                "ofCount": "{n} trên {total}",
+                "creditsEach": "+{each} Credit mỗi nhiệm vụ · tối đa {max} mỗi tuần",
+                "credits": "+{n} Credit",
+                "allDone": "Hôm nay xong hết rồi",
+                "allDoneLine": "Ngày mai có nhiệm vụ mới. Các con vật của bạn giữ nguyên XP.",
+                "footer": "XP thuộc về con vật mà bạn đã làm cùng.",
+                "complete": "Nhiệm vụ hoàn thành",
+                "loadFailed": "Không tải được nhiệm vụ."
             }
         }
     },

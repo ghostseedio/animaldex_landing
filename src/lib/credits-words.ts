@@ -11,7 +11,7 @@ export const CREDITS_WORD_KEYS = [
     "manage", "manageWeb", "opening", "manageApple", "manageGoogle", "purchaseDone", "purchaseCancelled",
     "signedInAs", "purchasesGoHere", "nothingOnSale", "membership", "recommended", "yourMembership", "membershipActive",
     "choosePlan", "yearly", "monthly", "save", "unavailable", "openingCheckout", "startTrial", "goPro", "trialTerms",
-    "packsTitle", "creditPack", "buy", "earnTitle", "earnDetail", "yourAccount", "history", "historyDetail",
+    "packsTitle", "creditPack", "buy", "yourAccount", "history", "historyDetail",
     "historyEmptyTitle", "historyEmptyDetail", "historyFailed", "tryAgain", "credits",
     // Pro's lines (3.4 round 3, R6), in `web-store-catalog.ts` WEB_STORE_PRO_BENEFITS's order.
     "proDetailMonthly", "proDetailYearly", "benefitCaptures", "benefitCapturesDetail", "benefitCredits", "benefitCreditsDetail",

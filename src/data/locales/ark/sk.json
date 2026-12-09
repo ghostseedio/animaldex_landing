@@ -2071,6 +2071,22 @@
                 "learnLesson": "Spoznaj jeho lekciu",
                 "tryTrial": "Vyskúšaj jeho Skúšku",
                 "talk": "Porozprávajte sa s ním"
+            },
+            "missions": {
+                "yourNext": "Tvoja ďalšia misia",
+                "go": "Poďme",
+                "today": "Dnes",
+                "thisWeek": "Tento týždeň",
+                "milestones": "Míľniky",
+                "resetsIn": "Obnoví sa o {time}",
+                "ofCount": "{n} z {total}",
+                "creditsEach": "+{each} kreditov za každú · až {max} týždenne",
+                "credits": "+{n} kreditov",
+                "allDone": "Na dnes je všetko hotové",
+                "allDoneLine": "Zajtra budú nové misie. Tvoje zvieratá si XP nechávajú.",
+                "footer": "XP dostane zviera, s ktorým úlohu plníš.",
+                "complete": "Misia dokončená",
+                "loadFailed": "Misie sa nepodarilo načítať."
             }
         }
     },

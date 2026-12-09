@@ -2071,6 +2071,22 @@
                 "learnLesson": "学习它的启示",
                 "tryTrial": "试试它的试炼",
                 "talk": "和它聊聊"
+            },
+            "missions": {
+                "yourNext": "你的下一个任务",
+                "go": "前往",
+                "today": "今天",
+                "thisWeek": "本周",
+                "milestones": "里程碑",
+                "resetsIn": "{time} 后重置",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "每个 +{each} 积分 · 每周最多 {max}",
+                "credits": "+{n} 积分",
+                "allDone": "今天的都完成了",
+                "allDoneLine": "明天有新任务。你的动物会保留它们的 XP。",
+                "footer": "XP 会给你一起完成任务的那只动物。",
+                "complete": "任务完成",
+                "loadFailed": "任务加载失败。"
             }
         }
     },

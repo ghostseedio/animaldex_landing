@@ -2071,6 +2071,22 @@
                 "learnLesson": "교훈 배우기",
                 "tryTrial": "트라이얼 도전하기",
                 "talk": "말 걸기"
+            },
+            "missions": {
+                "yourNext": "다음 미션",
+                "go": "가기",
+                "today": "오늘",
+                "thisWeek": "이번 주",
+                "milestones": "마일스톤",
+                "resetsIn": "{time} 후 초기화",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "미션당 +{each} 크레딧 · 주당 최대 {max}",
+                "credits": "+크레딧 {n}개",
+                "allDone": "오늘 할 일을 모두 마쳤어요",
+                "allDoneLine": "내일 새 미션이 와요. 내 동물은 XP를 그대로 유지해요.",
+                "footer": "XP는 함께 한 동물이 받아요.",
+                "complete": "미션 완료",
+                "loadFailed": "미션을 불러오지 못했어요."
             }
         }
     },

@@ -2071,6 +2071,22 @@
                 "learnLesson": "Aprèn la seva lliçó",
                 "tryTrial": "Afronta la seva Prova",
                 "talk": "Parla-hi"
+            },
+            "missions": {
+                "yourNext": "La teva propera missió",
+                "go": "Som-hi",
+                "today": "Avui",
+                "thisWeek": "Aquesta setmana",
+                "milestones": "Fites",
+                "resetsIn": "Es reinicia d'aquí a {time}",
+                "ofCount": "{n} de {total}",
+                "creditsEach": "+{each} Crèdits cadascuna · fins a {max} per setmana",
+                "credits": "+{n} Crèdits",
+                "allDone": "Tot fet per avui",
+                "allDoneLine": "Demà, noves missions. Els teus animals conserven l'XP.",
+                "footer": "L'XP va per a l'animal amb qui ho has fet.",
+                "complete": "Missió completada",
+                "loadFailed": "No s'han pogut carregar les missions."
             }
         }
     },

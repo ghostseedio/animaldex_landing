@@ -283,11 +283,6 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 </section>
             )}
 
-            {/* iOS: Earn free Credits, between the membership and the packs. */}
-            <section className="-mx-4 border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
-                <StoreRow href="/app/missions" title={words.earnTitle} subtitle={words.earnDetail} />
-            </section>
-
             <section id="credits" className="scroll-mt-24">
                 <h2 className="font-display text-2xl font-bold text-white">{words.packsTitle}</h2>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">

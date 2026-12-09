@@ -2071,6 +2071,22 @@
                 "learnLesson": "Aprende su lección",
                 "tryTrial": "Afronta su Prueba",
                 "talk": "Habla con él"
+            },
+            "missions": {
+                "yourNext": "Tu próxima misión",
+                "go": "Ir",
+                "today": "Hoy",
+                "thisWeek": "Esta semana",
+                "milestones": "Hitos",
+                "resetsIn": "Se reinicia en {time}",
+                "ofCount": "{n} de {total}",
+                "creditsEach": "+{each} créditos cada una · hasta {max} por semana",
+                "credits": "+{n} créditos",
+                "allDone": "Todo listo por hoy",
+                "allDoneLine": "Mañana hay misiones nuevas. Tus animales conservan su XP.",
+                "footer": "El XP va al animal con el que lo hiciste.",
+                "complete": "Misión completada",
+                "loadFailed": "No se pudieron cargar las misiones."
             }
         }
     },

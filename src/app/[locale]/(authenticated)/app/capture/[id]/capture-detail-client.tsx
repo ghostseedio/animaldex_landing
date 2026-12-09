@@ -343,6 +343,20 @@ export default function CaptureDetailClient({
         router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, {scroll: false});
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lessonParam]);
+    // C34-MISSIONS (a mission's Go): `?levels=1` opens its "How it levels up" sheet, `?arktag=1` its alive tag's sheet. Taken once, then left
+    // out of the address; a card whose animal has no tag simply opens.
+    const [levelsAsked, setLevelsAsked] = useState(() => viewer.isOwner && searchParams?.get("levels") === "1");
+    const [arkTagAsked, setArkTagAsked] = useState(() => viewer.isOwner && searchParams?.get("arktag") === "1");
+    const sheetParam = searchParams?.get("levels") || searchParams?.get("arktag") || null;
+    useEffect(() => {
+        if (!sheetParam) return;
+        const rest = new URLSearchParams(searchParams?.toString() ?? "");
+        rest.delete("levels");
+        rest.delete("arktag");
+        const query = rest.toString();
+        router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, {scroll: false});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sheetParam]);
     // Set only when this card was opened by the capture flow that just made it.
     // Claimed once, so reopening or reloading the card plays nothing again.
     // S1 answered for the owner's own card (round 3 R5): the old hearts band and the "was aboard" band step aside.
@@ -688,8 +702,8 @@ export default function CaptureDetailClient({
                         {/* The card's level (C34-LEVELS: "Lv 12" and its ring, a tap opens "How {name} levels up"), directly beside the alive tag
                             (3.4 D3), on the owner's own card only (S1 answers nobody else's); the place, "Alive · Zoo → Wild" once released, rides in the tag. */}
                         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2" data-testid="card-chip-row">
-                            <LevelChip captureId={capture.id} xp={cardXp} own={viewer.isOwner} name={nickname ?? capture.animalName} kind={speciesName} actions={viewer.isOwner ? levelActions : undefined} />
-                            {viewer.isOwner ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace /> : null}
+                            <LevelChip captureId={capture.id} xp={cardXp} own={viewer.isOwner} name={nickname ?? capture.animalName} kind={speciesName} actions={viewer.isOwner ? levelActions : undefined} autoOpen={levelsAsked} onAutoOpened={() => setLevelsAsked(false)} />
+                            {viewer.isOwner ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace autoOpen={arkTagAsked} onAutoOpened={() => setArkTagAsked(false)} /> : null}
                         </div>
                         {/* Where it lives and what it costs, with its date (C34-UPKEEPUI, S7): a tap opens the tag's sheet (renew, release). */}
                         {viewer.isOwner ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={capture.id} variant="card" name={companionName} kind={speciesName} /></div> : null}

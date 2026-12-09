@@ -21,6 +21,8 @@ export type AppShellChrome = {
     setBottomNavHidden: (hidden: boolean) => void;
     /** The person's name, for the chat's fixed greeting (the owner, 2026-11-06). */
     profileName?: string | null;
+    /** The person's id, for what a screen keeps per person on this device (the Missions board's last answer). */
+    profileId?: string | null;
     /** 3.4 Companions: the alive tag's, the dead chat's and the Ark messages' words (`companions.ark.lives`). */
     lifeWords?: ArkLifeWords;
     /** 3.4 Phase 2: earnings, "Your animals", Moments, video pages, nearby (`companions.ark.*`, lib/ark-phase2-words.ts). */
@@ -45,6 +47,11 @@ export const AppShellChromeContext = createContext<AppShellChrome>(noopChrome);
  */
 export function useAppShellChrome() {
     return useContext(AppShellChromeContext);
+}
+
+/** The signed-in person's id (null outside the shell, or before it knows). */
+export function useAppProfileId(): string | null {
+    return useContext(AppShellChromeContext).profileId ?? null;
 }
 
 /** The alive tag's words, English outside the shell (the dev gallery, the tests). */

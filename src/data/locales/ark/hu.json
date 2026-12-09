@@ -2071,6 +2071,22 @@
                 "learnLesson": "Tanuld meg a leckéjét",
                 "tryTrial": "Próbáld ki a Próbáját",
                 "talk": "Beszélgess vele"
+            },
+            "missions": {
+                "yourNext": "A következő küldetésed",
+                "go": "Indulj",
+                "today": "Ma",
+                "thisWeek": "Ezen a héten",
+                "milestones": "Mérföldkövek",
+                "resetsIn": "Újraindul: {time} múlva",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "+{each} Kredit egyenként · hetente legfeljebb {max}",
+                "credits": "+{n} Kredit",
+                "allDone": "Mára mindennel megvagy",
+                "allDoneLine": "Holnap új küldetések jönnek. Az állataid megtartják az XP-jüket.",
+                "footer": "Az XP ahhoz az állathoz kerül, amelyikkel csináltad.",
+                "complete": "Küldetés teljesítve",
+                "loadFailed": "A küldetések nem töltődtek be."
             }
         }
     },

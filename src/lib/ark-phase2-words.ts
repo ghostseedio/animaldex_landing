@@ -5,6 +5,7 @@
  */
 
 import {ARK_LEVELS_WORDS_EN, type ArkLevelsWords} from "@/lib/card-level-words";
+import {ARK_MISSIONS_WORDS_EN, type ArkMissionsWords} from "@/lib/missions-words";
 
 export type ArkEarnWords = {
     earnedToday: string;
@@ -102,7 +103,7 @@ export const ARK_NEARBY_WORDS_EN: ArkNearbyWords = {
     catchOne: "Catch one"
 };
 
-export type ArkPhase2Words = {earn: ArkEarnWords; yours: ArkYoursWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords; levels: ArkLevelsWords};
+export type ArkPhase2Words = {earn: ArkEarnWords; yours: ArkYoursWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords; levels: ArkLevelsWords; missions: ArkMissionsWords};
 
 export const ARK_PHASE2_WORDS_EN: ArkPhase2Words = {
     earn: ARK_EARN_WORDS_EN,
@@ -110,10 +111,11 @@ export const ARK_PHASE2_WORDS_EN: ArkPhase2Words = {
     moments: ARK_MOMENTS_WORDS_EN,
     videoPage: ARK_VIDEOPAGE_WORDS_EN,
     nearby: ARK_NEARBY_WORDS_EN,
-    levels: ARK_LEVELS_WORDS_EN
+    levels: ARK_LEVELS_WORDS_EN,
+    missions: ARK_MISSIONS_WORDS_EN
 };
 
-/** The six groups out of the companion words' `ark` (English key by key where missing). */
+/** The seven groups out of the companion words' `ark` (English key by key where missing). */
 export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>> | null | undefined): ArkPhase2Words {
     const pick = <T extends Record<string, string>>(en: T, raw: unknown): T => {
         const out = {...en};
@@ -131,6 +133,7 @@ export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>
         moments: pick(ARK_MOMENTS_WORDS_EN, ark?.moments),
         videoPage: pick(ARK_VIDEOPAGE_WORDS_EN, ark?.videoPage),
         nearby: pick(ARK_NEARBY_WORDS_EN, ark?.nearby),
-        levels: pick(ARK_LEVELS_WORDS_EN, ark?.levels)
+        levels: pick(ARK_LEVELS_WORDS_EN, ark?.levels),
+        missions: pick(ARK_MISSIONS_WORDS_EN, ark?.missions)
     };
 }

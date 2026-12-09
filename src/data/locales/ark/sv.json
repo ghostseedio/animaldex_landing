@@ -2071,6 +2071,22 @@
                 "learnLesson": "Lär dig dess lärdom",
                 "tryTrial": "Testa dess Prövning",
                 "talk": "Prata med det"
+            },
+            "missions": {
+                "yourNext": "Ditt nästa uppdrag",
+                "go": "Kör",
+                "today": "Idag",
+                "thisWeek": "Den här veckan",
+                "milestones": "Milstolpar",
+                "resetsIn": "Nollställs om {time}",
+                "ofCount": "{n} av {total}",
+                "creditsEach": "+{each} krediter per styck · upp till {max} i veckan",
+                "credits": "+{n} krediter",
+                "allDone": "Allt klart för i dag",
+                "allDoneLine": "Nya uppdrag i morgon. Dina djur behåller sina XP.",
+                "footer": "XP går till djuret du gjorde det med.",
+                "complete": "Uppdrag slutfört",
+                "loadFailed": "Det gick inte att ladda uppdragen."
             }
         }
     },

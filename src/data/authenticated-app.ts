@@ -1,8 +1,6 @@
 import "server-only";
 import {captureStarScore, captureStars} from "@/lib/capture-star-rating";
-import {missionIsLocked, missionUnlockCollectionPoints} from "@/lib/ark-world";
 
-import {decodeArkStats} from "@/lib/ark";
 import {decodeCardStatGains, type CardStatGains} from "@/lib/ark-stat-gains";
 import {emptyBehaviorPrincipleIndex, getCatalogBehaviorPrincipleIndex, getUnifiedSpeciesEntries, resolveCatalogBehaviorPrinciple} from "@/data/database-species-pages";
 import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
@@ -58,35 +56,13 @@ export type AppProfileSummary = {
     farm: number;
 };
 
-export type AppMission = {
-    slug: string;
-    tier: string;
-    title: string;
-    detail: string;
-    rewardCredits: number;
-    targetCount: number;
-    progressCount: number;
-    completedCount: number;
-    isRepeatable: boolean;
-    isLocked: boolean;
-    /** Ark 3.3 (contract A.4): the collection points it opens at (`unlock_collection_points`); null when the server does not say. */
-    unlockCollectionPoints: number | null;
-};
-
 export type AppProgression = {
     /** Verified overall score from `user_progression_summary_v1` (matches iOS profile). */
     overallScore: number;
-    /**
-     * The Ark Score (Ark 3.3: the world score, 0–100; the old 0–500 sum from
-     * a server that has not switched). Null on a server without it. Missions
-     * no longer unlock on it: they unlock on collection points (contract A.4).
-     */
-    arkScore: number | null;
     tradeUnlockScore: number;
     tradeUnlocked: boolean;
     referralCode: string | null;
     qualifiedReferrals: number;
-    missions: AppMission[];
 };
 
 export type AppSponsoredCampaign = {
@@ -941,106 +917,28 @@ async function loadProgressionSummary(supabase: ReturnType<typeof createSupabase
     } satisfies QueryRow;
 }
 
-const MISSION_STATUS_SELECT = "slug,tier,sort_order,title,detail,reward_credits,target_count,progress_count,unlock_score_min,requires_trade_unlocked,is_repeatable,completed_count,unlocked_at";
-
-async function loadMissionStatus(supabase: ReturnType<typeof createSupabaseServerClient>, userId: string) {
-    // unlocked_at is the server's word: a mission it has opened stays open. The view has no
-    // is_locked column; asking for one failed the whole read, so every mission above the
-    // person's Ark Score showed locked (431 people, docs/ark-mission-bugs.md). The same goes
-    // for `unlock_collection_points` (Ark 3.3, the last column): asked for first, and
-    // without it when the server does not have it yet.
-    let viewResult: {data: QueryRow[] | null; error: unknown} = await supabase!
-        .from("user_mission_status_v1")
-        .select(`${MISSION_STATUS_SELECT},unlock_collection_points`)
-        .order("sort_order", {ascending: true});
-    if (viewResult.error) {
-        viewResult = await supabase!
-            .from("user_mission_status_v1")
-            .select(MISSION_STATUS_SELECT)
-            .order("sort_order", {ascending: true});
-    }
-
-    if (viewResult.data?.length) return viewResult.data as QueryRow[];
-
-    const [definitionsResult, progressResult] = await Promise.all([
-        supabase!
-            .from("mission_definitions")
-            .select("slug,tier,sort_order,title,detail,reward_credits,target_count,unlock_score_min,requires_trade_unlocked,is_repeatable")
-            .order("sort_order", {ascending: true}),
-        supabase!
-            .from("user_mission_progress")
-            .select("mission_slug,progress_count,completed_count")
-            .eq("user_id", userId)
-    ]);
-
-    const progressBySlug = new Map(
-        ((progressResult.data ?? []) as QueryRow[]).map((row) => [String(row.mission_slug), row])
-    );
-
-    return ((definitionsResult.data ?? []) as QueryRow[]).map((row) => {
-        const progress = progressBySlug.get(String(row.slug));
-        return {
-            ...row,
-            progress_count: Number(progress?.progress_count ?? 0),
-            completed_count: Number(progress?.completed_count ?? 0)
-        };
-    });
-}
-
+/**
+ * The progression summary only (the Trades page's access line). The Missions screen no longer reads from here: it asks `missions_v2`
+ * once from the browser (C34-MISSIONS), and nothing here refreshes progress before a page can be drawn.
+ */
 export async function getAppProgression(): Promise<AppProgression> {
     const fallback: AppProgression = {
         overallScore: 0,
-        arkScore: null,
         tradeUnlockScore: 1000,
         tradeUnlocked: false,
         referralCode: null,
-        qualifiedReferrals: 0,
-        missions: []
+        qualifiedReferrals: 0
     };
     const session = await getAuthenticatedSupabaseUser();
     if (!session) return fallback;
 
-    await session.supabase.rpc("refresh_user_progression", {});
-    const [summary, rows, arkStats] = await Promise.all([
-        loadProgressionSummary(session.supabase, session.user.id),
-        loadMissionStatus(session.supabase, session.user.id),
-        Promise.resolve(session.supabase.rpc("ark_stats_v1", {p_user_id: null}))
-            .then((result) => (result.error ? null : decodeArkStats(result.data)))
-            .catch(() => null)
-    ]);
-    const overallScore = Number(summary?.verified_overall_score ?? 0);
-    const arkScore = arkStats?.arkScore ?? null;
-    const tradeUnlocked = Boolean(summary?.trade_unlocked_at);
-    // The server's own word first (a mission already unlocked stays unlocked),
-    // then collection points (verified Overall) against `unlock_collection_points`
-    // (Ark 3.3, contract A.4); an older server's Ark-scale threshold against the
-    // old Ark Score (lib/ark-world `missionIsLocked`).
-    const missionLocked = (row: QueryRow) => missionIsLocked(row, {
-        collectionPoints: overallScore,
-        tradeUnlocked,
-        legacyArkScore: arkStats?.legacyArkScore ?? null
-    });
-
+    const summary = await loadProgressionSummary(session.supabase, session.user.id);
     return {
-        overallScore,
-        arkScore,
+        overallScore: Number(summary?.verified_overall_score ?? 0),
         tradeUnlockScore: Number(summary?.trade_unlock_score ?? 1000),
-        tradeUnlocked,
+        tradeUnlocked: Boolean(summary?.trade_unlocked_at),
         referralCode: summary?.referral_code ?? null,
-        qualifiedReferrals: Number(summary?.qualified_referral_count ?? 0),
-        missions: rows.map((row) => ({
-            slug: row.slug,
-            tier: row.tier,
-            title: row.title,
-            detail: row.detail,
-            rewardCredits: Number(row.reward_credits ?? 0),
-            targetCount: Number(row.target_count ?? 1),
-            progressCount: Number(row.progress_count ?? 0),
-            completedCount: Number(row.completed_count ?? 0),
-            isRepeatable: Boolean(row.is_repeatable),
-            isLocked: missionLocked(row),
-            unlockCollectionPoints: missionUnlockCollectionPoints(row)
-        }))
+        qualifiedReferrals: Number(summary?.qualified_referral_count ?? 0)
     };
 }
 

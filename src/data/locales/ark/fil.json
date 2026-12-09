@@ -2071,6 +2071,22 @@
                 "learnLesson": "Pag-aralan ang aral nito",
                 "tryTrial": "Subukan ang Pagsubok nito",
                 "talk": "Kausapin ito"
+            },
+            "missions": {
+                "yourNext": "Ang susunod mong misyon",
+                "go": "Tara",
+                "today": "Ngayon",
+                "thisWeek": "Ngayong Linggo",
+                "milestones": "Mga Milestone",
+                "resetsIn": "Magre-reset sa loob ng {time}",
+                "ofCount": "{n} sa {total}",
+                "creditsEach": "+{each} Credits bawat isa · hanggang {max} kada linggo",
+                "credits": "+{n} Credits",
+                "allDone": "Tapos na lahat para ngayon",
+                "allDoneLine": "May bagong mga misyon bukas. Nananatili sa mga hayop mo ang XP nila.",
+                "footer": "Mapupunta ang XP sa hayop na kasama mo sa paggawa nito.",
+                "complete": "Kumpleto ang Misyon",
+                "loadFailed": "Hindi ma-load ang mga misyon."
             }
         }
     },

@@ -2071,6 +2071,22 @@
                 "learnLesson": "Nauči njezinu lekciju",
                 "tryTrial": "Isprobaj njezinu Kušnju",
                 "talk": "Razgovaraj s njim"
+            },
+            "missions": {
+                "yourNext": "Tvoja sljedeća misija",
+                "go": "Kreni",
+                "today": "Danas",
+                "thisWeek": "Ovaj tjedan",
+                "milestones": "Prekretnice",
+                "resetsIn": "Resetira se za {time}",
+                "ofCount": "{n} od {total}",
+                "creditsEach": "+{each} kredita svaka · do {max} tjedno",
+                "credits": "+{n} kredita",
+                "allDone": "Sve gotovo za danas",
+                "allDoneLine": "Sutra stižu nove misije. Tvoje životinje zadržavaju svoj XP.",
+                "footer": "XP dobiva životinja s kojom to radiš.",
+                "complete": "Misija dovršena",
+                "loadFailed": "Misije se nisu mogle učitati."
             }
         }
     },

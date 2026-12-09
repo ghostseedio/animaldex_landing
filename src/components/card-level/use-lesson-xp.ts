@@ -9,8 +9,8 @@ import {showAppToast} from "@/lib/app-toast";
 import {fillPluralWords} from "@/lib/plural-words";
 
 /**
- * Sends `capture_lesson_xp_v1` (once per card and source; `lib/card-level-client.ts`) and, when XP was awarded, shows the
- * toast: a lime "+5 XP" and the row's words ("Read its lesson" / "Watched its lesson video"), two seconds. Fire and forget.
+ * Sends `capture_lesson_xp_v1` (once per card and source per local day, C34-MISSIONS; `lib/card-level-client.ts`) and, when XP was awarded, shows the
+ * toast (the server pays the XP once ever, so a later day awards 0 and shows none): a lime "+5 XP" and the row's words ("Read its lesson" / "Watched its lesson video"), two seconds. Fire and forget.
  */
 export function useLessonXp(captureId: string) {
     const words = useArkPhase2Words().levels;

@@ -2071,6 +2071,22 @@
                 "learnLesson": "學習牠的啟示",
                 "tryTrial": "試試牠的試煉",
                 "talk": "和牠聊聊"
+            },
+            "missions": {
+                "yourNext": "你的下一個任務",
+                "go": "前往",
+                "today": "今天",
+                "thisWeek": "本週",
+                "milestones": "里程碑",
+                "resetsIn": "{time} 後重置",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "每個 +{each} 點數 · 每週最多 {max}",
+                "credits": "+{n} 點數",
+                "allDone": "今天的都完成了",
+                "allDoneLine": "明天有新任務。你的動物會保留牠們的 XP。",
+                "footer": "XP 會給你一起完成任務的那隻動物。",
+                "complete": "任務完成",
+                "loadFailed": "任務載入失敗。"
             }
         }
     },

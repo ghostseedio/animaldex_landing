@@ -2071,6 +2071,22 @@
                 "learnLesson": "Dersini öğren",
                 "tryTrial": "Denemesine gir",
                 "talk": "Onunla konuş"
+            },
+            "missions": {
+                "yourNext": "Sıradaki görevin",
+                "go": "Git",
+                "today": "Bugün",
+                "thisWeek": "Bu hafta",
+                "milestones": "Kilometre taşları",
+                "resetsIn": "{time} sonra sıfırlanır",
+                "ofCount": "{n} / {total}",
+                "creditsEach": "Her biri +{each} Kredi · haftada en fazla {max}",
+                "credits": "+{n} Kredi",
+                "allDone": "Bugünlük hepsi tamam",
+                "allDoneLine": "Yarın yeni görevler var. Hayvanların XP'sini korur.",
+                "footer": "XP, bunu birlikte yaptığın hayvana gider.",
+                "complete": "Görev tamamlandı",
+                "loadFailed": "Görevler yüklenemedi."
             }
         }
     },

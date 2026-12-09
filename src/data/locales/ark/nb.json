@@ -2071,6 +2071,22 @@
                 "learnLesson": "Lær dens leksjon",
                 "tryTrial": "Gi dens Prøve et forsøk",
                 "talk": "Snakk med det"
+            },
+            "missions": {
+                "yourNext": "Ditt neste oppdrag",
+                "go": "Gå",
+                "today": "I dag",
+                "thisWeek": "Denne uken",
+                "milestones": "Milepæler",
+                "resetsIn": "Nullstilles om {time}",
+                "ofCount": "{n} av {total}",
+                "creditsEach": "+{each} kreditter hver · opptil {max} i uken",
+                "credits": "+{n} kreditter",
+                "allDone": "Alt er gjort for i dag",
+                "allDoneLine": "Nye oppdrag i morgen. Dyrene dine beholder XP-en sin.",
+                "footer": "XP-en går til dyret du gjorde det med.",
+                "complete": "Oppdrag fullført",
+                "loadFailed": "Kunne ikke laste oppdragene."
             }
         }
     },

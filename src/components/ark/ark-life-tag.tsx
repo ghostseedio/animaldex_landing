@@ -88,7 +88,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false, tile = null, released = false}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -106,12 +106,21 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     tile?: ArkPlaceTile | null;
     /** C34-LEVELS: S7 v2 says this living wild animal came out of the zoo: "Alive · Zoo → Wild" (+ its age words on the full tag). */
     released?: boolean;
+    /** C34-MISSIONS: the sheet is open when the tag first shows (a mission's Go: `?arktag=1` on the card). */
+    autoOpen?: boolean;
+    /** Told once the tag has taken its `autoOpen`, so the caller does not ask again if the tag is drawn anew. */
+    onAutoOpened?: () => void;
 }) {
     const tag = arkLifeTag(life, words, locale, now, released);
     const shown = compact && tile ? tile : null;
     const revived = arkRevivedNote(life, words, locale);
     const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(autoOpen && interactive);
+    useEffect(() => {
+        if (autoOpen) onAutoOpened?.();
+        // Once, when the tag first shows.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const base = revived ? `${tag.text} · ${revived}` : tag.text;
     const full = shown ? `${base} · ${shown.text}` : base;
     // A warning tile is the recovering tag's amber.
@@ -177,7 +186,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
 }
 
 /** The tag for a card by its capture id: nothing until answered, nothing without the read. */
-export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded, withPlace = false}: {
+export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded, withPlace = false, autoOpen = false, onAutoOpened}: {
     captureId: string;
     words?: ArkLifeWords;
     locale?: string;
@@ -191,6 +200,9 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     faded?: boolean;
     /** The My animals tile, the card: also read S7's place and say "Alive · Zoo" / "Alive · Wild" / "Alive · Zoo → Wild" or the upkeep warning (only alive cards are asked). */
     withPlace?: boolean;
+    /** The sheet opens when the tag first shows (C34-MISSIONS: a mission's Go to "release or revive"). */
+    autoOpen?: boolean;
+    onAutoOpened?: () => void;
 }) {
     const life = useArkCaptureLife(captureId, store);
     const shellWords = useArkLifeWords();
@@ -199,5 +211,5 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     const shownLocale = locale ?? pathLocale;
     const place = useArkCapturePlace(withPlace && life?.status === "alive" ? captureId : null);
     const tile = withPlace && compact ? arkPlaceTile(place, life?.status, shownWords, shownLocale) : null;
-    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} /> : null;
+    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} autoOpen={autoOpen} onAutoOpened={onAutoOpened} /> : null;
 }
