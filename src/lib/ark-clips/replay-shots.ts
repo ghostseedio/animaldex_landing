@@ -63,7 +63,10 @@ function planOfReplay(replay: ArkEventReplay, input: Omit<ArkReplayShotInput, "r
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
     const moment = input.moment ?? null;
     const facts = input.momentFacts ?? null;
-    const momentHook = moment ? arkMomentHook(moment, replay, facts).hook : null;
+    const momentWords = moment ? arkMomentHook(moment, replay, facts) : null;
+    const momentHook = momentWords?.hook ?? null;
+    // (A payoff's punch line on screen; the posts' title keeps the long, searchable hook.)
+    const momentTitle = momentWords?.title ?? momentHook;
     if (moment) cues.splice(0, cues.length, ...arkMomentCues(moment, replay, text, facts));
     const first = replay.cast[0]?.record ?? null;
     const sample = input.fixture || replay.provisional;
@@ -71,7 +74,7 @@ function planOfReplay(replay: ArkEventReplay, input: Omit<ArkReplayShotInput, "r
     return {
         kind: replay.kind,
         slug,
-        title: momentHook ? `${momentHook}${MOMENT_TITLE_TAIL}` : `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
+        title: momentTitle ? `${momentTitle}${MOMENT_TITLE_TAIL}` : `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
         hookText: momentHook ? momentHook.toUpperCase() : hook,
         direction: {
             kind: replay.kind,

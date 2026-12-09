@@ -181,6 +181,27 @@ test("v2 hooks: the record's facts, specific, never the old generic lines", asyn
     }
 });
 
+test("batch 2 punch hooks: five words or fewer on screen, the long hook kept for the posts' title", async () => {
+    const {arkMomentHook, ARK_PUNCH_WORDS} = await import("@/lib/ark-clips/moment-copy");
+    const replay = (kind: string, roles: Array<[string, string]>) => ({kind, species: {id: "s", name: roles[0][1]}, cast: roles.map(([role, name], i) => ({role, record: {id: `r${i}`, name}, aboard: true})), feed: {}}) as never;
+    const hunt = replay("meal", [["predator", "Grey Wolf"], ["prey", "Red Deer"]]);
+    const pair = replay("mated", [["pair", "Red Deer"], ["pair", "Red Deer"]]);
+    const birth = replay("birth", [["parent", "Smooth-coated Otter"], ["young", "Smooth-coated Otter"], ["young", "Smooth-coated Otter"]]);
+    assert.equal(arkMomentHook("hunt", hunt, {payoff: true}).hook, "Grey Wolf vs Red Deer");
+    assert.equal(arkMomentHook("courtship", pair, {payoff: true}).hook, "Two Red Deer pair up");
+    assert.equal(arkMomentHook("birth", birth, {litter: 2, payoff: true}).hook, "2 baby Smooth-coated Otters born");
+    assert.equal(arkMomentHook("hunt", replay("meal", [["predator", "Great White Pelican"], ["prey", "Walking Catfish"]]), {payoff: true}).hook, "White Pelican vs Walking Catfish", "two words kept where five hold them");
+    assert.equal(arkMomentHook("hunt", replay("meal", [["predator", "Spotted Wood Owl"], ["prey", "Common Wood Pigeon"]]), {payoff: true}).hook, "Wood Owl vs Wood Pigeon");
+    const long = replay("meal", [["predator", "Greater Short-toed Snake Eagle"], ["prey", "Western Diamondback Rattlesnake"]]);
+    for (const [type, r] of [["hunt", hunt], ["hunt", long], ["escape", long], ["courtship", pair], ["display", pair], ["contest", pair], ["play", pair], ["forage", long], ["birth", birth], ["extinction", long], ["death", long]] as const) {
+        const hook = arkMomentHook(type, r, {payoff: true}).hook;
+        assert.ok(hook.split(/\s+/).length <= ARK_PUNCH_WORDS && hook.length > 3, `${type}: ${hook}`);
+        assert.equal(arkMomentHook(type, r, {payoff: true}).title, arkMomentHook(type, r, {}).hook, "the posts' title: the long hook");
+        assert.equal(arkMomentHook(type, r, {payoff: true}).tease, arkMomentHook(type, r, {}).tease, "the tease as before");
+        assert.equal(arkMomentHook(type, r, {}).title, undefined);
+    }
+});
+
 test("v2 pace: the wait always cut (the act by ~2 s in), never under 15 s; a moment is filmed low and close with a depth of field", async () => {
     const {arkTrimCuts, ARK_MOMENT_PACE} = await import("@/lib/ark-clips/trim");
     const marks = {start: 0, act: 6, actEnd: 14, end: 18, total: 20.6};

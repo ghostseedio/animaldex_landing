@@ -103,7 +103,7 @@ export function soundCreditsLine(credits: readonly ArkSoundCredit[], max = 4): s
  * The ffmpeg inputs and filter for the soundtrack: `firstInput` is the index of the first audio input; the filter ends
  * in `[a]`. With nothing to play, a silent track (`anullsrc`).
  */
-export function soundtrackFfmpeg(track: ArkSoundtrack, total: number, firstInput: number): {inputs: string[]; filter: string[]} {
+export function soundtrackFfmpeg(track: ArkSoundtrack, total: number, firstInput: number, out = "a"): {inputs: string[]; filter: string[]} {
     const inputs: string[] = [];
     const parts: string[] = [];
     const labels: string[] = [];
@@ -128,6 +128,6 @@ export function soundtrackFfmpeg(track: ArkSoundtrack, total: number, firstInput
     } else {
         parts.push(`${labels.join("")}amix=inputs=${labels.length}:duration=longest:normalize=0[mix]`);
     }
-    parts.push(`[mix]apad,atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,afade=t=in:d=0.6,afade=t=out:st=${Math.max(total - 1.6, 0).toFixed(2)}:d=1.6,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`);
+    parts.push(`[mix]apad,atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,afade=t=in:d=0.6,afade=t=out:st=${Math.max(total - 1.6, 0).toFixed(2)}:d=1.6,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[${out}]`);
     return {inputs, filter: parts};
 }

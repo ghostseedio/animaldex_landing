@@ -97,6 +97,11 @@ export type ArkMomentFacts = {
     daysAboard?: number;
     /** POWERS IN THE ARK: the kind's Power this moment shows, how it shows (English), and what the moment is (a hunt...). */
     power?: {name: string; how: string | null; shows: ArkMomentType};
+    /**
+     * BATCH 2's cut (coordinator 70, 12-06): open on the payoff (a 2 s cold open of the act's best-seen moment, always),
+     * a hook of at most five words (`moment-copy.ts` arkPunchHook), the slow lead-in cut. Set by `ark-moments.mts --payoff`.
+     */
+    payoff?: boolean;
 };
 
 export type ArkMomentCandidate = {
@@ -224,7 +229,7 @@ export function arkMomentFacts(type: ArkMomentType, row: Row, replay: ArkEventRe
  * Every filmable moment of the log in `[since, now]`, scored, best first. `raw`: the event log as the server answers
  * it (it must reach back past `since` for a hunt's or a birth's own records); `snapshot`: the Ark's read now.
  */
-export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, options: {sinceMs: number; now: number}): ArkMomentCandidate[] {
+export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, options: {sinceMs: number; now: number; /** Only these event ids (a re-render: the rest of the log is not planned). */ only?: ReadonlySet<string> | null}): ArkMomentCandidate[] {
     const bySpecies = new Map<string, number>();
     for (const animal of snapshot?.animals ?? []) bySpecies.set(animal.species_profile_id, (bySpecies.get(animal.species_profile_id) ?? 0) + 1);
     const out: ArkMomentCandidate[] = [];
@@ -236,6 +241,7 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
         if (!row) continue;
         const atMs = typeof row.at === "string" ? Date.parse(row.at) : NaN;
         if (!Number.isFinite(atMs) || atMs < options.sinceMs || atMs > options.now) continue;
+        if (options.only && !options.only.has(String(row.id))) continue;
         // A litter is one act: its first row only.
         if (row.kind === "birth") {
             const litter = `${row.at}|${String(row.species_profile_id ?? "")}`;
@@ -378,4 +384,32 @@ export function scoreArkBouts(bouts: readonly ArkBout[], snapshot: ArkSnapshot |
         if (!had || candidate.score > had.score) best.set(pair, candidate);
     }
     return Array.from(best.values()).sort((a, b) => b.score - a.score || Date.parse(b.at) - Date.parse(a.at));
+}
+
+/**
+ * C34-MINISTORY's picker (shared by Discover and social; it replaces C34R3-CLIPS' "newest first", which filmed tiny still
+ * insects): a moment is a mini story only when its kind is a real action (a hunt or meal, a courtship or display, play,
+ * a birth or hatching, an escape, a contest; a Power moment by what it shows), its animal is big enough to see (a small
+ * mammal or bird and up: `ARK_STORY_MIN_LENGTH`), it is day (never night or dusk), and it is not an insect, worm or slug
+ * (unless the last of its kind). After filming, the recorder's gate wants the star on screen ≥ 70% of the clip
+ * (`arkStoryOnScreen`) and the scene's own act played (`replay.acted`). Returns why not, or null. Pure.
+ */
+export const ARK_STORY_TYPES: readonly ArkMomentType[] = ["hunt", "power", "display", "courtship", "play", "birth", "hatch", "escape", "contest", "extinction"];
+export const ARK_STORY_MIN_LENGTH = 0.25;
+export const ARK_STORY_MIN_ON_SCREEN = 0.7;
+
+export function arkStoryRefusal(candidate: Pick<ArkMomentCandidate, "type" | "light" | "lengthM" | "charisma" | "species">): string | null {
+    if (!ARK_STORY_TYPES.includes(candidate.type)) return `${candidate.type}: not an action story`;
+    if (candidate.light === "night" || candidate.light === "dusk") return `${candidate.light}: too dark`;
+    const head = (candidate.species.trim().split(/[\s-]+/).pop() ?? "").replace(/[^a-z]/gi, "");
+    if (CREEPY_SMALL.test(head) && candidate.type !== "extinction") return `${candidate.species}: an insect, worm or slug`;
+    if (candidate.lengthM < ARK_STORY_MIN_LENGTH && candidate.type !== "extinction") return `${candidate.lengthM.toFixed(2)} m: too small to see`;
+    if (candidate.charisma === "small" && candidate.type !== "extinction") return "too small to see";
+    if (candidate.type === "extinction" && candidate.charisma === "small") return "the last of a kind too small to see";
+    return null;
+}
+
+/** The story picks: the ranked moments the gate lets through, best first, no species twice, at most `perType` a type. */
+export function pickArkStories(candidates: readonly ArkMomentCandidate[], count: number, options: {perType?: number; minScore?: number} = {}): ArkMomentCandidate[] {
+    return pickArkMoments(candidates.filter((candidate) => arkStoryRefusal(candidate) === null), count, options);
 }

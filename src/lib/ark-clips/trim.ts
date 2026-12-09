@@ -84,6 +84,14 @@ const SEEN_FILL = 0.06;
 /** How long the cold open runs (s), and from how far before the chosen look. */
 export const ARK_COLD_OPEN = 1.2;
 const COLD_LEAD = 0.3;
+/**
+ * GROWTH batch 2 (coordinator 70, 12-06: "the first 1–3 s is the payoff frame (the strike, the fan opening, the catch)"):
+ * a payoff open always runs this long (s), from a little before the payoff so the strike lands in it.
+ */
+export const ARK_PAYOFF_OPEN = 2;
+const PAYOFF_LEAD = 0.5;
+/** A payoff already this early (s) is the clip's first seconds as filmed: no open (it would show twice in four seconds). */
+const PAYOFF_SOON = 3;
 
 const seenScore = (fill: number, hidden: number) => (1 - Math.min(hidden, 1)) * 2 + Math.min(fill / 0.4, 1);
 
@@ -96,13 +104,17 @@ const seenScore = (fill: number, hidden: number) => (1 - Math.min(hidden, 1)) * 
  *   card) where it is seen best, nearest the telling moment on a tie.
  * - A cold open: when the clip's first second does not show the star, its first `ARK_COLD_OPEN` seconds are that still's
  *   moment (the strike), then the clip as filmed (the stalk, then the strike again in its place). null: open as filmed.
+ * - `payoff`: the open is `ARK_PAYOFF_OPEN` seconds of the still's moment, always (unless the still is in those first
+ *   three seconds already), the star seen there or not: the still is the best look the act has.
  */
-export function arkStillAndOpen(looks: readonly ArkLook[] | null | undefined, cuts: readonly ArkCut[], marks: ArkMarks, keyAt: number | null): {stillAt: number | null; coldFrom: number | null} {
+export function arkStillAndOpen(looks: readonly ArkLook[] | null | undefined, cuts: readonly ArkCut[], marks: ArkMarks, keyAt: number | null, how: {payoff?: boolean} = {}): {stillAt: number | null; coldFrom: number | null} {
     const inCut = (t: number) => cuts.some((cut) => t > cut.from && t < cut.to);
     const kept = (looks ?? []).filter(([at]) => !inCut(at)).map(([at, fill, hidden]) => ({at: timeAfterCuts(at, cuts), fill, hidden, seen: hidden <= SEEN_HIDDEN && fill >= SEEN_FILL}));
     const lastAt = Math.max(marks.end - 0.3, 0.3);
     const key = keyAt === null ? null : Math.min(Math.max(keyAt, 0.3), lastAt);
-    if (!kept.length) return {stillAt: key, coldFrom: null};
+    // A payoff open: always, the payoff's seconds first (the opening seen or not), unless the payoff is already that soon.
+    const payoffFrom = (at: number | null) => (at === null || at <= PAYOFF_SOON ? null : round(Math.max(Math.min(at - PAYOFF_LEAD, marks.total - ARK_PAYOFF_OPEN), 0)));
+    if (!kept.length) return {stillAt: key, coldFrom: how.payoff ? payoffFrom(key) : null};
     const inAct = kept.filter((look) => look.at >= marks.act - 0.2 && look.at <= lastAt);
     const near = (t: number) => kept.reduce((best, look) => (Math.abs(look.at - t) < Math.abs(best.at - t) ? look : best));
     const score = (look: {fill: number; hidden: number}) => seenScore(look.fill, look.hidden);
@@ -119,6 +131,7 @@ export function arkStillAndOpen(looks: readonly ArkLook[] | null | undefined, cu
     const opening = kept.filter((look) => look.at <= 1);
     const openSeen = opening.length > 0 && opening.filter((look) => look.seen).length * 2 >= opening.length;
     const stillLook = still === null ? null : near(still);
+    if (how.payoff) return {stillAt: still, coldFrom: payoffFrom(still)};
     const coldFrom = !openSeen && stillLook?.seen && still! > 1.5 ? Math.max(Math.min(still! - COLD_LEAD, marks.total - ARK_COLD_OPEN), 0) : null;
     return {stillAt: still, coldFrom: coldFrom === null ? null : round(coldFrom)};
 }

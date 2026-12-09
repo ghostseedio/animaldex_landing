@@ -24,7 +24,8 @@ function aName(name: string): string {
     return `${article} ${name}`;
 }
 
-export type ArkMomentHook = {hook: string; tease: string | null};
+/** `title`: the long hook, for the posts' titles (YouTube search), when the screen's `hook` is a payoff's punch line. */
+export type ArkMomentHook = {hook: string; tease: string | null; title?: string};
 
 const ordinal = (n: number) => {
     const tens = n % 100;
@@ -43,13 +44,14 @@ const plural = arkSpeciesPlural;
  * when the log says nothing more. Every claim is the log's: nothing invented, nothing about any player.
  */
 export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null = null): ArkMomentHook {
-    const own = hookOf(type, replay, facts);
+    const long = hookOf(type, replay, facts);
+    const own = facts?.payoff ? {...long, hook: arkPunchHook(type, replay, facts)} : long;
     const hook = own.hook;
     // (Honest lines, coordinator 70 12-05: a moment of a kind with a Power whose act here is not the matched one says
     // it plainly, "Its Power: X", never the matched act's words.)
     const tease = type !== "power" && facts?.power ? `Its Power: ${facts.power.name}` : own.tease;
     const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-    return {hook: upper(hook), tease: tease ? upper(tease) : tease};
+    return {hook: upper(hook), tease: tease ? upper(tease) : tease, ...(facts?.payoff ? {title: upper(long.hook)} : {})};
 }
 
 function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null): ArkMomentHook {
@@ -128,6 +130,84 @@ function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFac
         case "death":
             return {hook: f.daysAboard ? `${aName(species)}, ${f.daysAboard} days on the Ark` : `The end of a long life`, tease: null};
     }
+}
+
+/** The most words a payoff hook may have (batch 2: "a bold 3–5 word text hook"). */
+export const ARK_PUNCH_WORDS = 5;
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+/** A kind's last `n` words, for a hook that would run long ("Spotted Wood Owl" → "Wood Owl" → "Owl"). */
+const lastWords = (name: string, n: number) => name.trim().split(/\s+/).slice(-n).join(" ") || name;
+const shortName = (name: string) => lastWords(name, 1);
+
+/**
+ * BATCH 2 (coordinator 70, 12-06: "the first 1–3 s is the payoff frame ... with a bold 3–5 word text hook"): the hook
+ * over the cold open, said in at most `ARK_PUNCH_WORDS` words, species always named (a kind's last two words, then its
+ * last word, only when the full names run long). The same facts as the long hook (nothing invented); the long hook's story is left to
+ * the tease and the record's sentence.
+ */
+export function arkPunchHook(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null = null): string {
+    const by = (role: string) => replay.cast.find((member) => member.role === role)?.record.name ?? null;
+    const first = replay.cast[0]?.record.name ?? replay.species.name;
+    const species = replay.species.name || first;
+    const f = facts ?? {};
+    const how = replay.feed.bout?.recipe ?? "";
+    // (The full names; else each name's last two words; else its last word: "White Pelican vs Walking Catfish", never
+    // "Pelican vs Catfish" where five words hold more.)
+    const say = (long: (name: (n: string) => string) => string) => {
+        for (const keep of [Infinity, 2, 1]) {
+            const line = long((n) => (keep === Infinity ? n : lastWords(n, keep)));
+            if (words(line) <= ARK_PUNCH_WORDS) return line;
+        }
+        return `${shortName(species)} on the Ark`;
+    };
+    let line: string;
+    switch (type) {
+        case "hunt": {
+            const prey = by("prey");
+            const hunter = by("predator") ?? first;
+            line = say((n) => (prey ? `${n(hunter)} vs ${n(prey)}` : `${n(hunter)} strikes`));
+            break;
+        }
+        case "escape":
+            line = say((n) => `${n(by("prey") ?? first)} gets away`);
+            break;
+        case "forage":
+            line = say((n) => `${n(first)} finds a meal`);
+            break;
+        case "birth":
+        case "hatch": {
+            const young = f.litter ?? replay.cast.filter((member) => member.role === "young").length;
+            const what = type === "hatch" ? "hatched" : "born";
+            line = say((n) => (young > 1 ? `${young} baby ${plural(n(species))} ${what}` : `Baby ${n(species)} ${what}`));
+            break;
+        }
+        case "courtship":
+            line = say((n) => (f.rebond ? `${plural(n(species))} together again` : `Two ${plural(n(species))} pair up`));
+            break;
+        case "display":
+            line = say((n) => `${n(species)} shows off`);
+            break;
+        case "play":
+            line = say((n) => (/~bow$/.test(how) ? `${plural(n(species))}: let’s play` : `Two ${plural(n(species))} play`));
+            break;
+        case "contest":
+            line = say((n) => (/^antler_clash/.test(how) ? `${plural(n(species))} lock antlers` : `${plural(n(species))} face off`));
+            break;
+        case "power": {
+            const who = f.power?.shows === "hunt" ? by("predator") ?? species : species;
+            line = f.power ? say((n) => `${n(who)}: ${f.power!.name}`) : arkPunchHook("hunt", replay, {...f, power: undefined});
+            break;
+        }
+        case "extinction":
+            line = say((n) => `The last ${n(species)}`);
+            break;
+        case "death":
+            line = say((n) => `${n(species)}: a long life`);
+            break;
+        default:
+            line = say((n) => `${n(species)} on the Ark`);
+    }
+    return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /**

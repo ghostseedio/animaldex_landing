@@ -16,9 +16,9 @@ import {ARK_END_URL, CLIP_HEIGHT, CLIP_WIDTH, placeCues, type ArkCue, type ArkMa
  * the bottom fifth (TikTok and Reels captions) and the right edge (buttons).
  */
 
-const LIME = "#A7F432";
-const INK = "#0E0F0E";
-const SHADOW = "0 4px 0 rgba(0,0,0,0.55), 0 0 26px rgba(0,0,0,0.6)";
+export const LIME = "#A7F432";
+export const INK = "#0E0F0E";
+export const SHADOW = "0 4px 0 rgba(0,0,0,0.55), 0 0 26px rgba(0,0,0,0.6)";
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 /** Where the caption block's foot sits (px from the top): above the bottom fifth. */
@@ -27,7 +27,7 @@ export const CAPTION_FOOT = 1360;
 type Font = {name: string; data: Buffer; weight: 600 | 800; style: "normal"};
 let fontsPromise: Promise<Font[]> | null = null;
 
-function loadFonts() {
+export function loadFonts() {
     fontsPromise ??= Promise.all([
         readFile(path.join(PUBLIC_DIR, "video-fonts/BarlowCondensed-ExtraBold.ttf")),
         readFile(path.join(PUBLIC_DIR, "video-fonts/BarlowCondensed-SemiBold.ttf"))
