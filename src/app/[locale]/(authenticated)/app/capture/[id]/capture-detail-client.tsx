@@ -7,6 +7,7 @@ import Image from "next/image";
 import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import ArkPlaceLine from "@/components/ark/ark-place-line";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
@@ -15,7 +16,13 @@ import AnimalDetailTabBar, {type AnimalDetailTab} from "@/components/animal-deta
 import AnimalStoryCard, {type AnimalStoryPrinciple} from "@/components/animal-detail/animal-story-card";
 import AnimalStatsPanel from "@/components/animal-detail/animal-stats-panel";
 import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/system-dynamics-section";
-import AnimalPowerBand from "@/components/animal-detail/animal-powers/animal-power-band";
+import AnimalPowerBand, {useLearnMoreExpanded} from "@/components/animal-detail/animal-powers/animal-power-band";
+import LevelChip from "@/components/card-level/level-chip";
+import PrimaryStepButton from "@/components/card-level/primary-step-button";
+import {useCardLevelRead, useCardXp} from "@/components/card-level/use-card-level";
+import {useLessonXp, useVisibleDwell} from "@/components/card-level/use-lesson-xp";
+import {readCardLevel} from "@/lib/card-level-client";
+import {cardNextStep} from "@/lib/card-level";
 import BondPanel from "@/components/companions/bond-panel";
 import {noteOpenStep, useOpenStepUpdates} from "@/components/companions/use-steps";
 import type {AnimalStep} from "@/lib/your-step";
@@ -202,7 +209,9 @@ export default function CaptureDetailClient({
     const referralId = viewer.isOwner ? resolveReferralId(searchParams?.get("referral")) : null;
     const talkParam = searchParams?.get("talk");
     const opensReport = viewer.isOwner && talkParam === "report";
-    const opensChat = Boolean(referralId) || talkParam === "1" || opensReport;
+    // C34-LEVELS: `?talk=warmup` is the Level sheet's "Pass its Training" from another screen: the chat opens on the Warmup.
+    const opensWarmup = viewer.isOwner && talkParam === "warmup";
+    const opensChat = Boolean(referralId) || talkParam === "1" || opensReport || opensWarmup;
     const {open: openAsk} = useAskAnimalDex();
     // A debate's page, on the step its chosen way became (iOS d2eb6fa4): `?step=report` is
     // "I've done it" (the message bar on the report), `?step=other` "A different step" (the
@@ -220,8 +229,9 @@ export default function CaptureDetailClient({
         }
         // The Diary's "I've done it" (`?talk=report`): the chat, on the report.
         if (opensReport) openAsk(undefined, {kind: "report"});
+        else if (opensWarmup) openAsk(undefined, {kind: "warmup"});
         else if (opensChat) openAsk();
-    }, [opensChat, opensReport, openAsk, stepAction, searchParams, router, words.journey.step.otherMessage]);
+    }, [opensChat, opensReport, opensWarmup, openAsk, stepAction, searchParams, router, words.journey.step.otherMessage]);
     const [tab, setTab] = useState<AnimalDetailTab>(() => {
         if (requestedTab === "play" || requestedTab === "stats" || requestedTab === "battle") return "battle";
         if (requestedTab === "bond" && viewer.isOwner) return "bond";
@@ -285,6 +295,54 @@ export default function CaptureDetailClient({
         onCardChanged: () => router.refresh()
     }), [fusedPowers, router, speciesName, captureWords]);
     const talk = useCallback((message?: string) => openAsk(message), [openAsk]);
+    // C34-LEVELS: the card's XP (its level chip), its steps (the one primary button) and the lesson that earns XP when read or watched.
+    const cardXp = useCardXp(capture.id, capture.totalProgressionXP);
+    const levelRead = useCardLevelRead(viewer.isOwner ? capture.id : null);
+    useEffect(() => {
+        if (viewer.isOwner) void readCardLevel(capture.id);
+    }, [capture.id, viewer.isOwner]);
+    const nextStep = viewer.isOwner ? cardNextStep(levelRead?.steps ?? null) : "talk";
+    const sendLessonXp = useLessonXp(capture.id);
+    const lessonBandRef = useRef<HTMLDivElement | null>(null);
+    // Read its lesson: the lesson band at least half on screen for 8 s in total, or its "Learn more" opened.
+    useVisibleDwell(lessonBandRef, {enabled: viewer.isOwner && tab === "about", onReached: () => sendLessonXp("read_lesson")});
+    const learnMoreOpen = useLearnMoreExpanded();
+    const learnMoreWasOpen = useRef(learnMoreOpen);
+    useEffect(() => {
+        if (!learnMoreWasOpen.current && learnMoreOpen && viewer.isOwner && tab === "about") sendLessonXp("read_lesson");
+        learnMoreWasOpen.current = learnMoreOpen;
+    }, [learnMoreOpen, viewer.isOwner, tab, sendLessonXp]);
+    const [lessonVideoRequest, setLessonVideoRequest] = useState(0);
+    const goToLesson = useCallback(() => {
+        setTab("about");
+        const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.setTimeout(() => document.getElementById("card-lesson-band")?.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "center"}), 60);
+    }, []);
+    const levelActions = useMemo(() => ({
+        lesson: goToLesson,
+        video: () => {
+            setTab("about");
+            setLessonVideoRequest((count) => count + 1);
+        },
+        training: () => openAsk(undefined, {kind: "warmup"}),
+        talk: () => talk()
+    }), [goToLesson, openAsk, talk]);
+    const runNextStep = useCallback(() => {
+        if (nextStep === "lesson") goToLesson();
+        else talk();
+    }, [goToLesson, nextStep, talk]);
+    // `?lesson=1` / `?lesson=video` is the Level sheet's row from another screen: the lesson, or its video.
+    const lessonParam = viewer.isOwner ? searchParams?.get("lesson") : null;
+    useEffect(() => {
+        if (!lessonParam) return;
+        if (lessonParam === "video") levelActions.video();
+        else goToLesson();
+        const rest = new URLSearchParams(searchParams?.toString() ?? "");
+        rest.delete("lesson");
+        const query = rest.toString();
+        router.replace(`${window.location.pathname}${query ? `?${query}` : ""}`, {scroll: false});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lessonParam]);
     // Set only when this card was opened by the capture flow that just made it.
     // Claimed once, so reopening or reloading the card plays nothing again.
     // S1 answered for the owner's own card (round 3 R5): the old hearts band and the "was aboard" band step aside.
@@ -496,7 +554,7 @@ export default function CaptureDetailClient({
     }, [capture.animalName, capture.imageSrc, captureWords, resolvedSpeciesSlug]);
 
     return (
-        <div className="mx-auto w-full max-w-[88rem] pb-12">
+        <div className={`mx-auto w-full max-w-[88rem] ${viewer.isOwner && (resolvedPowerProfile || speciesProfileId) ? "pb-28 lg:pb-12" : "pb-12"}`}>
             {/* iOS toolbar: close and the card's options on the leading edge;
                 Share, the Collection and Talk to it on the trailing one. */}
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -530,15 +588,20 @@ export default function CaptureDetailClient({
                             <AppIcon name="collection" /> {cardWords.collection}
                         </Link>
                     ) : null}
-                    {/* The card's one main action: it replaces the floating Speak button. */}
+                    {/* The card's one main action: it replaces the floating Speak button. On your own card it moves on with the steps
+                        (C34-LEVELS: Learn its lesson, Try its Trial, Talk to it); on a phone it sits in a bar above the tab bar (below). */}
                     {resolvedPowerProfile || speciesProfileId ? (
-                        <button
-                            type="button"
-                            onClick={() => talk()}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
-                        >
-                            {words.bond.talkToIt}
-                        </button>
+                        viewer.isOwner ? (
+                            <PrimaryStepButton step={nextStep} onClick={runNextStep} className="hidden lg:flex" />
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => talk()}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
+                            >
+                                {words.bond.talkToIt}
+                            </button>
+                        )
                     ) : null}
                 </div>
             </div>
@@ -622,13 +685,19 @@ export default function CaptureDetailClient({
                         {capture.scientificName ? (
                             <p className="mt-1 text-sm italic text-white/55 sm:text-base">{capture.scientificName}</p>
                         ) : null}
-                        {/* Alive in the Ark or not (3.4 D3), on the owner's own card only (S1 answers nobody else's). */}
-                        {viewer.isOwner ? <div className="mt-2 flex min-w-0"><ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} /></div> : null}
+                        {/* The card's level (C34-LEVELS: "Lv 12" and its ring, a tap opens "How {name} levels up"), directly beside the alive tag
+                            (3.4 D3), on the owner's own card only (S1 answers nobody else's); the place, "Alive · Zoo → Wild" once released, rides in the tag. */}
+                        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2" data-testid="card-chip-row">
+                            <LevelChip captureId={capture.id} xp={cardXp} own={viewer.isOwner} name={nickname ?? capture.animalName} kind={speciesName} actions={viewer.isOwner ? levelActions : undefined} />
+                            {viewer.isOwner ? <ArkLifeTag captureId={capture.id} name={companionName} kind={speciesName} withPlace /> : null}
+                        </div>
+                        {/* Where it lives and what it costs, with its date (C34-UPKEEPUI, S7): a tap opens the tag's sheet (renew, release). */}
+                        {viewer.isOwner ? <div className="mt-1.5 flex min-w-0"><ArkPlaceLine captureId={capture.id} variant="card" name={companionName} kind={speciesName} /></div> : null}
                         {descriptor ? (
                             <p className="mt-2 max-w-2xl text-[15px] font-medium leading-6 text-white/[0.62]">{descriptor}</p>
                         ) : null}
                         {/* Moments: the animal's videos (3.4 round 3), the owner's own card only; the newest plays free, older ones with Pro. */}
-                        {viewer.isOwner ? <MomentsStrip captureId={capture.id} className="mt-4" /> : null}
+                        {viewer.isOwner ? <MomentsStrip captureId={capture.id} className="mt-4" onLessonWatched={() => sendLessonXp("watched_lesson_video")} openLessonRequest={lessonVideoRequest} /> : null}
                     </header>
 
                     <div className="px-5 pt-5">
@@ -656,7 +725,7 @@ export default function CaptureDetailClient({
                             the story, then System Dynamics and the rest (iOS 06d80a58).
                             No form: the Power is earned with the animal, in its chat. */}
                         {resolvedPowerProfile && !capture.hasUncertaintyFallback ? (
-                            <div className="-mx-5">
+                            <div className="-mx-5" ref={lessonBandRef} id="card-lesson-band" data-testid="card-lesson-band">
                                 <AnimalPowerBand
                                     profile={resolvedPowerProfile}
                                     power={animalPower.power}
@@ -681,7 +750,7 @@ export default function CaptureDetailClient({
                                 />
                             </div>
                         ) : null}
-                        <div className="-mx-5">
+                        <div className="-mx-5" {...(resolvedPowerProfile && !capture.hasUncertaintyFallback ? {} : {ref: lessonBandRef, id: "card-lesson-band"})}>
                             <AnimalStoryCard
                                 contentKey={`${capture.id}:${resolvedSpeciesSlug}`}
                                 story={story ?? fallbackStory}
@@ -874,6 +943,12 @@ export default function CaptureDetailClient({
                             <AppIcon name="chevron" className="h-4 w-4" />
                         </button>
                     </div>
+                </div>
+            ) : null}
+            {/* The one primary step, on a phone: a bar above the tab bar (the toolbar carries it on a desktop). */}
+            {viewer.isOwner && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
+                <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
+                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="pointer-events-auto flex w-full" />
                 </div>
             ) : null}
             {showsNameSheet && viewer.isOwner ? (

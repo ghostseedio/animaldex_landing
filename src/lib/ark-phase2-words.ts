@@ -1,8 +1,10 @@
 /**
- * 3.4 Phase 2 web words (`companions.ark.earn|yours|moments|videoPage|nearby` in the 45 bundles; English here, key by
+ * 3.4 Phase 2 web words (`companions.ark.earn|yours|moments|videoPage|nearby|levels` in the 45 bundles; English here, key by
  * key under any language's missing words; a test keeps these equal to en.json). Counts are ICU plurals: fill them with
  * fillPluralWords(template, values, locale) so each language gets its real plural form (P1).
  */
+
+import {ARK_LEVELS_WORDS_EN, type ArkLevelsWords} from "@/lib/card-level-words";
 
 export type ArkEarnWords = {
     earnedToday: string;
@@ -24,7 +26,8 @@ export const ARK_EARN_WORDS_EN: ArkEarnWords = {
     whyEscaped: "it escaped a predator",
     whyJoin: "{a} and {b}",
     earnsDaily: "It earns Power points each day it lives in the wild.",
-    zoo: "Zoo animals are fed by keepers and don't earn. Release it to the wild to earn.",
+    /** CLIENT-SPEC 6: kept animals earn the zoo's daily XP, wild ones up to the cap ({zoo}, {wild} are the server's weights). */
+    zoo: "Zoo animals earn {zoo} XP a day. Wild ones earn up to {wild}.",
     info: "Wild animals earn Power points each day they live: more when they eat, raise young or escape a predator.",
     infoLabel: "How Power points work"
 };
@@ -99,17 +102,18 @@ export const ARK_NEARBY_WORDS_EN: ArkNearbyWords = {
     catchOne: "Catch one"
 };
 
-export type ArkPhase2Words = {earn: ArkEarnWords; yours: ArkYoursWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords};
+export type ArkPhase2Words = {earn: ArkEarnWords; yours: ArkYoursWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords; levels: ArkLevelsWords};
 
 export const ARK_PHASE2_WORDS_EN: ArkPhase2Words = {
     earn: ARK_EARN_WORDS_EN,
     yours: ARK_YOURS_WORDS_EN,
     moments: ARK_MOMENTS_WORDS_EN,
     videoPage: ARK_VIDEOPAGE_WORDS_EN,
-    nearby: ARK_NEARBY_WORDS_EN
+    nearby: ARK_NEARBY_WORDS_EN,
+    levels: ARK_LEVELS_WORDS_EN
 };
 
-/** The five groups out of the companion words' `ark` (English key by key where missing). */
+/** The six groups out of the companion words' `ark` (English key by key where missing). */
 export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>> | null | undefined): ArkPhase2Words {
     const pick = <T extends Record<string, string>>(en: T, raw: unknown): T => {
         const out = {...en};
@@ -126,6 +130,7 @@ export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>
         yours: pick(ARK_YOURS_WORDS_EN, ark?.yours),
         moments: pick(ARK_MOMENTS_WORDS_EN, ark?.moments),
         videoPage: pick(ARK_VIDEOPAGE_WORDS_EN, ark?.videoPage),
-        nearby: pick(ARK_NEARBY_WORDS_EN, ark?.nearby)
+        nearby: pick(ARK_NEARBY_WORDS_EN, ark?.nearby),
+        levels: pick(ARK_LEVELS_WORDS_EN, ark?.levels)
     };
 }

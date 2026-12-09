@@ -33,7 +33,7 @@ import { formatAppShortDate } from "@/lib/app-dates";
 import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
 import ArkAboardChip from "@/components/ark/ark-aboard-chip";
-import {useOwnCardLevel} from "@/components/companions/use-companions";
+import LevelChip from "@/components/card-level/level-chip";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
@@ -829,16 +829,13 @@ function CaptureChip({
 }
 
 /**
- * iOS `capturePostChipRow`: one HStack of Level · Grade — never wraps (3.2: no battle tier).
- * On the reader's own post the level is its animal's bond level.
+ * iOS `capturePostChipRow`: the post's Grade chip (3.2: no battle tier). The level is its own chip beside it
+ * (`LevelChip`, C34-LEVELS: "Lv 12" with its progress ring, a tap opens "How {name} levels up"), a button of its own, so
+ * it sits outside the link this row is in.
  */
-function CapturePostChipRow({item, isOwn = false}: {item: DiscoverCaptureItem; isOwn?: boolean}) {
-  const words = useHomeWords();
-  const level = useOwnCardLevel(item, item.level, isOwn);
-  const levelLabel = level >= 100 ? words.levelMax : fillAppHome(words.level, {level});
+function CapturePostChipRow({item}: {item: DiscoverCaptureItem}) {
   return (
     <div className="flex flex-nowrap items-center gap-2">
-      <CaptureChip tone="green">{levelLabel}</CaptureChip>
       {item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} compact /> : null}
     </div>
   );
@@ -1001,9 +998,15 @@ function FeedBottomOverlay({item, isOwn = false, titleHref}: {item: DiscoverCapt
         {/* The "Aboard the Ark" chip (lib/ark-aboard.ts) sits beside the chips when it fits and under them when it does
             not: its own link, never inside the chips' (a tap opens the Ark on the animal, the chips open the post). */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <Link href={titleHref} className="pointer-events-auto">
-            <CapturePostChipRow item={item} isOwn={isOwn} />
-          </Link>
+          {/* C34-LEVELS: the card's level, in the slot that showed a level before (the reader's own post opens its steps; anyone else's, the general sheet). */}
+          <span className="pointer-events-auto inline-flex">
+            <LevelChip captureId={item.captureId} xp={item.totalProgressionXP} own={isOwn} name={item.animalName} />
+          </span>
+          {item.captureGrade != null ? (
+            <Link href={titleHref} className="pointer-events-auto">
+              <CapturePostChipRow item={item} />
+            </Link>
+          ) : null}
           <ArkAboardChip captureId={item.captureId} />
         </div>
       </div>
@@ -1785,7 +1788,8 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
   const words = useHomeWords();
   const date = formatAppShortDate(item.date, locale);
   const capture = item.kind === "capture" ? item : null;
-  const captureLevel = useOwnCardLevel(capture ?? {}, capture?.level ?? 1, Boolean(capture) && isOwn);
+  // The card's level, from its XP (C34-LEVELS: one level everywhere; the bond's own level is on the Bond tab).
+  const captureLevel = capture?.level ?? 1;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={words.postInformation}>

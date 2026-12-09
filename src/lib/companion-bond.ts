@@ -11,6 +11,7 @@
  */
 
 import {ARK_EARN_WORDS_EN, ARK_MOMENTS_WORDS_EN, ARK_NEARBY_WORDS_EN, ARK_VIDEOPAGE_WORDS_EN, ARK_YOURS_WORDS_EN} from "@/lib/ark-phase2-words";
+import {ARK_LEVELS_WORDS_EN} from "@/lib/card-level-words";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -506,7 +507,9 @@ export const ARK_COPY = {
     yours: ARK_YOURS_WORDS_EN,
     moments: ARK_MOMENTS_WORDS_EN,
     videoPage: ARK_VIDEOPAGE_WORDS_EN,
-    nearby: ARK_NEARBY_WORDS_EN
+    nearby: ARK_NEARBY_WORDS_EN,
+    /** C34-LEVELS (`lib/card-level-words.ts`): the level chip, "How {name} levels up", the card's one next step. */
+    levels: ARK_LEVELS_WORDS_EN
 } as const;
 
 export const ROSTER_COPY = {

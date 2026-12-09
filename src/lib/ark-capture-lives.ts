@@ -258,6 +258,50 @@ export type ArkLifeWords = {
     collectionSpecies: string;
     collectionEmpty: string;
     collectionCatch: string;
+    /** C34-UPKEEPUI: where it lives and what it costs, said on the reveal, the card, the chat header and My animals. Numbers are S7's. */
+    placeLineZoo: string;
+    placeLineHome: string;
+    placeLineFarm: string;
+    placeLineWild: string;
+    /** "free for {days} days" (a plural on `days`). */
+    freeForDays: string;
+    /** "{credits} Credits a month" (a plural on `credits`). */
+    creditsPerMonth: string;
+    /** "{credits} Credits every {days} days": for a period that is not a month. */
+    creditsEveryDays: string;
+    upkeepFreeWithPro: string;
+    /** "{free}, then {price}" */
+    freeThenPrice: string;
+    /** "kept until {date}, then {price}" */
+    keptUntilThen: string;
+    /** "{price} · next {date}" */
+    priceNext: string;
+    releaseWild: string;
+    /** The My animals tile within 3 days of the date: "Upkeep in {n} days" (renewing) / "Leaves in {n} days" (not). */
+    tileUpkeepIn: string;
+    tileLeavesIn: string;
+    /** The tile's "Alive · Zoo" / "Alive · Wild". */
+    tileAlive: string;
+    tileZoo: string;
+    tileWild: string;
+    /** C34-LEVELS: a released animal's tag says "Alive · Zoo → Wild", its sheet "Released to the wild on {date}". */
+    zooToWild: string;
+    releasedOn: string;
+    /** C34-LEVELS: the zoo choices in the tag's sheet (a living zoo animal; CLIENT-SPEC 6). */
+    chooseHome: string;
+    freeWeekEnds: string;
+    keepZoo: string;
+    /** "{price} after its free week. Stop any time." ({price} = "8 Credits a month"). */
+    keepZooDetail: string;
+    /** The release row's detail while the release is free. */
+    releaseFreeDetail: string;
+    releaseForFree: string;
+    leaveArk: string;
+    leaveArkDetail: string;
+    leavesOnToast: string;
+    renewsMonthly: string;
+    /** "Next: {date} · {price}" */
+    renewNext: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
@@ -349,7 +393,37 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     collectionMine: "My animals",
     collectionSpecies: "All species",
     collectionEmpty: "No animals yet. Catch your first one, and it comes to life in the Ark.",
-    collectionCatch: "Catch an animal"
+    collectionCatch: "Catch an animal",
+    placeLineZoo: "Lives in the Ark zoo",
+    placeLineHome: "Lives at home in the Ark",
+    placeLineFarm: "Lives on a farm in the Ark",
+    placeLineWild: "Lives in the wild · finds its own food",
+    freeForDays: "{days, plural, one {free for # day} other {free for # days}}",
+    creditsPerMonth: "{credits, plural, one {# Credit a month} other {# Credits a month}}",
+    creditsEveryDays: "{credits} Credits every {days} days",
+    upkeepFreeWithPro: "upkeep free with Pro",
+    freeThenPrice: "{free}, then {price}",
+    keptUntilThen: "kept until {date}, then {price}",
+    priceNext: "{price} · next {date}",
+    releaseWild: "Release to the wild",
+    tileUpkeepIn: "{n, plural, one {Upkeep in # day} other {Upkeep in # days}}",
+    tileLeavesIn: "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
+    tileAlive: "Alive",
+    tileZoo: "Zoo",
+    tileWild: "Wild",
+    zooToWild: "Zoo → Wild",
+    releasedOn: "Released to the wild on {date}",
+    chooseHome: "Choose its home",
+    freeWeekEnds: "Its free week ends on {date}.",
+    keepZoo: "Keep in the zoo",
+    keepZooDetail: "{price} after its free week. Stop any time.",
+    releaseFreeDetail: "Free · it finds its own food and earns more XP",
+    releaseForFree: "Release for free",
+    leaveArk: "Let it leave the Ark",
+    leaveArkDetail: "On {date}. Its card stays, and you can bring it back.",
+    leavesOnToast: "It leaves the Ark on {date}.",
+    renewsMonthly: "Renews every month",
+    renewNext: "Next: {date} · {price}"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {
@@ -417,11 +491,23 @@ function arkLifeIn(at: string, locale: string, now: number): string {
 
 export type ArkLifeTag = {tone: "alive" | "recovering" | "gone" | "off"; text: string; short: string; hearts: number | null};
 
-/** The tag's words for a life (D3): the full line and the short form. */
-export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: string, now = Date.now()): ArkLifeTag {
+/**
+ * The tag's words for a life (D3): the full line and the short form. `released` (C34-LEVELS: S7 says its living wild animal
+ * came out of the zoo by a release) reads "Alive · Zoo → Wild" + " · " + the age words; the short form drops the age.
+ */
+export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: string, now = Date.now(), released = false): ArkLifeTag {
     switch (life.status) {
         case "alive": {
             const days = life.arkDayAge;
+            if (released) {
+                const lead = `${words.tileAlive} · ${words.zooToWild}`;
+                return {
+                    tone: "alive",
+                    text: days !== null && days > 0 ? `${lead} · ${fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}` : lead,
+                    short: lead,
+                    hearts: life.hearts
+                };
+            }
             return {
                 tone: "alive",
                 text: days !== null && days > 0 ? fillPluralWords(words.aliveAge, {age: fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,
@@ -577,30 +663,39 @@ export function arkLiteHref(animalId: string | null | undefined, localePrefix = 
 
 // MARK: The store
 
-export type ArkLivesStore = {
+/** What a batched, kept-fresh read per card looks like (the lives, and C34-UPKEEPUI's places). */
+export type ArkBatchStore<T> = {
     /** undefined: not answered yet; null: no tag (not the reader's, or no read). */
-    get(captureId: string): ArkCaptureLife | null | undefined;
+    get(captureId: string): T | null | undefined;
     request(captureId: string): void;
-    /** A life answered elsewhere (S2's new row): kept as fresh. */
-    put(life: ArkCaptureLife): void;
+    /** A row answered elsewhere (S2's new life row): kept as fresh. */
+    put(row: T): void;
     /** Asked again at the next request (after a revive, a 409). */
     forget(captureId: string): void;
     subscribe(listener: () => void): () => void;
     flush(): Promise<void>;
 };
 
-type StoreOptions = {
-    /** One call: the lives answered, or null when the call failed or the read is missing. */
-    fetchBatch: (ids: string[]) => Promise<Record<string, ArkCaptureLife> | null>;
+export type ArkLivesStore = ArkBatchStore<ArkCaptureLife>;
+
+type BatchStoreOptions<T> = {
+    /** One call: the rows answered, or null when the call failed or the read is missing. */
+    fetchBatch: (ids: string[]) => Promise<Record<string, T> | null>;
     now?: () => number;
     setTimer?: (run: () => void, ms: number) => unknown;
 };
+type StoreOptions = BatchStoreOptions<ArkCaptureLife>;
 
 /** The lives of the cards on screen, asked a page at a time (as `createArkAboardStore`). */
 export function createArkLivesStore(options: StoreOptions): ArkLivesStore {
+    return createArkBatchStore<ArkCaptureLife>(options);
+}
+
+/** Any per-card read (S1's lives, S7's places) asked a page at a time, kept for a few minutes. */
+export function createArkBatchStore<T extends {captureId: string}>(options: BatchStoreOptions<T>): ArkBatchStore<T> {
     const now = options.now ?? (() => Date.now());
     const setTimer = options.setTimer ?? ((run: () => void, ms: number) => setTimeout(run, ms));
-    const lives = new Map<string, ArkCaptureLife | null>();
+    const lives = new Map<string, T | null>();
     const answeredAt = new Map<string, number>();
     const pending = new Set<string>();
     const inFlight = new Set<string>();
@@ -648,9 +743,9 @@ export function createArkLivesStore(options: StoreOptions): ArkLivesStore {
             pending.add(id);
             schedule();
         },
-        put(life) {
-            lives.set(life.captureId, life);
-            answeredAt.set(life.captureId, now());
+        put(row) {
+            lives.set(row.captureId, row);
+            answeredAt.set(row.captureId, now());
             emit();
         },
         forget(captureId) {

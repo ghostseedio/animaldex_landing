@@ -1,5 +1,6 @@
 import "server-only";
 import {isMissingArkLivesFunction, type ArkCaptureLife} from "@/lib/ark-capture-lives";
+import {arkZooUpkeepSummary, decodeArkCapturePlaces, isMissingArkPlaceFunction, type ArkCapturePlace, type ArkZooUpkeepSummary} from "@/lib/ark-capture-place";
 import {
     countArkLives,
     decodeArkLivesPage,
@@ -14,6 +15,8 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
  * through S1's own pager, `ark_capture_lives_page_v1` (500 a page, signed in, the reader's own cards only), counted by
  * `countArkLives`. Null when it cannot be read (signed out, a server without S1, any error): the blocks then hide,
  * never a guessed number.
+ * C34-UPKEEPUI: the same read also asks S7 (`ark_capture_place_v1`, 500 ids a call) about the living cards and says how many
+ * zoo animals cost upkeep and the earliest date (`counts.zooUpkeep`); without S7, or on any error there, that row is just null.
  */
 export async function getOwnerArkLifeCounts(): Promise<ProfileArkLifeCounts | null> {
     const supabase = createSupabaseServerClient();
@@ -39,5 +42,34 @@ export async function getOwnerArkLifeCounts(): Promise<ProfileArkLifeCounts | nu
     } catch {
         return null;
     }
-    return countArkLives(lives);
+    const counts = countArkLives(lives);
+    counts.zooUpkeep = await getOwnerZooUpkeep(lives);
+    return counts;
 }
+
+/** S7 asked about the living cards, 500 at a time (its own limit): the zoo upkeep summary, or null (none, Pro, no S7, any error). */
+async function getOwnerZooUpkeep(lives: readonly ArkCaptureLife[]): Promise<ArkZooUpkeepSummary | null> {
+    const supabase = createSupabaseServerClient();
+    if (!supabase) return null;
+    const living = Array.from(new Set(lives.filter((life) => life.status === "alive" || life.status === "recovering").map((life) => life.captureId)));
+    if (!living.length) return null;
+    const chunks: string[][] = [];
+    for (let i = 0; i < living.length; i += ARK_PLACE_PAGE) chunks.push(living.slice(i, i + ARK_PLACE_PAGE));
+    try {
+        const answers = await Promise.all(chunks.map((ids) => supabase.rpc("ark_capture_place_v1", {p_capture_ids: ids}).then(({data, error}) => ({ids, data, error}))));
+        const places: ArkCapturePlace[] = [];
+        for (const {ids, data, error} of answers) {
+            if (error) {
+                if (!isMissingArkPlaceFunction(error)) console.warn("[profile] ark_capture_place_v1 failed", error.message?.slice(0, 200));
+                return null;
+            }
+            places.push(...Object.values(decodeArkCapturePlaces(data, ids)));
+        }
+        return arkZooUpkeepSummary(places);
+    } catch {
+        return null;
+    }
+}
+
+/** S7's own limit on ids per call. */
+const ARK_PLACE_PAGE = 500;

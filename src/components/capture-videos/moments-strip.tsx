@@ -7,6 +7,7 @@ import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/
 import {useAppLocale} from "@/components/ark/ark-life-tag";
 import {isArkPro, onArkProChange, readArkPro} from "@/ark-scene/pro-gate";
 import type {ArkMomentsWords} from "@/lib/ark-phase2-words";
+import {videoWatchedEnough} from "@/lib/card-level";
 import {fillPluralWords} from "@/lib/plural-words";
 import {
     captureVideoAccess,
@@ -51,7 +52,14 @@ function LockGlyph({className = "h-3.5 w-3.5"}: {className?: string}) {
     );
 }
 
-export default function MomentsStrip({captureId, className = ""}: {captureId: string; className?: string}) {
+export default function MomentsStrip({captureId, className = "", onLessonWatched, openLessonRequest = 0}: {
+    captureId: string;
+    className?: string;
+    /** C34-LEVELS: the card's lesson video played to 80 % (the card tells the server: `watched_lesson_video`). */
+    onLessonWatched?: () => void;
+    /** C34-LEVELS: a number that goes up each time the Level sheet's "Watch its lesson video" is tapped: the lesson video opens. */
+    openLessonRequest?: number;
+}) {
     const words = useArkPhase2Words().moments;
     const locale = useAppLocale();
     const [videos, setVideos] = useState<CaptureVideo[]>([]);
@@ -91,6 +99,16 @@ export default function MomentsStrip({captureId, className = ""}: {captureId: st
         else setOpen({id, access: captureVideoAccess(index, isArkPro())});
     }, []);
     const refresh = useCallback(() => void load(true), [load]);
+
+    // "Watch its lesson video" from the Level sheet: the card's lesson clip opens (once the strip has it).
+    const handledRequest = useRef(openLessonRequest);
+    useEffect(() => {
+        if (openLessonRequest === handledRequest.current) return;
+        const index = videos.findIndex((video) => video.kind === "lesson");
+        if (index < 0) return;
+        handledRequest.current = openLessonRequest;
+        choose(videos[index].id, index);
+    }, [openLessonRequest, videos, choose]);
 
     if (!videos.length) return null;
 
@@ -142,18 +160,20 @@ export default function MomentsStrip({captureId, className = ""}: {captureId: st
                     );
                 })}
             </ul>
-            {opened && open ? <MomentsOverlay video={opened} access={open.access} words={words} onClose={close} onExpired={refresh} /> : null}
+            {opened && open ? <MomentsOverlay video={opened} access={open.access} words={words} onClose={close} onExpired={refresh} onLessonWatched={onLessonWatched} /> : null}
         </section>
     );
 }
 
-function MomentsOverlay({video, access, words, onClose, onExpired}: {
+function MomentsOverlay({video, access, words, onClose, onExpired, onLessonWatched}: {
     video: CaptureVideo;
     access: CaptureVideoAccess;
     words: ArkMomentsWords;
     onClose: () => void;
     onExpired: () => void;
+    onLessonWatched?: () => void;
 }) {
+    const watchedRef = useRef(false);
     const closeRef = useRef<HTMLButtonElement | null>(null);
     const [note, setNote] = useState<string | null>(null);
     const noteTimer = useRef<number | null>(null);
@@ -239,6 +259,14 @@ function MomentsOverlay({video, access, words, onClose, onExpired}: {
                         preload="metadata"
                         className="max-h-[62vh] w-full rounded-2xl bg-black object-contain"
                         data-testid="moments-video"
+                        onTimeUpdate={(event) => {
+                            // The card's lesson video played to 80 %: `watched_lesson_video` (once; the server also keeps it once).
+                            if (video.kind !== "lesson" || watchedRef.current || !onLessonWatched) return;
+                            const element = event.currentTarget;
+                            if (!videoWatchedEnough(element.currentTime, element.duration)) return;
+                            watchedRef.current = true;
+                            onLessonWatched();
+                        }}
                         onError={() => {
                             // A signed URL (a lesson or uploaded video) can run out while the page stays open: read again, once.
                             if (expiredOnce.current) return;

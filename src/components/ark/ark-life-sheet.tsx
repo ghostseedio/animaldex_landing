@@ -1,16 +1,20 @@
 "use client";
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
+import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {arkAgeExplainText, arkSheetLines, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
+import {showAppToast} from "@/lib/app-toast";
+import {getSessionWeights, loadCardXpWeights} from "@/lib/card-level-client";
+import type {CardXpWeights} from "@/lib/card-level";
 import {fillPluralWords} from "@/lib/plural-words";
 
 /**
@@ -22,6 +26,9 @@ import {fillPluralWords} from "@/lib/plural-words";
  *   restore, free with Pro), catch another, or catch a different animal (its pair is full).
  * - gone: the dead chat's revive bar (D4: revive with a heart, or catch another).
  * S7 (`/api/app/ark/place`) is read when the sheet opens; without it, only S1's lines (the tag, the age, gone's revive).
+ * C34-UPKEEPUI: the upkeep lines' own door (the reveal's "Release to the wild" opens straight on the release confirm,
+ * `startAt`), and, for a zoo animal that costs upkeep, the renewal switch (`ark_upkeep_renew_v1`): at its date it leaves
+ * the Ark unless renewing, and nothing is charged without the owner's renewal.
  */
 
 type Problem = {text: string; short: boolean} | null;
@@ -115,7 +122,7 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
     );
 }
 
-export default function ArkLifeSheet({life, words, locale, name, kind, onClose, onChanged}: {
+export default function ArkLifeSheet({life, words, locale, name, kind, startAt, initialPlace, onClose, onChanged}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -123,16 +130,23 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
     name: string;
     /** Its kind ("Red Fox"), for "catch another Red Fox". */
     kind: string;
+    /** C34-UPKEEPUI: "release" opens straight on the release confirm (the reveal's "Release to the wild"), once S7 says it can go. */
+    startAt?: "release";
+    /** The caller's own copy of S7's place, so the sheet opens on it at once (it is read again beside). */
+    initialPlace?: ArkCapturePlace | null;
     onClose: () => void;
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
 }) {
-    const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(undefined);
+    const [place, setPlace] = useState<ArkCapturePlace | null | undefined>(initialPlace ?? undefined);
     const [why, setWhy] = useState(false);
     const [earnings, setEarnings] = useState<ArkCaptureEarnings | null | undefined>(undefined);
     const [earnInfo, setEarnInfo] = useState(false);
+    // C34-LEVELS: the server's XP weights ("Zoo animals earn 2 XP a day. Wild ones earn up to 25."), once per session.
+    const [weights, setWeights] = useState<CardXpWeights | null>(() => getSessionWeights());
     const phase2 = useArkPhase2Words();
-    const [confirm, setConfirm] = useState<"release" | "restore" | null>(null);
+    const [confirm, setConfirm] = useState<"release" | "restore" | null>(() => (startAt === "release" && arkCanOfferRelease(initialPlace) ? "release" : null));
+    const startedRef = useRef(confirm === "release");
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<Problem>(null);
     const [done, setDone] = useState<string | null>(null);
@@ -148,10 +162,19 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
         void readEarnings(life.captureId).then((value) => {
             if (live) setEarnings(value);
         });
+        void loadCardXpWeights().then((value) => {
+            if (live && value) setWeights(value);
+        });
         return () => {
             live = false;
         };
     }, [life.captureId]);
+    useEffect(() => {
+        if (startAt !== "release" || startedRef.current || !arkCanOfferRelease(place)) return;
+        startedRef.current = true;
+        setProblem(null);
+        setConfirm("release");
+    }, [startAt, place]);
     useEffect(() => {
         const escape = (event: KeyboardEvent) => {
             if (event.key === "Escape" && !busy) onClose();
@@ -160,17 +183,20 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
         return () => document.removeEventListener("keydown", escape);
     }, [busy, onClose]);
 
-    const tag = arkLifeTag(life, words, locale);
+    const released = arkIsReleased(place);
+    const tag = arkLifeTag(life, words, locale, undefined, released);
     const living = life.status === "alive" || life.status === "recovering";
     // P2: only once the earnings read answered (switch on, function there); zoo's sentence or the wild line.
     const earnLine = living && earnings
-        ? arkEarnLine(earnings, place?.place ?? null, phase2.earn, locale)
+        ? arkEarnLine(earnings, place?.place ?? null, phase2.earn, locale, Date.now(), weights)
         : null;
     const revived = arkRevivedNote(life, words, locale);
     const lines = arkSheetLines(life, place ?? null, words, locale);
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const restoreCredits = place?.restoreCredits ?? null;
+    const zooHome = arkZooHome(place);
+    const zooChoices = zooHome === "choose" || zooHome === "kept";
 
     const release = async () => {
         if (!place?.animalId || releaseCredits === null) return;
@@ -242,7 +268,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                         words={words}
                         busy={busy}
                         problem={problem}
-                        confirmLabel={busy ? words.reviving : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
+                        confirmLabel={busy ? words.reviving : releaseCredits === 0 ? words.releaseForFree : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
                         onConfirm={() => void release()}
                         onCancel={() => { setConfirm(null); setProblem(null); }}
                         onRefresh={refresh}
@@ -291,7 +317,25 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                             <div className="mt-4 border-t border-white/10 pt-3" data-testid="ark-life-sheet-place" data-place={place?.place ?? ""}>
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
-                                {lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
+                                {lines.releasedOn ? <p className="text-[13px] leading-5 text-white/55" data-testid="ark-life-sheet-released">{lines.releasedOn}</p> : null}
+                                {zooChoices ? null : lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
+                                {place && zooChoices && !done ? (
+                                    <ArkZooHome
+                                        place={place}
+                                        words={words}
+                                        locale={locale}
+                                        onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }}
+                                        onRelease={() => { setProblem(null); setConfirm("release"); }}
+                                        onLeave={(date) => {
+                                            showAppToast({text: fillPluralWords(words.leavesOnToast, {date}, locale)});
+                                            onClose();
+                                        }}
+                                    />
+                                ) : place && place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepDueAt && !done ? (
+                                    <div className="mt-3">
+                                        <ArkRenewRow place={place} words={words} locale={locale} onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }} />
+                                    </div>
+                                ) : null}
                                 {earnLine ? (
                                     <div className="mt-2" data-testid="ark-life-sheet-earn" data-points={earnings?.todayPoints ?? ""}>
                                         <button type="button" onClick={() => setEarnInfo((open) => !open)} aria-expanded={earnInfo} className="inline-flex items-center gap-1.5 text-left text-[13px] font-semibold leading-5 text-amber-200/90">
@@ -302,10 +346,10 @@ export default function ArkLifeSheet({life, words, locale, name, kind, onClose, 
                                         {earnInfo ? <p className="mt-1 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-earn-info">{phase2.earn.info}</p> : null}
                                     </div>
                                 ) : null}
-                                {place?.area === "zoo" && releaseCredits !== null && !done ? (
+                                {place?.area === "zoo" && releaseCredits !== null && !done && !zooChoices ? (
                                     place.releaseAvailable ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
-                                            {fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
+                                            {releaseCredits === 0 ? words.releaseWild : fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
                                         </button>
                                     ) : <p className="mt-2 text-[13px] leading-5 text-white/45">{words.releaseNotNow}</p>
                                 ) : null}

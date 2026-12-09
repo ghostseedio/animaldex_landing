@@ -11,9 +11,11 @@ import {
     type ArkLifeWords,
     type ArkLivesStore
 } from "@/lib/ark-capture-lives";
+import {arkIsReleased, arkPlaceTile, type ArkPlaceTile} from "@/lib/ark-capture-place";
 import {fillArkWords} from "@/lib/ark-words";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {usePathname} from "next/navigation";
+import {arkPlacesStore, useArkCapturePlace} from "@/components/ark/ark-places";
 
 /** The sheet, loaded on the first tap (its spend flows and the Credit store stay out of every list's first load). */
 const ArkLifeSheet = dynamic(() => import("@/components/ark/ark-life-sheet"), {ssr: false});
@@ -86,7 +88,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false, tile = null, released = false}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -100,16 +102,24 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     name?: string;
     kind?: string;
     faded?: boolean;
+    /** C34-UPKEEPUI (My animals tiles, compact only): "Alive · Zoo" / "Alive · Wild", or the amber "Upkeep in 2 days" / "Leaves in 2 days". */
+    tile?: ArkPlaceTile | null;
+    /** C34-LEVELS: S7 v2 says this living wild animal came out of the zoo: "Alive · Zoo → Wild" (+ its age words on the full tag). */
+    released?: boolean;
 }) {
-    const tag = arkLifeTag(life, words, locale, now);
+    const tag = arkLifeTag(life, words, locale, now, released);
+    const shown = compact && tile ? tile : null;
     const revived = arkRevivedNote(life, words, locale);
     const hearts = showHearts && tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
     const [open, setOpen] = useState(false);
-    const full = revived ? `${tag.text} · ${revived}` : tag.text;
+    const base = revived ? `${tag.text} · ${revived}` : tag.text;
+    const full = shown ? `${base} · ${shown.text}` : base;
+    // A warning tile is the recovering tag's amber.
+    const tone = shown?.warns ? "recovering" : tag.tone;
     const body = (
         <>
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tag.tone]}`} aria-hidden="true" />
-            <span className={compact ? "whitespace-nowrap" : "min-w-0 truncate"}>{compact ? tag.short : tag.text}</span>
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
+            <span className={shown ? "min-w-0 truncate" : compact ? "whitespace-nowrap" : "min-w-0 truncate"} data-testid={shown ? "ark-life-tile-text" : undefined}>{shown ? shown.text : compact ? tag.short : tag.text}</span>
             {hearts !== null ? (
                 <span className="shrink-0 tracking-[1px] text-[#ff6b7a]" role="img" aria-label={fillArkWords(words.heartsLabel, {n: String(hearts)})}>
                     {Array.from({length: 3}, (_, i) => <span key={i} className={i < hearts ? undefined : "text-white/25"}>♥</span>)}
@@ -117,10 +127,10 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
             ) : null}
         </>
     );
-    const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tag.tone]} ${faded ? "opacity-70" : ""}`;
+    const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tone]} ${faded ? "opacity-70" : ""}`;
     if (!interactive) {
         return (
-            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-compact={compact ? "1" : undefined} title={compact ? full : revived ?? undefined}>
+            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} title={compact ? full : revived ?? undefined}>
                 {body}
             </span>
         );
@@ -139,6 +149,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
                 aria-label={full}
                 data-testid="ark-life-tag"
                 data-tone={tag.tone}
+                data-warn={shown?.warns ? "1" : undefined}
                 data-compact={compact ? "1" : undefined}
             >
                 {body}
@@ -155,6 +166,9 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
                         const store = arkLivesStore();
                         store?.forget(life.captureId);
                         store?.request(life.captureId);
+                        const places = arkPlacesStore();
+                        places?.forget(life.captureId);
+                        places?.request(life.captureId);
                     }}
                 />
             ) : null}
@@ -163,7 +177,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
 }
 
 /** The tag for a card by its capture id: nothing until answered, nothing without the read. */
-export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded}: {
+export default function ArkLifeTag({captureId, words, locale, className, store, compact, interactive, showHearts, name, kind, faded, withPlace = false}: {
     captureId: string;
     words?: ArkLifeWords;
     locale?: string;
@@ -175,9 +189,15 @@ export default function ArkLifeTag({captureId, words, locale, className, store, 
     name?: string;
     kind?: string;
     faded?: boolean;
+    /** The My animals tile, the card: also read S7's place and say "Alive · Zoo" / "Alive · Wild" / "Alive · Zoo → Wild" or the upkeep warning (only alive cards are asked). */
+    withPlace?: boolean;
 }) {
     const life = useArkCaptureLife(captureId, store);
     const shellWords = useArkLifeWords();
     const pathLocale = useAppLocale();
-    return life ? <ArkLifeTagView life={life} words={words ?? shellWords} locale={locale ?? pathLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} /> : null;
+    const shownWords = words ?? shellWords;
+    const shownLocale = locale ?? pathLocale;
+    const place = useArkCapturePlace(withPlace && life?.status === "alive" ? captureId : null);
+    const tile = withPlace && compact ? arkPlaceTile(place, life?.status, shownWords, shownLocale) : null;
+    return life ? <ArkLifeTagView life={life} words={shownWords} locale={shownLocale} className={className} compact={compact} interactive={interactive} showHearts={showHearts} name={name} kind={kind} faded={faded} tile={tile} released={arkIsReleased(place)} /> : null;
 }

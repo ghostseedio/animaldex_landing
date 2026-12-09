@@ -28,6 +28,7 @@
  */
 
 import {decodeArkCaptureLife, type ArkCaptureLife} from "@/lib/ark-capture-lives";
+import type {ArkZooUpkeepSummary} from "@/lib/ark-capture-place";
 
 export type ProfileStatsInfoWords = {
     /** The ⓘ button's label for a screen reader. */
@@ -53,6 +54,9 @@ export type ProfileStatsInfoWords = {
     week: string;
     traits: string;
     insights: string;
+    /** C34-UPKEEPUI: the row under the Ark chips: "Zoo upkeep: {n} animals" (a plural on `n`) · "next due {date}". */
+    zooUpkeep: string;
+    zooUpkeepNext: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.profileInfo`, a test says). */
@@ -78,7 +82,9 @@ export const PROFILE_STATS_INFO_EN: ProfileStatsInfoWords = {
     life: "Each step with an animal moves these bars by its Power's kind: one that works raises them, one that doesn't costs a little and adds Experience. Money starts from the collection's value.",
     week: "Steps and Powers in the week shown (UTC), against the week before. Ark Score: points earned in the last 7 days.",
     traits: "The average Dominance, Speed, Size, Intelligence and Rarity across the animals, each animal once, at its best photo's numbers.",
-    insights: "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only."
+    insights: "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only.",
+    zooUpkeep: "{n, plural, one {Zoo upkeep: # animal} other {Zoo upkeep: # animals}}",
+    zooUpkeepNext: "next due {date}"
 };
 
 export function profileStatsInfoWords(raw: unknown): ProfileStatsInfoWords {
@@ -106,6 +112,8 @@ export type ProfileArkLifeCounts = {
     notAboard: number;
     /** Cards whose animal has been revived at least once (S1's latest revive). */
     revived: number;
+    /** C34-UPKEEPUI (S7): the owner's living zoo animals that cost upkeep, and the earliest date; null for Pro, none, or no S7. */
+    zooUpkeep?: ArkZooUpkeepSummary | null;
 };
 
 /** The owner reads this many of their newest cards (4 pages of S1's 500), as History reads 2,000. */
