@@ -344,6 +344,9 @@ export function arkStoryReadSeconds(text: string): number {
  * A line cut into subtitles of at most two short screen lines each (about `max` characters), at sentence ends, then
  * commas, then words, each timed by its share of the line's characters. Pure.
  */
+const JOINING_WORDS = new Set(["and", "but", "or", "so", "with", "from", "to", "in", "on", "at", "for", "while", "when", "because", "until", "into", "through", "like"]);
+const ARTICLES = new Set(["a", "an", "the", "my", "our", "its", "their", "his", "her"]);
+
 export function arkStorySubtitles(cue: ArkStoryCue, max = 52): Array<{text: string; start: number; stop: number}> {
     const parts: string[] = [];
     const sentences = cue.text.split(/(?<=[.!?:])\s+/).filter(Boolean);
@@ -361,7 +364,7 @@ export function arkStorySubtitles(cue: ArkStoryCue, max = 52): Array<{text: stri
         }
         if (current) parts.push(current);
     }
-    // (A piece still too long: split at the word nearest its middle.)
+    // (A piece still too long: split near its middle, before a joining word if one is close, never after one.)
     const out: string[] = [];
     for (const part of parts) {
         if (part.length <= max * 1.15) {
@@ -369,10 +372,20 @@ export function arkStorySubtitles(cue: ArkStoryCue, max = 52): Array<{text: stri
             continue;
         }
         const words = part.split(/\s+/);
-        let cut = 0;
+        let best = 1;
+        let bestScore = Infinity;
         let length = 0;
-        while (cut < words.length - 1 && length + words[cut].length < part.length / 2) length += words[cut++].length + 1;
-        out.push(words.slice(0, cut).join(" "), words.slice(cut).join(" "));
+        for (let cut = 1; cut < words.length; cut++) {
+            length += words[cut - 1].length + 1;
+            const before = words[cut - 1].toLowerCase().replace(/[^a-z]/g, "");
+            const next = words[cut].toLowerCase().replace(/[^a-z]/g, "");
+            const score = Math.abs(length - part.length / 2) - (JOINING_WORDS.has(next) ? 10 : 0) + (JOINING_WORDS.has(before) || ARTICLES.has(before) ? 40 : 0);
+            if (score < bestScore) {
+                bestScore = score;
+                best = cut;
+            }
+        }
+        out.push(words.slice(0, best).join(" "), words.slice(best).join(" "));
     }
     // (Two short pieces that fit together: one subtitle.)
     const merged: string[] = [];

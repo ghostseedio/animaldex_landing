@@ -93,6 +93,9 @@ test("the timeline: the lines in turn, the moment's not before the act, the card
     const subs = arkStorySubtitles({beat: "moment", text: "One clean scoop, and the Walking Catfish is mine. Pelicans like me fish with our big bill pouches.", start: 6, stop: 11, voiceAt: 6, voiceSeconds: 4.8});
     assert.ok(subs.length >= 2 && subs.every((s) => s.text.length <= 60));
     assert.equal(subs[0].start, 6);
+    // (A long sentence breaks before a joining word, never after "from" or "the".)
+    const split = arkStorySubtitles({beat: "moment", text: "Pelicans like me scoop fish from shallow water with our big bill pouches.", start: 6, stop: 11, voiceAt: 6, voiceSeconds: 4.8});
+    assert.deepEqual(split.map((s) => s.text), ["Pelicans like me scoop fish", "from shallow water with our big bill pouches."]);
 });
 
 test("stored with the moment: the beats' templates, arguments, English and times; the caption says the story, lesson and the real-animals line", () => {

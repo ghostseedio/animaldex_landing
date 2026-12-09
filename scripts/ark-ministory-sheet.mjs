@@ -31,7 +31,8 @@ for (const [i, made] of summary.made.entries()) {
     const t = meta.story.timeline;
     const mid = (beat) => {
         const cue = t.cues.find((c) => c.beat === beat);
-        return cue ? (cue.start + cue.stop) / 2 : 1;
+        // (Inside the beat's first subtitle, past its fade in: not on a change of subtitle.)
+        return cue ? cue.start + Math.min(1.2, (cue.stop - cue.start) / 3) : 1;
     };
     const shots = [
         frame(made.video, mid("setup"), path.join(tmp, `${i}-a.jpg`)),
