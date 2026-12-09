@@ -7242,7 +7242,11 @@
     "seoKeywordAlignment": "daily alignment",
     "seoKeywordFusion": "principle fusion",
     "seoKeywordTrial": "animal trial",
-    "seoKeywordTrade": "trade"
+    "seoKeywordTrade": "trade",
+    "translate": "Translate",
+    "translating": "Translating...",
+    "showOriginal": "Show original",
+    "translationUnavailable": "Translation unavailable"
   },
   "appMarket": {
     "tradesEyebrow": "Collector exchange",

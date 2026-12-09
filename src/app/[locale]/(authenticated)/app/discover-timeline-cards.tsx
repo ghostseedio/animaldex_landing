@@ -7,7 +7,8 @@ import CaptureGradeBadge from "@/app/[locale]/(authenticated)/app/_components/ca
 import DiscoverCaptureActions from "@/app/[locale]/(authenticated)/app/_components/discover-capture-actions";
 import ShareDiscoverPostButton from "@/app/[locale]/p/[postId]/share-discover-post-button";
 import AnimalTrialCard, { AnimalTrialEvidence } from "@/app/[locale]/(authenticated)/app/_components/discover-animal-trial-card";
-import { animalTrialFrequencyLabel } from "@/lib/discover-animal-trial";
+import { animalTrialFrequencyLabel, isWrittenAnimalTrialPost } from "@/lib/discover-animal-trial";
+import TranslatedUserText from "@/components/translated-user-text";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import { useTrialMotionStoryboard } from "@/components/trial-motion/use-trial-motion-storyboard";
 import type {
@@ -1838,7 +1839,13 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
           <div className="space-y-4">
             <div className="aspect-[4/5] max-h-80 w-full overflow-hidden"><AnimalTrialEvidence item={item} /></div>
             <h3 className="text-xl font-bold text-white">{item.isFailed ? words.trialNotAccepted : words.badgeAnimalTrial}</h3>
-            <p className="whitespace-pre-line text-sm leading-6 text-white/65">{item.title}</p>
+            {isWrittenAnimalTrialPost(item) ? (
+              <TranslatedUserText contentKey={`discover-trial#${item.postId.toLowerCase()}#written`} text={item.title} locale={locale}>
+                {(shown) => <p className="whitespace-pre-line text-sm leading-6 text-white/65">{shown}</p>}
+              </TranslatedUserText>
+            ) : (
+              <p className="whitespace-pre-line text-sm leading-6 text-white/65">{item.title}</p>
+            )}
             <PostTrialMotion speciesProfileId={item.speciesProfileId} frequency={item.frequency} />
             <div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3">
               <DetailRow label={words.labelCollector} value={item.collector.name}/>

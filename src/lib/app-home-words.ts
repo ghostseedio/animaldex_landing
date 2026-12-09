@@ -260,7 +260,12 @@ export const APP_HOME_WORDS_EN = {
     seoKeywordAlignment: "daily alignment",
     seoKeywordFusion: "principle fusion",
     seoKeywordTrial: "animal trial",
-    seoKeywordTrade: "trade"
+    seoKeywordTrade: "trade",
+    /* ---- People's own words in another language (owner 12-09; TranslatedUserText) ---- */
+    translate: "Translate",
+    translating: "Translating...",
+    showOriginal: "Show original",
+    translationUnavailable: "Translation unavailable"
 };
 
 export type AppHomeWords = typeof APP_HOME_WORDS_EN;
