@@ -136,7 +136,7 @@ const trial: DiscoverAnimalTrialItem = {
 
 /** A written ("application") Trial in Spanish, the owner's 12-09 report: `?written=1` puts it first. */
 const writtenTrial: DiscoverAnimalTrialItem = {
-    ...trial, id: "trial-written", postId: "0a0a0a0a-6666-4000-8000-000000000003", sortRank: 0,
+    ...trial, id: "trial-written", postId: "0a0a0a0a-6666-4000-8000-000000000003",
     title: "Cada vez que estudio un examen difícil lo hago a trozos, estudio una parte y otra cada minuto, cada segundo lo divido para que cuando venga el examen no tenga todo en uno sino todo en todo",
     frequency: "APPLICATION", proofType: "application", evidenceSrc: null, collector: person(6, "Lucía Romero", "luciar")
 };

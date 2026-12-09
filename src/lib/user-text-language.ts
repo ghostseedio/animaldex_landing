@@ -123,8 +123,8 @@ export function heuristicLanguage(text: string): LanguageGuess | null {
         if (!owners) continue;
         for (const code of owners) scores.set(code, (scores.get(code) ?? 0) + 1 / owners.length);
     }
-    const total = [...scores.values()].reduce((sum, value) => sum + value, 0);
-    const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+    const total = Array.from(scores.values()).reduce((sum, value) => sum + value, 0);
+    const ranked = Array.from(scores.entries()).sort((a, b) => b[1] - a[1]);
     const best = ranked[0];
     // Too few telling words to call it.
     if (!best || best[1] < 3 || best[1] / Math.max(words.length, 1) < 0.15) return null;
