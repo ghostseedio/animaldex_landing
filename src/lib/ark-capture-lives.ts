@@ -284,6 +284,24 @@ export type ArkLifeWords = {
     tileAlive: string;
     tileZoo: string;
     tileWild: string;
+    /** C34-LEVELS: a released animal's tag says "Alive · Zoo → Wild", its sheet "Released to the wild on {date}". */
+    zooToWild: string;
+    releasedOn: string;
+    /** C34-LEVELS: the zoo choices in the tag's sheet (a living zoo animal; CLIENT-SPEC 6). */
+    chooseHome: string;
+    freeWeekEnds: string;
+    keepZoo: string;
+    /** "{price} after its free week. Stop any time." ({price} = "8 Credits a month"). */
+    keepZooDetail: string;
+    /** The release row's detail while the release is free. */
+    releaseFreeDetail: string;
+    releaseForFree: string;
+    leaveArk: string;
+    leaveArkDetail: string;
+    leavesOnToast: string;
+    renewsMonthly: string;
+    /** "Next: {date} · {price}" */
+    renewNext: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
@@ -392,7 +410,20 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     tileLeavesIn: "{n, plural, one {Leaves in # day} other {Leaves in # days}}",
     tileAlive: "Alive",
     tileZoo: "Zoo",
-    tileWild: "Wild"
+    tileWild: "Wild",
+    zooToWild: "Zoo → Wild",
+    releasedOn: "Released to the wild on {date}",
+    chooseHome: "Choose its home",
+    freeWeekEnds: "Its free week ends on {date}.",
+    keepZoo: "Keep in the zoo",
+    keepZooDetail: "{price} after its free week. Stop any time.",
+    releaseFreeDetail: "Free · it finds its own food and earns more XP",
+    releaseForFree: "Release for free",
+    leaveArk: "Let it leave the Ark",
+    leaveArkDetail: "On {date}. Its card stays, and you can bring it back.",
+    leavesOnToast: "It leaves the Ark on {date}.",
+    renewsMonthly: "Renews every month",
+    renewNext: "Next: {date} · {price}"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {
@@ -460,11 +491,23 @@ function arkLifeIn(at: string, locale: string, now: number): string {
 
 export type ArkLifeTag = {tone: "alive" | "recovering" | "gone" | "off"; text: string; short: string; hearts: number | null};
 
-/** The tag's words for a life (D3): the full line and the short form. */
-export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: string, now = Date.now()): ArkLifeTag {
+/**
+ * The tag's words for a life (D3): the full line and the short form. `released` (C34-LEVELS: S7 says its living wild animal
+ * came out of the zoo by a release) reads "Alive · Zoo → Wild" + " · " + the age words; the short form drops the age.
+ */
+export function arkLifeTag(life: ArkCaptureLife, words: ArkLifeWords, locale: string, now = Date.now(), released = false): ArkLifeTag {
     switch (life.status) {
         case "alive": {
             const days = life.arkDayAge;
+            if (released) {
+                const lead = `${words.tileAlive} · ${words.zooToWild}`;
+                return {
+                    tone: "alive",
+                    text: days !== null && days > 0 ? `${lead} · ${fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}` : lead,
+                    short: lead,
+                    hearts: life.hearts
+                };
+            }
             return {
                 tone: "alive",
                 text: days !== null && days > 0 ? fillPluralWords(words.aliveAge, {age: fillPluralWords(words.ageOld, {age: arkAgeText(days, locale, "long")})}) : words.alive,

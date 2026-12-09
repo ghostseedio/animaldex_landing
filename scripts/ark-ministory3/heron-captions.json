@@ -1,0 +1,18 @@
+{"power": "Patient Stalk", "lesson": ["Wait for the right moment.", "Then move."], "foot": "Grey Heron  ·  A story from the AnimalDex Ark",
+ "captions": [
+  {"id": "1a", "lines": ["Every morning,", "I fish these shallows."]},
+  {"id": "1b", "lines": ["And the fish here…", "are quick."]},
+  {"id": "2a", "lines": ["There!"]},
+  {"id": "2b", "lines": ["…Missed."]},
+  {"id": "3a", "lines": ["Too fast."]},
+  {"id": "3b", "lines": ["Again."]},
+  {"id": "4a", "lines": ["So this time…", "I don't chase."]},
+  {"id": "4b", "lines": ["I stand still."]},
+  {"id": "4c", "lines": ["Still as a reed."]},
+  {"id": "5a", "lines": ["Wait…"]},
+  {"id": "5b", "lines": ["not yet…"]},
+  {"id": "6", "lines": ["NOW!"], "accent": true},
+  {"id": "7a", "lines": ["Breakfast."]},
+  {"id": "7b", "lines": ["I didn't get faster."]},
+  {"id": "7c", "lines": ["I got patient."]}
+ ]}

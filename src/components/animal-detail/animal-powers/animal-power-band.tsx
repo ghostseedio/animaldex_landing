@@ -65,7 +65,7 @@ function setLearnMoreExpanded(next: boolean) {
     learnMoreListeners.forEach((listener) => listener());
 }
 
-function useLearnMoreExpanded() {
+export function useLearnMoreExpanded() {
     return useSyncExternalStore(subscribeLearnMore, () => learnMoreExpanded, () => false);
 }
 

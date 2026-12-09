@@ -1,0 +1,361 @@
+{
+ "name": "heron-still-as-a-reed",
+ "story": "heron",
+ "end": 43.5,
+ "shots": [
+  {
+   "src": "grey-heron-s1-open",
+   "in": 0.0,
+   "out": 6.0,
+   "grade": "cool"
+  },
+  {
+   "src": "grey-heron-s2-wade",
+   "in": 0.8,
+   "out": 4.4,
+   "grade": "cool",
+   "zoom16": [
+    1.0,
+    1.1,
+    0.47,
+    0.45
+   ]
+  },
+  {
+   "src": "grey-heron-s3-miss",
+   "v": "v2",
+   "in": 0.3,
+   "out": 3.6,
+   "grade": "cool",
+   "zoom": [
+    1.0,
+    1.35,
+    0.46,
+    0.5
+   ],
+   "zoom16": [
+    1.0,
+    1.3,
+    0.48,
+    0.5
+   ]
+  },
+  {
+   "src": "grey-heron-s4-turn",
+   "in": 0.4,
+   "out": 3.2,
+   "grade": "neutral"
+  },
+  {
+   "src": "grey-heron-s5-still",
+   "v": "v2",
+   "in": 0.4,
+   "out": 4.6,
+   "grade": "neutral",
+   "zoom": [
+    1.0,
+    1.08,
+    0.55,
+    0.4
+   ],
+   "zoom16": [
+    1.0,
+    1.08,
+    0.48,
+    0.5
+   ]
+  },
+  {
+   "src": "grey-heron-s6-wait",
+   "v": "v2",
+   "in": 0.0,
+   "out": 4.0,
+   "grade": "neutral",
+   "zoom": [
+    1.0,
+    1.1,
+    0.45,
+    0.6
+   ],
+   "zoom16": [
+    1.0,
+    1.1,
+    0.48,
+    0.55
+   ]
+  },
+  {
+   "src": "grey-heron-s6c-fish",
+   "in": 1.6,
+   "out": 4.4,
+   "grade": "neutral",
+   "zoom16": [
+    1.0,
+    1.06,
+    0.4,
+    0.5
+   ]
+  },
+  {
+   "src": "grey-heron-s7-strike",
+   "v": "v2",
+   "in": 1.0,
+   "out": 2.6,
+   "grade": "neutral",
+   "zoom": [
+    1.25,
+    1.55,
+    0.5,
+    0.6
+   ],
+   "zoom16": [
+    1.2,
+    1.45,
+    0.5,
+    0.55
+   ]
+  },
+  {
+   "src": "grey-heron-s8-tall",
+   "v": "v2",
+   "in": 0.3,
+   "out": 7.5,
+   "grade": "warm",
+   "zoom": [
+    1.12,
+    1.3,
+    0.5,
+    0.55
+   ],
+   "zoom16": [
+    1.08,
+    1.22,
+    0.48,
+    0.55
+   ]
+  }
+ ],
+ "voice": [
+  {
+   "line": "1-a",
+   "from": 0.0,
+   "to": 2.4,
+   "at": 2.6,
+   "cap": "1a"
+  },
+  {
+   "line": "1-a",
+   "from": 3.35,
+   "to": 5.92,
+   "at": 6.3,
+   "cap": "1b"
+  },
+  {
+   "line": "2-a",
+   "from": 0.0,
+   "to": 0.62,
+   "at": 10.0,
+   "cap": "2a"
+  },
+  {
+   "line": "2-a",
+   "from": 2.1,
+   "to": 2.8,
+   "at": 11.6,
+   "cap": "2b"
+  },
+  {
+   "line": "3-a",
+   "from": 0.0,
+   "to": 1.6,
+   "at": 13.1,
+   "cap": "3a"
+  },
+  {
+   "line": "3-a",
+   "from": 3.25,
+   "to": 3.76,
+   "at": 14.9,
+   "cap": "3b"
+  },
+  {
+   "line": "4-a",
+   "from": 0.0,
+   "to": 2.65,
+   "at": 16.0,
+   "cap": "4a"
+  },
+  {
+   "line": "4-a",
+   "from": 3.7,
+   "to": 5.35,
+   "at": 18.9,
+   "cap": "4b"
+  },
+  {
+   "line": "4-a",
+   "from": 6.5,
+   "to": 8.24,
+   "at": 20.9,
+   "cap": "4c"
+  },
+  {
+   "line": "5-a",
+   "from": 0.0,
+   "to": 0.65,
+   "at": 24.2,
+   "cap": "5a",
+   "gain_db": 3
+  },
+  {
+   "line": "5-a",
+   "from": 2.9,
+   "to": 3.6,
+   "at": 25.6,
+   "cap": "5b",
+   "gain_db": 3
+  },
+  {
+   "line": "6-a",
+   "from": 0.0,
+   "to": 0.88,
+   "at": 26.95,
+   "cap": "6",
+   "cap_until": 28.3
+  },
+  {
+   "line": "7-a",
+   "from": 0.0,
+   "to": 0.85,
+   "at": 29.3,
+   "cap": "7a"
+  },
+  {
+   "line": "7-a",
+   "from": 2.57,
+   "to": 4.03,
+   "at": 30.7,
+   "cap": "7b"
+  },
+  {
+   "line": "7-a",
+   "from": 5.37,
+   "to": 7.6,
+   "at": 32.8,
+   "cap": "7c"
+  },
+  {
+   "line": "8-a",
+   "from": 0.0,
+   "to": 1.68,
+   "at": 36.6
+  },
+  {
+   "line": "8-a",
+   "from": 3.45,
+   "to": 4.32,
+   "at": 38.6
+  }
+ ],
+ "fx": [
+  {
+   "file": "heron_call_b",
+   "at": 1.2,
+   "gain_db": -3,
+   "pan": true,
+   "l": 0.4,
+   "r": 1.0
+  },
+  {
+   "file": "whoosh",
+   "at": 10.0,
+   "gain_db": 0
+  },
+  {
+   "file": "splash",
+   "at": 10.75,
+   "gain_db": 5
+  },
+  {
+   "file": "whoosh",
+   "at": 27.15,
+   "gain_db": 3
+  },
+  {
+   "file": "splash",
+   "at": 27.85,
+   "gain_db": 8
+  },
+  {
+   "file": "hit",
+   "at": 28.3,
+   "gain_db": 2
+  },
+  {
+   "file": "heron_call_a",
+   "at": 40.3,
+   "gain_db": 15
+  }
+ ],
+ "music": [
+  {
+   "file": "Long_Note_Four.mp3",
+   "from": 20.0,
+   "at": 5.5,
+   "dur": 17.5,
+   "gain_db": 4,
+   "fade_in": 3.0,
+   "fade_out": 3.0
+  },
+  {
+   "file": "Bathed_in_the_Light.mp3",
+   "from": 36.0,
+   "at": 28.3,
+   "dur": 15.2,
+   "gain_db": -3,
+   "fade_in": 0.3,
+   "fade_out": 3.5
+  }
+ ],
+ "beds": [
+  {
+   "file": "romo-MoraineWetlandAmbientROMO51816Final1.mp3",
+   "from": 518,
+   "at": 0.0,
+   "dur": 43.5,
+   "gain_db": 3,
+   "fade_in": 0.8,
+   "fade_out": 2.0,
+   "dips": [
+    [
+     23.5,
+     25.9,
+     -8
+    ],
+    [
+     25.9,
+     27.0,
+     -17
+    ],
+    [
+     28.3,
+     35.5,
+     -3
+    ]
+   ]
+  },
+  {
+   "file": "yell-YELLDawnChorus.mp3",
+   "from": 2.0,
+   "at": 0.0,
+   "dur": 12.0,
+   "gain_db": -1,
+   "fade_in": 0.8,
+   "fade_out": 4.0
+  }
+ ],
+ "card": {
+  "at": 35.2,
+  "fade": 0.8
+ }
+}

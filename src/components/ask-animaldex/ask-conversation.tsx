@@ -79,6 +79,10 @@ import Link from "@/app/[locale]/_components/link";
 import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-bar";
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
+import LevelChip from "@/components/card-level/level-chip";
+import {useArkCapturePlace} from "@/components/ark/ark-places";
+import {arkIsReleased} from "@/lib/ark-capture-place";
+import {readCardLevel} from "@/lib/card-level-client";
 import {arkChatLocked} from "@/lib/ark-capture-lives";
 import AssistantMarkdown from "@/components/ask-animaldex/assistant-markdown";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
@@ -742,6 +746,11 @@ function AskConversation({
     // 409 `animal_gone`, S4), the chat is read-only: history stays, the composer gives way to the revive bar (D4).
     const lifeCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
     const arkLife = useArkCaptureLife(lifeCaptureId);
+    const chatPlace = useArkCapturePlace(arkLife?.status === "alive" ? lifeCaptureId : null);
+    // C34-LEVELS: the card's level beside the alive tag in the header; its XP is read once for the owner's own chat (the chip waits for it).
+    useEffect(() => {
+        if (lifeCaptureId) void readCardLevel(lifeCaptureId);
+    }, [lifeCaptureId]);
     const [goneRefused, setGoneRefused] = useState<string | null>(null);
     const deadChat = Boolean(lifeCaptureId) && arkChatLocked(arkLife, goneRefused !== null && goneRefused === lifeCaptureId);
     const lifeWords = words.ark.lives;
@@ -3335,8 +3344,20 @@ function AskConversation({
                                 )}
                                 {/* SPEC 3.1: the AI tag, always visible in the chat's header. */}
                                 <AiTag label={labels.aiTagLabel} linksToSafety />
+                                {/* C34-LEVELS: "Lv 12" and its ring, beside the alive tag (the Trial and the Power are this chat: those rows just close the sheet). */}
+                                {lifeCaptureId ? (
+                                    <LevelChip
+                                        captureId={lifeCaptureId}
+                                        xp={null}
+                                        own
+                                        name={speakerName}
+                                        kind={animalName ?? speakerName}
+                                        className="ml-0.5"
+                                        actions={{talk: () => undefined, training: () => { if (training?.speciesProfileId) startWarmup(null); }}}
+                                    />
+                                ) : null}
                                 {/* 3.4 D3: alive in the Ark or not, on the owner's own chat (nothing without the server's read). */}
-                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact name={speakerName} kind={animalName ?? speakerName} /> : null}
+                                {arkLife ? <ArkLifeTagView life={arkLife} words={lifeWords} locale={locale} className="ml-0.5" compact name={speakerName} kind={animalName ?? speakerName} released={arkIsReleased(chatPlace)} /> : null}
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>

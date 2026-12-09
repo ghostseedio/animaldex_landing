@@ -4,6 +4,7 @@ import {useEffect, useMemo, useSyncExternalStore} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {arkLivesStore, useAppLocale} from "@/components/ark/ark-life-tag";
 import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import LevelChip from "@/components/card-level/level-chip";
 import {sortByArkLife} from "@/lib/ark-capture-place";
 
 export type MyAnimal = {
@@ -13,6 +14,8 @@ export type MyAnimal = {
     kind: string;
     imageSrc: string;
     href: string;
+    /** The card's XP (`total_progression_xp`): its level chip, top left over the photo (C34-LEVELS). */
+    xp?: number | null;
 };
 
 /**
@@ -52,7 +55,7 @@ export default function CollectionMyAnimals({animals}: {animals: MyAnimal[]}) {
                 const status = store?.get(animal.captureId)?.status ?? null;
                 const gone = status === "gone" || status === "not_aboard";
                 return (
-                    <li key={animal.captureId} className="min-w-0 border border-white/10 bg-white/[0.03]" data-status={status ?? ""}>
+                    <li key={animal.captureId} className="relative min-w-0 border border-white/10 bg-white/[0.03]" data-status={status ?? ""}>
                         <Link href={animal.href} className="block">
                             <span className={`block aspect-square overflow-hidden bg-white/[0.04] ${gone ? "opacity-55 grayscale-[45%]" : ""}`}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,6 +63,10 @@ export default function CollectionMyAnimals({animals}: {animals: MyAnimal[]}) {
                             </span>
                             <span className={`block truncate px-2.5 pt-2 text-sm font-bold ${gone ? "text-white/60" : "text-white"}`}>{animal.name}</span>
                         </Link>
+                        {/* The level chip, top left over the photo (a button of its own, never inside the link); the alive tag stays below. */}
+                        <div className="absolute left-2 top-2 z-10">
+                            <LevelChip captureId={animal.captureId} xp={animal.xp} own name={animal.name} kind={animal.kind} compact />
+                        </div>
                         <div className="flex min-w-0 px-2.5 pb-2.5 pt-1.5">
                             <ArkLifeTag captureId={animal.captureId} compact withPlace name={animal.name} kind={animal.kind} words={words} locale={locale} faded={gone} />
                         </div>

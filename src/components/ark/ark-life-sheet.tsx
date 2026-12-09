@@ -7,12 +7,14 @@ import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/pur
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
+import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
-import {arkAgeExplainText, arkCanOfferRelease, arkSheetLines, arkUpkeepIsFree, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
+import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
-import {arkUpkeepKey, arkUpkeepWords} from "@/lib/ark-upkeep";
-import {setArkUpkeepRenew} from "@/app/[locale]/(composited)/ark/ark-upkeep";
-import {fillArkWords} from "@/lib/ark-words";
+import {arkUpkeepKey} from "@/lib/ark-upkeep";
+import {showAppToast} from "@/lib/app-toast";
+import {getSessionWeights, loadCardXpWeights} from "@/lib/card-level-client";
+import type {CardXpWeights} from "@/lib/card-level";
 import {fillPluralWords} from "@/lib/plural-words";
 
 /**
@@ -120,53 +122,6 @@ function SpendConfirm({title, body, credits, balance, words, busy, problem, conf
     );
 }
 
-/** C34-UPKEEPUI: renewal on or off for a zoo animal that costs upkeep (the server's `ark_upkeep_renew_v1`; the words are the upkeep card's). */
-function RenewSwitch({place, onChanged}: {place: ArkCapturePlace; onChanged: () => void}) {
-    const words = useMemo(() => arkUpkeepWords(undefined), []);
-    const [renew, setRenew] = useState(place.upkeepRenews === true);
-    const [busy, setBusy] = useState(false);
-    const [failed, setFailed] = useState(false);
-    useEffect(() => setRenew(place.upkeepRenews === true), [place.upkeepRenews]);
-    if (!place.animalId || place.upkeepCredits === null || place.upkeepCredits <= 0) return null;
-    const animalId = place.animalId;
-    const credits = place.upkeepCredits;
-    const toggle = () => {
-        if (busy) return;
-        const next = !renew;
-        setBusy(true);
-        setFailed(false);
-        setRenew(next);
-        void setArkUpkeepRenew(animalId, next, renew).then((ok) => {
-            setBusy(false);
-            if (!ok) {
-                setRenew(!next);
-                setFailed(true);
-                return;
-            }
-            onChanged();
-        });
-    };
-    return (
-        <div className="mt-2" data-testid="ark-life-sheet-renew" data-renew={renew ? "on" : "off"}>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={renew}
-                onClick={toggle}
-                disabled={busy}
-                className="inline-flex max-w-full items-center gap-2 text-left text-[13px] font-semibold leading-5 text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 disabled:opacity-60"
-            >
-                {/* A flex track, so a right-to-left page mirrors the knob. */}
-                <span aria-hidden="true" className={`flex h-4 w-7 shrink-0 items-center rounded-full px-[2px] transition-colors motion-reduce:transition-none ${renew ? "justify-end bg-primary-400" : "justify-start bg-white/[0.18]"}`}>
-                    <span className="h-3 w-3 rounded-full bg-white" />
-                </span>
-                <span className="min-w-0">{fillArkWords(words.renewLabel, {credits})}</span>
-            </button>
-            {failed ? <p role="alert" className="mt-1 text-[13px] leading-snug text-[#ffc9b8]">{words.renewFailed}</p> : null}
-        </div>
-    );
-}
-
 export default function ArkLifeSheet({life, words, locale, name, kind, startAt, initialPlace, onClose, onChanged}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
@@ -187,6 +142,8 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const [why, setWhy] = useState(false);
     const [earnings, setEarnings] = useState<ArkCaptureEarnings | null | undefined>(undefined);
     const [earnInfo, setEarnInfo] = useState(false);
+    // C34-LEVELS: the server's XP weights ("Zoo animals earn 2 XP a day. Wild ones earn up to 25."), once per session.
+    const [weights, setWeights] = useState<CardXpWeights | null>(() => getSessionWeights());
     const phase2 = useArkPhase2Words();
     const [confirm, setConfirm] = useState<"release" | "restore" | null>(() => (startAt === "release" && arkCanOfferRelease(initialPlace) ? "release" : null));
     const startedRef = useRef(confirm === "release");
@@ -204,6 +161,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         });
         void readEarnings(life.captureId).then((value) => {
             if (live) setEarnings(value);
+        });
+        void loadCardXpWeights().then((value) => {
+            if (live && value) setWeights(value);
         });
         return () => {
             live = false;
@@ -223,17 +183,20 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         return () => document.removeEventListener("keydown", escape);
     }, [busy, onClose]);
 
-    const tag = arkLifeTag(life, words, locale);
+    const released = arkIsReleased(place);
+    const tag = arkLifeTag(life, words, locale, undefined, released);
     const living = life.status === "alive" || life.status === "recovering";
     // P2: only once the earnings read answered (switch on, function there); zoo's sentence or the wild line.
     const earnLine = living && earnings
-        ? arkEarnLine(earnings, place?.place ?? null, phase2.earn, locale)
+        ? arkEarnLine(earnings, place?.place ?? null, phase2.earn, locale, Date.now(), weights)
         : null;
     const revived = arkRevivedNote(life, words, locale);
     const lines = arkSheetLines(life, place ?? null, words, locale);
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const restoreCredits = place?.restoreCredits ?? null;
+    const zooHome = arkZooHome(place);
+    const zooChoices = zooHome === "choose" || zooHome === "kept";
 
     const release = async () => {
         if (!place?.animalId || releaseCredits === null) return;
@@ -305,7 +268,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         words={words}
                         busy={busy}
                         problem={problem}
-                        confirmLabel={busy ? words.reviving : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
+                        confirmLabel={busy ? words.reviving : releaseCredits === 0 ? words.releaseForFree : fillPluralWords(words.releaseConfirm, {credits: releaseCredits}, locale)}
                         onConfirm={() => void release()}
                         onCancel={() => { setConfirm(null); setProblem(null); }}
                         onRefresh={refresh}
@@ -354,9 +317,24 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                             <div className="mt-4 border-t border-white/10 pt-3" data-testid="ark-life-sheet-place" data-place={place?.place ?? ""}>
                                 <p className="text-sm font-bold text-white">{lines.place.title}</p>
                                 <p className="mt-0.5 text-sm leading-6 text-white/70">{lines.place.body}</p>
-                                {lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
-                                {place && place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepDueAt && !done ? (
-                                    <RenewSwitch place={place} onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }} />
+                                {lines.releasedOn ? <p className="text-[13px] leading-5 text-white/55" data-testid="ark-life-sheet-released">{lines.releasedOn}</p> : null}
+                                {zooChoices ? null : lines.upkeep.map((line) => <p key={line} className="text-[13px] leading-5 text-white/55">{line}</p>)}
+                                {place && zooChoices && !done ? (
+                                    <ArkZooHome
+                                        place={place}
+                                        words={words}
+                                        locale={locale}
+                                        onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }}
+                                        onRelease={() => { setProblem(null); setConfirm("release"); }}
+                                        onLeave={(date) => {
+                                            showAppToast({text: fillPluralWords(words.leavesOnToast, {date}, locale)});
+                                            onClose();
+                                        }}
+                                    />
+                                ) : place && place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepDueAt && !done ? (
+                                    <div className="mt-3">
+                                        <ArkRenewRow place={place} words={words} locale={locale} onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }} />
+                                    </div>
                                 ) : null}
                                 {earnLine ? (
                                     <div className="mt-2" data-testid="ark-life-sheet-earn" data-points={earnings?.todayPoints ?? ""}>
@@ -368,10 +346,10 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         {earnInfo ? <p className="mt-1 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-earn-info">{phase2.earn.info}</p> : null}
                                     </div>
                                 ) : null}
-                                {place?.area === "zoo" && releaseCredits !== null && !done ? (
+                                {place?.area === "zoo" && releaseCredits !== null && !done && !zooChoices ? (
                                     place.releaseAvailable ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
-                                            {fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
+                                            {releaseCredits === 0 ? words.releaseWild : fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
                                         </button>
                                     ) : <p className="mt-2 text-[13px] leading-5 text-white/45">{words.releaseNotNow}</p>
                                 ) : null}

@@ -49,7 +49,7 @@ test("3.4 C3-C5: the tag, the dead chat and the Ark messages are in the chat", (
         assert.match(read(file), /<ArkLifeTag captureId=/, file);
     }
     // Round 2: the chat header's tag is the short form (tap for the full line), never cut off.
-    assert.match(chat, /<ArkLifeTagView life=\{arkLife\} words=\{lifeWords\} locale=\{locale\} className="ml-0\.5" compact name=\{speakerName\} kind=\{animalName \?\? speakerName\} \/>/);
+    assert.match(chat, /<ArkLifeTagView life=\{arkLife\} words=\{lifeWords\} locale=\{locale\} className="ml-0\.5" compact name=\{speakerName\} kind=\{animalName \?\? speakerName\} released=\{arkIsReleased\(chatPlace\)\} \/>/);
     // The Profile history grid: the short form on the owner's own tiles in the app.
     const profile = read("src/app/[locale]/(composited)/u/[handle]/profile-content.tsx");
     assert.match(profile, /<ArkLifeTag captureId=\{capture\.id\} compact interactive=\{false\}/);
