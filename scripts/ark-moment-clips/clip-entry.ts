@@ -220,6 +220,9 @@ async function main() {
         }
         handle.setView(view);
         cone(view);
+        // The recorder's lens (GROWTH moments v2): focused on who is filmed, a shallow depth of field; its depth pass is
+        // also what tells whether the subject was really seen.
+        handle.filmFocus?.(shot?.mode === "zone" ? null : {distance: view.distance, aperture: 0.55});
     };
 
     /** The leaves and ground plants between the camera and who is filmed dissolve (the replay shot's own way, `near-fade.ts`); the animals never do. */
@@ -299,7 +302,7 @@ async function main() {
             } else {
                 if (!first) throw new Error(`the subject ${next.subject} is not in the scene`);
                 const length = Math.max(first.length, 0.05);
-                distance = Math.min(Math.max(length * 3.2 + 0.8, 1.2), 60);
+                distance = Math.min(Math.max(length * 3.2 + 0.3, 0.45), 60);
                 // From in front and to one side of it (its face, not its back), clear of trunks and hills.
                 const want = first.yaw + 0.6;
                 const places = bodies().map((at) => ({x: at.x, y: at.y, z: at.z}));
@@ -339,17 +342,31 @@ async function main() {
             clock.tick(1000 / FPS);
             const c = canvas();
             const image = c ? c.toDataURL("image/jpeg", quality) : "";
+            // (The picture's own depth, five times a second: how much of the subject's body the drawn frame hid, off the
+            // picture or behind a plant or a trunk (`drawnHidden`, the GROWTH recorder's test). Null without the depth.)
+            let hidden: number | null = null;
+            if (shot?.subject && (index % 6 === 0) && handle.drawnHidden) {
+                const star = handle.locate(shot.subject);
+                if (star) {
+                    const along = (k: number) => ({x: star.x + Math.sin(star.yaw) * star.length * k, z: star.z + Math.cos(star.yaw) * star.length * k});
+                    const slack = Math.min(star.length, star.height) * 0.5 + 0.02;
+                    const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: star.y + star.height * 0.15, slack}));
+                    points.push({x: star.x, y: star.y + star.height * 0.4, z: star.z, slack});
+                    hidden = handle.drawnHidden(points);
+                }
+            }
             const seen = shot?.subject ? onScreen(shot.subject) : {in: true, shown: true, x: 0, y: 0, at: null};
             const at = shot?.subject ? handle.locate(shot.subject) : null;
             index += 1;
             const probe = (index - 1) % FPS === 0 ? {screen: [Math.round(seen.x * 100) / 100, Math.round(seen.y * 100) / 100], shown: seen.shown, at: seen.at, camera: eye()} : null;
-            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, act: at?.act ?? null, probe};
+            return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe};
         },
         end: () => {
             handle.follow(null);
             handle.setWatchedCut?.(null);
             handle.setNearCone?.(null);
             handle.setGroundClear?.(null);
+            handle.filmFocus?.(null);
             shot = null;
         }
     };

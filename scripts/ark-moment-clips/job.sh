@@ -8,7 +8,8 @@
 # (its node_modules would not match) and says so in the log. Runs through heavy.sh, so it waits while the Mac is busy.
 # Service key: read by node from the landing repo's .env (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY); never printed.
 set -u
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.nvm/versions/node/v22.13.0/bin"
+# (Node 22 first: /usr/local/bin's node 20.10 reads none of the landing .env through --env-file, so the run had no key.)
+export PATH="$HOME/.nvm/versions/node/v22.13.0/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 RUNNER=${ARK_CLIPS_RUNNER:-/Users/lennybeadle/AnimalDex-work/wt/ark-moment-clips-runner}
 ENV_FILE=${ARK_CLIPS_ENV:-/Users/lennybeadle/AnimalDex-landing/.env}
 HOME_DIR=/Users/lennybeadle/AnimalDex-work/c34r3-clips
@@ -20,6 +21,7 @@ echo "== $(date -u +%FT%TZ) ark moment clips"
 # A pause switch: touch $HOME_DIR/PAUSED to skip runs without unloading the job.
 if [ -e "$HOME_DIR/PAUSED" ]; then echo "paused ($HOME_DIR/PAUSED)"; exit 0; fi
 cd "$RUNNER" || { echo "no runner checkout at $RUNNER"; exit 1; }
+echo "node $(node -v)"
 before=$(git rev-parse HEAD)
 if git fetch -q origin main; then
   if [ "$(git rev-parse origin/main)" != "$before" ]; then
