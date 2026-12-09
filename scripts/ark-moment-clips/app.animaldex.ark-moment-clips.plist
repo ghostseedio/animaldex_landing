@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Ark moment clips every 2 hours (lane C34R3-CLIPS, interim on the owner's Mac). Install:
+<!-- Ark moment clips every hour (up to 12 a run; heavy.sh waits while the Mac is busy) (lane C34R3-CLIPS, interim on the owner's Mac). Install:
        cp scripts/ark-moment-clips/app.animaldex.ark-moment-clips.plist ~/Library/LaunchAgents/
        launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/app.animaldex.ark-moment-clips.plist
      Stop: launchctl bootout gui/$(id -u)/app.animaldex.ark-moment-clips   (or touch ~/AnimalDex-work/c34r3-clips/PAUSED) -->
@@ -14,7 +14,7 @@
         <string>/Users/lennybeadle/AnimalDex-work/c34r3-clips/job.sh</string>
     </array>
     <key>StartInterval</key>
-    <integer>7200</integer>
+    <integer>3600</integer>
     <key>RunAtLoad</key>
     <false/>
     <key>ProcessType</key>

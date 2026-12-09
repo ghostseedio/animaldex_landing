@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ark moment clips, every 2 hours on the owner's Mac (interim; lane C34R3-CLIPS). launchd runs this
+# Ark moment clips, every hour on the owner's Mac (owner 12-09; up to 12 a run) (interim; lane C34R3-CLIPS). launchd runs this
 # (app.animaldex.ark-moment-clips.plist beside it, installed in ~/Library/LaunchAgents). The server-side home (a GPU render
 # job or the Google VM with a GPU) is the next step: the production VM has no GPU and cannot render WebGL at 1080×1920.
 #

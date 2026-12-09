@@ -20,9 +20,16 @@
  *   --out <dir>      where clips, posters, the read and the summary go (default /Users/lennybeadle/AnimalDex-work/c34r3-clips/runs/<time>)
  *   --keep-days <d>  storage folders older than this are deleted (default 10; moments expire in 3–7 days)
  *   --night film     film at the Ark's night too (default: defer, see NIGHT_AGE_H)
+ *   --plan           print the picks in order and stop (nothing filmed, nothing read but the moments)
  *
- * Picks: newest first, own-tier moments before public ones, at most 12 a run, none older than 48 h or with a clip already;
- * public moments only once published. One clip serves every row of one happening (both parents' owners; a line's holders).
+ * Picks (at most 12 a run, none older than 48 h or with a clip already), in this order: an event with a published public
+ * moment (Discover shows only moments with a clip, 20270122163000); then extinctions (a zone shot) and births,
+ * generations and the other action kinds of animals of 50 g and up; then first-aboard animals of 50 g and up, the
+ * biggest first; then the action of tiny animals (under 50 g, or of unknown mass); tiny first-aboard animals last. Within each: an event someone owns or that is published before a public one waiting to be picked; then the
+ * newest. Public moments not yet published are filmed when the publisher could still pick them (≤24 h old, ≥6 h to run):
+ * it prefers a moment with a clip. One clip serves every row of one event (the arrival's first_aboard and
+ * your_first_aboard; a litter's rows): rows are grouped by their voyage event, and ark_moment_set_clip_v1 also sets the
+ * clip on the event's other rows.
  * A moment that failed twice is left (the ledger in the runs folder). Needs a GPU (WebGL at 1080×1920; a Mac), ffmpeg
  * and playwright-core's Chromium. No paid API calls; nothing is posted anywhere.
  */
@@ -89,24 +96,73 @@ function run(command, args, input) {
 // ---------------------------------------------------------------- the picks
 const ledger = existsSync(LEDGER) ? JSON.parse(readFileSync(LEDGER, "utf8")) : {};
 const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-const select = "id,kind,tier,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url";
+const select = "id,kind,tier,voyage_id,event_ids,subject_animal_id,species_profile_id,zone,happened_at,published_at,expires_at,video_url";
 const rows = only.length
     ? await rest(`ark_moments?select=${select}&id=in.(${only.join(",")})`)
     : await rest(`ark_moments?select=${select}&video_url=is.null&happened_at=gte.${encodeURIComponent(since)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&order=happened_at.desc&limit=1000`);
-const usable = rows.filter((row) => only.length || row.tier === "own" || row.published_at);
-// One happening, one clip: the same animal (or kind and zone) at the same time.
+/** A public moment the publisher could still pick (private.ark_moments_collect: ≤24 h old, ≥6 h before it ends). */
+const candidate = (row) => row.tier === "public" && !row.published_at && Date.parse(row.happened_at) > Date.now() - 24 * 3_600_000
+    && Date.parse(row.expires_at) > Date.now() + 6 * 3_600_000;
+// One event, one clip: rows that share a voyage event (an arrival, a litter, an extinction); rows with none (the
+// milestones) by the same animal (or kind and zone) at the same time.
 const groups = new Map();
-for (const row of usable) {
-    const key = `${row.subject_animal_id ?? "-"}|${row.subject_animal_id ? "" : `${row.species_profile_id ?? "-"}|${row.zone ?? "-"}`}|${row.happened_at}|${WIDE.has(row.kind) ? "wide" : "near"}`;
-    const group = groups.get(key) ?? {key, rows: [], own: false, at: row.happened_at};
+for (const row of rows) {
+    const events = (row.event_ids ?? []).map(Number).filter(Number.isFinite);
+    const key = events.length
+        ? `ev|${row.voyage_id}|${Math.min(...events)}|${WIDE.has(row.kind) ? "wide" : "near"}`
+        : `${row.subject_animal_id ?? "-"}|${row.subject_animal_id ? "" : `${row.species_profile_id ?? "-"}|${row.zone ?? "-"}`}|${row.happened_at}|${WIDE.has(row.kind) ? "wide" : "near"}`;
+    const group = groups.get(key) ?? {key, rows: [], own: false, published: false, candidate: false, at: row.happened_at};
     group.rows.push(row);
     group.own ||= row.tier === "own";
+    group.published ||= row.tier === "public" && Boolean(row.published_at);
+    group.candidate ||= candidate(row);
+    if (row.happened_at > group.at) group.at = row.happened_at;
     groups.set(key, group);
 }
-const ordered = [...groups.values()]
+// The lead row (whose animal the camera follows): an own row first (a parent with its young, the owner's animal).
+for (const group of groups.values()) group.rows.sort((a, b) => Number(b.tier === "own") - Number(a.tier === "own"));
+const usable = [...groups.values()].filter((group) => only.length || group.own || group.published || group.candidate);
+
+// Size: the species' (else its kind's) adult mass; first-aboard animals under 50 g (or of unknown mass) go last.
+const TINY_KG = 0.05;
+const massOf = new Map();
+{
+    const ids = [...new Set(usable.flatMap((group) => group.rows.map((row) => row.species_profile_id)).filter(Boolean))];
+    for (let i = 0; i < ids.length; i += 100) {
+        const part = ids.slice(i, i + 100);
+        for (const r of await rest(`voyage_species_traits?select=species_profile_id,adult_mass_kg&species_profile_id=in.(${part.join(",")})`)) {
+            if (r.adult_mass_kg !== null) massOf.set(r.species_profile_id, Number(r.adult_mass_kg));
+        }
+        const missing = part.filter((id) => !massOf.has(id));
+        if (!missing.length) continue;
+        const kinds = await rest(`voyage_species?select=species_profile_id,parent_species_profile_id&species_profile_id=in.(${missing.join(",")})&parent_species_profile_id=not.is.null`);
+        if (!kinds.length) continue;
+        for (const r of await rest(`voyage_species_traits?select=species_profile_id,adult_mass_kg&species_profile_id=in.(${[...new Set(kinds.map((k) => k.parent_species_profile_id))].join(",")})`)) {
+            for (const k of kinds) if (k.parent_species_profile_id === r.species_profile_id && r.adult_mass_kg !== null) massOf.set(k.species_profile_id, Number(r.adult_mass_kg));
+        }
+    }
+}
+const ABOARD = new Set(["first_aboard", "your_first_aboard"]);
+for (const group of usable) {
+    group.mass = massOf.get(group.rows[0].species_profile_id) ?? null;
+    const big = group.mass !== null && group.mass >= TINY_KG;
+    const aboard = group.rows.every((row) => ABOARD.has(row.kind));
+    // 0 action of a ≥50 g animal or a wide zone shot · 1 a ≥50 g animal aboard · 2 action of a tiny one · 3 a tiny one aboard
+    group.band = group.rows.some((row) => WIDE.has(row.kind)) ? 0 : aboard ? (big ? 1 : 3) : (big ? 0 : 2);
+}
+const ordered = usable
     .filter((group) => only.length || (ledger[group.key]?.fails ?? 0) < 2)
-    .sort((a, b) => Number(b.own) - Number(a.own) || Date.parse(b.at) - Date.parse(a.at));
-log(`${rows.length} moments without a clip in ${hours} h → ${usable.length} shown in the feed → ${groups.size} happenings; filming up to ${max}`);
+    .sort((a, b) => Number(b.published) - Number(a.published)
+        || a.band - b.band
+        || Number(b.own || b.published) - Number(a.own || a.published)
+        || (a.band % 2 === 1 ? (b.mass ?? 0) - (a.mass ?? 0) : 0)
+        || Date.parse(b.at) - Date.parse(a.at));
+const bands = [0, 1, 2, 3].map((band) => ordered.filter((group) => group.band === band).length);
+log(`${rows.length} moments without a clip in ${hours} h → ${groups.size} events, ${ordered.length} to film (${ordered.filter((g) => g.published).length} published; ${bands[0]} action, ${bands[1]} aboard ≥50 g, ${bands[2]} tiny action, ${bands[3]} tiny aboard); filming up to ${max}`);
+if (flag("plan")) {
+    for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
+    process.exit(0);
+}
 mkdirSync(out, {recursive: true});
 if (!ordered.length) {
     writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), made: [], skipped: [], note: "nothing to film"}, null, 2));
@@ -184,6 +240,11 @@ try {
         if (night && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
         const lead = group.rows[0];
         const name = `${lead.kind}-${lead.id.slice(0, 8)}`;
+        // An earlier clip of this run may already have reached these rows (the setter shares a clip across its event).
+        if (!only.length) {
+            const still = await rest(`ark_moments?select=id&video_url=is.null&id=in.(${group.rows.map((r) => r.id).join(",")})`);
+            if (!still.length) continue;
+        }
         log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
         const note = (why) => {
             skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
