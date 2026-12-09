@@ -5929,30 +5929,6 @@
    }
   },
   {
-   "slug": "black-ant",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
-    }
-   }
-  },
-  {
    "slug": "black-bellied-whistling-duck",
    "posture": "tuck",
    "alts": [],
@@ -10081,30 +10057,6 @@
    }
   },
   {
-   "slug": "bumblebee",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan flying_insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
-    }
-   }
-  },
-  {
    "slug": "burbot",
    "posture": "bottom",
    "alts": [],
@@ -12935,30 +12887,6 @@
     },
     "breath": {
      "rule": "a mammal"
-    }
-   }
-  },
-  {
-   "slug": "cockroach",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -18837,30 +18765,6 @@
     },
     "breath": {
      "rule": "Cephalopoda: no breath to draw"
-    }
-   }
-  },
-  {
-   "slug": "dung-beetle",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -26214,30 +26118,6 @@
    "src": {
     "posture": {
      "rule": "plan flying_insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
-    }
-   }
-  },
-  {
-   "slug": "grasshopper-locust",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan insect: keeps still"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -38199,30 +38079,6 @@
     },
     "breath": {
      "rule": "gills: no chest to rise"
-    }
-   }
-  },
-  {
-   "slug": "mosquito",
-   "posture": "still",
-   "alts": [],
-   "social": "apart",
-   "eyes": false,
-   "mammal": false,
-   "micro": false,
-   "breath": 0,
-   "src": {
-    "posture": {
-     "rule": "plan flying_insect: keeps still"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "Insecta: no eyelids"
-    },
-    "breath": {
-     "rule": "Insecta: no breath to draw"
     }
    }
   },
@@ -57221,30 +57077,6 @@
     },
     "breath": {
      "rule": "Arachnida: no breath to draw"
-    }
-   }
-  },
-  {
-   "slug": "tree-frog",
-   "posture": "flat",
-   "alts": [],
-   "social": "apart",
-   "eyes": true,
-   "mammal": false,
-   "micro": false,
-   "breath": 0.4,
-   "src": {
-    "posture": {
-     "rule": "plan amphibian: lies still, the belly down"
-    },
-    "social": {
-     "rule": "no shared sleeping place in its text: each sleeps a little apart"
-    },
-    "eyes": {
-     "rule": "class Amphibia (a frog or toad): eyes drawn in and shut"
-    },
-    "breath": {
-     "rule": "an amphibian: slow"
     }
    }
   },

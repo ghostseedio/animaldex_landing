@@ -24,10 +24,31 @@ import microhabitats from "@/ark-scene/microhabitats.json";
 const shown = (profiles as {profiles: Array<{slug: string; excluded: string | null}>}).profiles.filter((p) => !p.excluded).map((p) => p.slug);
 
 /**
+ * The 85 species boarded 2026-12-09 (lane C34-INDEX2): their map row waits for the map lane's B1 inventory to cover them
+ * (`scripts/ark-map.mts` reads it). Listed so a new gap still fails; take each off when its row is in.
+ */
+const BOARDED_2026_12_09 = [
+    "american-flamingo", "arrau", "australian-raven", "australian-water-dragon", "banggai-cardinalfish", "black-and-white-casqued-hornbill",
+    "black-collared-hawk", "black-headed-jumping-spider", "black-pacu", "blackspotted-puffer", "bladder-snail", "blue-jay", "bluefin-trevally",
+    "blunt-tailed-snake", "bottle-gourd-plume-moth", "brandts-cormorant", "broad-scarlet", "brown-trout", "cackling-goose", "cape-barren-goose",
+    "carpet-python", "chalk-browed-mockingbird", "changeable-hawk-eagle", "chilean-recluse-spider", "chilean-sea-urchin", "common-glow-worm",
+    "common-mole", "common-moorhen", "common-pipistrelle", "common-snake-necked-turtle", "cotton-leafworm", "crimson-rosella", "cuyabana-may-beetle",
+    "delicate-skink", "eastern-carpenter-bee", "eastern-gray-kangaroo", "elephant-hawk-moth", "european-bison", "fish-crow",
+    "forest-semilooper-moth", "fruit-piercing-moth", "golden-algae-eater", "grass-funnel-web-spider", "green-barred-woodpecker", "gulf-fritillary",
+    "hairy-shore-crab", "hooded-crane", "hooded-crow", "jack-jumper-ant", "javanese-forest-scorpion", "katydid", "khapra-beetle", "laughing-gull",
+    "leopard", "longsnout-seahorse", "maple-spanworm-moth", "narrow-stingless-bee", "new-zealand-fantail", "nile-crocodile",
+    "northern-palm-squirrel", "pandorus-sphinx-moth", "patagonian-blenny", "pennsylvania-leatherwing", "peruvian-anchovy",
+    "philippine-tangerine-tarantula", "promethea-silkmoth", "red-handed-tamarin", "saffron-finch", "salmon-pink-bird", "sea-star",
+    "short-snouted-seahorse", "somali-wild-ass", "spanish-slug", "spined-loach", "starry-pufferfish", "strawberry-leaf-beetle", "thyme-plume",
+    "tiger-snake", "tropical-kingbird", "undulated-moray-eel", "vine-weevil", "waxy-monkey-leaf-frog", "western-gull", "white-breasted-nuthatch",
+    "whitetip-reef-shark"
+];
+
+/**
  * Shown species the map has no row for yet, from before the 36 (the polar zone's arrivals and the head louse,
  * `scripts/ark-map.mts` reads the B1 inventory, which they postdate): listed so a new gap still fails.
  */
-const MAP_GAPS = new Set(["adelie-penguin", "antarctic-petrel", "blood-parrot-cichlid", "crocodile-icefish", "emperor-penguin", "flowerhorn-cichlid", "gentoo-penguin", "head-louse", "king-penguin", "leopard-seal", "macaroni-penguin", "snow-petrel", "snowy-sheathbill", "southern-rockhopper-penguin", "weddell-seal"]);
+const MAP_GAPS = new Set(["adelie-penguin", "antarctic-petrel", "blood-parrot-cichlid", "crocodile-icefish", "emperor-penguin", "flowerhorn-cichlid", "gentoo-penguin", "head-louse", "king-penguin", "leopard-seal", "macaroni-penguin", "snow-petrel", "snowy-sheathbill", "southern-rockhopper-penguin", "weddell-seal", ...BOARDED_2026_12_09]);
 
 const TABLES: Array<[string, (slug: string) => boolean, Set<string>?]> = [
     ["behaviours.json", (s) => s in (behaviours as {species: Record<string, unknown>}).species],

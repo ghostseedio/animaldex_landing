@@ -28786,7 +28786,7 @@
    "name": "Black Ant",
    "plan": "insect",
    "zone": "farm_garden",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {
     "courtship": [
      {
@@ -48555,7 +48555,7 @@
    "name": "Bumblebee",
    "plan": "flying_insect",
    "zone": "grassland",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {
     "bask": [
      {
@@ -62794,7 +62794,7 @@
    "name": "Cockroach",
    "plan": "insect",
    "zone": "farm_garden",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {
     "freeze": [
      {
@@ -90891,7 +90891,7 @@
    "name": "Dung Beetle",
    "plan": "insect",
    "zone": "grassland",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {},
    "sex": {
     "system": "separate",
@@ -125387,7 +125387,7 @@
    "name": "Grasshopper & Locust",
    "plan": "insect",
    "zone": "grassland",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {
     "swarm": [
      {
@@ -183209,8 +183209,8 @@
    "slug": "mosquito",
    "name": "Mosquito",
    "plan": "flying_insect",
-   "zone": "farm_garden",
-   "excluded": null,
+   "zone": "wetland",
+   "excluded": "generic_group",
    "behaviours": {},
    "sex": {
     "system": "separate",
@@ -273109,7 +273109,7 @@
    "name": "Tree Frog",
    "plan": "amphibian",
    "zone": "rainforest",
-   "excluded": null,
+   "excluded": "generic_group",
    "behaviours": {
     "hibernation": [
      {
