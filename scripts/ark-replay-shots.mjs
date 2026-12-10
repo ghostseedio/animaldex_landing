@@ -215,6 +215,7 @@ const film = async (kind, id, made, n) => {
     const probeAt = arg("probe", "").split(",").filter(Boolean).map(Number);
     let frames = 0;
     const times = [];
+    const track = [];
     for (;;) {
         const frame = await page.evaluate(([q, s]) => window.__replay.frame(q, s), [0.86, step]);
         const comma = frame.image.indexOf(",");
@@ -227,10 +228,17 @@ const film = async (kind, id, made, n) => {
             probeAt.shift();
             log(`probe at ${frame.t.toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => [window.__replay.report()?.view, window.__replay.probe()])));
         }
+        // (Who was drawn when: the shot's running counts every third frame, so a caller can cut the clip to the stretch
+        // where the cast is in it: an eaten one stops being counted when it is gone. Lane C34-DEATHCLIPS.)
+        if (frames % 3 === 0 || frame.done) {
+            const counts = await page.evaluate(() => Object.fromEntries(Object.entries(window.__replay.report()?.seen ?? {}).map(([castId, s]) => [castId, [s.frames, s.shown]])));
+            track.push([Math.round(frame.t * 100) / 100, counts]);
+        }
         if (frame.done || frames > 900) break;
     }
     const [marks, report, layer, trace] = await page.evaluate(() => [window.__replay.marks(), window.__replay.report(), window.__replay.acting(), window.__replay.trace()]);
     if (trace.length) entry.trace = trace;
+    entry.track = track;
     const seen = Object.fromEntries(Object.entries(report?.seen ?? {}).map(([castId, s]) => [castId, {role: s.role, shown: s.frames ? Math.round((s.shown / s.frames) * 100) : null}]));
     Object.assign(entry, {layer, frames, seconds: times[times.length - 1] ?? 0, wall: Math.round((Date.now() - started) / 1000), marks, report: report ? {acted: report.acted, reason: report.reason, notes: report.notes, keyAt: report.keyAt, hour: report.hour, night: report.night, gain: report.gain, standIns: report.standIns, pins: report.pins.length, dropped: report.dropped, cuts: report.cuts, seen} : null, name});
     // The key still: the middle of the act (after the lead, before the linger); a strip of eight across the clip; the clip.

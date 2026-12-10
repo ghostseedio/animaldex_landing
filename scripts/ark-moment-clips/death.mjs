@@ -49,7 +49,9 @@ async function seconds(file) {
 /**
  * The part of a replay to keep, from its summary entry: a hunt (a predator in the cast) from just before its act (the
  * approach) through the catch; a dying act from once it is under way to the replay's cut ("to the body's last minutes",
- * then a pull-back where a small body is lost) or the act's end. Null when the animal was not kept in the picture.
+ * then a pull-back where a small body is lost) or the act's end. With the harness's `track` (who was drawn when), the
+ * clip also ends a beat after the last one was last drawn (an eaten one is gone once caught: the clip must not run on
+ * over empty ground), and the last one must be drawn in most of what is kept. Null when it was not kept in the picture.
  */
 export function replayWindow(entry) {
     const marks = entry?.marks;
@@ -57,14 +59,42 @@ export function replayWindow(entry) {
     if (!marks || !report?.acted) return null;
     const cast = entry.plan?.cast ?? [];
     const last = cast.find((c) => c.role === "last");
-    const seen = last ? report.seen?.[last.id]?.shown ?? 0 : 0;
+    let seen = last ? report.seen?.[last.id]?.shown ?? 0 : 0;
     if (seen < 70) return null;
     const hunt = cast.some((c) => c.role === "predator");
     const cut = (report.cuts ?? []).map((c) => c.at).filter((t) => t > marks.act).sort((a, b) => a - b)[0];
     let end = Math.min(cut !== undefined ? cut - 0.1 : marks.actEnd, marks.actEnd, marks.total - 0.1);
     let start = hunt ? Math.max(marks.act - 0.5, 0) : marks.act + 1.5;
-    if (hunt) end = Math.min(end, marks.act + 9);
+    // (A hunt ends on the catch: after it the scene shows the meal (its red pool spreading) or the hunter leaving.)
+    if (hunt) end = Math.min(end, marks.act + 6.5);
+    // The samples at which one of the cast was drawn (its running count went up since the sample before).
+    const track = Array.isArray(entry.track) ? entry.track : [];
+    const drawnOf = (id) => {
+        const out = [];
+        for (let i = 1; i < track.length; i++) {
+            const [t, now] = track[i];
+            const before = track[i - 1][1];
+            if (id && now[id] && before[id]) out.push([t, now[id][1] > before[id][1]]);
+        }
+        return out;
+    };
+    const drawn = drawnOf(last?.id);
+    if (drawn.length) {
+        const shownAt = drawn.filter(([t, on]) => on && t >= start).map(([t]) => t);
+        if (!shownAt.length) return null;
+        // (Ends a beat after it was last drawn: the hunter on its catch, or the body lying still.)
+        end = Math.min(end, shownAt[shownAt.length - 1] + (hunt ? 1.5 : 0.3));
+        start = Math.max(start, end - LONGEST);
+        // A dying act: the last one drawn in most of the clip. A hunt: the hunter is (the prey is not counted while the
+        // shot holds the chase's lead), and the prey is drawn in it at least once (checked above).
+        const gate = hunt ? drawnOf(cast.find((c) => c.role === "predator")?.id) : drawn;
+        const inside = gate.filter(([t]) => t >= start && t <= end);
+        seen = inside.length ? Math.round((inside.filter(([, on]) => on).length / inside.length) * 100) : 0;
+        if (seen < 60) return null;
+    }
     start = Math.max(start, end - LONGEST);
+    // (A hunt that ends quickly keeps more of the approach rather than fall under the shortest clip.)
+    if (end - start < SHORTEST && hunt) start = Math.max(end - SHORTEST, 0);
     if (end - start < SHORTEST) return null;
     return {start: Math.round(start * 100) / 100, end: Math.round(end * 100) / 100, hunt, seen};
 }
