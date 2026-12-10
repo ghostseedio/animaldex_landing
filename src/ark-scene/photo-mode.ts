@@ -39,7 +39,7 @@ export function frameIn(width: number, height: number, ratio: number | null): {x
  * The AnimalDex mark on a photo: bottom right, about a quarter of the picture's width (never more than a third of its
  * height, so a wide frame's mark stays small), a 4% margin, at 0.85 (GROWTH's clips use the same mark and opacity).
  */
-export const PHOTO_MARK = {src: "/images/animaldex-logo-text.webp", widthShare: 0.24, heightCap: 0.3, marginShare: 0.04, opacity: 0.85};
+export const PHOTO_MARK = {src: "/images/brand/lockup-watermark.webp", widthShare: 0.24, heightCap: 0.3, marginShare: 0.04, opacity: 0.85};
 
 export function markBox(width: number, height: number, markAspect: number): {x: number; y: number; width: number; height: number} {
     const w = Math.min(width * PHOTO_MARK.widthShare, height * PHOTO_MARK.heightCap * markAspect);

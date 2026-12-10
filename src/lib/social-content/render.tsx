@@ -56,7 +56,7 @@ function loadFonts() {
 
 let logoPromise: Promise<string> | null = null;
 function loadLogo() {
-    logoPromise ??= readFile(path.join(PUBLIC_DIR, "images/animaldex-logo-text.webp"))
+    logoPromise ??= readFile(path.join(PUBLIC_DIR, "images/brand/lockup-watermark.webp"))
         .then((bytes) => sharp(bytes).resize({width: 360}).png().toBuffer())
         .then((png) => `data:image/png;base64,${png.toString("base64")}`);
     return logoPromise;
@@ -142,7 +142,7 @@ function Chrome({frame, children, background}: {frame: Frame; children: React.Re
         <div style={{width: frame.width, height: frame.height, display: "flex", position: "relative", background: INK, fontFamily: "Onest, Noto Sans", color: "#ffffff"}}>
             {background}
             <div style={{position: "absolute", top: 44, left: 0, right: 0, display: "flex", justifyContent: "center"}}>
-                <img alt="" src={frame.logo} width={250} height={52} style={{objectFit: "contain", opacity: 0.92}} />
+                <img alt="" src={frame.logo} width={250} height={57} style={{objectFit: "contain", opacity: 0.92}} />
             </div>
             {frame.counter ? (
                 <div style={{position: "absolute", top: 50, right: 48, display: "flex", fontFamily: "Barlow", fontWeight: 600, fontSize: 32, color: "rgba(255,255,255,0.75)"}}>{frame.counter}</div>

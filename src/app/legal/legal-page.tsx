@@ -18,7 +18,7 @@ export default function LegalPage({content}: LegalPageProps) {
         <main className="min-h-screen w-full bg-canvas-950 text-ink-200">
             <div className="w-full text-center max-w-3xl px-4 mx-auto py-16">
                 <aside className="flex items-center justify-center gap-4 text-primary-500 mb-8">
-                    <Image src="/images/brand/mark-192.webp" alt="AnimalDex" width={64} height={64} priority unoptimized className="h-16 w-16" />
+                    <Image src="/images/brand/mark-v2-192.webp" alt="AnimalDex" width={64} height={64} priority unoptimized className="h-16 w-16" />
                     <ShieldUserIcon size={64} />
                     <DatabaseIcon size={64} />
                 </aside>

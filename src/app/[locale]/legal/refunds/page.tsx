@@ -23,7 +23,7 @@ export default async function RefundPolicy() {
     return (
         <div className="mx-auto my-16 w-full max-w-3xl px-4 text-center text-ink-200">
             <aside className="mb-8 flex items-center justify-center gap-4 text-primary-500">
-                <Image src="/images/brand/mark-192.webp" alt="AnimalDex" width={64} height={64} unoptimized className="h-16 w-16" />
+                <Image src="/images/brand/mark-v2-192.webp" alt="AnimalDex" width={64} height={64} unoptimized className="h-16 w-16" />
                 <ShieldUserIcon size={64} />
                 <DatabaseIcon size={64} />
             </aside>

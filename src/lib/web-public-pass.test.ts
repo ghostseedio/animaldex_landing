@@ -82,6 +82,21 @@ test("one lockup, and the chrome wordmark is retired from the UI (DECISIONS §5)
     assert.match(lockup, /brand-word-dex">Dex</);
 });
 
+test("the watermarks and renderers wear the flat lockup, not the retired chrome wordmark (3.4 brand)", () => {
+    for (const file of [
+        "src/app/[locale]/(composited)/ark/ark-moment-clip-button.tsx",
+        "src/ark-scene/photo-mode.ts",
+        "src/ark-scene/seen/index.ts",
+        "src/lib/ark-clips/recorder.ts",
+        "src/lib/content-video/runner.ts",
+        "src/lib/social-content/render.tsx"
+    ]) {
+        const source = readRepo(file);
+        assert.doesNotMatch(source, /animaldex-logo-text\.webp/, file);
+        assert.match(source, /lockup-watermark\.webp/, file);
+    }
+});
+
 test("articles say a/an correctly (WEB-30)", () => {
     assert.equal(withIndefiniteArticle("Owl"), "an Owl");
     assert.equal(withIndefiniteArticle("Eagle"), "an Eagle");

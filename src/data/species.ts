@@ -183,7 +183,7 @@ function createSpeciesEntry({
         publishedAt: "2026-04-10",
         updatedAt: "2026-04-10",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: `${name} species guide on AnimalDex`,
             width: 1200,
             height: 630
@@ -230,7 +230,7 @@ const baseSpeciesData: SpeciesEntry[] = [
         publishedAt: "2026-04-09",
         updatedAt: "2026-04-09",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: "White-headed vulture species guide on AnimalDex",
             width: 1200,
             height: 630
@@ -284,7 +284,7 @@ const baseSpeciesData: SpeciesEntry[] = [
         publishedAt: "2026-04-09",
         updatedAt: "2026-04-09",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: "Komodo dragon species guide on AnimalDex",
             width: 1200,
             height: 630
@@ -338,7 +338,7 @@ const baseSpeciesData: SpeciesEntry[] = [
         publishedAt: "2026-04-09",
         updatedAt: "2026-04-09",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: "Maine Coon species guide on AnimalDex",
             width: 1200,
             height: 630
@@ -392,7 +392,7 @@ const baseSpeciesData: SpeciesEntry[] = [
         publishedAt: "2026-04-09",
         updatedAt: "2026-04-09",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: "Bald eagle species guide on AnimalDex",
             width: 1200,
             height: 630
@@ -446,7 +446,7 @@ const baseSpeciesData: SpeciesEntry[] = [
         publishedAt: "2026-04-09",
         updatedAt: "2026-04-09",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: "African wild dog species guide on AnimalDex",
             width: 1200,
             height: 630

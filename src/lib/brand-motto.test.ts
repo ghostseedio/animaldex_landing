@@ -44,7 +44,7 @@ test("the web manifest, the default share card and the generated cards say the m
     const html = read("scripts/og-default/og.html");
     assert.match(html, /Every animal<br>has a lesson\./);
     assert.doesNotMatch(html, /Talk to animals|Each answers from its own Power/);
-    const svg = read("public/images/og-animaldex.svg");
+    const svg = read("public/images/og-animaldex-v2.svg");
     assert.match(svg, />Every animal has a lesson\.</);
     assert.doesNotMatch(svg, /Discover what animals can teach you|Every encounter is a chance/);
 });

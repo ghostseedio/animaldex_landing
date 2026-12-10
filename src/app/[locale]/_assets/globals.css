@@ -977,17 +977,17 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     flex: none;
     width: calc(var(--brand-cap) * 1.35);
     height: calc(var(--brand-cap) * 1.35);
-    background: url("/images/brand/mark-64.webp") center / contain no-repeat;
+    background: url("/images/brand/mark-v2-64.webp") center / contain no-repeat;
 }
-.brand-lockup--lg .brand-mark { background-image: url("/images/brand/mark-192.webp"); }
+.brand-lockup--lg .brand-mark { background-image: url("/images/brand/mark-v2-192.webp"); }
 /* On a light page the art's dark shading would wash out, so the mark sits on its
    own ground: the app icon. */
 :root[data-theme="light"] .brand-lockup:not(.theme-dark *) .brand-mark {
-    background-image: url("/images/brand/tile-96.webp");
+    background-image: url("/images/brand/tile-v2-96.webp");
     background-size: cover;
     border-radius: 24%;
 }
-:root[data-theme="light"] .brand-lockup--lg:not(.theme-dark *) .brand-mark { background-image: url("/images/brand/tile-512.webp"); }
+:root[data-theme="light"] .brand-lockup--lg:not(.theme-dark *) .brand-mark { background-image: url("/images/brand/tile-v2-512.webp"); }
 .brand-word {
     font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
     font-weight: 800;

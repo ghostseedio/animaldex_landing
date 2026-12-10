@@ -1611,7 +1611,7 @@ const linkableAnswerPages = () => answerPages.filter((entry) => !REDIRECTED_ANSW
 /** The og.png / placeholder seed a CMS copy of a guide inherits is not a real image. */
 export function isRealAnswerImage(image: Partial<ContentImage> | null | undefined): image is ContentImage {
     const src = image?.src ?? "";
-    return Boolean(src) && src !== "/images/og.png" && !src.endsWith("/og.png") && !src.includes("/images/placeholders/");
+    return Boolean(src) && src !== "/images/og-v2.png" && !src.endsWith("/og.png") && !src.includes("/images/placeholders/");
 }
 
 /** A managed (CMS) image wins when it is a real image; otherwise the guide's own photo. */
