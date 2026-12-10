@@ -67,7 +67,7 @@ export type MomentClipOptions = {
     canvas: HTMLCanvasElement;
     /** The Ark's sound (`handle.soundStream()`), or null: a silent clip. */
     audio?: MediaStream | null;
-    /** The mark (`/images/animaldex-logo-text.webp`), loaded. */
+    /** The mark (`/images/brand/lockup-watermark.webp`), loaded. */
     logo: CanvasImageSource & {width: number; height: number};
     seconds?: number;
     /** A line under the mark for the first seconds (the species watched), or null. */

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  The default share card, public/images/og.png (1200x630, WEB-13; the same card is og-every-animal-has-a-lesson.png and og-talk-to-animals.png): the motto, and nothing else (owner, 2026-12-10),
+  The default share card, public/images/og.png (1200x630, WEB-13; the same card is og-every-animal-has-a-lesson.png and og-talk-to-animals.png): the new flat lockup (public/brand/logo/primary-transparent.svg), the motto and nothing else on Deep Forest #0D2A16 (owner, 2026-12-10/11),
   and two animals who disagree. Edit this file, then screenshot it at exactly
   1200x630, device scale 1, with any headless Chrome, e.g.
     npx playwright screenshot --viewport-size=1200,630 file://$PWD/scripts/og-default/og.html public/images/og.png
@@ -11,13 +11,11 @@
 @font-face{font-family:"Barlow Condensed";src:url(../../src/app/font-files/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700}
 @font-face{font-family:"Inter";src:url(../../src/app/font-files/inter-latin-wght-normal.woff2) format("woff2");font-weight:500 700}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1200px;height:630px;overflow:hidden;background:#07100B}
+html,body{width:1200px;height:630px;overflow:hidden;background:#0D2A16}
 body{position:relative;font-family:Inter,sans-serif;color:#fff;
- background:radial-gradient(circle at 78% 46%,rgba(167,244,50,.16),transparent 42%),radial-gradient(circle at 8% 0%,rgba(33,192,94,.14),transparent 40%),#07100B}
+ background:radial-gradient(circle at 78% 46%,rgba(167,244,50,.10),transparent 44%),radial-gradient(circle at 8% 0%,rgba(167,244,50,.06),transparent 40%),#0D2A16}
 .edge{position:absolute;inset:0;border:1px solid rgba(167,244,50,.14)}
-.lockup{position:absolute;left:64px;top:52px;display:flex;align-items:center;gap:13px;font-family:"Barlow Condensed";font-weight:800;font-size:40px;line-height:1}
-.lockup i{display:block;width:38px;height:38px;background:url(../../public/images/brand/mark-192.webp) center/contain no-repeat}
-.lockup b{font-weight:800;color:#fff}.lockup b span{color:#A7F432}
+.lockup{position:absolute;left:64px;top:44px;display:block;height:96px;width:auto}
 .copy{position:absolute;left:64px;top:206px;width:600px;display:flex;flex-direction:column;gap:26px}
 h1{font-family:"Barlow Condensed";font-weight:800;text-transform:uppercase;line-height:.9;letter-spacing:-.005em}
 h1 .lead{display:block;font-size:104px;color:#A7F432}
@@ -36,7 +34,7 @@ p.sub{width:540px;font-size:24px;line-height:1.4;font-weight:500;color:#C9D1CB}
 .say{margin-top:10px;font-size:21px;line-height:1.35;font-weight:600;color:#fff}
 .q{align-self:center;background:#A7F432;color:#07100B;border-radius:22px;border-bottom-right-radius:8px;padding:14px 20px;font-size:21px;font-weight:700;max-width:360px;margin-left:56px}
 </style></head><body><div class="edge"></div>
-<div class="lockup"><i></i><b>Animal<span>Dex</span></b></div>
+<img class="lockup" src="../../public/brand/logo/primary-transparent.svg" alt="AnimalDex">
 <div class="copy"><h1><span class="lead">Every animal<br>has a lesson.</span></h1></div>
 <div class="url">animaldex.app</div>
 <div class="pair">

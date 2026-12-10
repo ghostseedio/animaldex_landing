@@ -437,7 +437,7 @@ export async function produceVideo(planned: VideoPlan, source: VideoSource, clip
         lines: lines.map((line) => line.wav),
         assPath,
         fontsDir: path.join(process.cwd(), "public", "video-fonts"),
-        logoPath: path.join(process.cwd(), "public", "images", "animaldex-logo-text.webp"),
+        logoPath: path.join(process.cwd(), "public", "images", "brand", "lockup-watermark.webp"),
         musicPath: music && existsSync(musicTrackPath(process.cwd(), music)) ? musicTrackPath(process.cwd(), music) : null,
         theme: plan.theme
     });

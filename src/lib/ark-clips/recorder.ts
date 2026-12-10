@@ -408,7 +408,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             const timeline = arkStoryPlanTimes(options.story, marks);
             const storyMarks: ArkMarks = {...marks, end: timeline.cardAt, total: timeline.total};
             const storyLogo = path.join(work, "logo.png");
-            await sharp(path.join(process.cwd(), "public", "images", "animaldex-logo-text.webp")).resize({width: 300}).ensureAlpha(0.88).png().toFile(storyLogo);
+            await sharp(path.join(process.cwd(), "public", "images", "brand", "lockup-watermark.webp")).resize({width: 300}).ensureAlpha(0.88).png().toFile(storyLogo);
             const encodeStarted = Date.now();
             const replay = plan.direction.replay;
             const storySound = options.sound === "ark" ? planArkSoundtrack({
@@ -457,7 +457,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             overlayFiles.push(file);
         }
         const logo = path.join(work, "logo.png");
-        await sharp(path.join(process.cwd(), "public", "images", "animaldex-logo-text.webp")).resize({width: 300}).ensureAlpha(0.88).png().toFile(logo);
+        await sharp(path.join(process.cwd(), "public", "images", "brand", "lockup-watermark.webp")).resize({width: 300}).ensureAlpha(0.88).png().toFile(logo);
         const filmSeconds = (Date.now() - started) / 1000;
         const encodeStarted = Date.now();
         const arkSound = options.sound === "ark";

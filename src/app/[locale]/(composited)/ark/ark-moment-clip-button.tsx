@@ -54,7 +54,7 @@ function loadLogo(): Promise<HTMLImageElement> {
             logoPromise = null;
             reject(new Error("logo"));
         };
-        image.src = "/images/animaldex-logo-text.webp";
+        image.src = "/images/brand/lockup-watermark.webp";
     });
     return logoPromise;
 }

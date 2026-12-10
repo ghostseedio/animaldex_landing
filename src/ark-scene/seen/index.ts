@@ -332,7 +332,7 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
                 const image = new Image();
                 image.onload = () => resolve(image);
                 image.onerror = () => reject(new Error("logo"));
-                image.src = "/images/animaldex-logo-text.webp";
+                image.src = "/images/brand/lockup-watermark.webp";
             });
             const clip = await clips.recordMomentClip({canvas, audio: handle.soundStream?.() ?? null, logo, caption: null, name: "animaldex-ark-replay", signal: controller.signal, seconds: REPLAY_CLIP_SECONDS});
             const how = await clips.shareMomentClip(clip, {title: words.clipTitle, text: words.clipText, url: `${window.location.origin}/ark`});
