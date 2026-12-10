@@ -789,7 +789,7 @@ export function buildComparisonSpeciesFallback(
         publishedAt: "2026-07-26",
         updatedAt: "2026-07-26",
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: `${name} on AnimalDex`,
             width: 1200,
             height: 630

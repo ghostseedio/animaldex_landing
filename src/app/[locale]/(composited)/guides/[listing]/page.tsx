@@ -46,7 +46,7 @@ function guideStructuredDataImages(guide: GuideDetailData): string[] {
         .filter((slug): slug is string => Boolean(slug))
         .slice(0, 3)
         .map((slug) => ogCardImageUrl("species", slug));
-    return cards.length ? cards : [new URL("/images/og.png", getSiteUrl()).toString()];
+    return cards.length ? cards : [new URL("/images/og-v2.png", getSiteUrl()).toString()];
 }
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
@@ -55,7 +55,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
     const canonicalPath = guidePath(guide);
     const canonicalUrl = getAbsoluteUrl(params.locale, canonicalPath);
     const seo = guideSeo(guide);
-    const image = shareImage(guide) ?? "/images/og.png";
+    const image = shareImage(guide) ?? "/images/og-v2.png";
     return {
         title: {absolute: seo.title},
         description: seo.description,

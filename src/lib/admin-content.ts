@@ -313,7 +313,7 @@ function additionalPageToManagedPage(entry: (typeof additionalEditablePages)[num
         publishedAt: now,
         updatedAt: now,
         featuredImage: {
-            src: "/images/og.png",
+            src: "/images/og-v2.png",
             alt: `${entry.title} — AnimalDex`,
             width: 1200,
             height: 630
