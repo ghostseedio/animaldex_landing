@@ -386,6 +386,8 @@ def clip_shot(c, dur):
         s["in"] = c.get("in", 0.0)
         if dur > c["max"]:
             s["speed"] = round(max(0.6, c["max"] / dur), 3)
+            if dur * s["speed"] > c["max"] + 0.05:
+                s["freeze_after"] = True
     for k_src, k_dst in (("crop", "src_crop"), ("fit", "fit"), ("box", "box"), ("fit_y", "fit_y")):
         if k_src in c:
             s[k_dst] = c[k_src]
@@ -444,11 +446,13 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
         # each clip ≥ 0.9 s; drop extras
         while len(ids) > 1 and span / len(ids) < 0.9:
             ids.pop()
-        mx = [min(cl[c]["max"], 6.0) for c in ids]
-        # too little picture for the words: add unused clips of the same feature (then any of the angle's) rather than slow to a crawl
-        spare = [c for c in ang["clips"] if c in cl and c not in ids and c not in used_clips and all(c not in l["clips"] for l in lines)]
+        still = lambda c: cl[c]["path"].endswith((".png", ".jpg"))
+        mx = [span if still(c) else min(cl[c]["max"], 6.0) for c in ids]
+        # too little picture for the words: add unused clips of the SAME feature (a filler must show what the line says);
+        # otherwise the clip is slowed (≥ 0.6×) and then holds its last frame
         feats = {cl[c]["feature"] for c in ids}
-        spare.sort(key=lambda c: cl[c]["feature"] not in feats)
+        spare = [c for c in ang["clips"] if c in cl and c not in ids and c not in used_clips and cl[c]["feature"] in feats
+                 and all(c not in l["clips"] for l in lines)]
         while span > sum(mx) / 0.75 and spare:
             c = spare.pop(0)
             ids.append(c); mx.append(min(cl[c]["max"], 6.0))
@@ -546,12 +550,13 @@ def qc(out, edit, meta_shots, words_ok, script, angle, info):
         if s["kind"] == "card":
             continue
         t = s["at"] + s["dur"] / 2
-        y = subprocess.run([C.FFMPEG, "-hide_banner", "-nostats", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+        y = subprocess.run([C.FFMPEG, "-hide_banner", "-nostats", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "signalstats,metadata=print", "-f", "null", "-"],
                            capture_output=True, text=True).stderr
-        m = re.search(r"YAVG=([\d.]+)", y)
-        if m and not (18 <= float(m.group(1)) <= 235):
-            dark.append(f"{s['id']} Y{float(m.group(1)):.0f}")
-    add("picture exposure (each shot's middle frame)", not dark, ", ".join(dark) or "ok")
+        lo, hi = re.search(r"YMIN=([\d.]+)", y), re.search(r"YMAX=([\d.]+)", y)
+        # (the app is dark-themed: a dark frame is fine as long as something in it is bright; black or blown-out is not)
+        if lo and hi and (float(hi.group(1)) < 60 or float(lo.group(1)) > 200):
+            dark.append(f"{s['id']} Y{float(lo.group(1)):.0f}–{float(hi.group(1)):.0f}")
+    add("picture exposure (each shot's middle frame not black or blown out)", not dark, ", ".join(dark) or "ok")
     return all(x["ok"] for x in ch), ch
 
 
@@ -647,7 +652,7 @@ def make(angle=None, dest=None, enqueue=False):
     out = edit["out"]
     ok, checks = qc(out, edit, meta_shots, ok_frac, script, angle, info)
     title = script["title"].strip().rstrip(".")
-    slug = f"app-{kebab(angle.replace('_', '-'))}-{kebab(title)}"[:60].strip("-")
+    slug = f"app-{kebab(title)}"[:60].strip("-")
     dest = dest or f"{C.HOME}/out"
     d = f"{dest}/{slug}"
     os.makedirs(d, exist_ok=True)
@@ -659,7 +664,7 @@ def make(angle=None, dest=None, enqueue=False):
     open(f"{d}/script.md", "w").write(script_md(angle, script, rows, meta_shots, checks, info, voice_name))
     jdump({"angle": angle, "script": script, "checks": checks, "shots": meta_shots, "info": info, "poster_alt_at": poster_t}, f"{d}/qc.json")
     C.ledger({"kind": "video", "what": f"app promo {slug}", "ok": ok, "path": d})
-    h = history()
+    h = [x for x in history() if not (x["day"] == day and x["angle"] == angle)]  # (a re-render replaces its own entry)
     h.append({"day": day, "angle": angle, "lead": ang["lead"], "slug": slug, "qc": ok, "footage": info["footage"]})
     jdump(h, f"{STATE}/promo-history.json")
     C.log("QC", "PASS" if ok else "FAIL", json.dumps([x for x in checks if not x["ok"]]))

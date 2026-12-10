@@ -122,6 +122,13 @@ async function main() {
         pick: (px: number, py: number) => {
             const d = debug as unknown as {camera: Camera; scene: Object3D};
             const ray = new Raycaster();
+            // (Chunked instanced meshes (the wild's trees) keep the bounding sphere of their first instances: a ray
+            // through a later trunk is rejected before any instance is tested. Fresh spheres, so a trunk in front of a
+            // filmed animal is seen: lane C34-AUTOCONTENT's occlusion check.)
+            d.scene.traverse((o) => {
+                const im = o as Object3D & {isInstancedMesh?: boolean; boundingSphere?: unknown; computeBoundingSphere?: () => void};
+                if (im.isInstancedMesh && im.visible && im.computeBoundingSphere) im.computeBoundingSphere();
+            });
             ray.setFromCamera(new Vector2((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1), d.camera);
             const hits = ray.intersectObject(d.scene, true).filter((h) => (h.object as Mesh).isMesh && h.object.visible).slice(0, 3);
             return hits.map((h) => {

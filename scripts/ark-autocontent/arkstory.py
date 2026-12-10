@@ -189,7 +189,7 @@ def choose_story(c):
                     break
     if best:
         _, t, m, chain = best
-        return {"try": t, "act": m, "eps": [chain[0]] + ([chain[-1]] if len(chain) > 1 else [])}
+        return {"try": t, "act": m, "eps": [chain[0]] + ([chain[-1]] if len(chain) > 1 else []), "kind": "hunt"}
     for i, e in enumerate(eps):
         acts = [k for k in all_keys(e) if k["b"] not in LOCO | EAT | ANTIC]
         for j in range(i + 1, len(eps)):
@@ -197,10 +197,10 @@ def choose_story(c):
                 break
             acts2 = [k for k in all_keys(eps[j]) if k["b"] not in LOCO | EAT | ANTIC]
             if acts and acts2:
-                return {"try": acts[0], "act": max(acts2, key=lambda k: min(k["a1"] - k["a0"], 4)), "eps": [e, eps[j]]}
+                return {"try": acts[0], "act": max(acts2, key=lambda k: min(k["a1"] - k["a0"], 4)), "eps": [e, eps[j]], "kind": "act"}
     e = eps[0]
     acts = [k for k in all_keys(e) if k["b"] not in LOCO | EAT | ANTIC]
-    return {"try": acts[0], "act": acts[-1], "eps": [e]}
+    return {"try": acts[0], "act": acts[-1], "eps": [e], "kind": "act"}
 
 
 def describe(keys, a0, a1):
@@ -255,7 +255,7 @@ def beats_for(c, pick):
     B.append({"id": "card", "takes": ["H", "W"], "a0": p0, "a1": p0 + 3.0, "voice": True, "words": (6, 14), "lesson": True, "speed": 0.5})
     for b in B:
         b["shows"] = describe(keys, b["a0"], b["a1"])
-    return {"try": try_k, "act": act_k, "eps": eps, "beats": B}
+    return {"try": try_k, "act": act_k, "eps": eps, "beats": B, "kind": pick.get("kind", "hunt")}
 
 
 # ---------------- plans ----------------
@@ -392,11 +392,14 @@ def write_script(run, c, story, voice_pool, model="claude-haiku-5-5"):
         voice_why: Optional[str] = None
 
     beats = [b for b in story["beats"] if b["voice"]]
+    hunt = story.get("kind", "hunt") == "hunt"
     rows = "\n".join(f"- beat `{b['id']}` ({'slow motion, ' if b.get('slow') else ''}about {b['a1'] - b['a0']:.1f} s of source): on screen the animal does: {b['shows']}. "
                      f"Words: {b['words'][0]}–{b['words'][1]}."
                      + (" This line names the Power's idea, the turn of the story." if b.get("power") else "")
-                     + (" A whisper of anticipation, e.g. \"[whispers] wait… [long pause] [whispers] not yet…\"." if b.get("whisper") else "")
-                     + (" The decisive moment: one or two words, e.g. \"[intense] Now!\"." if b.get("now") else "")
+                     + ((" A whisper of anticipation, e.g. \"[whispers] wait… [long pause] [whispers] not yet…\"." if hunt else
+                         " A quiet line of focus before it does it (not a hunt: no \"wait… not yet\"), e.g. \"[softly] There. That one.\".") if b.get("whisper") else "")
+                     + ((" The decisive moment: one or two words, e.g. \"[intense] Now!\"." if hunt else
+                         " The moment it does it: one to three calm, happy words that fit the act (not a strike: never \"Now!\"), e.g. \"[proud] Got it.\".") if b.get("now") else "")
                      + (" Over the lesson card: the moral as advice to the viewer, gentle, in its own voice." if b.get("lesson") else "")
                      for b in beats)
     example = open(f"{C.MS4}/voice/kestrel.json").read()
@@ -466,7 +469,7 @@ def voice_for(c, chosen=None, why=None):
 
 def voice_pool(vs):
     used = {v["voice_id"] for k, v in vs.items() if k != "about"}
-    promo = set(C.PROMO_VOICES)  # (the promo narrators)
+    promo = set(C.PROMO_VOICES) | {"JBFqnCBsd6RMkjVDRZzb"}  # (the promo narrators, and George: every animal's fallback voice)
     rows = [v for v in C.el_voices() if v["voice_id"] not in used | promo and v["labels"].get("language", "en") == "en"]
     return "\n".join(f"- {v['voice_id']}: {v['name']} ({', '.join(f'{k} {x}' for k, x in v['labels'].items() if k in ('gender', 'age', 'accent', 'descriptive'))})" for v in rows)
 
@@ -596,6 +599,9 @@ def setup_run_audio(run):
 PAD = {"setup": 0.7, "try": 0.4, "react": 0.7, "turn": 0.8, "build": 0.5, "payoff": 1.0}
 
 
+FLEX = {"open", "react", "turn", "payoff", "card"}
+
+
 def pick_window(story, shots, b, need, island, run):
     """The best take and window for a beat: `need` film seconds, centred on the beat's source window, inside the take;
     scored by the acts log (in the 9:16 window, unhidden). Returns the timeline shot."""
@@ -625,6 +631,28 @@ def pick_window(story, shots, b, need, island, run):
             best = cand
         if score >= 0.8:
             break
+    if b["id"] in FLEX and (best is None or best["score"] < 0.6):
+        # (the beat's own seconds hide the animal: any clean window of the same episode's wide/medium/close takes, nearest first;
+        # these beats name no act, so the picture only has to show the animal, not a given act)
+        ep = b["takes"][0][-1]
+        keys = [k for k in shots if k[0] in "WMC" and k[-1] == ep] or [k for k in shots if k[0] in "WMC"]
+        mid = (b["a0"] + b["a1"]) / 2
+        for k in keys:
+            s = shots[k]
+            sp = s["speed"]
+            src_need = need * sp
+            rows = acts_log(f"{run}/shots/{island}/{s['src']}-acts.txt")
+            film_len = max((r["t"] for r in rows), default=0)
+            a0 = s["a0"]
+            while a0 + src_need <= s["a1"] + 1e-6:
+                t0, t1 = (a0 - s["a0"]) / sp, min(film_len, (a0 + src_need - s["a0"]) / sp)
+                if t1 - t0 >= need * 0.9:
+                    score, x9, eat = judge(rows, t0, t1)
+                    score = -1 if eat else score - 0.01 * abs(a0 + src_need / 2 - mid)
+                    if best is None or score > best["score"] + 0.05:
+                        best = {"src": s["src"], "in": round(t0, 2), "out": round(t1, 2), "grade": "neutral", "dir": island, "x9": x9, "take": k,
+                                "score": round(score, 2), "a0": a0, "speed_src": sp, "eat": eat, "moved": True}
+                a0 += 0.5
     return best
 
 
@@ -684,6 +712,11 @@ def build_timeline(run, c, story, shots, script, voice_takes, music_i, call):
                 voice.append(e)
         T += dur
     END = round(T, 2)
+    plates = sorted([v for v in voice if v.get("cap")], key=lambda v: v["at"])
+    for a, b_ in zip(plates, plates[1:]):  # (build.py holds a plate 0.35 s after its words: never over the next plate)
+        end = a.get("cap_until", a["at"] + (a["to"] - a["from"]) + 0.35)
+        if end > b_["at"] - 0.03:
+            a["cap_until"] = round(b_["at"] - 0.03, 3)
     card_at = marks["card"][0]
     strike = marks.get("strike", marks["act"][0] + 1.2)
     build_t = marks["build"][0]
@@ -696,6 +729,8 @@ def build_timeline(run, c, story, shots, script, voice_takes, music_i, call):
             for f, g in beds_l]
     fx = [{"file": "whoosh", "at": round(strike - 0.9, 2), "gain_db": 3}, {"file": "hit", "at": round(strike, 2), "gain_db": 2},
           {"file": "whoosh", "at": round(marks["try"][0] + 0.6, 2), "gain_db": 0}]
+    if story.get("kind", "hunt") != "hunt":  # (no strike: a soft whoosh into the act, no hit)
+        fx = [{"file": "whoosh", "at": round(strike - 0.9, 2), "gain_db": -3}, {"file": "whoosh", "at": round(marks["try"][0] + 0.6, 2), "gain_db": -3}]
     if call:
         fx += [{"file": "call", "at": 0.9, "gain_db": -6, "pan": True, "l": 0.6, "r": 1.0}, {"file": "call", "at": round(END - 3.4, 2), "gain_db": 4}]
     tl = {"name": story["slug"], "story": "s", "end": END, "master": "2560x1920", "shots": tl_shots, "voice": voice, "fx": fx, "music": music,
@@ -731,11 +766,12 @@ def qc(run, tl, rows, voice_takes, script, story, out_mp4):
     dark = []
     for r in rows:
         t = r["at"] + r["dur"] / 2
-        y = subprocess.run([C.FFMPEG, "-hide_banner", "-nostats", "-ss", f"{t:.2f}", "-i", out_mp4, "-frames:v", "1", "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+        y = subprocess.run([C.FFMPEG, "-hide_banner", "-nostats", "-ss", f"{t:.2f}", "-i", out_mp4, "-frames:v", "1", "-vf", "signalstats,metadata=print", "-f", "null", "-"],
                            capture_output=True, text=True).stderr
-        m = re.search(r"YAVG=([\d.]+)", y)
-        if m and not (25 <= float(m.group(1)) <= 225):
-            dark.append(f"{r['beat']} Y{float(m.group(1)):.0f}")
+        lo, hi = re.search(r"YMIN=([\d.]+)", y), re.search(r"YMAX=([\d.]+)", y)
+        # (the lesson card darkens its frame on purpose: only black or blown-out frames fail)
+        if lo and hi and (float(hi.group(1)) < 60 or float(lo.group(1)) > 200):
+            dark.append(f"{r['beat']} Y{float(lo.group(1)):.0f}–{float(hi.group(1)):.0f}")
     add("picture exposure (each beat's middle frame not black or white)", not dark, ", ".join(dark) or "ok")
     return all(x["ok"] for x in ch), ch
 
@@ -920,7 +956,7 @@ def finish(run, c, story, shots, enqueue, dest, music_i):
     dest = dest or f"{C.HOME}/out"
     d = deliver(run, slug, out_mp4, tl, meta, rows, script, voice, checks, dest)
     C.ledger({"kind": "video", "what": f"ark story {slug}", "ok": ok, "path": d})
-    hist = jload(f"{STATE}/history.json", [])
+    hist = [h for h in jload(f"{STATE}/history.json", []) if not (h["slug"] == c["slug"] and h["day"] == C.wib_day())]  # (a re-run replaces its entry)
     hist.append({"slug": c["slug"], "day": C.wib_day(), "recipe": c["recipe"], "film": slug, "qc": ok, "source": "auto"})
     jdump(hist, f"{STATE}/history.json")
     C.log("QC", "PASS" if ok else "FAIL", json.dumps([x for x in checks if not x["ok"]]))
