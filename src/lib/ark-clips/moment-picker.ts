@@ -97,6 +97,11 @@ export type ArkMomentFacts = {
     daysAboard?: number;
     /** POWERS IN THE ARK: the kind's Power this moment shows, how it shows (English), and what the moment is (a hunt...). */
     power?: {name: string; how: string | null; shows: ArkMomentType};
+    /**
+     * BATCH 2's cut (coordinator 70, 12-06): open on the payoff (a 2 s cold open of the act's best-seen moment, always),
+     * a hook of at most five words (`moment-copy.ts` arkPunchHook), the slow lead-in cut. Set by `ark-moments.mts --payoff`.
+     */
+    payoff?: boolean;
 };
 
 export type ArkMomentCandidate = {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import {MOMENT_CLIP_SECONDS, MOMENT_CLIP_URL, momentClipMime, verticalCrop} from "@/ark-scene/moment-clip";
-import {ARK_COLD_OPEN, arkStillAndOpen, arkTrimCuts, cutsFilter, marksAfterColdOpen, marksAfterCuts, type ArkLook} from "@/lib/ark-clips/trim";
+import {ARK_COLD_OPEN, ARK_PAYOFF_OPEN, arkStillAndOpen, arkTrimCuts, cutsFilter, marksAfterColdOpen, marksAfterCuts, type ArkLook} from "@/lib/ark-clips/trim";
 
 /** GROWTH item 3 (Share this moment, on the device) and item 1's cut to a short's length. */
 
@@ -73,7 +73,8 @@ test("the still and the opening show the star (12-05): a hidden telling moment m
     assert.match(recorder, /arkStillAndOpen\(replayReport\.looks/);
     // (Only for an act the scene played: a bout it never acted got a cold open of a walk.)
     assert.match(recorder, /options\.moment && replayReport\?\.acted \? arkStillAndOpen\(/);
-    assert.match(recorder, /marksAfterColdOpen\(marks, ARK_COLD_OPEN\)/);
+    assert.match(recorder, /const openSeconds = options\.momentFacts\?\.payoff \? ARK_PAYOFF_OPEN : ARK_COLD_OPEN;/);
+    assert.match(recorder, /marksAfterColdOpen\(marks, openSeconds\)/);
     // (Filmed with the published models, never a dev server's stale store: the scan and the recording alike.)
     assert.equal(recorder.match(/searchParams\.set\("models", ARK_RECORD_MODELS\)/g)?.length, 2);
     assert.match(recorder, /ARK_RECORD_MODELS = "live"/);
@@ -81,6 +82,24 @@ test("the still and the opening show the star (12-05): a hidden telling moment m
     // (Seen as drawn: the photo pass's kept depth, read after the director's frame, never the lines of sight, which leave a jungle's plants out.)
     assert.match(readFileSync(new URL("../ark-scene/director.ts", import.meta.url), "utf8"), /shot\?\.drawn\?\.\(\)/);
     assert.match(readFileSync(new URL("../ark-scene/photo-post.ts", import.meta.url), "utf8"), /depthsAt\(renderer: WebGLRenderer/);
+});
+
+test("batch 2's payoff open (12-06): the payoff's 2 s first, always, from half a second before it; never when it is in the first 3 s", () => {
+    const cuts = [{from: 0, to: 7.2}];
+    const marks = {start: 0, act: 0.8, actEnd: 12.2, end: 14.6, total: 17.2};
+    const clear: ArkLook[] = [];
+    for (let t = 7.2; t < 24.4; t += 0.2) clear.push([Math.round(t * 10) / 10, 0.3, 0]);
+    // (Seen from the first frame: the plain cold open stays away, the payoff open does not.)
+    assert.deepEqual(arkStillAndOpen(clear, cuts, marks, 4.4), {stillAt: 4.4, coldFrom: null});
+    assert.deepEqual(arkStillAndOpen(clear, cuts, marks, 4.4, {payoff: true}), {stillAt: 4.4, coldFrom: 3.9});
+    assert.equal(ARK_PAYOFF_OPEN, 2);
+    // (No looks: the telling moment; a payoff near the end keeps its full 2 s; one already in the first 2 s, none.)
+    assert.equal(arkStillAndOpen(undefined, cuts, marks, 4.4, {payoff: true}).coldFrom, 3.9);
+    assert.equal(arkStillAndOpen(undefined, cuts, {...marks, end: 17.1}, 17, {payoff: true}).coldFrom, 15.2);
+    assert.equal(arkStillAndOpen(undefined, cuts, marks, 2.4, {payoff: true}).coldFrom, null, "the otters' play at 2.4 s: no repeat");
+    assert.equal(arkStillAndOpen(undefined, cuts, marks, 3.2, {payoff: true}).coldFrom, 2.7);
+    // (Set by the moments script's --payoff, through the facts.)
+    assert.match(readFileSync(new URL("../../scripts/ark-moments.mts", import.meta.url), "utf8"), /const factsOf = \(c: ArkMomentCandidate\) => \(values\.payoff \? \{\.\.\.c\.facts, payoff: true\} : c\.facts\);/);
 });
 
 test("a courtship is filmed from the female's side (12-05, the peacock's fan): what the male shows her is what is seen", () => {

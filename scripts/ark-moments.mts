@@ -17,6 +17,7 @@
  *   --only         these event ids only (comma-separated, from the ranked list), in that order
  *   --lean         lean the ranking toward the moment types the hook lab finds watched (reads the lab: service role)
  *   --max-seconds  the longest clip (default 20; the recorder's floor is 15)
+ *   --payoff       batch 2: the payoff (strike, fan, catch) as the first two seconds, a hook of five words or fewer
  *   --no-bouts     leave out the wild pairs' play bouts and contests (v4: read off a recording page's scene, the
  *                  schedule's own, ranked above everything else; on by default)
  *   --bouts-file   keep the bouts' scan in this file and use it again while it is under an hour old
@@ -52,7 +53,8 @@ const {values} = parseArgs({
         "bouts-file": {type: "string"},
         "per-type": {type: "string"},
         skip: {type: "string"},
-        "max-seconds": {type: "string", default: "20"}
+        "max-seconds": {type: "string", default: "20"},
+        payoff: {type: "boolean", default: false}
     }
 });
 
@@ -106,9 +108,11 @@ console.log(`${scored.length} filmable moments in the last ${hours} h: ${Array.f
 const leftOut = values.skip ? new Set(values.skip.split(",").map((id) => id.trim())) : null;
 const only = values.only ? values.only.split(",").map((id) => id.trim()).filter(Boolean) : null;
 const picks = only ? only.map((id) => scored.find((candidate) => candidate.eventId === id)).filter((candidate): candidate is ArkMomentCandidate => Boolean(candidate)) : pickArkMoments(leftOut ? scored.filter((candidate) => !leftOut.has(candidate.eventId)) : scored, count * 2, {perType: Math.max(Number(values["per-type"]) || 2, 1)});
+// `--payoff` (batch 2): the payoff's two seconds first, a punch hook of five words or fewer over them.
+const factsOf = (c: ArkMomentCandidate) => (values.payoff ? {...c.facts, payoff: true} : c.facts);
 const hookOf = (c: ArkMomentCandidate) => {
     try {
-        return arkMomentHook(c.type, c.bout ? planArkBoutReplay(c.bout, snapshot, {now}) : planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), c.facts).hook;
+        return arkMomentHook(c.type, c.bout ? planArkBoutReplay(c.bout, snapshot, {now}) : planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), factsOf(c)).hook;
     } catch {
         return "?";
     }
@@ -132,7 +136,7 @@ for (const pick of picks) {
             replay: pick.bout ? null : pick.eventId,
             bout: pick.bout ?? null,
             moment: pick.type,
-            momentFacts: pick.facts,
+            momentFacts: factsOf(pick),
             sound: "ark",
             maxSeconds,
             push: 0.05,

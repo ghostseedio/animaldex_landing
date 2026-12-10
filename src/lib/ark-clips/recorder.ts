@@ -17,7 +17,7 @@ import type {ArkBout} from "@/ark-scene/replay/event-replay";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
 import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
-import {ARK_COLD_OPEN, ARK_MOMENT_PACE, arkStillAndOpen, arkTrimCuts, cutsFilter, marksAfterColdOpen, marksAfterCuts, timeAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
+import {ARK_COLD_OPEN, ARK_MOMENT_PACE, ARK_PAYOFF_OPEN, arkStillAndOpen, arkTrimCuts, cutsFilter, marksAfterColdOpen, marksAfterCuts, timeAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
 import {parseSoundManifest, soundAudioUrl, soundManifestUrl} from "@/lib/ark-sound";
 
 /**
@@ -381,16 +381,17 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         // GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE … and keep the
         // stealthy stalk inside the clip"): the still where the star is seen (the shot's `looks`), and where the clip's
         // first second does not show it, a cold open of that moment before the clip as filmed.
-        const chosen = options.moment && replayReport?.acted ? arkStillAndOpen(replayReport.looks, cuts, marks, replayReport.keyAt === null ? null : timeAfterCuts(replayReport.keyAt, cuts)) : null;
+        const chosen = options.moment && replayReport?.acted ? arkStillAndOpen(replayReport.looks, cuts, marks, replayReport.keyAt === null ? null : timeAfterCuts(replayReport.keyAt, cuts), {payoff: options.momentFacts?.payoff}) : null;
+        const openSeconds = options.momentFacts?.payoff ? ARK_PAYOFF_OPEN : ARK_COLD_OPEN;
         let stillAt = chosen?.stillAt ?? null;
         if (chosen?.coldFrom != null) {
             const opened = path.join(work, "raw-open.mp4");
             const from = chosen.coldFrom;
-            await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-i", rawPath, "-filter_complex", `[0:v]split[a][b];[a]trim=start=${from.toFixed(3)}:end=${(from + ARK_COLD_OPEN).toFixed(3)},setpts=PTS-STARTPTS[open];[b]setpts=PTS-STARTPTS[rest];[open][rest]concat=n=2:v=1:a=0[v]`, "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), opened]);
+            await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-i", rawPath, "-filter_complex", `[0:v]split[a][b];[a]trim=start=${from.toFixed(3)}:end=${(from + openSeconds).toFixed(3)},setpts=PTS-STARTPTS[open];[b]setpts=PTS-STARTPTS[rest];[open][rest]concat=n=2:v=1:a=0[v]`, "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), opened]);
             rawPath = opened;
-            marks = marksAfterColdOpen(marks, ARK_COLD_OPEN);
-            stillAt = stillAt === null ? null : Math.min(Math.max(stillAt - from, 0), ARK_COLD_OPEN - 0.1);
-            log(`cold open: ${from.toFixed(1)}–${(from + ARK_COLD_OPEN).toFixed(1)} s first (the star seen), the clip as filmed after it`);
+            marks = marksAfterColdOpen(marks, openSeconds);
+            stillAt = stillAt === null ? null : Math.min(Math.max(stillAt - from, 0), openSeconds - 0.1);
+            log(`cold open: ${from.toFixed(1)}–${(from + openSeconds).toFixed(1)} s first (${options.momentFacts?.payoff ? "the payoff" : "the star seen"}), the clip as filmed after it`);
         }
         log(`filmed ${frames} frames in ${((Date.now() - started) / 1000).toFixed(0)} s; act ${marks.act.toFixed(2)}–${marks.actEnd.toFixed(2)} s, end card at ${marks.end.toFixed(2)} s`);
 
