@@ -135,7 +135,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                         ) : null}
                     </div>
                 ) : !guideSales ? (
-                    <p className="rounded-2xl bg-white/[0.06] px-4 py-4 text-center text-[15px] text-white/70" data-testid="guide-buying-soon">{words.s34BuyingSoon}</p>
+                    <p className="rounded-card bg-white/[0.06] px-4 py-4 text-center text-[15px] text-white/70" data-testid="guide-buying-soon">{words.s34BuyingSoon}</p>
                 ) : guide.forSale === false ? (
                     <div>
                         <p className="font-display text-2xl font-bold text-white">{formatGuidePrice(guide.amountMinor, guide.currencyCode, locale)}</p>

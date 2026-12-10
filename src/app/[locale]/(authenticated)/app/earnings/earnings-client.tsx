@@ -952,8 +952,8 @@ export function EarningsClient({words, variant = "page", shopWords}: {words: App
                         )}
                     </div>
                 </GroupSection>
-                {b && open ? <div className="px-4 [&>section]:rounded-2xl [&>section]:border-0 [&>section]:bg-white/[0.06]">{b.payout}</div> : null}
-                {b ? <div className="flex flex-col gap-6 px-4 [&_section]:rounded-2xl">{b.history}{b.receipts}{b.rewards}</div> : null}
+                {b && open ? <div className="px-4 [&>section]:rounded-card [&>section]:border-0 [&>section]:bg-white/[0.06]">{b.payout}</div> : null}
+                {b ? <div className="flex flex-col gap-6 px-4 [&_section]:rounded-card">{b.history}{b.receipts}{b.rewards}</div> : null}
             </section>
         );
     }

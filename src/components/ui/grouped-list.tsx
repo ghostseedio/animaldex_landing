@@ -21,7 +21,7 @@ export function GroupSection({title, info, children, className = "", testId}: {t
                     {info ?? null}
                 </div>
             ) : null}
-            <div className={`overflow-hidden rounded-2xl ${GROUP_SURFACE}`}>{children}</div>
+            <div className={`overflow-hidden rounded-card ${GROUP_SURFACE}`}>{children}</div>
         </section>
     );
 }

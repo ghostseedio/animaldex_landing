@@ -183,7 +183,7 @@ export default function ProfileSocialControls({
                 </svg>
             </button>
             {menuOpen ? (
-                <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#171717] shadow-2xl light:bg-surface-900" role="menu">
+                <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-card border border-white/10 bg-[#171717] shadow-2xl light:bg-surface-900" role="menu">
                     <button type="button" role="menuitem" onClick={() => moderate("report")} className="flex min-h-11 w-full items-center gap-2.5 px-4 py-3 text-left text-[15px] font-medium text-red-400 hover:bg-white/[0.05]">
                         {words.reportProfile}
                     </button>

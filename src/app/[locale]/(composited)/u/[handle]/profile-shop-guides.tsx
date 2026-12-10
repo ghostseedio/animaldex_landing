@@ -235,7 +235,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
             return (
                 <div key={card.id} className="relative" data-testid="shop-guide-row">
                     <Link href={`${localePrefix}/app/guides/${card.id}`} className="flex min-h-[60px] items-center gap-3 py-2 pl-4 pr-14 transition-colors hover:bg-white/[0.04]">
-                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-[10px]"><GuideCoverTiles media={card.coverMedia} banner={card.banner} size={44} /></span>
+                        <span className="h-11 w-11 shrink-0 overflow-hidden rounded-panel"><GuideCoverTiles media={card.coverMedia} banner={card.banner} size={44} /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[16px] font-medium text-white">{card.title}</span>
                             <span className={`mt-0.5 block truncate text-[13px] ${status.key === "salesPaused" ? "text-[#FFCC00]" : "text-white/55"}`}>{line}</span>
@@ -264,7 +264,7 @@ export function OwnerShopGuides({initial, labels, locale, boughtGuides = [], loc
                                 value={renaming.title}
                                 maxLength={100}
                                 onChange={(event) => setRenaming({id: card.id, title: event.target.value})}
-                                className="mt-1.5 min-h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 text-[15px] text-white outline-none focus:border-white/40"
+                                className="mt-1.5 min-h-11 w-full rounded-panel border border-white/15 bg-black/30 px-3 text-[15px] text-white outline-none focus:border-white/40"
                             />
                             <div className="mt-2.5 flex gap-2.5">
                                 <button type="submit" disabled={busyGuideId === card.id} className={SECONDARY_CAPSULE}>{words.save}</button>

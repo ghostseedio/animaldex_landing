@@ -114,7 +114,7 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
                     </>
                 }
                 trust={guide.seller ? (
-                    <div className="mx-4 mt-4 flex min-h-[60px] items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-2.5" data-testid="guide-author-trust">
+                    <div className="mx-4 mt-4 flex min-h-[60px] items-center gap-3 rounded-card bg-white/[0.06] px-4 py-2.5" data-testid="guide-author-trust">
                         <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-white/10">
                             {guide.seller.avatarUrl ? <img src={guide.seller.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
                         </span>

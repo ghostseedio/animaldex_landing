@@ -1155,7 +1155,7 @@ export default function ProfileContent({
                                     {publicGuides.map((card) => (
                                         <GroupRow
                                             key={card.id}
-                                            icon={<span className="-m-1.5 block h-11 w-11 overflow-hidden rounded-xl bg-white/[0.08]"><GuidePhoto media={card.banner ?? card.coverMedia?.[0] ?? null} size="thumb" alt="" className="h-full w-full" /></span>}
+                                            icon={<span className="-m-1.5 block h-11 w-11 overflow-hidden rounded-panel bg-white/[0.08]"><GuidePhoto media={card.banner ?? card.coverMedia?.[0] ?? null} size="thumb" alt="" className="h-full w-full" /></span>}
                                             title={card.title}
                                             detail={card.areaLabel}
                                             value={formatGuidePrice(card.amountMinor, card.currencyCode, locale)}

@@ -32,7 +32,7 @@ export default function ShopClient({initial, bought, labels, locale, guideSales,
                     <GroupRows inset={72}>
                         {bought.map((item) => (
                             <Link key={item.purchaseId} href={`/app/guides/bought/${item.guide.id}`} className="flex min-h-[60px] items-center gap-3 px-4 py-2 transition-colors hover:bg-white/[0.04]">
-                                <span className="h-11 w-11 shrink-0 overflow-hidden rounded-[10px]"><GuideCoverTiles media={item.guide.coverMedia} banner={item.guide.banner} size={44} /></span>
+                                <span className="h-11 w-11 shrink-0 overflow-hidden rounded-panel"><GuideCoverTiles media={item.guide.coverMedia} banner={item.guide.banner} size={44} /></span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-[16px] font-medium text-white">{item.guide.title}</span>
                                     <span className="mt-0.5 block truncate text-[13px] text-white/55">{item.status === "refunded" ? words.refunded : item.guide.areaLabel}</span>

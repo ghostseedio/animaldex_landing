@@ -546,8 +546,8 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN,
             <div className={`${GUIDE_BAND} px-[18px] py-3.5`} data-testid="guide-videos">
                 <p className="text-[13px] leading-5 text-white/60">{words.s34VideoNote}</p>
                 {guide.promoVideo || videoStep || videoRefusal ? (
-                    <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5" data-testid="guide-video-row">
-                        <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[10px] bg-black">
+                    <div className="mt-3 flex items-center gap-3 rounded-card bg-white/[0.06] p-2.5" data-testid="guide-video-row">
+                        <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-panel bg-black">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             {guide.promoVideo?.posterUrl ? <img src={guide.promoVideo.posterUrl} alt="" className="h-full w-full object-cover" /> : null}
                         </span>
@@ -582,7 +582,7 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN,
                         controls
                         playsInline
                         preload="none"
-                        className="mt-3 block max-h-80 w-full rounded-2xl bg-black"
+                        className="mt-3 block max-h-80 w-full rounded-card bg-black"
                     />
                 ) : null}
                 {videoStep ? null : (
