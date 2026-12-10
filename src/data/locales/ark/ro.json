@@ -2097,13 +2097,6 @@
                 "info": "Animalele sălbatice câștigă XP în fiecare zi în care trăiesc: mai mult când mănâncă, cresc pui sau scapă de un prădător.",
                 "infoLabel": "Cum funcționează XP-ul"
             },
-            "yours": {
-                "title": "Animalele tale din Ark",
-                "seeAll": "Vezi tot",
-                "pointsToday": "+{n, plural, few {# puncte} one {# punct} other {# de puncte}} azi",
-                "emptyTitle": "Fotografiază orice animal — intră în Ark",
-                "emptyButton": "Fă o poză"
-            },
             "moments": {
                 "title": "Momente",
                 "watchWithPro": "Vezi cu Pro",

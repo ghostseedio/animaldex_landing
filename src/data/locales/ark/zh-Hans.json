@@ -2097,13 +2097,6 @@
                 "info": "野外的动物每活一天就能获得 XP：吃到食物、养育幼崽或逃过捕食者时获得更多。",
                 "infoLabel": "XP 是怎么来的"
             },
-            "yours": {
-                "title": "你在 Ark 里的动物",
-                "seeAll": "查看全部",
-                "pointsToday": "今天 +{n, plural, other {# 点}}",
-                "emptyTitle": "拍下任何一只动物，它就会加入 Ark",
-                "emptyButton": "拍照"
-            },
             "moments": {
                 "title": "精彩瞬间",
                 "watchWithPro": "用 Pro 观看",

@@ -2097,13 +2097,6 @@
                 "info": "בעלי חיים בטבע צוברים XP בכל יום שהם חיים: יותר כשהם אוכלים, מגדלים גורים או נמלטים מטורף.",
                 "infoLabel": "איך XP עובד"
             },
-            "yours": {
-                "title": "בעלי החיים שלך ב-Ark",
-                "seeAll": "הצג הכול",
-                "pointsToday": "+{n, plural, one {# נקודה} two {# נקודות} other {# נקודות}} היום",
-                "emptyTitle": "צלם כל חיה, והיא מצטרפת ל-Ark",
-                "emptyButton": "צלם תמונה"
-            },
             "moments": {
                 "title": "רגעים",
                 "watchWithPro": "צפה עם Pro",

@@ -10,7 +10,7 @@
  * shows without its bond parts rather than not at all.
  */
 
-import {ARK_EARN_WORDS_EN, ARK_MOMENTS_WORDS_EN, ARK_NEARBY_WORDS_EN, ARK_VIDEOPAGE_WORDS_EN, ARK_YOURS_WORDS_EN} from "@/lib/ark-phase2-words";
+import {ARK_EARN_WORDS_EN, ARK_MOMENTS_WORDS_EN, ARK_NEARBY_WORDS_EN, ARK_VIDEOPAGE_WORDS_EN} from "@/lib/ark-phase2-words";
 import {ARK_LEVELS_WORDS_EN} from "@/lib/card-level-words";
 import {ARK_MISSIONS_WORDS_EN} from "@/lib/missions-words";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
@@ -506,9 +506,8 @@ export const ARK_COPY = {
     profileInfo: PROFILE_STATS_INFO_EN,
     /** C34-PROFILE: the Profile and Stats redesign's words (`lib/profile-34.ts`). */
     profile34: PROFILE_34_WORDS_EN,
-    /** 3.4 Phase 2 (`lib/ark-phase2-words.ts`): P2 earnings line, P4 "Your animals", P3b Moments, P3c video pages, P5 nearby. */
+    /** 3.4 Phase 2 (`lib/ark-phase2-words.ts`): P2 earnings line, P3b Moments, P3c video pages, P5 nearby. */
     earn: ARK_EARN_WORDS_EN,
-    yours: ARK_YOURS_WORDS_EN,
     moments: ARK_MOMENTS_WORDS_EN,
     videoPage: ARK_VIDEOPAGE_WORDS_EN,
     nearby: ARK_NEARBY_WORDS_EN,

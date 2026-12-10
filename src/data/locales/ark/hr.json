@@ -2097,13 +2097,6 @@
                 "info": "Divlje životinje zarađuju XP svaki dan koji prožive: više kad jedu, othranjuju mlade ili umaknu grabežljivcu.",
                 "infoLabel": "Kako radi XP"
             },
-            "yours": {
-                "title": "Tvoje životinje u Arku",
-                "seeAll": "Prikaži sve",
-                "pointsToday": "Danas +{n, plural, few {# boda} one {# bod} other {# bodova}}",
-                "emptyTitle": "Fotografiraj bilo koju životinju — pridružuje se Arku",
-                "emptyButton": "Slikaj"
-            },
             "moments": {
                 "title": "Trenuci",
                 "watchWithPro": "Gledaj uz Pro",

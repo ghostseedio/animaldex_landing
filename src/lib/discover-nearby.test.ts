@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {coarseNearbyPoint, decodeNearbySpecies} from "@/lib/discover-nearby";
-import {storyTeaser} from "@/components/ark-yours/ark-yours-card";
 
 test("P5: the point is coarse and checked", () => {
     assert.deepEqual(coarseNearbyPoint("51.50123", "-0.09876"), {lat: 51.5, lng: -0.1});
@@ -16,9 +15,4 @@ test("P5: species only, at most three", () => {
     assert.equal(out.length, 3);
     assert.deepEqual(out[0], {speciesProfileId: "id1", speciesName: "Fox 1", speciesSlug: null, seenThisWeek: true});
     assert.equal("capturers" in out[0], false);
-});
-
-test("P4: the story teaser is one short sentence", () => {
-    assert.equal(storyTeaser("I outran a lion today. Then I slept."), "I outran a lion today.");
-    assert.ok(storyTeaser("x".repeat(200)).length <= 110);
 });

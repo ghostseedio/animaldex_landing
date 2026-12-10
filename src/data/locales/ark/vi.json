@@ -2097,13 +2097,6 @@
                 "info": "Thú hoang nhận XP mỗi ngày chúng sống: nhiều hơn khi ăn, nuôi con hoặc thoát khỏi kẻ săn mồi.",
                 "infoLabel": "XP hoạt động thế nào"
             },
-            "yours": {
-                "title": "Các con vật của bạn trên Ark",
-                "seeAll": "Xem tất cả",
-                "pointsToday": "+{n, plural, other {# điểm}} hôm nay",
-                "emptyTitle": "Chụp bất kỳ con vật nào — nó sẽ gia nhập Ark",
-                "emptyButton": "Chụp ảnh"
-            },
             "moments": {
                 "title": "Khoảnh khắc",
                 "watchWithPro": "Xem bằng Pro",

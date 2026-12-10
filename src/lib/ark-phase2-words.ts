@@ -33,21 +33,6 @@ export const ARK_EARN_WORDS_EN: ArkEarnWords = {
     infoLabel: "How XP works"
 };
 
-export type ArkYoursWords = {
-    title: string;
-    seeAll: string;
-    pointsToday: string;
-    emptyTitle: string;
-    emptyButton: string;
-};
-export const ARK_YOURS_WORDS_EN: ArkYoursWords = {
-    title: "Your animals in the Ark",
-    seeAll: "See all",
-    pointsToday: "+{n, plural, one {# point} other {# points}} today",
-    emptyTitle: "Photograph any animal — it joins the Ark",
-    emptyButton: "Take a photo"
-};
-
 export type ArkMomentsWords = {
     title: string;
     watchWithPro: string;
@@ -103,11 +88,10 @@ export const ARK_NEARBY_WORDS_EN: ArkNearbyWords = {
     catchOne: "Catch one"
 };
 
-export type ArkPhase2Words = {earn: ArkEarnWords; yours: ArkYoursWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords; levels: ArkLevelsWords; missions: ArkMissionsWords};
+export type ArkPhase2Words = {earn: ArkEarnWords; moments: ArkMomentsWords; videoPage: ArkVideoPageWords; nearby: ArkNearbyWords; levels: ArkLevelsWords; missions: ArkMissionsWords};
 
 export const ARK_PHASE2_WORDS_EN: ArkPhase2Words = {
     earn: ARK_EARN_WORDS_EN,
-    yours: ARK_YOURS_WORDS_EN,
     moments: ARK_MOMENTS_WORDS_EN,
     videoPage: ARK_VIDEOPAGE_WORDS_EN,
     nearby: ARK_NEARBY_WORDS_EN,
@@ -115,7 +99,7 @@ export const ARK_PHASE2_WORDS_EN: ArkPhase2Words = {
     missions: ARK_MISSIONS_WORDS_EN
 };
 
-/** The seven groups out of the companion words' `ark` (English key by key where missing). */
+/** The six groups out of the companion words' `ark` (English key by key where missing). */
 export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>> | null | undefined): ArkPhase2Words {
     const pick = <T extends Record<string, string>>(en: T, raw: unknown): T => {
         const out = {...en};
@@ -129,7 +113,6 @@ export function phase2WordsOf(ark: Partial<Record<keyof ArkPhase2Words, unknown>
     };
     return {
         earn: pick(ARK_EARN_WORDS_EN, ark?.earn),
-        yours: pick(ARK_YOURS_WORDS_EN, ark?.yours),
         moments: pick(ARK_MOMENTS_WORDS_EN, ark?.moments),
         videoPage: pick(ARK_VIDEOPAGE_WORDS_EN, ark?.videoPage),
         nearby: pick(ARK_NEARBY_WORDS_EN, ark?.nearby),

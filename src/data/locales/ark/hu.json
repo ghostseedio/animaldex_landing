@@ -2097,13 +2097,6 @@
                 "info": "A vadon élő állatok minden nap XP-t szereznek: többet, ha esznek, kicsinyeket nevelnek vagy megmenekülnek egy ragadozótól.",
                 "infoLabel": "Hogyan működik az XP"
             },
-            "yours": {
-                "title": "Az állataid az Arkban",
-                "seeAll": "Összes megtekintése",
-                "pointsToday": "+{n, plural, one {# pont} other {# pont}} ma",
-                "emptyTitle": "Fotózz le bármilyen állatot — csatlakozik az Arkhoz",
-                "emptyButton": "Fotó készítése"
-            },
             "moments": {
                 "title": "Pillanatok",
                 "watchWithPro": "Nézd meg Pro-val",

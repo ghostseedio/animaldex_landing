@@ -2097,13 +2097,6 @@
                 "info": "Divoká zvířata získávají XP za každý den, který přežijí: víc, když se nakrmí, vychovají mláďata nebo uniknou predátorovi.",
                 "infoLabel": "Jak funguje XP"
             },
-            "yours": {
-                "title": "Tvá zvířata v Ark",
-                "seeAll": "Zobrazit vše",
-                "pointsToday": "Dnes +{n, plural, few {# body} many {# bodu} one {# bod} other {# bodů}}",
-                "emptyTitle": "Vyfoť jakékoli zvíře – připojí se k Ark",
-                "emptyButton": "Vyfotit"
-            },
             "moments": {
                 "title": "Momenty",
                 "watchWithPro": "Sledovat s Pro",

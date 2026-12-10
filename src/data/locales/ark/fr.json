@@ -2097,13 +2097,6 @@
                 "info": "Les animaux sauvages gagnent des XP chaque jour qu'ils vivent : plus quand ils mangent, élèvent des petits ou échappent à un prédateur.",
                 "infoLabel": "Comment fonctionnent les XP"
             },
-            "yours": {
-                "title": "Tes animaux dans l'Ark",
-                "seeAll": "Tout voir",
-                "pointsToday": "+{n, plural, many {# de points} one {# point} other {# points}} aujourd'hui",
-                "emptyTitle": "Photographie n'importe quel animal : il rejoint l'Ark",
-                "emptyButton": "Prendre une photo"
-            },
             "moments": {
                 "title": "Moments",
                 "watchWithPro": "Voir avec Pro",

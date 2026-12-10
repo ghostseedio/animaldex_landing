@@ -2097,13 +2097,6 @@
                 "info": "Wilde Tiere verdienen für jeden Tag, den sie leben, XP: mehr, wenn sie fressen, Junge aufziehen oder einem Raubtier entkommen.",
                 "infoLabel": "So funktioniert XP"
             },
-            "yours": {
-                "title": "Deine Tiere in der Ark",
-                "seeAll": "Alle ansehen",
-                "pointsToday": "+{n, plural, one {# Punkt} other {# Punkte}} heute",
-                "emptyTitle": "Fotografiere irgendein Tier – es kommt in die Ark",
-                "emptyButton": "Foto aufnehmen"
-            },
             "moments": {
                 "title": "Momente",
                 "watchWithPro": "Mit Pro ansehen",

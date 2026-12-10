@@ -2097,13 +2097,6 @@
                 "info": "野生の動物は暮らす日ごとにXPがもらえます。食べたり、子を育てたり、捕食者から逃げたりすると、もっと多くもらえます。",
                 "infoLabel": "XPのしくみ"
             },
-            "yours": {
-                "title": "Arkにいるあなたの動物",
-                "seeAll": "すべて見る",
-                "pointsToday": "今日 +{n, plural, other {#ポイント}}",
-                "emptyTitle": "どんな動物でも撮影すると、Arkの仲間入り",
-                "emptyButton": "写真を撮る"
-            },
             "moments": {
                 "title": "ハイライト",
                 "watchWithPro": "Proで見る",

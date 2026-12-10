@@ -2097,13 +2097,6 @@
                 "info": "Vilda djur tjänar XP varje dag de lever: mer när de äter, uppfostrar ungar eller undkommer ett rovdjur.",
                 "infoLabel": "Så fungerar XP"
             },
-            "yours": {
-                "title": "Dina djur i Ark",
-                "seeAll": "Visa alla",
-                "pointsToday": "+{n, plural, one {# poäng} other {# poäng}} idag",
-                "emptyTitle": "Fotografera vilket djur som helst – det kommer med i Ark",
-                "emptyButton": "Ta ett foto"
-            },
             "moments": {
                 "title": "Ögonblick",
                 "watchWithPro": "Se med Pro",

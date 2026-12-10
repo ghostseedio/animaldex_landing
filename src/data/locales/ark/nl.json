@@ -2097,13 +2097,6 @@
                 "info": "Wilde dieren verdienen XP voor elke dag dat ze leven: meer als ze eten, jongen grootbrengen of aan een roofdier ontsnappen.",
                 "infoLabel": "Zo werkt XP"
             },
-            "yours": {
-                "title": "Je dieren in de Ark",
-                "seeAll": "Alles bekijken",
-                "pointsToday": "+{n, plural, one {# punt} other {# punten}} vandaag",
-                "emptyTitle": "Fotografeer een willekeurig dier — het komt in de Ark",
-                "emptyButton": "Maak een foto"
-            },
             "moments": {
                 "title": "Momenten",
                 "watchWithPro": "Bekijk met Pro",

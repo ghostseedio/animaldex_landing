@@ -2097,13 +2097,6 @@
                 "info": "Gli animali selvatici ottengono XP ogni giorno che vivono: di più quando mangiano, crescono i piccoli o scampano a un predatore.",
                 "infoLabel": "Come funzionano gli XP"
             },
-            "yours": {
-                "title": "I tuoi animali nell'Ark",
-                "seeAll": "Vedi tutti",
-                "pointsToday": "+{n, plural, many {# di punti} one {# punto} other {# punti}} oggi",
-                "emptyTitle": "Fotografa un animale qualsiasi: entra nell'Ark",
-                "emptyButton": "Scatta una foto"
-            },
             "moments": {
                 "title": "Momenti",
                 "watchWithPro": "Guarda con Pro",

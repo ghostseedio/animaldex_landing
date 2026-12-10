@@ -2097,13 +2097,6 @@
                 "info": "Nakakakuha ng XP ang mga ligaw na hayop sa bawat araw na nabubuhay sila: mas marami kapag kumakain, nagpapalaki ng anak, o nakakatakas sa maninila.",
                 "infoLabel": "Paano gumagana ang XP"
             },
-            "yours": {
-                "title": "Ang mga hayop mo sa Ark",
-                "seeAll": "Tingnan lahat",
-                "pointsToday": "+{n, plural, one {# puntos} other {# puntos}} ngayon",
-                "emptyTitle": "Kunan ng larawan ang kahit anong hayop — sasali ito sa Ark",
-                "emptyButton": "Kumuha ng litrato"
-            },
             "moments": {
                 "title": "Mga Sandali",
                 "watchWithPro": "Panoorin gamit ang Pro",

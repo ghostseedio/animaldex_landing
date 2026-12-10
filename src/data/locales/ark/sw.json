@@ -2097,13 +2097,6 @@
                 "info": "Wanyama pori hupata XP kila siku wanayoishi: zaidi wanapokula, kulea watoto au kutoroka mwindaji.",
                 "infoLabel": "Jinsi XP inavyofanya kazi"
             },
-            "yours": {
-                "title": "Wanyama wako ndani ya Ark",
-                "seeAll": "Tazama zote",
-                "pointsToday": "+{n, plural, one {alama #} other {alama #}} leo",
-                "emptyTitle": "Piga picha mnyama yeyote — anajiunga na Ark",
-                "emptyButton": "Piga picha"
-            },
             "moments": {
                 "title": "Matukio",
                 "watchWithPro": "Tazama kwa Pro",

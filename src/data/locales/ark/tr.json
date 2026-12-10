@@ -2097,13 +2097,6 @@
                 "info": "Vahşi hayvanlar yaşadıkları her gün XP kazanır: yemek yediklerinde, yavru büyüttüklerinde veya bir avcıdan kaçtıklarında daha fazla.",
                 "infoLabel": "XP nasıl çalışır"
             },
-            "yours": {
-                "title": "Ark'taki hayvanların",
-                "seeAll": "Tümünü gör",
-                "pointsToday": "Bugün +{n, plural, one {# puan} other {# puan}}",
-                "emptyTitle": "Herhangi bir hayvanın fotoğrafını çek — Ark'a katılır",
-                "emptyButton": "Fotoğraf çek"
-            },
             "moments": {
                 "title": "Anlar",
                 "watchWithPro": "Pro ile izle",

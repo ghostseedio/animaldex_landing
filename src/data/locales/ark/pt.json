@@ -2097,13 +2097,6 @@
                 "info": "Animais selvagens ganham XP a cada dia que vivem: mais quando comem, criam filhotes ou escapam de um predador.",
                 "infoLabel": "Como funciona o XP"
             },
-            "yours": {
-                "title": "Seus animais na Ark",
-                "seeAll": "Ver tudo",
-                "pointsToday": "+{n, plural, many {# de pontos} one {# ponto} other {# pontos}} hoje",
-                "emptyTitle": "Fotografe qualquer animal — ele entra na Ark",
-                "emptyButton": "Tirar uma foto"
-            },
             "moments": {
                 "title": "Momentos",
                 "watchWithPro": "Assistir com o Pro",

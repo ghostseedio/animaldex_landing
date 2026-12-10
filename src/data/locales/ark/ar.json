@@ -2097,13 +2097,6 @@
                 "info": "تكسب الحيوانات البرية XP كل يوم تعيشه: أكثر عندما تأكل أو تربّي صغارها أو تنجو من مفترس.",
                 "infoLabel": "كيف يعمل XP"
             },
-            "yours": {
-                "title": "حيواناتك في Ark",
-                "seeAll": "عرض الكل",
-                "pointsToday": "+{n, plural, few {# نقاط} many {# نقطة} one {# نقطة} two {# نقطة} zero {# نقطة} other {# نقطة}} اليوم",
-                "emptyTitle": "صوّر أي حيوان، وسينضم إلى Ark",
-                "emptyButton": "التقط صورة"
-            },
             "moments": {
                 "title": "لحظات",
                 "watchWithPro": "شاهد مع Pro",

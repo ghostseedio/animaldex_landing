@@ -2097,13 +2097,6 @@
                 "info": "야생 동물은 사는 날마다 XP를 받아요. 먹이를 먹거나, 새끼를 키우거나, 포식자에게서 달아나면 더 많이 받아요.",
                 "infoLabel": "XP는 이렇게 쌓여요"
             },
-            "yours": {
-                "title": "Ark 속 내 동물",
-                "seeAll": "모두 보기",
-                "pointsToday": "오늘 +{n, plural, other {#점}}",
-                "emptyTitle": "아무 동물이나 촬영해 보세요. Ark에 합류해요",
-                "emptyButton": "사진 찍기"
-            },
             "moments": {
                 "title": "순간들",
                 "watchWithPro": "Pro로 보기",

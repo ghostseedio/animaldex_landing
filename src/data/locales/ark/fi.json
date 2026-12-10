@@ -2097,13 +2097,6 @@
                 "info": "Luonnossa elävät eläimet ansaitsevat XP:tä jokaisena elämänsä päivänä: enemmän, kun ne syövät, kasvattavat poikasia tai pakenevat petoa.",
                 "infoLabel": "Näin XP toimii"
             },
-            "yours": {
-                "title": "Eläimesi Arkissa",
-                "seeAll": "Näytä kaikki",
-                "pointsToday": "+{n, plural, one {# piste} other {# pistettä}} tänään",
-                "emptyTitle": "Valokuvaa mikä tahansa eläin – se liittyy Arkiin",
-                "emptyButton": "Ota kuva"
-            },
             "moments": {
                 "title": "Hetket",
                 "watchWithPro": "Katso Prolla",

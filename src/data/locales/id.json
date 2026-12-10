@@ -3474,13 +3474,6 @@
         "info": "Hewan liar mendapat XP setiap hari ia hidup: lebih banyak saat makan, membesarkan anak, atau lolos dari pemangsa.",
         "infoLabel": "Cara kerja XP"
       },
-      "yours": {
-        "title": "Hewanmu di Ark",
-        "seeAll": "Lihat semua",
-        "pointsToday": "+{n, plural, other {# poin}} hari ini",
-        "emptyTitle": "Foto hewan apa saja — ia bergabung ke Ark",
-        "emptyButton": "Ambil foto"
-      },
       "moments": {
         "title": "Momen",
         "watchWithPro": "Tonton dengan Pro",

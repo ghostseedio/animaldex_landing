@@ -3472,13 +3472,6 @@
         "info": "Wild animals earn XP each day they live: more when they eat, raise young or escape a predator.",
         "infoLabel": "How XP works"
       },
-      "yours": {
-        "title": "Your animals in the Ark",
-        "seeAll": "See all",
-        "pointsToday": "+{n, plural, one {# point} other {# points}} today",
-        "emptyTitle": "Photograph any animal — it joins the Ark",
-        "emptyButton": "Take a photo"
-      },
       "moments": {
         "title": "Moments",
         "watchWithPro": "Watch with Pro",

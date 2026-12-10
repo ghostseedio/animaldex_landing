@@ -2097,13 +2097,6 @@
                 "info": "Els animals salvatges guanyen XP cada dia que viuen: més quan mengen, crien o escapen d'un depredador.",
                 "infoLabel": "Com funciona l'XP"
             },
-            "yours": {
-                "title": "Els teus animals a l'Ark",
-                "seeAll": "Mostra-ho tot",
-                "pointsToday": "+{n, plural, many {# de punts} one {# punt} other {# punts}} avui",
-                "emptyTitle": "Fotografia qualsevol animal: s'uneix a l'Ark",
-                "emptyButton": "Fes una foto"
-            },
             "moments": {
                 "title": "Moments",
                 "watchWithPro": "Mira-ho amb Pro",

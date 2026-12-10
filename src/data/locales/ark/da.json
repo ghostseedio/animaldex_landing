@@ -2097,13 +2097,6 @@
                 "info": "Vilde dyr optjener XP hver dag, de lever: flere, når de spiser, opfostrer unger eller slipper fra et rovdyr.",
                 "infoLabel": "Sådan virker XP"
             },
-            "yours": {
-                "title": "Dine dyr i Ark",
-                "seeAll": "Se alle",
-                "pointsToday": "+{n, plural, one {# point} other {# point}} i dag",
-                "emptyTitle": "Fotografér et hvilket som helst dyr – det kommer med i Ark",
-                "emptyButton": "Tag et billede"
-            },
             "moments": {
                 "title": "Øjeblikke",
                 "watchWithPro": "Se med Pro",

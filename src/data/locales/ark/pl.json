@@ -2097,13 +2097,6 @@
                 "info": "Dzikie zwierzęta zdobywają XP za każdy dzień życia: więcej, gdy jedzą, odchowują młode lub uciekają drapieżnikowi.",
                 "infoLabel": "Jak działa XP"
             },
-            "yours": {
-                "title": "Twoje zwierzęta w Ark",
-                "seeAll": "Zobacz wszystkie",
-                "pointsToday": "Dziś +{n, plural, few {# punkty} many {# punktów} one {# punkt} other {# punktu}}",
-                "emptyTitle": "Sfotografuj dowolne zwierzę — dołączy do Ark",
-                "emptyButton": "Zrób zdjęcie"
-            },
             "moments": {
                 "title": "Momenty",
                 "watchWithPro": "Oglądaj z Pro",

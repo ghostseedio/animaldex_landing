@@ -2097,13 +2097,6 @@
                 "info": "Haiwan liar mendapat XP setiap hari ia hidup: lebih banyak apabila ia makan, membesarkan anak atau terlepas daripada pemangsa.",
                 "infoLabel": "Cara XP berfungsi"
             },
-            "yours": {
-                "title": "Haiwan anda di Ark",
-                "seeAll": "Lihat semua",
-                "pointsToday": "+{n, plural, other {# mata}} hari ini",
-                "emptyTitle": "Ambil foto mana-mana haiwan — ia menyertai Ark",
-                "emptyButton": "Ambil foto"
-            },
             "moments": {
                 "title": "Detik",
                 "watchWithPro": "Tonton dengan Pro",

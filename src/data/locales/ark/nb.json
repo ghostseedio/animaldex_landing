@@ -2097,13 +2097,6 @@
                 "info": "Ville dyr tjener XP hver dag de lever: mer når de spiser, oppfostrer unger eller slipper unna et rovdyr.",
                 "infoLabel": "Slik fungerer XP"
             },
-            "yours": {
-                "title": "Dyrene dine i Ark",
-                "seeAll": "Se alle",
-                "pointsToday": "+{n, plural, one {# poeng} other {# poeng}} i dag",
-                "emptyTitle": "Fotografer et hvilket som helst dyr – det blir med i Ark",
-                "emptyButton": "Ta et bilde"
-            },
             "moments": {
                 "title": "Øyeblikk",
                 "watchWithPro": "Se med Pro",
