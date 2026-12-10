@@ -998,6 +998,12 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 }
 .brand-word-animal { color: rgb(var(--c-ink-100)); }
 .brand-word-dex { color: rgb(var(--c-primary-text-400)); }
+/* The branding page's "transparent" logo version: a dark checkerboard shows the art has no ground of its own. */
+.brand-checker {
+    background-color: #0b1410;
+    background-image: conic-gradient(#16211b 25%, transparent 0 50%, #16211b 0 75%, transparent 0);
+    background-size: 24px 24px;
+}
 
 /* Sign-in page welcome card (src/components/welcome/welcome-intro-stage.tsx),
    ported from iOS WelcomeIntroStage. */

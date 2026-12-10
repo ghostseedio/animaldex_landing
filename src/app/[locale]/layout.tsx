@@ -23,7 +23,10 @@ import ThemeScript from "@/components/theme/theme-script";
 
 // 192 px rendition of /images/logo.webp (400 px, 132 KB), which every page
 // used to download at high priority as a rel=icon.
-const brandIconUrl = "/icon-192.webp";
+// The geometric spiral-paw logo (owner-approved 2026-12-10) replaced the files at these fixed names, so every icon
+// link carries a version query: browsers keep favicons for a long time and would otherwise show the old mark.
+const ICON_V = "?v=2026-12";
+const brandIconUrl = `/icon-192.webp${ICON_V}`;
 // The default share card (SEO lane S3, 2026-11-12): a real render of the live Ark, the 3D world the product is
 // about (S1's audit: the old advice-chat card was every page's fallback). A new file name, so networks fetch it afresh.
 const socialImageUrl = ARK_RENDER_IMAGE;
@@ -128,12 +131,13 @@ export async function generateMetadata({params: {locale: reqLocale}}: RootLayout
         },
         icons: {
             icon: [
-                {url: '/favicon.ico'},
-                {url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png'},
-                {url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png'}
+                {url: `/favicon.svg${ICON_V}`, type: 'image/svg+xml', sizes: 'any'},
+                {url: `/favicon.ico${ICON_V}`, sizes: '48x48'},
+                {url: `/favicon-32x32.png${ICON_V}`, sizes: '32x32', type: 'image/png'},
+                {url: `/favicon-16x16.png${ICON_V}`, sizes: '16x16', type: 'image/png'}
             ],
-            shortcut: '/favicon.ico',
-            apple: '/apple-touch-icon.png',
+            shortcut: `/favicon.ico${ICON_V}`,
+            apple: `/apple-touch-icon.png${ICON_V}`,
             other: [
                 {
                     rel: "icon",
