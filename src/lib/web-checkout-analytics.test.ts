@@ -42,11 +42,12 @@ test("begin_checkout falls back to the catalog price only when Paddle reports no
     assert.equal(beginCheckoutParameters("pro_annual", undefined).value, 79.99);
 });
 
-test("a confirmed purchase is reported once, with the overlay's transaction and price", () => {
+test("a confirmed purchase is reported once, under our own order id, with the overlay's price", () => {
     const storage = memoryStorage();
     rememberCompletedCheckout(storage, "purchase-1", "purchase_25", paddleEuro);
     assert.deepEqual(takeConfirmedPurchase(storage, "purchase-1", "purchase_25"), {
-        transaction_id: "txn_01",
+        transaction_id: "purchase-1",
+        paddle_transaction_id: "txn_01",
         value: 2.75,
         currency: "EUR",
         tax: 0.52,
