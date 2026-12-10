@@ -65,8 +65,9 @@ test("merging pages keeps one video per capture", () => {
 test("the feed is paged through the API route, never shipped in the Home payload", () => {
     const home = readFileSync("src/app/[locale]/(authenticated)/app/page.tsx", "utf8");
     assert.doesNotMatch(home, /lesson-videos|story-videos/);
+    const discover = readFileSync("src/app/[locale]/(authenticated)/app/discover-home.tsx", "utf8");
+    assert.match(discover, /\/api\/app\/lesson-videos/);
     const feed = readFileSync("src/app/[locale]/(authenticated)/app/lesson-video-feed.tsx", "utf8");
-    assert.match(feed, /\/api\/app\/lesson-videos/);
     assert.match(feed, /playsInline/);
     assert.doesNotMatch(feed, /rounded-(?!\[2px\])/);
 });

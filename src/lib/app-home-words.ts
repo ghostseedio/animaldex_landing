@@ -91,16 +91,11 @@ export const APP_HOME_WORDS_EN = {
     statRarity: "Rarity",
 
     /* ---- Lesson videos (lesson-video-feed) ---- */
-    lessonVideos: "Animal lesson videos",
     lessonVideo: "Lesson video",
     lessonVideoOf: "{name} lesson video",
     lessonVideoDefault: "Animal lesson video",
     lessonVideoFailed: "Couldn't play this video.",
-    lessonVideosLoadingMore: "Loading more lesson videos",
-    lessonVideosSignIn: "Sign in to watch animal lesson videos.",
     signIn: "Sign in",
-    lessonVideosLoadFailed: "Couldn't load the videos.",
-    lessonVideosNone: "No animal lesson videos yet.",
     tryAgain: "Try again",
 
     /* ---- Collection binders (collection-binders-panel, binder-detail-view, binders/[id]/page) ---- */
