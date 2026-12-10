@@ -1,0 +1,21 @@
+import {NO_INPUT} from "@/ark-control/movement";
+import {PracticeRoom} from "@/ark-practice/room";
+import {GridTerrain} from "@/lib/ark-control-fixtures";
+const TIGER = {id: "00000000-0000-4000-8000-0000000000c1", slug: "bengal-tiger", zone: "rainforest" as const, area: null};
+const r = new PracticeRoom({animal: TIGER, start: {x: 0, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+r.setClips((name) => ["idle", "walk", "run", "pounce", "bite", "eat"].includes(name));
+let caught = false; r.onCaught = () => { caught = true; };
+r.setPrey({id: "prey-1", name: "Limpkin", length: 0.6, flight: 8}, () => ({x: 6, z: 0}));
+let t = 0; r.press({kind: "hunt"}, t);
+const step = (input = NO_INPUT) => r.step(input, 1 / 60, (t += 1000 / 60));
+for (let i = 0; i < 1200 && !caught; i++) step();
+t = 1e5; step();
+const m = () => (r as any).mover;
+const feed = {x: m().x, z: 0, yaw: Math.PI / 2};
+r.eatCatch("prey-1", 20, t, feed);
+for (let i = 0; i < 480; i++) step();
+console.log("eating", r.eating, m().x);
+for (let i = 0; i < 40; i++) step({...NO_INPUT, dirX: -1, amount: 1});
+console.log("off", r.eating, m().x, JSON.stringify(r.leftover));
+for (let i = 0; i < 40; i++) step({...NO_INPUT, dirX: 1, amount: 1});
+for (let i = 0; i < 120; i++) { step(); if (i % 20 === 0) console.log(i, m().x.toFixed(2), m().mode, r.eating, (r as any).stillSince, (r as any).active?.behaviour?.id, (r as any).meal ? "meal" : null, (r as any).hunt ? "hunt" : null); }

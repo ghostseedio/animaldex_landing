@@ -319,6 +319,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         // (The stick steers relative to the scene's chase camera, as practice does.)
         control.view.yaw = scene.cameraYaw();
         control.step(dt);
+        if (process.env.NODE_ENV !== "production") (window as unknown as {__arkLive?: unknown}).__arkLive = control; // PCFEEL-REC (local only)
         raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
