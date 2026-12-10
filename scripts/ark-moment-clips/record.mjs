@@ -8,7 +8,10 @@
  * The world is production's own read of who is aboard (`/api/ark/voyage`, fetched at recording time), mounted as the
  * site mounts it (`clip-entry.ts`), the world clock at the real time of the recording. The engine decides; the clip is the
  * place, never a re-enactment: the camera follows the moment's animal (with its young for a birth); if it is gone or not
- * drawn, one of its kind; if none is aboard (an extinction) or the moment is the Ark's own, a wide shot of its zone.
+ * drawn, one of its kind; if the moment is the Ark's own, a wide shot of its zone.
+ * An extinction (C34-DEATHCLIPS, owner 12-10) is never a zone shot without the animal: `death.mjs` films the death
+ * itself at its own time (the scene's replay of the recorded event: the last one's dying act, or the hunt that ended
+ * the kind), else the newest earlier clip of that animal, else its species' icon art.
  *
  *   node --env-file=<.env with SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY> scripts/ark-moment-clips/record.mjs [options]
  *
@@ -42,6 +45,7 @@ import path from "node:path";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {deathClip} from "./death.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -61,7 +65,10 @@ const keepDays = Math.max(Number(arg("keep-days", "10")) || 10, 4);
 const MAX_BYTES = 3 * 1024 * 1024;
 const BUCKET = "ark-moment-clips";
 const SITE = "https://animaldex.app";
-const WIDE = new Set(["extinction", "ark_milestone"]);
+const WIDE = new Set(["ark_milestone"]);
+/** Deaths: filmed by `death.mjs` (the replay of the death, else a memorial clip, else the icon art), at most this many a run. */
+const DEATH = new Set(["extinction"]);
+const DEATHS_PER_RUN = 3;
 const WITH_YOUNG = new Set(["your_young", "first_young"]);
 const LEDGER = path.join(HOME, "ledger.json");
 /** At the Ark's night, moments younger than this wait for daylight (the oldest wait is about 12 h; the window is 48 h). */
@@ -109,8 +116,8 @@ const groups = new Map();
 for (const row of rows) {
     const events = (row.event_ids ?? []).map(Number).filter(Number.isFinite);
     const key = events.length
-        ? `ev|${row.voyage_id}|${Math.min(...events)}|${WIDE.has(row.kind) ? "wide" : "near"}`
-        : `${row.subject_animal_id ?? "-"}|${row.subject_animal_id ? "" : `${row.species_profile_id ?? "-"}|${row.zone ?? "-"}`}|${row.happened_at}|${WIDE.has(row.kind) ? "wide" : "near"}`;
+        ? `ev|${row.voyage_id}|${Math.min(...events)}|${WIDE.has(row.kind) || DEATH.has(row.kind) ? "wide" : "near"}`
+        : `${row.subject_animal_id ?? "-"}|${row.subject_animal_id ? "" : `${row.species_profile_id ?? "-"}|${row.zone ?? "-"}`}|${row.happened_at}|${WIDE.has(row.kind) || DEATH.has(row.kind) ? "wide" : "near"}`;
     const group = groups.get(key) ?? {key, rows: [], own: false, published: false, candidate: false, at: row.happened_at};
     group.rows.push(row);
     group.own ||= row.tier === "own";
@@ -148,7 +155,8 @@ for (const group of usable) {
     const big = group.mass !== null && group.mass >= TINY_KG;
     const aboard = group.rows.every((row) => ABOARD.has(row.kind));
     // 0 action of a ≥50 g animal or a wide zone shot · 1 a ≥50 g animal aboard · 2 action of a tiny one · 3 a tiny one aboard
-    group.band = group.rows.some((row) => WIDE.has(row.kind)) ? 0 : aboard ? (big ? 1 : 3) : (big ? 0 : 2);
+    group.death = group.rows.some((row) => DEATH.has(row.kind));
+    group.band = group.rows.some((row) => WIDE.has(row.kind) || DEATH.has(row.kind)) ? 0 : aboard ? (big ? 1 : 3) : (big ? 0 : 2);
 }
 const ordered = usable
     .filter((group) => only.length || (ledger[group.key]?.fails ?? 0) < 2)
@@ -178,12 +186,108 @@ async function youngOf(id) {
     return kids.filter((kid) => newest === null || Math.abs((kid.born_ark_day ?? 0) - newest) < 0.5).slice(0, 5).map((kid) => kid.id);
 }
 
+
+/**
+ * A filmed clip checked (size, codec, frame, length) and, unless --dry, uploaded and set on its event's rows. `posterBytes`:
+ * the poster's JPEG from the filming (undefined: `posterFile` is already written). Null when it was off the brief.
+ */
+async function finish(group, name, file, posterFile, posterBytes, about, note) {
+    let bytes = statSync(file).size;
+    if (bytes > MAX_BYTES) {
+        const smaller = file.replace(/\.mp4$/, "-s.mp4");
+        await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-maxrate", "2000k", "-bufsize", "4000k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", smaller]);
+        await run("mv", [smaller, file]);
+        bytes = statSync(file).size;
+    }
+    if (bytes > MAX_BYTES) {
+        note(`${(bytes / 1048576).toFixed(2)} MB after a second encode`);
+        return null;
+    }
+    if (posterBytes !== undefined) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], posterBytes ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
+    const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
+    const video = probe.streams.find((s) => s.codec_type === "video");
+    const problems = [];
+    if (video?.codec_name !== "h264") problems.push(`codec ${video?.codec_name}`);
+    if (video?.width !== 1080 || video?.height !== 1920) problems.push(`${video?.width}×${video?.height}`);
+    if (video?.r_frame_rate !== "30/1") problems.push(`fps ${video?.r_frame_rate}`);
+    if (probe.streams.some((s) => s.codec_type === "audio")) problems.push("has audio");
+    const duration = Number(probe.format.duration);
+    if (!(duration >= 5.9 && duration <= (group.death ? 12.1 : 10.1))) problems.push(`${duration} s`);
+    if (problems.length) {
+        note(`off-brief: ${problems.join(", ")}`);
+        return null;
+    }
+    const lead = group.rows[0];
+    const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, ...about, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
+    if (!dry) {
+        const day = new Date().toISOString().slice(0, 10);
+        // (A new name every time: a public URL is cached, never written over: `blog-share-images`.)
+        const stem = `${day}/${lead.id}-${createHash("sha1").update(`${group.key}|${Date.now()}`).digest("hex").slice(0, 8)}`;
+        const upload = async (local, objectName, type) => {
+            const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
+            if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
+            return `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
+        };
+        const videoUrl = await upload(file, `${stem}.mp4`, "video/mp4");
+        const posterUrl = await upload(posterFile, `${stem}.jpg`, "image/jpeg");
+        const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
+        entry.url = videoUrl;
+        entry.posterUrl = posterUrl;
+        entry.rows = changed;
+        log(`  uploaded ${(bytes / 1048576).toFixed(2)} MB; ${changed} row(s) set`);
+    }
+    delete ledger[group.key];
+    made.push(entry);
+    return entry;
+}
+
 // ---------------------------------------------------------------- the Ark, as production has it now
 const data = path.join(out, ".data");
 mkdirSync(data, {recursive: true});
 const voyageResponse = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-moment-clips"}});
 if (!voyageResponse.ok) throw new Error(`${SITE}/api/ark/voyage ${voyageResponse.status}`);
 writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.arrayBuffer()));
+
+// ---------------------------------------------------------------- deaths first (`death.mjs`: the death itself, replayed)
+const made = [];
+const skipped = [];
+const started = Date.now();
+const noteFor = (group) => (why) => {
+    skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
+    ledger[group.key] = {fails: (ledger[group.key]?.fails ?? 0) + 1, last: new Date().toISOString(), why};
+    log(`  skipped: ${why}`);
+};
+{
+    let deaths = 0;
+    for (const group of ordered) {
+        if (!group.death) continue;
+        if (made.length >= max || deaths >= DEATHS_PER_RUN) break;
+        const lead = group.rows.find((row) => DEATH.has(row.kind)) ?? group.rows[0];
+        const name = `${lead.kind}-${lead.id.slice(0, 8)}`;
+        if (!only.length) {
+            const still = await rest(`ark_moments?select=id&video_url=is.null&id=in.(${group.rows.map((r) => r.id).join(",")})`);
+            if (!still.length) continue;
+        }
+        deaths += 1;
+        const note = noteFor(group);
+        log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
+        try {
+            const eventId = (lead.event_ids ?? []).map(Number).find(Number.isFinite);
+            if (!eventId) throw new Error("no voyage event on the row");
+            const clip = await deathClip({root, site: SITE, rest, out, name, eventId, voyageJson: path.join(data, "voyage.json"), speciesProfileId: lead.species_profile_id, log});
+            await finish(group, name, clip.file, clip.poster, undefined, {death: {source: clip.source, why: clip.why, window: clip.window ?? null, from: clip.from ?? null}}, note);
+        } catch (error) {
+            note(error instanceof Error ? error.message.slice(0, 300) : String(error));
+        }
+    }
+}
+if (made.length >= max || !ordered.some((group) => !group.death)) {
+    // (Nothing else to film: the Ark's page is not opened.)
+    if (!dry) writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
+    writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, hours, max, seconds, wallSeconds: Math.round((Date.now() - started) / 1000), made, skipped}, null, 2));
+    log(`${made.length} clip(s), ${skipped.length} skipped. ${path.join(out, "summary.json")}`);
+    process.exit(0);
+}
 
 const site = path.join(root, ".ark-golden", "moment-clips");
 mkdirSync(site, {recursive: true});
@@ -214,9 +318,6 @@ try {
 } catch {
     browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
 }
-const made = [];
-const skipped = [];
-const started = Date.now();
 try {
     const page = await (await browser.newContext({viewport: {width: 1080, height: 1920}, deviceScaleFactor: 1})).newPage();
     page.on("console", (m) => {
@@ -237,6 +338,7 @@ try {
     if (night) log(`the Ark is dark now (${darkNow}): only moments older than ${NIGHT_AGE_H} h are filmed this run`);
     for (const group of ordered) {
         if (made.length >= max) break;
+        if (group.death) continue;
         if (night && Date.now() - Date.parse(group.at) < NIGHT_AGE_H * 3_600_000) continue;
         const lead = group.rows[0];
         const name = `${lead.kind}-${lead.id.slice(0, 8)}`;
@@ -246,11 +348,7 @@ try {
             if (!still.length) continue;
         }
         log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
-        const note = (why) => {
-            skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
-            ledger[group.key] = {fails: (ledger[group.key]?.fails ?? 0) + 1, last: new Date().toISOString(), why};
-            log(`  skipped: ${why}`);
-        };
+        const note = noteFor(group);
         try {
             const wide = WIDE.has(lead.kind);
             const withIds = !wide && lead.subject_animal_id && group.rows.some((r) => WITH_YOUNG.has(r.kind)) ? await youngOf(lead.subject_animal_id) : [];
@@ -302,50 +400,8 @@ try {
                 note(`the subject was not seen well enough (in the picture ${(share * 100).toFixed(0)}%, not hidden ${visible === null ? "n/a" : `${(visible * 100).toFixed(0)}%`})`);
                 continue;
             }
-            let bytes = statSync(file).size;
-            if (bytes > MAX_BYTES) {
-                const smaller = file.replace(/\.mp4$/, "-s.mp4");
-                await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-maxrate", "2000k", "-bufsize", "4000k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", smaller]);
-                await run("mv", [smaller, file]);
-                bytes = statSync(file).size;
-            }
-            if (bytes > MAX_BYTES) {
-                note(`${(bytes / 1048576).toFixed(2)} MB after a second encode`);
-                continue;
-            }
-            const posterFile = path.join(out, `${name}.jpg`);
-            await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], poster ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
-            const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
-            const video = probe.streams.find((s) => s.codec_type === "video");
-            const problems = [];
-            if (video?.codec_name !== "h264") problems.push(`codec ${video?.codec_name}`);
-            if (video?.width !== 1080 || video?.height !== 1920) problems.push(`${video?.width}×${video?.height}`);
-            if (video?.r_frame_rate !== "30/1") problems.push(`fps ${video?.r_frame_rate}`);
-            if (probe.streams.some((s) => s.codec_type === "audio")) problems.push("has audio");
-            const duration = Number(probe.format.duration);
-            if (!(duration >= 5.9 && duration <= 10.1)) problems.push(`${duration} s`);
-            if (problems.length) {
-                note(`off-brief: ${problems.join(", ")}`);
-                continue;
-            }
-            const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
-            if (!dry) {
-                const day = new Date().toISOString().slice(0, 10);
-                // (A new name every time: a public URL is cached, never written over: `blog-share-images`.)
-                const stem = `${day}/${lead.id}-${createHash("sha1").update(`${group.key}|${Date.now()}`).digest("hex").slice(0, 8)}`;
-                const upload = async (local, objectName, type) => {
-                    const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
-                    if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
-                    return `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
-                };
-                const videoUrl = await upload(file, `${stem}.mp4`, "video/mp4");
-                const posterUrl = await upload(posterFile, `${stem}.jpg`, "image/jpeg");
-                const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
-                entry.url = videoUrl;
-                entry.posterUrl = posterUrl;
-                entry.rows = changed;
-                log(`  uploaded ${(bytes / 1048576).toFixed(2)} MB; ${changed} row(s) set`);
-            }
+            const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
+            if (!entry) continue;
             delete ledger[group.key];
             made.push(entry);
         } catch (error) {

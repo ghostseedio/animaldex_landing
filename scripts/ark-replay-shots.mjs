@@ -57,7 +57,11 @@ await build({
     target: ["es2020"],
     minify: true,
     tsconfig: path.join(root, "tsconfig.json"),
-    define: {"process.env.NODE_ENV": JSON.stringify("development")},
+    // (The scene reads process.env at run time now (ARK_GPU, the code version): the same defines and banner as the
+    // moment clips' page, `ark-moment-clips/record.mjs`.)
+    define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(existsSync(path.join(root, "public/ark/ark-version.txt")) ? readFileSync(path.join(root, "public/ark/ark-version.txt"), "utf8").trim() : "replay"), "process.env.ARK_GPU": JSON.stringify("webgl")},
+    banner: {js: "var process = globalThis.process || {env: {}};"},
+    loader: {".json": "json"},
     logLevel: "warning"
 });
 writeFileSync(path.join(site, "replay.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ark replay</title>
