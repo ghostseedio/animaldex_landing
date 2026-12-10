@@ -33,7 +33,6 @@ export const APP_SHELL_WORDS_EN = {
     webApp: "Web app",
     openProfile: "Open profile",
     viewProfile: "View profile",
-    openMenu: "Open menu",
     search: "Search",
     closeMenu: "Close menu",
     collector: "Collector",

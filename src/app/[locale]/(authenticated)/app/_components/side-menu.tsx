@@ -34,8 +34,8 @@ const RECENTS_LIMIT = 10;
 
 export type SideMenuProfile = {displayName: string; username: string | null; avatarUrl: string | null} | null;
 
-export default memo(function SideMenu({variant, words, companionWords, profile, isAuthenticated, unreadCount, unreadMessageCount, accountHref, onClose, onSignOut}: {
-    variant: "sidebar" | "slideover";
+export default memo(function SideMenu({variant, words, companionWords, profile, isAuthenticated, unreadCount, unreadMessageCount, accountHref, onSignOut}: {
+    variant: "sidebar";
     words: AppShellWords;
     companionWords: CompanionWords;
     profile: SideMenuProfile;
@@ -43,7 +43,6 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
     unreadCount: number;
     unreadMessageCount: number;
     accountHref: string;
-    onClose?: () => void;
     onSignOut?: () => void;
 }) {
     const router = useRouter();
@@ -83,7 +82,6 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
     const pick = (speciesProfileId: string) => {
         rememberCompanion(speciesProfileId);
         window.dispatchEvent(new CustomEvent(COMPANIONS_SWITCH_EVENT, {detail: speciesProfileId}));
-        onClose?.();
         // Already on Talk, the chat takes the switch itself: no round trip for the page it is on.
         if ((pathname.slice(localePrefix.length) || "/") !== "/app/companions") router.push(`${localePrefix}/app/companions`);
     };
@@ -95,7 +93,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                 <button type="button" onClick={() => setSearchOpen(true)} aria-label={words.search} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white backdrop-blur-xl transition-colors hover:bg-white/15" data-testid="side-menu-search">
                     <AppIcon name="search" className="h-5 w-5" />
                 </button>
-                <Link href="/app/notifications" aria-label={words.notifications} onClick={onClose} className="relative grid h-11 w-11 place-items-center rounded-full text-ink-200 transition-colors hover:bg-white/8 hover:text-white">
+                <Link href="/app/notifications" aria-label={words.notifications} className="relative grid h-11 w-11 place-items-center rounded-full text-ink-200 transition-colors hover:bg-white/8 hover:text-white">
                     <AppIcon name="bell" className="h-5 w-5" />
                     {isAuthenticated && unreadCount ? (
                         <span className="absolute right-1 top-1 min-w-[1.05rem] rounded-full bg-primary-400 px-1 text-center text-[0.55rem] font-black leading-4 text-black">{unreadCount > 99 ? "99+" : unreadCount}</span>
@@ -108,7 +106,6 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                     <Link
                         key={place.href}
                         href={place.href}
-                        onClick={onClose}
                         prefetch
                         aria-current={here === place.href ? "page" : undefined}
                         className={place.big
@@ -162,7 +159,7 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
                     <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
                         {!needle && found.length > 0 ? <p className="px-4 pb-1 pt-2 text-[15px] text-white/60">{companionWords.list.recents ?? "Recents"}</p> : null}
                         {needle ? places.filter((place) => place.label.toLowerCase().includes(needle)).map((place) => (
-                            <Link key={place.href} href={place.href} onClick={onClose} prefetch className="flex h-[52px] items-center gap-3.5 rounded-card px-3.5 text-[17px] text-white transition-colors hover:bg-white/[0.06]">
+                            <Link key={place.href} href={place.href} prefetch className="flex h-[52px] items-center gap-3.5 rounded-card px-3.5 text-[17px] text-white transition-colors hover:bg-white/[0.06]">
                                 <AppIcon name={place.icon} className="h-[22px] w-[22px]" />
                                 <span className="min-w-0 flex-1 truncate">{place.label}</span>
                             </Link>
@@ -179,13 +176,13 @@ export default memo(function SideMenu({variant, words, companionWords, profile, 
             {/* The person's face bottom-left, floating as glass over the list, no bar (the owner, 2026-11-06: "floating in the sidemenu"); Capture is the big row in the places since 3.4. */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] pl-4 pr-3 [&>*]:pointer-events-auto">
                 {isAuthenticated && profile ? (
-                    <Link href="/app/profile" onClick={onClose} aria-label={words.openProfile} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 backdrop-blur-xl transition hover:bg-white/15" data-testid="side-menu-profile">
+                    <Link href="/app/profile" aria-label={words.openProfile} className="grid h-11 w-11 place-items-center rounded-full bg-white/10 backdrop-blur-xl transition hover:bg-white/15" data-testid="side-menu-profile">
                         {profile.avatarUrl
                             ? <img src={profile.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover ring-1 ring-white/10" />
                             : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-400/10 text-primary-200 ring-1 ring-primary-400/10"><AppIcon name="profile" /></span>}
                     </Link>
                 ) : (
-                    <Link href={accountHref} onClick={onClose} className="flex min-h-11 items-center gap-2 border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-white">
+                    <Link href={accountHref} className="flex min-h-11 items-center gap-2 border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-white">
                         <AppIcon name="profile" />
                         {words.signIn}
                     </Link>
