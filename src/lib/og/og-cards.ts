@@ -189,7 +189,7 @@ async function talkCard(slug: string): Promise<OgCardSpec | null> {
     return {
         kicker: animal.power ? `Its Power · ${animal.power}` : "Talk to animals",
         title: `Talk to the ${animal.name}`,
-        subtitle: "Every animal has a lesson. It answers from its own Power.",
+        subtitle: "Every animal has a lesson.",
         tiles: [art(animal.slug, animal.name)]
     };
 }
@@ -201,8 +201,7 @@ async function talkHubCard(): Promise<OgCardSpec> {
     const slugs = await withArtwork(pair ? [pair.left.slug, pair.right.slug] : ["little-owl", "cheetah"], 2);
     return {
         kicker: "AnimalDex",
-        title: "Talk to animals. Every animal has a lesson.",
-        subtitle: "Each answers from its own Power, from how its kind survives.",
+        title: "Every animal has a lesson.",
         tiles: slugs.map((slug) => art(slug)),
         // A word, not an arrow: the card's fonts have no arrows.
         joiner: "or"

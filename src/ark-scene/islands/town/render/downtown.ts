@@ -6,7 +6,7 @@
  * - **Billboards** on two posts at the plaza's corners and on the third tower's roof: a steel frame and backing in the
  *   chunks' solid; the face a grid of coloured cells in the town's lights (`furniture.ts` lightsMaterial, kind SIGN:
  *   shaded by day, lit from within at night as the street lamps come on), with its uplighters' lamps. The art is
- *   AnimalDex's own (its name, a paw, "Talk to animals", the Ark): no brand but the app's, nothing real advertised.
+ *   AnimalDex's own (its name, a paw, "Every animal has a lesson", the Ark): no brand but the app's, nothing real advertised.
  * - **The aviation lights** on the towers' tops: steady red at night.
  * - **The Christmas tree** in the plaza (`christmasTree`): a stone ring always; in its season (15 November to 6 January,
  *   by the island clock, the same for everyone) a 16 m fir in tiers, a star, and fairy lights wound round it that
@@ -45,6 +45,9 @@ const GLYPHS: Record<string, string[]> = {
     T: ["###", ".#.", ".#.", ".#.", ".#."],
     O: ["###", "#.#", "#.#", "#.#", "###"],
     S: ["###", "#..", "###", "..#", "###"],
+    V: ["#.#", "#.#", "#.#", "#.#", ".#."],
+    Y: ["#.#", "#.#", ".#.", ".#.", ".#."],
+    H: ["#.#", "#.#", "###", "#.#", "#.#"],
     " ": ["..", "..", "..", "..", ".."]
 };
 
@@ -81,7 +84,7 @@ function textMask(text: string, scale: number): {w: number; h: number; on: (x: n
 
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** The boards' designs: 0 the AnimalDex paw and name, 1 the Ark at sunset, 2 "Talk to animals" (the app's own line). */
+/** The boards' designs: 0 the AnimalDex paw and name, 1 the Ark at sunset, 2 the motto (the app's own line). */
 function art(design: number): Art {
     const white = tone("#f6f3ea");
     if (design === 0) {
@@ -128,7 +131,9 @@ function art(design: number): Art {
     }
     const cols = 60;
     const rows = 22;
-    const line = textMask("TALK TO ANIMALS", 1);
+    // The motto, the brand's only line (owner, 2026-12-10), on two rows.
+    const lineOne = textMask("EVERY ANIMAL", 1);
+    const lineTwo = textMask("HAS A LESSON", 1);
     const deep = tone("#173a5e");
     const teal = tone("#2a9d8f");
     const paw = tone("#ffd36b");
@@ -136,7 +141,8 @@ function art(design: number): Art {
         cols,
         rows,
         cell: (c, r) => {
-            if (line.on(c - Math.floor((cols - line.w) / 2), r - 9)) return white;
+            if (lineOne.on(c - Math.floor((cols - lineOne.w) / 2), r - 3)) return white;
+            if (lineTwo.on(c - Math.floor((cols - lineTwo.w) / 2), r - 9)) return white;
             // Two speech bubbles' tails of colour and paws along the bottom: AnimalDex's chat with the animals.
             const pc = (c + 3) % 15;
             if (r >= 15 && r < 21 && pc < 6 && PAW[Math.min(r - 15 + 3, 8)][Math.min(pc * 2, 10)] === "#") return paw;

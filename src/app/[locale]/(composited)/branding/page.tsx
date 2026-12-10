@@ -126,6 +126,9 @@ export default async function BrandingPage({params}: {params: {locale: string}})
                     <p className="mt-7 max-w-3xl font-display text-lg font-semibold leading-8 text-ink-200 md:text-xl">
                         {words.brandingIntro}
                     </p>
+                    {/* The one motto (owner, 2026-12-10): the only tagline, slogan or sign-off the brand uses. */}
+                    <p className="mt-6 text-xs font-bold uppercase tracking-[.22em] text-ink-300">{words.brandingMottoLabel}</p>
+                    <p className="mt-1 font-display text-2xl font-extrabold uppercase tracking-tight text-white md:text-3xl">{words.brandingTypeDisplaySample}</p>
                     <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row">
                         <a href={`${brandBase}/animaldex-brand-kit.zip`} download className="inline-flex items-center gap-2 rounded-full bg-primary-400 px-6 py-3.5 font-bold text-canvas-950 transition hover:bg-primary-300">
                             <DownloadIcon />{` ${words.brandingDownloadKit}`}
@@ -364,7 +367,6 @@ export default async function BrandingPage({params}: {params: {locale: string}})
                             <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{words.brandingTypeDisplayLabel}</p>
                             <p className="mt-2 text-sm font-medium text-ink-300">{words.brandingTypeDisplayNote}</p>
                             <p className="mt-4 font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-white md:text-7xl">{words.brandingTypeDisplaySample}</p>
-                            <p className="mt-5 font-display text-2xl font-semibold text-ink-200">{words.brandingTypeDisplaySubSample}</p>
                         </div>
                         <div>
                             <p className="text-xs font-bold uppercase tracking-[.18em] text-ink-300">{words.brandingTypeBodyLabel}</p>

@@ -127,6 +127,9 @@ class Captions(unittest.TestCase):
         # Every platform's caption carries its own smart link (animaldex.app/get/<source>), so a visit says where it came from.
         self.assertIn("animaldex.app/get/tiktok", tiktok)
         self.assertIn("https://animaldex.app/get/youtube", md.split("## YouTube Shorts")[1])
+        # The motto is every caption's sign-off (owner 12-10), and nothing else is a slogan.
+        for section in md.split("## ")[1:]:
+            self.assertIn("Every animal has a lesson.", section)
 
 
 class Caps(unittest.TestCase):

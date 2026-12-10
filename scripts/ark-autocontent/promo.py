@@ -31,6 +31,7 @@ FOOT = f"{A}/footage"
 MUSIC = f"{A}/audio/music"
 FX = f"{A}/audio/fx"
 ENDCARD = f"{A}/promo/endcard.png"
+ENDCARD_MOTTO = f"{A}/promo/endcard-motto.png"  # the end card with the motto as its sign-off line (made from ENDCARD by motto_endcard())
 DOG = f"{A}/promo/stills/dog-original.jpg"
 V0 = 0.25  # the voice starts here
 CAP_Y = 1440
@@ -259,7 +260,7 @@ Voice and style:
 Structure (in this order): 1 hook line, 1–2 turn lines, 3–6 proof lines, 1 payoff line.
 - hook and turn lines play over the real-life footage described below, so they must fit it. Together they should take about 5 seconds to say (12–16 words).
 - each proof line names 1–3 clip ids (from the list) that play while it is spoken, in order. Use each clip at most once. A line must only say what its clips show or what is in the facts list.
-- the payoff line plays over the closing footage and then the end card (logo, "Free on iPhone & Android").
+- the payoff line plays over the closing footage and then the end card (logo, "Free on iPhone & Android", and the brand's motto as the sign-off line).
 
 """ + FACTS
 
@@ -473,7 +474,7 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
         shots += sh
     shots[-1]["fade_out"] = 0.25
     shots[0]["fade_in"] = 0.15
-    shots.append({"src": ENDCARD, "dur": round(total - card_at, 3), "fade_in": 0.25, "kind": "card"})
+    shots.append({"src": motto_endcard(), "dur": round(total - card_at, 3), "fade_in": 0.25, "kind": "card"})
     # fix rounding so the shots sum to the total
     shots[-1]["dur"] = round(total - sum(s["dur"] for s in shots[:-1]), 3)
 
@@ -573,15 +574,34 @@ def credit_line(angle):
     return f"Music: {tracks} by Kevin MacLeod (incompetech.com), CC BY 4.0. Voice: ElevenLabs (AI voice). Footage: our own; app screens from AnimalDex.{extra}"
 
 
+def motto_endcard():
+    """The end card with the motto under the store badges (owner 12-10: the motto is the sign-off, nothing else is a tagline).
+    Built once from the base card and reused; rebuilt whenever the base card is newer. Falls back to the plain card."""
+    try:
+        if os.path.exists(ENDCARD_MOTTO) and os.path.getmtime(ENDCARD_MOTTO) >= os.path.getmtime(ENDCARD):
+            return ENDCARD_MOTTO
+        from PIL import Image, ImageDraw, ImageFont
+        img = Image.open(ENDCARD).convert("RGB")
+        d = ImageDraw.Draw(img)
+        font = ImageFont.truetype(f"{C.REPO}/public/video-fonts/BarlowCondensed-ExtraBold.ttf", 76)
+        w = d.textlength(C.MOTTO.upper(), font=font)
+        d.text(((img.width - w) / 2, 1490), C.MOTTO.upper(), font=font, fill=(255, 255, 255))
+        img.save(ENDCARD_MOTTO)
+        return ENDCARD_MOTTO
+    except Exception as e:  # never lose a post over a sign-off line
+        print("motto end card not made, plain card used:", e)
+        return ENDCARD
+
+
 def captions_md(angle, script, slug):
     ang = ANGLES[angle]
     credit = credit_line(angle)
     dram = "\nDramatised story." if ang["dramatised"] else ""
     tags = " ".join(script["hashtags"])
-    tiktok = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: animaldex.app/get/tiktok\n\n{credit}\n\n{tags}'
-    insta = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: AnimalDex. Link in bio.\n\n{credit}\n\n{tags}'
+    tiktok = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: animaldex.app/get/tiktok\n{C.MOTTO}\n\n{credit}\n\n{tags}'
+    insta = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: AnimalDex. Link in bio.\n{C.MOTTO}\n\n{credit}\n\n{tags}'
     yt_title = script["title"][:60] + " #shorts"
-    yt = f'{script["caption_hook"]}{dram}\nAnimalDex is free on iPhone & Android: https://animaldex.app/get/youtube\n\n{credit}\n\n{tags} #shorts'
+    yt = f'{script["caption_hook"]}{dram}\nAnimalDex is free on iPhone & Android: https://animaldex.app/get/youtube\n{C.MOTTO}\n\n{credit}\n\n{tags} #shorts'
     return (f'# Post captions: "{script["title"]}" (AnimalDex app)\n\nMade automatically (lane C34-AUTOCONTENT), angle `{angle}`.'
             + (" A dramatised story: the narrator is an AI voice and the story is made up; the app screens are real." if ang["dramatised"] else " The app screens are real recordings; the narrator is an AI voice.")
             + f'\n\n## TikTok\n```\n{tiktok}\n```\n\n## Instagram (Reels)\n```\n{insta}\n```\n\n## YouTube Shorts\nTitle ({len(yt_title)}/100):\n```\n{yt_title}\n```\nDescription:\n```\n{yt}\n```\n')

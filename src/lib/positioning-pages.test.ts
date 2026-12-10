@@ -259,8 +259,9 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     assert.match(id.meta.fullTitle, /^Foto Hewan Apa Saja\..*\| AnimalDex$/);
     assert.ok(en.meta.description.length <= 160 && id.meta.description.length <= 160, "the default descriptions fit a result");
     assert.equal(en.home.heroIdeaLead, "Take any idea to an animal.");
-    // Hero A, the test's control, keeps its words.
-    assert.equal(en.home.heroTalkLead, "Talk to animals.");
+    // The motto is the only tagline (owner, 2026-12-10): the old "Talk to animals." lead is gone, in both languages.
+    assert.equal(en.home.heroTalkLead, undefined);
+    assert.equal(id.home.heroTalkLead, undefined);
     assert.equal(en.home.heroTalkAccent, "Every animal has a lesson.");
     // CC 3 (2026-11-13), the talk positioning in the home's snippets: ask any animal anything, it answers from how
     // its kind lives, one small step, the shared Ark. The subhead without the word Power; every snippet under 155.

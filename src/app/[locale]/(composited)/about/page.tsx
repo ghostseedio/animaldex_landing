@@ -75,7 +75,7 @@ export default async function AboutPage({params}: Props) {
             mainEntity: {"@type": "Organization", "@id": `${organizationJsonLd()["@id"]}`, name: "AnimalDex"}
         }),
         organizationJsonLd(),
-        animalDexAppJsonLd({description: word(page, "tagline"), image: arkPageImage(), inLanguage: locale}),
+        animalDexAppJsonLd({description: word(page, "metaDescription"), image: arkPageImage(), inLanguage: locale}),
         breadcrumbJsonLd(locale, crumbs.map((crumb) => ({name: crumb.name, path: crumb.href})))
     ];
     const paragraphs = (id: string) => ["p1", "p2"].map((key) => word(page, `${id}.${key}`, {catalog: formatAnimalCount(locale)}));

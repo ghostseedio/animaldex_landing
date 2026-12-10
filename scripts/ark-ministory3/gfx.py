@@ -20,7 +20,7 @@ def logo(size):
 def spaced(d, cx, y, t, f, fill, sp):
     w = sum(d.textlength(c, font=f) for c in t) + sp * (len(t) - 1); x = cx - w / 2
     for c in t: d.text((x, y), c, font=f, fill=fill); x += d.textlength(c, font=f) + sp
-def card(W, H, s, top, power, lesson, foot):
+def card(W, H, s, top, power, lesson, foot, motto=None):
     img = Image.new("RGBA", (W, H), (8, 10, 7, 222))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow); cx = W // 2
     r = int(300 * s); g.ellipse((cx - r, top - r // 2, cx + r, top + r * 3 // 2), fill=(40, 70, 14, 120))
@@ -34,6 +34,8 @@ def card(W, H, s, top, power, lesson, foot):
     for ln in lesson:
         w = d.textlength(ln, font=f3); d.text((cx - w / 2, y), ln, font=f3, fill=WHITE); y += int(66 * s)
     y += int(24 * s); f4 = font("Medium", 26 * s); w = d.textlength(foot, font=f4); d.text((cx - w / 2, y), foot, font=f4, fill=GREY)
+    if motto:  # the brand's motto, the sign-off (owner 12-10)
+        y += int(62 * s); f5 = font("Demi Bold", 36 * s); w = d.textlength(motto, font=f5); d.text((cx - w / 2, y), motto, font=f5, fill=LIME)
     return img
 def caption(W, H, y, lines, size, accent=False):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -50,7 +52,7 @@ spec = json.load(open(sys.argv[1]))
 OUT = f"{ROOT}/edit/gfx/{spec['story']}" if spec.get("story") else f"{ROOT}/edit/gfx"
 os.makedirs(OUT, exist_ok=True)
 for fmt, (W, H, s, top, cy, cs) in {"9x16": (1080, 1920, 1.0, 650, 1450, 62), "16x9": (1920, 1080, 0.62, 280, 925, 42)}.items():
-    card(W, H, s, top, spec["power"], spec["lesson"], spec["foot"]).save(f"{OUT}/card_{fmt}.png")
+    card(W, H, s, top, spec["power"], spec["lesson"], spec["foot"], spec.get("motto")).save(f"{OUT}/card_{fmt}.png")
     for c in spec["captions"]:
         caption(W, H, cy, c["lines"], cs * (1.35 if c.get("accent") else 1), c.get("accent", False)).save(f"{OUT}/cap_{fmt}_{c['id']}.png")
 print("ok", faces)

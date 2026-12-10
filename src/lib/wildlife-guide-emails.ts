@@ -102,6 +102,9 @@ function hoursLeft(due: string | undefined, now: number) {
     return Math.max(1, Math.ceil((time - now) / 3_600_000));
 }
 
+/** The brand's only line, the sign-off of every email (owner, 2026-12-10). */
+const MOTTO = "Every animal has a lesson.";
+
 function render(subject: string, preheader: string, blocks: Block[], footer: string): RenderedGuideEmail {
     const text = [
         ...blocks.map((block) => {
@@ -114,7 +117,8 @@ function render(subject: string, preheader: string, blocks: Block[], footer: str
         "",
         "--",
         footer,
-        "AnimalDex · support@animaldex.app"
+        `AnimalDex · ${MOTTO}`,
+        "support@animaldex.app"
     ].join("\n\n").replace(/\n{3,}/g, "\n\n");
 
     const body = blocks.map((block) => {
@@ -144,7 +148,7 @@ function render(subject: string, preheader: string, blocks: Block[], footer: str
 <tr><td style="padding:28px 24px 8px">
 ${body}
 </td></tr>
-<tr><td style="padding:16px 24px 24px;border-top:1px solid #eee;font-size:12px;line-height:18px;color:#888">${escapeHtml(footer)}<br>AnimalDex · <a href="mailto:support@animaldex.app" style="color:#888">support@animaldex.app</a></td></tr>
+<tr><td style="padding:16px 24px 24px;border-top:1px solid #eee;font-size:12px;line-height:18px;color:#888">${escapeHtml(footer)}<br>AnimalDex · ${MOTTO}<br><a href="mailto:support@animaldex.app" style="color:#888">support@animaldex.app</a></td></tr>
 </table></td></tr></table>
 </body></html>`;
     return {subject, text, html};

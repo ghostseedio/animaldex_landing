@@ -8,7 +8,7 @@ lesson clip that works muted, in the approved Ark story style but cheaper:
   the event (the real clip, steady camera)   beat 1  what happened (only the moment's own facts)
                                              beat 2  what it shows about its Power
                                              beat 3  the lesson in one line
-  end card (its icon on its zone's tint)     the Power's name, its motto, "See it in the Ark"
+  end card (its icon on its zone's tint)     the Power's name, its saying, "See it in the Ark", then the brand's motto as the sign-off
   music under all of it (the approved round-4 beds); a Google Cloud TTS voice only when --voice (the top 3 a day).
 
 The event stays real (memory ark-story-clips-may-be-fiction: only the daily story videos may be fiction): the words are
@@ -272,7 +272,9 @@ def build(g, words, clip, out_mp4, work, voice_mp3=None):
              dict(beat, text=words["lesson"], start=t2 + 0.08, end=ev - 0.15, color=list(PE.LIME)),
              {"text": g["power"]["name"] or g["name"], "style": "hook", "size": 104, "y": 1080, "start": ev + 0.25, "end": total},
              {"text": g["power"]["motto"] or "", "style": "small", "size": 52, "y": 1200, "start": ev + 0.45, "end": total},
-             {"text": "See it in the Ark", "style": "label", "size": 58, "y": 1340, "start": ev + 0.7, "end": total, "color": list(PE.LIME)}]
+             {"text": "See it in the Ark", "style": "label", "size": 58, "y": 1340, "start": ev + 0.7, "end": total, "color": list(PE.LIME)},
+             # The sign-off (owner 12-10): the brand's only tagline, nothing else.
+             {"text": C.MOTTO, "style": "small", "size": 50, "y": 1560, "start": ev + 0.95, "end": total}]
     texts = [t for t in texts if t["text"]]
     f, frm, vol = MUSIC[g["mood"]]
     audio = {"voice": [], "voice_file": voice_mp3, "music": [{"file": f"{MUSIC_DIR}/{f}", "from": frm, "dur": total, "at": 0.0, "vol": vol, "fadein": 1.0, "fadeout": 1.6}], "sfx": [], "duck_ratio": 4}

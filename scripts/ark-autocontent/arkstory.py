@@ -825,12 +825,12 @@ def captions_md(meta):
     talk = f'Talk to this {f["animal_lc"]} in AnimalDex 🐾'
     tags = " ".join(f["tags"])
     dram = "A dramatised story, told by an AI animal in the AnimalDex Ark."
-    tiktok = f'{f["hook"]}\n\nIts Power: {f["power"]}. {f["lesson"]}\n\n{talk}: animaldex.app/get/tiktok\n{dram}\n\n{credit}\n\n{tags}'
-    insta = f'{f["title"]}: a {f["animal"]} story 🎬\n\n{f["hook"]}\n\nIts Power: {f["power"]}.\n{f["lesson"]}\n\n{talk}. Link in bio.\n{dram}\n\n{credit}\n\n{tags} #animals #nature #lifelessons'
+    tiktok = f'{f["hook"]}\n\nIts Power: {f["power"]}. {f["lesson"]}\n\n{talk}: animaldex.app/get/tiktok\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags}'
+    insta = f'{f["title"]}: a {f["animal"]} story 🎬\n\n{f["hook"]}\n\nIts Power: {f["power"]}.\n{f["lesson"]}\n\n{talk}. Link in bio.\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags} #animals #nature #lifelessons'
     yt_title = f'{f["title"]} | a {f["animal"]} story about {f["power"]} #shorts'
     if len(yt_title) > 100:
         yt_title = f'{f["title"]} | a {f["animal"]} story #shorts'
-    yt = f'{f["hook"]} {f["lesson"]}\n\n{talk}: https://animaldex.app/get/youtube\n{dram}\n\n{credit}\n\n{tags} #shorts'
+    yt = f'{f["hook"]} {f["lesson"]}\n\n{talk}: https://animaldex.app/get/youtube\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags} #shorts'
     return (f'# Post captions: "{f["title"]}" ({f["animal"]})\n\nMade automatically (lane C34-AUTOCONTENT). A dramatised story: the Ark animal really does the acts on screen; the words are made up.\n\n'
             f'## TikTok\n```\n{tiktok}\n```\n\n## Instagram (Reels)\n```\n{insta}\n```\n\n## YouTube Shorts\nTitle ({len(yt_title)}/100):\n```\n{yt_title}\n```\nDescription:\n```\n{yt}\n```\n')
 
@@ -941,7 +941,7 @@ def finish(run, c, story, shots, enqueue, dest, music_i):
     tl, caps, rows, credits = build_timeline(run, c, story, shots, script, takes, mi, call["fx"])
     tl["name"] = slug
     jdump(tl, f"{run}/edit/tl.json")
-    spec = {"story": "s", "power": c["power"], "lesson": script["card_lesson"], "foot": f"{c['name']}  ·  A dramatised story from the AnimalDex Ark", "captions": caps}
+    spec = {"story": "s", "power": c["power"], "lesson": script["card_lesson"], "foot": f"{c['name']}  ·  A dramatised story from the AnimalDex Ark", "motto": C.MOTTO, "captions": caps}
     jdump(spec, f"{run}/edit/captions.json")
     env = {**os.environ, "MS_ROOT": run}
     py = sys.executable

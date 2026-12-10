@@ -20,6 +20,8 @@ MS4 = "/Users/lennybeadle/AnimalDex-work/c34-ministory4"     # the approved roun
 PROMO = "/Users/lennybeadle/AnimalDex-work/c34-promo"        # the approved promo examples and their recordings
 LEDGER = f"{HOME}/costs.jsonl"
 LANE = "C34-AUTOCONTENT"
+# The brand's only tagline (owner, 2026-12-10): the sign-off line of every caption and end card. Nothing else is a slogan.
+MOTTO = "Every animal has a lesson."
 EL_DAY_CAP = int(os.environ.get("AC_EL_DAY_CAP", "1500"))
 LLM_DAY_CAP = float(os.environ.get("AC_LLM_DAY_CAP", "0.50"))
 VIDEOS_DAY_CAP = int(os.environ.get("AC_VIDEOS_DAY_CAP", "2"))

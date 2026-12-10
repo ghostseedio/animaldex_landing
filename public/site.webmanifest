@@ -2,7 +2,7 @@
   "id": "/ark",
   "name": "AnimalDex",
   "short_name": "AnimalDex",
-  "description": "The Ark: real animals, captured by players, living together live. Watch, steer and capture.",
+  "description": "Every animal has a lesson.",
   "start_url": "/ark?from=app",
   "scope": "/",
   "display": "standalone",
