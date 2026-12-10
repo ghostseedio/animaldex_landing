@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Den {date}. Dens kort bliver, og du kan hente den tilbage.",
                 "leavesOnToast": "Den forlader Ark den {date}.",
                 "renewsMonthly": "Fornyes hver måned",
-                "renewNext": "Næste: {date} · {price}"
+                "renewNext": "Næste: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Tilbage i zoo · # Credit} other {Tilbage i zoo · # Credits}}",
+                "zooReturnTitle": "Tilbage i zoo",
+                "zooReturnBody": "Det forlader naturen og kommer tilbage i et anlæg i zoo. Det betaler den første måneds pleje i zoo.",
+                "zooReturnBodyPro": "Det forlader naturen og kommer tilbage i et anlæg i zoo. Pleje i zoo er gratis med Pro.",
+                "zooReturnDone": "Tilbage i zoo"
             },
             "appNav": {
                 "tabs": "Hovednavigation",

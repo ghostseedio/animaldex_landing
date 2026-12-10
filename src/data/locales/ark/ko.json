@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}에요. 카드는 그대로 남고, 다시 데려올 수 있어요.",
                 "leavesOnToast": "{date}에 Ark를 떠나요.",
                 "renewsMonthly": "매달 갱신돼요",
-                "renewNext": "다음: {date} · {price}"
+                "renewNext": "다음: {date} · {price}",
+                "zooReturnButton": "{credits, plural, other {다시 동물원으로 · 크레딧 #개}}",
+                "zooReturnTitle": "다시 동물원으로",
+                "zooReturnBody": "야생을 떠나 동물원 우리로 돌아가요. 동물원 유지비 첫 달이 결제돼요.",
+                "zooReturnBodyPro": "야생을 떠나 동물원 우리로 돌아가요. Pro에서는 동물원 유지비가 무료예요.",
+                "zooReturnDone": "다시 동물원에 왔어요"
             },
             "appNav": {
                 "tabs": "주요 탐색",

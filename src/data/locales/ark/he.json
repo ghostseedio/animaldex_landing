@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "ב-{date}. הקלף שלו נשאר, ואפשר להחזיר אותו.",
                 "leavesOnToast": "הוא עוזב את Ark ב-{date}.",
                 "renewsMonthly": "מתחדש כל חודש",
-                "renewNext": "הבא: {date} · {price}"
+                "renewNext": "הבא: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {חזרה לגן החיות · # קרדיט} two {חזרה לגן החיות · # קרדיטים} other {חזרה לגן החיות · # קרדיטים}}",
+                "zooReturnTitle": "חזרה לגן החיות",
+                "zooReturnBody": "היא עוזבת את הטבע וחוזרת למתחם בגן החיות. זה משלם את החודש הראשון של התחזוקה בגן החיות.",
+                "zooReturnBodyPro": "היא עוזבת את הטבע וחוזרת למתחם בגן החיות. התחזוקה בגן החיות חינם עם Pro.",
+                "zooReturnDone": "שוב בגן החיות"
             },
             "appNav": {
                 "tabs": "ניווט ראשי",

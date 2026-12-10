@@ -3326,7 +3326,12 @@
         "leaveArkDetail": "On {date}. Its card stays, and you can bring it back.",
         "leavesOnToast": "It leaves the Ark on {date}.",
         "renewsMonthly": "Renews every month",
-        "renewNext": "Next: {date} · {price}"
+        "renewNext": "Next: {date} · {price}",
+        "zooReturnButton": "{credits, plural, one {Back into the zoo · # Credit} other {Back into the zoo · # Credits}}",
+        "zooReturnTitle": "Back into the zoo",
+        "zooReturnBody": "It leaves the wild and goes back into a zoo enclosure. This pays its first month of zoo upkeep.",
+        "zooReturnBodyPro": "It leaves the wild and goes back into a zoo enclosure. Zoo upkeep is free with Pro.",
+        "zooReturnDone": "Back in the zoo"
       },
       "appNav": {
         "tabs": "Main navigation",

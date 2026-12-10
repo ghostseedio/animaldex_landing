@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Odlazi {date}. Njezina kartica ostaje, a možeš je vratiti.",
                 "leavesOnToast": "Napušta Ark {date}.",
                 "renewsMonthly": "Obnavlja se svaki mjesec",
-                "renewNext": "Sljedeće: {date} · {price}"
+                "renewNext": "Sljedeće: {date} · {price}",
+                "zooReturnButton": "{credits, plural, few {Natrag u zoološki vrt · # kredita} one {Natrag u zoološki vrt · # kredit} other {Natrag u zoološki vrt · # kredita}}",
+                "zooReturnTitle": "Natrag u zoološki vrt",
+                "zooReturnBody": "Napušta divljinu i vraća se u nastambu u zoološkom vrtu. Time je plaćen prvi mjesec skrbi u zoološkom vrtu.",
+                "zooReturnBodyPro": "Napušta divljinu i vraća se u nastambu u zoološkom vrtu. Uz Pro je skrb u zoološkom vrtu besplatna.",
+                "zooReturnDone": "Ponovno u zoološkom vrtu"
             },
             "appNav": {
                 "tabs": "Glavna navigacija",

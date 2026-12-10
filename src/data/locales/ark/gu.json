@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date} ના રોજ. તેનું કાર્ડ રહેશે, અને તમે તેને પાછું લાવી શકો છો.",
                 "leavesOnToast": "તે {date} ના રોજ Ark છોડશે.",
                 "renewsMonthly": "દર મહિને રિન્યૂ થાય છે",
-                "renewNext": "આગળ: {date} · {price}"
+                "renewNext": "આગળ: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {પાછા ઝૂમાં · # ક્રેડિટ} other {પાછા ઝૂમાં · # ક્રેડિટ્સ}}",
+                "zooReturnTitle": "પાછા ઝૂમાં",
+                "zooReturnBody": "તે જંગલ છોડીને ઝૂના એક વાડામાં પાછું જાય છે. આથી ઝૂમાં તેની સંભાળનો પહેલો મહિનો ચૂકવાય છે.",
+                "zooReturnBodyPro": "તે જંગલ છોડીને ઝૂના એક વાડામાં પાછું જાય છે. Pro સાથે ઝૂની સંભાળ મફત છે.",
+                "zooReturnDone": "ફરી ઝૂમાં"
             },
             "appNav": {
                 "tabs": "મુખ્ય નેવિગેશન",

@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}。牠的卡片會保留，你還可以把牠帶回來。",
                 "leavesOnToast": "牠將於 {date} 離開 Ark。",
                 "renewsMonthly": "每月續訂",
-                "renewNext": "下次：{date} · {price}"
+                "renewNext": "下次：{date} · {price}",
+                "zooReturnButton": "{credits, plural, other {回到動物園 · # 點數}}",
+                "zooReturnTitle": "回到動物園",
+                "zooReturnBody": "牠會離開野外，回到動物園的展區。這筆費用支付牠在動物園的第一個月照料費。",
+                "zooReturnBodyPro": "牠會離開野外，回到動物園的展區。Pro 免收動物園照料費。",
+                "zooReturnDone": "已回到動物園"
             },
             "appNav": {
                 "tabs": "主導覽",

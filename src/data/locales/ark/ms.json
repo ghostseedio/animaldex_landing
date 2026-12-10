@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Pada {date}. Kadnya kekal, dan anda boleh membawanya kembali.",
                 "leavesOnToast": "Ia meninggalkan Ark pada {date}.",
                 "renewsMonthly": "Diperbaharui setiap bulan",
-                "renewNext": "Seterusnya: {date} · {price}"
+                "renewNext": "Seterusnya: {date} · {price}",
+                "zooReturnButton": "{credits, plural, other {Kembali ke zoo · # Kredit}}",
+                "zooReturnTitle": "Kembali ke zoo",
+                "zooReturnBody": "Ia meninggalkan alam liar dan kembali ke kandang di zoo. Ini membayar bulan pertama penjagaannya di zoo.",
+                "zooReturnBodyPro": "Ia meninggalkan alam liar dan kembali ke kandang di zoo. Penjagaan zoo percuma dengan Pro.",
+                "zooReturnDone": "Kembali di zoo"
             },
             "appNav": {
                 "tabs": "Navigasi utama",

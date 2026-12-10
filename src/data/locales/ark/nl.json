@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Op {date}. Zijn kaart blijft en je kunt het terugbrengen.",
                 "leavesOnToast": "Het verlaat de Ark op {date}.",
                 "renewsMonthly": "Verlengt elke maand",
-                "renewNext": "Volgende: {date} · {price}"
+                "renewNext": "Volgende: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Terug naar de dierentuin · # Credit} other {Terug naar de dierentuin · # Credits}}",
+                "zooReturnTitle": "Terug naar de dierentuin",
+                "zooReturnBody": "Het verlaat de natuur en gaat terug naar een verblijf in de dierentuin. Hiermee betaal je de eerste maand onderhoud in de dierentuin.",
+                "zooReturnBodyPro": "Het verlaat de natuur en gaat terug naar een verblijf in de dierentuin. Onderhoud in de dierentuin is gratis met Pro.",
+                "zooReturnDone": "Weer in de dierentuin"
             },
             "appNav": {
                 "tabs": "Hoofdnavigatie",

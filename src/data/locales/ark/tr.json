@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date} tarihinde. Kartı kalır ve onu geri getirebilirsin.",
                 "leavesOnToast": "{date} tarihinde Ark'tan ayrılır.",
                 "renewsMonthly": "Her ay yenilenir",
-                "renewNext": "Sıradaki: {date} · {price}"
+                "renewNext": "Sıradaki: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Hayvanat bahçesine geri · # Kredi} other {Hayvanat bahçesine geri · # Kredi}}",
+                "zooReturnTitle": "Hayvanat bahçesine geri",
+                "zooReturnBody": "Doğayı bırakıp hayvanat bahçesindeki bir alana geri döner. Bu, hayvanat bahçesindeki ilk ayının bakımını öder.",
+                "zooReturnBodyPro": "Doğayı bırakıp hayvanat bahçesindeki bir alana geri döner. Pro ile hayvanat bahçesi bakımı ücretsizdir.",
+                "zooReturnDone": "Yeniden hayvanat bahçesinde"
             },
             "appNav": {
                 "tabs": "Ana gezinme",

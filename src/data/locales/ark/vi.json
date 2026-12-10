@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Vào {date}. Thẻ của nó vẫn còn và bạn có thể đưa nó trở lại.",
                 "leavesOnToast": "Nó rời Ark vào {date}.",
                 "renewsMonthly": "Gia hạn hằng tháng",
-                "renewNext": "Tiếp theo: {date} · {price}"
+                "renewNext": "Tiếp theo: {date} · {price}",
+                "zooReturnButton": "{credits, plural, other {Trở lại sở thú · # Credit}}",
+                "zooReturnTitle": "Trở lại sở thú",
+                "zooReturnBody": "Nó rời thiên nhiên và trở lại một chuồng trong sở thú. Khoản này trả tháng chăm sóc đầu tiên ở sở thú.",
+                "zooReturnBodyPro": "Nó rời thiên nhiên và trở lại một chuồng trong sở thú. Phí chăm sóc ở sở thú miễn phí với Pro.",
+                "zooReturnDone": "Đã trở lại sở thú"
             },
             "appNav": {
                 "tabs": "Điều hướng chính",

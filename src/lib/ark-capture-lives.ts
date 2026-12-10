@@ -302,6 +302,12 @@ export type ArkLifeWords = {
     renewsMonthly: string;
     /** "Next: {date} · {price}" */
     renewNext: string;
+    /** C34-FOLLOWUPS 4: "Back into the zoo" for a released animal. The button (a plural on `credits`), its title (also the Pro button's label), the two bodies (Pro says upkeep is free) and the done line. */
+    zooReturnButton: string;
+    zooReturnTitle: string;
+    zooReturnBody: string;
+    zooReturnBodyPro: string;
+    zooReturnDone: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
@@ -423,7 +429,12 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     leaveArkDetail: "On {date}. Its card stays, and you can bring it back.",
     leavesOnToast: "It leaves the Ark on {date}.",
     renewsMonthly: "Renews every month",
-    renewNext: "Next: {date} · {price}"
+    renewNext: "Next: {date} · {price}",
+    zooReturnButton: "{credits, plural, one {Back into the zoo · # Credit} other {Back into the zoo · # Credits}}",
+    zooReturnTitle: "Back into the zoo",
+    zooReturnBody: "It leaves the wild and goes back into a zoo enclosure. This pays its first month of zoo upkeep.",
+    zooReturnBodyPro: "It leaves the wild and goes back into a zoo enclosure. Zoo upkeep is free with Pro.",
+    zooReturnDone: "Back in the zoo"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {

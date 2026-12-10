@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Am {date}. Seine Karte bleibt, und du kannst es zurückholen.",
                 "leavesOnToast": "Es verlässt die Ark am {date}.",
                 "renewsMonthly": "Verlängert sich jeden Monat",
-                "renewNext": "Nächste Verlängerung: {date} · {price}"
+                "renewNext": "Nächste Verlängerung: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Zurück in den Zoo · # Credit} other {Zurück in den Zoo · # Credits}}",
+                "zooReturnTitle": "Zurück in den Zoo",
+                "zooReturnBody": "Es verlässt die Wildnis und kommt zurück in ein Gehege im Zoo. Damit ist der erste Monat Zoo-Unterhalt bezahlt.",
+                "zooReturnBodyPro": "Es verlässt die Wildnis und kommt zurück in ein Gehege im Zoo. Mit Pro ist der Zoo-Unterhalt kostenlos.",
+                "zooReturnDone": "Wieder im Zoo"
             },
             "appNav": {
                 "tabs": "Hauptnavigation",

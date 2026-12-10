@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Sa {date}. Mananatili ang card nito, at puwede mo itong ibalik.",
                 "leavesOnToast": "Aalis ito sa Ark sa {date}.",
                 "renewsMonthly": "Nagre-renew bawat buwan",
-                "renewNext": "Susunod: {date} · {price}"
+                "renewNext": "Susunod: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Ibalik sa zoo · # Credits} other {Ibalik sa zoo · # Credits}}",
+                "zooReturnTitle": "Ibalik sa zoo",
+                "zooReturnBody": "Aalis ito sa gubat at babalik sa isang kulungan sa zoo. Bayad na nito ang unang buwan ng pag-aalaga sa zoo.",
+                "zooReturnBodyPro": "Aalis ito sa gubat at babalik sa isang kulungan sa zoo. Libre ang pag-aalaga sa zoo kapag may Pro.",
+                "zooReturnDone": "Nasa zoo na ulit"
             },
             "appNav": {
                 "tabs": "Pangunahing nabigasyon",

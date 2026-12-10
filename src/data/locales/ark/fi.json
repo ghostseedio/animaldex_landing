@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}. Sen kortti säilyy, ja voit tuoda sen takaisin.",
                 "leavesOnToast": "Se lähtee Arkista {date}.",
                 "renewsMonthly": "Uusiutuu joka kuukausi",
-                "renewNext": "Seuraava: {date} · {price}"
+                "renewNext": "Seuraava: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Takaisin eläintarhaan · # krediitti} other {Takaisin eläintarhaan · # krediittiä}}",
+                "zooReturnTitle": "Takaisin eläintarhaan",
+                "zooReturnBody": "Se jättää luonnon ja palaa eläintarhan aitaukseen. Tämä maksaa sen ensimmäisen kuukauden ylläpidon eläintarhassa.",
+                "zooReturnBodyPro": "Se jättää luonnon ja palaa eläintarhan aitaukseen. Eläintarhan ylläpito on ilmaista Prolla.",
+                "zooReturnDone": "Taas eläintarhassa"
             },
             "appNav": {
                 "tabs": "Päänavigointi",

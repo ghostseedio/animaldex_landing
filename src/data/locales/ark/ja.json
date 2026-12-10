@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}に。カードは残るので、あとで連れ戻せます。",
                 "leavesOnToast": "{date}にArkを去ります。",
                 "renewsMonthly": "毎月更新",
-                "renewNext": "次回：{date} · {price}"
+                "renewNext": "次回：{date} · {price}",
+                "zooReturnButton": "{credits, plural, other {動物園に戻す · #クレジット}}",
+                "zooReturnTitle": "動物園に戻す",
+                "zooReturnBody": "野生を離れて、動物園の飼育エリアに戻ります。動物園の維持費1か月分の支払いになります。",
+                "zooReturnBodyPro": "野生を離れて、動物園の飼育エリアに戻ります。Proなら動物園の維持費は無料です。",
+                "zooReturnDone": "動物園に戻りました"
             },
             "appNav": {
                 "tabs": "メインナビゲーション",

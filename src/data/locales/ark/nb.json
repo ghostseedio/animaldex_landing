@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}. Dens kort blir, og du kan hente den tilbake.",
                 "leavesOnToast": "Den forlater Ark {date}.",
                 "renewsMonthly": "Fornyes hver måned",
-                "renewNext": "Neste: {date} · {price}"
+                "renewNext": "Neste: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Tilbake i dyrehagen · # kreditt} other {Tilbake i dyrehagen · # kreditter}}",
+                "zooReturnTitle": "Tilbake i dyrehagen",
+                "zooReturnBody": "Det forlater naturen og kommer tilbake i en innhegning i dyrehagen. Dette betaler den første måneden med stell i dyrehagen.",
+                "zooReturnBodyPro": "Det forlater naturen og kommer tilbake i en innhegning i dyrehagen. Stell i dyrehagen er gratis med Pro.",
+                "zooReturnDone": "Tilbake i dyrehagen"
             },
             "appNav": {
                 "tabs": "Hovednavigasjon",

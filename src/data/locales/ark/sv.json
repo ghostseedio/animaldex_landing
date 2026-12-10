@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "{date}. Dess kort finns kvar, och du kan hämta tillbaka den.",
                 "leavesOnToast": "Den lämnar Ark {date}.",
                 "renewsMonthly": "Förnyas varje månad",
-                "renewNext": "Nästa: {date} · {price}"
+                "renewNext": "Nästa: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Tillbaka till zoo · # kredit} other {Tillbaka till zoo · # krediter}}",
+                "zooReturnTitle": "Tillbaka till zoo",
+                "zooReturnBody": "Det lämnar det vilda och flyttar tillbaka till en inhägnad på zoo. Det betalar första månadens underhåll på zoo.",
+                "zooReturnBodyPro": "Det lämnar det vilda och flyttar tillbaka till en inhägnad på zoo. Underhållet på zoo är gratis med Pro.",
+                "zooReturnDone": "Tillbaka på zoo"
             },
             "appNav": {
                 "tabs": "Huvudnavigering",

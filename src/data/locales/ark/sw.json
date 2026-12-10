@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Tarehe {date}. Kadi yake inabaki, na unaweza kumrudisha.",
                 "leavesOnToast": "Anaondoka Ark tarehe {date}.",
                 "renewsMonthly": "Husasishwa kila mwezi",
-                "renewNext": "Inayofuata: {date} · {price}"
+                "renewNext": "Inayofuata: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Rudi kwenye zuu · Krediti #} other {Rudi kwenye zuu · Krediti #}}",
+                "zooReturnTitle": "Rudi kwenye zuu",
+                "zooReturnBody": "Inaacha porini na kurudi kwenye boma la zuu. Hii inalipia mwezi wake wa kwanza wa matunzo ya zuu.",
+                "zooReturnBodyPro": "Inaacha porini na kurudi kwenye boma la zuu. Matunzo ya zuu ni bure ukiwa na Pro.",
+                "zooReturnDone": "Imerudi kwenye zuu"
             },
             "appNav": {
                 "tabs": "Urambazaji mkuu",

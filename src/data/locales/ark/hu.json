@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Ekkor: {date}. A kártyája megmarad, és visszahozhatod.",
                 "leavesOnToast": "Ekkor hagyja el az Arkot: {date}.",
                 "renewsMonthly": "Havonta megújul",
-                "renewNext": "Következő: {date} · {price}"
+                "renewNext": "Következő: {date} · {price}",
+                "zooReturnButton": "{credits, plural, one {Vissza az állatkertbe · # Kredit} other {Vissza az állatkertbe · # Kredit}}",
+                "zooReturnTitle": "Vissza az állatkertbe",
+                "zooReturnBody": "Elhagyja a vadont, és visszakerül egy állatkerti kifutóba. Ezzel kifizeted az első hónap állatkerti fenntartását.",
+                "zooReturnBodyPro": "Elhagyja a vadont, és visszakerül egy állatkerti kifutóba. A Pro mellett az állatkerti fenntartás ingyenes.",
+                "zooReturnDone": "Újra az állatkertben"
             },
             "appNav": {
                 "tabs": "Fő navigáció",

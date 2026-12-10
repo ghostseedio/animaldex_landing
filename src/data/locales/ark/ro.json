@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Pe {date}. Cartea lui rămâne, iar tu îl poți aduce înapoi.",
                 "leavesOnToast": "Părăsește Ark pe {date}.",
                 "renewsMonthly": "Se reînnoiește în fiecare lună",
-                "renewNext": "Următoarea: {date} · {price}"
+                "renewNext": "Următoarea: {date} · {price}",
+                "zooReturnButton": "{credits, plural, few {Înapoi la zoo · # Credite} one {Înapoi la zoo · # Credit} other {Înapoi la zoo · # de Credite}}",
+                "zooReturnTitle": "Înapoi la zoo",
+                "zooReturnBody": "Părăsește sălbăticia și se întoarce într-un țarc de la zoo. Astfel plătești prima lună de întreținere la zoo.",
+                "zooReturnBodyPro": "Părăsește sălbăticia și se întoarce într-un țarc de la zoo. Cu Pro, întreținerea la zoo este gratuită.",
+                "zooReturnDone": "Din nou la zoo"
             },
             "appNav": {
                 "tabs": "Navigare principală",

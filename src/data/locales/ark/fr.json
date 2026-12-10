@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Le {date}. Sa carte reste, et tu peux le ramener.",
                 "leavesOnToast": "Il quitte l'Ark le {date}.",
                 "renewsMonthly": "Se renouvelle chaque mois",
-                "renewNext": "Prochain : {date} · {price}"
+                "renewNext": "Prochain : {date} · {price}",
+                "zooReturnButton": "{credits, plural, many {Retour au zoo · # crédits} one {Retour au zoo · # crédit} other {Retour au zoo · # crédits}}",
+                "zooReturnTitle": "Retour au zoo",
+                "zooReturnBody": "Il quitte la nature et retourne dans un enclos du zoo. Cela paie son premier mois d'entretien au zoo.",
+                "zooReturnBodyPro": "Il quitte la nature et retourne dans un enclos du zoo. L'entretien au zoo est gratuit avec Pro.",
+                "zooReturnDone": "De retour au zoo"
             },
             "appNav": {
                 "tabs": "Navigation principale",

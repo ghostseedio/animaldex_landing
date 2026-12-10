@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "วันที่ {date} การ์ดของมันจะยังอยู่ และคุณพาเจ้าตัวกลับมาได้",
                 "leavesOnToast": "มันจะออกจาก Ark วันที่ {date}",
                 "renewsMonthly": "ต่ออายุทุกเดือน",
-                "renewNext": "ถัดไป: {date} · {price}"
+                "renewNext": "ถัดไป: {date} · {price}",
+                "zooReturnButton": "{credits, plural, other {กลับเข้าสวนสัตว์ · # เครดิต}}",
+                "zooReturnTitle": "กลับเข้าสวนสัตว์",
+                "zooReturnBody": "มันจะออกจากธรรมชาติและกลับเข้าคอกในสวนสัตว์ เป็นการจ่ายค่าดูแลในสวนสัตว์เดือนแรก",
+                "zooReturnBodyPro": "มันจะออกจากธรรมชาติและกลับเข้าคอกในสวนสัตว์ ค่าดูแลในสวนสัตว์ฟรีเมื่อใช้ Pro",
+                "zooReturnDone": "กลับมาอยู่ในสวนสัตว์แล้ว"
             },
             "appNav": {
                 "tabs": "การนำทางหลัก",

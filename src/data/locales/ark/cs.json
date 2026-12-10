@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "Odejde {date}. Jeho karta zůstane a můžeš ho vrátit.",
                 "leavesOnToast": "Ark opustí {date}.",
                 "renewsMonthly": "Obnovuje se každý měsíc",
-                "renewNext": "Další: {date} · {price}"
+                "renewNext": "Další: {date} · {price}",
+                "zooReturnButton": "{credits, plural, few {Zpátky do zoo · # kredity} many {Zpátky do zoo · # kreditů} one {Zpátky do zoo · # kredit} other {Zpátky do zoo · # kreditů}}",
+                "zooReturnTitle": "Zpátky do zoo",
+                "zooReturnBody": "Opustí divočinu a vrátí se do výběhu v zoo. Tím se zaplatí první měsíc péče v zoo.",
+                "zooReturnBodyPro": "Opustí divočinu a vrátí se do výběhu v zoo. S Pro je péče v zoo zdarma.",
+                "zooReturnDone": "Zpátky v zoo"
             },
             "appNav": {
                 "tabs": "Hlavní navigace",

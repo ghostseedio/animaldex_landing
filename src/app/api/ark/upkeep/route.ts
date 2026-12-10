@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
 import {ARK_UPKEEP_KEY, arkUpkeepProblem, decodeArkUpkeepNotices, decodeArkUpkeepRestore, decodeArkUpkeepStatus} from "@/lib/ark-upkeep";
+import {arkZooReturnRefusal, decodeArkZooReturn} from "@/lib/ark-zoo-return";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -25,6 +26,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * → `{ok: true, restore}` or `{ok: false, code}`; a refusal charges nothing.
  *
  * POST `{action: "renew", animalId, renew}`: renewal on or off (`ark_upkeep_renew_v1`). → `{ok: true, renew}` or `{ok: false, code}`.
+ *
+ * POST `{action: "zoo_return", animalId, clientKey}`: a released wild animal back into a zoo enclosure for one month's upkeep
+ * (`ark_zoo_return_v1`, C34-FOLLOWUPS 4; free with Pro), as the signed-in owner, charged once per `clientKey`.
+ * → `{ok: true, zooReturn}` or `{ok: false, code}`; the code is the server's message (`insufficient_credits`,
+ * `zoo_return_not_owner`, `zoo_return_gone`, `zoo_return_not_released`, `zoo_return_card_in_trade`, `zoo_return_not_now`,
+ * `zoo_return_key_invalid`, `not_authenticated`), `zoo_return_unavailable` while the function is not there or switched off,
+ * else `failed`. A refusal charges nothing.
  */
 export async function GET(request: Request) {
     const wantsNotices = new URL(request.url).searchParams.get("notices") === "1";
@@ -65,6 +73,23 @@ export async function POST(request: Request) {
         if (error) return refused(error, "ark_upkeep_renew_v1");
         const renew = (data as {renew?: unknown} | null)?.renew;
         return NextResponse.json({ok: true, renew: renew === true}, {headers: PRIVATE});
+    }
+
+    if (body.action === "zoo_return") {
+        const key = typeof body.clientKey === "string" && ARK_UPKEEP_KEY.test(body.clientKey) ? body.clientKey : null;
+        if (!key) return NextResponse.json({ok: false, code: "zoo_return_key_invalid"}, {status: 400, headers: PRIVATE});
+        const {data, error} = await supabase.rpc("ark_zoo_return_v1", {p_animal_id: animalId, p_client_key: key});
+        if (error) {
+            const refusal = arkZooReturnRefusal(error, isMissingArkFunction(error));
+            if (refusal.code === "failed") console.warn("[ark] ark_zoo_return_v1 failed", error.message?.slice(0, 200));
+            return NextResponse.json({ok: false, code: refusal.code}, {status: refusal.status, headers: PRIVATE});
+        }
+        const zooReturn = decodeArkZooReturn(data);
+        if (!zooReturn) {
+            console.warn("[ark] ark_zoo_return_v1 answered something else");
+            return NextResponse.json({ok: false, code: "failed"}, {status: 502, headers: PRIVATE});
+        }
+        return NextResponse.json({ok: true, zooReturn}, {headers: PRIVATE});
     }
 
     if (body.action !== "restore") return NextResponse.json({ok: false, code: "failed"}, {status: 400, headers: PRIVATE});

@@ -1950,7 +1950,12 @@
                 "leaveArkDetail": "El {date}. La seva carta es queda i el pots tornar a portar.",
                 "leavesOnToast": "Surt de l'Ark el {date}.",
                 "renewsMonthly": "Es renova cada mes",
-                "renewNext": "Següent: {date} · {price}"
+                "renewNext": "Següent: {date} · {price}",
+                "zooReturnButton": "{credits, plural, many {Tornar al zoo · # Crèdits} one {Tornar al zoo · # Crèdit} other {Tornar al zoo · # Crèdits}}",
+                "zooReturnTitle": "Tornar al zoo",
+                "zooReturnBody": "Deixa la natura i torna a un recinte del zoo. Això paga el seu primer mes de manteniment al zoo.",
+                "zooReturnBodyPro": "Deixa la natura i torna a un recinte del zoo. El manteniment del zoo és gratuït amb Pro.",
+                "zooReturnDone": "De nou al zoo"
             },
             "appNav": {
                 "tabs": "Navegació principal",

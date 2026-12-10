@@ -12,14 +12,21 @@ import {phase2WordsOf} from "@/lib/ark-phase2-words";
 import {cardNextStep, type CardLevelSteps} from "@/lib/card-level";
 import type {CompanionWords} from "@/lib/companion-bond";
 
-/** Mocked cards: c1 free-week zoo (Lv 12, reading done), c2 released to the wild (Trial next), c3 Pro zoo, c4 wild (talk next), c5 someone else's, c6 renewing zoo. */
+/**
+ * Mocked cards: c1 free-week zoo (Lv 12, reading done), c2 released to the wild (Trial next; its tag sheet offers "Back into the
+ * zoo · 8 Credits", C34-FOLLOWUPS 4), c3 Pro zoo, c4 wild (talk next), c5 someone else's, c6 renewing zoo, c7 a Pro owner's released
+ * animal ("Back into the zoo", free). Going back into the zoo is answered inside the page: its place then reads zoo.
+ */
 const id = (n: number) => `00000000-0000-4000-8000-0000000000d${n}`;
 const DAY = 86_400_000;
 const at = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 const WEIGHTS = {trial_worked: 40, trial_partly: 30, trial_didnt_work: 20, trial_proof: 10, training: 15, power: 50, read_lesson: 5, watched_lesson_video: 10, wild_day: 3, wild_fed: 5, wild_brood: 10, wild_escaped: 8, wild_skill: 5, wild_day_cap: 25, zoo_day: 2, repeat_catch: 5};
 
-const XP: Record<string, number> = {[id(1)]: 33, [id(2)]: 120, [id(3)]: 8, [id(4)]: 410, [id(5)]: 71, [id(6)]: 54};
+const XP: Record<string, number> = {[id(1)]: 33, [id(2)]: 120, [id(3)]: 8, [id(4)]: 410, [id(5)]: 71, [id(6)]: 54, [id(7)]: 96};
+
+/** The animals the page has put back into the zoo (C34-FOLLOWUPS 4): their place now reads zoo, renewing. */
+const returned = new Set<string>();
 
 const step = (over: Partial<Record<string, unknown>>) => ({
     read_lesson: false, watched_lesson_video: false, has_lesson_video: true, has_training: true, training_passed: false, power_earned: false,
@@ -30,22 +37,25 @@ const STEPS: Record<string, Record<string, unknown>> = {
     [id(2)]: step({read_lesson: true, watched_lesson_video: true, training_passed: true, life_today: 12, life_total: 140}),
     [id(3)]: step({}),
     [id(4)]: step({read_lesson: true, watched_lesson_video: true, training_passed: true, power_earned: true, trials_done: 2, life_today: 25, life_total: 300, repeat_catches: 1}),
-    [id(6)]: step({read_lesson: true, training_passed: true, trials_done: 1})
+    [id(6)]: step({read_lesson: true, training_passed: true, trials_done: 1}),
+    [id(7)]: step({read_lesson: true, training_passed: true})
 };
 
 function placeRows() {
     const base = {upkeep_free_days: 7, upkeep_period_days: 30, release_reasons: [] as string[], restore_credits: null, pro: false, released_at: null as string | null, released_from: null as string | null};
+    const back = (n: number, pro: boolean) => ({...base, capture_id: id(n), animal_id: id(n), place: "zoo", area: "zoo", upkeep_credits: pro ? 0 : 8, upkeep_due_at: at(30 * DAY), upkeep_renews: true, release_credits: 0, release_available: true, pro});
     return [
         {...base, capture_id: id(1), animal_id: id(1), place: "zoo", area: "zoo", upkeep_credits: 8, upkeep_due_at: at(6.5 * DAY), upkeep_renews: false, release_credits: 0, release_available: true},
-        {...base, capture_id: id(2), animal_id: id(2), place: "wild", area: null, upkeep_credits: null, upkeep_free_days: null, upkeep_period_days: null, upkeep_due_at: null, upkeep_renews: null, release_credits: null, release_available: null, released_at: at(-5 * DAY), released_from: "zoo"},
+        {...base, capture_id: id(2), animal_id: id(2), place: "wild", area: null, upkeep_credits: 8, upkeep_free_days: null, upkeep_period_days: null, upkeep_due_at: null, upkeep_renews: null, release_credits: null, release_available: null, released_at: at(-5 * DAY), released_from: "zoo"},
         {...base, capture_id: id(3), animal_id: id(3), place: "zoo", area: "zoo", upkeep_credits: 0, upkeep_due_at: null, upkeep_renews: null, release_credits: 0, release_available: true, pro: true},
         {...base, capture_id: id(4), animal_id: id(4), place: "wild", area: null, upkeep_credits: null, upkeep_free_days: null, upkeep_period_days: null, upkeep_due_at: null, upkeep_renews: null, release_credits: null, release_available: null},
-        {...base, capture_id: id(6), animal_id: id(6), place: "zoo", area: "zoo", upkeep_credits: 8, upkeep_due_at: at(20 * DAY), upkeep_renews: true, release_credits: 0, release_available: true}
-    ];
+        {...base, capture_id: id(6), animal_id: id(6), place: "zoo", area: "zoo", upkeep_credits: 8, upkeep_due_at: at(20 * DAY), upkeep_renews: true, release_credits: 0, release_available: true},
+        {...base, capture_id: id(7), animal_id: id(7), place: "wild", area: null, upkeep_credits: 0, upkeep_free_days: null, upkeep_period_days: null, upkeep_due_at: null, upkeep_renews: null, release_credits: null, release_available: null, pro: true, released_at: at(-3 * DAY), released_from: "zoo"}
+    ].map((row) => (returned.has(row.capture_id) ? back(Number(row.capture_id.slice(-1)), row.pro) : row));
 }
 
 function lifeRows() {
-    return [1, 2, 3, 4, 6].map((n, i) => ({
+    return [1, 2, 3, 4, 6, 7].map((n, i) => ({
         capture_id: id(n), animal_id: id(n), status: "alive", hearts: 3, hearts_max: 3, ark_day_age: 120 + i * 90, died_at: null, death_kind: null,
         killer_species_name: null, revivable_by_heart: false, revive_heart_cost_credits: 5, recatch_eligible: false, recatch_reason_if_not: "not_gone",
         revived_at: null, revived_by: null, revived_by_capture_id: null, revived_by_captured_at: null, recover_cause: null, returns_at: null, species_profile_id: null
@@ -74,6 +84,14 @@ function installMock() {
         if (parsed.pathname === "/api/app/ark/place") return json({available: true, places: decodeArkCapturePlaces(placeRows(), asked)});
         if (parsed.pathname === "/api/app/ark/earnings") return json({available: false, earnings: {}});
         if (parsed.pathname === "/api/app/billing/status") return json({balance: 40});
+        if (parsed.pathname === "/api/ark/upkeep" && init?.method === "POST") {
+            const sent = JSON.parse(String(init.body ?? "{}")) as {action?: string; animalId?: string};
+            if (sent.action === "zoo_return") {
+                if (sent.animalId) returned.add(sent.animalId);
+                const pro = sent.animalId === id(7);
+                return json({ok: true, zooReturn: {returned: true, replay: false, credits_spent: pro ? 0 : 8, pro, enclosure: "small_mammals-1", paid_until: at(30 * DAY), balance: pro ? 40 : 32}});
+            }
+        }
         if (parsed.pathname === "/api/ark/upkeep" || parsed.pathname === "/api/ark/release") return json({ok: true});
         return real(input, init);
     };
@@ -124,8 +142,11 @@ export default function CardLevelsPreview({locale, companionWords}: {locale: str
                     <CardHead n={3} name="Rex" kind="Red Fox" />
                     <CardHead n={1} name="Luna" kind="Gray Wolf" />
                 </Panel>
-                <Panel title="Card page · released to the wild (Zoo → Wild), Trial next" testId="shot-card-released">
+                <Panel title="Card page · released to the wild (Zoo → Wild), Trial next; tap the tag: Back into the zoo · 8 Credits" testId="shot-card-released">
                     <CardHead n={2} name="Maple" kind="Red Fox" />
+                </Panel>
+                <Panel title="Card page · released, Pro owner (tap the tag: Back into the zoo, free)" testId="shot-card-released-pro">
+                    <CardHead n={7} name="Juniper" kind="Gray Wolf" />
                 </Panel>
                 <Panel title="Card page · wild, everything done (Talk to it), and someone else's card" testId="shot-card-talk">
                     <CardHead n={4} name="Ember" kind="Red Fox" />

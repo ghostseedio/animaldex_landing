@@ -12,6 +12,7 @@ import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/
 import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
+import {arkCanOfferZooReturn, arkZooReturnCredits, arkZooReturnOutcome, arkZooReturnUnavailable, markArkZooReturnUnavailable} from "@/lib/ark-zoo-return";
 import {showAppToast} from "@/lib/app-toast";
 import {getSessionWeights, loadCardXpWeights} from "@/lib/card-level-client";
 import type {CardXpWeights} from "@/lib/card-level";
@@ -26,6 +27,9 @@ import {fillPluralWords} from "@/lib/plural-words";
  *   restore, free with Pro), catch another, or catch a different animal (its pair is full).
  * - gone: the dead chat's revive bar (D4: revive with a heart, or catch another).
  * S7 (`/api/app/ark/place`) is read when the sheet opens; without it, only S1's lines (the tag, the age, gone's revive).
+ * C34-FOLLOWUPS 4: a released animal (living wild, came out of the zoo; alive) offers "Back into the zoo · 8 Credits" (free with
+ * Pro): a confirm, then `/api/ark/upkeep` `zoo_return` with a retry key (`ark_zoo_return_v1`). The button hides while the server
+ * lacks the function or its switch is off (`lib/ark-zoo-return.ts`).
  * C34-UPKEEPUI: the upkeep lines' own door (the reveal's "Release to the wild" opens straight on the release confirm,
  * `startAt`), and, for a zoo animal that costs upkeep, the renewal switch (`ark_upkeep_renew_v1`): at its date it leaves
  * the Ark unless renewing, and nothing is charged without the owner's renewal.
@@ -145,7 +149,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     // C34-LEVELS: the server's XP weights ("Zoo animals earn 2 XP a day. Wild ones earn up to 25."), once per session.
     const [weights, setWeights] = useState<CardXpWeights | null>(() => getSessionWeights());
     const phase2 = useArkPhase2Words();
-    const [confirm, setConfirm] = useState<"release" | "restore" | null>(() => (startAt === "release" && arkCanOfferRelease(initialPlace) ? "release" : null));
+    const [confirm, setConfirm] = useState<"release" | "restore" | "zoo_return" | null>(() => (startAt === "release" && arkCanOfferRelease(initialPlace) ? "release" : null));
     const startedRef = useRef(confirm === "release");
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<Problem>(null);
@@ -153,6 +157,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const {balance, refresh, spent} = useBalance(confirm !== null);
     const releaseKey = useMemo(() => arkReleaseKey(), [life.captureId]); // eslint-disable-line react-hooks/exhaustive-deps
     const restoreKey = useMemo(() => arkUpkeepKey(), [life.captureId]); // eslint-disable-line react-hooks/exhaustive-deps
+    // One key per open sheet for the zoo return: a retry (a lost answer, a second tap) can never charge twice.
+    const zooReturnKey = useMemo(() => arkUpkeepKey(), [life.captureId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const [zooReturnGone, setZooReturnGone] = useState(() => arkZooReturnUnavailable());
 
     useEffect(() => {
         let live = true;
@@ -197,6 +204,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const restoreCredits = place?.restoreCredits ?? null;
     const zooHome = arkZooHome(place);
     const zooChoices = zooHome === "choose" || zooHome === "kept";
+    // C34-FOLLOWUPS 4: "Back into the zoo" for a released animal (hidden once the server said it cannot).
+    const canZooReturn = !done && arkCanOfferZooReturn(life, place, zooReturnGone);
+    const zooReturnCredits = arkZooReturnCredits(place);
 
     const release = async () => {
         if (!place?.animalId || releaseCredits === null) return;
@@ -247,6 +257,41 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
         }
     };
 
+    const zooReturn = async () => {
+        if (!place?.animalId) return;
+        setBusy(true);
+        setProblem(null);
+        try {
+            const response = await fetch("/api/ark/upkeep", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "zoo_return", animalId: place.animalId, clientKey: zooReturnKey})});
+            const outcome = arkZooReturnOutcome(response.ok, await response.json().catch(() => null));
+            if (outcome.kind === "unavailable") {
+                // Not there yet (or switched off): the button goes and nothing is said.
+                markArkZooReturnUnavailable();
+                setZooReturnGone(true);
+                setConfirm(null);
+                return;
+            }
+            if (outcome.kind === "short") {
+                setProblem({short: true, text: fillPluralWords(words.restoreShort, {credits: zooReturnCredits, name: who}, locale)});
+                refresh();
+                return;
+            }
+            if (outcome.kind === "failed") {
+                setProblem({short: false, text: words.reviveFailed});
+                return;
+            }
+            spent(outcome.creditsSpent);
+            setConfirm(null);
+            setDone(fillPluralWords(words.zooReturnDone, {name: who}));
+            setPlace(await readPlace(life.captureId));
+            onChanged();
+        } catch {
+            setProblem({short: false, text: words.reviveFailed});
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const hearts = tag.hearts !== null && tag.tone !== "gone" && tag.tone !== "off" ? Math.max(0, Math.min(3, tag.hearts)) : null;
     return (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/65 sm:items-center" onClick={() => !busy && onClose()} role="presentation">
@@ -288,6 +333,21 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                         onCancel={() => { setConfirm(null); setProblem(null); }}
                         onRefresh={refresh}
                         source="ark_upkeep_restore"
+                    />
+                ) : confirm === "zoo_return" && canZooReturn ? (
+                    <SpendConfirm
+                        title={words.zooReturnTitle}
+                        body={zooReturnCredits === 0 ? words.zooReturnBodyPro : words.zooReturnBody}
+                        credits={zooReturnCredits}
+                        balance={balance}
+                        words={words}
+                        busy={busy}
+                        problem={problem}
+                        confirmLabel={busy ? words.reviving : zooReturnCredits === 0 ? words.zooReturnTitle : fillPluralWords(words.zooReturnButton, {credits: zooReturnCredits}, locale)}
+                        onConfirm={() => void zooReturn()}
+                        onCancel={() => { setConfirm(null); setProblem(null); }}
+                        onRefresh={refresh}
+                        source="ark_zoo_return"
                     />
                 ) : (
                     <>
@@ -345,6 +405,11 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         </button>
                                         {earnInfo ? <p className="mt-1 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-earn-info">{phase2.earn.info}</p> : null}
                                     </div>
+                                ) : null}
+                                {canZooReturn ? (
+                                    <button type="button" onClick={() => { setProblem(null); setConfirm("zoo_return"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-zoo-return">
+                                        {zooReturnCredits === 0 ? words.zooReturnTitle : fillPluralWords(words.zooReturnButton, {credits: zooReturnCredits}, locale)}
+                                    </button>
                                 ) : null}
                                 {place?.area === "zoo" && releaseCredits !== null && !done && !zooChoices ? (
                                     place.releaseAvailable ? (
