@@ -16,3 +16,18 @@ Development tooling only, never in the site bundle. Nothing here uploads or post
 6. `strip.py`: frame strips for checking shots against the acts log.
 
 The example (grey heron, "Still as a Reed") and its sources are in `/Users/lennybeadle/AnimalDex-work/c34-ministory3/`. The `heron-*.json` files are its inputs.
+
+## Round 4 (C34-MINISTORY4): the same tools for any lane folder
+- `MS_ROOT` (the lane folder), `MS_LANE` (its name in costs.jsonl) and `MS_CAP` (its character cap) point the voice maker, `gfx.py` and `build.py` at another round. The defaults stay round 3's.
+- `make_voice.py`:
+  - `stability` per story or per line (eleven_v3 takes 0.0, 0.5 or 1.0; 0.0 makes `[whispers]` actually whisper);
+  - `seed` per line;
+  - backs off on 429.
+- `gfx.py`: a spec with `"story"` writes to `edit/gfx/<story>/`.
+- `build.py`:
+  - `"master": "2560x1920"` cuts both formats from one 4:3 film of each shot. The 9:16 is a 1080×1920 window at `x9` (0..1, or `[from, to]` for an eased pan). The 16:9 is a `w16`-wide window at `x16`/`y16`.
+  - `--inapp`: the caption-free, card-free 720-wide copy at about 0.6 Mbit/s (under the ark-moment-clips bucket's 4 MB a file).
+  - `--card off`: drops the lesson card.
+- The harness (`scripts/ark-social-clips.mjs`):
+  - `camera.lengths1`: a real dolly in body lengths;
+  - `camera.lift1`: a tilt over the shot.

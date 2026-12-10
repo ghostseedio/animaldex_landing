@@ -9,10 +9,12 @@
  *
  * plan.json: {name, hours, island, start (epoch s) | {find: [recipe, slug, pick], before: s}, seconds,
  *             camera: {follow: true|false, target, distance | lengths, polar0, polar1, azimuth0, azimuth1 (relative to
- *             the animal's heading at the start when following), ease, lift, between (a two-shot), fit},
+ *             the animal's heading at the start when following), ease, lift, between (a two-shot), fit, lengths1 (a dolly,
+ *             in body lengths), lift1 (the look point's lift at the end)},
  *             id + start (an episode chosen from --probe), near (where its model streams in), preroll, speed (slow
  *             motion), cast (other id prefixes, logged on screen each half second)}
- * --size 1920x1080 films the same plans for a 16:9 cut (default 1080x1920).
+ * --size 1920x1080 films the same plans for a 16:9 cut (default 1080x1920). --pin a,b keeps those animals drawn for --probe. --crf N: the clips' x264 quality (default 17;
+ * a bigger number is a smaller file).
  * Writes <out>/<name>.mp4 (H.264, no audio) and <out>/<name>-acts.txt (what the animal did, and where it and the cast
  * were on screen, each half second). --probe writes <out>/probe.json (episodes, their blocks and catches) and --stills N.
  */
@@ -176,6 +178,15 @@ try {
         }
         writeFileSync(path.join(out, "arrival.log"), log.join("\n") + "\n");
     }
+    // (--pin a,b,c: those aboard animals kept drawn before the probe (the live budget's rotation rests some of a kind:
+    // a pair that plays, a hen near a displaying male), then a few seconds for their models.)
+    if (arg("pin", "")) {
+        console.log("pinned for the probe", JSON.stringify(await page.evaluate((x) => window.__social.pin(x), arg("pin", "").split(","))).slice(0, 400));
+        for (let k = 0; k < 20; k++) {
+            await page.evaluate(() => window.__social.tick(0.1, 1));
+            await page.waitForTimeout(500);
+        }
+    }
     if (arg("probe", "")) {
         // (A spec is recipe:slug[@YYYY-MM-DD]: scanned from that day at the page's hour; more specs may wait in
         // <out>/probe-more.txt, one a line, read when the run starts. Each catch is marked + made or - missed. At least
@@ -307,7 +318,7 @@ try {
         const fps = 30;
         const n = Math.round(plan.seconds * fps);
         const raw = path.join(out, `${plan.name}.mp4`);
-        const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", "-r", String(fps), raw], {stdio: ["pipe", "ignore", "inherit"]});
+        const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", arg("crf", "17"), "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", "-r", String(fps), raw], {stdio: ["pipe", "ignore", "inherit"]});
         const done = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
         const acts = [];
         const ease = (u) => u * u * (3 - 2 * u);
@@ -321,6 +332,10 @@ try {
                 lift: cam.lift ?? 0
             };
             if (cam.distance1 !== undefined) view.distance = cam.distance + (cam.distance1 - cam.distance) * u;
+            // (`lengths1`: a dolly in or out, in body lengths: the camera itself moves, not a digital push-in.)
+            if (cam.lengths1 !== undefined) view.distance = (cam.lengths + (cam.lengths1 - cam.lengths) * u) * length;
+            // (`lift1`: the look point raised or lowered over the shot, a tilt that follows the act.)
+            if (cam.lift1 !== undefined) view.lift = (cam.lift ?? 0) + (cam.lift1 - (cam.lift ?? 0)) * u;
             // (A two-shot: `between` names the other's id prefix; the camera's target is the pair's middle, pulled back to
             // keep both in (`fit` × their distance apart, at least the plan's distance).)
             const mate = cam.between ? await page.evaluate((p) => window.__social.idOf(p), cam.between) : null;

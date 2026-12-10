@@ -1,9 +1,9 @@
 # Lesson card + caption plates for the heron film (brand: near-black, lime #A7F432, white, AnimalDex logo; Avenir Next,
 # as the sister wolf-01 film's card). Writes gfx/card_<fmt>.png (RGBA, the last shot shows dimly through) and
 # gfx/cap_<fmt>_<id>.png (full-frame RGBA, text with a soft shadow).
-import json, sys
+import json, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-OUT = "/Users/lennybeadle/AnimalDex-work/c34-ministory3/edit/gfx"
+ROOT = os.environ.get("MS_ROOT", "/Users/lennybeadle/AnimalDex-work/c34-ministory3")
 LOGO = "/Users/lennybeadle/AnimalDex-work/roblox-design/animaldex-logo.png"
 AV = "/System/Library/Fonts/Avenir Next.ttc"
 LIME = (167, 244, 50); WHITE = (245, 247, 240); GREY = (170, 178, 165)
@@ -46,6 +46,9 @@ def caption(W, H, y, lines, size, accent=False):
     sh = sh.filter(ImageFilter.GaussianBlur(size * .14))
     return Image.alpha_composite(Image.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, 0)), sh), Image.alpha_composite(sh, img))
 spec = json.load(open(sys.argv[1]))
+# (a spec with "story" writes to edit/gfx/<story>/, which build.py reads for that story's timeline)
+OUT = f"{ROOT}/edit/gfx/{spec['story']}" if spec.get("story") else f"{ROOT}/edit/gfx"
+os.makedirs(OUT, exist_ok=True)
 for fmt, (W, H, s, top, cy, cs) in {"9x16": (1080, 1920, 1.0, 650, 1450, 62), "16x9": (1920, 1080, 0.62, 280, 925, 42)}.items():
     card(W, H, s, top, spec["power"], spec["lesson"], spec["foot"]).save(f"{OUT}/card_{fmt}.png")
     for c in spec["captions"]:

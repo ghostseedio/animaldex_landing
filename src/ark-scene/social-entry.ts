@@ -214,6 +214,9 @@ async function main() {
             await frames(3);
             return ids;
         },
+        /** The wild play bouts and contests the scene's schedule draws between `from` and `to` (epoch s) among the drawn
+         *  animals (pin the pair first): `ArkSceneHandle.pairBouts`, for a story's two-shot. */
+        bouts: (from: number, to: number) => handle.pairBouts?.(from, to) ?? null,
         /** The full id of the drawn animal whose id starts so. */
         idOf: (prefix: string) => debug.entries().find((e) => e.animal.id.startsWith(prefix))?.animal.id ?? null,
         /** Follow an animal as the page's follow does (the controls' target kept on it). */
