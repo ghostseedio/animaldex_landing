@@ -52,14 +52,22 @@ export function SettingsScreen({title, backHref = "/app/settings", backLabel = "
     );
 }
 
+/** The bundles keep the old all-caps band titles; the grouped look reads them in sentence case (iOS `AnimalDexBandHeader.sentenceCase`). */
+export function sentenceCase(title: string): string {
+    if (title !== title.toLocaleUpperCase() || title === title.toLocaleLowerCase()) return title;
+    const lower = title.toLocaleLowerCase();
+    return lower.charAt(0).toLocaleUpperCase() + lower.slice(1);
+}
+
+/** 3.4 (C34-FRESHEN): the Profile's grouped look — a small sentence-case title over one grouped card, its "why" under it. */
 export function SettingsSection({title, footer, children}: {title?: string; footer?: ReactNode; children: ReactNode}) {
     return (
         <section>
-            {title ? <h2 className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40">{title}</h2> : null}
-            <div className="-mx-4 overflow-hidden border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
+            {title ? <h2 className="mb-2 px-1 text-[14px] font-semibold leading-5 text-white/60">{sentenceCase(title)}</h2> : null}
+            <div className="overflow-hidden rounded-card bg-white/[0.06]">
                 {children}
             </div>
-            {footer ? <p className="mt-2 px-4 text-xs leading-5 text-white/40">{footer}</p> : null}
+            {footer ? <p className="mt-2 px-1 text-[13px] leading-[18px] text-white/60">{footer}</p> : null}
         </section>
     );
 }

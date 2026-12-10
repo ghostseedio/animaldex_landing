@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 /** iOS `AnimalDexBandHeader`: an uppercase micro band over a flush grid. */
 function BandHeader({title}: {title: string}) {
-    return <h2 className="-mx-4 border-b border-white/[0.08] px-4 pb-2 pt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40 md:mx-0">{title}</h2>;
+    return <h2 className="mb-2 px-1 pt-5 text-[14px] font-semibold leading-5 text-white/60">{title}</h2>;
 }
 
 function CaptureGrid({items, label, badge}: {

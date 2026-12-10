@@ -1,7 +1,6 @@
 "use client";
 
 import {useCallback, useEffect, useState} from "react";
-import Link from "@/app/[locale]/_components/link";
 import {AppPage, AppPageHeader, AppSurface} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import {useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {AppRequestError} from "@/lib/user-facing-error";
@@ -11,6 +10,7 @@ import {startWebCheckout} from "@/app/[locale]/(authenticated)/app/_components/p
 import {useWebStoreAvailability} from "@/app/[locale]/(authenticated)/app/_components/web-store-availability";
 import {annualSavingPercent, type ProPlanCode, type ProPlanPrice} from "@/lib/paddle-prices";
 import {WEB_STORE_PRO_PLANS, WEB_STORE_PRODUCTS, webStoreProBenefits, type WebStoreProductCode} from "@/lib/web-store-catalog";
+import {GroupRow, GroupRows, GroupSection, PRIMARY_CAPSULE, SECONDARY_CAPSULE} from "@/components/ui/grouped-list";
 
 type BillingStatus = {
     balance?: number;
@@ -22,23 +22,15 @@ export type CreditsAccount = {email: string; provider: string | null} | null;
 
 const CREDIT_PACKS = ["purchase_25", "purchase_100"] as const;
 
-/** iOS `CreditStoreSettingsRow`: a full-width row that leads somewhere. */
-function StoreRow({href, title, subtitle}: {href: string; title: string; subtitle: string}) {
-    return (
-        <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-white/[0.04]">
-            <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold text-white">{title}</span>
-                <span className="mt-0.5 block text-xs leading-5 text-white/45">{subtitle}</span>
-            </span>
-            <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0 text-white/35" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-        </Link>
-    );
+/** 3.4 (C34-FRESHEN): the small sentence-case title over a group. */
+function BandHeader({title}: {title: string}) {
+    return <h2 className="mb-2 px-1 text-[14px] font-semibold leading-5 text-white/60">{title}</h2>;
 }
 
-/** iOS `AnimalDexBandHeader`: an uppercase micro band, flush. */
-function BandHeader({title}: {title: string}) {
-    return <h2 className="px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40">{title}</h2>;
-}
+/** A small secondary label (was an uppercase eyebrow). */
+const LABEL = "text-[14px] font-semibold leading-5 text-white/60";
+/** A quiet lime tag (Recommended, Membership active, Save n%). */
+const TAG = "rounded-full bg-primary-400/15 px-2 py-0.5 text-[12px] font-semibold text-primary-300";
 
 /**
  * Credits and Pro on the web, in the order the iOS store uses: Pro first and
@@ -151,13 +143,13 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
             {/* iOS hero: ANIMALDEX MEMBERSHIP, then what this page is for you. */}
             <AppPageHeader eyebrow={words.eyebrow} title={isPro ? words.titlePro : words.titleFree} description={isPro ? words.bodyPro : words.bodyFree} />
             <AppSurface>
-                <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">{words.yourAnimalDex}</p>
+                <p className={LABEL}>{words.yourAnimalDex}</p>
                 <p className="mt-2 font-display text-3xl font-bold text-white" aria-live="polite">{creditBalanceLine(words, balance)}</p>
                 <p className="mt-2 text-sm text-white/45">{words.creditsNote}</p>
                 <div className="mt-5 flex flex-wrap gap-3">
                     <button
                         type="button"
-                        className="inline-flex min-h-11 items-center justify-center border border-white/15 px-4 py-2.5 text-sm font-bold text-white"
+                        className={SECONDARY_CAPSULE}
                         onClick={() => void refresh().then(() => setNotice(words.refreshed)).catch((caught) => setError(describeError(caught)))}
                     >
                         {words.refresh}
@@ -165,11 +157,11 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 </div>
             </AppSurface>
 
-            {notice ? <p className="border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white/70" role="status">{notice}</p> : null}
-            {error ? <p className="border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200" role="alert">{error}</p> : null}
+            {notice ? <p className="rounded-card bg-white/[0.06] px-4 py-3 text-sm text-white/70" role="status">{notice}</p> : null}
+            {error ? <p className="rounded-card bg-red-400/10 px-4 py-3 text-sm text-red-200" role="alert">{error}</p> : null}
 
             {account ? (
-                <div className="border-l-2 border-primary-400/50 pl-4">
+                <div className="px-1">
                     <p className="text-sm font-bold text-white">
                         {words.signedInAs.replace("{email}", account.email)}
                         {account.provider ? <span className="font-medium text-white/45"> · {account.provider}</span> : null}
@@ -183,15 +175,15 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 // iOS `proActiveSection`: Your membership · AnimalDex Pro · MEMBERSHIP ACTIVE · benefits · Manage.
                 <section id="pro" className="scroll-mt-24">
                     <BandHeader title={words.yourMembership} />
-                    <AppSurface className="border-primary-400/30">
+                    <AppSurface>
                         <div className="flex flex-wrap items-center gap-2">
                             <h2 className="font-display text-2xl font-bold text-white">AnimalDex Pro</h2>
-                            <span className="bg-primary-400 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.14em] text-black">{words.membershipActive}</span>
+                            <span className={TAG}>{words.membershipActive}</span>
                         </div>
                         <p className="mt-2 text-sm text-white/55">{subscribedLine}</p>
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                             {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
-                                <li key={benefit.title} className="border-l border-white/10 pl-3">
+                                <li key={benefit.title}>
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}
                                 </li>
@@ -202,7 +194,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                                 <button
                                     type="button"
                                     disabled={busy === "portal"}
-                                    className="inline-flex min-h-11 items-center justify-center border border-white/15 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                                    className={SECONDARY_CAPSULE}
                                     onClick={() => void manageSubscription()}
                                 >
                                     {busy === "portal" ? words.opening : words.manage}
@@ -216,10 +208,10 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 </section>
             ) : (
                 <section id="pro" className="scroll-mt-24">
-                    <AppSurface className="border-primary-400/30">
+                    <AppSurface>
                         <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">{words.membership}</p>
-                            <span className="bg-primary-400 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.14em] text-black">{words.recommended}</span>
+                            <p className={LABEL}>{words.membership}</p>
+                            <span className={TAG}>{words.recommended}</span>
                         </div>
                         <h2 className="mt-2 font-display text-3xl font-bold text-white">{WEB_STORE_PRODUCTS.pro_upgrade.label}</h2>
                         <p className="mt-2 text-sm leading-6 text-white/55">{proPlanDetail(selected, words, pro.detail)}</p>
@@ -235,12 +227,12 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                                             role="radio"
                                             aria-checked={active}
                                             onClick={() => setPlan(code)}
-                                            className={`flex flex-col items-start gap-1 border px-4 py-3 text-left transition ${active ? "border-primary-400 bg-primary-400/10" : "border-white/15 hover:border-white/35"}`}
+                                            className={`flex flex-col items-start gap-1 rounded-card border px-4 py-3 text-left transition ${active ? "border-primary-400 bg-white/[0.04]" : "border-white/10 hover:border-white/25"}`}
                                         >
                                             <span className="flex flex-wrap items-center gap-2 text-sm font-black text-white">
                                                 {planName(code)}
                                                 {code === "pro_annual" && saving ? (
-                                                    <span className="bg-primary-400 px-1.5 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.14em] text-black">{words.save.replace("{percent}", String(saving))}</span>
+                                                    <span className={TAG}>{words.save.replace("{percent}", String(saving))}</span>
                                                 ) : null}
                                             </span>
                                             <span className="text-sm text-white/80">{priceOf(code)}</span>
@@ -254,7 +246,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                         )}
                         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                             {proBenefitLines(webStoreProBenefits(selected), words).map((benefit) => (
-                                <li key={benefit.title} className="border-l border-white/10 pl-3">
+                                <li key={benefit.title}>
                                     <p className="text-sm font-bold text-white/85">{benefit.title}</p>
                                     {benefit.detail ? <p className="mt-0.5 text-xs leading-5 text-white/45">{benefit.detail}</p> : null}
                                 </li>
@@ -264,7 +256,7 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                             type="button"
                             disabled={Boolean(busy) || !availability[selected]}
                             onClick={() => void buy(selected)}
-                            className="mt-6 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:opacity-50 sm:w-auto sm:min-w-[14rem]"
+                            className={`mt-6 ${PRIMARY_CAPSULE}`}
                         >
                             {!availability[selected]
                                 ? words.unavailable
@@ -283,39 +275,40 @@ export default function CreditsClient({account, packDetails, proPlans, words}: {
                 </section>
             )}
 
-            <section id="credits" className="scroll-mt-24">
-                <h2 className="font-display text-2xl font-bold text-white">{words.packsTitle}</h2>
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                    {CREDIT_PACKS.map((code) => {
-                        const product = WEB_STORE_PRODUCTS[code];
-                        const onSale = availability[code];
-                        return (
-                            <AppSurface key={code}>
-                                <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">{words.creditPack}</p>
-                                <h3 className="mt-2 font-display text-2xl font-bold text-white">{product.label}</h3>
-                                <p className="mt-2 text-sm leading-6 text-white/55">{packDetails?.[code] ?? product.detail}</p>
-                                <p className="mt-3 text-sm font-bold text-white/80">{product.fallbackPrice}</p>
-                                <button
-                                    type="button"
-                                    disabled={Boolean(busy) || !onSale}
-                                    onClick={() => void buy(code)}
-                                    className="mt-5 inline-flex min-h-11 w-full items-center justify-center border border-white/15 px-4 py-3 text-sm font-black text-white disabled:opacity-50"
-                                >
-                                    {!onSale ? words.unavailable : busy === code ? words.openingCheckout : words.buy.replace("{label}", product.label)}
-                                </button>
-                            </AppSurface>
-                        );
-                    })}
-                </div>
+            <section id="credits" className="scroll-mt-24 -mx-4 md:mx-0">
+                {/* 3.4: the packs as one grouped list, each with its own quiet buy capsule. */}
+                <GroupSection title={words.packsTitle}>
+                    <GroupRows>
+                        {CREDIT_PACKS.map((code) => {
+                            const product = WEB_STORE_PRODUCTS[code];
+                            const onSale = availability[code];
+                            return (
+                                <div key={code} className="flex min-h-[52px] items-center gap-3 px-4 py-3">
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-[16px] font-medium leading-5 text-white">{product.label} · <span className="tabular-nums">{product.fallbackPrice}</span></span>
+                                        <span className="mt-0.5 block text-[13px] leading-[18px] text-white/60">{packDetails?.[code] ?? product.detail}</span>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        disabled={Boolean(busy) || !onSale}
+                                        onClick={() => void buy(code)}
+                                        className={`${SECONDARY_CAPSULE} shrink-0`}
+                                    >
+                                        {!onSale ? words.unavailable : busy === code ? words.openingCheckout : words.buy.replace("{label}", product.label)}
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </GroupRows>
+                </GroupSection>
             </section>
 
             {/* iOS `accountSection`: Your account · Credit history. */}
-            <section>
-                <BandHeader title={words.yourAccount} />
-                <div className="-mx-4 border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
-                    <StoreRow href="/app/credits/history" title={words.history} subtitle={words.historyDetail} />
-                </div>
-            </section>
+            <div className="-mx-4 md:mx-0">
+                <GroupSection title={words.yourAccount}>
+                    <GroupRow href="/app/credits/history" title={words.history} detail={words.historyDetail} chevron />
+                </GroupSection>
+            </div>
         </AppPage>
     );
 }

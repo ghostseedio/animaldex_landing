@@ -101,7 +101,7 @@ export function DebateRosterSection({initial, words}: {initial: boolean | null; 
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     return (
-        <SettingsSection title={words.debates.tab.toUpperCase()} footer={error ?? undefined}>
+        <SettingsSection title={words.debates.tab} footer={error ?? undefined}>
             <SettingsToggleRow
                 icon={SettingsIcons.people}
                 title={words.roster.optIn}
@@ -178,7 +178,7 @@ export function ArkFounderNameSection({initial, title, words, broughtBy}: {initi
     /** On or off, in one tap: no 18+ step for a name (owner, 2026-11-11). */
     const turnOn = () => save(true);
     return (
-        <SettingsSection title={title.toUpperCase()} footer={failed ? describeError(new Error("ark_founder_name")) : undefined}>
+        <SettingsSection title={title} footer={failed ? describeError(new Error("ark_founder_name")) : undefined}>
             <SettingsToggleRow
                 icon={SettingsIcons.person}
                 title={words.title}

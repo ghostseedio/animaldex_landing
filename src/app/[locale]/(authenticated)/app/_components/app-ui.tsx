@@ -37,7 +37,8 @@ export function AppPageHeader({eyebrow, title, description, action}: {eyebrow: s
 
 export function AppSurface({children, className = "", padding = true}: {children: React.ReactNode; className?: string; padding?: boolean}) {
     return (
-        <div className={`border border-white/[0.08] bg-[#121212]/90 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.9)] backdrop-blur-sm ${padding ? "p-5 md:p-6" : ""} ${className}`}>
+        // 3.4 (C34-FRESHEN): the Profile's grouped surface — one radius (card), the level sheet's row colour, no outline.
+        <div className={`rounded-card bg-white/[0.06] ${padding ? "p-4 md:p-5" : ""} ${className}`}>
             {children}
         </div>
     );

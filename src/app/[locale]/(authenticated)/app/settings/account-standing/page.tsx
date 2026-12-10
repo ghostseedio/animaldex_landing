@@ -33,12 +33,12 @@ function StrikeMeter({count, max}: {count: number; max: number}) {
 
 /** iOS `AnimalDexBandHeader`. */
 function BandHeader({title}: {title: string}) {
-    return <h2 className="-mx-4 px-4 pb-2 pt-6 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40 md:mx-0">{title}</h2>;
+    return <h2 className="mb-2 px-1 pt-6 text-[14px] font-semibold leading-5 text-white/60">{title}</h2>;
 }
 
 function StrikeRows({strikes, locale, removed}: {strikes: AccountStanding["strikes"]; locale: string; removed?: boolean}) {
     return (
-        <ul className="-mx-4 divide-y divide-white/[0.08] border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
+        <ul className="divide-y divide-white/[0.08] overflow-hidden rounded-card bg-white/[0.06]">
             {strikes.map((strike) => (
                 <li key={strike.id} className="px-4 py-3">
                     <p className={`text-[15px] font-semibold ${removed ? "text-white/50 line-through" : "text-white"}`}>{strike.reason}</p>
@@ -88,7 +88,7 @@ export default async function AccountStandingPage({params}: {params: {locale: st
 
             <section>
                 <BandHeader title={w.howStrikesWork} />
-                <ul className="-mx-4 divide-y divide-white/[0.08] border-y border-white/[0.08] bg-[#141414] md:mx-0 md:border">
+                <ul className="divide-y divide-white/[0.08] overflow-hidden rounded-card bg-white/[0.06]">
                     {strikeLadder(w).map((rung) => (
                         <li key={rung.count} className="flex items-start gap-3 px-4 py-3">
                             <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black ${standing.strikeCount >= rung.count ? "text-black" : "text-white/60"}`} style={{background: standing.strikeCount >= rung.count ? meterColor(rung.count, standing.maxStrikes) : "rgba(255,255,255,0.08)"}}>
