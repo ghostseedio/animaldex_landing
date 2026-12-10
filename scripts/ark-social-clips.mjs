@@ -10,9 +10,13 @@
  * plan.json: {name, hours, island, start (epoch s) | {find: [recipe, slug, pick], before: s}, seconds,
  *             camera: {follow: true|false, target, distance | lengths, polar0, polar1, azimuth0, azimuth1 (relative to
  *             the animal's heading at the start when following), ease, lift, between (a two-shot), fit, lengths1 (a dolly,
- *             in body lengths), lift1 (the look point's lift at the end)},
+ *             in body lengths), lift1 (the look point's lift at the end), steady (seconds: a steady camera; the look point
+ *             follows the animal through a critically damped spring of that time constant, so the frame never shakes
+ *             with its gait; lane C34-AUTOCONTENT)},
  *             id + start (an episode chosen from --probe), near (where its model streams in), preroll, speed (slow
  *             motion), cast (other id prefixes, logged on screen each half second)}
+ * --occlusion: each half-second acts line also says whether something stands between the camera and the animal
+ * (" occ 1|0 hit <m>", a pick at its on-screen point; always on with a steady camera).
  * --size 1920x1080 films the same plans for a 16:9 cut (default 1080x1920). --pin a,b keeps those animals drawn for --probe. --crf N: the clips' x264 quality (default 17;
  * a bigger number is a smaller file).
  * Writes <out>/<name>.mp4 (H.264, no audio) and <out>/<name>-acts.txt (what the animal did, and where it and the cast
@@ -322,6 +326,17 @@ try {
         const done = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
         const acts = [];
         const ease = (u) => u * u * (3 - 2 * u);
+        // (`camera.steady` = τ seconds (C34-AUTOCONTENT, owner 12-10: "less shaky"): the look point is the animal's middle
+        // run through a critically damped spring on the FRAME clock (τ for x/z, 2τ for height), so a walk's bob or a
+        // wingbeat never reaches the camera; it catches up faster only when the animal drifts far from the frame's middle.
+        // The camera's distance/angles are the plan's eased moves, as before. Off without `steady`: the old per-frame ease.)
+        const steady = cam.steady && id ? {tau: cam.steady, pos: null, vel: {x: 0, y: 0, z: 0}} : null;
+        const damp = (cur, target, vel, axis, tau, dt) => {
+            const w = 2 / Math.max(0.05, tau), x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+            const change = cur - target, temp = (vel[axis] + w * change) * dt;
+            vel[axis] = (vel[axis] - w * temp) * e;
+            return target + (change + temp) * e;
+        };
         for (let i = 0; i < n; i++) {
             const u = n > 1 ? ease(i / (n - 1)) : 0;
             const view = {
@@ -344,6 +359,23 @@ try {
                 const [a, b] = pair;
                 view.target = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + (cam.lift ?? 0) + Math.max(a.length, b.length) * 0.3, z: (a.z + b.z) / 2};
                 view.distance = Math.max(view.distance, Math.hypot(a.x - b.x, a.z - b.z) * (cam.fit ?? 1.6));
+            } else if (steady) {
+                const l = await page.evaluate((x) => window.__social.look(x), id);
+                if (l) {
+                    const fresh = l.middle && Math.hypot(l.middle.x - l.x, l.middle.z - l.z) < Math.max(2, l.length * 2) ? l.middle : null;
+                    const raw = fresh ? {x: fresh.x, y: fresh.y + (cam.lift ?? 0), z: fresh.z} : {x: l.x, y: l.y + l.length * 0.3 + (cam.lift ?? 0), z: l.z};
+                    if (!steady.pos) steady.pos = {...raw};
+                    else {
+                        // (far off the middle of the frame: catch up faster, up to 4x)
+                        const off = Math.hypot(raw.x - steady.pos.x, raw.z - steady.pos.z) / Math.max(0.5, view.distance);
+                        const tau = steady.tau / Math.min(4, 1 + Math.max(0, off - 0.18) * 12);
+                        steady.pos = {x: damp(steady.pos.x, raw.x, steady.vel, "x", tau, 1 / fps), y: damp(steady.pos.y, raw.y, steady.vel, "y", tau * 2, 1 / fps), z: damp(steady.pos.z, raw.z, steady.vel, "z", tau, 1 / fps)};
+                    }
+                }
+                view.target = steady.pos ? {...steady.pos} : undefined;
+                view.lift = 0;
+                view.ease = 1;
+                if (!view.target) view.follow = id;
             } else if (id && cam.follow !== false) view.follow = id;
             else view.target = cam.target1 ? {x: cam.target.x + (cam.target1.x - cam.target.x) * u, y: cam.target.y + (cam.target1.y - cam.target.y) * u, z: cam.target.z + (cam.target1.z - cam.target.z) * u} : cam.target;
             // (`speed` < 1: slow motion, the world moved on `speed`/30 s a frame.)
@@ -361,7 +393,15 @@ try {
                     const os = other ? await page.evaluate((x) => window.__social.onScreen(x), other) : null;
                     others.push(`${prefix} ${ol?.act ?? "-"} screen ${os ? `${os.x},${os.y},${os.z}` : "none"}`);
                 }
-                acts.push(`${(i / fps).toFixed(1)} s: ${act ?? l?.act ?? "its day"}${l ? ` (${l.x.toFixed(1)}, ${l.y.toFixed(2)}, ${l.z.toFixed(1)}) shown ${l.shown}` : ""}${on ? ` screen ${on.x},${on.y},${on.z} d ${on.d}` : ""}${others.length ? ` | ${others.join(" | ")}` : ""}`);
+                // (`occ`: a ray through the animal's middle on screen; 1 when something else is hit well before it: a tree,
+                // a wall, a bank between the camera and the animal. `--occlusion` or a steady plan turns it on.)
+                let occ = "";
+                if (on && l && (steady || process.argv.includes("--occlusion")) && Math.abs(on.x) <= 1 && Math.abs(on.y) <= 1 && on.z < 1) {
+                    const hits = await page.evaluate(([px, py]) => window.__social.pick(px, py), [(on.x + 1) / 2 * frameW, (1 - on.y) / 2 * frameH]);
+                    const first = hits[0]?.dist ?? Infinity;
+                    occ = ` occ ${first < on.d - Math.max(0.35, l.length * 0.7) ? 1 : 0} hit ${Number.isFinite(first) ? first.toFixed(2) : "-"}`;
+                }
+                acts.push(`${(i / fps).toFixed(1)} s: ${act ?? l?.act ?? "its day"}${l ? ` (${l.x.toFixed(1)}, ${l.y.toFixed(2)}, ${l.z.toFixed(1)}) shown ${l.shown}` : ""}${on ? ` screen ${on.x},${on.y},${on.z} d ${on.d}` : ""}${occ}${others.length ? ` | ${others.join(" | ")}` : ""}`);
             }
             const jpg = await page.screenshot({type: "jpeg", quality: 92});
             if (!enc.stdin.write(jpg)) await new Promise((r) => enc.stdin.once("drain", r));

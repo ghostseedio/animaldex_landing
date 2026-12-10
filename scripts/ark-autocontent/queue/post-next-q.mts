@@ -1,0 +1,152 @@
+// Posts the NEXT unposted item of one queue (social-queue/<queue>/) to YouTube Shorts, TikTok and Instagram Reels.
+// Generalised copy of tools/post-next.mts (lane C34-AUTOCONTENT): --queue ark-story (default) | app-promo.
+// Owner 12-10: one Ark mini story and one app promo a day, automatic. Same mechanism as the heron (12-10) post:
+// upload to the content-videos bucket as an admin_uploaded_videos row, then the engine's own share job, once.
+//
+//   run-daily.sh calls it; by hand (from the runtime worktree, Node 22):
+//   cd /Users/lennybeadle/AnimalDex-work/social-queue/runtime/landing
+//   node_modules/.bin/tsx --tsconfig scripts/tsconfig.scripts.json --env-file=.env --env-file=.env.local \
+//       /Users/lennybeadle/AnimalDex-work/social-queue/tools/post-next-q.mts --queue app-promo [--dry-run] [--force-today]
+//
+//   --dry-run      resolve the next item, check it was never posted (read-only), print captions; posts nothing
+//   --force-today  allow a second post on the same WIB day (otherwise one post per day, whatever runs it)
+//
+// Never posts the same video twice: the item's uploaded.json marker, a share-log search for its file name, and the
+// engine's own unique (video, platform) insert all refuse a repost. Once posts exist the item moves to
+// <queue>-posted/ with posted.json (links, statuses, errors), even when a platform failed: a failed platform is
+// redone by hand, never by this job.
+import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
+import path from "node:path";
+
+const ROOT = "/Users/lennybeadle/AnimalDex-work/social-queue";
+const qi = process.argv.indexOf("--queue");
+const Q = qi > 0 ? process.argv[qi + 1] : "ark-story";
+if (!/^[a-z0-9-]+$/.test(Q)) throw new Error(`bad queue name ${Q}`);
+const QUEUE = `${ROOT}/${Q}`;
+const POSTED = `${ROOT}/${Q}-posted`;
+// (ark-story keeps the original marker so the original poster and this one never both post on one day)
+const LAST = Q === "ark-story" ? `${ROOT}/logs/last-posted.json` : `${ROOT}/logs/last-posted-${Q}.json`;
+const NOTES: Record<string, string> = {
+    "ark-story": "Daily Ark mini story (owner 12-10: one a day, automatic): TikTok, Instagram, YouTube Shorts.",
+    "app-promo": "Daily AnimalDex app promo (owner 12-10: one a day, automatic): TikTok, Instagram, YouTube Shorts."
+};
+const dryRun = process.argv.includes("--dry-run");
+const forceToday = process.argv.includes("--force-today");
+const PLATFORMS = ["youtube", "tiktok", "instagram"] as const;
+type Platform = typeof PLATFORMS[number];
+type Item = {
+    slug: string; story: string; species: string; video: string; durationSeconds: number; uploadName: string; rowTitle: string;
+    title: string; captions: Record<Platform, string>;
+    tiktok: {privacyLevel: string; madeWithAi: boolean; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; brandContent: boolean; brandOrganic: boolean};
+};
+const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
+const wibDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Jakarta"}).format(d);
+
+const names = existsSync(QUEUE) ? readdirSync(QUEUE).filter((n) => /^\d{3}-/.test(n) && existsSync(path.join(QUEUE, n, "caption.json"))).sort() : [];
+if (!names.length) { log("queue empty"); process.exit(0); }
+const name = names[0];
+const dir = path.join(QUEUE, name);
+const item = JSON.parse(readFileSync(path.join(dir, "caption.json"), "utf8")) as Item;
+const file = path.join(dir, item.video);
+if (!existsSync(file)) throw new Error(`${name}: video file missing`);
+for (const p of PLATFORMS) if (!item.captions?.[p]) throw new Error(`${name}: no ${p} caption`);
+log(`next: ${name} (${item.species}, ${item.durationSeconds} s), ${names.length} in queue`);
+
+if (!dryRun && !forceToday && existsSync(LAST)) {
+    const last = JSON.parse(readFileSync(LAST, "utf8")) as {day: string; item: string};
+    if (last.day === wibDay()) { log(`already posted today (${last.item} on ${last.day} WIB); not posting again`); process.exit(0); }
+}
+
+const {signUpload, createUploadedVideo, shareableUploadedVideo} = await import("@/lib/social/uploaded-videos");
+const {insertPost, listPosts} = await import("@/lib/social/store");
+const {runShareJob} = await import("@/lib/social/runner");
+const {withShareFormat} = await import("@/lib/social/post-format");
+const {getTikTokAccount} = await import("@/lib/social/zernio");
+const {EMPTY_TIKTOK_OPTIONS, tiktokOptionsProblem} = await import("@/lib/social/tiktok-options");
+const {reconcileZernioRows} = await import("@/lib/social/zernio-sync");
+type SocialPostRow = Awaited<ReturnType<typeof listPosts>>[number];
+
+// Any share-log row for this film (by its upload file name, e.g. ".../2f393c33-kestrel-the-steady-eye-9x16.mp4").
+const stem = item.uploadName.replace(/\.mp4$/, "");
+const postsFor = async (mediaPath?: string) => (await listPosts(1000)).filter((p) => mediaPath ? p.media_path === mediaPath : p.media_path.endsWith(`-${stem}.mp4`));
+const summary = (rows: SocialPostRow[]) => rows.map((p) => ({platform: p.platform, status: p.status, url: p.external_url ?? null, external_id: p.external_id ?? null, error: p.error ?? null, post_id: p.id, created_at: p.created_at}));
+
+function finish(rows: SocialPostRow[], note: string) {
+    const posted = {slug: item.slug, item: name, note, day_wib: wibDay(), finished_at: new Date().toISOString(), posts: summary(rows)};
+    writeFileSync(path.join(dir, "posted.json"), JSON.stringify(posted, null, 2) + "\n");
+    mkdirSync(POSTED, {recursive: true});
+    renameSync(dir, path.join(POSTED, name));
+    writeFileSync(LAST, JSON.stringify({day: wibDay(), item: name, at: new Date().toISOString()}) + "\n");
+    for (const p of posted.posts) log("RESULT", p.platform, p.status, p.url ?? "", p.error ? `ERR ${p.error}` : "");
+    log(`moved ${name} to ${Q}-posted/ (${note})`);
+}
+
+const earlier = await postsFor();
+if (earlier.length) {
+    log(`ALREADY HAS POSTS, not posting again: ${earlier.map((p) => `${p.platform} ${p.status}`).join(", ")}`);
+    if (!dryRun) finish(earlier, "found already posted; nothing new posted");
+    process.exit(0);
+}
+
+if (dryRun) {
+    log("DRY RUN: never posted (share log checked); would post this:");
+    console.log(JSON.stringify({file, title: item.title, captions: item.captions, tiktok: item.tiktok}, null, 2));
+    process.exit(0);
+}
+
+const account = await getTikTokAccount();
+if (!account.privacyLevels.some((l) => l.value === item.tiktok.privacyLevel)) throw new Error(`${item.tiktok.privacyLevel} not offered: ${account.privacyLevels.map((l) => l.value).join(",")}`);
+
+const tiktokProblem = tiktokOptionsProblem({...EMPTY_TIKTOK_OPTIONS, ...item.tiktok, previewConfirmed: true} as never, account);
+if (tiktokProblem) throw new Error(`TikTok options refused: ${tiktokProblem}`);
+
+const MARK = path.join(dir, "uploaded.json");
+let uploadedId: string;
+if (existsSync(MARK)) {
+    uploadedId = JSON.parse(readFileSync(MARK, "utf8")).id;
+    log("reusing uploaded row", uploadedId);
+} else {
+    const {path: storagePath, uploadUrl} = await signUpload(item.uploadName);
+    const put = await fetch(uploadUrl, {method: "PUT", headers: {"Content-Type": "video/mp4", "x-upsert": "false"}, body: readFileSync(file)});
+    if (!put.ok) throw new Error(`upload failed ${put.status} ${(await put.text()).slice(0, 300)}`);
+    const row = await createUploadedVideo({path: storagePath, title: item.rowTitle, notes: NOTES[Q] ?? `Daily ${Q} item`, durationSeconds: item.durationSeconds});
+    uploadedId = row.id;
+    writeFileSync(MARK, JSON.stringify({id: row.id, path: storagePath}) + "\n");
+    log("uploaded", row.id, storagePath, row.size_bytes);
+}
+const video = await shareableUploadedVideo(uploadedId);
+if (!video) throw new Error("uploaded video not shareable");
+const again = await postsFor(video.mediaPath);
+if (again.length) { log("ALREADY HAS POSTS for the uploaded row, not posting again"); finish(again, "found already posted; nothing new posted"); process.exit(0); }
+
+const tiktokOptions = {
+    tiktok: {...EMPTY_TIKTOK_OPTIONS, ...item.tiktok, previewConfirmed: true},
+    zernio: {postId: "", scheduledFor: null, timezone: null}
+};
+const rows: SocialPostRow[] = [];
+try {
+    for (const platform of PLATFORMS) {
+        const row = await insertPost({
+            platform, media_path: video.mediaPath, media_kind: video.kind, species_profile_id: null, species_name: video.speciesName,
+            page_slug: null, capture_id: null, caption: item.captions[platform], title: item.title, mode: "post",
+            options: withShareFormat(platform === "tiktok" ? tiktokOptions as never : null, video.kind, null, null)
+        });
+        if (row) rows.push(row); else log("insert skipped (already live/posted on)", platform);
+    }
+    log("queued", rows.map((r) => `${r.platform}:${r.id}`).join(" "));
+    await runShareJob(rows);
+} catch (error) {
+    log("SHARE ERROR", (error as Error).message);
+}
+// TikTok goes through Zernio and finishes later: follow it for up to ~8 min, then record whatever it is.
+let after = await postsFor(video.mediaPath);
+for (let i = 0; i < 16; i++) {
+    after = (await reconcileZernioRows(await listPosts(300)).catch(() => after)).filter((p) => p.media_path === video.mediaPath);
+    if (after.every((p) => p.status !== "processing" && p.status !== "queued")) break;
+    log("waiting:", after.map((p) => `${p.platform}=${p.status}`).join(" "));
+    await new Promise((r) => setTimeout(r, 30_000));
+}
+if (!after.length) { log("NO POST ROWS were created; item stays in the queue"); process.exit(1); }
+const failed = after.filter((p) => p.status === "failed");
+finish(after, failed.length ? `PARTIAL: ${failed.map((p) => p.platform).join(", ")} failed (redo by hand)` : "posted");
+process.exit(failed.length ? 3 : 0);

@@ -1,0 +1,399 @@
+{
+ "note": "Reusable app screen clips for the promo generator. src is relative to c34-autocontent/assets/. Times are seconds in the source; crop is [x,y,w,h] in source pixels (rec mp4s are 1080x2346, stills 1320x2868). 'shows' is the only thing a script may claim about the clip. Recorded 9 Dec 2026 by lane C34-PROMO on the simulator (store build 3.4). Re-record when the app's screens change. Never show a test-account handle (latency…): crops keep it out; dog-resting was dropped for that. ark_film clips are approved Ark story shots (lane C34-MINISTORY4), 2560x1920 masters cropped to 9:16.",
+ "clips": [
+  {
+   "id": "roll-pick",
+   "feature": "capture",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 14.5,
+   "max": 4.6,
+   "shows": "picking a dog photo from the camera roll in the app"
+  },
+  {
+   "id": "use-photo",
+   "feature": "capture",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 23.2,
+   "max": 2.7,
+   "shows": "the app asks 'Use this photo?'"
+  },
+  {
+   "id": "dog-discovered",
+   "feature": "identify",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 90.6,
+   "max": 3.0,
+   "shows": "'New Animal Discovered: Domestic Dog' result screen"
+  },
+  {
+   "id": "dog-alive",
+   "feature": "reveal",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 112.2,
+   "max": 2.9,
+   "zoom": [
+    1.08,
+    1.16
+   ],
+   "focus": [
+    0.5,
+    0.42
+   ],
+   "shows": "'Domestic Dog is now alive in the Ark' reveal"
+  },
+  {
+   "id": "my-animals",
+   "feature": "ark",
+   "src": "promo/rec/A3-ark.mp4",
+   "in": 44.0,
+   "max": 1.9,
+   "crop": [
+    33,
+    1652,
+    1014,
+    458
+   ],
+   "fit": "fit",
+   "shows": "your dog's live card in the Ark: home, age, time left"
+  },
+  {
+   "id": "ark-flyin",
+   "feature": "ark",
+   "src": "promo/rec/A3-ark.mp4",
+   "in": 152.5,
+   "max": 3.8,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "shows": "the camera flies into the 3D Ark world to your animal, with its photo card",
+   "crop": [
+    0,
+    40,
+    1080,
+    1920
+   ]
+  },
+  {
+   "id": "chat-send",
+   "feature": "talk",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 173.6,
+   "max": 2.4,
+   "crop": [
+    0,
+    139,
+    1080,
+    1211
+   ],
+   "fit": "fit",
+   "box": 1.0,
+   "fit_y": 150,
+   "shows": "typing a message to your dog in the chat"
+  },
+  {
+   "id": "chat-reply",
+   "feature": "talk",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 180.8,
+   "max": 2.4,
+   "crop": [
+    0,
+    139,
+    1080,
+    1211
+   ],
+   "fit": "fit",
+   "box": 1.0,
+   "fit_y": 150,
+   "shows": "the dog replies in the chat ('Hey, you…')"
+  },
+  {
+   "id": "chat-missed",
+   "feature": "talk",
+   "src": "promo/rec/A2-capture.mp4",
+   "in": 221.5,
+   "max": 2.4,
+   "crop": [
+    0,
+    139,
+    1080,
+    1211
+   ],
+   "fit": "fit",
+   "box": 1.0,
+   "fit_y": 150,
+   "shows": "the dog's chat reply 'Aw, I missed you too'"
+  },
+  {
+   "id": "lion-review",
+   "feature": "capture",
+   "src": "promo/rec/B1-capture.mp4",
+   "in": 26.0,
+   "max": 2.4,
+   "crop": [
+    0,
+    401,
+    1080,
+    1873
+   ],
+   "shows": "a lion photo being checked in the capture screen"
+  },
+  {
+   "id": "lion-new",
+   "feature": "identify",
+   "src": "promo/rec/B1-capture.mp4",
+   "in": 55.3,
+   "max": 1.5,
+   "focus": [
+    0.5,
+    0.4
+   ],
+   "shows": "a new species result for the lion"
+  },
+  {
+   "id": "lion-onway",
+   "feature": "reveal",
+   "src": "promo/rec/B1-capture.mp4",
+   "in": 58.3,
+   "max": 1.5,
+   "focus": [
+    0.5,
+    0.35
+   ],
+   "shows": "the lion is on its way to the Ark"
+  },
+  {
+   "id": "lion-alive",
+   "feature": "reveal",
+   "src": "promo/rec/B1-capture.mp4",
+   "in": 125.0,
+   "max": 2.5,
+   "zoom": [
+    1.1,
+    1.18
+   ],
+   "focus": [
+    0.5,
+    0.42
+   ],
+   "shows": "the lion is alive and 'Lives in the Ark zoo'"
+  },
+  {
+   "id": "lion-card",
+   "feature": "ark",
+   "src": "promo/rec/B2-ark.mp4",
+   "in": 40.0,
+   "max": 2.4,
+   "focus": [
+    0.5,
+    0.3
+   ],
+   "shows": "the lion's card in the 3D Ark"
+  },
+  {
+   "id": "town-card",
+   "feature": "ark",
+   "src": "promo/rec/B2-ark.mp4",
+   "in": 131.0,
+   "max": 2.3,
+   "focus": [
+    0.5,
+    0.75
+   ],
+   "shows": "an animal's card in the Ark town"
+  },
+  {
+   "id": "wild-above",
+   "feature": "ark",
+   "src": "promo/rec/B2-ark.mp4",
+   "in": 107.7,
+   "max": 2.4,
+   "zoom": [
+    1.3,
+    1.4
+   ],
+   "focus": [
+    0.5,
+    0.2
+   ],
+   "shows": "the wild island of the Ark from above"
+  },
+  {
+   "id": "release-sheet",
+   "feature": "release",
+   "src": "promo/stills/o-0.png",
+   "max": 3.0,
+   "focus": [
+    0.5,
+    0.8
+   ],
+   "shows": "the animal's tag sheet in the Ark"
+  },
+  {
+   "id": "release-wild",
+   "feature": "release",
+   "src": "promo/stills/o-0.png",
+   "max": 2.6,
+   "crop": [
+    60,
+    1640,
+    1220,
+    480
+   ],
+   "fit": "fit",
+   "fit_y": 900,
+   "shows": "the button 'Release it to the wild'"
+  },
+  {
+   "id": "island-fly",
+   "feature": "ark",
+   "src": "promo/rec/A3-ark.mp4",
+   "in": 148.0,
+   "max": 2.7,
+   "shows": "flying over the 3D Ark island"
+  },
+  {
+   "id": "live-feed",
+   "feature": "ark",
+   "src": "promo/rec/A3-ark.mp4",
+   "in": 44.0,
+   "max": 1.2,
+   "crop": [
+    33,
+    900,
+    1014,
+    245
+   ],
+   "fit": "fit",
+   "shows": "the Ark's live feed of what happens to animals (e.g. 'young taken by a Grey Heron')"
+  },
+  {
+   "id": "story-message",
+   "feature": "story",
+   "src": "promo/stills/p-1.png",
+   "max": 2.8,
+   "crop": [
+    20,
+    860,
+    1080,
+    360
+   ],
+   "fit": "fit",
+   "shows": "story messages from your animals in the Talk list ('I was standing in the shallows…')"
+  },
+  {
+   "id": "revive-bar",
+   "feature": "revive",
+   "src": "promo/stills/q-0.png",
+   "max": 3.1,
+   "crop": [
+    40,
+    430,
+    1240,
+    420
+   ],
+   "fit": "fit",
+   "demo": true,
+   "shows": "the revive bar: an animal is gone, and 'Revive · 1 heart (5 Credits)' brings it back"
+  },
+  {
+   "id": "ark-heron-strike",
+   "feature": "ark",
+   "src": "promo/rec/ark-heron-strike.mp4",
+   "in": 0.5,
+   "max": 5.0,
+   "shows": "a grey heron hunting in the 3D Ark world"
+  },
+  {
+   "id": "ark-otter-play",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/wild/smooth-coated-otter-q7-play-close.mp4",
+   "in": 0.4,
+   "max": 4.6,
+   "crop": [
+    918,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "two otters play-fighting by the river in the 3D Ark",
+   "ark_film": true
+  },
+  {
+   "id": "ark-otter-rest",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/wild/smooth-coated-otter-q10-rest-card.mp4",
+   "in": 1.8,
+   "max": 5.0,
+   "crop": [
+    622,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "two otters resting side by side in the 3D Ark",
+   "ark_film": true
+  },
+  {
+   "id": "ark-peacock-fan",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/town/indian-peafowl-p4-front.mp4",
+   "in": 0.0,
+   "max": 4.8,
+   "crop": [
+    740,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "a peacock opening its whole fan in the Ark town",
+   "ark_film": true
+  },
+  {
+   "id": "ark-heron-wade",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/wild/grey-heron-s1-open.mp4",
+   "in": 0.0,
+   "max": 6.0,
+   "crop": [
+    666,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "a grey heron wading into a stream at morning in the 3D Ark",
+   "ark_film": true
+  },
+  {
+   "id": "ark-heron-tall",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/wild/grey-heron-s8-tall.mp4",
+   "in": 0.3,
+   "max": 7.0,
+   "crop": [
+    696,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "a grey heron standing tall in the water in the 3D Ark",
+   "ark_film": true
+  },
+  {
+   "id": "ark-thrush-stone",
+   "feature": "ark",
+   "src": "/Users/lennybeadle/AnimalDex-work/c34-ministory4/shots/wild/song-thrush-t4-beat-slow.mp4",
+   "in": 7.0,
+   "max": 2.5,
+   "crop": [
+    740,
+    0,
+    1080,
+    1920
+   ],
+   "shows": "a song thrush on its stone in the 3D Ark",
+   "ark_film": true
+  }
+ ]
+}

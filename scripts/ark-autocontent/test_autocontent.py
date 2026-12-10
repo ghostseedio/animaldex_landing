@@ -1,0 +1,148 @@
+"""Offline tests for the auto content tools (no network, no spend: the paid calls are stubbed).
+
+  /Users/lennybeadle/AnimalDex-work/c34-autocontent/.venv/bin/python -m unittest scripts/ark-autocontent/test_autocontent.py
+"""
+import json, os, sys, tempfile, unittest
+
+TMP = tempfile.mkdtemp(prefix="ac-test-")
+os.environ["AC_HOME"] = TMP  # ledger, state and runs go to a scratch folder
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common as C  # noqa: E402
+import promo as P  # noqa: E402
+import arkstory as S  # noqa: E402
+
+CLIPS = {c: {"feature": f, "max": 2.5, "shows": c, "path": "/x"} for c, f in
+         [("dog-discovered", "identify"), ("ark-flyin", "ark"), ("island-fly", "ark"), ("chat-reply", "talk"), ("story-message", "story"), ("dog-alive", "reveal")]}
+
+
+def script(lines, **kw):
+    s = {"title": "Five things", "hook_text": "An app that shouldn't *exist*", "lines": lines, "caption_hook": "x", "caption_question": "y",
+         "hashtags": ["#animaldex", "#animals"]}
+    s.update(kw)
+    return s
+
+
+GOOD = [
+    {"part": "hook", "text": "I found an app that shouldn't be this good.", "clips": [], "label": ""},
+    {"part": "turn", "text": "Here are five things, quick, before you scroll away from me.", "clips": [], "label": ""},
+    {"part": "proof", "text": "One. Point it at any animal, and it tells you what it is.", "clips": ["dog-discovered"], "label": "Instant ID"},
+    {"part": "proof", "text": "Two. Then that animal lives in a 3D world, eating and resting.", "clips": ["ark-flyin", "island-fly"], "label": "It lives in 3D"},
+    {"part": "proof", "text": "Three. You can chat with yours, and it chats back.", "clips": ["chat-reply"], "label": "It answers"},
+    {"part": "proof", "text": "Four. Your animals send you story messages about their day.", "clips": ["story-message"], "label": "Story messages"},
+    {"part": "payoff", "text": "It's called AnimalDex, and it's free.", "clips": [], "label": ""},
+]
+
+
+class PromoScript(unittest.TestCase):
+    def setUp(self):
+        P.ANGLES["five_things"]["clips"] = list(CLIPS)
+
+    def test_good_script_passes(self):
+        self.assertEqual(P.check_script(script(GOOD), "five_things", CLIPS), [])
+
+    def test_claim_without_its_clip_fails(self):
+        bad = [dict(l) for l in GOOD]
+        bad[4] = {**bad[4], "clips": ["dog-alive"]}  # "chat back" over a reveal screen
+        bad[5] = {**bad[5], "text": "Four. It feels like a tiny world in your pocket, honestly.", "clips": ["story-message"]}
+        probs = P.check_script(script(bad), "five_things", CLIPS)
+        self.assertTrue(any("talk" in p for p in probs), probs)
+
+    def test_unknown_and_reused_clips_fail(self):
+        bad = [dict(l) for l in GOOD]
+        bad[3] = {**bad[3], "clips": ["dog-discovered", "nope"]}
+        probs = P.check_script(script(bad), "five_things", CLIPS)
+        self.assertTrue(any("unknown clip nope" in p for p in probs))
+        self.assertTrue(any("used twice" in p for p in probs))
+
+    def test_dramatised_payoff_must_say_ai(self):
+        P.ANGLES["pet_back"]["clips"] = list(CLIPS)
+        s = script([{**l, "label": ""} for l in GOOD])
+        probs = P.check_script(s, "pet_back", CLIPS)
+        self.assertTrue(any("dramatised" in p for p in probs))
+        s["lines"][-1]["text"] = "I know it's not really him. It's an AI. I still cried."
+        self.assertFalse(any("dramatised" in p for p in P.check_script(s, "pet_back", CLIPS)))
+
+    def test_banned_and_length(self):
+        bad = [dict(l) for l in GOOD]
+        bad[0] = {**bad[0], "text": "This is a true story about the best animal app I have ever seen anywhere."}
+        probs = P.check_script(script(bad), "five_things", CLIPS)
+        self.assertTrue(any("banned" in p for p in probs))
+        self.assertTrue(any("hook line" in p for p in probs))
+
+
+class WordTimes(unittest.TestCase):
+    def test_tags_skipped_and_gaps_filled(self):
+        lines = [{"text": "[softly] Hi there."}, {"text": "Bye now."}]
+        text = "[softly] Hi there. Bye now."
+        chars = list(text)
+        starts = [i * 0.05 for i in range(len(chars))]
+        al = {"chars": chars, "starts": starts, "ends": [t + 0.04 for t in starts]}
+        words, frac = P.word_times(al, lines)
+        self.assertEqual([w[0] for w in words], ["Hi", "there.", "Bye", "now."])
+        self.assertEqual(frac, 1.0)
+        self.assertEqual([w[3] for w in words], [0, 0, 1, 1])
+        self.assertAlmostEqual(words[0][1], starts[text.index("Hi")])
+        # a word the alignment spelled differently ("5" said as "five") is interpolated, not dropped
+        al2 = {"chars": list("five things"), "starts": [i * 0.1 for i in range(11)], "ends": [i * 0.1 + 0.09 for i in range(11)]}
+        w2, f2 = P.word_times(al2, [{"text": "5 things"}])
+        self.assertEqual(len(w2), 2)
+        self.assertLess(f2, 1.0)
+        self.assertIsNotNone(w2[0][1])
+
+
+class Rotation(unittest.TestCase):
+    def test_no_angle_twice_and_no_lead_within_3_days(self):
+        hist = []
+        os.makedirs(f"{TMP}/state", exist_ok=True)
+        for day in range(12):
+            P.jdump(hist, f"{TMP}/state/promo-history.json")
+            a = P.pick_angle()
+            if hist:
+                self.assertNotEqual(a, hist[-1]["angle"])
+            self.assertNotIn(P.ANGLES[a]["lead"], {h["lead"] for h in hist[-3:]})
+            hist.append({"day": day, "angle": a, "lead": P.ANGLES[a]["lead"], "footage": []})
+        self.assertEqual(len({h["angle"] for h in hist}), len(P.ORDER))
+
+
+class Captions(unittest.TestCase):
+    def test_chunks_and_alignment(self):
+        ch = S.caption_chunks("[softly] Still as a reed. [pause] Then, the strike comes when it is ready.")
+        self.assertTrue(all(len(r) <= S.CHUNK for rows in ch for r in rows))
+        self.assertTrue(all(len(rows) <= 2 for rows in ch))
+        text = "Still as a reed. Then, the strike comes when it is ready."
+        al = {"chars": list(text), "starts": [i * 0.05 for i in range(len(text))], "ends": [i * 0.05 + 0.04 for i in range(len(text))]}
+        t = S.align_chunks(al, ch)
+        self.assertTrue(all(x is not None for x in t))
+        self.assertTrue(all(a[1] <= b[0] for a, b in zip(t, t[1:])))
+
+    def test_promo_captions_md_is_enqueue_shaped(self):
+        s = script(GOOD)
+        md = P.captions_md("pet_back", s, "slug")
+        self.assertRegex(md, r'^# Post captions: ".+" \(.+\)')
+        for h in ("## TikTok", "## Instagram", "## YouTube Shorts", "Title (", "Description:"):
+            self.assertIn(h, md)
+        tiktok = md.split("## TikTok")[1].split("```")[1]
+        self.assertTrue(any(l.startswith("Music:") and "ElevenLabs" in l for l in tiktok.splitlines()))
+        self.assertIn("Dramatised story.", tiktok)
+
+
+class Caps(unittest.TestCase):
+    def test_voice_cap_stops_before_spending(self):
+        orig = C.el_budget_left
+        C.el_budget_left = lambda: (100, {"used": 0, "limit": 1, "tier": "t"})
+        try:
+            with self.assertRaises(C.CapHit):
+                C.el_speak("v", "x" * 200, f"{TMP}/x.mp3", "test")
+        finally:
+            C.el_budget_left = orig
+        self.assertFalse(os.path.exists(f"{TMP}/x.mp3"))
+        self.assertTrue(any(r.get("kind") == "cap" for r in C.ledger_rows()))
+
+    def test_llm_cap_stops_before_spending(self):
+        C.ledger({"kind": "llm", "model": "claude-haiku-5-5", "what": "earlier", "usd": C.LLM_DAY_CAP})
+        with self.assertRaises(C.CapHit):
+            C.llm_parse("test", "s", "u", dict)
+
+
+if __name__ == "__main__":
+    unittest.main()
