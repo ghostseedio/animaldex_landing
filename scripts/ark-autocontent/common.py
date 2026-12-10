@@ -77,7 +77,7 @@ def llm_spent_today():
 
 
 def videos_made_today():
-    return sum(1 for r in ledger_rows() if r.get("kind") == "video" and r.get("ok"))
+    return len({r.get("path") for r in ledger_rows() if r.get("kind") == "video" and r.get("ok")})  # (a rebuild of one video counts once)
 
 
 def run(cmd, heavy=False, **kw):
