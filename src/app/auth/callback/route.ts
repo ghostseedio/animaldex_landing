@@ -6,6 +6,7 @@ import {ensureAuthenticatedProfileRows} from "@/lib/supabase/auth-bootstrap";
 import {getSiteUrl} from "@/lib/site";
 import {AUTH_NEXT_COOKIE} from "@/lib/auth-next";
 import {FIRST_TOUCH_COOKIE} from "@/lib/first-touch";
+import {AUTH_EVENT_COOKIE, AUTH_EVENT_COOKIE_OPTIONS, authEventFor, authMethodFromProvider, serializeAuthEvent} from "@/lib/auth-analytics";
 import {recordWebFunnelSignup} from "@/lib/web-funnel-server";
 import {isSignupFromTermsScreen, parseSignupTermsCookie, recordSignupTermsWithin, SIGNUP_TERMS_COOKIE} from "@/lib/signup-terms";
 
@@ -98,6 +99,12 @@ export async function GET(request: Request) {
 
     // The front-door funnel's signup step, for a visitor in the home hero test.
     recordWebFunnelSignup({firstTouchCookie: cookieStore.get(FIRST_TOUCH_COOKIE)?.value, accountCreatedAt: data.user?.created_at, path: nextPath});
+
+    // GA4 sign_up / login for the browser to send (lib/auth-analytics): the method only, nothing about the person.
+    response.cookies.set(AUTH_EVENT_COOKIE, serializeAuthEvent(authEventFor({
+        method: authMethodFromProvider(data.user?.app_metadata?.provider),
+        accountCreatedAt: data.user?.created_at
+    })), AUTH_EVENT_COOKIE_OPTIONS);
 
     return response;
 }

@@ -11,6 +11,7 @@ import {
     RarityLabel
 } from "@/components/wildlife-guides/guide-ui";
 import {openPaddleTransactionCheckout, type PaddleRuntimeEnvironment} from "@/lib/paddle-checkout";
+import {trackEcommerceEvent} from "@/lib/analytics";
 import {
     GUIDE_BUYER_TERMS_PATH,
     formatGuideDate,
@@ -46,8 +47,22 @@ type CheckoutReply = {
     environment?: PaddleRuntimeEnvironment;
     clientToken?: string;
     transactionId?: string;
+    /** Our purchase row's id: GA4's `transaction_id`. */
+    purchaseId?: string;
     customerEmail?: string;
 };
+
+/** GA4 `begin_checkout` / `purchase` for a Wildlife Guide: one item, in the guide's own price (USD cards only). */
+function guideEcommerce(guide: {id: string; amountMinor: number; currencyCode: string}, orderId?: string) {
+    const value = Math.round(guide.amountMinor) / 100;
+    return {
+        ...(orderId ? {transaction_id: orderId} : {}),
+        value,
+        currency: (guide.currencyCode || "USD").toUpperCase(),
+        guide_id: guide.id,
+        items: [{item_id: "guide", item_name: "Wildlife Guide", price: value, quantity: 1}]
+    };
+}
 
 function newKey() {
     try {
@@ -479,6 +494,8 @@ function BuyState({guide, viewer, locale, onChange, words}: {
             if (!payload.environment || !payload.clientToken || !payload.transactionId) throw new Error(words.cardFailed);
             setCard("open");
             let completed = false;
+            const orderId = payload.purchaseId ?? payload.transactionId;
+            trackEcommerceEvent("begin_checkout", guideEcommerce(guide, undefined));
             await openPaddleTransactionCheckout({
                 environment: payload.environment,
                 clientToken: payload.clientToken,
@@ -487,6 +504,8 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                 locale,
                 onCompleted() {
                     completed = true;
+                    // Paddle's own "checkout.completed": the card was charged. Once per order (GA4 also drops a repeated transaction_id).
+                    trackEcommerceEvent("purchase", guideEcommerce(guide, orderId));
                     if (viewer) void unlockAfterPayment();
                     else setCard("emailSent");
                 },

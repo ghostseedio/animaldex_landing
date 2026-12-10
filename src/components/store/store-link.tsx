@@ -47,6 +47,8 @@ export function storeLinkClickedParameters(input: {
 }) {
     return {
         store: input.store,
+        // GA4's name for the platform the tap leads to (the App Store is iOS, Google Play is Android).
+        platform: input.store === "app_store" ? "ios" : "android",
         placement: input.effective,
         ...(input.effective !== input.placement ? {via: input.placement} : {}),
         ui_source: input.uiSource?.trim() || input.effective,

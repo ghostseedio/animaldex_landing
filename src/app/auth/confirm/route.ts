@@ -5,6 +5,7 @@ import {NextResponse} from "next/server";
 import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {ensureAuthenticatedProfileRows} from "@/lib/supabase/auth-bootstrap";
 import {getSiteUrl} from "@/lib/site";
+import {AUTH_EVENT_COOKIE, AUTH_EVENT_COOKIE_OPTIONS, authEventFor, serializeAuthEvent} from "@/lib/auth-analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
         }
     });
 
-    const {error} = await supabase.auth.verifyOtp({type, token_hash: tokenHash});
+    const {data: verified, error} = await supabase.auth.verifyOtp({type, token_hash: tokenHash});
     if (error) {
         return failed("This sign-in link has expired or was already used. Open the guide page and ask for a new link.");
     }
@@ -70,5 +71,7 @@ export async function GET(request: Request) {
     } catch (bootstrapError) {
         return failed(bootstrapError instanceof Error ? bootstrapError.message : "Could not initialize account.");
     }
+    // GA4 sign_up (a guest guide buyer's new account) or login, for the browser to send (lib/auth-analytics).
+    response.cookies.set(AUTH_EVENT_COOKIE, serializeAuthEvent(authEventFor({method: "email_link", accountCreatedAt: verified?.user?.created_at})), AUTH_EVENT_COOKIE_OPTIONS);
     return response;
 }

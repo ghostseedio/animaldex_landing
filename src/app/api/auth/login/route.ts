@@ -3,6 +3,7 @@ import {cookies} from "next/headers";
 import {NextResponse} from "next/server";
 import {getSupabaseAuthKey, getSupabasePublicKey, getSupabaseUrl, isSupabaseJwtKey} from "@/lib/supabase-http";
 import {ensureAuthenticatedProfileRows} from "@/lib/supabase/auth-bootstrap";
+import {AUTH_EVENT_COOKIE, AUTH_EVENT_COOKIE_OPTIONS, serializeAuthEvent} from "@/lib/auth-analytics";
 
 function getAuthConfigError() {
     const supabaseUrl = getSupabaseUrl();
@@ -76,5 +77,7 @@ export async function POST(request: Request) {
 
     await ensureAuthenticatedProfileRows(supabase);
 
+    // GA4 login for the browser to send (lib/auth-analytics): a password sign-in is never a new account.
+    response.cookies.set(AUTH_EVENT_COOKIE, serializeAuthEvent({name: "login", method: "password"}), AUTH_EVENT_COOKIE_OPTIONS);
     return response;
 }

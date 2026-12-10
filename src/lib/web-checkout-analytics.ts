@@ -132,7 +132,9 @@ export function takeConfirmedPurchase(
         // Nothing to clean up, then.
     }
     return {
-        transaction_id: completed?.transactionId ?? purchaseId,
+        // Our own order id (the purchase row's), so a GA4 purchase can be matched to the database; Paddle's goes beside it.
+        transaction_id: purchaseId,
+        ...(completed?.transactionId ? {paddle_transaction_id: completed.transactionId} : {}),
         value: value.value,
         currency: value.currency,
         ...(value.tax !== undefined ? {tax: value.tax} : {}),

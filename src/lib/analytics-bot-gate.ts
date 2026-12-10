@@ -18,6 +18,8 @@ export type VisitSignals = {
     referrer: string | null | undefined;
     /** A Supabase auth cookie is present: a real account, never a crawler. */
     hasSession: boolean;
+    /** `location.search`, to tell a campaign visit (utm_*, gclid, ttclid...) from a cold direct one. Optional. */
+    search?: string | null;
 };
 
 /**
@@ -47,6 +49,26 @@ export function analyticsGate(signals: VisitSignals): GateVerdict {
         return {load: false, reason: "webview_account_landing"};
     }
     return {load: true, reason: "ok"};
+}
+
+/** A link from an ad or a post carries one of these: the visit is not "direct" however it got here. */
+const CAMPAIGN_PARAMETER = /[?&](?:utm_[a-z]+|gclid|gbraid|wbraid|fbclid|ttclid|msclkid|ref)=/i;
+
+/**
+ * A cold, direct landing: no referrer, no account, no campaign link. In GA4
+ * this is the "(direct) / (none)" bucket that was 5% engaged in Dec 2026
+ * (2,271 sessions, many from data-centre cities, /animal-hybrids at 0 s): the
+ * unscripted browsers that pass the checks above because they look real.
+ * Such a visit is measured from the first human signal (a tap, a key, a
+ * pointer move, a scroll, see google-analytics-loader), not at load, so a
+ * person who reads or taps is counted as before and a page that loads and
+ * sits there is not. Visits from a search result, a post, an ad or a signed-in
+ * account are measured at load, as ever.
+ */
+export function deferUntilInteraction(signals: Pick<VisitSignals, "referrer" | "hasSession" | "search">): boolean {
+    if (signals.hasSession) return false;
+    if ((signals.referrer ?? "").trim()) return false;
+    return !CAMPAIGN_PARAMETER.test(signals.search ?? "");
 }
 
 /** The Supabase auth cookie (@supabase/ssr names it sb-<ref>-auth-token, chunked or not). */

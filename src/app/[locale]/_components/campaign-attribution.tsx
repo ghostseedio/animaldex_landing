@@ -1,9 +1,11 @@
 "use client";
 
+import {usePathname} from "next/navigation";
 import {useEffect} from "react";
 import {trackEvent} from "@/lib/analytics";
 import {FIRST_TOUCH_COOKIE, FIRST_TOUCH_MAX_AGE_SECONDS, firstTouchFromLocation, serializeFirstTouch} from "@/lib/first-touch";
-import {listenForStoreClicks} from "@/lib/web-funnel-client";
+import {splitLocalePath} from "@/lib/request-routing";
+import {listenForStoreClicks, trackFunnel} from "@/lib/web-funnel-client";
 
 const STORAGE_KEY = "animaldex.campaign";
 
@@ -48,8 +50,16 @@ function rememberFirstTouch() {
 }
 
 export default function CampaignAttribution() {
-    // The front-door funnel's store_click, from any store link on any page (a no-op outside the hero test).
+    const pathname = usePathname();
+    // The front-door funnel's store_click, from any store link on any page.
     useEffect(() => listenForStoreClicks(), []);
+
+    // The funnel's first step: the home page was shown (once per tab session). The hero test that used to send it
+    // is gone (Nov 12), which is why web_funnel_events stopped on Nov 13; see lib/web-funnel-client.
+    const onHome = splitLocalePath(pathname || "/").appPath === "/";
+    useEffect(() => {
+        if (onHome) trackFunnel("hero_view");
+    }, [onHome]);
 
     useEffect(() => {
         rememberFirstTouch();

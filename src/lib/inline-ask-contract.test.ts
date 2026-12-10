@@ -112,12 +112,14 @@ test("the limit panel is the install moment: two actions, the hand-off, ui_sourc
 test("GA4 store_link_clicked carries ui_source (never `source`) and the page path", () => {
     assert.deepEqual(storeLinkClickedParameters({store: "app_store", placement: "ask_limit", effective: "ask_limit", uiSource: "ask_limit", pagePath: "/tier-list/strongest-animals"}), {
         store: "app_store",
+        platform: "ios",
         placement: "ask_limit",
         ui_source: "ask_limit",
         page_path: "/tier-list/strongest-animals"
     });
     assert.deepEqual(storeLinkClickedParameters({store: "google_play", placement: "home_download", effective: "species_hero", uiSource: null, pagePath: "/"}), {
         store: "google_play",
+        platform: "android",
         placement: "species_hero",
         via: "home_download",
         ui_source: "species_hero",

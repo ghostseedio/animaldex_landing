@@ -1,13 +1,17 @@
 /**
  * The browser half of the front-door funnel (lib/web-funnel): who this
- * visitor is to the hero test (their variant and random id, kept in the
+ * visitor is (a random id, with the home hero's variant, kept in the
  * first-touch cookie), and the steps they take, sent to /api/funnel.
  *
- * Only visitors who were shown the home hero are counted: every step waits
- * for an assignment. A tab that opened the hero with a `?hero=` override is
- * QA and sends nothing. Every step goes at most once per tab session; the
- * first and second message and the first reply at most once per visitor.
- * Browser-only; every call is a no-op on the server.
+ * Dec 2026: the funnel stopped recording on 2026-11-13 because every step
+ * waited for a hero assignment and the home redesign (e80f2d152, Nov 12)
+ * removed the component that drew one. The hero test is over, so a visitor
+ * now gets an identity on their first step (`ensureFunnelIdentity`), under
+ * the one variant the home page has (`FUNNEL_VARIANT`). A tab that opened
+ * the home page with a `?hero=` override is QA and sends nothing. Every
+ * step goes at most once per tab session; the first and second message and
+ * the first reply at most once per visitor. Browser-only; every call is a
+ * no-op on the server.
  */
 
 import {
@@ -20,7 +24,7 @@ import {
     type FirstTouch
 } from "@/lib/first-touch";
 import {firstTouchCookieValue, isHeroVariant, type HeroVariant} from "@/lib/hero-variant";
-import type {WebFunnelChipKind, WebFunnelEvent} from "@/lib/web-funnel";
+import {FUNNEL_VARIANT, type WebFunnelChipKind, type WebFunnelEvent} from "@/lib/web-funnel";
 
 export const WEB_FUNNEL_ENDPOINT = "/api/funnel";
 
@@ -34,6 +38,7 @@ const SENT_KEY = "animaldex:funnel:sent";
 const MESSAGES_KEY = "animaldex:funnel:messages";
 
 export type FunnelIdentity = {variant: HeroVariant; vid: string};
+
 
 function inBrowser() {
     return typeof window !== "undefined" && typeof document !== "undefined";
@@ -114,6 +119,20 @@ export function readFunnelIdentity(): FunnelIdentity | null {
     return null;
 }
 
+/** True for a tab marked QA (`?hero=`): nothing it does is counted. */
+function isQaSession(): boolean {
+    return Boolean(session()?.getItem(QA_KEY));
+}
+
+/**
+ * The visitor's identity, made on the first step when they have none (there
+ * is no hero to draw one any more). Null in a QA tab and on the server.
+ */
+export function ensureFunnelIdentity(): FunnelIdentity | null {
+    if (!inBrowser() || isQaSession()) return null;
+    return readFunnelIdentity() ?? keepHeroAssignment(FUNNEL_VARIANT);
+}
+
 function sentThisSession(): string[] {
     try {
         const sent = JSON.parse(session()?.getItem(SENT_KEY) ?? "[]") as unknown;
@@ -126,8 +145,9 @@ function sentThisSession(): string[] {
 /** Sends one step of the funnel for this visitor, once per tab session. */
 export function trackFunnel(event: Exclude<WebFunnelEvent, "signup">, options: {chipKind?: WebFunnelChipKind} = {}) {
     if (!inBrowser()) return;
-    const identity = readFunnelIdentity();
-    if (!identity || navigator.webdriver) return;
+    if (navigator.webdriver) return;
+    const identity = ensureFunnelIdentity();
+    if (!identity) return;
     const sent = sentThisSession();
     if (sent.includes(event)) return;
     try {
@@ -174,7 +194,7 @@ function writeCounts(counts: MessageCounts) {
 /** A message to an animal: the visitor's first is `demo_start` (with what started it), the second `second_message`. */
 export function noteFunnelMessage(chipKind: WebFunnelChipKind) {
     if (!inBrowser()) return;
-    const identity = readFunnelIdentity();
+    const identity = ensureFunnelIdentity();
     if (!identity) return;
     const counts = readCounts(identity.vid);
     counts.sent += 1;
@@ -186,7 +206,7 @@ export function noteFunnelMessage(chipKind: WebFunnelChipKind) {
 /** A reply from an animal: the first one after the first message is `demo_reply`. */
 export function noteFunnelReply() {
     if (!inBrowser()) return;
-    const identity = readFunnelIdentity();
+    const identity = ensureFunnelIdentity();
     if (!identity) return;
     const counts = readCounts(identity.vid);
     if (counts.replied || counts.sent < 1) return;

@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import test from "node:test";
 import {fileURLToPath} from "node:url";
-import {analyticsGate, hasSupabaseSessionCookie} from "./analytics-bot-gate";
+import {analyticsGate, deferUntilInteraction, hasSupabaseSessionCookie} from "./analytics-bot-gate";
 
 // The GA tag is withheld from a conservative bot signature (Nov 2026: one-second
 // "Direct" sessions from China and Singapore landing on /account). A person on
@@ -73,10 +73,24 @@ test("the GA component stays static on the server and gates in the browser", () 
     assert.match(server, /<GoogleAnalyticsLoader measurementId=\{GA_MEASUREMENT_ID\} \/>/);
     const loader = read("src/components/analytics/google-analytics-loader.tsx");
     assert.match(loader, /^"use client";/);
-    assert.match(loader, /analyticsGate\(\{/);
+    assert.match(loader, /analyticsGate\(signals\)/);
     assert.match(loader, /navigator\.webdriver === true/);
     assert.match(loader, /if \(!allowed\) return null;/);
     assert.match(loader, /googletagmanager\.com\/gtag\/js\?id=\$\{measurementId\}/);
     // The route tracker never uses useSearchParams (request-amplification contract) and still rides inside the gated tree.
     assert.match(loader, /<GoogleAnalyticsRouteTracker \/>/);
+});
+
+test("a cold direct landing is measured from the first human signal; search, posts, ads and accounts at load", () => {
+    const cold = {referrer: "", hasSession: false, search: ""};
+    assert.equal(deferUntilInteraction(cold), true);
+    assert.equal(deferUntilInteraction({...cold, referrer: "https://www.google.com/"}), false);
+    assert.equal(deferUntilInteraction({...cold, hasSession: true}), false);
+    assert.equal(deferUntilInteraction({...cold, search: "?utm_source=tiktok&utm_medium=social"}), false);
+    assert.equal(deferUntilInteraction({...cold, search: "?x=1&ttclid=abc"}), false);
+    assert.equal(deferUntilInteraction({...cold, search: "?page=2"}), true);
+    assert.equal(deferUntilInteraction({referrer: undefined, hasSession: false}), true);
+    const loader = read("src/components/analytics/google-analytics-loader.tsx");
+    assert.match(loader, /deferUntilInteraction\(signals\)/);
+    assert.match(loader, /"pointerdown", "pointermove", "touchstart", "keydown", "wheel", "scroll"/);
 });

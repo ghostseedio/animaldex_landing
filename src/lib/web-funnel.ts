@@ -33,6 +33,13 @@ export type WebFunnelEvent = (typeof WEB_FUNNEL_EVENTS)[number];
 export const WEB_FUNNEL_CHIP_KINDS = ["idea", "problem", "typed", "suggested"] as const;
 export type WebFunnelChipKind = (typeof WEB_FUNNEL_CHIP_KINDS)[number];
 
+/**
+ * The `variant` column of a step from a visitor who was never drawn one: the
+ * home page's single hero is the old B (the split card was the default for
+ * 80% of visitors from 2026-11-13 and the redesign kept it for everyone).
+ */
+export const FUNNEL_VARIANT: HeroVariant = "b";
+
 export const WEB_FUNNEL_PATH_MAX = 300;
 
 export function isWebFunnelEvent(value: unknown): value is WebFunnelEvent {
@@ -73,7 +80,7 @@ export function normalizeWebFunnelReport(raw: unknown): WebFunnelReport | null {
 }
 
 /** Crawlers, link previews and headless browsers: never part of the test. */
-const NON_HUMAN_AGENT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|pagespeed|phantom|python|curl|wget|httpclient|okhttp|go-http|axios|node-fetch/i;
+const NON_HUMAN_AGENT = /bot|meta-externalagent|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|pagespeed|phantom|python|curl|wget|httpclient|okhttp|go-http|axios|node-fetch/i;
 
 export function isNonHumanAgent(userAgent: string | null | undefined): boolean {
     const agent = (userAgent ?? "").trim();

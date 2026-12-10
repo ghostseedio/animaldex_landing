@@ -47,8 +47,8 @@ export function trackPageView(url: string): void {
  * attribution, so UI labels like "drawer" or "chip" showed up as session sources
  * (Oct 2026 audit). They are sent as ui_source / ui_medium / ui_campaign instead.
  */
-export function analyticsEventParameters(parameters: Record<string, string | number | boolean | undefined>) {
-    const renamed: Record<string, string | number | boolean | undefined> = {};
+export function analyticsEventParameters<T extends string | number | boolean | undefined | AnalyticsItem[]>(parameters: Record<string, T>) {
+    const renamed: Record<string, T> = {};
     for (const [key, value] of Object.entries(parameters)) {
         renamed[key === "source" || key === "medium" || key === "campaign" ? `ui_${key}` : key] = value;
     }
@@ -76,5 +76,6 @@ export function trackEcommerceEvent(
     }
 ): void {
     if (!isGoogleAnalyticsEnabled() || typeof window === "undefined" || !window.gtag) return;
-    window.gtag("event", name, parameters);
+    // `source` on a checkout event would read as traffic attribution too (analyticsEventParameters).
+    window.gtag("event", name, analyticsEventParameters(parameters));
 }

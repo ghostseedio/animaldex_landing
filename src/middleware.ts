@@ -204,5 +204,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/((?!api|admin|_next|.*\\..*|legal|auth).*)", "/api/admin/:path*"]
+    matcher: ["/((?!api|admin|_next|.*\\..*|legal|auth|get(?:/|$)).*)", "/api/admin/:path*"]
 };
