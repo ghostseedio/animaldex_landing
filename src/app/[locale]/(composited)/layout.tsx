@@ -1,4 +1,6 @@
 import Header from "@/app/[locale]/(composited)/_components/header";
+import PageAppPrompt from "@/app/[locale]/(composited)/_components/page-app-prompt";
+import {TIER_LIST_INSTALL_SLUGS} from "@/lib/tier-list-ask";
 import Footer from "@/app/[locale]/(composited)/_components/footer";
 import React from "react";
 import AdminEditShortcut from "@/app/[locale]/(composited)/_components/admin-edit-shortcut";
@@ -20,9 +22,11 @@ export default async function CompositedLayout(
     return (
         <HeaderAuthProvider>
             <Header locale={params.locale} t={t} />
+            <PageAppPrompt position="top" label={t("getTheApp")} ownInstallSlugs={TIER_LIST_INSTALL_SLUGS} />
             <main id="main" tabIndex={-1} className="min-h-screen w-full focus:outline-none">
                 {children}
             </main>
+            <PageAppPrompt position="end" label={t("getTheApp")} ownInstallSlugs={TIER_LIST_INSTALL_SLUGS} />
             <Footer t={t} />
             <AdminEditShortcut editablePageSlugs={answerPages.map((page) => page.slug)} />
             <ContentViewBeacon pageSlugs={pageSlugs} />

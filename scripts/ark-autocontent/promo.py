@@ -578,10 +578,10 @@ def captions_md(angle, script, slug):
     credit = credit_line(angle)
     dram = "\nDramatised story." if ang["dramatised"] else ""
     tags = " ".join(script["hashtags"])
-    tiktok = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\n\n{credit}\n\n{tags}'
+    tiktok = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: animaldex.app/get/tiktok\n\n{credit}\n\n{tags}'
     insta = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: AnimalDex. Link in bio.\n\n{credit}\n\n{tags}'
     yt_title = script["title"][:60] + " #shorts"
-    yt = f'{script["caption_hook"]}{dram}\nAnimalDex is free on iPhone & Android: https://animaldex.app\n\n{credit}\n\n{tags} #shorts'
+    yt = f'{script["caption_hook"]}{dram}\nAnimalDex is free on iPhone & Android: https://animaldex.app/get/youtube\n\n{credit}\n\n{tags} #shorts'
     return (f'# Post captions: "{script["title"]}" (AnimalDex app)\n\nMade automatically (lane C34-AUTOCONTENT), angle `{angle}`.'
             + (" A dramatised story: the narrator is an AI voice and the story is made up; the app screens are real." if ang["dramatised"] else " The app screens are real recordings; the narrator is an AI voice.")
             + f'\n\n## TikTok\n```\n{tiktok}\n```\n\n## Instagram (Reels)\n```\n{insta}\n```\n\n## YouTube Shorts\nTitle ({len(yt_title)}/100):\n```\n{yt_title}\n```\nDescription:\n```\n{yt}\n```\n')

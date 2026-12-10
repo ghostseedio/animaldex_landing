@@ -124,6 +124,9 @@ class Captions(unittest.TestCase):
         tiktok = md.split("## TikTok")[1].split("```")[1]
         self.assertTrue(any(l.startswith("Music:") and "ElevenLabs" in l for l in tiktok.splitlines()))
         self.assertIn("Dramatised story.", tiktok)
+        # Every platform's caption carries its own smart link (animaldex.app/get/<source>), so a visit says where it came from.
+        self.assertIn("animaldex.app/get/tiktok", tiktok)
+        self.assertIn("https://animaldex.app/get/youtube", md.split("## YouTube Shorts")[1])
 
 
 class Caps(unittest.TestCase):
