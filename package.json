@@ -70,13 +70,13 @@
     "solar-icon-set": "^1.0.0",
     "standardwebhooks": "^1.0.0",
     "tailwind-merge": "^2.6.1",
-    "three": "^0.170.0",
+    "three": "^0.187.0",
     "typescript": "4.9.5"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.9",
     "@types/leaflet": "^1.9.22",
-    "@types/three": "^0.170.0",
+    "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.13",
     "esbuild": "0.28.1",
     "playwright-core": "1.63.0",

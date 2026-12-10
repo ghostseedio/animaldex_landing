@@ -11,6 +11,9 @@ export function webgpuThreePlugin(root) {
         name: "ark-webgpu-three",
         setup(pluginBuild) {
             pluginBuild.onResolve({filter: /^three$/}, (args) => (args.importer === threeShim ? undefined : {path: threeShim}));
+            // SPIKE (r187): the ports' r170 TSL names (`tsl-r187.ts`).
+            const tslCompat = path.join(root, "src/ark-scene/gpu/webgpu/tsl-r187.ts");
+            pluginBuild.onResolve({filter: /^three\/tsl$/}, (args) => (args.importer === tslCompat ? undefined : {path: tslCompat}));
         }
     };
 }
