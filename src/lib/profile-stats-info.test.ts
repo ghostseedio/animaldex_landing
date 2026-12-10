@@ -79,7 +79,8 @@ test("R6: the Credit store's Pro lines in the reader's words, English where a wo
     assert.equal(id[1].title, "42 Kredit setiap bulan");
     assert.equal(id[1].detail, "Butuh 5.");
     assert.equal(id[2].title, "No zoo upkeep", "a word that is its own key is missing");
-    assert.ok(!proBenefitLines(webStoreProBenefits("pro_annual"), words).some((line) => line.key === "credits"), "never monthly Credits for the yearly plan");
+    // Owner 2026-12-10: the yearly plan gets 42 Credits every month too.
+    assert.ok(proBenefitLines(webStoreProBenefits("pro_annual"), words).some((line) => line.key === "credits" && line.title === "42 Kredit setiap bulan"), "monthly Credits on the yearly plan too");
     assert.equal(proPlanDetail("pro_annual", {}, WEB_STORE_PRODUCTS.pro_annual.detail), WEB_STORE_PRODUCTS.pro_annual.detail);
     assert.equal(proPlanDetail("pro_upgrade", {proDetailMonthly: "{credits} a month"} as Partial<CreditsWords>, "x"), "42 a month");
 });

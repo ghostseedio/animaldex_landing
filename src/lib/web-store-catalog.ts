@@ -63,7 +63,7 @@ export const WEB_STORE_PRODUCTS: Record<WebStoreProductCode, WebStoreProduct> = 
         credits: 0,
         label: "AnimalDex Pro (yearly)",
         period: "year",
-        detail: "Unlimited captures, no zoo upkeep for your animals, and 100 messages a day with any animal, billed once a year.",
+        detail: "Unlimited captures, 42 Credits every month to keep your animals alive, no zoo upkeep, and 100 messages a day with any animal, billed once a year.",
         fallbackPrice: "$79.99/year",
         fallbackAmount: 79.99,
         fallbackCurrency: "USD"
@@ -103,7 +103,7 @@ export type WebStoreBenefit = {key: WebStoreBenefitKey; title: string; detail?: 
  */
 export const WEB_STORE_PRO_BENEFITS: readonly WebStoreBenefit[] = [
     {key: "captures", title: "Unlimited captures", detail: "Photo and video captures don’t use Credits."},
-    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added each time Pro renews, and unused Credits carry over."},
+    {key: "credits", title: `${PRO_MONTHLY_CREDITS} Credits every month`, detail: "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added every month, and unused Credits carry over."},
     {key: "upkeep", title: "No zoo upkeep", detail: "Your zoo, farm and pet animals stay on the Ark free."},
     {key: "messages", title: "100 messages a day with any animal"},
     {key: "voice", title: "Hear every animal’s voice", detail: "30 spoken replies a day, in the app."},
@@ -111,12 +111,12 @@ export const WEB_STORE_PRO_BENEFITS: readonly WebStoreBenefit[] = [
 ];
 
 /**
- * The benefits of one Pro plan. Paddle Pro grants its 42 Credits once per
- * paid billing period (paddle_subscription_pro_monthly_credits), so the
- * yearly plan does not promise them every month.
+ * The benefits of one Pro plan. Both plans get 42 Credits every month (owner 2026-12-10: the yearly plan's come
+ * monthly too, server 20270124171000 grant_annual_pro_monthly_credits), so both list the same lines.
  */
 export function webStoreProBenefits(code: WebStoreProductCode): readonly WebStoreBenefit[] {
-    return code === "pro_annual" ? WEB_STORE_PRO_BENEFITS.filter((benefit) => benefit.key !== "credits") : WEB_STORE_PRO_BENEFITS;
+    void code;
+    return WEB_STORE_PRO_BENEFITS;
 }
 
 export function isWebStoreProductCode(value: unknown): value is WebStoreProductCode {
