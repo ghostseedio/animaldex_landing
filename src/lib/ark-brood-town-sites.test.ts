@@ -6,7 +6,7 @@ import {townWorldOrigin} from "@/ark-scene/islands";
 import {launchEnclosures, townAreas, zooLayout} from "@/ark-scene/islands/town/areas";
 import {eaveNestAt, eaveNestNear, ledgeNestOn} from "@/ark-scene/islands/town/eave-draw";
 import {buildingSolid, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
-import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
+import {EAVE_HOLE, eaveEntrance, eaveNestSize, nestProfile, nestRadius, SOFFIT_GAP} from "@/ark-scene/props/nest-kinds";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {TOWN_HALF, townPlan} from "@/ark-scene/islands/town/plan";
 import {maskBox, penKeep} from "@/ark-scene/islands/town/placement";
@@ -63,6 +63,13 @@ test("an eaves nester's nest is under a town house's eave as drawn, against its 
     const over = surfacesAt(buildingSolid(townPlan().buildings.find((b) => b.id === nest.building)!), nest.x, nest.z).filter((h) => h > nest.y);
     const gap = Math.min(...over) - (nest.y + size.tall);
     assert.ok(gap > 0 && (!nest.under || gap < 0.1), `its top under the soffit (${gap.toFixed(3)} m; under an overhang: ${nest.under})`);
+    // (Coordinator 70, 12-05: a sparrow's is inside, a cavity's entrance in the wall's face right under the soffit (a box's
+    // hole where no roof overhangs), its eggs inside and its young looking out; a swallow's mud cup is on the wall.)
+    const hole = site.cavity!;
+    assert.ok(hole, "a sparrow's nest is in a cavity");
+    assert.ok(Math.abs(hole.x - (site.x - nest.nx * size.depth)) < 1e-6 && Math.abs(hole.z - (site.z - nest.nz * size.depth)) < 1e-6, "in the wall's face behind the nest");
+    assert.ok(Math.abs(hole.y + hole.width * EAVE_HOLE.slot - (nest.y + size.tall + SOFFIT_GAP)) < 1e-6 && !hole.box, "a slot whose top is the soffit");
+    assert.equal(broodNestSite(brood("barn-swallow", "Barn Swallow", "farm_garden"), home, 0.17, () => null, town())?.cavity, undefined);
 });
 
 test("every town eave: the nest and its young in one place under the drawn overhang, nothing drawn through either; ledge and tower nests on their drawn surfaces", () => {
@@ -93,7 +100,11 @@ test("every town eave: the nest and its young in one place under the drawn overh
         if (!nest.under) gaps++;
         // (Its young sit on its floor, `index.ts` youngEaveNest.)
         if (through(solid, nest.x, nest.z, nest.y + 0.005, nest.y + tall - 0.005, radius)) bad.push(`${s.place}: through the nest at ${nest.y.toFixed(2)}`);
-        if (through(solid, nest.x, nest.z, nest.y + 0.025, nest.y + 0.1, radius * 0.7)) bad.push(`${s.place}: through the young`);
+        // (A sparrow's cavity's entrance: nothing drawn across it just out from the wall, lip to top; a box's on the wall.)
+        const hole = eaveEntrance(nest, depth, tall, radius);
+        const top = hole.y + hole.width * (hole.box ? EAVE_HOLE.hole : EAVE_HOLE.slot);
+        const across = [-0.45, 0, 0.45].map((k) => ({x: hole.x + hole.nx * 0.01 + hole.nz * k * hole.width, z: hole.z + hole.nz * 0.01 - hole.nx * k * hole.width}));
+        if (across.some((p) => surfacesAt(solid, p.x, p.z).some((h) => h > hole.y + 0.003 && h < top - 0.003))) bad.push(`${s.place}: across the entrance`);
     }
     assert.equal(eaves, 334);
     assert.ok(gaps <= 4, `under no overhang: ${gaps}`);

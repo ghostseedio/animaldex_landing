@@ -68,6 +68,19 @@ export type SceneryOut = {chunks: Map<number, SceneryChunk>; fresh: Geo; /** Lan
 
 const H = (x: number, z: number) => townHeight(x, z);
 
+/**
+ * The towpath's ground: the bank's level, never the bank's slope down into the canal's bed under the walls' coping
+ * (`ground.ts`: from 0.55 m behind the walls' face). Lane SURFACES, coordinator 70's canal item, 12-06: the path's inner
+ * edge, 3.85 m from the canal's line, lay on that slope, 0.5 to 1 m under the coping's top: the coping hovered over it.
+ */
+function towpathHeight(x: number, z: number): number {
+    const bank = CANAL_WIDTH / 2 + 0.6;
+    const n = polylineNearest(CANAL, x, z);
+    if (n.distance >= bank || n.distance < 1e-3) return H(x, z);
+    const k = bank / n.distance;
+    return H(n.point.x + (x - n.point.x) * k, n.point.z + (z - n.point.z) * k);
+}
+
 const PATH = tone("#c4b48f");
 const STONE = tone("#a59c8a");
 const COPING = tone("#c9c0ac");
@@ -150,13 +163,13 @@ function streets(out: SceneryOut, plan: TownPlan) {
             const offset = side * (CANAL_WIDTH / 2 + 0.35 + TOWPATH / 2);
             const rowsZ = Math.abs(part[part.length - 1].z - part[0].z) > Math.abs(part[part.length - 1].x - part[0].x);
             for (const path of keptPieces(part, [offset - TOWPATH / 2, offset + TOWPATH / 2], (x, z) => onAnyStreet(clip, x, z))) {
-                tagged(c.decal, SURF.gravel, rowsZ, () => c.decal.ribbon(path, TOWPATH, (x, z) => (overCanal(x, z) ? TOWN_LEVEL : H(x, z)), 0.07, PATH, 2, offset));
+                tagged(c.decal, SURF.gravel, rowsZ, () => c.decal.ribbon(path, TOWPATH, (x, z) => (overCanal(x, z) ? TOWN_LEVEL : towpathHeight(x, z)), 0.07, PATH, 2, offset));
             }
             // (Lane GC: the face 0.15 m inside the channel's edge, the coping 0.55 m wide to the towpath: the bank's ground,
             // sloping down into the bed between the 1.1 m grid's vertices, poked up through the water along the walls.)
             // (The owner, 2026-12-02, "fix this broken bridge by the dock": a wall stops at a culvert's headwall, never across
             // the street over it; `canal-bridges.ts` canalCulverts.)
-            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, CANAL_COPING_TOP, CANAL_COPING_THICK, STONE, COPING);
+            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, canalCopingTop, CANAL_COPING_THICK, STONE, COPING, townTileHeight);
         }
     }
     // The fresh water: the canal, the millpond, the farm pond, the fountain.
@@ -201,6 +214,14 @@ function streets(out: SceneryOut, plan: TownPlan) {
 /** The canal walls' water face from the canal's line (m), and their coping's top. */
 export const CANAL_WALL_FACE = CANAL_WIDTH / 2 - 0.15;
 export const CANAL_COPING_TOP = TOWN_LEVEL + 0.18;
+/**
+ * The canal walls' coping's top at a point by them (m): 18 cm over the bank's ground behind it, never over
+ * `CANAL_COPING_TOP` nor under 30 cm over the water. Lane SURFACES, coordinator 70's canal item, 12-06: where the bank
+ * falls to the millpond, its first 20 m, the coping stood level at the town's height, up to 0.85 m over the towpath.
+ */
+export function canalCopingTop(x: number, z: number): number {
+    return Math.min(CANAL_COPING_TOP, Math.max(towpathHeight(x, z) + 0.18, CANAL_LEVEL + 0.3));
+}
 
 /** The stretches of a piece of the canal's line along which its wall on `side` is drawn: not on a culvert's street. */
 export function canalWallLines(part: Poly = CANAL, side: 1 | -1 = 1): Poly[] {
@@ -266,6 +287,8 @@ export function outfallWings(): Array<{line: Array<Pt & {top: number}>; quads: A
         const mx = -wz * w.side;
         const mz = wx * w.side;
         const k = Math.max(2, Math.ceil(len / 0.25));
+        // (From the canal's coping's own top where they meet: it follows the bank's fall to the pond, `canalCopingTop`.)
+        const start = canalCopingTop(o.x + o.nx * w.side * (CANAL_WALL_FACE + CANAL_COPING_THICK), o.z + o.nz * w.side * (CANAL_WALL_FACE + CANAL_COPING_THICK));
         const pts = Array.from({length: k + 1}, (_, i) => {
             const t = (len * i) / k;
             const x = w.ax + wx * t;
@@ -273,7 +296,7 @@ export function outfallWings(): Array<{line: Array<Pt & {top: number}>; quads: A
             // (Its top over the bank behind it, down the bank to the water as the bank comes down, from the canal's
             // coping's height at its start, never steeper than 1 in 2.)
             const behind = H(x + mx * CANAL_COPING_THICK, z + mz * CANAL_COPING_THICK);
-            const top = Math.min(CANAL_COPING_TOP, Math.max(behind + 0.15, CANAL_LEVEL + 0.3, CANAL_COPING_TOP - 0.5 * t));
+            const top = Math.min(start, Math.max(behind + 0.15, CANAL_LEVEL + 0.3, start - 0.5 * t));
             return {x, z, top, bx: x + mx * CANAL_COPING_THICK, bz: z + mz * CANAL_COPING_THICK, back: Math.min(behind, top) - 0.3};
         });
         const quads: Array<[V3, V3, V3, V3, number]> = [];
@@ -302,14 +325,25 @@ export function outfallWings(): Array<{line: Array<Pt & {top: number}>; quads: A
 }
 
 /** A vertical wall along a polyline at `offset` from it, from y0 to y1, with coping. */
-function wallAlong(geo: Geo, line: Poly, offset: number, y0: number, y1: number, thick: number, colour: [number, number, number], coping: [number, number, number]) {
+function wallAlong(geo: Geo, line: Poly, offset: number, y0: number, top: number | ((x: number, z: number) => number), thick: number, colour: [number, number, number], coping: [number, number, number], footing?: (x: number, z: number) => number) {
     const side = Math.sign(offset) || 1;
     for (const [ax, az, bx, bz, cx, cz, ex, ez] of wallSegments(line, offset, thick)) {
+        // (Its top at each end of the piece: a coping that follows the bank's fall, `canalCopingTop`; front and back alike.)
+        const ya = typeof top === "number" ? top : top(cx, cz);
+        const yb = typeof top === "number" ? top : top(ex, ez);
         // The face towards the water (inward of the offset), then the coping on top.
-        if (side > 0) geo.quad([bx, y0, bz], [ax, y0, az], [ax, y1, az], [bx, y1, bz], colour);
-        else geo.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], colour);
-        if (side > 0) geo.quad([ax, y1, az], [cx, y1, cz], [ex, y1, ez], [bx, y1, bz], coping);
-        else geo.quad([bx, y1, bz], [ex, y1, ez], [cx, y1, cz], [ax, y1, az], coping);
+        if (side > 0) geo.quad([bx, y0, bz], [ax, y0, az], [ax, ya, az], [bx, yb, bz], colour);
+        else geo.quad([ax, y0, az], [bx, y0, bz], [bx, yb, bz], [ax, ya, az], colour);
+        if (side > 0) geo.quad([ax, ya, az], [cx, ya, cz], [ex, yb, ez], [bx, yb, bz], coping);
+        else geo.quad([bx, yb, bz], [ex, yb, ez], [cx, ya, cz], [ax, ya, az], coping);
+        // Its back, from the coping down into the ground behind it (lane SURFACES, coordinator 70's canal item, 12-06:
+        // "canal coping and walls hover above the path"): drawn without it, the coping was a slab in the air over the
+        // bank's ground, which slopes down into the bed under it, up to 2 m of void under its back edge.
+        if (!footing) continue;
+        const fc = Math.min(footing(cx, cz), ya) - 0.15;
+        const fe = Math.min(footing(ex, ez), yb) - 0.15;
+        if (side > 0) geo.quad([cx, fc, cz], [ex, fe, ez], [ex, yb, ez], [cx, ya, cz], colour);
+        else geo.quad([ex, fe, ez], [cx, fc, cz], [cx, ya, cz], [ex, yb, ez], colour);
     }
 }
 
@@ -343,11 +377,15 @@ function wallSegments(line: Poly, offset: number, thick: number): Array<[number,
 /** The canal walls' coping tops as drawn (`wallAlong`), triangles (nine numbers each): the walkers stand on them. */
 export function canalCopingTris(): number[] {
     const out: number[] = [];
-    const y = CANAL_COPING_TOP;
     for (const part of pieces(CANAL, 20)) {
         for (const side of [-1, 1] as const) {
             for (const wall of canalWallLines(part, side)) {
-                for (const [ax, az, bx, bz, cx, cz, ex, ez] of wallSegments(wall, side * CANAL_WALL_FACE, CANAL_COPING_THICK)) out.push(ax, y, az, cx, y, cz, ex, y, ez, ax, y, az, ex, y, ez, bx, y, bz);
+                for (const [ax, az, bx, bz, cx, cz, ex, ez] of wallSegments(wall, side * CANAL_WALL_FACE, CANAL_COPING_THICK)) {
+                    // (Its top as drawn: following the bank's fall, `canalCopingTop`.)
+                    const ya = canalCopingTop(cx, cz);
+                    const yb = canalCopingTop(ex, ez);
+                    out.push(ax, ya, az, cx, ya, cz, ex, yb, ez, ax, ya, az, ex, yb, ez, bx, yb, bz);
+                }
             }
         }
     }
@@ -449,7 +487,7 @@ function harbour(out: SceneryOut) {
         for (const part of pieces([a, e], 20)) {
             const mid = part[0];
             const c = chunkFor(out, mid.x, mid.z);
-            wallAlong(c.solid, part, side * 0.0 - 0.15, -4.2, TOWN_LEVEL + 0.2, 0.5, tone("#8f897e"), tone("#b9b2a2"));
+            wallAlong(c.solid, part, side * 0.0 - 0.15, -4.2, TOWN_LEVEL + 0.2, 0.5, tone("#8f897e"), tone("#b9b2a2"), townTileHeight);
         }
     }
     // Breakwaters: two stone arms out from the basin's mouth, the lighthouse on the east one's end.

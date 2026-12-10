@@ -1,0 +1,11 @@
+import {townPlan} from "@/ark-scene/islands/town/plan";
+import {townTrees} from "@/ark-scene/islands/town/trees";
+import {streetFurniture} from "@/ark-scene/islands/town/render/furniture";
+import {domeScenery} from "@/ark-scene/islands/town/render/dome";
+import {townStreetPosts} from "@/ark-scene/islands/town/render/scenery";
+const NOOP: any = new Proxy(function () {}, {get: () => NOOP, apply: () => NOOP});
+const plan = townPlan();
+let t = Date.now(); townTrees(plan); console.log("trees", Date.now() - t);
+t = Date.now(); const l: any[] = []; domeScenery(() => NOOP, NOOP, l); console.log("dome", Date.now() - t);
+t = Date.now(); streetFurniture(plan, l, {chunkAt: () => NOOP, heightAt: () => 0}); console.log("furn", Date.now() - t);
+t = Date.now(); townStreetPosts(plan); console.log("all", Date.now() - t);

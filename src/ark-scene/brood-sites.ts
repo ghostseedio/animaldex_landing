@@ -31,7 +31,7 @@ import type {Placement} from "@/ark-scene/placement";
 import {worldDecor} from "@/ark-scene/decor";
 import {allAttachPoints} from "@/ark-scene/sampler";
 import {heightAt} from "@/ark-scene/world";
-import {eaveNestSize, nestProfile, nestRadius, type NestSite} from "@/ark-scene/props/nest-kinds";
+import {eaveCavity, eaveEntrance, eaveNestSize, nestProfile, nestRadius, type EaveEntrance, type NestSite} from "@/ark-scene/props/nest-kinds";
 import {eaveNestNear, ledgeNestOn} from "@/ark-scene/islands/town/eave-draw";
 import {nestSites} from "@/ark-scene/props/nest-growth";
 import {nestSpots} from "@/ark-scene/props/nest-sites";
@@ -52,7 +52,8 @@ const LIMB_OPEN = 0.75;
 const RAISED: ReadonlySet<NestSite> = new Set<NestSite>(["tree_fork", "tree_top", "branch_tip", "trunk_hole", "eaves", "barn", "cliff_ledge", "bank"]);
 const SHRUB_OK: ReadonlySet<NestSite> = new Set<NestSite>(["tree_fork", "branch_tip"]);
 
-export type BroodNestSite = {x: number; y: number; z: number; props: boolean; hidden: boolean};
+/** `cavity`: an eave nest inside the building (`props/nest-kinds.ts` eaveCavity): its entrance, the world frame. */
+export type BroodNestSite = {x: number; y: number; z: number; props: boolean; hidden: boolean; cavity?: EaveEntrance};
 
 /** The town island as the brood sites need it (the scene's `ArkIslandScene`, world frame). */
 export type BroodTown = {
@@ -84,7 +85,7 @@ export function broodNestSite(brood: Pick<ArkBrood, "model_slug" | "name" | "zon
     if (!RAISED.has(profile.site)) return undefined;
     // (A hole's, a burrow's and a barn's clutch is inside, out of sight.)
     const hidden = profile.form === "hole" || profile.form === "burrow" || profile.form === "barn";
-    if (town?.contains(home.x, home.z)) return townNestSite(brood, profile.site, home, nestRadius(profile, Math.max(drawn, 0.05)), hidden, profile.form === "ball" ? "ball" : profile.closed ? "closed" : "open", town);
+    if (town?.contains(home.x, home.z)) return townNestSite(brood, profile.site, home, nestRadius(profile, Math.max(drawn, 0.05)), hidden, profile.form === "ball" ? "ball" : profile.closed ? "closed" : "open", town, eaveCavity(profile, brood.model_slug));
     const within = (p: {x: number; z: number}) => Math.hypot(p.x - home.x, p.z - home.z) <= BROOD_NEST_REACH;
     const kind = brood.kind || brood.species_profile_id;
     const own = nestSites().find((site) => site.speciesId === kind && site.sitter !== null && brood.parents.includes(site.sitter) && within(site.position));
@@ -147,7 +148,7 @@ function treeRows(trees: readonly TownTree[], origin: {x: number; z: number}, ta
  * Within reach of the parent's home, inside a kept parent's keep box; the nearest that holds it; null where nothing on
  * the town will take its kind (a bank's burrow; any kind with nothing in reach).
  */
-function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite, home: {x: number; z: number}, radius: number, hidden: boolean, form: "ball" | "closed" | "open", town: BroodTown): BroodNestSite | null {
+function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite, home: {x: number; z: number}, radius: number, hidden: boolean, form: "ball" | "closed" | "open", town: BroodTown, cavity = false): BroodNestSite | null {
     const sitter = brood.carer ?? brood.parents[0] ?? null;
     const keep = sitter ? town.keep(sitter) : null;
     const reach = {x: home.x, z: home.z, r: BROOD_NEST_REACH};
@@ -218,7 +219,11 @@ function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite
             const {depth, tall} = eaveNestSize({form: form === "ball" ? "ball" : "cup", closed: form === "closed"}, radius);
             const o = town.origin;
             const nest = eaveNestNear(home.x - o.x, home.z - o.z, BROOD_NEST_REACH, depth, tall, radius, (p) => ok({x: p.x + o.x, z: p.z + o.z}));
-            return nest ? at({x: nest.x + o.x, y: nest.y, z: nest.z + o.z}) : null;
+            if (!nest) return null;
+            // (A sparrow's, a wagtail's, a swift's: inside, through a slot under the soffit or a box's hole (coordinator 70,
+            // 12-05: drawn as a bare disc on the wall, "real ones are inside a cavity").)
+            const hole = cavity ? eaveEntrance(nest, depth, tall, radius) : null;
+            return {...at({x: nest.x + o.x, y: nest.y, z: nest.z + o.z}), ...(hole ? {cavity: {...hole, x: hole.x + o.x, z: hole.z + o.z}} : {})};
         }
         case "barn": {
             // A barn owl's: the church's belfry (as they nest in towers), its clutch inside.

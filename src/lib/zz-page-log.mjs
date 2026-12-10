@@ -1,0 +1,20 @@
+import {existsSync, readdirSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+const {chromium} = await import("playwright-core");
+const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+const exe = readdirSync(cache).filter((e) => /^chromium-\d+$/.test(e)).sort().reverse().map((n) => path.join(cache, n, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing")).find(existsSync);
+const browser = await chromium.launch({executablePath: exe, headless: true, args: ["--headless=new", "--enable-gpu", "--use-angle=metal"]});
+const ctx = await browser.newContext({viewport: {width: 640, height: 360}});
+const page = await ctx.newPage();
+const t0 = Date.now();
+const log = (s) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), s.slice(0, 300));
+page.on("pageerror", (e) => log("PAGEERROR " + e));
+page.on("console", (m) => { if (!/Failed to load resource/.test(m.text())) log(m.type() + " " + m.text()); });
+page.on("worker", (w) => { log("worker " + w.url()); w.on("console", (m) => log("W " + m.type() + " " + m.text())); });
+page.on("requestfailed", (r) => log("REQFAIL " + r.url()));
+page.on("response", (r) => { if (r.status() >= 400) log(`HTTP ${r.status()} ${r.url()}`); });
+await page.goto(`http://localhost:3133/ark/embed.html?snapshot=/ark-local/seat.json&hud=0&lang=en`, {waitUntil: "domcontentloaded", timeout: 600_000});
+const until = Date.now() + Number(process.argv[2] ?? 150) * 1000;
+while (Date.now() < until) { const m = await page.evaluate(() => Boolean(window.__arkScene?.mounted)).catch(() => false); if (m) { log("MOUNTED"); break; } await page.waitForTimeout(2000); }
+await browser.close();

@@ -1,0 +1,10 @@
+import {townStreetPosts} from "@/ark-scene/islands/town/render/scenery";
+import {townTraffic, townParking} from "@/ark-scene/islands/town/render/vehicles";
+import {townPlan} from "@/ark-scene/islands/town/plan";
+const plan = townPlan(); const posts = townStreetPosts(plan); const t = townTraffic(plan);
+const HALF = 0.95; const hit = new Map<number, string>();
+for (const p of t.paths) for (let i = 0; i < p.x.length; i++) posts.forEach((q, j) => { if (Math.abs(q.x - p.x[i]) > 4 || Math.abs(q.z - p.z[i]) > 4) return; const r = q.kind === "bus_stop" ? 0.1 : q.kind === "planter" ? 0.35 : Math.min(q.r, 0.3); if (Math.hypot(q.x - p.x[i], q.z - p.z[i]) < HALF + r) hit.set(j, `${q.kind}@${q.x.toFixed(1)},${q.z.toFixed(1)} on ${p.id}`); });
+console.log("posts in a moving car's swept lane:", hit.size, [...hit.values()].join(" | "));
+const park = townParking(plan); let n = 0; const ex: string[] = [];
+for (const s of park) posts.forEach((q) => { const r = Math.min(q.r, 0.3); if (Math.hypot(q.x - s.x, q.z - s.z) < 1.2 + r) { n++; ex.push(`${q.kind}@${q.x.toFixed(1)},${q.z.toFixed(1)} ${s.kind}`); } });
+console.log("posts within a parked car's body:", n, ex.slice(0, 8).join(" | "));

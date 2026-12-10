@@ -1,0 +1,20 @@
+import {existsSync, readdirSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+const {chromium} = await import("playwright-core");
+const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+const exe = readdirSync(cache).filter((e) => /^chromium-\d+$/.test(e)).sort().reverse().map((n) => path.join(cache, n, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing")).find(existsSync);
+const browser = await chromium.launch({executablePath: exe, headless: true, args: ["--headless=new", "--enable-gpu", "--use-angle=metal"]});
+const page = await browser.newPage({viewport: {width: 1280, height: 720}});
+const [id, island = "wild", hour = "11"] = process.argv.slice(2);
+await page.goto(`http://localhost:3133/ark/embed.html?snapshot=/ark-local/seat.json&hud=0&lang=en&hour=${hour}&island=${island}&focus=${id}`, {waitUntil: "domcontentloaded", timeout: 600_000});
+await page.waitForFunction(() => window.__arkDebug?.entries?.().length > 0, null, {timeout: 400_000});
+await page.waitForTimeout(20000);
+const d = await page.evaluate((id) => {
+  const e = window.__arkDebug.entries().find((x) => x.animal.id === id);
+  if (!e) return null;
+  const clean = (o) => { const s = JSON.stringify(o ?? null, (k, v) => (typeof v === "object" && v && v.isObject3D ? undefined : v)); return s === undefined ? null : JSON.parse(s); };
+  return {place: clean(e.place), trip: clean(e.sched?.trip), pose: clean(e.sched?.pose), micro: clean(e.micro), length: e.length, level: e.level};
+}, id);
+console.log(JSON.stringify(d, null, 1).slice(0, 6000));
+await browser.close();

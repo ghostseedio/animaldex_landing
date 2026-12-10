@@ -1,0 +1,35 @@
+// Probe (never commit): a signed-out first visit to the public Ark, as from a clip link. Read-only: no sign-up, no forms.
+import {existsSync, readdirSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+const {chromium, devices} = await import("playwright-core");
+const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+const exe = readdirSync(cache).filter((e) => /^chromium-\d+$/.test(e)).sort().reverse().map((n) => path.join(cache, n, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing")).find(existsSync);
+const browser = await chromium.launch({executablePath: exe, headless: true, args: ["--headless=new", "--enable-gpu", "--use-angle=metal"]});
+const tag = process.env.TAG ?? "phone";
+const ctx = tag === "phone" ? await browser.newContext({...devices["iPhone 13"], userAgent: devices["iPhone 13"].userAgent}) : await browser.newContext({viewport: {width: 1440, height: 900}});
+const page = await ctx.newPage();
+const url = process.argv[2] ?? "https://animaldex.app/ark";
+const t0 = Date.now();
+const log = (s: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
+const reqs: string[] = [];
+page.on("response", (r) => { if (/\/api\/ark\//.test(r.url())) reqs.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, "").slice(0, 90)}`); });
+await page.goto(url, {waitUntil: "domcontentloaded", timeout: 120000});
+log("domcontentloaded");
+await page.waitForFunction(() => document.querySelector("canvas"), null, {timeout: 120000}).then(() => log("canvas")).catch(() => log("no canvas"));
+await page.waitForTimeout(12000);
+log("+12 s");
+await page.screenshot({path: `/tmp/funnel/${tag}-1-first.png`});
+const texts = await page.evaluate(() => Array.from(document.querySelectorAll("button, a")).map((b) => (b.textContent ?? "").trim().replace(/\s+/g, " ")).filter((t) => t && t.length < 60));
+console.log("buttons/links:", JSON.stringify([...new Set(texts)].slice(0, 60)));
+const steerWords = await page.evaluate(() => (document.body.innerText.match(/[^\n]*(steer|control|practice|play as|capture)[^\n]*/gi) ?? []).slice(0, 15));
+console.log("steer words:", JSON.stringify(steerWords));
+// Tap the middle of the scene (an animal if one is there), then read the card.
+const vp = page.viewportSize()!;
+await page.mouse.click(vp.width / 2, vp.height * 0.55);
+await page.waitForTimeout(4000);
+await page.screenshot({path: `/tmp/funnel/${tag}-2-tap.png`});
+const card = await page.evaluate(() => (document.body.innerText.match(/[^\n]*(steer|control|practice|sign in|capture|get the app)[^\n]*/gi) ?? []).slice(0, 15));
+console.log("after tap:", JSON.stringify(card));
+console.log("api:", JSON.stringify(reqs.slice(0, 25)));
+await browser.close();

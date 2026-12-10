@@ -17,6 +17,7 @@ import {local, toLocal} from "@/ark-scene/islands/town/geom";
 import {townBuildingFloor} from "@/ark-scene/islands/town/ground";
 import {townPlan, type Building} from "@/ark-scene/islands/town/plan";
 import {buildingSolid, perchOnSurface, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
+import {SOFFIT_GAP} from "@/ark-scene/props/nest-kinds";
 
 type Pt3 = {x: number; y: number; z: number};
 
@@ -95,8 +96,6 @@ export function drawnEave(x: number, y: number, z: number): Pt3 | null {
  */
 export type EaveNest = {x: number; y: number; z: number; /** The wall's outward normal (level). */ nx: number; nz: number; /** Under a drawn overhang (else a gap in the wall). */ under: boolean; /** Its building (`plan.ts`). */ building: string};
 
-/** How far under the soffit a nest's top is (m). */
-const SOFFIT_GAP = 0.03;
 /** Where an overhang's underside is looked for, about the plan's eave line (m): its slab is 0.3 m deep. */
 const SOFFIT_BELOW = 0.45;
 const SOFFIT_ABOVE = 0.9;
@@ -145,7 +144,8 @@ export function eaveNestOf(b: Building, solid: ArrayLike<number>, spot: {x: numb
             // block of flats' roof slab, leaves its outer rim showing, as a real one under eaves). Its underside slopes
             // down outward, so the nest's top goes under its lowest over all of the nest where it reaches.)
             const footprint: Array<{x: number; z: number; inner: boolean}> = [];
-            for (let out = 0.02; out < depth + radius + 0.005; out += 0.02) for (const side of [-radius, 0, radius]) footprint.push({...wall.at(out, along + side), inner: out < depth + 0.025});
+            // (From the wall's face and 1.3 radii along it each way: a cavity's slot is in it, `props/nest-kinds.ts` eaveEntrance.)
+            for (let out = 0.005; out < depth + radius + 0.005; out += 0.02) for (const side of [-radius * 1.3, 0, radius * 1.3]) footprint.push({...wall.at(out, along + side), inner: out < depth + 0.025});
             let soffit = middle;
             let covered = true;
             for (const p of footprint) {

@@ -167,7 +167,7 @@ import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
-import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
+import {eaveCavity, eaveEntrance, eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
@@ -6003,16 +6003,22 @@ const walkOf = (slug: string): number => {
     /** Young (born on the Ark, `ark-age.ts`) keep to their group's adult leader: the scene's parent for shielding. Re-read every 30 s. */
     /**
      * A young eave nester (a sparrow, a swallow, a martin, a swift: `props/nest-kinds.ts`) resting at an eave: its nest's
-     * floor under it, as its brood's nest is sited (`brood-sites.ts`: the nest's size for the kind's adult), else null.
+     * floor under it, as its brood's nest is sited (`brood-sites.ts`: the nest's size for the kind's adult), else null. A
+     * cavity nester's (a sparrow's, a swift's: `eaveCavity`) is in the cavity's entrance, looking out (coordinator 70,
+     * 12-05): on its lip, its head out, the rest of it inside.
      */
-    const youngEaveNest = (e: Entry, isl: ArkIslandScene, from: {x: number; y: number; z: number}): {x: number; y: number; z: number} | null => {
+    const youngEaveNest = (e: Entry, isl: ArkIslandScene, from: {x: number; y: number; z: number}): {x: number; y: number; z: number; yaw?: number} | null => {
         if (!isl.eaveNest) return null;
         const profile = nestProfile(e.animal);
         if (profile.site !== "eaves") return null;
         const radius = nestRadius(profile, Math.max(displayLength(e.animal.model_slug), 0.05));
         const {depth, tall} = eaveNestSize(profile, radius);
         const nest = isl.eaveNest(from.x, from.y, from.z, depth, tall, radius);
-        return nest ? {x: nest.x, y: nest.y + 0.02, z: nest.z} : null;
+        if (!nest) return null;
+        if (!eaveCavity(profile, e.animal.model_slug)) return {x: nest.x, y: nest.y + 0.02, z: nest.z};
+        const hole = eaveEntrance(nest, depth, tall, radius);
+        const inside = e.length * 0.3;
+        return {x: hole.x - hole.nx * inside, y: hole.y + 0.005, z: hole.z - hole.nz * inside, yaw: Math.atan2(hole.nx, hole.nz)};
     };
     const youngFor = (e: Entry): {parent: string | null; play: number} => {
         const nowS = worldMs() / 1000;
@@ -10243,6 +10249,7 @@ const walkOf = (slug: string): number => {
                 const nest = entry.sched?.animal.young ? youngEaveNest(entry, island, from) : null;
                 const eave = nest ?? island.drawnEave?.(from.x, from.y, from.z) ?? null;
                 if (eave) {
+                    if (nest?.yaw !== undefined) where.yaw = nest.yaw;
                     where.x += eave.x - from.x;
                     where.base += eave.y - from.y;
                     where.z += eave.z - from.z;

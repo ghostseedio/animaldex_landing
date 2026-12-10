@@ -1,0 +1,14 @@
+import {existsSync, readdirSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+const {chromium} = await import("playwright-core");
+const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+const exe = readdirSync(cache).filter((e) => /^chromium-\d+$/.test(e)).sort().reverse().map((n) => path.join(cache, n, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing")).find(existsSync);
+const browser = await chromium.launch({executablePath: exe, headless: true, args: ["--headless=new"]});
+const page = await browser.newPage();
+const urls = new Set<string>();
+page.on("request", (r) => { if (/ark-rig/.test(r.url())) urls.add(r.url().replace(/\?.*$/, "")); });
+await page.goto(`http://localhost:3133/ark?snapshot=/ark-local/fixture-v2.json&hour=11&island=wild`, {waitUntil: "domcontentloaded", timeout: 600_000});
+await page.waitForTimeout(40000);
+console.log([...urls].slice(0, 8).join("\n"), urls.size);
+await browser.close();

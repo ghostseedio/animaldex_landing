@@ -1,0 +1,31 @@
+// Probe (never commit): townGround for a set the worker was not asked for: main thread's longest stall.
+(globalThis as {__ARK_WORLD__?: string}).__ARK_WORLD__ = "v3";
+const out = globalThis as unknown as {__done?: boolean; __result?: string};
+(async () => {
+    const before = new URLSearchParams(location.search).get("before") === "1";
+    const {launchEnclosures} = await import("@/ark-scene/islands/town/areas");
+    const {startTown} = await import("@/ark-scene/islands/town/prebuild");
+    const OPEN = launchEnclosures();
+    const centre = {x: 686.4, z: -284.3};
+    const p = await startTown({animals: [], origin: centre, open: OPEN}, {workerUrl: "./worker-now.js"}).collect();
+    const w = await import("@/ark-scene/islands/town/walk-sources");
+    if (before) w.setTownControlWalkSource(null);
+    const B = OPEN.filter((id) => !id.startsWith("insect_house"));
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const sampler = townWorldSampler(B, centre, townColliderSet(B, centre));
+    const {islandSource} = await import("@/ark-control/islands");
+    const {LazyTerrain} = await import("@/ark-control/terrain");
+    let last = performance.now(), worst = 0;
+    const tick = setInterval(() => { const now = performance.now(); worst = Math.max(worst, now - last); last = now; }, 10);
+    const t0 = performance.now();
+    const source = await islandSource("town", sampler, {open: B, code: "probe"});
+    const t = new LazyTerrain(source, 1 << 20);
+    t.cell(10, 10);
+    t.height(10, 10);
+    const t1 = performance.now();
+    clearInterval(tick);
+    worst = Math.max(worst, t1 - last);
+    out.__result = `where ${p.where}; open ${(t1 - t0).toFixed(0)} ms wall, longest main-thread stall ${worst.toFixed(0)} ms`;
+    out.__done = true;
+})().catch((e) => { out.__result = "error " + String((e as Error)?.stack ?? e); out.__done = true; });

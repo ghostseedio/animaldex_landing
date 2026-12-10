@@ -29,6 +29,7 @@
  */
 
 import type {ActPose} from "@/ark-scene/acts";
+import {EAVE_HOLE, type EaveEntrance} from "@/ark-scene/props/nest-kinds";
 import type {ArkAnimal, ArkSnapshot, ArkZone} from "@/ark-scene/types";
 import type {QualityTier} from "@/ark-scene/post";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
@@ -97,6 +98,8 @@ export type BroodSink = {
     speck: (look: SpeckLook, slug: string, x: number, y: number, z: number, yaw: number, length: number, scale: number) => void;
     /** A nestling in the cup (its body at x, y, z): its head up and its gape open as far as `beg` (0 low in the cup … 1 stretched up begging). */
     nestling: (x: number, y: number, z: number, yaw: number, length: number, beg: number, scale: number) => void;
+    /** An eave nest's cavity (`props/nest-kinds.ts` eaveCavity): its dark slot or its box, the nest's stuff at the lip. */
+    cavity?: (at: EaveEntrance, alpha: number) => void;
 };
 
 export type LiveBroodsHost<E> = {
@@ -118,7 +121,7 @@ export type LiveBroodsHost<E> = {
      * kind that nests on the ground or the water (its home is its place). `props`: the props' own nest is there;
      * `hidden`: its eggs and young are inside, out of sight.
      */
-    raisedSite?: (brood: ArkBrood, home: Point, drawn: number) => {x: number; y: number; z: number; props: boolean; hidden: boolean} | null | undefined;
+    raisedSite?: (brood: ArkBrood, home: Point, drawn: number) => {x: number; y: number; z: number; props: boolean; hidden: boolean; cavity?: EaveEntrance} | null | undefined;
     /** Whether it is awake now (a parent feeds its nestlings only then). Absent: always. */
     awake?: (entry: E) => boolean;
     /** Its kind's drive-off clip (`drive_charge`, `drive_mob`, `drive_distract`) when it is on its rig now (`drive-clips.ts`), else null. */
@@ -255,6 +258,8 @@ type Live = {
     attendId?: string | null;
     /** Its nest's contents are out of sight (a hole in a trunk, a burrow, a barn's gable): the eggs and nestlings are not drawn. */
     hidden?: boolean;
+    /** An eave nest inside the building (`brood-sites.ts`): its entrance. The eggs and the sitting parent are inside; the nestlings look out of it. */
+    cavity?: EaveEntrance;
     /** Its nest is the props' own (`props/homes.ts` draws it in season): its eggs and young go in it, no ring of this layer's. */
     propsNest?: boolean;
     /** The water its hatchlings make for (`hatchToward`), worked out once; null: none near or none sought. */
@@ -1237,6 +1242,12 @@ export class LiveBroods<E> {
                     place = {...place, x: site.x, z: site.z, y: site.y, top: this.host.waterTop(site.x, site.z), water: false};
                     live.propsNest = site.props;
                     live.hidden = site.hidden;
+                    // (Inside a cavity under the eave: its place is the entrance's lip, where the young look out and the
+                    // parents come to it.)
+                    if (site.cavity) {
+                        live.cavity = site.cavity;
+                        place = {...place, x: site.cavity.x, z: site.cavity.z, y: site.cavity.y};
+                    }
                 }
             }
             if (place?.water && (LAND_LAYER.test(plan ?? "") || plan === "bird")) {
@@ -1544,7 +1555,7 @@ export class LiveBroods<E> {
             const nested = !unlaid && (brood.stage === "egg" || (wasEgg && (brood.care === "nest" || (live.hatchAt !== null && epoch < live.hatchAt + HATCH_STAY))));
             // (In a hole or a burrow it sits inside, out of sight: its day goes on as drawn. Not laid yet: nobody sits; its
             // parents go about their day, a nest-builder carrying material here (`preLayCue`, `buildSite`).)
-            const carer = !unlaid && !live.ended && brood.stage === "egg" && brood.hold && look && !live.hidden ? this.attendant(live) : null;
+            const carer = !unlaid && !live.ended && brood.stage === "egg" && brood.hold && look && !live.hidden && !live.cavity ? this.attendant(live) : null;
             // (Only where it can be seen: an act keeps its animal drawn one by one with its model in, and a parent on a nest
             // across the island is a speck. Beyond the camera's reach it goes about its day; coming into reach it is on its
             // eggs at once, and it walks back onto them only after something nearer had it, or as the clutch is laid.)
@@ -1598,7 +1609,10 @@ export class LiveBroods<E> {
             } else if (live.sitter) this.release(live);
             if (nested && look && near && !live.hidden) this.drawEggs(live, look, epoch, sink);
             // (Not laid yet, a nest-builder's: the cup it is building there, rising from the mating to the laying day.)
-            else if (unlaid && look?.nest === "nest" && near && !live.hidden && !live.propsNest && this.preLayOf(live) === "nest_build") sink.nest("nest", nest.x, nest.y, nest.z, live.size, Math.max(this.preLayShare(live, epoch), 0.05));
+            else if (unlaid && look?.nest === "nest" && near && !live.hidden && !live.propsNest && this.preLayOf(live) === "nest_build") {
+                if (live.cavity) sink.cavity?.(live.cavity, Math.max(this.preLayShare(live, epoch), 0.05));
+                else sink.nest("nest", nest.x, nest.y, nest.z, live.size, Math.max(this.preLayShare(live, epoch), 0.05));
+            }
             // The young: the hatchlings' first seconds, the fades, the hand-over, and the specks.
             if (brood.stage !== "young") return;
             const hatch = live.hatchAt !== null ? epoch - live.hatchAt : Infinity;
@@ -1723,7 +1737,7 @@ export class LiveBroods<E> {
                 const entry = feeder && f.phase !== "away" ? h.find(feeder) : null;
                 if (entry && !h.busy(entry) && (h.awake?.(entry) ?? true)) {
                     const start = cycle0 + n * FEED_CYCLE;
-                    const visit = this.feedVisit(entry, nest, live.size, f, start, epoch);
+                    const visit = this.feedVisit(entry, nest, live.size, f, start, epoch, live.cavity);
                     if (pose(entry, seat(visit.pose))) {
                         live.feeding = {beg: f.beg, fed: n, from: visit.rim};
                         fedNow.add(live);
@@ -1835,7 +1849,7 @@ export class LiveBroods<E> {
      * A feeding visit's pose for its parent: flying in from where its day had it (at most 25 m off, from that side) to the
      * nest's rim, feeding there with its head down to the cup, looking about, and flying back to its day. And the rim.
      */
-    private feedVisit(entry: E, nest: BroodPlace, size: number, f: ReturnType<typeof feedPhase>, start: number, epoch: number): {pose: ActPose; rim: Point} {
+    private feedVisit(entry: E, nest: BroodPlace, size: number, f: ReturnType<typeof feedPhase>, start: number, epoch: number, cavity?: EaveEntrance): {pose: ActPose; rim: Point} {
         const h = this.host;
         // (Where its day has it as it sets off and once it is back: asked once a visit, not each frame. Each is its day's
         // pose at that time, worked out in full (`scheduleAt`), and a visit lasts about 24 s.)
@@ -1855,7 +1869,8 @@ export class LiveBroods<E> {
             this.visits.set(entry as object, ends);
         }
         const {from, to} = ends;
-        const side = Math.hypot(from.x - nest.x, from.z - nest.z) > 0.05 ? Math.atan2(from.x - nest.x, from.z - nest.z) : unit(String(start)) * 6.283;
+        // (A cavity's: at its entrance, out from the wall, facing in.)
+        const side = cavity ? Math.atan2(cavity.nx, cavity.nz) : Math.hypot(from.x - nest.x, from.z - nest.z) > 0.05 ? Math.atan2(from.x - nest.x, from.z - nest.z) : unit(String(start)) * 6.283;
         const rim = {x: nest.x + Math.sin(side) * size * 0.5, z: nest.z + Math.cos(side) * size * 0.5};
         const inward = side + Math.PI;
         const mk = (x: number, z: number, base: number, yaw: number, state: string, speed = 0, pitch = 0): ActPose => ({x, z, base, yaw, pitch, roll: 0, scale: 1, dim: 0, hidden: false, state, speed});
@@ -1894,6 +1909,7 @@ export class LiveBroods<E> {
         if (pop <= 0) return;
         // (Its growth by the shared clock, whatever the motion's: `epoch` is 0 with reduced motion.)
         const length = nestlingLength(live.adult, this.stageShare(brood, this.now));
+        if (live.cavity) return this.peekOut(live, live.cavity, drawn, rest, length, pop, epoch, sink);
         const floor = nest.y + live.size * 0.06;
         const turn = unit(brood.id) * 6.283;
         // (A parent at the rim (`live.feeding`): they beg, stretched up and gapes wide toward it, the one it feeds highest.)
@@ -1913,6 +1929,38 @@ export class LiveBroods<E> {
             const up = Math.max(0.28 + 0.4 * stretch, 0.28 + 0.72 * clamp(beg, 0, 1));
             const yaw = beg > 0.05 ? Math.atan2(feed!.from.x - x, feed!.from.z - z) + Math.sin(epoch * 11 + k * 1.3) * 0.18 * beg : angle + Math.sin(epoch * 0.6 + k * 2.3) * 0.7;
             sink.nestling(x, floor, z, yaw, length, up, pop * fade);
+        }
+    }
+
+    /**
+     * Nestlings in a cavity under the eave (coordinator 70, 12-05: "the chicks' heads visible at the entrance"): up to
+     * three (a box's round hole, two) side by side in the entrance, their heads just out of it, their bodies inside;
+     * looking out, stretching up now and then, begging up at a parent at the entrance. The rest are inside.
+     */
+    private peekOut(live: Live, at: EaveEntrance, drawn: number, rest: number, length: number, pop: number, epoch: number, sink: BroodSink): void {
+        const brood = live.brood;
+        const feed = live.feeding ?? null;
+        const out = Math.atan2(at.nx, at.nz);
+        const across = {x: at.nz, z: -at.nx};
+        const room = at.width * (at.box ? EAVE_HOLE.hole : 0.85);
+        const shown = Math.min(drawn, at.box ? 2 : 3);
+        for (let k = 0; k < shown; k++) {
+            const fade = k === drawn - 1 ? clamp(rest - (drawn - 1), 0.05, 1) : 1;
+            const every = 9 + unit(`${brood.id}:${k}:s`) * 8;
+            const into = (epoch + unit(`${brood.id}:${k}:p`) * every) % every;
+            const stretch = into < 1.6 ? Math.sin((Math.PI * into) / 1.6) : 0;
+            const beg = feed ? feed.beg * (0.75 + 0.25 * Math.sin(epoch * 9 + k * 2.1)) : 0;
+            const up = Math.max(0.2 + 0.3 * stretch, 0.2 + 0.8 * clamp(beg, 0, 1));
+            // (Its head as `nestling` draws it: `ahead` before its body, `rise` over it, `head` across. The head's middle a
+            // third of it out of the entrance, its chin on the lip.)
+            const ahead = length * (0.22 - 0.1 * up);
+            const rise = length * (0.36 + 0.5 * up);
+            const head = length * (0.34 + 0.04 * up);
+            const along = shown > 1 ? (k - (shown - 1) / 2) * Math.min(head * 1.1, room / shown) : 0;
+            const hx = at.x + across.x * along + at.nx * head * 0.3;
+            const hz = at.z + across.z * along + at.nz * head * 0.3;
+            const yaw = out + Math.sin(epoch * 0.6 + k * 2.3) * 0.35 * (1 - clamp(beg, 0, 1));
+            sink.nestling(hx - Math.sin(yaw) * ahead, at.y + head * 0.45 - rise, hz - Math.cos(yaw) * ahead, yaw, length, up, pop * fade);
         }
     }
 
@@ -1959,8 +2007,12 @@ export class LiveBroods<E> {
         // a patch lies on the bed.)
         const y = nest.water && look.egg === "spawn" ? (look.layout === "patch" ? nest.y + 0.01 : Math.max(nest.top - size * (look.layout === "clump" ? 0.125 : 0.07), nest.y + 0.01)) : nest.y;
         // (The props' own nest is drawn there already: the eggs go in it.)
-        if (look.nest && !live.propsNest) sink.nest(look.nest, nest.x, y, nest.z, size, alpha);
-        if (failed) return;
+        if (look.nest && !live.propsNest) {
+            if (live.cavity) sink.cavity?.(live.cavity, alpha);
+            else sink.nest(look.nest, nest.x, y, nest.z, size, alpha);
+        }
+        // (A cavity's eggs are inside it, out of sight.)
+        if (failed || live.cavity) return;
         const hatch = live.hatchAt !== null ? epoch - live.hatchAt : -1;
         const of = Math.max(brood.start, 1);
         const left = Math.max(Math.min(this.shown(live, epoch, "egg"), of) - this.going(live, epoch, "egg"), 0);

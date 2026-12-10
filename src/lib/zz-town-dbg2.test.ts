@@ -1,0 +1,40 @@
+import test from "node:test";
+import {LazyTerrain} from "@/ark-control/terrain";
+import {islandSource} from "@/ark-control/islands";
+import {NO_INPUT} from "@/ark-control/movement";
+import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+test("dbg", async () => {
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {local, toLocal} = await import("@/ark-scene/islands/town/geom");
+    const {isPenguinPool, penguinPool} = await import("@/ark-scene/islands/town/penguin-pool");
+    const id = process.env.POOL ?? "small_mammals-1";
+    const OPEN = [id];
+    const s = townWorldSampler(OPEN, {x: 0, z: 0}, townColliderSet(OPEN, {x: 0, z: 0}));
+    const src = await islandSource("town", s, {open: OPEN});
+    const t = new LazyTerrain(src, 1 << 20);
+    const e = zooLayout(OPEN, townPlan()).enclosures.find((e) => e.id === id)!;
+    const fr = isPenguinPool(e) ? penguinPool(e).box : e.slot.at;
+    const box = isPenguinPool(e) ? penguinPool(e).pool : (() => { const q = e.pool!.map((c) => toLocal(e.slot.at, c.x, c.z)); return {x0: Math.min(...q.map((c) => c.x)), x1: Math.max(...q.map((c) => c.x)), z0: Math.min(...q.map((c) => c.z)), z1: Math.max(...q.map((c) => c.z))}; })();
+    const slug = process.env.SLUG ?? "european-otter";
+    let [ux, uz] = (process.env.DIR ?? "1,0").split(",").map(Number);
+    if (process.env.DIR === "beach") { const b = penguinPool(e).beach; const bx = box.x1 + 1.2 - (box.x0 + box.x1) / 2, bz = (b.z0 + b.z1) / 2 - (box.z0 + box.z1) / 2, l = Math.hypot(bx, bz); ux = bx / l; uz = bz / l; }
+    const c = local(fr, (box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2);
+    const dx = ux * Math.cos(fr.rot) - uz * Math.sin(fr.rot), dz = ux * Math.sin(fr.rot) + uz * Math.cos(fr.rot);
+    const level = t.cell(c.x, c.z)!.surface!;
+    const world = ControlWorld.of({town: {terrain: t}});
+    let clock = 0;
+    const m = new ControlMover(world, {id: "00000000-0000-4000-8000-000000000001", slug, zone: t.cell(c.x, c.z)!.zone, area: "zoo", enclosure: e.id} as never, {x: c.x, z: c.z, yaw: Math.atan2(dx, dz), y: level - 0.05, mode: "paddle"} as never, {selfCheck: true, now: () => clock});
+    let n = 0;
+    (globalThis as any).__HOPDBG = (...a: unknown[]) => { if (n++ < 12) console.log("  hop:", a.map((v) => typeof v === "number" ? v.toFixed(2) : JSON.stringify(v)).join(" ")); };
+    let r = 0;
+    const {arcVerdict, leapAllows} = await import("@/ark-control/rules") as any;
+    const {exitJumpOf} = await import("@/ark-control/jump");
+    const {CELL} = await import("@/ark-control/terrain");
+    (globalThis as any).__REJDBG = (v: any, last: any, next: any) => { if (r < 2) { const ctx = (m as any).ctx(); const H = exitJumpOf(ctx.a)!.height; console.log("   arc w/ scramble", arcVerdict(ctx.a, ctx.facts, t, last, next, 0, level + H), "w/o", arcVerdict(ctx.a, ctx.facts, t, last, next, 0)); for (const f of [0.25, 0.5, 0.75, 1]) { const x = last.x + (next.x - last.x) * f, z = last.z + (next.z - last.z) * f, y = last.y + (next.y - last.y) * f; const c = t.cell(x, z)!; console.log("    f", f, "y", y.toFixed(2), "h", t.height(x, z).toFixed(2), "cell", c.height.toFixed(2), "d", c.depth, "blk", Boolean(c.flags & CELL.BLOCKED), "leap", leapAllows(ctx.a, ctx.facts, c, y, t.height(x, z))); } } if (r++ < 6) console.log("  REJECT", JSON.stringify(v).slice(0, 200), "last", last.mode, last.clip, last.y.toFixed(2), "next", next.mode, next.clip, next.y.toFixed(2), "lvl", level.toFixed(2)); };
+    let p: any;
+    for (let i = 0; i < 60 * Number(process.env.SECS ?? 12); i++) { clock += 1000 / 60; p = m.step({...NO_INPUT, dirX: dx, dirZ: dz, amount: 1}, 1 / 60); if (process.env.TRACE && i % 30 === 0) { const l = toLocal(fr, p.x, p.z); const cc = t.cell(p.x, p.z)!; console.log("   t", (i / 60).toFixed(1), p.mode, "local", l.x.toFixed(2), l.z.toFixed(2), "y", p.y.toFixed(2), "cell h", cc.height.toFixed(2), "d", cc.depth.toFixed(2), "blk", Boolean(cc.flags & 1 << 2)); } }
+    console.log(slug, p.mode, "y-level", (p.y - level).toFixed(2), "moved", Math.hypot(p.x - c.x, p.z - c.z).toFixed(2), "half", ((ux ? box.x1 - box.x0 : box.z1 - box.z0) / 2).toFixed(2), "rejects", r);
+});

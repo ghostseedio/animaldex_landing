@@ -28,7 +28,7 @@ import {
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {placeholderGeometry} from "@/ark-scene/placeholder";
 import type {BroodSink, EggLook, NestLook, SpeckLook} from "@/ark-scene/live-broods";
-import {eggLook, nestProfile} from "@/ark-scene/props/nest-kinds";
+import {EAVE_HOLE, eggLook, nestProfile, type EaveEntrance} from "@/ark-scene/props/nest-kinds";
 
 const SHELL = new Color("#f2eadb");
 const SPECKLED = new Color("#d9e3d0");
@@ -188,6 +188,94 @@ function nestlingHead(): BufferGeometry {
     return merged;
 }
 
+const GAP = new Color("#100c09");
+const STRAW = [new Color("#c8ad74"), new Color("#a88e58"), new Color("#8a7046"), new Color("#d6c49a")];
+const FEATHER = new Color("#ece6da");
+const BOX_WOOD = new Color("#86684a");
+const BOX_LID = new Color("#5f4732");
+
+/**
+ * The nest's stuff spilling from a cavity's lower lip (unit: the entrance's width; the lip's middle at the origin, out
+ * along +z): straws and grass stems out and down over it, and a feather or two, as a sparrow's nest shows at its hole.
+ */
+function tuft(strands: number, spread: number, seed: number): BufferGeometry[] {
+    let n = seed;
+    const r = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+    // (The nest's own bulge, half out over the lip: what is seen of it from the ground.)
+    const clump = new SphereGeometry(0.5, 7, 4);
+    clump.scale(spread * 0.75, 0.16, 0.26);
+    clump.translate(0, 0.05, 0.02);
+    const parts: BufferGeometry[] = [coloured(clump, STRAW[1])];
+    for (let i = 0; i < strands; i++) {
+        const long = 0.16 + r() * 0.26;
+        const strand = new BoxGeometry(0.026, 0.018, long);
+        strand.translate(0, 0, long / 2);
+        strand.rotateX(0.25 + r() * 0.85);
+        strand.rotateY((r() - 0.5) * 1.6);
+        strand.translate((r() - 0.5) * spread, 0.02 + r() * 0.06, 0.02);
+        parts.push(coloured(strand, STRAW[Math.floor(r() * STRAW.length)]));
+    }
+    for (const side of [-1, 0, 1]) {
+        const feather = new SphereGeometry(0.5, 5, 3);
+        feather.scale(0.07, 0.012, 0.17);
+        feather.translate(0, 0, 0.08);
+        feather.rotateX(0.45 + r() * 0.5);
+        feather.rotateY(side * (0.3 + r() * 0.4));
+        feather.translate(side * spread * (0.2 + r() * 0.15), 0.06, 0.04);
+        parts.push(coloured(feather, FEATHER));
+    }
+    return parts;
+}
+
+/**
+ * The gap at a wall's top under the soffit where a sparrow nests (unit: its width; the middle of its lower lip at the
+ * origin on the wall's face, out along +z): a dark slot `EAVE_HOLE.slot` tall going in, the nest's straw out over its lip
+ * and a few stems out at its top corners.
+ */
+function slotGeometry(): BufferGeometry {
+    const gap = new BoxGeometry(1, EAVE_HOLE.slot, 0.12);
+    gap.translate(0, EAVE_HOLE.slot / 2, -0.05);
+    // (Its ends ragged: a board short, a brick out.)
+    const ends = [-1, 1].map((side) => {
+        const end = new BoxGeometry(0.16, EAVE_HOLE.slot * 0.6, 0.12);
+        end.translate(side * 0.54, EAVE_HOLE.slot * (side > 0 ? 0.7 : 0.62), -0.05);
+        return coloured(end, GAP);
+    });
+    const parts = [coloured(gap, GAP), ...ends, ...tuft(22, 0.8, 7)];
+    for (const side of [-1, 1]) {
+        const stem = new BoxGeometry(0.022, 0.016, 0.2);
+        stem.translate(0, 0, 0.06);
+        stem.rotateX(-0.25);
+        stem.rotateY(side * 0.5);
+        stem.translate(side * 0.42, EAVE_HOLE.slot - 0.04, 0);
+        parts.push(coloured(stem, STRAW[side > 0 ? 0 : 2]));
+    }
+    const merged = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    return merged;
+}
+
+/**
+ * A nest box on the wall where no roof overhangs (unit: its width; the middle of its round hole's lower lip at the
+ * origin on its front, out along +z): the box back to the wall, its lid sloping out over the front, the dark hole, the
+ * nest's straw at its lip.
+ */
+function boxGeometry(): BufferGeometry {
+    const {boxDeep, boxTop, boxBottom, hole} = EAVE_HOLE;
+    const body = new BoxGeometry(1, boxTop + boxBottom, boxDeep);
+    body.translate(0, (boxTop - boxBottom) / 2, -boxDeep / 2);
+    const lid = new BoxGeometry(1.14, 0.07, boxDeep + 0.16);
+    lid.rotateX(0.14);
+    lid.translate(0, boxTop + 0.04, -boxDeep / 2 + 0.07);
+    const disc = new CylinderGeometry(hole / 2, hole / 2, 0.02, 14, 1);
+    disc.rotateX(Math.PI / 2);
+    disc.translate(0, hole / 2, 0.004);
+    const parts = [coloured(body, BOX_WOOD), coloured(lid, BOX_LID), coloured(disc, GAP), ...tuft(7, hole * 0.7, 11)];
+    const merged = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    return merged;
+}
+
 class Pool {
     readonly mesh: InstancedMesh;
     private n = 0;
@@ -242,7 +330,7 @@ const CAPS = {high: {eggs: 3072, spawn: 4096, nests: 512, specks: 2048, nestling
 
 export class BroodDraw implements BroodSink {
     readonly root = new Group();
-    private readonly pools: {nest: Pool; scrape: Pool; eggs: Pool; spawn: Pool; oval: Pool; four: Pool; fry: Pool; tadpole: Pool; grub: Pool; scaly: Pool; nestBody: Pool; nestHead: Pool};
+    private readonly pools: {nest: Pool; scrape: Pool; slot: Pool; box: Pool; eggs: Pool; spawn: Pool; oval: Pool; four: Pool; fry: Pool; tadpole: Pool; grub: Pool; scaly: Pool; nestBody: Pool; nestHead: Pool};
     private readonly tilt = new Quaternion();
     private readonly side = new Vector3(1, 0, 0);
     private readonly matrix = new Matrix4();
@@ -274,6 +362,8 @@ export class BroodDraw implements BroodSink {
         this.pools = {
             nest: new Pool(ring, new MeshStandardMaterial({roughness: 1, metalness: 0}), caps.nests, false),
             scrape: new Pool(scrapeGeometry(), new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true}), caps.nests, false),
+            slot: new Pool(slotGeometry(), new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true}), caps.nests, false),
+            box: new Pool(boxGeometry(), new MeshStandardMaterial({roughness: 0.9, metalness: 0, vertexColors: true}), caps.nests, true),
             eggs: new Pool(egg, new MeshStandardMaterial({roughness: 0.55, metalness: 0}), caps.eggs, true),
             spawn: new Pool(bead, new MeshStandardMaterial({roughness: 0.25, metalness: 0, transparent: true, opacity: 0.74, depthWrite: false}), caps.spawn, false),
             oval: new Pool(unitBox(oval), matte(), caps.specks, true),
@@ -315,6 +405,16 @@ export class BroodDraw implements BroodSink {
         if (look === "nest") this.matrix.compose(this.position.set(x, y + size * 0.05 * k, z), this.quaternion, this.scale.set(size * (0.6 + 0.4 * k), size * 0.55 * k, size * (0.6 + 0.4 * k)));
         else this.matrix.compose(this.position.set(x, y + 0.005, z), this.quaternion, this.scale.set(size * k, size * k, size * k));
         this.pools[look === "nest" ? "nest" : "scrape"].push(this.matrix, look === "nest" ? TWIGS : SCRAPE);
+    }
+
+    cavity(at: EaveEntrance, alpha: number) {
+        // (An ended nest's straw and its opening go together, shrinking into the lip.)
+        const k = Math.min(Math.max(alpha, 0), 1);
+        if (k <= 0.01) return;
+        const s = at.width * (at.box ? 1 : 0.4 + 0.6 * k);
+        this.quaternion.setFromAxisAngle(this.up, Math.atan2(at.nx, at.nz));
+        this.matrix.compose(this.position.set(at.x, at.y, at.z), this.quaternion, this.scale.set(s, s, s));
+        this.pools[at.box ? "box" : "slot"].push(this.matrix, WHITE);
     }
 
     egg(look: EggLook, x: number, y: number, z: number, size: number, roll: number, slug?: string) {

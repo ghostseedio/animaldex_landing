@@ -5,6 +5,7 @@ import {test} from "node:test";
 import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodUnlaid, arkBroodsDayAt, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {FIXTURE_ARK_DAY_SECONDS, rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
 import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, preLayRecipe, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
+import {EAVE_HOLE, type EaveEntrance} from "@/ark-scene/props/nest-kinds";
 import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
 import {decodeDriveClips} from "@/ark-scene/drive-clips";
 import {arkLiteFeedBroods, arkLiteFeedFromEvents} from "@/lib/ark-lite-feed";
@@ -309,7 +310,7 @@ test("nestlings are heads and gapes in the cup, not small birds: their size hone
 
 type E = {id: string; act: ActPose | null; x: number; z: number};
 
-function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: Record<string, string> = {mallard: "bird", "grey-heron": "bird", "common-frog": "frog", "red-fox": "mammal", "american-robin": "bird"}, waterTop: (x: number, z: number) => number = () => 0, ground: (x: number, z: number) => number = () => 0, opts: {place?: (i: number) => BroodPlace; drawn?: (e: E) => boolean} = {}) {
+function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: Record<string, string> = {mallard: "bird", "grey-heron": "bird", "common-frog": "frog", "red-fox": "mammal", "american-robin": "bird"}, waterTop: (x: number, z: number) => number = () => 0, ground: (x: number, z: number) => number = () => 0, opts: {place?: (i: number) => BroodPlace; drawn?: (e: E) => boolean; raisedSite?: LiveBroodsHost<E>["raisedSite"]; sink?: BroodSink} = {}) {
     const entries = new Map<string, E>();
     /** How often the layer asked the scene where something is or what is under a point (each a pose or a terrain sample there). */
     const asked = {body: 0, scheduleAt: 0, ground: 0, waterTop: 0};
@@ -334,12 +335,13 @@ function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: R
         addMeals: (acts) => void meals.push(...acts.map((m) => ({predator: m.predator.id, prey: m.prey.id, at: m.at}))),
         catchAt: (predator, prey) => (chases ? T0 + 60 + ARK_ACT_HOLD_SECONDS + 6 : (void predator, void prey, null)),
         dropMeal: (predator, prey) => void dropped.push(`${predator}>${prey}`),
-        relayout: () => void relayouts++
+        relayout: () => void relayouts++,
+        ...(opts.raisedSite ? {raisedSite: opts.raisedSite} : {})
     };
     const layer = new LiveBroods<E>(host);
     layer.tier = tier;
     const drawn = {nests: 0, eggs: 0, specks: 0};
-    const sink: BroodSink = {nest: () => void drawn.nests++, egg: () => void drawn.eggs++, speck: () => void drawn.specks++, nestling: () => void drawn.specks++};
+    const sink: BroodSink = opts.sink ?? {nest: () => void drawn.nests++, egg: () => void drawn.eggs++, speck: () => void drawn.specks++, nestling: () => void drawn.specks++};
     const base = {animals: [{id: A, model_slug: "mallard"}, {id: B, model_slug: "mallard"}, {id: HUNTER.id, model_slug: "grey-heron"}] as unknown as ArkAnimal[]} as ArkSnapshot;
     const add = (id: string, x = 0, z = 0) => void entries.set(id, {id, act: null, x, z});
     /** The scene's side of a layout: every roster animal (the stand-ins too) gets an entry. */
@@ -1015,6 +1017,60 @@ test("nestlings fed: a parent comes to the rim by turns, they beg toward it; not
     assert.deepEqual([0, 1, 2, 3].map((n) => feederOf(n, A, B, "american-robin")), [A, B, A, B]);
     assert.deepEqual([0, 1].map((n) => feederOf(n, A, B, "ruby-throated-hummingbird")), [A, A]);
     assert.deepEqual([0, 1].map((n) => feederOf(n, A, null, "american-robin")), [A, A], "one parent out: it feeds them all");
+});
+
+test("an eave cavity nester's brood (a sparrow's): the cavity drawn, its eggs and sitter inside, its nestlings' heads out of the entrance, a parent feeds there", () => {
+    // (Coordinator 70, 12-05: the owner's tree sparrow nest was a bare disc on the wall: "real ones are INSIDE a cavity".)
+    const hole: EaveEntrance = {x: 10, y: 3, z: 20, nx: 0, nz: 1, width: 0.5, box: false};
+    const got = {nests: 0, eggs: 0, cavities: 0, heads: [] as Array<{x: number; y: number; z: number; body: number}>};
+    const sink: BroodSink = {
+        nest: () => void got.nests++,
+        egg: () => void got.eggs++,
+        speck: () => undefined,
+        nestling: (x, y, z, yaw, length, beg) => {
+            const ahead = length * (0.22 - 0.1 * beg);
+            got.heads.push({x: x + Math.sin(yaw) * ahead, y: y + length * (0.36 + 0.5 * beg), z: z + Math.cos(yaw) * ahead, body: z});
+        },
+        cavity: (at) => void (got.cavities++, assert.deepEqual(at, hole))
+    };
+    const site = () => ({x: 10, y: 2.8, z: 20.1, props: false, hidden: false, cavity: hole});
+    for (const stage of ["egg", "young"] as const) {
+        const w = world("high", true, undefined, undefined, undefined, {raisedSite: site, sink});
+        w.layer.set(read(T0, [mallard({name: "American Robin", model_slug: "american-robin", care: "nest", stage, count: 4, start: 4, stage_count: 4, stage_ark_day: DAY - 5, next_ark_day: DAY + 8, laid_ark_day: DAY - 18, hold: stage === "egg" ? "sit" : null})]), T0);
+        w.layout();
+        Object.assign(got, {nests: 0, eggs: 0, cavities: 0, heads: []});
+        const states = new Set<string>();
+        for (let s = 0; s < FEED_CYCLE * 2; s += 0.5) {
+            w.step(T0 + 1 + s);
+            const act = w.entries.get(A)?.act;
+            if (act?.state === "eat") {
+                // (Feeding at the entrance, out from the wall, facing it.)
+                assert.ok(act.z > 20 && Math.abs(act.x - 10) < 1e-6 && Math.abs(Math.cos(act.yaw) + 1) < 1e-6 && Math.abs(act.base - 3) < 1e-6, `fed at the entrance: ${JSON.stringify(act)}`);
+            }
+            if (act) states.add(`${act.state}`);
+            if (act?.state === "rest" && Math.hypot(act.x - 10, act.z - 20) < 0.6) states.add("on the nest");
+        }
+        assert.ok(got.cavities > 0 && got.nests === 0 && got.eggs === 0, `${stage}: ${JSON.stringify({...got, heads: got.heads.length})}`);
+        if (stage === "egg") {
+            assert.equal(got.heads.length, 0);
+            assert.ok(!states.has("on the nest"), `its sitter is inside: ${Array.from(states).join(", ")}`);
+            // (The same nest on a limb, no cavity: sat on, in sight.)
+            const open = world("high", true, undefined, undefined, undefined, {raisedSite: () => ({...site(), cavity: undefined})});
+            open.layer.set(read(T0, [mallard({name: "American Robin", model_slug: "american-robin", care: "nest", stage, count: 4, start: 4, stage_count: 4, stage_ark_day: DAY - 5, next_ark_day: DAY + 8, laid_ark_day: DAY - 18, hold: "sit"})]), T0);
+            open.layout();
+            open.step(T0 + 30);
+            const sat = open.entries.get(A)?.act;
+            assert.ok(sat?.state === "rest" && Math.hypot(sat.x - 10, sat.z - 20) < 0.6, `on it: ${JSON.stringify(sat)}`);
+            continue;
+        }
+        assert.ok(states.has("eat"), `a parent fed them at the entrance: ${Array.from(states).join(", ")}`);
+        const frames = Math.round((FEED_CYCLE * 2) / 0.5);
+        assert.ok(got.heads.length > 0 && got.heads.length <= 3 * frames, `at most three at the entrance: ${got.heads.length}`);
+        for (const h of got.heads) {
+            assert.ok(h.z > 20 && h.body < 20, `the head out (${h.z.toFixed(3)}), the body in (${h.body.toFixed(3)})`);
+            assert.ok(Math.abs(h.x - 10) < hole.width * 0.5 && h.y > hole.y && h.y < hole.y + hole.width * EAVE_HOLE.slot, `in the slot: ${JSON.stringify(h)}`);
+        }
+    }
 });
 
 test("a feeding visit asks where its parent's day has it twice a visit (as it sets off, once it is back), not each frame", () => {

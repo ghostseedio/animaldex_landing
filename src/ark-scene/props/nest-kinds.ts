@@ -171,6 +171,45 @@ export function eaveNestSize(profile: Pick<NestProfile, "form" | "closed">, radi
     return {depth: radius * (ball ? 1.4 : 1.02), tall: radius * (ball ? 1.9 : profile.closed ? 1.32 : 1.08)};
 }
 
+/** How far under an overhang's underside (the soffit) an eave nest's top is (m). */
+export const SOFFIT_GAP = 0.03;
+
+/**
+ * An eave nest inside a cavity (coordinator 70, 12-05: the owner's tree sparrow nest was a bare disc on the wall). A
+ * sparrow's or a wagtail's ball and a swift's cup go inside the building: a gap between the wall's top and the soffit
+ * over it, or a nest box where no roof overhangs; a swallow's and a martin's mud cup is stuck on the wall under it.
+ */
+export function eaveCavity(profile: Pick<NestProfile, "site" | "form">, slug: string): boolean {
+    return profile.site === "eaves" && (profile.form === "ball" || /(^|-)swifts?$/.test(slug));
+}
+
+/**
+ * An eave cavity's shape, in units of its width (`brood-draw.ts` draws it; its origin the middle of the entrance's lower
+ * lip on its front, facing out): the slot under the soffit is `slot` tall; the box's front stands `boxDeep` off the
+ * wall, its top `boxTop` over the lip and its floor `boxBottom` under it, the round hole `hole` across.
+ */
+export const EAVE_HOLE = {slot: 0.45, boxDeep: 0.9, boxTop: 0.6, boxBottom: 0.75, hole: 0.36} as const;
+
+/** An eave cavity's entrance: the middle of its lower lip on its front (m, the frame given), its outward normal and width. */
+export type EaveEntrance = {x: number; y: number; z: number; nx: number; nz: number; width: number; box: boolean};
+
+/**
+ * The entrance of the cavity for an eave nest (`islands/town/eave-draw.ts` EaveNest: its middle `depth` off the wall,
+ * its floor at `y`, its top `SOFFIT_GAP` under the soffit when `under` an overhang). Under one: a slot in the wall's
+ * face right under the soffit, 2.6 radii wide. Else: a box on the wall, its top at the nest's.
+ */
+export function eaveEntrance(nest: {x: number; y: number; z: number; nx: number; nz: number; under: boolean}, depth: number, tall: number, radius: number): EaveEntrance {
+    const wallX = nest.x - nest.nx * depth;
+    const wallZ = nest.z - nest.nz * depth;
+    if (nest.under) {
+        const width = radius * 2.6;
+        return {x: wallX, y: nest.y + tall + SOFFIT_GAP - width * EAVE_HOLE.slot, z: wallZ, nx: nest.nx, nz: nest.nz, width, box: false};
+    }
+    const width = radius * 2.2;
+    const out = width * EAVE_HOLE.boxDeep;
+    return {x: wallX + nest.nx * out, y: nest.y + tall - width * EAVE_HOLE.boxTop, z: wallZ + nest.nz * out, nx: nest.nx, nz: nest.nz, width, box: true};
+}
+
 /** An egg's length for a bird drawn `drawn` metres long (an egg is about a tenth of its layer). */
 export function eggLength(drawn: number): number {
     return Math.min(Math.max(0.11 * drawn, 0.035), 0.2);

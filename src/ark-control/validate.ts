@@ -354,7 +354,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if (was) cap = Math.max(cap, jumpBounds(was).vh);
     }
     // (Out of the water in a leap: its arc's own speed, `bounds`, not a switch's crawl.)
-    if (inSwitch && !(leap && leapFrom?.exit)) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
+    // (The pose that makes the switch: its step began in the last mode's gait, most of it on its feet, and may gain
+    // what that gait gains in a step (`movement.ts` accelerates at its cap over ACCEL_TIME_S). Lane SURFACES for PC-FEEL,
+    // 12-06: a fox sprinting onto the wet line at high tide sped up from 8.9 to 11.2 m/s in the step it reached the
+    // shallows, and was corrected three times at 1.1x its last speed.)
+    const gained = switching ? last.speed + (Math.max(capFor(a, last.mode, "sprint", capSig), capFor(a, last.mode, "run", capSig), 0.3) / ACCEL_TIME_S) * dt : 0;
+    if (inSwitch && !(leap && leapFrom?.exit)) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, gained, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
     // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding. The last speed is
     // its last step's mean, half a step behind: a step braking all the way averages half a step's deceleration less (M1).

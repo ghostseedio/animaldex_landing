@@ -70,7 +70,7 @@ export type ArkIslandScene = {
     /** ARK-CONTACT: a body resting on a planned eave perch at (x, y, z) (world frame): the eave as drawn, else null (`islands/town/eave-draw.ts`). */
     drawnEave?: (x: number, y: number, z: number) => {x: number; y: number; z: number} | null;
     /** SURFACES 12-04: the nest under the planned eave a body rests on at (x, y, z), its floor (world frame), else null (`islands/town/eave-draw.ts` eaveNestAt). */
-    eaveNest?: (x: number, y: number, z: number, depth: number, tall: number, radius: number) => {x: number; y: number; z: number; nx: number; nz: number} | null;
+    eaveNest?: (x: number, y: number, z: number, depth: number, tall: number, radius: number) => {x: number; y: number; z: number; nx: number; nz: number; under: boolean} | null;
     drawnGround: (x: number, z: number) => {height: number; nx: number; ny: number; nz: number};
     /**
      * The drawn ground under a point and the water's surface over it (null on dry land), for contact shadows and rings.
@@ -614,7 +614,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         eaveNest: (x, y, z, depth, tall, radius) => {
             // (Loaded with `drawnEave`'s module: none until it is in.)
             const at = eaveNestDraw ? eaveNestDraw(x - origin.x, y, z - origin.z, depth, tall, radius) : null;
-            return at ? {x: at.x + origin.x, y: at.y, z: at.z + origin.z, nx: at.nx, nz: at.nz} : null;
+            return at ? {x: at.x + origin.x, y: at.y, z: at.z + origin.z, nx: at.nx, nz: at.nz, under: at.under} : null;
         },
         drawnGround: (x, z) => townDrawnGround(x - origin.x, z - origin.z),
         groundUnder: (x, z, seaLevel, near) => {
