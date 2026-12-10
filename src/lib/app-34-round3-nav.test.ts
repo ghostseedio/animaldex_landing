@@ -126,5 +126,5 @@ test("R8/R15 polish: Discover's header is the trophy circle + one centred pill (
     // The apps' icons: Talk is chat bubbles, not a paw.
     assert.match(bar, /\{tab: "talk", href: "\/app\/companions", icon: "talk"/);
     assert.doesNotMatch(bar, /"companions"|AppIcon/);
-    assert.equal(APP_NAV_WORDS_EN.forYou, "For You");
+    assert.equal(APP_NAV_WORDS_EN.forYou, "For you");
 });
