@@ -31,6 +31,8 @@ import ArkAgeAsk from "@/components/ark/ark-age-ask";
 import {getArkWords} from "@/loaders/ark-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {fillProfileWords, pageProfileWords} from "@/lib/page-profile-words";
+import {getOwnAvailableEarnings, getProfileLevelsSummary} from "@/data/profile-34";
+import {profile34Words} from "@/lib/profile-34";
 
 /**
  * Life Sim (docs/life-sim/CONTRACT.md, sections 7 to 9): `ark_stats_v1` as
@@ -173,7 +175,7 @@ export async function ProfilePageBody({
         : Promise.all([getPublicDebates(profile.userId), getCompanionWords(locale)])
             .then(([debates, words]) => ({debates, words}))
             .catch(() => null);
-    const [listedPacks, social, virtualGuides, boughtGuides, publicDebates, featureFlags, viewerArk, arkSummary, arkCompanionWords, arkLives] = await Promise.all([
+    const [listedPacks, social, virtualGuides, boughtGuides, publicDebates, featureFlags, viewerArk, arkSummary, arkCompanionWords, arkLives, levels, availableEarnings] = await Promise.all([
         listedPacksPromise,
         // Also records this visit as a profile view for a signed-in non-owner.
         getProfileSocialState(profile.userId),
@@ -188,7 +190,11 @@ export async function ProfilePageBody({
         // The Ark's labels for everyone (the companion words are otherwise the owner's).
         companionWords ? Promise.resolve(companionWords) : getCompanionWords(locale),
         // R13: your own cards' animals in the Ark (S1), for the Stats tab; null for anyone else or when unread.
-        viewer.isOwner ? getOwnerArkLifeCounts() : Promise.resolve(null)
+        viewer.isOwner ? getOwnerArkLifeCounts() : Promise.resolve(null),
+        // C34-PROFILE: S-P1, the card levels summary and Trials record (null before the migration: the rows hide).
+        getProfileLevelsSummary(profile.userId, viewer.isLoggedIn),
+        // C34-PROFILE: your available earnings for the "Your shop & earnings" row.
+        viewer.isOwner ? getOwnAvailableEarnings(locale) : Promise.resolve(null)
     ]);
     const ark = viewerArk.stats || arkSummary
         ? {
@@ -219,7 +225,7 @@ export async function ProfilePageBody({
 
     const articleClass =
         surface === "app"
-            ? "mx-auto w-full max-w-3xl bg-[#07100B] px-0 py-0"
+            ? "mx-auto w-full max-w-xl bg-[#07100B] px-0 py-0"
             : "mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 md:px-8 md:py-16";
 
     return (
@@ -377,12 +383,15 @@ export async function ProfilePageBody({
                     guideSales: isAppFeatureOn(featureFlags, "guide_sales"),
                     creatorEarnings: isAppFeatureOn(featureFlags, "creator_earnings")
                 }}
+                levels={levels}
+                availableEarnings={availableEarnings}
                 shareButton={
                     <ShareProfileButton
                         url={pageUrl}
                         title={fillProfileWords(words.shareTitle, {name: profile.displayName})}
                         text={fillProfileWords(words.shareText, {username: profile.username})}
                         compact
+                        label={profile34Words((companionWords ?? arkCompanionWords).ark.profile34).share}
                         words={words}
                     />
                 }

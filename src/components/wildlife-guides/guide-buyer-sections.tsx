@@ -1,6 +1,6 @@
 "use client";
 
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState, type ReactNode} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {
     GUIDE_BAND,
@@ -24,6 +24,8 @@ import {
     type GuidePurchase
 } from "@/lib/virtual-wildlife-guides";
 import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, guideWordsAround, type AppGuidesWords} from "@/lib/app-guides-words";
+import {PRIMARY_CAPSULE, SECONDARY_CAPSULE} from "@/components/ui/grouped-list";
+import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 
 /**
  * The part of a guide page that depends on who is looking (iOS
@@ -65,8 +67,17 @@ async function fetchViewerGuide(id: string): Promise<GuideDetail | null> {
 const primaryButton = "inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90 disabled:opacity-50";
 const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.06] disabled:opacity-50";
 
-export default function GuideBuyerSections({initial, locale = "en", viewerLoaded = false, words = APP_GUIDES_WORDS_EN}: {
+export default function GuideBuyerSections({initial, locale = "en", viewerLoaded = false, words = APP_GUIDES_WORDS_EN, guideSales: guideSalesAtRender = true, lead = null, trust = null, about = null, middle = null}: {
     initial: GuideDetail;
+    /** C34-PROFILE §9: `guide_sales` off, there is no Buy: one quiet line says buying opens soon. */
+    guideSales?: boolean;
+    /** C34-PROFILE §5, in this order: the video (or banner) with the title, place and three reasons; then the ONE
+     * primary action and the refund line (here, as it depends on the viewer); the author's trust row; About, folded;
+     * then the rest of the page (highlights, animals, photos, best time). */
+    lead?: ReactNode;
+    trust?: ReactNode;
+    about?: ReactNode;
+    middle?: ReactNode;
     locale?: string;
     /** The guide is already the signed-in viewer's version (the bought-guides page). */
     viewerLoaded?: boolean;
@@ -75,6 +86,8 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
 }) {
     const [guide, setGuide] = useState(initial);
     const [viewer, setViewer] = useState<Viewer | undefined>(undefined);
+    // The page is cached for a day: the live switch replaces the one it was drawn with.
+    const guideSales = useAppFeatureFlag("guide_sales", guideSalesAtRender);
 
     useEffect(() => {
         let cancelled = false;
@@ -102,9 +115,42 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
     const hasPrivate = Boolean(privateLayer && ((privateLayer.contacts?.length ?? 0) > 0 || privateLayer.notes?.trim()));
     const isAuthor = Boolean(viewer && guide.seller?.userId === viewer.id);
     const included = [words.included1, words.included2, words.included3, words.included4];
+    const bought = Boolean(guide.purchase && purchaseIsActive(guide.purchase));
+    const buyable = !isAuthor && !bought && guideSales && guide.forSale !== false;
+    const authorLabel = guide.seller?.username ? `@${guide.seller.username.replace(/^@/, "")}` : guide.seller?.displayName || words.theAuthor;
 
     return (
         <>
+            {lead}
+            <div id="buy" className="scroll-mt-4 px-4 pb-2 pt-4" data-testid="guide-cta">
+                {isAuthor ? (
+                    <Link href={`/app/guides/${guide.id}`} className={`${SECONDARY_CAPSULE} w-full`} data-testid="guide-edit">{words.s34Edit}</Link>
+                ) : bought ? (
+                    <div className="grid gap-2.5">
+                        <a href="#species" className={PRIMARY_CAPSULE} data-testid="guide-read-notes">{words.s34ReadNotes}</a>
+                        {guide.seller?.userId ? (
+                            <Link href={`/app/messages/${guide.seller.userId}`} className={`${SECONDARY_CAPSULE} w-full`} data-testid="guide-chat-author">
+                                {fillGuideWords(words.s34ChatWith, {author: authorLabel})}
+                            </Link>
+                        ) : null}
+                    </div>
+                ) : !guideSales ? (
+                    <p className="rounded-card bg-white/[0.06] px-4 py-4 text-center text-[15px] text-white/70" data-testid="guide-buying-soon">{words.s34BuyingSoon}</p>
+                ) : guide.forSale === false ? (
+                    <div>
+                        <p className="font-display text-2xl font-bold text-white">{formatGuidePrice(guide.amountMinor, guide.currencyCode, locale)}</p>
+                        <p className="mt-1 text-xs text-white/60">{words.notForSale}</p>
+                    </div>
+                ) : viewer === undefined ? (
+                    <PriceLine guide={guide} locale={locale} words={words} />
+                ) : (
+                    <BuyState guide={guide} viewer={viewer} locale={locale} onChange={setGuide} words={words} />
+                )}
+                {buyable ? <p className="mt-3 text-center text-[13px] leading-5 text-white/55" data-testid="guide-refund-line">{words.s34RefundLine}</p> : null}
+            </div>
+            {trust}
+            {about}
+            {middle}
             <GuideBandHeader
                 id="species"
                 title={guide.hasPrivateAccess ? words.authorsNotes : words.authorFound}
@@ -173,28 +219,17 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                         </li>
                     ))}
                 </ul>
-                <div className="mt-4">
-                    {isAuthor ? (
-                        <AuthorState guide={guide} locale={locale} words={words} />
-                    ) : guide.purchase && purchaseIsActive(guide.purchase) ? (
-                        <BoughtState guide={guide} purchase={guide.purchase} locale={locale} onChange={setGuide} words={words} />
-                    ) : guide.forSale === false ? (
-                        // Public, but purchases are off or sales paused after a missed reply.
-                        <div>
-                            <p className="font-display text-2xl font-bold text-white">{formatGuidePrice(guide.amountMinor, guide.currencyCode, locale)}</p>
-                            <p className="mt-1 text-xs text-white/60">{words.notForSale}</p>
-                        </div>
-                    ) : viewer === undefined ? (
-                        <PriceLine guide={guide} locale={locale} words={words} />
-                    ) : (
-                        <BuyState guide={guide} viewer={viewer} locale={locale} onChange={setGuide} words={words} />
-                    )}
-                </div>
+                {/* C34-PROFILE §5: buying moved to the top (#buy); a bought guide's reply and refund state stays here. */}
+                {isAuthor ? (
+                    <div className="mt-4"><AuthorState guide={guide} locale={locale} words={words} /></div>
+                ) : bought && guide.purchase ? (
+                    <div className="mt-4"><BoughtState guide={guide} purchase={guide.purchase} locale={locale} onChange={setGuide} words={words} /></div>
+                ) : null}
             </div>
             <p className={`${GUIDE_BAND} px-[18px] py-4 text-[11px] leading-5 text-white/45`} style={{backgroundColor: "rgba(31,31,31,0.5)"}}>
                 {words.disclaimer}
             </p>
-            {!isAuthor && !purchaseIsActive(guide.purchase) && guide.forSale !== false ? <StickyBuyBar guide={guide} locale={locale} words={words} /> : null}
+            {buyable ? <StickyBuyBar guide={guide} locale={locale} words={words} /> : null}
         </>
     );
 }
@@ -206,7 +241,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
 function StickyBuyBar({guide, locale, words}: {guide: GuideDetail; locale: string; words: AppGuidesWords}) {
     const [hidden, setHidden] = useState(false);
     useEffect(() => {
-        const target = document.getElementById("included");
+        const target = document.getElementById("buy");
         if (!target || typeof IntersectionObserver === "undefined") return;
         const observer = new IntersectionObserver(([entry]) => setHidden(entry.isIntersecting || entry.boundingClientRect.top < 0), {threshold: 0});
         observer.observe(target);
@@ -221,7 +256,7 @@ function StickyBuyBar({guide, locale, words}: {guide: GuideDetail; locale: strin
             {/* Buy sits on the left: the site's Ask AnimalDex button floats bottom right. */}
             <div className="mx-auto flex max-w-3xl items-center gap-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[18px] pr-[150px] sm:pr-[200px]">
                 <a
-                    href="#included"
+                    href="#buy"
                     tabIndex={hidden ? -1 : 0}
                     className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90"
                     style={{backgroundColor: GUIDE_NEON}}
@@ -299,11 +334,6 @@ function BoughtState({guide, purchase, locale, onChange, words}: {
                 <GuideGlyph name="check" className="h-5 w-5" />
                 {words.youBought}
             </p>
-            {guide.seller?.userId ? (
-                <Link href={`/app/messages/${guide.seller.userId}`} className={`${primaryButton} w-fit`} style={{backgroundColor: GUIDE_NEON}}>
-                    {words.messageAuthor}
-                </Link>
-            ) : null}
             {replyDue ? (
                 <p className="text-xs leading-5 text-white/60">
                     {fillGuideWords(paidByCard ? words.replyDueCard : words.replyDueCredits, {date: replyDue})}
@@ -543,14 +573,14 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                             </div>
                         </div>
                     ) : (
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="grid gap-2.5">
                             {guide.creditsPrice ? (
-                                <button type="button" disabled={buying || cardBusy} onClick={() => { if (requireAgreement()) setConfirmCredits(true); }} className={primaryButton} style={{backgroundColor: GUIDE_NEON}}>
+                                <button type="button" disabled={buying || cardBusy} onClick={() => { if (requireAgreement()) setConfirmCredits(true); }} className={PRIMARY_CAPSULE} data-testid="guide-buy">
                                     {fillGuideWords(words.buyForCredits, {credits: guide.creditsPrice})}
                                 </button>
                             ) : null}
                             {canPayByCard ? (
-                                <button type="button" disabled={buying || cardBusy} onClick={() => void payByCard()} className={secondaryButton}>
+                                <button type="button" disabled={buying || cardBusy} onClick={() => void payByCard()} className={guide.creditsPrice ? `${SECONDARY_CAPSULE} w-full` : PRIMARY_CAPSULE}>
                                     {cardBusy ? words.openingCheckout : fillGuideWords(words.payByCard, {price: dollars})}
                                 </button>
                             ) : null}
@@ -584,7 +614,7 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                         <span className="text-[11px] leading-4 text-white/40">{words.emailHint}</span>
                     </label>
                     {canPayByCard ? (
-                        <button type="button" disabled={cardBusy} onClick={() => void payByCard()} className={`${primaryButton} w-fit`} style={{backgroundColor: GUIDE_NEON}}>
+                        <button type="button" disabled={cardBusy} onClick={() => void payByCard()} className={PRIMARY_CAPSULE} data-testid="guide-buy-card">
                             {cardBusy ? words.openingCheckout : fillGuideWords(words.payByCard, {price: dollars})}
                         </button>
                     ) : null}
@@ -601,7 +631,6 @@ function BuyState({guide, viewer, locale, onChange, words}: {
                     {linkSent ? <p className="text-xs leading-5 text-white/70" aria-live="polite">{words.newLinkSent}</p> : null}
                 </>
             )}
-            <p className="text-[11px] leading-4 text-white/40">{words.refundFooter}</p>
             {error ? <p role="alert" className="text-xs text-red-300">{error}</p> : null}
         </div>
     );

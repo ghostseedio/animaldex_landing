@@ -30,7 +30,7 @@ export const PAGE_TRIALS_WORDS_EN = {
     trialsFaq3Q: "Can you actually copy animal behaviour?",
     trialsFaq3A: "You cannot copy the body, but you can copy the rule. An Arctic Tern's migration is not reproducible; committing to a direction before verifying it is. Each Trial names the animal's mechanism, then states the rule in a form a person can follow in about ten minutes.",
     trialsFaq4Q: "Do I need an account to read a Trial?",
-    trialsFaq4A: "No. Every Trial here is readable without signing in — you can see what it asks and what the animal does before deciding. Making one your step with the animal, and telling it how it went, needs an AnimalDex account.",
+    trialsFaq4A: "No. Every Trial here is readable without signing in — you can see what it asks and what the animal does before deciding. Making one your Trial with the animal, and telling it how it went, needs an AnimalDex account.",
     trialsFaq5Q: "Are these challenges safe?",
     trialsFaq5A: "Trials are designed to be done in ordinary, safe conditions and carry a safety note where one applies. Nothing asks you to approach, handle, bait or disturb a wild animal. Use your judgement about your own conditions, and stop if a Trial stops being sensible where you are.",
 

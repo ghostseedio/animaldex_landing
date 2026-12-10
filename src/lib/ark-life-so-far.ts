@@ -159,7 +159,7 @@ export const ARK_LIFE_SO_FAR_ENGLISH = {
     empty: "Nothing recorded yet",
     loading: "Reading its record…",
     arrivedCapture: "Came aboard with a capture",
-    arrivedStep: "Came aboard after a step that worked",
+    arrivedStep: "Came aboard after a Trial that worked",
     born: "Born on the Ark",
     hatched: "Hatched on the Ark",
     youngOne: "Had a young one",

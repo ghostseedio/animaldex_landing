@@ -9,6 +9,7 @@ import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
 import {useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {arkReleaseRefusalLine} from "@/lib/ark-release-refusal";
 import {arkAgeExplainText, arkCanOfferRelease, arkIsReleased, arkSheetLines, arkUpkeepIsFree, arkZooHome, decodeArkCapturePlace, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {arkReleaseKey} from "@/lib/ark-release";
 import {arkUpkeepKey} from "@/lib/ark-upkeep";
@@ -176,6 +177,28 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
             live = false;
         };
     }, [life.captureId]);
+    // C34-PROFILE: a zoo animal that can't be released says why (release_quote_v1 + S-P2), one line instead of a button.
+    const [refusal, setRefusal] = useState<{reasons: string[]; alone: boolean | null; nextAt: string | null} | null>(null);
+    const refusalAnimal = place && place.area === "zoo" && place.releaseAvailable === false && place.animalId ? place.animalId : null;
+    useEffect(() => {
+        if (!refusalAnimal) return;
+        let live = true;
+        void fetch(`/api/ark/release?animal=${encodeURIComponent(refusalAnimal)}`, {credentials: "same-origin", cache: "no-store"})
+            .then((response) => (response.ok ? response.json() : null))
+            .then((body: {quote?: {reasons?: unknown; nextAt?: unknown} | null; alone?: unknown} | null) => {
+                const quote = body?.quote;
+                if (!live || !quote || !Array.isArray(quote.reasons)) return;
+                setRefusal({
+                    reasons: quote.reasons.filter((value): value is string => typeof value === "string"),
+                    alone: typeof body?.alone === "boolean" ? body.alone : null,
+                    nextAt: typeof quote.nextAt === "string" ? quote.nextAt : null
+                });
+            })
+            .catch(() => undefined);
+        return () => {
+            live = false;
+        };
+    }, [refusalAnimal]);
     useEffect(() => {
         if (startAt !== "release" || startedRef.current || !arkCanOfferRelease(place)) return;
         startedRef.current = true;
@@ -201,6 +224,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const lines = arkSheetLines(life, place ?? null, words, locale);
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
+    const refusalLine = place && place.releaseAvailable === false
+        ? arkReleaseRefusalLine({reasons: refusal?.reasons ?? place.releaseReasons, alone: refusal?.alone ?? null, nextAt: refusal?.nextAt ?? null, animal: kind || name, locale}, words)
+        : null;
     const restoreCredits = place?.restoreCredits ?? null;
     const zooHome = arkZooHome(place);
     const zooChoices = zooHome === "choose" || zooHome === "kept";
@@ -386,6 +412,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         locale={locale}
                                         onChanged={() => { void readPlace(life.captureId).then((value) => value && setPlace(value)); onChanged(); }}
                                         onRelease={() => { setProblem(null); setConfirm("release"); }}
+                                        releaseRefusal={refusalLine}
                                         onLeave={(date) => {
                                             showAppToast({text: fillPluralWords(words.leavesOnToast, {date}, locale)});
                                             onClose();
@@ -411,12 +438,12 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                         {zooReturnCredits === 0 ? words.zooReturnTitle : fillPluralWords(words.zooReturnButton, {credits: zooReturnCredits}, locale)}
                                     </button>
                                 ) : null}
-                                {place?.area === "zoo" && releaseCredits !== null && !done && !zooChoices ? (
-                                    place.releaseAvailable ? (
+                                {place?.area === "zoo" && (releaseCredits !== null || refusalLine) && !done && !zooChoices ? (
+                                    place.releaseAvailable && releaseCredits !== null ? (
                                         <button type="button" onClick={() => { setProblem(null); setConfirm("release"); }} className={`mt-3 ${SECONDARY}`} data-testid="ark-life-sheet-release">
                                             {releaseCredits === 0 ? words.releaseWild : fillPluralWords(words.releaseButton, {credits: releaseCredits}, locale)}
                                         </button>
-                                    ) : <p className="mt-2 text-[13px] leading-5 text-white/45">{words.releaseNotNow}</p>
+                                    ) : refusalLine ? <p className="mt-2 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-release-refusal">{refusalLine}</p> : null
                                 ) : null}
                             </div>
                         ) : null}

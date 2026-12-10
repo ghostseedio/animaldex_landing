@@ -51,7 +51,7 @@ export type HowItWorksContent = {
 
 const en: HowItWorksContent = {
     metaTitle: "How AnimalDex works: every animal has a lesson",
-    metaDescription: "Every animal in AnimalDex answers from its own Power, takes a side and keeps it. How the animals work, and how Your step, Trials and Debates turn a conversation into action.",
+    metaDescription: "Every animal in AnimalDex answers from its own Power, takes a side and keeps it. How the animals work, and how Trials and Debates turn a conversation into action.",
     eyebrow: "How it works",
     title: "Every animal has a **lesson**.",
     intro: "Ask an owl and a cheetah the same thing and they'll disagree. Each answers from its own Power, the way its kind survives, not from what you want to hear.",
@@ -63,16 +63,16 @@ const en: HowItWorksContent = {
     powerExample: "Common Octopus · Flexible Intelligence: change the method when the environment changes.",
     loopEyebrow: "The loop",
     loopTitle: "From a photo to a Power",
-    loopDescription: "Capture an animal, bring it something real, hear its side, take one step. Debates open once its Power is yours.",
+    loopDescription: "Capture an animal, bring it something real, hear its side, do one Trial. Debates open once its Power is yours.",
     details: [
         {
             id: "your-step",
-            eyebrow: "Your step",
+            eyebrow: "Your Trial",
             title: "Advice you do, not advice you read",
             paragraphs: [
-                "Bring an animal you've caught something real: a decision, a habit, a conversation you keep putting off. It says which way it would go and why, from its own life, then gives you one step to try in your own world.",
-                "Do it, tap I did it and tell it how it went. The first step you finish together earns its Power, and its card shows how you earned it. Where the stakes are real, like a job or money, the step is one you can take back.",
-                "When you capture an animal, one of its kind joins the Ark: one shared animal world, open to everyone at animaldex.app/ark, where it lives, eats and raises young by rules based on its field guide. Each step with it that works keeps your animals of that kind thriving."
+                "Bring an animal you've caught something real: a decision, a habit, a conversation you keep putting off. It says which way it would go and why, from its own life, then gives you one Trial to try in your own world.",
+                "Do it, tap I did it and tell it how it went. The first Trial you finish together earns its Power, and its card shows how you earned it. Where the stakes are real, like a job or money, the Trial is one you can take back.",
+                "When you capture an animal, one of its kind joins the Ark: one shared animal world, open to everyone at animaldex.app/ark, where it lives, eats and raises young by rules based on its field guide. Each Trial with it that works keeps your animals of that kind thriving."
             ]
         },
         {
@@ -80,7 +80,7 @@ const en: HowItWorksContent = {
             eyebrow: "Trials",
             title: "Each animal's own challenges",
             paragraphs: [
-                "Every animal has Trials: challenges built on how its kind survives. When you have nothing to bring, pick one, and it becomes one more way to get a step."
+                "Every animal has Trials: challenges built on how its kind survives. When you have nothing to bring, pick one, and it becomes your Trial."
             ]
         },
         {
@@ -105,7 +105,7 @@ const en: HowItWorksContent = {
     collectionTitle: "Every animal you meet adds a new way of seeing.",
     collectionBody: `Photograph a real animal with the app's camera, or pick a photo or video you took yourself. AnimalDex identifies it, and it becomes yours to talk to. ${formatAnimalCount("en")} animals, each with its own Power.`,
     ctaTitle: "Bring an animal a real problem.",
-    ctaBody: "Anyone can talk to an animal on the web, with no account. Your step and debates need an animal you've caught in the app."
+    ctaBody: "Anyone can talk to an animal on the web, with no account. Your Trial and debates need an animal you've caught in the app."
 };
 
 const id: HowItWorksContent = {

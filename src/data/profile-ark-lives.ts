@@ -1,6 +1,6 @@
 import "server-only";
 import {isMissingArkLivesFunction, type ArkCaptureLife} from "@/lib/ark-capture-lives";
-import {arkZooUpkeepSummary, decodeArkCapturePlaces, isMissingArkPlaceFunction, type ArkCapturePlace, type ArkZooUpkeepSummary} from "@/lib/ark-capture-place";
+import {arkZooUpkeepSummary, decodeArkCapturePlaces, isMissingArkPlaceFunction, type ArkCapturePlace} from "@/lib/ark-capture-place";
 import {
     countArkLives,
     decodeArkLivesPage,
@@ -43,12 +43,16 @@ export async function getOwnerArkLifeCounts(): Promise<ProfileArkLifeCounts | nu
         return null;
     }
     const counts = countArkLives(lives);
-    counts.zooUpkeep = await getOwnerZooUpkeep(lives);
+    const places = await getOwnerPlaces(lives);
+    counts.zooUpkeep = places ? arkZooUpkeepSummary(places) : null;
+    // C34-PROFILE: "{w} wild · {z} zoo" under Alive (S7's place of each living animal).
+    counts.aliveWild = places ? places.filter((place) => place.place === "wild").length : null;
+    counts.aliveZoo = places ? places.filter((place) => place.place === "zoo").length : null;
     return counts;
 }
 
-/** S7 asked about the living cards, 500 at a time (its own limit): the zoo upkeep summary, or null (none, Pro, no S7, any error). */
-async function getOwnerZooUpkeep(lives: readonly ArkCaptureLife[]): Promise<ArkZooUpkeepSummary | null> {
+/** S7 asked about the living cards, 500 at a time (its own limit): their places, or null (none, no S7, any error). */
+async function getOwnerPlaces(lives: readonly ArkCaptureLife[]): Promise<ArkCapturePlace[] | null> {
     const supabase = createSupabaseServerClient();
     if (!supabase) return null;
     const living = Array.from(new Set(lives.filter((life) => life.status === "alive" || life.status === "recovering").map((life) => life.captureId)));
@@ -65,7 +69,7 @@ async function getOwnerZooUpkeep(lives: readonly ArkCaptureLife[]): Promise<ArkZ
             }
             places.push(...Object.values(decodeArkCapturePlaces(data, ids)));
         }
-        return arkZooUpkeepSummary(places);
+        return places;
     } catch {
         return null;
     }

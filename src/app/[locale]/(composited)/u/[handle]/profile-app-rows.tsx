@@ -1,59 +1,67 @@
 "use client";
 
 /**
- * Your own Profile's top rows in the web app (3.4 round 3, R8 "one way to navigate"): what lived only in the side menu
- * moved here, Messages (with the unread count), Notifications (the bell's count), the Ark, and Missions (with Training
- * and Trials two taps away on any card's Bond tab). Settings stay where they were, the header's •••. One square band
- * of four cells, the counts as the apps' badges.
+ * Your own Profile's grouped list (C34-PROFILE, CONTRACT §2.4; was R8's band of four cells): Messages (unread count),
+ * The Ark ("{a} alive"), Missions, and "Your shop & earnings" (the available balance when above zero) — the last one
+ * ALWAYS shown on your own profile, never behind a switch. Notifications keep their row too (the web's only way to
+ * the inbox on a phone; the iOS bell has no web twin).
  */
 
-import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {GroupRow, GroupRows, GroupSection} from "@/components/ui/grouped-list";
 import {APP_NAV_WORDS_EN, type AppNavWords} from "@/lib/app-nav-words";
+import {fillPluralWords} from "@/lib/plural-words";
+import {PROFILE_34_WORDS_EN, type Profile34Words} from "@/lib/profile-34";
 
 function ArkIcon() {
     return (
-        <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 14h18l-2.5 5h-13Z" />
             <path d="M7 14v-4h10v4M12 10V5m0 0 4 2.5" />
         </svg>
     );
 }
 
-function Badge({count}: {count: number}) {
-    if (count <= 0) return null;
+function ShopIcon() {
     return (
-        <span className="absolute -right-2 -top-1.5 min-w-[1.1rem] rounded-full bg-primary-400 px-1 text-center text-[0.6rem] font-black leading-4 text-black">
-            {count > 99 ? "99+" : count}
-        </span>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.5 5.5 4h13L20 9.5" />
+            <path d="M4 9.5h16v1a3 3 0 0 1-5.33 1.9A3 3 0 0 1 12 13.5a3 3 0 0 1-2.67-1.1A3 3 0 0 1 4 10.5Z" />
+            <path d="M5.5 13v7h13v-7" />
+        </svg>
     );
 }
 
-export default function ProfileAppRows({localePrefix, words = APP_NAV_WORDS_EN}: {localePrefix: string; words?: AppNavWords}) {
+function Badge({count}: {count: number}) {
+    if (count <= 0) return null;
+    return <span className="min-w-[1.4rem] shrink-0 rounded-full bg-white px-1.5 text-center text-[12px] font-bold leading-[22px] text-black">{count > 99 ? "99+" : count}</span>;
+}
+
+export default function ProfileAppRows({localePrefix, words = APP_NAV_WORDS_EN, profileWords = PROFILE_34_WORDS_EN, alive = null, earnings = null, locale = "en"}: {
+    localePrefix: string;
+    words?: AppNavWords;
+    profileWords?: Profile34Words;
+    /** Your animals alive in the Ark now; null when unread. */
+    alive?: number | null;
+    /** Your available earnings, formatted; null when none. */
+    earnings?: string | null;
+    locale?: string;
+}) {
     const {unreadCount, unreadMessageCount} = useAppShellChrome();
-    const cells: {href: string; label: string; icon: React.ReactNode; count: number; testId: string}[] = [
-        {href: `${localePrefix}/app/messages`, label: words.messages, icon: <AppIcon name="message" className="h-[22px] w-[22px]" />, count: unreadMessageCount, testId: "messages"},
-        {href: `${localePrefix}/app/notifications`, label: words.notifications, icon: <AppIcon name="bell" className="h-[22px] w-[22px]" />, count: unreadCount, testId: "notifications"},
-        {href: `${localePrefix}/ark`, label: words.ark, icon: <ArkIcon />, count: 0, testId: "ark"},
-        {href: `${localePrefix}/app/missions`, label: words.missions, icon: <AppIcon name="mission" className="h-[22px] w-[22px]" />, count: 0, testId: "missions"}
-    ];
     return (
-        <nav aria-label={words.profile} className="mt-4 grid grid-cols-4 border-y border-white/[0.08]" data-testid="profile-app-rows">
-            {cells.map((cell, index) => (
-                <Link
-                    key={cell.testId}
-                    href={cell.href}
-                    className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 px-1 py-2.5 text-white transition-colors hover:bg-white/[0.04] active:bg-white/[0.07] ${index > 0 ? "border-l border-white/[0.08]" : ""}`}
-                    data-testid={`profile-row-${cell.testId}`}
-                >
-                    <span className="relative">
-                        {cell.icon}
-                        <Badge count={cell.count} />
-                    </span>
-                    <span className="max-w-full truncate text-[11.5px] font-semibold leading-4 text-white/80">{cell.label}</span>
-                </Link>
-            ))}
+        <nav aria-label={words.profile} data-testid="profile-app-rows">
+            <GroupSection>
+                <GroupRows inset={60}>
+                    {[
+                        <GroupRow key="messages" icon={<AppIcon name="message" className="h-[18px] w-[18px]" />} title={words.messages} href={`${localePrefix}/app/messages`} valueNode={<Badge count={unreadMessageCount} />} testId="profile-row-messages" />,
+                        <GroupRow key="notifications" icon={<AppIcon name="bell" className="h-[18px] w-[18px]" />} title={words.notifications} href={`${localePrefix}/app/notifications`} valueNode={<Badge count={unreadCount} />} testId="profile-row-notifications" />,
+                        <GroupRow key="ark" icon={<ArkIcon />} title={words.ark} value={alive && alive > 0 ? fillPluralWords(profileWords.rowArkValue, {n: alive}, locale) : undefined} href={`${localePrefix}/ark`} testId="profile-row-ark" />,
+                        <GroupRow key="missions" icon={<AppIcon name="mission" className="h-[18px] w-[18px]" />} title={words.missions} href={`${localePrefix}/app/missions`} testId="profile-row-missions" />,
+                        <GroupRow key="shop" icon={<ShopIcon />} title={profileWords.rowShop} value={earnings ?? undefined} href={`${localePrefix}/app/shop`} testId="profile-row-shop" />
+                    ]}
+                </GroupRows>
+            </GroupSection>
         </nav>
     );
 }

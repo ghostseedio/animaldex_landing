@@ -71,20 +71,20 @@ test("B: the chosen way says whose step it becomes and what doing it earns (iOS 
     const luna = full.participants[0];
     // Not one of theirs: the host turns it into its own step.
     assert.equal(debateStepAnimal(full, komodo)?.nickname, "Luna");
-    assert.equal(debateWayNextLine(full, komodo, COMPANION_WORDS_EN), "Next: Luna turns Komodo Dragon's way into your step. Doing it earns Luna's Power, Pack Pursuit.");
+    assert.equal(debateWayNextLine(full, komodo, COMPANION_WORDS_EN), "Next: Luna turns Komodo Dragon's way into your Trial. Doing it earns Luna's Power, Pack Pursuit.");
     // One of theirs, or the host's own: that animal's own step and Power.
-    assert.equal(debateWayNextLine(full, pip, COMPANION_WORDS_EN), "Next: Pip gives you a step from this way. Doing it earns Pip's Power, Curl and Wait.");
-    assert.equal(debateWayNextLine(full, luna, COMPANION_WORDS_EN), "Next: Luna gives you a step from this way. Doing it earns Luna's Power, Pack Pursuit.");
+    assert.equal(debateWayNextLine(full, pip, COMPANION_WORDS_EN), "Next: Pip gives you a Trial from this way. Doing it earns Pip's Power, Curl and Wait.");
+    assert.equal(debateWayNextLine(full, luna, COMPANION_WORDS_EN), "Next: Luna gives you a Trial from this way. Doing it earns Luna's Power, Pack Pursuit.");
     // That Power already theirs: no Power to earn, tell it how it went.
-    assert.equal(debateWayNextLine(full, pip, COMPANION_WORDS_EN, true), "Next: Pip gives you a step from this way. Do it, then tell Pip how it went.");
-    assert.equal(debateWayNextLine(full, komodo, COMPANION_WORDS_EN, true), "Next: Luna gives you a step from this way. Do it, then tell Luna how it went.");
+    assert.equal(debateWayNextLine(full, pip, COMPANION_WORDS_EN, true), "Next: Pip gives you a Trial from this way. Do it, then tell Pip how it went.");
+    assert.equal(debateWayNextLine(full, komodo, COMPANION_WORDS_EN, true), "Next: Luna gives you a Trial from this way. Do it, then tell Luna how it went.");
     // No Power name known: still says doing it earns the Power, never that choosing does.
     const noPower = {...full, participants: full.participants.map((item) => ({...item, powerName: null}))};
-    assert.equal(debateWayNextLine(noPower, komodo, COMPANION_WORDS_EN), "Next: Luna turns Komodo Dragon's way into your step. Doing it earns Luna's Power.");
-    assert.equal(debateWayNextLine(noPower, noPower.participants[1], COMPANION_WORDS_EN), "Next: Pip gives you a step from this way. Doing it earns Pip's Power.");
+    assert.equal(debateWayNextLine(noPower, komodo, COMPANION_WORDS_EN), "Next: Luna turns Komodo Dragon's way into your Trial. Doing it earns Luna's Power.");
+    assert.equal(debateWayNextLine(noPower, noPower.participants[1], COMPANION_WORDS_EN), "Next: Pip gives you a Trial from this way. Doing it earns Pip's Power.");
     assert.equal(debateWayNextLine({participants: [komodo]}, komodo, COMPANION_WORDS_EN), null);
     const indonesian = companionWords((idLocale as unknown as {companions: unknown}).companions);
-    assert.equal(debateWayNextLine(full, pip, indonesian), "Berikutnya: Pip memberi Anda satu langkah dari cara ini. Dengan melakukannya, Anda mendapatkan Kekuatan Pip, Curl and Wait.");
+    assert.equal(debateWayNextLine(full, pip, indonesian), "Berikutnya: Pip memberi Anda satu Uji Coba dari cara ini. Dengan melakukannya, Anda mendapatkan Kekuatan Pip, Curl and Wait.");
 });
 
 test("E: a card shows at most three animals, then +N more", () => {

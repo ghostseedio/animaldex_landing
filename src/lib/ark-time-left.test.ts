@@ -750,7 +750,7 @@ test("the Power line: only where predators are a factor and the read carries the
     const prime = mk("prime");
     const text = arkLifeText(arkLifeOutlook(prime.me, prime.w, FOX_FACTS)!, words, units, "en");
     assert.equal(text.power?.text, "Its Power is working: predators pass it over for weaker ones");
-    assert.equal(text.thrive, "In prime condition: kept thriving by its owner's worked steps; it fades if they stop.");
+    assert.equal(text.thrive, "In prime condition: kept thriving by its owner's Trials that worked; it fades if they stop.");
     const ordinary = mk("ordinary");
     const plain = arkLifeText(arkLifeOutlook(ordinary.me, ordinary.w, FOX_FACTS)!, words, units, "en");
     assert.equal(plain.power?.text, "Earning its Power raises its survival chance");

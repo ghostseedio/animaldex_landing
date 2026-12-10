@@ -1094,7 +1094,7 @@ export const ARK_TIME_LEFT_ENGLISH: ArkTimeLeftWords = {
     chanceUp: "Up {change} vs a day ago",
     chanceDown: "Down {change} vs a day ago",
     chanceSteady: "Steady vs a day ago",
-    thriveWhy: "{band}: kept thriving by its owner's worked steps; it fades if they stop.",
+    thriveWhy: "{band}: kept thriving by its owner's Trials that worked; it fades if they stop.",
     powerEarn: "Earning its Power raises its survival chance",
     powerWorking: "Its Power is working: predators pass it over for weaker ones"
 };

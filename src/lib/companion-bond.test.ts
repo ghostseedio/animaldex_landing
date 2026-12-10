@@ -77,7 +77,7 @@ test("the bond screen decodes animal_bond_v1, tolerantly", () => {
 
 test("the Power line says what earning it takes: one step, never a lesson check first (3.2)", () => {
     const notEarned = {power: {name: "X", earned: false, via: null, at: null}};
-    assert.equal(bondPowerLine(notEarned, "Leo"), "Finish one step with Leo to earn it.");
+    assert.equal(bondPowerLine(notEarned, "Leo"), "Finish one Trial with Leo to earn it.");
     assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "your_trial", at: null}}, "Leo"), "Earned in your own life");
     assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "trial", at: null}}, "Leo"), "Earned by Trial");
     assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "application", at: null}}, "Leo"), "Earned by applying it");
@@ -102,7 +102,7 @@ test("a row's status line is the first that applies", () => {
     const row = {unread: 0, referralWaiting: false, openTrial: null as string | null, focus: null as string | null};
     assert.deepEqual(companionStatusLine({...row, unread: 1}, "I found a warm rock."), {text: "I found a warm rock.", unread: true});
     assert.equal(companionStatusLine({...row, unread: 1, referralWaiting: true}).text, "Sent your way: tap to hear its take");
-    assert.equal(companionStatusLine({...row, openTrial: "Walk the long way", focus: "Sleep"}).text, "Your step: Walk the long way");
+    assert.equal(companionStatusLine({...row, openTrial: "Walk the long way", focus: "Sleep"}).text, "Your Trial: Walk the long way");
     assert.equal(companionStatusLine({...row, focus: "Sleep"}).text, "Working on: Sleep");
     assert.equal(companionStatusLine(row).text, "Talk to it");
 });
@@ -169,8 +169,8 @@ test("frequencies read as difficulty", () => {
 });
 
 test("the 3.2 words are the SPEC's, word for word, and none of the retired ones is left", () => {
-    assert.equal(fillWords(YOUR_STEP_COPY.step.eyebrow, {name: "Leo"}), "Your step with Leo");
-    assert.equal(YOUR_STEP_COPY.step.otherMessage, "Can I have a different step?");
+    assert.equal(fillWords(YOUR_STEP_COPY.step.eyebrow, {name: "Leo"}), "Your Trial with Leo");
+    assert.equal(YOUR_STEP_COPY.step.otherMessage, "Can I have a different Trial?");
     assert.equal(fillWords(YOUR_STEP_COPY.report.attachNote, {name: "Leo"}), "Optional. It's kept in your record with Leo, and only you can see it.");
     assert.equal(fillWords(YOUR_STEP_COPY.done.xp, {xp: 5}), "+5 XP");
     // Proof bonus (owner, 2026-10-31).
@@ -180,8 +180,10 @@ test("the 3.2 words are the SPEC's, word for word, and none of the retired ones 
     assert.equal(fillWords(YOUR_STEP_COPY.warmup.resultMessage, {right: 1, n: 3}), "I got 1 of 3 on your warmup.");
     assert.equal(fillWords(YOUR_STEP_COPY.trial.sectionTitle, {name: "Leo"}), "Leo's Trials");
     // C34-LEVELS (CLIENT-SPEC 2, 12-09) names one Level sheet row "Pass its Training" (the Warmup, as iOS words it), so that group is left out here.
-    const english = JSON.stringify({...COMPANION_WORDS_EN, ark: {...COMPANION_WORDS_EN.ark, levels: undefined}});
-    for (const retired of ["Lesson check", "lesson check", "Training", "Apply It Your Way", "Your Trial", "Prove it", "Try again tomorrow", "Animal Trials"]) {
+    // C34-PROFILE (CONTRACT §3, §6) brings back "Your Trial" (what 3.2 called "Your step") and names the Stats row
+    // "Training passed", so the Profile 3.4 words are left out too and "Your Trial" is no longer retired.
+    const english = JSON.stringify({...COMPANION_WORDS_EN, ark: {...COMPANION_WORDS_EN.ark, levels: undefined, profile34: undefined}});
+    for (const retired of ["Lesson check", "lesson check", "Training", "Apply It Your Way", "Prove it", "Try again tomorrow", "Animal Trials"]) {
         assert.equal(english.includes(retired), false, retired);
     }
 });
@@ -281,7 +283,7 @@ test("the bond reads in the reader's words, the server's stage label only for a 
     assert.equal(bondStageText({stage: "new_stage", stageLabel: "Brand new"}, id), "Brand new");
     assert.equal(companionSummaryName({nickname: "Luna", animal: "Gray Wolf"}, id), "Luna sang Gray Wolf");
     assert.equal(companionStatusLine({unread: 0, referralWaiting: false, openTrial: null, focus: "Tidur"}, null, id).text, "Sedang kita kerjakan: Tidur");
-    assert.equal(bondPowerLine({power: {name: "X", earned: false, via: null, at: null}}, "Leo", id), "Selesaikan satu langkah bersama Leo untuk mendapatkannya.");
+    assert.equal(bondPowerLine({power: {name: "X", earned: false, via: null, at: null}}, "Leo", id), "Selesaikan satu Uji Coba bersama Leo untuk mendapatkannya.");
     assert.equal(trialDifficultyText("Hard", id), "Sulit");
     assert.equal(bondXpText(2480, "id", id), "2.480 XP");
 });

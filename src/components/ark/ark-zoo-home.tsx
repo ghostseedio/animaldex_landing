@@ -84,8 +84,10 @@ export function ArkRenewRow({place, words, locale, onChanged, onToggled}: {
     );
 }
 
-export default function ArkZooHome({place, words, locale, onChanged, onRelease, onLeave}: {
+export default function ArkZooHome({place, words, locale, onChanged, onRelease, onLeave, releaseRefusal = null}: {
     place: ArkCapturePlace;
+    /** C34-PROFILE: why it can't be released now (lib/ark-release-refusal.ts); the row's detail in place of the general line. */
+    releaseRefusal?: string | null;
     words: ArkLifeWords;
     locale: string;
     onChanged: () => void;
@@ -111,7 +113,7 @@ export default function ArkZooHome({place, words, locale, onChanged, onRelease, 
         <OptionRow
             testId="ark-zoo-release"
             title={words.releaseWild}
-            detail={arkReleaseDetail(place, words, locale)}
+            detail={place.releaseAvailable !== true && releaseRefusal ? releaseRefusal : arkReleaseDetail(place, words, locale)}
             radio={view === "choose"}
             disabled={!canRelease}
             onClick={onRelease}
