@@ -59,6 +59,8 @@ export type ArkMoment = {
     credit: ArkMomentCredit | null;
     /** Null on an old server (no S8 columns) and until the moment has a clip: the card without a clip. */
     video: ArkMomentVideo | null;
+    /** The clip's own public page (`/videos/ark-moment/<id>`), once published; null or missing: no share button. */
+    pageUrl?: string | null;
     /** Null on an old server or a species without a Power: no Power chip. */
     power: ArkMomentPower | null;
     /**
@@ -119,6 +121,14 @@ function parseVideo(raw: Record<string, unknown>): ArkMomentVideo | null {
     };
 }
 
+/** The published clip page: an absolute https link, or a path on animaldex.app; anything else is no page. */
+function parsePageUrl(value: unknown): string | null {
+    const text = str(value);
+    if (!text) return null;
+    if (text.startsWith("/")) return text.startsWith("/videos/ark-moment/") ? text : null;
+    return httpsUrl(text);
+}
+
 /** The S8 Power columns; no name, no chip. */
 function parsePower(raw: Record<string, unknown>): ArkMomentPower | null {
     const name = str(raw.power_name);
@@ -170,6 +180,7 @@ export function parseArkMoment(row: unknown, anchor?: {afterPostId?: string | nu
         // A credit belongs to public rows only.
         credit: own ? null : parseCredit(r.credit),
         video: parseVideo(r),
+        pageUrl: parsePageUrl(r.page_url),
         power: parsePower(r),
         ...(anchor
             ? {

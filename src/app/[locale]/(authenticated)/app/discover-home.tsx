@@ -404,7 +404,6 @@ export default function DiscoverHome({
      * slot. Like the poll, a card in the list only: the slots above never see it. Marked seen once on screen.
      */
     const [arkMoments, setArkMoments] = useState<ArkMoment[]>(initialArkMoments ?? []);
-    const [dismissedArkMoments, setDismissedArkMoments] = useState<ReadonlySet<string>>(() => new Set());
     /**
      * 3.4 P3c: when the pages come with `arkMomentsFromFeed` (`discover_feed_items_v2`), the moments are ranked into the feed
      * by the server: they come with each page (appended, once each) and sit right after the post they follow
@@ -455,14 +454,14 @@ export default function DiscoverHome({
         () => placeDiscoverVideos<RenderSlot, LessonVideo>(
             placeArkMoments<RenderSlot>(
                 placeFeedbackPoll<RenderSlot>(feedSlots, feedbackPoll, (poll) => ({kind: "poll", poll})),
-                arkMomentPlan.filter(({moment}) => !dismissedArkMoments.has(moment.id)),
+                arkMomentPlan,
                 (moment) => ({kind: "arkMoment", moment})
             ),
             lessonVideos,
             injectedSlots,
             (video) => ({kind: "video", video})
         ),
-        [feedSlots, feedbackPoll, arkMomentPlan, dismissedArkMoments, lessonVideos, injectedSlots]
+        [feedSlots, feedbackPoll, arkMomentPlan, lessonVideos, injectedSlots]
     );
     const markArkMomentSeen = useCallback((moment: ArkMoment) => {
         if (arkMomentsSeenRef.current.has(moment.id)) return;
@@ -472,15 +471,6 @@ export default function DiscoverHome({
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({action: "seen", momentIds: [moment.id]})
-        }).catch(() => undefined);
-    }, [initialArkMoments]);
-    const dismissArkMoment = useCallback((moment: ArkMoment) => {
-        setDismissedArkMoments((current) => new Set(current).add(moment.id));
-        if (initialArkMoments) return;
-        void fetch("/api/app/discover/ark-moments", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({action: "dismiss", momentId: moment.id})
         }).catch(() => undefined);
     }, [initialArkMoments]);
     const [nextTimelineCursor, setNextTimelineCursor] = useState<DiscoverTimelineCursor | null>(timelineCursor);
@@ -1109,7 +1099,7 @@ export default function DiscoverHome({
                                 ) : slot.kind === "arkMoment" ? (
                                     // Like the poll: no /p page and no slot id, so the feed's anchor and URL never land on it.
                                     <div key={`ark-moment-${slot.moment.id}`} data-timeline-snap-item className="h-full min-h-0 snap-start snap-always">
-                                        <ArkMomentPost moment={slot.moment} words={arkMomentWords} locale={locale} onSeen={markArkMomentSeen} onDismiss={dismissArkMoment} />
+                                        <ArkMomentPost moment={slot.moment} words={arkMomentWords} locale={locale} onSeen={markArkMomentSeen} />
                                     </div>
                                 ) : slot.kind === "poll" ? (
                                     // A poll has no /p page and no seen mark (the server counts its sessions); it has no
