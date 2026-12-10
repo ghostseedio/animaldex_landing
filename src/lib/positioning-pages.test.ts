@@ -200,9 +200,9 @@ test("the six points are the spec's words, on Help and How it works, in English 
         "Every animal has a Power: a lesson from how its kind survives.",
         "It answers from its own life. It takes a side and keeps it, even when it isn't what you hoped to hear.",
         "Different animals disagree. That's the point: ask two, and you see your problem from two sides.",
-        "Your step: bring it a real problem and it gives you one step to try. Do it, and its Power is yours.",
+        "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its Power is yours.",
         "Debates: once its Power is yours, it can bring other animals in to argue your problem, privately or in public.",
-        "Trials: each animal's own challenges, one more way to get a step."
+        "Trials: each animal's own challenges, ready to become your Trial."
     ]);
     assert.deepEqual(getAnimalsWorkPoints("id").map((point) => point.id), getAnimalsWorkPoints("en").map((point) => point.id));
     assert.notEqual(getAnimalsWorkPoints("id")[0].text, getAnimalsWorkPoints("en")[0].text);
@@ -283,7 +283,7 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     assert.equal(en.landing.hero.taglineRest, "It lives on and tells you its story.");
     assert.equal(id.landing.hero.taglineLead, "Foto hewan apa saja.");
     assert.equal(en.landing.hero.taglineMiddle, undefined);
-    assert.match(en.home.intro, /one small step/);
+    assert.match(en.home.intro, /one small Trial/); // C34-PROFILE: "step" is now "Trial"
     // The audience band, cut to four (CC 3).
     assert.deepEqual(Object.keys(en.home.team.roles), ["question", "animalLover", "photographer", "family"]);
     assert.deepEqual(Object.keys(id.home.team.roles), Object.keys(en.home.team.roles));

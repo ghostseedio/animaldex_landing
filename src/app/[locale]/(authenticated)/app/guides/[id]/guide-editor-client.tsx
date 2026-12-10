@@ -159,7 +159,7 @@ function problemText(problem: string | null, words: AppGuidesWords) {
     return known[problem] ?? problem;
 }
 
-export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}: {initial: GuideDetail; words?: AppGuidesWords}) {
+export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN, guideSales = true}: {initial: GuideDetail; words?: AppGuidesWords; /** C34-PROFILE §9: off, nothing is for sale: the price waits, with one line. */ guideSales?: boolean}) {
     const router = useRouter();
     const [guide, setGuide] = useState(initial);
     const [form, setForm] = useState<GuideForm>(() => guideFormFrom(initial));
@@ -178,6 +178,9 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
     const maxUploads = guide.owner?.maxUploads ?? 20;
     const hero = guideHeroMedia(guide);
     const [videoStep, setVideoStep] = useState<string | null>(null);
+    // C34-PROFILE §4a: the upload's progress (0-100 while the file goes up) and the server's refusal, said on the row.
+    const [videoPct, setVideoPct] = useState<number | null>(null);
+    const [videoRefusal, setVideoRefusal] = useState<string | null>(null);
     const promoMaxSeconds = guide.owner?.promoMaxSeconds ?? 60;
 
     const currentForm = useMemo<GuideForm>(() => ({...form, contacts: contacts.map(({name, role, contact, note}) => ({name, role, contact, note}))}), [form, contacts]);
@@ -316,6 +319,7 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
      */
     async function uploadPromoVideo(file: File) {
         setMessage(null);
+        setVideoRefusal(null);
         if (file.size > 50 * 1024 * 1024) {
             setMessage({tone: "error", text: words.videoTooLarge});
             return;
@@ -323,19 +327,28 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
         setVideoStep(words.videoPreparing);
         try {
             const {durationSeconds, poster} = await videoDetails(file, words);
-            if (durationSeconds > promoMaxSeconds + 1) throw new Error(fillGuideWords(words.videoTooLong, {seconds: promoMaxSeconds}));
+            if (durationSeconds > promoMaxSeconds + 1) throw new Error(fillGuideWords(words.s34TrimFirst, {seconds: Math.round(durationSeconds)}));
             const endpoint = `/api/app/wildlife-guides/${encodeURIComponent(guide.id)}/video`;
             const started = await fetch(endpoint, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({step: "start"})});
             const slot = await started.json().catch(() => ({}));
             if (!started.ok || !slot.uploadUrl || !slot.uploadId) throw new Error(slot.error || words.videoUploadFailed);
             setVideoStep(words.videoUploading);
-            const put = await fetch(slot.uploadUrl, {
-                method: "PUT",
-                headers: {"Content-Type": file.type === "video/quicktime" ? "video/quicktime" : "video/mp4"},
-                body: file
+            setVideoPct(0);
+            // XHR, not fetch: only XHR reports upload progress (the bar under the row).
+            const putOk = await new Promise<boolean>((resolve) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open("PUT", slot.uploadUrl);
+                xhr.setRequestHeader("Content-Type", file.type === "video/quicktime" ? "video/quicktime" : "video/mp4");
+                xhr.upload.onprogress = (event) => {
+                    if (event.lengthComputable) setVideoPct(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+                };
+                xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
+                xhr.onerror = () => resolve(false);
+                xhr.send(file);
             });
-            if (!put.ok) throw new Error(words.videoUploadFailed);
-            setVideoStep(words.videoChecking);
+            setVideoPct(null);
+            if (!putOk) throw new Error(words.videoUploadFailed);
+            setVideoStep(words.s34StatusChecking);
             const finished = await fetch(endpoint, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
@@ -343,13 +356,14 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
             });
             const payload = await finished.json().catch(() => ({}));
             if (!finished.ok) throw new Error(payload.error || words.videoUploadFailed);
-            if (payload.removed) setMessage({tone: "error", text: payload.message || words.videoRefused});
+            if (payload.removed) setVideoRefusal(payload.message || words.videoRefused);
             else if (payload.guide) setGuide(payload.guide as GuideDetail);
             router.refresh();
         } catch (caught) {
             setMessage({tone: "error", text: caught instanceof Error ? caught.message : words.videoUploadFailed});
         } finally {
             setVideoStep(null);
+            setVideoPct(null);
         }
     }
 
@@ -527,8 +541,40 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
                 <p className="mt-2 text-xs leading-5 text-white/55">{words.bannerHint}</p>
             </div>
 
-            <GuideBandHeader title={words.promoHeader} />
-            <div className={`${GUIDE_BAND} px-[18px] py-3.5`}>
+            {/* C34-PROFILE §4a: one row per video (poster, length, "Checking…" / "Live" / "Not approved" and why), a bar while it uploads, Remove with a confirm. */}
+            <GuideBandHeader title={words.s34Videos} />
+            <div className={`${GUIDE_BAND} px-[18px] py-3.5`} data-testid="guide-videos">
+                <p className="text-[13px] leading-5 text-white/60">{words.s34VideoNote}</p>
+                {guide.promoVideo || videoStep || videoRefusal ? (
+                    <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5" data-testid="guide-video-row">
+                        <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[10px] bg-black">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {guide.promoVideo?.posterUrl ? <img src={guide.promoVideo.posterUrl} alt="" className="h-full w-full object-cover" /> : null}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                                {guide.promoVideo?.durationMs ? <span className="text-[15px] font-semibold tabular-nums text-white">{`${Math.floor(Math.round(guide.promoVideo.durationMs / 1000) / 60)}:${String(Math.round(guide.promoVideo.durationMs / 1000) % 60).padStart(2, "0")}`}</span> : null}
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${videoRefusal ? "bg-red-500/20 text-red-200" : videoStep ? "bg-white/10 text-white/70" : "bg-primary-400/15 text-primary-300"}`}
+                                    data-testid="guide-video-status"
+                                >
+                                    {videoRefusal ? words.s34StatusNotApproved : videoStep ? (videoPct !== null ? fillGuideWords(words.s34Uploading, {pct: videoPct}) : videoStep) : words.s34StatusLive}
+                                </span>
+                            </span>
+                            {videoRefusal ? <span className="mt-1 block text-[13px] leading-5 text-red-200/90">{videoRefusal}</span> : null}
+                            {videoPct !== null ? (
+                                <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={videoPct} aria-valuemin={0} aria-valuemax={100}>
+                                    <span className="block h-full rounded-full bg-primary-400 transition-[width]" style={{width: `${videoPct}%`}} />
+                                </span>
+                            ) : null}
+                        </span>
+                        {guide.promoVideo && !videoStep ? (
+                            <button type="button" onClick={() => void removePromoVideo()} className="min-h-11 shrink-0 rounded-full bg-white/[0.1] px-4 text-[15px] font-semibold text-white hover:bg-white/[0.14]">
+                                {words.s34Remove}
+                            </button>
+                        ) : null}
+                    </div>
+                ) : null}
                 {guide.promoVideo ? (
                     <video
                         src={guide.promoVideo.url}
@@ -536,38 +582,25 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
                         controls
                         playsInline
                         preload="none"
-                        className="mb-3 block max-h-80 w-full bg-black"
+                        className="mt-3 block max-h-80 w-full rounded-2xl bg-black"
                     />
                 ) : null}
-                <p className="text-xs leading-5 text-white/60">
-                    {fillGuideWords(words.promoHint, {seconds: promoMaxSeconds})}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                    {videoStep ? (
-                        <span className="text-xs text-white/60">{videoStep}</span>
-                    ) : (
-                        <>
-                            <label className="cursor-pointer rounded-full px-4 py-2 text-xs font-extrabold text-black transition hover:opacity-90" style={{backgroundColor: GUIDE_NEON}}>
-                                {guide.promoVideo ? words.replaceVideo : words.addVideo}
-                                <input
-                                    type="file"
-                                    accept="video/mp4,video/quicktime"
-                                    className="sr-only"
-                                    onChange={(event) => {
-                                        const file = event.target.files?.[0];
-                                        event.target.value = "";
-                                        if (file) void uploadPromoVideo(file);
-                                    }}
-                                />
-                            </label>
-                            {guide.promoVideo ? (
-                                <button type="button" onClick={() => void removePromoVideo()} className="rounded-full border border-white/20 px-4 py-2 text-xs font-extrabold text-white hover:bg-white/[0.06]">
-                                    {words.remove}
-                                </button>
-                            ) : null}
-                        </>
-                    )}
-                </div>
+                {videoStep ? null : (
+                    <label className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full bg-white/[0.1] px-5 text-[15px] font-semibold text-white transition hover:bg-white/[0.14]">
+                        {guide.promoVideo ? words.replaceVideo : words.s34AddVideo}
+                        <input
+                            type="file"
+                            accept="video/*"
+                            className="sr-only"
+                            data-testid="guide-video-input"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = "";
+                                if (file) void uploadPromoVideo(file);
+                            }}
+                        />
+                    </label>
+                )}
             </div>
 
             <GuideBandHeader title={words.yourPhotosHeader} trailing={<span className="text-[11px] text-white/40">{uploads.length}/{maxUploads}</span>} />
@@ -632,6 +665,7 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
                     <label htmlFor="guide-price" className="text-sm font-semibold text-white">{words.guidePrice}</label>
                     <select
                         id="guide-price"
+                        disabled={!guideSales}
                         value={priceValue}
                         onChange={(event) => {
                             const value = event.target.value;
@@ -648,10 +682,12 @@ export default function GuideEditorClient({initial, words = APP_GUIDES_WORDS_EN}
                         ))}
                     </select>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-white/60">
-                    {form.priceAuto
-                        ? fillGuideWords(words.priceAutoNote, {price: formatGuidePrice(guide.amountMinor, guide.currencyCode)})
-                        : words.priceManualNote}
+                <p className="mt-2 text-xs leading-5 text-white/60" data-testid={guideSales ? undefined : "guide-sales-soon"}>
+                    {!guideSales
+                        ? words.s34SalesOpenSoon
+                        : form.priceAuto
+                            ? fillGuideWords(words.priceAutoNote, {price: formatGuidePrice(guide.amountMinor, guide.currencyCode)})
+                            : words.priceManualNote}
                 </p>
             </div>
 

@@ -20,17 +20,17 @@ export type ArkEarnWords = {
     infoLabel: string;
 };
 export const ARK_EARN_WORDS_EN: ArkEarnWords = {
-    earnedToday: "Earned {n, plural, one {# Power point} other {# Power points}} today",
+    earnedToday: "Earned {n} XP today",
     earnedWhy: "{line} · {why}",
     whyAte: "it ate",
     whyYoung: "it raised young",
     whyEscaped: "it escaped a predator",
     whyJoin: "{a} and {b}",
-    earnsDaily: "It earns Power points each day it lives in the wild.",
+    earnsDaily: "It earns XP each day it lives in the wild.",
     /** CLIENT-SPEC 6: kept animals earn the zoo's daily XP, wild ones up to the cap ({zoo}, {wild} are the server's weights). */
     zoo: "Zoo animals earn {zoo} XP a day. Wild ones earn up to {wild}.",
-    info: "Wild animals earn Power points each day they live: more when they eat, raise young or escape a predator.",
-    infoLabel: "How Power points work"
+    info: "Wild animals earn XP each day they live: more when they eat, raise young or escape a predator.",
+    infoLabel: "How XP works"
 };
 
 export type ArkYoursWords = {

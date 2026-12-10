@@ -90,7 +90,7 @@ export const PAGE_PROFILE_WORDS_EN = {
     top25: "Top 25",
     qualitiesEarnedTitle: "Qualities are earned, not collected",
     qualitiesNoPowers: "No Animal Powers earned yet",
-    qualitiesEarnedBody: "Each animal's Power carries the qualities it teaches. Talk to the animal, finish one step with it in your own life, and those qualities join your profile. Sightings of that animal then build them further.",
+    qualitiesEarnedBody: "Each animal's Power carries the qualities it teaches. Talk to the animal, finish one Trial with it in your own life, and those qualities join your profile. Sightings of that animal then build them further.",
     qualitiesOtherBody: "{handle}'s qualities appear here as they earn Animal Powers.",
     radarDominance: "DOM",
     radarSpeed: "SPD",

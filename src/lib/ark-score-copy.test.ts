@@ -38,7 +38,7 @@ test("English: no Ark Score line promises it never goes down, and the app's defa
     assert.equal(english.personAboutSelf, english.scoreAbout);
     assert.equal(english.personAbout, english.scoreAboutTheirs);
     assert.equal(english.scoreAbout, "Your Ark Score grows when the kinds you helped bring aboard do well.");
-    assert.ok(english.explainBody.startsWith("Each step with an animal that works earns points"));
+    assert.ok(english.explainBody.startsWith("Each Trial with an animal that works earns points"));
 });
 
 test("every language has the new lines, in its own words", () => {

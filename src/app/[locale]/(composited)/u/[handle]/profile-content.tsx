@@ -64,10 +64,17 @@ import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
-import ArkLifeTag from "@/components/ark/ark-life-tag";
+import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import StatInfo from "@/components/ui/stat-info";
 import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts, type ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
+import ProfileStatsTab from "@/app/[locale]/(composited)/u/[handle]/profile-stats-tab";
+import {GroupRow, GroupRows, GroupSection, PRIMARY_CAPSULE, SECONDARY_CAPSULE} from "@/components/ui/grouped-list";
+import {profile34Words, profileSummaryLine, type ProfileLevelsSummary} from "@/lib/profile-34";
+import {fillPluralWords} from "@/lib/plural-words";
+import {arkPlaceDate} from "@/lib/ark-capture-place";
+import {GuidePhoto} from "@/components/wildlife-guides/guide-ui";
+import {formatGuidePrice, guidePath} from "@/lib/virtual-wildlife-guides";
 
 export type ProfileTab = "history" | "stats" | "diary" | "shop" | "locations";
 
@@ -264,6 +271,10 @@ type ProfileContentProps = {
      * is, and paid guides while `guide_sales` is. Off by default, as in the apps.
      */
     shopFeatures?: {cardPacks: boolean; guideSales: boolean; creatorEarnings: boolean};
+    /** C34-PROFILE: S-P1's card levels summary and Trials record for this profile; null without the read. */
+    levels?: ProfileLevelsSummary | null;
+    /** C34-PROFILE: your own available earnings, formatted, for the shop row; null when none. */
+    availableEarnings?: string | null;
 };
 
 /* ------------------------------------------------------------------ *
@@ -495,37 +506,20 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  */
 export function ProfileGridCell({item, isOwn = false, arkLife = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
+    // C34-PROFILE (CONTRACT §2.6): square photo, only the alive tag chip bottom-leading; a gone animal's tile is faded.
+    const life = useArkCaptureLife(arkLife ? capture.id : null);
+    const gone = arkLife && life?.status === "gone";
     return (
-        <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black">
+        <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black" data-own={isOwn ? "1" : undefined} data-gone={gone ? "1" : undefined}>
             <Image
                 src={capture.imageSrc}
                 alt={capture.animalName}
                 fill
                 unoptimized
-                className="object-cover transition duration-300 group-hover:scale-105"
+                className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
-            {/* Two marks at most on a tile (second pass, 2026-11-06, as iOS): the sightings
-                count and a video's play glyph. The # number and the level live on the card. */}
-            {item.captureCount > 1 ? (
-                <span
-                    aria-label={fillProfileWords(words.sightingsAria, {count: item.captureCount})}
-                    className="absolute right-[7px] top-[7px] inline-flex items-center gap-1 rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none text-white"
-                >
-                    <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor" aria-hidden="true">
-                        <path d="M9 4.5 7.6 6.5H5A2.5 2.5 0 0 0 2.5 9v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 4.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" />
-                    </svg>
-                    {item.captureCount}
-                </span>
-            ) : null}
-            {item.isMovingMedia ? (
-                <span className="absolute bottom-1.5 right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-black/55 text-white" aria-label={words.videoAria}>
-                    <svg viewBox="0 0 24 24" className="ml-px h-[9px] w-[9px]" fill="currentColor" aria-hidden="true">
-                        <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
-                    </svg>
-                </span>
-            ) : null}
-            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-2.25rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
-            <span className="sr-only">{capture.animalName}</span>
+            {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            <span className="sr-only">{capture.animalName}{item.captureCount > 1 ? ` · ${fillProfileWords(words.sightingsAria, {count: item.captureCount})}` : ""}</span>
         </Link>
     );
 }
@@ -585,7 +579,9 @@ export default function ProfileContent({
     ark = null,
     problemsWorkedThrough = null,
     arkLives = null,
-    shopFeatures = {cardPacks: false, guideSales: false, creatorEarnings: false}
+    shopFeatures = {cardPacks: false, guideSales: false, creatorEarnings: false},
+    levels = null,
+    availableEarnings = null
 }: ProfileContentProps) {
     // Shop and Locations open from the app's drawer on your own profile
     // (docs/companion-loop/SPEC.md, phase 4): `?tab=shop` / `?tab=locations`.
@@ -598,7 +594,6 @@ export default function ProfileContent({
         if (drawerTab) setActiveTab(drawerTab);
     }, [drawerTab]);
     const activeChromePreset = profile.chromePreset;
-    const [chromeCollapsed, setChromeCollapsed] = useState(false);
     const [isWildInsightScope, setIsWildInsightScope] = useState(false);
     const [showHeadToHead, setShowHeadToHead] = useState(false);
     const [followList, setFollowList] = useState<"followers" | "following" | null>(null);
@@ -671,7 +666,8 @@ export default function ProfileContent({
             }
             const shown: ProfileTab[] = ["history", "stats"];
             if (memberHasPublicDebates) shown.push("diary");
-            if (memberHasShop && !entryHidden("shop")) shown.push("shop");
+            // C34-PROFILE (CONTRACT §2.5): someone else's Shop tab is back when they have a public guide or pack.
+            if (memberHasShop) shown.push("shop");
             if (profile.canViewLocations && memberHasPlaces) shown.push("locations");
             return shown;
         },
@@ -949,211 +945,129 @@ export default function ProfileContent({
         }
     };
 
-    useEffect(() => {
-        const onScroll = () => {
-            setChromeCollapsed(window.scrollY > 56);
-        };
-        onScroll();
-        window.addEventListener("scroll", onScroll, {passive: true});
-        return () => window.removeEventListener("scroll", onScroll);
-    }, []);
+    // C34-PROFILE (CONTRACT §2): the header stays put (no collapsing chrome); the segmented control sticks.
+    const p34 = profile34Words((companionWords ?? COMPANION_WORDS_EN).ark.profile34);
+    const summaryLine = profileSummaryLine(p34, {
+        animals: profile.captureCount,
+        alive: viewer.isOwner ? arkLives?.alive ?? null : null,
+        powers: powersEarned
+    }, locale);
+    const trialsRecord = levels?.trials ?? (arkStats ? {done: arkStats.steps.total, worked: arkStats.steps.worked, partly: arkStats.steps.partly, didntWork: arkStats.steps.didntWork} : stepsTotal !== null ? {done: stepsTotal, worked: 0, partly: 0, didntWork: 0} : null);
+    const newestCardId = viewer.isOwner && ownerExtras
+        ? [...ownerExtras.historyCaptures].sort((a, b) => (Date.parse(b.capturedAt ?? "") || 0) - (Date.parse(a.capturedAt ?? "") || 0))[0]?.id ?? null
+        : null;
+    const zooUpkeepValue = ownLives?.zooUpkeep && ownLives.zooUpkeep.animals > 0
+        ? fillPluralWords(p34.zooUpkeepValue, {n: ownLives.zooUpkeep.animals, date: arkPlaceDate(ownLives.zooUpkeep.nextDueAt, locale)}, locale)
+        : null;
+    const shownTabs = tabs.filter((tab) => tab === "history" || tab === "stats" || tab === "shop" || (viewer.isOwner && drawerTab === tab));
+    const segmentLabel = (tab: ProfileTab) => (tab === "history" ? p34.tabCards : tab === "stats" ? p34.tabStats : tab === "shop" ? p34.tabShop : tabLabel(tab));
+    const publicGuides = virtualGuides?.kind === "public" ? virtualGuides.guides : [];
 
-    return (
-        <div className={`flex flex-col gap-6 ${surface === "app" ? "md:gap-7" : "md:gap-8"}`}>
-            {viewer.isLoggedIn && !viewer.isOwner && viewer.viewerUsername ? (
-                <p className=" border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm text-white/45">
-                    {labels.viewSignedInAs.replace("{username}", viewer.viewerUsername)}
-                </p>
-            ) : null}
-
-
-            <div
-                className={`overflow-hidden transition-[max-height,opacity,transform,margin] duration-300 ease-out ${
- chromeCollapsed
-                        ? "max-h-0 -mb-6 -translate-y-2 opacity-0 md:-mb-8"
-                        : "max-h-[28rem] mb-0 translate-y-0 opacity-100"
-                }`}
-            >
-            <header className={`flex items-center gap-3 pb-1 pt-1 ${inset}`}>
-                {profile.avatarUrl ? (
-                    <Image
-                        src={profile.avatarUrl}
-                        alt={fillProfileWords(words.avatarAlt, {name: profile.displayName})}
-                        width={52}
-                        height={52}
-                        priority
-                        className="h-[52px] w-[52px] shrink-0 rounded-full border border-white/[0.1] object-cover shadow-[0_0_24px_rgba(139,92,246,0.12)]"
-                    />
-                ) : (
-                    <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-white/[0.1] bg-surface-800 font-display text-lg font-bold text-primary-100">
-                        {profile.displayName.slice(0, 1).toUpperCase()}
-                    </div>
-                )}
+    const avatar = profile.avatarUrl ? (
+        <Image
+            src={profile.avatarUrl}
+            alt={fillProfileWords(words.avatarAlt, {name: profile.displayName})}
+            width={72}
+            height={72}
+            priority
+            className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
+        />
+    ) : (
+        <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-white/[0.1] font-display text-[30px] font-bold text-white">
+            {profile.displayName.slice(0, 1).toUpperCase()}
+        </div>
+    );
+    const credits = viewer.isOwner && ownerExtras?.credits ? (
+        <Link
+            href={`${localePrefix}/app/credits`}
+            aria-label={fillProfileWords(words.creditsAria, {balance: ownerExtras.credits.balance})}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-white/[0.1] px-2.5 text-[13px] font-semibold tabular-nums text-white transition hover:bg-white/[0.14]"
+            data-testid="profile-credits"
+        >
+            <span aria-hidden="true" className="text-[11px]">⚡</span>
+            {formatAppInteger(ownerExtras.credits.balance, locale)}
+        </Link>
+    ) : null;
+    const header = (topBar: ReactNode, buttons: ReactNode) => (
+        <header className={`flex flex-col gap-4 pb-2 pt-3 ${surface === "app" ? "px-4" : "px-4 md:px-0"}`} data-testid="profile-header">
+            <div className="flex min-h-11 items-center justify-end gap-2">{topBar}</div>
+            <div className="flex items-center gap-4">
+                {avatar}
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <h1 className="truncate text-[17px] font-extrabold text-white">{profile.displayName}</h1>
-                        {profile.isPro ? (
-                            <span className="shrink-0 rounded-full bg-primary-400 px-2 py-0.5 text-[10px] font-black uppercase text-black">{labels.proBadge}</span>
-                        ) : null}
-                        <div className="ml-auto flex shrink-0 items-center gap-2">
-                            {viewer.isOwner ? (
-                                <ProfileChromeButton href={`${localePrefix}/app/profile/edit`} ariaLabel={words.editProfileAria}>
-                                    <ProfileEditIcon />
-                                </ProfileChromeButton>
-                            ) : viewer.isLoggedIn ? (
-                                <ProfileChromeButton href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} ariaLabel={words.messageAria}>
-                                    <ProfileMessagesIcon />
-                                </ProfileChromeButton>
-                            ) : null}
-                            {!viewer.isOwner ? (
-                                <ProfileSocialControls
-                                    profileUserId={profile.userId}
-                                    displayName={profile.displayName}
-                                    isLoggedIn={viewer.isLoggedIn}
-                                    signInHref={signInHref}
-                                    initialIsFollowing={social?.isFollowing ?? false}
-                                    initialIsFriend={social?.isFriend ?? false}
-                                    initialPreference={social?.notificationPreference ?? "all"}
-                                    onFollowersChange={(delta) => setFollowerDelta((current) => current + delta)}
-                                    words={words}
-                                />
-                            ) : null}
-                            {shareButton ? (
-                                <div className="[&_button]:grid [&_button]:h-9 [&_button]:w-9 [&_button]:place-items-center [&_button]:rounded-full [&_button]:border [&_button]:border-white/[0.1] [&_button]:bg-surface-800 [&_button]:p-0 [&_button]:text-white">
-                                    {shareButton}
-                                </div>
-                            ) : null}
-                            {viewer.isOwner ? (
-                                // The one way into Settings and activity, as on iOS: the
-                                // ••• in white (neon is for the one thing to do on a screen).
-                                <Link
-                                    href={`${localePrefix}/app/settings`}
-                                    aria-label={labels.settingsAndActivity}
-                                    title={labels.settingsAndActivity}
-                                    className="-mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/[0.08]"
-                                    data-testid="profile-settings-activity"
-                                >
-                                    <ProfileSettingsIcon />
-                                </Link>
-                            ) : null}
-                        </div>
+                        <h1 className="truncate font-display text-[30px] font-bold leading-[34px] text-white">{profile.displayName}</h1>
+                        {profile.isPro ? <span className="shrink-0 rounded-full bg-white/[0.12] px-2 py-0.5 text-[11px] font-semibold text-white">{labels.proBadge}</span> : null}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <p className="truncate text-[15px] font-medium text-white/55">@{profile.username}</p>
-                        {viewer.isOwner && ownerExtras?.credits ? (
-                            <Link
-                                href={`${localePrefix}/app/credits`}
-                                aria-label={fillProfileWords(words.creditsAria, {balance: ownerExtras.credits.balance})}
-                                // Quiet at zero (second pass, 2026-11-06, as iOS): credits you have are
-                                // neon; none is chrome.
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
- ownerExtras.credits.balance <= 0
-                                        ? "border-white/10 bg-[#12351C] text-white/60"
-                                        : "border-primary-200/35 bg-primary-400/14 text-primary-200"
-                                }`}
-                            >
-                                <span aria-hidden="true">⚡</span>
-                                {ownerExtras.credits.balance}
-                            </Link>
-                        ) : null}
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <p className="truncate text-[15px] text-white/60">@{profile.username}</p>
+                        {credits}
                     </div>
                 </div>
-            </header>
-
-            {/* 3.4 round 3, R8: what lived only in the side menu (Messages, Notifications, the Ark, Missions). */}
-            {surface === "app" && viewer.isOwner ? <ProfileAppRows localePrefix={localePrefix} words={companionWords?.ark.appNav} /> : null}
-
-            <div key={activeChromePreset} className={`mt-5 motion-safe:animate-[profileChromeFade_220ms_ease-out] ${inset}`}>
-            {activeChromePreset === "spirit" ? (
-                profile.wildIdentity
-                    ? <WildIdentityCard identity={profile.wildIdentity} labels={labels} />
-                    : viewer.isOwner ? (
-                        <Link href={`${localePrefix}/app/train/wild-profile`} className=" border border-primary-300/20 bg-primary-400/[0.08] p-4">
-                            <p className="font-display text-lg font-bold text-white">{words.discoverMyAnimals}</p>
-                            <p className="mt-1 text-sm text-white/55">{words.discoverMyAnimalsDetail}</p>
-                        </Link>
-                    ) : null
-            ) : null}
-
-            {/* No pets, no band (iOS IOS-24): the top of a profile is too valuable for "No pets yet". */}
-            {activeChromePreset === "friend" && friendPets.length > 0 ? (
-                <section>
-                    <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-primary-200">{words.pets}</p>
-                    <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-                        {friendPets.map((pet) => (
-                            // iOS ProfilePetCell: the species artwork over the pet's name.
-                            <Link
-                                key={pet.captureId}
-                                href={`${localePrefix}/app/capture/${encodeURIComponent(pet.captureId)}`}
-                                className="flex h-[78px] w-[78px] shrink-0 flex-col items-center justify-center gap-1.5 border border-white/[0.08] bg-white/[0.04] px-1.5 transition hover:border-primary-400/40"
-                            >
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src={pet.speciesSlug ? getSpeciesArtworkRoute(pet.speciesSlug) : "/images/placeholders/species-no-image.svg"}
-                                    alt=""
-                                    loading="lazy"
-                                    className="h-[30px] w-[30px] object-contain"
-                                />
-                                <p className="w-full truncate text-center text-[12px] font-black text-white">{pet.name}</p>
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-            ) : null}
-
-            {/* The bio, Instagram and the bond line; "Joined …" is on Stats (iOS design pass, 2026-11-06). */}
-            {activeChromePreset === "professional" && (profile.bio || (profile.instagramUrl && profile.instagramDisplay) || bondLine) ? (
-                <section className="flex flex-col gap-1.5">
-                    {profile.bio ? <p className="text-[13px] font-medium leading-5 text-white/60">{profile.bio}</p> : null}
-                    {profile.instagramUrl && profile.instagramDisplay ? (
-                        <a href={profile.instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 self-start text-[11px] font-semibold text-white/60 hover:text-white">
-                            <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" /></svg>
-                            <span className="truncate">{profile.instagramDisplay}</span>
-                        </a>
-                    ) : null}
-                    {bondLine ? (
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-white/60">
-                            <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="currentColor" aria-hidden="true"><ellipse cx="6.5" cy="10" rx="2" ry="2.6" /><ellipse cx="17.5" cy="10" rx="2" ry="2.6" /><ellipse cx="9.5" cy="5.5" rx="2" ry="2.6" /><ellipse cx="14.5" cy="5.5" rx="2" ry="2.6" /><path d="M12 12c-3 0-6 4.2-6 6.4 0 1.6 1.2 2.6 2.7 2.6 1.4 0 2-.7 3.3-.7s1.9.7 3.3.7c1.5 0 2.7-1 2.7-2.6C18 16.2 15 12 12 12Z" /></svg>
-                            <span className="line-clamp-2">{bondLine}</span>
-                        </p>
-                    ) : null}
-                </section>
-            ) : null}
-
-            {activeChromePreset === "business" ? (
-                <section className="grid grid-cols-3 gap-2">
-                    {(arkScore !== null
-                        // Life Sim (contract section 9, DEFAULT): Ark Score · Powers · Steps.
-                        ? [
-                            [arkWords.score, formatAppInteger(arkScore, locale), THEME.neon],
-                            [arkWords.powersEarned, powersEarned !== null ? formatAppInteger(powersEarned, locale) : "—", THEME.mint],
-                            [arkWords.stepsTaken, stepsTotal !== null ? formatAppInteger(stepsTotal, locale) : "—", "rgba(255,255,255,0.85)"]
-                        ]
-                        : [
-                            [labels.collectionValue, collectionValue ?? "—", "rgba(52,199,89,0.92)"],
-                            [words.overall, formatAppInteger(profile.collectorScore, locale), THEME.neon],
-                            [words.catalog, profile.catalogSpeciesCount > 0 ? `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%` : "—", THEME.mint]
-                        ]).map(([title, value, tint]) => (
-                        <div key={title} className=" border border-white/10 bg-white/[0.04] p-3">
-                            <p className="text-[0.55rem] font-black uppercase tracking-[0.12em] text-white/35">{title}</p>
-                            <p className="mt-1 truncate text-[15px] font-extrabold" style={{color: tint}}>{value}</p>
-                        </div>
-                    ))}
-                </section>
-            ) : null}
             </div>
-            </div>
+            <div className="flex gap-3">{buttons}</div>
+            <p className="text-[14px] leading-5 text-white/60" data-testid="profile-summary">{summaryLine}</p>
+            {profile.bio ? <p className="-mt-2 line-clamp-3 text-[14px] leading-5 text-white/60">{profile.bio}</p> : null}
+        </header>
+    );
+    const settingsButton = (
+        // The one way into Settings and activity: a ••• circle (no other top-bar icons).
+        <Link
+            href={`${localePrefix}/app/settings`}
+            aria-label={labels.settingsAndActivity}
+            title={labels.settingsAndActivity}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.1] text-white transition hover:bg-white/[0.14]"
+            data-testid="profile-settings-activity"
+        >
+            <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+        </Link>
+    );
+    const shareCapsule = shareButton ? (
+        <div className="flex flex-1 [&>*]:flex-1 [&_button]:flex [&_button]:min-h-11 [&_button]:w-full [&_button]:items-center [&_button]:justify-center [&_button]:gap-2 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-white/[0.1] [&_button]:px-5 [&_button]:text-[15px] [&_button]:font-semibold [&_button]:text-white hover:[&_button]:bg-white/[0.14]" data-testid="profile-share">
+            {shareButton}
+        </div>
+    ) : null;
 
-            {/* Flush with the top (no top bar since 2026-11-06: the hamburger row scrolls away). */}
-            <nav aria-label={words.sectionsAria} className={`sticky top-0 z-20 border-b border-white/[0.08] bg-canvas-950/95 backdrop-blur-xl ${bleed}`}>
-                {/* Words only (design pass, 2026-11-06): up to three share the width; more scroll sideways, never shrink. */}
-                <div
-                    className={tabs.length > 3
-                        ? "flex gap-6 overflow-x-auto px-[18px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                        : "grid px-[18px]"}
-                    style={tabs.length > 3 ? undefined : {gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`}}
-                >
-                    {tabs.map((tab) => {
+    return (
+        <div className="flex flex-col gap-5" data-testid="profile-34">
+            {viewer.isOwner ? (
+                header(
+                    settingsButton,
+                    <>
+                        <Link href={`${localePrefix}/app/profile/edit`} className={`${SECONDARY_CAPSULE} flex-1`} data-testid="profile-edit">{labels.editProfile}</Link>
+                        {shareCapsule}
+                    </>
+                )
+            ) : (
+                <ProfileSocialControls
+                    profileUserId={profile.userId}
+                    displayName={profile.displayName}
+                    isLoggedIn={viewer.isLoggedIn}
+                    signInHref={signInHref}
+                    initialIsFollowing={social?.isFollowing ?? false}
+                    initialIsFriend={social?.isFriend ?? false}
+                    initialPreference={social?.notificationPreference ?? "all"}
+                    onFollowersChange={(delta) => setFollowerDelta((current) => current + delta)}
+                    words={words}
+                    followLabel={p34.follow}
+                    layout={({follow, menu}) => header(
+                        menu,
+                        <>
+                            {follow}
+                            {viewer.isLoggedIn ? (
+                                <Link href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} className={`${SECONDARY_CAPSULE} flex-1`} data-testid="profile-message">{p34.message}</Link>
+                            ) : shareCapsule}
+                        </>
+                    )}
+                />
+            )}
+
+            {/* Own profile: Messages · The Ark · Missions · Your shop & earnings (CONTRACT §2.4). */}
+            {surface === "app" && viewer.isOwner ? <ProfileAppRows localePrefix={localePrefix} words={companionWords?.ark.appNav} profileWords={p34} alive={arkLives?.alive ?? null} earnings={availableEarnings} locale={locale} /> : null}
+
+            {/* The segmented control: Cards · Stats (+ Shop on someone else's profile with a public guide). */}
+            <nav aria-label={words.sectionsAria} className={`sticky top-0 z-20 bg-canvas-950/95 px-4 py-2 backdrop-blur-xl ${bleed}`}>
+                <div role="tablist" className="grid rounded-full bg-white/[0.08] p-1" style={{gridTemplateColumns: `repeat(${shownTabs.length}, minmax(0, 1fr))`}}>
+                    {shownTabs.map((tab) => {
                         const isActive = activeTab === tab;
                         return (
                             <button
@@ -1162,12 +1076,10 @@ export default function ProfileContent({
                                 role="tab"
                                 aria-selected={isActive}
                                 onClick={() => setActiveTab(tab)}
-                                className="flex shrink-0 flex-col items-center gap-2.5 pt-3.5 outline-none focus-visible:bg-white/[0.05]"
+                                className={`min-h-9 rounded-full px-3 text-[14px] font-semibold transition-colors ${isActive ? "bg-white/[0.16] text-white" : "text-white/60 hover:text-white"}`}
+                                data-testid={`profile-tab-${tab}`}
                             >
-                                <span className={`whitespace-nowrap text-[15px] font-semibold leading-5 ${isActive ? "text-white" : "text-white/40"}`}>
-                                    {tabLabel(tab)}
-                                </span>
-                                <span className={`h-0.5 w-full ${isActive ? "bg-white" : "bg-transparent"}`} />
+                                {segmentLabel(tab)}
                             </button>
                         );
                     })}
@@ -1175,96 +1087,86 @@ export default function ProfileContent({
             </nav>
 
             {activeTab === "stats" ? (
-                <div className={`flex flex-col ${bleed}`}>
-                    {/* Life Sim (contract section 9): the step flow first, collecting lower down, body stats last. */}
-                    {statsSections.map((section) => statsSection(section))}
-                    {/* "Joined …" lives on Stats now (iOS design pass, 2026-11-06), not in the header. */}
-                    {profile.joinedAtLabel ? (
-                        <p className="px-[18px] pb-2 pt-[18px] text-[11px] font-semibold text-white/40">
-                            {labels.collectorSince.replace("{date}", profile.joinedAtLabel)}
-                        </p>
-                    ) : null}
-                    {/* No raw user ID here: it meant nothing to a visitor (newcomer UX vet, 2026-10-30). */}
+                <div className={bleed}>
+                    <ProfileStatsTab
+                        isOwner={viewer.isOwner}
+                        isLoggedIn={viewer.isLoggedIn}
+                        locale={locale}
+                        localePrefix={localePrefix}
+                        words={p34}
+                        info={infoWords}
+                        arkWords={arkWords}
+                        pageWords={words}
+                        counts={{
+                            animals: profile.captureCount,
+                            species: profile.speciesCount,
+                            indexed: profile.indexedSpeciesCount,
+                            catalogTotal: profile.catalogSpeciesCount,
+                            unindexed: profile.unindexedCount,
+                            wild: profile.wildCount,
+                            zoo: profile.zooCount,
+                            domestic: profile.domesticCount,
+                            farm: profile.farmCount,
+                            places: profile.canViewLocations && profile.locationVisits.length > 0 ? profile.locationVisits.length : null,
+                            binders: binders ? binders.length : null,
+                            missionsCompleted: profile.missionsCompleted,
+                            collectionValue,
+                            discoveryDistance: profile.discoveryDistanceLabel
+                        }}
+                        rarest={rarest ? {name: rarest.animalName, href: rarest.href} : null}
+                        lives={ownLives}
+                        zooUpkeep={zooUpkeepValue}
+                        trials={trialsRecord}
+                        powersEarned={powersEarned}
+                        levels={levels}
+                        arkScore={arkScoreRead}
+                        arkWeekChange={arkWeekChange}
+                        arkStats={arkStats}
+                        money={(usd) => formatDisplayMoney(usd, displayCurrency, locale)}
+                        week={social?.week ?? null}
+                        qualities={profile.bestForTagScores}
+                        averages={profile.averageTraits}
+                        insights={profile.insights}
+                        wildInsights={profile.wildInsights}
+                        follows={followCounts}
+                        onOpenFollows={viewer.isLoggedIn ? setFollowList : undefined}
+                        profileViews={viewer.isOwner ? social?.profileViews ?? null : null}
+                        onCompare={!viewer.isOwner && viewer.isLoggedIn ? () => setShowHeadToHead(true) : undefined}
+                        joined={profile.joinedAtLabel}
+                        trialCardId={newestCardId}
+                        hasMissions={surface === "app"}
+                        arkHref={`${localePrefix}/u/${encodeURIComponent(profile.username)}/ark`}
+                    />
                 </div>
             ) : null}
 
             {activeTab === "shop" ? (
                 viewer.isOwner ? (
-                    // iOS `ownerDashboard`: Wildlife Guides first, then Sealed Packs, then Ways to earn.
-                    <div className={`flex flex-col ${bleed}`}>
-                        <OwnerShopGuides
-                            initial={virtualGuides?.kind === "owner" ? virtualGuides.mine : null}
-                            labels={shopLabels}
-                            locale={locale}
-                            boughtGuides={boughtGuides}
-                            localePrefix={localePrefix}
-                            guideSales={shopFeatures.guideSales}
-                            words={words}
-                        />
-                        {shopFeatures.cardPacks ? (
-                            <>
-                                <GuideBandHeader title={shopLabels.sealedPacks} />
-                                <ShopDestinationRow
-                                    href={`${localePrefix}/app/train/packs`}
-                                    tint="#FF9500"
-                                    title={shopLabels.sealedPacks}
-                                    subtitle={shopLabels.sealedPacksDetail}
-                                    status={listedPacks.length > 0 ? shopLabels.packsForSale.replace("{count}", String(listedPacks.length)) : shopLabels.noActiveListings}
-                                    actionTitle={shopLabels.manage}
-                                />
-                            </>
-                        ) : null}
-                        {showsEarning ? (
-                            <Link
-                                href={`${localePrefix}/earn-on-animaldex`}
-                                className="flex items-center gap-3 px-[18px] pb-7 pt-4 text-sm font-semibold text-white transition hover:opacity-80"
-                            >
-                                <span className="flex-1">{shopLabels.waysToEarn}</span>
-                                <span className="text-xs text-white/40">{shopLabels.waysToEarnDetail} ›</span>
-                            </Link>
-                        ) : null}
+                    // `?tab=shop` deep links on your own profile: the shop moved to its own screen.
+                    <div className="px-4 pb-8">
+                        <Link href={`${localePrefix}/app/shop`} className={PRIMARY_CAPSULE}>{p34.rowShop}</Link>
                     </div>
                 ) : (
-                    // iOS `publicStorefront`: the person's guides, then their packs; one empty state for neither.
-                    <div className={`flex flex-col ${bleed}`}>
-                        <PublicShopGuides
-                            guides={virtualGuides?.kind === "public" ? virtualGuides.guides : []}
-                            labels={shopLabels}
-                            locale={locale}
-                        />
-                        {shownPacks.length > 0 ? <GuideBandHeader title={shopLabels.sealedPacks} /> : null}
-                        {shownPacks.map((pack) => (
-                            <div key={pack.id} className={`${GUIDE_BAND} px-[18px] py-4`}>
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <h3 className="font-display text-xl font-bold text-white">{pack.themeTitle}</h3>
-                                        <p className="mt-1 text-sm text-white/45">
-                                            {fillProfileWords(words.packLine, {size: pack.packSize, price: pack.listedPrice})}
-                                            {pack.qualityBand ? ` · ${pack.qualityBand}` : ""}
-                                        </p>
-                                        {pack.guaranteesSummary ? (
-                                            <p className="mt-2 text-xs text-white/35">{pack.guaranteesSummary}</p>
-                                        ) : null}
-                                    </div>
-                                    <StoreLink
-                                        store="app_store"
-                                        placement="profile_pack"
-                                        className="shrink-0 bg-primary-400 px-3 py-2 text-xs font-black text-black"
-                                    >
-                                        {labels.packBuyInApp}
-                                    </StoreLink>
-                                </div>
-                                <p className="mt-3 text-xs text-white/35">
-                                    {labels.packListedBy.replace("{name}", profile.displayName)}
-                                </p>
-                            </div>
-                        ))}
-                        {shownPacks.length === 0 && !(virtualGuides?.kind === "public" && virtualGuides.guides.length > 0) ? (
-                            <div className="px-5 py-9 text-center">
-                                <p className="font-display text-xl font-bold text-white">{shopLabels.nothingListedTitle}</p>
-                                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-white/45">{shopLabels.nothingListedDetail}</p>
-                            </div>
-                        ) : null}
+                    // Someone else's Shop tab (CONTRACT §5): their public guides in the grouped style, opening the guide page.
+                    <div className={`flex flex-col gap-6 pb-8 pt-1 ${bleed}`} data-testid="profile-public-shop">
+                        {publicGuides.length > 0 ? (
+                            <GroupSection title={shopLabels.wildlifeGuides}>
+                                <GroupRows inset={76}>
+                                    {publicGuides.map((card) => (
+                                        <GroupRow
+                                            key={card.id}
+                                            icon={<span className="-m-1.5 block h-11 w-11 overflow-hidden rounded-xl bg-white/[0.08]"><GuidePhoto media={card.banner ?? card.coverMedia?.[0] ?? null} size="thumb" alt="" className="h-full w-full" /></span>}
+                                            title={card.title}
+                                            detail={card.areaLabel}
+                                            value={formatGuidePrice(card.amountMinor, card.currencyCode, locale)}
+                                            href={guidePath(card)}
+                                        />
+                                    ))}
+                                </GroupRows>
+                            </GroupSection>
+                        ) : (
+                            <p className="px-5 py-8 text-center text-[15px] text-white/60">{p34.shopEmpty}</p>
+                        )}
                     </div>
                 )
             ) : null}

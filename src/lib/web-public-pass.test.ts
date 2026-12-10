@@ -92,7 +92,7 @@ test("articles say a/an correctly (WEB-30)", () => {
 
 test("a card that shows a point's title does not repeat it in the body (WEB-43)", () => {
     const step = getAnimalsWorkPoints("en").find((point) => point.id === "step")!;
-    assert.equal(animalsWorkPointBody(step), "Bring it a real problem and it gives you one step to try. Do it, and its Power is yours.");
+    assert.equal(animalsWorkPointBody(step), "Bring it a real problem and it gives you one Trial to try. Do it, and its Power is yours.");
     const power = getAnimalsWorkPoints("en").find((point) => point.id === "power")!;
     assert.equal(animalsWorkPointBody(power), power.text);
 });

@@ -75,12 +75,12 @@ export const PROFILE_STATS_INFO_EN: ProfileStatsInfoWords = {
     collectingAlive: "Alive in the Ark: cards whose animal is on the Ark right now.",
     collectingRarest: "Rarest: the public card with the highest Rarity.",
     ark: "What became of the animals the cards brought aboard: alive now (eggs too), recovering, or gone. Revived: cards whose animal came back, with a heart or a new photo.",
-    score: "Points from steps with animals that worked, more when the Ark needs that kind. Then each day: +1 for each kind helped that is at a healthy number in the wild, −1 when one brought is over its number, +30 for a rescue that holds 3 days.",
-    steps: "Steps taken: steps finished with an animal, and how each went (debate answers don't count). Powers earned: animal Powers earned by finishing a step.",
+    score: "Points from Trials with animals that worked, more when the Ark needs that kind. Then each day: +1 for each kind helped that is at a healthy number in the wild, −1 when one brought is over its number, +30 for a rescue that holds 3 days.",
+    steps: "Trials done: Trials finished with an animal, and how each went (debate answers don't count). Powers earned: animal Powers earned by finishing a Trial.",
     qualities: "Each Power earned carries its animal's qualities; more sightings of that animal add to them. Public cards only; the top 25 show.",
     settings: "Counted captures by where the animal was: wild, a zoo, at home as a pet, or a farm, as the photo's analysis judged it.",
-    life: "Each step with an animal moves these bars by its Power's kind: one that works raises them, one that doesn't costs a little and adds Experience. Money starts from the collection's value.",
-    week: "Steps and Powers in the week shown (UTC), against the week before. Ark Score: points earned in the last 7 days.",
+    life: "Each Trial with an animal moves these bars by its Power's kind: one that works raises them, one that doesn't costs a little and adds Experience. Money starts from the collection's value.",
+    week: "Trials and Powers in the week shown (UTC), against the week before. Ark Score: points earned in the last 7 days.",
     traits: "The average Dominance, Speed, Size, Intelligence and Rarity across the animals, each animal once, at its best photo's numbers.",
     insights: "The public card that leads each list: best overall by battle power, then the highest of each trait. Wild: wild animals only.",
     zooUpkeep: "{n, plural, one {Zoo upkeep: # animal} other {Zoo upkeep: # animals}}",
@@ -114,6 +114,9 @@ export type ProfileArkLifeCounts = {
     revived: number;
     /** C34-UPKEEPUI (S7): the owner's living zoo animals that cost upkeep, and the earliest date; null for Pro, none, or no S7. */
     zooUpkeep?: ArkZooUpkeepSummary | null;
+    /** C34-PROFILE: the living animals by where they live (S7's place); null when S7 could not be read. */
+    aliveWild?: number | null;
+    aliveZoo?: number | null;
 };
 
 /** The owner reads this many of their newest cards (4 pages of S1's 500), as History reads 2,000. */

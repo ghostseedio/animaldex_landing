@@ -30,9 +30,9 @@ const ANIMALS_WORK_POINTS: Record<PerspectiveLocale, AnimalsWorkPoint[]> = {
         {id: "power", title: "A Power", text: "Every animal has a Power: a lesson from how its kind survives."},
         {id: "side", title: "Its own side", text: "It answers from its own life. It takes a side and keeps it, even when it isn't what you hoped to hear."},
         {id: "disagree", title: "Different sides", text: "Different animals disagree. That's the point: ask two, and you see your problem from two sides."},
-        {id: "step", title: "Your step", text: "Your step: bring it a real problem and it gives you one step to try. Do it, and its Power is yours."},
+        {id: "step", title: "Your Trial", text: "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its Power is yours."},
         {id: "debates", title: "Debates", text: "Debates: once its Power is yours, it can bring other animals in to argue your problem, privately or in public."},
-        {id: "trials", title: "Trials", text: "Trials: each animal's own challenges, one more way to get a step."}
+        {id: "trials", title: "Trials", text: "Trials: each animal's own challenges, ready to become your Trial."}
     ],
     id: [
         {id: "power", title: "Sebuah Kekuatan", text: "Setiap hewan punya Kekuatan: pelajaran dari cara jenisnya bertahan hidup."},
@@ -74,8 +74,8 @@ const FLOW: Record<PerspectiveLocale, PerspectiveFlow> = {
             {title: "1. Capture", body: "Photograph a real animal. It becomes yours to talk to."},
             {title: "2. Bring a real problem", body: "A decision, a conflict or a habit, in your own words."},
             {title: "3. The animal takes a side", body: "Its kind's verdict, read from its Power. It keeps it."},
-            {title: "4. Your step", body: "One real step to try in your own life. Do it, and tell it how it went."},
-            {title: "5. Power earned", body: "The first step you finish together makes its Power yours."}
+            {title: "4. Your Trial", body: "One real Trial to try in your own life. Do it, and tell it how it went."},
+            {title: "5. Power earned", body: "The first Trial you finish together makes its Power yours."}
         ],
         branch: {title: "Debates", body: "It brings other animals in to argue your problem: private, or public with a community vote."}
     },

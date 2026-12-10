@@ -1,5 +1,6 @@
 import Link from "@/app/[locale]/_components/link";
 import GuideBuyerSections from "@/components/wildlife-guides/guide-buyer-sections";
+import GuideHeroVideo from "@/components/wildlife-guides/guide-hero-video";
 import {GUIDE_BAND, GUIDE_NEON, GuideBandHeader, GuideGlyph, GuideMonthBars, GuidePhoto, RarityLabel} from "@/components/wildlife-guides/guide-ui";
 import {
     guideAuthorName,
@@ -8,7 +9,8 @@ import {
     guidePeakMonth,
     type GuideDetail as GuideDetailData
 } from "@/lib/virtual-wildlife-guides";
-import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, guideWordsAround, type AppGuidesWords} from "@/lib/app-guides-words";
+import {fillPluralWords} from "@/lib/plural-words";
+import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, type AppGuidesWords} from "@/lib/app-guides-words";
 
 /**
  * A guide's page body (iOS WildlifeGuideDetailView): the banner with the
@@ -17,8 +19,12 @@ import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, guideWordsAround, 
  * the bought state). Used by the public guide page and by
  * /app/guides/bought/[id] for a guide the author has since paused.
  */
-export default function GuideDetail({guide, locale, viewerLoaded = false, words = APP_GUIDES_WORDS_EN}: {
+export default function GuideDetail({guide, locale, viewerLoaded = false, words = APP_GUIDES_WORDS_EN, guideSales = true, authorCaptures = null}: {
     guide: GuideDetailData;
+    /** C34-PROFILE §9: `guide_sales`; off, no Buy (one line says buying opens soon). */
+    guideSales?: boolean;
+    /** The author's animals caught, for the trust row; null when unknown (the row then shows the name only). */
+    authorCaptures?: number | null;
     locale: string;
     viewerLoaded?: boolean;
     /** The reader's words; English on the public pages, which don't pass them. */
@@ -40,58 +46,102 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
         peak ? {value: peak, label: words.highlightBestMonth} : null,
         days > 0 ? {value: String(days), label: days === 1 ? words.highlightDayOne : words.highlightDayOther} : null
     ].filter((item): item is {value: string; label: string} => item !== null).slice(0, 4);
-    const [chatBefore, chatAfter] = guideWordsAround(words.benefitChatTitle, "{author}");
+    const region = (() => {
+        if (!guide.countryCode) return null;
+        try {
+            return new Intl.DisplayNames([locale || "en"], {type: "region"}).of(guide.countryCode.toUpperCase()) ?? null;
+        } catch {
+            return null;
+        }
+    })();
+    const trustLine = [authorCaptures !== null && authorCaptures > 0 ? fillPluralWords(words.s34AuthorTrust, {n: authorCaptures}, locale) : null, region].filter(Boolean).join(" · ");
 
     return (
         <article className="mx-auto w-full max-w-3xl bg-[#121212] pb-28 text-white">
-            <header className="relative h-[340px] w-full overflow-hidden bg-[#1F1F1F] md:h-[420px]">
-                {hero ? (
-                    <GuidePhoto media={hero} size="hero" alt={fillGuideWords(words.heroAlt, {place: guide.areaLabel})} className="absolute inset-0 h-full w-full" />
-                ) : (
-                    <span className="absolute inset-0" style={{background: `linear-gradient(135deg, ${GUIDE_NEON}55, #12351C)`}} aria-hidden="true" />
-                )}
-                <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-b from-transparent via-black/30 to-black/85" aria-hidden="true" />
-                <nav className="absolute left-0 top-0 flex flex-wrap gap-2 px-[18px] py-3 text-xs text-white/80 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]" aria-label={words.breadcrumb}>
-                    <Link href="/wildlife-guides" className="hover:text-white">{words.title}</Link>
-                    <span aria-hidden="true">/</span>
-                    <span className="max-w-[60vw] truncate">{guide.areaLabel}</span>
-                </nav>
-                <div className="absolute inset-x-0 bottom-0 px-[18px] pb-5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.12em]" style={{color: GUIDE_NEON}}>
-                        {photos.length > 1 ? fillGuideWords(words.virtualGuidePhotos, {count: photos.length}) : words.virtualGuide}
-                    </p>
-                    <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:text-[40px]">
-                        {guide.title}
-                    </h1>
-                    <p className="mt-2 text-sm text-white/85">{guide.areaLabel}</p>
-                </div>
-            </header>
-
-            {/* What buying gets you, before any long text. */}
-            <div className={`${GUIDE_BAND} grid gap-4 px-[18px] py-5`}>
-                {[
-                    {glyph: "people" as const, title: words.benefitReferralsTitle, detail: fillGuideWords(words.benefitReferralsDetail, {author})},
-                    {glyph: "pin" as const, title: words.benefitPricesTitle, detail: words.benefitPricesDetail},
-                    {glyph: "chat" as const, title: fillGuideWords(words.benefitChatTitle, {author}), detail: words.benefitChatDetail}
-                ].map((item) => (
-                    <div key={item.glyph} className="flex items-start gap-3.5">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full" style={{backgroundColor: `${GUIDE_NEON}24`, color: GUIDE_NEON}}>
-                            {item.glyph === "chat" && guide.seller?.avatarUrl ? (
-                                <img src={guide.seller.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-                            ) : <GuideGlyph name={item.glyph} className="h-5 w-5" />}
+            <GuideBuyerSections
+                initial={guide}
+                locale={locale}
+                viewerLoaded={viewerLoaded}
+                words={words}
+                guideSales={guideSales}
+                lead={
+                    <>
+                        {guide.promoVideo ? (
+                            <>
+                                <GuideHeroVideo video={guide.promoVideo} label={words.s34TapForSound} />
+                                <div className="px-4 pb-1 pt-5">
+                                    <h1 className="font-display text-[30px] font-bold leading-tight text-white">{guide.title}</h1>
+                                    <p className="mt-1 text-[15px] text-white/70">{guide.areaLabel}</p>
+                                </div>
+                            </>
+                        ) : (
+                                <header className="relative h-[340px] w-full overflow-hidden bg-[#1F1F1F] md:h-[420px]">
+                                    {hero ? (
+                                        <GuidePhoto media={hero} size="hero" alt={fillGuideWords(words.heroAlt, {place: guide.areaLabel})} className="absolute inset-0 h-full w-full" />
+                                    ) : (
+                                        <span className="absolute inset-0" style={{background: `linear-gradient(135deg, ${GUIDE_NEON}55, #12351C)`}} aria-hidden="true" />
+                                    )}
+                                    <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-b from-transparent via-black/30 to-black/85" aria-hidden="true" />
+                                    <nav className="absolute left-0 top-0 flex flex-wrap gap-2 px-[18px] py-3 text-xs text-white/80 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]" aria-label={words.breadcrumb}>
+                                        <Link href="/wildlife-guides" className="hover:text-white">{words.title}</Link>
+                                        <span aria-hidden="true">/</span>
+                                        <span className="max-w-[60vw] truncate">{guide.areaLabel}</span>
+                                    </nav>
+                                    <div className="absolute inset-x-0 bottom-0 px-[18px] pb-5">
+                                        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em]" style={{color: GUIDE_NEON}}>
+                                            {photos.length > 1 ? fillGuideWords(words.virtualGuidePhotos, {count: photos.length}) : words.virtualGuide}
+                                        </p>
+                                        <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.45)] md:text-[40px]">
+                                            {guide.title}
+                                        </h1>
+                                        <p className="mt-2 text-sm text-white/85">{guide.areaLabel}</p>
+                                    </div>
+                                </header>
+                        )}
+                        {/* Three reasons, before any long text (§5). */}
+                        <ul className="grid gap-3 px-4 pt-4" data-testid="guide-reasons">
+                            {[
+                                {glyph: "pin" as const, title: words.s34ReasonPrices},
+                                {glyph: "people" as const, title: words.s34ReasonTips},
+                                {glyph: "chat" as const, title: fillGuideWords(words.s34ReasonChat, {author})}
+                            ].map((item) => (
+                                <li key={item.glyph} className="flex items-center gap-3">
+                                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.08] text-white/80"><GuideGlyph name={item.glyph} className="h-[18px] w-[18px]" /></span>
+                                    <span className="text-[16px] font-medium text-white">{item.title}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                }
+                trust={guide.seller ? (
+                    <div className="mx-4 mt-4 flex min-h-[60px] items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-2.5" data-testid="guide-author-trust">
+                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-white/10">
+                            {guide.seller.avatarUrl ? <img src={guide.seller.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
                         </span>
-                        <span className="min-w-0">
-                            <span className="block text-[15px] font-bold text-white">
-                                {item.glyph === "chat" && username ? (
-                                    <>{chatBefore}<Link href={`/u/${encodeURIComponent(username)}`} className="hover:underline" style={{color: GUIDE_NEON}}>@{username}</Link>{chatAfter}</>
-                                ) : item.title}
-                            </span>
-                            <span className="mt-0.5 block text-[13px] leading-5 text-white/60">{item.detail}</span>
+                        <span className="min-w-0 flex-1">
+                            {username ? (
+                                <Link href={`/u/${encodeURIComponent(username)}`} className="block truncate text-[16px] font-semibold text-white hover:underline">{guide.seller.displayName || author}</Link>
+                            ) : <span className="block truncate text-[16px] font-semibold text-white">{author}</span>}
+                            {trustLine ? <span className="mt-0.5 block truncate text-[13px] text-white/55">{trustLine}</span> : null}
                         </span>
                     </div>
-                ))}
-            </div>
-
+                ) : null}
+                about={<div className="mt-4">
+            {guide.overview ? (
+                <>
+                    <GuideBandHeader title={words.aboutPlace} />
+                    {/* Folded, but whole in the page for search engines. */}
+                    <details className={`${GUIDE_BAND} group px-[18px] py-4`}>
+                        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                            <span className="line-clamp-4 whitespace-pre-line text-[15px] leading-7 text-white/90 group-open:hidden">{guide.overview}</span>
+                            <span className="mt-2 inline-block text-xs font-semibold group-open:hidden" style={{color: GUIDE_NEON}}>{words.readMore}</span>
+                        </summary>
+                        <div className="whitespace-pre-line text-[15px] leading-7 text-white/90">{guide.overview}</div>
+                    </details>
+                </>
+            ) : null}
+                </div>}
+                middle={<div className="mt-4">
             <div className={`${GUIDE_BAND} grid px-2 py-3.5`} style={{gridTemplateColumns: `repeat(${highlights.length}, minmax(0, 1fr))`}}>
                 {highlights.map((item, index) => (
                     <div key={item.label} className={`text-center ${index > 0 ? "border-l border-white/10" : ""}`}>
@@ -100,23 +150,6 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
                     </div>
                 ))}
             </div>
-
-            {guide.promoVideo ? (
-                <>
-                    <GuideBandHeader title={words.watchHeader} />
-                    <div className="w-full border-b border-white/10 bg-black">
-                        <video
-                            src={guide.promoVideo.url}
-                            poster={guide.promoVideo.posterUrl}
-                            controls
-                            playsInline
-                            preload="none"
-                            className="mx-auto block max-h-[70vh] w-full"
-                            style={{aspectRatio: guide.promoVideo.width && guide.promoVideo.height ? `${guide.promoVideo.width} / ${guide.promoVideo.height}` : "16 / 9"}}
-                        />
-                    </div>
-                </>
-            ) : null}
 
             {animals.length > 0 ? (
                 <>
@@ -172,22 +205,8 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
                     </div>
                 </>
             ) : null}
-
-            {guide.overview ? (
-                <>
-                    <GuideBandHeader title={words.aboutPlace} />
-                    {/* Folded, but whole in the page for search engines. */}
-                    <details className={`${GUIDE_BAND} group px-[18px] py-4`}>
-                        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                            <span className="line-clamp-4 whitespace-pre-line text-[15px] leading-7 text-white/90 group-open:hidden">{guide.overview}</span>
-                            <span className="mt-2 inline-block text-xs font-semibold group-open:hidden" style={{color: GUIDE_NEON}}>{words.readMore}</span>
-                        </summary>
-                        <div className="whitespace-pre-line text-[15px] leading-7 text-white/90">{guide.overview}</div>
-                    </details>
-                </>
-            ) : null}
-
-            <GuideBuyerSections initial={guide} locale={locale} viewerLoaded={viewerLoaded} words={words} />
+                </div>}
+            />
         </article>
     );
 }

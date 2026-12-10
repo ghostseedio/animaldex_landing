@@ -103,7 +103,7 @@ test("the outcome sentences are iOS's words", () => {
     assert.equal(diaryOutcomeText({kind: "solved"}, WORDS), "Solved it your way");
     assert.equal(diaryOutcomeText({kind: "triedWay", animal: "Owl"}, WORDS), "Tried Owl's way");
     assert.equal(diaryOutcomeText({kind: "stepDone", step: "Walk"}, WORDS), "Done: Walk");
-    assert.equal(diaryOutcomeText({kind: "stepOpen", step: "Walk"}, WORDS), "Your step: Walk");
+    assert.equal(diaryOutcomeText({kind: "stepOpen", step: "Walk"}, WORDS), "Your Trial: Walk");
     assert.equal(diaryOutcomeText({kind: "partly", step: "Walk"}, WORDS), "Partly worked: Walk");
     assert.equal(diaryOutcomeText({kind: "didntWork", step: "Walk"}, WORDS), "Didn't work: Walk");
     assert.equal(diaryOutcomeText({kind: "debated", count: 3}, WORDS), "3 animals weighed in");
@@ -138,7 +138,7 @@ test("the story runs in the order it happened; what has no date keeps its place"
         "You solved it your way",
         "Write the first line",
         "Pounce is yours",
-        "Your step: Do ten minutes"
+        "Your Trial: Do ten minutes"
     ]);
     assert.equal(diaryEventDetail(events[3], WORDS, "en"), "Start small");
     assert.equal(diaryEventDetail(events[4], WORDS, "en"), "You used ideas from Owl and Bee\nYou said: “I did it my way”");

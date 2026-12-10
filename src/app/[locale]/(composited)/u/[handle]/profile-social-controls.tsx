@@ -39,7 +39,9 @@ export default function ProfileSocialControls({
     initialIsFriend,
     initialPreference,
     onFollowersChange,
-    words
+    words,
+    followLabel,
+    layout
 }: {
     profileUserId: string;
     displayName: string;
@@ -50,6 +52,14 @@ export default function ProfileSocialControls({
     initialPreference: Preference;
     onFollowersChange?: (delta: number) => void;
     words: PageProfileWords;
+    /** C34-PROFILE: the plain "Follow" (no "+") for the buttons row. */
+    followLabel?: string;
+    /**
+     * C34-PROFILE (CONTRACT §2): lay the parts out yourself — the Follow capsule for the buttons row (primary-filled
+     * while not following, a secondary capsule once you do) and the top bar's ••• circle (with the bell while
+     * following). Without it, the old header strip.
+     */
+    layout?: (parts: {follow: React.ReactNode; menu: React.ReactNode}) => React.ReactNode;
 }) {
     const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
     const [isFriend, setIsFriend] = useState(initialIsFriend);
@@ -129,9 +139,65 @@ export default function ProfileSocialControls({
         </button>
     );
 
+    const bell = isLoggedIn && isFollowing ? (
+        <button
+            type="button"
+            onClick={() => setBellOpen(true)}
+            aria-label={words.notifications}
+            className={layout ? "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.1] text-white transition hover:bg-white/[0.14]" : "grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.08] text-white transition hover:bg-white/[0.12]"}
+        >
+            <svg viewBox="0 0 24 24" className={`${layout ? "h-[17px] w-[17px]" : "h-[13px] w-[13px]"} ${preference === "off" ? "opacity-50" : ""}`} fill="currentColor" aria-hidden="true">
+                <path d="M12 2.5a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.1V8.5a6 6 0 0 0-6-6Zm-2.6 16a2.7 2.7 0 0 0 5.2 0H9.4Z" />
+                {preference === "off" ? <path d="M3.5 3.5 20.5 20.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /> : null}
+            </svg>
+        </button>
+    ) : null;
+    const plainFollow = followLabel ?? words.follow;
+    const rowCapsule = "flex min-h-11 flex-1 items-center justify-center rounded-full px-5 text-[15px] font-semibold leading-none transition-colors disabled:opacity-60";
+    const rowFollow = !isLoggedIn ? (
+        <Link href={signInHref} className={`${rowCapsule} bg-primary-400 text-black hover:bg-primary-300`} data-testid="profile-follow">{plainFollow}</Link>
+    ) : (
+        <button
+            type="button"
+            onClick={toggleFollow}
+            disabled={busy || blocked}
+            aria-label={isFollowing ? words.unfollowAria : words.followAria}
+            className={`${rowCapsule} ${isFollowing ? "bg-white/[0.1] text-white hover:bg-white/[0.14]" : "bg-primary-400 text-black hover:bg-primary-300"}`}
+            data-testid="profile-follow"
+        >
+            {isFollowing ? (isFriend ? words.friends : words.following) : plainFollow}
+        </button>
+    );
+    const menu = (
+        <div ref={menuRef} className="relative flex items-center gap-2">
+            {bell}
+            <button
+                type="button"
+                onClick={() => (isLoggedIn ? setMenuOpen((open) => !open) : window.location.assign(signInHref))}
+                aria-label={words.profileOptions}
+                aria-expanded={menuOpen}
+                className="grid h-11 w-11 place-items-center rounded-full bg-white/[0.1] text-white transition hover:bg-white/[0.14]"
+            >
+                <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" />
+                </svg>
+            </button>
+            {menuOpen ? (
+                <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#171717] shadow-2xl light:bg-surface-900" role="menu">
+                    <button type="button" role="menuitem" onClick={() => moderate("report")} className="flex min-h-11 w-full items-center gap-2.5 px-4 py-3 text-left text-[15px] font-medium text-red-400 hover:bg-white/[0.05]">
+                        {words.reportProfile}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => moderate("block")} className="flex min-h-11 w-full items-center gap-2.5 border-t border-white/[0.06] px-4 py-3 text-left text-[15px] font-medium text-red-400 hover:bg-white/[0.05]">
+                        {words.blockUser}
+                    </button>
+                </div>
+            ) : null}
+        </div>
+    );
     return (
         <>
-            {isLoggedIn && isFollowing ? (
+            {layout ? layout({follow: rowFollow, menu}) : null}
+            {!layout && isLoggedIn && isFollowing ? (
                 <button
                     type="button"
                     onClick={() => setBellOpen(true)}
@@ -144,8 +210,8 @@ export default function ProfileSocialControls({
                     </svg>
                 </button>
             ) : null}
-            {followButton}
-            <div ref={menuRef} className="relative">
+            {layout ? null : followButton}
+            {layout ? null : <div ref={menuRef} className="relative">
                 <button
                     type="button"
                     onClick={() => (isLoggedIn ? setMenuOpen((open) => !open) : window.location.assign(signInHref))}
@@ -168,7 +234,7 @@ export default function ProfileSocialControls({
                         </button>
                     </div>
                 ) : null}
-            </div>
+            </div>}
 
             {bellOpen ? (
                 <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={words.notifications} onClick={() => setBellOpen(false)}>
