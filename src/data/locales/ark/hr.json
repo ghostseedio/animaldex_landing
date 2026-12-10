@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Ne sada",
             "seeInArk": "Pogledaj u Arku",
             "openArk": "Otvori Ark",
             "yourYoung": "{species}: tvoja životinja ima mladunčad",

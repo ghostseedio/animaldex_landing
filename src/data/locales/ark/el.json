@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Όχι τώρα",
             "seeInArk": "Δες το στην Ark",
             "openArk": "Άνοιξε την Ark",
             "yourYoung": "{species}: το ζώο σου έκανε μικρά",

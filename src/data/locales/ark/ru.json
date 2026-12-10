@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Не сейчас",
             "seeInArk": "Посмотреть в Ark",
             "openArk": "Открыть Ark",
             "yourYoung": "{species}: у вашего животного появились детёныши",

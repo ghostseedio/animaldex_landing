@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Để sau",
             "seeInArk": "Xem trên Ark",
             "openArk": "Mở Ark",
             "yourYoung": "{species}: con vật của bạn đã có con",

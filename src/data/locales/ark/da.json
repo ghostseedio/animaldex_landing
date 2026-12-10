@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Ikke nu",
             "seeInArk": "Se den i Ark",
             "openArk": "Åbn Ark",
             "yourYoung": "{species}: Dit dyr har fået unger",

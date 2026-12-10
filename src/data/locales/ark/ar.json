@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "ليس الآن",
             "seeInArk": "شاهده في Ark",
             "openArk": "افتح Ark",
             "yourYoung": "{species}: صار لحيوانك صغار",

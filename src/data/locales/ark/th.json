@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "ไว้ทีหลัง",
             "seeInArk": "ดูใน Ark",
             "openArk": "เปิด Ark",
             "yourYoung": "{species}: สัตว์ของคุณมีลูกแล้ว",

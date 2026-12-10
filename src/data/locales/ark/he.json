@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "לא עכשיו",
             "seeInArk": "ראה אותו ב-Ark",
             "openArk": "פתיחת Ark",
             "yourYoung": "{species}: לחיה שלך נולדו צאצאים",

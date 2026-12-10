@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Pas maintenant",
             "seeInArk": "Le voir dans l'Ark",
             "openArk": "Ouvrir l'Ark",
             "yourYoung": "{species} : votre animal a eu des petits",

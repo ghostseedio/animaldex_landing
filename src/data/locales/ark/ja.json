@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "今はしない",
             "seeInArk": "Arkで見る",
             "openArk": "Arkを開く",
             "yourYoung": "{species}：あなたの動物に子どもが生まれました",

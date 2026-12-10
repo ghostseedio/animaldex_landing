@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Inte nu",
             "seeInArk": "Se den i Ark",
             "openArk": "Öppna Ark",
             "yourYoung": "{species}: Ditt djur har fått ungar",

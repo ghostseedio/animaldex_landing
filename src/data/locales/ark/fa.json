@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "اکنون نه",
             "seeInArk": "دیدنش در Ark",
             "openArk": "باز کردن Ark",
             "yourYoung": "{species}: جانور شما بچه‌دار شد",

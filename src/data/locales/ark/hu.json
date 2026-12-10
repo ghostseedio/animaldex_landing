@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Most nem",
             "seeInArk": "Nézd meg az Arkon",
             "openArk": "Az Ark megnyitása",
             "yourYoung": "{species}: az állatodnak utódai születtek",

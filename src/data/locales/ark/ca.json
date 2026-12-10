@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Ara no",
             "seeInArk": "Mira'l a l'Ark",
             "openArk": "Obre l'Ark",
             "yourYoung": "{species}: el teu animal ha tingut cries",

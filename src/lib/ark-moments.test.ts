@@ -206,7 +206,7 @@ test("words: every locale file has every key, the same placeholders, and nothing
         }
     }
     for (const text of Object.values(ARK_MOMENT_ENGLISH)) assert.doesNotMatch(text, /\b(he|she|his|her|mother|father)\b/i);
-    assert.equal(arkMomentWords(id).notNow !== "Not now", true);
+    assert.equal(arkMomentWords(id).seeInArk !== "See it in the Ark", true);
 });
 
 test("S8: the clip and the Power are read when the server sends them", () => {

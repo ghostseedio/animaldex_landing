@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "ಈಗ ಬೇಡ",
             "seeInArk": "ಅದನ್ನು Ark ನಲ್ಲಿ ನೋಡಿ",
             "openArk": "Ark ತೆರೆಯಿರಿ",
             "yourYoung": "{species}: ನಿಮ್ಮ ಪ್ರಾಣಿಗೆ ಮರಿಗಳಾಗಿವೆ",

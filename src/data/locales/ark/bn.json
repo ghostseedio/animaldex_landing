@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "এখন নয়",
             "seeInArk": "Ark-এ এটি দেখুন",
             "openArk": "Ark খুলুন",
             "yourYoung": "{species}: আপনার প্রাণীর ছানা হয়েছে",

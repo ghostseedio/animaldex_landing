@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Niet nu",
             "seeInArk": "Bekijk het in de Ark",
             "openArk": "Open de Ark",
             "yourYoung": "{species}: je dier heeft jongen gekregen",

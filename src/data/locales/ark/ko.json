@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "나중에",
             "seeInArk": "Ark에서 보기",
             "openArk": "Ark 열기",
             "yourYoung": "{species}: 내 동물에게 새끼가 생겼어요",

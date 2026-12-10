@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "अभी नहीं",
             "seeInArk": "इसे Ark में देखें",
             "openArk": "Ark खोलें",
             "yourYoung": "{species}: आपके जानवर के बच्चे हुए",

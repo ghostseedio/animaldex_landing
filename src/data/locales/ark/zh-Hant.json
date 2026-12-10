@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "暫時不要",
             "seeInArk": "在 Ark 中查看",
             "openArk": "開啟 Ark",
             "yourYoung": "{species}：你的動物有了幼獸",

@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Bukan sekarang",
             "seeInArk": "Lihat di Ark",
             "openArk": "Buka Ark",
             "yourYoung": "{species} anda kini menjadi induk",

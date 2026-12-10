@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Teraz nie",
             "seeInArk": "Pozrieť v Ark",
             "openArk": "Otvoriť Ark",
             "yourYoung": "{species}: vaše zviera má mláďatá",

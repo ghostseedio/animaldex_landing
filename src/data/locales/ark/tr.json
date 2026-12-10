@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Şimdi değil",
             "seeInArk": "Ark'ta gör",
             "openArk": "Ark'ı aç",
             "yourYoung": "{species}: hayvanının yavruları oldu",

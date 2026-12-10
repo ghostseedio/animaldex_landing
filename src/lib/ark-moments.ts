@@ -344,7 +344,6 @@ export function placeArkMoments<T extends {kind: string}>(slots: T[], planned: r
 
 export type ArkMomentWords = {
     label: string;
-    notNow: string;
     seeInArk: string;
     openArk: string;
     yourYoung: string;
@@ -372,7 +371,6 @@ export type ArkMomentWords = {
 /** English, the source (`ark.moments` in src/data/locales/en.json says the same). */
 export const ARK_MOMENT_ENGLISH: ArkMomentWords = {
     label: "Ark",
-    notNow: "Not now",
     seeInArk: "See it in the Ark",
     openArk: "Open the Ark",
     yourYoung: "Your {species} is a parent",

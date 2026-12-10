@@ -5763,7 +5763,6 @@
     },
     "moments": {
       "label": "Ark",
-      "notNow": "Not now",
       "seeInArk": "See it in the Ark",
       "openArk": "Open the Ark",
       "yourYoung": "Your {species} is a parent",

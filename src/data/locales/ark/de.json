@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Jetzt nicht",
             "seeInArk": "In der Ark ansehen",
             "openArk": "Die Ark öffnen",
             "yourYoung": "{species}: Dein Tier hat Nachwuchs",

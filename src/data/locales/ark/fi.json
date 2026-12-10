@@ -981,7 +981,6 @@
         },
         "moments": {
             "label": "Ark",
-            "notNow": "Ei nyt",
             "seeInArk": "Katso se Arkissa",
             "openArk": "Avaa Ark",
             "yourYoung": "{species}: eläimesi sai poikasia",
