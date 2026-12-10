@@ -17,7 +17,7 @@ export const ARK_HOW_ENGLISH: ArkHowWords = {
     islands: "Two islands",
     islandsCaption: "Wild animals live on the wild island. Pets, farm and zoo animals live in town.",
     thrive: "Help it thrive",
-    thriveCaption: "Talk to your animal and try its step. When it works, your animals grow stronger.",
+    thriveCaption: "Talk to your animal and try its Trial. When it works, your animals grow stronger.",
     food: "Who eats whom",
     foodCaption: "Hunters eat only what their field guide says. The weakest get caught first.",
     babies: "Babies",

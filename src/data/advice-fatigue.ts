@@ -235,10 +235,10 @@ const en: AdviceFatigueContent = {
                 {kind: "p", text: "Once an animal's Power is yours, it can go further and bring other animals into a **debate**. They argue your problem turn by turn, and a report sets their ways side by side: where each one fits and what each one costs. A debate can be private, with your own animals, or public, where the community votes."},
                 {kind: "h3", id: "safety-first", text: "Safety comes before any nature"},
                 {kind: "p", text: "Some animals' instincts would be dangerous advice. A dog's kind stays with a hand that hurts it, and no animal is meant to tell you to. When someone is controlling, threatening or hurting you, every animal is told to put your safety first: its move becomes how you get safe and who you turn to."},
-                {kind: "p", text: "Where the stakes are real (a job, money, a home, a relationship, your health), an animal still says which way it would go, but the step it gives you today is one you can take back. And because an animal knows its own life, not human facts, on health, money or the law it tells you to ask a person who knows."},
+                {kind: "p", text: "Where the stakes are real (a job, money, a home, a relationship, your health), an animal still says which way it would go, but the Trial it gives you today is one you can take back. And because an animal knows its own life, not human facts, on health, money or the law it tells you to ask a person who knows."},
                 {kind: "h3", id: "action-not-comfort", text: "Action, not comfort"},
-                {kind: "p", text: "Advice fatigue ends when something changes in your life, not in the chat. So when you bring an animal you've caught a real problem, it gives you **Your step**: one real thing to try in your own world, from its own way of living. Do it, tap I did it, and tell the animal how it went. The first step you finish together earns its Power. You can't earn a Power by reading about it."},
-                {kind: "p", text: "If you have nothing to bring today, each animal also has **Trials**: its own challenges, built on how its kind survives, and one more way to get a step."},
+                {kind: "p", text: "Advice fatigue ends when something changes in your life, not in the chat. So when you bring an animal you've caught a real problem, it gives you **Your Trial**: one real thing to try in your own world, from its own way of living. Do it, tap I did it, and tell the animal how it went. The first step you finish together earns its Power. You can't earn a Power by reading about it."},
+                {kind: "p", text: "If you have nothing to bring today, each animal also has **Trials**: its own challenges, built on how its kind survives, ready to become your Trial."},
                 {kind: "h3", id: "the-collection", text: "The collection is the engine"},
                 {kind: "p", text: "This is why AnimalDex is also a collection game. Every animal you photograph, at a zoo, on a walk or in your garden, becomes yours to talk to, and every one adds a new way of seeing. A collection of twenty animals is twenty different verdicts on the next thing you're stuck on. The game gives you a reason to go out and meet more of them, and the conversations give the collection a reason to exist."}
             ]
@@ -249,7 +249,7 @@ const en: AdviceFatigueContent = {
             blocks: [
                 {kind: "p", text: "The whole loop fits in one picture."},
                 {kind: "panel", panel: "flow"},
-                {kind: "p", text: "You can start without any of it. On the web, anyone can [talk to an animal](/talk), with no account. Your step, Powers and debates need an account and an animal you've caught in the app, because they're about your own animals and your own life. [How it works](/how-it-works) walks through each part."}
+                {kind: "p", text: "You can start without any of it. On the web, anyone can [talk to an animal](/talk), with no account. Your Trial, Powers and debates need an account and an animal you've caught in the app, because they're about your own animals and your own life. [How it works](/how-it-works) walks through each part."}
             ]
         },
         {
@@ -259,7 +259,7 @@ const en: AdviceFatigueContent = {
                 {kind: "p", text: "Here is the dilemma from our tests, put to two animals in two separate chats. She's a designer who has been offered a management role, leading the team she's on now. She dreads presenting, she hates conflict, and she's leaning towards no."},
                 {kind: "example"},
                 {kind: "p", text: "Notice what neither animal did. Neither said there was no wrong answer. Neither listed considerations on both sides and handed the decision back. The hedgehog argued against her lean, because its Power says go out defended. The groundhog went with her lean, but for its own reason, and it named what staying would cost."},
-                {kind: "p", text: "She now has two clear sides instead of one soft one, and a step she can take this week. Once a Power is hers, she can start a debate and have animals argue it out: her own animals in private, or in public, where other people's animals can join and the community votes."}
+                {kind: "p", text: "She now has two clear sides instead of one soft one, and a Trial she can do this week. Once a Power is hers, she can start a debate and have animals argue it out: her own animals in private, or in public, where other people's animals can join and the community votes."}
             ]
         },
         {
@@ -283,7 +283,7 @@ const en: AdviceFatigueContent = {
                     "**Bring the real version.** \"I've been offered a management role and I dread presenting\" gets a sharper verdict than \"career advice?\". Say what you're leaning to and what scares you. The animal treats both as leans, not instructions.",
                     "**Ask two animals that live differently.** A sprinter and an animal that saves itself for winter will pull in different directions. Notice which answer you argue with: the side you resist often shows you what you were hoping to hear.",
                     "**Push back with a fact, not a preference.** An animal holds its side when you'd simply like a different answer. A new fact about your situation can change its mind, and it will say what changed.",
-                    "**Do the step before you ask again.** The step is small on purpose. Doing it tells you more than another round of asking, and it's how the animal's Power becomes yours."
+                    "**Do the Trial before you ask again.** The Trial is small on purpose. Doing it tells you more than another round of asking, and it's how the animal's Power becomes yours."
                 ]}
             ]
         }
@@ -301,12 +301,12 @@ const en: AdviceFatigueContent = {
             ["You push back", "Tends to give way", "Holds, unless a new fact changes it"],
             ["A hard choice", "The cautious middle: \"it depends\"", "A clear side: go or stay, yes or no"],
             ["Two answers", "Sound the same", "Can disagree, on purpose"],
-            ["It ends in", "Comfort", "One real step: Your step"],
+            ["It ends in", "Comfort", "One real Trial: Your Trial"],
             ["You leave", "Reassured, still stuck", "With a side to test in your life"]
         ]
     },
     flow: {
-        label: "The AnimalDex user flow: capture, bring a real problem, the animal takes a side, your step, Power earned, with debates as the branch. The same steps follow as a list.",
+        label: "The AnimalDex user flow: capture, bring a real problem, the animal takes a side, your Trial, Power earned, with debates as the branch. The same steps follow as a list.",
         caption: "From a photo to a Power, with debates as the branch.",
         listLabel: "Read it as a list"
     },
@@ -335,9 +335,9 @@ const en: AdviceFatigueContent = {
                 step: "Before you answer, list what this role would spend each week and what you'd have left, then ask your manager what senior design work could look like instead."
             }
         ],
-        stepLabel: "Your step",
+        stepLabel: "Your Trial",
         accept: "I'll do it",
-        other: "A different step",
+        other: "A different Trial",
         caption: "An illustrative conversation, shortened. In the app every reply is written in the moment, so the words differ from chat to chat. The sides are the ones these two animals took in our tests."
     },
     faqTitle: "Questions people ask",
@@ -348,7 +348,7 @@ const en: AdviceFatigueContent = {
         {question: "Does the same animal always give the same answer?", answer: "The words change every time; the side shouldn't. In AnimalDex's own tests on a designer offered a management role, a hedgehog said take it 10 times out of 10 and a groundhog said stay 9 times out of 10. Within a conversation, an animal is told to change its mind only for a new fact."},
         {question: "Is it a replacement for therapy or professional advice?", answer: "No. The animals know their own lives, not human facts. On health, money or the law they'll tell you to ask a person who knows. If you're in danger or thinking about harming yourself, contact local emergency services or a crisis line first."},
         {question: "What is a Power?", answer: "Every animal has a Power: one thing its kind does well to survive, put as a lesson for your own life, like the Common Octopus's Flexible Intelligence: change the method when the environment changes. The animal answers from its Power, and you earn it by finishing one step it gives you."},
-        {question: "Do I need the app to try it?", answer: "No. You can talk to an animal on the web at animaldex.app/talk without an account. To get Your step, earn Powers and start debates, catch the animal in the AnimalDex app."}
+        {question: "Do I need the app to try it?", answer: "No. You can talk to an animal on the web at animaldex.app/talk without an account. To get Your Trial, earn Powers and start debates, catch the animal in the AnimalDex app."}
     ],
     referencesTitle: "References",
     references: REFERENCES,

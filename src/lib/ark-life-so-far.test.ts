@@ -80,7 +80,7 @@ test("words: each moment, with the hunter, the prey and a mate of another kind n
     assert.equal(arkMomentText({...base, id: "a", kind: "died", way: "deforested"}), "Lost its home to logging");
     assert.equal(arkMomentText({...base, id: "a", kind: "born", fromEgg: true}), "Hatched on the Ark");
     assert.equal(arkMomentText({...base, id: "a", kind: "died", way: "swatted"}), "Swatted");
-    assert.equal(arkMomentText({...base, id: "a", kind: "arrived", source: "step"}), "Came aboard after a step that worked");
+    assert.equal(arkMomentText({...base, id: "a", kind: "arrived", source: "step"}), "Came aboard after a Trial that worked");
     assert.equal(arkMomentText({...base, id: "a", kind: "died", way: "death_old"}, {words: {diedOld: "Starb an Altersschwäche"}}), "Starb an Altersschwäche");
     // Every kind says something, and has a tone.
     for (const kind of ARK_MOMENT_KINDS) {

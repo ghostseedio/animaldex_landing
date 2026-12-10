@@ -19,6 +19,7 @@ import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-
 import {decodeAnimalStep, type AnimalStep} from "@/lib/your-step";
 import {ARK_LIFE_WORDS_EN} from "@/lib/ark-capture-lives";
 import {PROFILE_STATS_INFO_EN} from "@/lib/profile-stats-info";
+import {PROFILE_34_WORDS_EN} from "@/lib/profile-34";
 import {APP_NAV_WORDS_EN} from "@/lib/app-nav-words";
 
 export type BondStrands = {lesson: number; practice: number; life: number};
@@ -93,7 +94,7 @@ export const BOND_COPY = {
     workingOnTitle: "Working on",
     noFocus: "Tell {name} what's going on in your life and it will pick something to work on with you.",
     notThisAnyMore: "Not this any more",
-    yourStep: "Your step",
+    yourStep: "Your Trial",
     itsPower: "Its Power",
     talkToIt: "Talk to it"
 } as const;
@@ -107,13 +108,13 @@ export const BOND_COPY = {
  */
 export const YOUR_STEP_COPY = {
     step: {
-        eyebrow: "Your step with {name}",
+        eyebrow: "Your Trial with {name}",
         accept: "I'll do it",
         /** Was "Something else" (newcomer UX vet, 2026-10-30): says what it does. */
-        other: "A different step",
+        other: "A different Trial",
         didIt: "I've done it",
-        otherMessage: "Can I have a different step?",
-        pinnedLabel: "Your step"
+        otherMessage: "Can I have a different Trial?",
+        pinnedLabel: "Your Trial"
     },
     report: {
         title: "What happened?",
@@ -126,7 +127,7 @@ export const YOUR_STEP_COPY = {
         /** The step's first button once a report is attached: it opens report mode again. */
         more: "Tell {name} more",
         /** docs/your-step/INLINE.md: the message bar's report mode, the strip above the field. */
-        strip: "Telling {name} how your step went"
+        strip: "Telling {name} how your Trial went"
     },
     earned: {
         title: "{power}",
@@ -145,12 +146,12 @@ export const YOUR_STEP_COPY = {
     },
     record: {
         title: "Your record with {name}",
-        empty: "Steps you finish with {name} are kept here.",
+        empty: "Trials you finish with {name} are kept here.",
         /** A record row whose photo or video showed the step. */
         proof: "Proof"
     },
     steps: {
-        sectionTitle: "Your steps",
+        sectionTitle: "Your Trials",
         row: "{name}: {step}"
     },
     warmup: {
@@ -170,11 +171,11 @@ export const YOUR_STEP_COPY = {
         easy: "Easy",
         medium: "Medium",
         hard: "Hard",
-        makeStep: "Make this my step",
+        makeStep: "Make this my Trial",
         pickedMessage: "I'll try your {difficulty} Trial."
     },
     power: {
-        notEarnedLine: "Finish one step with {name} to earn it."
+        notEarnedLine: "Finish one Trial with {name} to earn it."
     },
     /**
      * What the chat can do, said where you act (newcomer UX vet, 2026-10-30,
@@ -184,7 +185,7 @@ export const YOUR_STEP_COPY = {
         /** The owner's field while no step is open. */
         placeholder: "Tell {name} what's on your mind…",
         /** Under the animal's header in the owner's chat, until the first done step with it. */
-        caption: "Bring it something real. It answers from how its kind lives and sets you one step. Do it, and its Power is yours.",
+        caption: "Bring it something real. It answers from how its kind lives and sets you one Trial. Do it, and its Power is yours.",
         /** Above the field in a visitor's chat, before their first message. */
         visitorHint: "Ask it about something in your own life."
     },
@@ -193,9 +194,9 @@ export const YOUR_STEP_COPY = {
      * calmly. Nothing here is a lock or a "tomorrow".
      */
     problems: {
-        signIn: "Sign in to keep going with your step.",
-        stepGone: "That step isn't open any more.",
-        catchFirst: "Capture this animal first to make one of its Trials your step.",
+        signIn: "Sign in to keep going with your Trial.",
+        stepGone: "That Trial isn't open any more.",
+        catchFirst: "Capture this animal first to make one of its Trials yours.",
         trialGone: "That Trial isn't available any more.",
         tooShort: "Write a little more: a few words on what happened.",
         oneMedia: "Add one photo or video at most.",
@@ -270,13 +271,13 @@ export const DEBATE_COPY = {
      * is that animal's when it is one of theirs, else the host's; Powers are
      * earned only by doing it.
      */
-    wayNext: "Next: {animal} gives you a step from this way. Doing it earns {animal}'s Power, {power}.",
-    wayNextNoPower: "Next: {animal} gives you a step from this way. Doing it earns {animal}'s Power.",
+    wayNext: "Next: {animal} gives you a Trial from this way. Doing it earns {animal}'s Power, {power}.",
+    wayNextNoPower: "Next: {animal} gives you a Trial from this way. Doing it earns {animal}'s Power.",
     /** The host turns another animal's way (one they have not caught) into their step. */
-    wayNextTurns: "Next: {animal} turns {chosen}'s way into your step. Doing it earns {animal}'s Power, {power}.",
-    wayNextTurnsNoPower: "Next: {animal} turns {chosen}'s way into your step. Doing it earns {animal}'s Power.",
+    wayNextTurns: "Next: {animal} turns {chosen}'s way into your Trial. Doing it earns {animal}'s Power, {power}.",
+    wayNextTurnsNoPower: "Next: {animal} turns {chosen}'s way into your Trial. Doing it earns {animal}'s Power.",
     /** That animal's Power is already theirs. */
-    wayNextEarned: "Next: {animal} gives you a step from this way. Do it, then tell {animal} how it went.",
+    wayNextEarned: "Next: {animal} gives you a Trial from this way. Do it, then tell {animal} how it went.",
     /** A public debate's card with more animals than it shows (at most 3). */
     moreCount: "+{n} more",
     /** A way they tried that did not work (2026-11-03): the others are there to try. */
@@ -359,9 +360,9 @@ export const ARK_COPY = {
     life: "Life",
     /** The one-time explanation band over the score (dismissed for good, per browser). */
     explainTitle: "How your Ark Score grows",
-    explainBody: "Each step with an animal that works earns points: more when the Ark needs that animal (a lone one, or a kind in decline or at risk), fewer when plenty are aboard. Your life bars are below, as before.",
+    explainBody: "Each Trial with an animal that works earns points: more when the Ark needs that animal (a lone one, or a kind in decline or at risk), fewer when plenty are aboard. Your life bars are below, as before.",
     /** What a step that works does, in one line (owner, 2026-11-15: "make clear what completing steps does"). */
-    explainThrive: "Steps that work make your animals thrive: more young, hunted last.",
+    explainThrive: "Trials that work make your animals thrive: more young, hunted last.",
     explainDismiss: "Got it",
     /**
      * Captures + thrive (2026-11-11; one line whatever the band, owner
@@ -415,9 +416,9 @@ export const ARK_COPY = {
     /** The reveal's header beside the animal's Power icon (owner, 2026-11-09): the step that earned the Power… */
     powerEarned: "{power} earned",
     /** …a later step with it… */
-    powerStepDone: "{power} · Step done",
+    powerStepDone: "{power} · Trial done",
     /** …and without a Power name. */
-    stepDone: "Step done",
+    stepDone: "Trial done",
     revised: "Revised",
     undone: "Undone",
     /** A loss is a lesson, with what it taught next to it. */
@@ -431,10 +432,10 @@ export const ARK_COPY = {
     undo: "Undo",
     undoFailed: "That didn't go through. Try again in a moment.",
     /** Why "I'll do it" played no reveal: shown only for this animal's daily cap, never for a sensitive problem. */
-    skippedAnimalCap: "{name} has already moved your stats today. This step still counts.",
+    skippedAnimalCap: "{name} has already moved your stats today. This Trial still counts.",
     /** The profile's Stats (contract section 9). */
     latest: "{delta} latest",
-    stepsTaken: "Steps taken",
+    stepsTaken: "Trials done",
     worked: "Worked",
     partly: "Partly",
     didntWork: "Didn't work",
@@ -444,7 +445,7 @@ export const ARK_COPY = {
     problemsWorkedThrough: "Problems worked through",
     publicDebates: "Public debates",
     collecting: "Collecting",
-    weekSteps: "Steps",
+    weekSteps: "Trials",
     weekArkChange: "Ark Score",
     weekPowers: "Powers",
     collectionEstimate: "Collection estimate",
@@ -503,6 +504,8 @@ export const ARK_COPY = {
     appNav: APP_NAV_WORDS_EN,
     /** 3.4 round 3 (R13): the Profile's Stats ⓘ lines and the collecting / Ark tiles (`lib/profile-stats-info.ts`). */
     profileInfo: PROFILE_STATS_INFO_EN,
+    /** C34-PROFILE: the Profile and Stats redesign's words (`lib/profile-34.ts`). */
+    profile34: PROFILE_34_WORDS_EN,
     /** 3.4 Phase 2 (`lib/ark-phase2-words.ts`): P2 earnings line, P4 "Your animals", P3b Moments, P3c video pages, P5 nearby. */
     earn: ARK_EARN_WORDS_EN,
     yours: ARK_YOURS_WORDS_EN,
@@ -601,7 +604,7 @@ export const DEBATE_WEB_COPY = {
     yourDebate: "Your debate",
     seeAll: "See all",
     rosterOn: "In public debates",
-    rosterNeedsPower: "Finish one step with {name} to put it in public debates.",
+    rosterNeedsPower: "Finish one Trial with {name} to put it in public debates.",
     healing: "Healing…",
     /** On its own card, beside the heal button. */
     outOfHearts: "Out of hearts.",
@@ -616,7 +619,7 @@ export const DEBATE_WEB_COPY = {
     problems: {
         signIn: "Sign in to start a debate.",
         off: "Debates are paused for now.",
-        powerNotEarned: "Earn its Power first: finish one step with it.",
+        powerNotEarned: "Earn its Power first: finish one Trial with it.",
         noHearts: "It's out of hearts. Heal it to start a public debate.",
         notOptedIn: "Turn on public debates in Settings first.",
         /** V2 (an offered animal, Ask more animals): its kind is in the debate already (iOS `already_in_debate`). */
@@ -648,7 +651,7 @@ export const COMPANIONS_COPY = {
     takePhoto: "Take a photo",
     uploadFromRoll: "Upload from camera roll",
     referralWaiting: "Sent your way: tap to hear its take",
-    yourStep: "Your step: {step}",
+    yourStep: "Your Trial: {step}",
     workingOn: "Working on: {focus}",
     /** One name for talking (newcomer UX vet, 2026-10-30, P2); was "Say hello". */
     sayHello: "Talk to it",

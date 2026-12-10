@@ -51,7 +51,19 @@ export async function GET(request: Request) {
         console.warn("[ark] release_quote_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({quote: null}, {status: 502, headers: PRIVATE});
     }
-    return NextResponse.json({quote: decodeArkReleaseQuote(data)}, {headers: PRIVATE});
+    const quote = decodeArkReleaseQuote(data);
+    // C34-PROFILE S-P2: "It's the only {animal} in the Ark" needs to know it is alone; only asked for "not_now".
+    // Before the migration (or on any error) `alone` is null and the sheet says the general line.
+    let alone: boolean | null = null;
+    if (quote?.reasons.includes("not_now")) {
+        const {data: aloneRow, error: aloneError} = await supabase.rpc("ark_release_alone_v1", {p_animal_id: animal});
+        if (aloneError) {
+            if (!isMissingArkFunction(aloneError)) console.warn("[ark] ark_release_alone_v1 failed", aloneError.message.slice(0, 200));
+        } else if (aloneRow && typeof aloneRow === "object" && typeof (aloneRow as {alone?: unknown}).alone === "boolean") {
+            alone = (aloneRow as {alone: boolean}).alone;
+        }
+    }
+    return NextResponse.json({quote, alone}, {headers: PRIVATE});
 }
 
 export async function POST(request: Request) {

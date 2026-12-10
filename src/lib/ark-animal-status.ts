@@ -745,7 +745,7 @@ export const ARK_CARD_ENGLISH: ArkCardWords = {
     healthGood: "In good health",
     lifeLeft: "{percent} of its life left",
     lifeLeftAbout: "About {percent} of its life left",
-    stepFed: "Fed after a step that worked",
+    stepFed: "Fed after a Trial that worked",
     energy: "Energy",
     awakeSince: "Awake since {time}",
     asleepSince: "Asleep since {time}",
@@ -873,7 +873,7 @@ export function arkStatusSignature(status: ArkAnimalStatus | null): string {
 
 /** The words a status borrows from elsewhere in `ark`, in English: the embed's fallback. */
 const BORROWED_ENGLISH: Pick<ArkStatusWords, "story" | "life" | "replay"> = {
-    story: {capture: "Came aboard with a capture", generic: "Came aboard after a step that worked"},
+    story: {capture: "Came aboard with a capture", generic: "Came aboard after a Trial that worked"},
     life: {bornAboard: "Born on the Ark", hatchedAboard: "Hatched on the Ark", well_fed: "Well-fed", hungry: "Hungry", old: "Old"},
     replay: {a: "a {animal}", an: "an {animal}"}
 };

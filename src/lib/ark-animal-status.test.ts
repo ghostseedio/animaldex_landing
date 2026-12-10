@@ -555,7 +555,7 @@ test("real values (2026-11-15): a step's meal is in its log and fills its day; t
     // The card's words for both.
     const status: ArkAnimalStatus = {id: "a1", activity: null, since: null, goal: null, log: [{id: "event:1", source: "record", at: Date.parse(at), day: 160, kind: "stepFed"}], bars: arkStatusBars({condition: "well_fed", arkDay: 100, bornDay: 25, lifespanDays: 300, lifespanEstimate: true})};
     const text = arkStatusText(status, arkStatusWords(english), "en");
-    assert.equal(text.log[0].text, "Fed after a step that worked");
+    assert.equal(text.log[0].text, "Fed after a Trial that worked");
     assert.equal(text.bars.find((bar) => bar.key === "age")!.text, "About 75% of its life left");
     const sourced = arkStatusText({...status, bars: arkStatusBars({condition: "well_fed", arkDay: 100, bornDay: 25, lifespanDays: 300})}, arkStatusWords(english), "en");
     assert.equal(sourced.bars.find((bar) => bar.key === "age")!.text, "75% of its life left");

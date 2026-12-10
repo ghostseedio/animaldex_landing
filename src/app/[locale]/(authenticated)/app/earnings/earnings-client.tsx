@@ -14,6 +14,10 @@ import {
     type EarningsCurrencyBalance,
 } from "@/lib/earnings";
 import {fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
+import {APP_GUIDES_WORDS_EN, fillGuideWords, type AppGuidesWords} from "@/lib/app-guides-words";
+import {GroupSection, HeroNumber, PRIMARY_CAPSULE} from "@/components/ui/grouped-list";
+import StatInfo from "@/components/ui/stat-info";
+import {withdrawState} from "@/lib/shop-34";
 
 type PayoutCorridor = {
     id?: string;
@@ -218,7 +222,7 @@ function SignalBar({
     );
 }
 
-export function EarningsClient({words}: {words: AppMarketWords}) {
+export function EarningsClient({words, variant = "page", shopWords}: {words: AppMarketWords; variant?: "page" | "shop"; shopWords?: AppGuidesWords}) {
     const [data, setData] = useState<Payload | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -429,16 +433,9 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
         }
     }
 
-    return (
-        <main className="mx-auto min-h-screen max-w-3xl bg-black px-4 py-8 text-white">
-            <h1 className="font-display text-3xl font-bold">{words.earningsTitle}</h1>
-            <p className="mt-2 text-sm text-white/60">{words.earningsHomeSupporting}</p>
-
-            {loading && <p className="mt-10 text-white/50">{words.earningsLoading}</p>}
-            {error && <p className="mt-10 text-sm text-white/60">{error}</p>}
-
-            {!loading && !error && data && (
-                <div className="mt-8 space-y-6">
+    // C34-PROFILE: the page's blocks, so "Your shop & earnings" (variant "shop") can put them in its own order.
+    const blocksFor = (data: Payload) => ({
+        rewards: <>
                     {progress && (
                         <>
                             <section
@@ -563,6 +560,8 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
                         </>
                     )}
 
+        </>,
+        balances: <>
                     {hasBalances &&
                         data.balances.map((b) => (
                             <section key={b.currencyCode} className="border border-white/10 bg-white/[0.04] p-5">
@@ -594,6 +593,8 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
                             </section>
                         ))}
 
+        </>,
+        payout: <>
                     {showPayoutCard && (
                         <section className="border border-white/10 bg-white/[0.03] p-4">
                             <p className="text-xs font-bold uppercase text-white/40">{words.earningsPayoutsTitle}</p>
@@ -839,6 +840,8 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
                         </section>
                     )}
 
+        </>,
+        receipts: <>
                     {data.creatorRewardReceipts.length > 0 && (
                         <section>
                             <h2 className="text-lg font-bold">{words.earningsReceiptsTitle}</h2>
@@ -869,6 +872,8 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
                         </section>
                     )}
 
+        </>,
+        history: <>
                     <section>
                         <h2 className="text-lg font-bold">{words.earningsHistoryTitle}</h2>
                         {activity.length === 0 ? (
@@ -894,8 +899,87 @@ export function EarningsClient({words}: {words: AppMarketWords}) {
                             </ul>
                         )}
                     </section>
-                </div>
-            )}
+        </>
+    });
+
+    // C34-PROFILE (CONTRACT §4): "Earnings" on "Your shop & earnings": Available and Pending as hero numbers, the
+    // settle line, ONE Withdraw (opens this page's own Wise setup or request below; disabled with the server's reason),
+    // then History and the creator rewards. Never behind `creator_earnings` (§9).
+    function renderShop(blocks: typeof blocksFor) {
+        const sw = shopWords ?? APP_GUIDES_WORDS_EN;
+        const balance = primaryBalance ?? null;
+        const currency = balance?.currencyCode ?? setup?.destinationCurrency ?? "USD";
+        const state = withdrawState({
+            availableMinor: balance?.availableAmountMinor ?? 0,
+            currency,
+            setup,
+            words: {nothing: sw.s34WithdrawNothing, minimum: sw.s34WithdrawMinimum, notYet: words.earningsPayoutsNotAvailableYet}
+        });
+        const others = (data?.balances ?? []).filter((b) => b !== balance && hasAnyEarningsBalance([b]));
+        const b = data ? blocks(data) : null;
+        const open = showSetup || showRequestSheet;
+        return (
+            <section className="flex flex-col gap-6" data-testid="shop-earnings">
+                <GroupSection title={sw.s34EarningsSection}>
+                    <div className="px-4 pb-4 pt-5">
+                        {loading ? <p className="text-[15px] text-white/50">{words.earningsLoading}</p> : error ? <p className="text-[15px] text-white/60">{error}</p> : (
+                            <>
+                                <div className="flex gap-4">
+                                    <HeroNumber value={formatEarningsMinor(balance?.availableAmountMinor ?? 0, currency)} label={sw.s34Available} info={<StatInfo lines={[sw.s34AvailableInfo]} label={sw.s34Available} />} />
+                                    <HeroNumber value={formatEarningsMinor(balance?.pendingAmountMinor ?? 0, currency)} label={sw.s34Pending} info={<StatInfo lines={[sw.s34PendingInfo, sw.s34SettleLine]} label={sw.s34Pending} />} />
+                                </div>
+                                <p className="mt-4 text-[13px] leading-5 text-white/60">{sw.s34SettleLine}</p>
+                                {others.map((o) => (
+                                    <p key={o.currencyCode} className="mt-1 text-[13px] leading-5 text-white/60">
+                                        {fillGuideWords(sw.s34OtherCurrency, {currency: o.currencyCode, available: formatEarningsMinor(o.availableAmountMinor, o.currencyCode), pending: formatEarningsMinor(o.pendingAmountMinor, o.currencyCode)})}
+                                    </p>
+                                ))}
+                                <button
+                                    type="button"
+                                    disabled={!state.action || open}
+                                    onClick={() => {
+                                        if (state.action === "request") void openRequestSheet();
+                                        else if (state.action === "setup") setShowSetup(true);
+                                    }}
+                                    className={`mt-5 ${PRIMARY_CAPSULE}`}
+                                    data-testid="shop-withdraw"
+                                    data-action={state.action ?? "none"}
+                                >
+                                    {sw.s34Withdraw}
+                                </button>
+                                {state.reason ? <p className="mt-2 text-center text-[13px] leading-5 text-white/55" data-testid="shop-withdraw-reason">{state.reason}</p> : null}
+                            </>
+                        )}
+                    </div>
+                </GroupSection>
+                {b && open ? <div className="px-4 [&>section]:rounded-card [&>section]:border-0 [&>section]:bg-white/[0.06]">{b.payout}</div> : null}
+                {b ? <div className="flex flex-col gap-6 px-4 [&_section]:rounded-card">{b.history}{b.receipts}{b.rewards}</div> : null}
+            </section>
+        );
+    }
+
+    if (variant === "shop") return renderShop(blocksFor);
+
+    return (
+        <main className="mx-auto min-h-screen max-w-3xl bg-black px-4 py-8 text-white">
+            <h1 className="font-display text-3xl font-bold">{words.earningsTitle}</h1>
+            <p className="mt-2 text-sm text-white/60">{words.earningsHomeSupporting}</p>
+
+            {loading && <p className="mt-10 text-white/50">{words.earningsLoading}</p>}
+            {error && <p className="mt-10 text-sm text-white/60">{error}</p>}
+
+            {!loading && !error && data && (() => {
+                const b = blocksFor(data);
+                return (
+                    <div className="mt-8 space-y-6">
+                        {b.rewards}
+                        {b.balances}
+                        {b.payout}
+                        {b.receipts}
+                        {b.history}
+                    </div>
+                );
+            })()}
 
             <section className="mt-10 border border-white/10 bg-white/[0.03] p-4">
                 <p className="font-bold">{words.earningsCreditsSeparateTitle}</p>

@@ -93,18 +93,18 @@ test("Pro comes yearly or monthly; both are the database's one Pro product", () 
     assert.equal(validateCheckoutRequestBody({productCode: "pro_annual", priceId: "pri_cheap"}).ok, false);
 });
 
-test("Pro's benefits promise only what a buyer gets: no Instagram Import, and no monthly Credits on the yearly plan", () => {
+test("Pro's benefits promise only what a buyer gets: no Instagram Import, and 42 Credits every month on both plans", () => {
     assert.ok(!WEB_STORE_PRO_BENEFITS.some((benefit) => /instagram/i.test(`${benefit.title} ${benefit.detail ?? ""}`)));
     assert.ok(webStoreProBenefits("pro_upgrade").some((benefit) => benefit.title === "42 Credits every month"));
-    // Paddle grants the 42 Credits once per paid billing period.
-    assert.ok(!webStoreProBenefits("pro_annual").some((benefit) => /Credits every month/.test(benefit.title)));
-    assert.doesNotMatch(WEB_STORE_PRODUCTS.pro_annual.detail, /42 Credits/);
+    // Owner 2026-12-10: the yearly plan gets its 42 Credits every month too (grant_annual_pro_monthly_credits).
+    assert.ok(webStoreProBenefits("pro_annual").some((benefit) => benefit.title === "42 Credits every month"));
+    assert.ok(webStoreProBenefits("pro_annual").some((benefit) => /Added every month/.test(benefit.detail ?? "")));
 });
 
 test("Pro leads with what payers do (R6): captures, then keeping animals alive, then talk, voice and videos", () => {
     assert.deepEqual(WEB_STORE_PRO_BENEFITS.map((benefit) => benefit.key), ["captures", "credits", "upkeep", "messages", "voice", "videos"]);
-    assert.deepEqual(webStoreProBenefits("pro_annual").map((benefit) => benefit.key), ["captures", "upkeep", "messages", "voice", "videos"]);
+    assert.deepEqual(webStoreProBenefits("pro_annual").map((benefit) => benefit.key), ["captures", "credits", "upkeep", "messages", "voice", "videos"]);
     assert.equal(PRO_MONTHLY_CREDITS, 42, "the server's pro_monthly_credit_amount()");
     assert.match(WEB_STORE_PRODUCTS.pro_upgrade.detail, /^Unlimited captures, 42 Credits every month/);
-    assert.match(WEB_STORE_PRODUCTS.pro_annual.detail, /^Unlimited captures, no zoo upkeep/);
+    assert.match(WEB_STORE_PRODUCTS.pro_annual.detail, /^Unlimited captures, 42 Credits every month/);
 });

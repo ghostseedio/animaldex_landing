@@ -235,7 +235,7 @@ export const CAPTURE_WORDS_EN = {
         seeYourCard: "See your card",
         opensFullResult: "Opens the full result now.",
         itsPower: "Its Power",
-        yoursWhen: "Yours when you finish one step it gives you.",
+        yoursWhen: "Yours when you finish one Trial it gives you.",
         freeCredit: "+1 free Credit for your first wild species",
         talkToIt: "Talk to it",
         share: "Share",

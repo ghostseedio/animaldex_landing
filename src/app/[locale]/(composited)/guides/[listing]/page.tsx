@@ -1,6 +1,9 @@
 import type {Metadata} from "next";
 import {notFound, redirect} from "next/navigation";
 import GuideDetail from "@/components/wildlife-guides/guide-detail";
+import {loadAppFeatureFlags} from "@/data/app-feature-flags";
+import {isAppFeatureOn} from "@/lib/app-feature-flags";
+import {getPublicProfileCard} from "@/data/public-profiles";
 import {GuidePageView} from "@/components/wildlife-guides/guide-page-view";
 import {getPublicWildlifeGuide} from "@/data/virtual-wildlife-guides";
 import {earnBreadcrumbList} from "@/lib/earn-page-metadata";
@@ -73,6 +76,11 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export default async function WildlifeGuidePage({params}: Props) {
     const guide = await resolve(params);
     if (!guide) notFound();
+    // C34-PROFILE §5/§9: buying waits while `guide_sales` is off; the author's trust row counts their animals.
+    const [flags, authorCard] = await Promise.all([
+        loadAppFeatureFlags().catch(() => ({})),
+        guide.seller?.username ? getPublicProfileCard(guide.seller.username).catch(() => null) : Promise.resolve(null)
+    ]);
     const canonicalPath = guidePath(guide);
     if (`/guides/${params.listing}` !== canonicalPath) redirect(canonicalPath);
 
@@ -93,7 +101,7 @@ export default async function WildlifeGuidePage({params}: Props) {
                 dimensions={{guide_id: guide.id, country: guide.countryCode, service_category: guide.serviceCategory ?? "", page_type: "guide"}}
             />
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(structuredData).replace(/</g, "\\u003c")}} />
-            <GuideDetail guide={guide} locale={params.locale} />
+            <GuideDetail guide={guide} locale={params.locale} guideSales={isAppFeatureOn(flags, "guide_sales")} authorCaptures={authorCard?.captureCount ?? null} />
         </>
     );
 }

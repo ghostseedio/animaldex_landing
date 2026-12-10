@@ -70,9 +70,9 @@ test("R8: no hamburger on Discover; Talk's menu button opens the animal switcher
     assert.doesNotMatch(read(`${APP}/_components/app-shell-chrome.tsx`), /toggleMenu/);
 });
 
-test("R8: Profile's top rows carry Messages, Notifications, the Ark and Missions", () => {
+test("R8: Profile's top rows carry Messages, Notifications, the Ark, Missions and (C34-PROFILE) Your shop & earnings", () => {
     const rows = read(`${PROFILE}/profile-app-rows.tsx`);
-    for (const href of ["/app/messages", "/app/notifications", "/ark", "/app/missions"]) assert.match(rows, new RegExp(`\\$\\{localePrefix\\}${href.replace(/\//g, "\\/")}\``), href);
+    for (const href of ["/app/messages", "/app/notifications", "/ark", "/app/missions", "/app/shop"]) assert.match(rows, new RegExp(`\\$\\{localePrefix\\}${href.replace(/\//g, "\\/")}\``), href);
     assert.match(read(`${PROFILE}/profile-content.tsx`), /surface === "app" && viewer\.isOwner \? <ProfileAppRows /);
 });
 

@@ -205,7 +205,7 @@ test("every one of the 45 bundles has the upkeep words, placeholders kept, plura
 test("the paywall sentence: Pro's monthly Credits detail says upkeep is free with Pro, in English and Indonesian", () => {
     const en = bundle("en.json").appCredits;
     const id = bundle("id.json").appCredits;
-    assert.equal(en.benefitCreditsDetail, "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added each time Pro renews, and unused Credits carry over.");
+    assert.equal(en.benefitCreditsDetail, "Revives keep your animals alive in the Ark, and zoo upkeep is free with Pro. Added every month, and unused Credits carry over.");
     assert.ok(id.benefitCreditsDetail.length > 40 && !id.benefitCreditsDetail.includes("{cost}"));
     assert.ok(!en.benefitCreditsDetail.includes("{cost}"));
 });

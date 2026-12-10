@@ -302,6 +302,25 @@ export type ArkLifeWords = {
     renewsMonthly: string;
     /** "Next: {date} · {price}" */
     renewNext: string;
+    /** C34-PROFILE: why a zoo animal can't be released, one line in place of the button (lib/ark-release-refusal.ts). */
+    releaseAlone: string;
+    releaseLater: string;
+    releaseRecovering: string;
+    releaseCareWait: string;
+    releasePairFull: string;
+    releaseKindFull: string;
+    releasePredatorsFull: string;
+    releaseCooldownDay: string;
+    releaseCooldownKind: string;
+    releaseInTrade: string;
+    releaseUnder13: string;
+    releaseWithPeople: string;
+    /** C34-FOLLOWUPS 4: "Back into the zoo" for a released animal. The button (a plural on `credits`), its title (also the Pro button's label), the two bodies (Pro says upkeep is free) and the done line. */
+    zooReturnButton: string;
+    zooReturnTitle: string;
+    zooReturnBody: string;
+    zooReturnBodyPro: string;
+    zooReturnDone: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `companions.ark.lives`, a test says). */
@@ -423,7 +442,24 @@ export const ARK_LIFE_WORDS_EN: ArkLifeWords = {
     leaveArkDetail: "On {date}. Its card stays, and you can bring it back.",
     leavesOnToast: "It leaves the Ark on {date}.",
     renewsMonthly: "Renews every month",
-    renewNext: "Next: {date} · {price}"
+    renewNext: "Next: {date} · {price}",
+    releaseAlone: "It's the only {animal} in the Ark, so it can't be released yet. Once another arrives, you can.",
+    releaseLater: "It can't be released right now. Try again in a few days.",
+    releaseRecovering: "It's recovering. Once it's well again, you can release it.",
+    releaseCareWait: "It's still settling in after coming back. You can release it from {date}.",
+    releasePairFull: "You already have two {animal} in the wild, the most one player can have.",
+    releaseKindFull: "The wild has as many {animal} as it can feed. Once there's room, you can release it.",
+    releasePredatorsFull: "The wild has as many hunters as it can feed right now. Try again later.",
+    releaseCooldownDay: "One release a day. You can release again {time}.",
+    releaseCooldownKind: "One release of each kind a week. Next one {date}.",
+    releaseInTrade: "It's part of a trade right now.",
+    releaseUnder13: "Releasing animals needs an account for 13 and over.",
+    releaseWithPeople: "It lives with people, so it stays in town.",
+    zooReturnButton: "{credits, plural, one {Back into the zoo · # Credit} other {Back into the zoo · # Credits}}",
+    zooReturnTitle: "Back into the zoo",
+    zooReturnBody: "It leaves the wild and goes back into a zoo enclosure. This pays its first month of zoo upkeep.",
+    zooReturnBodyPro: "It leaves the wild and goes back into a zoo enclosure. Zoo upkeep is free with Pro.",
+    zooReturnDone: "Back in the zoo"
 };
 
 export function arkLifeWords(raw: unknown): ArkLifeWords {
