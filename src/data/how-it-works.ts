@@ -103,7 +103,7 @@ const en: HowItWorksContent = {
     safetyBody: "Whatever an animal's nature, when someone is controlling, threatening or hurting you, it puts your safety first. On health, money or the law it tells you to ask a person who knows. If you're in danger, contact local emergency services or a crisis line.",
     collectionEyebrow: "The collection is the engine",
     collectionTitle: "Every animal you meet adds a new way of seeing.",
-    collectionBody: `Photograph a real animal with the app's camera, or pick a photo or video you took yourself. AnimalDex identifies it, and it becomes yours to talk to. ${formatAnimalCount("en")} animals, each with its own Power.`,
+    collectionBody: `Photograph a real animal with the app's camera, or pick a photo or video you took yourself. AnimalDex identifies it, and it becomes yours to talk to. ${formatAnimalCount("en")} animals, each with its own lesson.`,
     ctaTitle: "Bring an animal a real problem.",
     ctaBody: "Anyone can talk to an animal on the web, with no account. Your Trial and debates need an animal you've caught in the app."
 };
@@ -162,7 +162,7 @@ const id: HowItWorksContent = {
     safetyBody: "Apa pun sifat seekor hewan, saat seseorang mengendalikan, mengancam, atau menyakitimu, ia mendahulukan keselamatanmu. Untuk kesehatan, uang, atau hukum ia akan memintamu bertanya kepada orang yang paham. Jika kamu dalam bahaya, hubungi layanan darurat setempat atau layanan krisis.",
     collectionEyebrow: "Koleksi adalah mesinnya",
     collectionTitle: "Setiap hewan yang kamu temui menambah satu cara pandang baru.",
-    collectionBody: `Foto hewan sungguhan dengan kamera aplikasi, atau pilih foto atau video yang kamu ambil sendiri. AnimalDex mengenalinya, dan ia jadi milikmu untuk diajak bicara. ${formatAnimalCount("id")} hewan, masing-masing dengan Kekuatannya sendiri.`,
+    collectionBody: `Foto hewan sungguhan dengan kamera aplikasi, atau pilih foto atau video yang kamu ambil sendiri. AnimalDex mengenalinya, dan ia jadi milikmu untuk diajak bicara. ${formatAnimalCount("id")} hewan, masing-masing dengan pelajarannya sendiri.`,
     ctaTitle: "Bawakan seekor hewan masalah yang nyata.",
     ctaBody: "Siapa pun bisa bicara dengan seekor hewan di web, tanpa akun. Langkahmu dan debat membutuhkan hewan yang sudah kamu tangkap di aplikasi."
 };

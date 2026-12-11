@@ -159,6 +159,6 @@ export function getDisagreeExample(locale: string, artworkUrl: (slug: string) =>
 /** The quiet line at the top of a chat (spec §3.3), `{name}` = the animal. */
 export function ownPowerLine(locale: string, name: string): string {
     return perspectiveLocale(locale) === "id"
-        ? `${name} menjawab dari Kekuatannya sendiri. Hewan lain mungkin akan mengatakan sebaliknya.`
-        : `${name} answers from its own Power. Another animal may tell you the opposite.`;
+        ? `${name} menjawab dari pelajarannya sendiri. Hewan lain mungkin akan mengatakan sebaliknya.`
+        : `${name} answers from its own lesson. Another animal may tell you the opposite.`;
 }

@@ -503,7 +503,7 @@ const blogPostsData: BlogPost[] = [
                 ],
                 inlineLinks: [
                     {text: "Axolotl species page", slug: "axolotl", href: "https://animaldex.app/animals/axolotl"},
-                    {text: "Axolotl animal power", slug: "axolotl", href: "https://animaldex.app/animal-powers/axolotl"},
+                    {text: "Axolotl animal lesson", slug: "axolotl", href: "https://animaldex.app/animal-powers/axolotl"},
                     {text: "Resilience animal quality", slug: "resilience", href: "https://animaldex.app/qualities/resilience"},
                     {text: "Animal Symbolism hub", slug: "animal-symbolism", href: "https://animaldex.app/animal-symbolism"}
                 ]
@@ -1238,7 +1238,7 @@ const blogPostsData: BlogPost[] = [
                 ],
                 inlineLinks: [
                     {text: "Snake species page", slug: "snake", href: "https://animaldex.app/animals/snake"},
-                    {text: "Snake animal power", slug: "snake", href: "https://animaldex.app/animal-powers/snake"},
+                    {text: "Snake animal lesson", slug: "snake", href: "https://animaldex.app/animal-powers/snake"},
                     {text: "Adaptability animal quality", slug: "adaptability", href: "https://animaldex.app/qualities/adaptability"},
                     {text: "Animal Symbolism hub", slug: "animal-symbolism", href: "https://animaldex.app/animal-symbolism"}
                 ]
@@ -1672,7 +1672,7 @@ const blogPostsData: BlogPost[] = [
                 ],
                 inlineLinks: [
                     {text: "Octopus species page", slug: "octopus", href: "https://animaldex.app/animals/octopus"},
-                    {text: "Octopus animal power", slug: "octopus", href: "https://animaldex.app/animal-powers/octopus"},
+                    {text: "Octopus animal lesson", slug: "octopus", href: "https://animaldex.app/animal-powers/octopus"},
                     {text: "Adaptability animal quality", slug: "adaptability", href: "https://animaldex.app/qualities/adaptability"},
                     {text: "Animal Symbolism hub", slug: "animal-symbolism", href: "https://animaldex.app/animal-symbolism"}
                 ]
