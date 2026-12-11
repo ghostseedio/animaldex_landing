@@ -1,6 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
-import {CAPTURE_CARD_THUMBNAIL_TRANSFORM} from "@/lib/capture-card-thumbnail";
+import {captureThumbnailTransform} from "@/lib/capture-card-thumbnail";
 import {createSignedStorageUrl, resolveCaptureImageReference} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
@@ -66,7 +66,7 @@ export async function GET(
                 reference.imageBucket!,
                 reference.imagePath!,
                 undefined,
-                {...CAPTURE_CARD_THUMBNAIL_TRANSFORM}
+                {...captureThumbnailTransform(request.nextUrl.searchParams.get("w"))}
             )
         );
         if (!signedUrl) {
