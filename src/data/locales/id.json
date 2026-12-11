@@ -3521,7 +3521,12 @@
         "kindStory": "Ceritanya",
         "kindLesson": "Video pelajaran",
         "kindUpload": "Videomu",
-        "count": "{n, plural, other {# klip}}"
+        "count": "{n, plural, other {# klip}}",
+        "kindTrial": "Ujian",
+        "kindStep": "Langkahmu",
+        "proofWorked": "Berhasil",
+        "proofPartly": "Berhasil sebagian",
+        "proofDidntWork": "Belum berhasil kali ini"
       },
       "videoPage": {
         "seeInArk": "Lihat di Ark",

@@ -3519,7 +3519,12 @@
         "kindStory": "Its story",
         "kindLesson": "Lesson video",
         "kindUpload": "Your video",
-        "count": "{n, plural, one {# clip} other {# clips}}"
+        "count": "{n, plural, one {# clip} other {# clips}}",
+        "kindTrial": "Trial",
+        "kindStep": "Your step",
+        "proofWorked": "It worked",
+        "proofPartly": "Partly worked",
+        "proofDidntWork": "Didn't work this time"
       },
       "videoPage": {
         "seeInArk": "See it in the Ark",
