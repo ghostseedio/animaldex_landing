@@ -458,11 +458,11 @@ function mapDatabaseSpecies(row: CatalogRow, guide: FieldGuideRow | null): Speci
         name,
         speciesProfileId: row.species_profile_id,
         normalizedIdentityKey: row.normalized_identity_key,
-        heroTitle: `${name} — Identification, Habitat, Animal Power & Facts`,
+        heroTitle: `${name} — Identification, Habitat, Animal Lesson & Facts`,
         publishedAt,
         updatedAt,
         featuredImage: {src: `/api/species-images/${slug}`, alt: `${name} AnimalDex species guide`, width: 1200, height: 1500},
-        searchIntents: [name, scientificName, `${name} facts`, `${name} habitat`, `${name} animal power`, `${name} identification`],
+        searchIntents: [name, scientificName, `${name} facts`, `${name} habitat`, `${name} animal lesson`, `${name} identification`],
         analysis: withReadableRangeText({
             summary,
             scientificName,
