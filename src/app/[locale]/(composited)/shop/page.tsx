@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import Link from "@/app/[locale]/_components/link";
+import {MerchNotifyForm} from "@/components/merch/merch-notify-form";
 import {SellTeesPrompt} from "@/components/merch/sell-tees-prompt";
 import {getMerchShop} from "@/data/merch-shop";
 import {formatMoney, lowestPrice, mockupUrl, shopProductPath, type ShopItem} from "@/lib/merch/shop";
@@ -17,7 +18,8 @@ const LIME = "#B6F23C";
 /**
  * /shop — Dex Entry tees made from explorers' best captures (grade 8–10). Visual page: a short header, filters and an
  * edge-to-edge grid of mockups. The words for search live on their own page (owner rule 2026-11-27), not here.
- * Buying stays "Coming soon" while merch_orders is off; the grid shows only while merch_shop is on.
+ * Buying stays "Coming soon — join the list" while merch_orders is off (an email "Notify me" form, no Buy); the grid
+ * shows only while merch_shop is on. Without a grid the page is the one-line promise plus that form.
  */
 export async function generateMetadata({params, searchParams}: Props): Promise<Metadata> {
     const t = await getScopedTranslator(params.locale, "shop");
@@ -90,6 +92,16 @@ export default async function ShopPage({params, searchParams}: Props) {
     const [shop, all] = await Promise.all([getMerchShop({species: animal, minGrade: grade}), getMerchShop()]);
     const supabaseUrl = getSupabaseUrl() ?? "";
     const visible = shop.shop_enabled;
+    const hasGrid = visible && shop.items.length > 0;
+    const notifyWords = {
+        cta: t("notifyCta"),
+        placeholder: t("notifyPlaceholder"),
+        busy: t("notifyBusy"),
+        privacy: t("notifyPrivacy"),
+        success: t("notifySuccess"),
+        error: t("notifyError"),
+        invalid: t("notifyInvalid")
+    };
     const species = all.species.slice(0, 16);
     const pageUrl = getAbsoluteUrl(params.locale, "/shop");
     const jsonLd = visible && shop.items.length > 0 ? {
@@ -111,7 +123,7 @@ export default async function ShopPage({params, searchParams}: Props) {
             <header className="border-b border-white/10 px-[18px] pb-7 pt-6 md:px-10 md:pb-10 md:pt-10">
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.16em]" style={{color: LIME}}>{t("eyebrow")}</p>
                 <h1 className="mt-2 font-display text-5xl font-bold italic leading-[0.95] md:text-7xl">{t("title")}</h1>
-                <p className="mt-4 max-w-xl text-base leading-7 text-white/65">{t("lead")}</p>
+                <p className="mt-4 max-w-xl text-base leading-7 text-white/65">{hasGrid && shop.orders_enabled ? t("lead") : t("comingSoonDetail")}</p>
             </header>
 
             <SellTeesPrompt
@@ -132,7 +144,16 @@ export default async function ShopPage({params, searchParams}: Props) {
                 </nav>
             ) : null}
 
-            {visible && shop.items.length > 0 ? (
+            {hasGrid && !shop.orders_enabled ? (
+                <section className="border-b border-white/10 bg-[#111312] px-[18px] py-5 md:px-10">
+                    <p className="mb-3 font-display text-2xl font-bold italic" style={{color: LIME}}>{t("comingSoonTitle")}</p>
+                    <div className="max-w-xl">
+                        <MerchNotifyForm words={notifyWords} locale={params.locale} />
+                    </div>
+                </section>
+            ) : null}
+
+            {hasGrid ? (
                 <div className="grid grid-cols-2 gap-px bg-white/10 md:grid-cols-3 xl:grid-cols-4">
                     {shop.items.map((item) => (
                         <Tile key={item.product_id} item={item} locale={params.locale} supabaseUrl={supabaseUrl} t={t} />
@@ -140,12 +161,17 @@ export default async function ShopPage({params, searchParams}: Props) {
                 </div>
             ) : (
                 <section className="flex min-h-[46vh] flex-col items-center justify-center border-b border-white/10 bg-[#111312] px-6 py-20 text-center">
-                    <p className="font-display text-4xl font-bold italic" style={{color: LIME}}>
-                        {visible && all.items.length > 0 ? t("noMatchTitle") : t("comingSoonTitle")}
-                    </p>
-                    <p className="mt-3 max-w-md text-sm leading-6 text-white/60">
-                        {visible && all.items.length > 0 ? t("noMatchDetail") : t("comingSoonDetail")}
-                    </p>
+                    {visible && all.items.length > 0 ? (
+                        <>
+                            <p className="font-display text-4xl font-bold italic" style={{color: LIME}}>{t("noMatchTitle")}</p>
+                            <p className="mt-3 max-w-md text-sm leading-6 text-white/60">{t("noMatchDetail")}</p>
+                        </>
+                    ) : (
+                        <>
+                            <p className="mb-6 max-w-md font-display text-4xl font-bold italic leading-tight" style={{color: LIME}}>{t("comingSoonTitle")}</p>
+                            <MerchNotifyForm words={notifyWords} locale={params.locale} align="center" />
+                        </>
+                    )}
                 </section>
             )}
         </div>

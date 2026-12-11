@@ -1,4 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
+import {waitlistCsv, type WaitlistRow} from "@/lib/merch/waitlist-csv";
 import {resolveAdminActor} from "@/lib/support-admin-auth";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
 
@@ -10,9 +11,11 @@ export const dynamic = "force-dynamic";
  *   status    merch_admin_set_order_status_v1: paid → printing → shipped (tracking required) → delivered, or refunded
  *   review    tees waiting for a human (face check not run) + recently skipped
  *   product   merch_admin_set_product_status_v1: approve (live) / hide
+ *   waitlist  "Notify me" list counts (merch_waitlist_summary_v1, migration 20270126130000); available:false until applied
+ *   waitlist_csv  the whole list as a CSV download
  */
 type Body = {
-    action?: "orders" | "status" | "review" | "product";
+    action?: "orders" | "status" | "review" | "product" | "waitlist" | "waitlist_csv";
     orderId?: string;
     status?: string;
     carrier?: string;
@@ -80,6 +83,33 @@ export async function POST(request: NextRequest) {
             });
             if (error) return fail(error.message);
             return NextResponse.json({ok: true});
+        }
+        case "waitlist": {
+            const {data, error} = await service.rpc("merch_waitlist_summary_v1");
+            // Not applied yet: the page says so instead of failing.
+            if (error) return NextResponse.json({ok: true, available: false, summary: null});
+            return NextResponse.json({ok: true, available: true, summary: data});
+        }
+        case "waitlist_csv": {
+            const rows: WaitlistRow[] = [];
+            for (let page = 0; page < 100; page += 1) {
+                const {data, error} = await service
+                    .from("merch_waitlist")
+                    .select("email, product_label, product_id, colour, size, user_id, source, locale, created_at, updated_at")
+                    .order("created_at", {ascending: true})
+                    .order("id", {ascending: true})
+                    .range(page * 1000, page * 1000 + 999);
+                if (error) return fail(error.message, 500);
+                rows.push(...((data ?? []) as WaitlistRow[]));
+                if ((data ?? []).length < 1000) break;
+            }
+            return new NextResponse(waitlistCsv(rows), {
+                headers: {
+                    "Content-Type": "text/csv; charset=utf-8",
+                    "Content-Disposition": `attachment; filename="merch-waitlist-${new Date().toISOString().slice(0, 10)}.csv"`,
+                    "Cache-Control": "private, no-store"
+                }
+            });
         }
         default:
             return fail("Unknown action.");

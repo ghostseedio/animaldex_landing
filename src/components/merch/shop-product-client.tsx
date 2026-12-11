@@ -3,13 +3,17 @@
 import {useEffect, useMemo, useState, type ReactNode} from "react";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import {formatMoney, ownPriceMinor, SHOP_COLOR_HEX, type ShopColor, type ShopProduct} from "@/lib/merch/shop";
+import {MerchNotifyForm, type NotifyWords} from "@/components/merch/merch-notify-form";
 
 type Words = {
     color: string;
     colorNames: Record<ShopColor, string>;
     size: string;
     buy: string;
-    buyComingSoon: string;
+    comingSoonTitle: string;
+    /** "We'll note: {choice}" with {choice} left in. */
+    notifyChoice: string;
+    notify: NotifyWords;
     yourPrice: string;
     ownNote: string;
     shippingFlat: string;
@@ -37,8 +41,9 @@ const FIELD = "w-full rounded-none border-0 border-b border-white/15 bg-transpar
 
 /**
  * Product page body: big mockup (edge to edge on phones), colour swatches, size picker, price and Buy.
- * Buy is "Coming soon" while merch_orders is off. When on, it opens the shipping form (self-fulfilment: the owner
- * posts the shirts) and sends the buyer to the payment page from POST /api/shop/checkout.
+ * While merch_orders is off there is no Buy: the "Notify me" email form takes its place and sends the chosen colour
+ * and size along (the shop opens as "Coming soon — join the list"). When orders are on, Buy opens the shipping form
+ * (self-fulfilment: the owner posts the shirts) and sends the buyer to the payment page from POST /api/shop/checkout.
  */
 export function ShopProductClient({locale, product, colors, mockups, words, header, lesson, footer}: {
     locale: string;
@@ -174,19 +179,26 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
                             </p>
                             <p className="mt-1 text-xs text-white/50">{words.shippingFlat}</p>
                         </div>
-                        {product.orders_enabled ? (
-                            !checkout ? (
-                                <button type="button" onClick={() => setCheckout(true)} className="rounded-full px-8 py-3.5 text-base font-extrabold text-[#0C2A16]" style={{backgroundColor: LIME}}>
-                                    {words.buy}
-                                </button>
-                            ) : null
-                        ) : (
-                            <button type="button" disabled className="cursor-not-allowed rounded-full border border-white/20 px-7 py-3.5 text-base font-bold text-white/55">
-                                {words.buyComingSoon}
+                        {product.orders_enabled && !checkout ? (
+                            <button type="button" onClick={() => setCheckout(true)} className="rounded-full px-8 py-3.5 text-base font-extrabold text-[#0C2A16]" style={{backgroundColor: LIME}}>
+                                {words.buy}
                             </button>
-                        )}
+                        ) : null}
                     </div>
                     {own.is ? <p className="mt-3 text-xs leading-5 text-white/55">{words.ownNote}</p> : null}
+                    {product.orders_enabled ? null : (
+                        <div className="mt-6 border-t border-white/10 pt-5">
+                            <p className="mb-3 font-display text-2xl font-bold italic" style={{color: LIME}}>{words.comingSoonTitle}</p>
+                            <MerchNotifyForm
+                                words={words.notify}
+                                locale={locale}
+                                captureId={product.capture_id}
+                                color={color}
+                                size={size}
+                                choice={words.notifyChoice.replace("{choice}", `${words.colorNames[color]} · ${size}`)}
+                            />
+                        </div>
+                    )}
                 </div>
 
                 {product.orders_enabled && checkout ? (

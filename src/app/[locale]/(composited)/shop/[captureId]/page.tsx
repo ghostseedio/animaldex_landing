@@ -72,7 +72,17 @@ export default async function ShopProductPage({params}: Props) {
         colorNames: {black: t("color_black"), white: t("color_white"), forest: t("color_forest")},
         size: t("size"),
         buy: t("buy"),
-        buyComingSoon: t("buyComingSoon"),
+        comingSoonTitle: t("comingSoonTitle"),
+        notifyChoice: t("notifyChoice", {choice: "{choice}"}),
+        notify: {
+            cta: t("notifyCta"),
+            placeholder: t("notifyPlaceholder"),
+            busy: t("notifyBusy"),
+            privacy: t("notifyPrivacy"),
+            success: t("notifySuccess"),
+            error: t("notifyError"),
+            invalid: t("notifyInvalid")
+        },
         yourPrice: t("yourPrice"),
         ownNote: t("ownNote"),
         shippingFlat: t("shippingFlat", {price: formatMoney(product.shipping_flat_minor, product.currency_code, params.locale)}),

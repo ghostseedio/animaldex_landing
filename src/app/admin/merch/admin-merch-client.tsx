@@ -27,6 +27,14 @@ type Order = {
 };
 type Product = {id: string; capture_id: string; status: string; status_reason: string | null; face_check: string; capture_grade: number | null; photo_crop_long_edge: number | null; effective_dpi: number | null; files: Record<string, {mockup_path?: string}>};
 
+type WaitlistSummary = {
+    total: number;
+    people: number;
+    general: number;
+    latest_at: string | null;
+    by_product: {product_id: string; label: string | null; count: number; colours: Record<string, number>; sizes: Record<string, number>}[];
+};
+
 const NEXT: Record<string, string[]> = {paid: ["printing", "shipped", "refunded"], printing: ["shipped", "refunded"], shipped: ["delivered", "refunded"], delivered: ["refunded"]};
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -41,6 +49,8 @@ export default function AdminMerchClient() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [waitlist, setWaitlist] = useState<WaitlistSummary | null>(null);
+    const [waitlistReady, setWaitlistReady] = useState(true);
     const [tracking, setTracking] = useState<Record<string, {carrier: string; number: string; url: string}>>({});
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
@@ -53,7 +63,29 @@ export default function AdminMerchClient() {
         } catch (e) {
             setError(e instanceof Error ? e.message : "Load failed (is migration 20270126120000 applied?)");
         }
+        // The waitlist has its own migration (20270126130000), so it loads on its own.
+        try {
+            const w = await call<{available: boolean; summary: WaitlistSummary | null}>({action: "waitlist"});
+            setWaitlistReady(w.available);
+            setWaitlist(w.summary);
+        } catch {
+            setWaitlistReady(false);
+        }
     }, []);
+    const downloadWaitlist = async () => {
+        try {
+            const res = await fetch("/api/admin/merch", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "waitlist_csv"})});
+            if (!res.ok) throw new Error("CSV export failed");
+            const url = URL.createObjectURL(await res.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `merch-waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "CSV export failed");
+        }
+    };
     useEffect(() => {
         void load();
     }, [load]);
@@ -83,6 +115,37 @@ export default function AdminMerchClient() {
                 <button type="button" onClick={() => void load()} className="border px-3 py-1">Refresh</button>
             </header>
             {error ? <p className="bg-red-50 p-3 text-red-700">{error}</p> : null}
+
+            <section className="border p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-lg font-bold">
+                        Notify-me list{waitlist ? ` · ${waitlist.people} ${waitlist.people === 1 ? "person" : "people"} · ${waitlist.total} sign-ups` : ""}
+                    </h2>
+                    <button type="button" onClick={() => void downloadWaitlist()} disabled={!waitlistReady} className="border px-3 py-1 disabled:opacity-50">Download CSV</button>
+                </div>
+                {!waitlistReady ? (
+                    <p className="mt-2 text-gray-500">Not set up yet: apply migration 20270126130000 (the form says “Try again later” until then).</p>
+                ) : waitlist ? (
+                    <>
+                        <p className="mt-2 text-gray-700">General list from /shop: {waitlist.general}{waitlist.latest_at ? ` · latest ${new Date(waitlist.latest_at).toLocaleString()}` : ""}</p>
+                        {waitlist.by_product.length > 0 ? (
+                            <table className="mt-3 w-full text-left">
+                                <thead className="text-xs uppercase text-gray-500"><tr><th className="py-1">Tee</th><th>Sign-ups</th><th>Colours</th><th>Sizes</th></tr></thead>
+                                <tbody>
+                                    {waitlist.by_product.map((p) => (
+                                        <tr key={p.product_id} className="border-t align-top">
+                                            <td className="py-1">{p.label ?? p.product_id}</td>
+                                            <td>{p.count}</td>
+                                            <td>{Object.entries(p.colours).map(([k, v]) => `${k} ${v}`).join(", ") || "—"}</td>
+                                            <td>{Object.entries(p.sizes).map(([k, v]) => `${k} ${v}`).join(", ") || "—"}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : <p className="mt-2 text-gray-500">No per-tee sign-ups yet.</p>}
+                    </>
+                ) : null}
+            </section>
 
             <section className="space-y-3">
                 {orders.length === 0 ? <p className="text-gray-500">No paid orders yet.</p> : null}
