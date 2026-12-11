@@ -98,6 +98,8 @@ export default function GuideDetail({guide, locale, viewerLoaded = false, words 
                                     </div>
                                 </header>
                         )}
+                        {/* What the guide is for (3.4): one short line under the header. */}
+                        <p className="px-4 pt-4 text-[15px] leading-6 text-white/80" data-testid="guide-purpose">{words.purposeLine}</p>
                         {/* Three reasons, before any long text (§5). */}
                         <ul className="grid gap-3 px-4 pt-4" data-testid="guide-reasons">
                             {[

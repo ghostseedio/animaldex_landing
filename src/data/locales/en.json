@@ -2536,7 +2536,9 @@
       "saleRefunded": "Refunded to the buyer.",
       "statusSalesPaused": "Sales paused",
       "noGuidesSalesDetail": "Log wild animals with location on. Each place you log them becomes a guide other explorers can buy.",
-      "noGuidesReadDetail": "Log wild animals with location on. Each place you log them becomes a guide other explorers can read."
+      "noGuidesReadDetail": "Log wild animals with location on. Each place you log them becomes a guide other explorers can read.",
+      "purposeVisitor": "Learn exactly how they found and captured their animals — where, when and how.",
+      "purposeAuthor": "People buy your guides to learn exactly how you found and captured your animals — where, when and how."
     },
     "editor": {
       "title": "Edit Profile",
@@ -4282,7 +4284,14 @@
     "following": "FOLLOWING",
     "noCollectors": "No collectors found for “{query}”.",
     "searchHint": "Search for a collector by name or @username.",
-    "close": "Close"
+    "close": "Close",
+    "guideGateTitle": "Learn how {name} found their animals",
+    "guideGateBody": "Buy one of their Wildlife Guides to learn exactly where and how they captured them — and message them directly.",
+    "guideGateView": "View guide",
+    "guideGateNotNow": "Not now",
+    "guideGateAnimalsOne": "1 animal",
+    "guideGateAnimalsOther": "{count} animals",
+    "errorGuideRequired": "Get one of their Wildlife Guides to message them."
   },
   "appNotifications": {
     "title": "Notifications",
@@ -7897,7 +7906,9 @@
     "s34ChatWith": "Chat with {author}",
     "s34Edit": "Edit",
     "s34TapForSound": "Tap for sound",
-    "s34About": "About this place"
+    "s34About": "About this place",
+    "purposeLine": "Learn exactly how they found and captured their animals — where, when and how.",
+    "purposeAuthorLine": "People buy your guides to learn exactly how you found and captured your animals — where, when and how."
   },
   "appImport": {
     "eyebrow": "Connected services",

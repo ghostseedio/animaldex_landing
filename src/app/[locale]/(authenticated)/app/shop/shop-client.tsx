@@ -24,7 +24,10 @@ export default function ShopClient({initial, bought, labels, locale, guideSales,
 }) {
     return (
         <div className="mx-auto flex w-full max-w-xl flex-col gap-6 pb-24 pt-6" data-testid="shop-page">
-            <h1 className="px-5 font-display text-[30px] font-bold leading-tight text-white">{words.s34ShopTitle}</h1>
+            <div className="px-5">
+                <h1 className="font-display text-[30px] font-bold leading-tight text-white">{words.s34ShopTitle}</h1>
+                <p className="mt-2 text-[15px] leading-6 text-white/70" data-testid="shop-purpose">{words.purposeAuthorLine}</p>
+            </div>
             <OwnerShopGuides initial={initial} labels={labels} locale={locale} guideSales={guideSales} words={profileWords} shopWords={words} />
             <EarningsClient words={marketWords} variant="shop" shopWords={words} />
             {bought.length > 0 ? (

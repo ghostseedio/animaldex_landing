@@ -13,6 +13,7 @@ export function GuideListPage({
     eyebrow,
     title,
     intro,
+    purpose,
     back,
     links,
     linksTitle,
@@ -25,6 +26,8 @@ export function GuideListPage({
     eyebrow: string;
     title: string;
     intro: string;
+    /** What a guide is for (3.4), one line under the intro. */
+    purpose?: string;
     back?: {href: string; label: string};
     links?: {href: string; label: string}[];
     linksTitle?: string;
@@ -42,6 +45,7 @@ export function GuideListPage({
                 <p className="mt-4 text-[11px] font-extrabold uppercase tracking-[0.14em]" style={{color: GUIDE_NEON}}>{eyebrow}</p>
                 <h1 className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>
                 <p className="mt-4 text-base leading-7 text-white/65">{intro}</p>
+                {purpose ? <p className="mt-3 text-base font-semibold leading-7 text-white/85" data-testid="guide-list-purpose">{purpose}</p> : null}
             </header>
 
             {links && links.length > 0 ? (

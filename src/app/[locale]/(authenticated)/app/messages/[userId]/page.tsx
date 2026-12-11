@@ -2,6 +2,7 @@ import {notFound} from "next/navigation";
 import ConversationClient from "@/app/[locale]/(authenticated)/app/messages/[userId]/conversation-client";
 import {
     getCurrentUserId,
+    getDirectMessageGate,
     getDirectMessagePartner,
     getDirectMessageThreadPage,
     isDirectMessagePartnerBlocked,
@@ -29,11 +30,13 @@ export default async function MessageThreadPage({
     const partnerId = decodeURIComponent(params.userId).trim().toLowerCase();
     if (!isDirectMessageUserId(partnerId) || partnerId === currentUserId) notFound();
 
-    const [partner, page, blocked, messages] = await Promise.all([
+    const [partner, page, blocked, messages, gate] = await Promise.all([
         getDirectMessagePartner(partnerId),
         getDirectMessageThreadPage(partnerId, {limit: 50, markRead: false}),
         isDirectMessagePartnerBlocked(partnerId),
-        loadLocaleMessages(params.locale).catch(() => null)
+        loadLocaleMessages(params.locale).catch(() => null),
+        // Wildlife Guide messaging gate: closed, the unlock sheet opens over the thread.
+        getDirectMessageGate(partnerId).catch(() => ({allowed: true as const}))
     ]);
 
     if (!partner) notFound();
@@ -45,6 +48,7 @@ export default async function MessageThreadPage({
             initialPage={page.ok ? page.value : null}
             initialDraft={typeof searchParams?.draft === "string" ? searchParams.draft.slice(0, 1000) : ""}
             initiallyBlocked={blocked}
+            initialGate={gate}
             locale={params.locale}
             words={directMessageWords(messages?.appMessages)}
         />

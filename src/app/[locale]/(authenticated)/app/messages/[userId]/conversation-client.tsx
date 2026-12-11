@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import SupportMessageBody from "@/app/[locale]/(composited)/support/_components/support-message-body";
 import CardPicker from "@/app/[locale]/(authenticated)/app/messages/_components/card-picker";
+import GuideGateSheet from "@/app/[locale]/(authenticated)/app/messages/_components/guide-gate-sheet";
 import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {
     DmAlert,
@@ -45,6 +46,8 @@ import {
 } from "@/lib/direct-message-presentation";
 import {directMessageKnownErrors, fillWords, type DirectMessageWords} from "@/lib/direct-message-words";
 import {AppRequestError, userFacingError} from "@/lib/user-facing-error";
+import type {DirectMessageGate} from "@/lib/direct-message-gate";
+import type {GuideCard} from "@/lib/virtual-wildlife-guides";
 
 /** The thread's first page as the server read it (`direct_message_thread_page`). */
 export type ConversationInitialPage = {
@@ -101,6 +104,7 @@ export default function ConversationClient({
     initialPage,
     initialDraft = "",
     initiallyBlocked,
+    initialGate = {allowed: true},
     locale,
     words
 }: {
@@ -110,6 +114,8 @@ export default function ConversationClient({
     initialPage: ConversationInitialPage | null;
     initialDraft?: string;
     initiallyBlocked: boolean;
+    /** `direct_message_gate` as the server read it; closed, the unlock sheet opens at once. */
+    initialGate?: DirectMessageGate;
     locale: string;
     words: DirectMessageWords;
 }) {
@@ -136,6 +142,8 @@ export default function ConversationClient({
     const [isNearBottom, setIsNearBottom] = useState(true);
     const [unseenIncoming, setUnseenIncoming] = useState(0);
     const [now, setNow] = useState(() => new Date());
+    // The Wildlife Guide messaging gate's unlock sheet: their guides, or null while closed.
+    const [gateGuides, setGateGuides] = useState<GuideCard[] | null>(() => (initialGate.allowed ? null : initialGate.guides));
 
     const listRef = useRef<HTMLDivElement | null>(null);
     const topSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -152,6 +160,19 @@ export default function ConversationClient({
     const title = conversationTitle(partner, words);
     const isSystem = Boolean(partner.isSystem);
     const muted = isMuted(settings, now);
+    /** A send refused with `guide_required`: open the unlock sheet with their guides. */
+    const openGateAfterRefusal = useCallback(async () => {
+        let guides: GuideCard[] = [];
+        try {
+            const gate = await requestJson<DirectMessageGate>(`/api/app/messages/gate?recipientId=${encodeURIComponent(partner.userId)}&refused=1`);
+            guides = gate.allowed ? [] : gate.guides;
+        } catch {
+            // The sheet still says what to do, without the cards.
+        }
+        setGateGuides(guides);
+    }, [partner.userId]);
+    const isGuideRequired = (error: unknown) => error instanceof AppRequestError && error.serverMessage === "guide_required";
+
     const describe = useCallback((error: unknown) => userFacingError(error, shellWords, {
         known: directMessageKnownErrors(words),
         context: "messages"
@@ -306,7 +327,8 @@ export default function ConversationClient({
             setMessages((current) => mergeThreadMessages(current, [message]));
             setDraft("");
         } catch (error) {
-            setErrorMessage(describe(error));
+            if (isGuideRequired(error)) void openGateAfterRefusal();
+            else setErrorMessage(describe(error));
         } finally {
             setSending(false);
         }
@@ -323,7 +345,8 @@ export default function ConversationClient({
             scrollAfterRenderRef.current = "smooth";
             setMessages((current) => mergeThreadMessages(current, [message]));
         } catch (error) {
-            setErrorMessage(describe(error));
+            if (isGuideRequired(error)) void openGateAfterRefusal();
+            else setErrorMessage(describe(error));
         } finally {
             setSending(false);
         }
@@ -776,6 +799,7 @@ export default function ConversationClient({
             ) : null}
 
             {notice ? <DmAlert title={words.title} message={notice} onCancel={() => setNotice(null)} actions={[{label: words.ok, onSelect: () => setNotice(null)}]} /> : null}
+            {gateGuides ? <GuideGateSheet name={title} guides={gateGuides} locale={locale} words={words} onClose={() => setGateGuides(null)} /> : null}
         </div>
     );
 }

@@ -2542,7 +2542,9 @@
       "saleRefunded": "Dikembalikan ke pembeli.",
       "statusSalesPaused": "Penjualan dijeda",
       "noGuidesSalesDetail": "Catat hewan liar dengan lokasi aktif. Setiap tempat Anda mencatatnya menjadi panduan yang bisa dibeli penjelajah lain.",
-      "noGuidesReadDetail": "Catat hewan liar dengan lokasi aktif. Setiap tempat Anda mencatatnya akan menjadi panduan yang bisa dibaca penjelajah lain."
+      "noGuidesReadDetail": "Catat hewan liar dengan lokasi aktif. Setiap tempat Anda mencatatnya akan menjadi panduan yang bisa dibaca penjelajah lain.",
+      "purposeVisitor": "Pelajari persis bagaimana mereka menemukan dan menangkap hewan-hewannya — di mana, kapan, dan bagaimana.",
+      "purposeAuthor": "Orang membeli panduanmu untuk tahu persis bagaimana kamu menemukan dan menangkap hewan-hewanmu — di mana, kapan, dan bagaimana."
     },
     "editor": {
       "title": "Edit Profil",
@@ -4284,7 +4286,14 @@
     "following": "DIIKUTI",
     "noCollectors": "Tidak ada kolektor untuk “{query}”.",
     "searchHint": "Cari kolektor berdasarkan nama atau @namapengguna.",
-    "close": "Tutup"
+    "close": "Tutup",
+    "guideGateTitle": "Pelajari cara {name} menemukan hewan-hewannya",
+    "guideGateBody": "Beli salah satu Wildlife Guide miliknya untuk tahu persis di mana dan bagaimana ia menangkapnya — dan kirim pesan langsung kepadanya.",
+    "guideGateView": "Lihat panduan",
+    "guideGateNotNow": "Nanti saja",
+    "guideGateAnimalsOne": "1 hewan",
+    "guideGateAnimalsOther": "{count} hewan",
+    "errorGuideRequired": "Dapatkan salah satu Wildlife Guide miliknya untuk mengirim pesan kepadanya."
   },
   "appNotifications": {
     "title": "Notifikasi",
@@ -7899,7 +7908,9 @@
     "s34ChatWith": "Chat dengan {author}",
     "s34Edit": "Edit",
     "s34TapForSound": "Ketuk untuk suara",
-    "s34About": "Tentang tempat ini"
+    "s34About": "Tentang tempat ini",
+    "purposeLine": "Pelajari persis bagaimana mereka menemukan dan menangkap hewan-hewannya — di mana, kapan, dan bagaimana.",
+    "purposeAuthorLine": "Orang membeli panduanmu untuk tahu persis bagaimana kamu menemukan dan menangkap hewan-hewanmu — di mana, kapan, dan bagaimana."
   },
   "appImport": {
     "eyebrow": "Layanan terhubung",

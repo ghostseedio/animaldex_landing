@@ -738,6 +738,7 @@ export function PublicShopGuides({guides, labels, locale}: {guides: GuideCard[];
     return (
         <>
             <GuideBandHeader title={labels.wildlifeGuides} />
+            {labels.purposeVisitor ? <p className={`${GUIDE_BAND} px-[18px] py-3 text-sm leading-6 text-white/75`}>{labels.purposeVisitor}</p> : null}
             {guides.map((card) => (
                 <GuideRow
                     key={card.id}

@@ -115,7 +115,15 @@ export const DIRECT_MESSAGE_WORDS_EN = {
     following: "FOLLOWING",
     noCollectors: "No collectors found for “{query}”.",
     searchHint: "Search for a collector by name or @username.",
-    close: "Close"
+    close: "Close",
+    // The Wildlife Guide messaging gate (iOS's unlock sheet).
+    guideGateTitle: "Learn how {name} found their animals",
+    guideGateBody: "Buy one of their Wildlife Guides to learn exactly where and how they captured them — and message them directly.",
+    guideGateView: "View guide",
+    guideGateNotNow: "Not now",
+    guideGateAnimalsOne: "1 animal",
+    guideGateAnimalsOther: "{count} animals",
+    errorGuideRequired: "Get one of their Wildlife Guides to message them."
 };
 
 export type DirectMessageWords = typeof DIRECT_MESSAGE_WORDS_EN;
@@ -150,6 +158,7 @@ export function directMessageKnownErrors(words: DirectMessageWords): Record<stri
         capture_not_shareable: words.errorCardNotShareable,
         capture_not_found: words.errorCardNotShareable,
         caption_too_long: words.errorTooLong,
-        settings_unavailable: words.errorUnavailable
+        settings_unavailable: words.errorUnavailable,
+        guide_required: words.errorGuideRequired
     };
 }
