@@ -13,7 +13,7 @@ test("the Help Center says what is special first, and gallery uploads are allowe
 
 test("the four articles on your animals are there, in English and Indonesian, at the same addresses", () => {
     for (const question of ["What is a lesson?", "What is the Warmup?", "What do the bond level and stages mean?", "What should I talk to my animal about?"]) {
-        const slug = slugifySupportText(question);
+        const slug = question === "What is a lesson?" ? "what-is-a-power" : slugifySupportText(question); // the address stays the one it had as "What is a Power?"
         const english = getSupportArticleBySlugs("your-animals", slug, "en");
         const indonesian = getSupportArticleBySlugs("your-animals", slug, "id");
         assert.ok(english, question);
@@ -23,9 +23,10 @@ test("the four articles on your animals are there, in English and Indonesian, at
 });
 
 test("every Indonesian article keeps its English question's slug", () => {
-    const english = new Set(getSupportContent("en").sections.flatMap((section) => section.items.map((item) => item.question)));
+    const items = getSupportContent("en").sections.flatMap((section) => section.items);
+    const english = new Set(items.map((item) => item.question));
     for (const [question, article] of Object.entries(SUPPORT_ID_ARTICLES)) {
         assert.ok(english.has(question), `${question} is an English article`);
-        assert.equal(article.slug, slugifySupportText(question), question);
+        assert.equal(article.slug, items.find((item) => item.question === question)?.slug ?? slugifySupportText(question), question);
     }
 });

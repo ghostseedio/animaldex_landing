@@ -197,11 +197,11 @@ test("copy rules: advice fatigue is ours, never 'deterministic', no competitor p
 
 test("the six points are the spec's words, on Help and How it works, in English and Indonesian", () => {
     assert.deepEqual(getAnimalsWorkPoints("en").map((point) => point.text), [
-        "Every animal has a Power: a lesson from how its kind survives.",
+        "Every animal has a lesson, from how its kind survives.",
         "It answers from its own life. It takes a side and keeps it, even when it isn't what you hoped to hear.",
         "Different animals disagree. That's the point: ask two, and you see your problem from two sides.",
-        "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its Power is yours.",
-        "Debates: once its Power is yours, it can bring other animals in to argue your problem, privately or in public.",
+        "Your Trial: bring it a real problem and it gives you one Trial to try. Do it, and its lesson is yours.",
+        "Debates: once its lesson is yours, it can bring other animals in to argue your problem, privately or in public.",
         "Trials: each animal's own challenges, ready to become your Trial."
     ]);
     assert.deepEqual(getAnimalsWorkPoints("id").map((point) => point.id), getAnimalsWorkPoints("en").map((point) => point.id));
@@ -212,7 +212,7 @@ test("the six points are the spec's words, on Help and How it works, in English 
     assert.match(support, /getAnimalsWorkPoints\(locale\)/);
     assert.match(support, /id="how-the-animals-work"/);
     assert.match(support, /HOW_IT_WORKS_HREF/);
-    assert.equal(ownPowerLine("en", "Groundhog"), "Groundhog answers from its own Power. Another animal may tell you the opposite.");
+    assert.equal(ownPowerLine("en", "Groundhog"), "Groundhog answers from its own lesson. Another animal may tell you the opposite.");
 });
 
 test("every animal is different: the owl says not yet and the cheetah says take it, as the spec's copy", () => {

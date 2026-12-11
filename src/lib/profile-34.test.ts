@@ -27,7 +27,7 @@ test("S-P1 decodes, with the Trials split only when the server sends it; anythin
 
 test("the summary line drops zero parts except animals", () => {
     assert.equal(profileSummaryLine(PROFILE_34_WORDS_EN, {animals: 0, alive: 0, powers: null}, "en"), "0 animals");
-    assert.equal(profileSummaryLine(PROFILE_34_WORDS_EN, {animals: 1, alive: 1, powers: 2}, "en"), "1 animal · 1 alive in the Ark · 2 Powers");
+    assert.equal(profileSummaryLine(PROFILE_34_WORDS_EN, {animals: 1, alive: 1, powers: 2}, "en"), "1 animal · 1 alive in the Ark · 2 lessons");
 });
 
 test("one next action, own profile only: catch, then a Trial, then missions", () => {

@@ -20,7 +20,7 @@ test("the nudge: nothing without the server's word; the line its kind's, practis
     const html = (stepSkill: ArkStepSkill | null) => renderToStaticMarkup(createElement(ArkCardPractise, {name: "Red Fox", stepSkill, words, href: "/talk/red-fox", link: Link}));
     assert.equal(html(null), "");
     const both = html({xp: 0, hunts: true, hunted: true});
-    assert.match(both, /Practise the Red Fox&#x27;s Power to make it a sharper hunter and harder to catch when you&#x27;re not steering it/);
+    assert.match(both, /Practise the Red Fox&#x27;s lesson to make it a sharper hunter and harder to catch when you&#x27;re not steering it/);
     assert.doesNotMatch(both, /Practised:/);
     assert.match(both, /href="\/talk\/red-fox"/);
     assert.match(html({xp: 0, hunts: true, hunted: false}), /to make it a sharper hunter when/);

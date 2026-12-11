@@ -116,13 +116,13 @@ test("honest lines (12-05): a hunt whose kind's own act the page does not play s
     assert.equal(powerItems([meal(played!)], 0, () => false)[0].power?.how, table[played!][2]);
     const plain = powerItems([meal(unplayed)], 0, () => false)[0];
     assert.equal(plain.power?.how, null);
-    assert.equal(powerText(plain, english, "en"), `A Hunter shows its Power: ${table[unplayed][0]}`);
+    assert.equal(powerText(plain, english, "en"), `A Hunter shows its lesson: ${table[unplayed][0]}`);
     // (The card's "how it shows here" likewise: none for a kind whose only match is a hunt not yet played.)
     const onlyHunt = hunters.find((slug) => table[slug][1] === "hunt" && !LIVE_HUNT_ACTS.has(huntActOf(slug) ?? ("none" as never)));
     if (onlyHunt) assert.equal(arkPowerHowPlayed(onlyHunt), null);
     assert.equal(arkPowerHowPlayed(played!), table[played!][2]);
     // (A clip of such a moment: its own hook, the tease plain.)
     const replay = {cast: [], species: {name: "Common Buzzard"}, feed: {}} as unknown as Parameters<typeof arkMomentHook>[1];
-    assert.equal(arkMomentHook("hunt", replay, {power: {name: "Soaring Perspective", how: null, shows: "hunt"}}).tease, "Its Power: Soaring Perspective");
+    assert.equal(arkMomentHook("hunt", replay, {power: {name: "Soaring Perspective", how: null, shows: "hunt"}}).tease, "Its lesson: Soaring Perspective");
     assert.equal(arkMomentHook("power", replay, {power: {name: "Poise", how: "stands still, then strikes", shows: "hunt"}}).tease, "Stands still, then strikes");
 });

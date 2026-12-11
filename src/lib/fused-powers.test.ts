@@ -165,7 +165,7 @@ test("submit results and refusals", () => {
     assert.equal(fusedRefusalMessage("training_required"), "Pass this lesson’s check first.");
     assert.equal(/tomorrow/.test(fusedRefusalMessage("attempts_exhausted_today")), false);
     assert.equal(fusedRefusalMessage("fused_power_not_ready"), "This lesson isn't ready yet. Try again in a minute.");
-    assert.equal(fusedRefusalMessage("already_earned"), "You have already earned this Power.");
+    assert.equal(fusedRefusalMessage("already_earned"), "You have already learned this lesson.");
     assert.equal(fusedRefusalMessage("grading_unavailable"), "We could not check that right now. Nothing was used up — try again in a moment.");
     assert.equal(fusedRefusalMessage("account_too_short"), "Tell us a bit more about what you actually did.");
 });

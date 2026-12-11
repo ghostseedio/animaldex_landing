@@ -198,7 +198,7 @@ test("the Debates words are the SPEC's, word for word, and no battle word is lef
     assert.equal(fillWords(DEBATE_COPY.stakeNote, {credits: 4}), "Each animal puts 1 heart on it. The winner's owner gets 4 Credits.");
     assert.equal(DEBATE_COPY.notPublic, "This one stays private. It's too personal to post.");
     assert.equal(fillWords(DEBATE_COPY.tryWay, {name: "Leo"}), "Try Leo's way");
-    assert.equal(fillWords(DEBATE_COPY.catchToEarn, {species: "Gray Wolf"}), "Capture a Gray Wolf to earn its Power.");
+    assert.equal(fillWords(DEBATE_COPY.catchToEarn, {species: "Gray Wolf"}), "Capture a Gray Wolf to learn its lesson.");
     assert.equal(fillWords(DEBATE_COPY.won, {name: "Leo", credits: 9}), "Leo's way won. +9 Credits");
     assert.equal(DEBATE_COPY.draw, "Not enough votes came in. No hearts or Credits moved.");
     assert.equal(DEBATE_COPY.cantVoteOwn, "You can't vote on a debate you're in.");
@@ -283,7 +283,7 @@ test("the bond reads in the reader's words, the server's stage label only for a 
     assert.equal(bondStageText({stage: "new_stage", stageLabel: "Brand new"}, id), "Brand new");
     assert.equal(companionSummaryName({nickname: "Luna", animal: "Gray Wolf"}, id), "Luna sang Gray Wolf");
     assert.equal(companionStatusLine({unread: 0, referralWaiting: false, openTrial: null, focus: "Tidur"}, null, id).text, "Sedang kita kerjakan: Tidur");
-    assert.equal(bondPowerLine({power: {name: "X", earned: false, via: null, at: null}}, "Leo", id), "Selesaikan satu Uji Coba bersama Leo untuk mendapatkannya.");
+    assert.equal(bondPowerLine({power: {name: "X", earned: false, via: null, at: null}}, "Leo", id), "Selesaikan satu Uji Coba bersama Leo untuk memetiknya.");
     assert.equal(trialDifficultyText("Hard", id), "Sulit");
     assert.equal(bondXpText(2480, "id", id), "2.480 XP");
 });

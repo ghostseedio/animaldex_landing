@@ -99,7 +99,7 @@ test("the row's outcome: else the way chosen, the debate, or the talk", () => {
 });
 
 test("the outcome sentences are iOS's words", () => {
-    assert.equal(diaryOutcomeText({kind: "earned", power: "Pounce"}, WORDS), "Earned Pounce");
+    assert.equal(diaryOutcomeText({kind: "earned", power: "Pounce"}, WORDS), "Learned Pounce");
     assert.equal(diaryOutcomeText({kind: "solved"}, WORDS), "Solved it your way");
     assert.equal(diaryOutcomeText({kind: "triedWay", animal: "Owl"}, WORDS), "Tried Owl's way");
     assert.equal(diaryOutcomeText({kind: "stepDone", step: "Walk"}, WORDS), "Done: Walk");

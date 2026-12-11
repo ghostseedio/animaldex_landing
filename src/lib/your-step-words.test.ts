@@ -63,8 +63,8 @@ test("the inline words (docs/your-step/INLINE.md): the report strip, done, the P
     assert.equal(stepDoneLabel(5, COMPANION_WORDS_EN), "Done together · +5 XP");
     assert.equal(stepDoneLabel(0, COMPANION_WORDS_EN), "Done together");
     assert.equal(stepDoneLabel(5, indonesian), "Selesai bersama · +5 XP");
-    assert.equal(stepEarnedLine("Leo", COMPANION_WORDS_EN), "Leo's Power is yours · Earned in your own life");
-    assert.equal(stepEarnedLine("Leo", indonesian), "Kekuatan Leo kini milik Anda · Didapatkan dalam hidup Anda sendiri");
+    assert.equal(stepEarnedLine("Leo", COMPANION_WORDS_EN), "Leo's lesson is yours · Learned in your own life");
+    assert.equal(stepEarnedLine("Leo", indonesian), "Pelajaran Leo kini milik Anda · Dipetik dalam hidup Anda sendiri");
     assert.equal(warmupQuestionLabel(1, 3, COMPANION_WORDS_EN), "Warmup · 1 of 3");
     assert.equal(warmupQuestionLabel(2, 2, indonesian), "Pemanasan · 2 dari 2");
     assert.equal(warmupResultLine({passed: true, rewardXP: 5, alreadyCompleted: false}, "Leo", COMPANION_WORDS_EN), "Warmup done · +5 XP");
