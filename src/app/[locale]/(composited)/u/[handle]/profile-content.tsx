@@ -1168,6 +1168,9 @@ export default function ProfileContent({
                 ) : (
                     // Someone else's Shop tab (CONTRACT §5): their public guides in the grouped style, opening the guide page.
                     <div className={`flex flex-col gap-6 pb-8 pt-1 ${bleed}`} data-testid="profile-public-shop">
+                        {publicGuides.length > 0 && shopLabels.purposeVisitor ? (
+                            <p className="-mb-3 px-5 text-[15px] leading-6 text-white/75" data-testid="profile-shop-purpose">{shopLabels.purposeVisitor}</p>
+                        ) : null}
                         {publicGuides.length > 0 ? (
                             <GroupSection title={shopLabels.wildlifeGuides}>
                                 <GroupRows inset={76}>

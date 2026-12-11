@@ -344,7 +344,10 @@ export const APP_GUIDES_WORDS_EN = {
     s34ChatWith: "Chat with {author}",
     s34Edit: "Edit",
     s34TapForSound: "Tap for sound",
-    s34About: "About this place"
+    s34About: "About this place",
+    /* What a guide is for (3.4): one line on the public guide page, the lists and the author's own shop. */
+    purposeLine: "Learn exactly how they found and captured their animals — where, when and how.",
+    purposeAuthorLine: "People buy your guides to learn exactly how you found and captured your animals — where, when and how."
 };
 
 export type AppGuidesWords = typeof APP_GUIDES_WORDS_EN;

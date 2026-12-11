@@ -2106,7 +2106,12 @@
                 "kindStory": "അതിന്റെ കഥ",
                 "kindLesson": "പാഠ വീഡിയോ",
                 "kindUpload": "നിങ്ങളുടെ വീഡിയോ",
-                "count": "{n, plural, one {# ക്ലിപ്പ്} other {# ക്ലിപ്പുകൾ}}"
+                "count": "{n, plural, one {# ക്ലിപ്പ്} other {# ക്ലിപ്പുകൾ}}",
+                "kindTrial": "ട്രയൽ",
+                "kindStep": "നിങ്ങളുടെ ചുവട്",
+                "proofWorked": "ഫലിച്ചു",
+                "proofPartly": "ഭാഗികമായി ഫലിച്ചു",
+                "proofDidntWork": "ഇത്തവണ ഫലിച്ചില്ല"
             },
             "videoPage": {
                 "seeInArk": "അതിനെ Ark-ൽ കാണുക",

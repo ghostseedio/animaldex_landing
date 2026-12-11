@@ -2106,7 +2106,12 @@
                 "kindStory": "它的故事",
                 "kindLesson": "课程视频",
                 "kindUpload": "你的视频",
-                "count": "{n, plural, other {# 个短片}}"
+                "count": "{n, plural, other {# 个短片}}",
+                "kindTrial": "试炼",
+                "kindStep": "你的一步",
+                "proofWorked": "奏效了",
+                "proofPartly": "部分奏效",
+                "proofDidntWork": "这次没奏效"
             },
             "videoPage": {
                 "seeInArk": "在 Ark 中查看",

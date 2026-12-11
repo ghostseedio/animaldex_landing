@@ -2106,7 +2106,12 @@
                 "kindStory": "Ang kuwento nito",
                 "kindLesson": "Video ng aralin",
                 "kindUpload": "Ang video mo",
-                "count": "{n, plural, one {# klip} other {# klip}}"
+                "count": "{n, plural, one {# klip} other {# klip}}",
+                "kindTrial": "Pagsubok",
+                "kindStep": "Ang hakbang mo",
+                "proofWorked": "Gumana",
+                "proofPartly": "Bahagyang gumana",
+                "proofDidntWork": "Hindi gumana ngayon"
             },
             "videoPage": {
                 "seeInArk": "Tingnan sa Ark",

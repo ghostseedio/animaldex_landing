@@ -2106,7 +2106,12 @@
                 "kindStory": "Jeho příběh",
                 "kindLesson": "Video s lekcí",
                 "kindUpload": "Tvoje video",
-                "count": "{n, plural, few {# klipy} many {# klipu} one {# klip} other {# klipů}}"
+                "count": "{n, plural, few {# klipy} many {# klipu} one {# klip} other {# klipů}}",
+                "kindTrial": "Zkouška",
+                "kindStep": "Váš krok",
+                "proofWorked": "Fungovalo to",
+                "proofPartly": "Částečně to fungovalo",
+                "proofDidntWork": "Tentokrát to nevyšlo"
             },
             "videoPage": {
                 "seeInArk": "Zobrazit v Ark",

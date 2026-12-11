@@ -2106,7 +2106,12 @@
                 "kindStory": "이 동물의 이야기",
                 "kindLesson": "레슨 영상",
                 "kindUpload": "내 영상",
-                "count": "클립 {n, plural, other {#개}}"
+                "count": "클립 {n, plural, other {#개}}",
+                "kindTrial": "트라이얼",
+                "kindStep": "내 할 일",
+                "proofWorked": "효과가 있었어요",
+                "proofPartly": "일부 효과가 있었어요",
+                "proofDidntWork": "이번에는 효과가 없었어요"
             },
             "videoPage": {
                 "seeInArk": "Ark에서 보기",

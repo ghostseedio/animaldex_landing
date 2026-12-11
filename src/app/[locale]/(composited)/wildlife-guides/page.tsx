@@ -1,5 +1,6 @@
 import type {Metadata} from "next";
 import {localeConfig} from "@/i18n";
+import {APP_GUIDES_WORDS_EN} from "@/lib/app-guides-words";
 import {GuideListPage} from "@/components/wildlife-guides/guide-list-page";
 import {GuidePageView} from "@/components/wildlife-guides/guide-page-view";
 import {getAllPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
@@ -81,6 +82,7 @@ export default async function WildlifeGuidesPage({params}: Props) {
                 locale={params.locale}
                 eyebrow="Virtual guides"
                 title="Wildlife Guides"
+                purpose={APP_GUIDES_WORDS_EN.purposeLine}
                 intro="Each guide is one place, written from an explorer's own wild sightings there: the animals they found, how rare they are and the months they saw them. Open a guide to see what it covers."
                 links={places.map((place) => ({href: `/wildlife-guides/${place.slug}`, label: `${place.name} · ${place.count}`}))}
                 linksTitle="Places"

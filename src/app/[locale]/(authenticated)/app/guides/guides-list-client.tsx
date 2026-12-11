@@ -39,6 +39,7 @@ export default function GuidesListClient({initial, bought, labels, locale, guide
                     title={words.title}
                     description={words.listDescription}
                 />
+                <p className="mt-3 text-[15px] leading-6 text-white/80" data-testid="guides-purpose">{words.purposeAuthorLine}</p>
             </div>
             <div className="flex flex-col">
                 {hasGuides ? (

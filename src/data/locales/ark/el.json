@@ -2106,7 +2106,12 @@
                 "kindStory": "Η ιστορία του",
                 "kindLesson": "Βίντεο μαθήματος",
                 "kindUpload": "Το βίντεό σου",
-                "count": "{n, plural, one {# κλιπ} other {# κλιπ}}"
+                "count": "{n, plural, one {# κλιπ} other {# κλιπ}}",
+                "kindTrial": "Δοκιμασία",
+                "kindStep": "Το βήμα σου",
+                "proofWorked": "Πέτυχε",
+                "proofPartly": "Πέτυχε εν μέρει",
+                "proofDidntWork": "Δεν πέτυχε αυτή τη φορά"
             },
             "videoPage": {
                 "seeInArk": "Δες το στην Ark",

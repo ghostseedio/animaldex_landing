@@ -2106,7 +2106,12 @@
                 "kindStory": "Zijn verhaal",
                 "kindLesson": "Lesvideo",
                 "kindUpload": "Jouw video",
-                "count": "{n, plural, one {# clip} other {# clips}}"
+                "count": "{n, plural, one {# clip} other {# clips}}",
+                "kindTrial": "Proef",
+                "kindStep": "Jouw stap",
+                "proofWorked": "Het werkte",
+                "proofPartly": "Werkte deels",
+                "proofDidntWork": "Werkte deze keer niet"
             },
             "videoPage": {
                 "seeInArk": "Bekijk het in de Ark",

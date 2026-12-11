@@ -2,6 +2,8 @@ import "server-only";
 
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {getPublicWildlifeGuides} from "@/data/virtual-wildlife-guides";
+import {isGuideRequiredError, type DirectMessageGate} from "@/lib/direct-message-gate";
 import {
     NO_DIRECT_MESSAGE_SETTINGS,
     sortedInbox,
@@ -510,10 +512,38 @@ export async function sendDirectMessage(recipientId: string, body: string, captu
         })
         .select(MESSAGE_COLUMNS)
         .single();
+    if (error && isGuideRequiredError(error)) return {ok: false, error: "guide_required", status: 403};
     if (error || !data) return failure(error, "send_failed");
 
     const message = await mapMessage(data as unknown as QueryRow);
     return message ? {ok: true, value: message} : {ok: false, error: "send_failed", status: 400};
+}
+
+/**
+ * May the reader start messaging this person (`direct_message_gate`,
+ * migration 20270125130000)? The server decides every exemption (an existing
+ * thread, mutual follows, owning one of their guides, support). A missing RPC
+ * or any error reads as allowed: the old behaviour, and the insert itself
+ * still refuses with `guide_required` if the gate is on. When gated, the
+ * person's public guides come along for the unlock sheet.
+ */
+export async function getDirectMessageGate(recipientId: string): Promise<DirectMessageGate> {
+    const session = await signedInClient();
+    if (!session || !isDirectMessageUserId(recipientId) || recipientId === session.userId) return {allowed: true};
+    try {
+        const {data, error} = await session.supabase.rpc("direct_message_gate", {p_recipient: recipientId});
+        const row = asRow(data);
+        if (error || !row || row.allowed !== false) return {allowed: true};
+        return {allowed: false, reason: readString(row, "reason") ?? "guide_required", guides: await getDirectMessageGateGuides(recipientId)};
+    } catch {
+        return {allowed: true};
+    }
+}
+
+/** The person's public guides for the unlock sheet (also after a send fails with `guide_required`). */
+export async function getDirectMessageGateGuides(userId: string) {
+    if (!isDirectMessageUserId(userId)) return [];
+    return getPublicWildlifeGuides({userId, limit: 10}).catch(() => []);
 }
 
 /**
