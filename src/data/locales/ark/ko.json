@@ -977,7 +977,9 @@
             "warnOpen": "그래도 열기",
             "warnShare": "내 컴퓨터용 링크 복사 또는 공유",
             "warnCopied": "링크를 복사했어요",
-            "warnClose": "나중에"
+            "warnClose": "나중에",
+            "helpTitle": "Ark Lite란?",
+            "helpBody": "Ark Lite는 작고 단순하게 만든 Ark입니다. 동물마다 가장 잘하는 것, 즉 그 동물의 교훈이 어떻게 퍼져 나가 주변 생태계 전체를 바꾸는지 보여 줍니다."
         },
         "moments": {
             "label": "Ark",

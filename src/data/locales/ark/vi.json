@@ -977,7 +977,9 @@
             "warnOpen": "Vẫn mở",
             "warnShare": "Sao chép hoặc chia sẻ liên kết cho máy tính của tôi",
             "warnCopied": "Đã sao chép liên kết",
-            "warnClose": "Để sau"
+            "warnClose": "Để sau",
+            "helpTitle": "Ark Lite là gì?",
+            "helpBody": "Ark Lite là một Ark nhỏ, được đơn giản hóa. Nó cho thấy bài học của mỗi con vật — điều nó làm giỏi nhất — lan tỏa ra sao và thay đổi toàn bộ hệ sinh thái quanh nó."
         },
         "moments": {
             "label": "Ark",

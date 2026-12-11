@@ -142,7 +142,18 @@ test("every language has Ark Lite's words, English the same as ARK_LITE_ENGLISH"
         assert.ok(lite, file);
         for (const key of [...Object.keys(ARK_LITE_ENGLISH), ...Object.keys(ARK_LITE_WARN_ENGLISH)]) assert.ok(typeof lite[key] === "string" && lite[key].trim(), `${file} ${key}`);
         assert.ok(lite.kindsMore.includes("{count}"), `${file} kindsMore`);
+        // The "?" (owner 12-11): "Ark Lite" stays the name in every language's title, and the sheet has its own close word.
+        assert.ok(lite.helpTitle.includes("Ark Lite"), `${file} helpTitle`);
+        assert.ok(lite.helpBody.includes("Ark Lite"), `${file} helpBody`);
+        const bundle = JSON.parse(readFileSync(path.join(root, file), "utf8")).ark;
+        assert.ok(typeof bundle.close === "string" && bundle.close.trim(), `${file} close`);
     }
+});
+
+test("the \"?\" says it in the owner's word: lesson, never Power", () => {
+    assert.match(ARK_LITE_ENGLISH.helpBody, /\blesson\b/);
+    assert.doesNotMatch(`${ARK_LITE_ENGLISH.helpTitle} ${ARK_LITE_ENGLISH.helpBody}`, /power/i);
+    assert.equal(ARK_LITE_ENGLISH.helpTitle, "What is Ark Lite?");
 });
 
 test("arkLiteKindAnimals: who brought each one, the reader's first, then named founders, never a Voyager label", () => {

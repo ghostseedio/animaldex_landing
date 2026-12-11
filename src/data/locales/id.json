@@ -5804,7 +5804,9 @@
       "warnOpen": "Tetap buka",
       "warnShare": "Salin atau bagikan tautan untuk komputerku",
       "warnCopied": "Tautan disalin",
-      "warnClose": "Nanti saja"
+      "warnClose": "Nanti saja",
+      "helpTitle": "Apa itu Ark Lite?",
+      "helpBody": "Ark Lite adalah Ark kecil yang disederhanakan. Ia menunjukkan bagaimana pelajaran setiap hewan — hal yang paling dikuasainya — menyebar dan mengubah seluruh ekosistem di sekitarnya."
     },
     "moments": {
       "label": "Ark",

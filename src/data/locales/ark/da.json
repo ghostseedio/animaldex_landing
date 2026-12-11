@@ -977,7 +977,9 @@
             "warnOpen": "Åbn alligevel",
             "warnShare": "Kopiér eller del linket til min computer",
             "warnCopied": "Link kopieret",
-            "warnClose": "Ikke nu"
+            "warnClose": "Ikke nu",
+            "helpTitle": "Hvad er Ark Lite?",
+            "helpBody": "Ark Lite er en lille, forenklet Ark. Den viser, hvordan hvert dyrs lektion – det, som det er bedst til – breder sig som ringe i vandet og ændrer hele økosystemet omkring det."
         },
         "moments": {
             "label": "Ark",

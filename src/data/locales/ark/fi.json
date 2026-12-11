@@ -977,7 +977,9 @@
             "warnOpen": "Avaa silti",
             "warnShare": "Kopioi tai jaa linkki omalle tietokoneelleni",
             "warnCopied": "Linkki kopioitu",
-            "warnClose": "Ei nyt"
+            "warnClose": "Ei nyt",
+            "helpTitle": "Mikä on Ark Lite?",
+            "helpBody": "Ark Lite on pieni, yksinkertaistettu Ark. Se näyttää, miten jokaisen eläimen opetus – se, minkä se osaa parhaiten – leviää eteenpäin ja muuttaa koko sen ympärillä olevan ekosysteemin."
         },
         "moments": {
             "label": "Ark",

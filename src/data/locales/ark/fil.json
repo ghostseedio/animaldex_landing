@@ -977,7 +977,9 @@
             "warnOpen": "Buksan pa rin",
             "warnShare": "Kopyahin o ibahagi ang link para sa computer ko",
             "warnCopied": "Nakopya ang link",
-            "warnClose": "Huwag muna"
+            "warnClose": "Huwag muna",
+            "helpTitle": "Ano ang Ark Lite?",
+            "helpBody": "Ang Ark Lite ay isang maliit at pinasimpleng Ark. Ipinapakita nito kung paano ang aral ng bawat hayop — ang pinakamahusay nitong ginagawa — ay kumakalat at binabago ang buong ekosistema sa paligid nito."
         },
         "moments": {
             "label": "Ark",

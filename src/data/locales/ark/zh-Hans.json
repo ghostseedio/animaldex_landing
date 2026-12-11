@@ -977,7 +977,9 @@
             "warnOpen": "仍然打开",
             "warnShare": "复制或分享链接，到电脑上打开",
             "warnCopied": "链接已复制",
-            "warnClose": "暂不"
+            "warnClose": "暂不",
+            "helpTitle": "什么是 Ark Lite？",
+            "helpBody": "Ark Lite 是一个小而简化的 Ark。它展示每种动物的启示——也就是它最擅长的事——如何一圈圈扩散开来，改变它周围的整个生态系统。"
         },
         "moments": {
             "label": "Ark",
