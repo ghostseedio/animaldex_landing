@@ -262,6 +262,13 @@ Structure (in this order): 1 hook line, 1–2 turn lines, 3–6 proof lines, 1 p
 - each proof line names 1–3 clip ids (from the list) that play while it is spoken, in order. Use each clip at most once. A line must only say what its clips show or what is in the facts list.
 - the payoff line plays over the closing footage and then the end card (logo, "Free on iPhone & Android", and the brand's motto as the sign-off line).
 
+The pull (owner 12-11: every line must leave the viewer curious to find out more):
+- Build a chain of open loops. Each line raises a question in the viewer's head (what happened, how is that possible, then what) or answers the last one only in part while opening the next. No line merely restates the one before or reads a feature out flat; no filler, no stock phrases ("did you know", "game changer", "trust me"), no slogan.
+- The hook sets a stake, a strange claim or a feeling the viewer cannot place yet, and the video only fully answers it at the payoff. The turn sharpens it; it does not explain it.
+- Specific beats general: the one concrete thing the clip shows (what the animal did, what it wrote back, what you tapped) pulls harder than any adjective. Show it as it happened to you.
+- Proof lines escalate: each one tops the last, and the most surprising thing comes last, not first.
+- The payoff closes the loop and leaves one reason to try it yourself (what would you find, which animal would you bring in, what would yours say), in your own words. Do not speak the motto or the app's tagline: the end card carries them.
+
 """ + FACTS
 
 
@@ -274,7 +281,7 @@ def write_script(angle, rnd, foot_head, foot_tail, cl, model):
             + (f"An approved earlier script for this angle (tone only; write new words, a new story):\n{ang['example']}\n\n" if ang["example"] else "")
             + ("Numbered angle: every proof line starts with its number word ('One.' 'Two.' ...) and has a label.\n" if ang.get("labels") else "Labels: leave ''.\n")
             + f"Variation seed {rnd.randint(1, 9999)}: pick a fresh hook; don't reuse the example's first line.")
-    s = C.llm_parse(f"promo script {angle}", SYSTEM, user, Script, model=model, max_tokens=3000)
+    s = C.llm_parse(f"promo script {angle}", SYSTEM, user, Script, model=model, max_tokens=6000)  # (thinking + JSON: 3000 cut long answers off mid-JSON)
     return s.model_dump()
 
 

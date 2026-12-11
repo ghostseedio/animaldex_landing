@@ -30,7 +30,7 @@ function LessonCard({script}: {script: ArkStoryScript}) {
         <div style={{position: "absolute", top: 0, left: 0, width: CLIP_WIDTH, height: CLIP_HEIGHT, display: "flex", flexDirection: "column", alignItems: "center", background: "rgba(8,10,8,0.72)"}}>
             {power ? (
                 <div style={{display: "flex", flexDirection: "column", alignItems: "center", marginTop: 520, width: CLIP_WIDTH, paddingLeft: 90, paddingRight: 90}}>
-                    <div style={{display: "flex", background: LIME, color: INK, fontFamily: "Barlow", fontWeight: 800, fontSize: 46, padding: "6px 22px", letterSpacing: 3}}>ITS POWER</div>
+                    <div style={{display: "flex", background: LIME, color: INK, fontFamily: "Barlow", fontWeight: 800, fontSize: 46, padding: "6px 22px", letterSpacing: 3}}>ITS LESSON</div>
                     <div style={{display: "flex", textAlign: "center", justifyContent: "center", marginTop: 30, fontFamily: "Barlow", fontWeight: 800, fontSize: power.name.length > 22 ? 104 : 124, lineHeight: 1.0, color: "#ffffff", textShadow: SHADOW}}>{power.name}</div>
                     <div style={{display: "flex", textAlign: "center", justifyContent: "center", marginTop: 40, fontFamily: "Barlow", fontWeight: 600, fontSize: line.length > 70 ? 62 : 70, lineHeight: 1.12, color: "#ffffff", textShadow: SHADOW}}>{line}</div>
                 </div>

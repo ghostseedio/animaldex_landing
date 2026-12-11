@@ -28,7 +28,7 @@ test("the templates: first person, the species and the Ark named, the record's o
     ]);
     assert.equal(script.kind, "meal");
     assert.deepEqual(script.power, {name: "Scoop Strategy", line: "The right tool turns effort into one clean motion.", template: "power", args: {name: "Scoop Strategy"}});
-    assert.equal(script.lessonSpoken, "My Power: Scoop Strategy. The right tool turns effort into one clean motion.");
+    assert.equal(script.lessonSpoken, "My lesson: Scoop Strategy. The right tool turns effort into one clean motion.");
     assert.equal(script.cta.talk, "Talk to this pelican in AnimalDex");
     // (The apps' languages: each line keeps its template and arguments.)
     assert.equal(script.lines[1].template, "I haven't eaten for {span}. Then I spot {a_prey}.");
@@ -53,13 +53,13 @@ test("the lesson line: the stored lesson when it is a lesson, else the motto sai
     assert.equal(arkStoryLessonLine({name: "Confident Display Strategy", motto: "Show Your Colors.", core: "The Green Peafowl's vibrant plumage and confident displays are key to attracting mates.", example: null, basis: null}, "Green Peafowl"), "Show your colors.");
     assert.equal(arkStoryLessonLine({name: "Crowned Dance", motto: "Dance the crown.", core: "Let movement carry the signal.", example: null, basis: null}, "Grey Crowned Crane"), "Let movement carry the signal.");
     assert.equal(arkStoryLessonLine(null, "Grey Heron"), null);
-    assert.equal(lessonAfterName("My Power: Scoop Strategy. The right tool turns hard work into one clean move.", "Scoop Strategy"), "The right tool turns hard work into one clean move.");
+    assert.equal(lessonAfterName("My lesson: Scoop Strategy. The right tool turns hard work into one clean move.", "Scoop Strategy"), "The right tool turns hard work into one clean move.");
 });
 
 test("the wording pass is kept only when it says nothing the inputs do not (the owner's 'no all day, no made-up numbers')", () => {
     const script = arkStoryScript(pelican)!;
     const sources = [pelican.record, ...pelican.behaviour, "Scoop cleanly.", "The right tool turns effort into one clean motion."];
-    const good = {setup: script.lines[0].text, tension: "I haven't eaten for 20 hours. Then I spot a Walking Catfish.", moment: "One clean scoop, and the Walking Catfish is mine. Pelicans like me fish with our bill pouches.", lesson: "My Power: Scoop Strategy. The right tool turns hard work into one clean move."};
+    const good = {setup: script.lines[0].text, tension: "I haven't eaten for 20 hours. Then I spot a Walking Catfish.", moment: "One clean scoop, and the Walking Catfish is mine. Pelicans like me fish with our bill pouches.", lesson: "My lesson: Scoop Strategy. The right tool turns hard work into one clean move."};
     assert.deepEqual(checkArkStoryWords(script, good, sources), []);
     const kept = withSmoothedWords(script, good);
     assert.equal(kept.lines[2].text, good.moment);
@@ -71,7 +71,7 @@ test("the wording pass is kept only when it says nothing the inputs do not (the 
     assert.ok(bad({tension: "Then I spot a fish."}).some((p) => /Walking Catfish/.test(p)));
     assert.ok(bad({setup: "I'm a pelican, and I'm hungry."}).some((p) => /species|AnimalDex Ark/.test(p)));
     assert.ok(bad({moment: "Three quick stabs and it's dead."}).length > 0);
-    assert.ok(bad({lesson: "My Power: Scooping. Use the right tool."}).some((p) => /Power's name/.test(p)));
+    assert.ok(bad({lesson: "My lesson: Scooping. Use the right tool."}).some((p) => /lesson's name/.test(p)));
 });
 
 test("the timeline: the lines in turn, the moment's not before the act, the card ≥ 4.2 s, the clip 15–25 s", () => {
@@ -109,7 +109,7 @@ test("stored with the moment: the beats' templates, arguments, English and times
     assert.equal(beats.voice, "google");
     const caption = arkStoryCaption(script);
     assert.match(caption, /^I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry\.\n/);
-    assert.match(caption, /Its Power: Scoop Strategy\./);
+    assert.match(caption, /Its lesson: Scoop Strategy\./);
     assert.match(caption, /Real animals, caught by our players\. Watch live: animaldex\.app\/ark$/);
 });
 
