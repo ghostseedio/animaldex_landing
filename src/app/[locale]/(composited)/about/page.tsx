@@ -55,7 +55,8 @@ function pageLocale(locale: string) {
 
 const SECTIONS = ["research", "pointOfView", "fieldGuides", "privacy"] as const;
 const HOME_ART = "/images/home/ark";
-const ART = "/images/about";
+// v2 folder: a fresh URL, because Cloudflare had cached a 404 for one image before the deploy (12-11).
+const ART = "/images/about/v2";
 /** The day of the founder's Komodo photo (the home hero's `CAPTURED_AT`). */
 const PHOTOGRAPHED_AT = Date.UTC(2026, 9, 14);
 const CONTACT_EMAIL = "support@animaldex.app";
