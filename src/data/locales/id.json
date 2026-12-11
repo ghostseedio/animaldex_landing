@@ -9096,6 +9096,7 @@
     "comparePromptDetail": "Lihat koleksi kalian berhadapan",
     "comparePromptAction": "Bandingkan",
     "sightingsAria": "{count} penampakan",
+    "starsAria": "{n} dari {max} bintang",
     "videoAria": "Video",
     "publicDebatesEmpty": "{name} belum bertanya ke publik. Debat privat tidak pernah tampil di sini.",
     "packLine": "{size} kartu · {price} kredit",

@@ -9,7 +9,7 @@ import {countCaptureSettingLabels, getCaptureContextLabel} from "@/lib/capture-s
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {animalLevel} from "@/lib/animal-level";
 import {parseCaptureGridSort, type ProfileCaptureGridSort} from "@/lib/profile-editor";
-import {captureStarScore} from "@/lib/capture-star-rating";
+import {captureStars, captureStarScore} from "@/lib/capture-star-rating";
 import {storedCaptureGrade} from "@/lib/capture-grade-value";
 
 const PUBLIC_PROFILE_REVALIDATE_SECONDS = 60;
@@ -186,6 +186,8 @@ export type PublicProfileCapture = {
     level?: number;
     /** The server's stored star score (GRADING-4) and grade, for the grid's star order. */
     starScore?: number | null;
+    /** The stored stars (1-5) for the grid tile's chip. */
+    captureStars?: number | null;
     captureGrade?: number | null;
 };
 
@@ -470,6 +472,7 @@ function toPublicCapture(
         isMovingMedia: Boolean(row.image_media_kind && row.image_media_kind !== "photo"),
         level: animalLevel(Number(row.total_progression_xp ?? 0)),
         starScore: captureStarScore(row.star_score),
+        captureStars: captureStars(row.capture_stars),
         captureGrade: storedCaptureGrade(row.capture_grade)
     };
 }

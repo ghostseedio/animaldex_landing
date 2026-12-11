@@ -92,6 +92,7 @@ async function getOwnerHistoryCaptures(): Promise<PublicProfileCapture[] | null>
         // `owned_capture_manifest_v1.total_progression_xp` arrives as the summary's score.
         level: animalLevel(capture.score),
         starScore: capture.starScore ?? null,
+        captureStars: capture.captureStars ?? null,
         captureGrade: capture.captureGrade ?? null
     }));
 }
