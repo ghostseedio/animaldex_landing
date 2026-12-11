@@ -45,7 +45,7 @@ for (const [i, made] of summary.made.entries()) {
     const words = [
         `${made.species} · ${made.type} · ${made.seconds.toFixed(1)} s · voice ${made.voice}${made.smoothed ? " · words smoothed" : ""} · on screen ${made.onScreen === null ? "?" : `${Math.round(made.onScreen * 100)}%`} · Discover ${made.discoverMB} MB (last frame)`,
         ...made.lines,
-        made.lesson ?? "(no Power)"
+        made.lesson ?? "(no lesson)"
     ];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${TEXT}"><rect width="100%" height="100%" fill="#111"/>${words.map((w, n) => `<text x="${GAP}" y="${24 + n * 24}" font-family="Helvetica" font-size="${n === 0 ? 17 : 16}" fill="${n === 0 ? "#A7F432" : "#eee"}">${esc(w)}</text>`).join("")}</svg>`;
     const row = await sharp({create: {width, height: H + GAP * 2 + TEXT, channels: 3, background: "#111"}})
