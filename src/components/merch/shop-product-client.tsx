@@ -121,8 +121,8 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
                                 aria-label={words.colorNames[c]}
                                 aria-pressed={c === color}
                                 onClick={() => setColor(c)}
-                                className={`h-10 w-10 rounded-full border transition ${c === color ? "ring-2 ring-offset-2 ring-offset-[#0B0D0C]" : "border-white/25"}`}
-                                style={{backgroundColor: SHOP_COLOR_HEX[c], ...(c === color ? {["--tw-ring-color" as string]: LIME, borderColor: "transparent"} : {})}}
+                                className={`h-10 w-10 rounded-full border transition ${c === color ? "border-transparent ring-2 ring-[#B6F23C] ring-offset-2 ring-offset-[#0B0D0C]" : "border-white/25"}`}
+                                style={{backgroundColor: SHOP_COLOR_HEX[c]}}
                             />
                         ))}
                     </div>
