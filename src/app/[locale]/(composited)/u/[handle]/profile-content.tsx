@@ -534,6 +534,20 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
             />
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {/* The community stars on every tile, whatever the sort (owner 12-11; iOS `.compact`: "4 ★"). */}
+            {capture.captureStars != null ? (
+                <span
+                    className="absolute bottom-[7px] right-[7px] inline-flex items-center gap-[3px] rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none text-white"
+                    data-testid="profile-grid-stars"
+                    role="img"
+                    aria-label={fillProfileWords(words.starsAria, {n: capture.captureStars, max: 5})}
+                >
+                    <span aria-hidden="true">{capture.captureStars}</span>
+                    <svg viewBox="0 0 24 24" className="h-[11px] w-[11px]" fill="#FFC83D" aria-hidden="true">
+                        <path d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96L12 2.5z" />
+                    </svg>
+                </span>
+            ) : null}
             <span className="sr-only">{capture.animalName}{item.captureCount > 1 ? ` · ${fillProfileWords(words.sightingsAria, {count: item.captureCount})}` : ""}</span>
         </Link>
     );
