@@ -661,14 +661,19 @@ export default function CaptureDetailClient({
                             <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={capture.hasUncertaintyFallback} layout="hero" />
                         </div>
                     ) : (
-                        <Image
-                            src={capture.imageSrc} unoptimized
-                            alt={capture.animalName}
-                            fill
-                            priority
-                            sizes="(min-width: 1024px) 42vw, 100vw"
-                            className="object-cover"
-                        />
+                        <>
+                            <Image
+                                src={capture.imageSrc} unoptimized
+                                alt={capture.animalName}
+                                fill
+                                priority
+                                draggable={false}
+                                sizes="(min-width: 1024px) 42vw, 100vw"
+                                className="object-cover"
+                            />
+                            {/* Owner 12-11: a long press or right-click lands here, not on the photo. */}
+                            <span aria-hidden="true" data-capture-media className="capture-media-shield" />
+                        </>
                     )}
                 </section>
 

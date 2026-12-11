@@ -1118,3 +1118,29 @@ html[data-hero-lite] .hero-motion { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
     .hero-real-drift { animation: none; }
 }
+
+/* Capture photos and videos (owner 12-11): no long-press save sheet, no drag-out, no selection. A deterrent only;
+   the credit that survives a save is drawn on the photo by /api/capture-images (capture-photo-branding.tsx).
+   capture-media-guard.tsx blocks the right-click menu and dragstart for the same elements. */
+img[src*="capture-images"],
+img[src*="capture-media"],
+img[src*="species-images"][src*="captureId"],
+video[src*="capture-media"],
+video[src*="capture-images"],
+[data-capture-media] img,
+[data-capture-media] video {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* An invisible sheet over a full-size capture photo, so a long press or right-click lands on it, not on the image. */
+.capture-media-shield {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}

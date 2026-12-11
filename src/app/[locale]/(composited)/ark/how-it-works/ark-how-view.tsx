@@ -8,6 +8,7 @@ import {readPublicArk} from "@/data/ark-public";
 import {readArkSeeds} from "@/data/ark-seeds";
 import {readArkHeartsRules} from "@/data/ark-hearts-rules";
 import {arkAgeRisk, arkHeartsEscape, arkHeartsVariant} from "@/lib/ark-hearts-rules";
+import ArkLiveBands from "@/app/[locale]/(composited)/ark/how-it-works/ark-live-bands";
 import ArkFairSeeds from "@/app/[locale]/(composited)/ark/how-it-works/ark-fair-seeds";
 import {ARK_HOW_IT_WORKS_PATH, ARK_PAGES_UPDATED, ARK_RENDER_IMAGE, arkCountsLine, arkPageImage} from "@/lib/seo/ark-pages";
 import {getArkWords} from "@/loaders/ark-words";
@@ -65,6 +66,7 @@ export default async function ArkHowItWorksView({locale, lang}: {locale: string;
     const number = (value: number) => value.toLocaleString(wordsLocale);
 
     return (
+        <>
         <div className="relative w-full overflow-hidden bg-canvas-950" lang={wordsLocale !== locale ? wordsLocale : undefined} dir={wordsLocale !== locale ? arkDirection(wordsLocale) : undefined}>
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: jsonLdHtml(jsonLd)}} />
             <ArkHowStyle />
@@ -141,5 +143,9 @@ export default async function ArkHowItWorksView({locale, lang}: {locale: string;
                 </details>
             </main>
         </div>
+        {/* The Ark's live charts (the landing page's old numbered sections, moved here 2026-12-11). Outside the clipped wrapper:
+            the clock's pinned day needs `position: sticky`. */}
+        {await ArkLiveBands({locale})}
+        </>
     );
 }
