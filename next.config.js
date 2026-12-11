@@ -400,6 +400,15 @@ module.exports = withNextIntl({
                 source: "/api/:path*",
                 headers: [{key: "X-Robots-Tag", value: "noindex, nofollow"}]
             },
+            // Pages that show other people's capture photos ask AI-training crawlers to leave
+            // them (owner 12-11). `noai, noimageai` are not indexing rules: Google and Bing
+            // ignore them, so search indexing of these pages is untouched. robots.txt turns the
+            // known AI crawlers away from the whole site; this covers one that fetches anyway.
+            // The capture photo responses carry the same tags themselves (capture-photo-credit.ts).
+            {
+                source: "/:prefix(id)?/:section(u|p|animals|locations|app|ark)/:rest*",
+                headers: [{key: "X-Robots-Tag", value: "noai, noimageai"}]
+            },
             // Signed-in and per-person pages (WEB-22). Next sends no Cache-Control
             // on these dynamic routes, and a CDN rule that caches HTML would then
             // fall back to its own default TTL and could serve one person's page
