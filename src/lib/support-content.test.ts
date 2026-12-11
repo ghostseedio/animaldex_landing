@@ -12,7 +12,7 @@ test("the Help Center says what is special first, and gallery uploads are allowe
 });
 
 test("the four articles on your animals are there, in English and Indonesian, at the same addresses", () => {
-    for (const question of ["What is a Power?", "What is the Warmup?", "What do the bond level and stages mean?", "What should I talk to my animal about?"]) {
+    for (const question of ["What is a lesson?", "What is the Warmup?", "What do the bond level and stages mean?", "What should I talk to my animal about?"]) {
         const slug = slugifySupportText(question);
         const english = getSupportArticleBySlugs("your-animals", slug, "en");
         const indonesian = getSupportArticleBySlugs("your-animals", slug, "id");

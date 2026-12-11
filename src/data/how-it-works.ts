@@ -51,7 +51,7 @@ export type HowItWorksContent = {
 
 const en: HowItWorksContent = {
     metaTitle: "How AnimalDex works: every animal has a lesson",
-    metaDescription: "Every animal in AnimalDex answers from its own Power, takes a side and keeps it. How the animals work, and how Trials and Debates turn a conversation into action.",
+    metaDescription: "Every animal in AnimalDex answers from its own lesson, takes a side and keeps it. How the animals work, and how Trials and Debates turn a conversation into action.",
     eyebrow: "How it works",
     title: "Every animal has a **lesson**.",
     intro: "Ask an owl and a cheetah the same thing and they'll disagree. Each answers from its own lesson, the way its kind survives, not from what you want to hear.",
@@ -62,8 +62,8 @@ const en: HowItWorksContent = {
     pointsDescription: `The same six hold for all ${formatAnimalCount("en")} animals, from a garden snail to a snow leopard.`,
     powerExample: "Common Octopus · Flexible Intelligence: change the method when the environment changes.",
     loopEyebrow: "The loop",
-    loopTitle: "From a photo to a Power",
-    loopDescription: "Capture an animal, bring it something real, hear its side, do one Trial. Debates open once its Power is yours.",
+    loopTitle: "From a photo to a lesson",
+    loopDescription: "Capture an animal, bring it something real, hear its side, do one Trial. Debates open once its lesson is yours.",
     details: [
         {
             id: "your-step",
@@ -71,7 +71,7 @@ const en: HowItWorksContent = {
             title: "Advice you do, not advice you read",
             paragraphs: [
                 "Bring an animal you've caught something real: a decision, a habit, a conversation you keep putting off. It says which way it would go and why, from its own life, then gives you one Trial to try in your own world.",
-                "Do it, tap I did it and tell it how it went. The first Trial you finish together earns its Power, and its card shows how you earned it. Where the stakes are real, like a job or money, the Trial is one you can take back.",
+                "Do it, tap I did it and tell it how it went. The first Trial you finish together makes its lesson yours, and its card shows how you learned it. Where the stakes are real, like a job or money, the Trial is one you can take back.",
                 "When you capture an animal, one of its kind joins the Ark: one shared animal world, open to everyone at animaldex.app/ark, where it lives, eats and raises young by rules based on its field guide. Each Trial with it that works keeps your animals of that kind thriving."
             ]
         },
@@ -88,7 +88,7 @@ const en: HowItWorksContent = {
             eyebrow: "Debates",
             title: "Let them argue it out",
             paragraphs: [
-                "Once an animal's Power is yours, it can bring other animals in to argue your problem. They take turns, each from its own Power, and a debate report sets out each animal's way: where it fits, what it costs, and what to try first. Then you choose a way to try."
+                "Once an animal's lesson is yours, it can bring other animals in to argue your problem. They take turns, each from its own lesson, and a debate report sets out each animal's way: where it fits, what it costs, and what to try first. Then you choose a way to try."
             ]
         }
     ],
@@ -110,10 +110,10 @@ const en: HowItWorksContent = {
 
 const id: HowItWorksContent = {
     metaTitle: "Cara kerja AnimalDex: setiap hewan punya pelajaran",
-    metaDescription: "Setiap hewan di AnimalDex menjawab dari Kekuatannya sendiri, memilih satu sisi dan bertahan di sana. Cara kerja hewan-hewannya, dan bagaimana Langkahmu, Uji Coba, dan Debat mengubah percakapan menjadi tindakan.",
+    metaDescription: "Setiap hewan di AnimalDex menjawab dari pelajarannya sendiri, memilih satu sisi dan bertahan di sana. Cara kerja hewan-hewannya, dan bagaimana Langkahmu, Uji Coba, dan Debat mengubah percakapan menjadi tindakan.",
     eyebrow: "Cara kerjanya",
     title: "Setiap hewan punya **pelajaran**.",
-    intro: "Tanyakan hal yang sama pada burung hantu dan cheetah, dan mereka tidak akan sepakat. Masing-masing menjawab dari Kekuatannya sendiri, cara jenisnya bertahan hidup, bukan dari apa yang ingin kamu dengar.",
+    intro: "Tanyakan hal yang sama pada burung hantu dan cheetah, dan mereka tidak akan sepakat. Masing-masing menjawab dari pelajarannya sendiri, cara jenisnya bertahan hidup, bukan dari apa yang ingin kamu dengar.",
     primaryCta: "Bicara dengan seekor hewan",
     articleCta: "Mengapa ini penting: lelah nasihat",
     pointsEyebrow: "Cara kerja hewan-hewannya",
@@ -121,8 +121,8 @@ const id: HowItWorksContent = {
     pointsDescription: `Keenamnya berlaku untuk semua ${formatAnimalCount("id")} hewan, dari siput kebun sampai macan tutul salju.`,
     powerExample: "Gurita Biasa · Kecerdasan Lentur: ganti caranya saat lingkungannya berubah.",
     loopEyebrow: "Alurnya",
-    loopTitle: "Dari sebuah foto sampai sebuah Kekuatan",
-    loopDescription: "Tangkap seekor hewan, bawakan sesuatu yang nyata, dengarkan sisinya, ambil satu langkah. Debat terbuka setelah Kekuatannya jadi milikmu.",
+    loopTitle: "Dari sebuah foto sampai sebuah pelajaran",
+    loopDescription: "Tangkap seekor hewan, bawakan sesuatu yang nyata, dengarkan sisinya, ambil satu langkah. Debat terbuka setelah pelajarannya jadi milikmu.",
     details: [
         {
             id: "your-step",
@@ -130,7 +130,7 @@ const id: HowItWorksContent = {
             title: "Nasihat yang dilakukan, bukan sekadar dibaca",
             paragraphs: [
                 "Bawakan hewan yang sudah kamu tangkap sesuatu yang nyata: keputusan, kebiasaan, percakapan yang terus kamu tunda. Ia mengatakan ke arah mana ia akan pergi dan mengapa, dari hidupnya sendiri, lalu memberimu satu langkah untuk dicoba di duniamu sendiri.",
-                "Lakukan, ketuk Sudah saya lakukan, lalu ceritakan hasilnya. Langkah pertama yang kalian selesaikan bersama memberimu Kekuatannya, dan kartunya menunjukkan bagaimana kamu mendapatkannya. Saat taruhannya nyata, seperti pekerjaan atau uang, langkahnya adalah langkah yang masih bisa kamu tarik kembali.",
+                "Lakukan, ketuk Sudah saya lakukan, lalu ceritakan hasilnya. Langkah pertama yang kalian selesaikan bersama memberimu pelajarannya, dan kartunya menunjukkan bagaimana kamu mendapatkannya. Saat taruhannya nyata, seperti pekerjaan atau uang, langkahnya adalah langkah yang masih bisa kamu tarik kembali.",
                 "Saat kamu menangkap seekor hewan, satu dari jenisnya bergabung dengan Bahtera: satu dunia hewan bersama, terbuka untuk semua orang di animaldex.app/ark, tempat ia hidup, makan, dan membesarkan anak dengan aturan berdasarkan panduan lapangannya. Setiap langkah bersamanya yang berhasil membuat hewan-hewanmu dari jenis itu berkembang."
             ]
         },
@@ -147,7 +147,7 @@ const id: HowItWorksContent = {
             eyebrow: "Debat",
             title: "Biarkan mereka berdebat",
             paragraphs: [
-                "Setelah Kekuatan seekor hewan jadi milikmu, ia bisa mengajak hewan lain memperdebatkan masalahmu. Mereka bergiliran, masing-masing dari Kekuatannya sendiri, dan laporan debat menjabarkan cara setiap hewan: di mana cocoknya, apa harganya, dan apa yang perlu dicoba lebih dulu. Lalu kamu memilih satu cara untuk dicoba."
+                "Setelah pelajaran seekor hewan jadi milikmu, ia bisa mengajak hewan lain memperdebatkan masalahmu. Mereka bergiliran, masing-masing dari pelajarannya sendiri, dan laporan debat menjabarkan cara setiap hewan: di mana cocoknya, apa harganya, dan apa yang perlu dicoba lebih dulu. Lalu kamu memilih satu cara untuk dicoba."
             ]
         }
     ],

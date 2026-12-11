@@ -543,7 +543,7 @@ const answerPageData: AnswerPageEntry[] = [
         directAnswer: [
             "No app can decode what an individual animal is saying, and anyone claiming to is selling a trick. Talking to animals with AI means something different and more useful: a conversation with an AI that speaks as a species, built from that species' real biology, behaviour, habitat, and survival strategy, so the answers are about how the animal actually lives.",
             "AnimalDex does this for more than 2,500 animals. Scan one with your camera or open any animal in the app or on this site, tap Talk to the Cheetah, and the cheetah answers in the first person. Ask how it hunts, why it rests so much, or bring it something of yours, a decision, a habit, a problem at work, and it tells you what it would do and why its biology makes that the move.",
-            "Every answer comes from the animal's Power, the strategy it has evolved and the lesson AnimalDex reads from it, backed by its field guide, its operating states and failure modes, its stats, and its Trials. The biology is fact; the voice is AnimalDex's interpretation of it, and the animal says so rather than pretending to be a translator."
+            "Every answer comes from the animal's lesson, the strategy it has evolved, as AnimalDex reads it, backed by its field guide, its operating states and failure modes, its stats, and its Trials. The biology is fact; the voice is AnimalDex's interpretation of it, and the animal says so rather than pretending to be a translator."
         ],
         howItWorks: [
             "Scan an animal with the AnimalDex camera, or pick any species from the catalogue, and open the conversation from the floating button on its card. Suggested openers name the animal's real operating states and failure modes, or type anything you like.",
@@ -556,7 +556,7 @@ const answerPageData: AnswerPageEntry[] = [
         ],
         comparisonAnimalDex: [
             "Honest framing: the animal speaks from its real biology and says what is fact and what is interpretation.",
-            "Every answer is grounded in the species' own field guide, Power, operating states, stats, and Trials, loaded by the server for that animal.",
+            "Every answer is grounded in the species' own field guide, lesson, operating states, stats, and Trials, loaded by the server for that animal.",
             "A memory that follows you across animals and chats, so the conversation builds instead of restarting."
         ],
         whoItsFor: [
@@ -573,10 +573,10 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 title: "Grounded in the species",
-                description: "Field guide, Animal Power, System Dynamics, stats, and Trials are loaded for that animal before it says a word."
+                description: "Field guide, lesson, System Dynamics, stats, and Trials are loaded for that animal before it says a word."
             },
             {
-                title: "Advice from its Power",
+                title: "Advice from its lesson",
                 description: "Bring a problem of yours and the animal answers from its survival strategy, and says where that strategy would fail you."
             },
             {
@@ -601,7 +601,7 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 question: "What does the animal know about itself?",
-                answer: "Everything AnimalDex holds on the species: its field guide (habitat, diet, predators, lifespan, where to look), its Animal Power and the lesson behind it, its System Dynamics (operating states, triggers, failure modes, and where its pattern appears in business, relationships, and other domains), its stats, its Trials, and its qualities. That record is loaded for the animal before every answer."
+                answer: "Everything AnimalDex holds on the species: its field guide (habitat, diet, predators, lifespan, where to look), its lesson and the strategy behind it, its System Dynamics (operating states, triggers, failure modes, and where its pattern appears in business, relationships, and other domains), its stats, its Trials, and its qualities. That record is loaded for the animal before every answer."
             },
             {
                 question: "Does the animal remember me?",
@@ -613,7 +613,7 @@ const answerPageData: AnswerPageEntry[] = [
             },
             {
                 question: "Can I ask an animal for advice about my own life?",
-                answer: "Yes, that is the point. Bring it a decision, a habit, or a problem at work and it answers from its Power, the strategy it has evolved, and tells you what it would do and where that strategy would let you down. It will not diagnose you or play therapist, and it keeps the biology separate from the interpretation."
+                answer: "Yes, that is the point. Bring it a decision, a habit, or a problem at work and it answers from its lesson, the strategy it has evolved, and tells you what it would do and where that strategy would let you down. It will not diagnose you or play therapist, and it keeps the biology separate from the interpretation."
             }
         ],
         searchIntents: [
