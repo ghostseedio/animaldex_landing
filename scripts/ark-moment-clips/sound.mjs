@@ -145,7 +145,7 @@ export async function addSound({file, out, kind, zone, featured, other, death, s
     const m = JSON.parse(json);
     const norm = `loudnorm=I=${target}:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=48000,${fmt}`;
     const tmp = `${out}.part.mp4`;
-    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...inputs, "-filter_complex", `${mix},${norm}[a]`, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-t", String(seconds), "-movflags", "+faststart", tmp]);
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...inputs, "-filter_complex", `${mix},${norm}[a]`, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", process.env.ARK_CLIPS_AUDIO_BITRATE || "128k", "-ar", "48000", "-ac", "2", "-t", String(seconds), "-movflags", "+faststart", tmp]);
     renameSync(tmp, out);
     const summary = {habitat, bedStart, calls: placed.filter((p) => Math.min(p.bank.calls[Math.min(p.call, p.bank.calls.length - 1)][1], p.max, seconds - p.at - 0.3) >= 0.25).map((p) => ({species: p.bank === featuredBank ? featured : other, at: p.at, call: p.call})), lufs: target, measured: Number(m.input_i)};
     log(`  sound: ${habitat} bed${calls ? ` + ${calls} real call(s) at ${placed.map((p) => `${p.at.toFixed(1)} s`).join(", ")}` : " only (no own bank)"}; ${target} LUFS`);

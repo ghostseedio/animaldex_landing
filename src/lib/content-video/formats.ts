@@ -1,5 +1,5 @@
 import {isMusicMood, MUSIC_MOOD_GUIDE, MUSIC_MOODS} from "@/lib/content-video/music";
-import {HOOK_RULES, PERSON_RULE, type PlanScene, type StatLine, type VideoPlan, type VideoSource} from "@/lib/content-video/plan";
+import {HOOK_RULES, PERSON_RULE, PULL_RULES, type PlanScene, type StatLine, type VideoPlan, type VideoSource} from "@/lib/content-video/plan";
 import type {Experiment} from "@/lib/social-lab/arms";
 import type {ShareCopy} from "@/lib/social/share-copy";
 
@@ -75,6 +75,8 @@ Allowed: force, speed, collisions, pins, escapes, intimidation. Not allowed (the
 - winner: "a" or "b". It MUST be the page's verdict (given below when the page names one); the fight must make that outcome believable through the winner's powers.
 - cta_narration: one line that splits the audience, e.g. "Agree? Tell me who you'd bet on."; cta_text 2–5 words.
 - ${MUSIC_RULES} Battles are usually intense or epic.
+
+${PULL_RULES}
 
 ${SHARE_RULES}
 
@@ -281,6 +283,8 @@ ${HOOK_RULES}
 - cta_narration: one line, e.g. "Would you want to meet one? Tell me below."; cta_text 2–5 words.
 - ${MUSIC_RULES} Reveals are usually wonder, mystery or epic.
 
+${PULL_RULES}
+
 ${SHARE_RULES}
 
 Return only the JSON object.`;
@@ -393,7 +397,7 @@ WHY IT WORKS: one true, surprising behaviour, said like a rule to live by. The v
 THE TRUTH RULE (our whole edge over the copycat channels): every claim about the animal is real biology, from the record below or well-established science. Never repeat the famous myths: the eagle does not pull out its beak and talons at 40 to be "reborn"; the wolf pack is a family, there is no "alpha walks at the back to protect the weak"; ostriches do not bury their heads; bats are not blind; goldfish remember for months; lions live in savanna, not jungle. Exaggerate the framing, never the facts; no invented numbers.
 
 SHOTS (exactly 5, in order):
-(1) HOOK, 0–3 s: the voice and the on-screen line start on the first frame. Pattern: "The <animal> doesn't <what people expect>. It <the real behaviour>." or one jaw-dropping true fact said flatly. The animal is named in the first three words. Shot: an extreme close-up of its face or eyes, mid-movement (a breath, a turn of the head, eyes opening).
+(1) HOOK, 0–3 s: the voice and the on-screen line start on the first frame. Open on the gap between what people expect of this animal and what it really does, or on one jaw-dropping true fact, said flatly, in your own words for THIS animal (never a fill-in-the-blanks line). The animal is named in the first three words. Shot: an extreme close-up of its face or eyes, mid-movement (a breath, a turn of the head, eyes opening).
 (2) BEHAVIOUR: the real behaviour in action, one line. Shot: the animal doing it.
 (3) THE TURN: turn that behaviour into a rule for the viewer, second person, plain words ("Most people chase everything. Pick one thing."). Shot: the animal in motion, powerful and calm.
 (4) THE PRINCIPLE: the lesson in one short line a person would quote (from the record's lesson, in plainer words). Shot: the animal still and powerful: a silhouette against low gold light, or looking straight into the lens.
@@ -408,6 +412,8 @@ ${LOOKS_RULE}
 - shots[i].motion_prompt: one sentence: a slow camera move first ("Slow push-in…", "Slow orbit…"), then the animal's one real movement.
 - cta_narration / cta_text: when THIS ITEM'S EXPERIMENT says the ending is a loop, both "". Otherwise the JOB's ask: share → "Send this to someone who needs it." save → "Save this for the day you need it." Never "follow".
 - music_mood: "noir" (the dark bed made for this format).
+
+${PULL_RULES}
 
 ${SHARE_RULES}
 Captions for this format: the hook first, then "Every animal has a lesson." on its own line; TikTok and Instagram end with a question that makes people answer ("Which animal are you?").
@@ -529,6 +535,8 @@ ${LOOKS_RULE}
 - cta_narration / cta_text: when THIS ITEM'S EXPERIMENT says the ending is a loop, both "". Otherwise "How many clues did you need? Comment it." / "How many clues?".
 - music_mood: "curious" or "mystery".
 
+${PULL_RULES}
+
 ${SHARE_RULES}
 Captions for this format never name the animal (the reveal is the point): "Guess it before the reveal 👀" style hook, a question asking for the number of clues; YouTube's title is the challenge, never the answer.
 
@@ -628,6 +636,8 @@ SHOTS (exactly 5, in order; the footage is fixed, you write only the words):
 RULES: every fact comes from the material below or well-established biology; never invent a number. Plain words a 10-year-old knows. Never say "AnimalDex" in the narration (the card shows it). No emoji, no hashtags.
 - cta_narration / cta_text: "" when the ending is a loop; otherwise "" too (shot 5 already asks).
 - music_mood: "curious" or "wonder".
+
+${PULL_RULES}
 
 ${SHARE_RULES}
 Captions for this format say it is real footage and invite people to say what they would scan next; TikTok and Instagram end with "What should I scan next?".
@@ -746,6 +756,8 @@ ${LOOKS_RULE}
 - cta_narration / cta_text: when THIS ITEM'S EXPERIMENT says the ending is a loop, both "". Otherwise "Could you take it? Comment your round." / "Could you take it?".
 - music_mood: "intense" or "epic".
 
+${PULL_RULES}
+
 ${SHARE_RULES}
 Captions for this format: the challenge first ("Could you beat a gorilla? 3 rounds 🥊"), then a question asking which round they would win. The shots are AI-imagined: say so once, naturally.
 
@@ -847,6 +859,8 @@ ${LOOKS_RULE}
 - shots[i].motion_prompt (shots 2 and 3; "" for the others): one sentence, the camera move first, then the animal's one real movement.
 - cta_narration / cta_text: when THIS ITEM'S EXPERIMENT says the ending is a loop, both "". Otherwise "Pick one in the comments." / "Which one?".
 - music_mood: "playful" or "curious".
+
+${PULL_RULES}
 
 ${SHARE_RULES}
 Captions for this format: the question itself, then "Comment A or B 👇". The action shots are AI-imagined: say so once, naturally.
@@ -956,6 +970,8 @@ ${LOOKS_RULE}
 - shots[i].motion_prompt (shots 1, 2 and 5; "" for the others): one sentence, the camera move first, then the animal's one real movement.
 - cta_narration / cta_text: when THIS ITEM'S EXPERIMENT says the ending is a loop, both "". Otherwise "Comment the next Pokémon to find." / "Which Pokémon next?".
 - music_mood: "playful" or "curious".
+
+${PULL_RULES}
 
 ${SHARE_RULES}
 Captions for this format never name the Pokémon (the reveal is the point): "Which Pokémon is this real animal? 👀"; YouTube's title is the challenge, never the answer.

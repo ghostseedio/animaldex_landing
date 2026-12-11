@@ -49,6 +49,7 @@ export const EARNINGS_ALLOWED_SOURCE_TYPES = [
     "campaign_reward",
     "adjustment",
     "payout",
+    "merch_commission",
 ] as const;
 
 export const EARNINGS_FORBIDDEN_SOURCE_TYPES = [

@@ -18,6 +18,11 @@ export const STATIC_OG_CARDS: Record<string, OgCardSpec> = {
         title: `Explore ${formatAnimalCount("en")} real animals`,
         tiles: [art("snow-leopard", "Snow Leopard"), art("red-panda", "Red Panda"), art("scarlet-macaw", "Scarlet Macaw")]
     },
+    "shop": {
+        kicker: "AnimalDex shop",
+        title: "Dex Entry tees from real captures",
+        tiles: [art("komodo-dragon", "Komodo Dragon"), art("peregrine-falcon", "Peregrine Falcon"), art("red-fox", "Red Fox")]
+    },
     "blog": {
         kicker: "AnimalDex blog",
         title: "How animals survive, think and win",

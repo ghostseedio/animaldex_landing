@@ -277,12 +277,12 @@ test("Talk is the way in everywhere: the home hero, the article, How it works, t
     assert.match(id.meta.description, /Setiap hewan punya pelajaran\.$/);
     assert.match(en.meta.description, /the Ark/);
     assert.equal(en.landing.hero.slogan, "Every animal has a lesson.");
-    // (R7, the owner's line 2026-12-09: the hero is "Photograph any animal. / It lives on and tells you its story.";
-    // the slogan is the footer's and the description's.)
+    // (Owner 2026-12-11, the landing photos rework: the hero's headline is the motto, the one tagline, and the line under
+    // it says what the app does; the slogan is also the footer's and the description's.)
     assert.equal(en.nav.description, en.landing.hero.slogan, "the footer says the slogan");
-    assert.equal(en.landing.hero.taglineLead, "Photograph any animal.");
-    assert.equal(en.landing.hero.taglineRest, "It lives on and tells you its story.");
-    assert.equal(id.landing.hero.taglineLead, "Foto hewan apa saja.");
+    assert.equal(en.landing.hero.sub, "Photograph any animal. AnimalDex names it, makes it your card, and teaches you its lesson.");
+    assert.match(id.landing.hero.sub, /^Foto hewan apa saja\./);
+    assert.equal(en.landing.hero.taglineLead, undefined);
     assert.equal(en.landing.hero.taglineMiddle, undefined);
     assert.match(en.home.intro, /one small Trial/); // C34-PROFILE: "step" is now "Trial"
     // The audience band, cut to four (CC 3).
