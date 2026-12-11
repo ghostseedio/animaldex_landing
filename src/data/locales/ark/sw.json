@@ -977,7 +977,9 @@
             "warnOpen": "Fungua hata hivyo",
             "warnShare": "Nakili au shiriki kiungo cha kompyuta yangu",
             "warnCopied": "Kiungo kimenakiliwa",
-            "warnClose": "Si sasa"
+            "warnClose": "Si sasa",
+            "helpTitle": "Ark Lite ni nini?",
+            "helpBody": "Ark Lite ni Ark ndogo iliyorahisishwa. Inaonyesha jinsi somo la kila mnyama — kile anachofanya vizuri zaidi — linavyoenea na kubadilisha mfumo mzima wa ikolojia unaomzunguka."
         },
         "moments": {
             "label": "Ark",

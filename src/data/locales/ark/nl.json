@@ -977,7 +977,9 @@
             "warnOpen": "Toch openen",
             "warnShare": "Link kopiëren of delen voor mijn computer",
             "warnCopied": "Link gekopieerd",
-            "warnClose": "Niet nu"
+            "warnClose": "Niet nu",
+            "helpTitle": "Wat is Ark Lite?",
+            "helpBody": "Ark Lite is een kleine, vereenvoudigde Ark. Het laat zien hoe de les van elk dier – waar het het beste in is – zich uitbreidt en het hele ecosysteem om het heen verandert."
         },
         "moments": {
             "label": "Ark",

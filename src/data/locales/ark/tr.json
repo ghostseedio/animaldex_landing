@@ -977,7 +977,9 @@
             "warnOpen": "Yine de aç",
             "warnShare": "Bilgisayarım için bağlantıyı kopyala veya paylaş",
             "warnCopied": "Bağlantı kopyalandı",
-            "warnClose": "Şimdi değil"
+            "warnClose": "Şimdi değil",
+            "helpTitle": "Ark Lite nedir?",
+            "helpBody": "Ark Lite, küçük ve sadeleştirilmiş bir Ark'tır. Her hayvanın dersinin, yani en iyi yaptığı şeyin, nasıl dalga dalga yayılıp çevresindeki tüm ekosistemi değiştirdiğini gösterir."
         },
         "moments": {
             "label": "Ark",

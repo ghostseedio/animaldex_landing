@@ -977,7 +977,9 @@
             "warnOpen": "Ipak otvori",
             "warnShare": "Kopiraj ili podijeli poveznicu za moje računalo",
             "warnCopied": "Poveznica kopirana",
-            "warnClose": "Ne sada"
+            "warnClose": "Ne sada",
+            "helpTitle": "Što je Ark Lite?",
+            "helpBody": "Ark Lite je mali, pojednostavljen Ark. Pokazuje kako lekcija svake životinje – ono što radi najbolje – djeluje dalje i mijenja cijeli ekosustav oko nje."
         },
         "moments": {
             "label": "Ark",

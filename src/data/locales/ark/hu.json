@@ -977,7 +977,9 @@
             "warnOpen": "Megnyitás így is",
             "warnShare": "Link másolása vagy megosztása a számítógépemre",
             "warnCopied": "Link kimásolva",
-            "warnClose": "Most nem"
+            "warnClose": "Most nem",
+            "helpTitle": "Mi az az Ark Lite?",
+            "helpBody": "Az Ark Lite egy kicsi, leegyszerűsített Ark. Megmutatja, hogyan hat minden állat leckéje – az, amit a legjobban tud – és hogyan változtatja meg a körülötte lévő egész ökoszisztémát."
         },
         "moments": {
             "label": "Ark",

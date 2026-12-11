@@ -977,7 +977,9 @@
             "warnOpen": "Deschide oricum",
             "warnShare": "Copiază sau distribuie linkul pentru computerul meu",
             "warnCopied": "Link copiat",
-            "warnClose": "Nu acum"
+            "warnClose": "Nu acum",
+            "helpTitle": "Ce este Ark Lite?",
+            "helpBody": "Ark Lite este o Ark mică, simplificată. Arată cum lecția fiecărui animal — ceea ce face cel mai bine — se răspândește și schimbă întregul ecosistem din jurul lui."
         },
         "moments": {
             "label": "Ark",

@@ -977,7 +977,9 @@
             "warnOpen": "Přesto otevřít",
             "warnShare": "Zkopírovat nebo sdílet odkaz pro můj počítač",
             "warnCopied": "Odkaz zkopírován",
-            "warnClose": "Teď ne"
+            "warnClose": "Teď ne",
+            "helpTitle": "Co je Ark Lite?",
+            "helpBody": "Ark Lite je malá, zjednodušená Ark. Ukazuje, jak poučení každého zvířete – to, co umí nejlépe – působí dál a mění celý ekosystém kolem něj."
         },
         "moments": {
             "label": "Ark",

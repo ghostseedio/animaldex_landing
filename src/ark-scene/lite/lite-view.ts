@@ -97,6 +97,11 @@ const CSS = `
 .arkl-col{box-sizing:border-box;max-width:34rem;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px) + var(--ark-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px) + var(--ark-inset-bottom,0px))}
 .arkl-head{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
 .arkl-title{margin:0;font:700 22px/1.15 ${FONT};letter-spacing:-.01em}
+.arkl-titlerow{display:flex;align-items:center;gap:0}
+.arkl-help{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0 -10px -6px;margin-inline-start:-6px;padding:0;border:0;border-radius:22px;background:none;color:rgba(255,252,244,.6);cursor:pointer}
+.arkl-help svg{display:block}
+.arkl-help:hover{color:rgba(255,252,244,.92)}
+.arkl-help:focus-visible{outline:2px solid #a7f432;outline-offset:-4px}
 .arkl-sub{margin:0;color:rgba(255,252,244,.66);font-size:12.5px}
 .arkl-chip{align-self:flex-start;margin-top:4px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(14,20,14,.6);font-weight:600;font-size:12px;font-variant-numeric:tabular-nums}
 .arkl-open{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:10px}
@@ -206,6 +211,7 @@ button.arkl-more{border:0;background:none;padding:6px 4px;font:600 11.5px/1.2 ${
 .arkl-sheet button{min-height:46px;padding:10px 14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,252,244,.96);font:700 14px/1.2 ${FONT};cursor:pointer;text-align:center}
 .arkl-sheet button.go{background:#c8fa63;border-color:#c8fa63;color:#14200c}
 .arkl-sheet button.close{border:0;background:none;color:rgba(255,252,244,.6);font-weight:600;min-height:40px}
+.arkl-sheet.help button{margin-top:4px}
 .arkl-sheet .done{min-height:18px;color:#c8fa63;font-size:12.5px;font-weight:600;text-align:center}
 @media (prefers-reduced-motion:reduce){.arkl-live i,.arkl-ev.new{animation:none}}
 `;
@@ -252,6 +258,9 @@ function icon(className: string, slug: string | null, iconUrl: (slug: string) =>
 
 /** The chat bubble the 3D Ark's box uses for Talk (`selection-bars.ts`). */
 const CHAT_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a7.5 7.5 0 0 1-11.2 6.5L4 20l1.5-4.3A7.5 7.5 0 1 1 20 12z"/></svg>`;
+
+/** The header's "?": a circle with a question mark (the same line weight as the chat bubble). */
+const HELP_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.4-2.8 4.2"/><circle cx="12" cy="17.4" r=".55" fill="currentColor"/></svg>`;
 
 export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLiteHandle {
     ensureStyle();
@@ -517,9 +526,54 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         go.focus();
     }
 
+    // The header's "?" (owner 12-11): what Ark Lite is for, in a small sheet like the warning's; focus goes back to the "?".
+    let helpLayer: HTMLElement | null = null;
+    function closeHelp(back: HTMLElement | null) {
+        helpLayer?.remove();
+        helpLayer = null;
+        back?.focus?.();
+    }
+    function showHelp(from: HTMLElement) {
+        closeHelp(null);
+        closeWarning(null);
+        const layer = el("div", "arkl-warn");
+        layer.dataset.arkLiteHelp = "1";
+        const sheet = el("div", "arkl-sheet help");
+        sheet.setAttribute("role", "dialog");
+        sheet.setAttribute("aria-modal", "true");
+        const title = el("h2", undefined, lite.helpTitle);
+        title.id = "arkl-help-title";
+        sheet.setAttribute("aria-labelledby", title.id);
+        const close = el("button", undefined, str(words?.close, "Close"));
+        close.type = "button";
+        close.dataset.arkLiteHelpClose = "1";
+        close.addEventListener("click", () => closeHelp(from));
+        sheet.append(title, el("p", undefined, lite.helpBody), close);
+        layer.appendChild(sheet);
+        layer.addEventListener("click", (event) => {
+            if (event.target === layer) closeHelp(from);
+        });
+        layer.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") closeHelp(from);
+        });
+        root.appendChild(layer);
+        helpLayer = layer;
+        close.focus();
+    }
+
     function header(model: ArkLiteModel): HTMLElement {
         const head = el("header", "arkl-head");
-        head.appendChild(el("h1", "arkl-title", lite.title));
+        const titleRow = el("div", "arkl-titlerow");
+        titleRow.appendChild(el("h1", "arkl-title", lite.title));
+        const help = el("button", "arkl-help");
+        help.type = "button";
+        help.dataset.arkLiteHelpOpen = "1";
+        help.setAttribute("aria-label", lite.helpTitle);
+        help.setAttribute("aria-haspopup", "dialog");
+        help.innerHTML = HELP_ICON;
+        help.addEventListener("click", () => showHelp(help));
+        titleRow.appendChild(help);
+        head.appendChild(titleRow);
         head.appendChild(el("p", "arkl-sub", lite.subtitle));
         const loader = sub(words, "loader");
         const chipText = fillArkWords(str(sub(words, "hud").chip ?? loader.chip, "{count} aboard"), {count: number(model.animals)});

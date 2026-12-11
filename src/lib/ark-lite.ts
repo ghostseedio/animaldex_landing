@@ -252,6 +252,9 @@ export type ArkLiteViewWords = {
     tapKind: string;
     animalsMore: string;
     you: string;
+    /** The header's "?" (owner 12-11): what Ark Lite is for, in plain words. Its title is also the button's label. */
+    helpTitle: string;
+    helpBody: string;
 };
 
 /** English, key by key under any language's missing words (the same as en.json's `ark.liteView`, a test says). */
@@ -270,7 +273,9 @@ export const ARK_LITE_ENGLISH: ArkLiteViewWords = {
     showLess: "Show less",
     tapKind: "Tap a kind to see who brought each one",
     animalsMore: "+{count} more",
-    you: "You"
+    you: "You",
+    helpTitle: "What is Ark Lite?",
+    helpBody: "Ark Lite is a small, simplified Ark. It shows how each animal's lesson — the thing it does best — ripples out and changes the whole ecosystem around it."
 };
 
 export function arkLiteWords(raw: Partial<Record<keyof ArkLiteViewWords, unknown>> | null | undefined): ArkLiteViewWords {

@@ -977,7 +977,9 @@
             "warnOpen": "それでも開く",
             "warnShare": "パソコン用にリンクをコピー・共有",
             "warnCopied": "リンクをコピーしました",
-            "warnClose": "今はしない"
+            "warnClose": "今はしない",
+            "helpTitle": "Ark Liteとは？",
+            "helpBody": "Ark Liteは、小さくシンプルにしたArkです。動物それぞれの教訓、つまりその動物がいちばん得意なことが、周りに波のように広がり、まわりの生態系全体を変えていく様子を見せてくれます。"
         },
         "moments": {
             "label": "Ark",
