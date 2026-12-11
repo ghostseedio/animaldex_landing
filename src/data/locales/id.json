@@ -6776,7 +6776,98 @@
       "linkHow": "Cara kerja Ark",
       "linkFood": "Siapa memangsa siapa",
       "linkTalk": "Bicara dengan hewan",
-      "linkSimulation": "Simulasi hewan"
+      "linkSimulation": "Simulasi hewan",
+      "heroLabel": "Kisah AnimalDex, dalam lima gambar",
+      "scroll": "Gulir untuk mengikuti kisahnya",
+      "photo": {
+        "kicker": "Kisah AnimalDex",
+        "title": "Semuanya dimulai dari satu foto.",
+        "body": "Seekor komodo liar di Pulau Komodo, difoto oleh pendiri kami pada 14 Oktober 2026.",
+        "tick": "Foto",
+        "alt": "Kepala komodo liar dari dekat, di Pulau Komodo"
+      },
+      "card": {
+        "name": "Komodo",
+        "kicker": "Dikenali",
+        "title": "AnimalDex langsung mengenalinya.",
+        "body": "Namanya, jenisnya, hari mereka bertemu. Dalam hitungan detik, fotonya menjadi kartu.",
+        "tick": "Kartu",
+        "label": "Difoto {date}",
+        "place": "Taman Nasional Komodo",
+        "alt": "Foto tangkapan komodo itu, dengan nama dan nama ilmiahnya"
+      },
+      "lesson": {
+        "kicker": "Pelajarannya",
+        "title": "Setiap hewan punya pelajaran.",
+        "body": "Pelajaran komodo adalah {name}: menunggu saat yang tepat juga sebuah kekuatan.",
+        "tick": "Pelajaran",
+        "quote": "Kekuatan mendarat lebih keras saat kesabaran memilih waktunya."
+      },
+      "trial": {
+        "kicker": "Uji Cobanya",
+        "title": "Lalu pelajarannya keluar dari ponsel.",
+        "body": "Setiap pelajaran punya Uji Coba: satu hal kecil untuk dicoba di dunia nyata, hari ini. Lakukan Uji Cobanya, dan pelajarannya jadi milikmu.",
+        "tick": "Uji Coba",
+        "alt": "Layar aplikasi untuk pelajaran burung jenjang mahkota abu-abu: baca, lulus Latihan, lakukan Uji Coba, jadikan milikmu"
+      },
+      "aboard": {
+        "kicker": "Di Ark",
+        "title": "Dan hewannya terus hidup.",
+        "body": "Satu dari jenisnya bergabung dengan Ark, dunia bersama yang dibangun hanya dari foto sungguhan. Di sana ia makan, membesarkan anak, dan menua, untuk dilihat semua orang.",
+        "tick": "Ark",
+        "alt": "Pulau Ark dari atas, dengan hewan-hewan yang difoto orang",
+        "inset": "Komodo yang sama, di Ark",
+        "insetAlt": "Komodo itu di Ark, di padang rumput pulau liar"
+      },
+      "arkBand": {
+        "eyebrow": "Ark",
+        "title": "Dunia yang dibangun dari foto sungguhan semua orang.",
+        "intro": "Setiap hewan di Ark difoto oleh seseorang, di suatu tempat. Momen sungguhan dari Ark, masing-masing direkam saat terjadi.",
+        "animals": "hewan di Ark",
+        "species": "spesies",
+        "people": "orang yang membawanya",
+        "cta": "Lihat Ark langsung",
+        "play": "Putar {title}",
+        "pause": "Jeda {title}"
+      },
+      "people": {
+        "eyebrow": "Orang-orangnya",
+        "title": "Hewan sungguhan, difoto orang sungguhan.",
+        "intro": "Tangkapan terbaik yang dibagikan hari ini. Kumpulan baru setiap hari.",
+        "alt": "{animal}, difoto di {place} oleh @{handle}",
+        "by": "oleh @{handle}",
+        "guides": {
+          "title": "Panduan",
+          "body": "Orang yang mengenal suatu tempat berbagi di mana, kapan, dan bagaimana mereka menemukan hewannya.",
+          "alt": "Panduan satwa liar Taman Nasional Komodo di aplikasi"
+        },
+        "discover": {
+          "title": "Jelajahi",
+          "body": "Tangkapan semua orang dalam satu feed, masing-masing dengan pelajaran hewannya.",
+          "alt": "Feed Jelajahi di aplikasi, menampilkan semut rangrang"
+        },
+        "collection": {
+          "title": "Koleksi",
+          "body": "Setiap hewan yang pernah ditemui seseorang, disimpan sebagai kartu, dengan pelajaran yang mereka pelajari.",
+          "alt": "Profil seorang kolektor di aplikasi, dengan kartu-kartunya"
+        }
+      },
+      "cta": {
+        "title": "Setiap hewan punya pelajaran.",
+        "body": "Temui hewan pertamamu hari ini.",
+        "web": "Buka aplikasi web",
+        "or": "atau"
+      },
+      "facts": {
+        "title": "AnimalDex secara singkat",
+        "whatLabel": "Apa itu",
+        "what": "Aplikasi untuk menemui hewan sungguhan: foto seekor, pelajari pelajarannya, dan lihat jenisnya terus hidup di Ark. Gratis di iPhone, Android, dan web.",
+        "whoLabel": "Siapa pembuatnya",
+        "who": "GHOSTSEED LTD, perusahaan yang terdaftar di Inggris dan Wales, No. 17287552.",
+        "contactLabel": "Kontak",
+        "contactPage": "Halaman kontak"
+      },
+      "moreTitle": "Lebih lanjut tentang AnimalDex"
     },
     "animalSimulation": {
       "metaTitle": "Simulasi Hewan: Tonton Hewan Nyata Hidup dalam 3D",

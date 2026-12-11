@@ -6774,7 +6774,98 @@
       "linkHow": "How the Ark works",
       "linkFood": "Who eats whom",
       "linkTalk": "Talk to an animal",
-      "linkSimulation": "The animal simulation"
+      "linkSimulation": "The animal simulation",
+      "heroLabel": "The story of AnimalDex, in five pictures",
+      "scroll": "Scroll to follow its story",
+      "photo": {
+        "kicker": "The story of AnimalDex",
+        "title": "It starts with one photo.",
+        "body": "A wild Komodo dragon on Komodo Island, photographed by our founder on 14 October 2026.",
+        "tick": "Photo",
+        "alt": "A wild Komodo dragon's head, close up, on Komodo Island"
+      },
+      "card": {
+        "name": "Komodo Dragon",
+        "kicker": "Named",
+        "title": "AnimalDex knew it at once.",
+        "body": "Its name, its kind, the day they met. In seconds the photo became a card.",
+        "tick": "Card",
+        "label": "Photographed {date}",
+        "place": "Komodo National Park",
+        "alt": "The Komodo dragon's capture photo, labelled with its name and scientific name"
+      },
+      "lesson": {
+        "kicker": "Its lesson",
+        "title": "Every animal has a lesson.",
+        "body": "The Komodo dragon's is {name}: waiting for the right moment is a kind of strength.",
+        "tick": "Lesson",
+        "quote": "Force lands harder when patience chooses the moment."
+      },
+      "trial": {
+        "kicker": "Its Trial",
+        "title": "Then the lesson leaves the phone.",
+        "body": "Each lesson comes with a Trial: one small thing to try in real life, today. Do the Trial, and the lesson becomes yours.",
+        "tick": "Trial",
+        "alt": "The app's screen for a Grey crowned crane's lesson: read it, pass its Training, do its Trial, make it yours"
+      },
+      "aboard": {
+        "kicker": "Aboard",
+        "title": "And the animal lives on.",
+        "body": "One of its kind joins the Ark, a shared world built only from real photos. There it eats, raises young and grows old, for everyone to see.",
+        "tick": "Ark",
+        "alt": "The Ark's island from above, with the animals people have photographed",
+        "inset": "The same Komodo dragon, aboard",
+        "insetAlt": "The Komodo dragon in the Ark, in the wild island's grassland"
+      },
+      "arkBand": {
+        "eyebrow": "The Ark",
+        "title": "A world built from everyone's real photos.",
+        "intro": "Every animal aboard was photographed by someone, somewhere. Real moments from the Ark, each recorded as it happened.",
+        "animals": "animals aboard",
+        "species": "species",
+        "people": "people brought them",
+        "cta": "See the Ark live",
+        "play": "Play {title}",
+        "pause": "Pause {title}"
+      },
+      "people": {
+        "eyebrow": "The people",
+        "title": "Real animals, photographed by real people.",
+        "intro": "Today's best shared captures. A new set every day.",
+        "alt": "{animal}, photographed in {place} by @{handle}",
+        "by": "by @{handle}",
+        "guides": {
+          "title": "Guides",
+          "body": "People who know a place share where, when and how they found its animals.",
+          "alt": "A wildlife guide to Komodo National Park in the app"
+        },
+        "discover": {
+          "title": "Discover",
+          "body": "Everyone's captures in one feed, each with its animal's lesson.",
+          "alt": "The Discover feed in the app, showing an Asian weaver ant"
+        },
+        "collection": {
+          "title": "Collections",
+          "body": "Every animal someone has met, kept as a card, with the lessons they learned.",
+          "alt": "A collector's profile in the app, with their cards"
+        }
+      },
+      "cta": {
+        "title": "Every animal has a lesson.",
+        "body": "Meet your first one today.",
+        "web": "Open the web app",
+        "or": "or"
+      },
+      "facts": {
+        "title": "AnimalDex in short",
+        "whatLabel": "What it is",
+        "what": "An app for meeting real animals: photograph one, learn its lesson, and see its kind live on in the Ark. Free on iPhone, Android and the web.",
+        "whoLabel": "Who makes it",
+        "who": "GHOSTSEED LTD, a company registered in England and Wales, No. 17287552.",
+        "contactLabel": "Contact",
+        "contactPage": "Contact page"
+      },
+      "moreTitle": "More about AnimalDex"
     },
     "animalSimulation": {
       "metaTitle": "Animal Simulation: Watch Real Animals Live in 3D",
