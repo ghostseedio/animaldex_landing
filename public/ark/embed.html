@@ -497,6 +497,8 @@
  *   {type: "ark:activity"}                                       the reader did something on the host page (for ?idle=)
  *   {type: "ark:sound", value: false}                            sound off (on only ever from the panel's own sound button: a tap)
  *   {type: "ark:extinct"}                                        Lost from the Ark, please: answered with {type: "ark:extinct", ...}
+ *   {type: "ark:pins", ids}                                      the home page's hero pins (landing 12-11): these animals' places on the
+ *                                                                screen, answered with ark:pins about 8 times a second while shown; ids [] stops
  *   {type: "ark:day", id, from, to, request?}                    an animal's day over [from, to) (epoch ms; at most a day long, at most
  *                                                                a week back, clamped): answered with ark:day below; a newer request
  *                                                                replaces one still being worked out (docs/ark/ITS-DAY-CONTRACT.md)
@@ -526,6 +528,8 @@
  * the Ark" (with no host the page opens /animals/<page_slug> itself),
  * {type: "ark:progress", stage, progress} as the load goes (first once a frame of the loading screen is drawn; stage "data" | "world" |
  * "animals" | "done", progress 0…1 from real steps only: src/lib/ark-loading.ts),
+ * {type: "ark:pins", pins: [{id, x, y}]} for ark:pins: x, y 0…1 of the view at the animal's top, only animals drawn now, in front
+ * of the camera and inside the view (one that is not is left out: the host hides its pin),
  * and {type: "ark:tier", tier, lite} through webkit.messageHandlers.ark,
  * (Realistic kills: the hunting read's meals are acted in the world and the newest hunt or meal under way shows as a chip
  * drawn in the page, top start under --ark-inset-top like the sound button; a tap flies there. No host message.)
@@ -1235,8 +1239,41 @@ window.AnimalDexArkStart = function () {
     founders = foundersFrom(message, message.snapshot);
     wordsRead.then(function () { show(snapshot); });
   }
+  // The home page's hero pins (landing 12-11): where the asked animals are on the screen, told while the host shows them.
+  var pinIds = [];
+  var pinTimer = 0;
+  var pinAt = {x: 0, y: 0, front: false};
+  function tellPins() {
+    pinTimer = 0;
+    if (!pinIds.length) return;
+    var live = scene;
+    if (live && hostVisible && document.visibilityState === "visible") {
+      var view = null;
+      try { view = live.relationView ? live.relationView() : null; } catch (x) { view = null; }
+      var width = (view && view.width) || window.innerWidth;
+      var height = (view && view.height) || window.innerHeight;
+      var pins = [];
+      for (var i = 0; i < pinIds.length; i++) {
+        var at = null;
+        try { at = live.locate(pinIds[i]); } catch (x) { at = null; }
+        if (!at || !live.screenOf) continue;
+        live.screenOf(at.x, at.y + (at.height || 0) * 0.5, at.z, pinAt);
+        if (!pinAt || !pinAt.front) continue;
+        var px = pinAt.x / width, py = pinAt.y / height;
+        if (!(px >= 0 && px <= 1 && py >= 0 && py <= 1)) continue;
+        pins.push({id: pinIds[i], x: Math.round(px * 10000) / 10000, y: Math.round(py * 10000) / 10000});
+      }
+      tell({type: "ark:pins", pins: pins});
+    }
+    pinTimer = setTimeout(tellPins, 125);
+  }
   function receive(message) {
     if (!message || typeof message !== "object") return;
+    if (message.type === "ark:pins") {
+      pinIds = Array.isArray(message.ids) ? message.ids.filter(function (id) { return typeof id === "string"; }).slice(0, 24) : [];
+      if (pinIds.length && !pinTimer) pinTimer = setTimeout(tellPins, 0);
+      return;
+    }
     if (message.type === "ark:activity") { activity(); return; }
     if (message.type === "ark:extinct") { answerExtinct(); return; }
     if (message.type === "ark:visible" || message.type === "ark:power") {

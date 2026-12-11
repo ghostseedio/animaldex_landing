@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {readArkProgressMessage, type ArkLoadStage} from "@/lib/ark-loading";
+import HomeArkPins, {type HomeArkPinView, type HomeArkPinsWords} from "@/app/[locale]/(composited)/(home)/_components/home-ark-pins";
 
 /**
  * The home page's hero (landing lane S2): the live Ark, the real 3D scene, behind the tagline.
@@ -107,7 +108,7 @@ function idle(callback: () => void): () => void {
  */
 const SCENE_BUTTON = "inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm bg-black/35 px-3.5 text-sm font-semibold text-white/90 backdrop-blur-md transition-colors hover:bg-black/55 hover:text-white";
 
-export default function HomeArkHero({locale, lang, words, poster, real, card, children}: {locale: string; lang: string; words: HomeArkHeroWords; poster: ReactNode; real: ReactNode; card: HomeArkHeroCard; children: ReactNode}) {
+export default function HomeArkHero({locale, lang, words, poster, real, card, pins = [], pinWords, children}: {locale: string; lang: string; words: HomeArkHeroWords; poster: ReactNode; real: ReactNode; card: HomeArkHeroCard; pins?: HomeArkPinView[]; pinWords?: HomeArkPinsWords; children: ReactNode}) {
     const sectionRef = useRef<HTMLElement | null>(null);
     const frameRef = useRef<HTMLIFrameElement | null>(null);
     const [phase, setPhase] = useState<Phase>("poster");
@@ -250,7 +251,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                 // (A finger lifting "leaves" too: only a mouse moving away ends exploring.)
                 if (event.pointerType === "mouse") setExploring(false);
             }}
-            className="theme-dark relative isolate -mt-8 flex min-h-[34rem] w-full flex-col justify-end overflow-hidden bg-[#0b1d2e] text-white [height:calc(100svh-4rem)] max-h-[60rem] sm:min-h-[38rem]"
+            className="theme-dark relative isolate -mt-8 flex min-h-[34rem] w-full flex-col justify-end overflow-hidden [overflow:clip] bg-[#0b1d2e] text-white [height:calc(100svh-4rem)] max-h-[60rem] sm:min-h-[38rem]"
         >
             {/* The real Ark, a frame of it: the page's largest paint. */}
             <div aria-hidden="true" className={`absolute inset-0 -z-20 ${covered ? "invisible" : ""}`}>
@@ -281,6 +282,9 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                 className={`pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(4,10,8,0.9)_0%,rgba(4,10,8,0.55)_32%,rgba(4,10,8,0)_62%),linear-gradient(to_right,rgba(4,10,8,0.55)_0%,rgba(4,10,8,0)_55%)] transition-opacity duration-500 ${exploring ? "opacity-0" : "opacity-100"}`}
             />
 
+            {/* Pins on real animals aboard, each with the photo that brought it (owner 2026-12-11): once the hero rests on the Ark. */}
+            {pinWords && pins.length ? <HomeArkPins pins={pins} frameRef={frameRef} live={phase === "live"} shown={resting && !onReal} words={pinWords} /> : null}
+
             {/* The capture card: the real capture, then the same dragon aboard the Ark. (Decorative here: the steps below say it in words.) */}
             <div
                 key={`card-${run}`}
@@ -304,7 +308,8 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                 </div>
             </div>
 
-            <div className={`relative mx-auto w-full max-w-[86rem] px-4 pb-10 transition-opacity duration-500 md:px-8 md:pb-14 lg:pb-16 ${exploring ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+            {/* (Only its links and buttons take the pointer: a pin on an animal behind the words' empty space stays reachable.) */}
+            <div className={`pointer-events-none relative mx-auto w-full max-w-[86rem] px-4 pb-10 transition-opacity duration-500 md:px-8 md:pb-14 lg:pb-16 ${exploring ? "opacity-0" : "opacity-100 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"}`}>
                 {children}
             </div>
 
@@ -342,7 +347,7 @@ export default function HomeArkHero({locale, lang, words, poster, real, card, ch
                         words.poster
                     )}
                 </p>
-                <div className="me-12 flex shrink-0 items-center gap-2">
+                <div className="mr-12 flex shrink-0 items-center gap-2">
                     {phase === "poster" ? (
                         <button
                             type="button"

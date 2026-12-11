@@ -7,9 +7,9 @@ const root = join(process.cwd(), "src");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 const home = read("app/[locale]/(composited)/(home)/page.tsx");
 
-test("the landing page leads with the motto and people's photographs, in order", () => {
+test("the landing page opens on the live Ark under the motto, then the clock, then people's photographs, in order (owner 12-11)", () => {
     assert.match(home, /<h1[^>]*>\{t\("hero\.slogan"\)\}<\/h1>/);
-    const order = ["<HomeHero", "<HomePhotoWall", 'id="home-steps-title"', 'id="home-lesson-title"', 'id="home-talk-title"', "<HomeRobloxBand", "<HomeArkBand", 'id="home-app-title"'];
+    const order = ["<HomeArkHero", "<StoreBadges locale={locale} placement=\"home_hero\"", "<HomeArkDay", "<HomePhotoWall", 'id="home-lesson-title"', 'id="home-talk-title"', "<HomeRobloxBand", 'id="home-app-title"'];
     let at = -1;
     for (const marker of order) {
         const next = home.indexOf(marker);
@@ -19,8 +19,8 @@ test("the landing page leads with the motto and people's photographs, in order",
     assert.match(home, /export const revalidate = 86400/);
 });
 
-test("the Ark's clock, food chain and populations left the landing page for How the Ark works, not deleted", () => {
-    for (const gone of ["HomeArkDay", "HomeArkPopulations", "HomeFoodChains", "HomeRhythm", "HomeLiveNumbers", "HomeArkHero"]) assert.doesNotMatch(home, new RegExp(gone), gone);
+test("the food chain, populations and rhythm stay on How the Ark works; the clock is on both", () => {
+    for (const gone of ["HomeArkPopulations", "HomeFoodChains", "HomeRhythm", "HomeLiveNumbers"]) assert.doesNotMatch(home, new RegExp(gone), gone);
     const bands = read("app/[locale]/(composited)/ark/how-it-works/ark-live-bands.tsx");
     for (const kept of ["HomeArkDay", "HomeArkPopulations", "HomeFoodChains", "HomeRhythm"]) assert.match(bands, new RegExp(kept), kept);
     assert.match(read("app/[locale]/(composited)/ark/how-it-works/ark-how-view.tsx"), /\{await ArkLiveBands\(\{locale\}\)\}/);
@@ -40,7 +40,7 @@ test("the photo wall is real public captures: thumbnails, no originals, no drag,
 test("EN and ID carry the same landing keys, and the motto is the hero's one tagline", () => {
     const en = JSON.parse(read("data/locales/en.json")).landing;
     const id = JSON.parse(read("data/locales/id.json")).landing;
-    for (const group of ["hero", "wall", "steps", "lesson", "talk", "roblox", "ark"]) {
+    for (const group of ["hero", "wall", "steps", "lesson", "talk", "roblox", "ark", "pins", "day"]) {
         assert.deepEqual(Object.keys(id[group]).sort(), Object.keys(en[group]).sort(), group);
     }
     assert.equal(en.hero.slogan, "Every animal has a lesson.");
@@ -49,4 +49,21 @@ test("EN and ID carry the same landing keys, and the motto is the hero's one tag
     assert.equal(en.steps.s3Title, "Learn its lesson");
     // The user-facing word is Lesson, never Power.
     for (const key of ["hero", "wall", "steps", "lesson", "roblox", "ark"]) assert.doesNotMatch(JSON.stringify(en[key]), /\bPower\b/i, key);
+});
+
+test("the hero's pins: real Ark animals by their own public photos, thumbnails only, placed by the live world", () => {
+    const pins = read("app/[locale]/(composited)/(home)/_components/home-ark-pins.tsx");
+    assert.match(pins, /draggable=\{false\}/);
+    assert.match(pins, /data-capture-media/);
+    assert.match(pins, /loading="lazy"/);
+    assert.match(pins, /type: "ark:pins"/);
+    assert.doesNotMatch(pins, /getCaptureImageRoute/);
+    const data = read("data/home-photo-wall.ts");
+    // Pins come from the same vetted rows as the wall, then only animals aboard now whose bringer still owns the photo.
+    assert.match(data, /readAboard\(url, adults, revalidate\)/);
+    assert.match(data, /status=in\.\(present,recovering\)/);
+    assert.match(data, /show_name=eq\.false/);
+    const embed = readFileSync(join(process.cwd(), "public/ark/embed.html"), "utf8");
+    assert.match(embed, /message\.type === "ark:pins"/);
+    assert.match(embed, /tell\(\{type: "ark:pins", pins: pins\}\)/);
 });

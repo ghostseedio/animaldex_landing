@@ -8,6 +8,7 @@ import {
     isPersonRow,
     isPossibleMinor,
     isWallRow,
+    looksRephotographed,
     pickDistinct,
     seededRandom,
     wallDayKey,
@@ -39,6 +40,8 @@ function row(overrides: Partial<HomeWallRow> = {}): HomeWallRow {
         image_quality: "clear",
         authenticity: "likely_authentic",
         validity: "valid_live_capture",
+        originality: "false",
+        authenticity_signals: [],
         ...overrides
     };
 }
@@ -155,4 +158,22 @@ test("the reader asks only for the public feed's best rows and checks age before
     // Thumbnails only: the card and medium renditions, never the original route.
     assert.match(source, /toCaptureCardThumbnailRoute\(full\)/);
     assert.match(source, /toCaptureCardThumbnailRoute\(full, 960\)/);
+});
+
+test("photos of screens, prints or other photos never reach the landing page (owner 12-11: the moiré Barn Swallow)", () => {
+    // The swallow: graded 10, "likely_authentic", but the model could not tell it was an original photo.
+    assert.equal(isWallRow(row({originality: "true"})), false);
+    // No verdict at all (an older row) is not a pass either.
+    assert.equal(isWallRow(row({originality: null})), false);
+    assert.equal(isWallRow(row({authenticity: null})), false);
+    assert.equal(isWallRow(row({authenticity: "unclear"})), false);
+    assert.equal(isWallRow(row({validity: null})), false);
+    assert.equal(isWallRow(row({authenticity_signals: ["screen_capture_likely"]})), false);
+    assert.equal(isWallRow(row({authenticity_signals: ["poster_or_print_likely"]})), false);
+    assert.equal(isWallRow(row({capture_notes: "shot off my monitor"})), false);
+    assert.equal(isWallRow(row({identity_explanation: "Visible moiré pattern from a screen"})), false);
+    assert.equal(isWallRow(row({capture_title: "Saw it on TV"})), false);
+    // A courtship display or a footprint is not a screen or a print.
+    assert.equal(looksRephotographed(row({identity_explanation: "A male in courtship display near its footprint"})), false);
+    assert.equal(isWallRow(row()), true);
 });

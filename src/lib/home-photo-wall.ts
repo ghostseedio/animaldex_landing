@@ -38,6 +38,14 @@ export type HomeWallRow = {
     image_quality: string | null;
     authenticity: string | null;
     validity: string | null;
+    /** The identity model's "can't tell this is an original photo" (`photo_originality_unknown`), as text: "true" | "false" | null. */
+    originality?: string | null;
+    /** The identity model's authenticity signals (`authenticity_signals`), e.g. ["screen_capture_likely"]. */
+    authenticity_signals?: string[] | null;
+    /** What the person and the model wrote about the photo: read only for words that give a screen or a print away. */
+    capture_title?: string | null;
+    capture_notes?: string | null;
+    identity_explanation?: string | null;
 };
 
 const PEOPLE = /(^|[-_ ])(human|homo[-_ ]sapiens|person|people)($|[-_ ])/i;
@@ -53,6 +61,25 @@ export function isPossibleMinor(birthYear: number | null | undefined, nowYear: n
     return nowYear - birthYear < HOME_WALL_ADULT_YEARS;
 }
 
+/** Any of these from the identity model is a reason to keep a photo off the landing page, whatever its grade. */
+const NON_LIVE_SIGNALS = new Set(["poster_or_print_likely", "screen_capture_likely", "artwork_or_mural_likely", "non_live_subject_likely"]);
+/** Words that give away a photo of a screen, a print or another photo. ("display" is left out: a courtship display.) */
+const REPHOTOGRAPHED_WORDS = /\b(screens?|monitors?|moir[eé]|television|tv|screenshots?|printed|posters?|laptop|computer|photo of a photo|re-?photograph\w*)\b/i;
+
+/**
+ * A photo of a screen, a print or another photo (owner 2026-12-11: a Barn Swallow photographed off a monitor, moiré and
+ * all, was on the landing page). The landing page shows only photos the identity model called authentic AND original:
+ * the model passed that swallow as `likely_authentic` but said it could not tell the photo was an original
+ * (`photo_originality_unknown`), so that flag keeps a photo off too. Then the model's signals, then the words.
+ */
+export function looksRephotographed(row: HomeWallRow): boolean {
+    if (row.authenticity !== "likely_authentic") return true;
+    if (row.validity !== "valid_live_capture") return true;
+    if (String(row.originality ?? "").trim().toLowerCase() !== "false") return true;
+    if ((row.authenticity_signals ?? []).some((signal) => NON_LIVE_SIGNALS.has(signal))) return true;
+    return [row.capture_title, row.capture_notes, row.identity_explanation].some((value) => Boolean(value) && REPHOTOGRAPHED_WORDS.test(value as string));
+}
+
 /** A photo that may stand on the wall (before the person-level rules: one per person and per species). */
 export function isWallRow(row: HomeWallRow): boolean {
     if ((row.capture_grade ?? 0) < HOME_WALL_MIN_GRADE) return false;
@@ -60,8 +87,7 @@ export function isWallRow(row: HomeWallRow): boolean {
     if ((row.image_media_kind ?? "photo") !== "photo") return false;
     if ((row.zoo_or_wild ?? "").trim().toLowerCase() !== "wild") return false;
     if (row.image_quality !== "clear") return false;
-    if (row.validity && row.validity !== "valid_live_capture") return false;
-    if (row.authenticity === "likely_non_live_source") return false;
+    if (looksRephotographed(row)) return false;
     if ((row.confidence ?? 1) < 0.8) return false;
     if (!row.profile_username?.trim()) return false;
     if (row.location_lat == null) return false;
