@@ -1359,7 +1359,7 @@
             "parentLost": "Потерян вместе с родителем",
             "unsettled": "Не обосновались: {count}",
             "independent": "Теперь самостоятельны: {count}",
-            "logHatched": "{animal}: из {count} яиц вылупилось потомство",
+            "logHatched": "{animal}: {count, plural, one {из # яйца вылупилось потомство} few {из # яиц вылупилось потомство} many {из # яиц вылупилось потомство} other {из # яиц вылупилось потомство}}",
             "logBorn": "{animal}: родилось детёнышей: {count}",
             "logRaid": "{animal}: яйца стали добычей: {count} · хищник: {aPredator} · осталось: {left}",
             "logTaken": "{animal}: детёныши стали добычей: {count} · хищник: {aPredator} · осталось: {left}",

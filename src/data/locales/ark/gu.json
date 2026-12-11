@@ -1345,8 +1345,8 @@
             "view": "દૃશ્ય"
         },
         "broods": {
-            "eggs": "{start} ઈંડાં · {left} બાકી",
-            "eggsAll": "{start} ઈંડાં",
+            "eggs": "{start, plural, one {# ઈંડું} other {# ઈંડાં}} · {left} બાકી",
+            "eggsAll": "{start, plural, one {# ઈંડું} other {# ઈંડાં}}",
             "eggOne": "1 ઈંડું",
             "expecting": "ઈંડાંની રાહ",
             "young": "{start} બચ્ચાં · {left} બાકી",
@@ -1359,9 +1359,9 @@
             "parentLost": "માતા-પિતા સાથે ખોવાઈ ગયાં",
             "unsettled": "{count} ઠરીઠામ થયાં નહીં",
             "independent": "{count} હવે સ્વતંત્ર",
-            "logHatched": "{animal}: {count} ઈંડાંમાંથી બચ્ચાં નીકળ્યાં",
+            "logHatched": "{animal}: {count, plural, one {# ઈંડામાંથી બચ્ચું નીકળ્યું} other {# ઈંડાંમાંથી બચ્ચાં નીકળ્યાં}}",
             "logBorn": "{animal}: {count} બચ્ચાં જન્મ્યાં",
-            "logRaid": "{animal}: {count} ઈંડાં શિકાર બન્યાં · શિકારી: {aPredator} · {left} બાકી",
+            "logRaid": "{animal}: {count, plural, one {# ઈંડું શિકાર બન્યું} other {# ઈંડાં શિકાર બન્યાં}} · શિકારી: {aPredator} · {left} બાકી",
             "logTaken": "{animal}: {count} બચ્ચાં શિકાર બન્યાં · શિકારી: {aPredator} · {left} બાકી",
             "logHeldOff": "{animal}: માતા-પિતાએ શિકારીને ભગાડ્યો: {aPredator}",
             "logNestFailed": "{animal}: માળો નિષ્ફળ ગયો",

@@ -17,6 +17,7 @@
  */
 
 import {ARK_DAY_MS} from "@/lib/ark-clock";
+import {fillPluralWords, hasPlural} from "@/lib/plural-words";
 
 export type ArkBroodStage = "carried" | "egg" | "young";
 export type ArkBroodCare = "nest" | "follow" | "carry" | "guard" | "none";
@@ -287,10 +288,13 @@ export function arkBroodsDayAt(read: Pick<ArkBroodsRead, "ark_day" | "as_of">, n
  * The broods' words (`ark.broods.*` in the Ark's locale files; a bundle without one reads the English). The card's
  * lines are short and stand under the parent's name; the log's lines lead with the kind and a colon, with no verb that
  * agrees with the animal's sex or number (as the crisis layer's), so they hold in every language.
+ *
+ * A count beside its noun is an ICU plural where its language changes the noun or the verb ("1 egg hatched", "5 eggs
+ * hatched"): `{count, plural, one {# egg} other {# eggs}}` (`fillBroodWords`, as `plural-words.ts`).
  */
 export const ARK_BROOD_ENGLISH = {
-    eggs: "{start} eggs · {left} left",
-    eggsAll: "{start} eggs",
+    eggs: "{start, plural, one {# egg} other {# eggs}} · {left} left",
+    eggsAll: "{start, plural, one {# egg} other {# eggs}}",
     eggOne: "1 egg",
     expecting: "Expecting eggs",
     young: "{start} young · {left} left",
@@ -303,9 +307,9 @@ export const ARK_BROOD_ENGLISH = {
     parentLost: "Lost with its parent",
     unsettled: "{count} did not settle",
     independent: "{count} now on their own",
-    logHatched: "{animal}: {count} eggs hatched",
+    logHatched: "{animal}: {count, plural, one {# egg} other {# eggs}} hatched",
     logBorn: "{animal}: {count} young born",
-    logRaid: "{animal}: {count} eggs taken by {aPredator} · {left} left",
+    logRaid: "{animal}: {count, plural, one {# egg} other {# eggs}} taken by {aPredator} · {left} left",
     logTaken: "{animal}: {count} young taken by {aPredator} · {left} left",
     logHeldOff: "{animal}: the parent drove off {aPredator}",
     logNestFailed: "{animal}: the nest failed",
@@ -329,6 +333,19 @@ export function arkBroodWords(given: ArkBroodWords | null | undefined): Record<A
 }
 
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
+
+/**
+ * A brood word filled: `values` are the placeholders' texts (counts in the reader's digits), `counts` the same counts as
+ * numbers. A template with no ICU plural is filled as ever; in one that has, each count a plural block reads is the number
+ * (so its language's plural form is picked, the 1 of "1 egg"), and every other placeholder is its text.
+ */
+export function fillBroodWords(template: string, values: Record<string, string>, counts: Record<string, number>, locale: string): string {
+    if (!hasPlural(template)) return fill(template, values);
+    const picked: Record<string, string | number> = {...values};
+    const blocks = /\{\s*(\w+)\s*,\s*plural\s*,/g;
+    for (let match = blocks.exec(template); match; match = blocks.exec(template)) if (match[1] in counts) picked[match[1]] = counts[match[1]];
+    return fillPluralWords(template, picked, locale);
+}
 
 export type ArkBroodCardLine = {
     /** "9 eggs · 7 left". */
@@ -354,14 +371,14 @@ export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | 
     const whole = left >= brood.start;
     const head =
         brood.stage === "carried"
-            ? fill(w.carried, {start: n(brood.start)})
+            ? fillBroodWords(w.carried, {start: n(brood.start)}, {start: brood.start}, locale)
             : unlaid
               ? w.expecting
               : egg
               ? brood.start === 1 && whole
                   ? w.eggOne
-                  : fill(whole ? w.eggsAll : w.eggs, {start: n(brood.start), left: n(left)})
-              : fill(left >= brood.stage_count ? w.youngAll : w.young, {start: n(brood.stage_count), left: n(left)});
+                  : fillBroodWords(whole ? w.eggsAll : w.eggs, {start: n(brood.start), left: n(left)}, {start: brood.start, left}, locale)
+              : fillBroodWords(left >= brood.stage_count ? w.youngAll : w.young, {start: n(brood.stage_count), left: n(left)}, {start: brood.stage_count, left}, locale);
     const notes: string[] = [];
     if (brood.outcome === "failed" || brood.outcome === "eaten") notes.push(arkBroodLossStage(brood, brood.losses[0] ?? {stage: null, ark_day: null}) === "egg" ? w.nestFailed : w.failed);
     else if (brood.outcome === "parent_lost") notes.push(w.parentLost);
@@ -372,9 +389,9 @@ export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | 
         if (loss.cause === "taken" && loss.hunter) taken.set(loss.hunter.name, (taken.get(loss.hunter.name) ?? 0) + loss.count);
         else if (loss.cause === "did_not_survive" || loss.cause === "unsettled") quiet.set(loss.cause, (quiet.get(loss.cause) ?? 0) + loss.count);
     }
-    taken.forEach((c, name) => notes.push(fill(w.takenBy, {count: n(c), aPredator: article(name)})));
-    quiet.forEach((c, cause) => notes.push(fill(cause === "unsettled" ? w.unsettled : w.didNotSurvive, {count: n(c)})));
-    if (independent !== null && independent > 0) notes.unshift(fill(w.independent, {count: n(independent)}));
+    taken.forEach((c, name) => notes.push(fillBroodWords(w.takenBy, {count: n(c), aPredator: article(name)}, {count: c}, locale)));
+    quiet.forEach((c, cause) => notes.push(fillBroodWords(cause === "unsettled" ? w.unsettled : w.didNotSurvive, {count: n(c)}, {count: c}, locale)));
+    if (independent !== null && independent > 0) notes.unshift(fillBroodWords(w.independent, {count: n(independent)}, {count: independent}, locale));
     // (A line that begins with the hunter's name in its language begins with a capital all the same.)
     const cap = (text: string) => (text ? text.charAt(0).toLocaleUpperCase(locale) + text.slice(1) : text);
     return {head: cap(head), notes: notes.slice(0, 3).map(cap)};

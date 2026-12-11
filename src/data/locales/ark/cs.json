@@ -1359,7 +1359,7 @@
             "parentLost": "Ztracena spolu s rodičem",
             "unsettled": "Neusadilo se: {count}",
             "independent": "Nyní samostatná: {count}",
-            "logHatched": "{animal}: mláďata se vylíhla z {count} vajec",
+            "logHatched": "{animal}: {count, plural, one {mládě se vylíhlo z # vejce} few {mláďata se vylíhla z # vajec} many {mláďata se vylíhla z # vajec} other {mláďata se vylíhla z # vajec}}",
             "logBorn": "{animal}: narozená mláďata: {count}",
             "logRaid": "{animal}: ukořistěná vejce: {count} · predátor: {aPredator} · zbývá: {left}",
             "logTaken": "{animal}: ukořistěná mláďata: {count} · predátor: {aPredator} · zbývá: {left}",

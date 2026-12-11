@@ -6180,8 +6180,8 @@
       "view": "View"
     },
     "broods": {
-      "eggs": "{start} eggs · {left} left",
-      "eggsAll": "{start} eggs",
+      "eggs": "{start, plural, one {# egg} other {# eggs}} · {left} left",
+      "eggsAll": "{start, plural, one {# egg} other {# eggs}}",
       "eggOne": "1 egg",
       "expecting": "Expecting eggs",
       "young": "{start} young · {left} left",
@@ -6194,9 +6194,9 @@
       "parentLost": "Lost with its parent",
       "unsettled": "{count} did not settle",
       "independent": "{count} now on their own",
-      "logHatched": "{animal}: {count} eggs hatched",
+      "logHatched": "{animal}: {count, plural, one {# egg} other {# eggs}} hatched",
       "logBorn": "{animal}: {count} young born",
-      "logRaid": "{animal}: {count} eggs taken by {aPredator} · {left} left",
+      "logRaid": "{animal}: {count, plural, one {# egg} other {# eggs}} taken by {aPredator} · {left} left",
       "logTaken": "{animal}: {count} young taken by {aPredator} · {left} left",
       "logHeldOff": "{animal}: the parent drove off {aPredator}",
       "logNestFailed": "{animal}: the nest failed",

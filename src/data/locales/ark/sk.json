@@ -1359,7 +1359,7 @@
             "parentLost": "Stratené spolu s rodičom",
             "unsettled": "Neusadilo sa: {count}",
             "independent": "Teraz samostatné: {count}",
-            "logHatched": "{animal}: mláďatá sa vyliahli z {count} vajec",
+            "logHatched": "{animal}: {count, plural, one {mláďa sa vyliahlo z # vajca} few {mláďatá sa vyliahli z # vajec} many {mláďatá sa vyliahli z # vajec} other {mláďatá sa vyliahli z # vajec}}",
             "logBorn": "{animal}: narodené mláďatá: {count}",
             "logRaid": "{animal}: ukoristené vajcia: {count} · predátor: {aPredator} · zostáva: {left}",
             "logTaken": "{animal}: ukoristené mláďatá: {count} · predátor: {aPredator} · zostáva: {left}",

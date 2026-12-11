@@ -1345,8 +1345,8 @@
             "view": "ನೋಟ"
         },
         "broods": {
-            "eggs": "{start} ಮೊಟ್ಟೆಗಳು · {left} ಉಳಿದಿವೆ",
-            "eggsAll": "{start} ಮೊಟ್ಟೆಗಳು",
+            "eggs": "{start, plural, one {# ಮೊಟ್ಟೆ} other {# ಮೊಟ್ಟೆಗಳು}} · {left} ಉಳಿದಿವೆ",
+            "eggsAll": "{start, plural, one {# ಮೊಟ್ಟೆ} other {# ಮೊಟ್ಟೆಗಳು}}",
             "eggOne": "1 ಮೊಟ್ಟೆ",
             "expecting": "ಮೊಟ್ಟೆಗಳ ನಿರೀಕ್ಷೆ",
             "young": "{start} ಮರಿಗಳು · {left} ಉಳಿದಿವೆ",
@@ -1359,9 +1359,9 @@
             "parentLost": "ಪೋಷಕ ಪ್ರಾಣಿಯೊಂದಿಗೆ ಕಳೆದುಹೋದವು",
             "unsettled": "{count} ನೆಲೆ ಕಂಡುಕೊಳ್ಳಲಿಲ್ಲ",
             "independent": "{count} ಈಗ ಸ್ವತಂತ್ರವಾಗಿವೆ",
-            "logHatched": "{animal}: {count} ಮೊಟ್ಟೆಗಳು ಒಡೆದು ಮರಿಗಳು ಹೊರಬಂದವು",
+            "logHatched": "{animal}: {count, plural, one {# ಮೊಟ್ಟೆ ಒಡೆದು ಮರಿ ಹೊರಬಂದಿತು} other {# ಮೊಟ್ಟೆಗಳು ಒಡೆದು ಮರಿಗಳು ಹೊರಬಂದವು}}",
             "logBorn": "{animal}: {count} ಮರಿಗಳು ಜನಿಸಿದವು",
-            "logRaid": "{animal}: {aPredator} {count} ಮೊಟ್ಟೆಗಳನ್ನು ಹೊತ್ತೊಯ್ದಿತು · {left} ಉಳಿದಿವೆ",
+            "logRaid": "{animal}: {aPredator} {count, plural, one {# ಮೊಟ್ಟೆಯನ್ನು} other {# ಮೊಟ್ಟೆಗಳನ್ನು}} ಹೊತ್ತೊಯ್ದಿತು · {left} ಉಳಿದಿವೆ",
             "logTaken": "{animal}: {aPredator} {count} ಮರಿಗಳನ್ನು ಹೊತ್ತೊಯ್ದಿತು · {left} ಉಳಿದಿವೆ",
             "logHeldOff": "{animal}: ಪೋಷಕ ಪ್ರಾಣಿ ಪರಭಕ್ಷಕವನ್ನು ಓಡಿಸಿತು: {aPredator}",
             "logNestFailed": "{animal}: ಗೂಡು ವಿಫಲವಾಯಿತು",

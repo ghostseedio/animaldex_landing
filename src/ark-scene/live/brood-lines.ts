@@ -11,8 +11,7 @@
  */
 
 import {arkWithArticle, type ArkLiveItem, type ArkLiveText} from "@/lib/ark-live-log";
-import {arkBroodWords, type ArkBroodWordKey, type ArkBroodWords} from "@/lib/ark-broods";
-import {fillArkWords} from "@/lib/ark-words";
+import {arkBroodWords, fillBroodWords, type ArkBroodWordKey, type ArkBroodWords} from "@/lib/ark-broods";
 
 type Animal = {id?: unknown; name?: unknown; species_profile_id?: unknown; model_slug?: unknown; zone?: unknown};
 type BroodKey = {id?: unknown; taken?: unknown; left?: unknown; stage?: unknown; egg?: unknown; defended?: unknown; guard?: unknown; from?: unknown; cause?: unknown; count?: unknown; of?: unknown; survivors?: unknown; unguarded?: unknown};
@@ -116,8 +115,15 @@ export function broodItems(raw: unknown, from: number, said: (key: string) => bo
         const at = typeof row.at === "string" ? Date.parse(row.at) : NaN;
         if (!Number.isFinite(at) || at < from || said(id)) continue;
         const known = ctx.brood(brood.id);
-        const say = (kind: ArkLiveItem["kind"], key: ArkBroodWordKey, name: string, species: string, focus: ArkLiveItem["focus"], values: Record<string, string>, count = 1): ArkLiveItem => {
-            const item: ArkLiveItem = {id, kind, source: "server", key: `brood:${key}:${brood.id}`, animal: name, other: null, count, eggs: null, line: fillArkWords(w[key], {animal: name, ...values}), focus};
+        const say = (kind: ArkLiveItem["kind"], key: ArkBroodWordKey, name: string, species: string, focus: ArkLiveItem["focus"], values: Record<string, string | number>, count = 1): ArkLiveItem => {
+            // (A count is given as the number: its digits in the reader's language, and its plural form where the words have one.)
+            const texts: Record<string, string> = {animal: name};
+            const counts: Record<string, number> = {};
+            for (const [k, v] of Object.entries(values)) {
+                if (typeof v === "number") counts[k] = v;
+                texts[k] = typeof v === "number" ? num(v) : v;
+            }
+            const item: ArkLiveItem = {id, kind, source: "server", key: `brood:${key}:${brood.id}`, animal: name, other: null, count, eggs: null, line: fillBroodWords(w[key], texts, counts, ctx.locale), focus};
             items.push(item);
             return item;
         };
@@ -129,7 +135,7 @@ export function broodItems(raw: unknown, from: number, said: (key: string) => bo
             const taken = n(brood.taken);
             if (!hunter || !name || taken === null) continue;
             const egg = brood.egg === true || brood.stage === "egg";
-            say("meal", egg ? "logRaid" : "logTaken", name, speciesOf(row.prey) || known?.species || "", {animalId: typeof row.animal?.id === "string" ? row.animal.id : null, speciesId: speciesOf(row.animal), zone: zoneOf(row.animal)}, {count: num(taken), left: num(n(brood.left) ?? 0), aPredator: arkWithArticle(hunter, ctx.text)});
+            say("meal", egg ? "logRaid" : "logTaken", name, speciesOf(row.prey) || known?.species || "", {animalId: typeof row.animal?.id === "string" ? row.animal.id : null, speciesId: speciesOf(row.animal), zone: zoneOf(row.animal)}, {count: taken, left: n(brood.left) ?? 0, aPredator: arkWithArticle(hunter, ctx.text)});
         } else if (row.kind === "escaped") {
             // A raid held off: the hunter is the row's `other`; nothing escaped, the parent stood.
             const hunter = named(row.other);
@@ -145,14 +151,14 @@ export function broodItems(raw: unknown, from: number, said: (key: string) => bo
             const name = named(row.animal) || known?.name || "";
             const count = n(brood.count);
             if (!name || count === null || count < 1) continue;
-            say(brood.from === "carried" ? "birth" : "hatched", brood.from === "carried" ? "logBorn" : "logHatched", name, speciesOf(row.animal) || known?.species || "", {animalId: typeof row.animal?.id === "string" ? row.animal.id : known?.carer ?? null, speciesId: speciesOf(row.animal) || known?.species || null, zone: zoneOf(row.animal)}, {count: num(count)});
+            say(brood.from === "carried" ? "birth" : "hatched", brood.from === "carried" ? "logBorn" : "logHatched", name, speciesOf(row.animal) || known?.species || "", {animalId: typeof row.animal?.id === "string" ? row.animal.id : known?.carer ?? null, speciesId: speciesOf(row.animal) || known?.species || null, zone: zoneOf(row.animal)}, {count});
         } else if (row.kind === "brood_loss") {
             const name = named(row.animal) || known?.name || "";
             const cause = brood.cause;
             if (!name || cause === "did_not_survive") continue;
             const focus = {animalId: typeof row.animal?.id === "string" ? row.animal.id : null, speciesId: speciesOf(row.animal) || known?.species || null, zone: zoneOf(row.animal)};
             const species = speciesOf(row.animal) || known?.species || "";
-            if (cause === "unsettled") say("gone", "logUnsettled", name, species, focus, {count: num(n(brood.count) ?? 0)});
+            if (cause === "unsettled") say("gone", "logUnsettled", name, species, focus, {count: n(brood.count) ?? 0});
             // (`unguarded` with count 0, docs/ark/broods.md 7.2: its last carer is gone and the brood carries on. Nothing of
             // it was lost: it goes on without a parent, while any of it is left.)
             else if (cause === "parent_lost" && brood.unguarded === true) {
@@ -166,10 +172,10 @@ export function broodItems(raw: unknown, from: number, said: (key: string) => bo
             const before = recruited.get(brood.id);
             if (before) {
                 before.count++;
-                before.line = fillArkWords(w.logRecruited, {animal: name, count: num(before.count)});
+                before.line = fillBroodWords(w.logRecruited, {animal: name, count: num(before.count)}, {count: before.count}, ctx.locale);
                 continue;
             }
-            const item = say("birth", "logRecruited", name, speciesOf(row.animal), {animalId: typeof row.animal?.id === "string" ? row.animal.id : null, speciesId: speciesOf(row.animal), zone: zoneOf(row.animal)}, {count: num(1)});
+            const item = say("birth", "logRecruited", name, speciesOf(row.animal), {animalId: typeof row.animal?.id === "string" ? row.animal.id : null, speciesId: speciesOf(row.animal), zone: zoneOf(row.animal)}, {count: 1});
             recruited.set(brood.id, item);
         }
     }

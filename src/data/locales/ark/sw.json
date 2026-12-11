@@ -1345,8 +1345,8 @@
             "view": "Mwonekano"
         },
         "broods": {
-            "eggs": "Mayai {start} · yamebaki {left}",
-            "eggsAll": "Mayai {start}",
+            "eggs": "{start, plural, one {Yai #} other {Mayai #}} · {left, plural, one {limebaki #} other {yamebaki #}}",
+            "eggsAll": "{start, plural, one {Yai #} other {Mayai #}}",
             "eggOne": "Yai 1",
             "expecting": "Inatarajia mayai",
             "young": "Watoto {start} · wamebaki {left}",
@@ -1359,9 +1359,9 @@
             "parentLost": "Wamepotea pamoja na mzazi wao",
             "unsettled": "{count} hawakupata makazi",
             "independent": "{count} sasa wanajitegemea",
-            "logHatched": "{animal}: mayai {count} yameanguliwa",
+            "logHatched": "{animal}: {count, plural, one {yai # limeanguliwa} other {mayai # yameanguliwa}}",
             "logBorn": "{animal}: watoto {count} wamezaliwa",
-            "logRaid": "{animal}: {aPredator} amechukua mayai {count} · yamebaki {left}",
+            "logRaid": "{animal}: {aPredator} amechukua {count, plural, one {yai #} other {mayai #}} · {left, plural, one {limebaki #} other {yamebaki #}}",
             "logTaken": "{animal}: {aPredator} amechukua watoto {count} · wamebaki {left}",
             "logHeldOff": "{animal}: mzazi amemfukuza {aPredator}",
             "logNestFailed": "{animal}: kiota hakikufanikiwa",

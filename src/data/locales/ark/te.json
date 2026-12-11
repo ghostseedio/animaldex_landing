@@ -1345,8 +1345,8 @@
             "view": "వీక్షణ"
         },
         "broods": {
-            "eggs": "{start} గుడ్లు · {left} మిగిలాయి",
-            "eggsAll": "{start} గుడ్లు",
+            "eggs": "{start, plural, one {# గుడ్డు} other {# గుడ్లు}} · {left} మిగిలాయి",
+            "eggsAll": "{start, plural, one {# గుడ్డు} other {# గుడ్లు}}",
             "eggOne": "1 గుడ్డు",
             "expecting": "గుడ్ల కోసం ఎదురుచూపు",
             "young": "{start} పిల్లలు · {left} మిగిలాయి",
@@ -1359,9 +1359,9 @@
             "parentLost": "తల్లి లేదా తండ్రితో పాటే పోయాయి",
             "unsettled": "{count} స్థిరపడలేదు",
             "independent": "{count} ఇప్పుడు స్వతంత్రంగా ఉన్నాయి",
-            "logHatched": "{animal}: {count} గుడ్లు పొదిగాయి",
+            "logHatched": "{animal}: {count, plural, one {# గుడ్డు పొదిగింది} other {# గుడ్లు పొదిగాయి}}",
             "logBorn": "{animal}: {count} పిల్లలు పుట్టాయి",
-            "logRaid": "{animal}: {aPredator} {count} గుడ్లను ఎత్తుకుపోయింది · {left} మిగిలాయి",
+            "logRaid": "{animal}: {aPredator} {count, plural, one {# గుడ్డును} other {# గుడ్లను}} ఎత్తుకుపోయింది · {left} మిగిలాయి",
             "logTaken": "{animal}: {aPredator} {count} పిల్లలను ఎత్తుకుపోయింది · {left} మిగిలాయి",
             "logHeldOff": "{animal}: తల్లి లేదా తండ్రి వేటాడే జంతువును తరిమేసింది: {aPredator}",
             "logNestFailed": "{animal}: గూడు విఫలమైంది",

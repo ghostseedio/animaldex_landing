@@ -1345,8 +1345,8 @@
             "view": "दृश्य"
         },
         "broods": {
-            "eggs": "{start} अंडी · {left} शिल्लक",
-            "eggsAll": "{start} अंडी",
+            "eggs": "{start, plural, one {# अंडे} other {# अंडी}} · {left} शिल्लक",
+            "eggsAll": "{start, plural, one {# अंडे} other {# अंडी}}",
             "eggOne": "1 अंडे",
             "expecting": "अंड्यांची प्रतीक्षा",
             "young": "{start} पिल्ले · {left} शिल्लक",
@@ -1359,9 +1359,9 @@
             "parentLost": "पालकासोबत गमावली",
             "unsettled": "{count} स्थिरावली नाहीत",
             "independent": "{count} आता स्वतंत्र",
-            "logHatched": "{animal}: {count} अंड्यांतून पिल्ले बाहेर आली",
+            "logHatched": "{animal}: {count, plural, one {# अंड्यातून पिल्लू बाहेर आले} other {# अंड्यांतून पिल्ले बाहेर आली}}",
             "logBorn": "{animal}: {count} पिल्ले जन्मली",
-            "logRaid": "{animal}: {count} अंडी भक्ष्य बनली · शिकारी: {aPredator} · {left} शिल्लक",
+            "logRaid": "{animal}: {count, plural, one {# अंडे भक्ष्य बनले} other {# अंडी भक्ष्य बनली}} · शिकारी: {aPredator} · {left} शिल्लक",
             "logTaken": "{animal}: {count} पिल्ले भक्ष्य बनली · शिकारी: {aPredator} · {left} शिल्लक",
             "logHeldOff": "{animal}: पालकाने शिकाऱ्याला पळवून लावले: {aPredator}",
             "logNestFailed": "{animal}: घरटे अयशस्वी ठरले",

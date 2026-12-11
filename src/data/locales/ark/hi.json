@@ -1345,8 +1345,8 @@
             "view": "दृश्य"
         },
         "broods": {
-            "eggs": "{start} अंडे · {left} बचे",
-            "eggsAll": "{start} अंडे",
+            "eggs": "{start, plural, one {# अंडा} other {# अंडे}} · {left} बचे",
+            "eggsAll": "{start, plural, one {# अंडा} other {# अंडे}}",
             "eggOne": "1 अंडा",
             "expecting": "अंडों की प्रतीक्षा",
             "young": "{start} बच्चे · {left} बचे",
@@ -1359,9 +1359,9 @@
             "parentLost": "माता या पिता के साथ खो गए",
             "unsettled": "{count} बस नहीं पाए",
             "independent": "{count} अब आत्मनिर्भर",
-            "logHatched": "{animal}: {count} अंडों से बच्चे निकले",
+            "logHatched": "{animal}: {count, plural, one {# अंडे से बच्चा निकला} other {# अंडों से बच्चे निकले}}",
             "logBorn": "{animal}: {count} बच्चे जन्मे",
-            "logRaid": "{animal}: {count} अंडे शिकार बने · शिकारी: {aPredator} · {left} बचे",
+            "logRaid": "{animal}: {count, plural, one {# अंडा शिकार बना} other {# अंडे शिकार बने}} · शिकारी: {aPredator} · {left} बचे",
             "logTaken": "{animal}: {count} बच्चे शिकार बने · शिकारी: {aPredator} · {left} बचे",
             "logHeldOff": "{animal}: माता-पिता ने शिकारी को भगा दिया: {aPredator}",
             "logNestFailed": "{animal}: घोंसला विफल रहा",

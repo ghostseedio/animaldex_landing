@@ -1345,8 +1345,8 @@
             "view": "תצוגה"
         },
         "broods": {
-            "eggs": "{start} ביצים · נותרו {left}",
-            "eggsAll": "{start} ביצים",
+            "eggs": "{start, plural, one {ביצה אחת} two {# ביצים} other {# ביצים}} · {left, plural, one {נותרה #} two {נותרו #} other {נותרו #}}",
+            "eggsAll": "{start, plural, one {ביצה אחת} two {# ביצים} other {# ביצים}}",
             "eggOne": "ביצה אחת",
             "expecting": "מצפה לביצים",
             "young": "{start} צאצאים · נותרו {left}",
@@ -1359,9 +1359,9 @@
             "parentLost": "אבדו יחד עם ההורה",
             "unsettled": "{count} לא התיישבו",
             "independent": "{count} עצמאיים כעת",
-            "logHatched": "{animal}: {count} ביצים בקעו",
+            "logHatched": "{animal}: {count, plural, one {ביצה אחת בקעה} two {# ביצים בקעו} other {# ביצים בקעו}}",
             "logBorn": "{animal}: נולדו {count} צאצאים",
-            "logRaid": "{animal}: {count} ביצים נלקחו על ידי {aPredator} · נותרו {left}",
+            "logRaid": "{animal}: {count, plural, one {ביצה אחת נלקחה} two {# ביצים נלקחו} other {# ביצים נלקחו}} על ידי {aPredator} · {left, plural, one {נותרה #} two {נותרו #} other {נותרו #}}",
             "logTaken": "{animal}: {count} צאצאים נלקחו על ידי {aPredator} · נותרו {left}",
             "logHeldOff": "{animal}: ההורה הבריח {aPredator}",
             "logNestFailed": "{animal}: הקן נכשל",

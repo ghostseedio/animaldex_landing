@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import {test} from "node:test";
-import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodUnlaid, arkBroodsDayAt, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
+import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, fillBroodWords, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodUnlaid, arkBroodsDayAt, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {FIXTURE_ARK_DAY_SECONDS, rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
 import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, preLayRecipe, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
 import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
@@ -865,7 +865,8 @@ test("every Ark locale has the broods' words, each with its placeholders", () =>
     const root = path.join(process.cwd(), "src/data/locales");
     const files = [path.join(root, "en.json"), path.join(root, "id.json"), ...readdirSync(path.join(root, "ark")).filter((name) => name.endsWith(".json")).map((name) => path.join(root, "ark", name))];
     assert.equal(files.length, 45);
-    const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(",");
+    // (The placeholders' names, also the ones a plural block reads: "{count, plural, one {# egg} other {# eggs}}" has `count`.)
+    const holes = (text: string) => Array.from(new Set(Array.from(text.matchAll(/\{\s*(\w+)\s*[,}]/g), (m) => m[1]))).sort().join(",");
     for (const file of files) {
         const words = (JSON.parse(readFileSync(file, "utf8")) as {ark?: {broods?: Record<string, string>}}).ark?.broods;
         assert.ok(words, `${path.basename(file)} has ark.broods`);
@@ -877,6 +878,48 @@ test("every Ark locale has the broods' words, each with its placeholders", () =>
         assert.deepEqual(Object.keys(words).sort(), Object.keys(ARK_BROOD_ENGLISH).sort(), path.basename(file));
     }
     assert.deepEqual((JSON.parse(readFileSync(files[0], "utf8")) as {ark: {broods: unknown}}).ark.broods, ARK_BROOD_ENGLISH, "en.json is the English");
+});
+
+test("a count beside its noun reads in its language's plural form: 1 egg hatched, 1 egg taken, in the log and on the card", () => {
+    const heron = {...HUNTER};
+    const duck = {id: A, name: "Mallard", species_profile_id: "sp-mallard", model_slug: "mallard"};
+    const rows = [
+        row(1, "brood_stage", {animal: duck, brood: {id: ID, from: "egg", count: 1, of: 1}}),
+        row(2, "meal", {animal: heron, other: null, brood: {id: ID, taken: 1, left: 0, stage: "egg", egg: true}, prey: {species_profile_id: "sp-mallard", name: "Mallard", model_slug: "mallard"}}),
+        row(3, "brood_stage", {animal: duck, brood: {id: ID, from: "egg", count: 2, of: 2}}),
+        row(4, "meal", {animal: heron, other: null, brood: {id: ID, taken: 3, left: 1, stage: "egg", egg: true}, prey: {species_profile_id: "sp-mallard", name: "Mallard", model_slug: "mallard"}})
+    ];
+    const {items} = broodItems(rows, -Infinity, () => false, {words: null, text: TEXT, locale: "en", brood: () => null});
+    assert.deepEqual(items.map((item) => broodText(item)), ["Mallard: 1 egg hatched", "Mallard: 1 egg taken by a Grey Heron · 0 left", "Mallard: 2 eggs hatched", "Mallard: 3 eggs taken by a Grey Heron · 1 left"]);
+    // The card: a clutch of one that is gone says "1 egg", not "1 eggs".
+    const one = arkBroodCardLine(read(T0, [mallard({count: 0, start: 1})]).broods[0], null, "en", an);
+    assert.equal(one.head, "1 egg · 0 left");
+    // A bundle's own plural words (French: 0 and 1 are singular; Russian: 1 and 21 are one).
+    const fr = {logHatched: "{animal} : {count, plural, one {# œuf éclos} other {# œufs éclos}}"};
+    const frItems = broodItems(rows.slice(0, 1), -Infinity, () => false, {words: fr, text: TEXT, locale: "fr", brood: () => null}).items;
+    assert.deepEqual(frItems.map((item) => broodText(item)), ["Mallard : 1 œuf éclos"]);
+});
+
+test("every Ark locale's broods' words read at 1, 2, 5, 21 and 1,200 with no placeholder or # left over, and say the count", () => {
+    const root = path.join(process.cwd(), "src/data/locales");
+    const files = [path.join(root, "en.json"), path.join(root, "id.json"), ...readdirSync(path.join(root, "ark")).filter((name) => name.endsWith(".json")).map((name) => path.join(root, "ark", name))];
+    const countKeys = ["eggs", "eggsAll", "young", "youngAll", "takenBy", "didNotSurvive", "unsettled", "independent", "logHatched", "logBorn", "logRaid", "logTaken", "logRecruited", "logUnsettled", "carried"] as const;
+    let plurals = 0;
+    for (const file of files) {
+        const lang = path.basename(file, ".json");
+        const locale = lang;
+        const words = (JSON.parse(readFileSync(file, "utf8")) as {ark: {broods: Record<string, string>}}).ark.broods;
+        for (const key of countKeys) {
+            if (/\{\s*\w+\s*,\s*plural\s*,/.test(words[key])) plurals++;
+            for (const n of [1, 2, 5, 21, 1200]) {
+                const text = fillBroodWords(words[key], {animal: "Mallard", aPredator: "PREDATOR", count: String(n), start: String(n), left: "3"}, {count: n, start: n, left: 3}, locale);
+                assert.doesNotMatch(text, /[{}#]/, `${lang} ${key} at ${n}: ${text}`);
+                // (A one may be said in words: "ביצה אחת".)
+                if (n > 1) assert.ok(/\p{Nd}/u.test(text), `${lang} ${key} at ${n} says the count: ${text}`);
+            }
+        }
+    }
+    assert.ok(plurals >= 100, `the inflecting languages' counts are ICU plurals (${plurals})`);
 });
 
 // MARK: Phase B: the drive-off, feeding, Ark Lite

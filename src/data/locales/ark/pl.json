@@ -1359,7 +1359,7 @@
             "parentLost": "Utracone wraz z rodzicem",
             "unsettled": "Nie osiedliło się: {count}",
             "independent": "Już samodzielne: {count}",
-            "logHatched": "{animal}: młode wykluły się z {count} jaj",
+            "logHatched": "{animal}: {count, plural, one {młode wykluło się z # jaja} few {młode wykluły się z # jaj} many {młode wykluły się z # jaj} other {młode wykluły się z # jaj}}",
             "logBorn": "{animal}: urodzone młode: {count}",
             "logRaid": "{animal}: zabrane jaja: {count} · drapieżnik: {aPredator} · pozostało: {left}",
             "logTaken": "{animal}: zabrane młode: {count} · drapieżnik: {aPredator} · pozostało: {left}",

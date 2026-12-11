@@ -1345,8 +1345,8 @@
             "view": "காட்சி"
         },
         "broods": {
-            "eggs": "{start} முட்டைகள் · {left} மீதம்",
-            "eggsAll": "{start} முட்டைகள்",
+            "eggs": "{start, plural, one {# முட்டை} other {# முட்டைகள்}} · {left} மீதம்",
+            "eggsAll": "{start, plural, one {# முட்டை} other {# முட்டைகள்}}",
             "eggOne": "1 முட்டை",
             "expecting": "முட்டைகளை எதிர்பார்க்கிறது",
             "young": "{start} குட்டிகள் · {left} மீதம்",
@@ -1359,9 +1359,9 @@
             "parentLost": "பெற்றோருடன் சேர்ந்து இழக்கப்பட்டன",
             "unsettled": "{count} நிலைகொள்ளவில்லை",
             "independent": "{count} இப்போது தனித்து வாழ்கின்றன",
-            "logHatched": "{animal}: {count} முட்டைகள் பொரிந்தன",
+            "logHatched": "{animal}: {count, plural, one {# முட்டை பொரிந்தது} other {# முட்டைகள் பொரிந்தன}}",
             "logBorn": "{animal}: {count} குட்டிகள் பிறந்தன",
-            "logRaid": "{animal}: {aPredator} {count} முட்டைகளை எடுத்துச் சென்றது · {left} மீதம்",
+            "logRaid": "{animal}: {aPredator} {count, plural, one {# முட்டையை} other {# முட்டைகளை}} எடுத்துச் சென்றது · {left} மீதம்",
             "logTaken": "{animal}: {aPredator} {count} குட்டிகளை எடுத்துச் சென்றது · {left} மீதம்",
             "logHeldOff": "{animal}: பெற்றோர் கொன்றுண்ணியை விரட்டினர்: {aPredator}",
             "logNestFailed": "{animal}: கூடு தோல்வியடைந்தது",

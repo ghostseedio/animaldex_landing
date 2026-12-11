@@ -1345,8 +1345,8 @@
             "view": "منظر"
         },
         "broods": {
-            "eggs": "{start} انڈے · {left} باقی",
-            "eggsAll": "{start} انڈے",
+            "eggs": "{start, plural, one {# انڈا} other {# انڈے}} · {left} باقی",
+            "eggsAll": "{start, plural, one {# انڈا} other {# انڈے}}",
             "eggOne": "ایک انڈا",
             "expecting": "انڈوں کا انتظار",
             "young": "{start} بچے · {left} باقی",
@@ -1359,9 +1359,9 @@
             "parentLost": "ماں یا باپ کے ساتھ کھو گئے",
             "unsettled": "{count} کو ٹھکانا نہیں ملا",
             "independent": "{count} اب خود مختار",
-            "logHatched": "{animal}: {count} انڈوں سے بچے نکلے",
+            "logHatched": "{animal}: {count, plural, one {# انڈے سے بچہ نکلا} other {# انڈوں سے بچے نکلے}}",
             "logBorn": "{animal}: {count} بچے پیدا ہوئے",
-            "logRaid": "{animal}: {count} انڈے شکار بنے · شکاری: {aPredator} · {left} باقی",
+            "logRaid": "{animal}: {count, plural, one {# انڈا شکار بنا} other {# انڈے شکار بنے}} · شکاری: {aPredator} · {left} باقی",
             "logTaken": "{animal}: {count} بچے شکار بنے · شکاری: {aPredator} · {left} باقی",
             "logHeldOff": "{animal}: ماں باپ نے شکاری کو بھگا دیا: {aPredator}",
             "logNestFailed": "{animal}: گھونسلا ناکام رہا",

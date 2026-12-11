@@ -75,7 +75,7 @@ test("P1: the 45 bundles' plural strings cover each language's categories (when 
                 for (const c of cats) assert.match(rest, new RegExp(`(^|[\\s}])${c}\\s*\\{`), `${code}: '${c}' missing in ${s}`);
             }
             for (const n of [1, 2, 5, 21, 22, 25]) {
-                const out = fillPluralWords(s, {n, cost: n, credits: n, days: n, free: n, name: "X", stat: "S", line: "L", why: "W"}, code);
+                const out = fillPluralWords(s, {n, cost: n, credits: n, days: n, free: n, start: n, count: n, left: n, name: "X", stat: "S", line: "L", why: "W"}, code);
                 assert.doesNotMatch(out, /plural,/, `${code}: unresolved plural in ${s}`);
             }
         }
