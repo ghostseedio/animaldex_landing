@@ -274,6 +274,7 @@ export const APP_MARKET_WORDS_EN = {
     earningsSourceCreatorRewards: "Creator Rewards",
     earningsSourceGuide: "Guide earning",
     earningsSourceCampaign: "Sponsored Challenge",
+    earningsSourceMerch: "T-shirt sale",
     earningsSourcePayout: "Payout",
     earningsSourceAdjustment: "Adjustment",
     earningsSourceDefault: "Earnings",
