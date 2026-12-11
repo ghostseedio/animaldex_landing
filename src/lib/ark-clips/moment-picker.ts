@@ -269,7 +269,7 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
         // reading is the moment's own: its chase, its facts.)
         const shows = finalType === "forage" ? null : arkRowPower(row as Parameters<typeof arkRowPower>[0]);
         // (Honest lines, coordinator 70 12-05: a `power` moment only where the act the scene plays IS the matched one; a
-        // hunt whose kind's own act is not yet played on the page stays a hunt, its tease the plain "Its Power: X".)
+        // hunt whose kind's own act is not yet played on the page stays a hunt, its tease the plain "Its lesson: X".)
         const momentType: ArkMomentType = shows?.played ? "power" : finalType;
         const why: string[] = [`${momentType}${shows ? ` (${finalType}: ${shows.power.name}${shows.played ? "" : ", its act not played: plain"})` : ""} ${BASE[momentType]}`];
         let score = BASE[momentType];

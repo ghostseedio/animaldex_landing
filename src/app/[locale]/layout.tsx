@@ -20,6 +20,7 @@ import {getAskDrawerLabels} from "@/loaders/ask-labels";
 import {getAiGateWords} from "@/loaders/ai-gate-words";
 import {AiChatGateProvider} from "@/components/ai-gate/ai-chat-gate";
 import ThemeScript from "@/components/theme/theme-script";
+import CaptureMediaGuard from "@/components/capture-media-guard/capture-media-guard";
 
 // 192 px rendition of /images/logo.webp (400 px, 132 KB), which every page
 // used to download at high priority as a rel=icon.
@@ -64,6 +65,7 @@ export default async function RootLayout(
             <AuthEventReporter />
             <AppLocaleSync locale={locale} />
             <Cursor />
+            <CaptureMediaGuard />
             <NavigationProgress />
             <AiChatGateProvider words={gateWords}>
                 <AskAnimalDexProvider locale={locale}>

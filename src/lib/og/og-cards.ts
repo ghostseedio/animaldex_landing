@@ -64,7 +64,7 @@ async function speciesCard(slug: string): Promise<OgCardSpec | null> {
     if (!entry) return null;
     const profile = resolveSpeciesBehaviorProfileForPage(entry.slug);
     return {
-        kicker: profile ? `Its Power · ${profile.principle}` : "Animal guide",
+        kicker: profile ? `Its lesson · ${profile.principle}` : "Animal guide",
         title: entry.name,
         subtitle: profile?.motto || entry.analysis.scientificName || undefined,
         tiles: [art(entry.slug)]
@@ -187,7 +187,7 @@ async function talkCard(slug: string): Promise<OgCardSpec | null> {
     const animal = resolution.kind === "catalog" || resolution.kind === "species" ? resolution.animal : null;
     if (!animal) return null;
     return {
-        kicker: animal.power ? `Its Power · ${animal.power}` : "Talk to animals",
+        kicker: animal.power ? `Its lesson · ${animal.power}` : "Talk to animals",
         title: `Talk to the ${animal.name}`,
         subtitle: "Every animal has a lesson.",
         tiles: [art(animal.slug, animal.name)]
