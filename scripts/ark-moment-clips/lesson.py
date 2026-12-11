@@ -162,15 +162,22 @@ def write_words(g):
               "hungry: its Power is how it hunted; a parent with young: its Power in raising them), only from the facts and its Power card; "
               "(3) the Power's OWN lesson from its card, said to the viewer in one short line: not general life advice, not 'ask for help', "
               "never talking down. The audience is everyone, adults included. Calm, warm, plain words; no blood or killing words "
-              "('caught' is fine). Third person. No hashtags, no emoji, no quotes, no exclamation marks. The Power's name is on the end card.")
+              "('caught' is fine). Third person. No hashtags, no emoji, no quotes, no exclamation marks. The Power's name is on the end card. "
+              # Owner 12-11: every line must leave the viewer curious to find out more (guidance only; the model writes the words).
+              "THE PULL: each beat must make the viewer want the next. (1) opens on the part of the fact that raises a question (the "
+              "stake, the surprise, what was lost or won), not a flat report; (2) answers it only in part, with one concrete detail of HOW this "
+              "animal lives its Power (a body part, a sense, a habit, from its card), so the viewer sees the moment differently; (3) lands the "
+              "Power's own lesson in a line that sends the viewer back to look at this animal again. No line restates another, no filler, no "
+              "stock phrases ('did you know', 'nature is amazing'), no motto (the end card carries it). The facts stay exactly as given. "
+              "Stay inside every character limit: the pull comes from order and one sharp detail, never from more words.")
     user = (f"Animal: {g['name']}.\nThe moment's facts (all you may state): {json.dumps(g['facts'])}\n"
             f"What the picture is: {g['filmed']}.\n"
             f"Its Power: {g['power']['name']} ({g['power']['motto']}). From its card: {g['power']['lesson']} {g['power']['expression']} "
             f"How it does it in nature: {g['power']['basis']}\n"
             "Write `happened` (<=60 chars), `shows` (<=70), `lesson` (<=60), `narration` (<=230, the same three ideas, spoken).\n"
-            "An approved example (another animal, for tone only): happened 'The last Grey Heron on the Ark has died of old age.' / "
+            "An approved example (another animal, for tone only; never reuse its words): happened 'The last Grey Heron on the Ark has died of old age.' / "
             "shows 'All its life it fished by waiting, still as a reed.' / lesson 'Patience catches what hurry scares away.'")
-    w = C.llm_parse(f"moment lesson {g['moment']['id'][:8]}", system, user, Words, max_tokens=800)
+    w = C.llm_parse(f"moment lesson {g['moment']['id'][:8]}", system, user, Words, max_tokens=3000)  # (thinking + JSON: 800 ran out before the answer)
     return w.model_dump()
 
 

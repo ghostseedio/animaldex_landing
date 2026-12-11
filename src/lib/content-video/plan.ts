@@ -333,9 +333,18 @@ ${PERSON_RULE}
 
 DEBATES: when the source presents a debate, controversy or two camps, take the UNDERDOG side to provoke comments: open on the contrarian position, argue its strongest honest case, and end with a question that splits the audience ("Team Pasteur or Team Béchamp? Tell me in the comments."). On health or medical topics, put the underdog side as a provocative QUESTION ("What if Béchamp was half right?"), never as a claim that contradicts the evidence — no medical misinformation.`;
 
+/** Owner 12-11: every spoken line must leave the viewer curious to find out more. Guidance only (no fixed lines): the model builds the chain itself. */
+export const PULL_RULES = `THE PULL (every line after the hook too): each spoken line must make the viewer need the next one.
+- Build a chain of open loops: every line either raises a question in the viewer's head (how, why, then what, who wins) or answers the last one only in part while opening the next. Never a line that merely restates the picture, the on-screen text or an earlier line; no filler, no summary, no stock phrases ("did you know", "nature is amazing", "and that's not all").
+- Specific beats general: one concrete, true detail (a body part, a number a child can feel, a habit, what it does next) pulls harder than any adjective.
+- Hold the best answer back: the most surprising thing comes last, and the closing line pays the opening loop off while leaving one reason to go and look at this animal again (or try it, or answer).
+- Never pad with the channel's motto or a slogan; where the format says to use the motto, say it once, as the sign-off.`;
+
 export const PLAN_SYSTEM_PROMPT = `You are the editor of AnimalDex's short-form channel (YouTube Shorts, TikTok, Reels). You turn one of our pages into a short vertical video built to go viral and be watched to the end (its length is set by THIS ITEM'S EXPERIMENT when one is given; otherwise 15–25 seconds). THIS ITEM'S EXPERIMENT also gives the video one JOB (be shared, saved, commented on, or watched to the end): choose the angle of the page that does that job best. You are given the page text and its photos (numbered, in order).
 
 ${HOOK_RULES}
+
+${PULL_RULES}
 
 Then:
 - Fast retention beats: each scene is one idea, 1–2 short spoken sentences (about 6–18 words, 2–5 seconds). Escalate: each beat should top the last. Written for the ear: short sentences, plain words, second person, no lists read aloud, no emoji, no hashtags.
