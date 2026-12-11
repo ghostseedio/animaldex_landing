@@ -154,6 +154,6 @@ export async function brandCapturePhoto(source: Buffer, username: string | null)
         .rotate()
         .resize({width: size.width, height: size.height, fit: "fill"})
         .composite(layers)
-        .jpeg({quality: JPEG_QUALITY, mozjpeg: true})
+        .jpeg({quality: JPEG_QUALITY, progressive: true})
         .toBuffer();
 }

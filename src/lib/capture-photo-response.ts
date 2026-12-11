@@ -4,14 +4,14 @@ import {NextRequest, NextResponse} from "next/server";
 import {getPublicCaptureUsername} from "@/data/species-images";
 import {getBrandedCapturePhoto} from "@/lib/capture-photo-branding";
 import {CAPTURE_PHOTO_ROBOTS} from "@/lib/capture-photo-credit";
-import {requestHasSession, viewerOwnsCapture} from "@/lib/capture-photo-viewer";
+import {requestHasSession, viewerTookPhoto} from "@/lib/capture-photo-viewer";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 
 /**
  * How a full-size capture photo is answered (owner 12-11):
  *
- * - the person who took it (signed in, owns the capture) is sent to the
- *   original in storage, as before;
+ * - the person who took it (signed in, and the photo is stored in their own
+ *   folder) is sent to the original in storage, as before;
  * - anyone else gets the branded copy, "@username · animaldex.app" on the
  *   photo, as bytes from this origin. The storage URL never reaches their
  *   browser, and a saved or scraped copy still names its photographer;
@@ -29,7 +29,7 @@ export async function respondWithCapturePhoto(
 ): Promise<NextResponse> {
     const {captureId, bucket, path, fallback} = input;
 
-    if (await viewerOwnsCapture(request, captureId)) {
+    if (await viewerTookPhoto(request, path)) {
         const signedUrl = await createSignedStorageUrl(bucket, path);
         if (!signedUrl) return fallback();
         const redirect = NextResponse.redirect(signedUrl, 307);

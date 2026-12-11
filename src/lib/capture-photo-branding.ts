@@ -15,8 +15,8 @@ const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 type CachedPhoto = {bytes: Buffer; expiresAt: number};
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
-const CACHE_MAX_ENTRIES = 48;
-const CACHE_MAX_BYTES = 16 * 1024 * 1024;
+const CACHE_MAX_ENTRIES = 150;
+const CACHE_MAX_BYTES = 48 * 1024 * 1024;
 const MAX_CONCURRENT_COMPOSITES = 2;
 
 const host = globalThis as typeof globalThis & {

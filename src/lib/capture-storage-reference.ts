@@ -51,3 +51,12 @@ export function isServableCaptureMediaReference(
 ) {
     return isCaptureMediaBucket(bucket) && isCaptureMediaPath(path);
 }
+
+/**
+ * Who took the photo stored at `path`: the owner folder, `<owner id>/<capture id>/<file>` (owner 12-11: only the
+ * photographer is served the unbranded original). Null for a path outside a capture folder, which names no one.
+ */
+export function photographerIdOfPath(path: string | null | undefined) {
+    const value = path?.trim() ?? "";
+    return isCaptureMediaPath(value) ? value.split("/")[0].toLowerCase() : null;
+}

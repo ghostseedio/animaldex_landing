@@ -8,7 +8,10 @@ import robots from "../app/robots";
 import {brandCapturePhoto} from "./capture-photo-compose";
 import {brandedPhotoSize, creditFontSize, creditHandle, creditParts} from "./capture-photo-credit";
 import {isCaptureMediaSrc} from "./capture-media-guard";
+import {photographerIdOfPath} from "./capture-storage-reference";
 
+const OWNER = "11111111-2222-4333-8444-555555555555";
+const CAPTURE = "66666666-7777-4888-8999-000000000000";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...parts: string[]) => readFileSync(join(repoRoot, ...parts), "utf8");
 
@@ -119,7 +122,7 @@ test("both full-size capture photo routes answer through the branded copy, and t
 
 test("the photo response sends the owner to the original, everyone else the branded bytes, and never the raw file as a fallback", () => {
     const response = read("src/lib/capture-photo-response.ts");
-    assert.match(response, /viewerOwnsCapture\(request, captureId\)/);
+    assert.match(response, /viewerTookPhoto\(request, path\)/);
     assert.match(response, /getBrandedCapturePhoto\(/);
     // The only redirect to storage is inside the owner branch.
     assert.equal((response.match(/NextResponse\.redirect\(/g) ?? []).length, 1);
@@ -139,10 +142,15 @@ test("the Ark card's large photo carries the app's credit but never a name the f
     assert.match(route, /NextResponse\.redirect\(signed, 307\)/);
 });
 
-test("ownership is read from the session, never from the URL", () => {
+test("the photographer is read from the session and the stored path, never from a capture id in the URL", () => {
     const viewer = read("src/lib/capture-photo-viewer.ts");
-    assert.match(viewer, /\.eq\("user_id", userId\)/);
     assert.doesNotMatch(viewer, /searchParams/);
+    assert.match(viewer, /userId\.toLowerCase\(\) === photographerId/);
+    assert.equal(photographerIdOfPath(`${OWNER}/${CAPTURE}/primary.jpg`), OWNER);
+    // A path outside an owner's capture folder names no photographer, so nobody is "the owner" of it.
+    assert.equal(photographerIdOfPath("avatars/x.jpg"), null);
+    assert.equal(photographerIdOfPath(`${OWNER}/animal-trials/low/clip.mp4`), null);
+    assert.equal(photographerIdOfPath(null), null);
 });
 
 test("the media guard recognises capture routes, also behind /_next/image", () => {
