@@ -197,17 +197,15 @@ export function arkRippleLinks(ripple: ArkRipple, home: ReturnType<typeof arkRip
         {key: "carrion" as const, count: row.carrion}
     ].filter((detail) => detail.count > 0);
     const total = (row: ArkRippleMeals) => row.kills + row.young + row.eggs + row.carrion;
-    const escapedFrom = new Map(ripple.escaped.map((row) => [row.kind, row.n]));
-    const missedBy = new Map(ripple.missed.map((row) => [row.kind, row.n]));
     // Hunters: meals of it, and escapes from them (a hunt that failed is still a hunt).
     const hunters = new Map<string, ArkRippleLink>();
     for (const row of ripple.hunted) {
         const named = nameOf(ripple, row.kind);
         hunters.set(row.kind, {kind: row.kind, name: named.name, slug: named.slug, rel: "huntedBy", weight: total(row), details: mealDetails(row)});
     }
-    for (const [kind, n] of escapedFrom) {
+    for (const {kind, n} of ripple.escaped) {
         const named = nameOf(ripple, kind);
-        const link = hunters.get(kind) ?? {kind, name: named.name, slug: named.slug, rel: "huntedBy" as const, weight: 0, details: []};
+        const link: ArkRippleLink = hunters.get(kind) ?? {kind, name: named.name, slug: named.slug, rel: "huntedBy", weight: 0, details: []};
         link.weight += n;
         link.details.push({key: "escaped", count: n});
         hunters.set(kind, link);
@@ -217,9 +215,9 @@ export function arkRippleLinks(ripple: ArkRipple, home: ReturnType<typeof arkRip
         const named = nameOf(ripple, row.kind);
         prey.set(row.kind, {kind: row.kind, name: named.name, slug: named.slug, rel: "eats", weight: total(row), details: mealDetails(row)});
     }
-    for (const [kind, n] of missedBy) {
+    for (const {kind, n} of ripple.missed) {
         const named = nameOf(ripple, kind);
-        const link = prey.get(kind) ?? {kind, name: named.name, slug: named.slug, rel: "eats" as const, weight: 0, details: []};
+        const link: ArkRippleLink = prey.get(kind) ?? {kind, name: named.name, slug: named.slug, rel: "eats", weight: 0, details: []};
         link.weight += n;
         link.details.push({key: "missed", count: n});
         prey.set(kind, link);
