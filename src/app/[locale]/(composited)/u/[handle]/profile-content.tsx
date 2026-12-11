@@ -514,8 +514,9 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  */
 export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
-    // Someone else's grid (owner, 2026-12-11): the same short "Alive" tag your own tiles carry, from the public aboard
-    // read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts stay theirs.
+    // Someone else's grid (owner, 2026-12-11): the Ark glyph alone (no "Alive" word; the full line is its label), from
+    // the public aboard read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts
+    // stay theirs.
     const aboardAnimal = useArkAboardAnimal(publicArk ? capture.id : null);
     const lifeWords = useArkLifeWords();
     const locale = useAppLocale();
@@ -532,7 +533,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
-            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             <span className="sr-only">{capture.animalName}{item.captureCount > 1 ? ` · ${fillProfileWords(words.sightingsAria, {count: item.captureCount})}` : ""}</span>
         </Link>
     );

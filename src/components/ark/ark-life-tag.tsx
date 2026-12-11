@@ -88,7 +88,7 @@ const DOT: Record<"alive" | "recovering" | "gone" | "off", string> = {
  * fast, release / restore / revive (`ark-life-sheet.tsx`, loaded on the first tap). `compact`: the short form ("Alive ·
  * 2 yrs"). `interactive={false}` (inside a link: a grid tile) is a plain tag with the full line as its title.
  */
-export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
+export function ArkLifeTagView({life, words, locale, className = "", now, compact = false, interactive = true, showHearts = true, iconOnly = false, name = "", kind = "", faded = false, tile = null, released = false, autoOpen = false, onAutoOpened}: {
     life: ArkCaptureLife;
     words: ArkLifeWords;
     locale: string;
@@ -98,6 +98,8 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     interactive?: boolean;
     /** False on a small tile (the profile grid): the hearts are on the card itself. */
     showHearts?: boolean;
+    /** Someone else's grid tile (owner 2026-12-11): the Ark glyph alone, no words; the full line stays its label. */
+    iconOnly?: boolean;
     /** The card's animal's name and kind, for the sheet's words ("Revive Luna", "catch another Red Fox"). */
     name?: string;
     kind?: string;
@@ -125,7 +127,12 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const full = shown ? `${base} · ${shown.text}` : base;
     // A warning tile is the recovering tag's amber.
     const tone = shown?.warns ? "recovering" : tag.tone;
-    const body = (
+    const body = iconOnly ? (
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 14h18l-2.5 5h-13Z" />
+            <path d="M7 14v-4h10v4M12 10V5m0 0 4 2.5" />
+        </svg>
+    ) : (
         <>
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
             <span className={shown ? "min-w-0 truncate" : compact ? "whitespace-nowrap" : "min-w-0 truncate"} data-testid={shown ? "ark-life-tile-text" : undefined}>{shown ? shown.text : compact ? tag.short : tag.text}</span>
@@ -139,7 +146,7 @@ export function ArkLifeTagView({life, words, locale, className = "", now, compac
     const chrome = `inline-flex h-[24px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[0.68rem] font-bold leading-none ring-1 backdrop-blur-xl ${TONE[tone]} ${faded ? "opacity-70" : ""}`;
     if (!interactive) {
         return (
-            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} title={compact ? full : revived ?? undefined}>
+            <span className={`${chrome} ${className}`} data-testid="ark-life-tag" data-tone={tag.tone} data-warn={shown?.warns ? "1" : undefined} data-compact={compact ? "1" : undefined} data-icon-only={iconOnly ? "1" : undefined} title={compact ? full : revived ?? undefined} role={iconOnly ? "img" : undefined} aria-label={iconOnly ? full : undefined}>
                 {body}
             </span>
         );
