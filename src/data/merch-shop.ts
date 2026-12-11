@@ -1,12 +1,11 @@
 import "server-only";
 import {readFile} from "node:fs/promises";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {EMPTY_SHOP, type ShopPage, type ShopProduct} from "@/lib/merch/shop";
 
 /**
- * T-shirt shop reads. Public list: anon RPC merch_shop_v1, cached 5 min. Product page: merch_product_v1 through the
- * signed-in client, so the owner of the capture sees "Your price". Both return empty/null until the migration is
+ * T-shirt shop reads. Public list: anon RPC merch_shop_v1, cached 5 min. Product page: anon merch_product_v1, cached
+ * 5 min too (the page stays static; the owner's "Your price" is fetched in the browser). Both return empty/null until the migration is
  * applied, so the pages fall back to "Coming soon".
  *
  * Local screenshots only: MERCH_SHOP_FIXTURE=<path to a ShopPage JSON> (ignored in production).
@@ -53,12 +52,19 @@ export async function getMerchProduct(captureId: string): Promise<ShopProduct | 
             ? {...item, shop_enabled: fx.shop_enabled, orders_enabled: fx.orders_enabled, sizes: fx.sizes, colors: fx.colors, shipping_flat_minor: 900, ship_countries: ["ID", "SG", "AU", "US", "GB"]}
             : null;
     }
-    const supabase = createSupabaseServerClient();
-    if (!supabase) return null;
+    const url = getSupabaseUrl();
+    const key = getSupabasePublicKey();
+    if (!url || !key) return null;
     try {
-        const {data, error} = await supabase.rpc("merch_product_v1", {p_capture_id: captureId});
-        if (error || !data) return null;
-        return data as ShopProduct;
+        const response = await fetch(`${url}/rest/v1/rpc/merch_product_v1`, {
+            method: "POST",
+            headers: getSupabaseHeaders(key, {"Content-Type": "application/json", Accept: "application/json"}),
+            body: JSON.stringify({p_capture_id: captureId}),
+            next: {revalidate: 300, tags: ["merch-shop"]}
+        });
+        if (!response.ok) return null;
+        const value = (await response.json()) as ShopProduct | null;
+        return value && typeof value === "object" && "capture_id" in value ? value : null;
     } catch {
         return null;
     }

@@ -9,8 +9,8 @@ import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {getSupabaseUrl} from "@/lib/supabase-http";
 import {getScopedTranslator} from "@/loaders/translation";
 
-// Signed-in owners see "Your price", so the page reads the session.
-export const dynamic = "force-dynamic";
+// Cached like /shop; the owner's "Your price" is fetched in the browser (ShopProductClient).
+export const revalidate = 300;
 
 type Props = {params: {locale: string; captureId: string}};
 

@@ -1,6 +1,7 @@
 "use client";
 
-import {useMemo, useState, type ReactNode} from "react";
+import {useEffect, useMemo, useState, type ReactNode} from "react";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
 import {formatMoney, ownPriceMinor, SHOP_COLOR_HEX, type ShopColor, type ShopProduct} from "@/lib/merch/shop";
 
 type Words = {
@@ -54,9 +55,26 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
     const [checkout, setCheckout] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // The page is cached for everyone; a signed-in owner's own price comes from the browser.
+    const [own, setOwn] = useState({is: product.is_own, bps: product.own_discount_bps});
+    const captureId = product.capture_id;
+    useEffect(() => {
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) return;
+        let alive = true;
+        supabase.auth.getSession().then(async ({data}) => {
+            if (!alive || !data.session) return;
+            const {data: mine} = await supabase.rpc("merch_product_v1", {p_capture_id: captureId});
+            const value = mine as Partial<ShopProduct> | null;
+            if (alive && value?.is_own) setOwn({is: true, bps: value.own_discount_bps ?? 0});
+        }).catch(() => undefined);
+        return () => {
+            alive = false;
+        };
+    }, [captureId]);
 
     const unit = product.price_minor[color] ?? 0;
-    const price = product.is_own ? ownPriceMinor(unit, product.own_discount_bps) : unit;
+    const price = own.is ? ownPriceMinor(unit, own.bps) : unit;
     const total = price + product.shipping_flat_minor;
     const money = (minor: number) => formatMoney(minor, product.currency_code, locale);
     const countryNames = useMemo(() => {
@@ -149,10 +167,10 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
                 <div className="border-t border-white/10 bg-[#111312] px-[18px] py-6 md:px-8">
                     <div className="flex items-end justify-between gap-4">
                         <div>
-                            {product.is_own ? <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{color: LIME}}>{words.yourPrice}</p> : null}
+                            {own.is ? <p className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{color: LIME}}>{words.yourPrice}</p> : null}
                             <p className="font-display text-4xl font-bold italic">
                                 {money(price)}
-                                {product.is_own && price !== unit ? <span className="ml-3 text-xl text-white/40 line-through">{money(unit)}</span> : null}
+                                {own.is && price !== unit ? <span className="ml-3 text-xl text-white/40 line-through">{money(unit)}</span> : null}
                             </p>
                             <p className="mt-1 text-xs text-white/50">{words.shippingFlat}</p>
                         </div>
@@ -168,7 +186,7 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
                             </button>
                         )}
                     </div>
-                    {product.is_own ? <p className="mt-3 text-xs leading-5 text-white/55">{words.ownNote}</p> : null}
+                    {own.is ? <p className="mt-3 text-xs leading-5 text-white/55">{words.ownNote}</p> : null}
                 </div>
 
                 {product.orders_enabled && checkout ? (
@@ -198,7 +216,7 @@ export function ShopProductClient({locale, product, colors, mockups, words, head
                         </div>
                         <dl className="mt-5 space-y-1 text-sm text-white/70">
                             <div className="flex justify-between"><dt>{words.subtotal}</dt><dd>{money(unit)}</dd></div>
-                            {product.is_own && unit !== price ? <div className="flex justify-between"><dt>{words.discount}</dt><dd>−{money(unit - price)}</dd></div> : null}
+                            {own.is && unit !== price ? <div className="flex justify-between"><dt>{words.discount}</dt><dd>−{money(unit - price)}</dd></div> : null}
                             <div className="flex justify-between"><dt>{words.shipping}</dt><dd>{money(product.shipping_flat_minor)}</dd></div>
                             <div className="flex justify-between pt-1 text-base font-bold text-white"><dt>{words.total}</dt><dd>{money(total)}</dd></div>
                         </dl>

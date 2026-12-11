@@ -80,9 +80,9 @@ export default function AdminMerchClient() {
         <div className="mx-auto max-w-5xl space-y-8 p-6 text-sm">
             <header className="flex items-center justify-between">
                 <h1 className="text-2xl font-bold">T-shirt orders</h1>
-                <button type="button" onClick={() => void load()} className="rounded border px-3 py-1">Refresh</button>
+                <button type="button" onClick={() => void load()} className="border px-3 py-1">Refresh</button>
             </header>
-            {error ? <p className="rounded bg-red-50 p-3 text-red-700">{error}</p> : null}
+            {error ? <p className="bg-red-50 p-3 text-red-700">{error}</p> : null}
 
             <section className="space-y-3">
                 {orders.length === 0 ? <p className="text-gray-500">No paid orders yet.</p> : null}
@@ -90,7 +90,7 @@ export default function AdminMerchClient() {
                     const ship = Array.isArray(o.shipping) ? o.shipping[0] : o.shipping;
                     const print = o.product?.files?.[o.color]?.print_path;
                     return (
-                        <article key={o.id} className="rounded border p-4">
+                        <article key={o.id} className="border p-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <p className="font-semibold">#{o.order_number} · {o.status.toUpperCase()} · {o.color} {o.size} ×{o.quantity}</p>
                                 <p>{formatMoney(o.total_minor, o.currency_code)}{o.is_own_purchase ? " · own purchase" : ` · commission ${formatMoney(o.commission_minor ?? 0, o.currency_code)}`}</p>
@@ -108,13 +108,13 @@ export default function AdminMerchClient() {
                                 <div className="mt-3 flex flex-wrap items-center gap-2">
                                     {NEXT[o.status].includes("shipped") ? (
                                         <>
-                                            <input placeholder="Carrier" className="rounded border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), carrier: e.target.value}}))} />
-                                            <input placeholder="Tracking number" className="rounded border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), number: e.target.value}}))} />
-                                            <input placeholder="Tracking URL" className="rounded border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), url: e.target.value}}))} />
+                                            <input placeholder="Carrier" className="border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), carrier: e.target.value}}))} />
+                                            <input placeholder="Tracking number" className="border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), number: e.target.value}}))} />
+                                            <input placeholder="Tracking URL" className="border px-2 py-1" onChange={(e) => setTracking((t) => ({...t, [o.id]: {...(t[o.id] ?? {carrier: "", number: "", url: ""}), url: e.target.value}}))} />
                                         </>
                                     ) : null}
                                     {NEXT[o.status].map((s) => (
-                                        <button key={s} type="button" onClick={() => void move(o, s)} className={`rounded px-3 py-1 font-semibold ${s === "refunded" ? "border border-red-300 text-red-700" : "bg-black text-white"}`}>
+                                        <button key={s} type="button" onClick={() => void move(o, s)} className={`px-3 py-1 font-semibold ${s === "refunded" ? "border border-red-300 text-red-700" : "bg-black text-white"}`}>
                                             Mark {s}
                                         </button>
                                     ))}
@@ -131,14 +131,14 @@ export default function AdminMerchClient() {
                     {products.map((p) => {
                         const src = mockupUrl(supabaseUrl, p.files?.black?.mockup_path);
                         return (
-                            <div key={p.id} className="rounded border p-2">
+                            <div key={p.id} className="border p-2">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 {src ? <img src={src} alt="" className="aspect-square w-full object-cover" /> : <div className="aspect-square bg-gray-100" />}
                                 <p className="mt-1 text-xs">{p.status} · {p.status_reason ?? ""} · grade {p.capture_grade} · {p.photo_crop_long_edge}px / {p.effective_dpi}dpi</p>
                                 {p.status === "review" ? (
                                     <div className="mt-1 flex gap-1">
-                                        <button type="button" onClick={() => void setProduct(p.id, "live")} className="rounded bg-black px-2 py-1 text-xs text-white">No faces: approve</button>
-                                        <button type="button" onClick={() => void setProduct(p.id, "hidden")} className="rounded border px-2 py-1 text-xs">Hide</button>
+                                        <button type="button" onClick={() => void setProduct(p.id, "live")} className="bg-black px-2 py-1 text-xs text-white">No faces: approve</button>
+                                        <button type="button" onClick={() => void setProduct(p.id, "hidden")} className="border px-2 py-1 text-xs">Hide</button>
                                     </div>
                                 ) : null}
                             </div>
