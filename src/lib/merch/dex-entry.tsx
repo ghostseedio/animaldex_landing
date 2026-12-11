@@ -67,7 +67,8 @@ type LoadedFonts = {
 let fontsPromise: Promise<LoadedFonts> | null = null;
 
 export function loadMerchFonts(dir = MERCH_DIR): Promise<LoadedFonts> {
-    fontsPromise ??= (async () => {
+    if (fontsPromise) return fontsPromise;
+    const loading: Promise<LoadedFonts> = (async (): Promise<LoadedFonts> => {
         const entries = await Promise.all(
             (Object.keys(FONT_FILES) as FontKey[]).map(async (key) => [key, await readFile(path.join(dir, "fonts", FONT_FILES[key]))] as const)
         );
@@ -82,11 +83,12 @@ export function loadMerchFonts(dir = MERCH_DIR): Promise<LoadedFonts> {
             ],
             metrics: Object.fromEntries(entries.map(([key, buf]) => [key, readFontMetrics(buf)])) as Record<FontKey, FontMetrics>
         };
-    })().catch((error) => {
+    })().catch((error: unknown) => {
         fontsPromise = null;
         throw error;
     });
-    return fontsPromise;
+    fontsPromise = loading;
+    return loading;
 }
 
 export type DexEntryInput = {
