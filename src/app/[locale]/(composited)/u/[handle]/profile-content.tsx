@@ -64,7 +64,9 @@ import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
-import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import ArkLifeTag, {ArkLifeTagView, useAppLocale, useArkCaptureLife} from "@/components/ark/ark-life-tag";
+import {publicAliveLife, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
+import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import StatInfo from "@/components/ui/stat-info";
 import {profileArkLivesShown, profileCollectingInfo, profileStatsInfoWords, type ProfileArkLifeCounts, type ProfileStatsInfoWords} from "@/lib/profile-stats-info";
 import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
@@ -504,8 +506,13 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  * iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker; on the owner's own History in the app, the
  * Ark's alive tag in its short form (3.4 Companions D3: "Alive · 2 yrs", "Gone"; the full line on the card).
  */
-export function ProfileGridCell({item, isOwn = false, arkLife = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; words: PageProfileWords}) {
+export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
+    // Someone else's grid (owner, 2026-12-11): the same short "Alive" tag your own tiles carry, from the public aboard
+    // read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts stay theirs.
+    const aboardAnimal = useArkAboardAnimal(publicArk ? capture.id : null);
+    const lifeWords = useArkLifeWords();
+    const locale = useAppLocale();
     // C34-PROFILE (CONTRACT §2.6): square photo, only the alive tag chip bottom-leading; a gone animal's tile is faded.
     const life = useArkCaptureLife(arkLife ? capture.id : null);
     const gone = arkLife && life?.status === "gone";
@@ -519,6 +526,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, words}: {
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             <span className="sr-only">{capture.animalName}{item.captureCount > 1 ? ` · ${fillProfileWords(words.sightingsAria, {count: item.captureCount})}` : ""}</span>
         </Link>
     );
@@ -1260,7 +1268,7 @@ export default function ProfileContent({
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
                             {gridItems.slice(0, historyLimit).map((item) => (
-                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} words={words} />
+                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} arkLife={surface === "app" && viewer.isOwner} publicArk={surface === "app" && !viewer.isOwner} words={words} />
                             ))}
                         </div>
                     )}
