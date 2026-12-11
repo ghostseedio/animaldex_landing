@@ -16,6 +16,8 @@ export type ProfileGridCapture = {
     level?: number;
     /** The server's stored star score (GRADING-4); null/absent sorts after every scored card. */
     starScore?: number | null;
+    /** The stored community stars, 1-5, for the tile's chip (every tile, whatever the sort); null/absent: no chip. */
+    captureStars?: number | null;
     /** The stored grade (GRADING-1): the tie-break within a star score. */
     captureGrade?: number | null;
 };

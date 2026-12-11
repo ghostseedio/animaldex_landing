@@ -646,6 +646,9 @@ window.AnimalDexArkStart = function () {
       },
       // "Latest on the Ark": the server's record, read every 30 s while shown (its own feed; no floating log over it).
       eventsUrl: fixtureAsked || feedOn ? null : "/api/ark/events",
+      // The ripple (C34-ARKLITE): pick an animal, its lesson and what it touched this week, from the record.
+      rippleUrl: fixtureAsked ? null : "/api/ark/ripple",
+      cardUrl: "/api/ark/species-card",
       // A bringer's @handle in a tapped kind's list: the app's own profile, as the 3D Ark's box does it.
       onProfile: function (handle) {
         if (!hasHost()) return false;

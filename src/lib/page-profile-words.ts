@@ -65,6 +65,7 @@ export const PAGE_PROFILE_WORDS_EN = {
     comparePromptDetail: "See your collections head to head",
     comparePromptAction: "Compare",
     sightingsAria: "{count} sightings",
+    starsAria: "{n} of {max} stars",
     videoAria: "Video",
     publicDebatesEmpty: "{name} hasn't asked the public yet. Private debates never show here.",
     packLine: "{size} cards · {price} credits",
