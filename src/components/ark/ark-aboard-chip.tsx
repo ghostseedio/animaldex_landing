@@ -4,6 +4,7 @@ import {useAppShellChrome} from "@/app/[locale]/(authenticated)/app/_components/
 import {useEffect, useSyncExternalStore} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {arkAboardHref, createArkAboardStore, decodeArkAboard, type ArkAboardStore} from "@/lib/ark-aboard";
+import type {ArkCaptureLife} from "@/lib/ark-capture-lives";
 
 /**
  * "Aboard the Ark" on a Discover capture post (`lib/ark-aboard.ts`): a small sailboat chip beside the post's other
@@ -69,4 +70,43 @@ export default function ArkAboardChip({captureId, store}: {captureId: string; st
         () => null
     );
     return animalId ? <ArkAboardChipLink animalId={animalId} /> : null;
+}
+
+/** The Ark animal of this capture when the public read says it is aboard and alive now (null: not, not yet, or no id). */
+export function useArkAboardAnimal(captureId: string | null, store?: ArkAboardStore): string | null {
+    const active = captureId ? (store ?? (typeof window === "undefined" ? null : arkAboardStore())) : null;
+    useEffect(() => {
+        if (captureId) active?.request(captureId);
+    }, [active, captureId]);
+    return useSyncExternalStore(
+        (listener) => active?.subscribe(listener) ?? (() => undefined),
+        () => (captureId ? active?.get(captureId) ?? null : null),
+        () => null
+    );
+}
+
+/** Someone else's card on their profile grid: alive and aboard, and nothing more (what the public read says). */
+export function publicAliveLife(captureId: string): ArkCaptureLife {
+    return {
+        captureId,
+        animalId: null,
+        status: "alive",
+        hearts: null,
+        heartsMax: 3,
+        arkDayAge: null,
+        diedAt: null,
+        deathKind: null,
+        killerName: null,
+        revivableByHeart: false,
+        reviveCostCredits: 5,
+        recatchEligible: false,
+        recatchReason: null,
+        revivedAt: null,
+        revivedBy: null,
+        revivedByCaptureId: null,
+        revivedByCapturedAt: null,
+        recoverCause: null,
+        returnsAt: null,
+        speciesProfileId: null
+    };
 }
