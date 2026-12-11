@@ -11,11 +11,11 @@ import {askInlinePlainText} from "@/lib/ask-animaldex/markdown";
 
 export const TALK_WORDS_EN = {
     metaTitle: "Talk to an animal",
-    metaDescription: "Talk to any animal in AnimalDex, free. Each one answers from its own Power, a lesson from how its kind survives, so you hear a real side, not agreement.",
+    metaDescription: "Talk to any animal in AnimalDex, free. Each one answers from its own lesson, from how its kind survives, so you hear a real side, not agreement.",
     /** "Talk to a Gray Wolf — AnimalDex", for shares; "an" before a vowel sound. */
     animalTitleA: "Talk to a {animal}",
     animalTitleAn: "Talk to an {animal}",
-    animalDescription: "Talk to the {animal}. It answers from its own Power, {power}: a side, not agreement.",
+    animalDescription: "Talk to the {animal}. It answers from its own lesson, {power}: a side, not agreement.",
     animalDescriptionNoPower: "Talk to the {animal}. It answers from its own life: a side, not agreement.",
     newChat: "New chat",
     yourAnimals: "Your animals",
@@ -38,7 +38,7 @@ export const TALK_WORDS_EN = {
     closeChats: "Close",
     home: "AnimalDex home",
     pickerTitle: "Who do you want to talk to?",
-    pickerHint: "Every animal answers from its own Power, so each one sees your problem its own way.",
+    pickerHint: "Every animal answers from its own lesson, so each one sees your problem its own way.",
     searchPlaceholder: "Search every animal",
     searchLabel: "Search animals by name",
     searchEmpty: "No animal by that name yet.",
@@ -67,7 +67,7 @@ export const TALK_WORDS_EN = {
     /** The step chip on the public chat: steps happen right here (web only since Nov 1 2026). */
     capStepHere: "Tell {animal} about something real, and it can give you one Trial to try, right here.",
     capDebates: "Debates",
-    capDebatesNote: "Bring other animals in to argue it out, once you've earned an animal's Power in the app.",
+    capDebatesNote: "Bring other animals in to argue it out, once you've learned an animal's lesson in the app.",
     /** The locked Debates chip on the public chat: the one capability that needs the app. */
     capDebatesInApp: "Bring other animals in to argue your problem out. Capture one in the app to start.",
     /** The two things only the app's own animals do, as one quiet chip under the contact card (visual first: no caption, no two locks). */

@@ -390,7 +390,7 @@ export const ARK_MOMENT_ENGLISH: ArkMomentWords = {
     broughtBy: "Brought aboard by {name}",
     fromLine: "From {name}'s line",
     powerLine: "{power}: {line}",
-    powerLabel: "Power"
+    powerLabel: "Lesson"
 };
 
 /** `ark.moments` from a locale file's messages, English key by key where one is missing. */

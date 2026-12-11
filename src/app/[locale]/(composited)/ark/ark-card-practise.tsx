@@ -5,9 +5,9 @@ import type {ArkStepSkill} from "@/lib/ark-life";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 const ENGLISH = {
-    line: "Practise the {animal}'s Power to make it a sharper hunter and harder to catch when you're not steering it",
-    hunter: "Practise the {animal}'s Power to make it a sharper hunter when you're not steering it",
-    prey: "Practise the {animal}'s Power to make it harder to catch when you're not steering it",
+    line: "Practise the {animal}'s lesson to make it a sharper hunter and harder to catch when you're not steering it",
+    hunter: "Practise the {animal}'s lesson to make it a sharper hunter when you're not steering it",
+    prey: "Practise the {animal}'s lesson to make it harder to catch when you're not steering it",
     boost: "Practised: sharper",
     button: "Practise it"
 };

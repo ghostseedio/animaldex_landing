@@ -11,7 +11,7 @@ type SpeciesAtAGlanceProps = {
 
 /**
  * The facts at a glance. The Power is not repeated here: the page says it
- * once, in its "Its Power" block (newcomer UX vet, 2026-10-30, P0-3).
+ * once, in its "Its lesson" block (newcomer UX vet, 2026-10-30, P0-3).
  */
 export default function SpeciesAtAGlanceCard({animalName, glance, labels}: SpeciesAtAGlanceProps) {
     if (glance.facts.length === 0 && glance.knownFor.length === 0) {

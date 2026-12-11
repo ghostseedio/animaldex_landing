@@ -61,13 +61,13 @@ export async function generateMetadata({params}: AnimalLessonPageProps): Promise
         }),
         keywords: [
             `what can we learn from ${lesson.displayName.toLowerCase()}`,
-            `${lesson.displayName.toLowerCase()} power`,
-            `${lesson.displayName.toLowerCase()} animal power`,
+            `${lesson.displayName.toLowerCase()} lesson`,
+            `${lesson.displayName.toLowerCase()} animal lesson`,
             `${lesson.displayName.toLowerCase()} symbolism`,
-            `${lesson.principleName.toLowerCase()} animal power`,
-            "animal powers"
+            `${lesson.principleName.toLowerCase()} animal lesson`,
+            "animal lessons"
         ],
-        featuredImage: ogContentImage(`${lesson.displayName} power from nature on AnimalDex`, "lesson", lesson.slug)
+        featuredImage: ogContentImage(`${lesson.displayName} lesson from nature on AnimalDex`, "lesson", lesson.slug)
     });
 
     // "What Can We Learn from the Tent-making Bat? The Power of Folded Leaf Home"
@@ -260,7 +260,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                             <div className="relative overflow-hidden ">
                                 <SpeciesArtworkImage
                                     slug={lesson.slug}
-                                    alt={speciesEntry ? getSpeciesImageAltText(speciesEntry, "featured") : `${lesson.displayName} animal power image on AnimalDex`}
+                                    alt={speciesEntry ? getSpeciesImageAltText(speciesEntry, "featured") : `${lesson.displayName} animal lesson image on AnimalDex`}
                                     imageFile={lesson.imageFile}
                                     priority
                                     className="aspect-[4/3] "
@@ -415,7 +415,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                                     <Link href={`/animal-powers/${relatedLesson.slug}`} className="block">
                                         <SpeciesArtworkImage
                                             slug={relatedLesson.slug}
-                                            alt={`${relatedLesson.displayName} power from nature`}
+                                            alt={`${relatedLesson.displayName} lesson from nature`}
                                             imageFile={relatedLesson.imageFile}
                                             className="aspect-[16/9]"
                                             sizes="(min-width: 768px) 30vw, 100vw"
@@ -453,7 +453,7 @@ export default async function AnimalLessonDetailPage({params}: AnimalLessonPageP
                     >
                         <SpeciesArtworkImage
                             slug={nextLesson.slug}
-                            alt={`${nextLesson.displayName} power from nature`}
+                            alt={`${nextLesson.displayName} lesson from nature`}
                             imageFile={nextLesson.imageFile}
                             className="aspect-[16/8] sm:aspect-square"
                             sizes="(min-width: 640px) 160px, 100vw"

@@ -660,9 +660,9 @@ export type ArkRevealPower = {name: string | null; speciesProfileId: string | nu
 
 /**
  * A reveal's header, beside the animal's Power icon (owner, 2026-11-09, in
- * place of "EARNED" and sparkles): "{power} earned" on the step that earned
+ * place of "EARNED" and sparkles): "{power} learned" on the step that earned
  * it, "{power} · Step done" on a later one, "Lesson" for a loss. Without a
- * Power name: "Earned" / "Step done".
+ * Power name: "Learned" / "Step done".
  */
 export function arkRevealHeading(
     lesson: boolean,

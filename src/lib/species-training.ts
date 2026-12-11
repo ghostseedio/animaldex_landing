@@ -21,7 +21,7 @@ export const TRAINING_COPY = {
     title: "Lesson check",
     start: "Take the lesson check",
     complete: "Lesson check passed",
-    readPowerAgain: "Read the Power again",
+    readPowerAgain: "Read the lesson again",
     tryAgain: "Try again",
     continue: "Continue",
     close: "Close"

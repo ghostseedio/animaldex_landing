@@ -180,7 +180,7 @@ function PowerImage({caption}: {caption: string | null}) {
     return (
         <div
             role="img"
-            aria-label={caption ? `Its Power's icon. ${caption}` : "Its Power's icon"}
+            aria-label={caption ? `Its lesson's icon. ${caption}` : "Its lesson's icon"}
             className="flex w-full items-center gap-3.5"
             style={ASK_DIAGRAM_PANEL_STYLE}
             data-testid="chat-image-power"

@@ -10,12 +10,12 @@ export type {AnimalHybridCard};
 
 /**
  * A card's ability label in the reader's words. The label comes from src/data/animal-hybrid-cards.ts:
- * "Ultimate ability" on a hybrid, "Learned power" (then " · +1 Speed" boosts) on a fusion.
+ * "Ultimate ability" on a hybrid, "Learned lesson" (then " · +1 Speed" boosts) on a fusion.
  */
 function abilityLabelWords(label: string, words: PageHybridsWords) {
     if (label === "Ultimate ability") return words.ultimateAbility;
-    if (!label.startsWith("Learned power")) return label;
-    return words.learnedPower + label.slice("Learned power".length).replace(/\b(Speed|Intelligence|Rarity|Dominance|Size)\b/g, (stat) => hybridsStatLabel(words, stat.toLowerCase()));
+    if (!label.startsWith("Learned lesson")) return label;
+    return words.learnedPower + label.slice("Learned lesson".length).replace(/\b(Speed|Intelligence|Rarity|Dominance|Size)\b/g, (stat) => hybridsStatLabel(words, stat.toLowerCase()));
 }
 
 /**

@@ -897,7 +897,7 @@ function SystemLesson({
     );
 }
 
-/** The Trial, then its evidence flow: record → AI check → Power earned. */
+/** The Trial, then its evidence flow: record → AI check → lesson learned. */
 function TrialFlow({animal, trial, stage, motion}: {animal: WelcomeIntroAnimal; trial: WelcomeTrialStory; stage: number; motion: boolean}) {
     const t = useWelcomeText();
     return (
@@ -933,7 +933,7 @@ function TrialFlow({animal, trial, stage, motion}: {animal: WelcomeIntroAnimal; 
                                     className={`absolute left-1/2 top-1/2 flex flex-col items-center px-2.5 py-1.5 shadow-[0_4px_8px_rgba(0,0,0,0.5)] ${motion ? "welcome-stamp-in" : ""}`}
                                     style={{backgroundColor: NEON, color: NEAR_BLACK, transform: "translate(-50%,-50%) rotate(-6deg)"}}
                                 >
-                                    <span className="whitespace-nowrap font-display text-[15px] font-black uppercase leading-none tracking-[0.08em]">{t("Power earned")}</span>
+                                    <span className="whitespace-nowrap font-display text-[15px] font-black uppercase leading-none tracking-[0.08em]">{t("Lesson learned")}</span>
                                     <span className="whitespace-nowrap text-[9px] font-bold opacity-80">{animal.power}</span>
                                 </span>
                             ) : null}
@@ -951,7 +951,7 @@ function TrialFlow({animal, trial, stage, motion}: {animal: WelcomeIntroAnimal; 
             </div>
 
             <div className="flex items-center gap-1.5">
-                {["Record", "AI check", "Earned"].map((step, i) => (
+                {["Record", "AI check", "Learned"].map((step, i) => (
                     <span key={step} className="flex items-center gap-1.5">
                         <span className="text-[8px] font-bold uppercase tracking-[0.15em]" style={{color: stage >= i + 1 ? NEON : "rgba(255,255,255,0.35)"}}>{t(step)}</span>
                         {i < 2 ? <span className="h-px w-3" style={{backgroundColor: stage >= i + 1 ? "rgba(167,244,50,0.6)" : "rgba(255,255,255,0.15)"}} /> : null}

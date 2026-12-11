@@ -96,7 +96,7 @@ test("the bundled text file covers every on-screen string in English", () => {
         ...(animal.system?.domains.map((line) => line.text) ?? []),
         ...(animal.trial ? [animal.trial.title, animal.trial.instruction, animal.trial.proofLabel, ...animal.trial.checks] : [])
     ]);
-    for (const key of [...keys, "Collected", "For you", "Seen in", "Trial", "min", "Power earned", "Record", "AI check", "Earned", "Spot", "Collect", "Learn", "Language"]) {
+    for (const key of [...keys, "Collected", "For you", "Seen in", "Trial", "min", "Lesson learned", "Record", "AI check", "Learned", "Spot", "Collect", "Learn", "Language"]) {
         assert.ok(key in english, key);
     }
     for (const animal of WELCOME_INTRO_LINEUP) {

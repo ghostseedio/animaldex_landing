@@ -585,14 +585,14 @@ export type ArkWords = {
 };
 
 /** `tier` / `tierHint`: the card's battle tier chip (owner 2026-11-21), `{tier}` its letter. */
-export type ArkSimpleWords = {power: string; /** POWERS IN THE ARK: the card's label over its Power, "Its Power". */ itsPower: string; number: string; age: string; left: string; talk: string; tier: string; tierHint: string};
+export type ArkSimpleWords = {power: string; /** POWERS IN THE ARK: the card's label over its Power, "Its lesson". */ itsPower: string; number: string; age: string; left: string; talk: string; tier: string; tierHint: string};
 /** The replay's lone-life lines in English (`ark.replay.extinctionLone`, `lastGoneLone`), the fallback under a language without them. */
 export const ARK_REPLAY_LONE_ENGLISH = {
     extinctionLone: "The {animal} has died, the last of its kind aboard. It was the only one ever here.",
     lastGoneLone: "the last {animal} aboard, the only one ever here"
 };
 
-export const ARK_SIMPLE_ENGLISH: ArkSimpleWords = {power: "Animal Power", itsPower: "Its Power", number: "AnimalDex number", age: "Age", left: "{time} left", talk: "Talk", tier: "Tier", tierHint: "Tier {tier}: battle power grade of the photo that brought it aboard"};
+export const ARK_SIMPLE_ENGLISH: ArkSimpleWords = {power: "Animal lesson", itsPower: "Its lesson", number: "AnimalDex number", age: "Age", left: "{time} left", talk: "Talk", tier: "Tier", tierHint: "Tier {tier}: battle power grade of the photo that brought it aboard"};
 
 export type ArkLifeHelpWords = {button: string; bar: string; now: string; end: string; /** AGE-RISK: the striped end while a free animal's end is a risk, not a date (`ageRisk`). */ endRisk?: string; heart: string};
 export const ARK_LIFE_HELP_ENGLISH: ArkLifeHelpWords = {
@@ -628,11 +628,11 @@ export type ArkPersonWords = {
 /** "{count} animals" and the like: every `{key}` filled from `values`, unknown keys left as they are. */
 /** Powers you can see (decision 420): the card's line and the mechanisms' names (`power-table.ts`). */
 export type ArkPowerWords = {
-    /** Prime: "Its Power: {power} — working". */
+    /** Prime: "Its lesson: {power} — working". */
     working: string;
-    /** Good: "Its Power: {power} — partly working". */
+    /** Good: "Its lesson: {power} — partly working". */
     partly: string;
-    /** Ordinary: "Earn its Power to make it work". */
+    /** Ordinary: "Learn its lesson to make it work". */
     earn: string;
     camouflage: string;
     speed: string;
@@ -646,9 +646,9 @@ export type ArkPowerWords = {
 };
 
 export const ARK_POWER_ENGLISH: ArkPowerWords = {
-    working: "Its Power: {power} — working",
-    partly: "Its Power: {power} — partly working",
-    earn: "Earn its Power to make it work",
+    working: "Its lesson: {power} — working",
+    partly: "Its lesson: {power} — partly working",
+    earn: "Learn its lesson to make it work",
     camouflage: "camouflage",
     speed: "speed",
     armour: "armour",

@@ -66,7 +66,7 @@ export function friendlyChallengeError(message: string) {
         return "You already ran this matchup recently.";
     }
     if (raw.includes("animal_power_required")) {
-        return "Earn this animal's Power to battle with it.";
+        return "Learn this animal's lesson to battle with it.";
     }
     if (raw.includes("attacker_health_depleted")) {
         return "That animal is out of hearts. Restore it before comparing again.";

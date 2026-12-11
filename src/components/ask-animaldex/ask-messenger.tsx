@@ -121,7 +121,7 @@ export function AskAnimalHero({
     /** "Level 4 · Working together" on the owner's chat. */
     bondLabel?: string | null;
     onBond?: () => void;
-    /** "{name} answers from its own Power. Another animal may tell you the opposite." (SPEC section 3.3). */
+    /** "{name} answers from its own lesson. Another animal may tell you the opposite." (SPEC section 3.3). */
     differenceLine?: string | null;
 }) {
     const showsBond = Boolean(bondLabel && onBond);

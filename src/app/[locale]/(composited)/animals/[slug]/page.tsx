@@ -136,7 +136,7 @@ function firstSentence(text: string) {
  * chat: "Ask the Cheetah anything". ≤ 155 characters, cut at a word boundary.
  */
 function buildSpeciesDescription(name: string, scientificName: string, summary: string, principle: string | null) {
-    const tail = `${principle ? ` Its Power: ${principle}.` : ""} Talk to the ${name}: it answers as itself.`;
+    const tail = `${principle ? ` Its lesson: ${principle}.` : ""} Talk to the ${name}: it answers as itself.`;
     const room = 155 - tail.length;
     let lead = nameLead(name, scientificName, firstSentence(summary));
     // Never cut a sentence mid-word (WEB-33): fall back to its first clause,
@@ -1190,7 +1190,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                     >
                         <div className="flex min-w-0 flex-col gap-5">
                             <div className="-mx-5 lg:mx-0">
-                                {/* The story alone: its Power is the page's "Its Power" block, not repeated here. */}
+                                {/* The story alone: its Power is the page's "Its lesson" block, not repeated here. */}
                                 <AnimalStoryCard
                                     layout="wide"
                                     contentKey={statsResult.species_profile_id ?? entry.normalizedIdentityKey ?? entry.slug}
@@ -1287,7 +1287,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                     <div className="flex flex-col gap-5">
                     <div className="-mx-5 lg:mx-0">
                         {/* Its Trials with their loops (3.2). The Power and "Talk to it"
-                            are the "Its Power" block above, said once. */}
+                            are the "Its lesson" block above, said once. */}
                         <SpeciesPlayPower
                             speciesProfileId={entry.speciesProfileId}
                             animalName={entry.name}

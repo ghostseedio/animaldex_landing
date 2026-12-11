@@ -28,10 +28,10 @@ const ANIMAL_POWER_ROUTES: readonly AnimalPowerRoute[] = ["trial", "application"
 
 export function earnedLabel(route: AnimalPowerRoute | null) {
     switch (route) {
-        case "trial": return "Earned by Trial";
-        case "application": return "Earned by applying it";
-        case "your_trial": return "Earned in your own life";
-        default: return "Earned";
+        case "trial": return "Learned by Trial";
+        case "application": return "Learned by applying it";
+        case "your_trial": return "Learned in your own life";
+        default: return "Learned";
     }
 }
 
@@ -194,9 +194,9 @@ export const POWER_APPLICATION_LIMITS = {
 export function powerRefusalMessage(code: string, serverMessage?: string | null) {
     switch (code) {
         case "already_earned":
-            return "You have already earned this Power.";
+            return "You have already learned this lesson.";
         case "application_attempts_exhausted":
-            return "You have used your attempts on this Power for now. The Trial is still open.";
+            return "You have used your attempts on this lesson for now. The Trial is still open.";
         case "account_too_short":
             return "Tell us a bit more about what you actually did.";
         case "account_too_long":
@@ -204,7 +204,7 @@ export function powerRefusalMessage(code: string, serverMessage?: string | null)
         case "domain_not_allowed":
             return "Pick one of the listed areas of life.";
         case "power_not_found":
-            return "This animal has no Power to earn yet.";
+            return "This animal has no lesson to learn yet.";
         case "species_not_unlocked":
             return "You don't own this index yet. Capture this animal first.";
         case "grading_unavailable":

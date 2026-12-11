@@ -155,7 +155,7 @@ test("nav labels match the published category names", () => {
     assert.equal(en.nav.blog, "Articles");
     assert.equal(en.nav.animalsNav, "Animals");
     assert.equal(en.nav.discoverAnimalWisdom, "Lessons from animals");
-    assert.equal(en.nav.animalPowers, "Animal Powers");
+    assert.equal(en.nav.animalPowers, "Animal lessons");
     assert.equal(en.nav.animalQualities, "Animal qualities");
     assert.equal(en.nav.animalFrequencies, "Animal frequencies");
     assert.equal(en.nav.animalTrials, "Animal Trials");

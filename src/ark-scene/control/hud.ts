@@ -101,7 +101,7 @@ export const HUD_WORDS = {
     /** Resume14 item 5c: held for its dung, urine or mark moment (`ark-control/moments.ts`). */
     moment: "Stopping for a moment",
     /** POWERS IN THE ARK (`power-moments.ts`): its button or hunt is the behaviour its kind's Power is matched to. */
-    powerMoment: "Power moment: {power}",
+    powerMoment: "Lesson moment: {power}",
     /** The touch stick's accessible name. */
     stick: "Steering stick"
 } as const;

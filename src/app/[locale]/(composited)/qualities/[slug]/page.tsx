@@ -120,7 +120,7 @@ export default async function PrincipleDetailPage({params}: PrinciplePageProps) 
                     const displayName = entry?.name ?? lesson.displayName;
                     const imageAlt = entry
                         ? getSpeciesImageAltText(entry, "thumbnail")
-                        : `${lesson.displayName} animal power image on AnimalDex`;
+                        : `${lesson.displayName} animal lesson image on AnimalDex`;
                     const principleName = lesson.principleName;
                     const motto = lesson.shortMotto;
                     const coreLesson = lesson.coreLesson;

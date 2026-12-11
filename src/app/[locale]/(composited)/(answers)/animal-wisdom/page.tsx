@@ -133,7 +133,7 @@ export async function generateMetadata({params}: AnimalWisdomPageProps): Promise
         keywords: [
             "Animal Wisdom",
             "animal symbolism",
-            "animal powers",
+            "animal lessons",
             "animal qualities",
             "animal frequencies",
             "animal trials",

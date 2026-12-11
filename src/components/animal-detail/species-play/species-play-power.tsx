@@ -13,7 +13,7 @@ import type {CompanionWords} from "@/lib/companion-bond";
  * their own card.
  *
  * The Power itself, what makes it yours and "Talk to it" are said once, in
- * the page's "Its Power" block above the tabs (newcomer UX vet, 2026-10-30,
+ * the page's "Its lesson" block above the tabs (newcomer UX vet, 2026-10-30,
  * P0-3): this tab no longer repeats them.
  */
 export default function SpeciesPlayPower({

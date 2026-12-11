@@ -25,7 +25,7 @@ export type ArkKindPower = {name: string; on: readonly string[]; how: string};
 const SPECIES = (table as unknown as {species: Record<string, [string, string, string]>}).species;
 const cache = new Map<string, ArkKindPower | null>();
 
-export const POWER_ENGLISH = {powerShown: "{aAnimal} shows its Power: {power}", powerShownHow: "{aAnimal} shows {power}: {how}", powerMoment: "Power moment: {power}"};
+export const POWER_ENGLISH = {powerShown: "{aAnimal} shows its lesson: {power}", powerShownHow: "{aAnimal} shows {power}: {how}", powerMoment: "Lesson moment: {power}"};
 
 /** A kind's Power and the behaviours matched to it, or null (no Power, or no honest match). */
 export function arkKindPower(slug: string | null | undefined): ArkKindPower | null {

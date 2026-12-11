@@ -642,7 +642,7 @@ test("a species thread opens with things a person would say, even when it has dy
     );
     assert.deepEqual(withDynamics, withoutDynamics);
     // The same three the apps open with.
-    assert.deepEqual(withDynamics.map((item) => item.title), ["Who are you?", "Help me decide", "Your Power"]);
+    assert.deepEqual(withDynamics.map((item) => item.title), ["Who are you?", "Help me decide", "Your lesson"]);
     assert.equal(withDynamics[2].prompt, "What's your Power, Collective Leverage, in plain words?");
     for (const {prompt} of withDynamics) {
         assert.doesNotMatch(prompt, /frequency|system/i, prompt);

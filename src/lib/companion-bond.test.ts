@@ -63,7 +63,7 @@ test("the bond screen decodes animal_bond_v1, tolerantly", () => {
     assert.equal(bond.openTrial, "Say it first on Monday");
     assert.deepEqual(bond.recentDone, [{step: "Booked the meeting", doneAt: "2026-10-26"}]);
     assert.equal(bondLevelProgress(bond), 0.5);
-    assert.equal(bondPowerLine(bond, "Leo"), "Earned in your own life");
+    assert.equal(bondPowerLine(bond, "Leo"), "Learned in your own life");
     assert.equal(bondChipText(bond), "Level 4 · Working together");
 
     const bare = decodeAnimalBond({});
@@ -77,10 +77,10 @@ test("the bond screen decodes animal_bond_v1, tolerantly", () => {
 
 test("the Power line says what earning it takes: one step, never a lesson check first (3.2)", () => {
     const notEarned = {power: {name: "X", earned: false, via: null, at: null}};
-    assert.equal(bondPowerLine(notEarned, "Leo"), "Finish one Trial with Leo to earn it.");
-    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "your_trial", at: null}}, "Leo"), "Earned in your own life");
-    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "trial", at: null}}, "Leo"), "Earned by Trial");
-    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "application", at: null}}, "Leo"), "Earned by applying it");
+    assert.equal(bondPowerLine(notEarned, "Leo"), "Finish one Trial with Leo to learn it.");
+    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "your_trial", at: null}}, "Leo"), "Learned in your own life");
+    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "trial", at: null}}, "Leo"), "Learned by Trial");
+    assert.equal(bondPowerLine({power: {name: "X", earned: true, via: "application", at: null}}, "Leo"), "Learned by applying it");
 });
 
 test("companions decode in server order and skip rows without a species", () => {

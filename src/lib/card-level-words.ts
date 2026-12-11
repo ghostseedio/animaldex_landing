@@ -39,7 +39,7 @@ export const ARK_LEVELS_WORDS_EN: ArkLevelsWords = {
     rowVideo: "Watch its lesson video",
     rowTraining: "Pass its Training",
     rowTrial: "Do its Trial",
-    rowPower: "Earn its Power",
+    rowPower: "Learn its lesson",
     rowArk: "Its life in the Ark",
     rowCatch: "Catch it again",
     xpOnce: "+{xp} XP · once",

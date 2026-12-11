@@ -265,7 +265,7 @@ export const biomimicryInAnimalsPost: BlogPost = {
                 {text: "Animal Encyclopedia", slug: "animals", href: "/animals"},
                 {text: "Animal Wisdom", slug: "animal-wisdom", href: "/animal-wisdom"},
                 {text: "Animal Symbolism", slug: "animal-symbolism", href: "/animal-symbolism"},
-                {text: "Animal Powers", slug: "animal-powers", href: "/animal-powers"},
+                {text: "Animal lessons", slug: "animal-powers", href: "/animal-powers"},
                 {text: "Animal Qualities", slug: "qualities", href: "/qualities"},
                 {text: "What If Every Animal Is a Lesson?", slug: "what-if-every-animal-is-a-lesson", href: "/blog/what-if-every-animal-is-a-lesson"},
                 {text: "Get the app", slug: "download", href: "/#download"}

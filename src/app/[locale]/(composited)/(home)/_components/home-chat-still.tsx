@@ -4,7 +4,7 @@ export type HomeChatStillWords = {
     /** For a screen reader: what the picture is. */
     label: string;
     animal: string;
-    /** "Its Power · Flexible Intelligence". */
+    /** "Its lesson · Flexible Intelligence". */
     power: string;
     you: string;
     reply: string;

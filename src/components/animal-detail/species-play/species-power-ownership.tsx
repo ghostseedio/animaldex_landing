@@ -10,7 +10,7 @@ import {bondPowerLine, companionRowHref, fillWords, type CompanionWords} from "@
 const NEON = "#A7F432";
 
 /**
- * Under the species page's one "Its Power" block (newcomer UX vet,
+ * Under the species page's one "Its lesson" block (newcomer UX vet,
  * 2026-10-30, P0-3): what makes this Power yours, for whoever is reading,
  * and "Talk to it".
  *

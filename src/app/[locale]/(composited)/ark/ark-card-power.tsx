@@ -7,13 +7,13 @@ import {ARK_POWER_ENGLISH, fillArkWords, type ArkPowerWords} from "@/lib/ark-wor
 
 /**
  * The tapped card's Animal Power tile (lane ARK-SIMPLE, owner 2026-11-20: "add the animal's lesson / power"; POWERS IN THE
- * ARK 12-05: "Its Power", and how it shows here where its kind is matched to a behaviour the Ark plays): its kind's
+ * ARK 12-05: "Its lesson", and how it shows here where its kind is matched to a behaviour the Ark plays): its kind's
  * Animal Power, the catalog's name and one-line lesson (English only in the catalog today, so marked lang="en") (`/api/ark/species-card`, the row the apps and Talk read), linked
  * to its Talk page, where a Power is earned. Powers you can see (decision 420) ride on it as a sign, not a sentence: a
  * tick when its survival Power (`power-table.ts`) is working (prime) or partly (good), its words in the tooltip. Lazy
  * (the table loads with the first card that asks), so /ark's static JavaScript stays inside its budget.
  */
-export default function ArkCardPower({animal, band, words, power, label = "Its Power"}: {
+export default function ArkCardPower({animal, band, words, power, label = "Its lesson"}: {
     animal: ArkAnimal;
     band: ArkThrive | null | undefined;
     words?: Partial<ArkPowerWords> | null;

@@ -33,7 +33,7 @@ import {
 import {useFusedPowersContext} from "@/components/animal-detail/fused-powers/fused-powers-context";
 
 /**
- * "Fused Powers" on the owner's card Play tab, under the Fuse Powers row. One
+ * "Fused lessons" on the owner's card Play tab, under the Fuse Powers row. One
  * full-width band per fused Power, newest first: what it boosts, where it is
  * on Training → Trial → Earned, and the one thing to do now. Ported from the
  * iOS Fused Powers section (FUSED_SPEC A).

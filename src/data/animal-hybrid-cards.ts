@@ -43,7 +43,7 @@ export function getAnimalHybridCards(): AnimalHybridCard[] {
             title: `${receiver.name} + ${donor.name}`,
             label: fusion.name,
             summary: `The ${receiver.name} keeps its ${fusion.receiverPrinciple} and learns from the ${donor.name}'s ${fusion.donorPrinciple}.`,
-            abilityLabel: boosts.length > 0 ? `Learned power · ${boosts.join(" · ")}` : "Learned power",
+            abilityLabel: boosts.length > 0 ? `Learned lesson · ${boosts.join(" · ")}` : "Learned lesson",
             abilityName: fusion.name,
             abilityDescription: fusion.expression,
             parents: [{slug: receiver.slug, name: receiver.name}, {slug: donor.slug, name: donor.name}]

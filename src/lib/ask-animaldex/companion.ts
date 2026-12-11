@@ -377,7 +377,7 @@ export function fallbackAskGreeting(params: {
     // A light hello, never the card's big question (the apps' fallbackGreeting, 2026-11-04).
     return {
         text: params.ownerName ? `${intro} Ask me about my time with ${params.ownerName}, or about me.` : `${intro} How's your day going?`,
-        followUps: ["Tell me about yourself", "I need help with something", "What's your Power?"]
+        followUps: ["Tell me about yourself", "I need help with something", "What's your lesson?"]
     };
 }
 

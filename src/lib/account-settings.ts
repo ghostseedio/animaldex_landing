@@ -88,7 +88,7 @@ export type RecordPrivacy = Record<RecordPrivacySection, LocationVisibility>;
  * `battles_visibility` column, so older apps still read and set it.
  */
 export const RECORD_PRIVACY_SECTIONS: Array<{id: RecordPrivacySection; column: string; header: string; footer: string}> = [
-    {id: "powers", column: "powers_visibility", header: "WHO CAN SEE MY POWERS", footer: "Covers the Powers on your profile and their posts on Explore."},
+    {id: "powers", column: "powers_visibility", header: "WHO CAN SEE MY LESSONS", footer: "Covers the lessons on your profile and their posts on Explore."},
     {id: "trials", column: "trials_visibility", header: "WHO CAN SEE MY TRIALS", footer: "Covers Trials you completed earlier and their posts on Explore, including your proof. Failed attempts are never shown to anyone."},
     {id: "battles", column: "battles_visibility", header: "WHO CAN SEE MY DEBATES", footer: "Covers your debates and past battles on your profile. A public debate is on Explore while people vote."}
 ];

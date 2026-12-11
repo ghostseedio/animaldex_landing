@@ -95,7 +95,7 @@ export const BOND_COPY = {
     noFocus: "Tell {name} what's going on in your life and it will pick something to work on with you.",
     notThisAnyMore: "Not this any more",
     yourStep: "Your Trial",
-    itsPower: "Its Power",
+    itsPower: "Its lesson",
     talkToIt: "Talk to it"
 } as const;
 
@@ -131,8 +131,8 @@ export const YOUR_STEP_COPY = {
     },
     earned: {
         title: "{power}",
-        subtitle: "{name}'s Power is yours",
-        via: "Earned in your own life",
+        subtitle: "{name}'s lesson is yours",
+        via: "Learned in your own life",
         continue: "Continue"
     },
     done: {
@@ -175,7 +175,7 @@ export const YOUR_STEP_COPY = {
         pickedMessage: "I'll try your {difficulty} Trial."
     },
     power: {
-        notEarnedLine: "Finish one Trial with {name} to earn it."
+        notEarnedLine: "Finish one Trial with {name} to learn it."
     },
     /**
      * What the chat can do, said where you act (newcomer UX vet, 2026-10-30,
@@ -185,7 +185,7 @@ export const YOUR_STEP_COPY = {
         /** The owner's field while no step is open. */
         placeholder: "Tell {name} what's on your mind…",
         /** Under the animal's header in the owner's chat, until the first done step with it. */
-        caption: "Bring it something real. It answers from how its kind lives and sets you one Trial. Do it, and its Power is yours.",
+        caption: "Bring it something real. It answers from how its kind lives and sets you one Trial. Do it, and its lesson is yours.",
         /** Above the field in a visitor's chat, before their first message. */
         visitorHint: "Ask it about something in your own life."
     },
@@ -233,7 +233,7 @@ export const DEBATE_COPY = {
     begin: "Start the debate",
     reportTitle: "Debate report",
     tryWay: "Try {name}'s way",
-    catchToEarn: "Capture a {species} to earn its Power.",
+    catchToEarn: "Capture a {species} to learn its lesson.",
     voteQuestion: "Which animal has the best way for this?",
     vote: "Vote",
     voted: "You voted",
@@ -271,11 +271,11 @@ export const DEBATE_COPY = {
      * is that animal's when it is one of theirs, else the host's; Powers are
      * earned only by doing it.
      */
-    wayNext: "Next: {animal} gives you a Trial from this way. Doing it earns {animal}'s Power, {power}.",
-    wayNextNoPower: "Next: {animal} gives you a Trial from this way. Doing it earns {animal}'s Power.",
+    wayNext: "Next: {animal} gives you a Trial from this way. Doing it, you learn {animal}'s lesson, {power}.",
+    wayNextNoPower: "Next: {animal} gives you a Trial from this way. Doing it, you learn {animal}'s lesson.",
     /** The host turns another animal's way (one they have not caught) into their step. */
-    wayNextTurns: "Next: {animal} turns {chosen}'s way into your Trial. Doing it earns {animal}'s Power, {power}.",
-    wayNextTurnsNoPower: "Next: {animal} turns {chosen}'s way into your Trial. Doing it earns {animal}'s Power.",
+    wayNextTurns: "Next: {animal} turns {chosen}'s way into your Trial. Doing it, you learn {animal}'s lesson, {power}.",
+    wayNextTurnsNoPower: "Next: {animal} turns {chosen}'s way into your Trial. Doing it, you learn {animal}'s lesson.",
     /** That animal's Power is already theirs. */
     wayNextEarned: "Next: {animal} gives you a Trial from this way. Do it, then tell {animal} how it went.",
     /** A public debate's card with more animals than it shows (at most 3). */
@@ -326,7 +326,7 @@ export const DEBATE_COPY = {
     askPublicPosted: "In public as",
     offerAnimal: "Add one of your animals",
     offerAnimalTitle: "Which of your animals should weigh in?",
-    offerAnimalNone: "None of your animals with a Power can join this one.",
+    offerAnimalNone: "None of your animals with a lesson learned can join this one.",
     offerAnimalWorking: "Your animal is thinking…"
 } as const;
 
@@ -411,10 +411,10 @@ export const ARK_COPY = {
         experience: "Experience"
     },
     /** The reveal's label and the Diary's states. */
-    earned: "Earned",
+    earned: "Learned",
     lesson: "Lesson",
     /** The reveal's header beside the animal's Power icon (owner, 2026-11-09): the step that earned the Power… */
-    powerEarned: "{power} earned",
+    powerEarned: "{power} learned",
     /** …a later step with it… */
     powerStepDone: "{power} · Trial done",
     /** …and without a Power name. */
@@ -439,7 +439,7 @@ export const ARK_COPY = {
     worked: "Worked",
     partly: "Partly",
     didntWork: "Didn't work",
-    powersEarned: "Powers earned",
+    powersEarned: "Lessons learned",
     crew: "Crew",
     crewLine: "{animals} animals · {species} species",
     problemsWorkedThrough: "Problems worked through",
@@ -447,7 +447,7 @@ export const ARK_COPY = {
     collecting: "Collecting",
     weekSteps: "Trials",
     weekArkChange: "Ark Score",
-    weekPowers: "Powers",
+    weekPowers: "Lessons",
     collectionEstimate: "Collection estimate",
     /** Someone else's profile with a private diary: the bars stay theirs. */
     barsPrivate: "Their life bars show only on a public diary.",
@@ -519,9 +519,9 @@ export const ARK_COPY = {
 
 export const ROSTER_COPY = {
     optIn: "Let my animals join public debates",
-    optInNote: "Only animals with their Power earned. Each debate puts 1 heart on it, and a winning animal earns you Credits.",
+    optInNote: "Only animals with their lesson learned. Each debate puts 1 heart on it, and a winning animal earns you Credits.",
     /** `optInNote` once `hearts_in_debates` is false. */
-    optInNoteXp: "Only animals with their Power earned. A winning animal earns its card XP.",
+    optInNoteXp: "Only animals with their lesson learned. A winning animal earns its card XP.",
     /** Newcomer UX vet (2026-10-30, P1-5): says what healing costs and where, away from the card. */
     offRoster: "Out of hearts. Heal a heart for 5 Credits on its card."
 } as const;
@@ -618,7 +618,7 @@ export const DEBATE_WEB_COPY = {
     problems: {
         signIn: "Sign in to start a debate.",
         off: "Debates are paused for now.",
-        powerNotEarned: "Earn its Power first: finish one Trial with it.",
+        powerNotEarned: "Learn its lesson first: finish one Trial with it.",
         noHearts: "It's out of hearts. Heal it to start a public debate.",
         notOptedIn: "Turn on public debates in Settings first.",
         /** V2 (an offered animal, Ask more animals): its kind is in the debate already (iOS `already_in_debate`). */
@@ -668,7 +668,7 @@ export const COMPANIONS_COPY = {
     mastered: "Mastered",
     myCompanions: "My Companions",
     masteredCount: "{n} mastered",
-    powersEarned: "{n} Powers earned"
+    powersEarned: "{n} lessons learned"
 } as const;
 
 /** The bond's stages, by the key the server sends. */
@@ -693,10 +693,10 @@ export const COMPANION_WORDS_EN = {
     } satisfies Record<BondStageKey, string>,
     /** How the Power was earned, on the bond screen. */
     earned: {
-        yourTrial: "Earned in your own life",
-        trial: "Earned by Trial",
-        application: "Earned by applying it",
-        any: "Earned"
+        yourTrial: "Learned in your own life",
+        trial: "Learned by Trial",
+        application: "Learned by applying it",
+        any: "Learned"
     },
     /** 3.2 "Your step": the step card, the report, the record, the Warmup and the Trials. */
     journey: YOUR_STEP_COPY,

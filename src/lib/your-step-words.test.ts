@@ -78,7 +78,7 @@ test("the newcomer words (UX vet, 2026-10-30): what the chat is for and A differ
     assert.equal(indonesian.journey.step.other, "Uji Coba yang lain");
     assert.equal(fillWords(COMPANION_WORDS_EN.journey.chat.placeholder, {name: "Leo"}), "Tell Leo what's on your mind…");
     assert.equal(fillWords(indonesian.journey.chat.placeholder, {name: "Leo"}), "Ceritakan kepada Leo apa yang sedang Anda pikirkan…");
-    assert.equal(COMPANION_WORDS_EN.journey.chat.caption, "Bring it something real. It answers from how its kind lives and sets you one Trial. Do it, and its Power is yours.");
+    assert.equal(COMPANION_WORDS_EN.journey.chat.caption, "Bring it something real. It answers from how its kind lives and sets you one Trial. Do it, and its lesson is yours.");
     assert.notEqual(indonesian.journey.chat.caption, COMPANION_WORDS_EN.journey.chat.caption);
     assert.equal(COMPANION_WORDS_EN.journey.chat.visitorHint, "Ask it about something in your own life.");
     assert.equal(indonesian.journey.chat.visitorHint, "Tanyakan tentang sesuatu dalam hidup Anda sendiri.");

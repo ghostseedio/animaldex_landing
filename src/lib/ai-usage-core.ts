@@ -303,7 +303,7 @@ const AREAS: Array<[RegExp, string]> = [
     [/fusion|fused|principle/, "Fusions"],
     [/guide|nearby|location/, "Guides & places"],
     [/search/, "Search"],
-    [/power|trial|alignment|identity|journal|apex/, "Powers & profile"],
+    [/power|trial|alignment|identity|journal|apex/, "Lessons & profile"],
     [/api-status/, "API status checks"]
 ];
 

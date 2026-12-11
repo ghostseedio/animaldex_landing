@@ -272,7 +272,7 @@ export const ARK_RELEASE_ENGLISH: ArkReleaseWords = {
     skillLearning: "Learning to find food",
     skillWary: "Wary",
     skillHome: "At home in the wild",
-    skillPower: "You hold its Power: it starts a little ahead.",
+    skillPower: "You hold its lesson: it starts a little ahead.",
     warn: "Zoo-raised animals struggle at first. Do its Trial to help it survive.",
     lastOfKind: "It is the last of its kind aboard. If it dies with no heart left, its kind is gone from the Ark.",
     hearts: "It keeps its hearts. If it dies with a heart left, it loses that heart and comes back in the wild. With no heart left, it dies.",

@@ -49,7 +49,7 @@ export default function LegendaryEarthBeastSpeciesSection({
                                 <p className="mt-1 text-sm text-ink-300">{beast.region}</p>
                             </div>
                             <div className="  border border-white/10 bg-black/15 px-4 py-4">
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-400">Legendary power</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-400">Legendary lesson</p>
                                 <p className="mt-2 text-base font-medium leading-7 text-white">{beast.power}</p>
                                 <p className="mt-2 text-sm leading-6 text-ink-200">{beast.lesson}</p>
                             </div>

@@ -1095,8 +1095,8 @@ export const ARK_TIME_LEFT_ENGLISH: ArkTimeLeftWords = {
     chanceDown: "Down {change} vs a day ago",
     chanceSteady: "Steady vs a day ago",
     thriveWhy: "{band}: kept thriving by its owner's Trials that worked; it fades if they stop.",
-    powerEarn: "Earning its Power raises its survival chance",
-    powerWorking: "Its Power is working: predators pass it over for weaker ones"
+    powerEarn: "Learning its lesson raises its survival chance",
+    powerWorking: "Its lesson is working: predators pass it over for weaker ones"
 };
 
 /** The skill line's English (Release to the Wild), for a words object built without it. */

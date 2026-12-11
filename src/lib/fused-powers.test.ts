@@ -105,9 +105,9 @@ test("stage mapping: the server's stage wins, and a missing one follows the RPC 
     assert.equal(decodeFusedPower({...SAMPLE, stage: "earned", earned: true, earned_via: "legacy"})?.stage, "earned");
 });
 
-test("the mini stepper: Training → Trial → Earned", () => {
+test("the mini stepper: Training → Trial → Learned", () => {
     const states = (stage: Parameters<typeof fusedSteps>[0]) => fusedSteps(stage).map((step) => step.state);
-    assert.deepEqual(fusedSteps("training").map((step) => step.label), ["Training", "Trial", "Earned"]);
+    assert.deepEqual(fusedSteps("training").map((step) => step.label), ["Training", "Trial", "Learned"]);
     assert.deepEqual(states("preparing"), ["current", "upcoming", "upcoming"]);
     assert.deepEqual(states("training"), ["current", "upcoming", "upcoming"]);
     assert.deepEqual(states("proving"), ["done", "current", "upcoming"]);
@@ -130,7 +130,7 @@ test("boost chips, state text and reward lines", () => {
     assert.equal(fusedProvingRewardLine({...item, reward: {xp: 10, credits: 1}}), "+10 XP · +1 Credit · Boost on");
     assert.equal(estimatedMinutesLine(15), "~15 min");
     assert.equal(estimatedMinutesLine(null), null);
-    assert.equal(whenEarnedLine(1, "Intelligence"), "+1 Intelligence when earned");
+    assert.equal(whenEarnedLine(1, "Intelligence"), "+1 Intelligence when learned");
 });
 
 test("prepare only when nobody is writing; poll otherwise", () => {
@@ -162,9 +162,9 @@ test("submit results and refusals", () => {
     // 3.2: a rejection locks nothing; it can be edited and sent again.
     assert.equal("locked" in (decodeFusedSubmitResult({ok: true, verdict: "rejected", reason: "No.", locked: true}) ?? {}), false);
     assert.equal(decodeFusedSubmitResult({error: "training_required"}), null);
-    assert.equal(fusedRefusalMessage("training_required"), "Pass this Power's lesson check first.");
+    assert.equal(fusedRefusalMessage("training_required"), "Pass this lesson’s check first.");
     assert.equal(/tomorrow/.test(fusedRefusalMessage("attempts_exhausted_today")), false);
-    assert.equal(fusedRefusalMessage("fused_power_not_ready"), "This Power isn't ready yet. Try again in a minute.");
+    assert.equal(fusedRefusalMessage("fused_power_not_ready"), "This lesson isn't ready yet. Try again in a minute.");
     assert.equal(fusedRefusalMessage("already_earned"), "You have already earned this Power.");
     assert.equal(fusedRefusalMessage("grading_unavailable"), "We could not check that right now. Nothing was used up — try again in a moment.");
     assert.equal(fusedRefusalMessage("account_too_short"), "Tell us a bit more about what you actually did.");

@@ -100,7 +100,7 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
 
     const speechText = useMemo(() => [
         cleanStory,
-        principleName ? `Animal Power. ${principleName}.` : null,
+        principleName ? `Animal lesson. ${principleName}.` : null,
         clean(principle?.expression),
         clean(principle?.motto),
         coreLesson ? `What it teaches. ${coreLesson}` : null,
@@ -157,7 +157,7 @@ export default function AnimalStoryCard({contentKey, story, principle, settingTa
         <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary-400">
                 <Icon name="bolt" className="h-2.5 w-2.5" />
-                <span>Animal Power</span>
+                <span>Animal lesson</span>
             </div>
             <p className={`text-[17px] font-bold leading-[1.3] text-white ${wide ? "lg:text-2xl" : ""}`}>
                 <AnimalPowerIcon svg={principle?.iconSvg} speciesProfileId={principle?.speciesProfileId} />

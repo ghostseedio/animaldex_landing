@@ -91,7 +91,7 @@ async function powerCard(slug: string): Promise<OgCardSpec | null> {
     const famous = slugs.filter((item) => FAMOUS_ANIMALS.has(item));
     const picked = await withArtwork([...famous, ...slugs.filter((item) => !FAMOUS_ANIMALS.has(item))], 3);
     return {
-        kicker: "Animal power",
+        kicker: "Animal lesson",
         title: `${hub.principle}: animals that master it`,
         tiles: picked.map((item) => art(item, lessonsBySlug.get(item)?.displayName ?? titleCase(item)))
     };

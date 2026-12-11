@@ -243,7 +243,7 @@ export function inferAskProductRoutes(
     if (grounding.principleName) {
         routes.push({
             intent: "power",
-            label: `Explore ${grounding.name}’s Animal Power`,
+            label: `Explore ${grounding.name}’s lesson`,
             href: "#animal-power"
         });
     }

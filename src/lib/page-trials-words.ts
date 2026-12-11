@@ -10,7 +10,7 @@ export const PAGE_TRIALS_WORDS_EN = {
     /** Shared by both hubs. */
     faqTitle: "Common questions",
     /** The closing "Next: ..." line: link text and the joins between the links. */
-    nextPowers: "animal powers",
+    nextPowers: "animal lessons",
     nextEncyclopedia: "browse the encyclopedia",
     nextOr: ", or",
     nextEnd: ".",

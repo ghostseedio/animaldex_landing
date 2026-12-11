@@ -73,8 +73,8 @@ export const SETTINGS_WORDS_EN = {
     visibilityPrivate: "Only me",
     visibilityCustom: "Custom",
 
-    recordPowersHeader: "WHO CAN SEE MY POWERS",
-    recordPowersFooter: "Covers the Powers on your profile and their posts on Explore.",
+    recordPowersHeader: "WHO CAN SEE MY LESSONS",
+    recordPowersFooter: "Covers the lessons on your profile and their posts on Explore.",
     recordTrialsHeader: "WHO CAN SEE MY TRIALS",
     recordTrialsFooter: "Covers Trials you completed earlier and their posts on Explore, including your proof. Failed attempts are never shown to anyone.",
     recordBattlesHeader: "WHO CAN SEE MY DEBATES",

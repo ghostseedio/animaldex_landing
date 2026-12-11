@@ -54,7 +54,7 @@ const en: HowItWorksContent = {
     metaDescription: "Every animal in AnimalDex answers from its own Power, takes a side and keeps it. How the animals work, and how Trials and Debates turn a conversation into action.",
     eyebrow: "How it works",
     title: "Every animal has a **lesson**.",
-    intro: "Ask an owl and a cheetah the same thing and they'll disagree. Each answers from its own Power, the way its kind survives, not from what you want to hear.",
+    intro: "Ask an owl and a cheetah the same thing and they'll disagree. Each answers from its own lesson, the way its kind survives, not from what you want to hear.",
     primaryCta: "Talk to an animal",
     articleCta: "Why it matters: advice fatigue",
     pointsEyebrow: "How the animals work",

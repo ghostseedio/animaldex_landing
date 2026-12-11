@@ -75,7 +75,7 @@ export type ArkLiveWords = {
     /** SIG-EVENTS signature_caches: a corvid moved the cache it was watched making; another found and took a cache. */
     cacheRehidden?: string;
     cacheStolen?: string;
-    /** POWERS IN THE ARK (`power-moments.ts`): "{aAnimal} shows its Power: {power}" (English says the kind's own "how"). */
+    /** POWERS IN THE ARK (`power-moments.ts`): "{aAnimal} shows its lesson: {power}" (English says the kind's own "how"). */
     powerShown?: string;
     /** A meal that ends a hunt seen setting out: "A Lion caught a Plains Zebra". */
     caught?: string;
@@ -194,7 +194,7 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     contestRivals: "{line} against {n} rivals",
     cacheRehidden: "{aAnimal} is re-hiding its food after being watched",
     cacheStolen: "{aThief} dug up food that {aOwner} had hidden",
-    powerShown: "{aAnimal} shows its Power: {power}",
+    powerShown: "{aAnimal} shows its lesson: {power}",
     revived: "{animal} is back",
     revivedYoung: "{animal} is back, a young adult again",
     released: "{aAnimal} was released into the wild",

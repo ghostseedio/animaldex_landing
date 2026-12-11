@@ -108,7 +108,7 @@ function getDailyIndex(length: number, offset = 0) {
 
 function getImageAlt(lesson: SpeciesBehaviorLesson) {
     const species = getSpeciesBySlug(lesson.slug);
-    return species ? getSpeciesImageAltText(species, "thumbnail") : `${lesson.displayName} animal power on AnimalDex`;
+    return species ? getSpeciesImageAltText(species, "thumbnail") : `${lesson.displayName} animal lesson on AnimalDex`;
 }
 
 /** The lesson's Power icon: by the name this page shows, then by its species. */
@@ -201,7 +201,7 @@ export async function generateMetadata({params}: AnimalLessonsPageProps): Promis
     return withOgCard({
         title: templateSafeTitle(t("metaTitle")),
         description: pageDescription,
-        keywords: ["animal powers", "powers from animals", "animal behavior powers", "biology backed animal powers"],
+        keywords: ["animal lessons", "lessons from animals", "animal behavior lessons", "biology backed animal lessons"],
         alternates: {
             canonical: getLocalePath(params.locale, "/animal-powers"),
             languages: localeConfig.locales.reduce((acc, localeItem) => {
@@ -216,7 +216,7 @@ export async function generateMetadata({params}: AnimalLessonsPageProps): Promis
             description: pageDescription,
             url: getLocalePath(params.locale, "/animal-powers")
         }
-    }, "Animal powers on AnimalDex", "page", "animal-powers");
+    }, "Animal lessons on AnimalDex", "page", "animal-powers");
 }
 
 export default async function AnimalLessonsPage({params}: AnimalLessonsPageProps) {

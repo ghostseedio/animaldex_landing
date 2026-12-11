@@ -203,9 +203,9 @@ export const ASK_OPENER_WORDS_EN = {
     openerWhoPrompt: "Tell me about yourself. How do you actually live, day to day?",
     openerDecideTitle: "Help me decide",
     openerDecidePrompt: "I've got a decision I keep putting off. How would you handle it?",
-    openerPowerTitle: "Your Power",
-    openerPowerPromptNamed: "What's your Power, {power}, in plain words?",
-    openerPowerPrompt: "What's your Power, in plain words?"
+    openerPowerTitle: "Your lesson",
+    openerPowerPromptNamed: "What's your lesson, {power}, in plain words?",
+    openerPowerPrompt: "What's your lesson, in plain words?"
 };
 
 export type AskOpenerWords = typeof ASK_OPENER_WORDS_EN;
@@ -362,7 +362,7 @@ function generalSuggestions(subject: AskSubject): AskSuggestion[] {
                         : "Which one's body and behaviour actually decide this matchup?"
                 },
                 {title: "How do they differ?", prompt: "What is the biggest real difference between these two animals?"},
-                {title: "Compare their Powers", prompt: "How do these two animals' Powers differ?"}
+                {title: "Compare their lessons", prompt: "How do these two animals' lessons differ?"}
             ];
         case "location":
             return [
@@ -376,13 +376,13 @@ function generalSuggestions(subject: AskSubject): AskSuggestion[] {
         case "capture":
         case "collection":
             return [
-                {title: "Explain my animal", prompt: "Explain this animal's Power in simple terms."},
+                {title: "Explain my animal", prompt: "Explain this animal's lesson in simple terms."},
                 {title: "What's it good for?", prompt: "Where would this animal's pattern actually help me?"},
                 {title: "What breaks it?", prompt: "What makes this animal's pattern fail?"}
             ];
         default:
             return [
-                {title: "How Powers work", prompt: "How does AnimalDex turn an animal's behaviour into a Power?"},
+                {title: "How lessons work", prompt: "How does AnimalDex turn an animal's behaviour into a lesson?"},
                 {title: "Ask about an animal", prompt: "What makes the mantis shrimp's strike so fast?"},
                 {title: "Compare two animals", prompt: "Compare a wolf and a hyena as hunting systems."}
             ];

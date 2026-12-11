@@ -24,8 +24,8 @@ export const STATIC_OG_CARDS: Record<string, OgCardSpec> = {
         tiles: [art("common-octopus", "Octopus"), art("peregrine-falcon", "Peregrine Falcon"), art("chameleon", "Chameleon")]
     },
     "animal-powers": {
-        kicker: "Animal powers",
-        title: "The power every animal can teach you",
+        kicker: "Animal lessons",
+        title: "The lesson every animal can teach you",
         tiles: [art("african-bush-elephant", "Elephant"), art("common-raven", "Raven"), art("honey-badger", "Honey Badger")]
     },
     "qualities": {

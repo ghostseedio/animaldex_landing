@@ -164,7 +164,7 @@ test("a fused Power's quiz keeps its Training wording (SPEC section 6)", () => {
     assert.equal(TRAINING_COPY.title, "Lesson check");
     assert.equal(TRAINING_COPY.start, "Take the lesson check");
     assert.equal(TRAINING_COPY.complete, "Lesson check passed");
-    assert.equal(TRAINING_COPY.readPowerAgain, "Read the Power again");
+    assert.equal(TRAINING_COPY.readPowerAgain, "Read the lesson again");
     assert.equal(TRAINING_COPY.tryAgain, "Try again");
     assert.equal(TRAINING_COPY.continue, "Continue");
     assert.equal(trainingQuestionProgress(1, 3), "Question 1 of 3");

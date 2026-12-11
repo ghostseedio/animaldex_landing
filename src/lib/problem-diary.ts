@@ -391,7 +391,7 @@ export const PROBLEM_DIARY_WORDS_EN: ProblemDiaryWords = {
     statusWorking: "Working on it",
     statusDone: "Done",
     statusMovedOn: "Moved on",
-    earned: "Earned {power}",
+    earned: "Learned {power}",
     solvedYourWay: "Solved it your way",
     triedWay: "Tried {animal}'s way",
     stepDone: "Done: {step}",

@@ -23,7 +23,7 @@ const HUBS: CatalogItem[] = [
     {kind: "hub", title: "Animal Hybrid Lab and fusions", href: "/animal-hybrids", slug: "animal-hybrids"},
     {kind: "hub", title: "Animal tier lists and rankings", href: "/tier-list", slug: "tier-list"},
     {kind: "hub", title: "Where to see animals: location guides", href: "/locations", slug: "locations"},
-    {kind: "hub", title: "Animal powers: what each species can teach", href: "/animal-powers", slug: "animal-powers"},
+    {kind: "hub", title: "Animal lessons: what each species can teach", href: "/animal-powers", slug: "animal-powers"},
     {kind: "hub", title: "Animal qualities library", href: "/qualities", slug: "qualities"},
     {kind: "hub", title: "Animal frequencies", href: "/animal-frequencies", slug: "animal-frequencies"},
     {kind: "hub", title: "Animal trials: biomimicry challenges from real behaviour", href: "/animal-trials", slug: "animal-trials"},

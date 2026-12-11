@@ -365,7 +365,7 @@ async function wouldYouRatherSource(slug: string): Promise<VideoSource | null> {
         title: `Would you rather: ${nameA} or ${nameB}?`,
         description: entry.description,
         url: getAbsoluteUrl("en", sourcePath("would_you_rather", slug)),
-        tags: [nameA, nameB, "would you rather", "animal powers"],
+        tags: [nameA, nameB, "would you rather", "animal lessons"],
         text: [entry.quickVerdict, ...entry.whyThisMatchupIsInteresting].join("\n"),
         images,
         species: await sourceSpecies([{slug: entry.animalASlug, name: nameA, image: 1}, {slug: entry.animalBSlug, name: nameB, image: 2}]),
