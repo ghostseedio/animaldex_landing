@@ -20,7 +20,7 @@
     "animalMeanings": "Makna hewan",
     "animalSymbolism": "Simbolisme hewan",
     "animalPowers": "Pelajaran hewan",
-    "whatAnimalAmI": "Hewan mana yang melihat dunia sepertimu?",
+    "whatAnimalAmI": "Kamu hewan apa",
     "pokemonAnimals": "Pokemon Animals",
     "animalHybrids": "Hibrida hewan",
     "locations": "Lokasi satwa liar",
@@ -95,7 +95,8 @@
     "aboutAnimalDex": "Tentang AnimalDex",
     "primaryNavigation": "Navigasi utama",
     "mobileNavigation": "Navigasi seluler",
-    "legalNavigation": "Legal"
+    "legalNavigation": "Legal",
+    "shop": "Toko"
   },
   "home": {
     "title": "AnimalDex",

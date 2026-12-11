@@ -20,7 +20,7 @@
     "animalMeanings": "Animal meanings",
     "animalSymbolism": "Animal symbolism",
     "animalPowers": "Animal lessons",
-    "whatAnimalAmI": "Which animal sees the world like you?",
+    "whatAnimalAmI": "Which animal are you",
     "pokemonAnimals": "Pokemon Animals",
     "animalHybrids": "Animal hybrids",
     "locations": "Wildlife locations",
@@ -95,7 +95,8 @@
     "aboutAnimalDex": "About AnimalDex",
     "primaryNavigation": "Primary navigation",
     "mobileNavigation": "Mobile navigation",
-    "legalNavigation": "Legal"
+    "legalNavigation": "Legal",
+    "shop": "Shop"
   },
   "home": {
     "title": "AnimalDex",

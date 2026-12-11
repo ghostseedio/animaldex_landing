@@ -26,6 +26,7 @@ import {
     resourceLinks,
     START_COLLECTION_HREF,
     TALK_HREF,
+    WEB_APP_HREF,
     WILDLIFE_GUIDES_HREF
 } from "@/data/public-navigation";
 
@@ -37,8 +38,8 @@ function readRepo(...parts: string[]) {
 
 test("public navigation keeps existing SEO routes", () => {
     // The product menu, trimmed to exactly How it works · Talk to an animal · Get the app (R7, owner 2026-12-09).
-    assert.deepEqual(productLinks.map((link) => link.href), [HOW_IT_WORKS_HREF, TALK_HREF, START_COLLECTION_HREF]);
-    assert.deepEqual(productLinks.map((link) => link.labelKey), ["howItWorks", "talkToAnAnimal", "getTheApp"]);
+    assert.deepEqual(productLinks.map((link) => link.href), [HOW_IT_WORKS_HREF, WEB_APP_HREF, START_COLLECTION_HREF]);
+    assert.deepEqual(productLinks.map((link) => link.labelKey), ["howItWorks", "webApp", "getTheApp"]);
     assert.deepEqual(exploreAnimalLinks.map((link) => link.href), [
         "/animals",
         "/comparisons",
@@ -84,30 +85,28 @@ test("public navigation keeps existing SEO routes", () => {
     }
 });
 
-test("the header's primary action is Talk to an animal, with Get the app beside it (spec §4.5)", () => {
+test("the header's primary action opens the web app, with Get the app beside it (owner 12-11)", () => {
     const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
-    assert.match(header, /ctaHref=\{TALK_HREF\}/);
-    assert.match(header, /t\("talkToAnAnimal"\)/);
+    assert.match(header, /ctaHref=\{WEB_APP_HREF\}/);
+    assert.match(header, /t\("webApp"\)/);
     assert.match(header, /secondaryCtaHref=\{START_COLLECTION_HREF\}/);
-    // Desktop: the get-the-app outline comes before the lime Talk button.
+    // Desktop: the get-the-app outline comes before the lime web-app button.
     const getApp = header.indexOf("{getAppLabel}");
-    const talk = header.indexOf("<HeaderTalkLink");
-    assert.ok(getApp > -1 && talk > getApp);
+    const webApp = header.indexOf("href={WEB_APP_HREF}");
+    assert.ok(getApp > -1 && webApp > getApp);
     assert.doesNotMatch(header, /meetYourFirstAnimal/);
-    // On a species page the Talk button talks to that animal (JRN-5).
-    const talkLink = readRepo("src/app/[locale]/(composited)/_components/header-talk-link.tsx");
-    assert.match(talkLink, /speciesTalkHref/);
+    assert.equal(WEB_APP_HREF, "/app");
 });
 
 test("the header is The Ark · Browse animals · How it works, Get the app and Talk (R7), with the search hubs in the footer", () => {
     // Talk and Get the app are the header's two buttons; with How it works they are the product menu (R7, 2026-12-09).
     // The Ark leads (SEO lane S3, 2026-11-12: the world was in no navigation), then Find your animals.
-    assert.deepEqual(headerNavLinks.map((link) => link.href), [ARK_HREF, FIND_YOUR_ANIMALS_HREF, HOW_IT_WORKS_HREF]);
+    assert.deepEqual(headerNavLinks.map((link) => link.href), [ARK_HREF, FIND_YOUR_ANIMALS_HREF, HOW_IT_WORKS_HREF, "/shop"]);
     // Every product-menu entry is in the header once: the links in the nav, Talk and Get the app as its buttons.
     const header = readRepo("src/app/[locale]/(composited)/_components/header.tsx");
     for (const link of productLinks) {
         const inNav = headerNavLinks.some((nav) => nav.href === link.href);
-        const asButton = (link.href === TALK_HREF && /ctaHref=\{TALK_HREF\}/.test(header)) || (link.href === START_COLLECTION_HREF && /secondaryCtaHref=\{START_COLLECTION_HREF\}/.test(header));
+        const asButton = (link.href === WEB_APP_HREF && /ctaHref=\{WEB_APP_HREF\}/.test(header)) || (link.href === START_COLLECTION_HREF && /secondaryCtaHref=\{START_COLLECTION_HREF\}/.test(header));
         assert.ok(inNav !== asButton, `${link.href} is in the header exactly once`);
     }
     assert.equal(FIND_YOUR_ANIMALS_HREF, "/animals"); // "Browse animals" opens the catalog (owner, 2026-11-27)
@@ -192,10 +191,10 @@ test("nav labels match the published category names", () => {
 test("the mobile drawer shows every link exactly once", () => {
     // Find your animals at the top; Talk to an animal, then Get the app beside the account, pinned at the foot.
     const drawerHrefs = [...headerNavLinks.map((link) => link.href), ...PINNED_DRAWER_HREFS];
-    assert.deepEqual(PINNED_DRAWER_HREFS, [TALK_HREF, START_COLLECTION_HREF]);
+    assert.deepEqual(PINNED_DRAWER_HREFS, [WEB_APP_HREF, START_COLLECTION_HREF]);
     assert.equal(new Set(drawerHrefs).size, drawerHrefs.length);
     assert.ok(productLinks.some((link) => link.href === START_COLLECTION_HREF));
-    assert.ok(productLinks.some((link) => link.href === TALK_HREF));
+    assert.ok(productLinks.some((link) => link.href === WEB_APP_HREF));
     // Still reachable from the footer, the sitemap and in-page links, only not in the drawer.
     for (const href of [LOCATIONS_HREF, ANIMAL_FREQUENCIES_HREF, ANIMAL_TRIALS_HREF, blogNavLink.href, ADVICE_FATIGUE_HREF, EARN_ON_ANIMALDEX_HREF, INSTAGRAM_WILDLIFE_ARCHIVE_HREF]) {
         assert.ok(!drawerHrefs.includes(href), `${href} left the drawer`);

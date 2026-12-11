@@ -33,6 +33,8 @@ export const START_COLLECTION_HREF = "/#download";
  * account and no capture.
  */
 export const TALK_HREF = "/talk";
+/** The signed-in web app (header button, owner 12-11). */
+export const WEB_APP_HREF = "/app";
 export const HOW_IT_WORKS_HREF = "/how-it-works";
 export const ADVICE_FATIGUE_HREF = "/advice-fatigue";
 export const BLOG_HREF = "/blog";
@@ -63,7 +65,7 @@ export const ABOUT_HREF = "/about";
  */
 export const productLinks: PublicNavLink[] = [
     {href: HOW_IT_WORKS_HREF, labelKey: "howItWorks"},
-    {href: TALK_HREF, labelKey: "talkToAnAnimal"},
+    {href: WEB_APP_HREF, labelKey: "webApp"},
     {href: START_COLLECTION_HREF, labelKey: "getTheApp"}
 ];
 
@@ -124,13 +126,15 @@ export const howItWorksNavLink: PublicNavLink = {href: HOW_IT_WORKS_HREF, labelK
 export const findYourAnimalsNavLink: PublicNavLink = {href: FIND_YOUR_ANIMALS_HREF, labelKey: "findYourAnimals"};
 /** The Ark leads the header's links (S1's audit, 2026-11-12: the world the product is about was in no navigation). */
 export const arkNavLink: PublicNavLink = {href: ARK_HREF, labelKey: "theArk"};
-export const headerNavLinks: PublicNavLink[] = [arkNavLink, findYourAnimalsNavLink, howItWorksNavLink];
+/** The T-shirt shop (owner 12-11: "I don't see the shop page"). */
+export const shopNavLink: PublicNavLink = {href: "/shop", labelKey: "shop"};
+export const headerNavLinks: PublicNavLink[] = [arkNavLink, findYourAnimalsNavLink, howItWorksNavLink, shopNavLink];
 
 /** The drawer keeps its accordion for sections; the slim header has none. */
 export const DEFAULT_MOBILE_ACCORDION_ID = "explore";
 
 /** The drawer pins these at its foot: Talk to an animal, then Get the app beside the account. */
-export const PINNED_DRAWER_HREFS = [TALK_HREF, START_COLLECTION_HREF];
+export const PINNED_DRAWER_HREFS = [WEB_APP_HREF, START_COLLECTION_HREF];
 
 /** Kept for the footer and older callers: Articles' own link. */
 export const blogNavLink: PublicNavLink = {href: BLOG_HREF, labelKey: "blog"};
@@ -144,7 +148,8 @@ export const footerProductLinks: PublicNavLink[] = [
     {href: TALK_HREF, labelKey: "talkToAnAnimal"},
     {href: WHAT_ANIMAL_AM_I_HREF, labelKey: "whatAnimalAmI"},
     {href: START_COLLECTION_HREF, labelKey: "getTheApp"},
-    howItWorksNavLink
+    howItWorksNavLink,
+    shopNavLink
 ];
 
 /** The Ark: the world, how it works, who eats whom, and what AnimalDex is (SEO lane S3). */
