@@ -4,6 +4,7 @@ import {
     SPECIES_NO_IMAGE_SRC
 } from "@/data/species-images";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
 import {SIGNED_URL_LIFETIME_SECONDS, createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {getSiteUrl} from "@/lib/site";
 
@@ -41,6 +42,15 @@ export async function GET(request: NextRequest, {params}: {params: {slug: string
 
     try {
         const isThumbnail = request.nextUrl.searchParams.get("thumbnail") === "1";
+        // Full-size: the owner's original, anyone else's branded copy (owner 12-11). A 320 px thumbnail stays plain.
+        if (!isThumbnail) {
+            return await respondWithCapturePhoto(request, {
+                captureId,
+                bucket: reference.imageBucket,
+                path: reference.imagePath,
+                fallback: () => redirectPublic(new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl()))
+            });
+        }
         const signedUrl = await createSignedStorageUrl(
             reference.imageBucket,
             reference.imagePath,

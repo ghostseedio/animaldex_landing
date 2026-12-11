@@ -1,9 +1,11 @@
 import {NextRequest, NextResponse} from "next/server";
 import {SPECIES_NO_IMAGE_SRC} from "@/data/species-images";
+import {respondWithCapturePhoto} from "@/lib/capture-photo-response";
 import {createSignedStorageUrl, resolveCaptureImageReference} from "@/lib/capture-storage-image";
 import {isServableCaptureMediaReference} from "@/lib/capture-storage-reference";
 import {createDevRequestTimer, finishDevRequestTimer, timeDevStep} from "@/lib/dev-request-timing";
 import {getSiteUrl} from "@/lib/site";
+import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 
 function buildFallbackUrl(request: NextRequest) {
     return new URL(SPECIES_NO_IMAGE_SRC, getSiteUrl());
@@ -26,7 +28,9 @@ function redirectWithBrowserCache(url: URL | string) {
  * finish, so an <img> either gets the picture or an error we can see.
  *
  * Deliberately not the default: the traffic that would move onto this app is
- * only worth spending where reliability matters more than cost.
+ * only worth spending where reliability matters more than cost. It is also the
+ * raw, unbranded photo, so only an operator session gets it (owner 12-11); every
+ * other request, with or without `?proxy=1`, goes through respondWithCapturePhoto.
  */
 async function proxyImage(signedUrl: string) {
     const upstream = await fetch(signedUrl, {cache: "no-store"});
@@ -90,16 +94,25 @@ export async function GET(
             return redirectWithBrowserCache(buildFallbackUrl(request));
         }
 
-        const signedUrl = await timeDevStep(timer, "storage.sign", () =>
-            createSignedStorageUrl(reference.imageBucket!, reference.imagePath!)
-        );
-        if (!signedUrl) {
-            return redirectWithBrowserCache(buildFallbackUrl(request));
+        if (request.nextUrl.searchParams.get("proxy") === "1" && await isSupportAdminRequestAuthorized(request)) {
+            const signedUrl = await timeDevStep(timer, "storage.sign", () =>
+                createSignedStorageUrl(reference.imageBucket!, reference.imagePath!)
+            );
+            if (!signedUrl) {
+                return redirectWithBrowserCache(buildFallbackUrl(request));
+            }
+            return await proxyImage(signedUrl);
         }
 
-        return request.nextUrl.searchParams.get("proxy") === "1"
-            ? await proxyImage(signedUrl)
-            : redirectWithBrowserCache(signedUrl);
+        // The owner gets the original; everyone else the branded copy (owner 12-11).
+        return await timeDevStep(timer, "photo.respond", () =>
+            respondWithCapturePhoto(request, {
+                captureId,
+                bucket: reference.imageBucket!,
+                path: reference.imagePath!,
+                fallback: () => redirectWithBrowserCache(buildFallbackUrl(request))
+            })
+        );
     } catch {
         return redirectWithBrowserCache(buildFallbackUrl(request));
     } finally {

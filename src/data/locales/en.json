@@ -453,8 +453,6 @@
   },
   "landing": {
     "hero": {
-      "taglineLead": "Photograph any animal.",
-      "taglineRest": "It lives on and tells you its story.",
       "slogan": "Every animal has a lesson.",
       "explore": "Explore the live Ark",
       "seeLive": "See it live",
@@ -465,7 +463,9 @@
       "live": "Live, {time} on the island",
       "sceneLabel": "The Ark: a shared 3D world of animal species, live",
       "real": "A real Komodo dragon, Komodo Island, Komodo National Park",
-      "replay": "Play the opening again"
+      "replay": "Play the opening again",
+      "sub": "Photograph any animal. AnimalDex names it, makes it your card, and teaches you its lesson.",
+      "seeArk": "See the Ark"
     },
     "taglines": {
       "b": {
@@ -499,8 +499,8 @@
       "loneLivesOther": "{count} lone lives ended"
     },
     "steps": {
-      "eyebrow": "How an animal comes aboard",
-      "title": "From your camera to the Ark",
+      "eyebrow": "How it works",
+      "title": "Photograph it. Meet it. Learn from it.",
       "fig": "Fig. {n}",
       "catchTitle": "Catch",
       "catchBody": "Photograph an animal in real life. The app tells you what it is.",
@@ -518,7 +518,14 @@
       "talkAlt": "The Komodo dragon's talking 3D model, speaking",
       "you": "What do you do all day?",
       "reply": "Mornings I lie on warm rock until my blood is ready. Then I wait by the trail and taste the air. I don't chase what I can wait for.",
-      "example": "An example conversation"
+      "example": "An example conversation",
+      "s1Title": "Photograph it",
+      "s1Body": "Point your camera at any animal, anywhere.",
+      "s2Title": "It becomes your card",
+      "s2Body": "AnimalDex names it and turns your photo into a card that is yours.",
+      "s3Title": "Learn its lesson",
+      "s3Body": "Every animal has one. Yours shows you how it lives.",
+      "cardGrade": "Grade {grade}"
     },
     "day": {
       "eyebrow": "A day on the Ark",
@@ -596,12 +603,36 @@
       "alsoGooglePlay": "Also on Google Play"
     },
     "ark": {
-      "eyebrow": "The shared Ark",
-      "title": "Every animal you catch comes aboard.",
+      "eyebrow": "The Ark",
+      "title": "Every animal you catch lives on in the Ark.",
       "animals": "Animals aboard",
       "bringers": "People who brought them",
-      "cta": "See the Ark live",
+      "cta": "See it live",
       "alt": "The Ark's wild island from above, with the animals people have caught"
+    },
+    "wall": {
+      "eyebrow": "Today on AnimalDex",
+      "title": "Real animals, photographed by real people.",
+      "intro": "A new set every day, from the best captures people chose to share.",
+      "alt": "{animal}, photographed in {place} by @{handle}",
+      "by": "by @{handle}"
+    },
+    "lesson": {
+      "eyebrow": "One animal, one lesson",
+      "kicker": "Its lesson",
+      "alt": "{animal}, photographed in {place} by @{handle}"
+    },
+    "talk": {
+      "eyebrow": "Talk to it"
+    },
+    "roblox": {
+      "eyebrow": "Roblox",
+      "title": "AnimalDex Ark — coming soon to Roblox",
+      "line": "Play as any of 2,000+ real animals. Live its real life — hunt, hide, raise young, migrate — use its lesson, and meet other players.",
+      "soon": "Coming soon",
+      "play": "Play on Roblox",
+      "shotAlt": "A screenshot from AnimalDex Ark on Roblox",
+      "markAlt": "AnimalDex"
     }
   },
   "blog": {
@@ -7578,6 +7609,7 @@
     "earningsSourceCreatorRewards": "Creator Rewards",
     "earningsSourceGuide": "Guide earning",
     "earningsSourceCampaign": "Sponsored Challenge",
+    "earningsSourceMerch": "T-shirt sale",
     "earningsSourcePayout": "Payout",
     "earningsSourceAdjustment": "Adjustment",
     "earningsSourceDefault": "Earnings",
@@ -9464,5 +9496,62 @@
     "previous": "Previous",
     "next": "Next",
     "goToPage": "Go to page {page}"
+  },
+  "shop": {
+    "eyebrow": "AnimalDex Shop",
+    "title": "Dex Entry tees",
+    "lead": "Real captures by AnimalDex explorers. The photographer earns a share of every tee.",
+    "all": "All",
+    "grade9": "Grade 9+",
+    "grade10": "Grade 10",
+    "animals": "Animals",
+    "photoBy": "Photo by @{username}",
+    "from": "From {price}",
+    "yourPrice": "Your price",
+    "grade": "Grade {grade}",
+    "comingSoonTitle": "Coming soon",
+    "comingSoonDetail": "Tees of the best AnimalDex captures land here soon.",
+    "noMatchTitle": "No tees here yet",
+    "noMatchDetail": "Try another animal or grade.",
+    "buy": "Buy",
+    "buyComingSoon": "Coming soon",
+    "color": "Colour",
+    "color_black": "Black",
+    "color_white": "White",
+    "color_forest": "Forest green",
+    "size": "Size",
+    "lesson": "Lesson",
+    "dexNumber": "Dex #{number}",
+    "seeCapture": "See the capture",
+    "shippingFlat": "Shipping {price}",
+    "backToShop": "Shop",
+    "ownNote": "This is your capture: your commission share comes off the price.",
+    "printNote": "Card print on the front, AnimalDex logo and motto on the back. Printed to order.",
+    "earnNote": "@{username} earns a share of this sale.",
+    "sellTitle": "Sell T-shirts of your best captures",
+    "sellDetail": "Your public grade 8–10 animal captures become tees in the shop. You earn {percent}% of each sale.",
+    "sellOn": "Turn on",
+    "sellNotNow": "Not now",
+    "sellIsOn": "On. Your tees show up after the next daily update.",
+    "sellOff": "Turn off",
+    "shipTo": "Ship to",
+    "fullName": "Full name",
+    "line1": "Address",
+    "line2": "Apartment, unit (optional)",
+    "city": "City",
+    "region": "State or province",
+    "postcode": "Postcode",
+    "country": "Country",
+    "phone": "Phone (for the courier)",
+    "email": "Email",
+    "pay": "Pay {price}",
+    "total": "Total",
+    "subtotal": "Tee",
+    "discount": "Your share off",
+    "shipping": "Shipping",
+    "paying": "Opening payment…",
+    "orderError": "That didn't go through. Please check the form and try again.",
+    "thanksTitle": "Thank you!",
+    "thanksDetail": "Your order is in. We'll email you when it ships."
   }
 }

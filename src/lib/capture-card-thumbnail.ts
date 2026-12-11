@@ -15,6 +15,16 @@
  */
 export const CAPTURE_CARD_THUMBNAIL_TRANSFORM = {width: 640, height: 480, quality: 76, resize: "cover"} as const;
 
+/**
+ * The medium rendition (landing photo wall, 2026-12-11): the same 4:3 crop at 960 px for a photo shown big. `?w=960` on
+ * the card route; any other width is the card size, so nobody can ask this route for a full-size copy.
+ */
+export const CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM = {width: 960, height: 720, quality: 78, resize: "cover"} as const;
+
+export function captureThumbnailTransform(width: string | number | null | undefined) {
+    return Number(width) === CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM.width ? CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM : CAPTURE_CARD_THUMBNAIL_TRANSFORM;
+}
+
 const CAPTURE_IMAGE_ROUTE = /^\/api\/capture-images\/([^/?#]+)(\?[^#]*)?$/;
 
 /**
@@ -22,9 +32,10 @@ const CAPTURE_IMAGE_ROUTE = /^\/api\/capture-images\/([^/?#]+)(\?[^#]*)?$/;
  * same bucket/path/mime/kind query, so the card route resolves exactly the
  * object the original route would. Anything else comes back unchanged.
  */
-export function toCaptureCardThumbnailRoute(imageSrc: string) {
+export function toCaptureCardThumbnailRoute(imageSrc: string, width?: number) {
     const match = CAPTURE_IMAGE_ROUTE.exec(imageSrc);
     if (!match) return imageSrc;
     const [, captureId, query = ""] = match;
-    return `/api/capture-images/${captureId}/card${query}`;
+    const wide = width === CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM.width ? `${query ? `${query}&` : "?"}w=${width}` : query;
+    return `/api/capture-images/${captureId}/card${wide}`;
 }
