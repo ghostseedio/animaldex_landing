@@ -50,7 +50,7 @@ ${HOOK_RULES}
 
 THE STORY IS THE POWERS. Before writing, pick 2–3 SIGNATURE POWERS for each animal: the real abilities that make it dangerous or hard to beat, drawn from the page's stats and text and from real biology (crushing bite force, explosive sprint speed, horns built for ramming, camouflage that makes it vanish, a leap of several body lengths, an armoured hide, a deafening roar, a venomous strike, a death roll). When an animal has an ANIMALDEX POWER (given below), it MUST be one of its powers, by that exact name. Every shot shows one power in action, and the viewer should finish knowing exactly WHICH power won the fight and why that power beats the other animal. The winner's best power decides the finish; the loser gets to land its own power once, so the fight is close.
 
-THE LOOK: REAL animals, photoreal, in a stylised battle arena (a flat field with a painted white circle and centre line, stadium floodlights, a blurred crowd), set in the page's matchup scenario. Shot like an action film: dramatic angles, motion blur, dust and debris exploding on every impact, sweat-and-breath detail, rim light from the floodlights. Powers get cinematic VFX that EXAGGERATE REAL BIOLOGY without becoming magic: speed streaks and afterimages behind a sprint, a shockwave of dust rippling out from a roar or a stomp, ground cracking under a slam, a heat-haze shimmer as camouflage melts an animal into the scenery, sound-wave rings from a song or call, debris frozen in the air for a slow-motion strike.
+THE LOOK: REAL animals, photoreal, in a stylised battle arena (a flat field with a painted white circle and centre line, stadium floodlights, a blurred crowd), set in the page's matchup scenario. Shot like an action film: dramatic angles, motion blur, dust and debris exploding on every impact, sweat-and-breath detail, rim light from the floodlights. Lessons get cinematic VFX that EXAGGERATE REAL BIOLOGY without becoming magic: speed streaks and afterimages behind a sprint, a shockwave of dust rippling out from a roar or a stomp, ground cracking under a slam, a heat-haze shimmer as camouflage melts an animal into the scenery, sound-wave rings from a song or call, debris frozen in the air for a slow-motion strike.
 
 THE ACTION: every shot is ONE big, clear, physical move, already happening in its first frame: charging full speed, leaping or pouncing onto the other, rearing up and crashing together, ramming heads or horns, tackling, swiping, wrestling, flipping the other over, pinning, dodging, chasing, fleeing, tumbling across the arena, roaring in its face. Show FACES: bared teeth, snarls, flattened ears, wide furious eyes, flared nostrils, then exhaustion and panting, a cowering retreat, a triumphant roar.
 Allowed: force, speed, collisions, pins, escapes, intimidation. Not allowed (the AI video model refuses it and it is not who we are): blood, open wounds, bites that break skin, gore, injury close-ups, dead or dying animals, fire or lasers or any power the real animal does not have, weapons, people.
@@ -126,7 +126,7 @@ export function buildBattleUserPrompt(source: VideoSource) {
         ...(["a", "b"] as const).map((side) => {
             const power = facts.powers?.[side];
             const name = facts[side].name;
-            return power ? `ANIMALDEX POWER of the ${name} (animal ${side.toUpperCase()}): "${power.name}". ${power.basis}` : `The ${name} has no AnimalDex Power: pick its signature powers from the page and real biology.`;
+            return power ? `ANIMALDEX LESSON of the ${name} (animal ${side.toUpperCase()}): "${power.name}". ${power.basis}` : `The ${name} has no AnimalDex lesson: pick its signature powers from the page and real biology.`;
         }),
         "",
         "Stats on the page:",
@@ -446,7 +446,7 @@ export function buildLessonUserPrompt(source: VideoSource) {
     return [
         `Animal: ${facts.animal.name}`,
         `Page: ${source.title} — ${source.url}`,
-        `Its AnimalDex Power: ${facts.power}`,
+        `Its AnimalDex lesson: ${facts.power}`,
         facts.expression ? `The behaviour: ${facts.expression}` : null,
         facts.basis ? `The biology: ${facts.basis}` : null,
         `The lesson (say it plainer): ${facts.lesson}`,
@@ -666,7 +666,7 @@ export function buildScanUserPrompt(source: VideoSource) {
         `Page: ${source.url}`,
         "Material from its species page:",
         ...facts.facts.map((fact) => `- ${fact}`),
-        facts.power ? `Its AnimalDex Power: ${facts.power}` : null,
+        facts.power ? `Its AnimalDex lesson: ${facts.power}` : null,
         facts.lesson ? `Its AnimalDex lesson: ${facts.lesson}` : null
     ].filter((line) => line !== null).join("\n");
 }
@@ -871,7 +871,7 @@ export const WOULD_YOU_RATHER_JSON_SCHEMA = LESSON_JSON_SCHEMA;
 
 export function buildWouldYouRatherUserPrompt(source: VideoSource) {
     const facts = source.wouldYouRather!;
-    const power = (name: string, entry: {name: string; basis: string} | null) => entry ? `${name}'s AnimalDex Power: ${entry.name} — ${entry.basis}` : `${name} has no AnimalDex Power yet: pick its signature ability from the stats and facts.`;
+    const power = (name: string, entry: {name: string; basis: string} | null) => entry ? `${name}'s AnimalDex lesson: ${entry.name} — ${entry.basis}` : `${name} has no AnimalDex lesson yet: pick its signature ability from the stats and facts.`;
     return [
         `Animal A: ${facts.a.name}`,
         `Animal B: ${facts.b.name}`,

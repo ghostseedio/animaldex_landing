@@ -135,7 +135,7 @@ const LOOP_LINES = [
     "  no button, never in place of a card, never in small talk."
 ];
 const IMAGE_LINES = [
-    "- A picture AnimalDex already has is an IMAGE: your Power's icon, or the art of an animal you compare yourself",
+    "- A picture AnimalDex already has is an IMAGE: your lesson's icon, or the art of an animal you compare yourself",
     "  with (only one named in animal_record.power.contrasting_species):",
     "  ```animaldex-image",
     '  {"of":"power"}',

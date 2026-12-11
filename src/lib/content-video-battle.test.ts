@@ -90,10 +90,10 @@ test("the director asks for action and faces, and keeps the bloodless rules in t
     assert.match(BATTLE_NEGATIVE_PROMPT, /motionless/);
 });
 
-test("the director gets each fighter's AnimalDex Power, or is told to pick from biology", () => {
+test("the director gets each fighter's AnimalDex lesson, or is told to pick from biology", () => {
     const prompt = buildBattleUserPrompt(source);
-    assert.match(prompt, /ANIMALDEX POWER of the Bongo \(animal A\): "Broken Outline"\. Bold white stripes/);
-    assert.match(prompt, /The Indri has no AnimalDex Power/);
+    assert.match(prompt, /ANIMALDEX LESSON of the Bongo \(animal A\): "Broken Outline"\. Bold white stripes/);
+    assert.match(prompt, /The Indri has no AnimalDex lesson/);
 });
 
 test("hits line up across picture, sound and health bars", () => {

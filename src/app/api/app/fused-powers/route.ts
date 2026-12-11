@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     const learnedId = String(body?.learnedId ?? "").trim();
 
     if (!learnedId) {
-        return NextResponse.json({error: "A fused Power id is required."}, {status: 400});
+        return NextResponse.json({error: "A fused lesson id is required."}, {status: 400});
     }
 
     if (action === "prepare") {

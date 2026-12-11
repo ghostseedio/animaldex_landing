@@ -114,8 +114,9 @@ test("the fixture is the apps' main with step outcomes (owner, 2026-11-03)", () 
     // dynamic Talk (AnimalDex c941ff74b: the turn read's free fields, the
     // one next chip, today's Ark story, the lesson that is not an agenda), by
     // scripts/generate-your-step-parity-fixture.mts.
-    assert.equal(fixture.source.ref, "c941ff74b");
-    assert.match(fixture.source.commit, /^c941ff74b/);
+    // 2026-12-11 (C34-LESSONSRV): refreshed from the commit that says "lesson", not "Power".
+    assert.equal(fixture.source.ref, "20a718226");
+    assert.match(fixture.source.commit, /^20a718226/);
     assert.equal(fixture.source.files.includes("ark-sim.ts"), true);
     assert.equal(fixture.source.files.includes("animal-next.ts"), true);
 });

@@ -51,7 +51,7 @@ type Log = (line: string) => void;
 const FALLBACK = {betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const};
 const MAX_CONTINUATIONS = 12;
 
-const BRAND_CONTEXT = `AnimalDex (animaldex.app) is the fastest way to get a genuinely different take on an idea, a plan or a decision: you take it to an animal, and the animal answers from a real behaviour of its species (its Power, its field guide) instead of the usual answer. The animals are AI; they remember the person they talk to, and every animal you meet adds a new way of seeing. The slogan is "Every animal has a lesson." In the app you can also photograph real animals live: it identifies the species and the animal becomes one of yours. The website hosts Talk (/talk: take any idea to an animal), an encyclopedia of species pages, comparisons, tier lists, location guides and this blog.
+const BRAND_CONTEXT = `AnimalDex (animaldex.app) is the fastest way to get a genuinely different take on an idea, a plan or a decision: you take it to an animal, and the animal answers from a real behaviour of its species (its lesson, its field guide) instead of the usual answer. The animals are AI; they remember the person they talk to, and every animal you meet adds a new way of seeing. The slogan is "Every animal has a lesson." In the app you can also photograph real animals live: it identifies the species and the animal becomes one of yours. The website hosts Talk (/talk: take any idea to an animal), an encyclopedia of species pages, comparisons, tier lists, location guides and this blog.
 
 Product facts you must never contradict:
 - The animals are AI. Never present AnimalDex as therapy, treatment or a stand-in for professional help.

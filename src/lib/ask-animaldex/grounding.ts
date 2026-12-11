@@ -289,15 +289,15 @@ export type AskGroundingPacket = {
 };
 
 const TRIAL_GROUNDING_LEAD = "animal_trial — the person is looking at this Trial. Answer what it means, how to do it, and give concrete examples of this Trial. Do not replace it with a different task.";
-const TRIAL_CLOSING_INSTRUCTION = "The question is about animal_trial. Explain what this Trial means, how to do it, and give a concrete example of this Trial. Use the animal's Power only to explain that Trial. Follow-ups stay on this Trial: its meaning, an example, how to start, or what the evidence should show. Do not offer System Dynamics, the field guide, or the Power as the next question.";
+const TRIAL_CLOSING_INSTRUCTION = "The question is about animal_trial. Explain what this Trial means, how to do it, and give a concrete example of this Trial. Use the animal's lesson only to explain that Trial. Follow-ups stay on this Trial: its meaning, an example, how to start, or what the evidence should show. Do not offer System Dynamics, the field guide, or the lesson as the next question.";
 /** The species branch: the animal is the one being asked, and the one answering. */
 const SPECIES_TRIAL_GROUNDING_LEAD = "animal_trial — the reader is looking at this Trial of yours. Explain what it means, how to do it, and give a concrete example. Do not replace it with a different task.";
-const SPECIES_TRIAL_CLOSING_INSTRUCTION = "The message is about animal_trial. Explain what your Trial means, how to do it, and give a concrete example of it. Use your Power only to explain that Trial. Follow-ups stay on this Trial: its meaning, an example, how to start, or what the evidence should show.";
+const SPECIES_TRIAL_CLOSING_INSTRUCTION = "The message is about animal_trial. Explain what your Trial means, how to do it, and give a concrete example of it. Use your lesson only to explain that Trial. Follow-ups stay on this Trial: its meaning, an example, how to start, or what the evidence should show.";
 
 const SITE_CONTEXT = [
     "AnimalDex is an animal identification and collection app. A reader photographs an animal, the app identifies it, and",
-    "the capture is added to their collection with a field guide, game stats and an Animal Power profile.",
-    "Animal Power is AnimalDex's reading of one species' behaviour as a named operating pattern a person can borrow.",
+    "the capture is added to their collection with a field guide, game stats and a lesson profile.",
+    "A lesson is AnimalDex's reading of one species' behaviour as a named operating pattern a person can borrow.",
     "System Dynamics is the same species' pattern written as a system: its operating states, what triggers a switch between",
     "them, where the same pattern appears in other domains, and the ways it fails.",
     "The website also holds species pages, head-to-head comparisons, location guides and articles."
@@ -616,7 +616,7 @@ export const ANIMAL_GREETING_RULES = [
     "  place, a scene or a detail it does not give.",
     "- To a visitor: say whose you are (your owner's name from your_owner) and invite them to ask about your time with",
     "  your owner, or about you. Never ask about the visitor's own life. Their 3 replies below: one about your owner,",
-    "  one about you, one about your Power.",
+    "  one about you, one about your lesson.",
     "- If animal_trial is given, greet them about that Trial.",
     "- No step, Warmup, Trial or debate offers, no cards, no drawings, no 'How can I help you today?', no list of what",
     "  you can do.",
@@ -708,10 +708,10 @@ export function buildAskUserPrompt(params: {
                 ? ANIMAL_CHAT_CLOSING_INSTRUCTION
                 : [
                     "Lead with what you would do and why your biology makes it the move. Prefer system_dynamics wording for states, triggers, failure modes and cross-domain equivalents when they come up.",
-                    "If the message asks where your Power applies, how it translates to other areas or domains, or where else it shows up, answer from animal_record.system_dynamics.cross_domain — the domains by domain_title, their entries as what you do and why.",
+                    "If the message asks where your lesson applies, how it translates to other areas or domains, or where else it shows up, answer from animal_record.system_dynamics.cross_domain — the domains by domain_title, their entries as what you do and why.",
                     "Base your follow-up offers on available_content, naming real things from it that this answer did not cover.",
                     "End with one short question offering the next step.",
-                    "Keep your Power's name and pattern stable across the conversation."
+                    "Keep your lesson's name and pattern stable across the conversation."
                 ]),
             "Use the earlier conversation for pronouns and context, but never let it replace animal_record.",
             packet.wildProfile

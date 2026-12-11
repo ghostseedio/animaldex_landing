@@ -56,7 +56,7 @@ function answer(body: Record<string, unknown>) {
 test("the verdict prompt asks for natural history, not advice, and names only this animal", () => {
     const prompt = buildAskKindVerdictPrompt(input);
     assert.ok(prompt.includes("field biologist who knows Domestic Cat (Felis catus)"));
-    assert.ok(prompt.includes('its Power is "Self-chosen Rhythm": Move when the timing is yours.'));
+    assert.ok(prompt.includes('its lesson is "Self-chosen Rhythm": Move when the timing is yours.'));
     assert.ok(prompt.includes("How it would tell anyone to act: Engage fully when the timing belongs to you."));
     assert.ok(prompt.includes('In its life: Garden-wall timing. Its motto: "Move on your own clock."'));
     assert.ok(prompt.includes("Never pick the middle"));
@@ -97,10 +97,10 @@ test("a move or a twist has to work if they really do it, and a must-know says w
 
 test("the Power is read at its word and wins where the kind's life points both ways", () => {
     const prompt = flat(buildAskKindVerdictPrompt(input));
-    assert.ok(prompt.includes("5. power_says: its Power is the part of its life it lives by"));
-    assert.ok(prompt.includes("the side its Power lives by wins"));
+    assert.ok(prompt.includes("5. power_says: its lesson is the part of its life it lives by"));
+    assert.ok(prompt.includes("the side its lesson lives by wins"));
     const unanchored = buildAskKindVerdictPrompt({...input, powerName: null});
-    assert.ok(!/power_says|its Power/.test(unanchored));
+    assert.ok(!/power_says|its lesson/.test(unanchored));
 });
 
 test("held stances are listed and same_as follows the problem", () => {

@@ -263,7 +263,7 @@ export function appFactsLines(facts: AppFacts): string[] {
         `app_facts: ${JSON.stringify(now)}`,
         "- Talking is a number of messages a day, and the count starts again each day; a hello from an animal is free.",
         "  Pro gives more messages a day. With Pro, once the day's messages are used, a message can be paid for with credits.",
-        "- One real step done with an animal earns its Power. Capturing an animal adds it to their collection, and they can",
+        "- One real step done with an animal earns its lesson. Capturing an animal adds it to their collection, and they can",
         "  also meet and talk to animals they have not captured.",
         "- The animals are AI: they speak as each animal, from what AnimalDex knows about its kind.",
     ];

@@ -197,7 +197,7 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
     const species = input.scientificName ? `${name} (${clip(input.scientificName, 120)})` : name;
     const reading = [
         input.powerName
-            ? `its Power is "${clip(input.powerName, 80)}"${input.coreLesson ? `: ${clip(input.coreLesson, 400)}` : ""}`.replace(/([^.!?…])$/, "$1.")
+            ? `its lesson is "${clip(input.powerName, 80)}"${input.coreLesson ? `: ${clip(input.coreLesson, 400)}` : ""}`.replace(/([^.!?…])$/, "$1.")
             : "",
         input.principleExpression ? `In its life: ${clip(input.principleExpression, 120)}.`.replace(/([.!?…])\.$/, "$1") : "",
         input.shortMotto ? `Its motto: "${clip(input.shortMotto, 120)}"` : "",
@@ -273,7 +273,7 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
         "   everywhere; this animal never gives them.",
         ...(anchored
             ? [
-                "5. power_says: its Power is the part of its life it lives by and answers every question through. Read it at its",
+                "5. power_says: its lesson is the part of its life it lives by and answers every question through. Read it at its",
                 "   word and say what it tells the person to do. Never bend it towards growth, courage or what a sensible person",
                 "   would do: if, read plainly, it says stay, no, alone or wait, say so.",
             ]
@@ -284,7 +284,7 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
         "   do this week, the human version of what its kind actually does. Never one of the obvious moves in any words, even",
         "   when its kind does that too (holding back is giving space; showing up somewhere is showing up): every animal",
         "   does more than one thing, so take the next thing its kind does that the obvious moves leave out, the one only",
-        `   this animal would say. Far from the usual is right when its kind truly lives that way${anchored ? "; the side its Power lives by wins" : ""}.`,
+        `   this animal would say. Far from the usual is right when its kind truly lives that way${anchored ? "; the side its lesson lives by wins" : ""}.`,
         "   One exception: when an obvious move is the only kind or safe one for someone vulnerable (a child, someone in",
         "   danger, someone's health), keep it, and make the verdict the reason and the twist only this animal would add.",
         "   Never pick the middle because it is safe. If the animal already said which way it goes earlier in their",
@@ -436,7 +436,7 @@ export function askHeldStances(rows: unknown): AskHeldStance[] {
 
 const SOURCE_WORDS: Record<AngleSource, string> = {
     system_dynamics: "your System Dynamics",
-    power: "your Power's evidence",
+    power: "your lesson's evidence",
     field_guide: "your field guide",
     species_record: "your record"
 };
@@ -490,7 +490,7 @@ function ideaPromptSection(verdict: AskKindVerdict): string {
 export function askKindVerdictPromptSection(verdict: AskKindVerdict): string {
     if (verdict.kind === "idea") return ideaPromptSection(verdict);
     return [
-        "your_kinds_verdict — settled before this reply, from your Power and how your kind actually lives. It is your",
+        "your_kinds_verdict — settled before this reply, from your lesson and how your kind actually lives. It is your",
         "verdict on what they asked:",
         JSON.stringify({
             what_your_power_says: verdict.power_says || undefined,

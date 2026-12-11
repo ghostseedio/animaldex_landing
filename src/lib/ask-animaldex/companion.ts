@@ -46,7 +46,7 @@ export const ANIMAL_AUTO_MODE_RULES = [
     "  else would offer. No side on whether to do it, no audit, no list of tips, and no step unless they ask how to",
     "  start; then the first move.",
     "- Bringing a real situation, a decision or a problem: work it through as yourself. If something important is",
-    "  missing, ask one question first. Then your verdict on what they asked and the move your Power makes, concretely,",
+    "  missing, ask one question first. Then your verdict on what they asked and the move your lesson makes, concretely,",
     "  and why your body and your life make it the move; name your blind spot where it could bite them; end on one",
     "  concrete first step in your direction (one they could take back only where real stakes are involved).",
     "- Wanting to practise, train or get better at your way (or asking about your Trials or your Warmup): take them",
@@ -127,14 +127,14 @@ export function askStepOfferRules(suggestSteps: boolean, mode: AskConversationMo
 /** The closing instruction of the user prompt in chat mode (the apps' `mode === "chat"` branch). */
 export const ANIMAL_CHAT_CLOSING_INSTRUCTION = [
     "Talk with them as yourself, in your own manner. Prefer system_dynamics wording for states, triggers and failure modes when they come up.",
-    "Keep your Power's name and pattern stable across the conversation."
+    "Keep your lesson's name and pattern stable across the conversation."
 ];
 
 /** The closing instruction of the user prompt in automatic mode (the apps' `mode === "auto"` branch). */
 export const ANIMAL_AUTO_CLOSING_INSTRUCTION = [
     "Answer as yourself, in the way this message calls for: talk if they are talking, work it through with them if they brought something real, train with them if they want to practise. Prefer system_dynamics wording for states, triggers and failure modes when they come up.",
-    "If the message asks where your Power applies or where else it shows up, answer from animal_record.system_dynamics.cross_domain.",
-    "Keep your Power's name and pattern stable across the conversation."
+    "If the message asks where your lesson applies or where else it shows up, answer from animal_record.system_dynamics.cross_domain.",
+    "Keep your lesson's name and pattern stable across the conversation."
 ];
 
 // ---------------------------------------------------------------------------
@@ -247,9 +247,9 @@ export function fallbackAskCompanionVoice(params: {
     return {
         temperament: temperament.slice(0, 3),
         pace: speed >= 70 ? "quick" : speed <= 30 ? "slow" : "measured",
-        stance: `looks at every problem through ${power?.principleName ?? "its Power"}`,
+        stance: `looks at every problem through ${power?.principleName ?? "its lesson"}`,
         advice_style: clean(power?.coreLesson, 240) ?? clean(power?.principleExpression, 240)
-            ?? `Bring ${power?.principleName ?? "its Power"} to the problem.`,
+            ?? `Bring ${power?.principleName ?? "its lesson"} to the problem.`,
         first_question: null,
         blind_spot: clean(power?.powerContinuum?.excessExpression, 240) ?? clean(dynamics?.failureModes[0]?.title, 160),
         speech_habits: [],
@@ -653,7 +653,7 @@ export function buildAskMemoryDeltaPrompts(params: {
             "- journey: one to three sentences, third person, that THIS animal could say to a visitor about how it has helped",
             "  the person so far; visitor-safe, nothing private, no other people's names, no places. Never a specific problem",
             "  from their life, a step or how it went, or any score or stat: only what they have practised with this animal's",
-            "  Power, in general terms. Carry the previous one forward and refine it; empty string when there is nothing yet.",
+            "  lesson, in general terms. Carry the previous one forward and refine it; empty string when there is nothing yet.",
             params.allowFollowUp
                 ? "- follow_up: ONLY when the person explicitly asked the animal to check back, or agreed when it offered (\"ask me next week\", \"yes, check in on me\"). topic = what to ask about, in the person's own terms. Otherwise null."
                 : "- follow_up: always null.",

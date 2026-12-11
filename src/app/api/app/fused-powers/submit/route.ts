@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const evidenceType = String(form.get("evidenceType") ?? "").trim().toLowerCase();
 
     if (!learnedId || (kind !== "trial" && kind !== "application")) {
-        return NextResponse.json({error: "A fused Power and a route are required."}, {status: 400});
+        return NextResponse.json({error: "A fused lesson and a route are required."}, {status: 400});
     }
 
     let domain: string | null = null;

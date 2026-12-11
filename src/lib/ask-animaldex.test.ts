@@ -181,7 +181,7 @@ test("the general scope refuses to invent AnimalDex content for a species it was
 test("a non-English reader is asked for their language but keeps the canonical labels", () => {
     const prompt = buildAskStreamingSystemPrompt({scope: "species", languageName: "Indonesian"});
     assert.match(prompt, /Answer in Indonesian/);
-    assert.match(prompt, /Keep species names, Power names/);
+    assert.match(prompt, /Keep species names, lesson names/);
     assert.equal(/Answer in English/.test(buildAskStreamingSystemPrompt({scope: "species", languageName: "English"})), false);
 });
 

@@ -41,7 +41,7 @@ function line(key: string, value: string | null | undefined) {
 // MARK: - Writing it instead (Apply It Your Way)
 
 export function journalAskSuggestions(domainTitle: string, trial: AnimalTrial | null): AskSuggestion[] {
-    const subject = trial ? "this Trial" : "this Power";
+    const subject = trial ? "this Trial" : "this lesson";
     return [
         {title: "How do I write this?", prompt: `How do I journal ${subject} in writing, instead of doing the challenge?`},
         {title: "What should I include?", prompt: `What should my written account include so it counts for ${subject}?`},
@@ -74,7 +74,7 @@ export function journalAskBrief(input: {
     }
     return [
         "route: written journal",
-        "intent: Help the person write a journal entry that applies this Power, instead of doing a Trial. Explain how to write it, what to include, and give a concrete example in the named domain.",
+        "intent: Help the person write a journal entry that applies this lesson, instead of doing a Trial. Explain how to write it, what to include, and give a concrete example in the named domain.",
         `domain: ${input.domainTitle}`,
         `power: ${input.power.principleName}`,
         `animal: ${input.power.speciesDisplayName}`,

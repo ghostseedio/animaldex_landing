@@ -100,7 +100,7 @@ export function buildAskGroupRouterPrompts(params: {
         system: [
             "You route a group conversation between one person and several animals in AnimalDex.",
             `Pick which animals should answer the person's latest message: 1 to ${params.maxSpeakers}. Pick the ones whose`,
-            "way of seeing (stance, advice style, Power) genuinely adds something different here. A follow-up aimed at",
+            "way of seeing (stance, advice style, lesson) genuinely adds something different here. A follow-up aimed at",
             "what one animal said goes to that animal. Give each a one-line angle that keeps the answers from repeating.",
             'Return JSON only: {"speakers":[{"capture_id":string,"angle":string}]}'
         ].join("\n"),
@@ -166,7 +166,7 @@ export function askGroupRulesLines(params: {
             : "You are the only one answering this message.",
         params.angle ? `Your angle this time: ${params.angle}.` : "",
         `- Keep it to about ${params.wordBudget ?? 90} words. Plain prose, no headings, no cards, no follow-up list.`,
-        "- Give YOUR Power's take even when it goes against the others; disagree with another animal by name. Never agree to keep the peace, never mock them.",
+        "- Give YOUR lesson's take even when it goes against the others; disagree with another animal by name. Never agree to keep the peace, never mock them.",
         "- Speak only as yourself. Never write lines for the other animals.",
         "- recent_conversation labels who said what; your own earlier replies are marked as yours."
     ].filter(Boolean);

@@ -105,7 +105,8 @@ test("a heading's emoji is never an animal: it sits next to the species icon art
     // The server lane's build that added it.
     // The chat-engine lane's build (strategy, 2026-11-04) gave one shape per answer; the owner's
     // "more visuals" (2026-11-07) lets an idea sketch its twist and welcomes a drawing when it helps.
-    assert.equal(fixture.source.commit, "dbc4a969");
+    // 2026-12-11 (C34-LESSONSRV): refreshed from the edge-function commit that says "lesson", not "Power".
+    assert.equal(fixture.source.commit, "20a718226");
 });
 
 test("text_columns is clamped as the server clamps it", () => {

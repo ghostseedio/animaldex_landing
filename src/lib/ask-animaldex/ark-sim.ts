@@ -160,7 +160,7 @@ export function buildStepSimTagsPrompt(input: StepTagInput): string {
         "trying it might move their life (money, relationships, energy, reputation). The app works out the numbers. You tag",
         "the step and write the few lines the app shows with them.",
         "",
-        `The animal: ${name}${input.powerName ? `, whose Power is ${quoted(input.powerName, 80)}` : ""}.${
+        `The animal: ${name}${input.powerName ? `, whose lesson is ${quoted(input.powerName, 80)}` : ""}.${
             input.lesson ? ` Its lesson: ${quoted(input.lesson, 300)}` : ""
         }`,
         ...(input.stance ? [`How it meets people: ${quoted(input.stance, 200)}`] : []),

@@ -74,7 +74,7 @@ export function buildNextOptions(input: NextOptionsInput): NextOption[] {
     add("ark", "your own life on the Ark today (a tap opens your place there)");
   }
   if (input.audience === "owner" && input.offersSteps && input.warmup?.available && !input.warmup.passed) {
-    add("training", "your Warmup: a few quick questions on your Power, for someone curious about how you live");
+    add("training", "your Warmup: a few quick questions on your lesson, for someone curious about how you live");
   }
   if (
     input.audience === "owner" && input.offersSteps && input.readyTrials > 0 && input.openToAction &&

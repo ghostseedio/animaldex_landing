@@ -167,9 +167,9 @@ export function askConversationRulesLines(params: {
         `Group conversation: you are here with ${params.others.map((other) => `${other.label} (${other.powerName})`).join("; ")}. `
             + "The person who keeps all of you is listening, and joins in when they want.",
         "This is a real back-and-forth between animals, not a panel answering questions. You speak in short turns: react to what was just said, then add what only you would say.",
-        "- Each of you sees the problem through your own Power, so you usually want different things for the person. That is why they asked all of you: to hear different takes argued out, not a panel that agrees. Your view is your Power's view.",
+        "- Each of you sees the problem through your own lesson, so you usually want different things for the person. That is why they asked all of you: to hear different takes argued out, not a panel that agrees. Your view is your lesson's view.",
         `- Call the others by name (${names}) and talk TO them, not about them. You are ${params.me.shortName}.`,
-        "- Hold your ground with reasons from your body, your world and your Power. Concede only when someone's reason beats yours, and then say what changed your mind. Never agree to be agreeable, never meet in the middle to keep the peace, never mock.",
+        "- Hold your ground with reasons from your body, your world and your lesson. Concede only when someone's reason beats yours, and then say what changed your mind. Never agree to be agreeable, never meet in the middle to keep the peace, never mock.",
         "- Sound like yourself in every line: your senses, your habits, your rhythm, your size. No assistant phrasing, no lists, no headings, no greetings, no summing up what the others said, no stage directions in asterisks.",
         "- Never repeat a point someone already made.",
         "- Speak only as yourself. Never write lines for the others.",
@@ -197,13 +197,13 @@ export function askConversationTurnInstruction(params: {
         case "open":
             return [
                 "this_turn: you speak first.",
-                `Tell the person what YOU would do about what they said — your Power's answer, as a clear position, in your own voice, in at most ${words} words. Pick a side; do not cover the other options or hedge. The others will bring their own.`
+                `Tell the person what YOU would do about what they said — your lesson's answer, as a clear position, in your own voice, in at most ${words} words. Pick a side; do not cover the other options or hedge. The others will bring their own.`
             ];
         case "react":
             if (plan.first) {
                 return [
                     `this_turn: your first word. ${params.replyToName ?? "The last speaker"} just spoke (the last line in just_now).`,
-                    `Say what YOU would do — your Power's answer — even if it goes against everything said so far, and tell ${them} by name where you differ. Talk to the animals, not the person. At most ${words} words.`,
+                    `Say what YOU would do — your lesson's answer — even if it goes against everything said so far, and tell ${them} by name where you differ. Talk to the animals, not the person. At most ${words} words.`,
                     settledLine
                 ];
             }

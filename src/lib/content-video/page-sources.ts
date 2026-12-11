@@ -254,7 +254,7 @@ async function lessonSource(slug: string): Promise<VideoSource | null> {
         description: facts.lesson,
         url: getAbsoluteUrl("en", sourcePath("lesson", slug)),
         tags: [name, facts.power, "animal lessons", "life lessons from animals"],
-        text: [`Power: ${facts.power}`, `Behaviour: ${facts.expression}`, `Biology: ${facts.basis}`, `Lesson: ${facts.lesson}`, `Motto: ${facts.motto}`, `In real life: ${facts.application}`].join("\n"),
+        text: [`Lesson name: ${facts.power}`, `Behaviour: ${facts.expression}`, `Biology: ${facts.basis}`, `Lesson: ${facts.lesson}`, `Motto: ${facts.motto}`, `In real life: ${facts.application}`].join("\n"),
         images,
         species: await sourceSpecies([{slug, name, image: 1}]),
         lesson: facts
@@ -437,7 +437,7 @@ export async function birthMonthSource(slug: string): Promise<VideoSource | null
         tags: ["birth month", "spirit animal", "animal personality"],
         text: chosen.map((animal) => {
             const entry = lessonEntry(animal.slug)!;
-            return `${animal.name}: Power "${entry.principleName}"${entry.principleExpression ? ` (${entry.principleExpression})` : ""}. Lesson: ${entry.coreLesson}`;
+            return `${animal.name}: lesson "${entry.principleName}"${entry.principleExpression ? ` (${entry.principleExpression})` : ""}. Lesson: ${entry.coreLesson}`;
         }).join("\n"),
         images,
         species: await sourceSpecies(chosen.map((animal, index) => ({slug: animal.slug, name: animal.name, image: index + 1})))
