@@ -9,7 +9,7 @@ import ProfileFollowListSheet from "@/app/[locale]/(composited)/u/[handle]/profi
 import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profile-weekly-stats-card";
 import {formatDisplayMoney} from "@/lib/account-settings";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
-import {buildProfileGridItems, type ProfileGridItem} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {DebateRow} from "@/components/debates/debate-views";
@@ -155,6 +155,12 @@ export type ProfileContentLabels = {
     /** iOS's own words for the Cards tab's empty, failed and custom grids. */
     cardsEmpty: string;
     cardsNothingSelected: string;
+    /** The quiet line under a grid the owner ordered or narrowed (iOS `publicCaption`). */
+    gridSortedByIndex: string;
+    gridSortedByStars: string;
+    gridHandPicked: string;
+    /** "Visitors see: {line}", on your own profile. */
+    gridVisitorsSee: string;
     captureAction: string;
     tryAgain: string;
     /** Stats: "Waiting for a name" (not a red alarm) and "Collection value". */
@@ -701,6 +707,10 @@ export default function ProfileContent({
         () => buildProfileGridItems(historyCaptures, profile.captureGridSort, profile.captureGridCaptureIds),
         [historyCaptures, profile.captureGridSort, profile.captureGridCaptureIds]
     );
+
+    // One quiet line under the last row when the owner set a public order that
+    // is not the default (iOS `publicCaption`); yours reads as what visitors see.
+    const gridSortCaption = profileGridSortCaption(profile.captureGridSort, viewer.isOwner, labels);
 
     // iOS reveals 18 cells at a time as the grid nears the bottom.
     useEffect(() => {
@@ -1273,6 +1283,11 @@ export default function ProfileContent({
                         </div>
                     )}
                     {gridItems.length > historyLimit ? <div ref={historySentinel} className="h-px" aria-hidden="true" /> : null}
+                    {gridSortCaption && gridItems.length > 0 && gridItems.length <= historyLimit ? (
+                        <p className="px-6 pb-2 pt-3.5 text-center text-xs font-medium text-white/40" data-testid="profile-grid-sort-caption">
+                            {gridSortCaption}
+                        </p>
+                    ) : null}
                 </section>
             ) : null}
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {buildProfileGridItems, formatAnimalDexNumber} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, formatAnimalDexNumber, profileGridSortCaption} from "@/lib/profile-capture-grid";
 
 const capture = (id: string, animalDexNumber: number | null, capturedAt: string, isMovingMedia = false) => ({
     id, animalDexNumber, capturedAt, isMovingMedia, animalName: id, href: `/x/${id}`, imageSrc: `/i/${id}`
@@ -59,4 +59,19 @@ test("star order is the stored star score, then the stored grade, then newest; u
 test("star order with no stored scores falls back to newest first", () => {
     const captures = [capture("a", 3, "2026-10-01T00:00:00Z"), capture("b", 9, "2026-10-05T00:00:00Z")];
     assert.deepEqual(buildProfileGridItems(captures, "stars").map((item) => item.representative.id), ["b", "a"]);
+});
+
+test("a quiet caption names the owner's non-default public order, and nothing for the default", () => {
+    const words = {
+        gridSortedByIndex: "Sorted by AnimalDex number",
+        gridSortedByStars: "Sorted by stars",
+        gridHandPicked: "Hand-picked captures",
+        gridVisitorsSee: "Visitors see: {line}"
+    };
+    assert.equal(profileGridSortCaption("recent", false, words), null);
+    assert.equal(profileGridSortCaption("recent", true, words), null);
+    assert.equal(profileGridSortCaption("index", false, words), "Sorted by AnimalDex number");
+    assert.equal(profileGridSortCaption("stars", false, words), "Sorted by stars");
+    assert.equal(profileGridSortCaption("custom", false, words), "Hand-picked captures");
+    assert.equal(profileGridSortCaption("stars", true, words), "Visitors see: Sorted by stars");
 });
