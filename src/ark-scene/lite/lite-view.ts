@@ -98,7 +98,7 @@ const CSS = `
 .arkl-head{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
 .arkl-title{margin:0;font:700 22px/1.15 ${FONT};letter-spacing:-.01em}
 .arkl-titlerow{display:flex;align-items:center;gap:0}
-.arkl-help{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0 -10px -6px;margin-inline-start:-6px;padding:0;border:0;border-radius:22px;background:none;color:rgba(255,252,244,.6);cursor:pointer}
+.arkl-help{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0;margin-inline-start:-6px;padding:0;border:0;border-radius:22px;background:none;color:rgba(255,252,244,.6);cursor:pointer}
 .arkl-help svg{display:block}
 .arkl-help:hover{color:rgba(255,252,244,.92)}
 .arkl-help:focus-visible{outline:2px solid #a7f432;outline-offset:-4px}
