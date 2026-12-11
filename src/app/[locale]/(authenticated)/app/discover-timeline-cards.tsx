@@ -1,5 +1,6 @@
 "use client";
 
+import {FEED_VIDEO_SOUND_EVENT, getFeedVideoSoundEnabled, setFeedVideoSoundEnabled, useFeedVideoSoundEnabled} from "@/lib/feed-video-sound";
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
@@ -59,33 +60,6 @@ function fillNodes(text: string, nodes: Record<string, React.ReactNode>) {
     const slot = /^\{(\w+)\}$/.exec(part);
     return slot && slot[1] in nodes ? <Fragment key={index}>{nodes[slot[1]]}</Fragment> : part;
   });
-}
-
-const FEED_VIDEO_SOUND_EVENT = "animaldex-feed-video-sound";
-let feedVideoSoundEnabled = false;
-
-/**
- * iOS keeps the feed's mute state on the playback coordinator and surfaces the
- * toggle in the post's top-right chrome, not on the media itself. The chrome and
- * the carousel therefore have to share one source of truth.
- */
-function setFeedVideoSoundEnabled(enabled: boolean) {
-  feedVideoSoundEnabled = enabled;
-  window.dispatchEvent(new CustomEvent(FEED_VIDEO_SOUND_EVENT, {detail: {enabled}}));
-}
-
-function useFeedVideoSoundEnabled() {
-  const [enabled, setEnabled] = useState(feedVideoSoundEnabled);
-
-  useEffect(() => {
-    const onChange = (event: Event) => {
-      setEnabled(Boolean((event as CustomEvent<{enabled?: boolean}>).detail?.enabled));
-    };
-    window.addEventListener(FEED_VIDEO_SOUND_EVENT, onChange);
-    return () => window.removeEventListener(FEED_VIDEO_SOUND_EVENT, onChange);
-  }, []);
-
-  return enabled;
 }
 
 type NetworkConnection = {
@@ -290,7 +264,7 @@ export function MediaCarousel({
   const [explicitPlayIds, setExplicitPlayIds] = useState<Set<string>>(() => new Set());
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [isLowDataMode, setIsLowDataMode] = useState(false);
-  const [isFeedSoundEnabled, setIsFeedSoundEnabled] = useState(feedVideoSoundEnabled);
+  const [isFeedSoundEnabled, setIsFeedSoundEnabled] = useState(getFeedVideoSoundEnabled);
   const shouldLoadMedia = layout !== "feed" || isMediaActive;
 
   useEffect(() => {

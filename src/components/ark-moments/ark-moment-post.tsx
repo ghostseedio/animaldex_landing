@@ -3,8 +3,8 @@
 /**
  * An Ark moment in the Discover feed (`lib/ark-moments.ts`; iOS `ArkMomentDiscoverPostView`, Android `ArkMomentPost`):
  * one feed page beside the feedback poll, FULL WIDTH AND HEIGHT like every other post (owner 12-10), the info laid over
- * the media. The media fills the page edge to edge: the moment's clip (muted, looping, cropped to fill, playing only
- * while it holds the screen), else the species' icon art on its Ark zone's tint (contract "Zone tint"; phase 1: the
+ * the media. The media fills the page edge to edge: the moment's clip (with its real sound under the feed's one sound
+ * setting, looping, cropped to fill, playing only while it holds the screen), else the species' icon art on its Ark zone's tint (contract "Zone tint"; phase 1: the
  * species' icon, never called a photo). A bottom black scrim carries the words: the title, the facts line, the species'
  * Power and its one line ("{Power}: {line}", when the server sends it), the named bringer when there is one, and "See it
  * in the Ark" (the Ark opened on the animal, following it) or "Open the Ark". At the top, under the feed's floating
@@ -15,6 +15,7 @@
  * app-shell-chrome.tsx).
  */
 
+import {setFeedVideoSoundEnabled, useFeedVideoSoundEnabled} from "@/lib/feed-video-sound";
 import {useEffect, useRef, useState, type CSSProperties} from "react";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
@@ -153,7 +154,8 @@ export default function ArkMomentPost({
     const ref = useRef<HTMLElement | null>(null);
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const seenRef = useRef(false);
-    const [soundOn, setSoundOn] = useState(false);
+    // Owner 12-11: the clip has real sound; it follows the feed's one sound setting, as every other feed video.
+    const soundOn = useFeedVideoSoundEnabled();
     const [failed, setFailed] = useState(false);
     /** The icon: the exact `animals/<slug>.webp` first (as chat avatars), then the artwork resolver's relatives, then the Ark mark. */
     const [iconStage, setIconStage] = useState<"exact" | "resolved" | "none">("exact");
@@ -249,7 +251,12 @@ export default function ArkMomentPost({
                     {hasClip ? (
                         <button
                             type="button"
-                            onClick={() => setSoundOn((on) => !on)}
+                            onClick={() => {
+                                const next = !soundOn;
+                                setFeedVideoSoundEnabled(next);
+                                // (Inside the tap: a browser lets sound start only from a user gesture.)
+                                if (videoRef.current) videoRef.current.muted = !next;
+                            }}
                             aria-label={soundOn ? homeWords.muteVideo : homeWords.unmuteVideo}
                             className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full bg-black/[0.46] px-2.5 text-white/90 ring-1 ring-white/[0.08]"
                             data-testid="ark-moment-sound"
