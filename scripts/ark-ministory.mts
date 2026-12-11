@@ -174,7 +174,7 @@ for (const pick of picks) {
         const words = values["no-words"] ? {script: template, smoothed: false, problems: ["--no-words"]} : await smoothArkStoryWords(pick.eventId, template, input, {apiKey: anthropicKey, log: (t) => console.log(`  ${t}`)});
         const script = words.script;
         for (const l of script.lines) console.log(`  ${l.beat.padEnd(8)} ${l.text}`);
-        console.log(`  card     ${script.power ? `ITS POWER · ${script.power.name} — ${script.power.line}` : "(no Power stored)"}${script.lessonSpoken ? `\n  says     ${script.lessonSpoken}` : ""}`);
+        console.log(`  card     ${script.power ? `ITS LESSON · ${script.power.name} — ${script.power.line}` : "(no lesson stored)"}${script.lessonSpoken ? `\n  says     ${script.lessonSpoken}` : ""}`);
         if (values.list) continue;
         const voiceLines = [...script.lines.map((l) => ({id: l.beat, text: l.text})), ...(script.lessonSpoken ? [{id: "lesson", text: script.lessonSpoken}] : [])];
         // (No provider can speak (ElevenLabs out of characters, the Google key refused): the story is made without a voice,

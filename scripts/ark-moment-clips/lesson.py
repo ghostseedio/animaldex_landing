@@ -6,13 +6,13 @@ One moment's clean clip (record.mjs / death.mjs: the REAL event, filmed from the
 lesson clip that works muted, in the approved Ark story style but cheaper:
 
   the event (the real clip, steady camera)   beat 1  what happened (only the moment's own facts)
-                                             beat 2  what it shows about its Power
+                                             beat 2  what it shows about its lesson
                                              beat 3  the lesson in one line
-  end card (its icon on its zone's tint)     the Power's name, its saying, "See it in the Ark", then the brand's motto as the sign-off
+  end card (its icon on its zone's tint)     the lesson's name, its saying, "See it in the Ark", then the brand's motto as the sign-off
   music under all of it (the approved round-4 beds); a Google Cloud TTS voice only when --voice (the top 3 a day).
 
 The event stays real (memory ark-story-clips-may-be-fiction: only the daily story videos may be fiction): the words are
-written by claude-haiku-5-5 from the moment's facts and the species' Power card, checked here (lengths, numbers that are
+written by claude-haiku-5-5 from the moment's facts and the species' lesson card, checked here (lengths, numbers that are
 not in the facts, words not for children), and a clip filmed before the death never says it is the death.
 Editing is promo_edit.py's (shots, text plates, music ducked under the voice, -14 LUFS); its LLM call is common.py's
 llm_parse (the day's $ cap and the cost ledger). No ElevenLabs here: its quota belongs to the daily story/promo.
@@ -151,28 +151,28 @@ def write_words(g):
 
     class Words(BaseModel):
         happened: str = Field(description="beat 1, what happened, at most 60 characters")
-        shows: str = Field(description="beat 2, what it shows about its Power, at most 70 characters")
+        shows: str = Field(description="beat 2, what it shows about its lesson, at most 70 characters")
         lesson: str = Field(description="beat 3, the lesson for the viewer in one line, at most 60 characters")
         narration: str = Field(description="the voice: the three beats as 2-3 short spoken sentences, at most 230 characters")
 
     system = ("You write the on-screen words of a 15-second AnimalDex Ark moment clip, in the style of the app's approved lesson posts. "
               "The Ark is a shared virtual world of AI animal characters; the moment is a REAL event of that world, so every word must be "
               "true to the facts given: never add a number, a time, a place, a feeling or an act that is not in them; never call it a story. "
-              "Three beats: (1) what happened, plainly; (2) how this animal lives its Power, tied to what happened (a hunter that went "
-              "hungry: its Power is how it hunted; a parent with young: its Power in raising them), only from the facts and its Power card; "
-              "(3) the Power's OWN lesson from its card, said to the viewer in one short line: not general life advice, not 'ask for help', "
+              "Three beats: (1) what happened, plainly; (2) how this animal lives its lesson, tied to what happened (a hunter that went "
+              "hungry: its lesson is how it hunted; a parent with young: its lesson in raising them), only from the facts and its lesson card; "
+              "(3) the lesson's OWN words from its card, said to the viewer in one short line: not general life advice, not 'ask for help', "
               "never talking down. The audience is everyone, adults included. Calm, warm, plain words; no blood or killing words "
-              "('caught' is fine). Third person. No hashtags, no emoji, no quotes, no exclamation marks. The Power's name is on the end card. "
+              "('caught' is fine). Third person. No hashtags, no emoji, no quotes, no exclamation marks. The lesson's name is on the end card. "
               # Owner 12-11: every line must leave the viewer curious to find out more (guidance only; the model writes the words).
               "THE PULL: each beat must make the viewer want the next. (1) opens on the part of the fact that raises a question (the "
               "stake, the surprise, what was lost or won), not a flat report; (2) answers it only in part, with one concrete detail of HOW this "
-              "animal lives its Power (a body part, a sense, a habit, from its card), so the viewer sees the moment differently; (3) lands the "
-              "Power's own lesson in a line that sends the viewer back to look at this animal again. No line restates another, no filler, no "
+              "animal lives its lesson (a body part, a sense, a habit, from its card), so the viewer sees the moment differently; (3) lands the "
+              "lesson's own point in a line that sends the viewer back to look at this animal again. No line restates another, no filler, no "
               "stock phrases ('did you know', 'nature is amazing'), no motto (the end card carries it). The facts stay exactly as given. "
               "Stay inside every character limit: the pull comes from order and one sharp detail, never from more words.")
     user = (f"Animal: {g['name']}.\nThe moment's facts (all you may state): {json.dumps(g['facts'])}\n"
             f"What the picture is: {g['filmed']}.\n"
-            f"Its Power: {g['power']['name']} ({g['power']['motto']}). From its card: {g['power']['lesson']} {g['power']['expression']} "
+            f"Its lesson: {g['power']['name']} ({g['power']['motto']}). From its card: {g['power']['lesson']} {g['power']['expression']} "
             f"How it does it in nature: {g['power']['basis']}\n"
             "Write `happened` (<=60 chars), `shows` (<=70), `lesson` (<=60), `narration` (<=230, the same three ideas, spoken).\n"
             "An approved example (another animal, for tone only; never reuse its words): happened 'The last Grey Heron on the Ark has died of old age.' / "

@@ -9,7 +9,7 @@ import type {ArkMarks} from "@/lib/ark-clips/shots";
  *   1. Setup: who and where ("I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry.")
  *   2. Tension: what it is up against, from the Ark's record (the prey, the hunter, the mate, the rival, named as recorded)
  *   3. The moment: the real event as filmed; the words add only how its kind really behaves (field guide, Power basis)
- *   4. The lesson card: ITS POWER · {principle_name}, the lesson in one plain line, "Talk to this {animal} in AnimalDex"
+ *   4. The lesson card: ITS LESSON · {principle_name}, the lesson in one plain line, "Talk to this {animal} in AnimalDex"
  *
  * Every line here is a template filled from the record and the species' stored data (deterministic). An LLM may smooth
  * the wording (`story-words.ts`), and its lines are kept only when `checkArkStoryWords` passes them; else these stand.
@@ -53,7 +53,7 @@ export type ArkStoryScript = {
     lines: ArkStoryLine[];
     /** The lesson card's Power and its line (null: the species has no Power stored; the card says only the CTA). */
     power: {name: string; line: string; template: string; args: Record<string, string | number>} | null;
-    /** The card's spoken line ("My Power: Scoop Strategy. The right tool turns effort into one clean motion."). */
+    /** The card's spoken line ("My lesson: Scoop Strategy. The right tool turns effort into one clean motion."). */
     lessonSpoken: string | null;
     cta: {talk: string; real: string; url: string};
 };
@@ -208,7 +208,7 @@ export function arkStoryScript(input: ArkStoryInput): ArkStoryScript | null {
         species,
         lines,
         power,
-        lessonSpoken: power ? `My Power: ${power.name}. ${power.line}` : null,
+        lessonSpoken: power ? `My lesson: ${power.name}. ${power.line}` : null,
         cta: {talk: `Talk to this ${shortAnimal(species)} in AnimalDex`, real: ARK_STORY_REAL, url: ARK_STORY_URL}
     };
 }
@@ -268,11 +268,11 @@ export function checkArkStoryWords(template: ArkStoryScript, smoothed: {setup: s
             if (!said.includes(name.toLowerCase())) problems.push(`${l.beat}: "${name}" from the record is gone`);
         }
     });
-    if (template.power && smoothed.lesson && !smoothed.lesson.includes(template.power.name)) problems.push("lesson: the Power's name changed");
+    if (template.power && smoothed.lesson && !smoothed.lesson.includes(template.power.name)) problems.push("lesson: the lesson's name changed");
     return problems;
 }
 
-/** "My Power: Scoop Strategy. The right tool..." → "The right tool..." (null when the line does not start that way). */
+/** "My lesson: Scoop Strategy. The right tool..." → "The right tool..." (null when the line does not start that way). */
 export function lessonAfterName(spoken: string, name: string): string | null {
     const at = spoken.indexOf(name);
     if (at < 0) return null;
@@ -287,7 +287,7 @@ export function withSmoothedWords(script: ArkStoryScript, smoothed: {setup: stri
         ...script,
         lines: script.lines.map((l) => (by[l.beat] ? {...l, text: by[l.beat], smoothed: by[l.beat] !== l.text} : l)),
         lessonSpoken: script.power && smoothed.lesson ? smoothed.lesson.trim() : script.lessonSpoken,
-        // (The card shows the lesson as said: the smoothed sentence after "My Power: X.".)
+        // (The card shows the lesson as said: the smoothed sentence after "My lesson: X.".)
         power: script.power && smoothed.lesson ? {...script.power, line: lessonAfterName(smoothed.lesson, script.power.name) ?? script.power.line} : script.power
     };
 }
@@ -440,7 +440,7 @@ export function arkStoryBeats(script: ArkStoryScript, timeline: ArkStoryTimeline
 export function arkStoryCaption(script: ArkStoryScript): string {
     const [setup, tension, moment] = script.lines.map((l) => l.text);
     const story = [setup, `${tension} ${moment}`].join("\n");
-    const lesson = script.power ? `Its Power: ${script.power.name}. ${script.power.line}` : null;
+    const lesson = script.power ? `Its lesson: ${script.power.name}. ${script.power.line}` : null;
     return [story, lesson, "Real animals, caught by our players. Watch live: animaldex.app/ark"].filter(Boolean).join("\n\n");
 }
 

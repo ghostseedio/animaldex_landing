@@ -48,7 +48,7 @@ export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay, facts
     const own = facts?.payoff ? {...long, hook: arkPunchHook(type, replay, facts)} : long;
     const hook = own.hook;
     // (Honest lines, coordinator 70 12-05: a moment of a kind with a Power whose act here is not the matched one says
-    // it plainly, "Its Power: X", never the matched act's words.)
+    // it plainly, "Its lesson: X", never the matched act's words.)
     const tease = type !== "power" && facts?.power ? `Its lesson: ${facts.power.name}` : own.tease;
     const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
     return {hook: upper(hook), tease: tease ? upper(tease) : tease, ...(facts?.payoff ? {title: upper(long.hook)} : {})};
