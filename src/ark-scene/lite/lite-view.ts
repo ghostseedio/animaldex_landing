@@ -211,7 +211,9 @@ button.arkl-more{border:0;background:none;padding:6px 4px;font:600 11.5px/1.2 ${
 .arkl-sheet button{min-height:46px;padding:10px 14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:rgba(255,252,244,.96);font:700 14px/1.2 ${FONT};cursor:pointer;text-align:center}
 .arkl-sheet button.go{background:#c8fa63;border-color:#c8fa63;color:#14200c}
 .arkl-sheet button.close{border:0;background:none;color:rgba(255,252,244,.6);font-weight:600;min-height:40px}
-.arkl-sheet.help button{margin-top:4px}
+.arkl-sheet.help{border-radius:20px 20px 0 0}
+@media (min-width:640px){.arkl-sheet.help{border-radius:20px}}
+.arkl-sheet.help button{margin-top:4px;border-radius:14px}
 .arkl-sheet .done{min-height:18px;color:#c8fa63;font-size:12.5px;font-weight:600;text-align:center}
 @media (prefers-reduced-motion:reduce){.arkl-live i,.arkl-ev.new{animation:none}}
 `;
