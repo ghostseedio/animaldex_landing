@@ -16,9 +16,6 @@ export const APP_GUIDES_WORDS_EN = {
     /* The author's list (guides-list-client). */
     shop: "Shop",
     title: "Wildlife Guides",
-    /* What a guide is for (3.4): one line on the public guide page, the lists and the author's own shop. */
-    purposeLine: "Learn exactly how they found and captured their animals — where, when and how.",
-    purposeAuthorLine: "People buy your guides to learn exactly how you found and captured your animals — where, when and how.",
     listDescription: "Virtual guides AnimalDex builds from your wild sightings, one per place. Explorers pay a small fee for your notes, a chat with you and introductions to local people.",
     askEditTitle: "Ask AnimalDex to edit your guides",
     askEditDetail: "Change titles, prices, animals or notes by asking.",
@@ -347,7 +344,10 @@ export const APP_GUIDES_WORDS_EN = {
     s34ChatWith: "Chat with {author}",
     s34Edit: "Edit",
     s34TapForSound: "Tap for sound",
-    s34About: "About this place"
+    s34About: "About this place",
+    /* What a guide is for (3.4): one line on the public guide page, the lists and the author's own shop. */
+    purposeLine: "Learn exactly how they found and captured their animals — where, when and how.",
+    purposeAuthorLine: "People buy your guides to learn exactly how you found and captured your animals — where, when and how."
 };
 
 export type AppGuidesWords = typeof APP_GUIDES_WORDS_EN;
