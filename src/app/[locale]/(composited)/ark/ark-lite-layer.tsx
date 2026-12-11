@@ -47,6 +47,9 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
                 linkLocale,
                 talk,
                 eventsUrl,
+                // The ripple (C34-ARKLITE): with the record's read (not a fixture), its own read and the Lesson's.
+                rippleUrl: eventsUrl ? "/api/ark/ripple" : null,
+                cardUrl: "/api/ark/species-card",
                 endangeredUrl: linkLocale && linkLocale !== "en" ? `/${linkLocale}/ark/endangered` : "/ark/endangered",
                 onOpen3d: () => latest.current.onOpen3d(),
                 phone: () => latest.current.phone?.() ?? false

@@ -2,6 +2,8 @@
  * Ark Lite's page (`src/lib/ark-lite.ts` says what and for whom): the Ark without the 3D world. Plain DOM, as the live
  * log and bars are, so the apps' embed and /ark draw the same thing.
  *
+ * - Its ripple (C34-ARKLITE, `src/lib/ark-ripple.ts`, drawn by `ripple-view.ts`, loaded on its own): pick an animal, its
+ *   lesson, the web of what it touched this week, what changed, and your part, all from the record.
  * - "Latest on the Ark" (`src/lib/ark-lite-feed.ts`): the record as it comes, newest first, with a Live dot; it reads
  *   the server's record every 30 s while shown, and new lines light up as they land.
  * - The reader's own animals.
@@ -71,6 +73,10 @@ export type ArkLiteOptions = {
     computerLink?: (() => string) | null;
     /** The link handed to the host to share (the apps' own share sheet); true when the host took it. */
     onShareLink?: ((url: string) => boolean) | null;
+    /** The ripple read (`/api/ark/ripple`), or null: no ripple section (Lite as before). */
+    rippleUrl?: string | null;
+    /** The species card read (`/api/ark/species-card`: its Lesson), or null: the ripple without the Lesson line. */
+    cardUrl?: string | null;
 };
 
 export type ArkLiteHandle = {
@@ -304,6 +310,17 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
 
     const number = (n: number) => n.toLocaleString(locale);
     const feedBox = el("section");
+    // The ripple (C34-ARKLITE): its own module, fetched once Lite is up; the box keeps its place across redraws.
+    const rippleBox = el("div");
+    let ripple: import("@/ark-scene/lite/ripple-view").ArkRippleHandle | null = null;
+    if (options.rippleUrl) {
+        const rippleUrl = options.rippleUrl;
+        void import("@/ark-scene/lite/ripple-view").then(({mountArkRipple}) => {
+            if (disposed) return;
+            ripple = mountArkRipple(rippleBox, {rippleUrl, cardUrl: options.cardUrl ?? null, iconUrl: options.iconUrl, words, locale});
+            if (snapshot) ripple.update(snapshot);
+        });
+    }
 
     function liveText() {
         return arkLiveTextOf({live: sub(words, "live"), replay: sub(words, "replay"), activity: sub(words, "activity")} as ArkLiveWordsIn);
@@ -758,6 +775,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         const top = scroll.scrollTop;
         col.replaceChildren();
         col.appendChild(header(model));
+        col.appendChild(rippleBox);
         col.appendChild(feedBox);
         if (model.mine.length) {
             col.appendChild(el("h2", "arkl-h", str(words?.myAnimals, "My animals")));
@@ -785,6 +803,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             feed = arkLiteFeedMerge(feed, arkLiteFeedSeed(next));
             renderFeed();
             render();
+            ripple?.update(next);
         },
         setHearts: (next) => {
             hearts = next;
@@ -796,6 +815,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             locale = nextLocale || locale;
             lite = arkLiteWords(sub(words, "liteView"));
             warn = arkLiteWarnWords(sub(words, "liteView"));
+            ripple?.setWords(words, locale);
             renderFeed();
             render();
         },
@@ -817,6 +837,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         },
         dispose: () => {
             disposed = true;
+            ripple?.dispose();
             clearInterval(timer);
             if (dripTimer) clearTimeout(dripTimer);
             if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);

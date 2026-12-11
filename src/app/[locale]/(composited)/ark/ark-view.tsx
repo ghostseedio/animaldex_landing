@@ -9,7 +9,8 @@ import {openArkMenu, useArkMenuHowHref} from "@/app/[locale]/(composited)/_compo
 import {ArkPoster, ArkToast, ArkWorldTools, ARK_GLASS} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import {useArkLive} from "@/app/[locale]/(composited)/ark/use-ark-live";
 import ArkLiteLayer from "@/app/[locale]/(composited)/ark/ark-lite-layer";
-import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkIsPhone, arkLiteWords, type ArkView} from "@/lib/ark-lite";
+// (The chooser alone: Lite's model and words load with Lite, not with the page, C34-ARKLITE.)
+import {ARK_LITE_OFFER_MS, ARK_VIEW_KEY, arkChooseView, arkIsPhone, type ArkView} from "@/lib/ark-lite-choose";
 import {readArkPopulationThen, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkPageSummary} from "@/lib/ark-page-summary";
 import {arkNewArrivals} from "@/lib/ark-new-arrivals";
@@ -1592,7 +1593,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
 
                         <div ref={notesRef} className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">
                             {/* The loading card (decision rows, loading lane): the load's stages, the bar, the newest arrival. */}
-                            {!failed && !(unavailable && !snapshot) && !loadGaveUp ? <ArkLoaderCard state={load} words={words} newest={newestAboard ?? newestFromArk} locale={locale} offer={liteOffer && !settled && !liteShown ? {label: arkLiteWords(words.liteView).switchLite, onPick: switchToLite} : null} /> : null}
+                            {!failed && !(unavailable && !snapshot) && !loadGaveUp ? <ArkLoaderCard state={load} words={words} newest={newestAboard ?? newestFromArk} locale={locale} offer={liteOffer && !settled && !liteShown ? {label: words.liteView?.switchLite?.trim() || "Switch to Ark Lite", onPick: switchToLite} : null} /> : null}
                             {replay ? (
                                 <ArkToast role="status" aria-live="polite">
                                     <div className="min-w-0 flex-1">
