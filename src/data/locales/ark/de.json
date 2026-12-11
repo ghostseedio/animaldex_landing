@@ -2106,7 +2106,12 @@
                 "kindStory": "Seine Geschichte",
                 "kindLesson": "Lektionsvideo",
                 "kindUpload": "Dein Video",
-                "count": "{n, plural, one {# Clip} other {# Clips}}"
+                "count": "{n, plural, one {# Clip} other {# Clips}}",
+                "kindTrial": "Prüfung",
+                "kindStep": "Dein Schritt",
+                "proofWorked": "Hat geklappt",
+                "proofPartly": "Hat teilweise geklappt",
+                "proofDidntWork": "Hat diesmal nicht geklappt"
             },
             "videoPage": {
                 "seeInArk": "In der Ark ansehen",

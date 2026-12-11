@@ -4,6 +4,11 @@ import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {
     CAPTURE_VIDEO_SIGN_SECONDS,
     CAPTURE_VIDEOS_MAX,
+    CAPTURE_PROOFS_MAX,
+    captureProofFromRow,
+    decodeCaptureProofRow,
+    isMissingCaptureProofsFunction,
+    type CaptureProof,
     captureVideoFromRow,
     captureVideoSignTargets,
     decodeCaptureVideoRow,
@@ -53,5 +58,25 @@ export async function GET(request: Request) {
         ]);
         return captureVideoFromRow(row, {playUrl, posterUrl});
     }))).filter((video): video is CaptureVideo => video !== null);
-    return NextResponse.json({available: true, videos}, {headers: HEADERS});
+    const proofs = await readProofs(supabase, captureId);
+    return NextResponse.json({available: true, videos, proofs}, {headers: HEADERS});
+}
+
+/**
+ * Owner 12-11: the card's Trial / step proofs (`capture_trial_proofs_v1`, as the reader: the RPC is the access check),
+ * each `journal-proofs` path it returned signed for an hour. Empty on a server without the function or on a failure:
+ * the clips still show.
+ */
+async function readProofs(supabase: NonNullable<ReturnType<typeof createSupabaseServerClient>>, captureId: string): Promise<CaptureProof[]> {
+    const {data, error} = await supabase.rpc("capture_trial_proofs_v1", {p_capture_id: captureId});
+    if (error) {
+        if (!isMissingCaptureProofsFunction(error)) console.warn("[capture-videos] capture_trial_proofs_v1 failed", error.message?.slice(0, 200));
+        return [];
+    }
+    const rows = (Array.isArray(data) ? data : []).map(decodeCaptureProofRow).filter((row): row is NonNullable<typeof row> => row !== null)
+        .slice(0, CAPTURE_PROOFS_MAX);
+    return (await Promise.all(rows.map(async (row) => {
+        const signed = await Promise.all(row.media.map((item) => createSignedStorageUrl(item.bucket, item.path, CAPTURE_VIDEO_SIGN_SECONDS)));
+        return captureProofFromRow(row, signed);
+    }))).filter((proof): proof is CaptureProof => proof !== null);
 }

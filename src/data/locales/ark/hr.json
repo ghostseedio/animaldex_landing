@@ -2106,7 +2106,12 @@
                 "kindStory": "Priča životinje",
                 "kindLesson": "Video lekcije",
                 "kindUpload": "Tvoj video",
-                "count": "{n, plural, few {# isječka} one {# isječak} other {# isječaka}}"
+                "count": "{n, plural, few {# isječka} one {# isječak} other {# isječaka}}",
+                "kindTrial": "Kušnja",
+                "kindStep": "Tvoj korak",
+                "proofWorked": "Uspjelo je",
+                "proofPartly": "Djelomično je uspjelo",
+                "proofDidntWork": "Ovaj put nije uspjelo"
             },
             "videoPage": {
                 "seeInArk": "Pogledaj u Arku",

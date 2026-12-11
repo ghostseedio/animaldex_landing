@@ -2106,7 +2106,12 @@
                 "kindStory": "அதன் கதை",
                 "kindLesson": "பாட வீடியோ",
                 "kindUpload": "உங்கள் வீடியோ",
-                "count": "{n, plural, one {# கிளிப்} other {# கிளிப்கள்}}"
+                "count": "{n, plural, one {# கிளிப்} other {# கிளிப்கள்}}",
+                "kindTrial": "ட்ரையல்",
+                "kindStep": "உங்கள் படி",
+                "proofWorked": "பலன் தந்தது",
+                "proofPartly": "ஓரளவு பலன் தந்தது",
+                "proofDidntWork": "இந்த முறை பலன் தரவில்லை"
             },
             "videoPage": {
                 "seeInArk": "அதை Ark-இல் பார்",

@@ -2106,7 +2106,12 @@
                 "kindStory": "داستانش",
                 "kindLesson": "ویدیوی درس",
                 "kindUpload": "ویدیوی تو",
-                "count": "{n, plural, one {# کلیپ} other {# کلیپ}}"
+                "count": "{n, plural, one {# کلیپ} other {# کلیپ}}",
+                "kindTrial": "آزمون",
+                "kindStep": "قدم شما",
+                "proofWorked": "جواب داد",
+                "proofPartly": "تا حدی جواب داد",
+                "proofDidntWork": "این بار جواب نداد"
             },
             "videoPage": {
                 "seeInArk": "دیدنش در Ark",

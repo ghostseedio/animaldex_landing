@@ -2106,7 +2106,12 @@
                 "kindStory": "この動物の物語",
                 "kindLesson": "レッスン動画",
                 "kindUpload": "あなたの動画",
-                "count": "{n, plural, other {#クリップ}}"
+                "count": "{n, plural, other {#クリップ}}",
+                "kindTrial": "トライアル",
+                "kindStep": "あなたのステップ",
+                "proofWorked": "うまくいった",
+                "proofPartly": "一部うまくいった",
+                "proofDidntWork": "今回はうまくいかなかった"
             },
             "videoPage": {
                 "seeInArk": "Arkで見る",

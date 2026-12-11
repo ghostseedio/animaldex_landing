@@ -2106,7 +2106,12 @@
                 "kindStory": "Hikâyesi",
                 "kindLesson": "Ders videosu",
                 "kindUpload": "Senin videon",
-                "count": "{n, plural, one {# klip} other {# klip}}"
+                "count": "{n, plural, one {# klip} other {# klip}}",
+                "kindTrial": "Deneme",
+                "kindStep": "Adımın",
+                "proofWorked": "İşe yaradı",
+                "proofPartly": "Kısmen işe yaradı",
+                "proofDidntWork": "Bu sefer işe yaramadı"
             },
             "videoPage": {
                 "seeInArk": "Ark'ta gör",

@@ -2106,7 +2106,12 @@
                 "kindStory": "Historien dens",
                 "kindLesson": "Leksjonsvideo",
                 "kindUpload": "Videoen din",
-                "count": "{n, plural, one {# klipp} other {# klipp}}"
+                "count": "{n, plural, one {# klipp} other {# klipp}}",
+                "kindTrial": "Prøve",
+                "kindStep": "Steget ditt",
+                "proofWorked": "Det virket",
+                "proofPartly": "Virket delvis",
+                "proofDidntWork": "Virket ikke denne gangen"
             },
             "videoPage": {
                 "seeInArk": "Se den i Ark",

@@ -2106,7 +2106,12 @@
                 "kindStory": "Câu chuyện của nó",
                 "kindLesson": "Video bài học",
                 "kindUpload": "Video của bạn",
-                "count": "{n, plural, other {# clip}}"
+                "count": "{n, plural, other {# clip}}",
+                "kindTrial": "Thử nghiệm",
+                "kindStep": "Bước của bạn",
+                "proofWorked": "Có hiệu quả",
+                "proofPartly": "Có hiệu quả một phần",
+                "proofDidntWork": "Lần này chưa hiệu quả"
             },
             "videoPage": {
                 "seeInArk": "Xem trên Ark",

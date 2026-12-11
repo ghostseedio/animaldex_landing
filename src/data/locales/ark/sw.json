@@ -2106,7 +2106,12 @@
                 "kindStory": "Hadithi yake",
                 "kindLesson": "Video ya somo",
                 "kindUpload": "Video yako",
-                "count": "{n, plural, one {klipu #} other {klipu #}}"
+                "count": "{n, plural, one {klipu #} other {klipu #}}",
+                "kindTrial": "Jaribio",
+                "kindStep": "Hatua yako",
+                "proofWorked": "Imefanya kazi",
+                "proofPartly": "Imefanya kazi kwa sehemu",
+                "proofDidntWork": "Haikufanya kazi safari hii"
             },
             "videoPage": {
                 "seeInArk": "Mwone ndani ya Ark",

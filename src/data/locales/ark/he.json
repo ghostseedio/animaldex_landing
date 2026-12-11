@@ -2106,7 +2106,12 @@
                 "kindStory": "הסיפור שלו",
                 "kindLesson": "סרטון שיעור",
                 "kindUpload": "הסרטון שלך",
-                "count": "{n, plural, one {קליפ אחד} two {שני קליפים} other {# קליפים}}"
+                "count": "{n, plural, one {קליפ אחד} two {שני קליפים} other {# קליפים}}",
+                "kindTrial": "ניסיון",
+                "kindStep": "הצעד שלך",
+                "proofWorked": "זה עבד",
+                "proofPartly": "עבד חלקית",
+                "proofDidntWork": "הפעם זה לא עבד"
             },
             "videoPage": {
                 "seeInArk": "ראה אותו ב-Ark",

@@ -2106,7 +2106,12 @@
                 "kindStory": "اس کی کہانی",
                 "kindLesson": "سبق کی ویڈیو",
                 "kindUpload": "آپ کی ویڈیو",
-                "count": "{n, plural, one {# کلپ} other {# کلپس}}"
+                "count": "{n, plural, one {# کلپ} other {# کلپس}}",
+                "kindTrial": "آزمائش",
+                "kindStep": "آپ کا قدم",
+                "proofWorked": "کام آیا",
+                "proofPartly": "کچھ حد تک کام آیا",
+                "proofDidntWork": "اس بار کام نہیں آیا"
             },
             "videoPage": {
                 "seeInArk": "اسے Ark میں دیکھیں",

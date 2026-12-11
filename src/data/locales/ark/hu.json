@@ -2106,7 +2106,12 @@
                 "kindStory": "A története",
                 "kindLesson": "Leckevideó",
                 "kindUpload": "A te videód",
-                "count": "{n, plural, one {# klip} other {# klip}}"
+                "count": "{n, plural, one {# klip} other {# klip}}",
+                "kindTrial": "Próba",
+                "kindStep": "A lépésed",
+                "proofWorked": "Bevált",
+                "proofPartly": "Részben bevált",
+                "proofDidntWork": "Ezúttal nem vált be"
             },
             "videoPage": {
                 "seeInArk": "Nézd meg az Arkon",

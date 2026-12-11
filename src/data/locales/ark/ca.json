@@ -2106,7 +2106,12 @@
                 "kindStory": "La seva història",
                 "kindLesson": "Vídeo de la lliçó",
                 "kindUpload": "El teu vídeo",
-                "count": "{n, plural, many {# de clips} one {# clip} other {# clips}}"
+                "count": "{n, plural, many {# de clips} one {# clip} other {# clips}}",
+                "kindTrial": "Prova",
+                "kindStep": "El teu pas",
+                "proofWorked": "Ha funcionat",
+                "proofPartly": "Ha funcionat en part",
+                "proofDidntWork": "Aquesta vegada no ha funcionat"
             },
             "videoPage": {
                 "seeInArk": "Mira'l a l'Ark",

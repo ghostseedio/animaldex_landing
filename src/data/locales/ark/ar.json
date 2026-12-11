@@ -2106,7 +2106,12 @@
                 "kindStory": "قصته",
                 "kindLesson": "فيديو الدرس",
                 "kindUpload": "فيديوك",
-                "count": "{n, plural, few {# مقاطع} many {# مقطعًا} one {مقطع واحد} two {مقطعان} zero {# مقطع} other {# مقطع}}"
+                "count": "{n, plural, few {# مقاطع} many {# مقطعًا} one {مقطع واحد} two {مقطعان} zero {# مقطع} other {# مقطع}}",
+                "kindTrial": "التجربة",
+                "kindStep": "خطوتك",
+                "proofWorked": "نجحت",
+                "proofPartly": "نجحت جزئيًا",
+                "proofDidntWork": "لم تنجح هذه المرة"
             },
             "videoPage": {
                 "seeInArk": "شاهده في Ark",
