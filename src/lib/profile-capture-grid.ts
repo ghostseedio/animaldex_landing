@@ -106,3 +106,30 @@ export function buildProfileGridItems<T extends ProfileGridCapture>(
         return byTime || a.id.localeCompare(b.id);
     });
 }
+
+export type ProfileGridSortWords = {
+    gridSortedByIndex: string;
+    gridSortedByStars: string;
+    gridHandPicked: string;
+    /** "Visitors see: {line}" */
+    gridVisitorsSee: string;
+};
+
+/**
+ * The one quiet line under the last grid row that says how the owner ordered
+ * or narrowed the public grid (iOS `ProfileCaptureGridSort.publicCaption`), so
+ * a visitor is not left guessing. null for the default order. On your own
+ * profile it reads as what visitors see. Custom is the owner's own pick.
+ */
+export function profileGridSortCaption(
+    sort: ProfileCaptureGridSort,
+    isOwner: boolean,
+    words: ProfileGridSortWords
+): string | null {
+    const line = sort === "index" ? words.gridSortedByIndex
+        : sort === "stars" ? words.gridSortedByStars
+        : sort === "custom" ? words.gridHandPicked
+        : null;
+    if (!line) return null;
+    return isOwner ? words.gridVisitorsSee.replace("{line}", line) : line;
+}

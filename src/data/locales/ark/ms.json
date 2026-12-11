@@ -2106,7 +2106,12 @@
                 "kindStory": "Kisahnya",
                 "kindLesson": "Video pelajaran",
                 "kindUpload": "Video anda",
-                "count": "{n, plural, other {# klip}}"
+                "count": "{n, plural, other {# klip}}",
+                "kindTrial": "Percubaan",
+                "kindStep": "Langkah anda",
+                "proofWorked": "Berjaya",
+                "proofPartly": "Berjaya sebahagiannya",
+                "proofDidntWork": "Kali ini tidak berjaya"
             },
             "videoPage": {
                 "seeInArk": "Lihat di Ark",

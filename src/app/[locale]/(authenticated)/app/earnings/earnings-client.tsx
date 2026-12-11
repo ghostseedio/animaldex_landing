@@ -124,6 +124,8 @@ function activitySourceLabel(sourceType: string, words: AppMarketWords): string 
             return words.earningsSourceGuide;
         case "campaign_reward":
             return words.earningsSourceCampaign;
+        case "merch_commission":
+            return words.earningsSourceMerch;
         case "payout":
             return words.earningsSourcePayout;
         case "adjustment":

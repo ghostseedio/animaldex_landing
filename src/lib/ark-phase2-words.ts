@@ -44,6 +44,12 @@ export type ArkMomentsWords = {
     kindLesson: string;
     kindUpload: string;
     count: string;
+    /** Owner 12-11: a Trial / "Your step" proof tile's badge, and how it went (in its viewer). */
+    kindTrial: string;
+    kindStep: string;
+    proofWorked: string;
+    proofPartly: string;
+    proofDidntWork: string;
 };
 export const ARK_MOMENTS_WORDS_EN: ArkMomentsWords = {
     title: "Moments",
@@ -55,7 +61,12 @@ export const ARK_MOMENTS_WORDS_EN: ArkMomentsWords = {
     kindStory: "Its story",
     kindLesson: "Lesson video",
     kindUpload: "Your video",
-    count: "{n, plural, one {# clip} other {# clips}}"
+    count: "{n, plural, one {# clip} other {# clips}}",
+    kindTrial: "Trial",
+    kindStep: "Your step",
+    proofWorked: "It worked",
+    proofPartly: "Partly worked",
+    proofDidntWork: "Didn't work this time"
 };
 
 export type ArkVideoPageWords = {

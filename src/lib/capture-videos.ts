@@ -229,3 +229,132 @@ export function formatClipSeconds(seconds: number | null | undefined): string | 
     const whole = Math.max(1, Math.round(seconds));
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
+
+/*
+ * Owner 12-11: a Trial / "Your step" proof on the card's Moments strip (server `capture_trial_proofs_v1`, migration
+ * 20270125120000 in the app repo): the person's photo or video, their own words, the step's name, how it went and
+ * when. The RPC is the access check (the owner always; others only on a public card their Trials audience allows);
+ * only `journal-proofs` paths it returned are ever signed. Proof is never behind Pro and does not take the free clip's
+ * place. A server without the function: no proof tiles.
+ */
+
+export const CAPTURE_PROOF_BUCKET = "journal-proofs";
+export const CAPTURE_PROOFS_MAX = 20;
+export type CaptureProofOutcome = "worked" | "partly" | "didnt_work";
+
+/** One `capture_trial_proofs_v1` row, decoded. */
+export type CaptureProofRow = {
+    id: string;
+    isTrial: boolean;
+    title: string;
+    account: string | null;
+    outcome: CaptureProofOutcome | null;
+    doneAt: string;
+    media: {bucket: string; path: string; isVideo: boolean}[];
+};
+
+const OUTCOMES: readonly CaptureProofOutcome[] = ["worked", "partly", "didnt_work"];
+
+/** One row, or null without an id, a date or any media in the proof bucket. */
+export function decodeCaptureProofRow(raw: unknown): CaptureProofRow | null {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const row = raw as Record<string, unknown>;
+    const id = text(row.id);
+    const doneAt = text(row.done_at);
+    if (!id || !UUID.test(id) || !doneAt || !Number.isFinite(Date.parse(doneAt))) return null;
+    const media = (Array.isArray(row.media) ? row.media : []).flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const m = item as Record<string, unknown>;
+        const path = safePath(text(m.path));
+        if (!path || text(m.bucket) !== CAPTURE_PROOF_BUCKET) return [];
+        return [{bucket: CAPTURE_PROOF_BUCKET, path, isVideo: m.type === "video"}];
+    });
+    if (!media.length) return null;
+    const outcome = OUTCOMES.find((value) => value === row.outcome) ?? null;
+    return {
+        id: id.toLowerCase(),
+        isTrial: row.is_trial !== false,
+        title: text(row.title) ?? "",
+        account: text(row.account),
+        outcome,
+        doneAt,
+        media
+    };
+}
+
+/** One proof as the page gets it: every media item already signed. */
+export type CaptureProof = {
+    id: string;
+    isTrial: boolean;
+    title: string;
+    account: string | null;
+    outcome: CaptureProofOutcome | null;
+    doneAt: string;
+    media: {url: string; isVideo: boolean}[];
+};
+
+/** The proof with its signed URLs (`signed[i]` for `row.media[i]`); null when nothing could be signed. */
+export function captureProofFromRow(row: CaptureProofRow, signed: readonly (string | null | undefined)[]): CaptureProof | null {
+    const media = row.media.flatMap((item, index) => {
+        const url = httpsUrl(signed[index]);
+        return url ? [{url, isVideo: item.isVideo}] : [];
+    });
+    if (!media.length) return null;
+    return {id: row.id, isTrial: row.isTrial, title: row.title, account: row.account, outcome: row.outcome, doneAt: row.doneAt, media};
+}
+
+/** One proof of the API's answer, or null. */
+export function decodeCaptureProof(raw: unknown): CaptureProof | null {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const v = raw as Record<string, unknown>;
+    const id = text(v.id);
+    const doneAt = text(v.doneAt);
+    if (!id || !doneAt || !Number.isFinite(Date.parse(doneAt))) return null;
+    const media = (Array.isArray(v.media) ? v.media : []).flatMap((item) => {
+        const m = item && typeof item === "object" ? item as Record<string, unknown> : null;
+        const url = httpsUrl(m?.url);
+        return url ? [{url, isVideo: m?.isVideo === true}] : [];
+    });
+    if (!media.length) return null;
+    return {
+        id,
+        isTrial: v.isTrial !== false,
+        title: text(v.title) ?? "",
+        account: text(v.account),
+        outcome: OUTCOMES.find((value) => value === v.outcome) ?? null,
+        doneAt,
+        media
+    };
+}
+
+export function decodeCaptureProofs(raw: unknown): CaptureProof[] {
+    const body = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+    if (!body || !Array.isArray(body.proofs)) return [];
+    return body.proofs.map(decodeCaptureProof).filter((proof): proof is CaptureProof => proof !== null);
+}
+
+/** The server has no `capture_trial_proofs_v1` yet: no proof tiles. */
+export function isMissingCaptureProofsFunction(error: {code?: string | null; message?: string | null} | null | undefined): boolean {
+    if (!error) return false;
+    const message = error.message ?? "";
+    return error.code === "PGRST202" || error.code === "42883" || /capture_trial_proofs_v1/.test(message) && /does not exist|could not find/i.test(message);
+}
+
+/** One strip tile: a clip or a proof. */
+export type MomentsTile = {kind: "clip"; video: CaptureVideo; at: string} | {kind: "proof"; proof: CaptureProof; at: string};
+
+/** Clips and proofs together, newest first; each clip keeps its free / Pro place among clips only. */
+export function momentsTiles(videos: readonly CaptureVideo[], proofs: readonly CaptureProof[]): {tile: MomentsTile; clipIndex: number}[] {
+    const tiles: MomentsTile[] = [
+        ...videos.map((video): MomentsTile => ({kind: "clip", video, at: video.createdAt})),
+        ...proofs.map((proof): MomentsTile => ({kind: "proof", proof, at: proof.doneAt}))
+    ];
+    const id = (tile: MomentsTile) => (tile.kind === "clip" ? tile.video.id : tile.proof.id);
+    tiles.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0));
+    let clips = 0;
+    return tiles.map((tile) => ({tile, clipIndex: tile.kind === "clip" ? clips++ : -1}));
+}
+
+export function captureProofOutcomeLabel(outcome: CaptureProofOutcome | null, words: Pick<ArkMomentsWords, "proofWorked" | "proofPartly" | "proofDidntWork">): string | null {
+    return outcome === "worked" ? words.proofWorked : outcome === "partly" ? words.proofPartly : outcome === "didnt_work" ? words.proofDidntWork : null;
+}

@@ -2106,7 +2106,12 @@
                 "kindStory": "เรื่องราวของมัน",
                 "kindLesson": "วิดีโอบทเรียน",
                 "kindUpload": "วิดีโอของคุณ",
-                "count": "{n, plural, other {# คลิป}}"
+                "count": "{n, plural, other {# คลิป}}",
+                "kindTrial": "การทดสอบ",
+                "kindStep": "ก้าวของคุณ",
+                "proofWorked": "ได้ผล",
+                "proofPartly": "ได้ผลบางส่วน",
+                "proofDidntWork": "ครั้งนี้ยังไม่ได้ผล"
             },
             "videoPage": {
                 "seeInArk": "ดูใน Ark",

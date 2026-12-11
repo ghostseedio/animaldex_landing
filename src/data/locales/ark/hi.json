@@ -2106,7 +2106,12 @@
                 "kindStory": "इसकी कहानी",
                 "kindLesson": "पाठ का वीडियो",
                 "kindUpload": "आपका वीडियो",
-                "count": "{n, plural, one {# क्लिप} other {# क्लिप}}"
+                "count": "{n, plural, one {# क्लिप} other {# क्लिप}}",
+                "kindTrial": "ट्रायल",
+                "kindStep": "आपका कदम",
+                "proofWorked": "काम आया",
+                "proofPartly": "कुछ हद तक काम आया",
+                "proofDidntWork": "इस बार काम नहीं आया"
             },
             "videoPage": {
                 "seeInArk": "इसे Ark में देखें",

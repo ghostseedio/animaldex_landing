@@ -9,7 +9,7 @@ import ProfileFollowListSheet from "@/app/[locale]/(composited)/u/[handle]/profi
 import ProfileWeeklyStatsCard from "@/app/[locale]/(composited)/u/[handle]/profile-weekly-stats-card";
 import {formatDisplayMoney} from "@/lib/account-settings";
 import ProfileLocationsMap from "@/app/[locale]/(composited)/u/[handle]/profile-locations-map";
-import {buildProfileGridItems, type ProfileGridItem} from "@/lib/profile-capture-grid";
+import {buildProfileGridItems, profileGridSortCaption, type ProfileGridItem} from "@/lib/profile-capture-grid";
 import {useCompanions} from "@/components/companions/use-companions";
 import type {CompanionWords} from "@/lib/companion-bond";
 import {DebateRow} from "@/components/debates/debate-views";
@@ -155,6 +155,12 @@ export type ProfileContentLabels = {
     /** iOS's own words for the Cards tab's empty, failed and custom grids. */
     cardsEmpty: string;
     cardsNothingSelected: string;
+    /** The quiet line under a grid the owner ordered or narrowed (iOS `publicCaption`). */
+    gridSortedByIndex: string;
+    gridSortedByStars: string;
+    gridHandPicked: string;
+    /** "Visitors see: {line}", on your own profile. */
+    gridVisitorsSee: string;
     captureAction: string;
     tryAgain: string;
     /** Stats: "Waiting for a name" (not a red alarm) and "Collection value". */
@@ -508,8 +514,9 @@ export function ProfileArkLivesSection({lives, words, info, locale}: {lives: Pro
  */
 export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; arkLife?: boolean; publicArk?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
-    // Someone else's grid (owner, 2026-12-11): the same short "Alive" tag your own tiles carry, from the public aboard
-    // read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts stay theirs.
+    // Someone else's grid (owner, 2026-12-11): the Ark glyph alone (no "Alive" word; the full line is its label), from
+    // the public aboard read (public, named cards whose animal is aboard and alive); their gone, recovering and hearts
+    // stay theirs.
     const aboardAnimal = useArkAboardAnimal(publicArk ? capture.id : null);
     const lifeWords = useArkLifeWords();
     const locale = useAppLocale();
@@ -526,7 +533,7 @@ export function ProfileGridCell({item, isOwn = false, arkLife = false, publicArk
                 className={`object-cover transition duration-300 group-hover:scale-105 ${gone ? "opacity-45 grayscale-[35%]" : ""}`}
             />
             {arkLife ? <ArkLifeTag captureId={capture.id} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
-            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
+            {!arkLife && aboardAnimal ? <ArkLifeTagView life={publicAliveLife(capture.id)} words={lifeWords} locale={locale} compact interactive={false} showHearts={false} iconOnly className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] !h-[20px] !px-1.5 !text-[0.6rem]" /> : null}
             <span className="sr-only">{capture.animalName}{item.captureCount > 1 ? ` · ${fillProfileWords(words.sightingsAria, {count: item.captureCount})}` : ""}</span>
         </Link>
     );
@@ -701,6 +708,10 @@ export default function ProfileContent({
         () => buildProfileGridItems(historyCaptures, profile.captureGridSort, profile.captureGridCaptureIds),
         [historyCaptures, profile.captureGridSort, profile.captureGridCaptureIds]
     );
+
+    // One quiet line under the last row when the owner set a public order that
+    // is not the default (iOS `publicCaption`); yours reads as what visitors see.
+    const gridSortCaption = profileGridSortCaption(profile.captureGridSort, viewer.isOwner, labels);
 
     // iOS reveals 18 cells at a time as the grid nears the bottom.
     useEffect(() => {
@@ -1276,6 +1287,11 @@ export default function ProfileContent({
                         </div>
                     )}
                     {gridItems.length > historyLimit ? <div ref={historySentinel} className="h-px" aria-hidden="true" /> : null}
+                    {gridSortCaption && gridItems.length > 0 && gridItems.length <= historyLimit ? (
+                        <p className="px-6 pb-2 pt-3.5 text-center text-xs font-medium text-white/40" data-testid="profile-grid-sort-caption">
+                            {gridSortCaption}
+                        </p>
+                    ) : null}
                 </section>
             ) : null}
 

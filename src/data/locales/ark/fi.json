@@ -2106,7 +2106,12 @@
                 "kindStory": "Sen tarina",
                 "kindLesson": "Oppituntivideo",
                 "kindUpload": "Sinun videosi",
-                "count": "{n, plural, one {# klippi} other {# klippiä}}"
+                "count": "{n, plural, one {# klippi} other {# klippiä}}",
+                "kindTrial": "Koettelemus",
+                "kindStep": "Askeleesi",
+                "proofWorked": "Se toimi",
+                "proofPartly": "Toimi osittain",
+                "proofDidntWork": "Ei toiminut tällä kertaa"
             },
             "videoPage": {
                 "seeInArk": "Katso se Arkissa",

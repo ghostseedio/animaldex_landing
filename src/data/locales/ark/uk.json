@@ -2106,7 +2106,12 @@
                 "kindStory": "Її історія",
                 "kindLesson": "Відеоурок",
                 "kindUpload": "Твоє відео",
-                "count": "{n, plural, few {# кліпи} many {# кліпів} one {# кліп} other {# кліпа}}"
+                "count": "{n, plural, few {# кліпи} many {# кліпів} one {# кліп} other {# кліпа}}",
+                "kindTrial": "Випробування",
+                "kindStep": "Ваш крок",
+                "proofWorked": "Спрацювало",
+                "proofPartly": "Частково спрацювало",
+                "proofDidntWork": "Цього разу не спрацювало"
             },
             "videoPage": {
                 "seeInArk": "Подивитися в Ark",

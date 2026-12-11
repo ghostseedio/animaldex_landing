@@ -2106,7 +2106,12 @@
                 "kindStory": "Povestea lui",
                 "kindLesson": "Videoclip cu lecția",
                 "kindUpload": "Videoclipul tău",
-                "count": "{n, plural, few {# clipuri} one {# clip} other {# de clipuri}}"
+                "count": "{n, plural, few {# clipuri} one {# clip} other {# de clipuri}}",
+                "kindTrial": "Probă",
+                "kindStep": "Pasul tău",
+                "proofWorked": "A mers",
+                "proofPartly": "A mers parțial",
+                "proofDidntWork": "De data asta n-a mers"
             },
             "videoPage": {
                 "seeInArk": "Vezi-l în Ark",
