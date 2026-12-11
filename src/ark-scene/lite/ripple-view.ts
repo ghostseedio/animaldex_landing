@@ -85,7 +85,6 @@ const CSS = `
 .arkr-web text{font:600 10px ${FONT};fill:rgba(255,252,244,.86)}
 .arkr-hint{margin:2px 0 10px;color:rgba(255,252,244,.55);font-size:11.5px;line-height:1.35}
 .arkr-groups{display:grid;grid-template-columns:1fr;gap:10px}
-@media (min-width:560px){.arkr-groups{grid-template-columns:1fr 1fr}}
 .arkr-g{border-radius:14px;background:rgba(255,255,255,.05);padding:8px 10px}
 .arkr-gh{display:flex;align-items:center;gap:6px;margin:0 0 4px;font:700 11px/1.2 ${FONT};letter-spacing:.05em;text-transform:uppercase;color:rgba(255,252,244,.7)}
 .arkr-gh i{width:8px;height:8px;border-radius:4px;flex:none}
@@ -327,7 +326,7 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
             const group = by[rel];
             group.forEach((link, index) => {
                 const {x, y} = place(rel, index, group.length);
-                top = Math.min(top, y - 22);
+                top = Math.min(top, y - (rel === "huntedBy" ? 36 : 22));
                 bottom = Math.max(bottom, y + 36);
                 const width = rel === "home" ? 1.2 : 1.4 + 3.6 * Math.sqrt(link.weight / max);
                 lines.appendChild(svg("line", {x1: CX, y1: CY, x2: x.toFixed(1), y2: y.toFixed(1), stroke: REL_COLOR[rel], "stroke-width": width.toFixed(2), "stroke-linecap": "round", "stroke-dasharray": rel === "home" ? "3 4" : "none", opacity: rel === "home" ? 0.8 : 0.9}));
@@ -336,7 +335,8 @@ export function mountArkRipple(host: HTMLElement, options: ArkRippleOptions): Ar
                 const image = svg("image", {x: -13, y: -13, width: 26, height: 26, href: link.slug && !isArkPlaceholderSlug(link.slug) ? options.iconUrl(link.slug) : ARK_PLACEHOLDER_ICON});
                 image.addEventListener("error", () => image.setAttribute("href", ARK_PLACEHOLDER_ICON));
                 node.appendChild(image);
-                const label = svg("text", {y: 29, "text-anchor": "middle"});
+                // (Hunters' names above them, so their line to the centre never runs through a name.)
+                const label = svg("text", {y: rel === "huntedBy" ? -23 : 29, "text-anchor": "middle"});
                 label.textContent = shortName(link.name);
                 node.appendChild(label);
                 nodes.appendChild(node);
