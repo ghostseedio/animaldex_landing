@@ -2,7 +2,8 @@
 /**
  * Ark moment clips (3.4 round 3, lane C34R3-CLIPS; development only, never in the site's bundle). Fills
  * `ark_moments.video_url / poster_url / video_seconds` (S8) with a short vertical film of the REAL Ark at the moment's
- * animal: 1080×1920, H.264, 30 fps, no audio, at most 3 MB, plus a JPEG poster. No words are burned in: the apps draw
+ * animal: 1080×1920, H.264, 30 fps, at most 3 MB, plus a JPEG poster; with real sound (sound.mjs: its habitat's soundscape
+ * and the species' own call, AAC 48 kHz stereo, owner 12-11). No words are burned in: the apps draw
  * the moment's words and the species' Power chip over it, in every language.
  *
  * The world is production's own read of who is aboard (`/api/ark/voyage`, fetched at recording time), mounted as the
@@ -46,6 +47,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
+import {addSound} from "./sound.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -63,6 +65,8 @@ const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean);
 const dry = flag("dry");
 const keepDays = Math.max(Number(arg("keep-days", "10")) || 10, 4);
 const MAX_BYTES = 3 * 1024 * 1024;
+/** Room kept for the sound track (128 kb/s AAC: ~16 KB a second; a 12 s death clip ~190 KB). */
+const SOUND_BYTES = 200 * 1024;
 const BUCKET = "ark-moment-clips";
 const SITE = "https://animaldex.app";
 const WIDE = new Set(["ark_milestone"]);
@@ -193,16 +197,26 @@ async function youngOf(id) {
  */
 async function finish(group, name, file, posterFile, posterBytes, about, note) {
     let bytes = statSync(file).size;
-    if (bytes > MAX_BYTES) {
+    if (bytes > MAX_BYTES - SOUND_BYTES) {
         const smaller = file.replace(/\.mp4$/, "-s.mp4");
         await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-maxrate", "2000k", "-bufsize", "4000k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", smaller]);
         await run("mv", [smaller, file]);
         bytes = statSync(file).size;
     }
-    if (bytes > MAX_BYTES) {
+    if (bytes > MAX_BYTES - SOUND_BYTES) {
         note(`${(bytes / 1048576).toFixed(2)} MB after a second encode`);
         return null;
     }
+    // Real sound (owner 12-11): the zone's soundscape + the species' own call (+ the hunter's in a hunt that ended a kind).
+    const soundLead = group.rows.find((row) => DEATH.has(row.kind)) ?? group.rows[0];
+    let other = null;
+    if (about.death?.predatorSlug) {
+        other = (await rest(`species_profiles?select=id&landing_page_slug=eq.${encodeURIComponent(about.death.predatorSlug)}&limit=1`).catch(() => []))[0]?.id ?? null;
+    }
+    const silent = file.replace(/\.mp4$/, "-silent.mp4");
+    await run("mv", [file, silent]);
+    about.sound = await addSound({file: silent, out: file, kind: soundLead.kind, zone: soundLead.zone, featured: soundLead.species_profile_id, other, death: about.death ? {hunt: Boolean(about.death.window?.hunt && other), source: about.death.source} : null, seed: soundLead.id, log});
+    bytes = statSync(file).size;
     if (posterBytes !== undefined) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-frames:v", "1", "-q:v", "4", posterFile], posterBytes ?? Buffer.alloc(0)).catch(async () => run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]));
     const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,codec_type:format=duration,size", "-of", "json", file]));
     const video = probe.streams.find((s) => s.codec_type === "video");
@@ -210,7 +224,8 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     if (video?.codec_name !== "h264") problems.push(`codec ${video?.codec_name}`);
     if (video?.width !== 1080 || video?.height !== 1920) problems.push(`${video?.width}×${video?.height}`);
     if (video?.r_frame_rate !== "30/1") problems.push(`fps ${video?.r_frame_rate}`);
-    if (probe.streams.some((s) => s.codec_type === "audio")) problems.push("has audio");
+    const audio = probe.streams.find((s) => s.codec_type === "audio");
+    if (audio?.codec_name !== "aac") problems.push(`audio ${audio?.codec_name ?? "missing"}`);
     const duration = Number(probe.format.duration);
     if (!(duration >= 5.9 && duration <= (group.death ? 12.1 : 10.1))) problems.push(`${duration} s`);
     if (problems.length) {
@@ -275,7 +290,7 @@ const noteFor = (group) => (why) => {
             const eventId = (lead.event_ids ?? []).map(Number).find(Number.isFinite);
             if (!eventId) throw new Error("no voyage event on the row");
             const clip = await deathClip({root, site: SITE, rest, out, name, eventId, voyageJson: path.join(data, "voyage.json"), speciesProfileId: lead.species_profile_id, log});
-            await finish(group, name, clip.file, clip.poster, undefined, {death: {source: clip.source, why: clip.why, window: clip.window ?? null, from: clip.from ?? null}}, note);
+            await finish(group, name, clip.file, clip.poster, undefined, {death: {source: clip.source, why: clip.why, window: clip.window ?? null, from: clip.from ?? null, predatorSlug: clip.predatorSlug ?? null}}, note);
         } catch (error) {
             note(error instanceof Error ? error.message.slice(0, 300) : String(error));
         }
