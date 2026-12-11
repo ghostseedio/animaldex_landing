@@ -132,7 +132,9 @@ export async function deathClip({root, site, rest, out, name, eventId, voyageJso
                 const at = window.hunt ? Math.min(window.start + 6.5, window.end - 0.5) : window.start + (window.end - window.start) * 0.3;
                 await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-frames:v", "1", "-q:v", "4", poster]);
                 log(`  death: the replay of event ${eventId}, ${window.start}–${window.end} s (${window.hunt ? "the hunt that ended it" : "its dying act"}; the animal drawn ${window.seen}%)`);
-                return {file, poster, source: "replay", why: window.hunt ? "the hunt that ended its kind" : "its last moments", window};
+                // (The hunter's page slug: its real call goes in the clip's sound, sound.mjs.)
+                const predatorSlug = window.hunt ? entry.plan?.cast?.find((c) => c.role === "predator")?.slug ?? null : null;
+                return {file, poster, source: "replay", why: window.hunt ? "the hunt that ended its kind" : "its last moments", window, predatorSlug};
             }
             notes.push(entry ? `the replay did not keep it in the picture (${JSON.stringify(entry.report?.seen ?? {})})` : `no replay: ${(summary.errors?.[0] ?? "the event could not be prepared").toString().slice(0, 160)}`);
         } catch (error) {
