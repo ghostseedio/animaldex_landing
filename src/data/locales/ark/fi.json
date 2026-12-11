@@ -279,9 +279,9 @@
             "grassThinning": "Ruohoa täällä: harvenee",
             "grassBare": "Ruohoa täällä: syöty paljaaksi",
             "power": {
-                "working": "Sen Voima: {power} — toimii",
-                "partly": "Sen Voima: {power} — toimii osittain",
-                "earn": "Ansaitse sen Voima, niin se toimii",
+                "working": "Sen opetus: {power} — toimii",
+                "partly": "Sen opetus: {power} — toimii osittain",
+                "earn": "Opi sen opetus, niin se toimii",
                 "camouflage": "naamioituminen",
                 "speed": "nopeus",
                 "armour": "panssari",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Kuoli, syy tuntematon",
             "practise": {
-                "line": "Harjoittele lajin {animal} Voimaa, niin siitä tulee taitavampi metsästäjä ja vaikeammin pyydystettävä, kun et ohjaa sitä itse",
-                "hunter": "Harjoittele lajin {animal} Voimaa, niin siitä tulee taitavampi metsästäjä, kun et ohjaa sitä itse",
-                "prey": "Harjoittele lajin {animal} Voimaa, niin siitä tulee vaikeammin pyydystettävä, kun et ohjaa sitä itse",
+                "line": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä ja vaikeammin pyydystettävä, kun et ohjaa sitä itse",
+                "hunter": "Harjoittele lajin {animal} opetusta, niin siitä tulee taitavampi metsästäjä, kun et ohjaa sitä itse",
+                "prey": "Harjoittele lajin {animal} opetusta, niin siitä tulee vaikeammin pyydystettävä, kun et ohjaa sitä itse",
                 "boost": "Harjoiteltu: terävämpi",
                 "button": "Harjoittele sitä"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} kosiskelee",
                 "playing": "{who} leikkii"
             },
-            "powerShown": "{aAnimal} näyttää voimansa: {power}"
+            "powerShown": "{aAnimal} näyttää opetuksensa: {power}"
         },
         "card": {
             "now": "Nyt: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Opettelee löytämään ruokaa",
             "skillWary": "Varovainen",
             "skillHome": "Kotonaan luonnossa",
-            "skillPower": "Sinulla on sen Voima: se aloittaa hieman edellä.",
+            "skillPower": "Sinulla on sen opetus: se aloittaa hieman edellä.",
             "warn": "Eläintarhassa kasvaneilla eläimillä on aluksi vaikeaa. Tee sen Koettelemus auttaaksesi sitä selviytymään.",
             "lastOfKind": "Se on lajinsa viimeinen Arkissa. Jos se kuolee ilman yhtään sydäntä, sen laji katoaa Arkista.",
             "hearts": "Se pitää sydämensä. Jos se kuolee, kun sydän on jäljellä, se menettää sen sydämen ja palaa luontoon. Ilman yhtään sydäntä se kuolee.",
@@ -999,7 +999,7 @@
             "arkDay": "Arkin päivä {day}",
             "broughtBy": "Kyytiin toi {name}",
             "fromLine": "Suvusta, jonka toi {name}",
-            "powerLabel": "Voima",
+            "powerLabel": "Opetus",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} vähemmän kuin vuorokausi sitten",
             "chanceSteady": "Ennallaan vuorokauteen verrattuna",
             "thriveWhy": "{band}: omistajan toimineet Koettelemukset pitävät sen kunnossa; vaikutus hälvenee, jos ne loppuvat.",
-            "powerEarn": "Sen Voiman ansaitseminen parantaa sen selviytymismahdollisuuksia",
-            "powerWorking": "Sen Voima toimii: pedot ohittavat sen heikompien takia",
+            "powerEarn": "Sen opetuksen oppiminen parantaa sen selviytymismahdollisuuksia",
+            "powerWorking": "Sen opetus toimii: pedot ohittavat sen heikompien takia",
             "ageExplain": "Arkissa aika kulkee nopeammin kuin oikeassa elämässä: yksi oikea päivä on noin {n, plural, one {# Ark-päivä} other {# Ark-päivää}}, joten eläimet elävät koko elämänsä viikoissa."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Eläinvoima",
+            "power": "Eläimen opetus",
             "number": "AnimalDex-numero",
             "age": "Ikä",
             "left": "Jäljellä {time}",
             "talk": "Juttele",
             "tier": "Taso",
             "tierHint": "Taso {tier}: sen kuvan taisteluvoiman arvosana, joka toi sen Arkkiin",
-            "itsPower": "Sen voima"
+            "itsPower": "Sen opetus"
         },
         "how": {
             "lead": "Elävä 3D-maailma oikeista eläimistä, luonnon sääntöjen mukaan.",
@@ -1684,7 +1684,7 @@
                     "standing": "Seisoo"
                 }
             },
-            "powerMoment": "Voimahetki: {power}",
+            "powerMoment": "Opetushetki: {power}",
             "swat": {
                 "hit": "Osuit",
                 "missed": "Ohi: se pääsi karkuun",
@@ -1754,9 +1754,9 @@
                 "reputation": "Maine",
                 "experience": "Kokemus"
             },
-            "earned": "Ansaittu",
+            "earned": "Opittu",
             "lesson": "Opetus",
-            "powerEarned": "{power} ansaittu",
+            "powerEarned": "{power} opittu",
             "powerStepDone": "{power} · Koettelemus tehty",
             "stepDone": "Koettelemus tehty",
             "revised": "Tarkistettu",
@@ -1775,7 +1775,7 @@
             "worked": "Toimi",
             "partly": "Osittain",
             "didntWork": "Ei toiminut",
-            "powersEarned": "Ansaitut voimat",
+            "powersEarned": "Opitut opetukset",
             "crew": "Joukkue",
             "crewLine": "{animals} eläintä · {species} lajia",
             "problemsWorkedThrough": "Läpikäydyt ongelmat",
@@ -1783,7 +1783,7 @@
             "collecting": "Kerääminen",
             "weekSteps": "Koettelemukset",
             "weekArkChange": "Ark pisteet",
-            "weekPowers": "Voimat",
+            "weekPowers": "Opetukset",
             "collectionEstimate": "Kokoelman arvioitu arvo",
             "barsPrivate": "Elämäpalkit näkyvät vain julkisessa päiväkirjassa.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Harvinaisin: julkinen kortti, jolla on korkein harvinaisuus.",
                 "ark": "Mitä korttien kyytiin tuomille eläimille kävi: elossa nyt (myös munat), toipuu tai poissa. Palannut: kortit, joiden eläin palasi sydämen tai uuden kuvan ansiosta.",
                 "score": "Pisteitä toimineista Koettelemuksista eläinten kanssa, enemmän kun Ark tarvitsee sitä lajia. Sitten joka päivä: +1 jokaisesta autetusta lajista, jonka määrä luonnossa on terve, −1 kun tuomasi laji ylittää määränsä, +30 pelastuksesta, joka kestää 3 päivää.",
-                "steps": "Tehdyt Koettelemukset: eläimen kanssa suoritetut Koettelemukset ja miten kukin meni (väittelyvastauksia ei lasketa). Ansaitut voimat: eläinten voimat, jotka ansaitsit suorittamalla Koettelemuksen.",
-                "qualities": "Jokainen ansaittu voima kantaa eläimensä ominaisuuksia; lisähavainnot siitä eläimestä kasvattavat niitä. Vain julkiset kortit; top 25 näytetään.",
+                "steps": "Tehdyt Koettelemukset: eläimen kanssa suoritetut Koettelemukset ja miten kukin meni (väittelyvastauksia ei lasketa). Opitut opetukset: eläinten opetukset, jotka opit suorittamalla Koettelemuksen.",
+                "qualities": "Jokainen opittu opetus kantaa eläimensä ominaisuuksia; lisähavainnot siitä eläimestä kasvattavat niitä. Vain julkiset kortit; top 25 näytetään.",
                 "settings": "Lasketut kuvaukset sen mukaan, missä eläin oli: luonnossa, eläintarhassa, kotona lemmikkinä tai maatilalla, kuten kuva-analyysi sen arvioi.",
-                "life": "Jokainen Koettelemus eläimen kanssa liikuttaa näitä palkkeja sen voiman tyypin mukaan: toimiva nostaa niitä, toimimaton maksaa vähän ja lisää kokemusta. Raha alkaa kokoelman arvosta.",
-                "week": "Koettelemukset ja voimat näytetyllä viikolla (UTC) edelliseen viikkoon verrattuna. Ark pisteet: viimeisten 7 päivän aikana ansaitut pisteet.",
+                "life": "Jokainen Koettelemus eläimen kanssa liikuttaa näitä palkkeja sen opetuksen tyypin mukaan: toimiva nostaa niitä, toimimaton maksaa vähän ja lisää kokemusta. Raha alkaa kokoelman arvosta.",
+                "week": "Koettelemukset ja opetukset näytetyllä viikolla (UTC) edelliseen viikkoon verrattuna. Ark pisteet: viimeisten 7 päivän aikana ansaitut pisteet.",
                 "traits": "Eläinten keskimääräinen dominanssi, nopeus, koko, älykkyys ja harvinaisuus, kukin eläin kerran, sen parhaan kuvan lukemilla.",
                 "insights": "Julkinen kortti, joka johtaa kutakin listaa: paras kokonaisuutena taisteluvoiman mukaan, sitten korkein kussakin ominaisuudessa. Villi: vain villit eläimet.",
                 "zooUpkeep": "{n, plural, one {Eläintarhan ylläpito: # eläin} other {Eläintarhan ylläpito: # eläintä}}",
@@ -2018,7 +2018,7 @@
                 "message": "Viesti",
                 "summaryAnimals": "{n, plural, one {# eläin} other {# eläintä}}",
                 "summaryAlive": "{n} elossa Arkissa",
-                "summaryPowers": "{n, plural, one {# voima} other {# voimaa}}",
+                "summaryPowers": "{n, plural, one {# opetus} other {# opetusta}}",
                 "rowArkValue": "{n} elossa",
                 "rowShop": "Kauppasi ja tulosi",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} toimi",
                 "trialsPartly": "{n} osittain",
                 "trialsDidntWork": "{n} ei toiminut",
-                "powersEarned": "Ansaitut voimat",
+                "powersEarned": "Opitut opetukset",
                 "missionsComplete": "Suoritetut tehtävät",
                 "highestLevel": "Korkein taso",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Kortit tasolla 5 tai korkeammalla",
                 "totalXp": "XP yhteensä",
-                "levelsInfo": "Jokainen kortti nousee tasoa XP:llä, jota se saa oppitunnistaan, Harjoittelusta, Koettelemuksista, voimastaan ja elämästään Arkissa. Nämä lasketaan kaikista omistamistasi korteista; jonkun toisen profiilissa hänen julkisista korteistaan.",
+                "levelsInfo": "Jokainen kortti nousee tasoa XP:llä, jota se saa opetuksestaan, Harjoittelusta, Koettelemuksista ja elämästään Arkissa. Nämä lasketaan kaikista omistamistasi korteista; jonkun toisen profiilissa hänen julkisista korteistaan.",
                 "arkScore": "Ark pisteet",
                 "life": "Elämä",
                 "qualities": "Ominaisuudet",
                 "thisWeek": "Tällä viikolla",
                 "weekTrials": "Koettelemukset",
-                "weekPowers": "Voimat",
+                "weekPowers": "Opetukset",
                 "weekCaptures": "Kuvaukset",
                 "weekNewSpecies": "Uudet lajit",
                 "averages": "Keskiarvot",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Katso sen opetusvideo",
                 "rowTraining": "Läpäise sen Harjoittelu",
                 "rowTrial": "Tee sen Koettelemus",
-                "rowPower": "Ansaitse sen Voima",
+                "rowPower": "Opi sen opetus",
                 "rowArk": "Sen elämä Arkissa",
                 "rowCatch": "Kuvaa se uudelleen",
                 "xpOnce": "+{xp} XP · kerran",

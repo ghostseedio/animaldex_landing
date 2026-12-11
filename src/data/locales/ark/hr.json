@@ -279,9 +279,9 @@
             "grassThinning": "Trava ovdje: prorjeđuje se",
             "grassBare": "Trava ovdje: popasena do gola",
             "power": {
-                "working": "Njegova Moć: {power} — djeluje",
-                "partly": "Njegova Moć: {power} — djelomično djeluje",
-                "earn": "Zaradi njegovu Moć da proradi",
+                "working": "Njegova lekcija: {power} — djeluje",
+                "partly": "Njegova lekcija: {power} — djelomično djeluje",
+                "earn": "Nauči njegovu lekciju da proradi",
                 "camouflage": "kamuflaža",
                 "speed": "brzina",
                 "armour": "oklop",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Uginula, uzrok nepoznat",
             "practise": {
-                "line": "Vježbaj Moć životinje {animal} da bude spretnija u lovu i da je teže uloviti kad njome ne upravljaš",
-                "hunter": "Vježbaj Moć životinje {animal} da bude spretnija u lovu kad njome ne upravljaš",
-                "prey": "Vježbaj Moć životinje {animal} da je teže uloviti kad njome ne upravljaš",
+                "line": "Vježbaj lekciju životinje {animal} da bude spretnija u lovu i da je teže uloviti kad njome ne upravljaš",
+                "hunter": "Vježbaj lekciju životinje {animal} da bude spretnija u lovu kad njome ne upravljaš",
+                "prey": "Vježbaj lekciju životinje {animal} da je teže uloviti kad njome ne upravljaš",
                 "boost": "Vježbano: spretnije",
                 "button": "Vježbaj"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} se udvara",
                 "playing": "{who} se igra"
             },
-            "powerShown": "{aAnimal} pokazuje svoju moć: {power}"
+            "powerShown": "{aAnimal} pokazuje svoju lekciju: {power}"
         },
         "card": {
             "now": "Sada: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Uči pronalaziti hranu",
             "skillWary": "Oprezno",
             "skillHome": "U divljini kao kod kuće",
-            "skillPower": "Imaš njegovu Moć: kreće s malom prednošću.",
+            "skillPower": "Imaš njegovu lekciju: kreće s malom prednošću.",
             "warn": "Životinjama odraslima u zoološkom vrtu u početku je teško. Riješi njegovu Kušnju da mu pomogneš preživjeti.",
             "lastOfKind": "Posljednje je od svoje vrste na brodu. Ako ugine bez ijednog srca, njegova vrsta nestaje iz Arka.",
             "hearts": "Zadržava svoja srca. Ako ugine, a ostalo mu je srce, gubi to srce i vraća se u divljinu. Bez ijednog srca ugiba.",
@@ -999,7 +999,7 @@
             "arkDay": "Dan Arka {day}",
             "broughtBy": "Ukrcao/la: {name}",
             "fromLine": "Iz loze koju je doveo/la: {name}",
-            "powerLabel": "Moć",
+            "powerLabel": "Lekcija",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} manje nego prije dan",
             "chanceSteady": "Nepromijenjeno u odnosu na prije dan",
             "thriveWhy": "{band}: održavaju ga u formi Kušnje koje je njegov vlasnik odradio; slabi ako prestanu.",
-            "powerEarn": "Osvajanje njegove Moći povećava njegovu šansu za preživljavanje",
-            "powerWorking": "Njegova Moć djeluje: grabežljivci ga zaobilaze zbog slabijih",
+            "powerEarn": "Učenje njegove lekcije povećava njegovu šansu za preživljavanje",
+            "powerWorking": "Njegova lekcija djeluje: grabežljivci ga zaobilaze zbog slabijih",
             "ageExplain": "Ark ide brže od stvarnog života: jedan stvarni dan je oko {n, plural, few {# dana u Arku} one {# dana u Arku} other {# dana u Arku}}, pa životinje prožive cijeli život za nekoliko tjedana."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Životinjska moć",
+            "power": "Lekcija životinje",
             "number": "AnimalDex broj",
             "age": "Dob",
             "left": "Preostalo {time}",
             "talk": "Razgovaraj",
             "tier": "Razina",
             "tierHint": "Razina {tier}: ocjena borbene snage fotografije koja ga je dovela na Arku",
-            "itsPower": "Njegova moć"
+            "itsPower": "Njegova lekcija"
         },
         "how": {
             "lead": "Živi 3D svijet pravih životinja, kojim vladaju pravila prirode.",
@@ -1684,7 +1684,7 @@
                     "standing": "Stoji"
                 }
             },
-            "powerMoment": "Trenutak moći: {power}",
+            "powerMoment": "Trenutak lekcije: {power}",
             "swat": {
                 "hit": "Pogođen",
                 "missed": "Promašaj: pobjegao je",
@@ -1754,9 +1754,9 @@
                 "reputation": "Ugled",
                 "experience": "Iskustvo"
             },
-            "earned": "Zarađeno",
+            "earned": "Naučeno",
             "lesson": "Lekcija",
-            "powerEarned": "Zarađeno: {power}",
+            "powerEarned": "Naučeno: {power}",
             "powerStepDone": "{power} · Kušnja obavljena",
             "stepDone": "Kušnja obavljena",
             "revised": "Revidirano",
@@ -1775,7 +1775,7 @@
             "worked": "Uspjelo",
             "partly": "Djelomično",
             "didntWork": "Nije uspjelo",
-            "powersEarned": "Osvojene moći",
+            "powersEarned": "Naučene lekcije",
             "crew": "Ekipa",
             "crewLine": "životinje: {animals} · vrste: {species}",
             "problemsWorkedThrough": "Riješeni problemi",
@@ -1783,7 +1783,7 @@
             "collecting": "Skupljanje",
             "weekSteps": "Kušnje",
             "weekArkChange": "Rezultat Ark",
-            "weekPowers": "Moći",
+            "weekPowers": "Lekcije",
             "collectionEstimate": "Procjena kolekcije",
             "barsPrivate": "Trake života vide se samo uz javni dnevnik.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Najrjeđa: javna kartica s najvećom Rijetkošću.",
                 "ark": "Što je bilo sa životinjama koje su kartice dovele u Ark: sada žive (i jaja), oporavljaju se ili više nisu tu. Oživljene: kartice čija se životinja vratila, srcem ili novom fotografijom.",
                 "score": "Bodovi za Kušnje sa životinjama koje su uspjele, više kad Arku treba ta vrsta. Zatim svaki dan: +1 za svaku vrstu kojoj si pomogao, a u divljini je u zdravom broju, −1 kad je dovedena vrsta iznad svog broja, +30 za spašavanje koje se održi 3 dana.",
-                "steps": "Završene Kušnje: Kušnje dovršene sa životinjom i kako je koja prošla (odgovori u raspravama se ne broje). Osvojene moći: Moći životinja osvojene dovršavanjem Kušnje.",
-                "qualities": "Svaka osvojena Moć nosi osobine svoje životinje; svako novo viđenje te životinje dodaje im. Samo javne kartice; prikazuje se prvih 25.",
+                "steps": "Završene Kušnje: Kušnje dovršene sa životinjom i kako je koja prošla (odgovori u raspravama se ne broje). Naučene lekcije: lekcije životinja naučene dovršavanjem Kušnje.",
+                "qualities": "Svaka naučena lekcija nosi osobine svoje životinje; svako novo viđenje te životinje dodaje im. Samo javne kartice; prikazuje se prvih 25.",
                 "settings": "Ulovi se broje prema tome gdje je životinja bila: u divljini, u zoološkom vrtu, kod kuće kao ljubimac ili na farmi, kako je procijenila analiza fotografije.",
-                "life": "Svaka Kušnja sa životinjom pomiče ove trake prema vrsti njezine Moći: uspješna ih podiže, neuspješna malo košta i dodaje Iskustvo. Novac kreće od vrijednosti zbirke.",
-                "week": "Kušnje i Moći u prikazanom tjednu (UTC), u usporedbi s tjednom prije. Rezultat Ark: bodovi osvojeni u posljednjih 7 dana.",
+                "life": "Svaka Kušnja sa životinjom pomiče ove trake prema vrsti njezine lekcije: uspješna ih podiže, neuspješna malo košta i dodaje Iskustvo. Novac kreće od vrijednosti zbirke.",
+                "week": "Kušnje i lekcije u prikazanom tjednu (UTC), u usporedbi s tjednom prije. Rezultat Ark: bodovi osvojeni u posljednjih 7 dana.",
                 "traits": "Prosječna Dominacija, Brzina, Veličina, Inteligencija i Rijetkost životinja, svaka životinja jednom, prema brojkama njezine najbolje fotografije.",
                 "insights": "Javna kartica koja vodi na svakom popisu: najbolja ukupno po borbenoj snazi, zatim najviša u svakom svojstvu. Divlje: samo divlje životinje.",
                 "zooUpkeep": "{n, plural, one {Skrb u zoološkom vrtu: # životinja} few {Skrb u zoološkom vrtu: # životinje} other {Skrb u zoološkom vrtu: # životinja}}",
@@ -2018,7 +2018,7 @@
                 "message": "Poruka",
                 "summaryAnimals": "{n, plural, one {# životinja} few {# životinje} other {# životinja}}",
                 "summaryAlive": "Živo u Arku: {n}",
-                "summaryPowers": "{n, plural, one {# Moć} few {# Moći} other {# Moći}}",
+                "summaryPowers": "{n, plural, one {# lekcija} few {# lekcije} other {# lekcija}}",
                 "rowArkValue": "Živo: {n}",
                 "rowShop": "Tvoja trgovina i zarada",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} uspjelih",
                 "trialsPartly": "{n} djelomično uspjelih",
                 "trialsDidntWork": "{n} neuspjelih",
-                "powersEarned": "Osvojene moći",
+                "powersEarned": "Naučene lekcije",
                 "missionsComplete": "Dovršene misije",
                 "highestLevel": "Najviša razina",
                 "levelValue": "Raz. {n}",
                 "cardsLevel5": "Kartice na razini 5 ili višoj",
                 "totalXp": "Ukupno XP",
-                "levelsInfo": "Svaka kartica napreduje na višu razinu pomoću XP-a iz svoje lekcije, Treninga, Kušnji, svoje Moći i svog života u Arku. Računaju se sve tvoje kartice; na tuđem profilu, njegove javne kartice.",
+                "levelsInfo": "Svaka kartica napreduje na višu razinu pomoću XP-a iz svoje lekcije, Treninga, Kušnji i svog života u Arku. Računaju se sve tvoje kartice; na tuđem profilu, njegove javne kartice.",
                 "arkScore": "Rezultat Ark",
                 "life": "Život",
                 "qualities": "Osobine",
                 "thisWeek": "Ovaj tjedan",
                 "weekTrials": "Kušnje",
-                "weekPowers": "Moći",
+                "weekPowers": "Lekcije",
                 "weekCaptures": "Ulovi",
                 "weekNewSpecies": "Nove vrste",
                 "averages": "Prosjeci",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Pogledaj video njezine lekcije",
                 "rowTraining": "Prođi njezin Trening",
                 "rowTrial": "Riješi njezinu Kušnju",
-                "rowPower": "Zaradi njezinu Moć",
+                "rowPower": "Nauči njezinu lekciju",
                 "rowArk": "Njezin život u Arku",
                 "rowCatch": "Ulovi je ponovno",
                 "xpOnce": "+{xp} XP · jednom",

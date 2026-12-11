@@ -279,9 +279,9 @@
             "grassThinning": "Cỏ ở đây: đang thưa dần",
             "grassBare": "Cỏ ở đây: bị gặm trụi",
             "power": {
-                "working": "Năng lực của nó: {power} — đang phát huy",
-                "partly": "Năng lực của nó: {power} — phát huy một phần",
-                "earn": "Hãy giành Năng lực của nó để nó phát huy",
+                "working": "Bài học của nó: {power} — đang phát huy",
+                "partly": "Bài học của nó: {power} — phát huy một phần",
+                "earn": "Hãy học bài học của nó để nó phát huy",
                 "camouflage": "ngụy trang",
                 "speed": "tốc độ",
                 "armour": "giáp",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Chết, không rõ nguyên nhân",
             "practise": {
-                "line": "Luyện tập Năng lực của {animal} để nó săn mồi sắc bén hơn và khó bị bắt hơn khi bạn không điều khiển nó",
-                "hunter": "Luyện tập Năng lực của {animal} để nó săn mồi sắc bén hơn khi bạn không điều khiển nó",
-                "prey": "Luyện tập Năng lực của {animal} để nó khó bị bắt hơn khi bạn không điều khiển nó",
+                "line": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn và khó bị bắt hơn khi bạn không điều khiển nó",
+                "hunter": "Luyện tập bài học của {animal} để nó săn mồi sắc bén hơn khi bạn không điều khiển nó",
+                "prey": "Luyện tập bài học của {animal} để nó khó bị bắt hơn khi bạn không điều khiển nó",
                 "boost": "Đã luyện tập: sắc bén hơn",
                 "button": "Luyện tập"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} đang tán tỉnh",
                 "playing": "{who} đang chơi đùa"
             },
-            "powerShown": "{aAnimal} thể hiện sức mạnh của nó: {power}"
+            "powerShown": "{aAnimal} thể hiện bài học của nó: {power}"
         },
         "card": {
             "now": "Lúc này: đang {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Đang học cách tìm thức ăn",
             "skillWary": "Thận trọng",
             "skillHome": "Đã quen với tự nhiên",
-            "skillPower": "Bạn giữ Năng lực của nó: nó khởi đầu nhỉnh hơn một chút.",
+            "skillPower": "Bạn nắm được bài học của nó: nó khởi đầu nhỉnh hơn một chút.",
             "warn": "Động vật lớn lên trong sở thú lúc đầu sẽ chật vật. Hãy làm Thử nghiệm của nó để giúp nó sống sót.",
             "lastOfKind": "Nó là con cuối cùng của loài trên Ark. Nếu nó chết khi không còn trái tim nào, loài của nó sẽ biến mất khỏi Ark.",
             "hearts": "Nó giữ nguyên các trái tim. Nếu chết khi còn một trái tim, nó mất trái tim đó và trở về tự nhiên. Không còn trái tim nào thì nó chết.",
@@ -999,7 +999,7 @@
             "arkDay": "Ngày {day} trên Ark",
             "broughtBy": "Được {name} đưa lên tàu",
             "fromLine": "Từ dòng dõi của {name}",
-            "powerLabel": "Năng lực",
+            "powerLabel": "Bài học",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "Giảm {change} so với một ngày trước",
             "chanceSteady": "Không đổi so với một ngày trước",
             "thriveWhy": "{band}: được giữ phong độ nhờ các Thử nghiệm chủ của nó đã làm; sẽ phai đi nếu họ dừng lại.",
-            "powerEarn": "Giành được Năng lực của nó giúp tăng cơ hội sống sót",
-            "powerWorking": "Năng lực của nó đang phát huy: kẻ săn mồi bỏ qua nó để chọn con yếu hơn",
+            "powerEarn": "Học được bài học của nó giúp tăng cơ hội sống sót",
+            "powerWorking": "Bài học của nó đang phát huy: kẻ săn mồi bỏ qua nó để chọn con yếu hơn",
             "ageExplain": "Ark chạy nhanh hơn đời thực: một ngày thật bằng khoảng {n, plural, other {# ngày Ark}}, nên các con vật sống trọn một đời chỉ trong vài tuần."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Sức mạnh loài vật",
+            "power": "Bài học loài vật",
             "number": "Số AnimalDex",
             "age": "Tuổi",
             "left": "Còn {time}",
             "talk": "Trò chuyện",
             "tier": "Hạng",
             "tierHint": "Hạng {tier}: mức sức mạnh chiến đấu của bức ảnh đã đưa nó lên Tàu",
-            "itsPower": "Sức mạnh của nó"
+            "itsPower": "Bài học của nó"
         },
         "how": {
             "lead": "Một thế giới 3D sống động gồm những loài vật thật, vận hành theo quy luật tự nhiên.",
@@ -1684,7 +1684,7 @@
                     "standing": "Đang đứng"
                 }
             },
-            "powerMoment": "Khoảnh khắc sức mạnh: {power}",
+            "powerMoment": "Khoảnh khắc bài học: {power}",
             "swat": {
                 "hit": "Đập trúng",
                 "missed": "Trượt: nó thoát rồi",
@@ -1754,9 +1754,9 @@
                 "reputation": "Danh tiếng",
                 "experience": "Kinh nghiệm"
             },
-            "earned": "Đã nhận",
+            "earned": "Đã học",
             "lesson": "Bài học",
-            "powerEarned": "Đã nhận {power}",
+            "powerEarned": "Đã học {power}",
             "powerStepDone": "{power} · Đã xong Thử nghiệm",
             "stepDone": "Đã xong Thử nghiệm",
             "revised": "Đã xem xét lại",
@@ -1775,7 +1775,7 @@
             "worked": "Hiệu quả",
             "partly": "Một phần",
             "didntWork": "Không hiệu quả",
-            "powersEarned": "Năng lực đã đạt",
+            "powersEarned": "Bài học đã học",
             "crew": "Đội",
             "crewLine": "{animals} động vật · {species} loài",
             "problemsWorkedThrough": "Vấn đề đã xử lý",
@@ -1783,7 +1783,7 @@
             "collecting": "Sưu tầm",
             "weekSteps": "Thử nghiệm",
             "weekArkChange": "Điểm Ark",
-            "weekPowers": "Năng lực",
+            "weekPowers": "Bài học",
             "collectionEstimate": "Ước tính bộ sưu tập",
             "barsPrivate": "Thanh sự sống của họ chỉ hiện khi nhật ký của họ ở chế độ công khai.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Hiếm nhất: thẻ công khai có Độ hiếm cao nhất.",
                 "ark": "Chuyện gì đã xảy ra với những con vật mà các thẻ đưa lên tàu: đang sống (kể cả trứng), đang hồi phục, hoặc đã ra đi. Đã hồi sinh: các thẻ có con vật trở lại, nhờ một trái tim hoặc một ảnh mới.",
                 "score": "Điểm từ các Thử nghiệm với động vật có hiệu quả, nhiều hơn khi Ark cần loài đó. Sau đó mỗi ngày: +1 cho mỗi loài bạn đã giúp đang có số lượng khỏe mạnh ngoài tự nhiên, −1 khi một loài bạn đưa lên vượt quá số lượng của nó, +30 cho một lần giải cứu giữ được 3 ngày.",
-                "steps": "Thử nghiệm đã làm: các Thử nghiệm đã hoàn thành với một con vật, và từng Thử nghiệm diễn ra thế nào (câu trả lời tranh luận không tính). Năng lực đã đạt: Năng lực của động vật có được khi hoàn thành một Thử nghiệm.",
-                "qualities": "Mỗi Năng lực đạt được mang theo phẩm chất của con vật đó; càng gặp con vật đó nhiều thì phẩm chất càng tăng. Chỉ thẻ công khai; hiển thị top 25.",
+                "steps": "Thử nghiệm đã làm: các Thử nghiệm đã hoàn thành với một con vật, và từng Thử nghiệm diễn ra thế nào (câu trả lời tranh luận không tính). Bài học đã học: bài học của động vật có được khi hoàn thành một Thử nghiệm.",
+                "qualities": "Mỗi bài học đã học mang theo phẩm chất của con vật đó; càng gặp con vật đó nhiều thì phẩm chất càng tăng. Chỉ thẻ công khai; hiển thị top 25.",
                 "settings": "Các lần chụp được tính theo nơi con vật ở: ngoài tự nhiên, sở thú, ở nhà làm thú cưng, hoặc nông trại, theo đánh giá của phần phân tích ảnh.",
-                "life": "Mỗi Thử nghiệm với một con vật làm các thanh này thay đổi theo loại Năng lực của nó: Thử nghiệm có hiệu quả nâng chúng lên, Thử nghiệm không hiệu quả trừ một chút và cộng Kinh nghiệm. Tiền bạc bắt đầu từ giá trị của bộ sưu tập.",
-                "week": "Thử nghiệm và Năng lực trong tuần đang hiển thị (UTC), so với tuần trước. Điểm Ark: điểm kiếm được trong 7 ngày qua.",
+                "life": "Mỗi Thử nghiệm với một con vật làm các thanh này thay đổi theo loại bài học của nó: Thử nghiệm có hiệu quả nâng chúng lên, Thử nghiệm không hiệu quả trừ một chút và cộng Kinh nghiệm. Tiền bạc bắt đầu từ giá trị của bộ sưu tập.",
+                "week": "Thử nghiệm và bài học trong tuần đang hiển thị (UTC), so với tuần trước. Điểm Ark: điểm kiếm được trong 7 ngày qua.",
                 "traits": "Trung bình Thống trị, Tốc độ, Kích thước, Trí thông minh và Độ hiếm của các con vật, mỗi con tính một lần, theo chỉ số ảnh đẹp nhất của nó.",
                 "insights": "Thẻ công khai dẫn đầu mỗi danh sách: tốt nhất tổng thể theo sức chiến đấu, rồi cao nhất ở từng đặc điểm. Hoang dã: chỉ động vật hoang dã.",
                 "zooUpkeep": "{n, plural, other {Phí chăm sóc sở thú: # con vật}}",
@@ -2018,7 +2018,7 @@
                 "message": "Nhắn tin",
                 "summaryAnimals": "{n, plural, other {# con vật}}",
                 "summaryAlive": "{n} con còn sống trên Ark",
-                "summaryPowers": "{n, plural, other {# Năng lực}}",
+                "summaryPowers": "{n, plural, other {# bài học}}",
                 "rowArkValue": "{n} còn sống",
                 "rowShop": "Cửa hàng và thu nhập của bạn",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} hiệu quả",
                 "trialsPartly": "{n} một phần",
                 "trialsDidntWork": "{n} không hiệu quả",
-                "powersEarned": "Năng lực đã đạt",
+                "powersEarned": "Bài học đã học",
                 "missionsComplete": "Nhiệm vụ hoàn thành",
                 "highestLevel": "Cấp cao nhất",
                 "levelValue": "Cấp {n}",
                 "cardsLevel5": "Thẻ từ cấp 5 trở lên",
                 "totalXp": "Tổng XP",
-                "levelsInfo": "Mỗi thẻ lên cấp nhờ XP từ bài học, Huấn luyện, Thử nghiệm, Năng lực và cuộc sống của nó trên Ark. Các số này tính mọi thẻ bạn sở hữu; trên hồ sơ của người khác thì tính các thẻ công khai của họ.",
+                "levelsInfo": "Mỗi thẻ lên cấp nhờ XP từ bài học, Huấn luyện, Thử nghiệm và cuộc sống của nó trên Ark. Các số này tính mọi thẻ bạn sở hữu; trên hồ sơ của người khác thì tính các thẻ công khai của họ.",
                 "arkScore": "Điểm Ark",
                 "life": "Sự sống",
                 "qualities": "Phẩm chất",
                 "thisWeek": "Tuần này",
                 "weekTrials": "Thử nghiệm",
-                "weekPowers": "Năng lực",
+                "weekPowers": "Bài học",
                 "weekCaptures": "Lượt chụp",
                 "weekNewSpecies": "Loài mới",
                 "averages": "Trung bình",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Xem video bài học của nó",
                 "rowTraining": "Vượt qua Huấn luyện của nó",
                 "rowTrial": "Làm Thử nghiệm của nó",
-                "rowPower": "Nhận Năng lực của nó",
+                "rowPower": "Học bài học của nó",
                 "rowArk": "Cuộc sống của nó trên Ark",
                 "rowCatch": "Chụp lại nó",
                 "xpOnce": "+{xp} XP · một lần",

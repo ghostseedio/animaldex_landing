@@ -279,9 +279,9 @@
             "grassThinning": "Tráva tady: řídne",
             "grassBare": "Tráva tady: spasená do holého",
             "power": {
-                "working": "Jeho Síla: {power} — funguje",
-                "partly": "Jeho Síla: {power} — funguje částečně",
-                "earn": "Získej jeho Sílu, aby fungovala",
+                "working": "Jeho poučení: {power} — funguje",
+                "partly": "Jeho poučení: {power} — funguje částečně",
+                "earn": "Poznej jeho poučení, aby fungovalo",
                 "camouflage": "maskování",
                 "speed": "rychlost",
                 "armour": "pancíř",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Zemřelo, příčina neznámá",
             "practise": {
-                "line": "Procvičuj Sílu druhu {animal}, aby z něj byl lepší lovec a hůř se dal chytit, když ho zrovna neřídíš",
-                "hunter": "Procvičuj Sílu druhu {animal}, aby z něj byl lepší lovec, když ho zrovna neřídíš",
-                "prey": "Procvičuj Sílu druhu {animal}, aby se hůř dal chytit, když ho zrovna neřídíš",
+                "line": "Procvičuj poučení druhu {animal}, aby z něj byl lepší lovec a hůř se dal chytit, když ho zrovna neřídíš",
+                "hunter": "Procvičuj poučení druhu {animal}, aby z něj byl lepší lovec, když ho zrovna neřídíš",
+                "prey": "Procvičuj poučení druhu {animal}, aby se hůř dal chytit, když ho zrovna neřídíš",
                 "boost": "Procvičeno: zdatnější",
                 "button": "Procvičit"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} se dvoří",
                 "playing": "{who} si hraje"
             },
-            "powerShown": "{aAnimal} ukazuje svou sílu: {power}"
+            "powerShown": "{aAnimal} ukazuje své poučení: {power}"
         },
         "card": {
             "now": "Teď: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Učí se hledat potravu",
             "skillWary": "Ostražité",
             "skillHome": "V přírodě jako doma",
-            "skillPower": "Máš jeho Sílu: začíná s malým náskokem.",
+            "skillPower": "Máš jeho poučení: začíná s malým náskokem.",
             "warn": "Zvířata odchovaná v zoo to mají zpočátku těžké. Splň jeho Zkoušku, ať přežije.",
             "lastOfKind": "Je poslední svého druhu na palubě. Pokud zemře bez jediného srdce, jeho druh z Arku zmizí.",
             "hearts": "Srdce mu zůstávají. Pokud zemře a zbývá mu srdce, o to srdce přijde a vrátí se do divočiny. Bez jediného srdce zemře.",
@@ -999,7 +999,7 @@
             "arkDay": "Den Ark {day}",
             "broughtBy": "Na palubu přivedl(a): {name}",
             "fromLine": "Z linie, kterou přivedl(a): {name}",
-            "powerLabel": "Schopnost",
+            "powerLabel": "Poučení",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "O {change} níže než před dnem",
             "chanceSteady": "Beze změny oproti dni předtím",
             "thriveWhy": "{band}: drží ho ve formě Zkoušky jeho majitele, které fungovaly; když přestanou, vyprchá to.",
-            "powerEarn": "Získání jeho Síly zvyšuje jeho šanci přežít",
-            "powerWorking": "Jeho Síla funguje: šelmy ho přeskočí kvůli slabším",
+            "powerEarn": "Poznání jeho poučení zvyšuje jeho šanci přežít",
+            "powerWorking": "Jeho poučení funguje: šelmy ho přeskočí kvůli slabším",
             "ageExplain": "Ark běží rychleji než skutečný život: jeden skutečný den je asi {n, plural, few {# dny v Ark} many {# dne v Ark} one {# den v Ark} other {# dní v Ark}}, takže zvířata prožijí celý život za pár týdnů."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Zvířecí síla",
+            "power": "Zvířecí poučení",
             "number": "Číslo v AnimalDex",
             "age": "Věk",
             "left": "Zbývá {time}",
             "talk": "Mluvit",
             "tier": "Třída",
             "tierHint": "Třída {tier}: stupeň bojové síly fotky, která ho přivedla na palubu",
-            "itsPower": "Jeho síla"
+            "itsPower": "Jeho poučení"
         },
         "how": {
             "lead": "Živý 3D svět skutečných zvířat, který řídí pravidla přírody.",
@@ -1684,7 +1684,7 @@
                     "standing": "Stojí"
                 }
             },
-            "powerMoment": "Okamžik síly: {power}",
+            "powerMoment": "Okamžik poučení: {power}",
             "swat": {
                 "hit": "Plácnuto",
                 "missed": "Vedle: uletěl",
@@ -1754,9 +1754,9 @@
                 "reputation": "Pověst",
                 "experience": "Zkušenosti"
             },
-            "earned": "Získáno",
+            "earned": "Naučeno",
             "lesson": "Poučení",
-            "powerEarned": "Získáno: {power}",
+            "powerEarned": "Poznáno: {power}",
             "powerStepDone": "{power} · Zkouška splněna",
             "stepDone": "Zkouška splněna",
             "revised": "Přehodnoceno",
@@ -1775,7 +1775,7 @@
             "worked": "Vyšlo",
             "partly": "Částečně",
             "didntWork": "Nevyšlo",
-            "powersEarned": "Získané síly",
+            "powersEarned": "Poznaná poučení",
             "crew": "Tým",
             "crewLine": "zvířata: {animals} · druhy: {species}",
             "problemsWorkedThrough": "Vyřešené problémy",
@@ -1783,7 +1783,7 @@
             "collecting": "Sbírání",
             "weekSteps": "Zkoušky",
             "weekArkChange": "Skóre Ark",
-            "weekPowers": "Schopnosti",
+            "weekPowers": "Poučení",
             "collectionEstimate": "Odhad hodnoty sbírky",
             "barsPrivate": "Ukazatele života tohoto uživatele se zobrazí, jen když je jeho deník veřejný.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Nejvzácnější: veřejná karta s nejvyšší vzácností.",
                 "ark": "Co se stalo se zvířaty, která karty přivedly na palubu: teď žijí (i vejce), zotavují se, nebo už nejsou. Oživeno: karty, jejichž zvíře se vrátilo díky srdci nebo nové fotce.",
                 "score": "Body za Zkoušky se zvířaty, které fungovaly, víc, když Ark daný druh potřebuje. Pak každý den: +1 za každý podpořený druh, který má v divočině zdravý počet, −1, když přivedený druh svůj počet překročí, +30 za záchranu, která vydrží 3 dny.",
-                "steps": "Udělané Zkoušky: Zkoušky dokončené se zvířetem a jak která dopadla (odpovědi v debatách se nepočítají). Získané síly: zvířecí síly získané dokončením Zkoušky.",
-                "qualities": "Každá získaná síla nese vlastnosti svého zvířete; další pozorování toho zvířete je posilují. Jen veřejné karty; zobrazí se top 25.",
+                "steps": "Udělané Zkoušky: Zkoušky dokončené se zvířetem a jak která dopadla (odpovědi v debatách se nepočítají). Poznaná poučení: zvířecí poučení poznaná dokončením Zkoušky.",
+                "qualities": "Každé poznané poučení nese vlastnosti svého zvířete; další pozorování toho zvířete je posilují. Jen veřejné karty; zobrazí se top 25.",
                 "settings": "Započítané úlovky podle toho, kde zvíře bylo: v divočině, v zoo, doma jako mazlíček, nebo na farmě, jak to vyhodnotila analýza fotky.",
-                "life": "Každá Zkouška se zvířetem posune tyto ukazatele podle druhu jeho síly: Zkouška, která funguje, je zvedne, ta, která nefunguje, trochu stojí a přidá Zkušenosti. Peníze začínají na hodnotě sbírky.",
-                "week": "Zkoušky a síly v zobrazeném týdnu (UTC) ve srovnání s týdnem předtím. Skóre Ark: body získané za posledních 7 dní.",
+                "life": "Každá Zkouška se zvířetem posune tyto ukazatele podle druhu jeho poučení: Zkouška, která funguje, je zvedne, ta, která nefunguje, trochu stojí a přidá Zkušenosti. Peníze začínají na hodnotě sbírky.",
+                "week": "Zkoušky a poučení v zobrazeném týdnu (UTC) ve srovnání s týdnem předtím. Skóre Ark: body získané za posledních 7 dní.",
                 "traits": "Průměrná dominance, rychlost, velikost, inteligence a vzácnost zvířat, každé zvíře jednou, podle čísel jeho nejlepší fotky.",
                 "insights": "Veřejná karta, která vede každý seznam: celkově nejlepší podle bojové síly, pak nejvyšší v každé vlastnosti. Divoké: jen divoká zvířata.",
                 "zooUpkeep": "{n, plural, one {Péče v zoo: # zvíře} few {Péče v zoo: # zvířata} many {Péče v zoo: # zvířete} other {Péče v zoo: # zvířat}}",
@@ -2018,7 +2018,7 @@
                 "message": "Zpráva",
                 "summaryAnimals": "{n, plural, one {# zvíře} few {# zvířata} many {# zvířete} other {# zvířat}}",
                 "summaryAlive": "V Ark žije: {n}",
-                "summaryPowers": "{n, plural, one {# síla} few {# síly} many {# síly} other {# sil}}",
+                "summaryPowers": "{n, plural, one {# poučení} few {# poučení} many {# poučení} other {# poučení}}",
                 "rowArkValue": "Žije: {n}",
                 "rowShop": "Tvůj obchod a výdělky",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} fungovalo",
                 "trialsPartly": "{n} částečně",
                 "trialsDidntWork": "{n} nefungovalo",
-                "powersEarned": "Získané síly",
+                "powersEarned": "Poznaná poučení",
                 "missionsComplete": "Dokončené mise",
                 "highestLevel": "Nejvyšší úroveň",
                 "levelValue": "Úr. {n}",
                 "cardsLevel5": "Karty na úrovni 5 a víc",
                 "totalXp": "XP celkem",
-                "levelsInfo": "Každá karta získává úrovně díky XP z poučení, Tréninku, Zkoušek, své Síly a života v Ark. Počítají se všechny karty, které vlastníš; u cizího profilu jeho veřejné karty.",
+                "levelsInfo": "Každá karta získává úrovně díky XP z poučení, Tréninku, Zkoušek a života v Ark. Počítají se všechny karty, které vlastníš; u cizího profilu jeho veřejné karty.",
                 "arkScore": "Skóre Ark",
                 "life": "Život",
                 "qualities": "Vlastnosti",
                 "thisWeek": "Tento týden",
                 "weekTrials": "Zkoušky",
-                "weekPowers": "Síly",
+                "weekPowers": "Poučení",
                 "weekCaptures": "Úlovky",
                 "weekNewSpecies": "Nové druhy",
                 "averages": "Průměry",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Podívej se na video s jeho poučením",
                 "rowTraining": "Zvládni jeho Trénink",
                 "rowTrial": "Splň jeho Zkoušku",
-                "rowPower": "Získej jeho Sílu",
+                "rowPower": "Poznej jeho poučení",
                 "rowArk": "Jeho život v Arku",
                 "rowCatch": "Zachyť ho znovu",
                 "xpOnce": "+{xp} XP · jednou",

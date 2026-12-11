@@ -279,9 +279,9 @@
             "grassThinning": "Erba qui: si dirada",
             "grassBare": "Erba qui: brucata fino a terra",
             "power": {
-                "working": "Il suo Potere: {power} — all'opera",
-                "partly": "Il suo Potere: {power} — in parte all'opera",
-                "earn": "Guadagna il suo Potere perché funzioni",
+                "working": "La sua lezione: {power} — all'opera",
+                "partly": "La sua lezione: {power} — in parte all'opera",
+                "earn": "Impara la sua lezione perché funzioni",
                 "camouflage": "mimetismo criptico",
                 "speed": "velocità",
                 "armour": "corazza",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Morto, causa sconosciuta",
             "practise": {
-                "line": "Pratica il Potere di {animal} per renderlo un cacciatore più abile e più difficile da catturare quando non lo controlli tu",
-                "hunter": "Pratica il Potere di {animal} per renderlo un cacciatore più abile quando non lo controlli tu",
-                "prey": "Pratica il Potere di {animal} per renderlo più difficile da catturare quando non lo controlli tu",
+                "line": "Pratica la lezione di {animal} per renderlo un cacciatore più abile e più difficile da catturare quando non lo controlli tu",
+                "hunter": "Pratica la lezione di {animal} per renderlo un cacciatore più abile quando non lo controlli tu",
+                "prey": "Pratica la lezione di {animal} per renderlo più difficile da catturare quando non lo controlli tu",
                 "boost": "Praticato: più abile",
                 "button": "Praticalo"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} sta corteggiando",
                 "playing": "{who} sta giocando"
             },
-            "powerShown": "{aAnimal} mostra il suo potere: {power}"
+            "powerShown": "{aAnimal} mostra la sua lezione: {power}"
         },
         "card": {
             "now": "Ora: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Impara a trovare cibo",
             "skillWary": "Guardingo",
             "skillHome": "A casa in natura",
-            "skillPower": "Hai il suo Potere: parte un po' avvantaggiato.",
+            "skillPower": "Hai imparato la sua lezione: parte un po' avvantaggiato.",
             "warn": "Gli animali cresciuti allo zoo all'inizio fanno fatica. Fai la sua Prova per aiutarlo a sopravvivere.",
             "lastOfKind": "È l'ultimo della sua specie a bordo. Se muore senza più cuori, la sua specie scompare dall'Ark.",
             "hearts": "Conserva i suoi cuori. Se muore con un cuore rimasto, perde quel cuore e torna in natura. Senza più cuori, muore.",
@@ -999,7 +999,7 @@
             "arkDay": "Giorno {day} dell'Ark",
             "broughtBy": "Portato a bordo da {name}",
             "fromLine": "Dalla discendenza di {name}",
-            "powerLabel": "Potere",
+            "powerLabel": "Lezione",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} in meno rispetto a un giorno fa",
             "chanceSteady": "Stabile rispetto a un giorno fa",
             "thriveWhy": "{band}: è tenuto in forma dalle Prove compiute dal suo proprietario; svanisce se si fermano.",
-            "powerEarn": "Ottenere il suo Potere aumenta la sua probabilità di sopravvivere",
-            "powerWorking": "Il suo Potere funziona: i predatori lo ignorano per i più deboli",
+            "powerEarn": "Imparare la sua lezione aumenta la sua probabilità di sopravvivere",
+            "powerWorking": "La sua lezione funziona: i predatori lo ignorano per i più deboli",
             "ageExplain": "L'Ark va più veloce della vita reale: un giorno reale vale circa {n, plural, many {# di giorni dell'Ark} one {# giorno dell'Ark} other {# giorni dell'Ark}}, così gli animali vivono vite intere in poche settimane."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Potere animale",
+            "power": "Lezione dell'animale",
             "number": "Numero AnimalDex",
             "age": "Età",
             "left": "Ancora {time}",
             "talk": "Parla",
             "tier": "Livello",
             "tierHint": "Livello {tier}: grado di forza in battaglia della foto che l'ha portato a bordo",
-            "itsPower": "Il suo potere"
+            "itsPower": "La sua lezione"
         },
         "how": {
             "lead": "Un mondo 3D vivo di animali veri, guidato dalle regole della natura.",
@@ -1684,7 +1684,7 @@
                     "standing": "In piedi"
                 }
             },
-            "powerMoment": "Momento di potere: {power}",
+            "powerMoment": "Momento della lezione: {power}",
             "swat": {
                 "hit": "Presa",
                 "missed": "Mancata: è scappata",
@@ -1754,9 +1754,9 @@
                 "reputation": "Reputazione",
                 "experience": "Esperienza"
             },
-            "earned": "Guadagnato",
+            "earned": "Imparato",
             "lesson": "Lezione",
-            "powerEarned": "Hai ottenuto {power}",
+            "powerEarned": "Hai imparato {power}",
             "powerStepDone": "{power} · Prova fatta",
             "stepDone": "Prova fatta",
             "revised": "Rivisto",
@@ -1775,7 +1775,7 @@
             "worked": "Hanno funzionato",
             "partly": "In parte",
             "didntWork": "Non hanno funzionato",
-            "powersEarned": "Poteri ottenuti",
+            "powersEarned": "Lezioni imparate",
             "crew": "Squadra",
             "crewLine": "{animals} animali · {species} specie",
             "problemsWorkedThrough": "Problemi affrontati",
@@ -1783,7 +1783,7 @@
             "collecting": "Collezione",
             "weekSteps": "Prove",
             "weekArkChange": "Punteggio Ark",
-            "weekPowers": "Poteri",
+            "weekPowers": "Lezioni",
             "collectionEstimate": "Valore stimato della collezione",
             "barsPrivate": "Le sue barre vita si vedono solo quando il suo diario è pubblico.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Il più raro: la carta pubblica con la Rarità più alta.",
                 "ark": "Cosa è successo agli animali che le carte hanno portato a bordo: vivi ora (uova comprese), in convalescenza o non ci sono più. Tornati in vita: carte il cui animale è tornato, con un cuore o una nuova foto.",
                 "score": "Punti dalle Prove con gli animali andate a buon fine, di più quando l'Ark ha bisogno di quella specie. Poi ogni giorno: +1 per ogni specie aiutata che in natura è a un numero sano, −1 quando una specie portata supera il suo numero, +30 per un salvataggio che regge 3 giorni.",
-                "steps": "Prove fatte: Prove completate con un animale, e com'è andata ciascuna (le risposte ai dibattiti non contano). Poteri ottenuti: i Poteri degli animali ottenuti completando una Prova.",
-                "qualities": "Ogni Potere ottenuto porta con sé le qualità del suo animale; altri avvistamenti di quell'animale le accrescono. Solo carte pubbliche; si vedono le prime 25.",
+                "steps": "Prove fatte: Prove completate con un animale, e com'è andata ciascuna (le risposte ai dibattiti non contano). Lezioni imparate: le lezioni degli animali imparate completando una Prova.",
+                "qualities": "Ogni lezione imparata porta con sé le qualità del suo animale; altri avvistamenti di quell'animale le accrescono. Solo carte pubbliche; si vedono le prime 25.",
                 "settings": "Catture contate in base a dove si trovava l'animale: in natura, in uno zoo, a casa come animale domestico o in una fattoria, secondo l'analisi della foto.",
-                "life": "Ogni Prova con un animale muove queste barre secondo il tipo del suo Potere: una che funziona le alza, una che non funziona costa un po' e aggiunge Esperienza. Il Denaro parte dal valore della collezione.",
-                "week": "Prove e Poteri nella settimana mostrata (UTC), rispetto alla settimana prima. Punteggio Ark: punti ottenuti negli ultimi 7 giorni.",
+                "life": "Ogni Prova con un animale muove queste barre secondo il tipo della sua lezione: una che funziona le alza, una che non funziona costa un po' e aggiunge Esperienza. Il Denaro parte dal valore della collezione.",
+                "week": "Prove e lezioni nella settimana mostrata (UTC), rispetto alla settimana prima. Punteggio Ark: punti ottenuti negli ultimi 7 giorni.",
                 "traits": "La media di Dominanza, Velocità, Taglia, Intelligenza e Rarità tra gli animali, ogni animale una volta, con i valori della sua foto migliore.",
                 "insights": "La carta pubblica in testa a ogni classifica: la migliore in assoluto per potenza in battaglia, poi la più alta in ogni tratto. Selvatico: solo animali selvatici.",
                 "zooUpkeep": "{n, plural, one {Mantenimento zoo: # animale} many {Mantenimento zoo: # animali} other {Mantenimento zoo: # animali}}",
@@ -2018,7 +2018,7 @@
                 "message": "Messaggio",
                 "summaryAnimals": "{n, plural, one {# animale} many {# animali} other {# animali}}",
                 "summaryAlive": "{n} in vita nell'Ark",
-                "summaryPowers": "{n, plural, one {# Potere} many {# Poteri} other {# Poteri}}",
+                "summaryPowers": "{n, plural, one {# lezione} many {# lezioni} other {# lezioni}}",
                 "rowArkValue": "{n} in vita",
                 "rowShop": "Il tuo negozio e i guadagni",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} riuscite",
                 "trialsPartly": "{n} in parte",
                 "trialsDidntWork": "{n} non riuscite",
-                "powersEarned": "Poteri ottenuti",
+                "powersEarned": "Lezioni imparate",
                 "missionsComplete": "Missioni completate",
                 "highestLevel": "Livello massimo",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Carte al livello 5 o più",
                 "totalXp": "XP totali",
-                "levelsInfo": "Ogni carta sale di livello con gli XP della sua lezione, dell'Allenamento, delle Prove, del suo Potere e della sua vita nell'Ark. Contano tutte le carte che possiedi; sul profilo di qualcun altro, le sue carte pubbliche.",
+                "levelsInfo": "Ogni carta sale di livello con gli XP della sua lezione, dell'Allenamento, delle Prove e della sua vita nell'Ark. Contano tutte le carte che possiedi; sul profilo di qualcun altro, le sue carte pubbliche.",
                 "arkScore": "Punteggio Ark",
                 "life": "Vita",
                 "qualities": "Qualità",
                 "thisWeek": "Questa settimana",
                 "weekTrials": "Prove",
-                "weekPowers": "Poteri",
+                "weekPowers": "Lezioni",
                 "weekCaptures": "Catture",
                 "weekNewSpecies": "Nuove specie",
                 "averages": "Medie",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Guarda il video della sua lezione",
                 "rowTraining": "Supera il suo Allenamento",
                 "rowTrial": "Affronta la sua Prova",
-                "rowPower": "Conquista il suo Potere",
+                "rowPower": "Impara la sua lezione",
                 "rowArk": "La sua vita nell'Ark",
                 "rowCatch": "Catturalo di nuovo",
                 "xpOnce": "+{xp} XP · una volta",

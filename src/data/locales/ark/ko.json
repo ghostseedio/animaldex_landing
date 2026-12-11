@@ -279,9 +279,9 @@
             "grassThinning": "이곳의 풀: 줄어드는 중",
             "grassBare": "이곳의 풀: 다 뜯겨 맨땅",
             "power": {
-                "working": "이 동물의 파워: {power} — 작동 중",
-                "partly": "이 동물의 파워: {power} — 일부 작동 중",
-                "earn": "파워를 얻으면 작동합니다",
+                "working": "이 동물의 교훈: {power} — 적용 중",
+                "partly": "이 동물의 교훈: {power} — 일부 적용 중",
+                "earn": "교훈을 배우면 적용됩니다",
                 "camouflage": "위장",
                 "speed": "속도",
                 "armour": "갑옷",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "죽음, 원인 알 수 없음",
             "practise": {
-                "line": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 되고 잡히기도 더 어려워져요",
-                "hunter": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 돼요",
-                "prey": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 잡히기 더 어려워져요",
+                "line": "{animal}의 교훈을 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 되고 잡히기도 더 어려워져요",
+                "hunter": "{animal}의 교훈을 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 돼요",
+                "prey": "{animal}의 교훈을 실천하면, 직접 조종하지 않을 때 잡히기 더 어려워져요",
                 "boost": "실천함: 더 날카로움",
                 "button": "실천하기"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who}이(가) 구애하고 있어요",
                 "playing": "{who}이(가) 놀고 있어요"
             },
-            "powerShown": "{aAnimal}이(가) 힘을 보여줘요: {power}"
+            "powerShown": "{aAnimal}이(가) 교훈을 보여줘요: {power}"
         },
         "card": {
             "now": "지금: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "먹이 찾는 법을 배우는 중",
             "skillWary": "조심스러움",
             "skillHome": "야생에 익숙함",
-            "skillPower": "이 동물의 파워를 갖고 있어요: 조금 앞서서 시작해요.",
+            "skillPower": "이 동물의 교훈을 익혔어요: 조금 앞서서 시작해요.",
             "warn": "동물원에서 자란 동물은 처음에 힘들어해요. 트라이얼을 해서 살아남도록 도와주세요.",
             "lastOfKind": "Ark에 남은 이 종의 마지막 동물이에요. 하트가 하나도 없이 죽으면 이 종은 Ark에서 사라져요.",
             "hearts": "하트는 그대로 유지돼요. 하트가 남은 채로 죽으면 그 하트를 잃고 야생으로 돌아와요. 하트가 없으면 죽어요.",
@@ -999,7 +999,7 @@
             "arkDay": "Ark {day}일째",
             "broughtBy": "탑승시킨 사람: {name}",
             "fromLine": "{name} 님의 혈통에서",
-            "powerLabel": "능력",
+            "powerLabel": "교훈",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "하루 전보다 {change} 하락",
             "chanceSteady": "하루 전과 같음",
             "thriveWhy": "{band}: 주인이 해낸 트라이얼 덕분에 좋은 상태를 유지해요. 멈추면 점점 약해져요.",
-            "powerEarn": "파워를 획득하면 살아남을 확률이 올라가요",
-            "powerWorking": "파워가 통하고 있어요: 포식자는 더 약한 개체를 먼저 노리고 이 동물은 지나쳐요",
+            "powerEarn": "교훈을 배우면 살아남을 확률이 올라가요",
+            "powerWorking": "교훈이 통하고 있어요: 포식자는 더 약한 개체를 먼저 노리고 이 동물은 지나쳐요",
             "ageExplain": "Ark는 현실보다 빠르게 흘러요. 현실의 하루는 Ark 시간으로 약 {n, plural, other {#일}}이라, 동물들은 몇 주 만에 한평생을 살아요."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "동물의 힘",
+            "power": "동물의 교훈",
             "number": "AnimalDex 번호",
             "age": "나이",
             "left": "{time} 남음",
             "talk": "대화",
             "tier": "티어",
             "tierHint": "티어 {tier}: 이 동물을 방주에 태운 사진의 배틀 파워 등급",
-            "itsPower": "이 동물의 힘"
+            "itsPower": "이 동물의 교훈"
         },
         "how": {
             "lead": "진짜 동물들이 사는, 자연의 규칙으로 움직이는 살아 있는 3D 세상.",
@@ -1684,7 +1684,7 @@
                     "standing": "서 있는 중"
                 }
             },
-            "powerMoment": "힘의 순간: {power}",
+            "powerMoment": "교훈의 순간: {power}",
             "swat": {
                 "hit": "잡았어요",
                 "missed": "놓쳤어요: 도망갔어요",
@@ -1754,9 +1754,9 @@
                 "reputation": "평판",
                 "experience": "경험"
             },
-            "earned": "획득함",
+            "earned": "습득함",
             "lesson": "교훈",
-            "powerEarned": "{power} 획득",
+            "powerEarned": "{power} 배웠어요",
             "powerStepDone": "{power} · 트라이얼 완료",
             "stepDone": "트라이얼 완료",
             "revised": "다시 평가됨",
@@ -1775,7 +1775,7 @@
             "worked": "효과 있음",
             "partly": "일부 효과",
             "didntWork": "효과 없음",
-            "powersEarned": "획득한 파워",
+            "powersEarned": "배운 교훈",
             "crew": "무리",
             "crewLine": "동물 {animals}마리 · {species}종",
             "problemsWorkedThrough": "해결해 온 고민",
@@ -1783,7 +1783,7 @@
             "collecting": "수집",
             "weekSteps": "트라이얼",
             "weekArkChange": "Ark 점수",
-            "weekPowers": "능력",
+            "weekPowers": "교훈",
             "collectionEstimate": "컬렉션 예상 가치",
             "barsPrivate": "일기가 공개일 때만 라이프 바가 보여요.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "가장 희귀: 희귀도가 가장 높은 공개 카드예요.",
                 "ark": "카드가 Ark에 데려온 동물들이 어떻게 됐는지 보여 줘요: 지금 살아 있음(알 포함), 회복 중, 사라짐. 되살아남: 하트나 새 사진으로 동물이 돌아온 카드예요.",
                 "score": "동물과 함께한 트라이얼이 효과가 있으면 받는 점수로, Ark에 그 종이 필요할 때 더 많이 받아요. 그리고 매일: 도운 종이 야생에서 건강한 수를 유지하면 종마다 +1, 데려온 종이 적정 수를 넘으면 −1, 3일 동안 유지된 구조에는 +30.",
-                "steps": "해 본 트라이얼: 동물과 함께 끝낸 트라이얼과 각각의 결과예요(토론 답변은 세지 않아요). 획득한 파워: 트라이얼을 끝내고 얻은 동물의 파워예요.",
-                "qualities": "획득한 파워마다 그 동물의 자질이 담겨 있어요. 그 동물을 더 자주 만나면 자질이 더해져요. 공개 카드만, 상위 25개가 보여요.",
+                "steps": "해 본 트라이얼: 동물과 함께 끝낸 트라이얼과 각각의 결과예요(토론 답변은 세지 않아요). 배운 교훈: 트라이얼을 끝내고 배운 동물의 교훈이에요.",
+                "qualities": "배운 교훈마다 그 동물의 자질이 담겨 있어요. 그 동물을 더 자주 만나면 자질이 더해져요. 공개 카드만, 상위 25개가 보여요.",
                 "settings": "사진 분석으로 판단한, 동물이 있던 곳별 포획 수예요: 야생, 동물원, 집에서 기르는 반려동물, 농장.",
-                "life": "동물과 함께한 트라이얼은 그 파워의 종류에 따라 이 바를 움직여요. 효과가 있으면 올라가고, 효과가 없으면 조금 깎이고 경험이 늘어요. 돈은 컬렉션의 가치에서 시작해요.",
-                "week": "표시된 주(UTC)의 트라이얼과 파워를 그 전 주와 비교해요. Ark 점수: 최근 7일 동안 얻은 점수예요.",
+                "life": "동물과 함께한 트라이얼은 그 교훈의 종류에 따라 이 바를 움직여요. 효과가 있으면 올라가고, 효과가 없으면 조금 깎이고 경험이 늘어요. 돈은 컬렉션의 가치에서 시작해요.",
+                "week": "표시된 주(UTC)의 트라이얼과 교훈을 그 전 주와 비교해요. Ark 점수: 최근 7일 동안 얻은 점수예요.",
                 "traits": "동물들의 지배력, 속도, 크기, 지능, 희귀도 평균이에요. 동물마다 한 번씩, 가장 좋은 사진의 수치로 계산해요.",
                 "insights": "각 목록에서 1위인 공개 카드예요: 전투력 기준 종합 1위, 그다음 각 특성의 최고. 야생: 야생 동물만.",
                 "zooUpkeep": "{n, plural, other {동물원 유지비: #마리}}",
@@ -2018,7 +2018,7 @@
                 "message": "메시지",
                 "summaryAnimals": "{n, plural, other {동물 #마리}}",
                 "summaryAlive": "Ark에서 {n}마리 생존 중",
-                "summaryPowers": "{n, plural, other {파워 #개}}",
+                "summaryPowers": "{n, plural, other {교훈 #가지}}",
                 "rowArkValue": "{n}마리 생존 중",
                 "rowShop": "내 상점과 수익",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n}개 성공",
                 "trialsPartly": "{n}개 부분 성공",
                 "trialsDidntWork": "{n}개 효과 없음",
-                "powersEarned": "획득한 파워",
+                "powersEarned": "배운 교훈",
                 "missionsComplete": "완료한 미션",
                 "highestLevel": "최고 레벨",
                 "levelValue": "Lv.{n}",
                 "cardsLevel5": "레벨 5 이상 카드",
                 "totalXp": "총 XP",
-                "levelsInfo": "각 카드는 교훈, 훈련, 트라이얼, 파워, 그리고 Ark에서의 삶으로 얻은 XP로 레벨이 올라요. 내가 가진 모든 카드가 집계돼요. 다른 사람의 프로필에서는 그 사람의 공개 카드가 집계돼요.",
+                "levelsInfo": "각 카드는 교훈, 훈련, 트라이얼, 그리고 Ark에서의 삶으로 얻은 XP로 레벨이 올라요. 내가 가진 모든 카드가 집계돼요. 다른 사람의 프로필에서는 그 사람의 공개 카드가 집계돼요.",
                 "arkScore": "Ark 점수",
                 "life": "라이프",
                 "qualities": "특성",
                 "thisWeek": "이번 주",
                 "weekTrials": "트라이얼",
-                "weekPowers": "파워",
+                "weekPowers": "교훈",
                 "weekCaptures": "캡처",
                 "weekNewSpecies": "새로운 종",
                 "averages": "평균",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "교훈 영상 보기",
                 "rowTraining": "훈련 통과하기",
                 "rowTrial": "트라이얼 하기",
-                "rowPower": "파워 얻기",
+                "rowPower": "교훈 배우기",
                 "rowArk": "Ark에서의 삶",
                 "rowCatch": "다시 캡처하기",
                 "xpOnce": "+{xp} XP · 1회",

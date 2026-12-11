@@ -279,9 +279,9 @@
             "grassThinning": "Fű itt: ritkul",
             "grassBare": "Fű itt: tövig lelegelve",
             "power": {
-                "working": "Az Ereje: {power} — működik",
-                "partly": "Az Ereje: {power} — részben működik",
-                "earn": "Szerezd meg az Erejét, hogy működjön",
+                "working": "A leckéje: {power} — működik",
+                "partly": "A leckéje: {power} — részben működik",
+                "earn": "Tanuld meg a leckéjét, hogy működjön",
                 "camouflage": "rejtőzködés",
                 "speed": "gyorsaság",
                 "armour": "páncél",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Elpusztult, az ok ismeretlen",
             "practise": {
-                "line": "Gyakorold {animal} Erejét, hogy ügyesebb vadász legyen, és nehezebb legyen elkapni, amikor nem te irányítod",
-                "hunter": "Gyakorold {animal} Erejét, hogy ügyesebb vadász legyen, amikor nem te irányítod",
-                "prey": "Gyakorold {animal} Erejét, hogy nehezebb legyen elkapni, amikor nem te irányítod",
+                "line": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, és nehezebb legyen elkapni, amikor nem te irányítod",
+                "hunter": "Gyakorold {animal} leckéjét, hogy ügyesebb vadász legyen, amikor nem te irányítod",
+                "prey": "Gyakorold {animal} leckéjét, hogy nehezebb legyen elkapni, amikor nem te irányítod",
                 "boost": "Gyakorolva: élesebb",
                 "button": "Gyakorold"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} udvarol",
                 "playing": "{who} játszik"
             },
-            "powerShown": "{aAnimal} megmutatja az erejét: {power}"
+            "powerShown": "{aAnimal} megmutatja a leckéjét: {power}"
         },
         "card": {
             "now": "Most: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Tanul élelmet találni",
             "skillWary": "Óvatos",
             "skillHome": "Otthon van a vadonban",
-            "skillPower": "Nálad van az Ereje: kis előnnyel indul.",
+            "skillPower": "Megtanultad a leckéjét: kis előnnyel indul.",
             "warn": "Az állatkertben felnőtt állatoknak eleinte nehéz. Teljesítsd a Próbáját, hogy segíts neki túlélni.",
             "lastOfKind": "Ő a fajtája utolsó egyede a fedélzeten. Ha szív nélkül pusztul el, a fajtája eltűnik az Arkból.",
             "hearts": "Megtartja a szíveit. Ha elpusztul, és maradt szíve, elveszíti azt a szívet, és visszatér a vadonba. Ha nem maradt szíve, elpusztul.",
@@ -999,7 +999,7 @@
             "arkDay": "Az Ark {day}. napja",
             "broughtBy": "Felhozta: {name}",
             "fromLine": "{name} vonalából",
-            "powerLabel": "Erő",
+            "powerLabel": "Lecke",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change}-kal kevesebb, mint egy napja",
             "chanceSteady": "Változatlan egy naphoz képest",
             "thriveWhy": "{band}: gazdája teljesített Próbái tartják formában; elhalványul, ha abbahagyja őket.",
-            "powerEarn": "Az Ereje megszerzése növeli a túlélési esélyét",
-            "powerWorking": "Az Ereje működik: a ragadozók elhaladnak mellette a gyengébbek kedvéért",
+            "powerEarn": "A leckéje megtanulása növeli a túlélési esélyét",
+            "powerWorking": "A leckéje működik: a ragadozók elhaladnak mellette a gyengébbek kedvéért",
             "ageExplain": "Az Arkban gyorsabban telik az idő, mint a valóságban: egy valódi nap nagyjából {n, plural, one {# Ark-nap} other {# Ark-nap}}, így az állatok hetek alatt egy egész életet élnek le."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Állaterő",
+            "power": "Állatlecke",
             "number": "AnimalDex-szám",
             "age": "Kor",
             "left": "Még {time}",
             "talk": "Beszélgess",
             "tier": "Szint",
             "tierHint": "{tier} szint: annak a fotónak a harci erő besorolása, amely a bárkára hozta",
-            "itsPower": "Ereje"
+            "itsPower": "Leckéje"
         },
         "how": {
             "lead": "Igazi állatok élő 3D világa, a természet szabályai szerint.",
@@ -1684,7 +1684,7 @@
                     "standing": "Áll"
                 }
             },
-            "powerMoment": "Az erő pillanata: {power}",
+            "powerMoment": "A lecke pillanata: {power}",
             "swat": {
                 "hit": "Eltaláltad",
                 "missed": "Mellé: elmenekült",
@@ -1754,9 +1754,9 @@
                 "reputation": "Hírnév",
                 "experience": "Tapasztalat"
             },
-            "earned": "Megszerezve",
+            "earned": "Megtanulva",
             "lesson": "Lecke",
-            "powerEarned": "Megszerezve: {power}",
+            "powerEarned": "Megtanulva: {power}",
             "powerStepDone": "{power} · Próba kész",
             "stepDone": "Próba kész",
             "revised": "Felülvizsgálva",
@@ -1775,7 +1775,7 @@
             "worked": "Bevált",
             "partly": "Részben",
             "didntWork": "Nem vált be",
-            "powersEarned": "Megszerzett Erők",
+            "powersEarned": "Megtanult leckék",
             "crew": "Csapat",
             "crewLine": "{animals} állat · {species} faj",
             "problemsWorkedThrough": "Megoldott problémák",
@@ -1783,7 +1783,7 @@
             "collecting": "Gyűjtés",
             "weekSteps": "Próbák",
             "weekArkChange": "Ark pontszám",
-            "weekPowers": "Erők",
+            "weekPowers": "Leckék",
             "collectionEstimate": "Gyűjtemény becsült értéke",
             "barsPrivate": "Az életsávjai csak nyilvános napló esetén látszanak.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Legritkább: a legmagasabb Ritkaságú nyilvános kártya.",
                 "ark": "Mi lett az állatokkal, amelyeket a kártyák a fedélzetre hoztak: most élnek (a tojások is), lábadoznak vagy már nincsenek. Visszahozva: kártyák, amelyek állata visszatért, egy szívvel vagy új fotóval.",
                 "score": "Pontok az állatokkal tett, bevált Próbákért, több, ha az Arknak arra a fajra van szüksége. Aztán minden nap: +1 minden segített fajért, amely a vadonban egészséges létszámú, −1, ha egy behozott faj a létszáma fölött van, +30 egy mentésért, amely 3 napig kitart.",
-                "steps": "Teljesített Próbák: állattal befejezett Próbák, és hogy mindegyik hogyan sikerült (a vitákban adott válaszok nem számítanak). Megszerzett Erők: állatok Erői, amelyeket egy Próba befejezésével szereztél.",
-                "qualities": "Minden megszerzett Erő magával hozza az állata tulajdonságait; ha többször látod azt az állatot, ezek gyarapodnak. Csak nyilvános kártyák; az első 25 látszik.",
+                "steps": "Teljesített Próbák: állattal befejezett Próbák, és hogy mindegyik hogyan sikerült (a vitákban adott válaszok nem számítanak). Megtanult leckék: állatok leckéi, amelyeket egy Próba befejezésével tanultál meg.",
+                "qualities": "Minden megtanult lecke magával hozza az állata tulajdonságait; ha többször látod azt az állatot, ezek gyarapodnak. Csak nyilvános kártyák; az első 25 látszik.",
                 "settings": "A fogások aszerint, hol volt az állat: vadonban, állatkertben, otthon háziállatként vagy farmon, ahogy a fotó elemzése megítélte.",
-                "life": "Minden állattal tett Próba az Ereje fajtája szerint mozgatja ezeket a sávokat: ami bevált, emeli őket, ami nem, kicsit levon és Tapasztalatot ad. A Pénz a gyűjtemény értékéből indul.",
-                "week": "Próbák és Erők a mutatott héten (UTC), az előző héthez képest. Ark pontszám: az elmúlt 7 napban szerzett pontok.",
+                "life": "Minden állattal tett Próba a leckéje fajtája szerint mozgatja ezeket a sávokat: ami bevált, emeli őket, ami nem, kicsit levon és Tapasztalatot ad. A Pénz a gyűjtemény értékéből indul.",
+                "week": "Próbák és leckék a mutatott héten (UTC), az előző héthez képest. Ark pontszám: az elmúlt 7 napban szerzett pontok.",
                 "traits": "Az állatok átlagos Dominanciája, Gyorsasága, Mérete, Intelligenciája és Ritkasága, minden állat egyszer, a legjobb fotója számaival.",
                 "insights": "A nyilvános kártya, amely az egyes listákat vezeti: összességében a legjobb harci érték alapján, majd az egyes tulajdonságok csúcsa. Vadon: csak vadon élő állatok.",
                 "zooUpkeep": "{n, plural, one {Állatkerti fenntartás: # állat} other {Állatkerti fenntartás: # állat}}",
@@ -2018,7 +2018,7 @@
                 "message": "Üzenet",
                 "summaryAnimals": "{n, plural, one {# állat} other {# állat}}",
                 "summaryAlive": "{n} él az Arkban",
-                "summaryPowers": "{n, plural, one {# Erő} other {# Erő}}",
+                "summaryPowers": "{n, plural, one {# lecke} other {# lecke}}",
                 "rowArkValue": "{n} él",
                 "rowShop": "A boltod és a bevételeid",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} bevált",
                 "trialsPartly": "{n} részben vált be",
                 "trialsDidntWork": "{n} nem vált be",
-                "powersEarned": "Megszerzett Erők",
+                "powersEarned": "Megtanult leckék",
                 "missionsComplete": "Teljesített küldetések",
                 "highestLevel": "Legmagasabb szint",
                 "levelValue": "Szint {n}",
                 "cardsLevel5": "Kártyák az 5. szinten vagy fölötte",
                 "totalXp": "Összes XP",
-                "levelsInfo": "Minden kártya szintet lép a leckéjéből, az Edzésből, a Próbákból, az Erejéből és az Arkbeli életéből származó XP-vel. Ezek minden kártyádat számolják; más profilján a nyilvános kártyáit.",
+                "levelsInfo": "Minden kártya szintet lép a leckéjéből, az Edzésből, a Próbákból és az Arkbeli életéből származó XP-vel. Ezek minden kártyádat számolják; más profilján a nyilvános kártyáit.",
                 "arkScore": "Ark pontszám",
                 "life": "Élet",
                 "qualities": "Tulajdonságok",
                 "thisWeek": "Ezen a héten",
                 "weekTrials": "Próbák",
-                "weekPowers": "Erők",
+                "weekPowers": "Leckék",
                 "weekCaptures": "Elkapások",
                 "weekNewSpecies": "Új faj",
                 "averages": "Átlagok",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Nézd meg a leckéjének videóját",
                 "rowTraining": "Teljesítsd az Edzését",
                 "rowTrial": "Teljesítsd a Próbáját",
-                "rowPower": "Szerezd meg az Erejét",
+                "rowPower": "Tanuld meg a leckéjét",
                 "rowArk": "Az élete az Arkban",
                 "rowCatch": "Kapd el újra",
                 "xpOnce": "+{xp} XP · egyszer",

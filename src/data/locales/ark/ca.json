@@ -279,9 +279,9 @@
             "grassThinning": "Herba aquí: s'aclareix",
             "grassBare": "Herba aquí: pasturada fins a terra",
             "power": {
-                "working": "El seu Poder: {power} — funciona",
-                "partly": "El seu Poder: {power} — funciona en part",
-                "earn": "Guanya el seu Poder perquè funcioni",
+                "working": "La seva lliçó: {power} — funciona",
+                "partly": "La seva lliçó: {power} — funciona en part",
+                "earn": "Aprèn la seva lliçó perquè funcioni",
                 "camouflage": "camuflatge",
                 "speed": "velocitat",
                 "armour": "cuirassa",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Va morir, causa desconeguda",
             "practise": {
-                "line": "Practica el Poder de l'animal {animal} perquè sigui més hàbil caçant i més difícil d'atrapar quan no el dirigeixes tu",
-                "hunter": "Practica el Poder de l'animal {animal} perquè sigui un caçador més hàbil quan no el dirigeixes tu",
-                "prey": "Practica el Poder de l'animal {animal} perquè sigui més difícil d'atrapar quan no el dirigeixes tu",
+                "line": "Practica la lliçó de l'animal {animal} perquè sigui més hàbil caçant i més difícil d'atrapar quan no el dirigeixes tu",
+                "hunter": "Practica la lliçó de l'animal {animal} perquè sigui un caçador més hàbil quan no el dirigeixes tu",
+                "prey": "Practica la lliçó de l'animal {animal} perquè sigui més difícil d'atrapar quan no el dirigeixes tu",
                 "boost": "Practicat: més afinat",
                 "button": "Practica'l"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} festeja",
                 "playing": "{who} juga"
             },
-            "powerShown": "{aAnimal} mostra el seu poder: {power}"
+            "powerShown": "{aAnimal} mostra la seva lliçó: {power}"
         },
         "card": {
             "now": "Ara: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Aprèn a trobar menjar",
             "skillWary": "Cautelós",
             "skillHome": "Com a casa a la natura",
-            "skillPower": "Tens el seu Poder: comença amb una mica d'avantatge.",
+            "skillPower": "Tens la seva lliçó: comença amb una mica d'avantatge.",
             "warn": "Als animals criats al zoo els costa al principi. Fes la seva Prova per ajudar-lo a sobreviure.",
             "lastOfKind": "És l'últim de la seva espècie a bord. Si mor sense cap cor, la seva espècie desapareix de l'Ark.",
             "hearts": "Conserva els cors. Si mor i li queda un cor, perd aquell cor i torna a la natura. Sense cap cor, mor.",
@@ -999,7 +999,7 @@
             "arkDay": "Dia {day} de l'Ark",
             "broughtBy": "Pujat a bord per {name}",
             "fromLine": "Del llinatge de {name}",
-            "powerLabel": "Poder",
+            "powerLabel": "Lliçó",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} menys que fa un dia",
             "chanceSteady": "Igual que fa un dia",
             "thriveWhy": "{band}: el mantenen en forma les Proves del seu propietari que han funcionat; es dilueix si s'aturen.",
-            "powerEarn": "Aconseguir el seu Poder en millora la probabilitat de sobreviure",
-            "powerWorking": "El seu Poder funciona: els depredadors el deixen de banda per als més febles",
+            "powerEarn": "Aprendre la seva lliçó en millora la probabilitat de sobreviure",
+            "powerWorking": "La seva lliçó funciona: els depredadors el deixen de banda per als més febles",
             "ageExplain": "L'Ark va més de pressa que la vida real: un dia real són uns {n, plural, many {# de dies de l'Ark} one {# dia de l'Ark} other {# dies de l'Ark}}, així que els animals viuen vides senceres en setmanes."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Poder animal",
+            "power": "Lliçó de l'animal",
             "number": "Número AnimalDex",
             "age": "Edat",
             "left": "Li queda {time}",
             "talk": "Parla",
             "tier": "Nivell",
             "tierHint": "Nivell {tier}: grau de poder de combat de la foto que el va portar a bord",
-            "itsPower": "El seu poder"
+            "itsPower": "La seva lliçó"
         },
         "how": {
             "lead": "Un món 3D viu d'animals reals, regit per les regles de la natura.",
@@ -1684,7 +1684,7 @@
                     "standing": "Està dret"
                 }
             },
-            "powerMoment": "Moment de poder: {power}",
+            "powerMoment": "Moment de lliçó: {power}",
             "swat": {
                 "hit": "L'has esclafat",
                 "missed": "Fallat: s'ha escapat",
@@ -1754,9 +1754,9 @@
                 "reputation": "Reputació",
                 "experience": "Experiència"
             },
-            "earned": "Guanyat",
+            "earned": "Après",
             "lesson": "Lliçó",
-            "powerEarned": "Has guanyat {power}",
+            "powerEarned": "Has après {power}",
             "powerStepDone": "{power} · Prova feta",
             "stepDone": "Prova feta",
             "revised": "Revisat",
@@ -1775,7 +1775,7 @@
             "worked": "Ha funcionat",
             "partly": "En part",
             "didntWork": "No ha funcionat",
-            "powersEarned": "Poders guanyats",
+            "powersEarned": "Lliçons apreses",
             "crew": "Equip",
             "crewLine": "{animals} animals · {species} espècies",
             "problemsWorkedThrough": "Problemes treballats",
@@ -1783,7 +1783,7 @@
             "collecting": "Col·lecció",
             "weekSteps": "Proves",
             "weekArkChange": "Puntuació Ark",
-            "weekPowers": "Poders",
+            "weekPowers": "Lliçons",
             "collectionEstimate": "Valor estimat de la col·lecció",
             "barsPrivate": "Les seves barres de vida només es mostren amb un diari públic.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "El més rar: la carta pública amb la Raresa més alta.",
                 "ark": "Què ha estat dels animals que les cartes van portar a bord: vius ara (ous inclosos), recuperant-se o que ja no hi són. Ha tornat: cartes amb l'animal de tornada, gràcies a un cor o a una foto nova.",
                 "score": "Punts de les Proves amb animals que han funcionat, més si l'Ark necessita aquella mena. Després, cada dia: +1 per cada mena ajudada que té un nombre sa a la natura, −1 quan una que has portat supera el seu nombre, +30 per un rescat que aguanta 3 dies.",
-                "steps": "Proves fetes: Proves acabades amb un animal i com ha anat cadascuna (les respostes de debat no compten). Poders guanyats: Poders d'animals guanyats en acabar una Prova.",
-                "qualities": "Cada Poder guanyat porta les qualitats del seu animal; més albiraments d'aquell animal les fan créixer. Només cartes públiques; se'n mostren les 25 primeres.",
+                "steps": "Proves fetes: Proves acabades amb un animal i com ha anat cadascuna (les respostes de debat no compten). Lliçons apreses: lliçons d'animals apreses en acabar una Prova.",
+                "qualities": "Cada lliçó apresa porta les qualitats del seu animal; més albiraments d'aquell animal les fan créixer. Només cartes públiques; se'n mostren les 25 primeres.",
                 "settings": "Captures comptades segons on era l'animal: salvatge, en un zoo, a casa com a mascota o en una granja, segons l'anàlisi de la foto.",
-                "life": "Cada Prova amb un animal mou aquestes barres segons el tipus del seu Poder: si funciona, pugen; si no, costa una mica i suma Experiència. Els Diners comencen pel valor de la col·lecció.",
-                "week": "Proves i Poders de la setmana mostrada (UTC), comparats amb la setmana anterior. Puntuació Ark: punts guanyats els últims 7 dies.",
+                "life": "Cada Prova amb un animal mou aquestes barres segons el tipus de la seva lliçó: si funciona, pugen; si no, costa una mica i suma Experiència. Els Diners comencen pel valor de la col·lecció.",
+                "week": "Proves i lliçons de la setmana mostrada (UTC), comparades amb la setmana anterior. Puntuació Ark: punts guanyats els últims 7 dies.",
                 "traits": "La mitjana de Dominància, Velocitat, Mida, Intel·ligència i Raresa dels animals, cada animal un cop, amb els números de la seva millor foto.",
                 "insights": "La carta pública que encapçala cada llista: la millor en general pel poder de combat i després la més alta en cada tret. Salvatge: només animals salvatges.",
                 "zooUpkeep": "{n, plural, one {Manteniment del zoo: # animal} many {Manteniment del zoo: # animals} other {Manteniment del zoo: # animals}}",
@@ -2018,7 +2018,7 @@
                 "message": "Missatge",
                 "summaryAnimals": "{n, plural, one {# animal} many {# animals} other {# animals}}",
                 "summaryAlive": "{n} vius a l'Ark",
-                "summaryPowers": "{n, plural, one {# Poder} many {# Poders} other {# Poders}}",
+                "summaryPowers": "{n, plural, one {# lliçó} many {# lliçons} other {# lliçons}}",
                 "rowArkValue": "{n} vius",
                 "rowShop": "La teva botiga i els guanys",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} amb èxit",
                 "trialsPartly": "{n} en part",
                 "trialsDidntWork": "{n} sense èxit",
-                "powersEarned": "Poders guanyats",
+                "powersEarned": "Lliçons apreses",
                 "missionsComplete": "Missions completades",
                 "highestLevel": "Nivell més alt",
                 "levelValue": "Niv {n}",
                 "cardsLevel5": "Cartes de nivell 5 o més",
                 "totalXp": "XP total",
-                "levelsInfo": "Cada carta puja de nivell amb l'XP de la seva lliçó, l'Entrenament, les Proves, el seu Poder i la seva vida a l'Ark. Compten totes les cartes que tens; al perfil d'una altra persona, les seves cartes públiques.",
+                "levelsInfo": "Cada carta puja de nivell amb l'XP de la seva lliçó, l'Entrenament, les Proves i la seva vida a l'Ark. Compten totes les cartes que tens; al perfil d'una altra persona, les seves cartes públiques.",
                 "arkScore": "Puntuació Ark",
                 "life": "Vida",
                 "qualities": "Qualitats",
                 "thisWeek": "Aquesta setmana",
                 "weekTrials": "Proves",
-                "weekPowers": "Poders",
+                "weekPowers": "Lliçons",
                 "weekCaptures": "Captures",
                 "weekNewSpecies": "Espècies noves",
                 "averages": "Mitjanes",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Mira el vídeo de la seva lliçó",
                 "rowTraining": "Supera el seu Entrenament",
                 "rowTrial": "Fes la seva Prova",
-                "rowPower": "Guanya el seu Poder",
+                "rowPower": "Aprèn la seva lliçó",
                 "rowArk": "La seva vida a l'Ark",
                 "rowCatch": "Captura'l un altre cop",
                 "xpOnce": "+{xp} XP · un cop",

@@ -279,9 +279,9 @@
             "grassThinning": "Gras hier: wordt dun",
             "grassBare": "Gras hier: kaalgegraasd",
             "power": {
-                "working": "Zijn Kracht: {power} — werkt",
-                "partly": "Zijn Kracht: {power} — werkt deels",
-                "earn": "Verdien zijn Kracht om hem te laten werken",
+                "working": "Zijn les: {power} — werkt",
+                "partly": "Zijn les: {power} — werkt deels",
+                "earn": "Leer zijn les om die te laten werken",
                 "camouflage": "camouflage",
                 "speed": "snelheid",
                 "armour": "pantser",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Gestorven, oorzaak onbekend",
             "practise": {
-                "line": "Oefen de Kracht van {animal} zodat hij een scherpere jager wordt en moeilijker te vangen is wanneer je hem niet bestuurt",
-                "hunter": "Oefen de Kracht van {animal} zodat hij een scherpere jager wordt wanneer je hem niet bestuurt",
-                "prey": "Oefen de Kracht van {animal} zodat hij moeilijker te vangen is wanneer je hem niet bestuurt",
+                "line": "Oefen de les van {animal} zodat hij een scherpere jager wordt en moeilijker te vangen is wanneer je hem niet bestuurt",
+                "hunter": "Oefen de les van {animal} zodat hij een scherpere jager wordt wanneer je hem niet bestuurt",
+                "prey": "Oefen de les van {animal} zodat hij moeilijker te vangen is wanneer je hem niet bestuurt",
                 "boost": "Geoefend: scherper",
                 "button": "Oefenen"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} baltst",
                 "playing": "{who} speelt"
             },
-            "powerShown": "{aAnimal} toont zijn kracht: {power}"
+            "powerShown": "{aAnimal} toont zijn les: {power}"
         },
         "card": {
             "now": "Nu: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Leert voedsel vinden",
             "skillWary": "Op zijn hoede",
             "skillHome": "Thuis in het wild",
-            "skillPower": "Je hebt zijn Kracht: het begint met een kleine voorsprong.",
+            "skillPower": "Je kent zijn les: het begint met een kleine voorsprong.",
             "warn": "Dieren die in de dierentuin zijn opgegroeid hebben het eerst moeilijk. Doe zijn Proef om het te helpen overleven.",
             "lastOfKind": "Het is de laatste van zijn soort aan boord. Sterft het zonder hart over, dan is zijn soort weg uit de Ark.",
             "hearts": "Het houdt zijn harten. Sterft het met een hart over, dan verliest het dat hart en keert het terug in het wild. Zonder hart over sterft het.",
@@ -999,7 +999,7 @@
             "arkDay": "Ark-dag {day}",
             "broughtBy": "Aan boord gebracht door {name}",
             "fromLine": "Uit de lijn van {name}",
-            "powerLabel": "Kracht",
+            "powerLabel": "Les",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} lager dan een dag geleden",
             "chanceSteady": "Ongewijzigd ten opzichte van een dag geleden",
             "thriveWhy": "{band}: blijft in vorm dankzij de Proeven die zijn eigenaar heeft gedaan; het vervaagt als die stoppen.",
-            "powerEarn": "Zijn Kracht verdienen vergroot zijn overlevingskans",
-            "powerWorking": "Zijn Kracht werkt: roofdieren slaan het over voor zwakkere dieren",
+            "powerEarn": "Zijn les leren vergroot zijn overlevingskans",
+            "powerWorking": "Zijn les werkt: roofdieren slaan het over voor zwakkere dieren",
             "ageExplain": "De Ark loopt sneller dan het echte leven: één echte dag is ongeveer {n, plural, one {# Ark-dag} other {# Ark-dagen}}, dus dieren leven een heel leven in een paar weken."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Dierenkracht",
+            "power": "Les van het dier",
             "number": "AnimalDex-nummer",
             "age": "Leeftijd",
             "left": "Nog {time}",
             "talk": "Praat",
             "tier": "Niveau",
             "tierHint": "Niveau {tier}: gevechtskrachtcijfer van de foto die hem aan boord bracht",
-            "itsPower": "Zijn kracht"
+            "itsPower": "Zijn les"
         },
         "how": {
             "lead": "Een levende 3D-wereld van echte dieren, gestuurd door de regels van de natuur.",
@@ -1684,7 +1684,7 @@
                     "standing": "Staat"
                 }
             },
-            "powerMoment": "Krachtmoment: {power}",
+            "powerMoment": "Lesmoment: {power}",
             "swat": {
                 "hit": "Raak",
                 "missed": "Mis: hij ontsnapte",
@@ -1754,9 +1754,9 @@
                 "reputation": "Reputatie",
                 "experience": "Ervaring"
             },
-            "earned": "Verdiend",
+            "earned": "Geleerd",
             "lesson": "Les",
-            "powerEarned": "{power} verdiend",
+            "powerEarned": "{power} geleerd",
             "powerStepDone": "{power} · Proef gedaan",
             "stepDone": "Proef gedaan",
             "revised": "Herzien",
@@ -1775,7 +1775,7 @@
             "worked": "Werkte",
             "partly": "Deels",
             "didntWork": "Werkte niet",
-            "powersEarned": "Krachten verdiend",
+            "powersEarned": "Geleerde lessen",
             "crew": "Team",
             "crewLine": "{animals} dieren · {species} soorten",
             "problemsWorkedThrough": "Aangepakte problemen",
@@ -1783,7 +1783,7 @@
             "collecting": "Verzamelen",
             "weekSteps": "Proeven",
             "weekArkChange": "Ark-score",
-            "weekPowers": "Krachten",
+            "weekPowers": "Lessen",
             "collectionEstimate": "Geschatte waarde van de verzameling",
             "barsPrivate": "Hun levensbalken zijn alleen zichtbaar bij een openbaar dagboek.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Zeldzaamste: de openbare kaart met de hoogste Zeldzaamheid.",
                 "ark": "Wat er werd van de dieren die de kaarten aan boord brachten: nu levend (eieren ook), herstellend of weg. Teruggehaald: kaarten waarvan het dier terugkwam, met een hart of een nieuwe foto.",
                 "score": "Punten voor Proeven met dieren die werkten, meer als de Ark die soort nodig heeft. Daarna elke dag: +1 voor elke geholpen soort die in het wild op een gezond aantal zit, −1 als een meegebrachte soort boven haar aantal zit, +30 voor een redding die 3 dagen standhoudt.",
-                "steps": "Proeven gedaan: Proeven die je met een dier hebt afgerond, en hoe elke Proef ging (antwoorden in debatten tellen niet). Krachten verdiend: Krachten van dieren die je verdient door een Proef af te ronden.",
-                "qualities": "Elke verdiende Kracht draagt de kwaliteiten van zijn dier; meer waarnemingen van dat dier vullen ze aan. Alleen openbare kaarten; de top 25 is zichtbaar.",
+                "steps": "Proeven gedaan: Proeven die je met een dier hebt afgerond, en hoe elke Proef ging (antwoorden in debatten tellen niet). Geleerde lessen: lessen van dieren die je leert door een Proef af te ronden.",
+                "qualities": "Elke geleerde les draagt de kwaliteiten van het dier; meer waarnemingen van dat dier vullen ze aan. Alleen openbare kaarten; de top 25 is zichtbaar.",
                 "settings": "Vangsten geteld naar waar het dier was: in het wild, in een dierentuin, thuis als huisdier of op een boerderij, zoals de analyse van de foto het inschatte.",
-                "life": "Elke Proef met een dier beweegt deze balken volgens het soort Kracht: een Proef die werkt laat ze stijgen, een die niet werkt kost een beetje en levert Ervaring op. Geld begint bij de waarde van de collectie.",
-                "week": "Proeven en Krachten in de getoonde week (UTC), vergeleken met de week ervoor. Ark-score: punten verdiend in de afgelopen 7 dagen.",
+                "life": "Elke Proef met een dier beweegt deze balken volgens het soort les: een Proef die werkt laat ze stijgen, een die niet werkt kost een beetje en levert Ervaring op. Geld begint bij de waarde van de collectie.",
+                "week": "Proeven en lessen in de getoonde week (UTC), vergeleken met de week ervoor. Ark-score: punten verdiend in de afgelopen 7 dagen.",
                 "traits": "De gemiddelde Dominantie, Snelheid, Grootte, Intelligentie en Zeldzaamheid van de dieren, elk dier één keer, met de cijfers van zijn beste foto.",
                 "insights": "De openbare kaart die elke lijst aanvoert: de beste in totaal op gevechtskracht, daarna de hoogste per eigenschap. Wild: alleen wilde dieren.",
                 "zooUpkeep": "{n, plural, one {Onderhoud dierentuin: # dier} other {Onderhoud dierentuin: # dieren}}",
@@ -2018,7 +2018,7 @@
                 "message": "Bericht",
                 "summaryAnimals": "{n, plural, one {# dier} other {# dieren}}",
                 "summaryAlive": "{n} in leven in de Ark",
-                "summaryPowers": "{n, plural, one {# Kracht} other {# Krachten}}",
+                "summaryPowers": "{n, plural, one {# les} other {# lessen}}",
                 "rowArkValue": "{n} in leven",
                 "rowShop": "Je winkel en inkomsten",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} gelukt",
                 "trialsPartly": "{n} deels",
                 "trialsDidntWork": "{n} niet gelukt",
-                "powersEarned": "Krachten verdiend",
+                "powersEarned": "Geleerde lessen",
                 "missionsComplete": "Missies voltooid",
                 "highestLevel": "Hoogste level",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Kaarten op level 5 of hoger",
                 "totalXp": "Totaal XP",
-                "levelsInfo": "Elke kaart gaat omhoog in level met XP uit de les, Training, Proeven, Kracht en het leven in de Ark. Dit telt alle kaarten die je bezit; op het profiel van iemand anders hun openbare kaarten.",
+                "levelsInfo": "Elke kaart gaat omhoog in level met XP uit de les, Training, Proeven en het leven in de Ark. Dit telt alle kaarten die je bezit; op het profiel van iemand anders hun openbare kaarten.",
                 "arkScore": "Ark-score",
                 "life": "Leven",
                 "qualities": "Eigenschappen",
                 "thisWeek": "Deze week",
                 "weekTrials": "Proeven",
-                "weekPowers": "Krachten",
+                "weekPowers": "Lessen",
                 "weekCaptures": "Waarnemingen",
                 "weekNewSpecies": "Nieuwe soorten",
                 "averages": "Gemiddelden",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Bekijk de video van zijn les",
                 "rowTraining": "Haal zijn Training",
                 "rowTrial": "Doe zijn Proef",
-                "rowPower": "Verdien zijn Kracht",
+                "rowPower": "Leer zijn les",
                 "rowArk": "Zijn leven in de Ark",
                 "rowCatch": "Leg het nog eens vast",
                 "xpOnce": "+{xp} XP · eenmalig",

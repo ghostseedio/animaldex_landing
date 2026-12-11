@@ -279,9 +279,9 @@
             "grassThinning": "Rumput di sini: semakin nipis",
             "grassBare": "Rumput di sini: habis diragut",
             "power": {
-                "working": "Kuasanya: {power} — berfungsi",
-                "partly": "Kuasanya: {power} — berfungsi sebahagian",
-                "earn": "Raih Kuasanya supaya ia berfungsi",
+                "working": "Pengajarannya: {power} — berfungsi",
+                "partly": "Pengajarannya: {power} — berfungsi sebahagian",
+                "earn": "Pelajari pengajarannya supaya ia berfungsi",
                 "camouflage": "penyamaran",
                 "speed": "kelajuan",
                 "armour": "perisai",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Mati, punca tidak diketahui",
             "practise": {
-                "line": "Latih Kuasa {animal} untuk menjadikannya pemburu yang lebih mahir dan lebih sukar ditangkap apabila anda tidak mengawalnya",
-                "hunter": "Latih Kuasa {animal} untuk menjadikannya pemburu yang lebih mahir apabila anda tidak mengawalnya",
-                "prey": "Latih Kuasa {animal} untuk menjadikannya lebih sukar ditangkap apabila anda tidak mengawalnya",
+                "line": "Amalkan pengajaran {animal} untuk menjadikannya pemburu yang lebih mahir dan lebih sukar ditangkap apabila anda tidak mengawalnya",
+                "hunter": "Amalkan pengajaran {animal} untuk menjadikannya pemburu yang lebih mahir apabila anda tidak mengawalnya",
+                "prey": "Amalkan pengajaran {animal} untuk menjadikannya lebih sukar ditangkap apabila anda tidak mengawalnya",
                 "boost": "Dilatih: lebih mahir",
                 "button": "Latih"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} sedang memikat",
                 "playing": "{who} sedang bermain"
             },
-            "powerShown": "{aAnimal} menunjukkan kuasanya: {power}"
+            "powerShown": "{aAnimal} menunjukkan pengajarannya: {power}"
         },
         "card": {
             "now": "Sekarang: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Belajar mencari makanan",
             "skillWary": "Berwaspada",
             "skillHome": "Selesa di alam liar",
-            "skillPower": "Anda memegang Kuasanya: ia bermula sedikit di hadapan.",
+            "skillPower": "Anda sudah mempelajari pengajarannya: ia bermula sedikit di hadapan.",
             "warn": "Haiwan yang dibesarkan di zoo sukar pada mulanya. Jalani Percubaannya untuk membantunya terus hidup.",
             "lastOfKind": "Ia yang terakhir daripada jenisnya di Ark. Jika ia mati tanpa hati yang tinggal, jenisnya hilang dari Ark.",
             "hearts": "Hatinya kekal. Jika ia mati ketika masih ada hati, ia kehilangan hati itu dan kembali ke alam liar. Tanpa hati yang tinggal, ia mati.",
@@ -999,7 +999,7 @@
             "arkDay": "Hari Ark ke-{day}",
             "broughtBy": "Dibawa naik oleh {name}",
             "fromLine": "Daripada keturunan {name}",
-            "powerLabel": "Kuasa",
+            "powerLabel": "Pengajaran",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "Turun {change} berbanding sehari lalu",
             "chanceSteady": "Sama berbanding sehari lalu",
             "thriveWhy": "{band}: kekal baik berkat Percubaan yang berjaya dilakukan pemiliknya; pudar jika Percubaan itu berhenti.",
-            "powerEarn": "Memperoleh Kuasanya meningkatkan peluangnya untuk terus hidup",
-            "powerWorking": "Kuasanya berfungsi: pemangsa melepasinya demi yang lebih lemah",
+            "powerEarn": "Mempelajari pengajarannya meningkatkan peluangnya untuk terus hidup",
+            "powerWorking": "Pengajarannya berfungsi: pemangsa melepasinya demi yang lebih lemah",
             "ageExplain": "Masa di Ark bergerak lebih pantas daripada kehidupan sebenar: satu hari sebenar lebih kurang {n, plural, other {# hari Ark}}, jadi haiwan menjalani seluruh hidupnya dalam beberapa minggu."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Kuasa Haiwan",
+            "power": "Pengajaran haiwan",
             "number": "Nombor AnimalDex",
             "age": "Umur",
             "left": "Tinggal {time}",
             "talk": "Berbual",
             "tier": "Peringkat",
             "tierHint": "Peringkat {tier}: gred kuasa bertarung foto yang membawanya ke Bahtera",
-            "itsPower": "Kuasanya"
+            "itsPower": "Pengajarannya"
         },
         "how": {
             "lead": "Dunia 3D hidup haiwan sebenar, berjalan mengikut peraturan alam.",
@@ -1684,7 +1684,7 @@
                     "standing": "Berdiri"
                 }
             },
-            "powerMoment": "Detik kuasa: {power}",
+            "powerMoment": "Detik pengajaran: {power}",
             "swat": {
                 "hit": "Kena",
                 "missed": "Terlepas: ia melarikan diri",
@@ -1754,9 +1754,9 @@
                 "reputation": "Reputasi",
                 "experience": "Pengalaman"
             },
-            "earned": "Diperoleh",
+            "earned": "Dipelajari",
             "lesson": "Pengajaran",
-            "powerEarned": "{power} diperoleh",
+            "powerEarned": "{power} dipelajari",
             "powerStepDone": "{power} · Percubaan selesai",
             "stepDone": "Percubaan selesai",
             "revised": "Disemak semula",
@@ -1775,7 +1775,7 @@
             "worked": "Berjaya",
             "partly": "Sebahagian",
             "didntWork": "Tidak berjaya",
-            "powersEarned": "Kuasa diperoleh",
+            "powersEarned": "Pengajaran dipelajari",
             "crew": "Kru",
             "crewLine": "{animals} haiwan · {species} spesies",
             "problemsWorkedThrough": "Masalah yang diselesaikan",
@@ -1783,7 +1783,7 @@
             "collecting": "Mengumpul",
             "weekSteps": "Percubaan",
             "weekArkChange": "Skor Ark",
-            "weekPowers": "Kuasa",
+            "weekPowers": "Pengajaran",
             "collectionEstimate": "Anggaran koleksi",
             "barsPrivate": "Bar kehidupan mereka hanya dipaparkan apabila diari mereka awam.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Paling jarang: kad awam dengan Kelangkaan tertinggi.",
                 "ark": "Nasib haiwan yang dibawa kad ke Ark: hidup sekarang (telur juga), sedang pulih, atau sudah tiada. Hidup semula: kad yang haiwannya kembali, dengan satu hati atau foto baharu.",
                 "score": "Mata daripada Percubaan bersama haiwan yang berjaya, lebih banyak apabila Ark memerlukan jenis itu. Kemudian setiap hari: +1 bagi setiap jenis yang dibantu dan bilangannya di alam liar sihat, −1 apabila jenis yang dibawa melebihi bilangannya, +30 bagi penyelamatan yang bertahan 3 hari.",
-                "steps": "Percubaan yang dijalani: Percubaan yang diselesaikan bersama haiwan, dan hasil setiap satu (jawapan perbahasan tidak dikira). Kuasa diperoleh: Kuasa haiwan yang diperoleh dengan menyelesaikan Percubaan.",
-                "qualities": "Setiap Kuasa yang diperoleh membawa kualiti haiwannya; lebih banyak penampakan haiwan itu menambahnya. Kad awam sahaja; 25 teratas dipaparkan.",
+                "steps": "Percubaan yang dijalani: Percubaan yang diselesaikan bersama haiwan, dan hasil setiap satu (jawapan perbahasan tidak dikira). Pengajaran dipelajari: pengajaran haiwan yang dipelajari dengan menyelesaikan Percubaan.",
+                "qualities": "Setiap pengajaran yang dipelajari membawa kualiti haiwannya; lebih banyak penampakan haiwan itu menambahnya. Kad awam sahaja; 25 teratas dipaparkan.",
                 "settings": "Tangkapan dikira mengikut tempat haiwan itu berada: alam liar, zoo, di rumah sebagai haiwan peliharaan, atau ladang, seperti yang dinilai oleh analisis foto.",
-                "life": "Setiap Percubaan bersama haiwan menggerakkan bar ini mengikut jenis Kuasanya: yang berjaya menaikkannya, yang tidak berjaya mengurangkan sedikit dan menambah Pengalaman. Wang bermula daripada nilai koleksi.",
-                "week": "Percubaan dan Kuasa dalam minggu yang dipaparkan (UTC), berbanding minggu sebelumnya. Skor Ark: mata yang diperoleh dalam 7 hari lepas.",
+                "life": "Setiap Percubaan bersama haiwan menggerakkan bar ini mengikut jenis pengajarannya: yang berjaya menaikkannya, yang tidak berjaya mengurangkan sedikit dan menambah Pengalaman. Wang bermula daripada nilai koleksi.",
+                "week": "Percubaan dan pengajaran dalam minggu yang dipaparkan (UTC), berbanding minggu sebelumnya. Skor Ark: mata yang diperoleh dalam 7 hari lepas.",
                 "traits": "Purata Dominasi, Kelajuan, Saiz, Kecerdasan dan Kelangkaan semua haiwan, setiap haiwan sekali, dengan angka foto terbaiknya.",
                 "insights": "Kad awam yang mendahului setiap senarai: terbaik keseluruhan mengikut kekuatan bertarung, kemudian yang tertinggi bagi setiap sifat. Liar: haiwan liar sahaja.",
                 "zooUpkeep": "{n, plural, other {Penjagaan zoo: # haiwan}}",
@@ -2018,7 +2018,7 @@
                 "message": "Mesej",
                 "summaryAnimals": "{n, plural, other {# haiwan}}",
                 "summaryAlive": "{n} hidup di Ark",
-                "summaryPowers": "{n, plural, other {# Kuasa}}",
+                "summaryPowers": "{n, plural, other {# pengajaran}}",
                 "rowArkValue": "{n} hidup",
                 "rowShop": "Kedai dan pendapatan anda",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} berjaya",
                 "trialsPartly": "{n} separa berjaya",
                 "trialsDidntWork": "{n} tidak berjaya",
-                "powersEarned": "Kuasa diperoleh",
+                "powersEarned": "Pengajaran dipelajari",
                 "missionsComplete": "Misi selesai",
                 "highestLevel": "Level tertinggi",
                 "levelValue": "Lvl {n}",
                 "cardsLevel5": "Kad pada level 5 atau lebih",
                 "totalXp": "Jumlah XP",
-                "levelsInfo": "Setiap kad naik level dengan XP daripada pengajarannya, Latihan, Percubaan, Kuasanya dan hidupnya di Ark. Ini mengira setiap kad yang anda miliki; pada profil orang lain, kad awam mereka.",
+                "levelsInfo": "Setiap kad naik level dengan XP daripada pengajarannya, Latihan, Percubaan dan hidupnya di Ark. Ini mengira setiap kad yang anda miliki; pada profil orang lain, kad awam mereka.",
                 "arkScore": "Skor Ark",
                 "life": "Kehidupan",
                 "qualities": "Kualiti",
                 "thisWeek": "Minggu ini",
                 "weekTrials": "Percubaan",
-                "weekPowers": "Kuasa",
+                "weekPowers": "Pengajaran",
                 "weekCaptures": "Tangkapan",
                 "weekNewSpecies": "Spesies baharu",
                 "averages": "Purata",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Tonton video pengajarannya",
                 "rowTraining": "Lulus Latihannya",
                 "rowTrial": "Jalani Percubaannya",
-                "rowPower": "Raih Kuasanya",
+                "rowPower": "Pelajari pengajarannya",
                 "rowArk": "Kehidupannya di Ark",
                 "rowCatch": "Tangkap lagi",
                 "xpOnce": "+{xp} XP · sekali sahaja",

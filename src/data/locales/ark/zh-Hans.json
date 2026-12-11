@@ -279,9 +279,9 @@
             "grassThinning": "这里的草：渐渐稀疏",
             "grassBare": "这里的草：被啃光了",
             "power": {
-                "working": "它的能力：{power} — 正在发挥作用",
-                "partly": "它的能力：{power} — 部分发挥作用",
-                "earn": "赢得它的能力，让它发挥作用",
+                "working": "它的启示：{power} — 正在发挥作用",
+                "partly": "它的启示：{power} — 部分发挥作用",
+                "earn": "学习它的启示，让它发挥作用",
                 "camouflage": "伪装",
                 "speed": "速度",
                 "armour": "铠甲",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "死亡，原因不明",
             "practise": {
-                "line": "练习{animal}的能力，让它在你不操控时成为更敏锐的猎手，也更难被抓到",
-                "hunter": "练习{animal}的能力，让它在你不操控时成为更敏锐的猎手",
-                "prey": "练习{animal}的能力，让它在你不操控时更难被抓到",
+                "line": "练习{animal}的启示，让它在你不操控时成为更敏锐的猎手，也更难被抓到",
+                "hunter": "练习{animal}的启示，让它在你不操控时成为更敏锐的猎手",
+                "prey": "练习{animal}的启示，让它在你不操控时更难被抓到",
                 "boost": "已练习：更敏锐",
                 "button": "练习"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who}正在求偶",
                 "playing": "{who}正在玩耍"
             },
-            "powerShown": "{aAnimal}展现了动物之力：{power}"
+            "powerShown": "{aAnimal}展现了它的启示：{power}"
         },
         "card": {
             "now": "现在：{activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "正在学习觅食",
             "skillWary": "警觉",
             "skillHome": "已适应野外",
-            "skillPower": "你拥有它的能力：它起步时略占优势。",
+            "skillPower": "你拥有它的启示：它起步时略占优势。",
             "warn": "动物园长大的动物起初会很吃力。完成它的试炼，帮它活下来。",
             "lastOfKind": "它是 Ark 上同类中的最后一只。如果它在没有心的情况下死去，它的种类将从 Ark 消失。",
             "hearts": "它保留自己的心。如果死去时还有心，它会失去那颗心并回到野外。没有心了，它就会死去。",
@@ -999,7 +999,7 @@
             "arkDay": "Ark 第 {day} 天",
             "broughtBy": "由 {name} 带上船",
             "fromLine": "来自 {name} 的血统",
-            "powerLabel": "能力",
+            "powerLabel": "启示",
             "powerLine": "{power}：{line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "比一天前低 {change}",
             "chanceSteady": "与一天前持平",
             "thriveWhy": "{band}：靠主人完成的试炼保持良好状态；一旦停止就会消退。",
-            "powerEarn": "获得它的能力会提高它的生存几率",
-            "powerWorking": "它的能力在起作用：捕食者会先挑更弱的，放过它",
+            "powerEarn": "学习它的启示会提高它的生存几率",
+            "powerWorking": "它的启示在起作用：捕食者会先挑更弱的，放过它",
             "ageExplain": "Ark 的时间比现实更快：现实中的一天约等于 {n, plural, other {# 个 Ark 日}}，所以动物们几周就能过完一生。"
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "动物之力",
+            "power": "动物启示",
             "number": "AnimalDex 编号",
             "age": "年龄",
             "left": "还剩{time}",
             "talk": "聊天",
             "tier": "等级",
             "tierHint": "等级 {tier}：带它登上方舟的那张照片的战斗力等级",
-            "itsPower": "它的动物之力"
+            "itsPower": "它的启示"
         },
         "how": {
             "lead": "一个由真实动物组成、按自然规律运转的鲜活 3D 世界。",
@@ -1684,7 +1684,7 @@
                     "standing": "站立中"
                 }
             },
-            "powerMoment": "动物之力时刻：{power}",
+            "powerMoment": "启示时刻：{power}",
             "swat": {
                 "hit": "拍中了",
                 "missed": "没拍中：它逃了",
@@ -1754,9 +1754,9 @@
                 "reputation": "声誉",
                 "experience": "经验"
             },
-            "earned": "已获得",
+            "earned": "已学会",
             "lesson": "启示",
-            "powerEarned": "已获得{power}",
+            "powerEarned": "已学会{power}",
             "powerStepDone": "{power} · 试炼完成",
             "stepDone": "试炼完成",
             "revised": "已重新评估",
@@ -1775,7 +1775,7 @@
             "worked": "奏效",
             "partly": "部分奏效",
             "didntWork": "没奏效",
-            "powersEarned": "已获得的能力",
+            "powersEarned": "已学到的启示",
             "crew": "伙伴团",
             "crewLine": "{animals} 只动物 · {species} 个物种",
             "problemsWorkedThrough": "已处理的问题",
@@ -1783,7 +1783,7 @@
             "collecting": "收集",
             "weekSteps": "试炼",
             "weekArkChange": "Ark 评分",
-            "weekPowers": "能力",
+            "weekPowers": "启示",
             "collectionEstimate": "收藏预估价值",
             "barsPrivate": "只有日记公开时，才会显示他们的生命条。",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "最稀有：稀有度最高的公开卡片。",
                 "ark": "卡片带上船的动物后来怎样了：现在活着（含蛋）、恢复中，或已离开。已救回：动物靠一颗心或一张新照片回来的卡片。",
                 "score": "和动物一起奏效的试炼会得分，Ark 需要这类动物时得分更多。之后每天：你帮助过的每一类在野外数量健康，+1；你带来的某一类超出它的数量，−1；救援维持 3 天，+30。",
-                "steps": "已完成的试炼：和动物一起完成的试炼，以及每次的结果（辩论回答不算）。已获得的能力：完成试炼后获得的动物能力。",
-                "qualities": "每获得一项能力，都会带上它那只动物的特质；再次看到那种动物，特质还会增加。仅限公开卡片；显示前 25 项。",
+                "steps": "已完成的试炼：和动物一起完成的试炼，以及每次的结果（辩论回答不算）。已学到的启示：完成试炼后学到的动物启示。",
+                "qualities": "每学到一项启示，都会带上它那只动物的特质；再次看到那种动物，特质还会增加。仅限公开卡片；显示前 25 项。",
                 "settings": "按动物所在环境统计的捕捉：野外、动物园、家中宠物或农场，以照片分析的判断为准。",
-                "life": "和动物一起的每次试炼，都会按它的能力类型推动这些条：奏效的会提升，没奏效的会扣一点，并增加经验。金钱以收藏的价值为起点。",
-                "week": "所示一周（UTC）内的试炼和能力，与前一周对比。Ark 评分：最近 7 天获得的分数。",
+                "life": "和动物一起的每次试炼，都会按它的启示类型推动这些条：奏效的会提升，没奏效的会扣一点，并增加经验。金钱以收藏的价值为起点。",
+                "week": "所示一周（UTC）内的试炼和启示，与前一周对比。Ark 评分：最近 7 天获得的分数。",
                 "traits": "所有动物的统治力、速度、体型、智力和稀有度的平均值，每只动物只算一次，取其最佳照片的数值。",
                 "insights": "每个榜单排第一的公开卡片：先按战斗力看总体最佳，再看每项特性的最高者。野生：仅限野生动物。",
                 "zooUpkeep": "{n, plural, other {动物园照料费：# 只动物}}",
@@ -2018,7 +2018,7 @@
                 "message": "私信",
                 "summaryAnimals": "{n, plural, other {# 只动物}}",
                 "summaryAlive": "{n} 只在 Ark 中活着",
-                "summaryPowers": "{n, plural, other {# 项能力}}",
+                "summaryPowers": "{n, plural, other {# 项启示}}",
                 "rowArkValue": "{n} 只活着",
                 "rowShop": "你的商店与收益",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} 次奏效",
                 "trialsPartly": "{n} 次部分奏效",
                 "trialsDidntWork": "{n} 次未奏效",
-                "powersEarned": "已获得的能力",
+                "powersEarned": "已学到的启示",
                 "missionsComplete": "已完成的任务",
                 "highestLevel": "最高等级",
                 "levelValue": "Lv.{n}",
                 "cardsLevel5": "5 级及以上的卡片",
                 "totalXp": "总 XP",
-                "levelsInfo": "每张卡片都会通过来自它的启示、训练、试炼、能力以及它在 Ark 中的生活的 XP 升级。这里统计你拥有的每张卡片；在别人的个人资料上，则统计他们的公开卡片。",
+                "levelsInfo": "每张卡片都会通过来自它的启示、训练、试炼以及它在 Ark 中的生活的 XP 升级。这里统计你拥有的每张卡片；在别人的个人资料上，则统计他们的公开卡片。",
                 "arkScore": "Ark 评分",
                 "life": "生命",
                 "qualities": "品质",
                 "thisWeek": "本周",
                 "weekTrials": "试炼",
-                "weekPowers": "能力",
+                "weekPowers": "启示",
                 "weekCaptures": "拍摄",
                 "weekNewSpecies": "新物种",
                 "averages": "平均值",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "观看它的启示视频",
                 "rowTraining": "通过它的训练",
                 "rowTrial": "完成它的试炼",
-                "rowPower": "获得它的能力",
+                "rowPower": "学习它的启示",
                 "rowArk": "它在 Ark 中的生活",
                 "rowCatch": "再次拍摄它",
                 "xpOnce": "+{xp} XP · 仅一次",

@@ -279,9 +279,9 @@
             "grassThinning": "Iarbă aici: se rărește",
             "grassBare": "Iarbă aici: pășunată până la pământ",
             "power": {
-                "working": "Puterea lui: {power} — funcționează",
-                "partly": "Puterea lui: {power} — funcționează parțial",
-                "earn": "Câștigă-i Puterea ca să funcționeze",
+                "working": "Lecția lui: {power} — funcționează",
+                "partly": "Lecția lui: {power} — funcționează parțial",
+                "earn": "Învață-i lecția ca să funcționeze",
                 "camouflage": "camuflaj",
                 "speed": "viteză",
                 "armour": "armură",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "A murit, cauză necunoscută",
             "practise": {
-                "line": "{animal}: exersează-i Puterea ca să devină un vânător mai iscusit și mai greu de prins atunci când nu îl controlezi tu",
-                "hunter": "{animal}: exersează-i Puterea ca să devină un vânător mai iscusit atunci când nu îl controlezi tu",
-                "prey": "{animal}: exersează-i Puterea ca să fie mai greu de prins atunci când nu îl controlezi tu",
+                "line": "{animal}: exersează-i lecția ca să devină un vânător mai iscusit și mai greu de prins atunci când nu îl controlezi tu",
+                "hunter": "{animal}: exersează-i lecția ca să devină un vânător mai iscusit atunci când nu îl controlezi tu",
+                "prey": "{animal}: exersează-i lecția ca să fie mai greu de prins atunci când nu îl controlezi tu",
                 "boost": "Exersat: mai iscusit",
                 "button": "Exersează"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} curtează",
                 "playing": "{who} se joacă"
             },
-            "powerShown": "{aAnimal} își arată puterea: {power}"
+            "powerShown": "{aAnimal} își arată lecția: {power}"
         },
         "card": {
             "now": "Acum: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Învață să găsească hrană",
             "skillWary": "Precaut",
             "skillHome": "Acasă în sălbăticie",
-            "skillPower": "Ai Puterea lui: pornește cu un mic avans.",
+            "skillPower": "Ai învățat lecția lui: pornește cu un mic avans.",
             "warn": "Animalele crescute la zoo se descurcă greu la început. Fă Proba lui ca să îl ajuți să supraviețuiască.",
             "lastOfKind": "Este ultimul din specia lui la bord. Dacă moare fără nicio inimă rămasă, specia lui dispare din Ark.",
             "hearts": "Își păstrează inimile. Dacă moare și mai are o inimă, pierde acea inimă și se întoarce în sălbăticie. Fără nicio inimă rămasă, moare.",
@@ -999,7 +999,7 @@
             "arkDay": "Ziua {day} în Ark",
             "broughtBy": "Adus la bord de {name}",
             "fromLine": "Din descendența lui {name}",
-            "powerLabel": "Putere",
+            "powerLabel": "Lecție",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "Cu {change} mai puțin decât acum o zi",
             "chanceSteady": "Neschimbat față de acum o zi",
             "thriveWhy": "{band}: este ținut în formă de Probele făcute de stăpânul lui; se estompează dacă acestea se opresc.",
-            "powerEarn": "Obținerea Puterii lui îi crește șansa de a supraviețui",
-            "powerWorking": "Puterea lui funcționează: prădătorii îl ocolesc în favoarea celor mai slabi",
+            "powerEarn": "Învățarea lecției lui îi crește șansa de a supraviețui",
+            "powerWorking": "Lecția lui funcționează: prădătorii îl ocolesc în favoarea celor mai slabi",
             "ageExplain": "Ark merge mai repede decât viața reală: o zi reală înseamnă cam {n, plural, few {# zile din Ark} one {# zi din Ark} other {# de zile din Ark}}, așa că animalele trăiesc o viață întreagă în câteva săptămâni."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Puterea animalului",
+            "power": "Lecția animalului",
             "number": "Număr AnimalDex",
             "age": "Vârstă",
             "left": "Mai are {time}",
             "talk": "Vorbește",
             "tier": "Nivel",
             "tierHint": "Nivel {tier}: nota de putere de luptă a fotografiei care l-a adus la bord",
-            "itsPower": "Puterea sa"
+            "itsPower": "Lecția sa"
         },
         "how": {
             "lead": "O lume 3D vie de animale reale, condusă de regulile naturii.",
@@ -1684,7 +1684,7 @@
                     "standing": "În picioare"
                 }
             },
-            "powerMoment": "Moment de putere: {power}",
+            "powerMoment": "Moment de lecție: {power}",
             "swat": {
                 "hit": "Nimerit",
                 "missed": "Ratat: a scăpat",
@@ -1754,9 +1754,9 @@
                 "reputation": "Reputație",
                 "experience": "Experiență"
             },
-            "earned": "Câștigat",
+            "earned": "Învățat",
             "lesson": "Lecție",
-            "powerEarned": "Ai câștigat {power}",
+            "powerEarned": "Ai învățat {power}",
             "powerStepDone": "{power} · Probă făcută",
             "stepDone": "Probă făcută",
             "revised": "Revizuit",
@@ -1775,7 +1775,7 @@
             "worked": "Au mers",
             "partly": "Parțial",
             "didntWork": "N-au mers",
-            "powersEarned": "Puteri obținute",
+            "powersEarned": "Lecții învățate",
             "crew": "Echipa",
             "crewLine": "animale: {animals} · specii: {species}",
             "problemsWorkedThrough": "Probleme rezolvate",
@@ -1783,7 +1783,7 @@
             "collecting": "Colecție",
             "weekSteps": "Probe",
             "weekArkChange": "Scor Ark",
-            "weekPowers": "Puteri",
+            "weekPowers": "Lecții",
             "collectionEstimate": "Valoarea estimată a colecției",
             "barsPrivate": "Barele de viață ale acestei persoane apar doar când jurnalul ei este public.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Cel mai rar: cardul public cu cea mai mare Raritate.",
                 "ark": "Ce s-a ales de animalele aduse la bord de carduri: în viață acum (inclusiv ouăle), se refac sau nu mai sunt. Readuse: cardurile al căror animal s-a întors, cu o inimă sau cu o poză nouă.",
                 "score": "Puncte din Probele cu animale care au mers, mai multe când Ark are nevoie de acel fel. Apoi, în fiecare zi: +1 pentru fiecare fel ajutat care are un număr sănătos în sălbăticie, −1 când unul adus depășește numărul lui, +30 pentru o salvare care ține 3 zile.",
-                "steps": "Probe făcute: Probele terminate cu un animal și cum a mers fiecare (răspunsurile la dezbateri nu se pun). Puteri obținute: Puterile animalelor obținute terminând o Probă.",
-                "qualities": "Fiecare Putere obținută poartă calitățile animalului ei; mai multe observări ale acelui animal le sporesc. Doar cardurile publice; se văd primele 25.",
+                "steps": "Probe făcute: Probele terminate cu un animal și cum a mers fiecare (răspunsurile la dezbateri nu se pun). Lecții învățate: lecțiile animalelor învățate terminând o Probă.",
+                "qualities": "Fiecare lecție învățată poartă calitățile animalului ei; mai multe observări ale acelui animal le sporesc. Doar cardurile publice; se văd primele 25.",
                 "settings": "Capturile numărate după locul în care era animalul: în sălbăticie, la zoo, acasă ca animal de companie sau la fermă, după cum a apreciat analiza pozei.",
-                "life": "Fiecare Probă cu un animal mișcă aceste bare după felul Puterii lui: una care merge le ridică, una care nu merge costă puțin și adaugă Experiență. Banii pornesc de la valoarea colecției.",
-                "week": "Probele și Puterile din săptămâna afișată (UTC), față de săptămâna dinainte. Scor Ark: punctele obținute în ultimele 7 zile.",
+                "life": "Fiecare Probă cu un animal mișcă aceste bare după felul lecției lui: una care merge le ridică, una care nu merge costă puțin și adaugă Experiență. Banii pornesc de la valoarea colecției.",
+                "week": "Probele și lecțiile din săptămâna afișată (UTC), față de săptămâna dinainte. Scor Ark: punctele obținute în ultimele 7 zile.",
                 "traits": "Media de Dominanță, Viteză, Mărime, Inteligență și Raritate a animalelor, fiecare animal o singură dată, cu cifrele celei mai bune poze a lui.",
                 "insights": "Cardul public din fruntea fiecărei liste: cel mai bun în total după puterea de luptă, apoi cel mai mare la fiecare trăsătură. Sălbatic: doar animale sălbatice.",
                 "zooUpkeep": "{n, plural, one {Întreținere la zoo: # animal} few {Întreținere la zoo: # animale} other {Întreținere la zoo: # de animale}}",
@@ -2018,7 +2018,7 @@
                 "message": "Mesaj",
                 "summaryAnimals": "{n, plural, one {# animal} few {# animale} other {# de animale}}",
                 "summaryAlive": "{n} în viață în Ark",
-                "summaryPowers": "{n, plural, one {# Putere} few {# Puteri} other {# de Puteri}}",
+                "summaryPowers": "{n, plural, one {# lecție} few {# lecții} other {# de lecții}}",
                 "rowArkValue": "{n} în viață",
                 "rowShop": "Magazinul și câștigurile tale",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "Au mers: {n}",
                 "trialsPartly": "Parțial: {n}",
                 "trialsDidntWork": "Nu au mers: {n}",
-                "powersEarned": "Puteri obținute",
+                "powersEarned": "Lecții învățate",
                 "missionsComplete": "Misiuni terminate",
                 "highestLevel": "Cel mai înalt nivel",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Cărți de nivel 5 sau mai mult",
                 "totalXp": "XP total",
-                "levelsInfo": "Fiecare carte crește în nivel cu XP din lecția ei, Antrenament, Probe, Puterea ei și viața din Ark. Se numără toate cărțile pe care le ai; pe profilul altcuiva, cărțile lui publice.",
+                "levelsInfo": "Fiecare carte crește în nivel cu XP din lecția ei, Antrenament, Probe și viața din Ark. Se numără toate cărțile pe care le ai; pe profilul altcuiva, cărțile lui publice.",
                 "arkScore": "Scor Ark",
                 "life": "Viață",
                 "qualities": "Calități",
                 "thisWeek": "Săptămâna aceasta",
                 "weekTrials": "Probe",
-                "weekPowers": "Puteri",
+                "weekPowers": "Lecții",
                 "weekCaptures": "Capturi",
                 "weekNewSpecies": "Specii noi",
                 "averages": "Medii",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Urmărește videoclipul cu lecția lui",
                 "rowTraining": "Treci de Antrenamentul lui",
                 "rowTrial": "Fă Proba lui",
-                "rowPower": "Câștigă Puterea lui",
+                "rowPower": "Învață lecția lui",
                 "rowArk": "Viața lui în Ark",
                 "rowCatch": "Capturează-l din nou",
                 "xpOnce": "+{xp} XP · o dată",

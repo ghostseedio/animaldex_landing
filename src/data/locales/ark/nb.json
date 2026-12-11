@@ -279,9 +279,9 @@
             "grassThinning": "Gress her: blir tynt",
             "grassBare": "Gress her: nedbeitet",
             "power": {
-                "working": "Kraften dets: {power} — virker",
-                "partly": "Kraften dets: {power} — virker delvis",
-                "earn": "Gjør deg fortjent til Kraften dets, så virker den",
+                "working": "Leksjonen dens: {power} — virker",
+                "partly": "Leksjonen dens: {power} — virker delvis",
+                "earn": "Lær leksjonen dens, så virker den",
                 "camouflage": "kamuflasje",
                 "speed": "fart",
                 "armour": "panser",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Døde, årsak ukjent",
             "practise": {
-                "line": "Øv på Kraften til {animal} så den blir en skarpere jeger og vanskeligere å fange når du ikke styrer den",
-                "hunter": "Øv på Kraften til {animal} så den blir en skarpere jeger når du ikke styrer den",
-                "prey": "Øv på Kraften til {animal} så den blir vanskeligere å fange når du ikke styrer den",
+                "line": "Øv på leksjonen til {animal} så den blir en skarpere jeger og vanskeligere å fange når du ikke styrer den",
+                "hunter": "Øv på leksjonen til {animal} så den blir en skarpere jeger når du ikke styrer den",
+                "prey": "Øv på leksjonen til {animal} så den blir vanskeligere å fange når du ikke styrer den",
                 "boost": "Øvd: skarpere",
                 "button": "Øv på den"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} kurtiserer",
                 "playing": "{who} leker"
             },
-            "powerShown": "{aAnimal} viser kraften sin: {power}"
+            "powerShown": "{aAnimal} viser leksjonen sin: {power}"
         },
         "card": {
             "now": "Nå: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Lærer å finne mat",
             "skillWary": "Vaktsom",
             "skillHome": "Hjemme i naturen",
-            "skillPower": "Du har Kraften dets: det starter litt foran.",
+            "skillPower": "Du har lært leksjonen dens: det starter litt foran.",
             "warn": "Dyr som har vokst opp i dyrehage, sliter i starten. Ta dens Prøve for å hjelpe det å overleve.",
             "lastOfKind": "Det er det siste av sin art om bord. Dør det uten et hjerte igjen, er arten borte fra Ark.",
             "hearts": "Det beholder hjertene sine. Dør det med et hjerte igjen, mister det det hjertet og kommer tilbake til naturen. Uten et hjerte igjen dør det.",
@@ -999,7 +999,7 @@
             "arkDay": "Ark-dag {day}",
             "broughtBy": "Tatt om bord av {name}",
             "fromLine": "Fra slekten til {name}",
-            "powerLabel": "Kraft",
+            "powerLabel": "Leksjon",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} lavere enn for en dag siden",
             "chanceSteady": "Uendret siden for en dag siden",
             "thriveWhy": "{band}: holdes i form av eierens fullførte Prøver; det avtar hvis de stopper.",
-            "powerEarn": "Å tjene Kraften dets øker sjansen for å overleve",
-            "powerWorking": "Kraften dets virker: rovdyrene hopper over det til fordel for de svakere",
+            "powerEarn": "Å lære leksjonen dens øker sjansen for å overleve",
+            "powerWorking": "Leksjonen dens virker: rovdyrene hopper over det til fordel for de svakere",
             "ageExplain": "Ark går fortere enn det virkelige livet: én ekte dag er omtrent {n, plural, one {# Ark-dag} other {# Ark-dager}}, så dyrene lever hele liv på noen uker."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Dyrekraft",
+            "power": "Dyreleksjon",
             "number": "AnimalDex-nummer",
             "age": "Alder",
             "left": "{time} igjen",
             "talk": "Snakk",
             "tier": "Nivå",
             "tierHint": "Nivå {tier}: kampkraftkarakter for bildet som brakte den om bord",
-            "itsPower": "Dyrets kraft"
+            "itsPower": "Dyrets leksjon"
         },
         "how": {
             "lead": "En levende 3D-verden av ekte dyr, styrt av naturens regler.",
@@ -1684,7 +1684,7 @@
                     "standing": "Står"
                 }
             },
-            "powerMoment": "Kraftøyeblikk: {power}",
+            "powerMoment": "Leksjonsøyeblikk: {power}",
             "swat": {
                 "hit": "Truffet",
                 "missed": "Bom: den slapp unna",
@@ -1754,9 +1754,9 @@
                 "reputation": "Rykte",
                 "experience": "Erfaring"
             },
-            "earned": "Oppnådd",
+            "earned": "Lært",
             "lesson": "Leksjon",
-            "powerEarned": "{power} oppnådd",
+            "powerEarned": "{power} lært",
             "powerStepDone": "{power} · Prøve gjort",
             "stepDone": "Prøve gjort",
             "revised": "Revidert",
@@ -1775,7 +1775,7 @@
             "worked": "Fungerte",
             "partly": "Delvis",
             "didntWork": "Fungerte ikke",
-            "powersEarned": "Krefter opptjent",
+            "powersEarned": "Lærte leksjoner",
             "crew": "Flokk",
             "crewLine": "{animals} dyr · {species} arter",
             "problemsWorkedThrough": "Løste problemer",
@@ -1783,7 +1783,7 @@
             "collecting": "Samling",
             "weekSteps": "Prøver",
             "weekArkChange": "Ark poengsum",
-            "weekPowers": "Krefter",
+            "weekPowers": "Leksjoner",
             "collectionEstimate": "Anslått samlingsverdi",
             "barsPrivate": "Livsstolpene deres vises bare i en offentlig dagbok.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Sjeldneste: det offentlige kortet med høyest Sjeldenhet.",
                 "ark": "Hva som skjedde med dyrene kortene tok om bord: i live nå (egg også), kommer seg eller borte. Hentet tilbake: kort der dyret kom tilbake, med et hjerte eller et nytt bilde.",
                 "score": "Poeng for Prøver med dyr som virket, flere når Ark trenger den arten. Så hver dag: +1 for hver art du har hjulpet som har et sunt antall i naturen, −1 når en art som er tatt med er over antallet sitt, +30 for en redning som holder i 3 dager.",
-                "steps": "Prøver gjort: Prøver fullført med et dyr, og hvordan hver av dem gikk (debattsvar teller ikke). Krefter opptjent: dyrenes Krefter, opptjent ved å fullføre en Prøve.",
-                "qualities": "Hver opptjente Kraft bærer dyrets egenskaper; flere observasjoner av det dyret legger til. Bare offentlige kort; de 25 øverste vises.",
+                "steps": "Prøver gjort: Prøver fullført med et dyr, og hvordan hver av dem gikk (debattsvar teller ikke). Lærte leksjoner: dyrenes leksjoner, lært ved å fullføre en Prøve.",
+                "qualities": "Hver lærte leksjon bærer dyrets egenskaper; flere observasjoner av det dyret legger til. Bare offentlige kort; de 25 øverste vises.",
                 "settings": "Fangster telt etter hvor dyret var: i naturen, i en dyrehage, hjemme som kjæledyr eller på en gård, slik bildeanalysen vurderte det.",
-                "life": "Hver Prøve med et dyr flytter disse stolpene etter hva slags Kraft det har: en som virker, løfter dem, en som ikke virker, koster litt og gir Erfaring. Penger starter fra verdien av samlingen.",
-                "week": "Prøver og Krefter i uken som vises (UTC), mot uken før. Ark poengsum: poeng opptjent de siste 7 dagene.",
+                "life": "Hver Prøve med et dyr flytter disse stolpene etter hva slags leksjon det har: en som virker, løfter dem, en som ikke virker, koster litt og gir Erfaring. Penger starter fra verdien av samlingen.",
+                "week": "Prøver og leksjoner i uken som vises (UTC), mot uken før. Ark poengsum: poeng opptjent de siste 7 dagene.",
                 "traits": "Gjennomsnittlig Dominans, Fart, Størrelse, Intelligens og Sjeldenhet for dyrene, hvert dyr én gang, med tallene fra det beste bildet.",
                 "insights": "Det offentlige kortet som topper hver liste: best totalt etter kampstyrke, så det høyeste for hver egenskap. Vill: bare ville dyr.",
                 "zooUpkeep": "{n, plural, one {Stell i dyrehagen: # dyr} other {Stell i dyrehagen: # dyr}}",
@@ -2018,7 +2018,7 @@
                 "message": "Melding",
                 "summaryAnimals": "{n, plural, one {# dyr} other {# dyr}}",
                 "summaryAlive": "{n} i live i Ark",
-                "summaryPowers": "{n, plural, one {# Kraft} other {# Krefter}}",
+                "summaryPowers": "{n, plural, one {# leksjon} other {# leksjoner}}",
                 "rowArkValue": "{n} i live",
                 "rowShop": "Butikken og inntektene dine",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} fungerte",
                 "trialsPartly": "{n} delvis",
                 "trialsDidntWork": "{n} fungerte ikke",
-                "powersEarned": "Krefter opptjent",
+                "powersEarned": "Lærte leksjoner",
                 "missionsComplete": "Oppdrag fullført",
                 "highestLevel": "Høyeste nivå",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Kort på nivå 5 eller høyere",
                 "totalXp": "XP totalt",
-                "levelsInfo": "Hvert kort stiger i nivå med XP fra leksjonen, Treningen, Prøvene, Kraften og livet i Ark. Dette teller alle kortene du eier; på andres profil, de offentlige kortene deres.",
+                "levelsInfo": "Hvert kort stiger i nivå med XP fra leksjonen, Treningen, Prøvene og livet i Ark. Dette teller alle kortene du eier; på andres profil, de offentlige kortene deres.",
                 "arkScore": "Ark poengsum",
                 "life": "Liv",
                 "qualities": "Egenskaper",
                 "thisWeek": "Denne uken",
                 "weekTrials": "Prøver",
-                "weekPowers": "Krefter",
+                "weekPowers": "Leksjoner",
                 "weekCaptures": "Fangster",
                 "weekNewSpecies": "Nye arter",
                 "averages": "Gjennomsnitt",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Se videoen av dens leksjon",
                 "rowTraining": "Bestå dens Trening",
                 "rowTrial": "Ta dens Prøve",
-                "rowPower": "Tjen dens Kraft",
+                "rowPower": "Lær dens leksjon",
                 "rowArk": "Dens liv i Ark",
                 "rowCatch": "Fang den på nytt",
                 "xpOnce": "+{xp} XP · én gang",

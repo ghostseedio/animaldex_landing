@@ -279,9 +279,9 @@
             "grassThinning": "Gräs här: glesnar",
             "grassBare": "Gräs här: nerbetat",
             "power": {
-                "working": "Dess Kraft: {power} — verkar",
-                "partly": "Dess Kraft: {power} — verkar delvis",
-                "earn": "Förtjäna dess Kraft så att den verkar",
+                "working": "Dess lärdom: {power} — verkar",
+                "partly": "Dess lärdom: {power} — verkar delvis",
+                "earn": "Lär dig dess lärdom så att den verkar",
                 "camouflage": "kamouflage",
                 "speed": "snabbhet",
                 "armour": "pansar",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Dog, orsak okänd",
             "practise": {
-                "line": "Öva på Kraften hos {animal} så att den blir en vassare jägare och svårare att fånga när du inte styr den",
-                "hunter": "Öva på Kraften hos {animal} så att den blir en vassare jägare när du inte styr den",
-                "prey": "Öva på Kraften hos {animal} så att den blir svårare att fånga när du inte styr den",
+                "line": "Öva på lärdomen hos {animal} så att den blir en vassare jägare och svårare att fånga när du inte styr den",
+                "hunter": "Öva på lärdomen hos {animal} så att den blir en vassare jägare när du inte styr den",
+                "prey": "Öva på lärdomen hos {animal} så att den blir svårare att fånga när du inte styr den",
                 "boost": "Övat: vassare",
                 "button": "Öva"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} uppvaktar",
                 "playing": "{who} leker"
             },
-            "powerShown": "{aAnimal} visar sin kraft: {power}"
+            "powerShown": "{aAnimal} visar sin lärdom: {power}"
         },
         "card": {
             "now": "Nu: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Lär sig hitta föda",
             "skillWary": "Vaksam",
             "skillHome": "Hemma i det fria",
-            "skillPower": "Du har dess Kraft: det börjar med ett litet försprång.",
+            "skillPower": "Du har dess lärdom: det börjar med ett litet försprång.",
             "warn": "Djur som vuxit upp i djurpark har det svårt i början. Gör dess Prövning för att hjälpa det att överleva.",
             "lastOfKind": "Det är det sista av sin art ombord. Dör det utan något hjärta kvar är arten borta från Ark.",
             "hearts": "Det behåller sina hjärtan. Dör det med ett hjärta kvar förlorar det det hjärtat och kommer tillbaka till det vilda. Utan något hjärta kvar dör det.",
@@ -999,7 +999,7 @@
             "arkDay": "Ark-dag {day}",
             "broughtBy": "Tagen ombord av {name}",
             "fromLine": "Från {name}s släktlinje",
-            "powerLabel": "Kraft",
+            "powerLabel": "Lärdom",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "{change} lägre än för en dag sedan",
             "chanceSteady": "Oförändrad sedan för en dag sedan",
             "thriveWhy": "{band}: hålls i form av ägarens genomförda Prövningar; det avtar om de upphör.",
-            "powerEarn": "Att tjäna dess Kraft ökar dess chans att överleva",
-            "powerWorking": "Dess Kraft verkar: rovdjuren hoppar över det till förmån för svagare",
+            "powerEarn": "Att lära sig dess lärdom ökar dess chans att överleva",
+            "powerWorking": "Dess lärdom verkar: rovdjuren hoppar över det till förmån för svagare",
             "ageExplain": "Ark går fortare än verkligheten: en riktig dag är ungefär {n, plural, one {# Ark-dag} other {# Ark-dagar}}, så djuren lever hela liv på några veckor."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Djurkraft",
+            "power": "Djurets lärdom",
             "number": "AnimalDex-nummer",
             "age": "Ålder",
             "left": "{time} kvar",
             "talk": "Prata",
             "tier": "Nivå",
             "tierHint": "Nivå {tier}: stridskraftsbetyg för fotot som tog den ombord",
-            "itsPower": "Dess kraft"
+            "itsPower": "Dess lärdom"
         },
         "how": {
             "lead": "En levande 3D-värld av riktiga djur, styrd av naturens regler.",
@@ -1684,7 +1684,7 @@
                     "standing": "Står"
                 }
             },
-            "powerMoment": "Kraftögonblick: {power}",
+            "powerMoment": "Lärdomsögonblick: {power}",
             "swat": {
                 "hit": "Träff",
                 "missed": "Miss: den kom undan",
@@ -1754,9 +1754,9 @@
                 "reputation": "Rykte",
                 "experience": "Erfarenhet"
             },
-            "earned": "Intjänad",
+            "earned": "Lärt",
             "lesson": "Lärdom",
-            "powerEarned": "{power} intjänad",
+            "powerEarned": "{power} inlärd",
             "powerStepDone": "{power} · Prövning klar",
             "stepDone": "Prövning klar",
             "revised": "Omprövad",
@@ -1775,7 +1775,7 @@
             "worked": "Fungerade",
             "partly": "Delvis",
             "didntWork": "Fungerade inte",
-            "powersEarned": "Krafter intjänade",
+            "powersEarned": "Inlärda lärdomar",
             "crew": "Gäng",
             "crewLine": "{animals} djur · {species} arter",
             "problemsWorkedThrough": "Genomarbetade problem",
@@ -1783,7 +1783,7 @@
             "collecting": "Samlande",
             "weekSteps": "Prövningar",
             "weekArkChange": "Ark poäng",
-            "weekPowers": "Krafter",
+            "weekPowers": "Lärdomar",
             "collectionEstimate": "Uppskattat samlingsvärde",
             "barsPrivate": "Deras livsmätare visas bara i en offentlig dagbok.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Sällsyntast: det offentliga kortet med högst Sällsynthet.",
                 "ark": "Vad som hände med djuren som korten tog ombord: lever nu (ägg också), återhämtar sig eller borta. Tillbaka: kort vars djur kom tillbaka, med ett hjärta eller ett nytt foto.",
                 "score": "Poäng för Prövningar med djur som fungerade, fler när Ark behöver den sorten. Sedan varje dag: +1 för varje art du hjälpt som har ett friskt antal i det vilda, −1 när en du tagit med är över sitt antal, +30 för en räddning som håller i 3 dagar.",
-                "steps": "Genomförda Prövningar: Prövningar som slutförts med ett djur och hur var och en gick (debattsvar räknas inte). Krafter intjänade: djurens Krafter som tjänats in genom att slutföra en Prövning.",
-                "qualities": "Varje intjänad Kraft bär sitt djurs egenskaper; fler observationer av det djuret ökar dem. Bara offentliga kort; de 25 främsta visas.",
+                "steps": "Genomförda Prövningar: Prövningar som slutförts med ett djur och hur var och en gick (debattsvar räknas inte). Inlärda lärdomar: djurens lärdomar som lärts in genom att slutföra en Prövning.",
+                "qualities": "Varje inlärd lärdom bär sitt djurs egenskaper; fler observationer av det djuret ökar dem. Bara offentliga kort; de 25 främsta visas.",
                 "settings": "Räknade fångster efter var djuret var: i det vilda, i en djurpark, hemma som husdjur eller på en gård, enligt fotots analys.",
-                "life": "Varje Prövning med ett djur flyttar de här staplarna efter sorten på dess Kraft: en som fungerar höjer dem, en som inte gör det kostar lite och ger Erfarenhet. Pengar utgår från samlingens värde.",
-                "week": "Prövningar och Krafter under den visade veckan (UTC), jämfört med veckan innan. Ark poäng: poäng intjänade de senaste 7 dagarna.",
+                "life": "Varje Prövning med ett djur flyttar de här staplarna efter sorten på dess lärdom: en som fungerar höjer dem, en som inte gör det kostar lite och ger Erfarenhet. Pengar utgår från samlingens värde.",
+                "week": "Prövningar och lärdomar under den visade veckan (UTC), jämfört med veckan innan. Ark poäng: poäng intjänade de senaste 7 dagarna.",
                 "traits": "Genomsnittlig Dominans, Fart, Storlek, Intelligens och Sällsynthet för djuren, varje djur en gång, med siffrorna från dess bästa foto.",
                 "insights": "Det offentliga kortet som leder varje lista: bäst totalt efter stridskraft, sedan högst i varje egenskap. Vild: bara vilda djur.",
                 "zooUpkeep": "{n, plural, one {Zoounderhåll: # djur} other {Zoounderhåll: # djur}}",
@@ -2018,7 +2018,7 @@
                 "message": "Meddelande",
                 "summaryAnimals": "{n, plural, one {# djur} other {# djur}}",
                 "summaryAlive": "{n} levande i Ark",
-                "summaryPowers": "{n, plural, one {# Kraft} other {# Krafter}}",
+                "summaryPowers": "{n, plural, one {# lärdom} other {# lärdomar}}",
                 "rowArkValue": "{n} levande",
                 "rowShop": "Din butik och dina intäkter",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "Fungerade: {n}",
                 "trialsPartly": "Delvis: {n}",
                 "trialsDidntWork": "Fungerade inte: {n}",
-                "powersEarned": "Krafter intjänade",
+                "powersEarned": "Inlärda lärdomar",
                 "missionsComplete": "Uppdrag klara",
                 "highestLevel": "Högsta nivå",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Kort på nivå 5 eller högre",
                 "totalXp": "XP totalt",
-                "levelsInfo": "Varje kort stiger i nivå med XP från lektionen, Träningen, Prövningarna, dess Kraft och livet i Ark. Det här räknar alla kort du äger; på någon annans profil deras offentliga kort.",
+                "levelsInfo": "Varje kort stiger i nivå med XP från lärdomen, Träningen, Prövningarna och livet i Ark. Det här räknar alla kort du äger; på någon annans profil deras offentliga kort.",
                 "arkScore": "Ark poäng",
                 "life": "Liv",
                 "qualities": "Egenskaper",
                 "thisWeek": "Den här veckan",
                 "weekTrials": "Prövningar",
-                "weekPowers": "Krafter",
+                "weekPowers": "Lärdomar",
                 "weekCaptures": "Fångster",
                 "weekNewSpecies": "Nya arter",
                 "averages": "Medelvärden",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Se videon om dess lärdom",
                 "rowTraining": "Klara dess Träning",
                 "rowTrial": "Gör dess Prövning",
-                "rowPower": "Förtjäna dess Kraft",
+                "rowPower": "Lär dig dess lärdom",
                 "rowArk": "Dess liv i Ark",
                 "rowCatch": "Fånga den igen",
                 "xpOnce": "+{xp} XP · en gång",

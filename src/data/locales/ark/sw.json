@@ -279,9 +279,9 @@
             "grassThinning": "Nyasi hapa: zinapungua",
             "grassBare": "Nyasi hapa: zimelishwa zote",
             "power": {
-                "working": "Nguvu yake: {power} — inafanya kazi",
-                "partly": "Nguvu yake: {power} — inafanya kazi kiasi",
-                "earn": "Pata Nguvu yake ili ifanye kazi",
+                "working": "Somo lake: {power} — linafanya kazi",
+                "partly": "Somo lake: {power} — linafanya kazi kiasi",
+                "earn": "Jifunze somo lake ili lifanye kazi",
                 "camouflage": "kujificha kwa rangi",
                 "speed": "kasi",
                 "armour": "kinga ya mwili",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Alikufa, sababu haijulikani",
             "practise": {
-                "line": "Fanya mazoezi ya Nguvu ya {animal} ili awe mwindaji mkali zaidi na iwe vigumu zaidi kumkamata usipomwongoza",
-                "hunter": "Fanya mazoezi ya Nguvu ya {animal} ili awe mwindaji mkali zaidi usipomwongoza",
-                "prey": "Fanya mazoezi ya Nguvu ya {animal} ili iwe vigumu zaidi kumkamata usipomwongoza",
+                "line": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi na iwe vigumu zaidi kumkamata usipomwongoza",
+                "hunter": "Fanya mazoezi ya somo la {animal} ili awe mwindaji mkali zaidi usipomwongoza",
+                "prey": "Fanya mazoezi ya somo la {animal} ili iwe vigumu zaidi kumkamata usipomwongoza",
                 "boost": "Amefanya mazoezi: mkali zaidi",
                 "button": "Fanya mazoezi"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} anachumbia",
                 "playing": "{who} anacheza"
             },
-            "powerShown": "{aAnimal} anaonyesha nguvu yake: {power}"
+            "powerShown": "{aAnimal} anaonyesha somo lake: {power}"
         },
         "card": {
             "now": "Sasa: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Anajifunza kutafuta chakula",
             "skillWary": "Mwangalifu",
             "skillHome": "Amezoea porini",
-            "skillPower": "Una Nguvu yake: anaanza akiwa mbele kidogo.",
+            "skillPower": "Una somo lake: anaanza akiwa mbele kidogo.",
             "warn": "Wanyama waliokulia bustanini hupata shida mwanzoni. Fanya Jaribio lake ili kumsaidia kuishi.",
             "lastOfKind": "Ni wa mwisho wa aina yake ndani ya Ark. Akifa bila moyo uliobaki, aina yake inatoweka kwenye Ark.",
             "hearts": "Anabaki na mioyo yake. Akifa akiwa na moyo uliobaki, anapoteza moyo huo na kurudi porini. Bila moyo uliobaki, anakufa.",
@@ -999,7 +999,7 @@
             "arkDay": "Siku ya Ark {day}",
             "broughtBy": "Alipandishwa na {name}",
             "fromLine": "Kutoka ukoo wa {name}",
-            "powerLabel": "Nguvu",
+            "powerLabel": "Somo",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "Chini kwa {change} kuliko siku moja iliyopita",
             "chanceSteady": "Haijabadilika tangu siku moja iliyopita",
             "thriveWhy": "{band}: huwekwa katika hali nzuri na Majaribio aliyokamilisha mmiliki wake; hufifia yakisimama.",
-            "powerEarn": "Kupata Nguvu yake huongeza nafasi yake ya kuishi",
-            "powerWorking": "Nguvu yake inafanya kazi: wawindaji humpita na kuwafuata walio dhaifu",
+            "powerEarn": "Kujifunza somo lake huongeza nafasi yake ya kuishi",
+            "powerWorking": "Somo lake linafanya kazi: wawindaji humpita na kuwafuata walio dhaifu",
             "ageExplain": "Ark huenda kasi kuliko maisha halisi: siku moja halisi ni takriban {n, plural, one {siku # ya Ark} other {siku # za Ark}}, kwa hiyo wanyama huishi maisha mazima ndani ya wiki chache."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Nguvu ya Mnyama",
+            "power": "Somo la mnyama",
             "number": "Namba ya AnimalDex",
             "age": "Umri",
             "left": "Imebaki {time}",
             "talk": "Ongea",
             "tier": "Daraja",
             "tierHint": "Daraja {tier}: alama ya nguvu ya mapigano ya picha iliyomleta Safinani",
-            "itsPower": "Nguvu yake"
+            "itsPower": "Somo lake"
         },
         "how": {
             "lead": "Ulimwengu hai wa 3D wa wanyama halisi, unaoendeshwa na sheria za maumbile.",
@@ -1684,7 +1684,7 @@
                     "standing": "Amesimama"
                 }
             },
-            "powerMoment": "Wakati wa nguvu: {power}",
+            "powerMoment": "Wakati wa somo: {power}",
             "swat": {
                 "hit": "Umempiga",
                 "missed": "Umekosa: ametoroka",
@@ -1754,9 +1754,9 @@
                 "reputation": "Sifa",
                 "experience": "Uzoefu"
             },
-            "earned": "Imepatikana",
+            "earned": "Limejifunzwa",
             "lesson": "Somo",
-            "powerEarned": "Umepata {power}",
+            "powerEarned": "Umejifunza {power}",
             "powerStepDone": "{power} · Jaribio limekamilika",
             "stepDone": "Jaribio limekamilika",
             "revised": "Imepitiwa upya",
@@ -1775,7 +1775,7 @@
             "worked": "zilifanikiwa",
             "partly": "kwa sehemu",
             "didntWork": "hazikufanikiwa",
-            "powersEarned": "Nguvu zilizopatikana",
+            "powersEarned": "Masomo yaliyojifunzwa",
             "crew": "Kikosi",
             "crewLine": "Wanyama {animals} · spishi {species}",
             "problemsWorkedThrough": "Matatizo yaliyoshughulikiwa",
@@ -1783,7 +1783,7 @@
             "collecting": "Kukusanya",
             "weekSteps": "Majaribio",
             "weekArkChange": "Alama za Ark",
-            "weekPowers": "Nguvu",
+            "weekPowers": "Masomo",
             "collectionEstimate": "Makadirio ya mkusanyiko",
             "barsPrivate": "Pau zao za maisha huonekana tu kwenye shajara ya umma.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Adimu zaidi: kadi ya umma yenye Uadimu wa juu zaidi.",
                 "ark": "Kilichowapata wanyama ambao kadi zilileta ndani: hai sasa (pamoja na mayai), wanapona, au hawapo tena. Wamerudi: kadi ambazo mnyama wake alirudi, kwa moyo au kwa picha mpya.",
                 "score": "Alama kutokana na majaribio na wanyama yaliyofanikiwa, zaidi Ark inapohitaji aina hiyo. Kisha kila siku: +1 kwa kila aina uliyosaidia iliyo na idadi nzuri porini, −1 aina uliyoleta inapozidi idadi yake, +30 kwa uokoaji unaodumu siku 3.",
-                "steps": "Majaribio yaliyofanywa: majaribio yaliyokamilishwa na mnyama, na jinsi kila moja lilivyokwenda (majibu ya mijadala hayahesabiwi). Nguvu zilizopatikana: Nguvu za wanyama zilizopatikana kwa kukamilisha Jaribio.",
-                "qualities": "Kila Nguvu iliyopatikana hubeba sifa za mnyama wake; kumwona mnyama huyo mara zaidi kunaziongeza. Kadi za umma pekee; 25 za juu zinaonyeshwa.",
+                "steps": "Majaribio yaliyofanywa: majaribio yaliyokamilishwa na mnyama, na jinsi kila moja lilivyokwenda (majibu ya mijadala hayahesabiwi). Masomo yaliyojifunzwa: Masomo ya wanyama yaliyojifunzwa kwa kukamilisha Jaribio.",
+                "qualities": "Kila somo lililojifunzwa hubeba sifa za mnyama wake; kumwona mnyama huyo mara zaidi kunaziongeza. Kadi za umma pekee; 25 za juu zinaonyeshwa.",
                 "settings": "Picha zilizohesabiwa kulingana na mahali mnyama alipokuwa: porini, bustani ya wanyama, nyumbani kama mnyama kipenzi, au shambani, kama uchambuzi wa picha ulivyoamua.",
-                "life": "Kila Jaribio na mnyama husogeza pau hizi kulingana na aina ya Nguvu yake: linalofanikiwa huzipandisha, lisilofanikiwa hupunguza kidogo na kuongeza Uzoefu. Fedha huanzia kwenye thamani ya mkusanyiko.",
-                "week": "Majaribio na Nguvu katika wiki inayoonyeshwa (UTC), ikilinganishwa na wiki iliyotangulia. Alama za Ark: alama zilizopatikana katika siku 7 zilizopita.",
+                "life": "Kila Jaribio na mnyama husogeza pau hizi kulingana na aina ya somo lake: linalofanikiwa huzipandisha, lisilofanikiwa hupunguza kidogo na kuongeza Uzoefu. Fedha huanzia kwenye thamani ya mkusanyiko.",
+                "week": "Majaribio na masomo katika wiki inayoonyeshwa (UTC), ikilinganishwa na wiki iliyotangulia. Alama za Ark: alama zilizopatikana katika siku 7 zilizopita.",
                 "traits": "Wastani wa Utawala, Kasi, Ukubwa, Akili na Uadimu wa wanyama, kila mnyama mara moja, kwa namba za picha yake bora.",
                 "insights": "Kadi ya umma inayoongoza kila orodha: bora kwa jumla kwa nguvu ya mapambano, kisha iliyo juu zaidi katika kila sifa. Mwitu: wanyama wa mwitu pekee.",
                 "zooUpkeep": "{n, plural, one {Matunzo ya zuu: mnyama #} other {Matunzo ya zuu: wanyama #}}",
@@ -2018,7 +2018,7 @@
                 "message": "Ujumbe",
                 "summaryAnimals": "{n, plural, one {mnyama #} other {wanyama #}}",
                 "summaryAlive": "{n} hai ndani ya Ark",
-                "summaryPowers": "{n, plural, one {Nguvu #} other {Nguvu #}}",
+                "summaryPowers": "{n, plural, one {Somo #} other {Masomo #}}",
                 "rowArkValue": "{n} hai",
                 "rowShop": "Duka lako na mapato",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "Yaliyofanikiwa: {n}",
                 "trialsPartly": "Kwa sehemu: {n}",
                 "trialsDidntWork": "Yasiyofanikiwa: {n}",
-                "powersEarned": "Nguvu zilizopatikana",
+                "powersEarned": "Masomo yaliyojifunzwa",
                 "missionsComplete": "Misheni zilizokamilika",
                 "highestLevel": "Kiwango cha juu zaidi",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Kadi za kiwango cha 5 au zaidi",
                 "totalXp": "XP zote",
-                "levelsInfo": "Kila kadi hupanda kiwango kwa XP kutoka kwenye somo lake, Mafunzo, Majaribio, Nguvu yake na maisha yake ndani ya Ark. Hesabu hii inajumuisha kadi zote unazomiliki; kwenye wasifu wa mtu mwingine, kadi zake za umma.",
+                "levelsInfo": "Kila kadi hupanda kiwango kwa XP kutoka kwenye somo lake, Mafunzo, Majaribio na maisha yake ndani ya Ark. Hesabu hii inajumuisha kadi zote unazomiliki; kwenye wasifu wa mtu mwingine, kadi zake za umma.",
                 "arkScore": "Alama za Ark",
                 "life": "Maisha",
                 "qualities": "Sifa",
                 "thisWeek": "Wiki hii",
                 "weekTrials": "Majaribio",
-                "weekPowers": "Nguvu",
+                "weekPowers": "Masomo",
                 "weekCaptures": "Picha",
                 "weekNewSpecies": "Spishi mpya",
                 "averages": "Wastani",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Tazama video ya somo lake",
                 "rowTraining": "Pita Mazoezi yake",
                 "rowTrial": "Fanya Jaribio lake",
-                "rowPower": "Pata Nguvu yake",
+                "rowPower": "Jifunze somo lake",
                 "rowArk": "Maisha yake ndani ya Ark",
                 "rowCatch": "Mpige picha tena",
                 "xpOnce": "+{xp} XP · mara moja",

@@ -279,9 +279,9 @@
             "grassThinning": "Tráva tu: rednie",
             "grassBare": "Tráva tu: spasená do hola",
             "power": {
-                "working": "Jeho Sila: {power} — funguje",
-                "partly": "Jeho Sila: {power} — funguje čiastočne",
-                "earn": "Získajte jeho Silu, aby fungovala",
+                "working": "Jeho lekcia: {power} — funguje",
+                "partly": "Jeho lekcia: {power} — funguje čiastočne",
+                "earn": "Spoznajte jeho lekciu, aby fungovala",
                 "camouflage": "maskovanie",
                 "speed": "rýchlosť",
                 "armour": "pancier",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "Zomrelo, príčina neznáma",
             "practise": {
-                "line": "{animal}: precvičujte jeho Silu, aby bol šikovnejším lovcom a ťažšie sa dal chytiť, keď ho neriadite",
-                "hunter": "{animal}: precvičujte jeho Silu, aby bol šikovnejším lovcom, keď ho neriadite",
-                "prey": "{animal}: precvičujte jeho Silu, aby sa ťažšie dal chytiť, keď ho neriadite",
+                "line": "{animal}: precvičujte jeho lekciu, aby bol šikovnejším lovcom a ťažšie sa dal chytiť, keď ho neriadite",
+                "hunter": "{animal}: precvičujte jeho lekciu, aby bol šikovnejším lovcom, keď ho neriadite",
+                "prey": "{animal}: precvičujte jeho lekciu, aby sa ťažšie dal chytiť, keď ho neriadite",
                 "boost": "Precvičené: šikovnejšie",
                 "button": "Precvičiť"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who} sa dvorí",
                 "playing": "{who} sa hrá"
             },
-            "powerShown": "{aAnimal} ukazuje svoju silu: {power}"
+            "powerShown": "{aAnimal} ukazuje svoju lekciu: {power}"
         },
         "card": {
             "now": "Teraz: {activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "Učí sa hľadať potravu",
             "skillWary": "Ostražité",
             "skillHome": "V prírode ako doma",
-            "skillPower": "Máte jeho Silu: začína s malým náskokom.",
+            "skillPower": "Spoznali ste jeho lekciu: začína s malým náskokom.",
             "warn": "Zvieratá odchované v zoo to majú spočiatku ťažké. Splňte jeho Skúšku, aby prežilo.",
             "lastOfKind": "Je posledné svojho druhu na palube. Ak zomrie bez jediného srdca, jeho druh z Arku zmizne.",
             "hearts": "Srdcia mu zostávajú. Ak zomrie a zostáva mu srdce, o to srdce príde a vráti sa do divočiny. Bez jediného srdca zomrie.",
@@ -999,7 +999,7 @@
             "arkDay": "Deň Ark {day}",
             "broughtBy": "Na palubu priviedol/priviedla: {name}",
             "fromLine": "Z línie, ktorú priviedol/priviedla: {name}",
-            "powerLabel": "Sila",
+            "powerLabel": "Lekcia",
             "powerLine": "{power}: {line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "O {change} menej ako pred dňom",
             "chanceSteady": "Bez zmeny oproti dňu predtým",
             "thriveWhy": "{band}: v kondícii ho držia Skúšky, ktoré zvládol jeho majiteľ; vyprchá to, ak prestanú.",
-            "powerEarn": "Získanie jeho Sily zvyšuje jeho šancu prežiť",
-            "powerWorking": "Jeho Sila funguje: predátori ho obchádzajú kvôli slabším",
+            "powerEarn": "Spoznanie jeho lekcie zvyšuje jeho šancu prežiť",
+            "powerWorking": "Jeho lekcia funguje: predátori ho obchádzajú kvôli slabším",
             "ageExplain": "Ark beží rýchlejšie ako skutočný život: jeden skutočný deň je asi {n, plural, few {# dni v Ark} many {# dňa v Ark} one {# deň v Ark} other {# dní v Ark}}, takže zvieratá prežijú celý život za pár týždňov."
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "Zvieracia sila",
+            "power": "Lekcia zvieraťa",
             "number": "Číslo v AnimalDex",
             "age": "Vek",
             "left": "Zostáva {time}",
             "talk": "Rozprávať",
             "tier": "Trieda",
             "tierHint": "Trieda {tier}: stupeň bojovej sily fotky, ktorá ho priviedla na palubu",
-            "itsPower": "Jeho sila"
+            "itsPower": "Jeho lekcia"
         },
         "how": {
             "lead": "Živý 3D svet skutočných zvierat, ktorý riadia pravidlá prírody.",
@@ -1684,7 +1684,7 @@
                     "standing": "Stojí"
                 }
             },
-            "powerMoment": "Chvíľa sily: {power}",
+            "powerMoment": "Chvíľa lekcie: {power}",
             "swat": {
                 "hit": "Trafený",
                 "missed": "Vedľa: uletel",
@@ -1754,9 +1754,9 @@
                 "reputation": "Povesť",
                 "experience": "Skúsenosti"
             },
-            "earned": "Získané",
+            "earned": "Naučené",
             "lesson": "Lekcia",
-            "powerEarned": "Získané: {power}",
+            "powerEarned": "Spoznané: {power}",
             "powerStepDone": "{power} · Skúška splnená",
             "stepDone": "Skúška splnená",
             "revised": "Prehodnotené",
@@ -1775,7 +1775,7 @@
             "worked": "Vyšlo",
             "partly": "Čiastočne",
             "didntWork": "Nevyšlo",
-            "powersEarned": "Získané sily",
+            "powersEarned": "Spoznané lekcie",
             "crew": "Tím",
             "crewLine": "zvieratá: {animals} · druhy: {species}",
             "problemsWorkedThrough": "Vyriešené problémy",
@@ -1783,7 +1783,7 @@
             "collecting": "Zbieranie",
             "weekSteps": "Skúšky",
             "weekArkChange": "Skóre Ark",
-            "weekPowers": "Sily",
+            "weekPowers": "Lekcie",
             "collectionEstimate": "Odhad zbierky",
             "barsPrivate": "Ukazovatele života sa zobrazujú len pri verejnom denníku.",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "Najvzácnejšie: verejná karta s najvyššou Vzácnosťou.",
                 "ark": "Čo sa stalo so zvieratami, ktoré karty priviedli na palubu: teraz žijú (aj vajcia), zotavujú sa alebo už nie sú. Vrátené: karty, ktorých zviera sa vrátilo vďaka srdcu alebo novej fotke.",
                 "score": "Body za Skúšky so zvieratami, ktoré zabrali, viac, keď Ark taký druh potrebuje. Potom každý deň: +1 za každý druh, ktorému ste pomohli a vo voľnej prírode má zdravý počet, −1, keď je niektorého privedeného nad jeho počet, +30 za záchranu, ktorá vydrží 3 dni.",
-                "steps": "Splnené Skúšky: Skúšky dokončené so zvieraťom a ako každá dopadla (odpovede v debatách sa nepočítajú). Získané sily: Sily zvierat získané dokončením Skúšky.",
-                "qualities": "Každá získaná Sila nesie vlastnosti svojho zvieraťa; ďalšie pozorovania toho zvieraťa ich posilňujú. Len verejné karty; zobrazí sa prvých 25.",
+                "steps": "Splnené Skúšky: Skúšky dokončené so zvieraťom a ako každá dopadla (odpovede v debatách sa nepočítajú). Spoznané lekcie: lekcie zvierat spoznané dokončením Skúšky.",
+                "qualities": "Každá spoznaná lekcia nesie vlastnosti svojho zvieraťa; ďalšie pozorovania toho zvieraťa ich posilňujú. Len verejné karty; zobrazí sa prvých 25.",
                 "settings": "Započítané úlovky podľa toho, kde zviera bolo: vo voľnej prírode, v zoo, doma ako domáci miláčik alebo na farme, podľa analýzy fotky.",
-                "life": "Každá Skúška so zvieraťom posunie tieto ukazovatele podľa druhu jeho Sily: tá, čo zaberie, ich zvýši, tá, čo nezaberie, trochu uberie a pridá Skúsenosti. Peniaze vychádzajú z hodnoty zbierky.",
-                "week": "Skúšky a Sily v zobrazenom týždni (UTC) v porovnaní s predchádzajúcim. Skóre Ark: body získané za posledných 7 dní.",
+                "life": "Každá Skúška so zvieraťom posunie tieto ukazovatele podľa druhu jeho lekcie: tá, čo zaberie, ich zvýši, tá, čo nezaberie, trochu uberie a pridá Skúsenosti. Peniaze vychádzajú z hodnoty zbierky.",
+                "week": "Skúšky a lekcie v zobrazenom týždni (UTC) v porovnaní s predchádzajúcim. Skóre Ark: body získané za posledných 7 dní.",
                 "traits": "Priemerná Dominancia, Rýchlosť, Veľkosť, Inteligencia a Vzácnosť zvierat, každé zviera raz, podľa hodnôt jeho najlepšej fotky.",
                 "insights": "Verejná karta na čele každého zoznamu: najlepšia celkovo podľa bojovej sily, potom najvyššia v každej vlastnosti. Divoké: len divoké zvieratá.",
                 "zooUpkeep": "{n, plural, one {Starostlivosť v zoo: # zviera} few {Starostlivosť v zoo: # zvieratá} many {Starostlivosť v zoo: # zvieraťa} other {Starostlivosť v zoo: # zvierat}}",
@@ -2018,7 +2018,7 @@
                 "message": "Správa",
                 "summaryAnimals": "{n, plural, one {# zviera} few {# zvieratá} many {# zvieraťa} other {# zvierat}}",
                 "summaryAlive": "{n} nažive v Ark",
-                "summaryPowers": "{n, plural, one {# Sila} few {# Sily} many {# Sily} other {# Síl}}",
+                "summaryPowers": "{n, plural, one {# lekcia} few {# lekcie} many {# lekcie} other {# lekcií}}",
                 "rowArkValue": "{n} nažive",
                 "rowShop": "Váš obchod a zárobky",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "Zabralo: {n}",
                 "trialsPartly": "Čiastočne: {n}",
                 "trialsDidntWork": "Nezabralo: {n}",
-                "powersEarned": "Získané Sily",
+                "powersEarned": "Spoznané lekcie",
                 "missionsComplete": "Splnené misie",
                 "highestLevel": "Najvyššia úroveň",
                 "levelValue": "Lv {n}",
                 "cardsLevel5": "Karty na úrovni 5 alebo vyššej",
                 "totalXp": "XP spolu",
-                "levelsInfo": "Každá karta rastie na úrovni vďaka XP z lekcie, Tréningu, Skúšok, jej Sily a života v Ark. Počítajú sa všetky vaše karty; v cudzom profile ich verejné karty.",
+                "levelsInfo": "Každá karta rastie na úrovni vďaka XP z lekcie, Tréningu, Skúšok a života v Ark. Počítajú sa všetky vaše karty; v cudzom profile ich verejné karty.",
                 "arkScore": "Skóre Ark",
                 "life": "Život",
                 "qualities": "Vlastnosti",
                 "thisWeek": "Tento týždeň",
                 "weekTrials": "Skúšky",
-                "weekPowers": "Sily",
+                "weekPowers": "Lekcie",
                 "weekCaptures": "Úlovky",
                 "weekNewSpecies": "Nové druhy",
                 "averages": "Priemery",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "Pozri si video s jeho lekciou",
                 "rowTraining": "Zvládni jeho Tréning",
                 "rowTrial": "Splň jeho Skúšku",
-                "rowPower": "Získaj jeho Silu",
+                "rowPower": "Spoznaj jeho lekciu",
                 "rowArk": "Jeho život v Arku",
                 "rowCatch": "Odfoť ho znova",
                 "xpOnce": "+{xp} XP · raz",

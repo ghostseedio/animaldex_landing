@@ -279,9 +279,9 @@
             "grassThinning": "這裡的草：漸漸稀疏",
             "grassBare": "這裡的草：被啃光了",
             "power": {
-                "working": "牠的力量：{power} — 正在發揮作用",
-                "partly": "牠的力量：{power} — 部分發揮作用",
-                "earn": "贏得牠的力量，讓它發揮作用",
+                "working": "牠的啟示：{power} — 正在發揮作用",
+                "partly": "牠的啟示：{power} — 部分發揮作用",
+                "earn": "學習牠的啟示，讓它發揮作用",
                 "camouflage": "偽裝",
                 "speed": "速度",
                 "armour": "鎧甲",
@@ -294,9 +294,9 @@
             },
             "endedUnknown": "死亡，原因不明",
             "practise": {
-                "line": "練習{animal}的力量，讓牠在你不操控時成為更敏銳的獵手，也更難被抓到",
-                "hunter": "練習{animal}的力量，讓牠在你不操控時成為更敏銳的獵手",
-                "prey": "練習{animal}的力量，讓牠在你不操控時更難被抓到",
+                "line": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手，也更難被抓到",
+                "hunter": "練習{animal}的啟示，讓牠在你不操控時成為更敏銳的獵手",
+                "prey": "練習{animal}的啟示，讓牠在你不操控時更難被抓到",
                 "boost": "已練習：更敏銳",
                 "button": "練習"
             },
@@ -519,7 +519,7 @@
                 "courtingAlone": "{who}正在求偶",
                 "playing": "{who}正在玩耍"
             },
-            "powerShown": "{aAnimal}展現了動物之力：{power}"
+            "powerShown": "{aAnimal}展現了牠的啟示：{power}"
         },
         "card": {
             "now": "現在：{activity}",
@@ -879,7 +879,7 @@
             "skillLearning": "正在學習覓食",
             "skillWary": "警覺",
             "skillHome": "已適應野外",
-            "skillPower": "你擁有牠的力量：牠起步時略占優勢。",
+            "skillPower": "你擁有牠的啟示：牠起步時略占優勢。",
             "warn": "動物園長大的動物起初會很吃力。完成牠的試煉，幫牠活下來。",
             "lastOfKind": "牠是 Ark 上同類中的最後一隻。如果牠在沒有心的情況下死去，牠的種類將從 Ark 消失。",
             "hearts": "牠保留自己的心。如果死去時還有心，牠會失去那顆心並回到野外。沒有心了，牠就會死去。",
@@ -999,7 +999,7 @@
             "arkDay": "Ark 第 {day} 天",
             "broughtBy": "由 {name} 帶上船",
             "fromLine": "來自 {name} 的血統",
-            "powerLabel": "能力",
+            "powerLabel": "啟示",
             "powerLine": "{power}：{line}"
         },
         "timeLeft": {
@@ -1028,8 +1028,8 @@
             "chanceDown": "比一天前低 {change}",
             "chanceSteady": "與一天前持平",
             "thriveWhy": "{band}：靠主人完成的試煉保持良好狀態；一旦停止就會消退。",
-            "powerEarn": "獲得牠的力量會提高牠的生存機率",
-            "powerWorking": "牠的力量發揮了作用：掠食者會先挑更弱的，放過牠",
+            "powerEarn": "學習牠的啟示會提高牠的生存機率",
+            "powerWorking": "牠的啟示發揮了作用：掠食者會先挑更弱的，放過牠",
             "ageExplain": "Ark 的時間比現實更快：現實中的一天約等於 {n, plural, other {# 個 Ark 日}}，所以動物們幾週就能過完一生。"
         },
         "sex": {
@@ -1200,14 +1200,14 @@
             }
         },
         "simple": {
-            "power": "動物之力",
+            "power": "動物啟示",
             "number": "AnimalDex 編號",
             "age": "年齡",
             "left": "還剩{time}",
             "talk": "聊天",
             "tier": "等級",
             "tierHint": "等級 {tier}：帶牠登上方舟的那張照片的戰鬥力等級",
-            "itsPower": "牠的動物之力"
+            "itsPower": "牠的啟示"
         },
         "how": {
             "lead": "一個由真實動物組成、依自然法則運轉的鮮活 3D 世界。",
@@ -1684,7 +1684,7 @@
                     "standing": "站立中"
                 }
             },
-            "powerMoment": "動物之力時刻：{power}",
+            "powerMoment": "啟示時刻：{power}",
             "swat": {
                 "hit": "拍中了",
                 "missed": "沒拍中：牠逃了",
@@ -1754,9 +1754,9 @@
                 "reputation": "聲譽",
                 "experience": "經驗"
             },
-            "earned": "已獲得",
+            "earned": "已學會",
             "lesson": "啟示",
-            "powerEarned": "已獲得{power}",
+            "powerEarned": "已學會{power}",
             "powerStepDone": "{power} · 試煉完成",
             "stepDone": "試煉完成",
             "revised": "已重新評估",
@@ -1775,7 +1775,7 @@
             "worked": "奏效",
             "partly": "部分奏效",
             "didntWork": "沒奏效",
-            "powersEarned": "已獲得的力量",
+            "powersEarned": "已學到的啟示",
             "crew": "夥伴團",
             "crewLine": "{animals} 隻動物 · {species} 個物種",
             "problemsWorkedThrough": "已處理的問題",
@@ -1783,7 +1783,7 @@
             "collecting": "收集",
             "weekSteps": "試煉",
             "weekArkChange": "Ark 分數",
-            "weekPowers": "能力",
+            "weekPowers": "啟示",
             "collectionEstimate": "收藏估計價值",
             "barsPrivate": "只有日記公開時，才會顯示他們的生命條。",
             "diary": {
@@ -2001,11 +2001,11 @@
                 "collectingRarest": "最稀有：稀有度最高的公開卡片。",
                 "ark": "卡片帶上船的動物後來怎麼了：現在活著（含蛋）、恢復中，或已離開。已救回：動物靠一顆心或一張新照片回來的卡片。",
                 "score": "和動物一起奏效的試煉會得分，Ark 需要這類動物時得分更多。之後每天：你幫助過的每一類在野外數量健康，+1；你帶來的某一類超出牠的數量，−1；救援維持 3 天，+30。",
-                "steps": "已完成的試煉：和動物一起完成的試煉，以及每次的結果（辯論回答不算）。已獲得的力量：完成試煉後獲得的動物力量。",
-                "qualities": "每獲得一項能力，都會帶上牠那隻動物的特質；再次看到那種動物，特質還會增加。僅限公開卡片；顯示前 25 項。",
+                "steps": "已完成的試煉：和動物一起完成的試煉，以及每次的結果（辯論回答不算）。已學到的啟示：完成試煉後學到的動物啟示。",
+                "qualities": "每學到一項啟示，都會帶上牠那隻動物的特質；再次看到那種動物，特質還會增加。僅限公開卡片；顯示前 25 項。",
                 "settings": "依動物所在環境統計的捕捉：野外、動物園、家中寵物或農場，以照片分析的判斷為準。",
-                "life": "和動物一起的每次試煉，都會依牠的力量類型推動這些條：奏效的會提升，沒奏效的會扣一點，並增加經驗。金錢以收藏的價值為起點。",
-                "week": "所示一週（UTC）內的試煉和力量，與前一週對比。Ark 分數：最近 7 天獲得的分數。",
+                "life": "和動物一起的每次試煉，都會依牠的啟示類型推動這些條：奏效的會提升，沒奏效的會扣一點，並增加經驗。金錢以收藏的價值為起點。",
+                "week": "所示一週（UTC）內的試煉和啟示，與前一週對比。Ark 分數：最近 7 天獲得的分數。",
                 "traits": "所有動物的統治力、速度、體型、智力和稀有度的平均值，每隻動物只算一次，取其最佳照片的數值。",
                 "insights": "每個榜單排第一的公開卡片：先按戰鬥力看整體最佳，再看每項特性的最高者。野生：僅限野生動物。",
                 "zooUpkeep": "{n, plural, other {動物園照料費：# 隻動物}}",
@@ -2018,7 +2018,7 @@
                 "message": "訊息",
                 "summaryAnimals": "{n, plural, other {# 隻動物}}",
                 "summaryAlive": "{n} 隻在 Ark 中活著",
-                "summaryPowers": "{n, plural, other {# 項力量}}",
+                "summaryPowers": "{n, plural, other {# 項啟示}}",
                 "rowArkValue": "{n} 隻活著",
                 "rowShop": "你的商店與收益",
                 "rowMissionsValue": "{done}/{total}",
@@ -2054,19 +2054,19 @@
                 "trialsWorked": "{n} 次奏效",
                 "trialsPartly": "{n} 次部分奏效",
                 "trialsDidntWork": "{n} 次未奏效",
-                "powersEarned": "已獲得的力量",
+                "powersEarned": "已學到的啟示",
                 "missionsComplete": "已完成的任務",
                 "highestLevel": "最高等級",
                 "levelValue": "Lv.{n}",
                 "cardsLevel5": "5 級以上的卡片",
                 "totalXp": "總 XP",
-                "levelsInfo": "每張卡片都會透過來自牠的啟示、訓練、試煉、力量以及牠在 Ark 中的生活的 XP 升級。這裡統計你擁有的每張卡片；在別人的個人資料上，則統計他們的公開卡片。",
+                "levelsInfo": "每張卡片都會透過來自牠的啟示、訓練、試煉以及牠在 Ark 中的生活的 XP 升級。這裡統計你擁有的每張卡片；在別人的個人資料上，則統計他們的公開卡片。",
                 "arkScore": "Ark 分數",
                 "life": "生命",
                 "qualities": "特質",
                 "thisWeek": "本週",
                 "weekTrials": "試煉",
-                "weekPowers": "力量",
+                "weekPowers": "啟示",
                 "weekCaptures": "捕獲",
                 "weekNewSpecies": "新物種",
                 "averages": "平均值",
@@ -2133,7 +2133,7 @@
                 "rowVideo": "觀看牠的啟示影片",
                 "rowTraining": "通過牠的訓練",
                 "rowTrial": "完成牠的試煉",
-                "rowPower": "獲得牠的力量",
+                "rowPower": "學習牠的啟示",
                 "rowArk": "牠在 Ark 中的生活",
                 "rowCatch": "再次捕獲牠",
                 "xpOnce": "+{xp} XP · 僅一次",
