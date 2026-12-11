@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
 
-import {CAPTURE_CARD_THUMBNAIL_TRANSFORM, toCaptureCardThumbnailRoute} from "./capture-card-thumbnail";
+import {CAPTURE_CARD_THUMBNAIL_TRANSFORM, CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM, captureThumbnailTransform, toCaptureCardThumbnailRoute} from "./capture-card-thumbnail";
 
 const root = join(__dirname, "..");
 
@@ -13,6 +13,18 @@ test("the card route is the image route with /card before the query", () => {
         "/api/capture-images/abc-123/card?bucket=captures&path=o%2Fc%2Fprimary.jpg&kind=photo"
     );
     assert.equal(toCaptureCardThumbnailRoute("/api/capture-images/abc-123"), "/api/capture-images/abc-123/card");
+});
+
+test("the medium rendition is one bounded step up (960 px), asked for with ?w=960; any other width is the card", () => {
+    assert.equal(
+        toCaptureCardThumbnailRoute("/api/capture-images/abc-123?bucket=captures&path=p.jpg", 960),
+        "/api/capture-images/abc-123/card?bucket=captures&path=p.jpg&w=960"
+    );
+    assert.equal(toCaptureCardThumbnailRoute("/api/capture-images/abc-123", 960), "/api/capture-images/abc-123/card?w=960");
+    assert.equal(toCaptureCardThumbnailRoute("/api/capture-images/abc-123?bucket=b", 1280), "/api/capture-images/abc-123/card?bucket=b");
+    assert.equal(captureThumbnailTransform("960"), CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM);
+    for (const width of [null, undefined, "", "640", "1280", "99999", "abc"]) assert.equal(captureThumbnailTransform(width), CAPTURE_CARD_THUMBNAIL_TRANSFORM);
+    assert.ok(CAPTURE_MEDIUM_THUMBNAIL_TRANSFORM.width <= 960);
 });
 
 test("anything that is not a capture image route is left alone", () => {
@@ -37,7 +49,7 @@ test("the card route checks the reference before it signs, and only signs the tr
     const source = readFileSync(join(root, "app/api/capture-images/[captureId]/card/route.ts"), "utf8");
     assert.match(source, /isServableCaptureMediaReference/);
     assert.ok(source.indexOf("isServableCaptureMediaReference(") < source.indexOf("createSignedStorageUrl("));
-    assert.match(source, /CAPTURE_CARD_THUMBNAIL_TRANSFORM/);
+    assert.match(source, /captureThumbnailTransform\(request\.nextUrl\.searchParams\.get\("w"\)\)/);
     assert.match(source, /export const dynamic = "force-dynamic"/);
     assert.doesNotMatch(source, /proxy/);
 });

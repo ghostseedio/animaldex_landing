@@ -373,6 +373,21 @@ def judge(rows, t0, t1, cw_frac=1440 / 2560):
 
 # ---------------- script (Claude) ----------------
 
+# Owner 12-11: every dialogue line must leave the viewer curious to find out more. General guidance only: the model builds
+# the chain itself (no fixed lines, no skeletons; memory no-hardcoded-replies).
+PULL = ("THE PULL (the most important rule after matching the picture): every line must make the viewer want the next one. "
+        "Build a chain of open loops: each line raises a question in the viewer's head (what does it want, why did that fail, what will it "
+        "do differently, did it work) or answers the last one only in part while opening the next. No line merely restates what the picture "
+        "already shows or what an earlier line said; no filler, no stock phrases, no 'did you know', no motto. "
+        "Specific beats general: one concrete, true detail of how this kind of animal really does it (a body part, a sense, a habit of its "
+        "kind, from the lesson's description and the beat's acts) pulls harder than any feeling word. "
+        "The first spoken line sets a stake or a small puzzle in its first few words, never a scene-setting line that could open any "
+        "animal's story. The first try leaves the viewer wondering what it will change; the turn hints at the answer without giving all of it "
+        "away; the near-silence holds it back; the act pays it off; the payoff says what changed in a way that surprises a little. "
+        "The card line lands the lesson and leaves one reason to look closer at this animal (something about how it does it that "
+        "the viewer could go and see). Every story finds its own words: never the example's lines, never a line you would reuse for another animal.")
+
+
 def write_script(run, c, story, voice_pool, model="claude-haiku-5-5"):
     from pydantic import BaseModel, Field
     from typing import List, Optional
@@ -395,30 +410,31 @@ def write_script(run, c, story, voice_pool, model="claude-haiku-5-5"):
     hunt = story.get("kind", "hunt") == "hunt"
     rows = "\n".join(f"- beat `{b['id']}` ({'slow motion, ' if b.get('slow') else ''}about {b['a1'] - b['a0']:.1f} s of source): on screen the animal does: {b['shows']}. "
                      f"Words: {b['words'][0]}–{b['words'][1]}."
-                     + (" This line names the Power's idea, the turn of the story." if b.get("power") else "")
-                     + ((" A whisper of anticipation, e.g. \"[whispers] wait… [long pause] [whispers] not yet…\"." if hunt else
-                         " A quiet line of focus before it does it (not a hunt: no \"wait… not yet\"), e.g. \"[softly] There. That one.\".") if b.get("whisper") else "")
-                     + ((" The decisive moment: one or two words, e.g. \"[intense] Now!\"." if hunt else
-                         " The moment it does it: one to three calm, happy words that fit the act (not a strike: never \"Now!\"), e.g. \"[proud] Got it.\".") if b.get("now") else "")
-                     + (" Over the lesson card: the moral as advice to the viewer, gentle, in its own voice." if b.get("lesson") else "")
+                     + (" This line names the lesson's idea, the turn of the story: hint at the new way, keep the proof for the act." if b.get("power") else "")
+                     + ((" Near silence before the strike: a whisper of anticipation (one to five words) about what THIS animal is waiting for, in its own way of watching; never words from the example or another story." if hunt else
+                         " A quiet line of focus before it does it (not a hunt: no \"wait… not yet\"): what it has picked out, in its own way, one to five words; never words from the example.") if b.get("whisper") else "")
+                     + ((" The decisive moment: one or two words, a release of everything held back (for a strike \"Now!\" is fine)." if hunt else
+                         " The moment it does it: one to three calm, happy words that fit this act (not a strike: never \"Now!\"); never words from the example.") if b.get("now") else "")
+                     + (" Over the lesson card: the moral as advice to the viewer, gentle, in its own voice; it lands the lesson and leaves one reason to look closer at this animal." if b.get("lesson") else "")
                      for b in beats)
     example = open(f"{C.MS4}/voice/kestrel.json").read()
     system = ("You write the voiceover for 40-second AnimalDex Ark mini stories: an Ark animal tells a small made-up story in the first person, "
-              "and the lesson is the animal's own Power. The style is approved by the owner (\"Still as a Reed\", \"The Steady Eye\"): warm, short, "
-              "cinematic, a little funny, never preachy; a cold open, a first try, a turn where the Power comes in, near silence, the act, a payoff, "
+              "and the lesson is the animal's own. The style is approved by the owner (\"Still as a Reed\", \"The Steady Eye\"): warm, short, "
+              "cinematic, a little funny, never preachy; a cold open, a first try, a turn where the lesson comes in, near silence, the act, a payoff, "
               "then the lesson card. Rules: original words only (no song lyrics, quotes or catchphrases); kind to children: no blood, no killing words, "
               "no prey in the mouth, food is 'breakfast' or 'lunch' at most; never claim the story really happened; every line must match what is on "
               "screen in its beat (the acts listed), never describe an act the beat does not show; plain words a 7-year-old knows; use ElevenLabs v3 "
               "tags sparingly in square brackets ([calm], [curious], [excited], [frustrated], [sighs], [deep breath], [softly], [whispers], [intense], "
-              "[proud], [warmly], [laughs], [pause], [short pause], [long pause]); tags are never spoken. Keep each line inside its word budget.")
+              "[proud], [warmly], [laughs], [pause], [short pause], [long pause]); tags are never spoken. Keep each line inside its word budget.\n\n"
+              + PULL)
     user = (f"Animal: {c['name']} ({c.get('scientific') or ''}), in the Ark's {c['zone'] or ''} zone, {c['island']} island.\n"
-            f"Its Power: {c['power']}. The Power's lesson (from its card): \"{c['lesson']}\"\n"
-            + (f"How the Ark shows this Power: it {c['power_how']}.\n" if c.get("power_how") else "")
+            f"Its lesson: {c['power']}. What it teaches (from its card): \"{c['lesson']}\"\n"
+            + (f"How the Ark shows this lesson: it {c['power_how']}.\n" if c.get("power_how") else "")
             + f"The Ark behaviour filmed: `{c['recipe']}`.\n\nBeats in order (one line each, `beat` = the beat id):\n{rows}\n\n"
-            f"An approved example of the voice lines (another animal; for tone and tags only):\n{example}\n\n"
+            f"An approved example of the voice lines (another animal; for tone and tags only, never reuse its words or its shape line for line):\n{example}\n\n"
             "Also write: `title` (2–4 words, no animal name, like \"Still as a Reed\"); `hook` (one first-person sentence for the post caption, "
-            "under 90 characters, like \"I kept missing. So I stopped chasing.\"); `card_lesson` (the lesson card: 2–3 short lines, each at most 22 characters, "
-            "together one or two sentences, the Power's lesson in plain words); `post_lesson` (the same lesson as one plain sentence); `hashtags` "
+            "under 90 characters, that opens a question the video answers: the problem or the surprise, never the lesson itself); `card_lesson` (the lesson card: 2–3 short lines, each at most 22 characters, "
+            "together one or two sentences, the lesson in plain words); `post_lesson` (the same lesson as one plain sentence); `hashtags` "
             "(3 or 4, lower case, starting with #, the animal first, ending with #AnimalDex)."
             + (f"\n\nThis animal has no voice yet: choose `voice_id` from this list (fit the animal's character; say why in `voice_why`):\n{voice_pool}" if voice_pool else ""))
     s = C.llm_parse(f"script {c['slug']}", system, user, Script, model=model)
@@ -825,8 +841,8 @@ def captions_md(meta):
     talk = f'Talk to this {f["animal_lc"]} in AnimalDex 🐾'
     tags = " ".join(f["tags"])
     dram = "A dramatised story, told by an AI animal in the AnimalDex Ark."
-    tiktok = f'{f["hook"]}\n\nIts Power: {f["power"]}. {f["lesson"]}\n\n{talk}: animaldex.app/get/tiktok\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags}'
-    insta = f'{f["title"]}: a {f["animal"]} story 🎬\n\n{f["hook"]}\n\nIts Power: {f["power"]}.\n{f["lesson"]}\n\n{talk}. Link in bio.\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags} #animals #nature #lifelessons'
+    tiktok = f'{f["hook"]}\n\nIts lesson: {f["power"]}. {f["lesson"]}\n\n{talk}: animaldex.app/get/tiktok\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags}'
+    insta = f'{f["title"]}: a {f["animal"]} story 🎬\n\n{f["hook"]}\n\nIts lesson: {f["power"]}.\n{f["lesson"]}\n\n{talk}. Link in bio.\n{dram}\n{C.MOTTO}\n\n{credit}\n\n{tags} #animals #nature #lifelessons'
     yt_title = f'{f["title"]} | a {f["animal"]} story about {f["power"]} #shorts'
     if len(yt_title) > 100:
         yt_title = f'{f["title"]} | a {f["animal"]} story #shorts'
@@ -837,7 +853,7 @@ def captions_md(meta):
 
 def script_md(meta, tl, rows, script, voice, checks):
     out = [f'# "{meta["title"]}": {meta["animal"]} · {tl["end"]:.1f} s (made automatically)', "",
-           f'- **Power:** {meta["power"]}. **Card:** "{" ".join(meta["card"])}"',
+           f'- **Lesson:** {meta["power"]}. **Card:** "{" ".join(meta["card"])}"',
            f'- **Voice:** ElevenLabs eleven_v3, "{voice["name"]}" (`{voice["voice_id"]}`), the {meta["animal"]}\'s voice for every film.',
            f'- **Ark:** island `{tl["ark"]["island"]}`, animal `{tl["ark"]["animal"]}`, recipe `{tl["ark"]["recipe"]}` ({tl["ark"]["snapshot"]}). Steady camera (damped look point), one 2560×1920 master per take, the 9:16 a fixed window of it.',
            "", "| Time (s) | Beat | Take | On screen (acts log) | Seen | Line |", "|---|---|---|---|---|---|"]

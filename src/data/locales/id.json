@@ -453,8 +453,6 @@
   },
   "landing": {
     "hero": {
-      "taglineLead": "Foto hewan apa saja.",
-      "taglineRest": "Ia terus hidup dan menceritakan kisahnya padamu.",
       "slogan": "Setiap hewan punya pelajaran.",
       "explore": "Jelajahi Bahtera langsung",
       "seeLive": "Lihat langsung",
@@ -465,7 +463,9 @@
       "live": "Langsung, pukul {time} di pulau",
       "sceneLabel": "Bahtera: dunia 3D bersama berisi spesies hewan, langsung",
       "real": "Komodo sungguhan, Pulau Komodo, Taman Nasional Komodo",
-      "replay": "Putar ulang pembukaan"
+      "replay": "Putar ulang pembukaan",
+      "sub": "Foto hewan apa saja. AnimalDex menyebutkan namanya, menjadikannya kartumu, dan mengajarkan pelajarannya padamu.",
+      "seeArk": "Lihat Bahtera"
     },
     "taglines": {
       "b": {
@@ -499,8 +499,8 @@
       "loneLivesOther": "{count} kehidupan tunggal berakhir"
     },
     "steps": {
-      "eyebrow": "Cara hewan naik ke Bahtera",
-      "title": "Dari kameramu ke Bahtera",
+      "eyebrow": "Cara kerjanya",
+      "title": "Foto dia. Kenali dia. Belajar darinya.",
       "fig": "Gbr. {n}",
       "catchTitle": "Tangkap",
       "catchBody": "Foto seekor hewan di dunia nyata. Aplikasinya memberi tahu hewan apa itu.",
@@ -518,7 +518,14 @@
       "talkAlt": "Model 3D komodo yang bisa bicara, sedang berbicara",
       "you": "Apa yang kamu lakukan seharian?",
       "reply": "Pagi hari aku berbaring di batu hangat sampai darahku siap. Lalu aku menunggu di jalur dan mengecap udara. Aku tidak mengejar apa yang bisa kutunggu.",
-      "example": "Contoh percakapan"
+      "example": "Contoh percakapan",
+      "s1Title": "Foto dia",
+      "s1Body": "Arahkan kameramu ke hewan mana pun, di mana pun.",
+      "s2Title": "Ia jadi kartumu",
+      "s2Body": "AnimalDex menyebutkan namanya dan mengubah fotomu jadi kartu milikmu.",
+      "s3Title": "Pelajari pelajarannya",
+      "s3Body": "Setiap hewan punya satu. Milikmu menunjukkan caranya hidup.",
+      "cardGrade": "Nilai {grade}"
     },
     "day": {
       "eyebrow": "Sehari di Bahtera",
@@ -596,12 +603,36 @@
       "alsoGooglePlay": "Juga di Google Play"
     },
     "ark": {
-      "eyebrow": "Bahtera bersama",
-      "title": "Setiap hewan yang kamu tangkap naik ke Bahtera.",
+      "eyebrow": "Bahtera",
+      "title": "Setiap hewan yang kamu tangkap terus hidup di Bahtera.",
       "animals": "Hewan di Bahtera",
       "bringers": "Orang yang membawanya",
-      "cta": "Lihat Bahtera langsung",
+      "cta": "Lihat langsung",
       "alt": "Pulau liar Bahtera dari atas, dengan hewan-hewan yang ditangkap orang"
+    },
+    "wall": {
+      "eyebrow": "Hari ini di AnimalDex",
+      "title": "Hewan sungguhan, difoto orang sungguhan.",
+      "intro": "Kumpulan baru setiap hari, dari tangkapan terbaik yang dibagikan orang.",
+      "alt": "{animal}, difoto di {place} oleh @{handle}",
+      "by": "oleh @{handle}"
+    },
+    "lesson": {
+      "eyebrow": "Satu hewan, satu pelajaran",
+      "kicker": "Pelajarannya",
+      "alt": "{animal}, difoto di {place} oleh @{handle}"
+    },
+    "talk": {
+      "eyebrow": "Ajak bicara"
+    },
+    "roblox": {
+      "eyebrow": "Roblox",
+      "title": "AnimalDex Ark — segera hadir di Roblox",
+      "line": "Mainkan sebagai salah satu dari 2.000+ hewan nyata. Jalani hidup aslinya — berburu, bersembunyi, membesarkan anak, bermigrasi — pakai pelajarannya, dan temui pemain lain.",
+      "soon": "Segera hadir",
+      "play": "Main di Roblox",
+      "shotAlt": "Tangkapan layar AnimalDex Ark di Roblox",
+      "markAlt": "AnimalDex"
     }
   },
   "blog": {

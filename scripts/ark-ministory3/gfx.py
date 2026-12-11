@@ -27,7 +27,7 @@ def card(W, H, s, top, power, lesson, foot, motto=None):
     img = Image.alpha_composite(img, glow.filter(ImageFilter.GaussianBlur(140 * s)))
     ls = int(150 * s); li, lm = logo(ls); img.paste(li, (cx - ls // 2, top), lm)
     d = ImageDraw.Draw(img); y = top + ls + int(44 * s)
-    spaced(d, cx, y, "ITS POWER", font("Demi Bold", 30 * s), LIME, int(7 * s)); y += int(58 * s)
+    spaced(d, cx, y, "ITS LESSON", font("Demi Bold", 30 * s), LIME, int(7 * s)); y += int(58 * s)
     f2 = font("Bold", 92 * s); w = d.textlength(power, font=f2); d.text((cx - w / 2, y), power, font=f2, fill=WHITE); y += int(126 * s)
     d.rectangle((cx - int(40 * s), y, cx + int(40 * s), y + max(2, int(4 * s))), fill=LIME); y += int(34 * s)
     f3 = font("Medium", 50 * s)

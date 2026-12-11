@@ -20,13 +20,13 @@ Rules:
 - SETUP: who and where. Keep the exact species name and "on the AnimalDex Ark". One sentence.
 - TENSION: what it is up against. Keep every animal name exactly as in the draft. One or two short sentences.
 - MOMENT: the draft's sentence (keep what happens and how it ends), then at most ONE short sentence (under 12 words) about how its kind really behaves, taken only from BEHAVIOUR and said in the first person ("Pelicans like me scoop fish with our pouches.").
-- LESSON: "My Power: <exact Power name>." then the stored lesson as one plain, natural sentence for a person (it must keep the stored lesson's meaning; it may use stored_motto or stored_lesson words).
+- LESSON: "My lesson: <exact lesson name>." then the stored lesson as one plain, natural sentence for a person (it must keep the stored lesson's meaning; it may use stored_motto or stored_lesson words).
 - Use only the facts given. No new numbers, times, places, names, outcomes or feelings. Never "all day", "always", "forever", "for days". No violence words (kill, blood, dead). Mating is "pair up", never sexual.
 - Plain, warm, spoken English a 10-year-old understands. Contractions. No lists of facts, no "because our kind is".
 
 Example (a hunt):
-DRAFT {"setup":"I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry.","tension":"Then I spot a Walking Catfish.","moment":"I strike, and the Walking Catfish is mine.","lesson":"My Power: Scoop Strategy. The right tool turns effort into one clean motion."}
-GOOD {"setup":"I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry.","tension":"Then I spot a Walking Catfish.","moment":"One clean scoop, and the Walking Catfish is mine. Pelicans like me fish with our big bill pouches.","lesson":"My Power: Scoop Strategy. The right tool turns hard work into one clean move."}
+DRAFT {"setup":"I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry.","tension":"Then I spot a Walking Catfish.","moment":"I strike, and the Walking Catfish is mine.","lesson":"My lesson: Scoop Strategy. The right tool turns effort into one clean motion."}
+GOOD {"setup":"I'm a Great White Pelican on the AnimalDex Ark, and I'm hungry.","tension":"Then I spot a Walking Catfish.","moment":"One clean scoop, and the Walking Catfish is mine. Pelicans like me fish with our big bill pouches.","lesson":"My lesson: Scoop Strategy. The right tool turns hard work into one clean move."}
 
 Reply with JSON only: {"setup": "...", "tension": "...", "moment": "...", "lesson": "..."}`;
 

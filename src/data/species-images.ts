@@ -848,6 +848,14 @@ export async function getPublicCaptureImageReference(
     return null;
 }
 
+/** The username a public capture is credited to, for the credit on its branded photo. Null when it has none or is not public. */
+export async function getPublicCaptureUsername(captureId: string): Promise<string | null> {
+    const id = captureId.trim();
+    if (!id) return null;
+    const candidate = await fetchDiscoverFeedCapture(id);
+    return candidate?.profile_username?.trim() || null;
+}
+
 async function fetchDiscoverFeedCapture(captureId: string): Promise<DiscoverFeedCandidate | null> {
     const config = getSupabaseConfig();
     if (!config) return null;

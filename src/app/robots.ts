@@ -1,9 +1,43 @@
 import {MetadataRoute} from "next";
 import {getSiteUrl} from "@/lib/site";
 
+/**
+ * Crawlers that gather pages and pictures to train or feed AI models, kept out of the whole site (owner 12-11: other
+ * people's capture photos must not be scraped). Search engines are unaffected: Googlebot and Bingbot match the "*" rule
+ * below, so pages stay indexed. Google-Extended and Applebot-Extended are opt-out tokens, not crawlers: Disallow is how
+ * a site says no to AI training while staying in search. The fetchers that act for a person asking an assistant about a
+ * page (ChatGPT-User, Claude-User, OAI-SearchBot, Claude-SearchBot) are left alone, as the pages are public and SEO matters.
+ */
+const AI_SCRAPER_USER_AGENTS = [
+    "GPTBot",
+    "CCBot",
+    "Google-Extended",
+    "ClaudeBot",
+    "anthropic-ai",
+    "Claude-Web",
+    "Bytespider",
+    "PerplexityBot",
+    "Applebot-Extended",
+    "Amazonbot",
+    "meta-externalagent",
+    "FacebookBot",
+    "cohere-ai",
+    "Diffbot",
+    "ImagesiftBot",
+    "Omgilibot",
+    "Omgili",
+    "Timpibot",
+    "YouBot",
+    "AI2Bot",
+    "Ai2Bot-Dolma",
+    "Webzio-Extended",
+    "img2dataset",
+    "Scrapy"
+];
+
 export default function robots(): MetadataRoute.Robots {
     return {
-        rules: {
+        rules: [{
             userAgent: "*",
             // /api/og/: the share-card images link previews fetch (X, Slack, iMessage); still noindex by header.
             allow: ["/", "/api/og/"],
@@ -18,7 +52,11 @@ export default function robots(): MetadataRoute.Robots {
             // URLs under /api; next.config.js also marks every /api response
             // noindex, nofollow.
             disallow: ["/admin", "/api/admin", "/app", "/api/app", "/api/", "/compare/", "/get/", "/get$"]
-        },
+        }, {
+            // Must stay after the "*" rule: tests and tools read rules[0] as the search-engine rule.
+            userAgent: AI_SCRAPER_USER_AGENTS,
+            disallow: "/"
+        }],
         sitemap: [`${getSiteUrl()}/sitemap.xml`, `${getSiteUrl()}/video-sitemap.xml`]
     };
 }

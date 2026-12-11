@@ -1,5 +1,7 @@
 import {NextResponse} from "next/server";
 import {arkPhotoObject, isArkPhotoSize} from "@/lib/ark-capture-photo";
+import {getBrandedCapturePhoto} from "@/lib/capture-photo-branding";
+import {brandedPhotoResponse} from "@/lib/capture-photo-response";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {isArkUuid, isMissingArkFunction} from "@/lib/ark-story";
 import {createSupabaseServiceClient} from "@/lib/supabase/server";
@@ -23,7 +25,8 @@ export const dynamic = "force-dynamic";
  * applies every gate of the public read (a named founder's public capture, not suspended, not reported) and answers
  * the object or null. Before that read is applied it asks `voyage_animal_capture_media_v1` (the animal's own photo
  * only). 404 when there is no photo (or neither read is applied yet): an <img> then fails and the page draws nothing.
- * The redirect is cached like the capture image route's: well inside the signed URL's day.
+ * The redirect is cached like the capture image route's: well inside the signed URL's day. `large` is not a redirect:
+ * it is served as the branded copy (the AnimalDex credit, no @name), see the comment below (owner 12-11).
  */
 function none() {
     return new NextResponse(null, {status: 404, headers: {"Cache-Control": "public, max-age=60, s-maxage=60"}});
@@ -38,6 +41,14 @@ export async function GET(_request: Request, {params}: {params: {id: string; siz
     if (error || !data) return none();
     const object = arkPhotoObject(data, params.size);
     if (!object) return none();
+    // The large size is shown full-width on the Ark card, so it carries the AnimalDex credit (owner 12-11). Not the
+    // photographer's @name: the Ark names a founder only when they chose that, so the credit here is the app's alone
+    // and the card's own "brought by" line names them when they did. The small size stays plain.
+    if (params.size === "large") {
+        const branded = await getBrandedCapturePhoto(object.bucket, object.path, async () => null);
+        if (!branded) return none();
+        return brandedPhotoResponse(branded, {name: `ark-${params.id}`, shared: true});
+    }
     const signed = await createSignedStorageUrl(object.bucket, object.path);
     if (!signed) return none();
     const response = NextResponse.redirect(signed, 307);
