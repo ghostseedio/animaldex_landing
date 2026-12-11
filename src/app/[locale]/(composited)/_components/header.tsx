@@ -6,12 +6,12 @@ import HeaderLink from "@/app/[locale]/(composited)/_components/header-link";
 import HeaderMenu from "@/app/[locale]/(composited)/_components/header-menu";
 import HeaderAuthLink, {HeaderAccountButton} from "@/app/[locale]/(composited)/_components/header-auth-link";
 import HeaderMobileNav from "@/app/[locale]/(composited)/_components/header-mobile-nav";
-import HeaderTalkLink from "@/app/[locale]/(composited)/_components/header-talk-link";
 import {HeaderArkButton, HeaderArkSection} from "@/app/[locale]/(composited)/_components/header-ark-section";
 import BrandLockup from "@/components/brand/brand-lockup";
 import {
     START_COLLECTION_HREF,
-    TALK_HREF,
+
+    WEB_APP_HREF,
     headerNavLinks,
     type PublicNavLink
 } from "@/data/public-navigation";
@@ -30,7 +30,8 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
     // The primary action on every page is talking (docs/rich-chat/SPEC.md §4.5),
     // with getting the app beside it. On a species page it talks to that animal.
     // Nov 2026: the whole header is Talk · Find your animals · Get the app.
-    const ctaLabel = t("talkToAnAnimal");
+    // Owner 12-11: the header's lime button opens the web app (it was "Talk to an animal").
+    const ctaLabel = t("webApp");
     const getAppLabel = t("getTheApp");
     const navLinks = translateLinks(t, headerNavLinks);
 
@@ -57,7 +58,7 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                 </div>
                 <HeaderMenu
                     logoLabel={t("logo")}
-                    ctaHref={TALK_HREF}
+                    ctaHref={WEB_APP_HREF}
                     ctaLabel={ctaLabel}
                     secondaryCtaHref={START_COLLECTION_HREF}
                     secondaryCtaLabel={getAppLabel}
@@ -80,12 +81,12 @@ export default function Header({locale, t}: {locale: string; t: ScopedTranslator
                             >
                                 {getAppLabel}
                             </Link>
-                            <HeaderTalkLink
-                                href={TALK_HREF}
+                            <Link
+                                href={WEB_APP_HREF}
                                 className={`${pill} bg-primary-400 px-5 text-canvas-950 hover:bg-primary-100 focus-visible:bg-primary-100`}
                             >
                                 {ctaLabel}
-                            </HeaderTalkLink>
+                            </Link>
                             <HeaderAccountButton myAnimalsLabel={t("myAnimals")} />
                         </>
                     )}

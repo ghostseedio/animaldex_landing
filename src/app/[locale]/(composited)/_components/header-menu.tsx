@@ -17,7 +17,6 @@ import {
 } from "@/app/[locale]/_components/icons";
 import {socialProfileUrls} from "@/lib/social-links";
 import BrandLockup from "@/components/brand/brand-lockup";
-import {useTalkHref} from "@/app/[locale]/(composited)/_components/header-talk-link";
 
 export const MenuContext = createContext({
     open: false,
@@ -67,7 +66,8 @@ export default function HeaderMenu({
 }: HeaderMenuProps) {
     const [open, setOpen] = useState(false);
     // On a species page the drawer's Talk button talks to that animal.
-    const talkHref = useTalkHref(ctaHref);
+    // Owner 12-11: the pinned button is the web app on every page (no species talk swap).
+    const talkHref = ctaHref;
     const [mounted, setMounted] = useState(false);
     const openButtonRef = useRef<HTMLButtonElement>(null);
     const drawerRef = useRef<HTMLElement>(null);
