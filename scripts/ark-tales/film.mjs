@@ -120,11 +120,12 @@ function shotView(info, shot, u) {
         const side = shot.side ?? 1;
         const sep = Math.hypot(a.x - b.x, a.z - b.z);
         const spanL = Math.max(c[0].length, (c[1] ?? c[0]).length);
-        const off = 0.55 * side;
-        const width = sep * Math.cos(off) + spanL * 0.9;
-        const d = fit(width, spanL * 1.4) * (1.06 - 0.06 * u);
+        // (on a diagonal, so the two overlap in depth and fill a tall frame; low, near their eye level)
+        const off = 0.7 * side;
+        const width = sep * Math.cos(off) + spanL * 0.75;
+        const d = fit(width, spanL * 1.1, 1.0) * (1.04 - 0.06 * u);
         const t = mid(a, b);
-        return {target: {x: t.x, y: t.y - spanL * 0.12, z: t.z}, distance: d, polar: 1.4 + breathe(1), azimuth: camSide + off + breathe(2)};
+        return {target: {x: t.x, y: t.y - spanL * 0.05, z: t.z}, distance: d, polar: 1.5 + breathe(1), azimuth: camSide + off + breathe(2)};
     }
     if (kind === "wide") {
         const ctr = info.cast.reduce((s, x) => ({x: s.x + x.head.x / c.length, y: s.y + x.head.y / c.length, z: s.z + x.head.z / c.length}), {x: 0, y: 0, z: 0});
@@ -139,9 +140,15 @@ function shotView(info, shot, u) {
     let dAz = camSide - faceAz;
     while (dAz > Math.PI) dAz -= 2 * Math.PI;
     while (dAz < -Math.PI) dAz += 2 * Math.PI;
-    const threeQ = faceAz + Math.sign(dAz || 1) * Math.min(Math.abs(dAz), 0.55);
-    if (kind === "single") return {target: {x: h.x, y: h.y - L * 0.06, z: h.z}, distance: fit(L * 0.95, L * 0.8) * (1.05 - 0.07 * u), polar: 1.46 + breathe(3), azimuth: threeQ + breathe(4)};
-    if (kind === "close") return {target: {x: h.x, y: h.y - L * 0.02, z: h.z}, distance: fit(L * 0.55, L * 0.45) * (1.03 - 0.05 * u), polar: 1.5 + breathe(5), azimuth: threeQ + breathe(6)};
+    // (a single sits near the listener's eyeline: from this one's head toward the other's, a little to the camera's side,
+    // so a speaker looking at whom it talks to looks almost into the lens; the 180-degree line is kept: always that side)
+    const eyeAz = c.length > 1 ? azOf(sub(other.head, h)) : faceAz;
+    let dEye = camSide - eyeAz;
+    while (dEye > Math.PI) dEye -= 2 * Math.PI;
+    while (dEye < -Math.PI) dEye += 2 * Math.PI;
+    const threeQ = eyeAz + Math.sign(dEye || 1) * Math.min(Math.abs(dEye), 0.4);
+    if (kind === "single") return {target: {x: h.x, y: h.y - L * 0.08, z: h.z}, distance: fit(L * 0.7, L * 0.62, 1.0) * (1.05 - 0.07 * u), polar: 1.44 + breathe(3), azimuth: threeQ + breathe(4)};
+    if (kind === "close") return {target: {x: h.x, y: h.y - L * 0.03, z: h.z}, distance: fit(L * 0.4, L * 0.34, 1.0) * (1.03 - 0.05 * u), polar: 1.47 + breathe(5), azimuth: threeQ + breathe(6)};
     if (kind === "low") return {target: {x: h.x, y: h.y - L * 0.1, z: h.z}, distance: fit(L * 1.25, L * 1.1) * (1.04 - 0.06 * u), polar: 1.72, azimuth: threeQ + 0.05 * u};
     if (kind === "ots") {
         const v = sub(other.head, h);
@@ -277,6 +284,20 @@ if (mode === "probe") {
     for (let i = 0; i < 30; i++) await page.evaluate(([v]) => window.__tales.frame(0.05, v, {}), [view]);
     console.log(JSON.stringify(await page.evaluate(() => window.__tales.where()), null, 0));
     writeFileSync(path.join(out, "where.jpg"), await page.screenshot({type: "jpeg", quality: 80}));
-} else throw new Error("mode: probe | film | where");
+} else if (mode === "face") {
+    // (the face layer on one animal, for its before and after: jaw shut and open, lids, the head turned each way)
+    const probe = JSON.parse(readFileSync(path.resolve(arg("probe")), "utf8"));
+    const info0 = await page.evaluate(([cc, r]) => window.__tales.place(cc, r), [probe.centre, probe.rot]);
+    const info = {...info0, ids: info0.cast.map((x) => x.id)};
+    const i = Number(arg("who", "0"));
+    const view = shotView(info, {kind: `close:${i}`}, 0.5);
+    const tests = JSON.parse(arg("tests", '[["shut",0,0.05,0,0],["open",1,0.05,0,0],["lids",0,0.5,0,0],["left",0,0.05,0.6,0],["right",0,0.05,-0.6,0]]'));
+    for (const [label, jaw, lids, yaw, pitch] of tests) {
+        const faces = {[info.ids[i]]: {jaw, lids, look: null, yaw, pitch, weight: 1}};
+        for (let k = 0; k < 12; k++) await page.evaluate(([v, f]) => window.__tales.frame(0.03, v, f), [view, faces]);
+        writeFileSync(path.join(out, `face-${i}-${label}.jpg`), await page.screenshot({type: "jpeg", quality: 92}));
+    }
+    console.log("rig", JSON.stringify(await page.evaluate(() => window.__tales.where())));
+} else throw new Error("mode: probe | film | where | face");
 await browser.close();
 server.close();

@@ -56,7 +56,7 @@ export function jawVertex(j: JawInput) {
         If(chewStyle.greaterThan(6.5), () => {
             // Talking (lane C34-TALES, `talk-face.ts`): the jaw held open by the gain, no rhythm, no swing across.
             If(jawIn.greaterThan(0.001), () => {
-                const drop = chewGain.mul(jawIn).mul(0.26).toVar();
+                const drop = chewGain.mul(jawIn).mul(0.45).toVar();
                 const dy = p.y.sub(jaw.x).toVar();
                 const dz = p.z.sub(jaw.y).toVar();
                 const cd = cos(drop);

@@ -13,7 +13,7 @@ mid-conversation from the first frame, a twist, and one animal's lesson landing 
     deliver (the for-approval folder; never a queue).
 
     python3 scripts/ark-tales/tales.py make <workdir> --cast brown-bear,leopard [--zone woodland] [--hours 16]
-        [--month 10] [--hint "..."] [--from write|voice|stage|shots|film|edit|qc] [--until write|voice] [--llm session|api]
+        [--month 10] [--hint "..."] [--from write|voice|stage|shots|film|edit|qc] [--until write|voice] [--hook] [--llm session|api]
 
 Each step writes its own files in <workdir> and is skipped when they exist (unless --from names it or an earlier step).
 Spend: LLM through the shared C.llm_parse (session by default for hand runs); ElevenLabs through C.el_speak on this
@@ -145,8 +145,8 @@ COMEDY AND DRAMA:
 - Escalate, then turn: a twist ending that is surprising but fair. It comes out of a true behaviour of one of them
   (the one who "loses" the argument wins because of what it really does, or a third thing in nature settles it).
 - Comic timing comes from silence, not words: a beat before the punchline, a deadpan answer, a cut-in, a reaction
-  instead of a line. Short lines. Spoken words total 55-85 (the voices speak about 2.9 words a second), 8-14 lines,
-  so the scene runs 22-34 s with its pauses.
+  instead of a line. Short lines. Spoken words total 50-68 (the voices act slowly, about 2 words a second), 8-12
+  lines, so the scene runs 24-36 s with its pauses.
 - Running gags are welcome inside a scene, but never reuse a premise, gag or punchline from the log you are given.
 - The lesson: the last spoken beat lets the lesson owner's lesson land naturally, in its own voice, as what the scene
   just proved; never as a moral announcement, never the word "lesson" and never the word "power". One more short
@@ -324,30 +324,83 @@ def rms_frames(samples, rate=48000, fps=FPS, n=None):
     return out
 
 
+TEMPO = float(os.environ.get("TALES_TEMPO", "1.08"))  # (the voices speak ~1.8 words a second in v3's acted reads; a touch faster, pitch kept)
+LONG_PAUSE = 0.30   # a silence inside a line longer than this is cut down to KEEP_PAUSE (the read's own drama, tightened)
+KEEP_PAUSE = 0.16
+
+
+def tighten(src, al, out):
+    """A line's audio cut to its speech, its long inner pauses shortened, a little faster (pitch kept): written to `out`
+    (wav). Returns its duration and a map from the source's time to the new one (for the word times)."""
+    tokens = []  # every spoken run in the source (tags too: a [sighs] is a sound)
+    cur_s = cur_e = None
+    for ch, st, en in zip(al["chars"], al["starts"], al["ends"]):
+        if ch.isspace():
+            if cur_s is not None:
+                tokens.append((cur_s, cur_e))
+            cur_s = None
+        else:
+            cur_s = st if cur_s is None else cur_s
+            cur_e = en
+    if cur_s is not None:
+        tokens.append((cur_s, cur_e))
+    if not tokens:
+        tokens = [(0.0, 0.3)]
+    chunks = [[max(0.0, tokens[0][0] - 0.04), tokens[0][1]]]
+    for a, b in tokens[1:]:
+        if a - chunks[-1][1] > LONG_PAUSE:
+            chunks[-1][1] += KEEP_PAUSE / 2
+            chunks.append([a - KEEP_PAUSE / 2, b])
+        else:
+            chunks[-1][1] = b
+    chunks[-1][1] += 0.12
+    # the map: source time -> new time (before the tempo), piecewise
+    seg, acc = [], 0.0
+    for a, b in chunks:
+        seg.append((a, b, acc))
+        acc += b - a
+    filt = "".join(f"[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[c{i}];" for i, (a, b) in enumerate(chunks))
+    filt += "".join(f"[c{i}]" for i in range(len(chunks))) + f"concat=n={len(chunks)}:v=0:a=1,aresample=48000,atempo={TEMPO}[o]"
+    subprocess.run([C.FFMPEG, "-y", "-v", "error", "-i", src, "-filter_complex", filt, "-map", "[o]", "-ac", "1", out], check=True)
+
+    def remap(t):
+        for a, b, o in seg:
+            if t <= b:
+                return (o + max(0.0, t - a)) / TEMPO
+        return acc / TEMPO
+    return acc / TEMPO, remap
+
+
 def voice(wd, s, voices):
-    """Every line voiced (cached per line), trimmed to its speech, laid on the timeline by its gap (an overlap where it cuts
-    in), one stem per character and the mix; each line's spoken words with their times (captions and faces)."""
+    """Every line voiced (cached per line), tightened to its speech, laid on the timeline by its gap (an overlap where it
+    cuts in; long pauses a little shorter: the comic beat kept), one stem per character and the mix; each line's spoken
+    words with their times (captions and faces)."""
     vd = f"{wd}/voice"
     os.makedirs(vd, exist_ok=True)
-    t = 0.35  # (the first word within the first second: the cold open)
+    t = 0.3  # (the first word within the first second: the cold open)
     lines = []
     prev_end = None
     for k, l in enumerate(s.lines):
         v = voices[l.who]
-        mp3 = f"{vd}/{k:02d}.mp3"
+        import hashlib
+        mp3 = f"{vd}/{hashlib.sha1((v['voice_id'] + '|' + l.text).encode()).hexdigest()[:12]}.mp3"
+        old = f"{vd}/{k:02d}.mp3"
+        if not os.path.exists(mp3 + ".align.json") and os.path.exists(old + ".align.json") and json.load(open(old + ".align.json")).get("text") == l.text:
+            shutil.copy(old, mp3)
+            shutil.copy(old + ".align.json", mp3 + ".align.json")
         if not os.path.exists(mp3 + ".align.json"):
             stab = 0.0 if l.emotion == "whisper" else 0.5
             C.el_speak(v["voice_id"], l.text, mp3, f"tales:{os.path.basename(wd)}:{k}", seed=v.get("seed", 7), stability=stab, fallback_voice_id=v.get("fallback_voice_id"))
         al = json.load(open(mp3 + ".align.json"))
-        a, b = speech_span(al)
-        a = max(0.0, a - 0.04)
-        b = b + 0.12
+        wav = mp3[:-4] + ".tight.wav"
+        dur, remap = tighten(mp3, al, wav)
         if prev_end is not None:
-            gap = max(-0.35, min(1.6, l.gap_before))
+            g = l.gap_before
+            gap = max(-0.35, g) if g < 0 else min(g, 1.2) * 0.75
             t = prev_end + gap
         # words with their times on the timeline (tags left out)
         words = []
-        cur, cs = "", None
+        cur, cs, pe = "", None, 0.0
         for ch, st, en in zip(al["chars"], al["starts"], al["ends"]):
             if ch.isspace():
                 if cur:
@@ -368,10 +421,10 @@ def voice(wd, s, voices):
                 if w.endswith("]"):
                     depth = 0
                 continue
-            clean.append({"w": w, "t0": round(t + ws - a, 3), "t1": round(t + we - a, 3)})
+            clean.append({"w": w, "t0": round(t + remap(ws), 3), "t1": round(t + remap(we), 3)})
         lines.append({"k": k, "who": l.who, "to": l.to, "emotion": l.emotion, "gesture": l.gesture, "beat": l.beat, "text": l.text,
-                      "src": mp3, "a": round(a, 3), "b": round(b, 3), "t0": round(t, 3), "t1": round(t + b - a, 3), "words": clean})
-        prev_end = t + b - a
+                      "src": wav, "a": 0.0, "b": round(dur, 3), "t0": round(t, 3), "t1": round(t + dur, 3), "words": clean})
+        prev_end = t + dur
     duration = prev_end + 0.5
     # stems: each character's lines at their times; the mix
     n = len(s.characters)
@@ -394,6 +447,32 @@ def voice(wd, s, voices):
     return lines, duration
 
 
+class Cut(BaseModel):
+    drop: List[int] = Field(description="indices of whole lines to cut")
+    why: str
+
+
+def trim_to_length(wd, s, lines, duration, limit=37.5):
+    """A voiced scene over `limit` s: whole lines cut (never rewritten: their audio is kept), chosen by the model so the
+    story, the twist and the lesson still land. Returns the trimmed script, or None when no cut is needed."""
+    if duration <= limit:
+        return None
+    user = (f"This voiced scene runs {duration:.1f} s; it must run at most {limit - 2:.0f} s. Cut whole lines (you cannot rewrite any). "
+            "Keep the first line, the twist, the lesson line and the button; cut what repeats a beat or is weakest; the remaining "
+            "lines must still follow on from each other and every callback must still have its set-up.\n\nLines (index, seconds, who, text):\n"
+            + "\n".join(f"{x['k']}: {x['t1'] - x['t0']:.1f} s, {s.characters[x['who']].name}: {x['text']}" for x in lines))
+    c = C.llm_parse("tales:trim", PRINCIPLES, user, Cut, model="claude-sonnet-5-5", max_tokens=1500, effort="medium")
+    keep = [l for k, l in enumerate(s.lines) if k not in set(c.drop)]
+    if len(keep) < 6:
+        raise RuntimeError(f"trim would leave {len(keep)} lines")
+    d = s.model_dump()
+    d["lines"] = [l.model_dump() for l in keep]
+    s2 = Script.model_validate(d)
+    jsave(f"{wd}/script.json", s2.model_dump())
+    jsave(f"{wd}/trim.json", {"from_s": round(duration, 2), "dropped": [{"k": k, "text": s.lines[k].text} for k in c.drop], "why": c.why})
+    return s2
+
+
 # ---------------- staging and shots ----------------
 
 def stage_json(wd, s, zone=None, hours=None, month=None):
@@ -404,6 +483,8 @@ def stage_json(wd, s, zone=None, hours=None, month=None):
     mo = month or s.month
     d = calendar.timegm(datetime.datetime(2026, mo, 10, h).timetuple())
     st = {"zone": z, "hours": h, "date": d, "cast": [{"slug": c.slug, "name": c.name} for c in s.characters]}
+    if mo in (12, 1, 2) and z in ("woodland", "mountains", "grassland", "farm_garden"):
+        st["snow"] = 0.55
     if z in ZONE_CENTRES:
         st["centre"] = {"x": ZONE_CENTRES[z][0], "z": ZONE_CENTRES[z][1]}
     jsave(f"{wd}/stage.json", st)
@@ -602,6 +683,38 @@ def edit(wd, s, lines, duration, voices_):
     return out
 
 
+# ---------------- the shared hook (lane C34-HOOKS) ----------------
+
+def hook_step(wd, s, lines, duration):
+    """The shared hook module's 0-5 s opener cut onto the tale (`tale-hooked.mp4`), from the tale's own frames only (no
+    generated opener: the scene is staged, its hook must be too). Any failure falls back to the tale's own cold open."""
+    try:
+        sys.path.insert(0, os.path.join(REPO, "scripts"))
+        import hooks as H
+        import hooks.facts as HF
+        facts, ids = [], []
+        for c in s.characters:
+            f = HF.species_facts(name=species_info(c.slug)["name"])
+            facts += [f"{c.name}: {x}" for x in f.get("facts", [])[:6]]
+            ids.append(f.get("id"))
+        owner = species_info(s.characters[s.lesson_owner].slug)
+        story = (f"A dramatised talking-animal scene: {s.premise} Lines: " + " / ".join(f"{s.characters[x['who']].name}: {re.sub(r'[[][^]]*[]]', '', x['text']).strip()}" for x in lines))
+        ctx = H.HookContext(flow="tales", video_id=os.path.basename(wd), species=", ".join(c.name for c in s.characters), facts=facts, story=story, surface="social",
+                            lesson=f"{owner['lesson_name']}: {owner['lesson']}", species_profile_id=ids[s.lesson_owner],
+                            note="dialogue cold-open: two animals mid-argument from frame 1; open on the sharpest line or reaction of the scene, mid-action; the scene is staged, so no generated opener")
+        src = H.Source(id=os.path.basename(wd), path=f"{wd}/tale.mp4", desc=f"talking scene, {', '.join(c.name for c in s.characters)} face to face in the {s.zone}", kind="ark", t0=0, t1=duration, generate_ok=False)
+        res = H.make_hook(ctx, [src], f"{wd}/hook")
+        if not res.get("ok"):
+            C.log("hook: no candidate passed its QC; the tale keeps its own cold open")
+            return None
+        out = H.prepend(res, f"{wd}/tale.mp4", f"{wd}/tale-hooked.mp4")
+        jsave(f"{wd}/hook-used.json", {"caption": res["cand"].get("caption"), "dur": res["dur"], "score": res["score"], "out": out})
+        return out
+    except Exception as e:  # (the hook is a bonus: the tale stands on its own)
+        C.log("hook failed, the tale keeps its own cold open:", repr(e)[:300])
+        return None
+
+
 # ---------------- QC ----------------
 
 def qc(wd, s, lines, duration):
@@ -695,6 +808,20 @@ def script_md(wd, s, lines, casting, verdicts, qcres):
     open(f"{wd}/SCRIPT.md", "w").write("\n".join(L) + "\n")
 
 
+def deliver(wd, dest_root=os.environ.get("TALES_FOR_APPROVAL", "/Users/lennybeadle/AnimalDex-work/c34-tales/for-approval")):
+    """The tale for the owner's approval (never a queue): the film (and the hooked cut when there is one), its script,
+    casting, contact sheet and the performance layer's still/talking stills."""
+    d = os.path.join(dest_root, os.path.basename(wd))
+    os.makedirs(d, exist_ok=True)
+    for f in ("tale.mp4", "tale-hooked.mp4", "SCRIPT.md", "casting.json", "contact.jpg", "qc.json", "script.json", "shots.json", "trim.json"):
+        if os.path.exists(f"{wd}/{f}"):
+            shutil.copy(f"{wd}/{f}", f"{d}/{f}")
+    for f in sorted(os.listdir(f"{wd}/probe")) if os.path.isdir(f"{wd}/probe") else []:
+        if f.startswith("perf-") or f.startswith("face-"):
+            shutil.copy(f"{wd}/probe/{f}", f"{d}/{f}")
+    return d
+
+
 # ---------------- main ----------------
 
 STEPS = ["write", "voice", "stage", "shots", "film", "edit", "qc"]
@@ -727,6 +854,10 @@ def main():
     voices_ = cast_voices(wd, s)
     if not os.path.exists(f"{wd}/timeline.json") or redo("voice"):
         lines, duration = voice(wd, s, voices_)
+        s2 = trim_to_length(wd, s, lines, duration)
+        if s2:
+            s = s2
+            lines, duration = voice(wd, s, voices_)
     else:
         tl = jload(f"{wd}/timeline.json")
         lines, duration = tl["lines"], tl["duration"]
@@ -741,8 +872,15 @@ def main():
         jsave(f"{wd}/shots.json", plan_shots(lines, duration, len(s.characters), s.lesson_owner))
     if not os.path.exists(f"{wd}/film/qc.jsonl") or redo("film"):
         C.run(["node", film, "film", "--stage", f"{wd}/stage.json", "--probe", f"{wd}/probe/probe.json", "--perform", f"{wd}/perform.json", "--shots", f"{wd}/shots.json", "--out", f"{wd}/film"], heavy=True)
+    # the performance layer's before and after for the report: each one's close-up, still face vs talking face
+    if not os.path.exists(f"{wd}/probe/face-0-open.jpg") or redo("film"):
+        for i in range(len(s.characters)):
+            C.run(["node", film, "face", "--stage", f"{wd}/stage.json", "--probe", f"{wd}/probe/probe.json", "--who", str(i), "--out", f"{wd}/probe",
+                   "--tests", json.dumps([["shut", 0, 0.05, 0, 0], ["open", 1, 0.05, 0, 0], ["squint", 0.35, 0.45, 0, 0.08]])], heavy=True)
     if not os.path.exists(f"{wd}/tale.mp4") or redo("edit"):
         edit(wd, s, lines, duration, voices_)
+    if "--hook" in a and (not os.path.exists(f"{wd}/hook-used.json") or redo("edit")):
+        hook_step(wd, s, lines, duration)
     res = qc(wd, s, lines, duration)
     contact_sheet(wd, f"{wd}/contact.jpg")
     script_md(wd, s, lines, jload(f"{wd}/casting.json"), jload(f"{wd}/write-rounds.json", []), res)
@@ -750,6 +888,7 @@ def main():
         with open(PREMISE_LOG, "a") as f:
             f.write(json.dumps({"dir": os.path.basename(wd), "cast": cast, "premise": s.premise, "gag": s.running_gag, "twist": s.lines[-2].text if len(s.lines) > 1 else "", "title": s.title}) + "\n")
     C.log("qc:", json.dumps(res))
+    C.log("delivered:", deliver(wd))
 
 
 if __name__ == "__main__":

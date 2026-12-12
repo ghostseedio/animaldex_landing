@@ -25,7 +25,7 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
 export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
-export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
+export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number};
 
@@ -59,7 +59,8 @@ async function main() {
     if (!snapshot) throw new Error("fixture did not decode");
     let ready = false;
     const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
-    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
+    // (the season's ground: snow lying in a winter scene, set by the stage)
+    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
     const t0 = stage.date + 60;
     const setAt = async (epoch: number) => {
         const ms = epoch * 1000;
@@ -250,24 +251,33 @@ async function main() {
             return views.map((v) => {
                 const r = Math.max(v.distance, 0.05);
                 const eye = new Vector3(v.target.x + r * Math.sin(v.polar) * Math.sin(v.azimuth), v.target.y + r * Math.cos(v.polar), v.target.z + r * Math.sin(v.polar) * Math.cos(v.azimuth));
-                const o = new Vector3(h.x, h.y, h.z);
-                const dir = eye.clone().sub(o);
-                const len = dir.length();
-                ray.set(o, dir.normalize());
-                ray.near = Math.max(0.2, L * 0.5);
-                ray.far = Math.max(ray.near + 0.01, len - 0.05);
-                // (one object at a time, so one that cannot be ray-tested (a skinned mesh without its skeleton yet) is skipped, not fatal)
-                const hits: Array<{object: Object3D; distance: number}> = [];
-                debug.scene.traverse((ob) => {
-                    if (!(ob as Mesh).isMesh || !seen(ob)) return;
-                    try {
-                        hits.push(...ray.intersectObject(ob, false));
-                    } catch {
-                        /* not testable */
-                    }
-                });
-                hits.sort((a, b) => a.distance - b.distance);
-                const hit = hits.find(solid);
+                // (two lines of sight: from its head, and from its body's middle, so a plant in front of the lens that
+                // hides its body is caught too)
+                const e = entryOf(id);
+                const s0 = spots[id];
+                const mid = e?.middle ?? (s0 ? {x: s0.x, y: s0.y + L * 0.3, z: s0.z} : h);
+                let hit: {object: Object3D; distance: number} | undefined;
+                for (const p of [h, mid]) {
+                    const o = new Vector3(p.x, p.y, p.z);
+                    const dir = eye.clone().sub(o);
+                    const len = dir.length();
+                    ray.set(o, dir.normalize());
+                    ray.near = Math.max(0.2, L * 0.5);
+                    ray.far = Math.max(ray.near + 0.01, len - 0.05);
+                    // (one object at a time, so one that cannot be ray-tested (a skinned mesh without its skeleton yet) is skipped, not fatal)
+                    const hits: Array<{object: Object3D; distance: number}> = [];
+                    debug.scene.traverse((ob) => {
+                        if (!(ob as Mesh).isMesh || !seen(ob)) return;
+                        try {
+                            hits.push(...ray.intersectObject(ob, false));
+                        } catch {
+                            /* not testable */
+                        }
+                    });
+                    hits.sort((a, b) => a.distance - b.distance);
+                    hit = hits.find(solid);
+                    if (hit) break;
+                }
                 const names: string[] = [];
                 for (let p: Object3D | null = hit?.object ?? null; p && names.length < 3; p = p.parent) names.push(p.name || p.type);
                 return {blocked: Boolean(hit), what: names.join("<"), at: hit ? +hit.distance.toFixed(2) : null, under: eye.y - ground(eye.x, eye.z) < 0.15};

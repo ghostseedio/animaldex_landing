@@ -13,7 +13,7 @@
  *  - head gestures as small additive pitch/yaw (a nod, a toss, a shake, a sulk's dropped head) and body cues (a paw
  *    lift, a wing flap, a rear-up) passed on as cues for the body layer.
  *
- * Expressive, never cartoon-broken: every amount is clamped to what a real head and jaw do (a jaw at most 0.26 rad in
+ * Expressive, never cartoon-broken: every amount is clamped to what a real head and jaw do (a jaw at most 0.45 rad in
  * the shader, a nod a tenth of a radian, a head toss 0.2), and an animal at rest stays in its own natural pose.
  *
  * Nothing in the live world calls this: it is the films' layer (the face hook is development only, `__arkDebug`).
@@ -22,7 +22,7 @@
 /** The jaw's style index for talking (after CHEW_STYLES' six and the trunk's 6). */
 export const TALK_STYLE_INDEX = 7;
 
-/** The talking jaw packed for `arkLook.w` (negative; 0 none). `open` 0..1 of the shader's full opening (0.26 rad). */
+/** The talking jaw packed for `arkLook.w` (negative; 0 none). `open` 0..1 of the shader's full opening (0.45 rad). */
 export function talkChannel(open: number): number {
     const g = Math.min(Math.max(open, 0), 1);
     if (g <= 0.001) return 0;

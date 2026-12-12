@@ -420,7 +420,7 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
         // (Lane C34-TALES, talk-face.ts: talking. The jaw (or the beak's lower half) held open by the gain, the voice's
         // own envelope, no rhythm of its own and no swing across; set only by the development films' face hook.)
         if (jawIn > 0.001) {
-            float drop = chewGain * jawIn * 0.26;
+            float drop = chewGain * jawIn * 0.45;
             float dy = transformed.y - arkJaw.x;
             float dz = transformed.z - arkJaw.y;
             float cd = cos(drop);
