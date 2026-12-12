@@ -245,8 +245,62 @@ async function main() {
             renderArkReplayCard(host, plan, text, iconUrl);
             return text;
         },
+        /**
+         * Lane C34-VIRAL (scripts/ark-replay-film.mjs): a film's own camera over the replay. `camera(view)` replaces
+         * every view the director would set (its shot still runs the clock, the cast and the acts); null hands the camera
+         * back. `lens(fov)` a vertical field of view in degrees (null: the scene's own).
+         */
+        camera: (view: {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number} | null) => {
+            filmView = view;
+            if (view) realSetView(view);
+        },
+        /** The ground the scene draws at a point (a camera kept over it). */
+        ground: (x: number, z: number) => handle.groundAt?.(x, z) ?? null,
+        lens: (fov: number | null) => {
+            const cam = (window as unknown as {__arkDebug?: {camera: {fov: number; updateProjectionMatrix: () => void}}}).__arkDebug?.camera;
+            if (!cam) return null;
+            if (sceneFov === null) sceneFov = cam.fov;
+            cam.fov = fov ?? sceneFov;
+            cam.updateProjectionMatrix();
+            return cam.fov;
+        },
+        /** The cast now: each member's role, where it is, its heading, size, act and whether it is drawn. */
+        cast: () => (current ? current.cast.map((member) => {
+            const at = handle.locate(member.record.id);
+            const cam = (window as unknown as {__arkDebug?: {camera: import("three").Camera}}).__arkDebug?.camera;
+            const sc = at && cam ? new Vector3(at.x, at.y, at.z).project(cam) : null;
+            return {id: member.record.id, role: member.role, slug: member.record.model_slug, name: member.record.name, x: at?.x ?? null, y: at?.y ?? null, z: at?.z ?? null, yaw: at?.yaw ?? null, length: at?.length ?? null, height: (at as {height?: number} | null)?.height ?? null, act: at?.act ?? null, shown: at?.shown ?? null, screen: sc ? [+sc.x.toFixed(3), +sc.y.toFixed(3), +sc.z.toFixed(4)] : null};
+        }) : []),
+        /** The camera director's line of sight (`__arkDebug.viewBlocked` / `sightLine`, dev builds): per view round a
+         *  member, how blocked it is ({blocked, lines, back}). */
+        clear: (id: string, views: Array<{target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number}>) => {
+            const debug = (window as unknown as {__arkDebug?: {viewBlocked?: (id: string, v: Array<{distance: number; polar: number; azimuth: number}>) => number[] | null; sightLine?: (a: {x: number; y: number; z: number}, b: {x: number; y: number; z: number}, slack: number) => boolean}}).__arkDebug;
+            const at = handle.locate(id);
+            if (!debug?.viewBlocked || !at) return null;
+            const L = at.length ?? 1;
+            const eyes = views.map((v) => ({x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(v.polar), z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)}));
+            const sph = eyes.map((e) => { const dx = e.x - at.x, dy = e.y - at.y, dz = e.z - at.z; const r = Math.max(0.05, Math.hypot(dx, dy, dz)); return {distance: r, polar: Math.acos(Math.max(-1, Math.min(1, dy / r))), azimuth: Math.atan2(dx, dz)}; });
+            const lines = debug.viewBlocked(id, sph) ?? sph.map(() => 0);
+            return eyes.map((e, i) => {
+                let back = 0;
+                for (const h of [0, 0.33]) {
+                    const o = {x: at.x, y: at.y + h * L, z: at.z};
+                    const dx = e.x - o.x, dy = e.y - o.y, dz = e.z - o.z;
+                    const r = Math.hypot(dx, dy, dz);
+                    if (r < L * 0.6 + 0.1) continue;
+                    const k = (L * 0.6) / r;
+                    if (debug.sightLine?.({x: o.x + dx * k, y: o.y + dy * k, z: o.z + dz * k}, e, 0.05)) back++;
+                }
+                return {blocked: lines[i] >= 3 || back === 2, lines: lines[i], back, what: lines[i] === 5 ? "no place for an eye" : lines[i] >= 3 || back === 2 ? "drawn solid" : ""};
+            });
+        },
         handle
     };
+    // (C34-VIRAL: the film camera's override, see `camera` above)
+    const realSetView = handle.setView.bind(handle);
+    let filmView: Parameters<typeof handle.setView>[0] | null = null;
+    let sceneFov: number | null = null;
+    handle.setView = (view) => realSetView(filmView ?? view);
     (window as unknown as {__replay: typeof api}).__replay = api;
 }
 

@@ -344,6 +344,18 @@ try {
         // camera-director.mjs). The acts log marks each cut (" cut") and the offset in use (" dir daz,dpol,ds").
         // `camera.avoid: false` turns it off.)
         const director = steady && cam.avoid !== false ? createDirector({log: (m) => console.log(`director ${plan.name} ${m}`)}) : null;
+        // (C34-VIRAL lens: `camera.fov` (degrees, vertical; fov1 for a zoom over the shot): the distance is scaled so the
+        // animal keeps its size in the frame (a long lens stands further back: the compression of a chase).)
+        const fov0 = cam.fov || cam.fov1 ? await page.evaluate(() => window.__social.fov()) : null;
+        // (C34-VIRAL ramp: `ramp: [[film s, speed], ...]`: the world's speed from each film time on (a speed ramp in camera:
+        // real time, then 0.1, then real time again); it replaces `speed`. Each acts line carries its world time " w <epoch>".)
+        const speedAt = (i) => {
+            if (!plan.ramp) return plan.speed ?? 1;
+            let sp = plan.ramp[0][1];
+            for (const [t, v] of plan.ramp) if (i / fps >= t) sp = v;
+            return sp;
+        };
+        let worldT = start;
         const sightTest = (views) => page.evaluate(([x, vs]) => window.__social.clear(x, vs), [id, views]);
         for (let i = 0; i < n; i++) {
             const u = n > 1 ? ease(i / (n - 1)) : 0;
@@ -386,12 +398,18 @@ try {
                 if (!view.target) view.follow = id;
             } else if (id && cam.follow !== false) view.follow = id;
             else view.target = cam.target1 ? {x: cam.target.x + (cam.target1.x - cam.target.x) * u, y: cam.target.y + (cam.target1.y - cam.target.y) * u, z: cam.target.z + (cam.target1.z - cam.target.z) * u} : cam.target;
+            if (fov0 && (cam.fov || cam.fov1)) {
+                view.fov = (cam.fov ?? fov0) + ((cam.fov1 ?? cam.fov ?? fov0) - (cam.fov ?? fov0)) * u;
+                view.distance *= Math.tan((fov0 * Math.PI) / 360) / Math.tan((view.fov * Math.PI) / 360);
+            }
             if (director && view.target) {
                 Object.assign(view, await director.frame(i, {target: view.target, distance: view.distance, polar: view.polar, azimuth: view.azimuth}, sightTest));
                 view.ease = 1;
             }
             // (`speed` < 1: slow motion, the world moved on `speed`/30 s a frame.)
-            const act = await page.evaluate(([dt, v]) => window.__social.step(dt, v), [i === 0 ? 0 : (plan.speed ?? 1) / fps, view]);
+            const dtw = i === 0 ? 0 : speedAt(i) / fps;
+            worldT += dtw;
+            const act = await page.evaluate(([dt, v]) => window.__social.step(dt, v), [dtw, view]);
             if (plan.pickAt && i === plan.pickAt.frame) for (const [px, py] of plan.pickAt.points) console.log("PICK", px, py, JSON.stringify(await page.evaluate(([x, y]) => window.__social.pick(x, y), [px, py])));
             // (Every half second: what the star is doing, where it is, and where it and the plan's other cast (`cast`: id
             // prefixes, a rival, a mate) are on screen (x, y in -1..1 inside the frame; z < 1 in front of the eye).)
@@ -419,6 +437,7 @@ try {
                     occ = ` occ ${hidden ? 1 : 0} hit ${Number.isFinite(first) ? first.toFixed(2) : "-"} sight ${sight ? sight.part : "-"}`;
                 }
                 if (on?.box) occ += ` box ${on.box.join(",")}`;
+                occ += ` w ${worldT.toFixed(2)}`;
                 if (director?.cutSinceLog) { occ += " cut"; director.cutSinceLog = false; }
                 if (director?.label()) occ += ` dir ${director.label()}`;
                 acts.push(`${(i / fps).toFixed(1)} s: ${act ?? l?.act ?? "its day"}${l ? ` (${l.x.toFixed(1)}, ${l.y.toFixed(2)}, ${l.z.toFixed(1)}) shown ${l.shown}` : ""}${on ? ` screen ${on.x},${on.y},${on.z} d ${on.d}` : ""}${occ}${others.length ? ` | ${others.join(" | ")}` : ""}`);

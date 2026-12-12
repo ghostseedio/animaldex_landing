@@ -72,6 +72,7 @@ async function main() {
     type Entry = {animal: {id: string; model_slug: string; activity: ArkBehaviourProfile["activity"] | null; island?: string | null; container?: string | null}; length: number; middle: {x: number; y: number; z: number} | null; sched?: {animal: unknown; profile: ArkBehaviourProfile; pose?: {act?: {recipe?: string; block?: string} | null}} | null};
     const debug = (window as unknown as {__arkDebug: {entries: () => Entry[]; controls: {minDistance: number; maxDistance: number}; camera: {near: number; updateProjectionMatrix: () => void}}}).__arkDebug;
     let smooth: View | null = null;
+    let baseFov: number | null = null; // (the scene's own lens, kept when a shot asks for another)
     let sightReady = false; // (instanced bounding spheres refreshed once a run, for `clear`)
     const api = {
         t0,
@@ -169,7 +170,7 @@ async function main() {
          * The world on by `seconds` (in steps of at most 1/30 s), then the camera: `follow` an animal's middle with
          * `ease` smoothing (0..1 per frame), or a fixed view. Returns the act it is in.
          */
-        step: async (seconds: number, view: {follow?: string; ease?: number; distance: number; polar: number; azimuth: number; target?: {x: number; y: number; z: number}; lift?: number}) => {
+        step: async (seconds: number, view: {follow?: string; ease?: number; distance: number; polar: number; azimuth: number; target?: {x: number; y: number; z: number}; lift?: number; fov?: number}) => {
             fake!.perf += seconds * 1000;
             fake!.date += seconds * 1000;
             await frames(1);
@@ -196,6 +197,11 @@ async function main() {
             debug.controls.minDistance = 0.05;
             debug.controls.maxDistance = 100000;
             debug.camera.near = 0.02;
+            // (C34-VIRAL: a lens. `fov` in degrees (vertical): a long lens for a chase's compression, a wide one for scale;
+            // without it, the scene's own.)
+            const lens = debug.camera as unknown as {fov: number};
+            if (baseFov === null) baseFov = lens.fov;
+            lens.fov = view.fov ?? baseFov;
             debug.camera.updateProjectionMatrix();
             handle.setView(smooth);
             await frames(1);
@@ -214,6 +220,8 @@ async function main() {
         },
         bring: () => handle.update(whole),
         eye: () => ({eye: {...cam.camera.position}, target: {...cam.controls.target}, min: cam.controls.minDistance}),
+        /** The scene's own vertical field of view (degrees). */
+        fov: () => baseFov ?? (debug.camera as unknown as {fov: number}).fov,
         view: (v: View) => handle.setView(v),
         /** The aboard animals whose ids start so kept drawn one by one (`__arkDebug.pin`): the live budget's rotation would
          *  rest them at some hours. Returns their full ids. */
@@ -282,6 +290,16 @@ async function main() {
                 let hitN = 0;
                 let what = "";
                 let first = Infinity;
+                // (The engine's line, run FROM the animal (a step out of its body) TO the eye: an eye inside a wall the
+                // camera's boxes miss is still behind the wall's outer face. 12-12 gull, 6 s in.)
+                const line = (debug as unknown as {sightLine?: (a: Vector3, b: Vector3, slack: number) => boolean}).sightLine;
+                let back = 0;
+                if (line) for (const o of origins) {
+                    const out = eye.clone().sub(o);
+                    const span = out.length();
+                    if (span <= e.length * 0.6 + 0.1) continue;
+                    if (line(o.clone().add(out.multiplyScalar((e.length * 0.6) / span)), eye, 0.05)) back++;
+                }
                 for (const o of origins) {
                     const dir = eye.clone().sub(o);
                     const len = dir.length();
@@ -301,7 +319,8 @@ async function main() {
                 }
                 const lines = engine ? engine[vi] : 0;
                 if (lines >= 3 && !what) what = lines === 5 ? "no place for an eye (ground / camera box)" : "drawn solid (engine sight)";
-                return {blocked: hitN === origins.length || lines >= 3, part: Math.max(hitN / origins.length, Math.min(lines, 4) / 4), lines, what, at: Number.isFinite(first) ? +first.toFixed(2) : null};
+                if (back === origins.length && !what) what = "drawn solid between it and the eye (engine sight, from the animal)";
+                return {blocked: hitN === origins.length || lines >= 3 || back === origins.length, part: Math.max(hitN / origins.length, Math.min(lines, 4) / 4, back / origins.length), lines, back, what, at: Number.isFinite(first) ? +first.toFixed(2) : null};
             });
         },
         /** Where the animal's middle is on screen (-1..1 each way; |x|,|y| <= 1 and z < 1: in the frame) and its distance from the eye. */

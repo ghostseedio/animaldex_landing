@@ -13,6 +13,12 @@ import collections, glob, json, math, os, re, shutil, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C
+import story2 as S2
+import viral_qc as Q
+
+# Lane C34-VIRAL (owner 12-12): v2 = the hook-first, 20–32 s film with a camera director, word captions and the new QC.
+# AC_STORY_V=1 keeps the 12-10 film (rollback).
+STORY_V = os.environ.get("AC_STORY_V", "2")
 
 W = f"{C.HOME}/work"
 STATE = f"{C.HOME}/state"
@@ -25,7 +31,10 @@ EAT = {"eat", "swallow", "kill", "bite", "feed"}
 RECIPE_SCORE = {"wade_spear": 3, "hover_drop": 3, "worm_pull": 3, "snail_extract": 3, "surface_dive": 2, "anvil_smash": 3, "stick_tool": 3,
                 "play_bout": 3, "play_slide": 2.5, "play_run~bow": 2.5, "chase_fish": 2.5, "nest_build": 2.5, "strut_display": 2.5,
                 "court_display": 2.5, "court_dance": 2.5, "dig_burrow": 2, "dust_bathe": 2, "pushup": 2, "bill_sweep": 2, "pouch_scoop": 2,
-                "talon_grab": 3, "air_plunge": 1.5, "root_dig": 1.5, "roll": 1.5, "sentinel_post": 1.5, "cache_food": 1, "probe_feed": 1}
+                "talon_grab": 3, "air_plunge": 1.5,
+                # (C34-VIRAL 12-12: rival battles first: two animals, a real contest the engine draws in its season)
+                "antler_clash": 4, "horn_clash": 4, "box_spar": 4, "jaw_spar": 4, "wrestle": 3.5, "lizard_contest": 3.5, "border_spar": 3.5, "claw_spar": 3.5,
+                "court_dance": 2.5, "play_box": 3, "play_bout~pounce": 3, "play_bout~bow": 3, "root_dig": 1.5, "roll": 1.5, "sentinel_post": 1.5, "cache_food": 1, "probe_feed": 1}
 # (rigs known to be weak: RIG-FIX lane, Dec 2026)
 BAD_RIG = re.compile(r"parrot|macaw|cockatoo|amazon|lorikeet|conure|cockatiel|budgerigar|lovebird|marmoset|howler|siamang")
 APPROVED = {  # the hand-made round-4 films: posted or queued; counted for the 30-day species rule
@@ -125,6 +134,8 @@ def candidates():
         return (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(d)).days
     recent_species = {h["slug"] for h in hist if -30 <= days_ago(h["day"]) < 30}
     recent_recipes = [h["recipe"] for h in sorted(hist, key=lambda h: h["day"])][-7:]
+    if os.environ.get("AC_IGNORE_HISTORY") == "1":  # (a hand-run proof re-film of a species already filmed: C34-VIRAL)
+        recent_species, recent_recipes = set(), []
     out = []
     for isl in ("town", "wild"):
         cen = jload(f"{W}/census-{isl}.json", {})
@@ -145,7 +156,9 @@ def candidates():
                 match = bool(p) and (f"recipe:{recipe.split('~')[0]}" in p[1].split(",") or ("hunt" in p[1].split(",") and hunts))
                 mtm = [e for e in eps if miss_then_make(e)]
                 kg = mass.get(slug, [0])[0]
-                score = base + (2.0 if match else 0) + 0.8 * math.log10(1 + kg) + (0.7 if mtm else 0) + min(len(eps), 4) * 0.1
+                # (C34-VIRAL: two characters beat one: an episode with another animal in it (a rival, a partner) +1.5)
+                duo = any(e.get("other") or any(k.get("other") for k in e["keys"]) for e in eps)
+                score = base + (2.0 if match else 0) + 0.8 * math.log10(1 + kg) + (0.7 if mtm else 0) + min(len(eps), 4) * 0.1 + (1.5 if duo else 0)
                 a = meta.get(aid, {})
                 out.append({"slug": slug, "name": a.get("name") or slug.replace("-", " ").title(), "scientific": a.get("scientific_name"), "zone": a.get("zone"),
                             "island": isl, "id": aid, "recipe": recipe, "power": card[1], "lesson": card[2], "power_how": p[2] if (p and match) else None,
@@ -615,7 +628,7 @@ def setup_run_audio(run):
 PAD = {"setup": 0.7, "try": 0.4, "react": 0.7, "turn": 0.8, "build": 0.5, "payoff": 1.0}
 
 
-FLEX = {"open", "react", "turn", "payoff", "card"}
+FLEX = {"open", "react", "turn", "payoff", "card", "back", "lesson", "setup"}
 
 
 def pick_window(story, shots, b, need, island, run):
@@ -894,11 +907,14 @@ def make(slug=None, enqueue=False, dest=None, music_i=None):
     tried = []
     for c in cands[:4]:
         pick = choose_story(c)
-        story = beats_for(c, pick)
-        run = f"{C.HOME}/runs/{day}-{c['slug']}"
+        v2 = STORY_V == "2"
+        story = S2.beats_v2(c, pick, all_keys, describe, EAT) if v2 else beats_for(c, pick)
+        run = f"{C.HOME}/runs/{day}-{c['slug']}" + ("-v2" if v2 else "")
         os.makedirs(run, exist_ok=True)
         story["slug"] = c["slug"]
-        shots = make_plans(run, c, story)
+        other = next((k.get("other") for e in story["eps"] for k in e["keys"] if k.get("other")), None) or next((e.get("other") for e in story["eps"] if e.get("other")), None)
+        story["other"] = other
+        shots = S2.make_plans_v2(run, c, story, cast=[other[:8]] if other else []) if v2 else make_plans(run, c, story)
         jdump({"c": c, "story": story, "shots": shots}, f"{run}/story.json")
         C.log("story", c["slug"], c["recipe"], "episodes", [round(e["t0"]) for e in story["eps"]])
         if not all(os.path.exists(f"{run}/shots/{c['island']}/{s['src']}-acts.txt") for s in shots.values()):
@@ -912,6 +928,13 @@ def make(slug=None, enqueue=False, dest=None, music_i=None):
         if min(pre[1:]) < 0.4 or sum(pre) / len(pre) < 0.6:
             tried.append((c["slug"], pre))
             C.log("SKIP", c["slug"], "the animal is not seen well enough in its beats; next candidate")
+            continue
+        if v2:
+            r = finish_v2(run, c, story, shots, enqueue, dest, music_i)
+            if r["ok"]:
+                return r
+            tried.append((c["slug"], "QC: " + "; ".join(x["check"][:30] for x in r["checks"] if not x["ok"])))
+            C.log("QC FAIL", c["slug"], "next candidate (a failed film is never queued)")
             continue
         return finish(run, c, story, shots, enqueue, dest, music_i)
     raise RuntimeError(f"no candidate filmed well enough: {tried}")
@@ -981,7 +1004,128 @@ def finish(run, c, story, shots, enqueue, dest, music_i):
     return {"ok": ok, "dir": d, "slug": slug, "checks": checks}
 
 
+def species_facts(slug):
+    """Its lesson in full (published species powers: name, expression, lesson, motto) for the script's personality."""
+    d = jload(f"{C.REPO}/src/data/published-species-powers.json", {}).get("powers", {})
+    return d.get(slug) or {}
+
+
+def speak_v2(run, c, story, script, voices):
+    """One eleven_v3 call per (beat, speaker) line, timestamps on; the words' times in each take. voices: {A: v, B: v}."""
+    os.makedirs(f"{run}/voice/s", exist_ok=True)
+    takes = {}
+    for l in script["lines"]:
+        b = next((x for x in story["beats"] if x["id"] == l["beat"]), None)
+        if not b or not b["voice"]:
+            continue
+        spk = "B" if l.get("speaker") == "B" and voices.get("B") else "A"
+        key = b["id"] if spk == "A" else f"{b['id']}:B"
+        if key in takes:
+            continue
+        v = voices[spk]
+        mp3 = f"{run}/voice/s/{key.replace(':', '_')}.mp3"
+        if not os.path.exists(mp3 + ".align.json"):
+            C.el_speak(v["voice_id"], l["text"], mp3, f"{c['slug']} {key}", seed=v.get("seed", 7),
+                       stability=0.0 if b.get("whisper") else 0.5, fallback_voice_id=v.get("fallback_voice_id"))
+        al = jload(mp3 + ".align.json")
+        ws = S2.word_times(al)
+        dur = C.probe_duration(mp3)
+        if not ws:
+            raise RuntimeError(f"no word timing for {key}")
+        t0, t1 = max(0.0, ws[0]["t0"] - 0.06), min(dur, ws[-1]["t1"] + 0.14)
+        takes[key] = {"from": t0, "to": t1, "span": t1 - t0, "words": ws, "line": l["text"], "speaker": spk}
+    return takes
+
+
+def finish_v2(run, c, story, shots, enqueue, dest, music_i, backend=None):
+    voice, vs = voice_for(c)
+    pool = None if voice else voice_pool(vs)
+    fx = species_facts(c["slug"])
+    c = {**c, "expression": fx.get("expression"), "motto_species": fx.get("motto")}
+    cast_info = None
+    if story.get("other"):
+        live = {a["id"]: a for a in jload(f"{W}/live.json")["snapshot"]["animals"]}
+        o = live.get(story["other"]) or next((a for k, a in live.items() if k.startswith(story["other"][:8])), None)
+        if o:
+            cards = jload(f"{C.REPO}/src/data/ark-species-cards.json")["bySlug"]
+            cast_info = {"name": o.get("name") or o["model_slug"], "slug": o["model_slug"], "role": "the other one in this moment", "power": (cards.get(o["model_slug"]) or [0, ""])[1]}
+    script = jload(f"{run}/script.json")
+    if not script:
+        last = None
+        for model in ("claude-haiku-5-5", "claude-sonnet-5-5"):
+            s = S2.write_script_v2(run, c, story, pool, cast_info, model=model, backend=backend)
+            probs = S2.check_script_v2(s, story)
+            if pool and s.get("voice_id") not in pool:
+                probs.append("voice_id not from the list")
+            C.log("script2", model, "problems:", probs or "none")
+            if not probs:
+                script = s
+                break
+            last = s
+        if not script:
+            raise RuntimeError(f"no usable script: {S2.check_script_v2(last, story)}")
+        jdump(script, f"{run}/script.json")
+    if not voice:
+        voice, vs = voice_for(c, script["voice_id"], script.get("voice_why"))
+    voices = {"A": voice}
+    if cast_info and any(l.get("speaker") == "B" for l in script["lines"]):
+        vb, _ = voice_for({"slug": cast_info["slug"]})
+        voices["B"] = vb or {"voice_id": "JBFqnCBsd6RMkjVDRZzb", "name": "George (premade)", "seed": 7}
+    title = script["title"].strip().rstrip(".")
+    slug = f"{kebab(c['name'].split()[-1].lower())}-{kebab(title)}"[:60].strip("-")
+    story["slug"] = slug
+    setup_run_audio(run)
+    call = jload(f"{run}/call.json")
+    if call is None:
+        name, credit = fetch_call(run, c)
+        call = {"fx": name, "credit": credit}
+        jdump(call, f"{run}/call.json")
+    takes = speak_v2(run, c, story, script, voices)
+    # (build.py reads voice/<story>/<line>.mp3: the v2 takes are named by beat, B lines with _B)
+    os.makedirs(f"{run}/voice/s", exist_ok=True)
+    mi = music_i if music_i is not None else int(time.time() // 86400)
+    tl, plates, rows, credits, marks = S2.build_timeline_v2(run, c, story, shots, script, takes, pick_window, MUSIC[mi % len(MUSIC)],
+                                                             BEDS.get(c.get("zone") or "", BEDS["woodland"]), call["fx"])
+    tl["name"] = slug
+    pdir = f"{run}/edit/gfx/plates"
+    sys.path.insert(0, f"{C.REPO}/scripts/ark-ministory3")
+    import captions2
+    tl["plates"] = captions2.render({"out": pdir, "phrases": plates["phrases"], "flashes": plates["flashes"]})
+    tl["plates_dir"] = pdir
+    jdump(tl, f"{run}/edit/tl.json")
+    spec = {"story": "s", "power": c["power"], "lesson": script["card_lesson"], "foot": f"{c['name']}  ·  A dramatised story from the AnimalDex Ark", "motto": C.MOTTO, "captions": []}
+    jdump(spec, f"{run}/edit/captions.json")
+    env = {**os.environ, "MS_ROOT": run}
+    py = sys.executable
+    subprocess.run([py, f"{C.REPO}/scripts/ark-ministory3/gfx.py", f"{run}/edit/captions.json"], check=True, env=env, stdout=subprocess.DEVNULL)
+    with open(f"{run}/logs/build.log", "w") as f:
+        subprocess.run([py, f"{C.REPO}/scripts/ark-ministory3/build.py", f"{run}/edit/tl.json", "9x16"], check=True, env=env, stdout=f, stderr=subprocess.STDOUT)
+    out_mp4 = f"{run}/edit/out/{slug}_9x16.mp4"
+    beats_judge = [{"id": b["id"], "shows": b["shows"], "line": " / ".join(t["line"] for k, t in takes.items() if k.split(":")[0] == b["id"])} for b in story["beats"]]
+    texts = [l["text"] for l in script["lines"]] + script["card_lesson"] + [script["hook_text"], script["jump_back"], script["hook"], script["post_lesson"]]
+    animals = [c["name"]] + ([cast_info["name"]] if cast_info else [])
+    ok, checks = Q.run_all(out_mp4, tl, f"{run}/shots/{c['island']}", beats_judge, texts, animals, story["eps"][0].get("length") or 0.5)
+    i, tp = C.loudness(out_mp4)
+    checks += [{"check": "loudness −14 LUFS ±1", "ok": abs(i + 14) <= 1.0, "detail": f"{i:.1f} LUFS"}, {"check": "true peak ≤ −1 dBTP", "ok": tp <= -1.0, "detail": f"{tp:.1f} dBTP"}]
+    ok = all(x["ok"] for x in checks)
+    meta = {"title": title, "animal": c["name"], "animal_lc": c["name"].lower(), "power": c["power"], "lesson": script["post_lesson"], "card": script["card_lesson"],
+            "hook": script["hook"], "music": credits["music"], "nature": credits["nature"], "call": call.get("credit"), "tags": script["hashtags"],
+            "species_slug": c["slug"], "species_profile_id": c.get("species_profile_id"), "premise": script["premise"], "hook_text": script["hook_text"]}
+    rows = [{**r, "line": " / ".join(t["line"] for k, t in takes.items() if k.split(":")[0] == r["beat"])} for r in rows]
+    dest = dest or f"{C.HOME}/out"
+    d = deliver(run, slug, out_mp4, tl, meta, rows, script, voice, checks, dest)
+    C.ledger({"kind": "video", "what": f"ark story v2 {slug}", "ok": ok, "path": d})
+    hist = [h for h in jload(f"{STATE}/history.json", []) if not (h["slug"] == c["slug"] and h["day"] == C.wib_day())]
+    hist.append({"slug": c["slug"], "day": C.wib_day(), "recipe": c["recipe"], "film": slug, "qc": ok, "source": "auto v2"})
+    jdump(hist, f"{STATE}/history.json")
+    C.log("QC", "PASS" if ok else "FAIL", json.dumps([x for x in checks if not x["ok"]])[:1500])
+    if ok and enqueue:
+        C.run(["node", f"{C.QUEUE_ROOT}/tools/enqueue.mjs", dest, slug])
+    return {"ok": ok, "dir": d, "slug": slug, "checks": checks}
+
+
 if __name__ == "__main__":
+    C.set_backend_from_argv()  # (--llm api|session: the scheduled run is api, a hand run session; common.py)
     cmd = sys.argv[1] if len(sys.argv) > 1 else "pick"
     arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
     if cmd == "census":
