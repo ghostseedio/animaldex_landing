@@ -654,9 +654,23 @@ def plan_hook(ctx, sources, workdir, n=14, rounds=None):
     return ranked
 
 
+SOFT_QC = ("motion", "vision: head in frame")  # a near miss here still beats the old opening; anything else is a hard fail
+
+
+def usable(checks):
+    """True when every failed check is a soft one (motion just under the bar, framing): the flow may still use the hook.
+    Hard fails (black frame 1, caption, sound, spoken length, species, surface, claim, generated look) never ship."""
+    return all(any(c["check"].startswith(s) for s in SOFT_QC) for c in checks if not c["ok"])
+
+
+def _rank_att(a):
+    return (a["ok"], a["usable"], -sum(not c["ok"] for c in a["qc"]))
+
+
 def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
     """The whole hook. Returns {ok, segment, picture, audio, dur, kind, cand (dict), score, qc, ranked_path, notes}.
-    ok=False means no candidate passed the hard QC; the best attempt is still returned (the flow decides)."""
+    ok=False means no candidate passed every QC check; usable=True means only soft checks failed (see SOFT_QC) and the
+    flow may still use it. The best attempt is always returned; flows use it only when hook["usable"]."""
     t0 = time.time()
     ranked = plan_hook(ctx, sources, workdir, n=n)
     best = None
@@ -666,7 +680,8 @@ def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
         ok, checks = qc_hook(ctx, x["cand"], r, look=look)
         att = {"ok": ok, **r, "cand": x["cand"].model_dump(), "score": x["score"], "qc": checks, "try": k}
         C.log("hook", ctx.flow, ctx.video_id, f"try {k}", "PASS" if ok else "FAIL", x["cand"].caption, [c["check"] for c in checks if not c["ok"]])
-        if best is None or (ok and not best["ok"]):
+        att["usable"] = usable(checks)
+        if best is None or _rank_att(att) > _rank_att(best):
             best = att
         if ok:
             break
@@ -679,6 +694,16 @@ def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
     best.update(ranked_path=f"{workdir}/ranked.json", seconds=round(time.time() - t0, 1), backend=C.llm_backend())
     json.dump({k: v for k, v in best.items() if k not in ("plan",)}, open(f"{workdir}/hook.json", "w"), indent=1, default=str)
     return best
+
+
+def accept(hook):
+    """The hook a flow should use: itself when usable (only soft QC misses), else None (the flow keeps its plain opening)."""
+    if not hook:
+        return None
+    if hook.get("usable", usable(hook.get("qc", []))):
+        return hook
+    C.log("hook rejected (hard QC fail), plain opening kept:", [c["check"] for c in hook.get("qc", []) if not c["ok"]])
+    return None
 
 
 def payoff_brief(hook):
