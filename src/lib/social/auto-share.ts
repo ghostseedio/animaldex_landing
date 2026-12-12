@@ -66,6 +66,9 @@ type Candidate = {
     story: AdminStoryVideo | null;
     /** TikTok's AI label: on unless every shot is our own footage or a real photo (footage.ts planHasAiImagery). */
     madeWithAi: boolean;
+    /** YouTube's synthetic-content disclosure: a realistic AI-generated opener (story videos' hook clip; a blog
+     *  video whose hook-v1 opening shot is an image-to-video clip). Coordinator 12-12: label whenever the opener is generated. */
+    syntheticMedia: boolean;
     /** The plan's format and page family (page videos), for the share row's format stamp. */
     videoFormat: string | null;
     sourceType: string | null;
@@ -101,6 +104,7 @@ async function candidates(preview: ArkPreview = null): Promise<Candidate[]> {
             contentVideoId: null,
             story: video,
             madeWithAi: true,
+            syntheticMedia: true,
             videoFormat: null,
             sourceType: null
         })),
@@ -119,6 +123,7 @@ async function candidates(preview: ArkPreview = null): Promise<Candidate[]> {
             contentVideoId: row.id,
             story: null,
             madeWithAi: planHasAiImagery(row.plan as VideoPlan | null),
+            syntheticMedia: planHasGeneratedOpener(row.plan as VideoPlan | null),
             videoFormat: (row.plan as VideoPlan | null)?.format ?? null,
             sourceType: row.source_type
         }))
@@ -333,7 +338,7 @@ async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready,
             caption: target.caption.slice(0, 5000),
             title: (target.title ?? drafted.copy.youtube.title).slice(0, 100),
             mode: "post",
-            options: withShareFormat(zernioRowOptions(target.platform, ready, video.pageUrl, undefined, video.madeWithAi), video.kind, video.videoFormat, video.sourceType)
+            options: withShareFormat(zernioRowOptions(target.platform, ready, video.pageUrl, undefined, video.madeWithAi, video.syntheticMedia), video.kind, video.videoFormat, video.sourceType)
         });
         if (row) queued.push(row);
         else skipped[target.platform] = "Already shared";
@@ -346,9 +351,15 @@ async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready,
     return {ok: true, shared: true, dryRun, video: summary, queued: queued.map((row) => row.platform), skipped, copySource: drafted.source};
 }
 
+/** A blog video whose hook-v1 opening shot is generated (an image-to-video clip from a real photo). */
+export function planHasGeneratedOpener(plan: Pick<VideoPlan, "scenes"> | null | undefined): boolean {
+    const first = plan?.scenes?.[0];
+    return Boolean(first?.hook && first.visual === "ai_clip");
+}
+
 /** Row options: auto, the page link, and for Zernio platforms the bookkeeping that marks the row as Zernio-held. */
-function zernioRowOptions(platform: SocialPlatform, ready: Ready, link: string, content?: string, madeWithAi = true): SocialPostRow["options"] {
-    const base = {auto: true, link, ...(content ? {content} : {})};
+function zernioRowOptions(platform: SocialPlatform, ready: Ready, link: string, content?: string, madeWithAi = true, syntheticMedia = false): SocialPostRow["options"] {
+    const base = {auto: true, link, ...(content ? {content} : {}), ...(syntheticMedia ? {syntheticMedia: true} : {})};
     if (platform === "tiktok" && ready.tiktok) return {...base, tiktok: {...ready.tiktok.options, madeWithAi}, zernio: {postId: "", scheduledFor: null, timezone: null}};
     if (isZernioPlatform(platform)) return {...base, zernio: {postId: "", scheduledFor: null, timezone: null}};
     return base;

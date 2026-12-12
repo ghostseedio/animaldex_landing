@@ -36,7 +36,11 @@ async function poll<T>(what: string, check: () => Promise<T | null>, intervalMs 
 async function publishYouTube(connection: SocialConnection, request: PublishRequest): Promise<PublishResult> {
     const metadata = {
         snippet: {title: request.title.slice(0, 100), description: request.caption.slice(0, 5000), categoryId: "15"},
-        status: {privacyStatus: request.mode === "draft" ? "private" : "public", selfDeclaredMadeForKids: false}
+        status: {
+            privacyStatus: request.mode === "draft" ? "private" : "public", selfDeclaredMadeForKids: false,
+            // Realistic AI-generated footage (a generated hook opener) carries YouTube's synthetic-content disclosure.
+            ...(request.options?.syntheticMedia ? {containsSyntheticMedia: true} : {})
+        }
     };
     const start = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
         method: "POST",

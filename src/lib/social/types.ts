@@ -96,7 +96,9 @@ export type ZernioShareInfo = {
  * FORMATS), stamped at share time so a real uploaded clip (`real_footage`) is
  * never counted with the generated videos (src/lib/social/post-format.ts).
  */
-export type SocialPostOptions = {tiktok?: TikTokPostOptions; zernio?: ZernioShareInfo; auto?: boolean; content?: string; link?: string | null; format?: string};
+/** syntheticMedia: the video has a realistic AI-generated shot (e.g. a generated hook opener). YouTube gets its
+ *  "altered or synthetic content" disclosure (status.containsSyntheticMedia); TikTok's label is tiktok.madeWithAi. */
+export type SocialPostOptions = {tiktok?: TikTokPostOptions; zernio?: ZernioShareInfo; auto?: boolean; content?: string; link?: string | null; format?: string; syntheticMedia?: boolean};
 
 export type SocialPostRow = {
     id: string;

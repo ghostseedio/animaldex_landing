@@ -60,6 +60,12 @@ for (const slug of slugs) {
     if (!credit) throw new Error(`${slug}: no "Music: ..." credit line in the TikTok caption`);
     for (const p of Object.keys(captions)) if (!captions[p].includes(credit)) captions[p] += `\n\n${credit}`;
     if (!/ElevenLabs/.test(credit)) console.warn(`WARN ${slug}: credit line does not name ElevenLabs`);
+    // A realistic AI-generated opener (promo.py qc.json ai_generated_opener) carries every platform's AI label
+    // (coordinator 12-12): TikTok madeWithAi, YouTube containsSyntheticMedia, and the disclosure line in the captions.
+    const qcFile = path.join(dir, "qc.json");
+    const aiGeneratedOpener = existsSync(qcFile) && JSON.parse(readFileSync(qcFile, "utf8")).ai_generated_opener === true;
+    const DISCLOSE = "Opening shot AI-generated from our own footage.";
+    if (aiGeneratedOpener) for (const p of Object.keys(captions)) if (!captions[p].includes(DISCLOSE)) captions[p] += `\n\n${DISCLOSE}`;
     const duration = Number(execFileSync("/opt/homebrew/bin/ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video]).toString().trim());
 
     const n = all.reduce((m, name) => Math.max(m, Number(name.slice(0, 3))), 0) + 1;
@@ -80,6 +86,7 @@ for (const slug of slugs) {
         title,
         captions,
         credit,
+        aiGeneratedOpener,
         // (an app promo is our own brand: TikTok's "Your brand" disclosure is on for it)
         tiktok: {privacyLevel: "PUBLIC_TO_EVERYONE", madeWithAi: true, allowComment: true, allowDuet: true, allowStitch: true, brandContent: false, brandOrganic: Q === "app-promo"},
         source: dir,
