@@ -118,7 +118,7 @@ export function nestKindOf(a: Abilities, facts: AnimalFacts): {kind: "nest"; sit
     // (A bird's nest by the scene's species nest data, `props/nest-kinds.ts`: the site its kind builds at; "none" keeps
     // no nest at all, a guillemot's egg on bare rock.)
     if (a.plan.includes("bird")) {
-        const site = nestProfile({model_slug: a.slug, name: null, zone: facts.zone}).site;
+        const site = nestProfile({model_slug: a.slug, name: "", zone: facts.zone}).site;
         return site === "none" ? null : {kind: "nest", site};
     }
     // (Any other kind dens where its behaviour profile roosts in a den or a burrow: a fox's earth, a rabbit's warren.)
