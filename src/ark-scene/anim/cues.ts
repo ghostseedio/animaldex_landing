@@ -19,13 +19,52 @@ export type PairCue = {kind: PairKind; a: string; b: string; at: number; seconds
 export type SoloKind = "strike" | "crouch" | "bow" | "rear" | "stoop";
 export type SoloCue = {kind: SoloKind; at: number; seconds: number};
 
+/**
+ * A catch decided by contact (`layers.ts`): the predator's jaw or a fore paw reaching the prey's body (within `radius`
+ * of its body capsule, metres) is the catch, never a timer. On that frame the prey takes the blow, bleeds and (with
+ * `die`) goes down. `done` holds when it happened and where.
+ */
+export type CatchCue = {predator: string; prey: string; radius: number | null; die: boolean; style: DeathStyle; since: number; done: {at: number; point: Vec3; by: "jaw" | "paw"} | null};
+/** What happened, for the film's sound and edit (`events()`): a blow, a catch, a death, a pair's contact. */
+export type AnimEvent = {t: number; kind: "contact" | "blow" | "catch" | "death" | "lunge" | "rear" | "spray"; a: string; b: string | null; strength: number; point: Vec3 | null};
+/** A wound to put on a body: a world point (taken into the body's rest pose on its next frame), how much, a spray. */
+export type WoundCue = {point: Vec3 | null; spot: "neck" | "rump" | "shoulder" | "flank" | null; amount: number; spray: boolean; dx: number; dz: number; at: number};
+
 export const animCues = {
     looks: new Map<string, LookCue>(),
     hits: new Map<string, HitCue[]>(),
     deaths: new Map<string, DeathCue>(),
     pairs: [] as PairCue[],
-    acts: new Map<string, SoloCue>()
+    acts: new Map<string, SoloCue>(),
+    catches: [] as CatchCue[],
+    /** Staged animals the scene must not push apart (`index.ts` keepApart): a film's cast on its marks. */
+    holds: new Set<string>(),
+    /** Wounds waiting for the body's next frame (blood layer). */
+    wounds: new Map<string, WoundCue[]>(),
+    /** Blood on a hunter's muzzle (bite) or fore paws (claws), 0-1. */
+    muzzles: new Map<string, {amount: number; paws: number}>(),
+    events: [] as AnimEvent[]
 };
+
+const EVENTS_KEPT = 400;
+export function addEvent(e: AnimEvent): void {
+    animCues.events.push(e);
+    if (animCues.events.length > EVENTS_KEPT) animCues.events.splice(0, animCues.events.length - EVENTS_KEPT);
+}
+
+export function addWound(id: string, w: WoundCue): void {
+    const list = animCues.wounds.get(id) ?? [];
+    list.push(w);
+    animCues.wounds.set(id, list);
+}
+
+/** Whether a cue holds this animal on its mark this frame (a pair, a catch in play, or the stager's hold). */
+export function animHeld(id: string, now: number): boolean {
+    if (animCues.holds.has(id)) return true;
+    for (const c of animCues.catches) if ((c.predator === id || c.prey === id) && (!c.done || now - c.done.at < 30)) return true;
+    for (const p of animCues.pairs) if ((p.a === id || p.b === id) && now >= p.at - 1 && now <= p.at + p.seconds + 1) return true;
+    return false;
+}
 
 /** How long a hit stays worth reading (its spring has settled well before). */
 export const HIT_SECONDS = 2.5;
@@ -70,4 +109,9 @@ export function clearAnimCues(): void {
     animCues.deaths.clear();
     animCues.pairs.length = 0;
     animCues.acts.clear();
+    animCues.catches.length = 0;
+    animCues.holds.clear();
+    animCues.wounds.clear();
+    animCues.muzzles.clear();
+    animCues.events.length = 0;
 }

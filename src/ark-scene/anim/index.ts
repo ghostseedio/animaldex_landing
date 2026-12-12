@@ -6,7 +6,10 @@
  * C34-VIRAL's films) put cues in with the functions here, or in development through `__arkDebug.anim`.
  */
 
-import {addHit, animCues, clearAnimCues, setDeath, setLook, type DeathStyle, type PairKind, type SoloKind, type Vec3} from "@/ark-scene/anim/cues";
+import {addEvent, addHit, addWound, animCues, clearAnimCues, setDeath, setLook, type AnimEvent, type DeathStyle, type PairKind, type SoloKind, type Vec3} from "@/ark-scene/anim/cues";
+import {animBlood} from "@/ark-scene/anim/blood";
+import {animSpeciesSeen} from "@/ark-scene/anim/layers";
+import {attackerOf} from "@/ark-scene/anim/contact";
 import {soloSeconds} from "@/ark-scene/anim/acts";
 import {makePair, pairSpacing} from "@/ark-scene/anim/contact";
 import {locateAnimal} from "@/ark-scene/anim/look";
@@ -17,7 +20,8 @@ export {solveLook, setAnimLocator, headPointOf, lookNow} from "@/ark-scene/anim/
 export {animOn, anyAnimOn, loadAnimSwitches, ANIM_SWITCHES, animFlagKey} from "@/ark-scene/anim/switches";
 export {pairSpacing, makePair} from "@/ark-scene/anim/contact";
 export {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
-export {animCues, setLook, addHit, setDeath, clearAnimCues} from "@/ark-scene/anim/cues";
+export {animCues, setLook, addHit, setDeath, clearAnimCues, animHeld, addWound, addEvent} from "@/ark-scene/anim/cues";
+export {animBlood} from "@/ark-scene/anim/blood";
 
 const CLIPS = new WeakMap<object, ReadonlySet<string>>();
 /** A rig model's clip names as a set (cached per model). */
@@ -30,7 +34,26 @@ export function clipSetOf(model: {clips: Record<string, unknown>}): ReadonlySet<
     return s;
 }
 
-const nowS = () => Date.now() / 1000;
+/** The shared clock the layers play on (epoch seconds): the scene's world clock (`index.ts` sets it; a replay's own). */
+let clock: () => number = () => Date.now() / 1000;
+export function setAnimClock(fn: () => number): void {
+    clock = fn;
+}
+const nowS = () => clock();
+
+/** Every event so far, a pair's scheduled contacts included (for a film's sound and edit), in time order. */
+export function animEvents(since = -Infinity): AnimEvent[] {
+    const out: AnimEvent[] = animCues.events.filter((e) => e.t >= since);
+    for (const p of animCues.pairs) {
+        p.contacts.forEach((t, k) => {
+            if (t < since) return;
+            const a = attackerOf(p, k);
+            out.push({t, kind: "contact", a, b: a === p.a ? p.b : p.a, strength: p.kind === "spar" ? 0.55 : p.kind === "grapple" ? 0.45 : 0.3, point: null});
+        });
+        if (p.kind === "grapple" && p.at >= since) out.push({t: p.at, kind: "rear", a: p.a, b: p.b, strength: 0.6, point: null});
+    }
+    return out.sort((x, y) => x.t - y.t);
+}
 
 /** A blow from a world point or along a world yaw, as a unit direction it travels at the receiver. */
 function blowDirection(id: string, from: {x: number; z: number} | number): {dx: number; dz: number} {
@@ -48,6 +71,7 @@ export const animDebug = {
     hitReact: (id: string, from: {x: number; z: number} | number, strength = 0.6, at = nowS()) => {
         const {dx, dz} = blowDirection(id, from);
         addHit(id, {at, dx, dz, strength: Math.min(Math.max(strength, 0), 1)});
+        addEvent({t: at, kind: "blow", a: "", b: id, strength, point: null});
     },
     die: (id: string, style: DeathStyle = "side", opts: {at?: number; side?: 1 | -1} = {}) => setDeath(id, {at: opts.at ?? nowS(), style, side: opts.side ?? 1}),
     revive: (id: string) => setDeath(id, null),
@@ -57,10 +81,38 @@ export const animDebug = {
         animCues.pairs.push(cue);
         return {contacts: cue.contacts, ends: cue.at + cue.seconds};
     },
-    pairSpacing: (a: string, b: string, kind: PairKind) => pairSpacing(locateAnimal(a)?.length ?? 1, locateAnimal(b)?.length ?? 1, kind),
+    pairSpacing: (a: string, b: string, kind: PairKind) => pairSpacing(locateAnimal(a)?.length ?? 1, locateAnimal(b)?.length ?? 1, kind, Boolean(animSpeciesSeen.get(a)?.upright && animSpeciesSeen.get(b)?.upright)),
+    /**
+     * A catch decided by contact: from now, the first frame the predator's jaw or a fore paw reaches the prey's body
+     * (within `radius` m) it takes the blow, bleeds (with `ark_anim_blood`) and, with `die`, goes down. The pair are held
+     * on their own paths (never pushed apart) until 30 s after it.
+     */
+    catchOnContact: (predator: string, prey: string, opts: {radius?: number; die?: boolean; style?: DeathStyle} = {}) => {
+        animCues.catches = animCues.catches.filter((c) => !(c.predator === predator && c.prey === prey));
+        animCues.catches.push({predator, prey, radius: opts.radius ?? null, die: opts.die ?? true, style: opts.style ?? "side", since: nowS(), done: null});
+    },
+    /** When (and where, and with what) a contact catch happened, or null while it has not. */
+    caught: (predator: string, prey: string) => animCues.catches.find((c) => c.predator === predator && c.prey === prey)?.done ?? null,
+    /** Holds an animal on its mark (the scene never pushes it off a neighbour), or lets it go. */
+    hold: (id: string, on = true) => {
+        if (on) animCues.holds.add(id);
+        else animCues.holds.delete(id);
+    },
+    /** A wound: at a named spot or a world point, how much (0-1), with a burst of droplets along the blow. */
+    blood: (id: string, opts: {spot?: "neck" | "rump" | "shoulder" | "flank"; point?: Vec3; amount?: number; spray?: boolean; from?: {x: number; z: number} | number} = {}) => {
+        const {dx, dz} = opts.from !== undefined ? blowDirection(id, opts.from) : {dx: 0, dz: -1};
+        addWound(id, {point: opts.point ?? null, spot: opts.point ? null : opts.spot ?? "neck", amount: opts.amount ?? 0.8, spray: opts.spray ?? false, dx, dz, at: nowS()});
+    },
+    /** Blood on a hunter's muzzle (and its fore paws), 0-1. */
+    muzzle: (id: string, amount = 1, paws = amount * 0.5) => animCues.muzzles.set(id, {amount, paws}),
+    events: (since?: number) => animEvents(since),
+    bloodCounts: () => animBlood.counts(),
     act: (id: string, kind: SoloKind, opts: {at?: number; seconds?: number} = {}) => {
         animCues.acts.set(id, {kind, at: opts.at ?? nowS(), seconds: opts.seconds ?? soloSeconds(kind, locateAnimal(id)?.length ?? 1)});
     },
-    clear: () => clearAnimCues(),
+    clear: () => {
+        clearAnimCues();
+        animBlood.clear();
+    },
     cues: () => ({looks: Object.fromEntries(animCues.looks), deaths: Object.fromEntries(animCues.deaths), pairs: animCues.pairs.length})
 };

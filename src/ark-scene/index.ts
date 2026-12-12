@@ -127,7 +127,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {animDebug, anyAnimOn, animOn, clipSetOf, headPointOf, loadAnimSwitches, setAnimLocator, solveLook} from "@/ark-scene/anim";
+import {animDebug, anyAnimOn, animOn, animHeld, animBlood, clipSetOf, headPointOf, loadAnimSwitches, setAnimClock, setAnimLocator, solveLook} from "@/ark-scene/anim";
 import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
@@ -1607,6 +1607,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
     const bloodMarks = new BloodMarks();
     scene.add(bloodMarks.mesh);
+    // C34-ANIM: the wet blood layer (`anim/blood.ts`; drawn only with `ark_anim_blood` on).
+    animBlood.clear();
+    scene.add(animBlood.group);
     /** PEACOCK TRAIN FAN: displaying peacocks' wheels (`peacock-fan.ts`). */
     const peacockFans = new PeacockFans();
     scene.add(peacockFans.mesh);
@@ -5987,6 +5990,13 @@ const walkOf = (slug: string): number => {
                 w.z += z;
             } else wanted.set(e, {x, z});
         };
+        // C34-ANIM (`ark_anim_contact`, the owner 12-12: "the animal appears caught when the predator is nowhere near it"):
+        // a staged animal on its mark (a film's cast, a pair, a catch in play) and a meal's own hunter and quarry are never
+        // pushed off each other: the wary and neighbour pushes held a chased deer 6 m off the wolf that caught it.
+        const animNow = worldMs() / 1000;
+        const animContact = animOn("contact");
+        const heldByAnim = (e: Entry) => animContact && animHeld(e.animal.id, animNow);
+        const mealPair = (p: Entry, q: Entry) => animContact && (p.act?.with === q.animal.id || q.act?.with === p.animal.id);
         for (let i = 0; i < near.length; i++) {
             const a = near[i];
             const pa = a.entry.sched!.profile;
@@ -6007,6 +6017,7 @@ const walkOf = (slug: string): number => {
             for (let j = 0; j < near.length; j++) {
                 if (i === j) continue;
                 const b = near[j];
+                if (mealPair(a.entry, b.entry) || (heldByAnim(a.entry) && heldByAnim(b.entry))) continue;
                 const dx = b.pose.x - a.pose.x;
                 const dz = b.pose.z - a.pose.z;
                 const d = Math.hypot(dx, dz);
@@ -6043,7 +6054,7 @@ const walkOf = (slug: string): number => {
             const e = c.entry;
             // (Lane C34-TALES, development only: an actor in a talking film (its face held by `forceFace`) stands on its
             // mark: never eased off a scene partner, a wolf's raven included.)
-            if (forcedFaces.size && forcedFaces.has(e.animal.id)) {
+            if ((forcedFaces.size && forcedFaces.has(e.animal.id)) || heldByAnim(e)) {
                 e.apart = undefined;
                 continue;
             }
@@ -10836,7 +10847,8 @@ const walkOf = (slug: string): number => {
                 }
             }
             // STRUGGLE: the darkened mark at the bite (`blood-marks.ts`), on the body as drawn now; behind `arkBlood`.
-            if (act?.blood && act.blood.amount > 0.01 && !act.hidden && !where.water && arkBloodOn()) {
+            // (C34-ANIM's blood layer, when on, draws its own wet marks on the coat instead: `anim/blood.ts`.)
+            if (act?.blood && act.blood.amount > 0.01 && !act.hidden && !where.water && arkBloodOn() && !(rig && animOn("blood"))) {
                 // (The body as drawn: a rig's own (skinned) geometry, its origin not the static model's.)
                 const geometry = rig ? rig.geometry : (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
                 if (geometry && !model.facing) bloodMarks.add(matrix, geometry, s, act.blood, entry.seed >>> 0);
@@ -10890,7 +10902,7 @@ const walkOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig)} : null}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null} : null}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;
@@ -16995,8 +17007,10 @@ const walkOf = (slug: string): number => {
         bloodMarks.begin();
         peacockFans.begin(performance.now() / 1000);
         beetleWings.begin(performance.now() / 1000);
+        if (animOn("blood")) animBlood.begin();
         updateInstances(elapsed);
         bloodMarks.end();
+        if (animOn("blood")) animBlood.end(worldMs() / 1000, frameDt);
         peacockFans.end();
         beetleWings.end();
         dust.step(now);
@@ -19419,6 +19433,7 @@ const walkOf = (slug: string): number => {
     } satisfies ArkSceneHandle;
     // C34-ANIM: where another animal is (a look at it, a pair's blows), and the foundation's remote switches.
     setAnimLocator((id) => sceneHandle.locate(id));
+    setAnimClock(() => worldMs() / 1000);
     loadAnimSwitches();
     return sceneHandle;
 }

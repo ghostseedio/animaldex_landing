@@ -17,14 +17,14 @@ import {unitOf, type PairCue, type PairKind} from "@/ark-scene/anim/cues";
 import type {AnimSpecies, FightStyle} from "@/ark-scene/anim/species";
 
 /** Where the two stand for a move: the distance between their roots (m) and the second's heading against the first's. */
-export function pairSpacing(lenA: number, lenB: number, kind: PairKind): {distance: number; facing: "toward" | "same" | "across"} {
+export function pairSpacing(lenA: number, lenB: number, kind: PairKind, upright = false): {distance: number; facing: "toward" | "same" | "across"} {
     switch (kind) {
         case "nuzzle":
             return {distance: (lenA + lenB) * 0.36, facing: "toward"};
         case "spar":
             return {distance: (lenA + lenB) * 0.5, facing: "toward"};
         case "grapple":
-            return {distance: (lenA + lenB) * 0.34, facing: "toward"};
+            return {distance: (lenA + lenB) * (upright ? 0.17 : 0.34), facing: "toward"};
         case "pin":
             return {distance: lenA * 0.25, facing: "across"};
         case "carry":
@@ -70,9 +70,24 @@ export type PairPose = {
     roll: number;
     /** It looks at the partner (0-1). */
     look: number;
+    /**
+     * Upright (bears, primates; `AnimSpecies.upright`): how far it stands (0-1; the body slid forward so its hips come
+     * over its feet), each fore limb's raise about its shoulder (radians, + up and out to the partner), its sideways
+     * swing, and the bite at the partner's neck or shoulder (0-1).
+     */
+    stand: number;
+    armL: number;
+    armR: number;
+    armYaw: number;
+    bite: number;
+    /** A sideways shift of its weight (radians of roll, about its feet). */
+    sway: number;
 };
 
-const ZERO: PairPose = {lean: 0, fwd: 0, rear: 0, headDown: 0, headYaw: 0, roll: 0, look: 0};
+const ZERO: PairPose = {lean: 0, fwd: 0, rear: 0, headDown: 0, headYaw: 0, roll: 0, look: 0, stand: 0, armL: 0, armR: 0, armYaw: 0, bite: 0, sway: 0};
+
+/** An upright grapple's peak: the spine's pitch up (radians; about 77°, near vertical once the hind legs' own lean is in). */
+export const STAND_REAR = 1.35;
 const ease = (k: number) => {
     const c = Math.min(Math.max(k, 0), 1);
     return c * c * (3 - 2 * c);
@@ -134,6 +149,10 @@ export function pairPose(cue: PairCue, id: string, now: number, sp: AnimSpecies)
         }
         case "grapple": {
             const up = ease(u / 0.8) * ease((cue.seconds - u) / 0.6);
+            if (sp.upright) {
+                Object.assign(out, uprightGrapple(cue, id, u, now, up, s));
+                break;
+            }
             const shove = Math.sin((u * 1.15 + (first ? 0 : 0.5)) * Math.PI * 2);
             out.rear = sp.rear * (0.85 + 0.1 * shove) * up;
             out.fwd = (0.07 + 0.03 * shove) * up;
@@ -167,6 +186,40 @@ export function pairPose(cue: PairCue, id: string, now: number, sp: AnimSpecies)
         }
     }
     return out;
+}
+
+/**
+ * Two bears (or apes) stood up and locked: hind legs planted, spine near vertical, fore limbs up on each other's
+ * shoulders. They shove in turns (the shover's weight goes forward and its arms drive; the other rocks back on its
+ * blow), shift their weight from foot to foot, and at each contact the one shoving lunges its head in to bite at the
+ * other's neck or shoulder.
+ */
+function uprightGrapple(cue: PairCue, id: string, u: number, now: number, up: number, s: number): Partial<PairPose> {
+    const first = id === cue.a;
+    const phase = u * 1.15 + (first ? 0 : 0.5);
+    const shove = Math.sin(phase * Math.PI * 2);
+    // The nearest contact it makes itself: a bite's lunge peaking on it.
+    let bite = 0;
+    cue.contacts.forEach((t, k) => {
+        if (attackerOf(cue, k) !== id) return;
+        const d = now - t;
+        if (d > -0.35 && d < 0.45) bite = Math.max(bite, d < 0 ? ease((d + 0.35) / 0.3) : 1 - ease(d / 0.45));
+    });
+    const swayHz = 0.55 + 0.15 * s;
+    return {
+        rear: (STAND_REAR + 0.06 * shove - 0.12 * bite) * up,
+        stand: up,
+        fwd: (0.02 + 0.035 * shove + 0.05 * bite) * up,
+        lean: 0,
+        // (The neck takes back most of the rear, so the face is on the partner, not the sky; the bite drops it in.)
+        headDown: (STAND_REAR * 0.72 + 0.35 * bite) * up,
+        headYaw: (0.12 * Math.sin(u * 2.1 + s * 6.28) + (s < 0.5 ? 0.35 : -0.35) * bite) * up,
+        armL: (0.45 + 0.3 * Math.max(shove, 0) + 0.18 * Math.sin(u * 3.3 + s * 4)) * up,
+        armR: (0.45 + 0.3 * Math.max(-shove, 0) + 0.18 * Math.sin(u * 3.3 + s * 4 + 2.1)) * up,
+        armYaw: 0.22 * Math.sin(u * 2.4 + (first ? 0 : 1.6)) * up,
+        bite,
+        sway: 0.07 * Math.sin(u * swayHz * Math.PI * 2 + s * 6.28) * up
+    };
 }
 
 function scale(p: Partial<PairPose>, k: number): Partial<PairPose> {
