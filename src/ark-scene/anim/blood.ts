@@ -17,11 +17,11 @@ import type {Vec3, WoundCue} from "@/ark-scene/anim/cues";
 import {unitOf} from "@/ark-scene/anim/cues";
 
 /** Fresh (sRGB) and dried; blood clots in minutes and darkens as it dries (as `blood-setting.ts`). */
-const FRESH = new Color(0x720806);
+const FRESH = new Color(0x8c0c08);
 const DRIED = new Color(0x2c0403);
 /** On the ground it soaks in: darker, and matte. */
-const GROUND_FRESH = new Color(0x3f0503);
-const POOL_FRESH = new Color(0x380403);
+const GROUND_FRESH = new Color(0x5c0806);
+const POOL_FRESH = new Color(0x560705);
 const DRIES_S = 120;
 
 const MAX_BLOTS = 1600;
@@ -539,9 +539,11 @@ export class AnimBlood {
             v5.crossVectors(v2, v4).normalize();
             // (A streak: as long again as broad or more; it runs down from where the blood came out, and keeps running a
             // little as it grows.)
-            const len = r * (1.7 + 1.5 * b.seed) * (0.75 + 0.25 * grow);
-            const wide = r * (0.55 + 0.35 * unitOf(`${b.seed}w`));
-            v1.addScaledVector(v4, len * 0.38).addScaledVector(v2, r * 0.01);
+            // (On the lips the coat is short and the jaw's edge near: short, broad smears that stay on the face.)
+            const lips = b.group === 1;
+            const len = r * (lips ? 1.0 + 0.5 * b.seed : 1.7 + 1.5 * b.seed) * (0.75 + 0.25 * grow);
+            const wide = r * (lips ? 0.75 + 0.3 * unitOf(`${b.seed}w`) : 0.55 + 0.35 * unitOf(`${b.seed}w`));
+            v1.addScaledVector(v4, len * (lips ? 0.12 : 0.38)).addScaledVector(v2, r * 0.01);
             m2.makeBasis(v5, v2, v4).scale(v3.set(wide, 1, len)).setPosition(v1);
             m2.premultiply(instance);
             this.blotMesh.setMatrixAt(this.blotCount, m2);
@@ -585,7 +587,8 @@ export class AnimBlood {
                     p.addScaledVector(nn, -p.clone().sub(vtx).dot(nn));
                 }
             }
-            const size = reach * (0.12 + 0.15 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
+            // (Round 3, the owner's films: big enough to read at a film's distance; the muzzle's patch the biggest.)
+            const size = reach * (group === 1 ? 0.3 + 0.25 * unitOf(`${s}r`) : 0.18 + 0.2 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
             // (Its run: gravity as the body stood, with the lie of the fur (toward the tail) and a little scatter.)
             const flow = new Vector3(0, -1, 0).multiplyScalar(group === 1 ? 1 : 0.72).add(new Vector3(0, 0, -(group === 1 ? 0.15 : 0.28)));
             flow.x += (unitOf(`${s}x`) - 0.5) * 0.35;
@@ -618,8 +621,8 @@ export class AnimBlood {
             for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.05 + 0.9 * unitOf(`${seed}:${i - before}:show`);
         };
         if (muzzle.amount > 0.01 && !book.blots.some((b) => b.group === 1)) {
-            make(1, "muzzle", 1, 26, rig.length * 0.06);
-            make(1, "muzzle", -1, 26, rig.length * 0.06);
+            make(1, "muzzle", 1, 26, rig.length * 0.09);
+            make(1, "muzzle", -1, 26, rig.length * 0.09);
         }
         if (muzzle.paws > 0.01 && !book.blots.some((b) => b.group === 3)) {
             make(3, "paws", 1, 10, rig.length * 0.035);

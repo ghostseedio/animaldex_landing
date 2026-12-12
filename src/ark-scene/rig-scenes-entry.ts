@@ -17,7 +17,7 @@ import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
 import {arkNowMs, pinArkClock} from "@/ark-scene/shared-clock";
-import {InstancedMesh, Mesh, Raycaster, SkinnedMesh, Vector3, type Object3D} from "three";
+import {InstancedMesh, Mesh, Raycaster, SkinnedMesh, SpotLight, Vector3, type Object3D} from "three";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
 import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
@@ -553,6 +553,31 @@ async function mountScenes(el: HTMLElement) {
          * (0.3-rad steps, either side, to 1.5). Snapped on a cut, eased in a shot. `?clearview=0` turns it off.
          */
         const clearView = new URLSearchParams(location.search).get("clearview") !== "0";
+        /**
+         * C34-ANIM round 3 (the bears in a tree's shade against a sunlit slope: "lift the bears and add a warm key"):
+         * `?key=<intensity>`: a warm soft spot from just above and beside the lens onto the shot's subject (a film light,
+         * harness only; narrow, so the background keeps its light). Off without the parameter.
+         */
+        const keyPower = Number(new URLSearchParams(location.search).get("key") ?? "0") || 0;
+        let keyLight: SpotLight | null = null;
+        const keyOn = (aim: {x: number; y: number; z: number}) => {
+            if (keyPower <= 0) return;
+            const cam = (debug() as unknown as {camera?: {position: Vector3}}).camera;
+            const scene = (debug() as unknown as {scene?: Object3D}).scene;
+            if (!cam || !scene) return;
+            if (!keyLight) {
+                keyLight = new SpotLight(0xffd6a0, keyPower, 0, 0.22, 0.75, 2);
+                keyLight.castShadow = false;
+                scene.add(keyLight);
+                scene.add(keyLight.target);
+            }
+            const dx = aim.x - cam.position.x, dz = aim.z - cam.position.z;
+            const d = Math.hypot(dx, dz) || 1;
+            // (From the lens's left, a third of the way round, and up: a three-quarter key.)
+            keyLight.position.set(cam.position.x - (dz / d) * d * 0.35, cam.position.y + d * 0.25, cam.position.z + (dx / d) * d * 0.35);
+            keyLight.target.position.set(aim.x, aim.y, aim.z);
+            keyLight.target.updateMatrixWorld();
+        };
         const ray = new Raycaster();
         let blockers: Object3D[] = [];
         let blockersAt = -1e9;
@@ -562,6 +587,11 @@ async function mountScenes(el: HTMLElement) {
             const list: Object3D[] = [];
             scene?.traverseVisible((o) => {
                 if (o instanceof SkinnedMesh) return;
+                // (Nothing see-through: the mist's volumes, fog and cloud cards, soft decals.)
+                if (/mist|fog|cloud|haze/i.test(o.name)) return;
+                const mat = (o as {material?: {transparent?: boolean; depthWrite?: boolean} | Array<{transparent?: boolean; depthWrite?: boolean}>}).material;
+                const m0 = Array.isArray(mat) ? mat[0] : mat;
+                if (m0 && m0.transparent && m0.depthWrite === false) return;
                 if (o instanceof InstancedMesh) {
                     if (o.count > 8000) return;
                     list.push(o);
@@ -599,19 +629,26 @@ async function mountScenes(el: HTMLElement) {
             }
             return false;
         };
-        const blocked = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number) => {
+        let lastBlock = "";
+        const blocked = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number, clear = 0.5) => {
             const dir = new Vector3(Math.sin(azimuth) * Math.sin(polar), Math.cos(polar), Math.cos(azimuth) * Math.sin(polar)).normalize();
-            if (trunkBetween(aim, aim.x + dir.x * distance, aim.z + dir.z * distance)) return true;
+            if (trunkBetween(aim, aim.x + dir.x * distance, aim.z + dir.z * distance)) {
+                lastBlock = "trunk";
+                return true;
+            }
             ray.set(new Vector3(aim.x, aim.y, aim.z), dir);
-            ray.near = 0.5;
+            // (From past the subjects themselves: a ray from between two reared bears starts inside their own meshes.)
+            ray.near = Math.min(Math.max(clear, 0.5), distance * 0.6);
             ray.far = distance;
-            return ray.intersectObjects(blockersNow(), false).some((h) => !(h.object as {isSkinnedMesh?: boolean}).isSkinnedMesh);
+            const hit = ray.intersectObjects(blockersNow(), false).find((h) => !(h.object as {isSkinnedMesh?: boolean}).isSkinnedMesh);
+            if (hit) lastBlock = `${hit.object.type}:${hit.object.name || "?"}:${(hit.object as {count?: number}).count ?? ""}@${hit.distance.toFixed(1)}`;
+            return Boolean(hit);
         };
         // (Nearer first (the same angle, the lens moved in to 0.75 or 0.55 of the way), then the angle swung.)
-        const clearOffset = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number, prefer: {off: number; k: number}) => {
+        const clearOffset = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number, prefer: {off: number; k: number}, clear = 0.5) => {
             const tries: Array<{off: number; k: number}> = [prefer, {off: 0, k: 1}, {off: 0, k: 0.75}, {off: 0, k: 0.55}];
             for (const o of [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5]) tries.push({off: o, k: 1}, {off: o, k: 0.7});
-            for (const t of tries) if (!blocked(aim, distance * t.k, polar, azimuth + t.off)) return t;
+            for (const t of tries) if (!blocked(aim, distance * t.k, polar, azimuth + t.off, clear)) return t;
             return prefer;
         };
         const shoot = (shots: Shot[], start: () => number) => {
@@ -657,7 +694,7 @@ async function mountScenes(el: HTMLElement) {
                     const distance = width / (2 * Math.tan(((fov / 2) * Math.PI) / 180) * aspect);
                     const az = shot.azimuth();
                     if (clearView && (fresh || t - checkedAt > 500)) {
-                        const got = clearOffset(aim, distance, shot.polar, az, fresh ? {off: 0, k: 1} : {off: offWant, k: kWant});
+                        const got = clearOffset(aim, distance, shot.polar, az, fresh ? {off: 0, k: 1} : {off: offWant, k: kWant}, shot.width * 0.4);
                         offWant = got.off;
                         kWant = got.k;
                         if (fresh) {
@@ -669,9 +706,10 @@ async function mountScenes(el: HTMLElement) {
                     offNow += (offWant - offNow) * (1 - Math.exp(-dt * 2.5));
                     kNow += (kWant - kNow) * (1 - Math.exp(-dt * 2.5));
                     handle.setView({target: aim, distance: distance * kNow, polar: shot.polar, azimuth: az + offNow});
+                    keyOn(aim);
                     // (The convention check: the camera where the ray assumed it, for the QC log.)
                     const cam = (debug() as unknown as {camera?: {position: {x: number; y: number; z: number}}}).camera;
-                    if (cam && checkedAt === t) (window as unknown as {__clearView?: unknown[]}).__clearView = [...((window as unknown as {__clearView?: unknown[]}).__clearView ?? []), {shot: shot.name, off: offNow, k: kNow, want: {x: aim.x + Math.sin(az + offNow) * Math.sin(shot.polar) * distance * kNow, z: aim.z + Math.cos(az + offNow) * Math.sin(shot.polar) * distance * kNow}, cam: {x: cam.position.x, z: cam.position.z}}];
+                    if (cam && checkedAt === t) (window as unknown as {__clearView?: unknown[]}).__clearView = [...((window as unknown as {__clearView?: unknown[]}).__clearView ?? []), {shot: shot.name, block: blocked(aim, distance, shot.polar, az, shot.width * 0.4) ? lastBlock : "", off: offNow, k: kNow, want: {x: aim.x + Math.sin(az + offNow) * Math.sin(shot.polar) * distance * kNow, z: aim.z + Math.cos(az + offNow) * Math.sin(shot.polar) * distance * kNow}, cam: {x: cam.position.x, z: cam.position.z}}];
                 }
                 requestAnimationFrame(step);
             };
@@ -1020,11 +1058,11 @@ async function mountScenes(el: HTMLElement) {
                 };
                 const shots: Shot[] = [
                     {from: 0, name: "approach", subject: mid(a(), b()), width: L * 3.4, polar: 1.48, azimuth: () => Math.PI + 0.25, fov: 24},
-                    {from: walkIn + 0.2, name: "stand", subject: mid(a(), b()), width: L * 2.2, polar: 1.5, azimuth: () => Math.PI - 0.1, fov: 22, lift: L * 0.35},
+                    {from: walkIn + 0.2, name: "stand", subject: mid(a(), b()), width: L * 2.2, polar: 1.56, azimuth: square(-1, 0.3), fov: 22, lift: L * 0.4},
                     // (Low and square side-on to the pair, at their heads: both faces, the jaws and the raised forelimbs in profile.)
                     // (From +z: the side the grapple turns both faces to, and where the bites land.)
-                    {from: walkIn + 3.4, name: "profile", subject: mid(a(), b()), width: L * 1.7, polar: 1.62, azimuth: square(-1, 0.06), fov: 20, lift: L * 0.62},
-                    {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.3, polar: 1.6, azimuth: square(-1, -0.18), fov: 20, lift: L * 0.66},
+                    {from: walkIn + 3.4, name: "profile", subject: mid(a(), b()), width: L * 1.6, polar: 1.67, azimuth: square(-1, -0.35), fov: 20, lift: L * 0.62},
+                    {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.3, polar: 1.66, azimuth: square(-1, -0.18), fov: 20, lift: L * 0.66},
                     {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI - 0.3, fov: 24}
                 ];
                 shoot(shots, () => t0);

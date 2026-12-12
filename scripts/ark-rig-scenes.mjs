@@ -34,6 +34,9 @@ const out = path.resolve(arg("out", path.join(root, ".ark-golden", "rig-shots"))
 const set = arg("set", null) ? path.resolve(arg("set")) : null;
 const seconds = Number(arg("seconds", "22"));
 const deviceName = arg("device", "desktop");
+// (C34-ANIM round 3: `--true-time` (always on the portrait device): the story starts once the screencast's frames flow,
+// and the film keeps the screencast's own clock (each frame held for its time), for films on a loaded machine.)
+const trueTime = deviceName === "portrait" || flag("true-time");
 // `--models <dir>` (rig pilot): a local Ark model folder, <dir>/<slug>/near.glb, far.glb, ark.json. The page's model set
 // is then served from here as /tm/v1/ark: the live manifest with those slugs' versions swapped for local ones (the
 // first 12 hex of the near file's SHA-256), their files from the folder; everything else under /tm/ (other species'
@@ -217,7 +220,7 @@ async function record(cdp, name) {
         }
         const fps = Math.max(Math.min((stamps.length - 1) / (stamps[stamps.length - 1] - stamps[0] || 1), 60), 4);
         const file = path.join(out, `${name}.mp4`);
-        if (deviceName === "portrait") {
+        if (trueTime) {
             // (C34-ANIM round 3: on a loaded machine the frames come unevenly; each frame held for its own time (the
             // screencast's stamps) at a constant 60 fps, so the film keeps the scene's clock (a mean rate squeezed a
             // stalled stretch into a fast one). Finer, for the socials' masters.)
@@ -239,9 +242,9 @@ for (const name of wanted ? wanted.split(",").filter((n) => n !== "none") : ["du
     const {context, page, errors, cdp} = await open(deviceName, query);
     const prepared = await page.evaluate(() => window.__arkRig.prepare());
     log(name, "prepared", JSON.stringify({settled: prepared.settled, tier: prepared.stats.tier}));
-    const info = await page.evaluate(([n, defer]) => window.__arkRig.setup(n, defer), [name, deviceName === "portrait"]);
+    const info = await page.evaluate(([n, defer]) => window.__arkRig.setup(n, defer), [name, trueTime]);
     const stop = await record(cdp, name);
-    if (deviceName === "portrait") {
+    if (trueTime) {
         const t0 = Date.now();
         let last = 0, steady = 0;
         while (Date.now() - t0 < 60_000 && steady < 4) {
