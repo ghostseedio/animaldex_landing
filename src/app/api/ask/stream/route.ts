@@ -985,6 +985,7 @@ export async function POST(request: Request) {
                 journey: ownerSpeciesId ? {speciesProfileId: ownerSpeciesId} : null,
                 allowFollowUp: Boolean(ownerSpeciesId) && followUpsOn,
                 teen,
+                ...(arkChat?.bondProfile && subject.captureId ? {bondTone: {captureId: subject.captureId.toLowerCase()}} : {}),
                 lifeSim: {
                     focus: stateFocus && !focusMoved ? stateFocus : null,
                     exclude: [stepReportId, typeof doneStep?.id === "string" ? doneStep.id : null]

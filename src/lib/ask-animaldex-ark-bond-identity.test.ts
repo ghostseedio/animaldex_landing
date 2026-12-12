@@ -63,3 +63,16 @@ test("identity: switches on change only the user turn; both cached blocks stay m
     nodeAssert.ok(user.includes('"way_out":"others_of_my_kind_live_elsewhere_on_the_ark"'));
     for (const bad of Object.values(POISON)) nodeAssert.equal(user.includes(bad), false, bad);
 });
+
+import {bondTonePromptLines} from "@/lib/ask-animaldex/ark-bond-profile";
+
+test("identity: the tone line lives in the user turn only; no tone adds not one byte", () => {
+    const user = identityUserPrompt([...identityArkLines(), ...bondTonePromptLines({playful: 0.2, calm: -0.1})]);
+    nodeAssert.ok(user.includes("bond_tone — "));
+    for (const bad of Object.values(POISON)) nodeAssert.equal(user.includes(bad), false);
+    const [one, two] = identitySystemBlocks();
+    nodeAssert.equal(sha256(one), MAIN_HASHES.block1);
+    nodeAssert.equal(sha256(two), MAIN_HASHES.block2);
+    nodeAssert.equal(sha256(identityUserPrompt([...identityArkLines(), ...bondTonePromptLines(null)])), MAIN_HASHES.user);
+    nodeAssert.equal(sha256(identityUserPrompt([...identityArkLines(), ...bondTonePromptLines({playful: 0.01})])), MAIN_HASHES.user);
+});

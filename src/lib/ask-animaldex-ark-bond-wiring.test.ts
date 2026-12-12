@@ -108,3 +108,39 @@ test("intents: on with the engine switch, the eligible ones go in the user turn;
     const safety = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: true});
     assert.deepEqual(safety.intents, []);
 });
+
+async function toneFor(flags: Record<string, boolean>, tone: unknown, read: ArkChatRead) {
+    resetArkKinFlagCache();
+    resetArkSelfFlagCache();
+    resetBondFlagCache();
+    const base = fakeAdmin({voyage_chat_mention_enabled: true, voyage_chat_self_facts_v1: identitySelfFactsRaw(), app_feature_flags_v1: flags});
+    const tables: string[] = [];
+    const row = {maybeSingle: () => Promise.resolve({data: tone === undefined ? null : {tone}, error: null})};
+    const admin = {
+        ...base.admin,
+        from: (table: string) => {
+            tables.push(table);
+            return {select: () => ({eq: () => ({eq: () => row}), in: () => Promise.resolve({data: [], error: null})})};
+        }
+    };
+    const t = {userId: USER, speciesProfileId: "k", captureId: CAPTURE, greeting: false, call: false};
+    const reads = startArkChatReads(admin, t, Promise.resolve(read));
+    const result = await arkChatPromptLines(admin, reads, {...t, speaks: false, focusSensitive: false, read, now: NOW});
+    resetBondFlagCache();
+    return {...result, tables};
+}
+
+test("profile: off reads no tone and adds no line; on adds one tone line, never on a safety turn", async () => {
+    const off = await toneFor({}, {playful: 0.2}, {safety: false});
+    assert.equal(off.tables.includes("animal_bond_profiles"), false);
+    assert.equal(off.lines.some((line) => line.startsWith("bond_tone — ")), false);
+    assert.equal(off.bondProfile, false);
+    const on = await toneFor({bond_profile: true}, {playful: 0.2}, {safety: false});
+    assert.ok(on.tables.includes("animal_bond_profiles"));
+    assert.equal(on.lines.filter((line) => line.startsWith("bond_tone — ")).length, 1);
+    assert.equal(on.bondProfile, true);
+    const safety = await toneFor({bond_profile: true}, {playful: 0.2}, {safety: true});
+    assert.equal(safety.lines.some((line) => line.startsWith("bond_tone — ")), false);
+    const none = await toneFor({bond_profile: true}, undefined, {safety: false});
+    assert.equal(none.lines.some((line) => line.startsWith("bond_tone — ")), false);
+});

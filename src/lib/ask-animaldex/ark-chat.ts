@@ -29,6 +29,7 @@ import {type ArkChatMentionFacts, arkMealPromptLines, chooseArkMeal, claimArkCha
 import {type ArkKinFacts, arkKinPromptLines, chooseArkKinMention, claimArkKinMention, loadArkKinEnabled, loadArkKinFacts} from "@/lib/ask-animaldex/ark-kin-activity";
 import {arkSelfBondFor, type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
 import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, bondGuardOn, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
+import {type BondProfileAdmin, type BondTone, bondTonePromptLines, loadBondTone} from "@/lib/ask-animaldex/ark-bond-profile";
 import {BOND_ENGINE_OFF, type BondConfigAdmin, bondEligibleIntents, type BondIntentName, bondIntentPromptLines, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 
@@ -58,6 +59,8 @@ export type ArkChatReads = {
     bond: Promise<BondFlags>;
     /** bond_diary: the animal's own diary, read only when the turn read says they asked about the Ark. */
     diary: Promise<BondDiaryRow[] | null>;
+    /** bond_profile: this card's tone (animal_bond_profiles), for one line in the user turn. */
+    tone: Promise<BondTone | null>;
 };
 
 const none = <T>() => Promise.resolve(null as T | null);
@@ -80,7 +83,7 @@ export function arkChatAsksArk(admin: ArkChatAdmin, params: {captureThread: bool
  * hello's for the switch alone.
  */
 export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRead: Promise<ArkChatRead> | null): ArkChatReads {
-    if (turn.call) return {meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none()};
+    if (turn.call) return {meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none()};
     const ids = {userId: turn.userId, speciesProfileId: turn.speciesProfileId};
     const bond: Promise<BondFlags> = turn.captureId ? loadBondFlags(admin).catch(() => BOND_FLAGS_OFF) : Promise.resolve(BOND_FLAGS_OFF);
     const reads: ArkChatReads = {
@@ -103,6 +106,9 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
                     )
                     : null
             )
+            : none(),
+        tone: turn.captureId
+            ? bond.then((flags) => (flags.bond_profile ? loadBondTone(admin as unknown as BondProfileAdmin, {userId: turn.userId, captureId: turn.captureId!}) : null))
             : none()
     };
     // Each is awaited only when the turn needs it: none may reject unheard.
@@ -113,7 +119,8 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
         kin: reads.kin.catch(() => null),
         self: reads.self.catch(() => null),
         bond: reads.bond.catch(() => BOND_FLAGS_OFF),
-        diary: reads.diary.catch(() => null)
+        diary: reads.diary.catch(() => null),
+        tone: reads.tone.catch(() => null)
     };
 }
 
@@ -127,6 +134,8 @@ export type ArkChatLines = {
     intents: BondIntentName[];
     /** Animal Bond's post-filter runs this turn: any Bond switch is on (CONTRACT: bond_guard, or any other). */
     bondGuard: boolean;
+    /** bond_profile is on and the animal speaks as itself: the memory pass also returns a tone delta. */
+    bondProfile: boolean;
 };
 
 /**
@@ -170,6 +179,10 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             ...(arkBond ? {bond: arkBond} : {})
         }));
         noted.self = selfMode;
+    }
+    // Animal Bond (bond_profile): one tone line, only while the animal speaks as itself and the turn is not quiet.
+    if (selfMode === "self" && bondFlags.bond_profile && !(turn.focusSensitive || turn.read?.safety === true)) {
+        lines.push(...bondTonePromptLines(await reads.tone));
     }
     // Animal Bond (bond_chat_intents): the wishes this animal may take today, in the user turn only; none on a hello, a
     // call or a quiet turn. Each needs its engine switch too (voyage_config, cached), so no chip is offered that the
@@ -228,5 +241,5 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond)};
+    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile};
 }

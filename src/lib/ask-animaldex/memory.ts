@@ -18,6 +18,7 @@ import {parseAskMemoryFacts, type AskMemoryFact} from "@/lib/ask-animaldex/memor
 import {buildAskMemoryDeltaPrompts, memoryMinLength, parseAskMemoryDelta, type AskMemoryRevealedStep} from "@/lib/ask-animaldex/companion";
 import {createAskFollowUp, loadAskJourneyNote, saveAskJourney} from "@/lib/ask-animaldex/chat-records-server";
 import {applyLifeSimActions, lifeSimActions, loadRecentRevealedSteps} from "@/lib/ask-animaldex/ark-sim";
+import {applyBondToneDelta, type BondProfileAdmin, parseBondToneDelta, withBondToneRequest} from "@/lib/ask-animaldex/ark-bond-profile";
 
 export type {AskMemoryFact} from "@/lib/ask-animaldex/memory-prompt";
 
@@ -91,6 +92,8 @@ export async function rememberAskTurn(params: {
     allowFollowUp?: boolean;
     /** Teen mode (`age-band.ts`): only light, everyday facts are kept. */
     teen?: boolean;
+    /** Animal Bond (bond_profile, `ark-bond-profile.ts`): the same call also returns a small tone delta for this card's animal. Absent: the prompt is as it was. */
+    bondTone?: {captureId: string} | null;
     /**
      * Life sim (docs/life-sim/CONTRACT.md sections 5 and 6), as the apps'
      * `rememberFromTurn` (edge 5a1ff095): the same call also hears how their
@@ -119,7 +122,7 @@ export async function rememberAskTurn(params: {
         const checkedFocus = lifeSim?.focus && lifeSim.focus.sensitive !== true ? lifeSim.focus : null;
         const revealedSteps: AskMemoryRevealedStep[] = revealed.map(({focusId: _focus, ...step}) => step);
         const existingJourney = params.journey ? await loadAskJourneyNote(userId, params.journey.speciesProfileId) : null;
-        const prompts = buildAskMemoryDeltaPrompts({
+        const memoryPrompts = buildAskMemoryDeltaPrompts({
             existing: params.existing,
             animalName: params.animalName,
             userMessage: params.userMessage,
@@ -130,6 +133,7 @@ export async function rememberAskTurn(params: {
             revealedSteps,
             focusSensitiveCheck: checkedFocus ? {problem: checkedFocus.focus} : null
         });
+        const prompts = params.bondTone ? withBondToneRequest(memoryPrompts) : memoryPrompts;
         const raw = await requestAskJSONObject({systemPrompt: prompts.system, userPrompt: prompts.user});
         if (!raw) return;
         const knownIds = new Set(params.existing.map((fact) => fact.id).filter((id): id is string => Boolean(id)));
@@ -138,6 +142,11 @@ export async function rememberAskTurn(params: {
             stepIds: new Set(revealed.map((step) => step.id))
         });
         const tasks: Promise<unknown>[] = [];
+        // Animal Bond: the tone delta, clamped to ±0.05 here and capped again by the database.
+        const toneDelta = params.bondTone ? parseBondToneDelta((raw as Record<string, unknown>).bond_tone) : null;
+        if (params.bondTone && toneDelta) {
+            tasks.push(applyBondToneDelta(service as unknown as BondProfileAdmin, {userId, captureId: params.bondTone.captureId, delta: toneDelta}));
+        }
         if (lifeSim) {
             // The flag first, then the revisions (`applyLifeSimActions`).
             const actions = lifeSimActions({
