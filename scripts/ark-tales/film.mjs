@@ -168,13 +168,17 @@ function shotView(info, shot, u) {
     if ((kind === "single" || kind === "close") && shot.eye) {
         const g = me.spot?.y ?? h.y - L * 0.3;
         const fy = Math.min(h.y, g + me.length * (shot.eye === "awake" ? 0.3 : 0.17));
-        const f = {x: h.x + facing.x * me.length * 0.06, y: fy, z: h.z + facing.z * me.length * 0.06};
-        const dist = Math.min(2.0, Math.max(1.2, fit(me.length * (kind === "close" ? 0.32 : 0.45), me.length * 0.4, 1.0))) * (1.04 - 0.06 * u);
+        // (round 3b: headroom: the aim a little above the face and the lens a little further back, so the top of a big
+        // head is not cut by the frame)
+        const f = {x: h.x + facing.x * me.length * 0.06, y: fy + me.length * 0.05, z: h.z + facing.z * me.length * 0.06};
+        const dist = Math.min(2.4, Math.max(1.4, fit(me.length * (kind === "close" ? 0.32 : 0.45), me.length * 0.4, 1.0) * 1.2)) * (1.04 - 0.06 * u);
         return {target: f, distance: dist, polar: 1.7 + breathe(3), azimuth: faceAz + Math.sign(dAz || 1) * 0.35 + breathe(4)};
     }
     // (round 3: the rear-up from the front side, back far enough for all of it standing: its face and its raised paws,
     // aimed at its chest when up, not the old low lens under its belly)
-    if (kind === "single" && shot.rear) {
+    // (round 3b: only a big animal's rear-up (a bear's, standing a body length tall): a fox's or a badger's barely lifts,
+    // and the wider frame only made it smaller)
+    if (kind === "single" && shot.rear && me.length >= 1.2) {
         const g = me.spot?.y ?? h.y - L * 0.3;
         const s0 = me.spot ?? h;
         const t = {x: s0.x + facing.x * me.length * 0.15, y: g + me.length * 0.5, z: s0.z + facing.z * me.length * 0.15};

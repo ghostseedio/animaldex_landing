@@ -77,7 +77,9 @@ async function main() {
     let ready = false;
     const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, closeUpBase: params.get("closeup") === "0" ? null : undefined, animalLook: params.get("look") !== "0", iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
     // (the season's ground: snow lying in a winter scene, set by the stage)
-    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
+    // (round 3b: the cloud pinned too, as canopy-entry does: left to the world clock's weather, the light changed between two
+    // takes of the same tale minutes apart)
+    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0, cloud: 0.2});
     const t0 = stage.date + 60;
     const setAt = async (epoch: number) => {
         const ms = epoch * 1000;
@@ -265,8 +267,12 @@ async function main() {
         const flora: InstancedMesh[] = [];
         debug.scene.traverse((o) => {
             const im = o as InstancedMesh;
-            if (!im.isInstancedMesh || !im.visible || (im.userData as {kind?: unknown}).kind !== undefined || im.count < 20 || im.count > 20000) return;
+            // (round 3b: a chunk's few big plants count too (one instance of a broad-leaved herb stood over the raven
+            // once the lens came down to its eye); never an animal's mesh (its material carries `arkLook`))
+            if (!im.isInstancedMesh || !im.visible || (im.userData as {kind?: unknown}).kind !== undefined || im.count < 1 || im.count > 20000) return;
             if (o.name.startsWith("ark-") || ids.some((cid) => (o.userData as {animal?: string}).animal === cid)) return;
+            const mats = (Array.isArray(im.material) ? im.material : [im.material]) as Array<{userData?: {arkLook?: unknown}}>;
+            if (mats.some((m) => m?.userData?.arkLook !== undefined)) return;
             flora.push(im);
         });
         for (const mesh of flora) {
@@ -289,7 +295,7 @@ async function main() {
                         const dx = foot.x - eye.x, dz = foot.z - eye.z;
                         const len = Math.hypot(dx, dz) || 1;
                         const along = ((px - eye.x) * dx + (pz - eye.z) * dz) / len;
-                        if (along < -0.6 || along > len - Math.max(0.3, L * 0.25)) continue;
+                        if (along < -0.6 || along > len - Math.max(0.15, L * 0.2)) continue;
                         const side = Math.abs((px - eye.x) * dz - (pz - eye.z) * dx) / len;
                         if (side < 0.55 + 0.3 * Math.max(along, 0)) out = true;
                     }

@@ -42,9 +42,11 @@ test("the open mouth is tinted only on the talk path: zero for every other style
     for (let i = gl.indexOf("vArkMouth = "); i >= 0; i = gl.indexOf("vArkMouth = ", i + 1)) writes++;
     assert.equal(writes, 2, "reset once, set once");
     assert.ok(gl.indexOf("vArkMouth = 0.0;") < gl.indexOf("${JAW_VERTEX}"), "reset before the jaw runs");
-    const set = gl.indexOf("vArkMouth = chewGain * jawIn");
+    const set = gl.indexOf("vArkMouth = smoothstep(0.3, 0.75, chewGain) * jawIn");
     assert.ok(set > talk && set < trunk, "set inside the talk branch only");
-    assert.match(gl, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, vec3\(0\.46, 0\.12, 0\.12\), clamp\(vArkMouth \* 2\.2, 0\.0, 0\.9\)\);/);
+    assert.match(gl, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, mix\(vec3\(0\.33, 0\.22, 0\.22\), vec3\(0\.11, 0\.07, 0\.07\), vArkMouthBack\), clamp\(vArkMouth \* 1\.6, 0\.0, 0\.7\)\);/);
+    // (round 3: a dusky mouth, darker toward the throat, seen only with a real gape)
+    assert.ok(gl.indexOf("vArkMouthBack = 0.0;") < gl.indexOf("${JAW_VERTEX}"), "the depth is reset before the jaw runs too");
 });
 
 test("the face hook is development only and never set by the live world", () => {
