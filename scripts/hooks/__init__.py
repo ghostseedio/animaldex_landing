@@ -45,7 +45,7 @@ UNIQUE_DAYS = 14
 MOTION_MIN = float(os.environ.get("HOOKS_MOTION_MIN", "6.0"))   # mean |Δluma| over 0–1 s of the rendered picture (calibrated on the audit set)
 MAX_CAPTION_WORDS = 6
 MAX_SPOKEN_S = 1.5
-FX = os.path.join(C.HOME, "assets", "audio", "fx")
+FX = os.environ.get("HOOKS_FX") or os.path.join(C.HOME, "assets", "audio", "fx")  # sfx bank (read-only)
 BANKS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animal-chat-sounds/v1"
 SOUND_CACHE = os.path.join(C.HOME, "state", "sound-cache")
 

@@ -5,6 +5,7 @@
 import json, os, sys, tempfile, unittest
 
 TMP = tempfile.mkdtemp(prefix="hooks-test-")
+os.environ.setdefault("HOOKS_FX", os.path.join(os.environ.get("AC_HOME", "/Users/lennybeadle/AnimalDex-work/c34-autocontent"), "assets", "audio", "fx"))  # read-only sfx bank
 os.environ["AC_HOME"] = TMP
 os.environ["HOOKS_LEDGER"] = f"{TMP}/costs.jsonl"
 os.environ["HOOKS_LOG"] = f"{TMP}/hook-log.jsonl"
