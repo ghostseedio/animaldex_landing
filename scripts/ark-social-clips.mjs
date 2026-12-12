@@ -30,6 +30,7 @@ import path from "node:path";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import {createDirector} from "./lib/camera-director.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (name, fallback) => {
@@ -337,6 +338,13 @@ try {
             vel[axis] = (vel[axis] - w * temp) * e;
             return target + (change + temp) * e;
         };
+        // (Lane C34-VIRAL, the camera director (owner 12-12, the brick-wall gull): with a steady camera, the line of
+        // sight from the animal to the eye is tested every 3rd frame (`__social.clear`); hidden, the camera cuts to the
+        // nearest clear view of a ring round it, and back to the plan's view once that is clear (scripts/lib/
+        // camera-director.mjs). The acts log marks each cut (" cut") and the offset in use (" dir daz,dpol,ds").
+        // `camera.avoid: false` turns it off.)
+        const director = steady && cam.avoid !== false ? createDirector({log: (m) => console.log(`director ${plan.name} ${m}`)}) : null;
+        const sightTest = (views) => page.evaluate(([x, vs]) => window.__social.clear(x, vs), [id, views]);
         for (let i = 0; i < n; i++) {
             const u = n > 1 ? ease(i / (n - 1)) : 0;
             const view = {
@@ -378,6 +386,10 @@ try {
                 if (!view.target) view.follow = id;
             } else if (id && cam.follow !== false) view.follow = id;
             else view.target = cam.target1 ? {x: cam.target.x + (cam.target1.x - cam.target.x) * u, y: cam.target.y + (cam.target1.y - cam.target.y) * u, z: cam.target.z + (cam.target1.z - cam.target.z) * u} : cam.target;
+            if (director && view.target) {
+                Object.assign(view, await director.frame(i, {target: view.target, distance: view.distance, polar: view.polar, azimuth: view.azimuth}, sightTest));
+                view.ease = 1;
+            }
             // (`speed` < 1: slow motion, the world moved on `speed`/30 s a frame.)
             const act = await page.evaluate(([dt, v]) => window.__social.step(dt, v), [i === 0 ? 0 : (plan.speed ?? 1) / fps, view]);
             if (plan.pickAt && i === plan.pickAt.frame) for (const [px, py] of plan.pickAt.points) console.log("PICK", px, py, JSON.stringify(await page.evaluate(([x, y]) => window.__social.pick(x, y), [px, py])));
@@ -395,12 +407,20 @@ try {
                 }
                 // (`occ`: a ray through the animal's middle on screen; 1 when something else is hit well before it: a tree,
                 // a wall, a bank between the camera and the animal. `--occlusion` or a steady plan turns it on.)
+                // (C34-VIRAL: `occ` is 1 when either test says hidden: the old pick from the eye, or the line of sight from
+                // the animal to the eye (`clear`), which also catches an eye inside a wall. " sight p" = the share of the
+                // animal's two sight rays that are blocked; " box x0,y0,x1,y1" = its body's box on screen.)
                 let occ = "";
                 if (on && l && (steady || process.argv.includes("--occlusion")) && Math.abs(on.x) <= 1 && Math.abs(on.y) <= 1 && on.z < 1) {
                     const hits = await page.evaluate(([px, py]) => window.__social.pick(px, py), [(on.x + 1) / 2 * frameW, (1 - on.y) / 2 * frameH]);
                     const first = hits[0]?.dist ?? Infinity;
-                    occ = ` occ ${first < on.d - Math.max(0.35, l.length * 0.7) ? 1 : 0} hit ${Number.isFinite(first) ? first.toFixed(2) : "-"}`;
+                    const sight = (await page.evaluate((x) => window.__social.clear(x, ["eye"]), id))?.[0];
+                    const hidden = first < on.d - Math.max(0.35, l.length * 0.7) || sight?.blocked;
+                    occ = ` occ ${hidden ? 1 : 0} hit ${Number.isFinite(first) ? first.toFixed(2) : "-"} sight ${sight ? sight.part : "-"}`;
                 }
+                if (on?.box) occ += ` box ${on.box.join(",")}`;
+                if (director?.cutSinceLog) { occ += " cut"; director.cutSinceLog = false; }
+                if (director?.label()) occ += ` dir ${director.label()}`;
                 acts.push(`${(i / fps).toFixed(1)} s: ${act ?? l?.act ?? "its day"}${l ? ` (${l.x.toFixed(1)}, ${l.y.toFixed(2)}, ${l.z.toFixed(1)}) shown ${l.shown}` : ""}${on ? ` screen ${on.x},${on.y},${on.z} d ${on.d}` : ""}${occ}${others.length ? ` | ${others.join(" | ")}` : ""}`);
             }
             const jpg = await page.screenshot({type: "jpeg", quality: 92});

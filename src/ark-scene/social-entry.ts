@@ -72,6 +72,7 @@ async function main() {
     type Entry = {animal: {id: string; model_slug: string; activity: ArkBehaviourProfile["activity"] | null; island?: string | null; container?: string | null}; length: number; middle: {x: number; y: number; z: number} | null; sched?: {animal: unknown; profile: ArkBehaviourProfile; pose?: {act?: {recipe?: string; block?: string} | null}} | null};
     const debug = (window as unknown as {__arkDebug: {entries: () => Entry[]; controls: {minDistance: number; maxDistance: number}; camera: {near: number; updateProjectionMatrix: () => void}}}).__arkDebug;
     let smooth: View | null = null;
+    let sightReady = false; // (instanced bounding spheres refreshed once a run, for `clear`)
     const api = {
         t0,
         hours,
@@ -116,6 +117,7 @@ async function main() {
                 await frames(1);
             }
             smooth = null;
+            sightReady = false;
             return fake!.date / 1000;
         },
         /** What is drawn under a pixel (for finding a mesh's builder; nothing of this is drawn). */
@@ -228,6 +230,80 @@ async function main() {
         idOf: (prefix: string) => debug.entries().find((e) => e.animal.id.startsWith(prefix))?.animal.id ?? null,
         /** Follow an animal as the page's follow does (the controls' target kept on it). */
         follow: (id: string) => (handle as unknown as {follow: (id: string | null) => void}).follow(id),
+        /**
+         * Lane C34-VIRAL, the camera director's line of sight: for each candidate view, whether something solid stands
+         * between the animal and where that view would put the eye. The rays run FROM the animal (its middle and a point
+         * a third of a body length above it) TO the eye: a ray from an eye that sits inside a wall starts behind the
+         * wall's faces and hits nothing (the brick-wall gull of 12 Dec 2026, "occ 0" for 11 s of wall), while a ray from
+         * the animal meets the wall's outer face. Hits within 0.6 body lengths of the animal (its own body, the grass at
+         * its feet) and see-through or unseen things are skipped. `views` use setView's spherical (polar from +y,
+         * azimuth about +y from +z). Returns per view {blocked (both rays hit), part (0, 0.5, 1), what (the first
+         * thing hit), at (its distance from the animal)}.
+         */
+        clear: (id: string, views: Array<View | "eye">) => {
+            const e = debug.entries().find((x) => x.animal.id === id);
+            const at = handle.locate(id);
+            if (!e || !at) return null;
+            const m = e.middle && Math.hypot(e.middle.x - at.x, e.middle.z - at.z) < Math.max(2, e.length * 2) ? e.middle : {x: at.x, y: at.y + e.length * 0.3, z: at.z};
+            const d = debug as unknown as {scene: Object3D};
+            if (!sightReady) {
+                d.scene.traverse((o) => {
+                    const im = o as Object3D & {isInstancedMesh?: boolean; computeBoundingSphere?: () => void};
+                    if (im.isInstancedMesh && im.visible && im.computeBoundingSphere) im.computeBoundingSphere();
+                });
+                sightReady = true;
+            }
+            const origins = [new Vector3(m.x, m.y, m.z), new Vector3(m.x, m.y + e.length * 0.33, m.z)];
+            const ray = new Raycaster();
+            const seen = (o: Object3D) => { for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
+            const solid = (h: {object: Object3D}) => {
+                const mesh = h.object as Mesh;
+                if (!mesh.isMesh || !seen(mesh)) return false;
+                const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+                return !mats.every((x) => !x || (x as {visible?: boolean}).visible === false || ((x as {transparent?: boolean}).transparent && ((x as {opacity?: number}).opacity ?? 1) < 0.6) || (x as {colorWrite?: boolean}).colorWrite === false);
+            };
+            const camNow = (debug as unknown as {camera: Camera}).camera.position;
+            // (The engine's own test first (`__arkDebug.viewBlocked`, the close-up search's four lines): it also sees the
+            // island-wide batched meshes (the town's house shells, walls) that three's raycast walks past.)
+            const asSphere = (v: View | "eye") => {
+                if (v !== "eye") {
+                    const r0 = Math.max(v.distance, 0.05);
+                    const p = new Vector3(v.target.x + r0 * Math.sin(v.polar) * Math.sin(v.azimuth), v.target.y + r0 * Math.cos(v.polar), v.target.z + r0 * Math.sin(v.polar) * Math.cos(v.azimuth));
+                    return sphereOf(p.sub(new Vector3(m.x, m.y, m.z)));
+                }
+                return sphereOf(camNow.clone().sub(new Vector3(m.x, m.y, m.z)));
+            };
+            const sphereOf = (o: Vector3) => { const r0 = Math.max(o.length(), 0.05); return {distance: r0, polar: Math.acos(Math.min(1, Math.max(-1, o.y / r0))), azimuth: Math.atan2(o.x, o.z)}; };
+            const engine = (debug as unknown as {viewBlocked?: (id: string, v: Array<{distance: number; polar: number; azimuth: number}>) => number[] | null}).viewBlocked?.(id, views.map(asSphere)) ?? null;
+            return views.map((v, vi) => {
+                // ("eye": where the camera is now, for the acts log's `occ`)
+                const r = v === "eye" ? 0 : Math.max(v.distance, 0.05);
+                const eye = v === "eye" ? camNow.clone() : new Vector3(v.target.x + r * Math.sin(v.polar) * Math.sin(v.azimuth), v.target.y + r * Math.cos(v.polar), v.target.z + r * Math.sin(v.polar) * Math.cos(v.azimuth));
+                let hitN = 0;
+                let what = "";
+                let first = Infinity;
+                for (const o of origins) {
+                    const dir = eye.clone().sub(o);
+                    const len = dir.length();
+                    ray.set(o, dir.normalize());
+                    ray.near = Math.max(0.25, e.length * 0.6);
+                    ray.far = Math.max(ray.near + 0.01, len - 0.05);
+                    const h = ray.intersectObject(d.scene, true).find(solid);
+                    if (h) {
+                        hitN++;
+                        if (h.distance < first) {
+                            first = h.distance;
+                            const names: string[] = [];
+                            for (let p: Object3D | null = h.object; p && names.length < 3; p = p.parent) names.push(p.name || p.type);
+                            what = names.join("<");
+                        }
+                    }
+                }
+                const lines = engine ? engine[vi] : 0;
+                if (lines >= 3 && !what) what = lines === 5 ? "no place for an eye (ground / camera box)" : "drawn solid (engine sight)";
+                return {blocked: hitN === origins.length || lines >= 3, part: Math.max(hitN / origins.length, Math.min(lines, 4) / 4), lines, what, at: Number.isFinite(first) ? +first.toFixed(2) : null};
+            });
+        },
         /** Where the animal's middle is on screen (-1..1 each way; |x|,|y| <= 1 and z < 1: in the frame) and its distance from the eye. */
         onScreen: (id: string) => {
             const e = debug.entries().find((x) => x.animal.id === id);
@@ -238,7 +314,18 @@ async function main() {
             const v = new Vector3(m.x, m.y, m.z);
             const d = v.distanceTo(c.position);
             v.project(c);
-            return {x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(3), d: +d.toFixed(2)};
+            // (C34-VIRAL: the body's box on screen, its 8 corners projected (length along its heading, a third of that
+            // across, its drawn height): QC's "is the whole animal in the 9:16 window", not only its middle.)
+            const L = e.length / 2, Wd = e.length / 6, Hh = Math.max(0.05, ((at as {height?: number}).height ?? e.length * 0.6) / 2);
+            const fx = Math.sin(at.yaw ?? 0), fz = Math.cos(at.yaw ?? 0);
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, behind = 0;
+            for (const a of [-L, L]) for (const b of [-Wd, Wd]) for (const h of [-Hh, Hh]) {
+                const q = new Vector3(m.x + fx * a + fz * b, m.y + h, m.z + fz * a - fx * b).project(c);
+                if (q.z >= 1) behind++;
+                x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+            }
+            const box = behind ? null : [x0, y0, x1, y1].map((n) => +n.toFixed(3));
+            return {x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(3), d: +d.toFixed(2), box};
         }
     });
     (window as unknown as {__social: typeof api}).__social = api;

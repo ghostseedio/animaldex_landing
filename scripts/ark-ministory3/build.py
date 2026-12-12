@@ -87,7 +87,16 @@ for i, s in enumerate(tl["shots"]):
             cw = s.get("w16", MW)
             ch = round(cw * 9 / 16)
             window = f",crop={cw}:{ch}:x='({MW}-{cw})*{at(s.get('x16', 0.5))}':y='({MH}-{ch})*{at(s.get('y16', 0.5))}'"
-    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f}[v{i}]")
+    # (C34-VIRAL: a slow-motion take played faster than it was filmed (`speed` > 1: a speed ramp's real-time part) gets
+    # its frames blended, `speed` of them into one: the motion blur a real camera's shutter would have.)
+    blur = f"tmix=frames={min(8, round(s['speed']))}," if s.get("speed", 1) >= 1.5 else ""
+    # (`shake`: [[t, px, seconds], ...] from the shot's start: a hand-held jolt on an impact, decaying to nothing.)
+    shake = ""
+    if s.get("shake"):
+        A = max(px for _, px, _ in s["shake"])
+        env = "+".join(f"if(between(t\\,{t0}\\,{t0 + d})\\,{px / A:.3f}*pow(1-(t-{t0})/{d}\\,2)\\,0)" for t0, px, d in s["shake"])
+        shake = f",scale={W + 2 * A}:{H + 2 * A}:flags=lanczos,crop={W}:{H}:x='{A}+{A}*({env})*sin(t*71)':y='{A}+{A}*({env})*cos(t*53)'"
+    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{blur}{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom}{shake},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f}[v{i}]")
     labels.append(f"[v{i}]")
 chains.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[cut]")
 # hold the last frame through the card / to the end
@@ -116,8 +125,34 @@ if captions:
         chains.append(f"[{last}][c{n}]overlay=0:0:eof_action=pass:enable='between(t,{t0:.2f},{t1:.2f})'[o{n}]")
         last = f"o{n}"
         n += 1
+# timed plates (C34-VIRAL: word-by-word captions, the hook, impact flashes; captions2.py): one RGBA overlay track made
+# with the concat demuxer (a transparent frame between plates), so fifty plates are one input, not fifty
+if captions and tl.get("plates"):
+    from PIL import Image as _Image
+    pdir = tl.get("plates_dir", GFX)
+    blank = f"{work}/{name}.blank.png"
+    _Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank)
+    lines, t = [], 0.0
+    for p in sorted(tl["plates"], key=lambda p: p["t0"]):
+        t0, t1 = max(p["t0"], t), min(p["t1"], END)
+        if t1 - t0 < 1 / 30:
+            continue
+        if t0 > t:
+            lines += [f"file '{blank}'", f"duration {t0 - t:.4f}"]
+        lines += [f"file '{pdir}/{p['file']}'", f"duration {t1 - t0:.4f}"]
+        t = t1
+    lines += [f"file '{blank}'", f"duration {max(0.04, END - t):.4f}", f"file '{blank}'"]
+    lst = f"{work}/{name}.plates.txt"
+    open(lst, "w").write("\n".join(lines) + "\n")
+    track = f"{work}/{name}.plates.mov"
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-vf", f"fps=30,format=rgba", "-t", str(END), "-c:v", "qtrle", track])
+    inputs += ["-i", track]
+    chains.append(f"[{last}][{n}:v]overlay=0:0:format=auto:eof_action=pass[pl]")
+    last = "pl"
+    n += 1
 # fade from black at the head, to black at the tail; 2.39:1 bars for 16:9
-tail = f"fade=t=in:st=0:d=0.8,fade=t=out:st={END - 0.9}:d=0.9"
+# (`cold`: a cold open starts on a frame of action, not from black)
+tail = (f"fade=t=in:st=0:d=0.8," if not tl.get("cold") else "") + f"fade=t=out:st={END - 0.9}:d=0.9"
 small = ",scale=720:-2:flags=lanczos" if inapp else ""
 chains.append(f"[{last}]{tail}{small},format=yuv420p[vout]")
 video = f"{work}/{name}.video.mp4"
