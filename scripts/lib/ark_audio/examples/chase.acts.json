@@ -1,0 +1,15 @@
+{"about": "chase.mp4 (reel4-all/g), gaits read off its frames and harness trace: the deer flees at 0.47 s and gallops until the wolf knocks it over at 8.95 s; the wolf gallops from 1.45 s, slows after the catch and walks up to the carcass.",
+ "trace": [
+  {"t": 0.0, "id": "deer", "clip": "idle", "action": "alert"},
+  {"t": 0.55, "id": "deer", "clip": "walk"},
+  {"t": 0.93, "id": "deer", "clip": "run"},
+  {"t": 1.22, "id": "deer", "clip": "gallop"},
+  {"t": 8.95, "id": "deer", "clip": "idle"},
+  {"t": 0.0, "id": "wolf", "clip": "idle"},
+  {"t": 0.72, "id": "wolf", "clip": "walk"},
+  {"t": 1.17, "id": "wolf", "clip": "run"},
+  {"t": 1.45, "id": "wolf", "clip": "gallop"},
+  {"t": 8.9, "id": "wolf", "clip": "run"},
+  {"t": 9.25, "id": "wolf", "clip": "walk"},
+  {"t": 9.9, "id": "wolf", "clip": "idle"}
+ ]}

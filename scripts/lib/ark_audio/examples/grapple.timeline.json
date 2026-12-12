@@ -1,0 +1,480 @@
+{
+ "duration": 14.17,
+ "cast": {
+  "left": "brown-bear",
+  "right": "brown-bear"
+ },
+ "surface": "grass",
+ "events": [
+  {
+   "t": 0.075,
+   "kind": "footfall",
+   "strength": 0.36,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 0.295,
+   "kind": "footfall",
+   "strength": 0.343,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 0.365,
+   "kind": "footfall",
+   "strength": 0.387,
+   "gait": "walk",
+   "id": "left"
+  },
+  {
+   "t": 0.515,
+   "kind": "footfall",
+   "strength": 0.314,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 0.585,
+   "kind": "footfall",
+   "strength": 0.39,
+   "gait": "walk",
+   "id": "left"
+  },
+  {
+   "t": 0.735,
+   "kind": "footfall",
+   "strength": 0.33,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 0.805,
+   "kind": "footfall",
+   "strength": 0.307,
+   "gait": "walk",
+   "id": "left"
+  },
+  {
+   "t": 0.9525,
+   "kind": "footfall",
+   "strength": 0.383,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 1.025,
+   "kind": "footfall",
+   "strength": 0.361,
+   "gait": "walk",
+   "id": "left"
+  },
+  {
+   "t": 1.1725,
+   "kind": "footfall",
+   "strength": 0.302,
+   "gait": "walk",
+   "id": "right"
+  },
+  {
+   "t": 1.25,
+   "kind": "roar",
+   "id": "left",
+   "strength": 0.9
+  },
+  {
+   "t": 1.35,
+   "kind": "growl",
+   "id": "right",
+   "strength": 0.8
+  },
+  {
+   "t": 2.25,
+   "kind": "breath",
+   "id": "left",
+   "strength": 0.6
+  },
+  {
+   "t": 2.27,
+   "kind": "grunt",
+   "id": "left",
+   "strength": 0.6
+  },
+  {
+   "t": 2.3,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 2.32,
+   "kind": "impact",
+   "id": "right",
+   "strength": 0.75
+  },
+  {
+   "t": 2.42,
+   "kind": "snarl",
+   "id": "right",
+   "strength": 0.525
+  },
+  {
+   "t": 2.45,
+   "kind": "breath",
+   "id": "right",
+   "strength": 0.6
+  },
+  {
+   "t": 2.74,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 3.07,
+   "kind": "grunt",
+   "id": "right",
+   "strength": 0.68
+  },
+  {
+   "t": 3.12,
+   "kind": "impact",
+   "id": "left",
+   "strength": 0.85
+  },
+  {
+   "t": 3.18,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 3.22,
+   "kind": "snarl",
+   "id": "left",
+   "strength": 0.595
+  },
+  {
+   "t": 3.62,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 3.94,
+   "kind": "grunt",
+   "id": "left",
+   "strength": 0.56
+  },
+  {
+   "t": 3.99,
+   "kind": "impact",
+   "id": "right",
+   "strength": 0.7
+  },
+  {
+   "t": 4.06,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 4.5,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 4.94,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 4.95,
+   "kind": "impact",
+   "id": "left",
+   "strength": 0.9
+  },
+  {
+   "t": 5.0739,
+   "kind": "snarl",
+   "id": "right",
+   "strength": 0.644
+  },
+  {
+   "t": 5.38,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 5.44,
+   "kind": "growl",
+   "id": "left",
+   "strength": 0.883
+  },
+  {
+   "t": 5.82,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 5.82,
+   "kind": "impact",
+   "id": "right",
+   "strength": 0.8
+  },
+  {
+   "t": 5.92,
+   "kind": "snarl",
+   "id": "right",
+   "strength": 0.56
+  },
+  {
+   "t": 6.26,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 6.65,
+   "kind": "grunt",
+   "id": "right",
+   "strength": 0.76
+  },
+  {
+   "t": 6.7,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 6.7,
+   "kind": "impact",
+   "id": "left",
+   "strength": 0.95
+  },
+  {
+   "t": 6.8,
+   "kind": "snarl",
+   "id": "left",
+   "strength": 0.665
+  },
+  {
+   "t": 7.14,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 7.2825,
+   "kind": "growl",
+   "id": "right",
+   "strength": 0.724
+  },
+  {
+   "t": 7.52,
+   "kind": "grunt",
+   "id": "left",
+   "strength": 0.6
+  },
+  {
+   "t": 7.57,
+   "kind": "impact",
+   "id": "right",
+   "strength": 0.75
+  },
+  {
+   "t": 7.58,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 7.8215,
+   "kind": "snarl",
+   "id": "left",
+   "strength": 0.602
+  },
+  {
+   "t": 8.02,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 8.32,
+   "kind": "grunt",
+   "id": "right",
+   "strength": 0.68
+  },
+  {
+   "t": 8.37,
+   "kind": "impact",
+   "id": "left",
+   "strength": 0.85
+  },
+  {
+   "t": 8.46,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 8.9,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 8.9257,
+   "kind": "snarl",
+   "id": "right",
+   "strength": 0.683
+  },
+  {
+   "t": 9.25,
+   "kind": "impact",
+   "id": "right",
+   "strength": 0.9
+  },
+  {
+   "t": 9.34,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 9.5718,
+   "kind": "snarl",
+   "id": "left",
+   "strength": 0.854
+  },
+  {
+   "t": 9.78,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 10.1,
+   "kind": "impact",
+   "id": "left",
+   "strength": 0.8
+  },
+  {
+   "t": 10.22,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 10.66,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 10.7527,
+   "kind": "snarl",
+   "id": "right",
+   "strength": 0.79
+  },
+  {
+   "t": 10.9,
+   "kind": "grunt",
+   "id": "left",
+   "strength": 0.8
+  },
+  {
+   "t": 10.95,
+   "kind": "impact",
+   "id": "right",
+   "strength": 1.0
+  },
+  {
+   "t": 11.1,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.25,
+   "gait": "walk"
+  },
+  {
+   "t": 11.6,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 1.0
+  },
+  {
+   "t": 11.62,
+   "kind": "grunt",
+   "id": "left",
+   "strength": 0.6
+  },
+  {
+   "t": 11.709999999999999,
+   "kind": "footfall",
+   "id": "left",
+   "strength": 0.9
+  },
+  {
+   "t": 12.1,
+   "kind": "breath",
+   "id": "left",
+   "strength": 0.9
+  },
+  {
+   "t": 12.55,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 1.0
+  },
+  {
+   "t": 12.57,
+   "kind": "grunt",
+   "id": "right",
+   "strength": 0.6
+  },
+  {
+   "t": 12.66,
+   "kind": "footfall",
+   "id": "right",
+   "strength": 0.9
+  },
+  {
+   "t": 12.9,
+   "kind": "breath",
+   "id": "right",
+   "strength": 0.9
+  },
+  {
+   "t": 13.6,
+   "kind": "breath",
+   "id": "left",
+   "strength": 0.9
+  }
+ ],
+ "about": "Hand-written for runs/reel2-all/k/pair_grapple.mp4: rears 1.25/1.45 s, eleven shoves (motion peaks of the bears' patch, ~0.87 s apart, alternating), growls through the clinch, upright shuffles, the drop to all fours at 11.6/12.55 s, panting."
+}

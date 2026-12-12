@@ -1,0 +1,91 @@
+[
+ {
+  "t": 1.25,
+  "kind": "rear",
+  "a": "left",
+  "strength": 0.9
+ },
+ {
+  "t": 1.45,
+  "kind": "rear",
+  "a": "right",
+  "strength": 0.85
+ },
+ {
+  "t": 2.32,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 0.75
+ },
+ {
+  "t": 3.12,
+  "kind": "blow",
+  "a": "right",
+  "b": "left",
+  "strength": 0.85
+ },
+ {
+  "t": 3.99,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 0.7
+ },
+ {
+  "t": 4.95,
+  "kind": "blow",
+  "a": "right",
+  "b": "left",
+  "strength": 0.9
+ },
+ {
+  "t": 5.82,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 0.8
+ },
+ {
+  "t": 6.7,
+  "kind": "blow",
+  "a": "right",
+  "b": "left",
+  "strength": 0.95
+ },
+ {
+  "t": 7.57,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 0.75
+ },
+ {
+  "t": 8.37,
+  "kind": "blow",
+  "a": "right",
+  "b": "left",
+  "strength": 0.85
+ },
+ {
+  "t": 9.25,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 0.9
+ },
+ {
+  "t": 10.1,
+  "kind": "blow",
+  "a": "right",
+  "b": "left",
+  "strength": 0.8
+ },
+ {
+  "t": 10.95,
+  "kind": "blow",
+  "a": "left",
+  "b": "right",
+  "strength": 1.0
+ }
+]
