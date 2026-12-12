@@ -258,10 +258,12 @@ def _session_call(what, system, user, schema, images=None, effort=None, timeout=
             d = json.loads(p.stdout)
         except ValueError:
             last = f"exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}"
+            log("llm session", what, f"attempt {attempt + 1} failed:", last[:200])
             continue
         so = d.get("structured_output")
         if d.get("is_error") or so is None:
             last = f"{d.get('subtype')}: {str(d.get('result'))[:300]}"
+            log("llm session", what, f"attempt {attempt + 1} failed:", last[:200])
             continue
         try:
             return schema.model_validate(so), d
