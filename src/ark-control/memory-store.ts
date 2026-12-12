@@ -11,7 +11,7 @@
  */
 
 import type {IslandId} from "@/ark-control/islands";
-import type {Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
 import type {Behaviour, ClientKind, ControlDeniedReason, ReleaseReason} from "@/ark-control/protocol";
 import {COOLDOWN_S, DAY_LIMIT_S, LOCK_TTL_S, SESSION_LIMIT_S} from "@/ark-control/session";
 import {signTicket} from "@/ark-control/ticket";
@@ -32,6 +32,8 @@ export type MemorySession = {
     stats: SessionStats | null;
     client: ClientKind | null;
     appVersion: string | null;
+    /** Animal Bond: started from an autopilot claim's ticket (`voyage_control_sessions.autopilot`), with its intent. */
+    autopilot?: {intentId: string};
 };
 
 type Lock = {sessionId: string; userId: string; island: IslandId; area: string | null; enclosure: string | null; expiresAt: number; pose: Omit<Beat, "session"> | null};
@@ -41,7 +43,10 @@ export class MemoryStore implements Store {
     /** By animal: one controller per animal (the user key is checked by scan). */
     readonly locks = new Map<string, Lock>();
     readonly sessions = new Map<string, MemorySession>();
-    readonly tickets = new Map<string, {userId: string; animalId: string; island: IslandId; expiresAt: number; redeemed: boolean}>();
+    readonly tickets = new Map<string, {userId: string; animalId: string; island: IslandId; expiresAt: number; redeemed: boolean; /** Animal Bond: an autopilot claim's ticket. */ intentId?: string}>();
+    /** Animal Bond autopilot (tests, development): app_feature_flags `ark_intent_autopilot`, and the intents waiting to be claimed. */
+    autopilotOn = false;
+    readonly autopilotWaiting: Array<Omit<AutopilotClaim, "nonce" | "slot" | "slotRank" | "speciesProfileId">> = [];
     /** Each person's presence label (decision 531; `voyage_control_presence`). Absent: a bare "Voyager". */
     readonly presence = new Map<string, {label: string; named: boolean}>();
     /** `voyage_config.player_control`. */
@@ -114,10 +119,41 @@ export class MemoryStore implements Store {
         if (quota.dayUsed >= DAY_LIMIT_S) return "daily_limit";
         const now = this.now();
         const lock = this.locks.get(animalId);
-        if (lock && lock.expiresAt > now && lock.userId !== userId) return "busy";
+        // (Animal Bond: an autopilot's lock never refuses a human; ark-control ends the autopilot before the human's start.)
+        if (lock && lock.expiresAt > now && lock.userId !== userId && !this.isAutopilot(lock.sessionId)) return "busy";
         const mine = this.lockOfUser(userId);
-        if (mine && mine[0] !== animalId && mine[1].expiresAt > now) return "other_animal";
+        if (mine && mine[0] !== animalId && mine[1].expiresAt > now && !this.isAutopilot(mine[1].sessionId)) return "other_animal";
         return null;
+    }
+
+    /**
+     * `ark_live_autopilot_claim_v1` (CONTRACT amendment bond-live 02:30), for tests and development: nothing while the
+     * switch is off; else up to `limit` waiting intents on this island whose owner may control the animal now, each with
+     * a fresh ticket.
+     */
+    async autopilotClaim(island: IslandId, limit: number): Promise<AutopilotClaim[]> {
+        if (this.down) throw new Error("store down");
+        if (!this.autopilotOn) return [];
+        const out: AutopilotClaim[] = [];
+        for (let i = 0; i < this.autopilotWaiting.length && out.length < limit; ) {
+            const w = this.autopilotWaiting[i];
+            if (w.island !== island) {
+                i++;
+                continue;
+            }
+            this.autopilotWaiting.splice(i, 1);
+            if (this.refusal(w.userId, w.animalId)) continue;
+            const nonce = (globalThis as {crypto: Crypto & {randomUUID: () => string}}).crypto.randomUUID();
+            this.tickets.set(nonce, {userId: w.userId, animalId: w.animalId, island, expiresAt: this.now() + 120_000, redeemed: false, intentId: w.intentId});
+            const animal = this.animals.get(w.animalId);
+            out.push({...w, nonce, slot: animal?.slot ?? null, slotRank: animal?.slot_rank ?? null, speciesProfileId: animal?.species_profile_id ?? null});
+        }
+        return out;
+    }
+
+    /** Whether a session was started from an autopilot claim. */
+    private isAutopilot(sessionId: string): boolean {
+        return Boolean(this.sessions.get(sessionId)?.autopilot);
     }
 
     /** `voyage_control_close`: ends a session at a moment (never later than its lock's expiry); its lock goes with it. */
@@ -161,7 +197,7 @@ export class MemoryStore implements Store {
         if (this.locks.has(args.animalId)) return {ok: false, reason: "busy"};
         if (this.lockOfUser(args.userId)) return {ok: false, reason: "other_animal"};
         const quota = this.quota(args.userId, args.animalId);
-        this.sessions.set(args.sessionId, {id: args.sessionId, userId: args.userId, animalId: args.animalId, island: args.island, startedAt: now, endedAt: null, reason: null, stats: null, client: args.client, appVersion: args.appVersion});
+        this.sessions.set(args.sessionId, {id: args.sessionId, userId: args.userId, animalId: args.animalId, island: args.island, startedAt: now, endedAt: null, reason: null, stats: null, client: args.client, appVersion: args.appVersion, ...(ticket.intentId ? {autopilot: {intentId: ticket.intentId}} : {})});
         this.locks.set(args.animalId, {sessionId: args.sessionId, userId: args.userId, island: animal.island, area: animal.area, enclosure: animal.enclosure, expiresAt: now + LOCK_TTL_S * 1000, pose: null});
         const {owners, status, carried, ...rest} = animal;
         void owners;

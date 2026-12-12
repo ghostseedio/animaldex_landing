@@ -632,6 +632,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * not drawn here, steered, live already, in the water or in the air, or reduced motion.
      */
     intentAck?: (animalId: string, intent: AutopilotIntent) => boolean;
+    /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
+    drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
     watchView?: () => {island: "wild" | "town"; x: number; z: number; townOrigin: {x: number; z: number} | null} | null;
     /** PC-FEEL item 1: the ground the scene draws at a point (the world frame), for the watcher's remotes (`scene-watch.ts`). */

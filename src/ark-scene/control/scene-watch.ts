@@ -17,6 +17,7 @@
  * hello, view and ping: it never controls anything.
  */
 
+import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {onWallClip} from "@/ark-control/wall-cling";
 import type {SteeredAct} from "@/ark-scene/live/steered-lines";
 import {behaviourClipsAt, behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
@@ -57,6 +58,8 @@ export type SceneForWatch = {
      * (`steererName`, else null: "a player"), the other animal in it (its prey, rival or partner) if any.
      */
     steeredAct?: (r: SteeredActIn) => void;
+    /** Animal Bond: where the scene draws an animal now (the world frame), or null: an autopilot puppet eases in from there (`AUTO_JOIN_S`). */
+    drawnAt?: (id: string) => {x: number; z: number; yaw: number} | null;
 };
 
 /** A steered animal's act for the live log, as the watch hears it (`SceneForWatch.steeredAct`). */
@@ -110,6 +113,9 @@ export function steererName(who: {label: string; named: boolean}): string | null
 /** A remote's card words in English (`ark.steer.remote`; the reader's language by `applyRemoteWords`). */
 export const REMOTE_WORDS = {
     line: "Steered by {name} · {doing}",
+    /** Animal Bond (lane bond-live): an autopilot session's line, its intent's words and never a name ("Heading to water · Walking"). */
+    goalLine: "{goal} · {doing}",
+    goals: {rest: "Heading home", hide: "Heading for cover", go_to_water: "Heading to water", join_group: "Heading to its group", build_nest: "Heading to its nest"} as Record<AutopilotIntent, string>,
     aPlayer: "a player",
     moment: "stopping for a moment",
     doing: {
@@ -127,6 +133,13 @@ export function applyRemoteWords(remote: unknown): void {
     for (const key of ["line", "aPlayer", "moment"] as const) {
         const value = local[key];
         if (typeof value === "string" && value.trim() && (key !== "line" || (value.includes("{name}") && value.includes("{doing}")))) REMOTE_WORDS[key] = value;
+    }
+    if (typeof local.goalLine === "string" && local.goalLine.includes("{goal}")) REMOTE_WORDS.goalLine = local.goalLine;
+    const goals = local.goals;
+    if (goals && typeof goals === "object") {
+        for (const [key, value] of Object.entries(goals as Record<string, unknown>)) {
+            if (isAutopilotIntent(key) && typeof value === "string" && value.trim()) REMOTE_WORDS.goals[key] = value;
+        }
     }
     const doing = local.doing;
     if (doing && typeof doing === "object") {
@@ -160,10 +173,25 @@ export function remoteDoing(d: Drawn): string {
     return d.speed > 0.05 ? w.walking : w.standing;
 }
 
-/** A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). */
-export function remoteLine(d: Drawn, name: string | null): string {
+/**
+ * A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). An autopilot session's
+ * (`goal`, Animal Bond) says where it is heading and never a name ("Heading to water · Walking").
+ */
+export function remoteLine(d: Drawn, name: string | null, goal?: AutopilotIntent | null): string {
     const doing = remoteMoment(d) ? REMOTE_WORDS.moment : remoteDoing(d);
+    if (goal) return REMOTE_WORDS.goalLine.replace("{goal}", () => REMOTE_WORDS.goals[goal]).replace("{doing}", () => doing);
     return REMOTE_WORDS.line.replace("{name}", () => name ?? REMOTE_WORDS.aPlayer).replace("{doing}", () => doing);
+}
+
+/** Animal Bond: an autopilot puppet eases from where the scene drew the animal onto the room's track over this long (s). */
+export const AUTO_JOIN_S = 2.5;
+
+/** The eased join at k (0..1): from the drawn place and heading to the room's pose. Pure. */
+export function joinBlend<P extends {x: number; z: number; yaw: number}>(from: {x: number; z: number; yaw: number}, at: P, k: number): P {
+    const e = k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+    if (e >= 1) return at;
+    const dyaw = Math.atan2(Math.sin(at.yaw - from.yaw), Math.cos(at.yaw - from.yaw));
+    return {...at, x: from.x + (at.x - from.x) * e, z: from.z + (at.z - from.z) * e, yaw: from.yaw + dyaw * e};
 }
 
 /** How often the view goes to the room, and the island is checked (ms). */
@@ -213,7 +241,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; join?: {from: {x: number; z: number; yaw: number}; at: number} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     /**
      * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
@@ -320,7 +348,13 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             seen.add(id);
             let rec = drawn.get(id);
             if (!rec) {
-                rec = {slug: who.slug, name: steererName(who), pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
+                rec = {slug: who.slug, name: who.goal ? null : steererName(who), pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
+                // (Animal Bond: an autopilot puppet eases in from where this page drew the animal, never a snap.)
+                if (who.goal) {
+                    rec.goal = who.goal;
+                    const from = scene.drawnAt?.(id) ?? null;
+                    rec.join = from ? {from, at: performance.now() / 1000} : null;
+                }
                 drawn.set(id, rec);
                 const r = rec;
                 const length = Math.max(abilitiesOf(who.slug).D, 0.03);
@@ -330,7 +364,8 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const at = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
+                        const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
+                        const at = r.join ? joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S) : placed;
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
@@ -342,7 +377,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     },
                     // (Its card: who steers it and what it is doing, read as the card refreshes.)
                     get status() {
-                        return r.pose ? remoteLine(r.pose, r.name) : undefined;
+                        return r.pose ? remoteLine(r.pose, r.name, r.goal ?? null) : undefined;
                     }
                 });
             }
@@ -350,7 +385,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             // (PC-FEEL #10: where a spider let itself down from: its last height on its feet before it hung on its line.)
             if (pose.mode === "ground" && pose.clip !== "hang") rec.lineTop = pose.y;
             else if (pose.mode !== "ground") rec.lineTop = null;
-            rec.name = steererName(who);
+            rec.name = who.goal ? null : steererName(who);
             if (rec.court && nowS() > rec.court.until) {
                 rec.court = undefined;
                 scene.liveCourtAnswer?.(id, null, false, []);

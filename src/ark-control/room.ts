@@ -22,6 +22,7 @@ import {
     encodeCorrection,
     encodeMeter,
     encodePong,
+    encodePose,
     encodeSnapshot,
     SNAPSHOT_FLAG,
     encodeText,
@@ -53,9 +54,13 @@ import {
     MAX_EGG_KINDS,
     type HuntResult,
     type NpcEnd,
+    type PoseMessage,
     type SenseSwitches
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
+import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, type AutoPlan} from "@/ark-control/autopilot";
+import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
+import {startMover, stepMover, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
@@ -141,7 +146,22 @@ export interface Store {
      * its lock, with the RELEASE engine-live last reported. Absent or failing (M2 not applied yet), nothing is recorded.
      */
     behaviour?(sessionId: string, behaviour: Behaviour, release: string): Promise<BehaviourResult>;
+    /**
+     * Animal Bond live autopilot (lane bond-live; CONTRACT amendment bond-live 02:30): `ark_live_autopilot_claim_v1`. It
+     * claims this island's pending physical-goal intents (none while `ark_intent_autopilot` is off) and mints each a
+     * ticket for `start`. Absent (an older store, or the function not applied): no autopilot.
+     */
+    autopilotClaim?(island: IslandId, limit: number): Promise<AutopilotClaim[]>;
 }
+
+/** One claimed intent, ready to start (its ticket's nonce, as a human's start redeems one). The user id stays in ark-control. */
+export type AutopilotClaim = {intentId: string; intent: AutopilotIntent; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null};
+
+/** An autopilot session's own state: the intent, the planner, the mover it steers and its last pose's fate. */
+export type AutoState = {intentId: string; intent: AutopilotIntent; plan: AutoPlan; mover: MoverState; seq: number; refused: boolean};
+
+/** The anonymous label every autopilot session carries (investigation §3): never the owner's. */
+export const AUTOPILOT_LABEL = "Voyager";
 
 /** A home disc (island metres). */
 export type HomeDisc = {x: number; z: number; r: number};
@@ -192,6 +212,18 @@ export type RoomOptions = {
     /** engine-live's RELEASE as last read from its `/health` (live-intents §3.2), for the behaviour put. Absent: none. */
     release?: () => string | null;
     log?: (line: string) => void;
+    /**
+     * Animal Bond live autopilot (lane bond-live): on (`ARK_CONTROL_AUTOPILOT=1`), the room claims autopilot intents
+     * through `Store.autopilotClaim` every `AUTOPILOT_POLL_MS`; the claim answers nothing while the app switch
+     * `ark_intent_autopilot` is off. Absent or false: none, and the room is exactly as before (byte-identical frames).
+     */
+    autopilot?: boolean;
+    /** Launches pause while this says no (the egress meter past 80 % of the month's cap). Absent: open. */
+    autopilotOpen?: () => boolean;
+    /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
+    autopilotHome?: (claim: AutopilotClaim, facts: AnimalFacts) => {x: number; z: number} | null;
+    /** Shared by the process's rooms (as `userSessions`): each live autopilot session's cancel, by session id. */
+    autopilotCancels?: Map<string, (reason: EndReason) => Promise<void>>;
 };
 
 /**
@@ -339,6 +371,8 @@ export type Session = {
     behaviourPuts: number[];
     /** What its energy over its day is worked out from (`lib/ark-day-energy.ts`): its ids and its kind's activity; null: not known. */
     sleeper: {id: string; species: string | null; kind: string | null; activity: string} | null;
+    /** Animal Bond: a server-driven autopilot session (no socket ever), or absent: a player's. */
+    auto?: AutoState;
 };
 
 const randomToken = (): string => {
@@ -457,6 +491,10 @@ export class Room {
     private beating = false;
     /** Until then a behaviour press is answered `not_now` without a put (the last one failed). */
     private behaviourDownUntil = 0;
+    /** Animal Bond autopilot: when the store was last asked for claims, whether a claim is out, and the cancels. */
+    private autoPolledAt = 0;
+    private autoClaiming = false;
+    private readonly autoCancels: Map<string, (reason: EndReason) => Promise<void>>;
 
     /** The terrain's logging (lane SURFACES), made at the first tick with `forestry`. */
     private forest: ForestSurfaces | null = null;
@@ -466,6 +504,7 @@ export class Room {
         this.unit = ISLANDS[o.island].unit;
         this.userSessions = o.userSessions ?? new Map();
         this.maxControllers = o.maxControllers ?? MAX_CONTROLLERS_PER_ROOM;
+        this.autoCancels = o.autopilotCancels ?? new Map();
     }
 
     // MARK: Clients
@@ -648,23 +687,37 @@ export class Room {
             this.counters.posesIn++;
             const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
             if (!s || s.clientId !== client.id) return;
-            const pose = {...decoded.pose, t: unwrapMs(decoded.pose.t, now - this.o.epochBase) + this.o.epochBase};
-            const verdict = validatePose(s.motion, pose, now, this.ctx(s, now));
-            if (verdict.kind === "accept") {
-                this.counters.accepted++;
-                s.flags = pose.flags;
-                if (!ACT_CLIPS.has(pose.clip)) s.plainClip = pose.clip;
-                const p = s.motion.last;
-                this.trails.get(s.id)?.push({x: p.x, y: p.y, z: p.z, at: now});
-            } else if (verdict.kind === "reject") {
-                this.counters.corrections++;
-                const key = `${verdict.reason}:${s.slug}:${s.motion.last.mode}>${pose.mode}`;
-                this.correctionReasons[key] = (this.correctionReasons[key] ?? 0) + 1;
+            this.takePose(s, decoded.pose, now, client);
+        }
+    }
+
+    /**
+     * A decoded pose for a session, checked by `validatePose` (the one path: a player's socket, and an autopilot session's
+     * own mover through the same codec). Accepted, refused with a correction (to its socket, if it has one), or the
+     * session ended for too many refusals. Answers whether it was accepted.
+     */
+    private takePose(s: Session, wire: PoseMessage, now: number, client: Client | null): boolean {
+        const pose = {...wire, t: unwrapMs(wire.t, now - this.o.epochBase) + this.o.epochBase};
+        const verdict = validatePose(s.motion, pose, now, this.ctx(s, now));
+        if (verdict.kind === "accept") {
+            this.counters.accepted++;
+            s.flags = pose.flags;
+            if (!ACT_CLIPS.has(pose.clip)) s.plainClip = pose.clip;
+            const p = s.motion.last;
+            this.trails.get(s.id)?.push({x: p.x, y: p.y, z: p.z, at: now});
+            return true;
+        }
+        if (verdict.kind === "reject") {
+            this.counters.corrections++;
+            const key = `${verdict.reason}:${s.slug}:${s.motion.last.mode}>${pose.mode}`;
+            this.correctionReasons[key] = (this.correctionReasons[key] ?? 0) + 1;
+            if (client) {
                 this.correct(client, s, verdict.reason, pose.seq);
                 if (verdict.stumble) this.sendText(client, {t: "notice", key: "stumble"});
-                if (verdict.end) void this.release(s, "rejections");
             }
+            if (verdict.end) void this.release(s, "rejections");
         }
+        return false;
     }
 
     /** The first message: a valid hello for this room, with `proto` 2 (contract §6.2, §6.5). */
@@ -689,7 +742,7 @@ export class Room {
     }
 
     private joinedOf(s: Session): TextToClient {
-        return {t: "joined", idx: s.idx, animalId: s.animalId, slug: s.slug, island: this.island, label: s.label, named: s.named};
+        return {t: "joined", idx: s.idx, animalId: s.animalId, slug: s.slug, island: this.island, label: s.label, named: s.named, ...(s.auto ? {goal: s.auto.intent} : {})};
     }
 
     private ctx(s: Session, now: number) {
@@ -776,6 +829,8 @@ export class Room {
             const ticket = check.ticket;
             if (ticket.island !== this.island) return this.deny(client, "wrong_island");
             if (!this.limiter.allow(ticket.user, now)) return this.deny(client, "rate");
+            // (Animal Bond: a live human session always takes over. Its person's or its animal's autopilot ends first.)
+            await this.takeOverAutopilot(ticket.user, ticket.animal);
             if (this.userSessions.has(ticket.user)) return this.deny(client, "other_animal");
             if (this.byAnimal.has(ticket.animal) || this.isPending(ticket.animal)) return this.deny(client, "busy");
             if (this.sessions.size + this.pending.size >= this.maxControllers) return this.deny(client, "full");
@@ -1009,6 +1064,7 @@ export class Room {
         if (!this.sessions.has(s.id)) return;
         this.sessions.delete(s.id);
         this.byAnimal.delete(s.animalId);
+        if (s.auto) this.autoCancels.delete(s.id);
         if (this.userSessions.get(s.userId)?.sessionId === s.id) this.userSessions.delete(s.userId);
         if (!s.inflight) this.freeIdx.push(s.idx);
         this.counters.releases++;
@@ -1048,6 +1104,204 @@ export class Room {
         } catch (error) {
             this.o.log?.(`store.end failed for ${s.id}: ${(error as Error).message}`);
         }
+    }
+
+    // MARK: Animal Bond live autopilot (lane bond-live; `autopilot.ts`)
+
+    /** Ends the autopilot session of this person (in any room of the process) or on this animal: a human's ticket came. */
+    private async takeOverAutopilot(user: string, animal: string): Promise<void> {
+        const ids: string[] = [];
+        const mine = this.userSessions.get(user)?.sessionId;
+        if (mine) ids.push(mine);
+        const onAnimal = this.byAnimal.get(animal);
+        if (onAnimal && onAnimal !== mine) ids.push(onAnimal);
+        for (const id of ids) {
+            const cancel = this.autoCancels.get(id);
+            if (cancel) await cancel("replaced");
+        }
+    }
+
+    /** How many more autopilot sessions this room takes now: at most `AUTOPILOT_MAX_PER_ROOM`, never into the humans' share. */
+    private autoRoom(): number {
+        let autos = 0;
+        this.sessions.forEach((s) => {
+            if (s.auto) autos++;
+        });
+        const share = Math.floor(this.maxControllers * AUTOPILOT_ROOM_SHARE) - this.sessions.size - this.pending.size;
+        return Math.max(0, Math.min(AUTOPILOT_MAX_PER_ROOM - autos, share));
+    }
+
+    /** Every `AUTOPILOT_POLL_MS`: the store's new claims, each started (one call out at a time). */
+    private pollAutopilot(now: number): void {
+        const store = this.o.store;
+        if (!store.autopilotClaim || this.autoClaiming || now - this.autoPolledAt < AUTOPILOT_POLL_MS) return;
+        this.autoPolledAt = now;
+        if (this.o.autopilotOpen && !this.o.autopilotOpen()) return;
+        const room = this.autoRoom();
+        if (room <= 0) return;
+        this.autoClaiming = true;
+        void store
+            .autopilotClaim(this.island, Math.min(room, AUTOPILOT_CLAIM_LIMIT))
+            .then(async (claims) => {
+                for (const c of Array.isArray(claims) ? claims : []) await this.startAutopilot(c);
+            })
+            .catch((error) => this.o.log?.(`autopilot claim failed: ${(error as Error).message}`))
+            .finally(() => {
+                this.autoClaiming = false;
+            });
+    }
+
+    /**
+     * Start one claimed intent's autopilot session: the same holds, engine-live session check, start-pose check and
+     * `ark_live_start_v1` as a player's start, with no socket. Answers whether it started. Skipped (and logged) while its
+     * person or animal is live, for an animal in a pen, on a farm or not on its feet, or with no goal it can reach.
+     */
+    async startAutopilot(c: AutopilotClaim): Promise<boolean> {
+        if (c.island !== this.island) return false;
+        if (this.userSessions.has(c.userId) || this.byAnimal.has(c.animalId) || this.isPending(c.animalId) || this.autoRoom() <= 0) {
+            this.o.log?.("autopilot: skipped (its person or animal is live, or the room is full)");
+            return false;
+        }
+        const sessionId = uuid();
+        this.pending.set(sessionId, {user: c.userId, animal: c.animalId});
+        this.userSessions.set(c.userId, {island: this.island, sessionId});
+        try {
+            return await this.openAutopilot(c, sessionId);
+        } finally {
+            this.letGo(sessionId);
+        }
+    }
+
+    private async openAutopilot(c: AutopilotClaim, sessionId: string): Promise<boolean> {
+        let check: SessionCheck | EngineRefusal;
+        try {
+            check = await this.o.engine.sessionCheck({...this.envelope(c.userId, c.animalId), minutes: CHECK_MINUTES});
+        } catch (error) {
+            this.o.log?.(`autopilot session-check failed: ${(error as Error).message}`);
+            return false;
+        }
+        if (!check.ok || check.move === "sessile" || !controllable(check.slug)) return false;
+        // (Free-roaming animals only: a pen's or a farm's walls make most goals meaningless.)
+        if (check.enclosure !== null || check.area !== null) return false;
+        const a = abilitiesOf(check.slug);
+        const facts = this.factsOf(c.animalId, check, {x: 0, z: 0});
+        const home = (this.o.homeOf ?? defaultHomeOf)(facts, a);
+        // (Where viewers draw it: where its last session here left it, else its atlas home, else its home disc's middle.)
+        const kept = this.keptRest(c.animalId);
+        const candidates = [kept, this.o.autopilotHome?.(c, facts) ?? null, home];
+        let start: WirePose | null = null;
+        for (const at of candidates) {
+            if (!at) continue;
+            const pose = this.plausibleStart({x: at.x, y: this.o.terrain.height(at.x, at.z), z: at.z, yaw: 0, mode: "ground"}, a, facts, home, kept);
+            if (pose && pose.mode === "ground") {
+                start = pose;
+                break;
+            }
+        }
+        if (!start) return false;
+        const goal = autopilotGoal(c.intent, {terrain: this.o.terrain, a, facts, from: start, home});
+        if (!goal || Math.hypot(goal.x - start.x, goal.z - start.z) <= goal.r) return false;
+        start = {...start, yaw: facingGoal(start, goal)};
+        const calledAt = this.o.now();
+        let result: StartResult;
+        try {
+            result = await this.o.store.start({nonce: c.nonce, sessionId, userId: c.userId, animalId: c.animalId, island: this.island, client: null, appVersion: null, move: check.move});
+        } catch (error) {
+            this.o.log?.(`autopilot store.start failed: ${(error as Error).message}`);
+            return false;
+        }
+        if (!result.ok) {
+            this.o.log?.(`autopilot start refused: ${String(result.reason).slice(0, 40)}`);
+            return false;
+        }
+        const animal = result.animal;
+        if (animal.id !== c.animalId || animal.slug !== facts.slug || animal.zone !== facts.zone || (animal.area ?? null) !== null || (animal.enclosure ?? null) !== null) {
+            await this.endQuietly(sessionId, "moved");
+            return false;
+        }
+        const now = this.o.now();
+        const idx = this.freeIdx.pop() ?? this.nextIdx++;
+        const ctx = {a, facts, terrain: this.o.terrain, sig: null};
+        const s: Session = {
+            id: sessionId,
+            userId: c.userId,
+            animalId: animal.id,
+            slug: animal.slug,
+            idx,
+            // (Never the store's presence label: the anonymous one, named false.)
+            label: AUTOPILOT_LABEL,
+            named: false,
+            facts,
+            home: {zone: animal.zone, area: animal.area},
+            a,
+            motion: newMotion(start, now),
+            rangeAt: {x: start.x, z: start.z},
+            meters: freshMeters(),
+            check,
+            startedAt: calledAt,
+            dayUsedAtStart: result.quota.day_used_s,
+            dayLimit: result.quota.day_limit_s,
+            sessionLimit: result.quota.session_limit_s,
+            clientId: null,
+            disconnectedAt: null,
+            resumeToken: randomToken(),
+            lastSeq: 0,
+            engineSeq: 0,
+            inflight: null,
+            strikeClipUntil: 0,
+            run: null,
+            ranAt: 0,
+            plainClip: "idle",
+            narrateAt: 0,
+            lastMeterAt: 0,
+            flags: 0,
+            lastBeatOkAt: calledAt,
+            kind: check.kind ?? animal.kind_species_profile_id ?? animal.species_profile_id ?? null,
+            behaviourAt: {},
+            behaviourPuts: [],
+            sleeper: sleeperOf(animal, this.o.activityOf?.(animal.slug) ?? null),
+            auto: {intentId: c.intentId, intent: c.intent, plan: newPlan(goal, start), mover: startMover(start, ctx), seq: 0, refused: false}
+        };
+        this.sessions.set(s.id, s);
+        this.byAnimal.set(s.animalId, s.id);
+        this.userSessions.set(s.userId, {island: this.island, sessionId: s.id});
+        this.autoCancels.set(s.id, (reason) => this.release(s, reason));
+        const trail = new PoseTrail();
+        trail.push({x: start.x, y: start.y, z: start.z, at: now});
+        this.trails.set(s.id, trail);
+        this.counters.starts++;
+        this.refreshAreas();
+        return true;
+    }
+
+    /**
+     * One tick of an autopilot session: the planner's stick, the page's mover, then the pose through the same codec and
+     * `takePose` as a player's. Answers true when the session ended here (arrived and settled, or gave up and settled).
+     */
+    private stepAuto(s: Session, now: number): boolean {
+        const auto = s.auto!;
+        const {input, plan} = autoInput(auto.plan, s.motion.last, auto.refused);
+        auto.plan = plan;
+        if (plan.phase === "done") {
+            void this.release(s, "player");
+            return true;
+        }
+        const ctx = {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000)};
+        const next = stepMover(auto.mover, input, AUTO_DT, ctx);
+        auto.seq = (auto.seq + 1) & 0xffff;
+        const wire = decodeBinary(encodePose({...next, seq: auto.seq, t: now - this.o.epochBase, flags: 0}, this.unit), this.unit);
+        if (!wire || wire.type !== "pose") return false;
+        this.counters.posesIn++;
+        const ok = this.takePose(s, wire.pose, now, null);
+        if (!this.sessions.has(s.id)) return true;
+        auto.refused = !ok || next.blocked !== null;
+        // (Refused: the mover starts again from the pose the server kept, so the two never drift apart.)
+        if (ok) auto.mover = next;
+        else {
+            const last = s.motion.last;
+            auto.mover = {...startMover({x: last.x, y: last.y, z: last.z, yaw: last.yaw, mode: last.mode}, ctx), t: next.t, sprintTokens: next.sprintTokens};
+        }
+        return false;
     }
 
     /** A session's heartbeat: its last accepted pose (the server's own, after any correction). */
@@ -1716,6 +1970,7 @@ export class Room {
         if (this.o.forestry) syncForest((this.forest ??= new ForestSurfaces(this.o.terrain)), this.o.forestry(now));
         const dt = 0.1;
         for (const s of Array.from(this.sessions.values())) {
+            if (s.auto && this.stepAuto(s, now)) continue;
             const p = s.motion.last;
             const cell = this.o.terrain.cell(p.x, p.z);
             const suit = suitability(s.a, s.home, cell);
@@ -1770,6 +2025,7 @@ export class Room {
         this.stepHolds(now);
         this.stepNpc(now);
         this.stepOffers(now);
+        if (this.o.autopilot) this.pollAutopilot(now);
         if (!this.beating && now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;
             if (this.sessions.size) void this.heartbeatRound();
@@ -1824,6 +2080,8 @@ export class Room {
             const s = this.sessions.get(l.session);
             if (!s) continue;
             s.lastBeatOkAt = Math.max(s.lastBeatOkAt, sentAt);
+            // (An autopilot session's label is the anonymous one, whatever the store says: never its owner's name.)
+            if (s.auto) continue;
             if (s.label === l.label && s.named === l.named) continue;
             s.label = l.label;
             s.named = l.named;

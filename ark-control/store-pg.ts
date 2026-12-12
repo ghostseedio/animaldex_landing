@@ -19,7 +19,8 @@
  */
 
 import postgres from "postgres";
-import type {Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -151,6 +152,38 @@ export function readHeartbeat(r: unknown): HeartbeatResult {
     return {ok: true, on: r.on, extended: num(r.extended) ?? 0, gone, live};
 }
 
+/**
+ * Animal Bond (lane bond-live): `ark_live_autopilot_claim_v1`'s answer, `[{intent_id, intent, user_id, animal_id, island,
+ * nonce, slot, slot_rank, species_profile_id}]` (CONTRACT amendment bond-live 02:30). Every row checked; a bad row is
+ * dropped (its ticket expires unused). Anything that is not a list is no claims.
+ */
+export function readAutopilotClaims(r: unknown): AutopilotClaim[] {
+    if (!Array.isArray(r)) return [];
+    const out: AutopilotClaim[] = [];
+    for (const row of r) {
+        if (!isObj(row)) continue;
+        const ids = [row.user_id, row.animal_id, row.nonce];
+        if (!ids.every((v) => typeof v === "string" && UUID.test(v)) || !isAutopilotIntent(row.intent) || !isIslandId(row.island)) continue;
+        // (bond-db's decision D20: voyage_chat_intents.id is a bigint identity, so the intent id is a JSON number; a
+        // uuid string is read too, as the amendment first wrote it. Kept as text either way.)
+        const intentId = typeof row.intent_id === "number" && Number.isSafeInteger(row.intent_id) && row.intent_id > 0 ? String(row.intent_id) : typeof row.intent_id === "string" && (UUID.test(row.intent_id) || /^[1-9][0-9]{0,18}$/.test(row.intent_id)) ? row.intent_id : null;
+        if (!intentId) continue;
+        const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : null);
+        out.push({
+            intentId,
+            intent: row.intent,
+            userId: row.user_id as string,
+            animalId: row.animal_id as string,
+            island: row.island,
+            nonce: row.nonce as string,
+            slot: int(row.slot),
+            slotRank: int(row.slot_rank),
+            speciesProfileId: typeof row.species_profile_id === "string" && UUID.test(row.species_profile_id) ? row.species_profile_id : null
+        });
+    }
+    return out;
+}
+
 export class PgStore implements Store {
     /** Calls by outcome, and when one last answered (for /health and /stats). */
     readonly counters = {starts: 0, heartbeats: 0, ends: 0, behaviours: 0, failures: 0};
@@ -202,6 +235,12 @@ export class PgStore implements Store {
         this.counters.ends++;
         const r = await this.one("ark_live_end_v1", "select public.ark_live_end_v1($1::uuid, $2::text, $3::jsonb) as r", [sessionId, reason, new Json(stats)]);
         if (!isObj(r) || r.ok !== true) this.log?.(`end ${sessionId}: ${isObj(r) ? String(r.reason).slice(0, 40) : "no answer"}`);
+    }
+
+    /** Animal Bond: claim this island's autopilot intents (none while `ark_intent_autopilot` is off). A failed call throws. */
+    async autopilotClaim(island: IslandId, limit: number): Promise<AutopilotClaim[]> {
+        const r = await this.one("ark_live_autopilot_claim_v1", "select public.ark_live_autopilot_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
+        return readAutopilotClaims(r);
     }
 
     /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */

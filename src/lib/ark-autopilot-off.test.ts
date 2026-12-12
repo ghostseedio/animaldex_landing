@@ -88,3 +88,19 @@ test("autopilot off: frames are byte-identical to origin/main (no option)", asyn
     const digest = await scenarioDigest(() => ({}));
     assert.equal(digest, MAIN_DIGEST);
 });
+
+test("autopilot off: frames are byte-identical with the room's autopilot on but the DB flag off (the claim answers nothing)", async () => {
+    const digest = await scenarioDigest((store) => {
+        store.autopilotOn = false;
+        return {autopilot: true};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+});
+
+test("autopilot off: frames are byte-identical with the room's autopilot on and a store with no claim (an older store)", async () => {
+    const digest = await scenarioDigest((store) => {
+        (store as unknown as {autopilotClaim?: unknown}).autopilotClaim = undefined;
+        return {autopilot: true, autopilotOpen: () => true};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+});

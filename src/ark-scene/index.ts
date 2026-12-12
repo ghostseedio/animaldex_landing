@@ -17884,7 +17884,7 @@ const walkOf = (slug: string): number => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 applyRemoteWords(steerWords?.remote);
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -18045,6 +18045,11 @@ const walkOf = (slug: string): number => {
             entry.seat = undefined;
             entry.steered = true;
             refreshState(entry);
+        },
+        /** Animal Bond: where an animal is drawn now (the world frame), or null: an autopilot puppet eases in from there. */
+        drawnAt: (id: string): {x: number; z: number; yaw: number} | null => {
+            const entry = findEntry(id);
+            return entry?.middle ? {x: entry.middle.x, z: entry.middle.z, yaw: entry.yawNow ?? entry.place.yaw} : null;
         },
         /** The other players' steered animals drawn now (ids). */
         remotePuppets: () => Array.from(remotes.keys()),
