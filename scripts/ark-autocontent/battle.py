@@ -85,6 +85,8 @@ A_FACES, B_FACES = ("faceP", "tightP", "otsQ"), ("faceQ", "tightQ", "otsP")
 def seen_rows(takes_dir, take, t0, t1, need):
     """(samples where every cast member in `need` is on screen and drawn, samples) in a take's window, from its acts log."""
     ok = n = 0
+    if not os.path.exists(f"{takes_dir}/{take}-acts.txt"):
+        return 0, 0  # (a take that wasn't filmed, e.g. faceQ, is never chosen, rather than a crash)
     for line in open(f"{takes_dir}/{take}-acts.txt"):
         m = re.match(r"^([\d.]+) s:", line)
         if not (m and t0 - 0.01 <= float(m.group(1)) <= t1 + 0.01):
