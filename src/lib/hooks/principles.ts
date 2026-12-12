@@ -16,6 +16,7 @@ from another video or from the hook log.
    empty scene, no "build-up". Start in the middle of the most intense moment, not before it.
 2. **Motion from frame 1.** Something moves hard in the first half second: a strike, a lunge, a burst, a crash
    zoom, a whip, a speed ramp into slow motion at the decisive instant. A slow drift over a still animal is not a hook.
+   Real motion in the footage beats a zoom on a still photo: open on footage whenever the material has it.
 3. **Extreme and unexpected.** Choose the most intense, strangest or most "impossible but true" moment: a strike
    mid-air, jaws inches from the lens, predator and prey eye to eye, an animal doing what nobody expects of it, a
    scale shock (tiny next to huge), a "wait, what?" image. When the material is calm, find the strangest true detail
@@ -27,7 +28,9 @@ from another video or from the hook log.
    smarter, deadlier, stranger, braver; "would you survive this?"; a comparison with the viewer, their pet or a
    famous animal; a myth the clip busts. Divisive opinion: yes. It must be true for THIS species and defensible
    from the facts given (cite which). No fake news, no invented numbers, no attacks on real people or groups, no
-   shock that breaks platform rules. If it can't be defended, it isn't used.
+   shock that breaks platform rules. If it can't be defended, it isn't used. Prefer a verdict or a challenge to a
+   fact: "this beats your dog", "you'd lose this fight", "everyone is wrong about X" hits harder than "X can do Y".
+   A plain fact, however true, is a weak hook.
 6. **Sound from frame 1.** An impact, the animal's own call, a whoosh, or a short voice line lands at t = 0.
    Never silence, never a slow music fade-in.
 7. **On-screen text: at most 6 words, huge,** readable in half a second, inside the safe area. One accent word.

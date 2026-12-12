@@ -382,6 +382,18 @@ export function rankCandidates<T extends {score: HookScore | null}>(entries: T[]
     });
 }
 
+/**
+ * Real motion beats a still (coordinator 12-12): when the top gated candidate opens on a photo, a gated footage
+ * candidate within 0.5 of its average moves ahead of it. A photo only animates when an image-to-video clip can be
+ * made; otherwise it plays as a push on the still. Pure; keeps every other order.
+ */
+export function preferFootage<T extends {candidate: {source_id: string}; score: HookScore | null}>(ranked: T[], kindOf: (candidate: T["candidate"]) => string | undefined): T[] {
+    const top = ranked[0];
+    if (!top?.score?.gates || kindOf(top.candidate) !== "photo") return ranked;
+    const alt = ranked.find((entry) => entry.score?.gates && kindOf(entry.candidate) === "footage" && entry.score.avg >= top.score!.avg - 0.5);
+    return alt ? [alt, ...ranked.filter((entry) => entry !== alt)] : ranked;
+}
+
 // ---------------------------------------------------------------- the winner, into the plan
 
 function clamp01(value: number) {

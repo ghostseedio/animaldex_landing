@@ -19,6 +19,7 @@ import {
     hookFormat,
     hookLogDigest,
     hookSourceList,
+    preferFootage,
     rankCandidates,
     scriptDigest,
     summariseScore,
@@ -284,13 +285,13 @@ export async function planHook(plan: VideoPlan, source: VideoSource, options: {v
             contextBlock(plan, source),
             `\nHook log (last ${HOOK_UNIQUE_DAYS} days):\n${hookLogDigest(rows)}`,
             "\nCandidates:",
-            ...survivors.map((candidate, index) => `#${index}: ${JSON.stringify({idea: candidate.idea, subject: candidate.subject, source: candidate.source_id, framing: candidate.framing, motion: candidate.motion, caption: candidate.caption, caption_device: candidate.caption_device, spoken: candidate.spoken, sound: candidate.sound, claim: candidate.claim, payoff: candidate.payoff, opening_prompt: candidate.opening_prompt, next_line: candidate.bridge.trim() || plan.scenes[0]?.narration || ""})}`),
+            ...survivors.map((candidate, index) => `#${index}: ${JSON.stringify({idea: candidate.idea, subject: candidate.subject, source: candidate.source_id, source_kind: byId.get(candidate.source_id)?.kind ?? "?", framing: candidate.framing, motion: candidate.motion, caption: candidate.caption, caption_device: candidate.caption_device, spoken: candidate.spoken, sound: candidate.sound, claim: candidate.claim, payoff: candidate.payoff, opening_prompt: candidate.opening_prompt, next_line: candidate.bridge.trim() || plan.scenes[0]?.narration || ""})}`),
             "\nScore every candidate (idx = its #)."
         ].join("\n");
         const judged = await hookClaude(hookModel("judge"), HOOK_JUDGE_PROMPT, judgeUser, HOOK_JUDGE_SCHEMA, [{label: "Frame-1 mocks, labelled #index:", jpeg: grid}]);
         usd += judged.usd;
         const scores = new Map(((judged.value as {scores?: JudgeScore[]}).scores ?? []).map((score) => [score.idx, summariseScore(score)]));
-        const ranked = rankCandidates(survivors.map((candidate, index) => ({candidate, score: scores.get(index) ?? null})));
+        const ranked = preferFootage(rankCandidates(survivors.map((candidate, index) => ({candidate, score: scores.get(index) ?? null}))), (candidate) => byId.get(candidate.source_id)?.kind);
         if (options.keepDir) await writeFile(path.join(dir, "ranked.json"), JSON.stringify(ranked, null, 1));
         const winner = ranked.find((entry) => entry.score?.gates);
         if (!winner?.score) return {plan, status: "failed", note: "no candidate passed the judge's truth, payoff and surface gates", usd, ranked};

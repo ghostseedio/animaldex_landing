@@ -247,6 +247,17 @@ def sheets(sources, workdir):
     return out
 
 
+def _gen_ok(ctx, s=None):
+    """A generated opener is on the table only when the flow allows it, the source may be generated from, and the day's
+    opener budget has room for one (AC_OPENER_DAY_CAP is $0 by default: coordinator 12-12, no openers until the owner OKs)."""
+    if not ctx.allow_generated or (s is not None and not s.generate_ok):
+        return False
+    try:
+        return O.budget_left() >= 0.30
+    except Exception:
+        return False
+
+
 def _motion_note(s):
     if M.is_still(s.path):
         return "a still photo"
@@ -281,13 +292,13 @@ Rules for the fields:
 def brainstorm(ctx, sources, workdir, n=14, feedback=None):
     sh = sheets(sources, workdir)
     srcs = "\n".join(f"- {s.id}: {s.kind}; {s.desc}; usable {s.t0:.1f}–{(s.t0 + _source_len(s)):.1f}s; {_motion_note(s)}; "
-                     f"generate-from {'ok' if s.generate_ok and ctx.allow_generated else 'NO'}" for s in sources)
+                     f"generate-from {'ok' if _gen_ok(ctx, s) else 'NO'}" for s in sources)
     user = (f"Flow: {ctx.flow} (video {ctx.video_id}). Surface: {ctx.surface}.\nSpecies: {ctx.species}\n"
             f"True facts:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(ctx.facts)) +
             f"\nLesson: {ctx.lesson or '(none)'}\nWhat the rest of the video shows (the payoff must be in here):\n{ctx.story}\n"
             + (f"Flow notes: {ctx.note}\n" if ctx.note else "")
             + f"\nSources (contact sheets attached in this order):\n{srcs}\n\nHook length: {ctx.min_seconds}–{ctx.max_seconds} s. "
-            f"Generated openers allowed: {'yes' if ctx.allow_generated else 'no'}.\n\nHook log (last 14 days; never repeat its ideas, framings, devices or captions):\n"
+            f"Generated openers allowed: {'yes' if _gen_ok(ctx) else 'no'}.\n\nHook log (last 14 days; never repeat its ideas, framings, devices or captions):\n"
             f"{log_digest(log_rows())}\n\n"
             + (f"An independent judge scored the best ideas so far below the bar (pass = average ≥ 7, nothing under 4, true and paid off):\n{feedback}\n"
                f"Give {n} NEW candidates that fix exactly what the judge says (sharper frame 1, harder motion in the first half second, a "
@@ -311,7 +322,7 @@ def check_candidate(c, ctx, by_id, rows):
         p.append("caption accent stars")
     if len(c.spoken.split()) > 4:
         p.append("spoken > 4 words")
-    if c.generated and not (ctx.allow_generated and s.generate_ok):
+    if c.generated and not _gen_ok(ctx, s):
         p.append("generated not allowed here")
     out_d = sum(st.src_seconds / max(0.05, st.speed) for st in c.ramp)
     if not c.ramp or not (ctx.min_seconds - 0.05 <= out_d <= ctx.max_seconds + 0.05):
@@ -337,6 +348,10 @@ with a mock of its frame 1 (the source frame cropped and zoomed as planned, with
 labelled #index. Score every candidate 0–10 on each item (S1 frame-1 stop, S2 motion from frame 1, S3 extreme or
 unexpected, S4 hyper-real, S5 provocation that is true, S6 sound from frame 1, S7 text: ≤ 6 words, huge, safe area,
 S8 unique against the hook log and the other candidates). A calm animal standing around is never above 4 on S3.
+S2 is decided by the measured motion given for each candidate (the source's own motion in its first second; ≥ 6 is
+strong, < 3 is nearly still): a still photo or a nearly still source is never above 4 on S2, a zoom alone does not
+make motion. S5: a plain true fact is at most 5; 8+ only for a true verdict, challenge or myth-bust people would argue
+about in the comments.
 A game-looking 3D wide shot is never above 4 on S4 unless generated photoreal. Then the gates: g3_true (true for this
 species and defensible from the facts; when in doubt, false), g4_payoff (the rest of the video delivers it), surface_ok.
 One short note each: the biggest weakness."""
@@ -351,11 +366,20 @@ def judge(ctx, cands, sources, workdir):
         M.mock_frame(s.path, c.start_s if not M.is_still(s.path) else 0, (c.focus_x, c.focus_y), c.zoom_start, c.caption, p)
         mocks.append(p)
     g = M.grid(mocks, f"{workdir}/mocks.jpg", cols=min(5, len(mocks)))
-    lines = []
+    lines, profs = [], {}
     for i, c in enumerate(cands):
         d = c.model_dump()
+        s = by_id[c.source_id]
+        if M.is_still(s.path):
+            d["measured_motion"] = "a still photo: only a zoom moves" + (" (generated opener planned)" if c.generated and _gen_ok(ctx, s) else "")
+        else:
+            if s.id not in profs:
+                t1 = s.t1 if s.t1 is not None else M.probe(s.path)["dur"]
+                profs[s.id] = M.motion_profile(s.path, s.t0, t1, step=0.5)
+            win = [x["motion"] for x in profs[s.id] if c.start_s - 0.01 <= x["t"] <= c.start_s + 1.0] or [0.0]
+            d["measured_motion"] = f"{sum(win) / len(win):.1f} in the source's first second from start_s"
         d.pop("claim_basis", None)
-        lines.append(f"#{i}: " + json.dumps({k: d[k] for k in ("idea", "subject", "source_id", "framing", "motion", "caption", "caption_device", "spoken", "sound", "claim", "payoff", "generated", "gen_motion_prompt")}))
+        lines.append(f"#{i}: " + json.dumps({k: d[k] for k in ("idea", "subject", "source_id", "framing", "motion", "measured_motion", "caption", "caption_device", "spoken", "sound", "claim", "payoff", "generated", "gen_motion_prompt")}))
     user = (f"Flow {ctx.flow}, surface {ctx.surface}. Species: {ctx.species}.\nTrue facts:\n" + "\n".join(f"- {f}" for f in ctx.facts)
             + f"\nWhat the rest of the video shows:\n{ctx.story}\n\nHook log (14 days):\n{log_digest(log_rows())}\n\nCandidates:\n" + "\n".join(lines)
             + "\n\nScore every candidate (idx = its #).")

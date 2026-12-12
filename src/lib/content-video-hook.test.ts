@@ -10,11 +10,13 @@ import {
     HOOK_PLAN_VERSION,
     hookFormat,
     maxHookZoom,
+    preferFootage,
     rankCandidates,
     summariseScore,
     uniquenessProblems,
     wordJaccard,
     type HookCandidate,
+    type HookScore,
     type HookSource,
     type JudgeScore,
     type RecentHook
@@ -239,4 +241,14 @@ test("a hook whose photo clip is missing still moves: the device lands, then a s
     assert.match(still[0], /z='if\(lt\(on,9\),1\+0\.18\*on\/9,1\.18\+0\.16\*\(on-9\)\/81\)/);
     assert.match(still[0], /sin\(on\/90\*3\.14\)/);
     assert.ok(!hookCameraFilters({source: "photo", motion: "impact-shake", from: 0, focusX: 0.5, focusY: 0.5, zoom: 1.4, impactAt: null, sound: "impact"}, 3)[0].includes("1.18+0.16"));
+});
+
+test("preferFootage: a gated footage hook within 0.5 beats a photo hook at the top; otherwise the order stands", () => {
+    const sc = (avg: number, gates = true) => ({avg, gates, pass: avg >= 7, min: 5, items: {}, note: ""}) as unknown as HookScore;
+    const e = (id: string, src: string, avg: number, gates = true) => ({candidate: {source_id: src}, score: sc(avg, gates), id});
+    const kind = (c: {source_id: string}) => c.source_id.startsWith("photo") ? "photo" : "footage";
+    assert.deepEqual(preferFootage([e("p", "photo1", 7.2), e("f", "clip1", 6.8)], kind).map((x) => x.id), ["f", "p"]);
+    assert.deepEqual(preferFootage([e("p", "photo1", 7.5), e("f", "clip1", 6.8)], kind).map((x) => x.id), ["p", "f"]);
+    assert.deepEqual(preferFootage([e("p", "photo1", 7.2), e("f", "clip1", 7.0, false)], kind).map((x) => x.id), ["p", "f"]);
+    assert.deepEqual(preferFootage([e("f", "clip1", 6.0), e("p", "photo1", 6.4)], kind).map((x) => x.id), ["f", "p"]);
 });
