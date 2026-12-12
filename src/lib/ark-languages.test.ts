@@ -35,9 +35,34 @@ function argumentsOf(elements: MessageFormatElement[], into = new Set<string>())
     return into;
 }
 
-/** `{name}` placeholders, counted (the Ark fills them with `fillArkWords`). */
+/**
+ * The names a message fills, counted: its `{name}` placeholders (the Ark fills them with `fillArkWords`) and the count a
+ * `{name, plural, ...}` block reads (`fillPluralWords`). A language whose egg line is an ICU plural ("{start, plural, one {# egg}
+ * other {# eggs}} · {left} left", English and the languages that change the noun after a 1) and one whose line stays plain
+ * ("卵{start}個 · 残り{left}個") name the same two, `start` and `left`. Names inside a plural's forms are read once per message,
+ * whichever forms the language has.
+ */
 function placeholders(text: string): string[] {
-    return (text.match(/\{\w+\}/g) ?? []).map((match) => match.slice(1, -1)).sort();
+    const named = (elements: MessageFormatElement[]): string[] => {
+        const names: string[] = [];
+        for (const element of elements) {
+            if (element.type === TYPE.argument || element.type === TYPE.number || element.type === TYPE.date || element.type === TYPE.time) names.push(element.value);
+            if (element.type === TYPE.plural || element.type === TYPE.select) {
+                names.push(element.value);
+                const inForms = new Set<string>();
+                for (const option of Object.values(element.options)) named(option.value).forEach((name) => inForms.add(name));
+                names.push(...Array.from(inForms));
+            }
+            if (element.type === TYPE.tag) names.push(...named(element.children));
+        }
+        return names;
+    };
+    try {
+        return named(parse(text, {ignoreTag: true})).sort();
+    } catch {
+        // (A message ICU cannot parse is reported by the ICU check, with its text.)
+        return (text.match(/\{\w+\}/g) ?? []).map((match) => match.slice(1, -1)).sort();
+    }
 }
 
 const english = flatten(arkMessagesOf(readJson(path.join(LOCALES, "en.json"))));

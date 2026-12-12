@@ -12,6 +12,9 @@ const DYNAMIC_ALLOWLIST = [
     "app/admin/",
     "app/api/",
     "app/auth/",
+    // The smart store link (/get, /get/<source>/<medium>): not a page but a noindex, no-store redirect that reads the
+    // visitor's user agent to send an iPhone to the App Store and an Android phone to Google Play, and counts that visit.
+    "app/get/",
     "app/[locale]/(authenticated)/",
     "app/[locale]/(composited)/checkout/page.tsx",
     // Sign-in: noindex, already per-request (it reads the session to redirect

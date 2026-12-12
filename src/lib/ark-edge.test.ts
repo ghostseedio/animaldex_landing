@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {parse, TYPE, type MessageFormatElement} from "@formatjs/icu-messageformat-parser";
 import en from "@/data/locales/en.json";
 import id from "@/data/locales/id.json";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
@@ -167,7 +168,22 @@ test("every Ark word has its Indonesian, with the same {placeholders}", () => {
     const keys = [...flat(english.ark, "ark"), ...flat(english.talkPage, "talkPage").filter((key) => /^talkPage\.ark/.test(key))];
     const missing = keys.filter((key) => typeof read(indonesian, key) !== "string" || !(read(indonesian, key) as string).trim());
     assert.deepEqual(missing, []);
-    const slots = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(" ");
+    // The names a message fills: its `{name}` placeholders and the count a `{name, plural, ...}` block reads (English writes "1 egg" /
+    // "5 eggs" as an ICU plural; Indonesian's word stands apart from the count and keeps a plain `{start}`: both name `start`).
+    const named = (elements: MessageFormatElement[]): string[] =>
+        elements.flatMap((element) => {
+            if (element.type === TYPE.argument || element.type === TYPE.number || element.type === TYPE.date || element.type === TYPE.time) return [element.value];
+            if (element.type === TYPE.plural || element.type === TYPE.select) return [element.value, ...Array.from(new Set(Object.values(element.options).flatMap((option) => named(option.value))))];
+            if (element.type === TYPE.tag) return named(element.children);
+            return [];
+        });
+    const slots = (text: string) => {
+        try {
+            return named(parse(text, {ignoreTag: true})).sort().map((name) => `{${name}}`).join(" ");
+        } catch {
+            return (text.match(/\{\w+\}/g) ?? []).sort().join(" ");
+        }
+    };
     const mismatched = keys.filter((key) => slots(read(english, key) as string) !== slots(read(indonesian, key) as string));
     assert.deepEqual(mismatched, []);
 });

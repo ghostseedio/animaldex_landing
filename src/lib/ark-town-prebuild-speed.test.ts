@@ -272,7 +272,9 @@ const TOWN_DIGESTS = {
     // east_road's lane and two signs left out; was "74a94bb8b18c5d6b".)
     // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
     // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
-    sceneryAndBuildings: "fcc926b56c9ee868",
+    // (Motto everywhere, 2026-12-10, `render/downtown.ts`: the plaza billboard's third face reads "EVERY ANIMAL HAS A LESSON" on two
+    // rows, not "TALK TO ANIMALS" (owner, commit 2d4d2569f); with that one file at its older version the digest is "fcc926b56c9ee868" again.)
+    sceneryAndBuildings: "ab98720848eb6e86",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
