@@ -200,7 +200,7 @@ Object.assign(RIGS, {
     otsP: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(b), distance: 1.5 * b.length, polar: 1.5, front: wrap(bearing(b, a) + 0.28), fov: 12, subject: b.id}; },
     otsQ: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(a), distance: 1.5 * a.length, polar: 1.5, front: wrap(bearing(a, b) - 0.28), fov: 12, subject: a.id}; },
     // low and oblique on the pair (along the line more than across it, so they overlap and fill the tall frame)
-    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.08, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.9 * L, 0.9 * sep + 1.8 * L), polar: 1.42, front: wrap(bearing(a, b) + Math.PI / 2 - 1.05), fov: 16, subject: a.id}; },
+    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.08, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.9 * L, 1.45 * sep + 1.8 * L), polar: 1.42, front: wrap(bearing(a, b) + Math.PI / 2 - 1.05), fov: 16, subject: a.id}; },
     // (the tall frame is only 0.52 of its height across: the pair framed by its spread across the lens, 27° off their line
     // so the bodies stack, not by the frame's height)
 });
@@ -223,7 +223,7 @@ async function film(take) {
     const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-r", String(FPS), raw], {stdio: ["pipe", "ignore", "inherit"]});
     const done = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
     const director = createDirector({log: (m) => log(`director ${take} ${m}`)});
-    const acts = [], tmap = [];
+    const acts = [], tmap = [], heads = {};
     const sm = {pos: null, vel: {x: 0, y: 0, z: 0, a: 0, d: 0}, az: null, dist: null};
     const step = slow ? 0.25 : 1;
     const frames = Math.round((endF - startF) / step);
@@ -234,9 +234,28 @@ async function film(take) {
             await page.evaluate((s) => window.__replay.frame(0, s), step);
             continue;
         }
-        const r = rig(cast);
+        // (12-12: a walking animal's `yaw` is not where its drawn body points (the wolf slid along −1.47 while its yaw
+        // said −0.88), so a "3/4 front" close-up framed its rump: on the move the heading is its travel, eased; at rest
+        // it eases back to the yaw)
+        for (const m of cast) {
+            if (m.x == null) continue;
+            const h = heads[m.id];
+            if (!h) { heads[m.id] = {x: m.x, z: m.z, h: m.yaw ?? 0}; continue; }
+            const dx = m.x - h.x, dz = m.z - h.z, moved = Math.hypot(dx, dz);
+            const want = moved > (0.25 / FPS) * step ? Math.atan2(dx, dz) : (m.yaw ?? h.h);
+            h.h = wrap(h.h + wrap(want - h.h) * (moved > (0.25 / FPS) * step ? 0.2 : 0.04));
+            h.x = m.x; h.z = m.z;
+            m.yaw = h.h;
+        }
+        // (12-12 the leap: the pair moved 4 m in 0.4 s and the damped camera trailed, both animals low-left at contact.
+        // The replay is fixed and the scout holds every frame: the rig aims where the cast WILL be one damping time on,
+        // which cancels the lag (a camera operator leading the action))
+        const tauAim = take === "wide" ? 1.2 : /^(face|tight|ots)/.test(take) ? 0.35 : 0.5;
+        const ahead = scout[Math.min(n - 1, Math.round(startF + i * step + tauAim * FPS * step))]?.cast;
+        const aim = cast.map((m, k) => (ahead && ahead[k] && ahead[k][0] != null && m.x != null ? {...m, x: ahead[k][0], y: ahead[k][1], z: ahead[k][2]} : m));
+        const r = rig(aim);
         // (side-on rigs: the side of the P→Q line the camera keeps all film long (picked once: no crossing the line))
-        const a = mem(cast, P), b = mem(cast, Q);
+        const a = mem(aim, P), b = mem(aim, Q);
         const line = Math.atan2(b.x - a.x, b.z - a.z);
         if (side === null) side = 1;
         const azWant = r.front !== undefined ? r.front : wrap(line + side * Math.PI / 2);

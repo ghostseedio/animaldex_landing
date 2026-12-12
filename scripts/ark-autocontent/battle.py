@@ -95,7 +95,10 @@ def seen_rows(takes_dir, take, t0, t1, need):
             sc = re.search(r"screen ([-\d.]+),([-\d.]+),([-\d.]+)", p)
             # (framed, not only on screen: the 12-12 wolf cut's QC saw a wolf at the frame's edge behind a trunk (x 0.93) and
             # one a metre from the lens, clipped and warped (NDC z −0.74 … −0.94; good face shots sit at −0.3 … −0.6))
-            seen.append(bool(sc and "shown true" in p and "occ 1" not in p and abs(float(sc.group(1))) <= 0.8 and abs(float(sc.group(2))) <= 0.85 and -0.7 <= float(sc.group(3)) < 1))
+            # (12-12 long lens: the tight/OTS/contact rigs stand metres back, and NDC depth there says nothing of closeness
+            # (the wolf 4.6 m off at −0.80): the depth floor only for the old wide-lens face rigs)
+            zmin = -0.7 if take in ("faceP", "faceQ") else -1.0
+            seen.append(bool(sc and "shown true" in p and "occ 1" not in p and abs(float(sc.group(1))) <= 0.8 and abs(float(sc.group(2))) <= 0.85 and zmin <= float(sc.group(3)) < 1))
         if all(seen[i] for i in need if i < len(seen)):
             ok += 1
     return ok, n
@@ -739,7 +742,13 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
                 say(b["id"], T0 + 0.15)
             marks[b["id"]] = (T0, need_s)
             continue
-        dur = min(max(1.3, span + 0.45), max(1.3, b["dur"]))
+        # (12-12 QC: a beat capped at its footage while its line ran longer pushed every later line on: "Hm?" over the
+        # contact freeze, "Now!" after the kill. A beat lasts until its own line has ended (after any wait for the last
+        # speaker); a beat before the moment takes its extra footage from earlier, never past the moment.)
+        lead_in = max(0.08, voice_end[0] + 0.15 - T0) if (vA or vB) else 0.08
+        dur = max(1.3, lead_in + span + 0.35) if (vA or vB) else min(max(1.3, span + 0.45), max(1.3, b["dur"]))
+        if b["id"] in ("setup", "other", "turn", "close", "build") and b["in"] + dur > m - 0.2:
+            b["in"] = max(0.0, m - 0.2 - dur)
         if dur > S2.SHOT_MAX + 0.05:
             half = dur / 2
             alt = best_take(takes_dir, {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two", "tightP": "otsQ", "tightQ": "otsP", "otsQ": "tightP", "otsP": "tightQ", "contact": "tightP"}.get(b["take"], "two"), b["in"] + half, b["in"] + dur, need, avoid=(b["take"],) + (B_FACES if need == (0,) else A_FACES if need == (1,) else ()))
