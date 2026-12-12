@@ -108,6 +108,8 @@ import {
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
+import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
+import {BondReplyGuard} from "@/lib/ask-animaldex/reply-guards";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
@@ -1233,11 +1235,20 @@ export async function POST(request: Request) {
     const bondCaptureId = subject.captureId ? subject.captureId.toLowerCase() : null;
     const bondChipFor = (intent: BondIntentName | null): BondIntentChip | null =>
         intent && bondCaptureId ? bondIntentChip({captureId: bondCaptureId, intent, languageName}) : null;
-    /** The one-piece answer with its INTENT line taken out (unchanged when no intent was offered). */
-    const withBondIntent = <T extends {answer: string} | null>(whole: T): T & {intentChip?: BondIntentChip | null} => {
-        if (!whole || bondIntents.length === 0) return whole as T & {intentChip?: BondIntentChip | null};
-        const got = extractIntentLine(whole.answer, bondIntents);
-        return {...whole, answer: got.raw.trim(), intentChip: bondChipFor(got.intent)};
+    // Animal Bond's post-filter (`ark-bond-guard.ts`): whenever any Bond switch is on (bond_guard or another), in the
+    // owner's card thread. All off: no guard, the stream is as it was.
+    const bondGuard = arkChat?.bondGuard ? new BondReplyGuard() : null;
+    /** The one-piece answer with its INTENT line taken out and the guard applied (unchanged when Bond is off). */
+    const withBondIntent = <T extends {answer: string; followUps: string[]} | null>(whole: T): T & {intentChip?: BondIntentChip | null} => {
+        if (!whole || (bondIntents.length === 0 && !bondGuard)) return whole as T & {intentChip?: BondIntentChip | null};
+        const got = bondIntents.length > 0 ? extractIntentLine(whole.answer, bondIntents) : {raw: whole.answer, intent: null};
+        const answer = bondGuard ? bondGuard.whole(got.raw).text : got.raw;
+        return {
+            ...whole,
+            answer: answer.trim(),
+            followUps: bondGuard ? bondGuard.followUps(whole.followUps) : whole.followUps,
+            intentChip: bondChipFor(got.intent)
+        };
     };
     const oneShot = async () => withBondIntent(await requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
@@ -1422,7 +1433,8 @@ export async function POST(request: Request) {
             const pump = (source: AnswerDeltaSource) => source((delta) => {
                 if (!delta) return;
                 full += delta;
-                const visible = visibleAnswerSoFar(full);
+                const unguarded = visibleAnswerSoFar(full);
+                const visible = bondGuard ? bondGuard.visible(unguarded) : unguarded;
                 if (visible.length > emitted) {
                     send({delta: visible.slice(emitted)});
                     speaker?.hear(visible.slice(emitted));
@@ -1444,18 +1456,21 @@ export async function POST(request: Request) {
                     : {raw: intented.raw, next: null};
                 const hidden = extractCompanionLines(nexted.raw);
                 const split = splitStreamedReply(hidden.raw);
-                if (split.answer.length > emitted) {
-                    send({delta: split.answer.slice(emitted)});
-                    speaker?.hear(split.answer.slice(emitted));
+                // Animal Bond's post-filter on the finished answer and its follow-ups (absent: as it was).
+                const answer = bondGuard ? bondGuard.whole(split.answer).text : split.answer;
+                const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;
+                if (answer.length > emitted) {
+                    send({delta: answer.slice(emitted)});
+                    speaker?.hear(answer.slice(emitted));
                 }
-                const companionFields = split.answer.trim() && onCompanion
-                    ? await onCompanion(hidden.lines, split.answer).catch(() => ({}))
+                const companionFields = answer.trim() && onCompanion
+                    ? await onCompanion(hidden.lines, answer).catch(() => ({}))
                     : {};
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
-                const next = split.answer.trim() ? nexted.next : null;
-                const intentChip = split.answer.trim() ? bondChipFor(intented.intent) : null;
-                send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});
+                const next = answer.trim() ? nexted.next : null;
+                const intentChip = answer.trim() ? bondChipFor(intented.intent) : null;
+                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {
@@ -1467,10 +1482,10 @@ export async function POST(request: Request) {
                     });
                 }
                 // What it drew, by its fence markers only, like the apps' timing line.
-                console.info(askTimingLine({answer: split.answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
-                if (split.answer.trim()) {
-                    afterAnswer(split.answer);
-                    recordTranscript(split.answer);
+                console.info(askTimingLine({answer: answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
+                if (answer.trim()) {
+                    afterAnswer(answer);
+                    recordTranscript(answer);
                     rememberStory(told.story);
                     // The animal it was sent to has now taken the problem up.
                     if (isGreeting && referral && owner && viewer.userId) {

@@ -28,7 +28,7 @@
 import {type ArkChatMentionFacts, arkMealPromptLines, chooseArkMeal, claimArkChatMention, loadArkChatMentionFacts} from "@/lib/ask-animaldex/ark-chat-mention";
 import {type ArkKinFacts, arkKinPromptLines, chooseArkKinMention, claimArkKinMention, loadArkKinEnabled, loadArkKinFacts} from "@/lib/ask-animaldex/ark-kin-activity";
 import {arkSelfBondFor, type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
-import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
+import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, bondGuardOn, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
 import {BOND_ENGINE_OFF, type BondConfigAdmin, bondEligibleIntents, type BondIntentName, bondIntentPromptLines, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 
@@ -125,6 +125,8 @@ export type ArkChatLines = {
     noted: {self: string | null; meal: boolean; kin: "greeting" | "asked" | null; step: boolean};
     /** Animal Bond (`ark-bond-intent.ts`): the intents this turn offered (an INTENT line naming one becomes `done.intent_chip`); [] when off. */
     intents: BondIntentName[];
+    /** Animal Bond's post-filter runs this turn: any Bond switch is on (CONTRACT: bond_guard, or any other). */
+    bondGuard: boolean;
 };
 
 /**
@@ -226,5 +228,5 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted, intents};
+    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond)};
 }
