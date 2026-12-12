@@ -30,6 +30,7 @@ import {parseAskPersonaFrame, type AskPersonaFrame} from "@/lib/ask-animaldex/pe
 import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
 import {
     isEmptyCompanionEvent,
@@ -236,6 +237,8 @@ type StreamEvent = {
     bond?: unknown;
     /** The one "what's next" the animal offered under this reply (3.4 C34-TALK): `{type, label}`. */
     next?: unknown;
+    /** Animal Bond: `{capture_id, intent, label, request_id}` (`intent-chip.ts`). */
+    intent_chip?: unknown;
     /** A check-in this reply raised, on the owner's own chat. */
     follow_up?: {id?: unknown; topic?: unknown};
     error?: string;
@@ -538,7 +541,8 @@ export function useAskThread(params: {
             limitNotice?: AskLimitNotice,
             followUp?: AskMessage["followUp"],
             failureKind?: AskFailureKind,
-            offered?: AskNext | null
+            offered?: AskNext | null,
+            intentChip?: AskIntentChip | null
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -556,6 +560,7 @@ export function useAskThread(params: {
                 ...(!failed && followUp ? {followUp} : {}),
                 // The one next thing it offered (3.4 C34-TALK): kept with the reply, drawn under the newest only.
                 ...(!failed && offered ? {next: offered} : {}),
+                ...(!failed && intentChip ? {intentChip} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -682,7 +687,8 @@ export function useAskThread(params: {
                         takeFollowUp(event.follow_up),
                         undefined,
                         // Never on a call (the server sends none; nothing is drawn there either).
-                        options.onCallEvent ? null : decodeAskNext(event.next)
+                        options.onCallEvent ? null : decodeAskNext(event.next),
+                        options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip)
                     );
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
@@ -735,7 +741,8 @@ export function useAskThread(params: {
 
                 if (whole?.answer?.trim()) {
                     const offers = offersFor(whole.follow_up_prompts ?? [], whole);
-                    settle(whole.answer, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up));
+                    settle(whole.answer, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
+                        decodeAskIntentChip(whole.intent_chip));
                     if (typeof whole.remaining === "number") {
                         const paying = isPaying();
                         setQuota({
@@ -895,13 +902,15 @@ export function useAskThread(params: {
                     if (!split.answer.trim()) return;
                     settled = true;
                     const offered = decodeAskNext(event.next);
+                    const intentChip = decodeAskIntentChip(event.intent_chip);
                     update({
                         text: split.answer,
                         status: "complete",
                         followUpPrompts: (event.follow_up_prompts?.length ? event.follow_up_prompts : split.followUps).slice(0, 3),
                         ...(companionEvent ? {companionEvent} : {}),
                         // A hello may offer one too (its own Ark life, a question to ask it).
-                        ...(offered ? {next: offered} : {})
+                        ...(offered ? {next: offered} : {}),
+                        ...(intentChip ? {intentChip} : {})
                     });
                 }
             });
