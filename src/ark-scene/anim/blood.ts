@@ -30,7 +30,7 @@ const MAX_DROPS = 400;
 
 /** A mark on a body, in its rest pose (mesh space), carried by one bone. */
 /** A splat on a body, in its rest pose (mesh space), carried by one bone; `group` 1 the muzzle, 3 the paws (shown past `show`). */
-type Blot = {bone: number; rest: Vector3; normal: Vector3; size: number; at: number; seed: number; group: number; show: number};
+type Blot = {bone: number; vtx: number; rest: Vector3; normal: Vector3; size: number; at: number; seed: number; group: number; show: number};
 type Centre = {rest: Vector3; normal: Vector3; bone: number; reach: number; hits: number};
 type Stain = {x: number; y: number; z: number; r: number; at: number; grow: number; pool: boolean; nx: number; nz: number; rot: number; long: number};
 type Drop = {p: Vector3; v: Vector3; r: number; born: number; floor: number};
@@ -43,12 +43,78 @@ const v3 = new Vector3();
 const m1 = new Matrix4();
 const m2 = new Matrix4();
 const q1 = new Quaternion();
+const q2 = new Quaternion();
 const up = new Vector3(0, 1, 0);
 
 /** A skin row (3×4, row-major) as a Matrix4. */
 function rowMatrix(rows: Float32Array, offset: number, bone: number, out: Matrix4): Matrix4 {
     const o = offset + bone * 12;
     return out.set(rows[o], rows[o + 1], rows[o + 2], rows[o + 3], rows[o + 4], rows[o + 5], rows[o + 6], rows[o + 7], rows[o + 8], rows[o + 9], rows[o + 10], rows[o + 11], 0, 0, 0, 1);
+}
+
+/**
+ * The shader's head look (`animal-material.ts` arkLook): the instance's (yaw, pitch, weight) and its rig's chain. The GPU
+ * turns the head's and neck's subtrees about their pivots in the rest pose, before the bone rows; the CPU rows never see
+ * it, so blood on the head or neck (a muzzle, a throat) must be turned the same way or it is left in the air.
+ */
+export type BloodLook = {
+    yaw: number;
+    pitch: number;
+    weight: number;
+    chain: {neck: number; head: number; neckPivot: readonly number[]; headPivot: readonly number[]; yaw: number; up: number; down: number; neckShare: number; neckMask?: number; headMask?: number};
+};
+type LookTurns = {neck: Matrix4; head: Matrix4; chain: BloodLook["chain"]};
+const turnR = new Matrix4(), turnX = new Matrix4();
+/** `arkTurn`: yaw about y then pitch about x, about a pivot (rest space). */
+function turnAbout(pivot: readonly number[], yaw: number, pitch: number, out: Matrix4): Matrix4 {
+    turnR.makeRotationY(yaw).multiply(turnX.makeRotationX(pitch));
+    const [px, py, pz] = [pivot[0] ?? 0, pivot[1] ?? 0, pivot[2] ?? 0];
+    const e = turnR.elements;
+    out.copy(turnR);
+    out.elements[12] = px - (e[0] * px + e[4] * py + e[8] * pz);
+    out.elements[13] = py - (e[1] * px + e[5] * py + e[9] * pz);
+    out.elements[14] = pz - (e[2] * px + e[6] * py + e[10] * pz);
+    return out;
+}
+/** The look's two turns this frame (as the shader's `arkLookNeck`, `arkLookHead`), or null when it is not turning. */
+export function lookTurns(look: BloodLook | null | undefined): LookTurns | null {
+    if (!look || look.weight <= 0.001 || look.chain.head < 0) return null;
+    const c = look.chain;
+    const yaw = Math.min(Math.max(look.yaw, -c.yaw), c.yaw) * look.weight;
+    const pitch = Math.min(Math.max(-look.pitch, -c.up), c.down) * look.weight;
+    const share = c.neck >= 0 ? c.neckShare : 0;
+    const neck = turnAbout(c.neckPivot, yaw * share, pitch * share, new Matrix4());
+    const head = neck.clone().multiply(turnAbout(c.headPivot, yaw * (1 - share), pitch * (1 - share), new Matrix4()));
+    return {neck, head, chain: c};
+}
+const bitOf = (mask: number | undefined, one: number, bone: number) => (mask !== undefined ? bone < 31 && ((mask >> bone) & 1) === 1 : bone === one);
+/** A bone's look turn (head subtree, neck subtree), or null. */
+function lookOf(turns: LookTurns | null, bone: number): Matrix4 | null {
+    if (!turns) return null;
+    if (bitOf(turns.chain.headMask, turns.chain.head, bone)) return turns.head;
+    if (turns.chain.neck >= 0 && bitOf(turns.chain.neckMask, turns.chain.neck, bone)) return turns.neck;
+    return null;
+}
+const skinK = new Matrix4();
+/** A bone's matrix as drawn: its row, after the look's turn on the head and neck. */
+function boneDrawn(rows: Float32Array, offset: number, bone: number, turns: LookTurns | null, out: Matrix4): Matrix4 {
+    rowMatrix(rows, offset, bone, out);
+    const l = lookOf(turns, bone);
+    return l ? out.multiply(l) : out;
+}
+
+/** A vertex's skinning as drawn: its four bones (each as `boneDrawn`) blended by its weights (what the GPU does to it). */
+function skinMatrix(sf: Surface, vtx: number, rows: Float32Array, offset: number, out: Matrix4, turns: LookTurns | null = null): Matrix4 {
+    const e = out.elements;
+    e.fill(0);
+    for (let k = 0; k < 4; k++) {
+        const w = sf.weights[vtx * 4 + k];
+        if (w <= 0) continue;
+        const k4 = boneDrawn(rows, offset, sf.joints[vtx * 4 + k], turns, skinK).elements;
+        for (let i = 0; i < 16; i++) e[i] += w * k4[i];
+    }
+    e[15] = 1;
+    return out;
 }
 
 /** A bone's rest joint (mesh space). */
@@ -117,7 +183,7 @@ export function spotRest(rig: LocoRig, spot: "neck" | "rump" | "shoulder" | "fla
  * joints and weights): a mark sits on the coat where it is, rides the bone that coat rides, and faces out along its
  * normal. (Without it, a capsule's guess: a mark at a rump's end floated off the body.)
  */
-type Surface = {pos: ArrayLike<number>; nor: ArrayLike<number> | null; bone: Uint8Array; count: number};
+type Surface = {pos: ArrayLike<number>; nor: ArrayLike<number> | null; bone: Uint8Array; joints: Uint8Array; weights: Float32Array; count: number};
 const SURFACES = new WeakMap<BufferGeometry, Surface | null>();
 function surfaceOf(geometry: BufferGeometry | null | undefined): Surface | null {
     if (!geometry) return null;
@@ -128,24 +194,35 @@ function surfaceOf(geometry: BufferGeometry | null | undefined): Surface | null 
     let out: Surface | null = null;
     if (pos && joints && weights) {
         const bone = new Uint8Array(pos.count);
+        const js = new Uint8Array(pos.count * 4);
+        const ws = new Float32Array(pos.count * 4);
         for (let i = 0; i < pos.count; i++) {
-            let best = 0;
-            for (let k = 1; k < 4; k++) if (weights.getComponent(i, k) > weights.getComponent(i, best)) best = k;
-            bone[i] = joints.getComponent(i, best);
+            let best = 0, sum = 0;
+            for (let k = 0; k < 4; k++) {
+                js[i * 4 + k] = joints.getComponent(i, k);
+                ws[i * 4 + k] = weights.getComponent(i, k);
+                sum += ws[i * 4 + k];
+                if (k && ws[i * 4 + k] > ws[i * 4 + best]) best = k;
+            }
+            if (sum > 1e-6) for (let k = 0; k < 4; k++) ws[i * 4 + k] /= sum;
+            bone[i] = js[i * 4 + best];
         }
-        out = {pos: pos.array as ArrayLike<number>, nor: (geometry.getAttribute("normal")?.array as ArrayLike<number> | undefined) ?? null, bone, count: pos.count};
+        out = {pos: pos.array as ArrayLike<number>, nor: (geometry.getAttribute("normal")?.array as ArrayLike<number> | undefined) ?? null, bone, joints: js, weights: ws, count: pos.count};
     }
     SURFACES.set(geometry, out);
     return out;
 }
 
-/** The vertex nearest a rest point (mesh space), optionally on one side (+x left, -x right) and on given bones only. */
-function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0, bones: ReadonlySet<number> | null = null): number {
+/** Which vertices a wound may sit on: its bones, and (the trunk's) none above the head's joint (antlers, horns, ears). */
+type VertexFilter = {bones: ReadonlySet<number>; maxY: number};
+
+/** The vertex nearest a rest point (mesh space), optionally on one side (+x left, -x right) and passing a filter. */
+function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0, only: VertexFilter | null = null): number {
     let best = -1, bestD = Infinity;
     for (let i = 0; i < sf.count; i++) {
         const x = sf.pos[i * 3];
         if (side && x * side < 0) continue;
-        if (bones && !bones.has(sf.bone[i])) continue;
+        if (only && (!only.bones.has(sf.bone[i]) || sf.pos[i * 3 + 1] > only.maxY)) continue;
         const dx = x - p.x, dy = sf.pos[i * 3 + 1] - p.y, dz = sf.pos[i * 3 + 2] - p.z;
         const d = dx * dx + dy * dy + dz * dz;
         if (d < bestD) {
@@ -156,9 +233,9 @@ function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0, bones: Reado
     return best;
 }
 
-/** The trunk's bones (the body and neck, not the head, legs or tail): where a wound at a named spot may sit. */
-const TRUNKS = new WeakMap<LocoRig, Set<number>>();
-function trunkBones(rig: LocoRig): Set<number> {
+/** The trunk's bones (the body and neck, not the head, legs or tail), below the head's joint: where a wound may sit. */
+const TRUNKS = new WeakMap<LocoRig, VertexFilter>();
+function trunkOf(rig: LocoRig): VertexFilter {
     let t = TRUNKS.get(rig);
     if (t) return t;
     const out = new Set<number>(rig.bones.map((_, i) => i));
@@ -170,8 +247,20 @@ function trunkBones(rig: LocoRig): Set<number> {
     for (const l of rig.legs) [l.upper, l.lower, l.foot].forEach(drop);
     rig.tail.forEach(drop);
     drop(rig.head);
-    t = out.size ? out : new Set<number>(rig.bones.map((_, i) => i));
+    const head = rig.head >= 0 ? rig.bones[rig.head].restWorld.elements[13] : Infinity;
+    t = {bones: out.size ? out : new Set<number>(rig.bones.map((_, i) => i)), maxY: head};
     TRUNKS.set(rig, t);
+    return t;
+}
+
+/** The head's skin: the head bone and what it carries (the jaw, the lips), so muzzle blood never lands on the neck. */
+const HEADS = new WeakMap<LocoRig, VertexFilter | null>();
+function headOnly(rig: LocoRig, sf: Surface | null): VertexFilter | null {
+    if (HEADS.has(rig)) return HEADS.get(rig) ?? null;
+    // (No higher than just over the nose tip: the lips and chin, not the bridge of the nose or the brow.)
+    const nose = sf ? noseTip(sf, rig) : null;
+    const t = rig.head >= 0 ? {bones: new Set<number>([rig.head, ...(rig.below[rig.head] ?? [])]), maxY: nose ? nose.y + rig.length * 0.008 : Infinity} : null;
+    if (sf) HEADS.set(rig, t);
     return t;
 }
 
@@ -197,9 +286,10 @@ function noseTip(sf: Surface, rig: LocoRig): Vector3 | null {
 }
 
 /** The vertex nearest a point in mesh space as the body is posed now (each vertex through its main bone's row). */
-function nearestPosed(sf: Surface, rows: Float32Array, offset: number, p: Vector3): number {
+function nearestPosed(sf: Surface, rows: Float32Array, offset: number, p: Vector3, only: VertexFilter | null = null): number {
     let best = -1, bestD = Infinity;
     for (let i = 0; i < sf.count; i++) {
+        if (only && (!only.bones.has(sf.bone[i]) || sf.pos[i * 3 + 1] > only.maxY)) continue;
         const o = offset + sf.bone[i] * 12;
         const x = sf.pos[i * 3], y = sf.pos[i * 3 + 1], z = sf.pos[i * 3 + 2];
         const px = rows[o] * x + rows[o + 1] * y + rows[o + 2] * z + rows[o + 3];
@@ -242,8 +332,14 @@ export class AnimBlood {
 
     constructor() {
         // (Wet: low roughness and a clear coat's sheen, as fresh blood on fur reads in sunlight.)
-        const wet = new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.4, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
-        this.blotMesh = new InstancedMesh(new IcosahedronGeometry(1, 1), wet, MAX_BLOTS);
+        // (A faint glow of its own red: in shade blood still reads dark red on camera, never black.)
+        const wet = new MeshPhysicalMaterial({color: 0xffffff, emissive: 0x2a0303, roughness: 0.4, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+        // (A flattened dome whose normals all face out along the skin's: lit as a film of wet blood on the coat, not as a
+        // bead sitting on it.)
+        const blot = new IcosahedronGeometry(1, 1);
+        const bn = blot.getAttribute("normal");
+        for (let i = 0; i < bn.count; i++) bn.setXYZ(i, 0, 1, 0);
+        this.blotMesh = new InstancedMesh(blot, wet, MAX_BLOTS);
         const flat = new CircleGeometry(1, 14);
         flat.rotateX(-Math.PI / 2);
         this.stainMesh = new InstancedMesh(flat, new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), MAX_STAINS);
@@ -283,8 +379,9 @@ export class AnimBlood {
      * normal): small, they follow the coat's curve where one disc stood off it. The patch spreads over half a second,
      * runs a little down the body, and a hit near an old one spreads it further. `instance`: mesh to world.
      */
-    body(id: string, rig: LocoRig, rows: Float32Array, offset: number, instance: Matrix4, scale: number, wounds: WoundCue[] | undefined, muzzle: {amount: number; paws: number} | undefined, now: number, geometry: BufferGeometry | null = null, upSide: 1 | -1 | 0 = 0): Array<Vec3 & {dx: number; dz: number}> {
+    body(id: string, rig: LocoRig, rows: Float32Array, offset: number, instance: Matrix4, scale: number, wounds: WoundCue[] | undefined, muzzle: {amount: number; paws: number} | undefined, now: number, geometry: BufferGeometry | null = null, upSide: 1 | -1 | 0 = 0, look: BloodLook | null = null): Array<Vec3 & {dx: number; dz: number}> {
         const sf = surfaceOf(geometry);
+        const turns = lookTurns(look);
         const normalOf = (p: Vector3, out: Vector3) => restNormal(rig, p, out);
         const book = this.book(id);
         book.lastSeen = now;
@@ -300,10 +397,10 @@ export class AnimBlood {
                 const side: 1 | -1 = w.side ?? (upSide || (seed < 0.5 ? 1 : -1));
                 if (w.point && sf) {
                     v1.set(w.point.x, w.point.y, w.point.z).applyMatrix4(inv);
-                    bone = vertexAt(sf, nearestPosed(sf, rows, offset, v1), rest, normal, normalOf);
+                    bone = vertexAt(sf, nearestPosed(sf, rows, offset, v1, trunkOf(rig)), rest, normal, normalOf);
                 } else if (sf) {
                     spotRest(rig, w.spot ?? "neck", side, rest);
-                    bone = vertexAt(sf, nearestRest(sf, rest, side, trunkBones(rig)), rest, normal, normalOf);
+                    bone = vertexAt(sf, nearestRest(sf, rest, side, trunkOf(rig)), rest, normal, normalOf);
                 } else if (w.point) {
                     v1.set(w.point.x, w.point.y, w.point.z).applyMatrix4(inv);
                     bone = this.nearestTrunk(rig, rows, offset, v1);
@@ -343,14 +440,20 @@ export class AnimBlood {
             if (b.group && (shown[b.group] ?? 0) < b.show) continue;
             const grow = 1 - Math.exp(-(now - b.at) / 0.35);
             const r = b.size * (0.4 + 0.6 * grow);
-            v1.copy(b.rest).applyMatrix4(rowMatrix(rows, offset, b.bone, m1));
+            // (Skinned as its vertex is, so it stays on the skin where several bones share it: lips, neck, haunch.)
+            if (sf && b.vtx >= 0 && b.vtx < sf.count) skinMatrix(sf, b.vtx, rows, offset, m1, turns);
+            else boneDrawn(rows, offset, b.bone, turns, m1);
+            v1.copy(b.rest).applyMatrix4(m1);
             v2.copy(b.normal).transformDirection(m1);
-            // (Thin, and half into the coat: matted in, not standing off it.)
-            v1.addScaledVector(v2, -r * 0.03);
-            m2.compose(v1, q1.setFromUnitVectors(up, v2), v3.set(r, r * 0.12, r * (0.7 + 0.6 * b.seed)));
+            // (Thin, and half into the coat: matted in, not standing off it; the muzzle's further in, its fur short.
+            // Each turned its own way about the skin's normal, so a patch is ragged, not a ring of same-way ovals.)
+            v1.addScaledVector(v2, -r * (b.group === 1 ? 0.06 : 0.03));
+            q1.setFromUnitVectors(up, v2).multiply(q2.setFromAxisAngle(up, b.seed * Math.PI * 2));
+            m2.compose(v1, q1, v3.set(r, r * (b.group === 1 ? 0.08 : 0.12), r * (0.55 + 0.9 * b.seed)));
             m2.premultiply(instance);
             this.blotMesh.setMatrixAt(this.blotCount, m2);
-            this.blotMesh.setColorAt(this.blotCount, this.tint(now - b.at, FRESH));
+            // (The muzzle stays wet: licked and fed on, it does not dry in a film's minutes.)
+            this.blotMesh.setColorAt(this.blotCount, this.tint(b.group === 1 ? (now - b.at) * 0.25 : now - b.at, FRESH));
             this.blotCount++;
         }
         void scale;
@@ -374,19 +477,23 @@ export class AnimBlood {
             const d = Math.sqrt(unitOf(`${s}d`)) * reach;
             const run = Math.max(Math.sin(a), 0) * 0.6 + 1; // (further downhill than up)
             const p = centre.clone().addScaledVector(across, Math.cos(a) * d * 0.85).addScaledVector(down, Math.sin(a) * d * run);
-            let b = bone;
+            let b = bone, vi = -1;
             const nn = normal.clone();
             if (sf) {
-                const i = nearestRest(sf, p, 0, group === 0 ? trunkBones(rig) : null);
-                if (i >= 0) {
+                const i = nearestRest(sf, p, 0, group === 0 ? trunkOf(rig) : group === 1 ? headOnly(rig, sf) : null);
+                if (i < 0) continue;
+                {
                     const vtx = new Vector3();
                     b = vertexAt(sf, i, vtx, nn, normalOf);
+                    vi = i;
+                    // (No skin near where it would fall: the patch has run off the body's edge there; no splat.)
+                    if (vtx.distanceTo(p) > reach * 0.45 || nn.dot(normal) < 0.2) continue;
                     // (On that vertex's tangent plane: where the splat falls, not the vertex itself.)
                     p.addScaledVector(nn, -p.clone().sub(vtx).dot(nn));
                 }
             }
-            const size = reach * (0.16 + 0.2 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
-            book.blots.push({bone: b, rest: p, normal: nn, size, at: at + 0.5 * (d / Math.max(reach, 1e-6)) * (0.6 + 0.4 * s), seed: s, group, show: show || 0});
+            const size = reach * (0.12 + 0.15 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
+            book.blots.push({bone: b, vtx: vi, rest: p, normal: nn, size, at: at + 0.5 * (d / Math.max(reach, 1e-6)) * (0.6 + 0.4 * s), seed: s, group, show: show || 0});
         }
     }
 
@@ -395,11 +502,16 @@ export class AnimBlood {
             const rest = new Vector3();
             let bone = spotRest(rig, spot, side, rest);
             if (bone < 0) return;
-            const normal = spot === "muzzle" ? new Vector3(0, -0.35, 1).normalize() : new Vector3(0, 0.2, 1).normalize();
-            // (The lips and chin: a little back from the nose tip, down, to each side.)
+            const normal = spot === "muzzle" ? new Vector3(side * 0.7, -0.1, 0.7).normalize() : new Vector3(0, 0.2, 1).normalize();
+            // (The lips: the side of the muzzle a little back from the nose tip, about the mouth's line; not under the
+            // chin, where a patch hangs like something held.)
             const nose = spot === "muzzle" && sf ? noseTip(sf, rig) : null;
-            if (nose) rest.set(nose.x + side * rig.width * 0.06, nose.y - rig.length * 0.025, nose.z - rig.length * 0.035);
-            if (sf) bone = vertexAt(sf, nearestRest(sf, rest, spot === "muzzle" ? 0 : side), rest, normal, (p, o) => o.copy(normal));
+            if (nose) rest.set(nose.x + side * rig.width * 0.12, nose.y - rig.length * 0.012, nose.z - rig.length * 0.05);
+            if (sf) {
+                let vi = nearestRest(sf, rest, side, spot === "muzzle" ? headOnly(rig, sf) : null);
+                if (vi < 0) vi = nearestRest(sf, rest, side);
+                if (vi >= 0) bone = vertexAt(sf, vi, rest, normal, (p, o) => o.copy(normal));
+            }
             // Each splat shows once the amount passes its own share (more blood, more of the patch).
             const seed = unitOf(`${rig.slug}:${group}:${side}`);
             const before = book.blots.length;
@@ -407,21 +519,8 @@ export class AnimBlood {
             for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.05 + 0.9 * unitOf(`${seed}:${i - before}:show`);
         };
         if (muzzle.amount > 0.01 && !book.blots.some((b) => b.group === 1)) {
-            make(1, "muzzle", 1, 22, rig.length * 0.065);
-            make(1, "muzzle", -1, 14, rig.length * 0.045);
-            // (And run down onto the chin and throat.)
-            if (rig.neck >= 0) {
-                const rest = new Vector3();
-                restJoint(rig, rig.neck, rest);
-                rest.z += rig.length * 0.04;
-                rest.y -= rig.length * 0.05;
-                const normal = new Vector3(0, -0.6, 0.8).normalize();
-                const bone = sf ? vertexAt(sf, nearestRest(sf, rest), rest, normal, (p, o) => o.copy(normal)) : rig.neck;
-                const seed = unitOf(`${rig.slug}:chin`);
-                const before = book.blots.length;
-                this.splats(book, sf, rig, rest, normal, bone, rig.length * 0.05, 14, 0, seed, 1);
-                for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.35 + 0.6 * unitOf(`${seed}:${i - before}:show`);
-            }
+            make(1, "muzzle", 1, 20, rig.length * 0.04);
+            make(1, "muzzle", -1, 20, rig.length * 0.04);
         }
         if (muzzle.paws > 0.01 && !book.blots.some((b) => b.group === 3)) {
             make(3, "paws", 1, 10, rig.length * 0.035);

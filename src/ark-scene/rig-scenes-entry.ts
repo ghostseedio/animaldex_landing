@@ -511,7 +511,7 @@ async function mountScenes(el: HTMLElement) {
             catchOnContact?: (predator: string, prey: string, opts?: {radius?: number; die?: boolean; style?: string}) => void;
             caught?: (predator: string, prey: string) => {at: number; point: {x: number; y: number; z: number}; by: string} | null;
             hold?: (id: string, on?: boolean) => void;
-            blood?: (id: string, opts: {spot?: string; point?: {x: number; y: number; z: number}; amount?: number; spray?: boolean; from?: {x: number; z: number} | number}) => void;
+            blood?: (id: string, opts: {spot?: string; point?: {x: number; y: number; z: number}; amount?: number; spray?: boolean; side?: 1 | -1; from?: {x: number; z: number} | number}) => void;
             muzzle?: (id: string, amount?: number, paws?: number) => void;
             events?: (since?: number) => Array<{t: number; kind: string}>;
         };
@@ -585,6 +585,8 @@ async function mountScenes(el: HTMLElement) {
             return A ? {x: A.x + Math.sin(A.yaw) * A.length * ahead, y: A.y + A.length * up, z: A.z + Math.cos(A.yaw) * A.length * ahead} : null;
         };
         const yawOf = (id: string) => handle.locate(id)?.yaw ?? 0;
+        /** How long after `go` a story's clock starts (the screencast begins a second or two after it). */
+        const STORY_LEAD = 2.5;
         /** Watches one animal side on, close (its length × k), the camera still. */
         const closeOn = (id: string, k: number, azimuth: number, polar = 1.38) => {
             const token = ++tracking;
@@ -789,7 +791,7 @@ async function mountScenes(el: HTMLElement) {
                     const fwd = {x: -Math.sin(pa), z: Math.cos(pa)};
                     const outx = Math.cos(pa), outz = Math.sin(pa);
                     const px = centre.x + outx * R, pz = centre.z + outz * R;
-                    const nx = px + fwd.x * la * 0.36 - outx * (lb * 0.48), nz = pz + fwd.z * la * 0.36 - outz * (lb * 0.48);
+                    const nx = px + fwd.x * la * 0.46 - outx * (lb * 0.34), nz = pz + fwd.z * la * 0.46 - outz * (lb * 0.34);
                     const e = u * u * (3 - 2 * u);
                     const x = p.x + (nx - p.x) * e, z = p.z + (nz - p.z) * e;
                     const yaw = u < 1 ? Math.atan2(nx - p.x, nz - p.z) : Math.atan2(outx, outz);
@@ -834,7 +836,7 @@ async function mountScenes(el: HTMLElement) {
                     setTimeout(() => {
                         const p = handle.locate(a());
                         if (!p) return;
-                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.36, y: p.y - (p.height ?? la) * 0.25, z: p.z + Math.cos(p.yaw) * la * 0.36};
+                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.46, y: p.y - (p.height ?? la) * 0.3, z: p.z + Math.cos(p.yaw) * la * 0.46};
                         anim()?.lookAt(b(), throat, 1);
                         anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 3.6});
                     }, 3100);
@@ -842,7 +844,8 @@ async function mountScenes(el: HTMLElement) {
                     setTimeout(() => {
                         const q = handle.locate(b());
                         if (!q) return;
-                        anim()?.lookAt(b(), {x: q.x + Math.sin(q.yaw + 0.5) * 6, y: q.y + 0.4, z: q.z + Math.cos(q.yaw + 0.5) * 6}, 0.9);
+                        // (Away from the lens, about 65° off it: the bloodied muzzle in three-quarter profile.)
+                        anim()?.lookAt(b(), {x: q.x + Math.sin(q.yaw - 0.4) * 6, y: q.y + 0.3, z: q.z + Math.cos(q.yaw - 0.4) * 6}, 0.9);
                     }, 6800);
                     const preyAt = handle.locate(a());
                     setTimeout(() => {
@@ -854,12 +857,13 @@ async function mountScenes(el: HTMLElement) {
                 void after;
                 return {note: `hunt: ${COURSE_CAST[1].slug} stalks, runs down and catches ${COURSE_CAST[0].slug} on contact`, watch: [a(), b()], go: () => {
                     anim()?.clear();
-                    t0 = nowS() + 0.3;
+                    // (The story starts a little after go: the recording begins a second or two after it.)
+                    t0 = nowS() + STORY_LEAD;
                     anim()?.hold?.(a());
                     anim()?.hold?.(b());
                     anim()?.act?.(b(), "crouch", {at: t0, seconds: bolt + 0.3});
                     anim()?.lookAt(b(), a(), 1);
-                    setTimeout(() => anim()?.lookAt(a(), b(), 1), (bolt - 1.6) * 1000);
+                    setTimeout(() => anim()?.lookAt(a(), b(), 1), (bolt - 1.6 + STORY_LEAD) * 1000);
                     anim()?.catchOnContact?.(b(), a(), {die: true, style: "side"});
                     watchCatch();
                 }};
@@ -901,21 +905,24 @@ async function mountScenes(el: HTMLElement) {
                 const shots: Shot[] = [
                     {from: 0, name: "approach", subject: mid(a(), b()), width: L * 3.4, polar: 1.48, azimuth: () => Math.PI + 0.25, fov: 24},
                     {from: walkIn + 0.2, name: "stand", subject: mid(a(), b()), width: L * 2.2, polar: 1.5, azimuth: () => Math.PI - 0.1, fov: 22, lift: L * 0.35},
-                    {from: walkIn + 3.4, name: "ots", subject: at(b(), 0, 0.55), width: L * 1.5, polar: 1.44, azimuth: () => -Math.PI / 2 - 0.45, fov: 20, lift: 0},
+                    {from: walkIn + 3.4, name: "ots", subject: at(b(), 0, 0.55), width: L * 1.7, polar: 1.44, azimuth: () => -Math.PI / 2 - 0.8, fov: 20, lift: 0},
                     {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.7, polar: 1.5, azimuth: () => 0.15, fov: 20, lift: L * 0.45},
-                    {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI + 0.6, fov: 24}
+                    {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI - 0.3, fov: 24}
                 ];
                 shoot(shots, () => t0);
                 return {note: `bearfight: two ${COURSE_CAST[0].slug}s stand and grapple; the loser backs off bleeding`, watch: [a(), b()], go: () => {
                     anim()?.clear();
-                    t0 = nowS() + 0.3;
+                    t0 = nowS() + STORY_LEAD;
                     anim()?.hold?.(a());
                     anim()?.hold?.(b());
                     anim()?.lookAt(a(), b(), 1);
                     anim()?.lookAt(b(), a(), 1);
                     const g = anim()?.pair(a(), b(), "grapple", {at: t0 + walkIn, seconds: fight, seed: 3});
                     // Each bite c0 lands draws blood on c1 at neck or shoulder (deeper each time); c1 draws a little on c0.
-                    let n = 0;
+                    // (On the sides the bite shot sees: c1 faces -x, its left (+x mesh) toward +z; c0 its right. The first bite
+                    // inside the bite shot is the decisive one: it sprays, and the edit slows it.)
+                    let n = 0, sprayed = false;
+                    const biteFrom = t0 + walkIn + 6.4;
                     (g?.contacts ?? []).forEach((t, k) => {
                         const byA = k % 2 === 0;
                         const ms = Math.max((t - nowS()) * 1000, 0);
@@ -923,9 +930,11 @@ async function mountScenes(el: HTMLElement) {
                             const A = handle.locate(a()), B = handle.locate(b());
                             if (byA) {
                                 n++;
-                                anim()?.blood?.(b(), {spot: n % 2 ? "neck" : "shoulder", amount: Math.min(0.3 + 0.12 * n, 0.9), spray: n === 3, from: A ? {x: A.x, z: A.z} : 0});
+                                const spray = !sprayed && t >= biteFrom;
+                                if (spray) sprayed = true;
+                                anim()?.blood?.(b(), {spot: n % 2 ? "neck" : "shoulder", amount: Math.min(0.5 + 0.15 * n, 1), spray, side: 1, from: A ? {x: A.x, z: A.z} : 0});
                                 anim()?.muzzle?.(a(), Math.min(0.3 + 0.2 * n, 1), 0.3);
-                            } else if (k === 1) anim()?.blood?.(a(), {spot: "shoulder", amount: 0.3, spray: false, from: B ? {x: B.x, z: B.z} : 0});
+                            } else if (k === 1 || k === 5) anim()?.blood?.(a(), {spot: "shoulder", amount: 0.4, spray: false, side: -1, from: B ? {x: B.x, z: B.z} : 0});
                         }, ms);
                     });
                 }};

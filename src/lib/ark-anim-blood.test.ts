@@ -218,3 +218,135 @@ test("blood layer: the engine's meal blood is mirrored on the quarry, and the hu
     assert.equal(animBlood.woundOf("deer"), 0);
     clearAnimCues();
 });
+
+test("blood on the surface: splats sit on the trunk's skin, never on antlers above the head or off the body", async () => {
+    const {BufferAttribute, BufferGeometry} = await import("three");
+    const rig = rigOf("red-deer");
+    // A trunk: an ellipsoid of skin round the body's middle (carried by the hips), and "antlers" above the head carried
+    // by the neck (as some rigs skin them).
+    const pos: number[] = [], nor: number[] = [], joints: number[] = [], weights: number[] = [];
+    const y0 = rig.minY + rig.height * 0.55, ry = rig.height * 0.18, rx = rig.width * 0.45, rz = rig.length * 0.42;
+    for (let i = 0; i < 40; i++)
+        for (let j = 0; j < 20; j++) {
+            const u = (i / 40) * Math.PI * 2, v = (j / 19) * Math.PI - Math.PI / 2;
+            const n = [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)];
+            pos.push(n[0] * rx, y0 + n[1] * ry, n[2] * rz);
+            const l = Math.hypot(n[0] / rx, n[1] / ry, n[2] / rz);
+            nor.push(n[0] / rx / l, n[1] / ry / l, n[2] / rz / l);
+            joints.push(rig.hips, 0, 0, 0);
+            weights.push(1, 0, 0, 0);
+        }
+    const headY = rig.bones[rig.head].restWorld.elements[13];
+    for (let k = 0; k < 30; k++) {
+        pos.push((k % 5) * 0.01 * rig.length, headY + rig.length * (0.05 + 0.01 * k), rig.length * 0.4);
+        nor.push(0, 0, 1);
+        joints.push(rig.neck >= 0 ? rig.neck : rig.hips, 0, 0, 0);
+        weights.push(1, 0, 0, 0);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+    g.setAttribute("arkJoints", new BufferAttribute(new Uint8Array(joints), 4));
+    g.setAttribute("arkWeights", new BufferAttribute(new Float32Array(weights), 4));
+    const blood = new AnimBlood();
+    const inst = new Matrix4().makeScale(2 / rig.length, 2 / rig.length, 2 / rig.length);
+    blood.begin();
+    blood.body("d", rig, restRow(rig), 0, inst, 2 / rig.length, [{point: null, spot: "neck", amount: 1, spray: false, dx: 1, dz: 0, at: 0}], undefined, 5, g);
+    blood.end(5, 1 / 60);
+    const book = (blood as unknown as {books: Map<string, {blots: Array<{rest: Vector3}>}>}).books.get("d")!;
+    assert.ok(book.blots.length >= 10, `splats ${book.blots.length}`);
+    for (const b of book.blots) {
+        assert.ok(b.rest.y <= headY + 1e-6, `a splat above the head (antler) at y ${b.rest.y}`);
+        // On the ellipsoid's skin (within a few percent of it), not floating off it.
+        const e = Math.hypot(b.rest.x / rx, (b.rest.y - y0) / ry, b.rest.z / rz);
+        assert.ok(Math.abs(e - 1) < 0.12, `off the skin: ${e}`);
+    }
+});
+
+test("blood is skinned as its vertex is: a splat on skin shared by two bones moves by their blend, not its main bone", async () => {
+    const {BufferAttribute, BufferGeometry} = await import("three");
+    const rig = rigOf("red-deer");
+    // A patch of trunk skin weighted 0.6 hips, 0.4 a second trunk bone.
+    const other = rig.bones.findIndex((_, i) => i !== rig.hips && i !== rig.head && !rig.tail.includes(i) && !rig.legs.some((l) => [l.upper, l.lower, l.foot].includes(i)));
+    assert.ok(other >= 0);
+    const pos: number[] = [], nor: number[] = [], joints: number[] = [], weights: number[] = [];
+    const y0 = rig.minY + rig.height * 0.75;
+    for (let i = 0; i < 12; i++)
+        for (let j = 0; j < 12; j++) {
+            pos.push((i - 6) * rig.width * 0.04, y0, (j - 6) * rig.length * 0.03);
+            nor.push(0, 1, 0);
+            joints.push(rig.hips, other, 0, 0);
+            weights.push(0.6, 0.4, 0, 0);
+        }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+    g.setAttribute("arkJoints", new BufferAttribute(new Uint8Array(joints), 4));
+    g.setAttribute("arkWeights", new BufferAttribute(new Float32Array(weights), 4));
+    const rows = restRow(rig);
+    // The second bone lifted by 1 (mesh units): the skin there by 0.4.
+    rows[other * 12 + 7] += 1;
+    const blood = new AnimBlood();
+    const inst = new Matrix4();
+    const wound = [{point: null, spot: "flank" as const, amount: 1, spray: false, dx: 1, dz: 0, at: 0}];
+    blood.begin();
+    blood.body("d", rig, rows, 0, inst, 1, wound, undefined, 5, g);
+    blood.end(5, 1 / 60);
+    const book = (blood as unknown as {books: Map<string, {blots: Array<{rest: Vector3}>}>}).books.get("d")!;
+    assert.ok(book.blots.length > 0);
+    const mesh = (blood as unknown as {blotMesh: {count: number; getMatrixAt: (i: number, m: Matrix4) => void}}).blotMesh;
+    assert.ok(mesh.count > 0);
+    const m = new Matrix4(), p = new Vector3();
+    for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        p.setFromMatrixPosition(m);
+        assert.ok(Math.abs(p.y - (y0 + 0.4)) < 0.05, `splat at y ${p.y}, the blended skin at ${y0 + 0.4}`);
+    }
+});
+
+test("blood on the head turns with the shader's head look (arkLook), about the head's pivot", async () => {
+    const {BufferAttribute, BufferGeometry} = await import("three");
+    const rig = rigOf("domestic-dog");
+    const e = rig.bones[rig.head].restWorld.elements;
+    const pivot = [e[12], e[13], e[14]];
+    // A patch of skin ahead of the head joint (a muzzle), on the head bone only.
+    const pos: number[] = [], nor: number[] = [], joints: number[] = [], weights: number[] = [];
+    for (let i = 0; i < 10; i++)
+        for (let j = 0; j < 10; j++) {
+            pos.push(pivot[0] + (i - 5) * rig.width * 0.02, pivot[1] + (j - 5) * rig.height * 0.01, pivot[2] + rig.length * 0.15);
+            nor.push(0, 0, 1);
+            joints.push(rig.head, 0, 0, 0);
+            weights.push(1, 0, 0, 0);
+        }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+    g.setAttribute("arkJoints", new BufferAttribute(new Uint8Array(joints), 4));
+    g.setAttribute("arkWeights", new BufferAttribute(new Float32Array(weights), 4));
+    const chain = {neck: -1, head: rig.head, neckPivot: [0, 0, 0], headPivot: pivot, yaw: 1.2, up: 0.8, down: 0.8, neckShare: 0};
+    const at = (yaw: number) => {
+        const blood = new AnimBlood();
+        blood.begin();
+        blood.body("w", rig, restRow(rig), 0, new Matrix4(), 1, [{point: null, spot: "neck", amount: 1, spray: false, dx: 1, dz: 0, at: 0}], {amount: 1, paws: 0}, 5, g, 0, {yaw, pitch: 0, weight: 1, chain});
+        blood.end(5, 1 / 60);
+        const mesh = (blood as unknown as {blotMesh: {count: number; getMatrixAt: (i: number, m: Matrix4) => void}}).blotMesh;
+        const m = new Matrix4(), p = new Vector3(), sum = new Vector3();
+        let n = 0;
+        for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, m);
+            p.setFromMatrixPosition(m);
+            // (The muzzle's: those ahead of the head joint.)
+            if (p.distanceTo(new Vector3(pivot[0], pivot[1], pivot[2])) > rig.length * 0.1) {
+                sum.add(p);
+                n++;
+            }
+        }
+        assert.ok(n > 0, "no muzzle splats");
+        return sum.divideScalar(n);
+    };
+    const still = at(0), turned = at(0.6);
+    // Turned 0.6 rad to its left (+x) about the head's pivot: the muzzle's offset from the pivot turns by the same.
+    const a0 = Math.atan2(still.x - pivot[0], still.z - pivot[2]);
+    const a1 = Math.atan2(turned.x - pivot[0], turned.z - pivot[2]);
+    assert.ok(Math.abs(a1 - a0 - 0.6) < 0.08, `turned ${a1 - a0}`);
+});

@@ -51,8 +51,10 @@ def decode(path, sr=48000, channels=1, af=None):
     return x.reshape(-1, channels) if channels > 1 else x
 
 
-def loudnorm_two_pass(src, dst, lufs=-14.0, tp=-1.0, lra=11.0):
-    """EBU R128 two-pass loudnorm (linear when it can be) to a 48 kHz stereo 24-bit wav. Returns pass-1 and pass-2 stats."""
+def loudnorm_two_pass(src, dst, lufs=-14.0, tp=-1.0, lra=20.0):
+    """EBU R128 two-pass loudnorm (linear when it can be) to a 48 kHz stereo 24-bit wav. Returns pass-1 and pass-2 stats.
+    (LRA 20: a fight's quiet stretches and hits measure past 11, and loudnorm then went dynamic and fell short of the
+    target, -15.7 LUFS on a bear fight; the bus limiter has already set the level and the peaks.)"""
     base = f"loudnorm=I={lufs}:TP={tp}:LRA={lra}"
     r1 = ffmpeg(["-y", "-i", src, "-af", base + ":print_format=json", "-f", "null", "-"], capture=True)
     m = _json_tail(r1.stderr)

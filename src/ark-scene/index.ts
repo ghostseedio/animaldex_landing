@@ -128,7 +128,8 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import {animDebug, anyAnimOn, animOn, animHeld, animBlood, clipSetOf, headPointOf, loadAnimSwitches, setAnimClock, setAnimLocator, solveLook} from "@/ark-scene/anim";
-import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import type {BloodLook} from "@/ark-scene/anim/blood";
+import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigLookChain, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
@@ -287,6 +288,17 @@ import {prepareAttachPoints} from "@/ark-scene/sampler";
  * snake there drapes its coils over it.
  */
 const perchLimbRadius = new Map<string, number>();
+/**
+ * C34-ANIM (`ark_anim_blood`): an instance's head look as the shader turns it (its `arkLook` attribute, written later in
+ * the frame: last frame's), with its rig's chain, so blood on the head and neck turns with it (`anim/blood.ts`).
+ */
+function bloodLookOf(rig: {geometry: BufferGeometry; look: RigLookChain | null; lookOff: boolean}, index: number): BloodLook | null {
+    if (!rig.look || rig.lookOff) return null;
+    const attr = rig.geometry.getAttribute("arkLook");
+    if (!attr || index >= attr.count) return null;
+    return {yaw: attr.getX(index), pitch: attr.getY(index), weight: attr.getZ(index), chain: rig.look};
+}
+
 function perchLimb(perchId: string | null): {radius: number} | null {
     if (!perchId || !perchId.startsWith("limb:")) return null;
     let radius = perchLimbRadius.get(perchId);
@@ -10907,7 +10919,7 @@ const walkOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null, surface: animOn("blood") ? rig.geometry : null} : null}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null, surface: animOn("blood") ? rig.geometry : null, look: animOn("blood") ? bloodLookOf(rig, index) : null} : null}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;

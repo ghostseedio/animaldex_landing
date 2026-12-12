@@ -18,7 +18,7 @@ import {Matrix4, Vector3, type BufferGeometry} from "three";
 import {animOn, anyAnimOn} from "@/ark-scene/anim/switches";
 import {animSpecies, type AnimSpecies} from "@/ark-scene/anim/species";
 import {addEvent, addHit, addWound, animCues, hitsNow, setDeath, unitOf, HIT_SECONDS, type CatchCue, type HitCue, type Vec3} from "@/ark-scene/anim/cues";
-import {animBlood, spotRest} from "@/ark-scene/anim/blood";
+import {animBlood, spotRest, type BloodLook} from "@/ark-scene/anim/blood";
 import {attackerOf, pairPose, pairsOf, partnerOf} from "@/ark-scene/anim/contact";
 import {locateAnimal, lookNow} from "@/ark-scene/anim/look";
 import {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
@@ -42,6 +42,8 @@ export type AnimFrame = {
     meal?: {with: string; role: "hunter" | "quarry"} | null;
     /** The rig's rest geometry (`rig-player.ts` restGeometry): blood sits on the body's own surface. */
     surface?: BufferGeometry | null;
+    /** The instance's head look as the shader turns it (`blood.ts` BloodLook; a frame behind), when blood is on. */
+    look?: BloodLook | null;
 };
 
 /** The species each animal was last drawn as (for `pairSpacing`'s upright grapple). */
@@ -433,7 +435,7 @@ function bloodFrame(rig: LocoRig, rows: Float32Array, offset: number, input: Loc
     // (A body down on its side shows its other side: a wound asked for at a spot goes there, where it can be seen.)
     const death = animCues.deaths.get(frame.id);
     const upSide: 1 | -1 | 0 = death && death.style === "side" ? (death.side === 1 ? -1 : 1) : 0;
-    const sprays = animBlood.body(frame.id, rig, rows, offset, input.instance, input.scale, wounds, animCues.muzzles.get(frame.id), now, frame.surface ?? null, upSide);
+    const sprays = animBlood.body(frame.id, rig, rows, offset, input.instance, input.scale, wounds, animCues.muzzles.get(frame.id), now, frame.surface ?? null, upSide, frame.look ?? null);
     const e = input.instance.elements;
     const floorAt = (x: number, z: number) => {
         try {
