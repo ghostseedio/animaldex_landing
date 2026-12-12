@@ -297,13 +297,20 @@ def _track_chain(sw, sh, plan, dur):
     caps = [max(1.0, min(ZMAX, c if c >= 0.6 * mc else mc)) for c in caps]
     floors = [min(c, n if n <= 1.7 * mn else mn) for c, n in zip(caps, needs)]
     z0, z1 = min(max(z0, 1.0), ZMAX), min(max(z1, 1.0), ZMAX)
-    if z1 > z0 * 1.05 and z1 < floors[0] * 1.3:  # a crash-zoom/push-in keeps travelling past the floor
-        z1 = min(ZMAX, floors[0] * 1.3)
+    # zoom(t) = ideal(t) * move(t): ideal keeps the subject big in every frame, move is the planned push/pull kept to
+    # at least 25 % travel (front-loaded: cubic ease over the first ~2 s) so the picture is never static; capped to fit.
+    push = z1 >= z0
+    mag = min(2.0, max(1.35, (z1 / z0) if push else (z0 / z1)))
+    lead = z0 if push else z1
+    ideals = [max(1.0, min(max(f, lead), c / mag)) for f, c in zip(floors, caps)]
     if tr.get("debug") is not None:
-        tr["debug"].update(caps=[round(c, 2) for c in caps], floors=[round(f, 2) for f in floors], z=[round(z0, 2), round(z1, 2)])
-    frames = max(1, round(dur * FPS))
-    move = f"{z0:.3f}+({z1 - z0:.3f})*(1-pow(1-min(1,on/{frames}),3))"
-    zexpr = f"min({_pw([(k['o'], c) for k, c in zip(keys, caps)])},max({move},{_pw([(k['o'], f) for k, f in zip(keys, floors)])}))"
+        tr["debug"].update(caps=[round(c, 2) for c in caps], floors=[round(f, 2) for f in floors], ideals=[round(i, 2) for i in ideals],
+                           mag=round(mag, 2), push=push)
+    ease = f"(1-pow(1-min(1,on/{max(1, round(min(dur, 2.0) * FPS))}),3))"
+    move = f"(1+{mag - 1:.3f}*{ease})" if push else f"({mag:.3f}-{mag - 1:.3f}*{ease})"
+    # (ideal <= cap/mag keeps the subject inside the frame whenever there is room; when it already fills the frame the
+    # guaranteed move wins over the fit cap: a little crop beats a frozen picture)
+    zexpr = f"max(1,min({ZMAX},({_pw([(k['o'], i) for k, i in zip(keys, ideals)])})*{move}))"
     tx = _pw([(k["o"], x * cw - ox) for k, (x, _) in zip(keys, tgt)])
     ty = _pw([(k["o"], y * ch - oy) for k, (_, y) in zip(keys, tgt)])
     xs = f"({tx})-0.5*iw/zoom"
@@ -366,6 +373,10 @@ def render_picture(src, plan, out, workdir):
         dur = round(dur + fz, 3)
     grade = plan.get("grade", "punch")
     gr = {"punch": "eq=contrast=1.08:saturation=1.12,unsharp=5:5:0.6", "none": "null"}.get(grade, "null")
+    if grade == "punch":  # night/dark footage (avg luma < 45) is lifted so the subject reads on a phone
+        ya = luma(f"{workdir}/raw.mp4", min(0.5, dur / 2))["yavg"]
+        if ya < 45:
+            gr = f"eq=gamma={min(1.8, 1.0 + (45 - ya) / 40):.2f}:contrast=1.1:saturation=1.15,unsharp=5:5:0.6"
     cap = plan.get("caption") or ""
     real = probe(f"{workdir}/raw.mp4")["dur"]
     if real and real < dur - 0.1:  # never claim more picture than was rendered
