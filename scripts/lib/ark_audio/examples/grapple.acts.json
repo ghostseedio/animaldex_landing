@@ -1,0 +1,10 @@
+{"about": "pair_grapple.mp4 (reel2-all/k), read off its frames and a motion trace of the bears' patch: both close in, rear at 1.25 s, stay locked upright shoving until 11.5 s, then drop back to all fours (left 11.6 s, right 12.6 s).",
+ "trace": [
+  {"t": 0.0, "id": "left", "clip": "idle"},
+  {"t": 0.35, "id": "left", "clip": "walk"},
+  {"t": 1.2, "id": "left", "clip": "idle", "action": "fight"},
+  {"t": 11.5, "id": "left", "clip": "idle"},
+  {"t": 0.0, "id": "right", "clip": "walk"},
+  {"t": 1.25, "id": "right", "clip": "idle", "action": "fight"},
+  {"t": 11.5, "id": "right", "clip": "idle"}
+ ]}

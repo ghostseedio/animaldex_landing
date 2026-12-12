@@ -1,0 +1,164 @@
+{
+ "about": "Species call banks: clip counts by type and licences (files under $ARK_AUDIO_BANKS, credits in banks/<slug>/credits.json).",
+ "species": {
+  "african-lion": {
+   "name": "African lion",
+   "clips": 15,
+   "types": {
+    "roar": 11,
+    "grunt": 4
+   },
+   "licences": [
+    "CC BY",
+    "CC BY 4.0",
+    "CC0"
+   ],
+   "recordings": 4,
+   "relative": []
+  },
+  "black-spiny-tailed-iguana": {
+   "name": "Black spiny-tailed iguana",
+   "clips": 0,
+   "types": {},
+   "licences": [],
+   "recordings": 0,
+   "relative": [],
+   "synth": "hiss"
+  },
+  "brown-bear": {
+   "name": "Brown bear",
+   "clips": 18,
+   "types": {
+    "growl": 12,
+    "grunt": 2,
+    "roar": 4
+   },
+   "licences": [
+    "CC BY 4.0",
+    "CC0"
+   ],
+   "recordings": 3,
+   "relative": [
+    "grizzly (Ursus arctos horribilis, the North American brown bear)"
+   ]
+  },
+  "cheetah": {
+   "name": "Cheetah",
+   "clips": 10,
+   "types": {
+    "purr": 1,
+    "hiss": 1,
+    "growl": 1,
+    "call": 3,
+    "alarm": 3,
+    "distress": 1
+   },
+   "licences": [
+    "CC BY 4.0"
+   ],
+   "recordings": 1,
+   "relative": []
+  },
+  "domestic-horse": {
+   "name": "Domestic horse",
+   "clips": 11,
+   "types": {
+    "whinny": 6,
+    "snort": 5
+   },
+   "licences": [
+    "CC0"
+   ],
+   "recordings": 5,
+   "relative": []
+  },
+  "eurasian-wolf": {
+   "name": "Eurasian wolf",
+   "clips": 18,
+   "types": {
+    "howl": 6,
+    "growl": 11,
+    "snarl": 1
+   },
+   "licences": [
+    "CC BY",
+    "CC BY 4.0",
+    "CC0"
+   ],
+   "recordings": 6,
+   "relative": [
+    "domestic dog (Canis lupus familiaris, the wolf's own species)"
+   ]
+  },
+  "golden-eagle": {
+   "name": "Golden eagle",
+   "clips": 5,
+   "types": {
+    "alarm": 3,
+    "call": 2
+   },
+   "licences": [
+    "CC BY",
+    "CC0"
+   ],
+   "recordings": 3,
+   "relative": []
+  },
+  "peregrine-falcon": {
+   "name": "Peregrine falcon",
+   "clips": 15,
+   "types": {
+    "alarm": 9,
+    "call": 6
+   },
+   "licences": [
+    "CC BY",
+    "CC0"
+   ],
+   "recordings": 6,
+   "relative": []
+  },
+  "plains-zebra": {
+   "name": "Plains zebra",
+   "clips": 5,
+   "types": {
+    "call": 5
+   },
+   "licences": [
+    "CC0"
+   ],
+   "recordings": 1,
+   "relative": []
+  },
+  "red-deer": {
+   "name": "Red deer",
+   "clips": 17,
+   "types": {
+    "roar": 16,
+    "alarm": 1
+   },
+   "licences": [
+    "CC BY",
+    "CC0"
+   ],
+   "recordings": 7,
+   "relative": []
+  },
+  "red-fox": {
+   "name": "Red fox",
+   "clips": 17,
+   "types": {
+    "call": 6,
+    "snarl": 2,
+    "alarm": 3,
+    "squeal": 6
+   },
+   "licences": [
+    "CC BY",
+    "CC0"
+   ],
+   "recordings": 6,
+   "relative": []
+  }
+ }
+}

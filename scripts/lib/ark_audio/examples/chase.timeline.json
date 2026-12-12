@@ -1,0 +1,1314 @@
+{
+ "duration": 11.99,
+ "cast": {
+  "deer": "red-deer",
+  "wolf": "eurasian-wolf"
+ },
+ "surface": "grass",
+ "events": [
+  {
+   "t": 0.1,
+   "kind": "call",
+   "id": "deer",
+   "strength": 0.8
+  },
+  {
+   "t": 0.5575,
+   "kind": "footfall",
+   "strength": 0.355,
+   "gait": "walk",
+   "id": "deer"
+  },
+  {
+   "t": 0.74,
+   "kind": "footfall",
+   "strength": 0.332,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 0.765,
+   "kind": "footfall",
+   "strength": 0.336,
+   "gait": "walk",
+   "id": "deer"
+  },
+  {
+   "t": 0.91,
+   "kind": "footfall",
+   "strength": 0.39,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 1.08,
+   "kind": "footfall",
+   "strength": 0.619,
+   "gait": "run",
+   "id": "deer"
+  },
+  {
+   "t": 1.08,
+   "kind": "footfall",
+   "strength": 0.4,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 1.2175,
+   "kind": "footfall",
+   "strength": 0.601,
+   "gait": "run",
+   "id": "wolf"
+  },
+  {
+   "t": 1.2775,
+   "kind": "footfall",
+   "strength": 0.83,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.3175,
+   "kind": "footfall",
+   "strength": 0.696,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.425,
+   "kind": "footfall",
+   "strength": 0.69,
+   "gait": "run",
+   "id": "wolf"
+  },
+  {
+   "t": 1.46,
+   "kind": "footfall",
+   "strength": 0.754,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.515,
+   "kind": "footfall",
+   "strength": 0.683,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.5575,
+   "kind": "footfall",
+   "strength": 0.881,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.57,
+   "kind": "footfall",
+   "strength": 0.698,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.605,
+   "kind": "footfall",
+   "strength": 0.824,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.69,
+   "kind": "footfall",
+   "strength": 0.742,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.73,
+   "kind": "footfall",
+   "strength": 0.736,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.7675,
+   "kind": "footfall",
+   "strength": 0.688,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.8025,
+   "kind": "footfall",
+   "strength": 0.727,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.91,
+   "kind": "footfall",
+   "strength": 0.778,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.93,
+   "kind": "footfall",
+   "strength": 0.919,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 1.945,
+   "kind": "footfall",
+   "strength": 0.827,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 1.97,
+   "kind": "footfall",
+   "strength": 0.793,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.1025,
+   "kind": "footfall",
+   "strength": 0.881,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.1075,
+   "kind": "footfall",
+   "strength": 0.717,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.1425,
+   "kind": "footfall",
+   "strength": 0.794,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.1425,
+   "kind": "footfall",
+   "strength": 0.69,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.25,
+   "kind": "footfall",
+   "strength": 0.888,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.285,
+   "kind": "footfall",
+   "strength": 0.755,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.3425,
+   "kind": "footfall",
+   "strength": 0.833,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.3825,
+   "kind": "footfall",
+   "strength": 0.716,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.4475,
+   "kind": "footfall",
+   "strength": 0.91,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.4825,
+   "kind": "footfall",
+   "strength": 0.895,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.515,
+   "kind": "footfall",
+   "strength": 0.832,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.5575,
+   "kind": "footfall",
+   "strength": 0.888,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.59,
+   "kind": "footfall",
+   "strength": 0.771,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.625,
+   "kind": "footfall",
+   "strength": 0.79,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.755,
+   "kind": "footfall",
+   "strength": 0.806,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.7875,
+   "kind": "footfall",
+   "strength": 0.805,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.795,
+   "kind": "footfall",
+   "strength": 0.858,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.8225,
+   "kind": "footfall",
+   "strength": 0.835,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.9275,
+   "kind": "footfall",
+   "strength": 0.841,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 2.93,
+   "kind": "footfall",
+   "strength": 0.823,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.965,
+   "kind": "footfall",
+   "strength": 0.814,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 2.97,
+   "kind": "footfall",
+   "strength": 0.695,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.1275,
+   "kind": "footfall",
+   "strength": 0.829,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.1625,
+   "kind": "footfall",
+   "strength": 0.906,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.1675,
+   "kind": "footfall",
+   "strength": 0.862,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.21,
+   "kind": "footfall",
+   "strength": 0.822,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.27,
+   "kind": "footfall",
+   "strength": 0.802,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.305,
+   "kind": "footfall",
+   "strength": 0.783,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.34,
+   "kind": "footfall",
+   "strength": 0.752,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.3825,
+   "kind": "footfall",
+   "strength": 0.687,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.4675,
+   "kind": "footfall",
+   "strength": 0.853,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.5025,
+   "kind": "footfall",
+   "strength": 0.737,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.58,
+   "kind": "footfall",
+   "strength": 0.888,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.61,
+   "kind": "footfall",
+   "strength": 0.752,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.6225,
+   "kind": "footfall",
+   "strength": 0.793,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.645,
+   "kind": "footfall",
+   "strength": 0.915,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.755,
+   "kind": "footfall",
+   "strength": 0.853,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.795,
+   "kind": "footfall",
+   "strength": 0.891,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 3.8075,
+   "kind": "footfall",
+   "strength": 0.805,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.8425,
+   "kind": "footfall",
+   "strength": 0.812,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.95,
+   "kind": "footfall",
+   "strength": 0.683,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.985,
+   "kind": "footfall",
+   "strength": 0.78,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 3.9925,
+   "kind": "footfall",
+   "strength": 0.851,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.035,
+   "kind": "footfall",
+   "strength": 0.901,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.1475,
+   "kind": "footfall",
+   "strength": 0.819,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.1675,
+   "kind": "footfall",
+   "strength": 0.775,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.1825,
+   "kind": "footfall",
+   "strength": 0.685,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.2075,
+   "kind": "footfall",
+   "strength": 0.872,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.29,
+   "kind": "footfall",
+   "strength": 0.828,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.325,
+   "kind": "footfall",
+   "strength": 0.832,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.4075,
+   "kind": "footfall",
+   "strength": 0.787,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.4475,
+   "kind": "footfall",
+   "strength": 0.905,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.4875,
+   "kind": "footfall",
+   "strength": 0.694,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.5225,
+   "kind": "footfall",
+   "strength": 0.831,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.58,
+   "kind": "footfall",
+   "strength": 0.891,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.6225,
+   "kind": "footfall",
+   "strength": 0.703,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.63,
+   "kind": "footfall",
+   "strength": 0.792,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.665,
+   "kind": "footfall",
+   "strength": 0.843,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.82,
+   "kind": "footfall",
+   "strength": 0.713,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.8275,
+   "kind": "footfall",
+   "strength": 0.765,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.86,
+   "kind": "footfall",
+   "strength": 0.732,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 4.8625,
+   "kind": "footfall",
+   "strength": 0.85,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.97,
+   "kind": "footfall",
+   "strength": 0.857,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 4.9925,
+   "kind": "footfall",
+   "strength": 0.912,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.005,
+   "kind": "footfall",
+   "strength": 0.685,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.035,
+   "kind": "footfall",
+   "strength": 0.785,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.1675,
+   "kind": "footfall",
+   "strength": 0.695,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.2025,
+   "kind": "footfall",
+   "strength": 0.842,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.2325,
+   "kind": "footfall",
+   "strength": 0.83,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.2725,
+   "kind": "footfall",
+   "strength": 0.752,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.3125,
+   "kind": "footfall",
+   "strength": 0.911,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.345,
+   "kind": "footfall",
+   "strength": 0.74,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.405,
+   "kind": "footfall",
+   "strength": 0.802,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.4475,
+   "kind": "footfall",
+   "strength": 0.773,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.5075,
+   "kind": "footfall",
+   "strength": 0.79,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.5425,
+   "kind": "footfall",
+   "strength": 0.822,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.645,
+   "kind": "footfall",
+   "strength": 0.764,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.6525,
+   "kind": "footfall",
+   "strength": 0.757,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.685,
+   "kind": "footfall",
+   "strength": 0.767,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.6875,
+   "kind": "footfall",
+   "strength": 0.82,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.82,
+   "kind": "footfall",
+   "strength": 0.82,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.8475,
+   "kind": "footfall",
+   "strength": 0.755,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.86,
+   "kind": "footfall",
+   "strength": 0.897,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 5.8825,
+   "kind": "footfall",
+   "strength": 0.769,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 5.9925,
+   "kind": "footfall",
+   "strength": 0.823,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.025,
+   "kind": "footfall",
+   "strength": 0.752,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.0575,
+   "kind": "footfall",
+   "strength": 0.844,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.1,
+   "kind": "footfall",
+   "strength": 0.903,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.19,
+   "kind": "footfall",
+   "strength": 0.771,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.2225,
+   "kind": "footfall",
+   "strength": 0.865,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.2325,
+   "kind": "footfall",
+   "strength": 0.886,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.2725,
+   "kind": "footfall",
+   "strength": 0.918,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.3325,
+   "kind": "footfall",
+   "strength": 0.686,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.365,
+   "kind": "footfall",
+   "strength": 0.817,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.4725,
+   "kind": "footfall",
+   "strength": 0.841,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.5125,
+   "kind": "footfall",
+   "strength": 0.719,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.53,
+   "kind": "footfall",
+   "strength": 0.856,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.5625,
+   "kind": "footfall",
+   "strength": 0.754,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.645,
+   "kind": "footfall",
+   "strength": 0.887,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.6725,
+   "kind": "footfall",
+   "strength": 0.733,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.685,
+   "kind": "footfall",
+   "strength": 0.912,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.705,
+   "kind": "footfall",
+   "strength": 0.873,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.87,
+   "kind": "footfall",
+   "strength": 0.737,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.885,
+   "kind": "footfall",
+   "strength": 0.897,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 6.9025,
+   "kind": "footfall",
+   "strength": 0.725,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 6.925,
+   "kind": "footfall",
+   "strength": 0.817,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.0125,
+   "kind": "footfall",
+   "strength": 0.784,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.045,
+   "kind": "footfall",
+   "strength": 0.848,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.0575,
+   "kind": "footfall",
+   "strength": 0.851,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.1,
+   "kind": "footfall",
+   "strength": 0.731,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.21,
+   "kind": "footfall",
+   "strength": 0.704,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.2425,
+   "kind": "footfall",
+   "strength": 0.757,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.2975,
+   "kind": "footfall",
+   "strength": 0.88,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.3375,
+   "kind": "footfall",
+   "strength": 0.818,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.3525,
+   "kind": "footfall",
+   "strength": 0.76,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.385,
+   "kind": "footfall",
+   "strength": 0.88,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.47,
+   "kind": "footfall",
+   "strength": 0.748,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.5125,
+   "kind": "footfall",
+   "strength": 0.695,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.55,
+   "kind": "footfall",
+   "strength": 0.785,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.5825,
+   "kind": "footfall",
+   "strength": 0.885,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.6925,
+   "kind": "footfall",
+   "strength": 0.721,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.71,
+   "kind": "footfall",
+   "strength": 0.885,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.725,
+   "kind": "footfall",
+   "strength": 0.761,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.7525,
+   "kind": "footfall",
+   "strength": 0.918,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.8825,
+   "kind": "footfall",
+   "strength": 0.701,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 7.89,
+   "kind": "footfall",
+   "strength": 0.836,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.9225,
+   "kind": "footfall",
+   "strength": 0.892,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 7.925,
+   "kind": "footfall",
+   "strength": 0.872,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.0325,
+   "kind": "footfall",
+   "strength": 0.788,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.065,
+   "kind": "footfall",
+   "strength": 0.734,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.1225,
+   "kind": "footfall",
+   "strength": 0.779,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.165,
+   "kind": "footfall",
+   "strength": 0.716,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.23,
+   "kind": "footfall",
+   "strength": 0.709,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.2625,
+   "kind": "footfall",
+   "strength": 0.807,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.2975,
+   "kind": "footfall",
+   "strength": 0.751,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.3375,
+   "kind": "footfall",
+   "strength": 0.865,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.3725,
+   "kind": "footfall",
+   "strength": 0.726,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.4075,
+   "kind": "footfall",
+   "strength": 0.874,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.535,
+   "kind": "footfall",
+   "strength": 0.889,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.57,
+   "kind": "footfall",
+   "strength": 0.881,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.5775,
+   "kind": "footfall",
+   "strength": 0.691,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.6025,
+   "kind": "footfall",
+   "strength": 0.724,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.71,
+   "kind": "footfall",
+   "strength": 0.827,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.7125,
+   "kind": "footfall",
+   "strength": 0.747,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.7475,
+   "kind": "footfall",
+   "strength": 0.874,
+   "gait": "gallop",
+   "id": "wolf"
+  },
+  {
+   "t": 8.75,
+   "kind": "footfall",
+   "strength": 0.691,
+   "gait": "gallop",
+   "id": "deer"
+  },
+  {
+   "t": 8.77,
+   "kind": "snarl",
+   "id": "wolf",
+   "strength": 0.63
+  },
+  {
+   "t": 8.8,
+   "kind": "whoosh",
+   "id": "wolf",
+   "strength": 1.0
+  },
+  {
+   "t": 8.9125,
+   "kind": "footfall",
+   "strength": 0.626,
+   "gait": "run",
+   "id": "wolf"
+  },
+  {
+   "t": 8.95,
+   "kind": "bite",
+   "id": "wolf",
+   "strength": 1.0
+  },
+  {
+   "t": 8.97,
+   "kind": "impact",
+   "id": "deer",
+   "strength": 1.0
+  },
+  {
+   "t": 9.01,
+   "kind": "squeal",
+   "id": "deer",
+   "strength": 1.0
+  },
+  {
+   "t": 9.12,
+   "kind": "footfall",
+   "strength": 0.655,
+   "gait": "run",
+   "id": "wolf"
+  },
+  {
+   "t": 9.32,
+   "kind": "bodyfall",
+   "id": "deer",
+   "strength": 0.9
+  },
+  {
+   "t": 9.375,
+   "kind": "footfall",
+   "strength": 0.334,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 9.5,
+   "kind": "breath",
+   "id": "wolf",
+   "strength": 1.0
+  },
+  {
+   "t": 9.5,
+   "kind": "impact",
+   "id": "deer",
+   "strength": 0.4
+  },
+  {
+   "t": 9.545,
+   "kind": "footfall",
+   "strength": 0.311,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 9.68,
+   "kind": "footfall",
+   "id": "deer",
+   "strength": 0.5
+  },
+  {
+   "t": 9.715,
+   "kind": "footfall",
+   "strength": 0.328,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 9.885,
+   "kind": "footfall",
+   "strength": 0.381,
+   "gait": "walk",
+   "id": "wolf"
+  },
+  {
+   "t": 10.4755,
+   "kind": "breath",
+   "id": "wolf",
+   "strength": 0.88
+  },
+  {
+   "t": 10.6,
+   "kind": "growl",
+   "id": "wolf",
+   "strength": 0.55
+  },
+  {
+   "t": 11.4509,
+   "kind": "breath",
+   "id": "wolf",
+   "strength": 0.76
+  }
+ ],
+ "about": "Hand-written for runs/reel4-all/g/chase.mp4: the deer barks and flees (0.1/0.55 s), both gallop, the wolf lunges at 8.82 s and knocks the deer over at 8.95 s, it dies at 9.2 s and rolls; the wolf pants and growls over it."
+}

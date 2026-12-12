@@ -1,0 +1,18 @@
+#!/bin/bash
+# Runner for the ark_audio package (scripts/lib/ark_audio): python with numpy + scipy from the shared venv
+# (created on first use; override with ARK_AUDIO_PY), PYTHONPATH set.  usage: scripts/lib/ark-audio render --timeline ...
+# `render` and `mux` take one heavy.sh slot for the whole command (their ffmpeg calls then run inside it);
+# ARK_AUDIO_HEAVY=0 skips heavy.sh (quick probes, tests).
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+VENV=${ARK_AUDIO_VENV:-/Users/lennybeadle/AnimalDex-work/c34-anim/audio/venv}
+PY=${ARK_AUDIO_PY:-$VENV/bin/python}
+HEAVY=/Users/lennybeadle/AnimalDex-work/heavy.sh
+if [ ! -x "$PY" ]; then
+  python3 -m venv "$VENV" && "$VENV/bin/pip" -q install numpy scipy pytest
+fi
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+if { [ "$1" = render ] || [ "$1" = mux ]; } && [ "${ARK_AUDIO_HEAVY:-1}" != 0 ] && [ -f "$HEAVY" ]; then
+  exec bash "$HEAVY" env ARK_AUDIO_HEAVY=0 PYTHONPATH="$PYTHONPATH" "$PY" -m ark_audio "$@"
+fi
+exec "$PY" -m ark_audio "$@"
