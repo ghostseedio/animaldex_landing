@@ -37,7 +37,10 @@ from . import media as M  # noqa: E402
 from . import opener as O  # noqa: E402
 
 PRINCIPLES = open(os.path.join(HERE, "PRINCIPLES.md")).read()
-LOG = os.path.join(C.HOME, "state", "hook-log.jsonl")
+# One hook log for every flow and lane (also hand runs with their own AC_HOME), so uniqueness holds across all of them.
+def log_path():
+    # (read at call time, so a test's HOOKS_LOG always wins, whatever was imported first)
+    return os.environ.get("HOOKS_LOG", "/Users/lennybeadle/AnimalDex-work/c34-autocontent/state/hook-log.jsonl")
 UNIQUE_DAYS = 14
 MOTION_MIN = float(os.environ.get("HOOKS_MOTION_MIN", "6.0"))   # mean |Δluma| over 0–1 s of the rendered picture (calibrated on the audit set)
 MAX_CAPTION_WORDS = 6
@@ -46,8 +49,9 @@ FX = os.path.join(C.HOME, "assets", "audio", "fx")
 BANKS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animal-chat-sounds/v1"
 SOUND_CACHE = os.path.join(C.HOME, "state", "sound-cache")
 
-FRAMINGS = ("extreme-macro", "close-up", "medium", "wide", "pov", "low-angle", "split")
-MOTIONS = ("speed-ramp", "crash-zoom", "freeze-burst", "whip", "push-in", "impact-shake", "slow-motion", "real-speed")
+# (framing = what the chosen source frame + punch-in shows; motion = what the renderer does: each one is implemented in media.py)
+FRAMINGS = ("extreme-macro", "close-up", "medium", "wide", "pov", "low-angle")
+MOTIONS = ("speed-ramp", "crash-zoom", "freeze-burst", "push-in", "impact-shake", "slow-motion", "real-speed")
 DEVICES = ("question", "claim", "dare", "warning", "number", "versus", "reveal", "myth")
 SOUNDS = ("impact", "call", "whoosh", "voice", "impact+call", "whoosh+voice")
 
@@ -135,8 +139,26 @@ class Judgement(BaseModel):
     scores: List[Score]
 
 
+class Box(BaseModel):
+    i: int = Field(description="frame index as given")
+    found: bool = Field(description="the subject animal is visible in this frame")
+    x0: float = Field(description="whole animal box, 0..1 of frame width (left)")
+    y0: float
+    x1: float
+    y1: float
+    hx0: float = Field(description="its head/face box, 0..1 (left)")
+    hy0: float
+    hx1: float
+    hy1: float
+
+
+class Boxes(BaseModel):
+    boxes: List[Box]
+
+
 class Look(BaseModel):
     subject_visible_frame1: bool
+    subject_framed: bool = Field(description="frame 1: the animal's head/face is fully inside the frame (not cut off by an edge) and the animal is big (≥ a quarter of the frame height, or a deliberate extreme close-up of the face/eye)")
     species_correct: bool
     caption_readable: bool
     surface_ok: bool
@@ -148,11 +170,11 @@ class Look(BaseModel):
 # ---------------------------------------------------------------- hook log
 
 def log_rows(days=UNIQUE_DAYS):
-    if not os.path.exists(LOG):
+    if not os.path.exists(log_path()):
         return []
     cut = time.time() - days * 86400
     rows = []
-    for line in open(LOG):
+    for line in open(log_path()):
         try:
             r = json.loads(line)
         except ValueError:
@@ -163,12 +185,12 @@ def log_rows(days=UNIQUE_DAYS):
 
 
 def log_hook(ctx, cand, scores, picked_kind, path):
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    os.makedirs(os.path.dirname(log_path()), exist_ok=True)
     rec = {"ts": time.time(), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "day_wib": C.wib_day(), "flow": ctx.flow, "video_id": ctx.video_id,
            "species": ctx.species, "idea": cand.idea, "framing": cand.framing, "motion": cand.motion, "caption_device": cand.caption_device,
            "caption": cand.caption, "spoken": cand.spoken, "sound": cand.sound, "claim": cand.claim, "kind": picked_kind,
            "score": scores.get("avg"), "path": path}
-    with open(LOG, "a") as f:
+    with open(log_path(), "a") as f:
         f.write(json.dumps(rec) + "\n")
     return rec
 
@@ -244,6 +266,9 @@ Rules for the fields:
 - source_id/start_s must point at a real moment visible in that source's contact sheet; frame 1 is start_s.
 - ramp: consecutive steps from start_s; total output time between the given min and max seconds. A speed ramp is e.g. a
   burst at 1.6× into 0.3× slow motion at the decisive instant. Keep each step inside the source.
+- motion devices the renderer has: speed-ramp (your ramp), crash-zoom (zoom_start high → zoom_end low, fast), push-in
+  (zoom up), freeze-burst (frame 1 frozen 0.35 s under a white flash, then it bursts into motion), impact-shake (shake at
+  impact_s), slow-motion, real-speed. One source per hook (no split screens).
 - focus_x/focus_y: where the subject is in the source frame at start_s; zoom_start up to 3.0 for an extreme close-up
   (mind the source resolution: past ~2.2 a small source turns soft).
 - caption ≤ 6 words with exactly one *accent* word; spoken ≤ 4 words (or '').
@@ -253,7 +278,7 @@ Rules for the fields:
 """
 
 
-def brainstorm(ctx, sources, workdir, n=14):
+def brainstorm(ctx, sources, workdir, n=14, feedback=None):
     sh = sheets(sources, workdir)
     srcs = "\n".join(f"- {s.id}: {s.kind}; {s.desc}; usable {s.t0:.1f}–{(s.t0 + _source_len(s)):.1f}s; {_motion_note(s)}; "
                      f"generate-from {'ok' if s.generate_ok and ctx.allow_generated else 'NO'}" for s in sources)
@@ -263,8 +288,11 @@ def brainstorm(ctx, sources, workdir, n=14):
             + (f"Flow notes: {ctx.note}\n" if ctx.note else "")
             + f"\nSources (contact sheets attached in this order):\n{srcs}\n\nHook length: {ctx.min_seconds}–{ctx.max_seconds} s. "
             f"Generated openers allowed: {'yes' if ctx.allow_generated else 'no'}.\n\nHook log (last 14 days; never repeat its ideas, framings, devices or captions):\n"
-            f"{log_digest(log_rows())}\n\nGive {n} candidates.")
-    b = C.llm_parse(f"hook brainstorm {ctx.flow} {ctx.video_id}", SYSTEM_BRAINSTORM, user, Brainstorm, model="claude-sonnet-5-5",
+            f"{log_digest(log_rows())}\n\n"
+            + (f"An independent judge scored the best ideas so far below the bar (pass = average ≥ 7, nothing under 4, true and paid off):\n{feedback}\n"
+               f"Give {n} NEW candidates that fix exactly what the judge says (sharper frame 1, harder motion in the first half second, a "
+               "provocation people will argue about that is still true, a subject big in frame). Don't resubmit those ideas.\n" if feedback else f"Give {n} candidates."))
+    b = C.llm_parse(f"hook {'refine' if feedback else 'brainstorm'} {ctx.flow} {ctx.video_id}", SYSTEM_BRAINSTORM, user, Brainstorm, model="claude-sonnet-5-5",
                     max_tokens=12000, effort="medium", images=sh)
     return b.candidates
 
@@ -415,11 +443,58 @@ def sound_layers(ctx, cand, dur, workdir):
     return layers, used, spoken_s
 
 
+def _src_times(plan, n=5):
+    """(source time, output time) pairs across the hook's ramp."""
+    pts, t, o = [], plan["start_s"], 0.0
+    steps = plan["ramp"]
+    for st in steps:
+        pts.append((t, o))
+        t += st["src_seconds"]; o += st["src_seconds"] / st["speed"]
+    pts.append((t - 0.04, o))
+    while len(pts) < n:  # add midpoints of the longest gaps
+        k = max(range(len(pts) - 1), key=lambda i: pts[i + 1][1] - pts[i][1])
+        a, b = pts[k], pts[k + 1]
+        pts.insert(k + 1, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+    return pts
+
+
+SYSTEM_TRACK = """You locate an animal in video frames for a framing robot. For each frame, give the box of the whole animal and
+of its head/face as fractions of the frame (0,0 = top-left, 1,1 = bottom-right). Be precise; if the animal is not
+visible, found=false (boxes 0)."""
+
+
+def track(ctx, cand, src, plan, workdir):
+    """Keyframes [{"o": output s, "cx","cy","hx","hy","bh","hh"} in source fractions] of the subject across the hook."""
+    if M.is_still(src):
+        pts = [(0.0, 0.0)]
+    else:
+        pts = _src_times(plan)
+    frames = []
+    for i, (t, _) in enumerate(pts):
+        f = f"{workdir}/track-{i}.jpg"
+        M.frame_at(src, t, f, 768); frames.append(f)
+    user = (f"The subject: {cand.subject or ctx.species}. Frames attached in order, indices 0..{len(frames) - 1}. "
+            f"(Context: {cand.idea[:200]})")
+    try:
+        b = C.llm_parse(f"hook track {ctx.flow} {ctx.video_id}", SYSTEM_TRACK, user, Boxes, model="claude-haiku-5-5", max_tokens=3000, images=frames)
+    except Exception as e:
+        C.log("hook track failed, planned focus kept:", str(e)[:160])
+        return None
+    keys = []
+    for bx in sorted(b.boxes, key=lambda x: x.i):
+        if not bx.found or not (0 <= bx.i < len(pts)):
+            continue
+        keys.append({"o": pts[bx.i][1], "cx": (bx.x0 + bx.x1) / 2, "cy": (bx.y0 + bx.y1) / 2, "hx": (bx.hx0 + bx.hx1) / 2, "hy": (bx.hy0 + bx.hy1) / 2,
+                     "bw": abs(bx.x1 - bx.x0), "bh": abs(bx.y1 - bx.y0), "hh": abs(bx.hy1 - bx.hy0)})
+    json.dump(keys, open(f"{workdir}/track.json", "w"), indent=1)
+    return keys or None
+
+
 def realise(ctx, cand, by_id, workdir):
     """The winner's picture source: real, or a generated opener (falls back to real). Returns (src_path, plan, kind, notes)."""
     s = by_id[cand.source_id]
     plan = {"start_s": cand.start_s, "ramp": [st.model_dump() for st in cand.ramp], "focus": [cand.focus_x, cand.focus_y],
-            "zoom": [cand.zoom_start, cand.zoom_end], "caption": cand.caption, "shake_at": cand.impact_s if cand.motion in ("impact-shake", "speed-ramp", "freeze-burst") else None}
+            "zoom": [cand.zoom_start, cand.zoom_end], "caption": cand.caption, "freeze": 0.35 if cand.motion == "freeze-burst" else 0, "shake_at": cand.impact_s if cand.motion in ("impact-shake", "speed-ramp", "freeze-burst") else None}
     if not cand.generated:
         return s.path, plan, "real", []
     notes = []
@@ -452,6 +527,9 @@ def render_hook(ctx, cand, sources, workdir):
     by_id = {s.id: s for s in sources}
     os.makedirs(workdir, exist_ok=True)
     src, plan, kind, notes = realise(ctx, cand, by_id, workdir)
+    keys = track(ctx, cand, src, plan, workdir)
+    if keys:
+        plan["track"] = {"keys": keys, "close": cand.framing in ("extreme-macro", "close-up")}
     dur = round(sum(st["src_seconds"] / st["speed"] for st in plan["ramp"]), 3)
     layers, used, spoken_s = sound_layers(ctx, cand, dur, workdir)   # (TTS outside the heavy slot)
     s = by_id[cand.source_id]
@@ -504,6 +582,7 @@ def qc_hook(ctx, cand, r, look=True):
         try:
             lk = C.llm_parse(f"hook look {ctx.flow} {ctx.video_id}", SYSTEM_LOOK, user, Look, model="claude-haiku-5-5", max_tokens=3000, images=fr)
             add("vision: subject visible at frame 1, right species", lk.subject_visible_frame1 and lk.species_correct, lk.note[:160])
+            add("vision: head in frame, subject big", lk.subject_framed, "")
             add("vision: caption readable", lk.caption_readable, "")
             add("vision: surface level", lk.surface_ok, ctx.surface)
             add("true-claim check", lk.claim_true, cand.claim[:120])
@@ -516,27 +595,61 @@ def qc_hook(ctx, cand, r, look=True):
 
 # ---------------------------------------------------------------- the whole thing
 
-def plan_hook(ctx, sources, workdir, n=14):
-    """Steps 1–3: candidates, filter, judge. Returns ranked [{cand, score, problems}] (best first)."""
-    os.makedirs(workdir, exist_ok=True)
-    rows = log_rows()
-    by_id = {s.id: s for s in sources}
-    cands = brainstorm(ctx, sources, workdir, n=n)
-    kept, dropped = [], []
-    for c in cands:
-        p = check_candidate(c, ctx, by_id, rows)
-        (dropped if p else kept).append((c, p))
-    json.dump({"candidates": [c.model_dump() for c in cands], "dropped": [{"caption": c.caption, "problems": p} for c, p in dropped]},
-              open(f"{workdir}/candidates.json", "w"), indent=1)
-    if not kept:
-        raise RuntimeError(f"no hook candidate survived the checks: {[p for _, p in dropped][:3]}")
-    scores, grid_path = judge(ctx, [c for c, _ in kept], sources, workdir)
+def _rank(ctx, kept, sources, workdir):
+    scores, _ = judge(ctx, kept, sources, workdir)
     ranked = []
-    for i, (c, _) in enumerate(kept):
+    for i, c in enumerate(kept):
         s = scores.get(i)
         sm = summarise(s) if s else {"avg": 0, "min": 0, "gates": False, "pass": False, "items": {}, "note": "not scored"}
         ranked.append({"cand": c, "score": sm})
     ranked.sort(key=lambda x: (x["score"]["gates"], x["score"]["pass"], x["score"]["avg"]), reverse=True)
+    return ranked
+
+
+def _filter(cands, ctx, by_id, rows):
+    kept, dropped = [], []
+    for c in cands:
+        p = check_candidate(c, ctx, by_id, rows)
+        (dropped if p else kept).append((c, p))
+    return [c for c, _ in kept], [{"caption": c.caption, "problems": p} for c, p in dropped]
+
+
+def plan_hook(ctx, sources, workdir, n=14, rounds=None):
+    """Steps 1–3: candidates, filter, judge; when nothing passes, a refinement round (the director sees the judge's
+    notes on the best three and writes sharper candidates; the judge then scores old and new together).
+    Returns ranked [{cand, score}] (best first)."""
+    os.makedirs(workdir, exist_ok=True)
+    cached = f"{workdir}/ranked.json"
+    if os.path.exists(cached) and not os.environ.get("HOOKS_REPLAN"):  # (a re-render reuses its plan: no new model calls)
+        out = []
+        for x in json.load(open(cached)):
+            sc = x.pop("score")
+            try:
+                out.append({"cand": Candidate(**x), "score": sc})
+            except Exception:  # (a device the renderer no longer offers)
+                continue
+        if out:
+            return out
+    rounds = rounds or int(os.environ.get("HOOKS_ROUNDS", "2"))
+    if C.llm_backend() == "api" and C.LLM_DAY_CAP - C.llm_spent_today() < 0.45:
+        rounds = 1  # (the paid path's day cap is shared with the scripts: one round when it runs low)
+    rows = log_rows()
+    by_id = {s.id: s for s in sources}
+    cands = brainstorm(ctx, sources, workdir, n=n)
+    kept, dropped = _filter(cands, ctx, by_id, rows)
+    log = {"round1": [c.model_dump() for c in cands], "dropped": dropped}
+    if not kept:
+        raise RuntimeError(f"no hook candidate survived the checks: {[d['problems'] for d in dropped][:3]}")
+    ranked = _rank(ctx, kept, sources, workdir)
+    if rounds > 1 and not any(x["score"]["pass"] for x in ranked):
+        top = ranked[:3]
+        notes = "\n".join(f"- \"{x['cand'].caption}\" ({x['cand'].idea[:140]}) scored {x['score']['avg']} {x['score']['items']}: {x['score']['note']}" for x in top)
+        extra = brainstorm(ctx, sources, workdir, n=max(5, n // 2), feedback=notes)
+        k2, d2 = _filter(extra, ctx, by_id, rows)
+        log.update(round2=[c.model_dump() for c in extra], dropped2=d2)
+        if k2:
+            ranked = _rank(ctx, [x["cand"] for x in ranked[:6]] + k2, sources, workdir)
+    json.dump(log, open(f"{workdir}/candidates.json", "w"), indent=1)
     json.dump([{"score": x["score"], **x["cand"].model_dump()} for x in ranked], open(f"{workdir}/ranked.json", "w"), indent=1)
     return ranked
 

@@ -234,6 +234,60 @@ def _crop_expr(sw, sh, focus, z0, z1, dur, shake_at=None):
             f"zoompan=z='{zexpr}':x='max(0,{xs})':y='max(0,{ys})':d=1:s={W}x{H}:fps={FPS}"]
 
 
+def _pw(keys, fps=FPS):
+    """A piecewise-linear ffmpeg expression in `on` (output frame) through keys [(t, value)]."""
+    keys = sorted(keys)
+    if len(keys) == 1:
+        return f"{keys[0][1]:.2f}"
+    expr = f"{keys[-1][1]:.2f}"
+    for (t0, v0), (t1, v1) in reversed(list(zip(keys, keys[1:]))):
+        f0, f1 = t0 * fps, max(t0 * fps + 1, t1 * fps)
+        expr = f"if(lt(on,{f1:.1f}),{v0:.2f}+({v1 - v0:.2f})*max(0,on-{f0:.1f})/{f1 - f0:.1f},{expr})"
+    return expr
+
+
+def _track_chain(sw, sh, plan, dur):
+    """Cover-crop + zoompan that follow the tracked subject: the target (head for close framings, else the body pulled
+    toward the head) sits at 50 % across and 58 % down (clear of the caption), zoom capped so the subject fits."""
+    tr = plan["track"]
+    keys = tr["keys"]
+    if len(keys) >= 3:  # light smoothing of the model's boxes
+        sm = []
+        for i, k in enumerate(keys):
+            nb = keys[max(0, i - 1):i + 2]
+            sm.append({**k, **{f: sum(x[f] for x in nb) / len(nb) for f in ("cx", "cy", "hx", "hy")}})
+        keys = sm
+    scale = max(2 * W / sw, 2 * H / sh)
+    cw, ch = math.ceil(sw * scale / 2) * 2, math.ceil(sh * scale / 2) * 2
+    close = tr.get("close")
+    tgt = [((k["hx"], k["hy"]) if close else (k["cx"] * 0.7 + k["hx"] * 0.3, k["cy"] * 0.7 + k["hy"] * 0.3)) for k in keys]
+    mx = sum(x for x, _ in tgt) / len(tgt) * cw
+    my = sum(y for _, y in tgt) / len(tgt) * ch
+    ox = int(max(0, min(cw - 2 * W, mx - W)))
+    oy = int(max(0, min(ch - 2 * H, my - H)))
+    z0, z1 = plan["zoom"]
+    cap = 3.2
+    for k in keys:
+        need_h = (k["hh"] * 1.6 if close else k["bh"] * 1.08) * ch   # canvas px that must stay in view
+        need_w = (k["hh"] * 1.6 if close else k["bw"] * 1.04) * cw
+        cap = min(cap, 0.95 * 2 * H / max(1.0, need_h), 0.95 * 2 * W / max(1.0, need_w))
+    cap = max(1.0, cap)
+    z0, z1 = min(z0, cap), min(z1, cap)
+    frames = max(1, round(dur * FPS))
+    zexpr = f"{z0:.3f}+({z1 - z0:.3f})*(1-pow(1-min(1,on/{frames}),3))"
+    tx = _pw([(k["o"], x * cw - ox) for k, (x, _) in zip(keys, tgt)])
+    ty = _pw([(k["o"], y * ch - oy) for k, (_, y) in zip(keys, tgt)])
+    xs = f"({tx})-0.5*iw/zoom"
+    ys = f"({ty})-0.58*ih/zoom"
+    if plan.get("shake_at") is not None:
+        f0 = round(plan["shake_at"] * FPS)
+        amp = "18*exp(-(on-%d)/5)*gte(on,%d)" % (f0, f0)
+        xs = f"{xs}+{amp}*sin(on*2.1)"
+        ys = f"{ys}+{amp}*cos(on*2.7)"
+    return [f"scale={cw}:{ch}:flags=lanczos", f"crop={2*W}:{2*H}:{ox}:{oy}",
+            f"zoompan=z='{zexpr}':x='max(0,min(iw-iw/zoom,{xs}))':y='max(0,min(ih-ih/zoom,{ys}))':d=1:s={W}x{H}:fps={FPS}"]
+
+
 def render_picture(src, plan, out, workdir):
     """The hook's picture: source steps (each [start, seconds] at a speed), cropped/zoomed, caption burned in.
     plan: {start_s, ramp:[{src_seconds, speed}], focus:[x,y], zoom:[z0,z1], shake:bool, caption, caption_place}."""
@@ -242,7 +296,7 @@ def render_picture(src, plan, out, workdir):
     if is_still(src):
         dur = round(sum(s["src_seconds"] / s["speed"] for s in plan["ramp"]), 3)
         sw, sh = Image.open(src).size
-        chain = _crop_expr(sw, sh, focus, z0, z1, dur, shake_at=plan.get("shake_at"))
+        chain = _track_chain(sw, sh, plan, dur) if plan.get("track") else _crop_expr(sw, sh, focus, z0, z1, dur, shake_at=plan.get("shake_at"))
         run([FFMPEG, "-v", "error", "-y", "-loop", "1", "-framerate", str(FPS), "-t", f"{dur + 0.3}", "-i", src, "-filter_complex",
              f"[0:v]fps={FPS},{','.join(chain)},setsar=1,format=yuv420p[v]", "-map", "[v]", "-t", f"{dur:.3f}", "-an",
              "-c:v", "libx264", "-preset", "medium", "-crf", "16", f"{workdir}/raw.mp4"])
@@ -267,10 +321,16 @@ def render_picture(src, plan, out, workdir):
         open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
         run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", f"{workdir}/steps.mp4"])
         dur = round(total, 3)
-        chain = _crop_expr(sw, sh, focus, z0, z1, dur, shake_at=plan.get("shake_at"))
+        chain = _track_chain(sw, sh, plan, dur) if plan.get("track") else _crop_expr(sw, sh, focus, z0, z1, dur, shake_at=plan.get("shake_at"))
         run([FFMPEG, "-v", "error", "-y", "-i", f"{workdir}/steps.mp4", "-filter_complex",
              f"[0:v]fps={FPS},{','.join(chain)},setsar=1,format=yuv420p[v]", "-map", "[v]", "-t", f"{dur:.3f}", "-an",
              "-c:v", "libx264", "-preset", "medium", "-crf", "16", f"{workdir}/raw.mp4"])
+    if plan.get("freeze"):  # freeze-burst: frame 1 held under a white flash, then the motion bursts
+        fz = float(plan["freeze"])
+        run([FFMPEG, "-v", "error", "-y", "-i", f"{workdir}/raw.mp4", "-vf", f"tpad=start_mode=clone:start_duration={fz},fade=t=in:st=0:d=0.14:color=white",
+             "-c:v", "libx264", "-preset", "medium", "-crf", "16", f"{workdir}/raw-fz.mp4"])
+        os.replace(f"{workdir}/raw-fz.mp4", f"{workdir}/raw.mp4")
+        dur = round(dur + fz, 3)
     grade = plan.get("grade", "punch")
     gr = {"punch": "eq=contrast=1.08:saturation=1.12,unsharp=5:5:0.6", "none": "null"}.get(grade, "null")
     cap = plan.get("caption") or ""

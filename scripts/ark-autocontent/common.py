@@ -296,7 +296,7 @@ def llm_parse(what, system, user, schema, model="claude-haiku-5-5", max_tokens=6
         return out
     import anthropic
     pin, pout = PRICES[model]
-    worst = (len(system) + len(user)) / 3.0 * pin / 1e6 + max_tokens * pout / 1e6
+    worst = ((len(system) + len(user)) / 3.0 + 1700 * len(images or [])) * pin / 1e6 + max_tokens * pout / 1e6
     spent = llm_spent_today()
     if spent + worst > LLM_DAY_CAP:
         ledger({"kind": "cap", "model": model, "what": what, "spent": round(spent, 4), "worst": round(worst, 4)})

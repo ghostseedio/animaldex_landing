@@ -7,10 +7,14 @@ import json, os, sys, tempfile, unittest
 TMP = tempfile.mkdtemp(prefix="hooks-test-")
 os.environ["AC_HOME"] = TMP
 os.environ["HOOKS_LEDGER"] = f"{TMP}/costs.jsonl"
+os.environ["HOOKS_LOG"] = f"{TMP}/hook-log.jsonl"
 os.environ["AC_LLM_BACKEND"] = "api"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import hooks as H  # noqa: E402
 from hooks import media as M, opener as O  # noqa: E402
+
+# Never touch the live ledger or hook log (12-12: the package is imported before this module's body runs).
+assert O.ledger_path().startswith(TMP) and H.log_path().startswith(TMP), "tests must write to a temp dir"
 
 
 def cand(**kw):
@@ -53,7 +57,7 @@ class Prefilter(unittest.TestCase):
         H.log_hook(self.ctx, cand(), {"avg": 7.5}, "real", "/x.mp4")
         rows = H.log_rows()
         self.assertEqual(rows[-1]["caption"], "Faster than your *blink*")
-        with open(H.LOG, "a") as f:
+        with open(H.log_path(), "a") as f:
             f.write(json.dumps({"ts": 0, "caption": "old"}) + "\n")
         self.assertNotIn("old", [r["caption"] for r in H.log_rows()])
 

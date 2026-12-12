@@ -59,13 +59,15 @@ def _req(url, data=None, headers=None, method=None, timeout=60):
 
 # The opener cap is for all flows together, so it always reads and writes the shared costs.jsonl (also from proof runs
 # with their own AC_HOME). Tests point HOOKS_LEDGER elsewhere.
-LEDGER = os.environ.get("HOOKS_LEDGER", "/Users/lennybeadle/AnimalDex-work/c34-autocontent/costs.jsonl")
+def ledger_path():
+    # (read at call time, so a test's HOOKS_LEDGER always wins, whatever was imported first)
+    return os.environ.get("HOOKS_LEDGER", "/Users/lennybeadle/AnimalDex-work/c34-autocontent/costs.jsonl")
 
 
 def _rows_today():
     day, out = C.wib_day(), []
     try:
-        for line in open(LEDGER):
+        for line in open(ledger_path()):
             try:
                 r = json.loads(line)
             except ValueError:
@@ -112,8 +114,8 @@ def budget_check(need):
 def _log(what, usd, ok, **kw):
     rec = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "day_wib": C.wib_day(), "lane": "C34-HOOKS", "kind": "opener", "what": what,
            "usd": round(usd, 4), "ok": ok, **kw}
-    os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    with open(LEDGER, "a") as f:
+    os.makedirs(os.path.dirname(ledger_path()), exist_ok=True)
+    with open(ledger_path(), "a") as f:
         f.write(json.dumps(rec) + "\n")
 
 

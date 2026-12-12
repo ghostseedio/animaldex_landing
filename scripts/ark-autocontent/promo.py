@@ -39,7 +39,7 @@ ENDCARD = f"{A}/promo/endcard.png"
 ENDCARD_MOTTO = f"{A}/promo/endcard-motto.png"  # the end card with the motto as its sign-off line (made from ENDCARD by motto_endcard())
 DOG = f"{A}/promo/stills/dog-original.jpg"
 V0 = 0.25  # the voice starts here
-CAP_Y = 1440
+CAP_Y = 1150  # (12-12, from C34-VIRAL's stats: 1440 sat in the TikTok/Reels UI band; centred-low reads better)
 
 # Footage with people other than the founder in frame (memory footage-library: only the founder may appear).
 EXCLUDE_FOOTAGE = {"animal-burmese-python-35dfed", "scan-any-93cc31"}
@@ -439,9 +439,7 @@ def promo_hook(run, angle, head, tail, cl, script=None):
         return None
     try:
         return H.make_hook(hook_context(run, angle, srcs, script), srcs, f"{run}/hook")
-    except C.CapHit:
-        raise
-    except Exception as e:  # a hook failure never loses the day's video: the pre-12-12 opening is used
+    except Exception as e:  # a hook failure (or a cap) never loses the day's video: the plain opening is used
         C.log("hook", "FAILED, old opening used:", str(e)[:300])
         return None
 
@@ -560,7 +558,7 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
     if cuts[first_proof] < 5.0:
         cuts[first_proof] = min(5.0, cuts[first_proof + 1] - 1.0 if first_proof + 1 < len(cuts) else 5.0)
     card_at = round(vend + 0.7, 2)
-    total = round(card_at + 3.2, 2)
+    total = round(card_at + 2.5, 2)  # (12-12: a 3.2 s card was a swipe-away; the motto still reads in 2.5 s)
     bounds = cuts + [card_at]
     shots, fi = [], 0
     head_end = bounds[first_proof]
@@ -608,7 +606,7 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
         sh, _ = fill_footage(foot_tail, t0, card_at, ang["grade"])
         shots += sh
     shots[-1]["fade_out"] = 0.25
-    shots[0]["fade_in"] = 0.15
+    # (no fade-in: frame 1 must already be the picture, lane C34-HOOKS audit 12-12: 6 of 7 promos opened on black)
     shots.append({"src": motto_endcard(), "dur": round(total - card_at, 3), "fade_in": 0.25, "kind": "card"})
     # fix rounding so the shots sum to the total
     shots[-1]["dur"] = round(total - sum(s["dur"] for s in shots[:-1]), 3)
