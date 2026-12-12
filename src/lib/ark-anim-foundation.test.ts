@@ -67,7 +67,7 @@ test("switches: off unless the server or the development override says on", () =
     assert.equal(animOn("breath"), true);
     assert.equal(animOn("react"), false);
     setAnimRemoteForTest(null);
-    assert.deepEqual(Array.from(animOverride("all") ?? []).sort(), ["acts", "blood", "breath", "contact", "lookat", "react", "settle"]);
+    assert.deepEqual(Array.from(animOverride("all") ?? []).sort(), ["acts", "blood", "breath", "collide", "contact", "lookat", "react", "settle"]);
     assert.deepEqual(Array.from(animOverride("react,contact,bogus") ?? []), ["react", "contact"]);
     assert.equal(animOverride("none")?.size, 0);
     assert.equal(animOverride(undefined), null);

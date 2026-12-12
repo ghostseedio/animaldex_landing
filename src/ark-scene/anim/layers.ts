@@ -22,6 +22,7 @@ import {animBlood, spotRest, type BloodLook} from "@/ark-scene/anim/blood";
 import {attackerOf, pairPose, pairsOf, partnerOf} from "@/ark-scene/anim/contact";
 import {locateAnimal, lookNow} from "@/ark-scene/anim/look";
 import {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
+import {COLLIDE_KINDS, halfPush, headsDrawn, pushMotion, HEAD_R, MAX_PUSH, MAX_TURN, MUZZLE_DOWN, MUZZLE_FWD, MUZZLE_R, NECK_R, type HeadSphere} from "@/ark-scene/anim/collide";
 import {boneSets, jointNow, pivotMotion, pivotScale, transformBones} from "@/ark-scene/anim/rows";
 import {newSpring, stepSpring, type Spring} from "@/ark-scene/locomotion/secondary";
 import type {GaitState, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
@@ -77,6 +78,61 @@ const ease = (k: number) => {
     const c = Math.min(Math.max(k, 0), 1);
     return c * c * (3 - 2 * c);
 };
+
+const cHead = new Vector3();
+const cMuzzle = new Vector3();
+const cNeck = new Vector3();
+const cMid = new Vector3();
+const cPush = new Vector3();
+const cShift = new Vector3();
+const cTurn = new Matrix4();
+const cInv = new Matrix4();
+const cW = new Vector3();
+
+/**
+ * Publishes this animal's head (world metres, unpushed), then turns its neck and head out of its grapple partner's by
+ * half the overlap (`collide.ts`). No-op outside a grapple or spar, or before the partner has drawn.
+ */
+function collideHeads(rig: LocoRig, rows: Float32Array, offset: number, input: LocoInput, frame: AnimFrame, sets: ReturnType<typeof boneSets>, lengthMesh: number, unit: number, now: number): void {
+    const cues = pairsOf(animCues.pairs, frame.id, now).filter((c) => COLLIDE_KINDS.has(c.kind));
+    if (!cues.length) return;
+    const L = frame.lengthM;
+    jointNow(rig, rows, offset, rig.head, cHead);
+    jointNow(rig, rows, offset, rig.neck >= 0 ? rig.neck : rig.head, cNeck);
+    // (The muzzle: a rest point in front of the head joint, carried by the head bone as drawn.)
+    const r = rig.bones[rig.head].restWorld.elements;
+    const mx = r[12], my = r[13] - rig.length * MUZZLE_DOWN, mz = r[14] + rig.length * MUZZLE_FWD;
+    const o = offset + rig.head * 12;
+    cMuzzle.set(rows[o] * mx + rows[o + 1] * my + rows[o + 2] * mz + rows[o + 3], rows[o + 4] * mx + rows[o + 5] * my + rows[o + 6] * mz + rows[o + 7], rows[o + 8] * mx + rows[o + 9] * my + rows[o + 10] * mz + rows[o + 11]);
+    const inst = input.instance;
+    const world = (p: Vector3, rm: number): HeadSphere => {
+        cW.copy(p).applyMatrix4(inst);
+        return {x: cW.x, y: cW.y, z: cW.z, r: rm};
+    };
+    cMid.addVectors(cNeck, cHead).multiplyScalar(0.5);
+    headsDrawn.set(frame.id, {at: now, spheres: [world(cHead, HEAD_R * L), world(cMuzzle, MUZZLE_R * L), world(cMid, NECK_R * L)]});
+    // The partners' heads in this body's mesh space.
+    cInv.copy(inst).invert();
+    const theirs: HeadSphere[] = [];
+    for (const cue of cues) {
+        const got = headsDrawn.get(partnerOf(cue, frame.id));
+        if (!got || Math.abs(now - got.at) > 0.25) continue;
+        for (const s of got.spheres) {
+            cW.set(s.x, s.y, s.z).applyMatrix4(cInv);
+            theirs.push({x: cW.x, y: cW.y, z: cW.z, r: s.r * unit});
+        }
+    }
+    if (!theirs.length) return;
+    const mine: HeadSphere[] = [
+        {x: cHead.x, y: cHead.y, z: cHead.z, r: HEAD_R * L * unit},
+        {x: cMuzzle.x, y: cMuzzle.y, z: cMuzzle.z, r: MUZZLE_R * L * unit}
+    ];
+    halfPush(mine, theirs, MAX_PUSH * lengthMesh, cPush);
+    if (cPush.lengthSq() < 1e-12) return;
+    pushMotion(cNeck, cMuzzle, cPush, MAX_TURN, cTurn, cShift);
+    if (sets.neckHead.length) transformBones(rows, offset, sets.neckHead, cTurn);
+    if (cShift.lengthSq() > 1e-12) transformBones(rows, offset, sets.body, mT.makeTranslation(cShift.x, cShift.y, cShift.z));
+}
 
 /** A blow's response over time: a damped swing that peaks in a tenth of a second and settles by about one. */
 export function recoilCurve(t: number, hz: number): number {
@@ -316,6 +372,9 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
             }
         }
     }
+
+    // 5b. Heads kept apart in a grapple or spar (`collide.ts`, with `ark_anim_collide`).
+    if (animOn("collide") && animOn("contact") && dying === null && rig.head >= 0) collideHeads(rig, rows, offset, input, frame, sets, lengthMesh, unit, now);
 
     // 6. Death (asked for): buckle, head down, the fall onto its side.
     if (dying !== null && death) {
