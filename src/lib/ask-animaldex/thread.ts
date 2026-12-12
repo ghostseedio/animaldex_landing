@@ -15,6 +15,7 @@
 
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
+import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 
 export type AskMessageRole = "user" | "assistant";
 
@@ -70,6 +71,8 @@ export type AskMessage = {
      * like the apps' disk cache keeps it.
      */
     next?: AskNext;
+    /** Animal Bond: the intent the animal offered here, and what became of it (`intent-chip.ts`). */
+    intentChip?: AskIntentChip;
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -188,6 +191,7 @@ export function createAskMessage(
         ...(overrides.animalMessageId ? {animalMessageId: overrides.animalMessageId} : {}),
         ...arkMessageField(overrides.arkMessage),
         ...nextField(overrides.next),
+        ...intentChipField(overrides.intentChip),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
@@ -200,6 +204,12 @@ export function createAskMessage(
 function nextField(raw: unknown): {next?: AskNext} {
     const next = decodeAskNext(raw);
     return next ? {next} : {};
+}
+
+/** The intent chip as stored, or nothing: a broken one is dropped, never the thread. */
+function intentChipField(raw: unknown): {intentChip?: AskIntentChip} {
+    const intentChip = storedAskIntentChip(raw);
+    return intentChip ? {intentChip} : {};
 }
 
 /** A started debate's id as stored, or nothing. */
@@ -311,6 +321,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...(typeof row.animalMessageId === "string" && row.animalMessageId ? {animalMessageId: row.animalMessageId} : {}),
         ...arkMessageField(row.arkMessage),
         ...nextField(row.next),
+        ...intentChipField(row.intentChip),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

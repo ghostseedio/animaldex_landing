@@ -231,6 +231,10 @@ import {ASK_SUGGESTION_FRESHNESS_MS, askLabelledIndices, askReplyPieces, askTime
 import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessages} from "@/lib/ask-animaldex/animal-messages";
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
+import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
+import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
+import {askIntentAfterPut, askIntentCanTap, askIntentShown, resolveAskIntent, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
+import {publishAskIntentAck} from "@/lib/ask-animaldex/intent-ack-publish";
 import {AskLitPlainText} from "@/components/ask-animaldex/ask-messenger";
 import {askReplyWords} from "@/lib/ask-animaldex/spoken-words";
 import {AskChatOptions, AskSoundCreditsPanel, AskVoiceIcon} from "@/components/ask-animaldex/ask-chat-audio";
@@ -2666,8 +2670,54 @@ function AskConversation({
             router.push(getLocalePath(locale, action.href));
         }
     };
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
+    /**
+     * Animal Bond: the intent chip was tapped. It goes to the Ark through our
+     * route; the reply keeps what came back (`intent-chip.ts`).
+     */
+    const tapIntent = (message: AskMessage) => {
+        const chip = message.intentChip;
+        if (!chip || !askIntentCanTap(chip)) return;
+        updateMessage(message.id, {intentChip: {...chip, status: "sending"}});
+        const animalId = arkLife?.animalId;
+        void putAskIntent(chip).then((body) => {
+            const after = askIntentAfterPut(chip, body, Date.now());
+            updateMessage(message.id, {intentChip: after});
+            // An open Ark tab shows the animal answering (bond-live).
+            if (after.status === "pending") publishAskIntentAck(animalId, chip.intent, Date.now());
+        });
+    };
+    // Whose chips this thread draws: the reader's own animal, with `bond_chat_intents` on. The switch is only
+    // read once a reply carries a chip (the server sends none with it off), so nothing changes until then.
+    const intentsOn = useAppFeatureFlag("bond_chat_intents", false, ownerChat && messages.some((message) => Boolean(message.intentChip)));
+    const intentCaptureId = ownerChat && intentsOn ? resolvedSubject.captureId ?? null : null;
+    // On the next open: how the pending ones went.
+    useEffect(() => {
+        if (!intentCaptureId) return;
+        const pending = askSessionStore.messages(threadKey).some((message) => message.intentChip?.status === "pending");
+        if (!pending) return;
+        let cancelled = false;
+        void fetchAskIntentRows(intentCaptureId).then((rows) => {
+            if (cancelled || !rows) return;
+            const now = Date.now();
+            transformThread((current) => {
+                const next = current.map((message) => {
+                    if (!message.intentChip) return message;
+                    const chip = resolveAskIntent(message.intentChip, rows, now);
+                    return chip === message.intentChip ? message : {...message, intentChip: chip};
+                });
+                return next.some((message, index) => message !== current[index]) ? next : current;
+            });
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [intentCaptureId, threadKey, transformThread]);
+    const shownIntent = (message: AskMessage) => (askIntentShown(message.intentChip, {captureId: intentCaptureId, isNewestReply: message.id === lastMessageId && !animalTalking})
+        ? message.intentChip ?? null
+        : null);
+
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext, tapIntent};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2679,6 +2729,7 @@ function AskConversation({
         onToggleVoice: (message) => rowClosuresRef.current.toggleVoice(message.id, message.text),
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
         onNext: (message) => rowClosuresRef.current.openNext(message),
+        onIntent: (message) => rowClosuresRef.current.tapIntent(message),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
     }), []);
     // Under the first real-problem reply on the public Talk chat, once: why to sign up (one object, so the row stays memoised).
@@ -3182,6 +3233,8 @@ function AskConversation({
                                             signInHref={signInHref}
                                             reportable={context?.signedIn === true}
                                             nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                            intent={shownIntent(message)}
+                                            locale={locale}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
                                             // Only the reply being played sees the phase change; the others keep the idle one.
                                             voicePhase={context?.signedIn ? (speech.phase.kind !== "idle" && speech.phase.messageId === message.id ? speech.phase : IDLE_PHASE) : null}
@@ -3254,6 +3307,8 @@ function AskConversation({
                                     actions={rowActions}
                                     companionEvent={companionSpeciesProfileId ? message.companionEvent : undefined}
                                     nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                    intent={shownIntent(message)}
+                                    locale={locale}
                                     signInHref={signInHref}
                                 />
                             ))}
@@ -3317,6 +3372,8 @@ function AskConversation({
                                     actions={rowActions}
                                     companionEvent={companionSpeciesProfileId ? message.companionEvent : undefined}
                                     nextOffer={message.id === nextChipId ? message.next ?? null : null}
+                                    intent={shownIntent(message)}
+                                    locale={locale}
                                     signInHref={signInHref}
                                 />
                             ))}
@@ -4087,6 +4144,8 @@ type AskRowActions = {
     onAskAnother: (message: AskMessage) => void;
     /** The one next chip under the newest reply was tapped (3.4 C34-TALK). */
     onNext: (message: AskMessage) => void;
+    /** Animal Bond: the intent chip under a reply was tapped. */
+    onIntent: (message: AskMessage) => void;
     /** An animal's referral card at the tab's root: the tab's chat switches to that animal in place; true once it did. */
     onOpenReferral?: (referral: AskCompanionReferral) => boolean;
 };
@@ -4122,7 +4181,9 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     signInHref,
     reportable = false,
     nextOffer = null,
-    resolvesFollowUp = false
+    resolvesFollowUp = false,
+    intent = null,
+    locale
 }: {
     message: AskMessage;
     labels: AskDrawerLabels;
@@ -4130,6 +4191,9 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
+    /** Animal Bond: the intent chip this reply shows, if any. */
+    intent?: AskIntentChip | null;
+    locale: string;
     /** Waiting for the animal, or watching it type. */
     animalTalking: boolean;
     /** What the reply carries to do, inside its last bubble (docs/your-step/INLINE.md). */
@@ -4174,6 +4238,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const voice = voicePhase ? {phase: voicePhase, allowance: voiceAllowance, notice: voiceNotice, onToggle: () => actions.onToggleVoice(message)} : null;
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
     const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
+    const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
     if (message.role === "user") {
         return (
             <AskUserBubble
@@ -4315,7 +4380,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || askAnother || nextChip) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || askAnother || nextChip || intentChip) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
@@ -4335,6 +4400,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                             ) : null}
                             {checkIn}
                             {event}
+                            {intentChip}
                             {nextChip}
                             {askAnother ? (
                                 <div className="flex flex-col items-start gap-1.5" data-testid="ask-another">
@@ -4482,6 +4548,8 @@ const MessageBlock = memo(function MessageBlock({
     actions,
     companionEvent,
     nextOffer = null,
+    intent = null,
+    locale,
     signInHref
 }: {
     message: AskMessage;
@@ -4490,6 +4558,9 @@ const MessageBlock = memo(function MessageBlock({
     isSending: boolean;
     /** The one next thing it offered, while it shows (the newest finished reply only; 3.4 C34-TALK). */
     nextOffer?: AskNext | null;
+    /** Animal Bond: the intent chip this reply shows, if any. */
+    intent?: AskIntentChip | null;
+    locale: string;
     photoUrl: string | null;
     photoAlt: string;
     /** The animal's face beside its replies, when the animal is the one answering. */
@@ -4613,6 +4684,8 @@ const MessageBlock = memo(function MessageBlock({
             {finished && companionEvent && (companionEvent.stepDone || companionEvent.referral) ? (
                 <CompanionEventBlock event={companionEvent} name={labels.title} labels={labels} />
             ) : null}
+
+            {finished && intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null}
 
             {/* The animal's own next thing, when it offered one: one at a time, so this reply's suggestions wait. */}
             {finished && isLast && nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null}

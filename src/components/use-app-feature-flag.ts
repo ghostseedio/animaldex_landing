@@ -23,9 +23,11 @@ function loadFlags(): Promise<AppFeatureFlags | null> {
     return flagsCache;
 }
 
-export function useAppFeatureFlag(key: WebFeatureFlag, initial = false): boolean {
+/** `enabled: false` reads nothing (and asks nothing) until there is something the switch would show. */
+export function useAppFeatureFlag(key: WebFeatureFlag, initial = false, enabled = true): boolean {
     const [on, setOn] = useState(initial);
     useEffect(() => {
+        if (!enabled) return;
         let cancelled = false;
         void loadFlags().then((flags) => {
             if (!cancelled && flags) setOn(isAppFeatureOn(flags, key));
@@ -33,6 +35,6 @@ export function useAppFeatureFlag(key: WebFeatureFlag, initial = false): boolean
         return () => {
             cancelled = true;
         };
-    }, [key]);
+    }, [key, enabled]);
     return on;
 }
