@@ -69,7 +69,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {"Content-Type": type, "Cache-Control": "no-store"}).end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const base = `http://127.0.0.1:${server.address().port}/tales.html`;
+const base = `http://127.0.0.1:${server.address().port}/tales.html?q=${arg("quality", "medium")}`;
 
 const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
 let browser;
@@ -118,19 +118,25 @@ function shotView(info, shot, u) {
     // (a held camera breathes: a slow drift of a few thousandths of a radian)
     const breathe = (k) => 0.004 * Math.sin(u * 3.1 + k) + 0.002 * Math.sin(u * 7.3 + 2 * k);
     if (kind === "two") {
-        // (on a diagonal, from the smaller one's side, so it stands nearer the lens and the two fill a tall frame by
-        // depth, not width; low, near their eye level; the frame fits their heads' spread across the view)
+        // (round 2: a tall frame filled by depth. On a diagonal from the bigger one's side (it nearer the lens, so the
+        // size gap reads: from the small one's side a fox read as big as the wolf twice its length), looking down a
+        // little (polar 1.3) so the far one rises up the frame instead of spreading across it (side on, a tall frame held
+        // both tiny); aimed between their bodies, leaning to the small one, the one the story is usually about)
         const a = c[0].head;
         const b = (c[1] ?? c[0]).head;
-        const small = (c[1] ?? c[0]).length < c[0].length ? b : a;
+        const bigI = (c[1] ?? c[0]).length > c[0].length ? 1 : 0;
+        const big = bigI ? b : a;
+        const small = bigI ? a : b;
         const spanL = Math.max(sizeOf(c[0]), sizeOf(c[1] ?? c[0]));
-        const t = mid(a, b);
-        const near = (az) => Math.hypot(t.x + Math.sin(az) * 5 - small.x, t.z + Math.cos(az) * 5 - small.z);
-        const off = near(camSide + 0.75) < near(camSide - 0.75) ? 0.75 : -0.75;
+        const sB = (c[bigI] ?? c[0]).spot ?? big;
+        const sS = (c[1 - bigI] ?? c[0]).spot ?? small;
+        const t = {x: sB.x * 0.45 + sS.x * 0.55, y: big.y * 0.4 + small.y * 0.6, z: sB.z * 0.45 + sS.z * 0.55};
+        const near = (az) => Math.hypot(t.x + Math.sin(az) * 5 - big.x, t.z + Math.cos(az) * 5 - big.z);
+        const off = near(camSide + 0.7) < near(camSide - 0.7) ? 0.7 : -0.7;
         const az = camSide + off + breathe(2);
-        const perp = Math.abs((a.x - b.x) * Math.cos(az) - (a.z - b.z) * Math.sin(az));
-        const d = fit(perp + spanL * 0.7, spanL * 0.9, 1.0) * (1.04 - 0.06 * u);
-        return {target: {x: t.x, y: t.y - spanL * 0.06, z: t.z}, distance: Math.max(d, spanL * 1.6), polar: 1.49 + breathe(1), azimuth: az};
+        const perp = Math.abs((sB.x - sS.x) * Math.cos(az) - (sB.z - sS.z) * Math.sin(az));
+        const d = fit(perp + spanL * 0.8, spanL * 1.0, 1.0) * (1.04 - 0.06 * u);
+        return {target: {x: t.x, y: t.y - spanL * 0.1, z: t.z}, distance: Math.max(d, spanL * 1.6), polar: 1.3 + breathe(1), azimuth: az};
     }
     if (kind === "wide") {
         const ctr = info.cast.reduce((s, x) => ({x: s.x + x.head.x / c.length, y: s.y + x.head.y / c.length, z: s.z + x.head.z / c.length}), {x: 0, y: 0, z: 0});

@@ -139,8 +139,8 @@ export type FaceFrame = {
     pitch: number;
     /** How much of the look the head takes (0..1). */
     weight: number;
-    /** Body cues now (for the body layer): name and how far through (0..1). */
-    cue: {name: Gesture; u: number} | null;
+    /** Body cues now (for the body layer): name, how far through (0..1) and how long its line is (s). */
+    cue: {name: Gesture; u: number; line?: number} | null;
 };
 
 /** A stable 0..1 from a string and a number (blinks and glances, the same every render). */
@@ -222,7 +222,7 @@ export function performAt(p: PerformInput, t: number): Record<string, FaceFrame>
             const g = mine.gesture;
             const u = (t - mine.t0) / 0.9;
             if (u >= 0 && u <= 1) {
-                cue = {name: g, u};
+                cue = {name: g, u, line: +(mine.t1 - mine.t0).toFixed(2)};
                 if (g === "nod") pitch -= 0.1 * Math.sin(u * Math.PI * 2) * (1 - u);
                 if (g === "shake") yaw += 0.16 * Math.sin(u * Math.PI * 4) * (1 - u * 0.6);
                 if (g === "toss") pitch += 0.2 * bump(u, 0, 0.6);
@@ -239,6 +239,12 @@ export function performAt(p: PerformInput, t: number): Record<string, FaceFrame>
         if (mine && (mine.gesture === "lean_in" || mine.gesture === "sulk")) {
             const hold = ease(t, mine.t0, 0.4) * (1 - ease(t, mine.t1 - 0.2, 0.4));
             pitch -= (mine.gesture === "sulk" ? 0.32 : 0.16) * hold;
+        }
+        // (a rear-up stands tall chin first, held through its line and a beat after: the body layer rears a bear or a
+        // cat; a canid or a mustelid barely rises, so the raised head carries "as tall as I can")
+        if (mine && (mine.gesture === "rear_up" || mine.gesture === "paw_lift")) {
+            const hold = ease(t, mine.t0, 0.3) * (1 - ease(t, mine.t1 + 0.8, 0.5));
+            pitch += 0.24 * hold;
         }
         // Listening: its reaction a beat into the other's line.
         if (!mine && heard) {

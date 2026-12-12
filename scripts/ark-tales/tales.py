@@ -181,8 +181,11 @@ THE FIVE-YEAR-OLD TEST (the storyboard is read by a judge playing a five-year-ol
 - In the first two lines: who the hero is and what it wants, said plainly; and what is in the way.
 - Every surprise is caused by something said or shown earlier, out loud and plain. A feeling comes AFTER its reason,
   never before it. A character doesn't change its mind without a visible reason.
-- Keep it between the animals we see. Don't hang the twist on an animal we never see; if something off-screen matters,
-  name it plainly in the first third.
+- EVERYTHING THE STORY TURNS ON MUST BE SEEN. The camera shows only the animals: their bodies, their size, how they
+  stand, the moves listed below, where they look, who stays and who leaves. A thing that is only talked about (a tree
+  mark, a hawk, hidden food, a rival over the hill, last night) does not exist for a five-year-old reading pictures.
+  So the want, the problem, the clue, the choice and the ending are all things we watch happen between these animals
+  right now: who is bigger, who can rise up tall, who looks away first, who bows, who turns its back and leaves.
 - The hero's choice is something it visibly DOES (it rears up, it bows, it turns away, it stays). The other one's
   reaction makes the result clear. The hero's last line says the lesson's idea in plain words, as its own thought.
 - One idea per story. Simple beats clever: cut anything a child would ask "why?" about.
@@ -275,7 +278,8 @@ def write_script(wd, cast, hint, zone=None):
             break
         if r == 5:
             break
-        notes = ([f"STORYBOARD GATE FAILED: a five-year-old retold it as: {json.dumps(g['retelling'])}; what went wrong: {x}" for x in g["errors"] + g["gaps"]] if not g["passed"] else []) \
+        notes = (["FIRST FIX THE STORYBOARD GATE (it decides whether anything is filmed). A five-year-old reading only the pictures "
+                  f"retold it as: {json.dumps(g['retelling'])}"] + [f"GATE: {x}" for x in g["errors"] + g["gaps"]] if not g["passed"] else []) \
             + [f"RULE: {x}" for x in probs] + v.problems + v.fixes
         user2 = (user + "\n\nA draft and notes follow. Rewrite the story to fix every note while keeping what works (a new premise "
                  "is fine if the notes say the story itself doesn't hold). Return the full JSON.\n\nDRAFT:\n"
@@ -325,9 +329,10 @@ class Retelling(BaseModel):
 
 
 class GateVerdict(BaseModel):
-    passed: bool
-    errors: List[str] = Field(description="each part of the retelling that is wrong or missing against the intended story")
-    gaps: List[str] = Field(description="each 'why?' gap or random-feeling beat in the board itself that a rewrite must fix")
+    errors: List[str] = Field(description="BLOCKING only: a core part the child got wrong or missed (whose story it is, the want, the problem, what the hero does, how it ends, the lesson)")
+    gaps: List[str] = Field(description="BLOCKING only: a break in the story's chain of cause and effect: the hero's action doesn't explain the ending, the twist has no setup the child saw, a character changes with no visible reason")
+    notes: List[str] = Field(description="non-blocking: curiosity questions and polish (what a word means, what happens after the end, a convenience every fable has)")
+    passed: bool = Field(description="true when errors and gaps are both empty")
 
 
 def board_text(s):
@@ -360,13 +365,17 @@ def board_gate(s):
     v = C.llm_parse(
         "tales:gate-check",
         "You check a storyboard for a children's-level story. You get the story the writers intended and a five-year-old's "
-        "retelling made from the storyboard alone. Pass it only if the child got every part right in substance (the hero, "
-        "what it wants, what goes wrong, what it does, how it ends, the lesson) AND asked no question that shows a real gap "
-        "(a beat with no cause, a random event, a twist with no setup). Be strict: a story a child can't retell is not "
-        "filmed. A child's simple wording is fine when the meaning is right.",
+        "retelling made from the storyboard alone. BLOCKING: the child got a core part wrong or missed it (whose story it "
+        "is, what the hero wants, what goes wrong, what the hero does, how it ends, the lesson), or the board has a break in "
+        "its chain of cause and effect (the hero's choice doesn't lead to the ending, the twist rests on something the child "
+        "never saw, a character turns with no visible reason). NOT blocking (notes): a child's curiosity questions (what a "
+        "word means, what happens after the end, small conveniences every fable has), naming both animals when the retelling "
+        "still centres the hero's choice, simple wording. Calibration: Aesop's The Lion and the Mouse told in six pictures "
+        "passes even though a child asks 'what is a hunter?' and 'how did the mouse hear?'. Be strict about the chain, kind "
+        "about curiosity.",
         "INTENDED:\n" + intended + "\n\nSTORYBOARD:\n" + board + "\n\nCHILD'S RETELLING:\n" + kid.model_dump_json(indent=1) + "\n\nReturn the JSON.",
         GateVerdict, model="claude-sonnet-5-5", max_tokens=2000, effort="high")
-    return {"passed": bool(v.passed and not v.errors), "retelling": kid.model_dump(), "errors": v.errors, "gaps": v.gaps, "board": board, "intended": intended}
+    return {"passed": not v.errors and not v.gaps, "retelling": kid.model_dump(), "errors": v.errors, "gaps": v.gaps, "notes": v.notes, "board": board, "intended": intended}
 
 
 def judge(s, infos):
@@ -637,16 +646,26 @@ def stage_json(wd, s, zone=None, hours=None, month=None):
     return st
 
 
-def plan_shots(lines, duration, n_cast, lesson_owner):
+def plan_shots(lines, duration, n_cast, lesson_owner, sleepers=None):
     """The camera grammar from the lines: the cold open close on the first speaker; a single on each speaker, cut to
-    the listener's reaction close-up inside long lines and at a reaction beat; a two-shot wherever someone cuts in; a low
-    angle for the twist; the wide for the punchline; a slow push on the lesson owner's last line; shots <= 3 s."""
+    the listener's reaction close-up inside long lines and at a reaction beat; a low angle for the twist; the two-shot
+    for the punchline (round 2: the wide held them too small to read a bow); a slow push on the lesson owner's last
+    line; shots <= 3 s. No over-the-shoulder: with its listener lying low it held the speaker small and far. A sleeper
+    (`sleepers`: who -> the time it gets up) is held in singles, not close-ups, till then: close on a lowered head the
+    lens saw only its back."""
     shots = []
+    sleepers = sleepers or {}
+
+    def awake(kind, t):
+        if kind.startswith("close:") and t < sleepers.get(int(kind.split(":")[1]), -1):
+            return "single:" + kind.split(":")[1]
+        return kind
 
     def add(t0, t1, kind, **kw):
         t0 = max(0.0, t0)
         if shots and t0 < shots[-1]["t1"]:
             t0 = shots[-1]["t1"]
+        kind = awake(kind, t0)
         if t1 - t0 < 0.5:
             if shots:
                 shots[-1]["t1"] = max(shots[-1]["t1"], t1)
@@ -665,19 +684,29 @@ def plan_shots(lines, duration, n_cast, lesson_owner):
         # next speaker, reacting, before it answers)
         end = min(x["t1"] + 0.15, nxt["t0"]) if nxt else duration
         start = shots[-1]["t1"] if shots else 0.0
-        listener = x["to"] if x["to"] is not None else (1 - x["who"] if n_cast > 1 else x["who"])
+        listener = x["to"] if x["to"] is not None else ((1 - x["who"] if x["who"] < 2 else 0) if n_cast > 1 else x["who"])
+        prev = lines[k - 1] if k else None
         if k == 0:
             kind = f"close:{x['who']}"
+        elif prev and prev["gesture"] in ("rear_up", "paw_lift") and prev["who"] != x["who"]:
+            # (the answer to a rear-up: the two of them, side on, so the height is seen against the other)
+            kind = "two"
         elif x["beat"] == "twist":
             kind = f"low:{x['who']}"
         elif x["beat"] == "button" or (nxt is None and x["who"] != lesson_owner):
-            kind = "wide"
+            kind = "two"
         elif x["beat"] == "lesson":
             kind = f"single:{x['who']}"
         else:
-            kind = (f"ots:{x['who']}" if k % 4 == 2 else f"single:{x['who']}") if k % 5 != 4 else "two"
+            kind = f"single:{x['who']}" if k % 5 != 4 else "two"
+        if x["gesture"] == "bow" and k > 0:
+            # (a bow is a whole-body move, often the turn of the story: never on a close crop)
+            kind = "two"
+        if kind == "two" and x["who"] >= 2:
+            # (the two-shot holds the pair (cast 0 and 1); a third one speaking is held in its own single)
+            kind = f"single:{x['who']}"
         dur = x["t1"] - x["t0"]
-        if dur > 2.6 and kind != "wide":
+        if dur > 2.6 and kind != "two":
             # (a long line: the speaker, a cut to the listener taking it in, back to the speaker close)
             a = x["t0"] + dur * 0.5
             b = min(a + 1.1, x["t1"] - 0.6)
@@ -686,12 +715,12 @@ def plan_shots(lines, duration, n_cast, lesson_owner):
             add(b, end, f"close:{x['who']}")
         else:
             add(start, end, kind, side=side)
-    # the punchline's wide must exist: the last two seconds before the card at least once
-    if not any(s_["kind"] == "wide" for s_ in shots) and shots:
+    # the two of them together in the last seconds before the card at least once
+    if not any(s_["kind"] in ("two", "wide") for s_ in shots[-2:]) and shots:
         last = shots[-1]
         if last["t1"] - last["t0"] > 1.6:
             last["t1"] = round(last["t1"] - 1.2, 3)
-            shots.append({"t0": last["t1"], "t1": round(duration, 3), "kind": "wide", "side": 1})
+            shots.append({"t0": last["t1"], "t1": round(duration, 3), "kind": "two", "side": 1})
     shots[-1]["t1"] = round(duration, 3)
     return shots
 
@@ -766,7 +795,7 @@ def chunks_of(lines, max_words=5):
 
 def expose_for_subjects(wd, fr, out, target=0.70, knee=0.55):
     """Per shot, the exposure its subject wants: the 97th-percentile brightness inside the subject's box on screen (its
-    head and middle, from the film's QC log) brought down to `target`, never up (a darker scene keeps its mood), and a
+    head and middle, from the film's QC log) brought down to `target`, a dim one lifted toward 0.6 (at most x1.4), and a
     soft shoulder above `knee` so nothing clips. Applied as a per-shot curve (PIL), before the look."""
     import math
     from PIL import Image
@@ -799,30 +828,41 @@ def expose_for_subjects(wd, fr, out, target=0.70, knee=0.55):
         y0, y1 = max(0, min(ys) - pad), min(H, max(ys) + pad)
         return (int(x0), int(y0), int(x1), int(y1)) if x1 - x0 > 8 and y1 - y0 > 8 else None
 
-    def p97(img, b):
+    def pct(img, b, q):
         h = img.crop(b).convert("L").histogram()
         n = sum(h)
         acc = 0
         for v in range(255, -1, -1):
             acc += h[v]
-            if acc >= n * 0.03:
+            if acc >= n * (1 - q):
                 return v / 255
         return 0.0
+
+    def p97(img, b):
+        return pct(img, b, 0.97)
 
     gains = []
     for sh in shots:
         f0, f1 = int(round(sh["t0"] * FPS)), int(round(sh["t1"] * FPS))
         who = sh["kind"].split(":")[1] if ":" in sh["kind"] else None
         ids_ = [who] if who is not None else (["0", "1"] if sh["kind"] == "two" else sorted({k for r in rows[:1] for k in r["on"]}))
-        vals = []
+        vals, mids = [], []
         for f in [f0 + (f1 - f0) * k // 4 for k in (1, 2, 3)]:
             if 0 <= f < min(len(rows), len(files)):
                 b = box(rows[f], ids_)
                 if b:
-                    vals.append(p97(Image.open(f"{fr}/{files[f]}"), b))
+                    im = Image.open(f"{fr}/{files[f]}")
+                    vals.append(p97(im, b))
+                    mids.append(pct(im, b, 0.5))
         p = sorted(vals)[len(vals) // 2] if vals else target
-        g = min(1.0, max(0.72, target / max(p, 1e-3)))
-        gains.append({"t0": sh["t0"], "t1": sh["t1"], "kind": sh["kind"], "subject_p97": round(p, 3), "gain": round(g, 3)})
+        m = sorted(mids)[len(mids) // 2] if mids else 0.3
+        # (down to `target` when its highlights are bright; a subject in low-key light (canopy shade, a low sun: its rim
+        # bright, its body dark) lifted by its middle tone toward 0.30, at most x1.6; the shoulder keeps the rim from clipping)
+        if p >= 0.6 and m >= 0.22:
+            g = min(1.0, max(0.72, target / max(p, 1e-3)))
+        else:
+            g = min(1.6, max(0.6 / max(p, 1e-3), 0.30 / max(m, 1e-3), 1.0))
+        gains.append({"t0": sh["t0"], "t1": sh["t1"], "kind": sh["kind"], "subject_p97": round(p, 3), "subject_p50": round(m, 3), "gain": round(g, 3)})
 
     def lut(g):
         out_ = []
@@ -975,7 +1015,9 @@ def qc(wd, s, lines, duration):
         if not fs:
             continue
         j = [r["jaw"][str(x["who"])] for r in fs]
-        if max(j) < 0.3 or sum(j) / len(j) < 0.08:
+        # (a whisper is mouthed small: half the bar)
+        k_ = 0.5 if x.get("emotion") == "whisper" else 1.0
+        if max(j) < 0.3 * k_ or sum(j) / len(j) < 0.08 * k_:
             probs.append(f"line {x['k']}: the speaker's jaw barely moves (max {max(j):.2f}, mean {sum(j) / len(j):.2f})")
     talking = [(x["t0"], x["t1"], x["who"]) for x in lines]
     silent_open = 0
@@ -992,8 +1034,10 @@ def qc(wd, s, lines, duration):
     # the subject never blown out: each shot's subject highlights after its exposure (before the shoulder rolls them off)
     ex = jload(f"{wd}/edit/exposures.json", [])
     if ex:
-        stats["subject_highlight_max"] = round(max(x["subject_p97"] * x["gain"] for x in ex), 3)
-        if stats["subject_highlight_max"] > 0.86:
+        # (as encoded: the gain, then the soft shoulder above 0.55; past 0.92 a face reads blown)
+        sh_ = lambda y: y if y <= 0.55 else 0.55 + 0.45 * math.tanh((y - 0.55) / 0.45)  # noqa: E731
+        stats["subject_highlight_max"] = round(max(sh_(x["subject_p97"] * x["gain"]) for x in ex), 3)
+        if stats["subject_highlight_max"] > 0.92:
             probs.append(f"a subject's highlights reach {stats['subject_highlight_max']} after exposure")
     # one speaker at a time: each line starts after the last one ended, with a beat for the reaction
     for a, b in zip(lines, lines[1:]):
@@ -1168,7 +1212,10 @@ def main():
         stage_json(wd, s, opt("zone"), int(opt("hours")) if opt("hours") else None, int(opt("month")) if opt("month") else None)
         C.run(["node", film, "probe", "--stage", f"{wd}/stage.json", "--out", f"{wd}/probe", "--candidates", opt("candidates", "8")], heavy=True)
     if not os.path.exists(f"{wd}/shots.json") or redo("shots"):
-        jsave(f"{wd}/shots.json", plan_shots(lines, duration, len(s.characters), s.lesson_owner))
+        st_ = jload(f"{wd}/stage.json", {}) if os.path.exists(f"{wd}/stage.json") else {}
+        sleepers = {i: next((x["t0"] for x in lines if x["who"] == i and x["gesture"] in ("rear_up", "paw_lift")), duration)
+                    for i, c in enumerate(st_.get("cast", [])) if c.get("doing") == "sleep"}
+        jsave(f"{wd}/shots.json", plan_shots(lines, duration, len(s.characters), s.lesson_owner, sleepers))
     if not os.path.exists(f"{wd}/film/qc.jsonl") or redo("film"):
         C.run(["node", film, "film", "--stage", f"{wd}/stage.json", "--probe", f"{wd}/probe/probe.json", "--perform", f"{wd}/perform.json", "--shots", f"{wd}/shots.json", "--out", f"{wd}/film"], heavy=True)
     # the performance layer's before and after for the report: each one's close-up, still face vs talking face

@@ -24,10 +24,10 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
-export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
+export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
-type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number} | null};
+type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number; line?: number} | null};
 
 function castId(i: number): string {
     return `0000ta1e-0000-4000-8000-${i.toString(16).padStart(12, "0")}`;
@@ -42,6 +42,9 @@ function speciesId(i: number): string {
 // (Round 2: the body layers on in the sandbox (lane C34-ANIM, `anim/switches.ts`): breathing, settling, the acts a
 // line's gesture asks for (rear, crouch), a recoil's flinch. The live switches are untouched.)
 (globalThis as {__arkAnim?: unknown}).__arkAnim = "all";
+// (round 2: the graphics tier pinned, from the URL (?q=) or medium: left to the engine it follows the frame time
+// (`applyTier` on slow frames), so the look could change with the machine's load from one take to the next)
+(globalThis as {__arkQuality?: string}).__arkQuality = new URLSearchParams(location.search).get("q") ?? "medium";
 
 const realDateNow = Date.now.bind(Date);
 const realPerfNow = performance.now.bind(performance);
@@ -123,12 +126,13 @@ async function main() {
     /**
      * The blocking: two face each other across the axis, each turned a little toward the camera's side (an actor's
      * cheat, so both faces read in a two-shot); a third stands back between them, facing the camera's side. The gap is a
-     * body length and a half between them, so the two read as talking, not touching.
+     * body length and a bit between them, so the two read as talking, not touching.
      */
     const place = async (centre: {x: number; z: number}, rot: number, cheat = 0.45) => {
         axis = {centre, rot};
         const lens = ids.map(lengthOf);
-        const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.25 + 0.5;
+        // (round 2: a little closer (was x1.25 + 0.5 m): a tall frame's two-shot held a pair that far apart too small to read a bow)
+        const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.1 + 0.35;
         const ax = {x: Math.cos(rot), z: -Math.sin(rot)}; // (along the axis: +u)
         const tw = {x: Math.sin(rot), z: Math.cos(rot)}; // (toward the camera's side: +v; the camera's azimuth 0 is +z)
         const marks = stage.cast.map((c, i) => c.mark ?? (i === 0 ? {u: -gap / 2, v: 0} : i === 1 ? {u: gap / 2, v: 0} : {u: 0, v: -Math.max(gap * 0.9, lens[i] * 1.2 + 0.6)}));
@@ -165,6 +169,10 @@ async function main() {
             if (i % 20 === 0) handle.setView({target: {x: centre.x, y: ground(centre.x, centre.z) + 1, z: centre.z}, distance: 10, polar: 1.25, azimuth: Math.atan2(tw.x, tw.z)});
             await frames(1);
         }
+        // (a sleeper lies low on its mark (the rig's own sleep clip only drops its head): a held crouch, till its rear-up)
+        ids.forEach((id, i) => {
+            if (stage.cast[i]?.doing === "sleep") debug.anim?.act(id, "crouch", {seconds: 600});
+        });
         return api.info();
     };
     const headOf = (id: string) => {
@@ -249,17 +257,21 @@ async function main() {
      * rear-up, a lean in (a low, forward crouch), a sulk (a longer crouch), a flinch back, a play bow; a turn away turns
      * it on its mark (its pinned heading eased round by the scene). Head gestures are drawn by the face layer.
      */
-    const body = (id: string, cue: {name: string; u: number}) => {
+    const body = (id: string, cue: {name: string; u: number; line?: number}) => {
         if (cue.u > 0.25 || (gestured[id] !== undefined && sceneT - gestured[id] < 1.2)) return;
         const a = debug.anim;
         const L = lengthOf(id);
         const other = ids.find((x) => x !== id);
         const o = other ? spots[other] : null;
         let acted = true;
-        if (cue.name === "rear_up" || cue.name === "paw_lift") a?.act(id, "rear", {seconds: cue.name === "paw_lift" ? 1.3 : 2.0 * Math.max(L, 0.4) ** 0.2});
+        // (a resting actor (lying on its mark: `doing: "rest"`) gets up for its rear-up: lying, then standing tall)
+        if ((cue.name === "rear_up" || cue.name === "paw_lift") && poses[id] && poses[id].doing !== "watch") poses[id] = {...poses[id], doing: "watch"};
+        // (round 2: a rear-up stays up through its line and into the answer, so the next shot (the two of them) shows the height)
+        if (cue.name === "rear_up" || cue.name === "paw_lift") a?.act(id, "rear", {seconds: cue.name === "paw_lift" ? 1.3 : Math.max(2.0 * Math.max(L, 0.4) ** 0.2, (cue.line ?? 0) + 1.8)});
         else if (cue.name === "lean_in") a?.act(id, "crouch", {seconds: 1.5});
         else if (cue.name === "sulk") a?.act(id, "crouch", {seconds: 2.4});
-        else if (cue.name === "bow") a?.act(id, "bow", {seconds: 1.6});
+        // (a bow is held through its line and into the listener's answer: the story's turn rides on it being seen)
+        else if (cue.name === "bow") a?.act(id, "bow", {seconds: Math.max(1.6, (cue.line ?? 0) + 1.2)});
         else if (cue.name === "recoil" && o) a?.hitReact(id, {x: o.x, z: o.z}, 0.65);
         else if (cue.name === "turn_away") {
             const p = poses[id];
@@ -300,7 +312,9 @@ async function main() {
                 const s = spots[id];
                 const target = f.look ? headOf(f.look) : null;
                 const turn = s && target ? headTurnTo({...headOf(id), yaw: s.yaw}, target) : {yaw: 0, pitch: 0};
-                debug.forceLook(id, [turn.yaw + f.yaw, Math.min(turn.pitch + f.pitch, chinCap(stage.cast[ids.indexOf(id)]?.slug ?? "")), f.weight]);
+                // (round 2: looking down at a much smaller partner, the head dips no more than 0.1 rad: a badger eyeing a meerkat
+                // at its feet showed the lens the top of its head, the talking jaw hidden under it; a sulk's own drop still reads)
+                debug.forceLook(id, [turn.yaw + f.yaw, Math.min(Math.max(turn.pitch, -0.1) + f.pitch, chinCap(stage.cast[ids.indexOf(id)]?.slug ?? "")), f.weight]);
             }
             fake!.perf += dt * 1000;
             fake!.date += dt * 1000;
