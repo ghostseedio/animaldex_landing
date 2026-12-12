@@ -311,11 +311,17 @@ async function main() {
         },
         camera: (view: {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number} | null) => {
             filmView = view;
-            if (view) realSetView(view);
+            // (12-12 long lens: the scene's own camera rules held the eye at polar ≤ 1.36 and nudged it toward the ground,
+            // so a low eye 17–50 m off stood metres higher than asked and the animals sank to the frame's foot. A film
+            // camera is free, as golden shots and the l2 scenes are (dev hook; the eye is kept out of the ground here).)
+            const w = window as unknown as {__arkGoldenCamera?: {free?: boolean; maxPolar?: number}};
+            if (view) { if (!w.__arkGoldenCamera) w.__arkGoldenCamera = {free: true, maxPolar: 1.75}; const ctl = (window as unknown as {__arkDebug?: {controls?: {maxPolarAngle: number}}}).__arkDebug?.controls; if (ctl) ctl.maxPolarAngle = Math.max(ctl.maxPolarAngle, w.__arkGoldenCamera.maxPolar ?? 1.36); realSetView(view); }
+            else if (w.__arkGoldenCamera?.free && w.__arkGoldenCamera.maxPolar === 1.75) w.__arkGoldenCamera = undefined;
         },
         /** The ground the scene draws at a point (a camera kept over it). */
         // (The higher of the analytic surface and the terrain as drawn, a ray straight down onto the ground meshes: on a
         // steep band the drawn one stands metres over the analytic one, and an eye between them sees the sky through it.)
+        groundBy: () => groundBy,
         ground: (x: number, z: number) => {
             const g = handle.groundAt?.(x, z) ?? null;
             const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
@@ -345,7 +351,10 @@ async function main() {
                 const nrm = h.face?.normal?.clone().transformDirection(mesh.matrixWorld);
                 return Boolean(nrm && nrm.y > 0.35);
             };
-            const hit = ray.intersectObject(scene, true).find((h) => surface(h as {object: Object3D; face?: {normal: Vector3} | null}));
+            // (12-12 wolf in tall forest: tree crowns 45 m over the wolves were "the ground" and the long-lens eye went
+            // straight overhead. Off the terrain only what stands at most 6 m over it counts: shelves, boulders, decks)
+            const hit = ray.intersectObject(scene, true).find((h) => (g === null || h.point.y <= g + 6) && surface(h as {object: Object3D; face?: {normal: Vector3} | null}));
+            groundBy = hit ? `${hit.object.name || hit.object.type}@${hit.point.y.toFixed(1)}` : g === null ? "-" : "terrain";
             return hit ? Math.max(g ?? -Infinity, hit.point.y) : g;
         },
         lens: (fov: number | null) => {
@@ -424,6 +433,7 @@ async function main() {
     const realSetView = handle.setView.bind(handle);
     const gardened = new Map<InstancedMesh, Array<[number, Matrix4]>>();
     const gardenedPlain: Mesh[] = [];
+    let groundBy = "-";
     let filmView: Parameters<typeof handle.setView>[0] | null = null;
     let sceneFov: number | null = null;
     handle.setView = (view) => realSetView(filmView ?? view);

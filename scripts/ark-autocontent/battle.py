@@ -269,13 +269,15 @@ def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=5, 
     class Panel(BaseModel):
         n: int
         beat: str = Field(description="the beat id this panel plays over")
-        sees: str = Field(description="what we see, plainly, matching the beat's footage")
+        sees: str = Field(description="what we see, plainly, matching the beat's footage; the animals called by call_a / call_b")
         speaker: str = Field(description="'A', 'B' or 'none'")
         line: str = Field(description="the spoken line ('' when none); within the beat's word budget")
         because: str = Field(description="why this panel follows from the one before")
 
     class Board(BaseModel):
         sources: List[str] = Field(description="which real stories / structures this draws on, and what from each")
+        call_a: str = Field(description="what the pages call speaker A: short and plain, never the same as call_b (two of one kind: a name, e.g. 'Flint the iguana')")
+        call_b: str = Field(description="what the pages call speaker B, told apart from A at a glance")
         hero: str
         want: str
         obstacle: str
@@ -306,7 +308,7 @@ def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=5, 
         action_ok: bool
         ending_ok: bool
         lesson_ok: bool
-        gaps: List[str] = Field(description="ONLY the child's questions or slips that are real story gaps: an event whose cause the pages never give, a contradiction, a random event, a misread of who did what. NOT idle curiosity beyond the story (feelings, the future, biology trivia)")
+        gaps: List[str] = Field(description="ONLY breaks in the story chain: the child got one of the six items wrong, or a step in the chain (want → obstacle → choice → action → ending) happens with NO cause on the page, or a contradiction, a random event, a misread of who did what. NOT a gap: 'how exactly' questions about a step whose cause IS on the page (the child's own answer counts), what the film leaves off screen on purpose (death, eating, what happens next), feelings, the future, biology trivia, wording the child read right in the end")
         notes: List[str] = Field(description="what to fix in the board for each miss and each real gap")
 
     a, b = info["A"], info["B"]
@@ -338,7 +340,7 @@ def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=5, 
     for k in range(tries):
         user = user0 + ("\n\nThe last board FAILED the five-year-old test. Fix these:\n- " + "\n- ".join(notes) if notes else "")
         board = C.llm_parse(f"battle board {kebab(a['name'])}-{kebab(b['name'])} try {k}", system, user, Board, model=model, max_tokens=5000, backend=backend).model_dump()
-        pages = "\n".join(f"Page {p['n']}: {p['sees']}" + (f" {'The ' + a['name'] if p['speaker'] == 'A' else 'The ' + b['name']} says: \"{p['line']}\"" if p['speaker'] in ('A', 'B') and p['line'] else "") for p in board["panels"])
+        pages = "\n".join(f"Page {p['n']}: {p['sees']}" + (f" {board.get('call_a') or 'The ' + a['name'] if p['speaker'] == 'A' else board.get('call_b') or 'The ' + b['name']} says: \"{p['line']}\"" if p['speaker'] in ('A', 'B') and p['line'] else "") for p in board["panels"])
         pages = f"(First, a flash of the big moment with the words: \"{board['hook_text']}\"; then \"{board['jump_back']}\".)\n" + pages + "\nLast page: " + " / ".join(board["card_lesson"])
         kid = C.llm_parse(f"battle board judge {k}", "You are five years old. A grown-up reads you a picture book, page by page. Then you tell the story back in your own simple words: who it is about, what they wanted, what went wrong, what they did, how it ended, and what they learned. If anything did not make sense, say what (\"but why did…?\").", pages, Retell, model=model, max_tokens=1500, backend=backend).model_dump()
         g = C.llm_parse(f"battle board grade {k}", "You check a child's retelling of a storyboard against what the board means. Strict: each item is right only if the child got it in substance. Notes say exactly what in the board caused each miss or confusion.",

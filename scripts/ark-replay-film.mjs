@@ -186,7 +186,9 @@ const RIGS = {
 // (Coverage, coordinator 12-12: "the animals are tiny in frame … low, close, telephoto-compressed: faces, legs and contact
 // filling 50–70 % of the frame". `distance` is framing at the scene's own lens (frame height ≈ 0.93 × distance at its
 // 50°), so 1.1 L frames about a body length top to bottom; the long lens then stands the camera 4–5 L off, compressed.)
-const head = (a) => { const L = a.length ?? 1, H = a.height ?? L * 0.6; return {x: a.x + Math.sin(a.yaw ?? 0) * L * 0.3, y: a.y + H * 0.62, z: a.z + Math.cos(a.yaw ?? 0) * L * 0.3}; };
+// (the cast's y is the body's MIDDLE (scene locate): the head is a little over it and forward. 12-12: 0.62 H over the middle
+// aimed half a metre over the wolf, and on a 14° lens that is half the frame: the animal sank to its foot)
+const head = (a) => { const L = a.length ?? 1, H = a.height ?? L * 0.6; return {x: a.x + Math.sin(a.yaw ?? 0) * L * 0.32, y: a.y + H * 0.2, z: a.z + Math.cos(a.yaw ?? 0) * L * 0.32}; };
 const bearing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 Object.assign(RIGS, {
     // a 3/4 front close-up on each face, low
@@ -196,7 +198,9 @@ Object.assign(RIGS, {
     otsP: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(b), distance: 1.5 * b.length, polar: 1.5, front: wrap(bearing(b, a) + 0.28), fov: 12, subject: b.id}; },
     otsQ: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(a), distance: 1.5 * a.length, polar: 1.5, front: wrap(bearing(a, b) - 0.28), fov: 12, subject: a.id}; },
     // low and oblique on the pair (along the line more than across it, so they overlap and fill the tall frame)
-    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.3, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.3 * L, 0.55 * sep + 0.8 * L), polar: 1.53, front: wrap(bearing(a, b) + Math.PI / 2 - 0.55), fov: 16, subject: a.id}; },
+    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.08, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.5 * L, 0.9 * sep + 1.7 * L), polar: 1.53, front: wrap(bearing(a, b) + Math.PI / 2 - 1.05), fov: 16, subject: a.id}; },
+    // (the tall frame is only 0.52 of its height across: the pair framed by its spread across the lens, 27° off their line
+    // so the bodies stack, not by the frame's height)
 });
 RIGS.slow = RIGS.contact;
 
@@ -206,7 +210,8 @@ async function film(take) {
     await prepare();
     const slow = take === "slow";
     const startF = slow ? Math.max(0, moment - 60) : 0;
-    const endF = slow ? Math.min(n, moment + 45) : n;
+    // (`--after <s>`: the other takes stop that long after the moment (the edit's payoff and lesson need ~12 s): a third less to draw)
+    const endF = slow ? Math.min(n, moment + 45) : arg("after", "") ? Math.min(n, moment + Math.round(Number(arg("after", "")) * FPS)) : n;
     // (slow: the world run on to 2 s before the moment without pictures, then 1/4 speed)
     for (let f = 0; f < startF; f++) await page.evaluate(() => window.__replay.frame(0, 1));
     const fov0 = await page.evaluate(() => window.__replay.lens(null));
@@ -216,7 +221,7 @@ async function film(take) {
     const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-r", String(FPS), raw], {stdio: ["pipe", "ignore", "inherit"]});
     const done = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
     const director = createDirector({log: (m) => log(`director ${take} ${m}`)});
-    const acts = [];
+    const acts = [], tmap = [];
     const sm = {pos: null, vel: {x: 0, y: 0, z: 0, a: 0, d: 0}, az: null, dist: null};
     const step = slow ? 0.25 : 1;
     const frames = Math.round((endF - startF) / step);
@@ -265,9 +270,10 @@ async function film(take) {
             return window.__replay.garden(e, heads, 0.5, 0.2);
         }, [view, cast.filter((m) => m.x != null).map(head)]);
         const fr = await page.evaluate((s) => window.__replay.frame(0.92, s), step);
+        if (i % 15 === 0 || fr.done) tmap.push([+(i / FPS).toFixed(3), +fr.t.toFixed(3)]);
         if (i % 15 === 0) {
             const now = await page.evaluate(() => window.__replay.cast());
-            const eyeNow = await page.evaluate(() => { const c = window.__arkDebug?.camera?.position; return c ? [c.x, c.y, c.z, window.__replay.ground(c.x, c.z)] : null; });
+            const eyeNow = await page.evaluate(() => { const c = window.__arkDebug?.camera?.position; return c ? [c.x, c.y, c.z, window.__replay.ground(c.x, c.z), window.__replay.groundBy?.() ?? ""] : null; });
             // (`occ 1`: something solid between the lens and that member (the sight tests of `__replay.clear` from the camera
             // where it is): "shown" is only "in the frustum" (12-12 C34-HOOKS: a wolf behind a trunk was "shown true"))
             const occ = await page.evaluate((members) => members.map((m) => {
@@ -278,7 +284,7 @@ async function film(take) {
                 const v = window.__replay.clear(m.id, [{target: t, distance: r, polar: Math.acos(Math.max(-1, Math.min(1, dy / r))), azimuth: Math.atan2(dx, dz)}]);
                 return v && v[0] ? (v[0].blocked ? 1 : 0) : null;
             }), now);
-            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m, k) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}${occ[k] == null ? "" : ` occ ${occ[k]}`}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}${eyeNow ? ` eye ${eyeNow.slice(0, 3).map((n) => n.toFixed(2)).join(",")} g ${eyeNow[3] == null ? "-" : eyeNow[3].toFixed(2)} view ${view.distance.toFixed(2)},${view.polar.toFixed(2)},${view.azimuth.toFixed(2)}` : ""}`);
+            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m, k) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}${occ[k] == null ? "" : ` occ ${occ[k]}`}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}${eyeNow ? ` eye ${eyeNow.slice(0, 3).map((n) => n.toFixed(2)).join(",")} g ${eyeNow[3] == null ? "-" : eyeNow[3].toFixed(2)} by ${eyeNow[4]} view ${view.distance.toFixed(2)},${view.polar.toFixed(2)},${view.azimuth.toFixed(2)}` : ""}`);
             director.cutSinceLog = false;
         }
         const comma = fr.image.indexOf(",");
@@ -289,6 +295,10 @@ async function film(take) {
     enc.stdin.end();
     await done;
     writeFileSync(path.join(out, `${take}-acts.txt`), acts.join("\n") + "\n");
+    // (the body layer's contact/blow/catch/death/lunge/rear/spray log for the shared audio stem (C34-ANIM ark_audio), with the
+    // take-second → world-second map to put each on the film's clock)
+    const evs = await page.evaluate(() => { const an = window.__arkDebug?.anim; try { return an?.events ? an.events() : null; } catch (e) { return String(e); } });
+    writeFileSync(path.join(out, `${take}-events.json`), JSON.stringify({take, slow: !!slow, cast: prepared.cast.map((m) => ({id: m.id, role: m.role, slug: m.slug ?? null, name: m.name ?? null})), tmap, events: evs}));
     log("wrote", raw, frames, "frames", slow ? `(slow from scout frame ${startF})` : "");
 }
 
