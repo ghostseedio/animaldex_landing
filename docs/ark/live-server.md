@@ -39,6 +39,9 @@ CI's "Smoke-test ark-control" boots it with a production configuration and the d
    - `ARK_CONTROL_TRUST_REAL_IP=0` until nginx restores the real address (step 5 says which), then `1`
    - `ARK_CONTROL_STATS_TOKEN=<24+ random characters>` (the watchdog reads it for /stats)
    - optional: `ARK_CONTROL_WATCHER_HZ=5` (halves egress; owner decision (a)), `ARK_CONTROL_EGRESS_CAP_USD` (25).
+   - optional, Animal Bond: `ARK_CONTROL_AUTOPILOT=1` lets each room claim and walk physical-goal intents
+     (`ark_live_autopilot_claim_v1`, bond-db 20270129140000). Even then nothing runs until app_feature_flags
+     `ark_intent_autopilot` is on. Unset is today's server, frame for frame (`src/lib/ark-autopilot-off.test.ts`).
    - `ARK_WORLD=v3` and `ARK_TOWN_LAYOUT=v3` while voyage_config.world_layout is 'v3' (live since 2026-12-02): the server
      then loads `atlas-<island>-v3.bin` (baked in the image beside v2's). Without them it judges walking on the v2 terrain.
    - Never set `ARK_CONTROL_HOST`, `_PORT` or `_METER_FILE` here: the script sets them (and refuses a file that does).

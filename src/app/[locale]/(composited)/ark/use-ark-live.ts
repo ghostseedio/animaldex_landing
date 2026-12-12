@@ -4,6 +4,8 @@ import {useCallback, useEffect, useRef, type MutableRefObject} from "react";
 import type {ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkLive} from "@/ark-scene/live/controller";
 import type {ArkWords} from "@/lib/ark-words";
+import {readIntentAutopilotFlag} from "@/ark-scene/intent-ack";
+import {flagOnce} from "@/ark-scene/intent-giveup";
 
 /** The log's fold, kept per reader. */
 const FOLD_KEY = "ark.live.folded";
@@ -50,6 +52,7 @@ export function useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, lo
         if (!ready || !host) return;
         let disposed = false;
         let live: ArkLive | null = null;
+        const voidGate = flagOnce(() => readIntentAutopilotFlag());
         void import("@/ark-scene/live/controller").then(({ArkLive}) => {
             if (disposed) return;
             live = new ArkLive({
@@ -59,7 +62,13 @@ export function useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, lo
                 locale,
                 eventsUrl: fixture ? null : "/api/ark/events",
                 reducedMotion,
-                storageKey: FOLD_KEY
+                storageKey: FOLD_KEY,
+                // (Animal Bond, bond-live step 4: an engine void plays the give-up. The switch is read only when the
+                // first void arrives, once; off, nothing plays.)
+                onIntentVoids: (voids) =>
+                    void voidGate().then((on) => {
+                        if (on) for (const v of voids) sceneRef.current?.intentGiveUp?.(v.animalId);
+                    })
             });
             if (snapshotRef.current) live.snapshot(snapshotRef.current);
             live.setCovered(coveredRef.current);

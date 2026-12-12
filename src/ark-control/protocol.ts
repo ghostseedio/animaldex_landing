@@ -30,6 +30,7 @@
  * Pure: no Node, no DOM.
  */
 
+import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
 import {isArkEnergy} from "@/lib/ark-day-energy";
 import type {ArkEnergy} from "@/lib/ark-animal-status";
@@ -532,9 +533,9 @@ export type ServerAct =
 
 export type TextToClient =
     | {t: "welcome"; proto: number; island: IslandId; epochBase: number; unit: number; rate: number; aoi: number; tier: Tier}
-    | {t: "joined"; idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean}
+    | {t: "joined"; idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean; /** Animal Bond (lane bond-live): an autopilot session's intent ("Heading to water"); absent on every steered session (frames byte-identical). Its label is then always the anonymous "Voyager", named false. */ goal?: AutopilotIntent}
     | {t: "left"; idx: number}
-    | {t: "presence"; idx: number; label: string; named: boolean}
+    | {t: "presence"; idx: number; label: string; named: boolean; /** Animal Bond: as `joined`'s `goal`. */ goal?: AutopilotIntent}
     | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number; /** PC-FEEL: the server knows its hunger (a hunter's check and the Ark day): METER's HUNGRY flag is then its Fed, set or clear. Absent: not known (no "not hungry" claim). */ hunger?: true; /** Lane SURFACES: its energy over its day at the start (`lib/ark-day-energy.ts`, from its sleep and its kind's activity). Absent: not known. */ energy?: ArkEnergy; /** PLAY (ARK-FOOD 12-04): not grown yet (the session check's `young`): Play shows for a kind whose young play. Absent: grown or not known. */ young?: true; /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's males contest for females (engine-live's mating system), Court on. Absent: no Challenge. */ contest?: ContestSystemName; /** BITE (app DECISIONS 639): its kind takes blood: a `female` gets Bite, a `male` is told only females bite. Absent: neither. */ bite?: "female" | "male"; /** BITE: a female's host kinds (at most `MAX_HOST_KINDS`): Bite glows near one. */ hosts?: string[]; /** SWAT (app DECISIONS 641): a person with swatting on gets Swat. Absent: no Swat. */ swat?: true; /** SWAT: the mosquito kinds on its island (at most `MAX_HOST_KINDS`): Swat glows near one. */ swatKinds?: string[]; /** SENSES (owner 12-04): the engine's sense switches as engine-live reads them (voyage_config wind_scent, scent_trails, long_calls), so the page senses as the engine finds. Absent: all off. */ senses?: SenseSwitches}
     | {t: "control-denied"; reason: ControlDeniedReason}
     | {t: "released"; reason: ReleaseReason}
@@ -763,12 +764,12 @@ export function parseServerText(text: unknown): TextToClient | null {
                 : null;
         case "joined":
             return isIdx(m.idx) && isUuid(m.animalId) && typeof m.slug === "string" && m.slug.length <= 120 && isIslandId(m.island) && isLabel(m.label) && typeof m.named === "boolean"
-                ? {t: "joined", idx: m.idx, animalId: m.animalId, slug: m.slug, island: m.island, label: m.label, named: m.named}
+                ? {t: "joined", idx: m.idx, animalId: m.animalId, slug: m.slug, island: m.island, label: m.label, named: m.named, ...(isAutopilotIntent(m.goal) ? {goal: m.goal} : {})}
                 : null;
         case "left":
             return isIdx(m.idx) ? {t: "left", idx: m.idx} : null;
         case "presence":
-            return isIdx(m.idx) && isLabel(m.label) && typeof m.named === "boolean" ? {t: "presence", idx: m.idx, label: m.label, named: m.named} : null;
+            return isIdx(m.idx) && isLabel(m.label) && typeof m.named === "boolean" ? {t: "presence", idx: m.idx, label: m.label, named: m.named, ...(isAutopilotIntent(m.goal) ? {goal: m.goal} : {})} : null;
         case "control-ok": {
             const isRangeAt = (v: unknown): v is {x: number; z: number} => typeof v === "object" && v !== null && isFiniteNum((v as {x: unknown}).x) && isFiniteNum((v as {z: unknown}).z);
             const start = readStartPose(m.start);

@@ -41,6 +41,9 @@
  * circle the porch light at night.
  */
 
+import {ACK_S, ackGoal, ackPlan, ackPose} from "@/ark-scene/intent-ack";
+import {GIVE_UP_S, giveUpPose} from "@/ark-scene/intent-giveup";
+import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {hasRole} from "@/ark-scene/cross-reactions";
 import {BEE_HOME_FORM, beeHomeOf, beeTripPose} from "@/ark-scene/bee-colonies";
 import COURTSHIPS from "@/ark-scene/court.json";
@@ -17882,7 +17885,7 @@ const walkOf = (slug: string): number => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 applyRemoteWords(steerWords?.remote);
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -18044,8 +18047,72 @@ const walkOf = (slug: string): number => {
             entry.steered = true;
             refreshState(entry);
         },
+        /** Animal Bond: where an animal is drawn now (the world frame), or null: an autopilot puppet eases in from there. */
+        drawnAt: (id: string): {x: number; z: number; yaw: number} | null => {
+            const entry = findEntry(id);
+            return entry?.middle ? {x: entry.middle.x, z: entry.middle.z, yaw: entry.yawNow ?? entry.place.yaw} : null;
+        },
         /** The other players' steered animals drawn now (ids). */
         remotePuppets: () => Array.from(remotes.keys()),
+        /**
+         * Animal Bond (lane bond-live, step 2; `intent-ack.ts`): the owner's page acknowledges a physical-goal intent its
+         * chip just put: it looks up, turns toward its goal (the scene's guess: water by the sampler, else its home in the
+         * layout) and starts toward it at a walk, then is let go where it got to, as a released steered body is (it
+         * stays, then walks back to its day), unless the autopilot's live puppet has taken it by then. Scene only.
+         */
+        intentAck: (id: string, intent: AutopilotIntent): boolean => {
+            const entry = findEntry(id);
+            if (!entry || !entry.middle || disposed || reducedMotion || puppet?.id === id || remotes.has(id) || inWater(entry) || entry.air > 0.05) return false;
+            const from = {x: entry.middle.x, z: entry.middle.z, yaw: entry.yawNow ?? entry.place.yaw, length: entry.length};
+            const sampler = worldSamplerReady() ? worldSampler() : null;
+            const goal = ackGoal(intent, from, {home: {x: entry.place.x, z: entry.place.z}, water: (x, z) => (sampler ? sampler.isWater(x, z) : heightAt(x, z) < -0.05)});
+            const plan = ackPlan(from, goal, id);
+            const t0 = performance.now() / 1000;
+            const ack: ArkPuppet = {
+                id,
+                live: true,
+                at: () => {
+                    const p = ackPose(plan, performance.now() / 1000 - t0);
+                    return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                }
+            };
+            sceneHandle.setRemotePuppet(id, ack);
+            setTimeout(() => {
+                if (remotes.get(id) === ack) sceneHandle.setRemotePuppet(id, null);
+            }, ACK_S * 1000);
+            return true;
+        },
+        intentGiveUp: (id: string): boolean => {
+            // (Animal Bond, bond-live step 4: the engine voided its intent. Where it is drawn, it coasts to a stop, looks
+            // round and settles; then it is let go there (stays, then walks back: `Entry.left`). Never a snap back.)
+            const entry = findEntry(id);
+            if (!entry || !entry.middle || disposed || reducedMotion || puppet?.id === id || remotes.has(id) || inWater(entry) || entry.air > 0.05) return false;
+            // (Its speed and heading as drawn: its middle across two frames, so a walker coasts on and a stander stays.)
+            const a = {x: entry.middle.x, z: entry.middle.z, t: performance.now() / 1000};
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (disposed || !entry.middle || puppet?.id === id || remotes.has(id)) return;
+                const b = {x: entry.middle.x, z: entry.middle.z, t: performance.now() / 1000};
+                const dt = Math.max(b.t - a.t, 1e-3);
+                const dist = Math.hypot(b.x - a.x, b.z - a.z);
+                const speed = Math.min(dist / dt, 3);
+                const yaw = speed > 0.05 ? Math.atan2(b.x - a.x, b.z - a.z) : entry.yawNow ?? entry.place.yaw;
+                const from = {x: b.x, z: b.z, yaw, speed: speed > 0.05 ? speed : 0};
+                const t0 = performance.now() / 1000;
+                const give: ArkPuppet = {
+                    id,
+                    live: true,
+                    at: () => {
+                        const p = giveUpPose(from, performance.now() / 1000 - t0, id);
+                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                    }
+                };
+                sceneHandle.setRemotePuppet(id, give);
+                setTimeout(() => {
+                    if (remotes.get(id) === give) sceneHandle.setRemotePuppet(id, null);
+                }, GIVE_UP_S * 1000);
+            }));
+            return true;
+        },
         setPuppet: (next: ArkPuppet | null) => {
             const was = puppet ? findEntry(puppet.id) : null;
             const puppet0 = puppet;

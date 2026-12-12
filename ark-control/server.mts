@@ -52,7 +52,8 @@ import {EgressMeter} from "./meter";
 import {CapAlert, capAlertConfig} from "./cap-alert";
 import {readConfig} from "./config";
 import {ControlApp} from "./app";
-import {Room, type Store} from "@/ark-control/room";
+import {Room, type AutopilotClaim, type EndReason, type Store} from "@/ark-control/room";
+import type {AnimalFacts} from "@/ark-control/rules";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {noEngine, type EngineClient} from "@/ark-control/engine";
 import {Atlas, type Terrain} from "@/ark-control/terrain";
@@ -66,7 +67,7 @@ import {forestAt} from "@/ark-control/forest-live";
 import {arkDayAt} from "@/lib/ark-clock";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
-import {decodeAtlas, sheetOf} from "@/ark-scene/positions/positions";
+import {decodeAtlas, homeOf as atlasHomeOf, sheetOf} from "@/ark-scene/positions/positions";
 import positionsAtlasV2 from "@/ark-scene/positions/atlas.json";
 import positionsAtlasV3 from "@/ark-scene/positions/atlas-v3.json";
 
@@ -197,13 +198,26 @@ log(forestOn ? `forestry on from Ark day ${forestFrom}` : "forestry off (set ARK
 const positionsAtlas = decodeAtlas(process.env.ARK_WORLD === "v3" ? positionsAtlasV3 : positionsAtlasV2);
 const activityOn = (island: IslandId) => (slug: string): string | null => (sheetOf(positionsAtlas, slug, island) ?? sheetOf(positionsAtlas, slug, "wild"))?.activity || null;
 
+// Animal Bond live autopilot (lane bond-live; CONTRACT amendment bond-live 02:30): off unless ARK_CONTROL_AUTOPILOT=1, and then
+// still nothing until the app switch ark_intent_autopilot is on (the claim answers nothing while it is off). Launches pause
+// past 80 % of the month's egress cap, so watchers of human play keep the last 20 %.
+const autopilot = process.env.ARK_CONTROL_AUTOPILOT === "1";
+const autopilotCancels = new Map<string, (reason: EndReason) => Promise<void>>();
+const autopilotOpen = () => meter.bytes() < meter.capBytes() * 0.8;
+const autopilotHome = (island: IslandId) => (claim: AutopilotClaim, facts: AnimalFacts): {x: number; z: number} | null => {
+    if (claim.slot === null) return null;
+    const home = atlasHomeOf(positionsAtlas, {island, zone: facts.zone, slug: facts.slug, speciesId: claim.speciesProfileId ?? "", slot: claim.slot, rank: claim.slotRank ?? 0});
+    return home ? {x: home.x, z: home.z} : null;
+};
+log(autopilot ? "autopilot on (still gated by ark_intent_autopilot)" : "autopilot off (ARK_CONTROL_AUTOPILOT)");
+
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
 const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island)}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {})}));
 }
 
 const app = new ControlApp({
