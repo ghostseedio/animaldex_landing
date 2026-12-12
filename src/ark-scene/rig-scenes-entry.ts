@@ -1063,7 +1063,9 @@ async function mountScenes(el: HTMLElement) {
                     // (From +z: the side the grapple turns both faces to, and where the bites land.)
                     {from: walkIn + 3.4, name: "profile", subject: mid(a(), b()), width: L * 1.6, polar: 1.67, azimuth: square(-1, -0.35), fov: 20, lift: L * 0.62},
                     {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.3, polar: 1.66, azimuth: square(-1, -0.18), fov: 20, lift: L * 0.66},
-                    {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI - 0.3, fov: 24}
+                    // (Cut as the pair start down from the stand (the grapple's last 0.6 s): the bite shot, framed at
+                    // standing head height, would hold on empty ground as they drop out of it.)
+                    {from: walkIn + fight - 0.45, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI - 0.3, fov: 24}
                 ];
                 shoot(shots, () => t0);
                 return {note: `bearfight: two ${COURSE_CAST[0].slug}s stand and grapple; the loser backs off bleeding`, watch: [a(), b()], go: () => {
