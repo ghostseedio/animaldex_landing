@@ -566,7 +566,11 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
                 else "the hunter catches it" if scout.get("catchFrame") is not None else "it gets away")}
     m, chase = ph["moment"], ph["chase"]
     slow_m = min(60, scout["moment"]) * 4 / 30  # (the slow take starts 60 scout frames (2 s) before the moment, at 1/4 speed)
-    cold = {"id": "cold", "take": "slow", "in": slow_m - 1.6, "out": slow_m, "dur": 1.6}
+    # (the brief: frame 1 tight on the lunge, both in it: the charge's last 1.2 s into the contact and 0.4 s past it, the
+    # platform cut's own limit)
+    cold = {"id": "cold", "take": "slow", "in": slow_m - 0.9, "out": slow_m + 0.4, "dur": 1.6}
+    cold_speed = round((cold["out"] - cold["in"]) / cold["dur"], 4)   # (a touch slower still, to fill 1.6 s)
+    cold_hit = round(0.9 / cold_speed, 2)                               # (the contact, on screen)
     ambush = m - chase < 2.0  # (a short burst after a long approach: a stalk, not a chase)
     # The beats before the moment, laid back from it on the one clock (each take is the same event from another camera):
     # nominal lengths squeezed into the time there is (never under 1.1 s; the first ones start at 0 and may overlap).
@@ -693,8 +697,8 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         phrases.append({"id": key.replace(":", "_"), "words": [{"w": w["w"], "t0": round(at + w["t0"] - v["from"], 3), "t1": round(at + w["t1"] - v["from"], 3)} for w in v["words"]], "style": style, "who": "B" if key.endswith(":B") else "A"})
         return v["span"]
     # cold open
-    shot("slow", cold["in"], cold["out"], COLD_S, extra={"decisive": True, "shake": [[1.3, 26, 0.4]]}, desc="cold: the moment", need=(0, 1))
-    flashes.append(1.3)
+    shot("slow", cold["in"], cold["out"], COLD_S, speed=cold_speed, extra={"decisive": True, "shake": [[cold_hit, 26, 0.4]]}, desc="cold: the moment", need=(0, 1))
+    flashes.append(cold_hit)
     phrases.append({"id": "hook", "words": [{"w": w, "t0": 0.0, "t1": 1.6} for w in script["hook_text"].split()], "style": "hook", "t0": 0.0, "t1": 1.6})
     marks = {}
     for b in B_:
@@ -711,7 +715,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             # the contact with a flash, a hard jolt and a punch-in, then the slow motion runs on. The slow take is 1/4 speed.)
             c = slow_m
             shot("slow", c - 4.0, c - 2.0, 0.5, speed=4, desc="act: in (real time)", need=(0,))
-            shot("slow", c - 2.0, c - 0.9, 0.55, speed=2, desc="act: in (ramp)", need=(0,))
+            shot("slow", c - 2.0, c - 0.9, 0.55, speed=2, desc="act: in (ramp)", need=(1,))  # (the other bolts as the hunter charges in from the edge)
             shot("slow", c - 0.9, c, 0.9, extra={"decisive": True, "zoom": [1.0, 1.12, 0.5, 0.45]}, desc="act: strike (slow)", need=(0,))
             st = T
             shot("slow", c, c + 0.034, 0.3, speed=round(0.034 / 0.3, 4), extra={"decisive": True, "zoom": [1.12, 1.18, 0.5, 0.45], "shake": [[0.0, 46, 0.45]]}, desc="act: contact (freeze)", need=(0,))
@@ -749,6 +753,11 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         dur = max(1.3, lead_in + span + 0.35) if (vA or vB) else min(max(1.3, span + 0.45), max(1.3, b["dur"]))
         if b["id"] in ("setup", "other", "turn", "close", "build") and b["in"] + dur > m - 0.2:
             b["in"] = max(0.0, m - 0.2 - dur)
+        if dur > b["dur"] + 0.05 and b["take"] != "slow":
+            # (the longer window chosen again: the layout framed only the beat's first `dur` seconds)
+            pre = b["id"] in ("setup", "other", "turn", "close", "build")
+            b["take"], b["in"], _ = best_spot(takes_dir, b["take"], b["in"], b["in"] + dur, need, avoid=B_FACES if tuple(need) == (0,) else A_FACES if tuple(need) == (1,) else (),
+                                              lo=0.0, hi=(m - 0.2) if pre else 1e9, slide=2.0 if pre else 0.6, prev=shots[-1]["src"] if shots else None)
         if dur > S2.SHOT_MAX + 0.05:
             half = dur / 2
             alt = best_take(takes_dir, {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two", "tightP": "otsQ", "tightQ": "otsP", "otsQ": "tightP", "otsP": "tightQ", "contact": "tightP"}.get(b["take"], "two"), b["in"] + half, b["in"] + dur, need, avoid=(b["take"],) + (B_FACES if need == (0,) else A_FACES if need == (1,) else ()))
@@ -775,7 +784,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     mus = [{"file": "Long_Note_Four.mp3", "from": 72.0, "at": 1.6, "dur": round(strike - 1.6, 2), "gain_db": 3, "fade_in": 1.0, "fade_out": 1.5},
            {"file": "Five_Armies.mp3", "from": 108.0, "at": round(strike - 0.05, 2), "dur": round(END - strike, 2), "gain_db": -4, "fade_in": 0.1, "fade_out": 2.5}]
     beds = [{"file": "proc/wind_soft.wav", "from": 0.0, "at": 0.0, "dur": END, "gain_db": -1, "fade_in": 0.05, "fade_out": 1.5, "dips": [[round(strike - 0.8, 2), round(strike, 2), -15]]}]
-    fx = [{"file": "hit", "at": 0.0, "gain_db": 2}, {"file": "whoosh", "at": 1.0, "gain_db": 2}, {"file": "hit", "at": 1.3, "gain_db": 3}, {"file": "whoosh", "at": 1.55, "gain_db": 0},
+    fx = [{"file": "hit", "at": 0.0, "gain_db": 2}, {"file": "whoosh", "at": round(cold_hit - 0.3, 2), "gain_db": 2}, {"file": "hit", "at": cold_hit, "gain_db": 3}, {"file": "whoosh", "at": 1.55, "gain_db": 0},
           {"file": "whoosh", "at": round(strike - 0.7, 2), "gain_db": 4}, {"file": "hit", "at": round(strike, 2), "gain_db": 4}]
     # (the owner 12-12: real animal sounds + SFX: the shared ark_audio stem on the film's clock, a bed under the voice;
     # with it the wind sits lower and the stock strike hit steps back behind the real impact)
@@ -824,12 +833,23 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     platform_mp4 = None
     if scout.get("catchFrame") is not None and scout.get("kind") != "contest":  # (a contest hurts nobody: one cut for all)
         cut_shots = []
+        if inapp_takes:  # (the no-blood takes linked first: the platform cut's after-contact shots come from them)
+            if os.path.islink(f"{run}/shots/inapp"):
+                os.remove(f"{run}/shots/inapp")
+            os.symlink(inapp_takes, f"{run}/shots/inapp")
+        after_hit = False
         for s in shots:
+            if after_hit and inapp_takes:
+                # (owner 12-12: the platform cut's blood stops 0.4 s after contact: from the freeze on, the same clock
+                # filmed without the blood layer)
+                s = {**s, "v": "inapp"}
+            if s.get("desc") == "act: contact (freeze)":
+                after_hit = True
             if s.get("desc") == "act: after (slow)":
                 # (the strike and the 0.3 s contact freeze stay: the impact is seen; the slow aftermath becomes the wide a
                 # moment later, the same length)
                 rest = (s["out"] - s["in"]) / s.get("speed", 1)
-                cut_shots.append({"src": "wide", "in": round(m + 1.2, 3), "out": round(m + 1.2 + rest, 3), "grade": "golden", "v": "v", "desc": "act: after (wide)", "need": [0]})
+                cut_shots.append({"src": "wide", "in": round(m + 1.2, 3), "out": round(m + 1.2 + rest, 3), "grade": "golden", "v": "inapp" if inapp_takes else "v", "desc": "act: after (wide)", "need": [0]})
             else:
                 cut_shots.append(s)
         tlp = {**tl, "name": f"{slug}-platform", "shots": cut_shots}
@@ -847,9 +867,6 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         # ---- the in-app cut (owner 12-12: "in-app none"): the platform cut's clock from the same replay filmed without
         # the blood layer (`--anim breath,lookat,settle,react,contact,acts`), the app's own copy (720 wide, no words)
         if inapp_takes:
-            if os.path.islink(f"{run}/shots/inapp"):
-                os.remove(f"{run}/shots/inapp")
-            os.symlink(inapp_takes, f"{run}/shots/inapp")
             tli = {**tlp, "name": f"{slug}-inapp", "shots": [{**x, "v": "inapp"} for x in tlp["shots"]]}
             json.dump(tli, open(f"{run}/edit/tl-inapp.json", "w"), indent=1)
             with open(f"{run}/logs/build-inapp.log", "w") as f:
