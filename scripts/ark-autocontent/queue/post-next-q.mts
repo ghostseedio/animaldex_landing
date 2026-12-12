@@ -36,7 +36,7 @@ const PLATFORMS = ["youtube", "tiktok", "instagram"] as const;
 type Platform = typeof PLATFORMS[number];
 type Item = {
     slug: string; story: string; species: string; video: string; durationSeconds: number; uploadName: string; rowTitle: string;
-    title: string; captions: Record<Platform, string>;
+    title: string; captions: Record<Platform, string>; aiGeneratedOpener?: boolean;
     tiktok: {privacyLevel: string; madeWithAi: boolean; allowComment: boolean; allowDuet: boolean; allowStitch: boolean; brandContent: boolean; brandOrganic: boolean};
 };
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
@@ -90,7 +90,7 @@ if (earlier.length) {
 
 if (dryRun) {
     log("DRY RUN: never posted (share log checked); would post this:");
-    console.log(JSON.stringify({file, title: item.title, captions: item.captions, tiktok: item.tiktok}, null, 2));
+    console.log(JSON.stringify({file, title: item.title, captions: item.captions, tiktok: item.tiktok, aiGeneratedOpener: item.aiGeneratedOpener === true}, null, 2));
     process.exit(0);
 }
 
@@ -119,9 +119,13 @@ if (!video) throw new Error("uploaded video not shareable");
 const again = await postsFor(video.mediaPath);
 if (again.length) { log("ALREADY HAS POSTS for the uploaded row, not posting again"); finish(again, "found already posted; nothing new posted"); process.exit(0); }
 
+// A generated opener carries every platform's AI label (coordinator 12-12): TikTok madeWithAi, YouTube
+// containsSyntheticMedia (publishers.ts); Instagram has no API flag, its caption carries the disclosure line.
+const ai = item.aiGeneratedOpener === true;
 const tiktokOptions = {
-    tiktok: {...EMPTY_TIKTOK_OPTIONS, ...item.tiktok, previewConfirmed: true},
-    zernio: {postId: "", scheduledFor: null, timezone: null}
+    tiktok: {...EMPTY_TIKTOK_OPTIONS, ...item.tiktok, ...(ai ? {madeWithAi: true} : {}), previewConfirmed: true},
+    zernio: {postId: "", scheduledFor: null, timezone: null},
+    ...(ai ? {syntheticMedia: true} : {})
 };
 const rows: SocialPostRow[] = [];
 try {
@@ -129,7 +133,7 @@ try {
         const row = await insertPost({
             platform, media_path: video.mediaPath, media_kind: video.kind, species_profile_id: null, species_name: video.speciesName,
             page_slug: null, capture_id: null, caption: item.captions[platform], title: item.title, mode: "post",
-            options: withShareFormat(platform === "tiktok" ? tiktokOptions as never : null, video.kind, null, null)
+            options: withShareFormat(platform === "tiktok" ? tiktokOptions as never : ai ? {syntheticMedia: true} : null, video.kind, null, null)
         });
         if (row) rows.push(row); else log("insert skipped (already live/posted on)", platform);
     }

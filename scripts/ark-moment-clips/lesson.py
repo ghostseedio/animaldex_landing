@@ -261,7 +261,7 @@ def lesson_hook(g, words, clip, work, surface="social", voice=False):
     generated photoreal opener from a real Ark frame of it, under the day cap); the event then plays from its start."""
     hj = os.path.join(work, "hook", "hook.json")
     if os.path.exists(hj):
-        return json.load(open(hj))
+        return H.accept(json.load(open(hj)))
     sid = g["moment"]["species_profile_id"]
     try:
         sf = HF.species_facts(species_profile_id=sid)
@@ -280,7 +280,7 @@ def lesson_hook(g, words, clip, work, surface="social", voice=False):
                         speak=(lambda text, out: speak(text, out)) if voice else None)
     srcs = [H.Source(id="event", path=clip, desc=f"the Ark's film of the moment: {g['filmed']}", kind="ark", generate_ok=True)]
     try:
-        return H.make_hook(ctx, srcs, os.path.join(work, "hook"))
+        return H.accept(H.make_hook(ctx, srcs, os.path.join(work, "hook")))
     except Exception as e:  # (a cap included)  # a hook failure never loses the clip: it opens on the event as before
         C.log("hook FAILED, plain opening used:", str(e)[:300])
         return None
@@ -333,7 +333,7 @@ def build(g, words, clip, out_mp4, work, voice_mp3=None, hook=None):
     edit = {"name": os.path.basename(out_mp4)[:-4], "dur": total, "shots": shots, "texts": texts, "audio": audio, "out": os.path.join(work, "master.mp4")}
     ej = os.path.join(work, "edit.json")
     json.dump(edit, open(ej, "w"), indent=1)
-    heavy = [] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]  # (hand runs: the encode takes a heavy slot; set HOOKS_NO_HEAVY inside one)
+    heavy = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + ["nice", "-n", "10"]  # (hand runs: the encode takes a heavy slot; set HOOKS_NO_HEAVY inside one)
     subprocess.run(heavy + [sys.executable, os.path.join(REPO, "scripts/ark-autocontent/promo_edit.py"), ej], check=True, env={**os.environ, "PROMO_ROOT": work})
     # The app's size budget (3 MB): H.264 high, AAC 96 kb/s, faststart.
     for crf, rate in ((24, "1700k"), (28, "1200k"), (31, "900k")):

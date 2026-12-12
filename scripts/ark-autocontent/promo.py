@@ -433,12 +433,12 @@ def promo_hook(run, angle, head, tail, cl, script=None):
         return None
     hj = f"{run}/hook/hook.json"
     if os.path.exists(hj):
-        return jload(hj)
+        return H.accept(jload(hj))
     srcs = hook_sources(angle, head, tail, cl)
     if not srcs:
         return None
     try:
-        return H.make_hook(hook_context(run, angle, srcs, script), srcs, f"{run}/hook")
+        return H.accept(H.make_hook(hook_context(run, angle, srcs, script), srcs, f"{run}/hook"))
     except Exception as e:  # a hook failure (or a cap) never loses the day's video: the plain opening is used
         C.log("hook", "FAILED, old opening used:", str(e)[:300])
         return None
@@ -450,8 +450,10 @@ def apply_hook(edit, meta_shots, info, hook):
     D = round(hook["dur"], 3)
     edit["texts"] = [dict(t, start=round(t["start"] + D, 3), end=round(t["end"] + D, 3)) for t in edit["texts"] if t.get("style") != "hook"]
     for t in edit["texts"]:
-        if t["text"] == "Dramatised story":
+        if t["text"] == "Dramatised story":  # from frame 1, clear of the hook's caption box (it sat on the caption)
             t["start"] = 0.0
+            box = hook.get("cap_box") or [0, 370, 1080, 380]
+            t["y"] = max(t.get("y", 540), int(box[1] + box[3] + 50))
     edit["captions"]["mute"] = [[0, D]]
     a = edit["audio"]
     for v in a["voice"]:
@@ -469,7 +471,7 @@ def apply_hook(edit, meta_shots, info, hook):
     meta_shots.insert(0, {"at": 0.0, "dur": D, "kind": "hook-" + hook["kind"], "id": "hook"})
     for k in ("card_at", "total", "first_proof_at"):
         info[k] = round(info[k] + D, 2)
-    info["hook"] = {"dur": D, "kind": hook["kind"], "caption": hook["cand"]["caption"], "ok": hook["ok"], "score": hook["score"],
+    info["hook"] = {"dur": D, "kind": hook["kind"], "caption": hook["cand"]["caption"], "ok": hook["ok"], "usable": hook.get("usable", hook["ok"]), "score": hook["score"],
                     "qc": hook["qc"], "idea": hook["cand"]["idea"]}
     return edit
 
@@ -672,7 +674,7 @@ def qc(out, edit, meta_shots, words_ok, script, angle, info):
     add("voice present (one take, ≥ 90 % of words timed)", words_ok >= 0.9, f"{words_ok:.0%} of words matched in the alignment")
     hk = info.get("hook")
     if hk:  # (lane C34-HOOKS: the 0–5 s hook's own QC; a generated opener is allowed and disclosed in the captions)
-        add("hook QC (frame 1, motion, text size, sound at 0, vision, true claim)", hk["ok"], f'"{hk["caption"]}" ({hk["kind"]}, {hk["dur"]:.1f} s, score {hk["score"].get("avg")}); '
+        add("hook QC (frame 1, motion, text size, sound at 0, vision, true claim)", hk.get("usable", hk["ok"]), f'"{hk["caption"]}" ({hk["kind"]}, {hk["dur"]:.1f} s, score {hk["score"].get("avg")}); '
             + "; ".join(c["check"] for c in hk["qc"] if not c["ok"]) or "all passed")
         real = sum(max(0.0, min(5.0, s["at"] + s["dur"]) - s["at"]) for s in meta_shots if s["kind"] in ("footage", "photo", "hook-real", "hook-generated") and s["at"] < 5.0)
         add("first 5 s: hook + real footage", real / 5.0 >= 0.8, f"{real / 5.0:.0%}")
@@ -813,7 +815,7 @@ def make(angle=None, dest=None, enqueue=False):
     jdump(edit, f"{run}/edit.json")
     os.makedirs(f"{run}/out", exist_ok=True)
     with open(f"{run}/render.log", "w") as f:
-        subprocess.run(["bash", C.HEAVY, sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
+        subprocess.run(["bash", C.HEAVY, "nice", "-n", "10", sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
     out = edit["out"]
     ok, checks = qc(out, edit, meta_shots, ok_frac, script, angle, info)
     title = script["title"].strip().rstrip(".")
@@ -865,7 +867,7 @@ def rehook(src_run, out_dir):
     jdump(edit, f"{run}/edit.json")
     os.makedirs(f"{run}/out", exist_ok=True)
     with open(f"{run}/render.log", "w") as f:
-        subprocess.run(["bash", C.HEAVY, sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
+        subprocess.run(["bash", C.HEAVY, "nice", "-n", "10", sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
     ok, checks = qc(edit["out"], edit, meta_shots, ok_frac, script, angle, info)
     open(f"{run}/captions.md", "w").write(captions_md(angle, script, "proof", hook and hook["kind"]))
     open(f"{run}/script.md", "w").write(script_md(angle, script, rows, meta_shots, checks, info, C.PROMO_VOICES.get(ang["voice"], ang["voice"])))

@@ -70,6 +70,8 @@ await build({
     minify: true,
     tsconfig: path.join(root, "tsconfig.json"),
     define: {"process.env.NODE_ENV": JSON.stringify("development")},
+    // (C34-ANIM: the scene reads other `process.env` keys too, e.g. NEXT_PUBLIC_ARK_CODE_V; a browser has no `process`.)
+    banner: {js: "var process = globalThis.process || {env: {}};"},
     logLevel: "warning"
 });
 writeFileSync(path.join(site, "rig.html"), `<!doctype html>

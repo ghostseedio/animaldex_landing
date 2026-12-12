@@ -10,10 +10,20 @@ export const MOTION_STYLE_SUFFIX =
     "Keep the subject, framing and lighting exactly as in the photo. Natural, believable motion; " +
     "smooth slow camera movement. No text, no captions, no logos, no added people or animals.";
 
+/**
+ * The opening shot of a video (seconds 0–5, hook principles 1–4, 10; lane C34-HOOKS 12-12). The clip starts from
+ * the animal's real photo, cropped to the planned punch-in, so frame 1 is that real picture.
+ */
 export const HOOK_STYLE_SUFFIX =
-    "This is the opening hook of a viral vertical video: grab attention in the very first second with a bold, " +
-    "cinematic, dynamic camera move and lively natural motion, then hold the subject in a striking frame. " +
-    "Keep the subject and its species exactly as in the photo. No text, no captions, no logos, no added people or animals.";
+    "This is the opening shot of a vertical video: frame 1 is this exact photo and the animal is already mid-action, " +
+    "with strong motion in the first half second (a strike, lunge, burst, head snap, wings or jaws opening, a fast push-in). " +
+    "Photoreal wildlife footage, as if filmed by a top nature cinematographer; keep the animal, its species and its markings exactly as in the photo, " +
+    "and show only behaviour this species really does. No slow drift, no fade-in, no text, no captions, no logos, no added people or animals.";
+
+/** The opening shot's negative prompt: the motion one, plus the social surface's limit (documentary blood, nothing lingering). */
+export const HOOK_NEGATIVE_PROMPT =
+    "text, watermark, logo, distorted anatomy, extra limbs, extra heads, morphing, melting, flicker, cartoon, CGI look, " +
+    "species change, slow motionless drift, fade from black, lingering open wounds, dismemberment, carcass feeding";
 
 export const MOTION_NEGATIVE_PROMPT =
     "text, watermark, logo, distorted anatomy, extra limbs, extra heads, morphing, melting, flicker, cartoon";
@@ -57,9 +67,14 @@ export async function pollImage(authorization: string, statusUrl: string): Promi
     return {status: "pending"};
 }
 
-export function imageToVideoPath(isHook: boolean) {
+/** The default opening-shot model: Kling 2.5 Turbo Pro (1080p, $0.0525/s at 12-12), the hook's realism is worth it. */
+export const HOOK_I2V_PATH = "/kling-video/v2.5-turbo/pro/image-to-video";
+
+/** A planned hook's opening shot uses the pro model; an older plan's hook clip keeps the standard one unless configured. */
+export function imageToVideoPath(isHook: boolean, plannedHook = false) {
     const standard = process.env.CONTENT_VIDEO_I2V_PATH?.trim() || process.env.HIGGSFIELD_I2V_PATH?.trim() || "/kling-video/v2.5-turbo/standard/image-to-video";
-    return isHook ? (process.env.CONTENT_VIDEO_HOOK_I2V_PATH?.trim() || standard) : standard;
+    if (!isHook) return standard;
+    return process.env.CONTENT_VIDEO_HOOK_I2V_PATH?.trim() || (plannedHook ? HOOK_I2V_PATH : standard);
 }
 
 /** Puts a JPEG where Higgsfield can read it; returns the URL to pass as image_url. */

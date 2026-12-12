@@ -21,8 +21,20 @@ MIN_CAP_HEIGHT = 90
 MIN_FONT = 136              # cap height ≈ 0.667 × size → 90 px
 
 
+FF_THREADS = os.environ.get("HOOKS_FF_THREADS", "4")  # coordinator 12-12 (Mac load): every encode -threads 4, niced
+
+
+def ff_threads(cmd):
+    """ffmpeg commands get -filter_complex_threads/-threads N (encoder side, just before the output file)."""
+    cmd = [str(c) for c in cmd]
+    if cmd and os.path.basename(cmd[0]) == "ffmpeg" and "-threads" not in cmd:
+        cmd = cmd[:1] + ["-filter_complex_threads", FF_THREADS] + cmd[1:-1] + ["-threads", FF_THREADS, cmd[-1]]
+    return cmd
+
+
 def run(cmd, check=True):
-    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    cmd = ff_threads(cmd)
+    p = subprocess.run(cmd, capture_output=True, text=True)
     if check and p.returncode != 0:
         raise RuntimeError(f"{' '.join(str(c) for c in cmd)[:600]}\n{p.stderr[-1500:]}")
     return p
@@ -246,6 +258,9 @@ def _pw(keys, fps=FPS):
     return expr
 
 
+ZMAX = 3.2  # beyond this the upscale gets soft
+
+
 def _track_chain(sw, sh, plan, dur):
     """Cover-crop + zoompan that follow the tracked subject: the target (head for close framings, else the body pulled
     toward the head) sits at 50 % across and 58 % down (clear of the caption), zoom capped so the subject fits."""
@@ -266,15 +281,36 @@ def _track_chain(sw, sh, plan, dur):
     ox = int(max(0, min(cw - 2 * W, mx - W)))
     oy = int(max(0, min(ch - 2 * H, my - H)))
     z0, z1 = plan["zoom"]
-    cap = 3.2
+    # The planned move (z0 -> z1, ease-out), clamped per tracked key: floored so the subject is big in EVERY frame
+    # (body >= ~62 % of the frame width or >= ~50 % of its height, head for close framings), capped so it still fits.
+    # Outlier boxes (one bad vision box) are replaced by the median so they can't yank the zoom.
+    med = lambda v: sorted(v)[len(v) // 2]
+    caps, needs = [], []
     for k in keys:
         need_h = (k["hh"] * 1.6 if close else k["bh"] * 1.08) * ch   # canvas px that must stay in view
         need_w = (k["hh"] * 1.6 if close else k["bw"] * 1.04) * cw
-        cap = min(cap, 0.95 * 2 * H / max(1.0, need_h), 0.95 * 2 * W / max(1.0, need_w))
-    cap = max(1.0, cap)
-    z0, z1 = min(z0, cap), min(z1, cap)
-    frames = max(1, round(dur * FPS))
-    zexpr = f"{z0:.3f}+({z1 - z0:.3f})*(1-pow(1-min(1,on/{frames}),3))"
+        caps.append(min(0.95 * 2 * H / max(1.0, need_h), 0.95 * 2 * W / max(1.0, need_w)))
+        big_w = 0.62 * 2 * W / max(1.0, (k["hh"] * 2.2 if close else k["bw"]) * cw)
+        big_h = 0.50 * 2 * H / max(1.0, (k["hh"] * 2.2 if close else k["bh"]) * ch)
+        needs.append(min(big_w, big_h))
+    mc, mn = med(caps), med(needs)
+    caps = [max(1.0, min(ZMAX, c if c >= 0.6 * mc else mc)) for c in caps]
+    floors = [min(c, n if n <= 1.7 * mn else mn) for c, n in zip(caps, needs)]
+    z0, z1 = min(max(z0, 1.0), ZMAX), min(max(z1, 1.0), ZMAX)
+    # zoom(t) = ideal(t) * move(t): ideal keeps the subject big in every frame, move is the planned push/pull kept to
+    # at least 25 % travel (front-loaded: cubic ease over the first ~2 s) so the picture is never static; capped to fit.
+    push = z1 >= z0
+    mag = min(2.0, max(1.35, (z1 / z0) if push else (z0 / z1)))
+    lead = z0 if push else z1
+    ideals = [max(1.0, min(max(f, lead), c / mag)) for f, c in zip(floors, caps)]
+    if tr.get("debug") is not None:
+        tr["debug"].update(caps=[round(c, 2) for c in caps], floors=[round(f, 2) for f in floors], ideals=[round(i, 2) for i in ideals],
+                           mag=round(mag, 2), push=push)
+    ease = f"(1-pow(1-min(1,on/{max(1, round(min(dur, 2.0) * FPS))}),3))"
+    move = f"(1+{mag - 1:.3f}*{ease})" if push else f"({mag:.3f}-{mag - 1:.3f}*{ease})"
+    # (ideal <= cap/mag keeps the subject inside the frame whenever there is room; when it already fills the frame the
+    # guaranteed move wins over the fit cap: a little crop beats a frozen picture)
+    zexpr = f"max(1,min({ZMAX},({_pw([(k['o'], i) for k, i in zip(keys, ideals)])})*{move}))"
     tx = _pw([(k["o"], x * cw - ox) for k, (x, _) in zip(keys, tgt)])
     ty = _pw([(k["o"], y * ch - oy) for k, (_, y) in zip(keys, tgt)])
     xs = f"({tx})-0.5*iw/zoom"
@@ -303,13 +339,17 @@ def render_picture(src, plan, out, workdir):
     else:
         info = probe(src)
         sw, sh = info["w"], info["h"]
-        parts, t, total = [], plan["start_s"], 0.0
+        need = sum(st["src_seconds"] for st in plan["ramp"])
+        t0 = plan["start_s"]
+        if info["dur"] and t0 + need > info["dur"] - 0.08:  # the ramp must fit inside the source: slide it earlier
+            t0 = max(0.0, info["dur"] - need - 0.08)
+        parts, t, total = [], t0, 0.0
         for i, st in enumerate(plan["ramp"]):
             seg = f"{workdir}/step-{i}.mp4"
             sp = st["speed"]
             out_d = st["src_seconds"] / sp
             vf = [f"setpts=PTS/{sp}"]
-            if sp < 0.7:  # true slow motion: motion-compensated in-betweens, not duplicated frames
+            if sp < 0.7 and os.environ.get("HOOKS_MINTERP") == "1":  # motion-compensated in-betweens: heavy, off by default (coordinator 12-12)
                 vf.append(f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1")
             vf.append(f"fps={FPS}")
             run([FFMPEG, "-v", "error", "-y", "-ss", f"{t:.3f}", "-t", f"{st['src_seconds'] + 0.05:.3f}", "-i", src,
@@ -333,7 +373,14 @@ def render_picture(src, plan, out, workdir):
         dur = round(dur + fz, 3)
     grade = plan.get("grade", "punch")
     gr = {"punch": "eq=contrast=1.08:saturation=1.12,unsharp=5:5:0.6", "none": "null"}.get(grade, "null")
+    if grade == "punch":  # night/dark footage (avg luma < 45) is lifted so the subject reads on a phone
+        ya = luma(f"{workdir}/raw.mp4", min(0.5, dur / 2))["yavg"]
+        if ya < 45:
+            gr = f"eq=gamma={min(1.8, 1.0 + (45 - ya) / 40):.2f}:contrast=1.1:saturation=1.15,unsharp=5:5:0.6"
     cap = plan.get("caption") or ""
+    real = probe(f"{workdir}/raw.mp4")["dur"]
+    if real and real < dur - 0.1:  # never claim more picture than was rendered
+        dur = round(real, 3)
     info = {"dur": dur, "cap_height": 0, "lines": []}
     if cap:
         plate = f"{workdir}/caption.png"

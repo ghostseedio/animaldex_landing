@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {
     estimateUSD,
+    HOOK_NEGATIVE_PROMPT,
     HOOK_STYLE_SUFFIX,
     higgsfieldAuthorization,
     imageToVideoPath,
@@ -20,8 +21,10 @@ import {
 } from "@/lib/content-video/higgsfield";
 import {BATTLE_NEGATIVE_PROMPT} from "@/lib/content-video/formats";
 import {generateVideoPlan} from "@/lib/content-video/llm";
-import {AI_CLIP_SECONDS, applyStatCards, buildAss, buildTimeline, isRecordedSourceType, type VideoPlan, type VideoSource} from "@/lib/content-video/plan";
-import {portraitCrop, renderVideo, runFfmpeg, type SceneVisual} from "@/lib/content-video/render";
+import {AI_CLIP_SECONDS, applyStatCards, buildAss, buildTimeline, isRecordedSourceType, VIDEO_HEIGHT, VIDEO_WIDTH, type VideoPlan, type VideoSource} from "@/lib/content-video/plan";
+import {hookCrop, portraitCrop, renderVideo, runFfmpeg, type SceneVisual} from "@/lib/content-video/render";
+import {planHook} from "@/lib/content-video/hook-plan";
+import {HOOK_MAX_SPOKEN_SECONDS} from "@/lib/content-video/hook";
 import {loadImageBytes} from "@/lib/content-video/source";
 import {loadPageSource, sourcePath} from "@/lib/content-video/page-sources";
 import {
@@ -33,7 +36,7 @@ import {
     updateContentVideo,
     uploadToStorage
 } from "@/lib/content-video/store";
-import {alignLine, silentLine, speakLine, wavPcm} from "@/lib/content-video/tts";
+import {alignLine, silentLine, speakLine, type SpokenLine, wavPcm, wavSeconds} from "@/lib/content-video/tts";
 import {speechSpans, timeLineWords} from "@/lib/content-video/word-timing";
 import {musicTrackPath, pickMusicTrack} from "@/lib/content-video/music";
 import {nextExperiment} from "@/lib/social-lab/experiments";
@@ -119,7 +122,13 @@ async function runJob(id: string) {
             const {plan: written, provider, failures} = await generateVideoPlan(source, experiment);
             if (failures.length) console.warn(`[content-video] ${id} plan fallbacks: ${failures.join("; ")}`);
             // Shots of an animal we have filmed play our own clips: no AI clip is ordered for them.
-            const plan = applyFootage(written, source);
+            const filmed = applyFootage(written, source);
+            // The first five seconds (hook.ts, 12-12): brainstorm, prefilter, a separate judge; the winner opens the video.
+            // Any failure keeps the plan's own opening.
+            await save({progress: "Planning the first five seconds"});
+            const hook = await planHook(filmed, source, {videoId: id});
+            console.info(`[content-video] ${id} hook ${hook.status}: ${hook.note} (USD ${hook.usd.toFixed(3)})`);
+            const plan = hook.plan;
             await save({plan, llm_provider: provider, status: "generating", progress: "Script ready"});
         }
         if (row.status === "generating") {
@@ -141,6 +150,12 @@ export type Save = (patch: Parameters<typeof updateContentVideo>[1]) => Promise<
 async function clipSourceJpeg(source: VideoSource, imageIndex: number, focusX: number) {
     const image = source.images.find((candidate) => candidate.index === imageIndex) ?? source.images[0];
     return (await portraitCrop(await loadImageBytes(image.src), focusX, 720, 1280)).jpeg({quality: 90}).toBuffer();
+}
+
+/** A planned hook's opening frame: the real photo at the planned punch-in, 720x1280 (hook.ts HookShot). */
+async function hookSourceJpeg(source: VideoSource, imageIndex: number, shot: NonNullable<VideoPlan["scenes"][number]["hook"]>) {
+    const image = source.images.find((candidate) => candidate.index === imageIndex) ?? source.images[0];
+    return (await hookCrop(await loadImageBytes(image.src), shot.focusX, shot.focusY, shot.zoom, 720, 1280)).jpeg({quality: 92}).toBuffer();
 }
 
 /** The last frame of a finished clip, as a JPEG: where a chained clip starts. */
@@ -205,17 +220,19 @@ export async function generateClips(row: ContentVideoRow, source: VideoSource, s
     };
     const motionPayload = (index: number, imageUrl: string) => {
         const scene = plan.scenes[index];
-        const isHook = index === 0 || (plan.format !== "editorial" && index === 1);
+        // A planned hook (hook.ts) is always scene 0, in every format: the opening-shot style, the pro model.
+        const plannedHook = Boolean(plan.hook && scene.hook && index === 0);
+        const isHook = plannedHook || (!plan.hook && (index === 0 || (plan.format !== "editorial" && index === 1)));
         // Battle and creature prompts carry their own style; editorial clips get the house motion style.
-        const suffix = plan.format && plan.format !== "editorial" ? "" : isHook ? HOOK_STYLE_SUFFIX : MOTION_STYLE_SUFFIX;
+        const suffix = plannedHook ? HOOK_STYLE_SUFFIX : plan.format && plan.format !== "editorial" ? "" : isHook ? HOOK_STYLE_SUFFIX : MOTION_STYLE_SUFFIX;
         return {
-            path: imageToVideoPath(isHook),
+            path: imageToVideoPath(isHook, plannedHook),
             payload: {
                 prompt: `${scene.motionPrompt} ${suffix}`.trim().slice(0, 2400),
                 duration: scene.clipSeconds ?? AI_CLIP_SECONDS,
                 // Fight shots hold closer to their action prompt; the bloodless rules ride in the negative prompt.
-                cfg_scale: plan.format === "battle" ? 0.7 : 0.5,
-                negative_prompt: plan.format === "battle" ? BATTLE_NEGATIVE_PROMPT : MOTION_NEGATIVE_PROMPT,
+                cfg_scale: plan.format === "battle" && !plannedHook ? 0.7 : 0.5,
+                negative_prompt: plannedHook ? HOOK_NEGATIVE_PROMPT : plan.format === "battle" ? BATTLE_NEGATIVE_PROMPT : MOTION_NEGATIVE_PROMPT,
                 image_url: imageUrl
             }
         };
@@ -257,8 +274,9 @@ export async function generateClips(row: ContentVideoRow, source: VideoSource, s
                         const submitted = await submit(authorization, textToImagePath(), payload, `${pending.idempotencyKey}-image`);
                         record(index, {imageStatusUrl: submitted.statusUrl});
                     } else {
-                        await save({progress: `Animating the photo in scene ${index + 1}`});
-                        await animate(index, await uploadImage(authorization, await clipSourceJpeg(source, scene.image, scene.focusX)));
+                        await save({progress: index === 0 && scene.hook ? "Animating the opening shot from its real photo" : `Animating the photo in scene ${index + 1}`});
+                        const frame = index === 0 && scene.hook ? await hookSourceJpeg(source, scene.image, scene.hook) : await clipSourceJpeg(source, scene.image, scene.focusX);
+                        await animate(index, await uploadImage(authorization, frame));
                     }
                 } else if (clip.status === "imaging" && clip.imageStatusUrl) {
                     const result = await pollImage(authorization, clip.imageStatusUrl);
@@ -321,6 +339,27 @@ async function endCardImage(visuals: SceneVisual[], dir: string) {
     return out;
 }
 
+/**
+ * A planned hook's spoken line takes at most 1.5 s (hook principle 7): leading silence trimmed, then sped up (up to
+ * 1.35x). A line still too long after that is kept as it is; the planner's word limit makes that rare.
+ */
+async function fitHookLine(line: SpokenLine, dir: string): Promise<SpokenLine> {
+    if (line.seconds <= HOOK_MAX_SPOKEN_SECONDS || line.provider === "none") return line;
+    const {sampleRate} = wavPcm(line.wav);
+    const input = path.join(dir, "hook-line.wav");
+    const output = path.join(dir, "hook-line-fit.wav");
+    await writeFile(input, line.wav);
+    const tempo = Math.min(1.35, line.seconds / (HOOK_MAX_SPOKEN_SECONDS - 0.05));
+    try {
+        await runFfmpeg(["-i", input, "-af", `silenceremove=start_periods=1:start_threshold=-45dB,atempo=${tempo.toFixed(3)}`, "-ac", "1", "-ar", String(sampleRate), "-c:a", "pcm_s16le", output]);
+        const wav = await readFile(output);
+        return {...line, wav, seconds: wavSeconds(wav)};
+    } catch (error) {
+        console.warn("[content-video] the hook line could not be tightened", error);
+        return line;
+    }
+}
+
 async function download(url: string, out: string) {
     const response = await fetch(url, {cache: "no-store", signal: AbortSignal.timeout(3 * 60_000)});
     if (!response.ok) throw new Error(`Downloading ${url.slice(0, 80)} failed (${response.status})`);
@@ -341,6 +380,7 @@ export async function produceVideo(planned: VideoPlan, source: VideoSource, clip
     for (const narration of narrations) {
         lines.push(silent ? silentLine(narration) : await speakLine(narration, voiceState, plan.theme === "noir_gold" ? "deep" : "brisk"));
     }
+    if (plan.hook && !silent && lines[0]) lines[0] = await fitHookLine(lines[0], dir);
     // When each word is said: measured by the aligner when it is available, else pinned to the recording's pauses.
     await progress("Timing the captions to the voice");
     const alignState = {disabled: false, failure: null as string | null};
@@ -380,7 +420,7 @@ export async function produceVideo(planned: VideoPlan, source: VideoSource, clip
             const out = path.join(dir, `footage-${index}.mp4`);
             try {
                 await download(publicStorageUrl(footage.path), out);
-                visuals.push({type: "clip", path: out, seconds: footage.seconds});
+                visuals.push({type: "clip", path: out, seconds: footage.seconds, ...(index === 0 && scene.hook ? {hook: scene.hook} : {})});
                 continue;
             } catch (error) {
                 console.warn(`[content-video] footage ${footage.id} unavailable, using a still`, error);
@@ -393,11 +433,20 @@ export async function produceVideo(planned: VideoPlan, source: VideoSource, clip
             const out = path.join(dir, `clip-${index}.mp4`);
             try {
                 await download(clip.videoUrl, out);
-                visuals.push({type: "clip", path: out, seconds: plan.scenes[clipScene]?.clipSeconds ?? AI_CLIP_SECONDS});
+                visuals.push({type: "clip", path: out, seconds: plan.scenes[clipScene]?.clipSeconds ?? AI_CLIP_SECONDS, ...(index === 0 && scene.hook ? {hook: scene.hook} : {})});
                 continue;
             } catch (error) {
                 console.warn(`[content-video] clip ${index} unavailable, using a still`, error);
             }
+        }
+        // A planned hook whose clip failed (or was never paid for) still opens on its real photo, at the planned
+        // punch-in, moved by its motion device: never the generic slow still.
+        if (index === 0 && scene.hook?.source === "photo") {
+            const out = path.join(dir, "hook-still.jpg");
+            const image = source.images.find((candidate) => candidate.index === scene.image) ?? source.images[0];
+            await (await hookCrop(await loadImageBytes(image.src), scene.hook.focusX, scene.hook.focusY, scene.hook.zoom, VIDEO_WIDTH, VIDEO_HEIGHT)).jpeg({quality: 94}).toFile(out);
+            visuals.push({type: "clip", path: out, still: true, hook: scene.hook});
+            continue;
         }
         // A drawn first frame beats the fallback photo when the animation itself failed.
         if (clip?.imageUrl) {

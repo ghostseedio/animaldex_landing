@@ -15,7 +15,8 @@ test("the manifest: installable, opens the Ark standalone, real icons of the siz
     for (const [size, purpose] of [["192x192", "any"], ["512x512", "any"], ["512x512", "maskable"]]) {
         const icon = manifest.icons.find((entry: {sizes: string; purpose?: string}) => entry.sizes === size && entry.purpose === purpose);
         assert.ok(icon, `${size} ${purpose}`);
-        assert.ok(existsSync(`public${icon.src}`), icon.src);
+        // (The icon URLs carry a `?v=` cache-buster since the logo rollout of 12-10; the file is the path before it.)
+        assert.ok(existsSync(`public${String(icon.src).split("?")[0]}`), icon.src);
     }
     assert.ok(existsSync("public/ark-offline.html"));
 });

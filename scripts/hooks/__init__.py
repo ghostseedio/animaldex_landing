@@ -66,6 +66,7 @@ class Source:
     t1: Optional[float] = None
     has_audio: Optional[bool] = None
     generate_ok: bool = True       # may a generated opener start from a frame of this source
+    instant_s: Optional[float] = None  # the decisive instant (strike, catch, sharpest line): the hook's window must hold it
 
 
 @dataclass
@@ -247,6 +248,17 @@ def sheets(sources, workdir):
     return out
 
 
+def _gen_ok(ctx, s=None):
+    """A generated opener is on the table only when the flow allows it, the source may be generated from, and the day's
+    opener budget has room for one (AC_OPENER_DAY_CAP is $0 by default: coordinator 12-12, no openers until the owner OKs)."""
+    if not ctx.allow_generated or (s is not None and not s.generate_ok):
+        return False
+    try:
+        return O.budget_left() >= 0.30
+    except Exception:
+        return False
+
+
 def _motion_note(s):
     if M.is_still(s.path):
         return "a still photo"
@@ -281,13 +293,15 @@ Rules for the fields:
 def brainstorm(ctx, sources, workdir, n=14, feedback=None):
     sh = sheets(sources, workdir)
     srcs = "\n".join(f"- {s.id}: {s.kind}; {s.desc}; usable {s.t0:.1f}–{(s.t0 + _source_len(s)):.1f}s; {_motion_note(s)}; "
-                     f"generate-from {'ok' if s.generate_ok and ctx.allow_generated else 'NO'}" for s in sources)
+                     + (f"DECISIVE INSTANT at {s.instant_s:.2f}s (frame 1 at most 1.5 s before it; the hook must show it); " if s.instant_s is not None else "")
+                     + 
+                     f"generate-from {'ok' if _gen_ok(ctx, s) else 'NO'}" for s in sources)
     user = (f"Flow: {ctx.flow} (video {ctx.video_id}). Surface: {ctx.surface}.\nSpecies: {ctx.species}\n"
             f"True facts:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(ctx.facts)) +
             f"\nLesson: {ctx.lesson or '(none)'}\nWhat the rest of the video shows (the payoff must be in here):\n{ctx.story}\n"
             + (f"Flow notes: {ctx.note}\n" if ctx.note else "")
             + f"\nSources (contact sheets attached in this order):\n{srcs}\n\nHook length: {ctx.min_seconds}–{ctx.max_seconds} s. "
-            f"Generated openers allowed: {'yes' if ctx.allow_generated else 'no'}.\n\nHook log (last 14 days; never repeat its ideas, framings, devices or captions):\n"
+            f"Generated openers allowed: {'yes' if _gen_ok(ctx) else 'no'}.\n\nHook log (last 14 days; never repeat its ideas, framings, devices or captions):\n"
             f"{log_digest(log_rows())}\n\n"
             + (f"An independent judge scored the best ideas so far below the bar (pass = average ≥ 7, nothing under 4, true and paid off):\n{feedback}\n"
                f"Give {n} NEW candidates that fix exactly what the judge says (sharper frame 1, harder motion in the first half second, a "
@@ -311,7 +325,7 @@ def check_candidate(c, ctx, by_id, rows):
         p.append("caption accent stars")
     if len(c.spoken.split()) > 4:
         p.append("spoken > 4 words")
-    if c.generated and not (ctx.allow_generated and s.generate_ok):
+    if c.generated and not _gen_ok(ctx, s):
         p.append("generated not allowed here")
     out_d = sum(st.src_seconds / max(0.05, st.speed) for st in c.ramp)
     if not c.ramp or not (ctx.min_seconds - 0.05 <= out_d <= ctx.max_seconds + 0.05):
@@ -324,6 +338,10 @@ def check_candidate(c, ctx, by_id, rows):
             p.append(f"outside source ({c.start_s:.1f}–{end:.1f})")
     if not (1.0 <= c.zoom_start <= 3.2 and 1.0 <= c.zoom_end <= 3.2):
         p.append("zoom range")
+    if s.instant_s is not None and not c.generated and not M.is_still(s.path):
+        end = c.start_s + sum(st.src_seconds for st in c.ramp)
+        if not (c.start_s - 0.05 <= s.instant_s <= end + 0.05) or s.instant_s - c.start_s > 1.55:
+            p.append(f"misses the decisive instant ({s.instant_s:.1f} s not within 1.5 s of frame 1 / inside {c.start_s:.1f}–{end:.1f})")
     p += uniqueness_problems(c, rows, ctx.video_id)
     return p
 
@@ -337,6 +355,10 @@ with a mock of its frame 1 (the source frame cropped and zoomed as planned, with
 labelled #index. Score every candidate 0–10 on each item (S1 frame-1 stop, S2 motion from frame 1, S3 extreme or
 unexpected, S4 hyper-real, S5 provocation that is true, S6 sound from frame 1, S7 text: ≤ 6 words, huge, safe area,
 S8 unique against the hook log and the other candidates). A calm animal standing around is never above 4 on S3.
+S2 is decided by the measured motion given for each candidate (the source's own motion in its first second; ≥ 6 is
+strong, < 3 is nearly still): a still photo or a nearly still source is never above 4 on S2, a zoom alone does not
+make motion. S5: a plain true fact is at most 5; 8+ only for a true verdict, challenge or myth-bust people would argue
+about in the comments.
 A game-looking 3D wide shot is never above 4 on S4 unless generated photoreal. Then the gates: g3_true (true for this
 species and defensible from the facts; when in doubt, false), g4_payoff (the rest of the video delivers it), surface_ok.
 One short note each: the biggest weakness."""
@@ -351,11 +373,20 @@ def judge(ctx, cands, sources, workdir):
         M.mock_frame(s.path, c.start_s if not M.is_still(s.path) else 0, (c.focus_x, c.focus_y), c.zoom_start, c.caption, p)
         mocks.append(p)
     g = M.grid(mocks, f"{workdir}/mocks.jpg", cols=min(5, len(mocks)))
-    lines = []
+    lines, profs = [], {}
     for i, c in enumerate(cands):
         d = c.model_dump()
+        s = by_id[c.source_id]
+        if M.is_still(s.path):
+            d["measured_motion"] = "a still photo: only a zoom moves" + (" (generated opener planned)" if c.generated and _gen_ok(ctx, s) else "")
+        else:
+            if s.id not in profs:
+                t1 = s.t1 if s.t1 is not None else M.probe(s.path)["dur"]
+                profs[s.id] = M.motion_profile(s.path, s.t0, t1, step=0.5)
+            win = [x["motion"] for x in profs[s.id] if c.start_s - 0.01 <= x["t"] <= c.start_s + 1.0] or [0.0]
+            d["measured_motion"] = f"{sum(win) / len(win):.1f} in the source's first second from start_s"
         d.pop("claim_basis", None)
-        lines.append(f"#{i}: " + json.dumps({k: d[k] for k in ("idea", "subject", "source_id", "framing", "motion", "caption", "caption_device", "spoken", "sound", "claim", "payoff", "generated", "gen_motion_prompt")}))
+        lines.append(f"#{i}: " + json.dumps({k: d[k] for k in ("idea", "subject", "source_id", "framing", "motion", "measured_motion", "caption", "caption_device", "spoken", "sound", "claim", "payoff", "generated", "gen_motion_prompt")}))
     user = (f"Flow {ctx.flow}, surface {ctx.surface}. Species: {ctx.species}.\nTrue facts:\n" + "\n".join(f"- {f}" for f in ctx.facts)
             + f"\nWhat the rest of the video shows:\n{ctx.story}\n\nHook log (14 days):\n{log_digest(log_rows())}\n\nCandidates:\n" + "\n".join(lines)
             + "\n\nScore every candidate (idx = its #).")
@@ -527,6 +558,11 @@ def render_hook(ctx, cand, sources, workdir):
     by_id = {s.id: s for s in sources}
     os.makedirs(workdir, exist_ok=True)
     src, plan, kind, notes = realise(ctx, cand, by_id, workdir)
+    if not M.is_still(src):  # the whole ramp must fit inside the source (a late start_s used to cut the hook short)
+        ln, need = M.probe(src)["dur"], sum(st["src_seconds"] for st in plan["ramp"])
+        if ln and plan["start_s"] + need > ln - 0.08:
+            plan["start_s"] = max(0.0, ln - need - 0.08)
+            notes.append(f"start slid to {plan['start_s']:.2f} s so the ramp fits the source")
     keys = track(ctx, cand, src, plan, workdir)
     if keys:
         plan["track"] = {"keys": keys, "close": cand.framing in ("extreme-macro", "close-up")}
@@ -537,7 +573,7 @@ def render_hook(ctx, cand, sources, workdir):
     amb = {"file": src, "from": plan["start_s"], "vol": 0.45} if has_audio and all(st["speed"] == 1 for st in plan["ramp"]) else None
     job = f"{workdir}/job.json"
     json.dump({"workdir": workdir, "src": src, "plan": plan, "layers": layers, "amb": amb}, open(job, "w"))
-    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + [sys.executable, os.path.join(HERE, "render_job.py"), job]
+    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + ["nice", "-n", "10", sys.executable, os.path.join(HERE, "render_job.py"), job]
     import subprocess
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
@@ -546,7 +582,7 @@ def render_hook(ctx, cand, sources, workdir):
     dur = info["dur"]
     pic, aud, seg = f"{workdir}/picture.mp4", f"{workdir}/audio.wav", f"{workdir}/segment.mp4"
     return {"picture": pic, "audio": aud, "segment": seg, "dur": dur, "kind": kind, "sound": used, "spoken_s": spoken_s,
-            "notes": notes, "cap_height": info.get("cap_height"), "caption_lines": info.get("lines"), "src": src, "plan": plan}
+            "notes": notes, "cap_height": info.get("cap_height"), "cap_box": info.get("cap_box"), "caption_lines": info.get("lines"), "src": src, "plan": plan}
 
 
 # ---------------------------------------------------------------- 6. QC
@@ -562,19 +598,20 @@ def qc_hook(ctx, cand, r, look=True):
     lu = M.luma(seg, 0.0)
     add("frame 1 not black", lu["ymax"] >= 60 and lu["yavg"] >= 20, f"Y max {lu['ymax']:.0f}, avg {lu['yavg']:.0f}")
     me = M.motion_energy(r["picture"], 0.0, min(1.0, r["dur"]))
-    add(f"motion 0–1 s ≥ {MOTION_MIN}", me >= MOTION_MIN, f"{me:.1f}")
+    # a near miss (≥ 40 % of the bar) is a soft "motion" fail; a static picture is a hard one (not in SOFT_QC)
+    add(f"motion 0–1 s ≥ {MOTION_MIN}" if me >= 0.4 * MOTION_MIN else "static picture in 0–1 s", me >= MOTION_MIN, f"{me:.1f}")
     nw = len(cand.caption.replace("*", " ").split())
     add("caption ≤ 6 words, cap height ≥ 90 px", nw <= MAX_CAPTION_WORDS and (r.get("cap_height") or 0) >= M.MIN_CAP_HEIGHT, f"{nw} words, {r.get('cap_height')} px")
     pk = M.audio_head_peak(seg, 0.3)
     add("sound in the first 0.3 s (peak ≥ −20 dBFS)", pk >= -20, f"{pk:.1f} dBFS ({', '.join(r['sound'])})")
     add("spoken line ≤ 1.5 s", r["spoken_s"] <= MAX_SPOKEN_S + 0.05, f"{r['spoken_s']:.2f} s")
-    add("hook ≤ 5 s", r["dur"] <= ctx.max_seconds + 0.05, f"{r['dur']:.2f} s")
+    add(f"hook {ctx.min_seconds:g}–{ctx.max_seconds:g} s", ctx.min_seconds - 0.15 <= r["dur"] <= ctx.max_seconds + 0.05, f"{r['dur']:.2f} s")
     lk = None
     if look:
         fr = []
         for i, t in enumerate((0.0, 0.5, 1.5, max(0, r["dur"] - 0.1))):
             p = f"{os.path.dirname(seg)}/look-{i}.jpg"
-            M.frame_at(seg, t, p, 540); fr.append(p)
+            M.frame_at(seg, min(t, max(0, r["dur"] - 0.15)), p, 540); fr.append(p)
         user = (f"Species that must be shown: {cand.subject or ctx.species}. Surface: {ctx.surface} (social = documentary-level blood allowed, no lingering wounds/"
                 f"carcass feeding; inapp = no blood at all). Caption on screen: \"{cand.caption.replace('*', '')}\". Spoken: \"{cand.spoken}\".\n"
                 f"Claim: {cand.claim}\nTrue facts given:\n" + "\n".join(f"- {f}" for f in ctx.facts)
@@ -654,9 +691,23 @@ def plan_hook(ctx, sources, workdir, n=14, rounds=None):
     return ranked
 
 
+SOFT_QC = ("motion", "vision: head in frame")  # a near miss here still beats the old opening; anything else is a hard fail
+
+
+def usable(checks):
+    """True when every failed check is a soft one (motion just under the bar, framing): the flow may still use the hook.
+    Hard fails (black frame 1, caption, sound, spoken length, species, surface, claim, generated look) never ship."""
+    return all(any(c["check"].startswith(s) for s in SOFT_QC) for c in checks if not c["ok"])
+
+
+def _rank_att(a):
+    return (a["ok"], a["usable"], -sum(not c["ok"] for c in a["qc"]))
+
+
 def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
     """The whole hook. Returns {ok, segment, picture, audio, dur, kind, cand (dict), score, qc, ranked_path, notes}.
-    ok=False means no candidate passed the hard QC; the best attempt is still returned (the flow decides)."""
+    ok=False means no candidate passed every QC check; usable=True means only soft checks failed (see SOFT_QC) and the
+    flow may still use it. The best attempt is always returned; flows use it only when hook["usable"]."""
     t0 = time.time()
     ranked = plan_hook(ctx, sources, workdir, n=n)
     best = None
@@ -666,7 +717,8 @@ def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
         ok, checks = qc_hook(ctx, x["cand"], r, look=look)
         att = {"ok": ok, **r, "cand": x["cand"].model_dump(), "score": x["score"], "qc": checks, "try": k}
         C.log("hook", ctx.flow, ctx.video_id, f"try {k}", "PASS" if ok else "FAIL", x["cand"].caption, [c["check"] for c in checks if not c["ok"]])
-        if best is None or (ok and not best["ok"]):
+        att["usable"] = usable(checks)
+        if best is None or _rank_att(att) > _rank_att(best):
             best = att
         if ok:
             break
@@ -677,8 +729,21 @@ def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
     cand = Candidate(**best["cand"])
     log_hook(ctx, cand, best["score"], best["kind"], best["segment"])
     best.update(ranked_path=f"{workdir}/ranked.json", seconds=round(time.time() - t0, 1), backend=C.llm_backend())
+    fails = [f"{c['check']}: {c['detail']}"[:200] for c in best["qc"] if not c["ok"]]
+    if fails:  # (C34-VIRAL 12-12: say which check failed, not just ok:false)
+        best["notes"] = list(best.get("notes") or []) + [("soft QC miss: " if best.get("usable") else "QC FAIL: ") + f for f in fails]
     json.dump({k: v for k, v in best.items() if k not in ("plan",)}, open(f"{workdir}/hook.json", "w"), indent=1, default=str)
     return best
+
+
+def accept(hook):
+    """The hook a flow should use: itself when usable (only soft QC misses), else None (the flow keeps its plain opening)."""
+    if not hook:
+        return None
+    if hook.get("usable", usable(hook.get("qc", []))):
+        return hook
+    C.log("hook rejected (hard QC fail), plain opening kept:", [c["check"] for c in hook.get("qc", []) if not c["ok"]])
+    return None
 
 
 def payoff_brief(hook):
@@ -700,7 +765,7 @@ def prepend(hook, video, out, lufs=-14.0):
     a1 = "[1:a]aresample=48000,aformat=channel_layouts=stereo[a1]" if vin["audio"] else f"anullsrc=r=48000:cl=stereo,atrim=0:{vin['dur']}[a1]"
     fc = (f"[0:v]fps={M.FPS},scale={M.W}:{M.H},setsar=1,format=yuv420p[v0];[1:v]fps={M.FPS},scale={M.W}:{M.H}:force_original_aspect_ratio=increase,"
           f"crop={M.W}:{M.H},setsar=1,format=yuv420p[v1];[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];{a1};[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]")
-    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + [M.FFMPEG, "-v", "error", "-y", "-i", tmp, "-i", video, "-filter_complex", fc,
+    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + ["nice", "-n", "10", M.FFMPEG, "-threads", "4", "-v", "error", "-y", "-i", tmp, "-i", video, "-filter_complex", fc,
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
            "-map_metadata", "-1", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True)

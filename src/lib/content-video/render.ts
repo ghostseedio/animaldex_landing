@@ -5,6 +5,7 @@ import sharp from "sharp";
 import {childProcessEnv} from "@/lib/child-process-env";
 import {lowPriority, withFfmpegSlot} from "@/lib/ffmpeg-slot";
 import {AI_CLIP_SECONDS, type BattleFx, battleHitOffsets, type CardSpec, VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH, type TimelineEntry, type VideoTheme} from "@/lib/content-video/plan";
+import type {HookShot} from "@/lib/content-video/hook";
 
 // The edit, in ffmpeg (installed in the Docker runner stage): one silent
 // segment per scene — a slow push-in/out across a photo, or an AI clip
@@ -14,7 +15,7 @@ import {AI_CLIP_SECONDS, type BattleFx, battleHitOffsets, type CardSpec, VIDEO_F
 
 export type SceneVisual =
     | {type: "image"; path: string; focusX: number}
-    | {type: "clip"; path: string; seconds?: number}
+    | {type: "clip"; path: string; seconds?: number; hook?: HookShot; still?: boolean}
     | {type: "card"; card: CardSpec; left: string; right: string};
 
 type RenderInput = {
@@ -90,6 +91,20 @@ export async function portraitCrop(source: string | Buffer, focusX: number, widt
         crop = {left: 0, top: Math.round((info.height - cropHeight) * 0.4), width: info.width, height: cropHeight};
     }
     return sharp(data).extract(crop).resize(width, height, {kernel: "lanczos3"});
+}
+
+/**
+ * A planned hook's punch-in on a real photo, before it is animated: the 9:16 window `zoom` times tighter than the
+ * full-height crop, centred on (focusX, focusY) of the photo as the planner saw it, kept inside the photo.
+ */
+export async function hookCrop(source: string | Buffer, focusX: number, focusY: number, zoom: number, width: number, height: number) {
+    const {data, info} = await sharp(source).rotate().toBuffer({resolveWithObject: true});
+    const fullHeight = Math.min(info.height, (info.width * 16) / 9);
+    const cropHeight = Math.max(16, Math.round(fullHeight / Math.max(1, zoom)));
+    const cropWidth = Math.min(info.width, Math.round((cropHeight * 9) / 16));
+    const left = Math.round(Math.min(Math.max(focusX * info.width - cropWidth / 2, 0), info.width - cropWidth));
+    const top = Math.round(Math.min(Math.max(focusY * info.height - cropHeight / 2, 0), info.height - cropHeight));
+    return sharp(data).extract({left, top, width: cropWidth, height: cropHeight}).resize(width, height, {kernel: "lanczos3"});
 }
 
 /** A dark AnimalDex backdrop (SVG shapes only, no text, so no fonts are needed). */
@@ -284,6 +299,78 @@ async function renderClipScene(source: string, seconds: number, out: string, cli
     ]);
 }
 
+/**
+ * The camera on a planned hook's opening shot (hook.ts HookShot), from frame 1: the punch-in around the subject
+ * (footage; a photo clip was cropped before it was animated), and the motion device. Pure: returns the filter chain
+ * applied after the picture is fitted to 1080x1920.
+ */
+export function hookCameraFilters(shot: HookShot, seconds: number, still = false) {
+    const n = frames(seconds);
+    const z = shot.source === "footage" ? Math.min(Math.max(shot.zoom, 1), 1.6) : 1;
+    const fx = shot.source === "footage" ? shot.focusX : 0.5;
+    const fy = shot.source === "footage" ? shot.focusY : 0.5;
+    const zoom = {
+        "crash-zoom": `if(lt(on,8),${z}*(1.75-0.75*on/8),${z})`,
+        "push-in": `${z}*(1.04+0.24*on/${n})`,
+        "slow-motion": `${z}*(1.02+0.10*on/${n})`,
+        whip: `${z}*1.06`,
+        "freeze-burst": `if(lt(on,9),${z}*(1.45-0.05*on),${z}*(1+0.06*(on-9)/${n}))`,
+        "speed-ramp": `if(lt(on,10),${z}*(1.3-0.03*on),${z}*(1+0.08*(on-10)/${n}))`,
+        "impact-shake": `if(lt(on,10),${z}*(1.28-0.028*on),${z})`,
+        "real-speed": `if(lt(on,10),${z}*(1.22-0.022*on),${z}*(1+0.05*(on-10)/${n}))`
+    }[shot.motion];
+    // A still (no clip) cannot use the zoom-out devices: on one picture they come back to where they started and
+    // read as a frozen hold (the falcon proof, 12-12). It punches in over 0.3 s, then keeps pushing and drifting.
+    const moving = still ? `if(lt(on,9),1+0.18*on/9,1.18+0.16*(on-9)/${Math.max(n - 9, 1)})` : zoom;
+    const drift = still ? `+iw*0.05*sin(on/${n}*3.14)` : "";
+    const impact = shot.impactAt !== null ? Math.round(shot.impactAt * VIDEO_FPS) : null;
+    const near = (frame: number, width: number) => `max(0,1-abs(on-${frame})/${width})`;
+    // Every hook shakes on frame 1 with the opening impact; the decisive instant shakes and punches again.
+    const shakeX = `+if(lt(on,12),20*sin(on*2.1)*(1-on/12),0)${impact !== null ? `+22*sin(on*2.3)*${near(impact, 9)}` : ""}`;
+    const shakeY = `+if(lt(on,12),13*cos(on*2.7)*(1-on/12),0)${impact !== null ? `+14*sin(on*2.9)*${near(impact, 9)}` : ""}`;
+    const punch = impact !== null ? `+0.18*${near(impact, 6)}` : "";
+    const whip = shot.motion === "whip" ? `+iw*0.42*max(0,1-on/7)` : "";
+    const x = `max(0,min(iw-iw/zoom,iw*${fx.toFixed(3)}-iw/zoom/2${whip}${drift}))${shakeX}`;
+    const y = `max(0,min(ih-ih/zoom,ih*${fy.toFixed(3)}-ih/zoom/2))${shakeY}`;
+    // No white flash in the hook: the shake and punch mark the instant. Any flash frame reads as a fade
+    // (falcon and honey badger proofs, 12-12: the judge saw "washed out" at the impact second).
+    return [`zoompan=z='${moving}${punch}':x='${x}':y='${y}':d=1:s=${VIDEO_WIDTH}x${VIDEO_HEIGHT}:fps=${VIDEO_FPS}`];
+}
+
+/**
+ * A planned hook's opening shot: the clip from the hook's first second (footage), retimed by the motion device
+ * (slow motion, or a burst into slow motion), fitted, held to length and moved by hookCameraFilters.
+ */
+async function renderHookScene(source: string, seconds: number, out: string, shot: HookShot, still = false) {
+    const fit = [
+        `scale=${VIDEO_WIDTH}:${VIDEO_HEIGHT}:force_original_aspect_ratio=increase:flags=lanczos`,
+        `crop=${VIDEO_WIDTH}:${VIDEO_HEIGHT}`,
+        `fps=${VIDEO_FPS}`
+    ].join(",");
+    const tail = [`tpad=stop_mode=clone:stop_duration=${(seconds + 0.5).toFixed(2)}`, ...hookCameraFilters(shot, seconds, still), "setsar=1", "format=yuv420p"].join(",");
+    // A burst at 1.6x for the first 0.45 s of output, then 0.4x slow motion at the decisive moment.
+    const burst = 0.45 * 1.6;
+    // A still (the hook's photo, its clip missing) has no time to retime: the camera device alone moves it.
+    const graph = still
+        ? `[0:v]${fit},${tail}[v]`
+        : shot.motion === "speed-ramp"
+        ? `[0:v]${fit},split[a][b];[a]trim=0:${burst.toFixed(3)},setpts=(PTS-STARTPTS)/1.6[fast];[b]trim=start=${burst.toFixed(3)},setpts=(PTS-STARTPTS)*2.5[slow];[fast][slow]concat=n=2:v=1:a=0,${tail}[v]`
+        : shot.motion === "slow-motion"
+            ? `[0:v]setpts=2*PTS,${fit},${tail}[v]`
+            : shot.motion === "freeze-burst"
+                ? `[0:v]${fit},tpad=start_mode=clone:start_duration=0.3,${tail}[v]`
+                : `[0:v]${fit},${tail}[v]`;
+    await runFfmpeg([
+        ...(shot.source === "footage" && shot.from > 0 && !still ? ["-ss", shot.from.toFixed(2)] : []),
+        ...(still ? ["-loop", "1", "-framerate", String(VIDEO_FPS)] : []),
+        "-i", source,
+        "-filter_complex", graph,
+        "-map", "[v]",
+        "-frames:v", String(frames(seconds)),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-threads", "1", "-an", out
+    ]);
+}
+
 /** The end card: the photo blurred and darkened, the logo on top; its text comes from the captions. */
 async function renderEndCard(source: string, logoPath: string, seconds: number, out: string, dir: string) {
     const background = await sharp(source).rotate()
@@ -427,6 +514,9 @@ export function soundEffectsFor(timeline: TimelineEntry[]): SoundEffects {
     const whooshes: number[] = [];
     timeline.forEach((entry, index) => {
         if (index > 0) whooshes.push(Math.max(entry.start - 0.3, 0));
+        // A planned hook: its whoosh rides the opening impact at t = 0, a second impact on the decisive instant.
+        if (entry.hook?.sound.includes("whoosh")) whooshes.push(entry.start);
+        if (entry.hook?.impactAt) impacts.push(entry.start + entry.hook.impactAt);
         if (entry.card?.kind === "vs") impacts.push(entry.start + 0.15);
         if (entry.overlayStyle === "winner") impacts.push(Math.max(entry.start + 0.5, entry.start + entry.duration - 2.4));
         for (const offset of battleHitOffsets(entry.fx, entry.duration)) impacts.push(entry.start + offset);
@@ -434,20 +524,20 @@ export function soundEffectsFor(timeline: TimelineEntry[]): SoundEffects {
     return {impacts: Array.from(new Set(impacts.map((value) => Math.round(value * 100) / 100))), whooshes};
 }
 
-async function buildMix(voice: string, music: string | null | undefined, seconds: number, dir: string, sfx: SoundEffects) {
+async function buildMix(voice: string, music: string | null | undefined, seconds: number, dir: string, sfx: SoundEffects, hookOpening = false) {
     const out = path.join(dir, "mix.wav");
     const inputs = ["-i", voice, ...(music ? ["-stream_loop", "-1", "-i", music] : [])];
     const graph = [`[0:a]aformat=sample_rates=48000:channel_layouts=stereo,${VOICE_COMPRESSOR}${music ? ",asplit=2[vo][vk]" : "[vo]"}`];
     const mixInputs = ["[vo]"];
     if (music) {
         const fadeOutAt = Math.max(seconds - 1.8, 0);
-        graph.push(`[1:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${MUSIC_GAIN},afade=t=in:d=0.4,afade=t=out:st=${fadeOutAt.toFixed(2)}:d=1.8[mu]`);
+        graph.push(`[1:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${MUSIC_GAIN},afade=t=in:d=${hookOpening ? "0.03" : "0.4"},afade=t=out:st=${fadeOutAt.toFixed(2)}:d=1.8[mu]`);
         graph.push("[mu][vk]sidechaincompress=threshold=0.02:ratio=5:attack=20:release=400[md]");
         mixInputs.push("[md]");
     }
     const effects = [
         ...sfx.impacts.map((at) => ({source: IMPACT, at, gain: 0.85})),
-        ...sfx.whooshes.map((at) => ({source: WHOOSH, at, gain: 0.22}))
+        ...sfx.whooshes.map((at) => ({source: WHOOSH, at, gain: hookOpening && at === 0 ? 0.55 : 0.22}))
     ].filter((effect) => effect.at < seconds - 0.2);
     effects.forEach((effect, index) => {
         const delay = Math.round(effect.at * 1000);
@@ -497,6 +587,9 @@ export async function renderVideo(input: RenderInput): Promise<{videoPath: strin
         if (!visual) throw new Error(`Scene ${index + 1} has no visual`);
         if (visual.type === "card") {
             segments.push(...await renderCardScene(visual, entry.duration, index, dir));
+        } else if (visual.type === "clip" && visual.hook && index === 0) {
+            await renderHookScene(visual.path, entry.duration, out, visual.hook, visual.still);
+            segments.push(out);
         } else if (visual.type === "clip") {
             await renderClipScene(visual.path, entry.duration, out, visual.seconds, index === 0 && !calm, entry.fx);
             segments.push(out);
@@ -512,7 +605,8 @@ export async function renderVideo(input: RenderInput): Promise<{videoPath: strin
 
     const voiceTrack = await buildVoiceTrack(input.lines, timeline, dir);
     const totalSeconds = timeline.at(-1)!.start + timeline.at(-1)!.duration;
-    const voice = await buildMix(voiceTrack, input.musicPath, totalSeconds, dir, soundEffectsFor(timeline));
+    // A planned hook opens on its sound: no music fade-in, the impact (and whoosh) at t = 0.
+    const voice = await buildMix(voiceTrack, input.musicPath, totalSeconds, dir, soundEffectsFor(timeline), Boolean(timeline[0]?.hook));
     const measured = await measureLoudness(voice);
     const loudnorm = `loudnorm=I=${LOUDNESS.I}:TP=${LOUDNESS.TP}:LRA=${LOUDNESS.LRA}` + (measured
         ? `:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}:offset=${measured.target_offset}:linear=true`

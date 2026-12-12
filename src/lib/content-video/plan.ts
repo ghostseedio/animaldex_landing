@@ -1,6 +1,8 @@
 import type {ShareCopy} from "@/lib/social/share-copy";
 import {isMusicMood, MUSIC_MOOD_GUIDE, MUSIC_MOODS, type MusicMood} from "@/lib/content-video/music";
 import {experimentBrief, type Experiment} from "@/lib/social-lab/arms";
+import type {HookRecord, HookShot, HookSound} from "@/lib/content-video/hook";
+import {hookTextLayout} from "@/lib/content-video/hook-text";
 
 // The script and shot plan of a page video, and everything derived from it
 // that is pure: the editorial prompt and schema (blog, ranking and location
@@ -245,6 +247,8 @@ export type PlanScene = {
     attacker?: "left" | "right";
     /** Plays one of our own clips (footage.ts) instead of an AI clip or the photo. */
     footage?: FootageRef;
+    /** The planned hook's opening shot (hook.ts): its punch-in, motion device and frame-1 sound. Only on scene 0. */
+    hook?: HookShot;
 };
 
 export type BattleFx = "charge" | "clash" | "finish";
@@ -287,6 +291,8 @@ export type VideoPlan = {
     musicMood: MusicMood;
     share: ShareCopy;
     hud?: BattleHud;
+    /** The planned hook (hook-v1, 12-12): the winner of the brainstorm and judge, read back by the 14-day uniqueness rule. */
+    hook?: HookRecord;
 };
 
 /** Where each scene sits in the finished video (seconds), saved for the page's chapters. */
@@ -302,6 +308,8 @@ export type TimelineEntry = {
     fx?: BattleFx;
     move?: string;
     attacker?: PlanScene["attacker"];
+    /** A planned hook's opening shot: the huge caption (its accent word) and what lands at frame 1. */
+    hook?: {accent: string; sound: HookSound; impactAt: number | null};
 };
 
 /**
@@ -608,7 +616,8 @@ export function buildTimeline(plan: VideoPlan, sceneSeconds: number[], ctaSecond
             ...(scene.statCard ? {statCard: scene.statCard} : {}),
             ...(scene.fx ? {fx: scene.fx} : {}),
             ...(scene.move ? {move: scene.move} : {}),
-            ...(scene.attacker ? {attacker: scene.attacker} : {})
+            ...(scene.attacker ? {attacker: scene.attacker} : {}),
+            ...(index === 0 && plan.hook && scene.hook ? {hook: {accent: plan.hook.accent, sound: scene.hook.sound, impactAt: scene.hook.impactAt}} : {})
         });
         cursor += duration;
     });
@@ -836,6 +845,7 @@ export function buildAss({timeline, spokenSeconds, lineWords, endUrl, credit, hu
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         `Style: Caption,${FONT},104,${WHITE},${WHITE},${INK},${SHADOW},0,0,0,0,100,100,1,0,1,7,3,2,90,90,560,1`,
         `Style: Hook,${FONT},118,${WHITE},${WHITE},${INK},${SHADOW},0,0,0,0,100,100,0,0,1,8,4,8,80,80,330,1`,
+        `Style: HookBig,${FONT},176,${WHITE},${WHITE},${INK},${SHADOW},0,0,0,0,100,100,0,0,1,9,5,8,0,0,0,1`,
         `Style: Headline,${FONT},76,${INK},${INK},${LIME},${SHADOW},0,0,0,0,100,100,1,0,3,16,0,8,110,110,300,1`,
         `Style: EndTitle,${FONT},112,${WHITE},${WHITE},${INK},${SHADOW},0,0,0,0,100,100,0,0,1,6,3,5,90,90,0,1`,
         `Style: EndCredit,${FONT},34,&H40FFFFFF,&H40FFFFFF,&H80000000,&H00000000,0,0,0,0,100,100,1,0,1,2,0,2,90,90,170,1`,
@@ -921,6 +931,16 @@ export function buildAss({timeline, spokenSeconds, lineWords, endUrl, credit, hu
             event(5, at, sceneEnd, "Winner", `{\\pos(540,900)\\fscx170\\fscy170\\t(0,160,\\fscx100\\fscy100)}${assEscape(label.trim().toUpperCase())}\\N{\\c${WHITE}&\\fs110}${assEscape(name.join(":").trim().toUpperCase())}`);
         } else if (entry.overlay && entry.overlayStyle === "title") {
             event(3, entry.start + 0.6, sceneEnd, "CreatureTitle", `{\\pos(540,430)\\fad(400,200)}${balanceLines(assEscape(entry.overlay.toUpperCase()), 16)}`);
+        } else if (entry.overlay && entry.hook) {
+            // A planned hook (hook-v1): huge, on frame 1 (a 106% slam, no fade), its accent word in the theme colour,
+            // laid out to keep cap height >= 90 px inside the safe area (hook-text.ts).
+            const layout = hookTextLayout(entry.overlay);
+            const accentWord = entry.hook.accent.toUpperCase().replace(/[^\p{L}\p{N}']/gu, "");
+            const body = layout.lines.map((line) => line.split(" ").map((word) => {
+                const clean = assEscape(word);
+                return accentWord && word.replace(/[^\p{L}\p{N}']/gu, "") === accentWord ? `{\\c${accent}&}${clean}{\\c${WHITE}&}` : clean;
+            }).join(" ")).join("\\N");
+            event(3, entry.start, sceneEnd, "HookBig", `{\\an8\\pos(${layout.centerX},${layout.top})\\fs${layout.fontSize}\\fscx106\\fscy106\\t(0,140,\\fscx100\\fscy100)}${body}`);
         } else if (entry.overlay) {
             const label = assEscape(entry.overlay.toUpperCase());
             if (entry.kind === "hook") {
@@ -932,6 +952,8 @@ export function buildAss({timeline, spokenSeconds, lineWords, endUrl, credit, hu
                 event(3, entry.start + 0.05, sceneEnd - 0.05, "Headline", `{\\fad(90,90)\\fscx106\\fscy106\\t(0,120,\\fscx100\\fscy100)}${balanceLines(label, 18)}`);
             }
         }
+        // The planned hook's spoken line is not captioned: its huge caption is the only text on the opening shot.
+        if (entry.hook) return;
         const measured = lineWords?.[index];
         const words = measured?.length
             // A highlight ~40 ms ahead of the sound reads as exactly on the beat.

@@ -16,6 +16,7 @@ import type {TailPostureSpec} from "@/ark-scene/tail-posture";
 import type {Matrix4} from "three";
 import type {ClipBake} from "@/ark-scene/locomotion/flight";
 import type {LocoCanopy} from "@/ark-scene/locomotion/brachiate";
+import type {AnimFrame} from "@/ark-scene/anim/layers";
 
 /** The rig contract's body plans (docs/ark/rig-v2-manifest.md section 4), plus `whale` for chain-rigged cetaceans. */
 export type BodyPlan =
@@ -187,6 +188,8 @@ export type LocoInput = {
     trunk?: {radius: number} | null;
     /** Lane SURFACES (resume14 item 2.5): a snake hurrying on sand sidewinds (`sidewind.ts` sidewindNow). */
     sidewind?: boolean;
+    /** C34-ANIM: who it is, for the animation foundation's body layers (`anim/layers.ts`); absent: none. */
+    anim?: AnimFrame | null;
 };
 
 /** One foot's target this frame (world space), for debug views, metrics and L3's checks. */

@@ -198,7 +198,29 @@ async function mountScenes(el: HTMLElement) {
         return false;
     };
     /** A pinned shared pose (the harness's script), with no behaviour recipe act of the trip under it. */
-    const pinPose = (id: string, fn: ((epoch: number) => Record<string, unknown>) | null) => debug().pinShared(id, fn ? (epoch: number) => ({act: null, ...fn(epoch)}) : null);
+    const pins = new Map<string, (epoch: number) => Record<string, unknown>>();
+    const pinPose = (id: string, fn: ((epoch: number) => Record<string, unknown>) | null) => {
+        if (fn) pins.set(id, fn);
+        else pins.delete(id);
+        return debug().pinShared(id, fn ? (epoch: number) => ({act: null, ...fn(epoch)}) : null);
+    };
+    /** C34-ANIM: waits (up to `maxMs`) for the watched animals to walk to their pins (the continuity guard won't teleport them). */
+    const arrive = async (watch: string[], maxMs = 20_000) => {
+        const until = performance.now() + maxMs;
+        while (performance.now() < until) {
+            const away = watch.some((id) => {
+                const fn = pins.get(id);
+                if (!fn) return false;
+                const p = fn(Date.now() / 1000) as {x?: number; z?: number};
+                const a = handle.locate(id);
+                if (!a || typeof p.x !== "number" || typeof p.z !== "number") return true;
+                return Math.hypot(a.x - p.x, a.z - p.z) > Math.max(a.length * 0.4, 0.3);
+            });
+            if (!away) return true;
+            await wait(200);
+        }
+        return false;
+    };
     const nowS = () => Date.now() / 1000;
     /** The camera tracks an animal (its middle, as the scene draws it) from a fixed side, every frame, until the next setup. */
     let tracking = 0;
@@ -402,6 +424,339 @@ async function mountScenes(el: HTMLElement) {
             requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+    };
+    /**
+     * C34-ANIM (the animation audit and reel, docs/ark/anim-foundation.md): per course animal,
+     *   idle_<slug>   standing at its idle 12 s, the camera close on its head and shoulders from 3/4 front (idle life,
+     *                 breathing, weight shifts, the head's own look);
+     *   start_<slug>  standing 2 s, a sharp start to a run, 3 s, a hard stop, 4 s standing (anticipation and settle),
+     *                 the camera from its side, held still (not tracking), so the start and stop read against the ground.
+     */
+    const animScenes = (): Record<string, () => {note: string; watch: string[]; go?: () => void}> => {
+        const out: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {};
+        // (`?site=<zone>`: where these scenes stand, e.g. rainforest or wetland for the reel; default the course's.)
+        const zoneParam = new URLSearchParams(location.search).get("site");
+        const where0 = zoneParam && zoneParam in ZONE_SITES ? site(zoneParam as keyof typeof ZONE_SITES, 3, 3) : site("grassland", 8, -12);
+        COURSE_CAST.forEach((c, i) => {
+            const centre = where0;
+            out[`idle_${c.slug}`] = () => {
+                const id = ids[`c${i}`][0];
+                stand(id, centre.x, centre.z, 0.5, "rest", [["rest", 30]], 0);
+                const token = ++tracking;
+                debug().controls.minDistance = 0.05;
+                const step = () => {
+                    if (token !== tracking) return;
+                    const a = handle.locate(id);
+                    if (a) handle.setView({target: {x: a.x + Math.sin(0.5) * a.length * 0.3, y: a.y + a.length * 0.12, z: a.z + Math.cos(0.5) * a.length * 0.3}, distance: Math.max(a.length * 1.25, 0.18), polar: 1.38, azimuth: 0.5 + 0.7});
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                return {note: `${c.slug}: idle close-up, 3/4 front (12 s)`, watch: [id]};
+            };
+            out[`start_${c.slug}`] = () => {
+                const id = ids[`c${i}`][0];
+                const len = () => Math.max(handle.locate(id)?.length ?? 1, 0.02);
+                const run = () => Math.sqrt(2.2 * G * len() * hipShare(c.plan));
+                let t0 = nowS() + 1e6;
+                const x0 = centre.x - 6;
+                debug().setHome(id, x0, centre.z);
+                const at = (k: number) => {
+                    // 0-2 s stand; 2-2.35 s to full run; run to 5.35; stop over 0.35 s; stand.
+                    const v = run();
+                    if (k < 2) return 0;
+                    if (k < 2.35) return (v * (k - 2) ** 2) / (2 * 0.35);
+                    const d1 = (v * 0.35) / 2;
+                    if (k < 5.35) return d1 + v * (k - 2.35);
+                    const d2 = d1 + v * 3;
+                    if (k < 5.7) return d2 + v * (k - 5.35) - (v * (k - 5.35) ** 2) / (2 * 0.35);
+                    return d2 + (v * 0.35) / 2;
+                };
+                pinPose(id, (epoch: number) => {
+                    const k = epoch - t0;
+                    const d = at(k);
+                    const moving = at(k + 0.05) - d > 1e-4;
+                    const x = x0 + d;
+                    return {x, z: centre.z, y: ground(x, centre.z), yaw: Math.PI / 2, moving, aloft: false, doing: moving ? "flee" : "rest", beat: moving ? "run" : "idle", nx: 0, ny: 1, nz: 0};
+                });
+                return {
+                    note: `${c.slug}: stand, sharp start to a run, hard stop, stand (camera still, side on)`,
+                    watch: [id],
+                    go: () => {
+                        t0 = nowS();
+                        // A dolly alongside: the camera keeps level with it at 4 lengths, so the ground streams past.
+                        const token = ++tracking;
+                        debug().controls.minDistance = 0.05;
+                        const step = () => {
+                            if (token !== tracking) return;
+                            const a = handle.locate(id);
+                            if (a) handle.setView({target: {x: a.x, y: a.y, z: a.z}, distance: Math.max(a.length * 4, 0.5), polar: 1.4, azimuth: Math.PI});
+                            requestAnimationFrame(step);
+                        };
+                        requestAnimationFrame(step);
+                    }
+                };
+            };
+        });
+        // The foundation's cues on the course cast (`?anim=` turns the layers on; without it these are the before).
+        type AnimHooks = {
+            lookAt: (id: string, target: string | {x: number; y: number; z: number} | null, w?: number) => void;
+            hitReact: (id: string, from: {x: number; z: number} | number, strength?: number, at?: number) => void;
+            die: (id: string, style?: string, opts?: {at?: number; side?: 1 | -1}) => void;
+            pair: (a: string, b: string, kind: string, opts?: {at?: number; seconds?: number; seed?: number}) => {contacts: number[]; ends: number};
+            pairSpacing: (a: string, b: string, kind: string) => {distance: number};
+            clear: () => void;
+        };
+        const anim = () => (debug() as unknown as {anim?: AnimHooks}).anim;
+        const centre = where0;
+        /** Watches one animal side on, close (its length × k), the camera still. */
+        const closeOn = (id: string, k: number, azimuth: number, polar = 1.38) => {
+            const token = ++tracking;
+            debug().controls.minDistance = 0.05;
+            const step = () => {
+                if (token !== tracking) return;
+                const a = handle.locate(id);
+                if (a) handle.setView({target: {x: a.x, y: a.y, z: a.z}, distance: Math.max(a.length * k, 0.3), polar, azimuth});
+                requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        };
+        if (COURSE_CAST.length >= 1) {
+            const id0 = () => ids.c0[0];
+            out.hit = () => {
+                const id = id0();
+                stand(id, centre.x, centre.z, 0, "rest", [["rest", 60]], 0);
+                closeOn(id, 3.2, Math.PI / 2 + 0.3);
+                return {
+                    note: "blows from its right, its left and its front every 2.2 s",
+                    watch: [id],
+                    go: () => {
+                        anim()?.clear();
+                        const t = nowS();
+                        [Math.PI / 2, -Math.PI / 2, Math.PI, Math.PI / 2, 0.4 - Math.PI].forEach((dir, k) => anim()?.hitReact(id, dir, 0.5 + 0.12 * k, t + 1.5 + k * 2.2));
+                    }
+                };
+            };
+            out.acts = () => {
+                const id = id0();
+                stand(id, centre.x, centre.z, 0, "rest", [["rest", 60]], 0);
+                closeOn(id, 3.2, Math.PI / 2 + 0.25, 1.36);
+                return {note: "solo moves: a crouch (stalk), a strike, a play bow, a rear", watch: [id], go: () => {
+                    const hooks = (debug() as unknown as {anim?: {act: (id: string, kind: string, opts?: {at?: number; seconds?: number}) => void; clear: () => void}}).anim;
+                    hooks?.clear();
+                    const t = nowS();
+                    // (One cue at a time per animal: each set when the last one ends.)
+                    const plan: Array<[string, number, number]> = [["crouch", 1, 2.6], ["strike", 4, 1.1], ["bow", 6.5, 2], ["rear", 9.5, 2.6]];
+                    for (const [kind, at, seconds] of plan) setTimeout(() => hooks?.act(id, kind, {at: t + at, seconds}), Math.max((at - 0.5) * 1000, 0));
+                }};
+            };
+            out.die = () => {
+                const id = id0();
+                stand(id, centre.x, centre.z, 0, "rest", [["rest", 60]], 0);
+                closeOn(id, 3, Math.PI / 2 + 0.5, 1.3);
+                return {note: "standing 2.5 s, then it dies: buckle, fall, still", watch: [id], go: () => {
+                    anim()?.clear();
+                    anim()?.die(id, "side", {at: nowS() + 2.5, side: 1});
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 2) {
+            const a = () => ids.c0[0];
+            const b = () => ids.c1[0];
+            const facePair = (kind: string, seconds: number) => {
+                const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
+                const lb = Math.max(handle.locate(b())?.length ?? 1, 0.1);
+                const d = anim()?.pairSpacing(a(), b(), kind).distance ?? (la + lb) * 0.45;
+                const across = kind === "pin" || kind === "carry";
+                stand(a(), centre.x, centre.z, Math.PI / 2, "rest", [["rest", 60]], 0);
+                stand(b(), centre.x + d, centre.z + (across ? 0.05 : 0), across ? 0 : -Math.PI / 2, "rest", [["rest", 60]], 0);
+                // From the side of the pair, framing both.
+                view(centre.x + d / 2, centre.z, Math.max((la + lb + d) * 1.5, 1.5), Math.PI, 1.38, (la + lb) * 0.12);
+                return {
+                    note: `${kind}: ${COURSE_CAST[0].slug} and ${COURSE_CAST[1].slug}, ${seconds} s`,
+                    watch: [a(), b()],
+                    go: () => {
+                        anim()?.clear();
+                        anim()?.pair(a(), b(), kind, {at: nowS() + 1, seconds, seed: 1});
+                    }
+                };
+            };
+            for (const kind of ["nuzzle", "spar", "grapple", "pin", "carry"]) out[`pair_${kind}`] = () => facePair(kind, 12);
+            out.chase = () => {
+                // c0 (prey) flees round an arc, c1 (predator) runs it down and catches it at 7.5 s; the camera tracks
+                // the pair side on. With the layers on: the starts settle, the hunter looks at its quarry, the catch
+                // knocks the prey over and it dies.
+                const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
+                const lb = Math.max(handle.locate(b())?.length ?? 1, 0.1);
+                const R = Math.max(la * 14, 10);
+                const v = Math.min(la * 4, lb * 5, 9); // within both runners' paces (the continuity guard caps a pin's speed)
+                const lag0 = (lb * 3 + la) / R;
+                const catchAt = 7.5;
+                let t0 = nowS() + 1e6;
+                const angOf = (k: number, speed: number) => {
+                    // A one-second launch, then flat out.
+                    const d = k < 1 ? (speed * k * k) / 2 : speed / 2 + speed * (k - 1);
+                    return d / R;
+                };
+                const preyAng = (k: number) => angOf(Math.min(Math.max(k, 0), catchAt), v) + (k > catchAt ? Math.min(k - catchAt, 0.3) * (v / R) * 0.5 : 0);
+                const hunterAng = (k: number) => {
+                    const kk = Math.max(k, 0);
+                    const gain = v + (lag0 * R - lb * 0.6) / (catchAt - 0.5);
+                    if (kk < catchAt) return angOf(kk, gain) - lag0;
+                    const atCatch = angOf(catchAt, gain) - lag0;
+                    const brake = Math.min(kk - catchAt, 0.6);
+                    return atCatch + (gain * brake - (gain * brake * brake) / 1.2) / R;
+                };
+                const place = (fn: (k: number) => number, doing: string) => (epoch: number) => {
+                    const k = epoch - t0;
+                    const ang = fn(k);
+                    const moving = Math.abs(fn(k + 0.05) - ang) > 1e-5;
+                    const x = centre.x + Math.cos(ang) * R;
+                    const z = centre.z + Math.sin(ang) * R;
+                    return {x, z, y: ground(x, z), yaw: Math.atan2(-Math.sin(ang), Math.cos(ang)), moving, aloft: false, doing: moving ? doing : "rest", beat: moving ? "run" : "rest", nx: 0, ny: 1, nz: 0};
+                };
+                pinPose(a(), place(preyAng, "flee"));
+                pinPose(b(), place(hunterAng, "hunt"));
+                const token = ++tracking;
+                debug().controls.minDistance = 0.05;
+                const step = () => {
+                    if (token !== tracking) return;
+                    const p = handle.locate(a());
+                    const q = handle.locate(b());
+                    if (p && q) {
+                        const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2;
+                        const outward = Math.atan2(mx - centre.x, mz - centre.z);
+                        handle.setView({target: {x: mx, y: (p.y + q.y) / 2, z: mz}, distance: Math.max(Math.hypot(p.x - q.x, p.z - q.z) * 1.15 + (la + lb) * 1.3, 2.5), polar: 1.36, azimuth: outward});
+                    }
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                return {note: `chase: ${COURSE_CAST[1].slug} runs down ${COURSE_CAST[0].slug} and catches it at ${catchAt} s`, watch: [a(), b()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + 0.5;
+                    anim()?.lookAt(b(), a(), 1);
+                    anim()?.lookAt(a(), b(), 0.6);
+                    const c = t0 + catchAt;
+                    const tail = (k: number) => hunterAng(k);
+                    const from = {x: centre.x + Math.cos(tail(catchAt)) * R, z: centre.z + Math.sin(tail(catchAt)) * R};
+                    anim()?.hitReact(a(), from, 0.95, c);
+                    anim()?.die(a(), "side", {at: c + 0.35, side: 1});
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 1) {
+            out.stoop = () => {
+                // c0 (a flying bird) cruises high, folds and dives at 50° for 2.4 s, pulls out near the ground and flies
+                // on. The camera holds side on at a distance. With acts on, the body pitches nose-down by the dive angle.
+                const id = ids.c0[0];
+                const l = Math.max(handle.locate(id)?.length ?? 0.5, 0.1);
+                const g0 = ground(centre.x, centre.z);
+                const H = Math.max(l * 30, 14);
+                const low = l * 1.6;
+                const dive = 50 * (Math.PI / 180);
+                const T = 2.4;
+                const run = (H - low) / Math.tan(dive);
+                const cruise = Math.max(l * 8, 6);
+                let t0 = nowS() + 1e6;
+                debug().setHome(id, centre.x - cruise * 1.5 - run / 2, centre.z);
+                pinPose(id, (epoch: number) => {
+                    const k = Math.max(epoch - t0, 0);
+                    let d: number, y: number, beat: string;
+                    if (k < 1.5) {
+                        d = cruise * k; y = H; beat = "glide";
+                    } else if (k < 1.5 + T) {
+                        const u = (k - 1.5) / T;
+                        const s = u * u * (1.6 - 0.6 * u); // accelerating into the stoop
+                        d = cruise * 1.5 + run * s; y = H - (H - low) * s; beat = "glide";
+                    } else {
+                        const u = k - 1.5 - T;
+                        d = cruise * 1.5 + run + cruise * 1.6 * u; y = low + Math.min(u, 2) * l * 1.5; beat = u < 0.6 ? "glide" : "fly";
+                    }
+                    const x = centre.x - cruise * 1.5 - run / 2 + d;
+                    return {x, z: centre.z, y: g0 + y, yaw: Math.PI / 2, moving: true, aloft: true, doing: "fly", beat, nx: 0, ny: 1, nz: 0};
+                });
+                const token = ++tracking;
+                debug().controls.minDistance = 0.05;
+                const step = () => {
+                    if (token !== tracking) return;
+                    const p = handle.locate(id);
+                    if (p) handle.setView({target: {x: p.x, y: p.y, z: p.z}, distance: Math.max(l * 9, 3), polar: 1.5, azimuth: Math.PI});
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                return {note: `${COURSE_CAST[0].slug}: cruise, a 50° stoop for ${T} s, pull out`, watch: [id], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + 0.3;
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 3) {
+            out.group = () => {
+                // Everyone but the last stands in a loose herd; the last walks past at six lengths. With look on, heads
+                // and chests turn to follow it, one by one; the nearest rears at 6 s and another bows at 8 s.
+                const herd = COURSE_CAST.slice(0, -1).map((_, i) => ids[`c${i}`][0]);
+                const hunter = ids[`c${COURSE_CAST.length - 1}`][0];
+                const lh = Math.max(handle.locate(herd[0])?.length ?? 1, 0.1);
+                herd.forEach((id, i) => {
+                    const ang = (i / herd.length) * Math.PI * 2 + 0.4;
+                    const r = lh * (0.9 + (i % 3) * 0.55);
+                    stand(id, centre.x + Math.cos(ang) * r, centre.z + Math.sin(ang) * r, ((i * 2.399) % (Math.PI * 2)) - Math.PI, "rest", [["rest", 60]], i * 0.37);
+                });
+                const r = lh * 3.5;
+                let t0 = nowS() + 1e6;
+                const walkV = Math.max(lh * 0.9, 0.8);
+                pinPose(hunter, (epoch: number) => {
+                    const k = Math.max(epoch - t0, 0);
+                    const x = centre.x - r * 1.6 + walkV * k;
+                    const z = centre.z + r;
+                    return {x, z, y: ground(x, z), yaw: Math.PI / 2, moving: k > 0, aloft: false, doing: "wander", beat: k > 0 ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
+                });
+                {
+                    // A still wide shot, held every frame (the follow camera would drift after the first animal).
+                    const token = ++tracking;
+                    const tx = centre.x, tz = centre.z + r * 0.4, ty = ground(centre.x, centre.z) + lh * 0.3;
+                    const hold = () => {
+                        if (token !== tracking) return;
+                        handle.setView({target: {x: tx, y: ty, z: tz}, distance: r * 1.9, polar: 1.25, azimuth: Math.PI + 0.35});
+                        requestAnimationFrame(hold);
+                    };
+                    requestAnimationFrame(hold);
+                }
+                return {note: `group: ${herd.length} animals watch a ${COURSE_CAST[COURSE_CAST.length - 1].slug} walk past`, watch: [...herd, hunter], go: () => {
+                    anim()?.clear();
+                    t0 = nowS();
+                    herd.forEach((id, i) => setTimeout(() => anim()?.lookAt(id, hunter, 1), 600 + i * 380));
+                    const hooks = anim() as unknown as {act?: (id: string, kind: string, opts?: {at?: number; seconds?: number}) => void};
+                    if (herd[0]) hooks.act?.(herd[0], "rear", {at: t0 + 6, seconds: 2.2});
+                    if (herd[2]) hooks.act?.(herd[2], "bow", {at: t0 + 8, seconds: 1.8});
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 2) {
+            const a = () => ids.c0[0];
+            const b = () => ids.c1[0];
+            out.look = () => {
+                // c1 walks a ring round c0, which looks at it the whole way: head first, the chest after, then the body.
+                const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
+                const r = la * 2.6;
+                stand(a(), centre.x, centre.z, 0, "rest", [["rest", 60]], 0);
+                let t0 = nowS() + 1e6;
+                debug().setHome(b(), centre.x, centre.z + r);
+                pinPose(b(), (epoch: number) => {
+                    const k = Math.max(epoch - t0, 0);
+                    const ang = Math.PI / 2 - k * 0.42;
+                    const x = centre.x + Math.cos(ang) * r;
+                    const z = centre.z + Math.sin(ang) * r;
+                    return {x, z, y: ground(x, z), yaw: Math.atan2(Math.sin(ang), -Math.cos(ang)), moving: k > 0, aloft: false, doing: "wander", beat: k > 0 ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
+                });
+                closeOn(a(), 3.4, 0.9, 1.25);
+                return {note: `${COURSE_CAST[0].slug} watches ${COURSE_CAST[1].slug} walk round it`, watch: [a(), b()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS();
+                    anim()?.lookAt(a(), b(), 1);
+                }};
+            };
+        }
+        return out;
     };
     const courseScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
         COURSE_CAST.map((c, i) => [
@@ -948,6 +1303,7 @@ async function mountScenes(el: HTMLElement) {
 
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
+        ...animScenes(),
         ...snakeScenes,
         ...snakeSwimScenes,
         ...snakeClimbScenes,
@@ -1088,8 +1444,13 @@ async function mountScenes(el: HTMLElement) {
             const run = SCENES[name];
             if (!run) throw new Error(`no scene ${name}`);
             const result = run();
+            // C34-ANIM: `?follow=1`: the scene's first watched animal is the followed one (it pays the camera no
+            // attention, as the viewer's chosen animal does), and `?month=6` pins the season (no winter snow).
+            if (params.get("follow") === "1") handle.follow(result.watch[0] ?? null);
+            if (params.get("month")) (debug() as unknown as {forceMonth: (m: number | null) => void}).forceMonth(Number(params.get("month")));
             for (let i = 0; i < 20; i++) await nextFrame();
             await settle(20_000);
+            await arrive(result.watch);
             await wait(2500);
             result.go?.();
             return {note: result.note, watch: result.watch};

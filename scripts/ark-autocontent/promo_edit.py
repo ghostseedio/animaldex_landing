@@ -22,6 +22,8 @@ W, H, FPS = 1080, 1920, 30
 
 
 def run(cmd, quiet=True):
+    if cmd and os.path.basename(cmd[0]) == "ffmpeg" and "-threads" not in cmd and cmd[-1] != "-":  # coordinator 12-12: -threads 4
+        cmd = cmd[:1] + ["-filter_complex_threads", "4"] + cmd[1:-1] + ["-threads", "4", cmd[-1]]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
         print(" ".join(cmd)[:2000]); print(p.stderr[-3000:]); sys.exit(1)

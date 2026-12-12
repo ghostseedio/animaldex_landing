@@ -19,7 +19,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ark-autocontent"))
 import common as C  # noqa: E402
 
-OPENER_DAY_CAP = float(os.environ.get("AC_OPENER_DAY_CAP", "3.00"))
+# Coordinator 12-12: no generated openers until the owner OKs the spend (Higgsfield top-up). The lane's cap is $3/day:
+# set AC_OPENER_DAY_CAP=3 (daily.sh or the shell) to turn them on.
+OPENER_DAY_CAP = float(os.environ.get("AC_OPENER_DAY_CAP", "0"))
 ENV_FILE = os.environ.get("HOOKS_ENV", "/Users/lennybeadle/AnimalDex-landing/.env")
 HF = "https://api.higgsfield.ai"
 I2V_PATH = os.environ.get("HOOKS_I2V_PATH", "/kling-video/v2.5-turbo/pro/image-to-video")
