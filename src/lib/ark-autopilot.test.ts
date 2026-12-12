@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {AUTOPILOT_LABEL, homeRadius, Room, type RoomOptions} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
-import {AUTO_DT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, autoInput, autopilotGoal, newPlan, standable} from "@/ark-control/autopilot";
+import {AUTO_DT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, autoInput, autopilotGoal, nestKindOf, nestTarget, newPlan, standable} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {startMover, stepMover} from "@/ark-control/movement";
 import {decodeBinary, type StartPose} from "@/ark-control/protocol";
@@ -23,6 +23,7 @@ const homeOf = (facts: AnimalFacts, a: Abilities) => ({...HOME, r: homeRadius(a)
 const EPOCH_BASE = new FakeClock().ms - 5000;
 const INTENT_1 = "00000000-0000-4000-8000-0000000001a1";
 const INTENT_2 = "00000000-0000-4000-8000-0000000001a2";
+const ANIMAL_DEER = "00000000-0000-4000-8000-0000000000d1";
 
 function world(extra: Partial<RoomOptions> = {}) {
     const clock = new FakeClock();
@@ -86,8 +87,56 @@ test("autopilot goals: water's edge by the lake, cover by the tree, its den for 
     assert.ok(Math.hypot(hide.x - 5.5, hide.z + 19.5) < 3, "among the tree's climbable cells");
     assert.deepEqual([g("rest")!.x, g("rest")!.z], [HOME.x, HOME.z]);
     assert.equal(g("join_group")!.intent, "join_group");
-    assert.equal(g("build_nest"), null, "no nest site known: no goal (step 5 adds it)");
+    assert.deepEqual([g("build_nest")!.x, g("build_nest")!.z], [HOME.x, HOME.z], "a fox dens: its earth at home (step 5)");
     assert.equal(autopilotGoal("go_to_water", {terrain, a: abilitiesOf("atlantic-salmon"), facts: {...FOX_F, slug: "atlantic-salmon"}, from: {x: 40, z: 0}, home: {x: 40, z: 0, r: 20}}), null, "a swimmer: no autopilot");
+});
+
+test("autopilot build_nest (step 5): from species data, a nesting kind to its nest site, a denning kind to its den, others none", () => {
+    const terrain = new GridTerrain("wild");
+    const kind = (slug: string) => nestKindOf(abilitiesOf(slug), {...FOX_F, slug});
+    const goal = (slug: string, home: {x: number; z: number}) => autopilotGoal("build_nest", {terrain, a: abilitiesOf(slug), facts: {...FOX_F, slug}, from: home, home: {...home, r: 20}});
+    // (Species data: the scene's nest profiles for birds, the behaviour profile's den or burrow roost for the rest.)
+    assert.deepEqual(kind("grey-heron"), {kind: "nest", site: "tree_top"});
+    assert.deepEqual(kind("mute-swan"), {kind: "nest", site: "water_margin"});
+    assert.deepEqual(kind("mallard"), {kind: "nest", site: "ground"});
+    assert.deepEqual(kind("red-fox"), {kind: "den"});
+    assert.deepEqual(kind("european-rabbit"), {kind: "den"});
+    assert.equal(kind("red-deer"), null, "neither nests nor dens");
+    // A heron's tree nest: the nearest covered ground near its home, at the tree's foot.
+    const heron = goal("grey-heron", {x: 12, z: -24})!;
+    assert.ok(heron, "a heron walks to its tree");
+    assert.ok(Math.hypot(heron.x - 5.5, heron.z + 19.5) < 3, `under the tree (${heron.x}, ${heron.z})`);
+    // A swan's nest at the water's margin: beside the lake, on dry ground.
+    const swan = goal("mute-swan", HOME)!;
+    assert.ok(swan, "a swan walks to the margin");
+    const d = Math.hypot(swan.x + 20, swan.z + 20);
+    assert.ok(d >= 7 && d <= 9.6, `at the lake's margin (${d})`);
+    assert.ok(standable(abilitiesOf("mute-swan"), {...FOX_F, slug: "mute-swan"}, terrain.cell(swan.x, swan.z)));
+    // A mallard's ground nest, a fox's earth: home.
+    assert.deepEqual([goal("mallard", HOME)!.x, goal("mallard", HOME)!.z], [HOME.x, HOME.z]);
+    assert.equal(goal("red-deer", HOME), null, "no nest, no den: no session");
+    // (Deterministic, and a site handed in by the caller wins.)
+    assert.deepEqual(goal("grey-heron", {x: 12, z: -24}), heron);
+    const handed = autopilotGoal("build_nest", {terrain, a: FOX_A, facts: FOX_F, from: HOME, home: {...HOME, r: 20}, nest: {x: -30, z: -40}})!;
+    assert.deepEqual([handed.x, handed.z], [-30, -40]);
+    assert.equal(nestTarget({terrain, a: abilitiesOf("red-deer"), facts: {...FOX_F, slug: "red-deer"}, from: HOME, home: {...HOME, r: 20}}), null);
+});
+
+test("autopilot session: build_nest walks a fox to its den and releases it there; a deer's build_nest starts nothing", async () => {
+    const {clock, store, room} = world({autopilotHome: () => ({x: 10, z: -40})});
+    want(store, "build_nest");
+    await launch(room, clock);
+    assert.equal(room.sessionCount(), 1);
+    await run(room, clock, 120, () => room.sessionCount() === 0);
+    await settle(10);
+    const rest = store.rests.get(ANIMAL_FOX)!;
+    assert.ok(Math.hypot(rest.x - HOME.x, rest.z - HOME.z) < 2.5, `at its den (${rest.x}, ${rest.z})`);
+
+    const deer = world();
+    deer.store.addAnimal({id: ANIMAL_DEER, slug: "red-deer", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_B]});
+    want(deer.store, "build_nest", ANIMAL_DEER, INTENT_2, USER_B);
+    await launch(deer.room, deer.clock);
+    assert.equal(deer.room.sessionCount(), 0);
 });
 
 test("autopilot planner: deterministic (the same walk twice), and it reaches the water round the room's own rules", () => {

@@ -10,7 +10,7 @@
  *     world, so this is the honest approximation);
  *   - hide → the nearest cover: under a drawn crown or among climbable trees, else its den;
  *   - go_to_water → the nearest ground at the water's edge;
- *   - build_nest → its kind's nest site (`nestGoal`, step 5).
+ *   - build_nest → its kind's nest site (`nestTarget`, step 5), nesting and denning kinds only.
  *   Only for an animal on its feet (mode ground) that walks: a swimmer or flyer gets no autopilot (its intent is still
  *   the engine's to confirm). A goal it cannot stand on is no goal.
  * - **Steering** (`autoInput`): straight at the goal at a walk. A refused or blocked step, or no progress, turns it
@@ -26,6 +26,8 @@ import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {nestProfile, type NestSite} from "@/ark-scene/props/nest-kinds";
 import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 
 /** A session's longest run (s): a few minutes at most (CONTRACT). */
@@ -102,13 +104,60 @@ export type GoalContext = {
     facts: AnimalFacts;
     from: {x: number; z: number};
     home: {x: number; z: number; r: number};
-    /** build_nest's site, from its kind's nest data (`nestGoal`, step 5); absent: no build_nest goal. */
+    /** build_nest's site when the caller knows it better; absent: `nestTarget` from its kind's data (step 5). */
     nest?: {x: number; z: number} | null;
 };
 
 /** Covered: under a drawn crown at least a metre over the ground, or among climbable trees. */
 function covered(cell: TerrainCell): boolean {
     return (cell.canopy !== undefined && Number.isFinite(cell.canopy) && cell.canopy > cell.height + 1) || (cell.flags & CELL.CLIMB) !== 0;
+}
+
+/** Does its kind nest or den (species data), or neither: then build_nest starts no session (the engine still settles it). */
+export function nestKindOf(a: Abilities, facts: AnimalFacts): {kind: "nest"; site: NestSite} | {kind: "den"} | null {
+    // (A bird's nest by the scene's species nest data, `props/nest-kinds.ts`: the site its kind builds at; "none" keeps
+    // no nest at all, a guillemot's egg on bare rock.)
+    if (a.plan.includes("bird")) {
+        const site = nestProfile({model_slug: a.slug, name: null, zone: facts.zone}).site;
+        return site === "none" ? null : {kind: "nest", site};
+    }
+    // (Any other kind dens where its behaviour profile roosts in a den or a burrow: a fox's earth, a rabbit's warren.)
+    const roost = behaviourProfile(a.slug).roost;
+    return roost === "den" || roost === "burrow" ? {kind: "den"} : null;
+}
+
+/** How far from its home a nest site is looked for (m): the engine's egg-site rule keeps a nest within reach of its home. */
+export const NEST_SEARCH_M = 40;
+
+/**
+ * Where a build_nest walk goes (bond-live step 5), the island's own terrain read the way the engine's egg-site rule reads
+ * the atlas (bond-engine `nestSpot`: the nearest site of its kind in reach of its home, else its home). Tree sites: the
+ * nearest covered ground (a crown over it, or climbable trees) near its home, where it can stand at the foot. Shore, water
+ * margin, bank: the nearest standable ground beside water near its home. Ground, ledge, eaves, barn, and dens: its home.
+ * Null for a kind that neither nests nor dens. The engine's `nest_built` names the real spot; this is only the walk's goal.
+ */
+export function nestTarget(g: GoalContext): {x: number; z: number} | null {
+    const kind = nestKindOf(g.a, g.facts);
+    if (!kind) return null;
+    const stand = (x: number, z: number) => standable(g.a, g.facts, g.terrain.cell(x, z));
+    const home = () => ringSearch(g.home, 10, stand);
+    if (kind.kind === "den") return home();
+    switch (kind.site) {
+        case "tree_fork":
+        case "tree_top":
+        case "branch_tip":
+        case "trunk_hole":
+            return ringSearch(g.home, NEST_SEARCH_M, (x, z) => {
+                const c = g.terrain.cell(x, z);
+                return standable(g.a, g.facts, c) && covered(c);
+            }) ?? home();
+        case "shore":
+        case "water_margin":
+        case "bank":
+            return ringSearch(g.home, NEST_SEARCH_M, (x, z) => stand(x, z) && besideWater(g.terrain, x, z)) ?? home();
+        default:
+            return home();
+    }
 }
 
 function besideWater(terrain: Terrain, x: number, z: number): boolean {
@@ -145,10 +194,12 @@ export function autopilotGoal(intent: AutopilotIntent, g: GoalContext): AutoGoal
             at = ringSearch(g.from, GOAL_SEARCH_M, (x, z) => stand(x, z) && besideWater(terrain, x, z));
             r = 1;
             break;
-        case "build_nest":
-            at = g.nest ? ringSearch(g.nest, 6, stand) : null;
+        case "build_nest": {
+            const nest = g.nest ?? nestTarget(g);
+            at = nest ? ringSearch(nest, 6, stand) : null;
             r = 1;
             break;
+        }
     }
     return at ? {intent, x: at.x, z: at.z, r} : null;
 }
