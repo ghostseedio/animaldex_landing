@@ -17,6 +17,7 @@
  */
 
 import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
+import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
 
 export type IntentAck = {animalId: string; intent: AutopilotIntent; /** Epoch ms of the put. */ at: number};
 
@@ -197,6 +198,14 @@ export function ackGoal(intent: AutopilotIntent, from: {x: number; z: number}, p
     }
     const home = probe.home;
     return home && Math.hypot(home.x - from.x, home.z - from.z) > 1 ? home : null;
+}
+
+/** `ark_intent_autopilot` from the page's flags read (`/api/feature-flags`); anything but a clear yes is off. */
+export function readIntentAutopilotFlag(get: typeof fetch = fetch): Promise<boolean> {
+    return get("/api/feature-flags", {headers: {Accept: "application/json"}})
+        .then((response) => (response.ok ? (response.json() as Promise<{flags?: unknown}>) : null))
+        .then((payload) => isAppFeatureOn(decodeAppFeatureFlags(payload?.flags), ARK_INTENT_AUTOPILOT_FLAG))
+        .catch(() => false);
 }
 
 /**

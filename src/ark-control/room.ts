@@ -58,7 +58,7 @@ import {
     type SenseSwitches
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
-import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, type AutoPlan} from "@/ark-control/autopilot";
+import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {startMover, stepMover, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
@@ -2073,6 +2073,12 @@ export class Room {
         for (const g of result.gone ?? []) {
             const s = this.sessions.get(g.session);
             if (!s) continue;
+            // (Animal Bond, bond-live step 4: the engine voided an autopilot's intent. It stops where it is and settles,
+            // then is let go there: never a snap. CONTRACT amendment bond-live: the heartbeat names it `intent_void`.)
+            if (s.auto && g.reason === "intent_void") {
+                s.auto.plan = voidPlan(s.auto.plan);
+                continue;
+            }
             const reason: ReleaseReason = g.reason === "ended" ? "lost" : isEndReason(g.reason) ? g.reason : "off";
             void this.release(s, reason);
         }

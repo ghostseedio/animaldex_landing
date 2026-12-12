@@ -312,3 +312,30 @@ test("autopilot: no act is ever put for it (the act gate's check 6 stays strict)
     assert.deepEqual(acts, []);
     assert.equal(engine.of("session-check").length, 1);
 });
+
+test("autopilot void: the engine voids its intent mid-walk; it stops where it is and settles, then is let go there (no snap)", async () => {
+    // (It starts ~25 m from any water (the lake round (−20, −20), the sea past x 30), so the walk outlasts the void's beat.)
+    const {clock, store, room} = world({autopilotHome: () => ({x: 5, z: -45})});
+    const watcher = watch(room);
+    room.message(watcher.clientId!, JSON.stringify({t: "view", x: 20, z: -25, r: 200}));
+    want(store, "go_to_water");
+    await launch(room, clock);
+    assert.equal(room.sessionCount(), 1);
+    const s = autoSession(store)!;
+    await run(room, clock, 2);
+    store.autopilotVoided.add(INTENT_1);
+    const voidedAt = clock.ms;
+    await run(room, clock, 40, () => room.sessionCount() === 0);
+    await settle(10);
+    assert.equal(room.sessionCount(), 0, "released after the void");
+    assert.ok(clock.ms - voidedAt <= 16_000, "within a heartbeat and the settle, not at the goal");
+    assert.equal(store.sessions.get(s.id)!.reason, "player");
+    const rest = store.rests.get(ANIMAL_FOX)!;
+    assert.ok(Math.hypot(rest.x + 20, rest.z + 20) > 15 && rest.x < 25, `let go where it gave up, short of any water (${rest.x}, ${rest.z})`);
+    assert.ok(Math.hypot(rest.x - 5, rest.z + 45) > 1, "it had set off before the void");
+    const seen = poses(watcher);
+    assert.ok(seen.length > 20);
+    for (let i = 1; i < seen.length; i++) assert.ok(Math.hypot(seen[i].x - seen[i - 1].x, seen[i].z - seen[i - 1].z) < 1.5, `no snap at snapshot ${i}`);
+    const last = seen[seen.length - 1];
+    assert.ok(Math.hypot(last.x - rest.x, last.z - rest.z) < 1, "kept where it was last seen");
+});

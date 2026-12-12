@@ -23,6 +23,7 @@
  * Nothing here decides anything about the Ark: it says what the server wrote and what the shared layers draw.
  */
 
+import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
 import {biteActs, biteItems, biteText, swatActs} from "@/ark-scene/live/bite-lines";
@@ -169,6 +170,11 @@ export type ArkLiveOptions = {
     seen?: boolean;
     /** BROODS: each brood read as it comes (decoded; `on: false` while the server's switch is off), for the page's cards. */
     onBroods?: (read: ArkBroodsRead) => void;
+    /**
+     * Animal Bond (lane bond-live, step 4): the engine's fresh `intent_void` rows as they are read, each once. Absent
+     * (every page but the Ark's), the rows are not looked at. The page gates them by `ark_intent_autopilot`.
+     */
+    onIntentVoids?: (voids: IntentVoid[]) => void;
     /** The frame clock, the next frame and the acts' clock for `seen/` (the harness steps them itself). */
     seenClock?: {now?: () => number; frame?: (step: () => void) => void; epochMs?: () => number};
 };
@@ -544,6 +550,15 @@ export class ArkLive {
     private keepRows(raw: unknown) {
         const rows = arkEventRows(raw);
         if (rows.length) this.recentRows = this.recentRows.concat(rows).slice(-RECENT_ROWS);
+        if (rows.length && this.options.onIntentVoids) this.intentVoids(rows);
+    }
+
+    /** Animal Bond: fresh voids not handed on before (`said`, by their row). */
+    private intentVoids(rows: unknown[]) {
+        const fresh = intentVoidsFrom(rows, this.options.seenClock?.epochMs?.() ?? arkNowMs()).filter((v) => !this.said.has(`void:${v.id}`));
+        if (!fresh.length) return;
+        for (const v of fresh) this.said.add(`void:${v.id}`);
+        this.options.onIntentVoids?.(fresh);
     }
 
     /**

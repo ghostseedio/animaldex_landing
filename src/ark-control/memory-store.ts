@@ -47,6 +47,8 @@ export class MemoryStore implements Store {
     /** Animal Bond autopilot (tests, development): app_feature_flags `ark_intent_autopilot`, and the intents waiting to be claimed. */
     autopilotOn = false;
     readonly autopilotWaiting: Array<Omit<AutopilotClaim, "nonce" | "slot" | "slotRank" | "speciesProfileId">> = [];
+    /** Animal Bond: intents the engine voided (`intent_void`); a live autopilot session on one is told so by its next beat. */
+    readonly autopilotVoided = new Set<string>();
     /** Each person's presence label (decision 531; `voyage_control_presence`). Absent: a bare "Voyager". */
     readonly presence = new Map<string, {label: string; named: boolean}>();
     /** `voyage_config.player_control`. */
@@ -240,6 +242,12 @@ export class MemoryStore implements Store {
             const poseOk = Math.abs(beat.x) <= 5000 && Math.abs(beat.z) <= 5000;
             this.locks.set(animalId, {...lock, expiresAt: now + LOCK_TTL_S * 1000, pose: poseOk ? {x: beat.x, z: beat.z, y: beat.y, mode: beat.mode, yaw: beat.yaw} : lock.pose});
             extended++;
+            // (Animal Bond: an autopilot whose intent was voided is named `intent_void`, but its lock is kept: the room
+            // settles it where it is, then ends it. CONTRACT amendment bond-live.)
+            if (session.autopilot && this.autopilotVoided.has(session.autopilot.intentId)) {
+                gone.push({session: beat.session, animal: animalId, reason: "intent_void"});
+                continue;
+            }
             live.push({session: beat.session, ...this.presenceOf(lock.userId)});
         }
         return {ok: true, on: this.on, extended, gone, live};

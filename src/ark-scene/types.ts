@@ -632,6 +632,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * not drawn here, steered, live already, in the water or in the air, or reduced motion.
      */
     intentAck?: (animalId: string, intent: AutopilotIntent) => boolean;
+    /**
+     * Animal Bond (lane bond-live, step 4): the engine voided this animal's physical-goal intent (`intent_void`). Where it
+     * is drawn it slows to a stop, looks round and settles, then is let go there. Never a snap back. False when it is not
+     * drawn, is steered or live elsewhere, is in the water or aloft, or motion is reduced. Gated by `ark_intent_autopilot`.
+     */
+    intentGiveUp?: (animalId: string) => boolean;
     /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
     drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */

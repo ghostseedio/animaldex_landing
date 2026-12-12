@@ -22,8 +22,7 @@ import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
 import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
-import {ackGate, ARK_INTENT_AUTOPILOT_FLAG, listenIntentAcks} from "@/ark-scene/intent-ack";
-import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
+import {ackGate, listenIntentAcks, readIntentAutopilotFlag} from "@/ark-scene/intent-ack";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -566,11 +565,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // the animal in the scene, `intent-ack.ts`. The switch `ark_intent_autopilot` is read only when one arrives.)
     useEffect(() => {
         if (!ready) return;
-        const gate = ackGate(() =>
-            fetch("/api/feature-flags", {headers: {Accept: "application/json"}})
-                .then((response) => (response.ok ? (response.json() as Promise<{flags?: unknown}>) : null))
-                .then((payload) => isAppFeatureOn(decodeAppFeatureFlags(payload?.flags), ARK_INTENT_AUTOPILOT_FLAG))
-        );
+        const gate = ackGate(() => readIntentAutopilotFlag());
         return listenIntentAcks((ack) => gate(ack, (a) => void sceneRef.current?.intentAck?.(a.animalId, a.intent)));
     }, [ready]);
     const controlOffered = offersControl(liveConfig);
