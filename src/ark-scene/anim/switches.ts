@@ -16,7 +16,7 @@
  * `__arkAnim = "none"` turns every layer off for a before.
  */
 
-export const ANIM_SWITCHES = ["breath", "lookat", "settle", "react", "contact", "acts"] as const;
+export const ANIM_SWITCHES = ["breath", "lookat", "settle", "react", "contact", "acts", "blood"] as const;
 export type AnimSwitch = (typeof ANIM_SWITCHES)[number];
 
 export const animFlagKey = (name: AnimSwitch): string => `ark_anim_${name}`;

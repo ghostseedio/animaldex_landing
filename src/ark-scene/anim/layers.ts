@@ -14,10 +14,11 @@
  * Visual only: the root never moves; every motion here is about a joint of the frame as posed.
  */
 
-import {Matrix4, Vector3} from "three";
+import {Matrix4, Vector3, type BufferGeometry} from "three";
 import {animOn, anyAnimOn} from "@/ark-scene/anim/switches";
 import {animSpecies, type AnimSpecies} from "@/ark-scene/anim/species";
-import {animCues, hitsNow, unitOf, HIT_SECONDS, type HitCue} from "@/ark-scene/anim/cues";
+import {addEvent, addHit, addWound, animCues, hitsNow, setDeath, unitOf, HIT_SECONDS, type CatchCue, type HitCue, type Vec3} from "@/ark-scene/anim/cues";
+import {animBlood, spotRest, type BloodLook} from "@/ark-scene/anim/blood";
 import {attackerOf, pairPose, pairsOf, partnerOf} from "@/ark-scene/anim/contact";
 import {locateAnimal, lookNow} from "@/ark-scene/anim/look";
 import {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
@@ -26,8 +27,27 @@ import {newSpring, stepSpring, type Spring} from "@/ark-scene/locomotion/seconda
 import type {GaitState, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
 import type {LocoAnimal} from "@/ark-scene/locomotion/layer";
 
-/** What the scene tells the layer about the animal (`index.ts` → `rig-player.ts` rigLivePose). */
-export type AnimFrame = {id: string; slug: string; lengthM: number; clips: ReadonlySet<string>};
+/**
+ * What the scene tells the layer about the animal (`index.ts` → `rig-player.ts` rigLivePose): who it is, and from the
+ * engine's act, its blood (a meal's subdue: `meal-acts.ts`), whether it is dead or lying, and its meal partner.
+ */
+export type AnimFrame = {
+    id: string;
+    slug: string;
+    lengthM: number;
+    clips: ReadonlySet<string>;
+    blood?: {amount: number; bite?: string | null; fresh?: number} | null;
+    dead?: boolean;
+    lying?: boolean;
+    meal?: {with: string; role: "hunter" | "quarry"} | null;
+    /** The rig's rest geometry (`rig-player.ts` restGeometry): blood sits on the body's own surface. */
+    surface?: BufferGeometry | null;
+    /** The instance's head look as the shader turns it (`blood.ts` BloodLook; a frame behind), when blood is on. */
+    look?: BloodLook | null;
+};
+
+/** The species each animal was last drawn as (for `pairSpacing`'s upright grapple). */
+export const animSpeciesSeen = new Map<string, AnimSpecies>();
 
 type AnimState = {
     pos: Vector3 | null;
@@ -43,6 +63,9 @@ type AnimState = {
     actSince: number;
     lastY: number | null;
     vy: Spring;
+    /** The engine's bite last mirrored as a wound, and how much blood it had then. */
+    engineBite: string | null;
+    engineAmount: number;
 };
 
 const G = 9.81;
@@ -82,7 +105,7 @@ export function breathShape(p: number): number {
 function stateOf(animal: LocoAnimal, now: number): AnimState {
     let held = animal.states.get("anim") as {state: unknown; at: number} | undefined;
     if (!held || now - held.at > 2 || now < held.at) {
-        held = {state: {pos: null, speed: newSpring(), accel: newSpring(), lastSpeed: 0, exertion: 0, breath: 0, pitch: newSpring(), dip: newSpring(), act: null, actSince: now, lastY: null, vy: newSpring()} satisfies AnimState, at: now};
+        held = {state: {pos: null, speed: newSpring(), accel: newSpring(), lastSpeed: 0, exertion: 0, breath: 0, pitch: newSpring(), dip: newSpring(), act: null, actSince: now, lastY: null, vy: newSpring(), engineBite: null, engineAmount: 0} satisfies AnimState, at: now};
         animal.states.set("anim", held);
     }
     held.at = now;
@@ -99,6 +122,7 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
     const now = input.clock;
     const dt = Math.min(Math.max(input.dt, 0), 0.1);
     const sp = animSpecies(frame.slug, rig.plan, frame.lengthM, frame.clips);
+    if (animSpeciesSeen.get(frame.id) !== sp) animSpeciesSeen.set(frame.id, sp);
     const st = stateOf(animal, now);
     const sets = boneSets(rig);
     const unit = 1 / Math.max(input.scale, 1e-6);
@@ -171,9 +195,24 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
                 jointNow(rig, rows, offset, rig.chest >= 0 ? rig.chest : hips, pv2);
                 transformBones(rows, offset, sets.chestUp, pivotMotion(mT, pv2, 0, -pose.lean, 0));
             }
+            // Upright: each fore limb raised about its shoulder before the stand (so up and out to the partner after it).
+            if (pose.stand > 1e-3) {
+                for (const [bones, shoulder, raise, side] of [[sets.foreL, sets.shoulderL, pose.armL, 1], [sets.foreR, sets.shoulderR, pose.armR, -1]] as const) {
+                    if (shoulder < 0 || !bones.length || Math.abs(raise) < 1e-4) continue;
+                    jointNow(rig, rows, offset, shoulder, pv2);
+                    transformBones(rows, offset, bones, pivotMotion(mT, pv2, side * pose.armYaw, raise, side * 0.12 * pose.stand));
+                }
+            }
             if (Math.abs(pose.rear) > 1e-4) {
                 jointNow(rig, rows, offset, hips, pv2);
-                transformBones(rows, offset, sets.noHind, pivotMotion(mT, pv2, 0, pose.rear, 0));
+                const hipsZ = pv2.z;
+                transformBones(rows, offset, pose.stand > 1e-3 ? sets.upper : sets.noHind, pivotMotion(mT, pv2, 0, pose.rear, 0));
+                // (Stood up, the body comes forward over its hind feet: its hips over the root, not a body's third behind it.)
+                if (pose.stand > 1e-3) transformBones(rows, offset, sets.all, mT.makeTranslation(0, 0, -hipsZ * pose.stand));
+            }
+            if (Math.abs(pose.sway) > 1e-4) {
+                pv2.set(0, rig.minY, 0);
+                transformBones(rows, offset, sets.body, pivotMotion(mT, pv2, 0, 0, pose.sway));
             }
             if (Math.abs(pose.fwd) > 1e-4) transformBones(rows, offset, sets.body, mT.makeTranslation(0, 0, pose.fwd * lengthMesh));
             if (Math.abs(pose.roll) > Math.abs(roll)) {
@@ -241,7 +280,7 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
                         dx = (pv.x - from.x) / l;
                         dz = (pv.z - from.z) / l;
                     }
-                    hits.push({at: t, dx, dz, strength: cue.kind === "spar" ? 0.55 : 0.3});
+                    hits.push({at: t, dx, dz, strength: cue.kind === "spar" ? 0.55 : sp.upright && cue.kind === "grapple" ? 0.45 : 0.3});
                 });
             }
         }
@@ -302,6 +341,115 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
         pv2.set(rollSide * rig.width * 0.45, rig.minY, 0);
         transformBones(rows, offset, sets.all, pivotMotion(mT, pv2, 0, 0, rollSide * roll, 0, 0, 0));
     }
+
+    // 8. A catch by contact: its jaw or a fore paw, as drawn this frame, reaching the prey's body.
+    if (animOn("contact") && animCues.catches.length) {
+        for (const c of animCues.catches) if (c.predator === frame.id && !c.done) catchCheck(c, rig, rows, offset, input, frame, now);
+    }
+
+    // 9. Blood (`blood.ts`): the engine's meal mirrored, wounds onto the coat, the hunter's muzzle, a trail, a pool.
+    if (animOn("blood")) bloodFrame(rig, rows, offset, input, frame, st, speed, dying !== null, now, dt);
+}
+
+const wj = new Vector3();
+const wm = new Matrix4();
+
+/** A point at rest (mesh) carried by `bone`, as drawn now in the world. */
+function drawnPoint(rows: Float32Array, offset: number, bone: number, rest: Vector3, instance: Matrix4, out: Vector3): Vector3 {
+    const o = offset + bone * 12;
+    wm.set(rows[o], rows[o + 1], rows[o + 2], rows[o + 3], rows[o + 4], rows[o + 5], rows[o + 6], rows[o + 7], rows[o + 8], rows[o + 9], rows[o + 10], rows[o + 11], 0, 0, 0, 1);
+    return out.copy(rest).applyMatrix4(wm).applyMatrix4(instance);
+}
+
+/** The distance from a world point to an animal's body (a capsule along its heading: about its trunk), metres. */
+export function bodyDistance(p: Vec3, at: {x: number; y: number; z: number; length: number; yaw: number; height?: number}): {d: number; nearest: Vec3} {
+    const half = at.length * 0.36;
+    const radius = Math.min(at.length * 0.16, (at.height ?? at.length * 0.6) * 0.3);
+    const ux = Math.sin(at.yaw), uz = Math.cos(at.yaw);
+    const t = Math.max(Math.min((p.x - at.x) * ux + (p.z - at.z) * uz, half), -half);
+    const cx = at.x + ux * t, cy = at.y, cz = at.z + uz * t;
+    const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
+    const raw = Math.hypot(dx, dy, dz);
+    const l = raw || 1;
+    return {d: Math.max(raw - radius, 0), nearest: {x: cx + (dx / l) * radius, y: cy + (dy / l) * radius, z: cz + (dz / l) * radius}};
+}
+
+function catchCheck(c: CatchCue, rig: LocoRig, rows: Float32Array, offset: number, input: LocoInput, frame: AnimFrame, now: number): void {
+    const prey = locateAnimal(c.prey);
+    if (!prey) return;
+    const reach = c.radius ?? Math.max(0.05, frame.lengthM * 0.05);
+    const tips: Array<{p: Vector3; by: "jaw" | "paw"}> = [];
+    const rest = new Vector3();
+    if (rig.head >= 0) {
+        const bone = spotRest(rig, "muzzle", 1, rest);
+        tips.push({p: drawnPoint(rows, offset, bone, rest, input.instance, new Vector3()), by: "jaw"});
+    }
+    for (const leg of rig.legs) {
+        if (leg.end !== "fore" || leg.foot < 0) continue;
+        rest.set(leg.contact[0], leg.contact[1] + rig.length * 0.02, leg.contact[2]);
+        tips.push({p: drawnPoint(rows, offset, leg.foot, rest, input.instance, new Vector3()), by: "paw"});
+    }
+    let best: {d: number; nearest: Vec3; by: "jaw" | "paw"} | null = null;
+    for (const t of tips) {
+        const r = bodyDistance(t.p, prey);
+        if (!best || r.d < best.d) best = {...r, by: t.by};
+    }
+    if (!best || best.d > reach) return;
+    // Contact: the catch is now.
+    const e = input.instance.elements;
+    const l = Math.hypot(prey.x - e[12], prey.z - e[14]) || 1;
+    const dx = (prey.x - e[12]) / l, dz = (prey.z - e[14]) / l;
+    c.done = {at: now, point: best.nearest, by: best.by};
+    addHit(c.prey, {at: now, dx, dz, strength: 0.95});
+    addWound(c.prey, {point: best.nearest, spot: null, amount: 1, spray: true, dx, dz, at: now});
+    animCues.muzzles.set(c.predator, {amount: best.by === "jaw" ? 1 : 0.45, paws: best.by === "paw" ? 1 : 0.35});
+    addEvent({t: now, kind: "catch", a: c.predator, b: c.prey, strength: 1, point: best.nearest});
+    addEvent({t: now, kind: "blow", a: c.predator, b: c.prey, strength: 0.95, point: best.nearest});
+    if (c.die) {
+        // (Which side it falls to: away from the hunter.)
+        const side: 1 | -1 = dx * Math.cos(prey.yaw) - dz * Math.sin(prey.yaw) >= 0 ? 1 : -1;
+        setDeath(c.prey, {at: now + 0.25, style: c.style, side});
+        addEvent({t: now + 0.25, kind: "death", a: c.prey, b: c.predator, strength: 1, point: null});
+    }
+}
+
+function bloodFrame(rig: LocoRig, rows: Float32Array, offset: number, input: LocoInput, frame: AnimFrame, st: AnimState, speed: number, dying: boolean, now: number, dt: number): void {
+    // The engine's meal: a subdued quarry's bite as a wound (sprayed when fresh), deeper as its blood grows.
+    const eb = frame.blood;
+    if (eb && eb.amount > 0.05) {
+        const bite = eb.bite === "rump" ? "rump" : "neck";
+        if (st.engineBite !== bite || eb.amount - st.engineAmount > 0.3) {
+            const fresh = st.engineBite !== bite;
+            addWound(frame.id, {point: null, spot: bite, amount: Math.min(eb.amount, 1), spray: fresh && (eb.fresh ?? 1) > 0.5, dx: -Math.sin(input.yaw), dz: -Math.cos(input.yaw), at: now});
+            st.engineBite = bite;
+            st.engineAmount = eb.amount;
+        }
+    }
+    // A hunter at its meal: its muzzle (and fore paws) bloodied once its quarry bleeds.
+    if (frame.meal?.role === "hunter" && animBlood.woundOf(frame.meal.with) > 0.05) {
+        const m = animCues.muzzles.get(frame.id) ?? {amount: 0, paws: 0};
+        animCues.muzzles.set(frame.id, {amount: Math.min(m.amount + dt * 0.4, 1), paws: Math.min(m.paws + dt * 0.2, 0.6)});
+    }
+    const wounds = animCues.wounds.get(frame.id);
+    if (wounds) animCues.wounds.delete(frame.id);
+    // (A body down on its side shows its other side: a wound asked for at a spot goes there, where it can be seen.)
+    const death = animCues.deaths.get(frame.id);
+    const upSide: 1 | -1 | 0 = death && death.style === "side" ? (death.side === 1 ? -1 : 1) : 0;
+    const sprays = animBlood.body(frame.id, rig, rows, offset, input.instance, input.scale, wounds, animCues.muzzles.get(frame.id), now, frame.surface ?? null, upSide, frame.look ?? null);
+    const e = input.instance.elements;
+    const floorAt = (x: number, z: number) => {
+        try {
+            return input.ground(x, z).height;
+        } catch {
+            return e[13];
+        }
+    };
+    for (const s of sprays) {
+        animBlood.spray(s, s.dx, s.dz, frame.lengthM, floorAt(s.x, s.z), now, unitOf(`${frame.id}:${now.toFixed(3)}`) * 1e6);
+        addEvent({t: now, kind: "spray", a: frame.id, b: null, strength: 1, point: {x: s.x, y: s.y, z: s.z}});
+    }
+    const x = e[12], z = e[14];
+    animBlood.ground(frame.id, {x, y: e[13], z}, floorAt(x, z), frame.lengthM, Math.abs(speed) > 0.5, dying || Boolean(frame.dead), now);
 }
 
 /** Tests: a species' parameters as the layer reads them. */

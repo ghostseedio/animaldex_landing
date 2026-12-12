@@ -1,0 +1,563 @@
+{
+ "about": "The recordings each species' bank is cut from (bankbuild.py). Only CC0, CC BY or public domain; the licence is re-read at the source on every build and anything else is refused. 'type' is the call type the clips are filed under (a dict splits by length: clips shorter than 'split' s are 'short'). 'relative' marks a stand-in recording of a close relative, and is printed in the credits.",
+ "species": {
+  "red-deer": {
+   "hp": 90,
+   "sources": [
+    {
+     "inat": [
+      138361274,
+      548017
+     ],
+     "type": "roar",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "inat": [
+      137992687,
+      546695
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      330551719,
+      1714554
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      402843933,
+      2170049
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      33496482,
+      47668
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      403951522,
+      2175495
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      407995322,
+      2195064
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      398725178,
+      2152653
+     ],
+     "type": "roar"
+    },
+    {
+     "inat": [
+      200654552,
+      909982
+     ],
+     "type": "alarm",
+     "max": 2
+    }
+   ]
+  },
+  "eurasian-wolf": {
+   "hp": 110,
+   "sources": [
+    {
+     "inat": [
+      384171548,
+      2084072
+     ],
+     "type": "howl",
+     "note": "Roblox Credits.json",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      180461702,
+      801046
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      229491499,
+      1132957
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      313607375,
+      1634870
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      187221630,
+      829259
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      203870852,
+      939925
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      350132133,
+      1861601
+     ],
+     "type": "howl",
+     "band": [
+      250,
+      1400
+     ],
+     "min_snr": 14
+    },
+    {
+     "freesound": "https://freesound.org/people/qubodup/sounds/122183/",
+     "type": {
+      "split": 0.45,
+      "short": "snarl",
+      "long": "growl"
+     },
+     "max": 5,
+     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
+    },
+    {
+     "freesound": "https://freesound.org/people/juskiddink/sounds/121565/",
+     "type": {
+      "split": 0.45,
+      "short": "snarl",
+      "long": "growl"
+     },
+     "max": 4,
+     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
+    },
+    {
+     "freesound": "https://freesound.org/people/coldvet/sounds/404920/",
+     "type": "growl",
+     "max": 3,
+     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
+    }
+   ]
+  },
+  "brown-bear": {
+   "hp": 70,
+   "sources": [
+    {
+     "freesound": "https://freesound.org/people/YleArkisto/sounds/249440/",
+     "type": {
+      "split": 0.6,
+      "short": "grunt",
+      "long": "growl"
+     },
+     "from": 38,
+     "max": 8
+    },
+    {
+     "freesound": "https://freesound.org/people/YleArkisto/sounds/249443/",
+     "type": {
+      "split": 0.6,
+      "short": "grunt",
+      "long": "growl"
+     },
+     "max": 5
+    },
+    {
+     "freesound": "https://freesound.org/people/Nivatius/sounds/519599/",
+     "type": {
+      "split": 0.6,
+      "short": "grunt",
+      "long": "roar"
+     },
+     "max": 5,
+     "relative": "grizzly (Ursus arctos horribilis, the North American brown bear)"
+    }
+   ]
+  },
+  "african-lion": {
+   "hp": 70,
+   "sources": [
+    {
+     "inat": [
+      334660060,
+      1740779
+     ],
+     "type": "roar",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "commons": "Lionroar.wav",
+     "type": "roar",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "inat": [
+      303066452,
+      1590301
+     ],
+     "type": {
+      "split": 0.7,
+      "short": "grunt",
+      "long": "roar"
+     }
+    },
+    {
+     "inat": [
+      303066452,
+      1590302
+     ],
+     "type": {
+      "split": 0.7,
+      "short": "grunt",
+      "long": "roar"
+     }
+    },
+    {
+     "inat": [
+      100806491,
+      327850
+     ],
+     "type": {
+      "split": 0.7,
+      "short": "grunt",
+      "long": "roar"
+     }
+    }
+   ]
+  },
+  "plains-zebra": {
+   "hp": 150,
+   "sources": [
+    {
+     "inat": [
+      293825875,
+      1547380
+     ],
+     "type": "call",
+     "max": 6,
+     "note": "Roblox Credits.json",
+     "band": [
+      400,
+      3500
+     ],
+     "min_snr": 12
+    }
+   ]
+  },
+  "golden-eagle": {
+   "hp": 500,
+   "sources": [
+    {
+     "inat": [
+      132349138,
+      526707
+     ],
+     "type": "alarm",
+     "note": "Roblox Credits.json",
+     "band": [
+      1000,
+      6000
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      328098417,
+      1701963
+     ],
+     "type": "call",
+     "band": [
+      1000,
+      6000
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      379667595,
+      2063767
+     ],
+     "type": "call",
+     "band": [
+      1000,
+      6000
+     ],
+     "min_snr": 14
+    },
+    {
+     "inat": [
+      379667595,
+      2063766
+     ],
+     "type": "alarm",
+     "band": [
+      1000,
+      6000
+     ],
+     "min_snr": 14
+    }
+   ]
+  },
+  "red-fox": {
+   "hp": 200,
+   "sources": [
+    {
+     "inat": [
+      374451863,
+      2037695
+     ],
+     "type": "call",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "inat": [
+      168413716,
+      745105
+     ],
+     "type": {
+      "split": 0.5,
+      "short": "snarl",
+      "long": "squeal"
+     },
+     "max": 5,
+     "note": "fight noises",
+     "min_snr": 13
+    },
+    {
+     "inat": [
+      189459584,
+      839122
+     ],
+     "type": "alarm"
+    },
+    {
+     "inat": [
+      112606758,
+      402730
+     ],
+     "type": "squeal"
+    },
+    {
+     "inat": [
+      341566866,
+      1793764
+     ],
+     "type": "call"
+    },
+    {
+     "inat": [
+      58209632,
+      133868
+     ],
+     "type": {
+      "split": 0.5,
+      "short": "snarl",
+      "long": "squeal"
+     }
+    }
+   ]
+  },
+  "domestic-horse": {
+   "hp": 110,
+   "sources": [
+    {
+     "freesound": "https://freesound.org/people/Kubuzz/sounds/347036/",
+     "type": "whinny",
+     "max": 2
+    },
+    {
+     "freesound": "https://freesound.org/people/3bagbrew/sounds/59569/",
+     "type": "whinny",
+     "max": 2
+    },
+    {
+     "freesound": "https://freesound.org/people/foxen10/sounds/149024/",
+     "type": "whinny",
+     "max": 2
+    },
+    {
+     "freesound": "https://freesound.org/people/black_trillium/sounds/397236/",
+     "type": "snort",
+     "max": 2
+    },
+    {
+     "freesound": "https://freesound.org/people/bruno.auzet/sounds/538697/",
+     "type": "snort",
+     "max": 3
+    }
+   ],
+   "dropped": [
+    {
+     "inat": [
+      359710238,
+      1936740
+     ],
+     "why": "Roblox-credited (Tristan Jobin, CC BY), but its loudest events are a thin tone near 10 kHz (a bird or insect), not a whinny"
+    }
+   ]
+  },
+  "cheetah": {
+   "hp": 150,
+   "sources": [
+    {
+     "commons": "Acoustic-Structure-and-Contextual-Use-of-Calls-by-Captive-Male-and-Female-Cheetahs-(Acinonyx-pone.0158546.s001.oga",
+     "note": "Roblox Credits.json",
+     "type": "call",
+     "segments_note": "The S1 audio holds the paper's call types in its description's order (Purr, hiss, growl, chirr, meow, chirp, howl); the windows follow its seven sound groups.",
+     "segments": [
+      {
+       "from": 0.3,
+       "to": 3.85,
+       "type": "purr",
+       "max": 1,
+       "label": "purr"
+      },
+      {
+       "from": 4.8,
+       "to": 5.7,
+       "type": "hiss",
+       "max": 1,
+       "label": "hiss"
+      },
+      {
+       "from": 6.3,
+       "to": 11.6,
+       "type": "growl",
+       "max": 3,
+       "label": "growl"
+      },
+      {
+       "from": 12.1,
+       "to": 13.8,
+       "type": "call",
+       "max": 1,
+       "label": "chirr"
+      },
+      {
+       "from": 13.95,
+       "to": 15.45,
+       "type": "call",
+       "max": 2,
+       "label": "meow"
+      },
+      {
+       "from": 16.0,
+       "to": 17.7,
+       "type": "alarm",
+       "max": 3,
+       "label": "chirp"
+      },
+      {
+       "from": 18.35,
+       "to": 23.45,
+       "type": "distress",
+       "max": 2,
+       "label": "howl"
+      }
+     ]
+    }
+   ]
+  },
+  "peregrine-falcon": {
+   "hp": 600,
+   "sources": [
+    {
+     "inat": [
+      170726153,
+      758016
+     ],
+     "type": "alarm",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "inat": [
+      333571600,
+      1733235
+     ],
+     "type": "call",
+     "note": "Roblox Credits.json"
+    },
+    {
+     "inat": [
+      197963260,
+      886716
+     ],
+     "type": "alarm"
+    },
+    {
+     "inat": [
+      125963023,
+      497703
+     ],
+     "type": "alarm"
+    },
+    {
+     "inat": [
+      100322750,
+      325638
+     ],
+     "type": "call"
+    },
+    {
+     "inat": [
+      210123676,
+      990008
+     ],
+     "type": "alarm"
+    }
+   ]
+  },
+  "black-spiny-tailed-iguana": {
+   "sources": [],
+   "synth": "hiss",
+   "note": "No CC0 or CC BY recording of Ctenosaura similis exists on iNaturalist (0 observations with sounds). Its hiss is synthesised by AnimalDex."
+  }
+ }
+}

@@ -121,3 +121,58 @@ every viewer.
 - `month=6`: the season is pinned to June.
 - The harness bundle now defines `process` for the browser. Main had broken it: `ReferenceError: process is not
   defined`.
+
+## 7. Round 2 (2026-12-12): catch by contact, upright grapple, blood
+
+The owner, 12-12: "the chase and catch the animal appears caught when the predator is nowhere near it", "the bears
+fighting looks weird, they aren't upright properly", "and where is the blood??".
+
+**Catch by contact** (`ark_anim_contact`). `__arkDebug.anim.catchOnContact(predator, prey, {radius?, die?, style?})`
+arms a catch. Every frame, the layer measures the predator's jaw (its head bone's muzzle point) and each fore paw's
+sole, as drawn, against the prey's body. The body is a capsule along its heading: half length 0.36·L, radius
+min(0.16·L, 0.3·height). The first frame either reaches within `radius` (default max(5 cm, 0.05·the predator's
+length)) is the catch. On that frame:
+
+- the prey takes a 0.95 blow, a wound at the contact point (with a spray) and, with `die`, a death 0.25 s later;
+- the predator's muzzle or paws are bloodied;
+- `catch`, `blow` and `death` events are logged.
+
+There is no timer: the prey never reacts before contact. `anim.caught(predator, prey)` returns `{at, point, by}`
+once it has happened.
+
+The gap the owner saw was the scene's `keepApart`, not the timer or the continuity guard. Prey without an act kept
+2·L + 1.5·L' off a bigger predator (about 6 m for a deer and a wolf), and every pair kept (L + L')·0.42. With
+`ark_anim_contact` on, neither push applies to:
+
+- `animHeld` animals: a pair in play, a catch in play until 30 s after it, or `anim.hold(id)`;
+- an engine meal's own hunter and quarry (`act.with`).
+
+**Upright grapple** (bears, primates, kangaroos: `AnimSpecies.upright`).
+
+- The spine pitches up 1.35 rad about the hips. The pivot set leaves out the hind legs and the tail, so the feet
+  stay planted.
+- The body slides forward by the hips' rest offset, so the hips stand over the feet.
+- The neck takes back about 0.72 of the rear, so the face is on the partner.
+- Each fore limb rises about its shoulder before the stand, so it ends up out and up on the partner's shoulders.
+- The two shove in turns, shift their weight (roll about the feet), and the shover lunges its head in to bite at
+  each of its own contacts.
+- `pairSpacing(…, "grapple", upright)` is (L + L')·0.17.
+
+**Blood** (`ark_anim_blood`; off live, for films and the sandbox; `anim/blood.ts`).
+
+- **Marks on the coat.** Wet dark red (a physical material: low roughness, clear coat), fresh 0x7a0b08 drying to
+  0x3a0604 over 120 s. Each mark is put in the body's rest pose through its nearest trunk bone, so it moves with
+  the coat. A wound is a cluster: a main mark of 0.035–0.06·L and three satellites. Repeat hits near a mark grow it
+  (up to 2.6×).
+- **Spray.** A spray on the decisive hit throws 36–80 droplets along the blow under gravity. They land as stains
+  within about 0.4–1 s.
+- **Hunter.** The muzzle and paws are bloodied after a bite (contact catch, `anim.muzzle`, or an engine meal's
+  hunter once its quarry bleeds).
+- **Trail and pool.** A wounded animal (≥ 0.5) moving faster than 0.5 m/s leaves a drop every 0.18·L. A downed one
+  pools: r ≈ 0.34·L, spreading over about 9 s.
+- **Engine meal.** The meal's `prey.blood` (neck or rump) is mirrored as a wound, sprayed when fresh. With the
+  layer on, STRUGGLE's flat `BloodMarks` are not drawn on rigged bodies.
+
+Hooks: `anim.blood(id, {spot | point, amount, spray, from})`, `anim.muzzle(id, amount, paws)`,
+`anim.events(since?)` (pair contacts included; for the sound layer), `anim.bloodCounts()`. The layers and the hooks
+share the scene's world clock (`setAnimClock`), so a replay's frame-stepped time drives them.

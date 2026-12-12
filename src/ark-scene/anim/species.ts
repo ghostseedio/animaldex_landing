@@ -32,6 +32,8 @@ export type AnimSpecies = {
     fight: FightStyle;
     /** Rears up to fight (bears, big cats, primates, horses, goats): the chest's pitch at full rear (radians). */
     rear: number;
+    /** Stands right up on its hind legs to grapple (bears, primates, kangaroos): spine near vertical, fore limbs up. */
+    upright: boolean;
 };
 
 const BEARS = /(bear|panda(?!.*red)|wolverine)/;
@@ -104,7 +106,8 @@ export function animSpecies(slug: string, plan: string, lengthM: number, clips: 
         bodyHz: Math.min(Math.max(1.6 * Math.max(lengthM, 0.02) ** -0.5, 0.6), 6),
         recoil: Math.min(0.12 * Math.max(massKg, 1e-3) ** -0.15, 0.4),
         fight,
-        rear: rearOf(slug, plan, fight)
+        rear: rearOf(slug, plan, fight),
+        upright: fight === "rear" && (plan === "primate" || BEARS.test(slug) || KANGAROOS.test(slug))
     };
     cache.set(key, out);
     return out;

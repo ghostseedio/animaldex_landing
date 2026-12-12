@@ -209,7 +209,7 @@ async function record(cdp, name) {
         const file = path.join(out, `${name}.mp4`);
         execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", fps.toFixed(2), "-i", path.join(dir, "f%05d.jpg"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "24", file]);
         rmSync(dir, {recursive: true, force: true});
-        return {file, frames: n, fps: Math.round(fps * 10) / 10};
+        return {file, frames: n, fps: Math.round(fps * 10) / 10, firstStamp: stamps[0] ?? null};
     };
 }
 
@@ -249,10 +249,16 @@ for (const name of wanted ? wanted.split(",").filter((n) => n !== "none") : ["du
     const every = Number(arg("every", "0"));
     if (every > 0) for (let t = every; t < seconds; t += every) picks.push({epoch: epoch0 + t, file: `${name}-t${t.toFixed(2).padStart(5, "0")}-${(trace.filter((r) => r.t <= t).pop() ?? {clip: "x"}).clip}.jpg`});
     for (const extra of (arg("stills", "") || "").split(",").filter(Boolean)) picks.push({epoch: epoch0 + Number(extra), file: `${name}-t${Number(extra).toFixed(2).padStart(5, "0")}-at.jpg`});
+    // C34-ANIM round 2: the shot list's cuts (wall clock), the anim events (world clock) and the blood counts, for the edit.
+    const film = await page.evaluate(() => {
+        const anim = window.__arkDebug?.anim;
+        return {shots: window.__rigShots ?? [], events: anim?.events?.() ?? [], blood: anim?.bloodCounts?.() ?? null, world: (window.__arkDebug?.worldNow?.() ?? null), wall: Date.now() / 1000};
+    }).catch(() => null);
     const video = await stop(picks);
+    if (film && video) film.videoStart = video.firstStamp;
     const stats = await page.evaluate(() => window.__arkRig.stats());
     await context.close();
-    writeFileSync(path.join(out, `${name}.json`), JSON.stringify({name, ...info, trace, shots, samples}, null, 1));
+    writeFileSync(path.join(out, `${name}.json`), JSON.stringify({name, ...info, trace, shots, samples, film}, null, 1));
     const clips = {};
     const headYaw = {};
     for (const {s} of samples) {

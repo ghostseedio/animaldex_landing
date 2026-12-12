@@ -6,7 +6,7 @@
   MS_ROOT: the lane folder (default round 3's). --inapp: the in-app copy (720 wide, no grain, no words, under 3.8 MB).
 
 timeline.json:
-  shots:  [{src, in, out, grade: cool|neutral|warm, speed?}]          cut in order, hard cuts
+  shots:  [{src, in, out, grade: cool|neutral|warm|golden, speed?}]   cut in order, hard cuts (timeline glow: 0..0.4 haze bloom)
           master (top level, "2560x1920"): every shot filmed once at 4:3 under shots/<story>/; the 9:16 is a 1080x1920
           window at x9 (0..1 across, or [from, to] for a pan), the 16:9 a w16-wide window (default 2560) at x16/y16.
   voice:  [{line, from, to, at, cap?}]                                phrases of voice/<story>/<line>.mp3 placed at film time `at`
@@ -44,12 +44,15 @@ GRADES = {
     "cool": "colortemperature=temperature=7600:mix=0.35,eq=contrast=1.05:saturation=0.98:gamma=0.98",
     "neutral": "colortemperature=temperature=6500:mix=0.0,eq=contrast=1.06:saturation=1.04",
     "warm": "colortemperature=temperature=5200:mix=0.35,eq=contrast=1.07:saturation=1.08:gamma=1.01",
+    # (coordinator 12-12, "dark and muddy": shadows and mids lifted so the subjects read, a warm golden-hour key, a touch
+    # more colour; the timeline's "glow" adds the haze)
+    "golden": "curves=all='0/0.035 0.22/0.27 0.55/0.63 1/0.99',colortemperature=temperature=4400:mix=0.45,eq=contrast=1.05:saturation=1.14:gamma=1.04",
 }
 
 
 def run(cmd, heavy=False):
     print(" ".join(cmd[:6]), "…")
-    subprocess.run((["bash", HEAVY] if heavy else []) + cmd, check=True)
+    subprocess.run((["bash", HEAVY, "nice", "-n", "10"] if heavy else []) + cmd, check=True)  # (12-12 Mac load rule: heavy encodes niced, 4 threads)
 
 
 # ---------- video ----------
@@ -87,12 +90,25 @@ for i, s in enumerate(tl["shots"]):
             cw = s.get("w16", MW)
             ch = round(cw * 9 / 16)
             window = f",crop={cw}:{ch}:x='({MW}-{cw})*{at(s.get('x16', 0.5))}':y='({MH}-{ch})*{at(s.get('y16', 0.5))}'"
-    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f}[v{i}]")
+    # (C34-VIRAL: a slow-motion take played faster than it was filmed (`speed` > 1: a speed ramp's real-time part) gets
+    # its frames blended, `speed` of them into one: the motion blur a real camera's shutter would have.)
+    blur = f"tmix=frames={min(3, round(s['speed'] / 2))}," if s.get("speed", 1) >= 6 else ""  # (12-12 QC: a 4x ramp blended read as smear; only very fast ramps blend, half the speed, at most 3)
+    # (`shake`: [[t, px, seconds], ...] from the shot's start: a hand-held jolt on an impact, decaying to nothing.)
+    shake = ""
+    if s.get("shake"):
+        A = max(px for _, px, _ in s["shake"])
+        env = "+".join(f"if(between(t\\,{t0}\\,{t0 + d})\\,{px / A:.3f}*pow(1-(t-{t0})/{d}\\,2)\\,0)" for t0, px, d in s["shake"])
+        shake = f",scale={W + 2 * A}:{H + 2 * A}:flags=lanczos,crop={W}:{H}:x='{A}+{A}*({env})*sin(t*71)':y='{A}+{A}*({env})*cos(t*53)',setsar=1"
+    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{blur}{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom}{shake},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f},setsar=1[v{i}]")
     labels.append(f"[v{i}]")
 chains.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[cut]")
 # hold the last frame through the card / to the end
 grain = "" if inapp else ",noise=alls=6:allf=t"
-chains.append(f"[cut]tpad=stop_mode=clone:stop_duration=12,trim=duration={END}{grain},vignette=angle=PI/5:mode=forward{BARS}[graded]")
+# (`glow` (0..0.4): a blurred copy screened over the picture: haze, depth, a soft golden bloom on the highlights)
+glow = float(tl.get("glow", 0) or 0)
+if glow > 0:
+    chains.append(f"[cut]split[cutA][cutB];[cutB]scale=iw/4:-2,gblur=sigma=12,scale={W}:{H}[cutG];[cutA][cutG]blend=all_mode=screen:all_opacity={glow:.2f}[cutglow]")
+chains.append(f"[{'cutglow' if glow > 0 else 'cut'}]tpad=stop_mode=clone:stop_duration=12,trim=duration={END}{grain},vignette=angle=PI/5:mode=forward{BARS}[graded]")
 last = "graded"
 n = len(tl["shots"])
 # card
@@ -116,8 +132,34 @@ if captions:
         chains.append(f"[{last}][c{n}]overlay=0:0:eof_action=pass:enable='between(t,{t0:.2f},{t1:.2f})'[o{n}]")
         last = f"o{n}"
         n += 1
+# timed plates (C34-VIRAL: word-by-word captions, the hook, impact flashes; captions2.py): one RGBA overlay track made
+# with the concat demuxer (a transparent frame between plates), so fifty plates are one input, not fifty
+if captions and tl.get("plates"):
+    from PIL import Image as _Image
+    pdir = tl.get("plates_dir", GFX)
+    blank = f"{work}/{name}.blank.png"
+    _Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank)
+    lines, t = [], 0.0
+    for p in sorted(tl["plates"], key=lambda p: p["t0"]):
+        t0, t1 = max(p["t0"], t), min(p["t1"], END)
+        if t1 - t0 < 1 / 30:
+            continue
+        if t0 > t:
+            lines += [f"file '{blank}'", f"duration {t0 - t:.4f}"]
+        lines += [f"file '{pdir}/{p['file']}'", f"duration {t1 - t0:.4f}"]
+        t = t1
+    lines += [f"file '{blank}'", f"duration {max(0.04, END - t):.4f}", f"file '{blank}'"]
+    lst = f"{work}/{name}.plates.txt"
+    open(lst, "w").write("\n".join(lines) + "\n")
+    track = f"{work}/{name}.plates.mov"
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-vf", f"fps=30,format=rgba", "-t", str(END), "-c:v", "qtrle", track])
+    inputs += ["-i", track]
+    chains.append(f"[{last}][{n}:v]overlay=0:0:format=auto:eof_action=pass[pl]")
+    last = "pl"
+    n += 1
 # fade from black at the head, to black at the tail; 2.39:1 bars for 16:9
-tail = f"fade=t=in:st=0:d=0.8,fade=t=out:st={END - 0.9}:d=0.9"
+# (`cold`: a cold open starts on a frame of action, not from black)
+tail = (f"fade=t=in:st=0:d=0.8," if not tl.get("cold") else "") + f"fade=t=out:st={END - 0.9}:d=0.9"
 small = ",scale=720:-2:flags=lanczos" if inapp else ""
 chains.append(f"[{last}]{tail}{small},format=yuv420p[vout]")
 video = f"{work}/{name}.video.mp4"
@@ -128,7 +170,7 @@ rate = ["-crf", "24", "-maxrate", "560k", "-bufsize", "1120k"] if inapp else ["-
 audio_only = "--audio-only" in sys.argv
 if not audio_only:
   run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *inputs, "-/filter_complex", f"{work}/{name}.video.filter",
-       "-map", "[vout]", "-t", str(END), "-c:v", "libx264", "-preset", "slow", *rate, "-r", "30", "-pix_fmt", "yuv420p", video], heavy=True)
+       "-map", "[vout]", "-t", str(END), "-c:v", "libx264", "-threads", "4", "-preset", "slow", *rate, "-r", "30", "-pix_fmt", "yuv420p", video], heavy=True)
 
 # ---------- audio ----------
 # (the voice bus is rendered on its own first and read three times below: an asplit of it feeding both the sidechains and

@@ -81,6 +81,13 @@ export type BoneSets = {
     head: number[];
     /** Everything but the hind legs: a rear pivots on them. */
     noHind: number[];
+    /** Everything but the hind legs and the tail: an upright stand pivots on the hind legs and leaves the tail down. */
+    upper: number[];
+    /** Each fore limb (its chain and what it carries), left (+x) and right, and its shoulder bone. */
+    foreL: number[];
+    foreR: number[];
+    shoulderL: number;
+    shoulderR: number;
 };
 
 const SETS = new WeakMap<LocoRig, BoneSets>();
@@ -111,8 +118,27 @@ export function boneSets(rig: LocoRig): BoneSets {
             const hind = new Set<number>();
             for (const leg of rig.legs) if (leg.end === "hind") for (const b of [leg.upper, leg.lower, leg.foot]) if (b >= 0) [b, ...(rig.below[b] ?? [])].forEach((c) => hind.add(c));
             return all.filter((b) => !hind.has(b));
-        })()
+        })(),
+        upper: [],
+        foreL: [],
+        foreR: [],
+        shoulderL: -1,
+        shoulderR: -1
     };
+    const tail = new Set<number>();
+    for (const t of rig.tail) [t, ...(rig.below[t] ?? [])].forEach((c) => tail.add(c));
+    sets.upper = sets.noHind.filter((b) => !tail.has(b));
+    for (const side of [1, -1] as const) {
+        const leg = rig.legs.find((l) => l.end === "fore" && l.side === side && l.upper >= 0);
+        if (!leg) continue;
+        if (side === 1) {
+            sets.foreL = below(leg.upper);
+            sets.shoulderL = leg.upper;
+        } else {
+            sets.foreR = below(leg.upper);
+            sets.shoulderR = leg.upper;
+        }
+    }
     SETS.set(rig, sets);
     return sets;
 }

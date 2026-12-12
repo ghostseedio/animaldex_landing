@@ -26,7 +26,7 @@ import {arkReplayableEvents, planArkEventReplay} from "@/ark-scene/replay/event-
 import {arkReplayText, renderArkReplayCard} from "@/ark-scene/replay/text";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
-import {Raycaster, Vector3, type Material, type Mesh, type Object3D} from "three";
+import {FogExp2, Matrix4, Quaternion, Raycaster, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene} from "three";
 import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
 import {arkIslandSnapshot, arkTwoIslands} from "@/lib/ark-islands";
 
@@ -245,8 +245,188 @@ async function main() {
             renderArkReplayCard(host, plan, text, iconUrl);
             return text;
         },
+        /**
+         * Lane C34-VIRAL (scripts/ark-replay-film.mjs): a film's own camera over the replay. `camera(view)` replaces
+         * every view the director would set (its shot still runs the clock, the cast and the acts); null hands the camera
+         * back. `lens(fov)` a vertical field of view in degrees (null: the scene's own).
+         */
+        /**
+         * C34-VIRAL film camera only (the sandbox page, never the live world): clear the lens's path. Every trunk, leaf card
+         * and bush whose bounds come within `margin` of a line from the eye to any target, between the eye and `keep` metres
+         * short of that target, is hidden for this frame (an instance scaled to nothing; a plain mesh made invisible); the
+         * last frame's are put back first. The ground, water, buildings (batched), animals and anything over 25 m across
+         * are never touched. Returns how many were hidden. `garden(null)` puts everything back.
+         */
+        garden: (eye: {x: number; y: number; z: number} | null, targets: Array<{x: number; y: number; z: number}> = [], keep = 0.6, margin = 0.25) => {
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            gardened.forEach((list, mesh) => {
+                for (const [k, m] of list) mesh.setMatrixAt(k, m);
+                mesh.instanceMatrix.needsUpdate = true;
+            });
+            gardened.clear();
+            for (const mesh of gardenedPlain) mesh.visible = true;
+            gardenedPlain.length = 0;
+            if (!scene || !eye || !targets.length) return 0;
+            const E = new Vector3(eye.x, eye.y, eye.z);
+            const segs = targets.map((t) => { const T = new Vector3(t.x, t.y, t.z); const d = T.clone().sub(E); const len = d.length(); return {d: d.divideScalar(Math.max(len, 1e-6)), len: Math.max(0, len - keep)}; });
+            const near = (p: Vector3, r: number) => segs.some((sg) => { const v = p.clone().sub(E); const t = v.dot(sg.d); if (t < -r || t > sg.len + r) return false; const c = sg.d.clone().multiplyScalar(Math.max(0, Math.min(sg.len, t))); return v.sub(c).length() < r + margin; });
+            const SKIPN = /^(ground|ark-ground|terrain)|water|sea|wave|shore|sky|cloud|shadow|road|path|floor/i;
+            let n = 0;
+            const m4 = new Matrix4(), zero = new Matrix4().makeScale(0, 0, 0), pos = new Vector3(), q = new Quaternion(), sc = new Vector3();
+            scene.traverse((o) => {
+                const mesh = o as Mesh & {isInstancedMesh?: boolean; isBatchedMesh?: boolean; count?: number};
+                if (!mesh.isMesh || mesh.isBatchedMesh || !mesh.visible || !mesh.geometry) return;
+                for (let p2: Object3D | null = mesh; p2; p2 = p2.parent) { const u = p2.userData ?? {}; if (u.arkAnimal || u.arkPlanarTwin || u.arkContactTwin || SKIPN.test(p2.name)) return; }
+                const g = mesh.geometry;
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                const r0 = g.boundingSphere?.radius ?? 0;
+                if (mesh.isInstancedMesh) {
+                    const im = mesh as unknown as InstancedMesh;
+                    const list: Array<[number, Matrix4]> = [];
+                    for (let k = 0; k < (im.count ?? 0); k++) {
+                        im.getMatrixAt(k, m4);
+                        m4.premultiply(mesh.matrixWorld).decompose(pos, q, sc);
+                        const r = r0 * Math.max(sc.x, sc.y, sc.z);
+                        if (r <= 0 || r > 25) continue;
+                        const ctr = g.boundingSphere!.center.clone().applyMatrix4(m4);
+                        if (near(ctr, r)) { const orig = new Matrix4(); im.getMatrixAt(k, orig); list.push([k, orig]); im.setMatrixAt(k, zero); }
+                    }
+                    if (list.length) { im.instanceMatrix.needsUpdate = true; gardened.set(im, list); n += list.length; }
+                } else {
+                    mesh.matrixWorld.decompose(pos, q, sc);
+                    const r = r0 * Math.max(sc.x, sc.y, sc.z);
+                    if (r <= 0 || r > 25) return;
+                    const ctr = g.boundingSphere!.center.clone().applyMatrix4(mesh.matrixWorld);
+                    if (near(ctr, r)) { mesh.visible = false; gardenedPlain.push(mesh); n++; }
+                }
+            });
+            return n;
+        },
+        /** C34-VIRAL film look (sandbox only): a warm haze for depth, `density` per metre (0 removes it). */
+        haze: (density = 0.012, color = 0xd9c9a8) => {
+            const scene = (window as unknown as {__arkDebug?: {scene: Scene}}).__arkDebug?.scene;
+            if (!scene) return false;
+            scene.fog = density > 0 ? new FogExp2(color, density) : null;
+            return true;
+        },
+        camera: (view: {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number} | null) => {
+            filmView = view;
+            if (view) realSetView(view);
+        },
+        /** The ground the scene draws at a point (a camera kept over it). */
+        // (The higher of the analytic surface and the terrain as drawn, a ray straight down onto the ground meshes: on a
+        // steep band the drawn one stands metres over the analytic one, and an eye between them sees the sky through it.)
+        ground: (x: number, z: number) => {
+            const g = handle.groundAt?.(x, z) ?? null;
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            if (!scene) return g;
+            const ray = new Raycaster(new Vector3(x, (g ?? 0) + 300, z), new Vector3(0, -1, 0), 0, 700);
+            const named = (o: Object3D | null): boolean => { for (let q = o, k = 0; q && k < 3; q = q.parent, k++) if (/^(ground|ark-ground|terrain)/i.test(q.name)) return true; return false; };
+            // (12-12 iguana shore: the beach and its rock shelves are not named ground, and the eye went under them (their
+            // white undersides on screen). Any drawn, opaque, upward-facing surface counts, the highest one; animals,
+            // foliage, water and see-through things never do.)
+            const SKIP = /leaf|leaves|crown|canopy|grass|water|sea|wave|foam|net|glass|cloud|sky|shadow|splash|wake|ring/i;
+            const surface = (h: {object: Object3D; face?: {normal: Vector3} | null}): boolean => {
+                const mesh = h.object as Mesh;
+                if (!mesh.isMesh) return false;
+                for (let q: Object3D | null = mesh; q; q = q.parent) { if (!q.visible) return false; const u = q.userData ?? {}; if (u.arkAnimal || u.arkPlanarTwin || u.arkContactTwin || SKIP.test(q.name)) return false; }
+                const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as {transparent?: boolean; opacity?: number; alphaTest?: number} | undefined;
+                if (mt && ((mt.transparent && (mt.opacity ?? 1) < 0.9) || (mt.alphaTest ?? 0) > 0)) return false;
+                if (named(mesh)) return true;
+                // (small things are not ground: leaf-litter cards, ferns, stones (12-12 wolf: the litter raised a low long-lens
+                // eye to straight down); terrain, cliffs and boulders are metres across)
+                const g = mesh.geometry;
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                const sc = new Vector3().setFromMatrixScale(mesh.matrixWorld);
+                const inst = (h as {instanceId?: number}).instanceId;
+                let r = (g.boundingSphere?.radius ?? 0) * Math.max(sc.x, sc.y, sc.z);
+                if (inst != null && (mesh as unknown as InstancedMesh).isInstancedMesh) { const m4 = new Matrix4(); (mesh as unknown as InstancedMesh).getMatrixAt(inst, m4); const s2 = new Vector3().setFromMatrixScale(m4); r *= Math.max(s2.x, s2.y, s2.z); }
+                if (r < 2) return false;
+                const nrm = h.face?.normal?.clone().transformDirection(mesh.matrixWorld);
+                return Boolean(nrm && nrm.y > 0.35);
+            };
+            const hit = ray.intersectObject(scene, true).find((h) => surface(h as {object: Object3D; face?: {normal: Vector3} | null}));
+            return hit ? Math.max(g ?? -Infinity, hit.point.y) : g;
+        },
+        lens: (fov: number | null) => {
+            const cam = (window as unknown as {__arkDebug?: {camera: {fov: number; updateProjectionMatrix: () => void}}}).__arkDebug?.camera;
+            if (!cam) return null;
+            if (sceneFov === null) sceneFov = cam.fov;
+            cam.fov = fov ?? sceneFov;
+            cam.updateProjectionMatrix();
+            return cam.fov;
+        },
+        /** The cast now: each member's role, where it is, its heading, size, act and whether it is drawn. */
+        cast: () => (current ? current.cast.map((member) => {
+            const at = handle.locate(member.record.id);
+            const cam = (window as unknown as {__arkDebug?: {camera: import("three").Camera}}).__arkDebug?.camera;
+            const sc = at && cam ? new Vector3(at.x, at.y, at.z).project(cam) : null;
+            return {id: member.record.id, role: member.role, slug: member.record.model_slug, name: member.record.name, x: at?.x ?? null, y: at?.y ?? null, z: at?.z ?? null, yaw: at?.yaw ?? null, length: at?.length ?? null, height: (at as {height?: number} | null)?.height ?? null, act: at?.act ?? null, shown: at?.shown ?? null, screen: sc ? [+sc.x.toFixed(3), +sc.y.toFixed(3), +sc.z.toFixed(4)] : null};
+        }) : []),
+        /** The camera director's line of sight (`__arkDebug.viewBlocked` / `sightLine`, dev builds): per view round a
+         *  member, how blocked it is ({blocked, lines, back}). */
+        clear: (id: string, views: Array<{target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number}>) => {
+            const debug = (window as unknown as {__arkDebug?: {viewBlocked?: (id: string, v: Array<{distance: number; polar: number; azimuth: number}>) => number[] | null; sightLine?: (a: {x: number; y: number; z: number}, b: {x: number; y: number; z: number}, slack: number) => boolean}}).__arkDebug;
+            const at = handle.locate(id);
+            if (!debug?.viewBlocked || !at) return null;
+            const L = at.length ?? 1;
+            const eyes = views.map((v) => ({x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(v.polar), z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)}));
+            const sph = eyes.map((e) => { const dx = e.x - at.x, dy = e.y - at.y, dz = e.z - at.z; const r = Math.max(0.05, Math.hypot(dx, dy, dz)); return {distance: r, polar: Math.acos(Math.max(-1, Math.min(1, dy / r))), azimuth: Math.atan2(dx, dz)}; });
+            const lines = debug.viewBlocked(id, sph) ?? sph.map(() => 0);
+            // (And what the engine's lines leave out, a trunk, a rock, a bank of leaves: the scene's own meshes on the lines
+            // from the eye to the animal's middle and upper body, the animals and see-through things left out. Asked only of
+            // views the engine finds clear, in order, until one is wholly clear: the rest are not needed.)
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            const ray = new Raycaster();
+            const animal = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (q.userData?.arkAnimal || q.userData?.arkPlanarTwin || q.userData?.arkContactTwin) return true; return false; };  // (twins: the layers' planar / contact bodies straight under the scene)
+            const solidHit = (e: {x: number; y: number; z: number}): string => {
+                if (!scene) return "";
+                let hits = 0, what = "";
+                for (const h of [0.05, 0.3]) {
+                    const to = new Vector3(at.x, at.y + h * L, at.z), from = new Vector3(e.x, e.y, e.z);
+                    const span = from.distanceTo(to);
+                    ray.set(from, to.clone().sub(from).normalize());
+                    ray.far = Math.max(0.05, span - L * 0.5);
+                    const hit = ray.intersectObject(scene, true).find((x) => {
+                        const mesh = x.object as Mesh;
+                        if (!(mesh as unknown as {isMesh?: boolean}).isMesh || animal(mesh) || !mesh.visible) return false;
+                        const m = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
+                        return !(m && m.transparent && (m.opacity ?? 1) < 0.9);
+                    });
+                    if (hit) { hits++; what = hit.object.name || hit.object.parent?.name || "a mesh"; }
+                }
+                return hits === 2 ? what : "";
+            };
+            let found = false;
+            const lazy = views.length > 3;  // (a ring search: the first clear view is all the director takes)
+            return eyes.map((e, i) => {
+                if (lines[i] < 3 && !(lazy && found)) {
+                    const what = solidHit(e);
+                    if (what) return {blocked: true, lines: lines[i], back: 0, what: `scene: ${what}`};
+                }
+                let back = 0;
+                for (const h of [0, 0.33]) {
+                    const o = {x: at.x, y: at.y + h * L, z: at.z};
+                    const dx = e.x - o.x, dy = e.y - o.y, dz = e.z - o.z;
+                    const r = Math.hypot(dx, dy, dz);
+                    if (r < L * 0.6 + 0.1) continue;
+                    const k = (L * 0.6) / r;
+                    if (debug.sightLine?.({x: o.x + dx * k, y: o.y + dy * k, z: o.z + dz * k}, e, 0.05)) back++;
+                }
+                const blocked = lines[i] >= 3 || back === 2 || (lazy && found);
+                if (!blocked) found = true;
+                return {blocked, lines: lines[i], back, what: lines[i] === 5 ? "no place for an eye" : lines[i] >= 3 || back === 2 ? "drawn solid" : blocked ? "(not asked)" : ""};
+            });
+        },
         handle
     };
+    // (C34-VIRAL: the film camera's override, see `camera` above)
+    const realSetView = handle.setView.bind(handle);
+    const gardened = new Map<InstancedMesh, Array<[number, Matrix4]>>();
+    const gardenedPlain: Mesh[] = [];
+    let filmView: Parameters<typeof handle.setView>[0] | null = null;
+    let sceneFov: number | null = null;
+    handle.setView = (view) => realSetView(filmView ?? view);
     (window as unknown as {__replay: typeof api}).__replay = api;
 }
 
