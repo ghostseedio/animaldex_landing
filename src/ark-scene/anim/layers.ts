@@ -330,6 +330,23 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
         if (death.style === "side") {
             roll = d.roll;
             rollSide = death.side;
+            // (Down on its side, its legs fold as it goes over: the forelegs back, the hind legs forward, each knee bent.
+            // Stiff legs sticking straight out went through the hunter's head at the throat hold (owner QC, round 3).)
+            const fold = Math.min(d.roll / 1.45, 1) * (rig.plan === "quadruped" ? 1 : 0);
+            if (fold > 1e-3) {
+                for (const l of rig.legs) {
+                    if (l.upper < 0 || l.end === "mid") continue;
+                    const fore = l.end === "fore";
+                    const whole = [l.upper, ...(rig.below[l.upper] ?? [])];
+                    jointNow(rig, rows, offset, l.upper, pv2);
+                    transformBones(rows, offset, whole, pivotMotion(mT, pv2, 0, (fore ? -0.75 : 0.55) * fold, 0));
+                    if (l.lower >= 0) {
+                        const shin = [l.lower, ...(rig.below[l.lower] ?? [])];
+                        jointNow(rig, rows, offset, l.lower, pv2);
+                        transformBones(rows, offset, shin, pivotMotion(mT, pv2, 0, (fore ? 1.1 : -0.9) * fold, 0));
+                    }
+                }
+            }
         } else if (death.style === "front") {
             pv2.set(0, rig.minY, rig.length * 0.35);
             transformBones(rows, offset, sets.all, pivotMotion(mT, pv2, 0, -0.35 * ease((dying - 0.3) / 0.5), 0, 0, -0.25 * rig.legHeight * d.drop, 0));

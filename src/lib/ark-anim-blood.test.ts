@@ -19,7 +19,7 @@ import {animCues, animHeld, clearAnimCues} from "@/ark-scene/anim/cues";
 import {animSpecies} from "@/ark-scene/anim/species";
 import {jointNow} from "@/ark-scene/anim/rows";
 import {setAnimLocator} from "@/ark-scene/anim/look";
-import {AnimBlood, animBlood, spotRest} from "@/ark-scene/anim/blood";
+import {AnimBlood, animBlood, markTexture, spotRest} from "@/ark-scene/anim/blood";
 import {animDebug, animEvents} from "@/ark-scene/anim";
 
 const FIXTURES = path.join(process.cwd(), "src/ark-scene/locomotion/fixtures");
@@ -349,4 +349,26 @@ test("blood on the head turns with the shader's head look (arkLook), about the h
     const a0 = Math.atan2(still.x - pivot[0], still.z - pivot[2]);
     const a1 = Math.atan2(turned.x - pivot[0], turned.z - pivot[2]);
     assert.ok(Math.abs(a1 - a0 - 0.6) < 0.08, `turned ${a1 - a0}`);
+});
+
+test("blood marks are soft and ragged: no hard edge, darker and opaque in the middle, clear at the rim", () => {
+    for (const kind of ["streak", "pool", "drop"] as const) {
+        const tex = markTexture(kind, 64, 3);
+        const {data, width: w, height: h} = tex.image as {data: Uint8Array; width: number; height: number};
+        const px = (i: number, j: number) => (Math.min(Math.max(j, 0), h - 1) * w + Math.min(Math.max(i, 0), w - 1)) * 4;
+        // The rim of the card is clear.
+        for (let i = 0; i < w; i++) assert.ok(data[px(i, 0) + 3] < 40 && data[px(i, h - 1) + 3] < 40, `${kind}: hard top/bottom edge`);
+        // Somewhere in the body it is near opaque, and darker there than at its soft rim.
+        let maxA = 0, darkest = 255;
+        for (let k = 0; k < w * h; k++) {
+            if (data[k * 4 + 3] > maxA) maxA = data[k * 4 + 3];
+            if (data[k * 4 + 3] > 200) darkest = Math.min(darkest, data[k * 4]);
+        }
+        assert.ok(maxA > 220, `${kind}: never opaque (${maxA})`);
+        assert.ok(darkest < 200, `${kind}: no darker middle (${darkest})`);
+        // Soft: alpha steps between neighbours stay small (no cut-out edge).
+        let jump = 0;
+        for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) jump = Math.max(jump, Math.abs(data[px(i, j) + 3] - data[px(i - 1, j) + 3]), Math.abs(data[px(i, j) + 3] - data[px(i, j - 1) + 3]));
+        assert.ok(jump < 140, `${kind}: a hard edge (alpha jump ${jump})`);
+    }
 });

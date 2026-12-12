@@ -143,6 +143,13 @@ test("death: buckles, falls onto its side and lies still; deterministic", () => 
     // Lying: the head far lower than standing, the hips moved toward its left (+x) side.
     assert.ok(head.y < restHead.y * 0.6, `head ${head.y} vs ${restHead.y}`);
     assert.ok(hips.x > 0, `hips x ${hips.x}`);
+    // Down, its legs fold (knees bent): no stiff leg sticking out into a hunter at the throat (round 3).
+    for (const l of rig.legs) {
+        if (l.foot < 0 || l.upper < 0) continue;
+        const reach = jointNow(rig, rows, 0, l.foot, new Vector3()).distanceTo(jointNow(rig, rows, 0, l.upper, new Vector3()));
+        const rest = new Vector3().setFromMatrixPosition(rig.bones[l.foot].restWorld).distanceTo(new Vector3().setFromMatrixPosition(rig.bones[l.upper].restWorld));
+        assert.ok(reach < rest * 0.93, `${l.key}: foot ${reach.toFixed(3)} from the hip, at rest ${rest.toFixed(3)}`);
+    }
     clearAnimCues();
 });
 

@@ -1,5 +1,5 @@
 {
- "about": "The recordings each species' bank is cut from (bankbuild.py). Only CC0, CC BY or public domain; the licence is re-read at the source on every build and anything else is refused. 'type' is the call type the clips are filed under (a dict splits by length: clips shorter than 'split' s are 'short'). 'relative' marks a stand-in recording of a close relative, and is printed in the credits.",
+ "about": "The recordings each species' bank is cut from (bankbuild.py). Only CC0, CC BY or public domain; the licence is re-read at the source on every build and anything else is refused. 'type' is the call type the clips are filed under (a dict splits by length: clips shorter than 'split' s are 'short'). 'relative' marks a stand-in recording of a close relative, and is printed in the credits. 'place'/'date' fill what the source's API lacks (Freesound); 'original_author'/'original_url' name the original of a re-upload; 'captive' marks a captive animal; both are printed in the credits.",
  "species": {
   "red-deer": {
    "hp": 90,
@@ -160,30 +160,63 @@
      "min_snr": 14
     },
     {
-     "freesound": "https://freesound.org/people/qubodup/sounds/122183/",
-     "type": {
-      "split": 0.45,
-      "short": "snarl",
-      "long": "growl"
-     },
-     "max": 5,
-     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
-    },
-    {
-     "freesound": "https://freesound.org/people/juskiddink/sounds/121565/",
-     "type": {
-      "split": 0.45,
-      "short": "snarl",
-      "long": "growl"
-     },
-     "max": 4,
-     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
-    },
-    {
-     "freesound": "https://freesound.org/people/coldvet/sounds/404920/",
-     "type": "growl",
-     "max": 3,
-     "relative": "domestic dog (Canis lupus familiaris, the wolf's own species)"
+     "freesound": "https://freesound.org/people/YleArkisto/sounds/253086/",
+     "segments": [
+      {
+       "from": 4.8,
+       "to": 7.2,
+       "type": {
+        "split": 0.45,
+        "short": "snarl",
+        "long": "growl"
+       },
+       "max": 1,
+       "label": "growl"
+      },
+      {
+       "from": 25.6,
+       "to": 27.0,
+       "type": {
+        "split": 0.45,
+        "short": "snarl",
+        "long": "growl"
+       },
+       "max": 1,
+       "label": "bark into a growl"
+      },
+      {
+       "from": 95.8,
+       "to": 97.45,
+       "type": {
+        "split": 0.45,
+        "short": "snarl",
+        "long": "growl"
+       },
+       "max": 1,
+       "label": "growl, another wolf barking over it"
+      },
+      {
+       "from": 101.2,
+       "to": 102.65,
+       "type": {
+        "split": 0.45,
+        "short": "snarl",
+        "long": "growl"
+       },
+       "max": 1,
+       "label": "growl with a whine and a bark"
+      }
+     ],
+     "band": [
+      100,
+      700
+     ],
+     "min_snr": 12,
+     "place": "Ähtäri, Finland",
+     "date": "1994-04-21",
+     "original_author": "Yle Arkisto, the Finnish Broadcasting Company's archive",
+     "captive": "probably captive (recorded in 1994 at Ähtäri, Finland, home of Ähtäri Zoo's wolf pack; Yle gives only the place)",
+     "about": "A small wolf pack (Canis lupus) barking, snarling and whining at a distance (Yle Arkisto's own upload; the recordist is not named. Yle: 'Pieni susilauma. Etäistä, kaikuvaa haukkua ja ärhentelyä, vikinää.'). Each window is one growl, checked on the spectrogram (pulsed, below 700 Hz); the pack's barks overlap some of them (labels)."
     }
    ]
   },

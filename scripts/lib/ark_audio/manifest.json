@@ -74,20 +74,20 @@
   },
   "eurasian-wolf": {
    "name": "Eurasian wolf",
-   "clips": 18,
+   "clips": 10,
    "types": {
     "howl": 6,
-    "growl": 11,
-    "snarl": 1
+    "growl": 4
    },
    "licences": [
     "CC BY",
     "CC BY 4.0",
     "CC0"
    ],
-   "recordings": 6,
-   "relative": [
-    "domestic dog (Canis lupus familiaris, the wolf's own species)"
+   "recordings": 4,
+   "relative": [],
+   "captive": [
+    "growl"
    ]
   },
   "golden-eagle": {

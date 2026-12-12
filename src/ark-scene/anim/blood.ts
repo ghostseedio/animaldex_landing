@@ -11,7 +11,7 @@
  * pool lie on the ground. Everything is drawn in four instanced meshes; nothing drawn when the switch is off.
  */
 
-import {CircleGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshPhysicalMaterial, Quaternion, Vector3, type BufferGeometry} from "three";
+import {Color, DataTexture, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, MeshPhysicalMaterial, PlaneGeometry, Quaternion, RGBAFormat, UnsignedByteType, Vector3, type BufferGeometry} from "three";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 import type {Vec3, WoundCue} from "@/ark-scene/anim/cues";
 import {unitOf} from "@/ark-scene/anim/cues";
@@ -25,14 +25,16 @@ const POOL_FRESH = new Color(0x380403);
 const DRIES_S = 120;
 
 const MAX_BLOTS = 1600;
-const MAX_STAINS = 500;
-const MAX_DROPS = 400;
+const MAX_STAINS = 900;
+const MAX_DROPS = 1000;
+const MAX_POOLS = 64;
 
 /** A mark on a body, in its rest pose (mesh space), carried by one bone. */
 /** A splat on a body, in its rest pose (mesh space), carried by one bone; `group` 1 the muzzle, 3 the paws (shown past `show`). */
-type Blot = {bone: number; vtx: number; rest: Vector3; normal: Vector3; size: number; at: number; seed: number; group: number; show: number};
+/** `run`: the way it runs on the coat (rest space, in the skin's plane): downhill as the body stood, and with the fur. */
+type Blot = {bone: number; vtx: number; rest: Vector3; normal: Vector3; run: Vector3; size: number; at: number; seed: number; group: number; show: number};
 type Centre = {rest: Vector3; normal: Vector3; bone: number; reach: number; hits: number};
-type Stain = {x: number; y: number; z: number; r: number; at: number; grow: number; pool: boolean; nx: number; nz: number; rot: number; long: number};
+type Stain = {x: number; y: number; z: number; r: number; at: number; grow: number; pool: boolean; nx: number; nz: number; rot: number; long: number; rate?: number};
 type Drop = {p: Vector3; v: Vector3; r: number; born: number; floor: number};
 
 type Book = {blots: Blot[]; centres: Centre[]; trailFrom: {x: number; z: number} | null; wound: number; pool: Stain | null; lastSeen: number};
@@ -44,6 +46,88 @@ const m1 = new Matrix4();
 const m2 = new Matrix4();
 const q1 = new Quaternion();
 const q2 = new Quaternion();
+const v4 = new Vector3();
+const v5 = new Vector3();
+
+/** Seeded value noise (0..1) on a lattice, smooth between; `fbm` sums octaves. The same marks on every load. */
+function hash2(x: number, y: number, seed: number): number {
+    const h = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+    return h - Math.floor(h);
+}
+function noise2(x: number, y: number, seed: number): number {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed), c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x: number, y: number, seed: number, octaves = 4): number {
+    let sum = 0, amp = 0.5, f = 1, norm = 0;
+    for (let o = 0; o < octaves; o++) {
+        sum += amp * noise2(x * f, y * f, seed + o * 13);
+        norm += amp;
+        amp *= 0.5;
+        f *= 2.03;
+    }
+    return sum / norm;
+}
+const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+    return t * t * (3 - 2 * t);
+};
+
+/**
+ * A mark's texture (RGBA): alpha soft to a ragged edge; RGB darker in the middle (thick, wet blood) and lighter at the
+ * edge (thin, soaked). Multiplied by each instance's colour.
+ *   streak: a run on the coat: broad at its head (v = 1, the wound end), tapering and breaking up down the fur, with
+ *           fine lengthways matting;
+ *   pool:   blood soaked into the ground: an irregular lobed shape, darkest and wettest in the middle;
+ *   drop:   a small spatter dot with a ragged rim.
+ */
+export function markTexture(kind: "streak" | "pool" | "drop", size = 64, seed = 1): DataTexture {
+    const w = kind === "streak" ? size / 2 : size, h = size;
+    const data = new Uint8Array(w * h * 4);
+    for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+            const u = ((i + 0.5) / w) * 2 - 1, v = (j + 0.5) / h;
+            let d: number, along = 0;
+            if (kind === "streak") {
+                // (Width down its length: broad near the head, a tail that thins and breaks.)
+                const t = 1 - v;
+                const width = 0.92 * Math.pow(Math.max(1 - t, 0), 0.55) * (0.75 + 0.25 * smooth(0, 0.18, v)) + 0.04;
+                const wobble = (fbm(v * 5, u * 1.5, seed) - 0.5) * 0.5;
+                d = Math.abs(u + wobble * 0.35) / Math.max(width, 1e-3) + (fbm(u * 4, v * 9, seed + 5) - 0.5) * 0.5;
+                // (The head's rounded end; the tail dissolving into the coat.)
+                d = Math.max(d, smooth(0.86, 1.0, v) * 1.6 + (v > 0.95 ? (v - 0.95) * 6 : 0));
+                along = smooth(0.0, 0.35, t);
+            } else {
+                const x = u, y = v * 2 - 1;
+                const r = Math.hypot(x, y);
+                const ang = Math.atan2(y, x);
+                const lobes = kind === "pool" ? 0.62 + 0.38 * fbm(Math.cos(ang) * 1.6 + 3, Math.sin(ang) * 1.6 + 3, seed, 3) : 0.78 + 0.22 * fbm(Math.cos(ang) * 3 + 2, Math.sin(ang) * 3 + 2, seed, 2);
+                d = r / lobes + (fbm(x * 6, y * 6, seed + 9) - 0.5) * (kind === "pool" ? 0.22 : 0.3);
+            }
+            let a = 1 - smooth(kind === "streak" ? 0.25 : 0.62, 1.15, d);
+            // (Clear at the card's own edges, whatever the noise: never a straight cut.)
+            const rim = Math.min(u + 1, 1 - u, v, 1 - v) * 0.5;
+            a *= smooth(0, 0.05, rim);
+            if (kind === "streak") a *= 1 - 0.55 * along * smooth(0.45, 0.9, fbm(u * 3, v * 14, seed + 2));
+            // (Darker where it is thick: the middle; lighter and thinner at the rim.)
+            let shade = 0.5 + 0.5 * smooth(0.05, 0.95, d);
+            if (kind === "streak") shade *= 0.88 + 0.12 * fbm(u * 12, v * 3, seed + 7); // (matted fur, lengthways)
+            if (kind === "pool") shade *= 0.85 + 0.15 * fbm(u * 10, v * 10, seed + 11); // (soil and litter through it)
+            const k = (j * w + i) * 4;
+            const c = Math.round(255 * Math.min(Math.max(shade, 0), 1));
+            data[k] = data[k + 1] = data[k + 2] = c;
+            data[k + 3] = Math.round(255 * Math.min(Math.max(a, 0), 1));
+        }
+    const tex = new DataTexture(data, w, h, RGBAFormat, UnsignedByteType);
+    tex.magFilter = LinearFilter;
+    tex.minFilter = LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+}
 const up = new Vector3(0, 1, 0);
 
 /** A skin row (3×4, row-major) as a Matrix4. */
@@ -323,6 +407,7 @@ export class AnimBlood {
     readonly group = new Group();
     private blotMesh: InstancedMesh;
     private stainMesh: InstancedMesh;
+    private poolMesh: InstancedMesh;
     private dropMesh: InstancedMesh;
     private books = new Map<string, Book>();
     private stains: Stain[] = [];
@@ -333,18 +418,19 @@ export class AnimBlood {
     constructor() {
         // (Wet: low roughness and a clear coat's sheen, as fresh blood on fur reads in sunlight.)
         // (A faint glow of its own red: in shade blood still reads dark red on camera, never black.)
-        const wet = new MeshPhysicalMaterial({color: 0xffffff, emissive: 0x2a0303, roughness: 0.4, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
-        // (A flattened dome whose normals all face out along the skin's: lit as a film of wet blood on the coat, not as a
-        // bead sitting on it.)
-        const blot = new IcosahedronGeometry(1, 1);
-        const bn = blot.getAttribute("normal");
-        for (let i = 0; i < bn.count; i++) bn.setXYZ(i, 0, 1, 0);
-        this.blotMesh = new InstancedMesh(blot, wet, MAX_BLOTS);
-        const flat = new CircleGeometry(1, 14);
-        flat.rotateX(-Math.PI / 2);
-        this.stainMesh = new InstancedMesh(flat, new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), MAX_STAINS);
+        // (Each mark a flat card in the skin's (or the ground's) plane, its texture soft-edged and ragged, darker at the
+        // middle: blood matted into fur and soaked into soil, not paint on top. Transparent, not writing depth, so the
+        // coat's own fur and the grass blades stand in front of it where they are nearer.)
+        const card = new PlaneGeometry(1, 1);
+        card.rotateX(-Math.PI / 2); // (in x-z, facing +y; the texture's head (v = 1) toward -z)
+        const marked = (tex: DataTexture, o: {roughness: number; clearcoat: number; emissive?: number; offset: number}) =>
+            new MeshPhysicalMaterial({color: 0xffffff, map: tex, transparent: true, depthWrite: false, alphaTest: 0.01, roughness: o.roughness, metalness: 0, clearcoat: o.clearcoat, clearcoatRoughness: 0.25, emissive: o.emissive ?? 0, polygonOffset: true, polygonOffsetFactor: o.offset, polygonOffsetUnits: o.offset});
+        // (Wet on the coat: a clear coat's sheen; a faint glow of its own red so blood in shade reads dark red, never black.)
+        this.blotMesh = new InstancedMesh(card, marked(markTexture("streak", 96, 3), {roughness: 0.3, clearcoat: 0.6, emissive: 0x220202, offset: -4}), MAX_BLOTS);
+        this.stainMesh = new InstancedMesh(card, marked(markTexture("drop", 32, 5), {roughness: 0.6, clearcoat: 0.15, offset: -2}), MAX_STAINS);
+        this.poolMesh = new InstancedMesh(card, marked(markTexture("pool", 128, 7), {roughness: 0.4, clearcoat: 0.35, offset: -1}), MAX_POOLS);
         this.dropMesh = new InstancedMesh(new IcosahedronGeometry(1, 0), new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.1}), MAX_DROPS);
-        for (const m of [this.blotMesh, this.stainMesh, this.dropMesh]) {
+        for (const m of [this.blotMesh, this.stainMesh, this.poolMesh, this.dropMesh]) {
             m.instanceMatrix.setUsage(DynamicDrawUsage);
             m.count = 0;
             m.frustumCulled = false;
@@ -445,11 +531,18 @@ export class AnimBlood {
             else boneDrawn(rows, offset, b.bone, turns, m1);
             v1.copy(b.rest).applyMatrix4(m1);
             v2.copy(b.normal).transformDirection(m1);
-            // (Thin, and half into the coat: matted in, not standing off it; the muzzle's further in, its fur short.
-            // Each turned its own way about the skin's normal, so a patch is ragged, not a ring of same-way ovals.)
-            v1.addScaledVector(v2, -r * (b.group === 1 ? 0.06 : 0.03));
-            q1.setFromUnitVectors(up, v2).multiply(q2.setFromAxisAngle(up, b.seed * Math.PI * 2));
-            m2.compose(v1, q1, v3.set(r, r * (b.group === 1 ? 0.08 : 0.12), r * (0.55 + 0.9 * b.seed)));
+            // (Its run, as the coat now lies, kept in the skin's plane.)
+            v4.copy(b.run).transformDirection(m1);
+            v4.addScaledVector(v2, -v4.dot(v2));
+            if (v4.lengthSq() < 1e-8) v4.set(0, 0, 1).addScaledVector(v2, -v2.z);
+            v4.normalize();
+            v5.crossVectors(v2, v4).normalize();
+            // (A streak: as long again as broad or more; it runs down from where the blood came out, and keeps running a
+            // little as it grows.)
+            const len = r * (1.7 + 1.5 * b.seed) * (0.75 + 0.25 * grow);
+            const wide = r * (0.55 + 0.35 * unitOf(`${b.seed}w`));
+            v1.addScaledVector(v4, len * 0.38).addScaledVector(v2, r * 0.01);
+            m2.makeBasis(v5, v2, v4).scale(v3.set(wide, 1, len)).setPosition(v1);
             m2.premultiply(instance);
             this.blotMesh.setMatrixAt(this.blotCount, m2);
             // (The muzzle stays wet: licked and fed on, it does not dry in a film's minutes.)
@@ -493,7 +586,13 @@ export class AnimBlood {
                 }
             }
             const size = reach * (0.12 + 0.15 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
-            book.blots.push({bone: b, vtx: vi, rest: p, normal: nn, size, at: at + 0.5 * (d / Math.max(reach, 1e-6)) * (0.6 + 0.4 * s), seed: s, group, show: show || 0});
+            // (Its run: gravity as the body stood, with the lie of the fur (toward the tail) and a little scatter.)
+            const flow = new Vector3(0, -1, 0).multiplyScalar(group === 1 ? 1 : 0.72).add(new Vector3(0, 0, -(group === 1 ? 0.15 : 0.28)));
+            flow.x += (unitOf(`${s}x`) - 0.5) * 0.35;
+            flow.addScaledVector(nn, -flow.dot(nn));
+            if (flow.lengthSq() < 1e-6) flow.set(0, 0, -1).addScaledVector(nn, nn.z);
+            flow.normalize();
+            book.blots.push({bone: b, vtx: vi, rest: p, normal: nn, run: flow, size, at: at + 0.5 * (d / Math.max(reach, 1e-6)) * (0.6 + 0.4 * s), seed: s, group, show: show || 0});
         }
     }
 
@@ -519,8 +618,8 @@ export class AnimBlood {
             for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.05 + 0.9 * unitOf(`${seed}:${i - before}:show`);
         };
         if (muzzle.amount > 0.01 && !book.blots.some((b) => b.group === 1)) {
-            make(1, "muzzle", 1, 20, rig.length * 0.04);
-            make(1, "muzzle", -1, 20, rig.length * 0.04);
+            make(1, "muzzle", 1, 26, rig.length * 0.06);
+            make(1, "muzzle", -1, 26, rig.length * 0.06);
         }
         if (muzzle.paws > 0.01 && !book.blots.some((b) => b.group === 3)) {
             make(3, "paws", 1, 10, rig.length * 0.035);
@@ -547,7 +646,8 @@ export class AnimBlood {
 
     /** A burst of droplets from a world point along a blow (dx, dz), for a body `lengthM` long; `floor` the ground there. */
     spray(at: Vec3, dx: number, dz: number, lengthM: number, floor: number, now: number, seed: number): void {
-        const n = Math.round(36 + 30 * Math.min(lengthM / 2, 1.5));
+        // (Fine and many: a spray of small droplets, not a few big ones.)
+        const n = Math.round(110 + 90 * Math.min(lengthM / 2, 1.5));
         const k = Math.sqrt(Math.max(lengthM, 0.2));
         for (let i = 0; i < n && this.drops.length < MAX_DROPS; i++) {
             const s = unitOf(`${seed}:${i}`);
@@ -556,7 +656,7 @@ export class AnimBlood {
             const ca = Math.cos(a), sa = Math.sin(a);
             const vx = (dx * ca - dz * sa) * sp;
             const vz = (dx * sa + dz * ca) * sp;
-            this.drops.push({p: new Vector3(at.x, at.y, at.z), v: new Vector3(vx, (0.3 + 1.2 * unitOf(`${s}u`)) * k, vz), r: (0.004 + 0.008 * unitOf(`${s}r`)) * k, born: now + 0.02 * unitOf(`${s}t`), floor});
+            this.drops.push({p: new Vector3(at.x, at.y, at.z), v: new Vector3(vx, (0.3 + 1.2 * unitOf(`${s}u`)) * k, vz), r: (0.0015 + 0.0045 * unitOf(`${s}r`) ** 2) * k, born: now + 0.02 * unitOf(`${s}t`), floor});
         }
     }
 
@@ -564,7 +664,7 @@ export class AnimBlood {
     stain(x: number, y: number, z: number, r: number, now: number, pool = false, nx = 0, nz = 0): Stain {
         const k = unitOf(`${x.toFixed(3)}:${z.toFixed(3)}:${now}`);
         // (Never a disc: a splash is longer one way, at its own angle; a pool is a broad uneven oval.)
-        const st: Stain = {x, y: y + 0.004, z, r, at: now, grow: pool ? 1 : 0, pool, nx, nz, rot: k * Math.PI * 2, long: pool ? 1.2 + 0.3 * k : 1.3 + 1.2 * unitOf(`${k}l`)};
+        const st: Stain = {x, y: y + 0.003, z, r, at: now, grow: pool ? 1 : 0, pool, nx, nz, rot: k * Math.PI * 2, long: pool ? 1.1 + 0.35 * k : 1.0 + 0.8 * unitOf(`${k}l`)};
         this.stains.push(st);
         if (this.stains.length > MAX_STAINS) this.stains.splice(0, this.stains.length - MAX_STAINS);
         return st;
@@ -583,7 +683,17 @@ export class AnimBlood {
                 book.trailFrom = {x: at.x, z: at.z};
             }
         }
-        if (down && book.wound > 0.2 && !book.pool) book.pool = this.stain(at.x, floor, at.z, lengthM * 0.34 * Math.min(0.6 + book.wound * 0.3, 1.2), now, true);
+        if (down && book.wound > 0.2 && !book.pool) {
+            // (A pool is never one shape: a main soak and lobes round it, each spreading at its own pace, into the soil.)
+            const r0 = lengthM * 0.3 * Math.min(0.6 + book.wound * 0.3, 1.2);
+            book.pool = this.stain(at.x, floor, at.z, r0, now, true);
+            for (let k = 0; k < 4; k++) {
+                const s = unitOf(`${id}:pool:${k}`);
+                const a = s * Math.PI * 2;
+                const lobe = this.stain(at.x + Math.cos(a) * r0 * (0.35 + 0.3 * s), floor, at.z + Math.sin(a) * r0 * (0.35 + 0.3 * s), r0 * (0.35 + 0.3 * unitOf(`${s}r`)), now + 1.5 * k, true);
+                lobe.rate = 6 + 10 * unitOf(`${s}g`);
+            }
+        }
     }
 
     private tint(age: number, fresh: Color): Color {
@@ -608,7 +718,7 @@ export class AnimBlood {
             d.v.y -= 9.81 * step;
             d.p.addScaledVector(d.v, step);
             if (d.p.y <= d.floor) {
-                this.stain(d.p.x, d.floor, d.p.z, Math.min(d.r * 1.8, 0.05), now);
+                this.stain(d.p.x, d.floor, d.p.z, Math.min(d.r * 1.6, 0.03), now);
                 continue;
             }
             this.drops[nd++] = d;
@@ -624,19 +734,33 @@ export class AnimBlood {
         this.dropMesh.count = nd;
         this.dropMesh.instanceMatrix.needsUpdate = true;
         if (this.dropMesh.instanceColor) this.dropMesh.instanceColor.needsUpdate = true;
-        // Stains (a pool spreads over about half a minute; drops reach full size at once).
-        const ns = Math.min(this.stains.length, MAX_STAINS);
-        for (let i = 0; i < ns; i++) {
+        // Stains (a pool's lobes spread over half a minute or so, each at its own pace; drops are full size at once).
+        // (Cards on the ground: the texture's square holds a mark about 0.8 of it, so a card is a little over 2 r.)
+        let ns = 0, np = 0;
+        for (let i = 0; i < this.stains.length; i++) {
             const st = this.stains[i];
-            const age = Math.max(now - st.at, 0);
-            const r = st.pool ? st.r * (1 - Math.exp(-age / 9)) + st.r * 0.08 : st.r;
-            m1.compose(v1.set(st.x, st.y + (st.pool ? 0.002 : 0.004), st.z), q1.setFromAxisAngle(up, st.rot), v2.set(r * st.long, 1, r / Math.sqrt(st.long)));
-            this.stainMesh.setMatrixAt(i, m1);
-            this.stainMesh.setColorAt(i, this.tint(age, st.pool ? POOL_FRESH : GROUND_FRESH));
+            if (now < st.at) continue;
+            const age = now - st.at;
+            if (st.pool) {
+                if (np >= MAX_POOLS) continue;
+                const r = st.r * (1 - Math.exp(-age / (st.rate ?? 9))) + st.r * 0.06;
+                m1.compose(v1.set(st.x, st.y, st.z), q1.setFromAxisAngle(up, st.rot), v2.set(2.3 * r * st.long, 1, (2.3 * r) / Math.sqrt(st.long)));
+                this.poolMesh.setMatrixAt(np, m1);
+                this.poolMesh.setColorAt(np, this.tint(age, POOL_FRESH));
+                np++;
+            } else {
+                if (ns >= MAX_STAINS) continue;
+                m1.compose(v1.set(st.x, st.y, st.z), q1.setFromAxisAngle(up, st.rot), v2.set(2.4 * st.r * st.long, 1, (2.4 * st.r) / Math.sqrt(st.long)));
+                this.stainMesh.setMatrixAt(ns, m1);
+                this.stainMesh.setColorAt(ns, this.tint(age, GROUND_FRESH));
+                ns++;
+            }
         }
-        this.stainMesh.count = ns;
-        this.stainMesh.instanceMatrix.needsUpdate = true;
-        if (this.stainMesh.instanceColor) this.stainMesh.instanceColor.needsUpdate = true;
+        for (const m of [this.stainMesh, this.poolMesh]) {
+            m.count = m === this.stainMesh ? ns : np;
+            m.instanceMatrix.needsUpdate = true;
+            if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        }
         // (Books of animals not drawn for a minute are let go.)
         this.books.forEach((b, id) => {
             if (now - b.lastSeen > 60) this.books.delete(id);
@@ -647,12 +771,12 @@ export class AnimBlood {
         this.books.clear();
         this.stains.length = 0;
         this.drops.length = 0;
-        this.blotMesh.count = this.stainMesh.count = this.dropMesh.count = 0;
+        this.blotMesh.count = this.stainMesh.count = this.poolMesh.count = this.dropMesh.count = 0;
     }
 
     /** For tests and QC: how many marks, stains and drops there are. */
     counts(): {blots: number; stains: number; drops: number; pools: number} {
-        return {blots: this.blotCount, stains: this.stains.length, drops: this.drops.length, pools: this.stains.filter((s) => s.pool).length};
+        return {blots: this.blotCount, stains: this.stains.length, drops: this.drops.length, pools: this.stains.filter((s) => s.pool && s.rate === undefined).length}; // (a pool, not its lobes)
     }
 }
 

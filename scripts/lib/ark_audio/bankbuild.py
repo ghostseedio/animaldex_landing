@@ -218,6 +218,12 @@ def build(slug, spec, refetch=False, log=print):
                 for k in ("taxon", "grade", "note"):
                     if meta.get(k):
                         c[k] = meta[k]
+                for k in ("place", "date"):  # from the source's own page text where its API has none (Freesound)
+                    if src.get(k) and not c.get(k):
+                        c[k] = src[k]
+                for k in ("original_author", "original_url", "captive"):  # a re-upload's original author and link; a captive animal
+                    if src.get(k):
+                        c[k] = src[k]
                 if w.get("label"):
                     c["label"] = w["label"]
                 if src.get("relative"):
@@ -250,6 +256,7 @@ def write_manifest():
                                 "licences": sorted({c["licence"] for c in d["clips"]}),
                                 "recordings": len({c["page"] for c in d["clips"]}),
                                 "relative": sorted({c["relative"] for c in d["clips"] if c.get("relative")}),
+                                **({"captive": sorted({c["type"] for c in d["clips"] if c.get("captive")})} if any(c.get("captive") for c in d["clips"]) else {}),
                                 **({"synth": d["synth"]} if d.get("synth") else {})}
     json.dump(man, open(os.path.join(HERE, "manifest.json"), "w"), indent=1, ensure_ascii=False)
     return man

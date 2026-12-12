@@ -151,6 +151,8 @@ function cachedChromium() {
 
 const DEVICES = {
     desktop: {viewport: {width: 1280, height: 720}, deviceScaleFactor: 1, isMobile: false, hasTouch: false, cpuThrottle: 1},
+    // C34-ANIM round 3: native 9:16 socials (1080 × 1920 frames).
+    portrait: {viewport: {width: 1080, height: 1920}, deviceScaleFactor: 1, isMobile: false, hasTouch: false, cpuThrottle: 1},
     phone: {viewport: {width: 360, height: 800}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, cpuThrottle: 4, userAgent: "Mozilla/5.0 (Linux; Android 14; SM-A356B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36"}
 };
 
@@ -180,7 +182,11 @@ async function open(name, query) {
     return {context, page, errors, cdp};
 }
 
+// (C34-ANIM round 3: frames so far in the running screencast; the story waits for them to flow (the portrait device's
+// first frames at 1080 x 1920 on high take seconds, and the story's clock ran on without a picture).)
+const recFrames = {n: 0};
 async function record(cdp, name) {
+    recFrames.n = 0;
     const dir = path.join(out, `.frames-${name}`);
     rmSync(dir, {recursive: true, force: true});
     mkdirSync(dir, {recursive: true});
@@ -190,10 +196,14 @@ async function record(cdp, name) {
     cdp.on("Page.screencastFrame", async (frame) => {
         if (stopped) return;
         writeFileSync(path.join(dir, `f${String(n++).padStart(5, "0")}.jpg`), Buffer.from(frame.data, "base64"));
+        recFrames.n = n;
         stamps.push(frame.metadata.timestamp);
         await cdp.send("Page.screencastFrameAck", {sessionId: frame.sessionId}).catch(() => undefined);
     });
-    await cdp.send("Page.startScreencast", {format: "jpeg", quality: 82, everyNthFrame: 1});
+    // (C34-ANIM: the portrait device's frames at its device pixels (1080 x 1920), not its CSS size; the rest as before.)
+    const dev = DEVICES[deviceName];
+    const full = deviceName === "portrait" ? {quality: 90, maxWidth: dev.viewport.width * dev.deviceScaleFactor, maxHeight: dev.viewport.height * dev.deviceScaleFactor} : {quality: 82};
+    await cdp.send("Page.startScreencast", {format: "jpeg", ...full, everyNthFrame: 1});
     return async (picks = []) => {
         stopped = true;
         await cdp.send("Page.stopScreencast").catch(() => undefined);
@@ -207,7 +217,14 @@ async function record(cdp, name) {
         }
         const fps = Math.max(Math.min((stamps.length - 1) / (stamps[stamps.length - 1] - stamps[0] || 1), 60), 4);
         const file = path.join(out, `${name}.mp4`);
-        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", fps.toFixed(2), "-i", path.join(dir, "f%05d.jpg"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "24", file]);
+        if (deviceName === "portrait") {
+            // (C34-ANIM round 3: on a loaded machine the frames come unevenly; each frame held for its own time (the
+            // screencast's stamps) at a constant 60 fps, so the film keeps the scene's clock (a mean rate squeezed a
+            // stalled stretch into a fast one). Finer, for the socials' masters.)
+            const list = stamps.map((t, i) => `file 'f${String(i).padStart(5, "0")}.jpg'\nduration ${Math.max((stamps[i + 1] ?? t + 1 / 30) - t, 0.001).toFixed(4)}`).join("\n");
+            writeFileSync(path.join(dir, "list.txt"), `${list}\nfile 'f${String(stamps.length - 1).padStart(5, "0")}.jpg'\n`);
+            execFileSync("nice", ["-n", "10", "ffmpeg", "-y", "-loglevel", "error", "-threads", "4", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", "fps=60,scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "16", "-threads", "4", file]);
+        } else execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", fps.toFixed(2), "-i", path.join(dir, "f%05d.jpg"), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "24", file]);
         rmSync(dir, {recursive: true, force: true});
         return {file, frames: n, fps: Math.round(fps * 10) / 10, firstStamp: stamps[0] ?? null};
     };
@@ -222,8 +239,19 @@ for (const name of wanted ? wanted.split(",").filter((n) => n !== "none") : ["du
     const {context, page, errors, cdp} = await open(deviceName, query);
     const prepared = await page.evaluate(() => window.__arkRig.prepare());
     log(name, "prepared", JSON.stringify({settled: prepared.settled, tier: prepared.stats.tier}));
-    const info = await page.evaluate((n) => window.__arkRig.setup(n), name);
+    const info = await page.evaluate(([n, defer]) => window.__arkRig.setup(n, defer), [name, deviceName === "portrait"]);
     const stop = await record(cdp, name);
+    if (deviceName === "portrait") {
+        const t0 = Date.now();
+        let last = 0, steady = 0;
+        while (Date.now() - t0 < 60_000 && steady < 4) {
+            await page.waitForTimeout(250);
+            steady = recFrames.n - last >= 3 ? steady + 1 : 0;
+            last = recFrames.n;
+        }
+        log(name, "frames flowing after", ((Date.now() - t0) / 1000).toFixed(1), "s");
+        await page.evaluate(() => window.__arkRig.start());
+    }
     await page.evaluate((watch) => window.__arkRig.trace(watch), info.watch);
     const samples = [];
     const started = Date.now();
@@ -252,7 +280,7 @@ for (const name of wanted ? wanted.split(",").filter((n) => n !== "none") : ["du
     // C34-ANIM round 2: the shot list's cuts (wall clock), the anim events (world clock) and the blood counts, for the edit.
     const film = await page.evaluate(() => {
         const anim = window.__arkDebug?.anim;
-        return {shots: window.__rigShots ?? [], events: anim?.events?.() ?? [], blood: anim?.bloodCounts?.() ?? null, world: (window.__arkDebug?.worldNow?.() ?? null), wall: Date.now() / 1000};
+        return {shots: window.__rigShots ?? [], clearView: window.__clearView ?? [], events: anim?.events?.() ?? [], blood: anim?.bloodCounts?.() ?? null, world: (window.__arkDebug?.worldNow?.() ?? null), wall: Date.now() / 1000};
     }).catch(() => null);
     const video = await stop(picks);
     if (film && video) film.videoStart = video.firstStamp;

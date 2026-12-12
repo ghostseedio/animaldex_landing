@@ -11,8 +11,15 @@ def _date(d):
         return d or ""
 
 
+def _by(c):
+    """The recordist, or for a re-upload the original author with the uploader."""
+    if c.get("original_author"):
+        return f"{c['original_author']} (uploaded by {c.get('recordist', 'unknown')})"
+    return c.get("recordist", "unknown")
+
+
 def _who(c):
-    parts = [c.get("recordist", "unknown")]
+    parts = [_by(c)]
     if c.get("place"):
         parts.append(c["place"])
     if c.get("date"):
@@ -35,7 +42,7 @@ def post_line(doc):
             continue
         seen.add(key)
         rel = f" ({c['relative'].split(' (')[0]})" if c.get("relative") else ""
-        parts.append(f"{c['name']} call{rel}: {c['recordist']} ({_src_short(c)})")
+        parts.append(f"{c['name']} call{rel}: {_by(c)} ({_src_short(c)})")
     line = ". ".join(parts)
     if doc.get("synth"):
         line += (". " if line else "") + "Sound effects synthesised by AnimalDex"
@@ -50,7 +57,7 @@ def to_md(docs, title=None):
            f"Every licence below was read at its source on {today}. All of them allow commercial use. \"CC BY\" means attribution is required: "
            "each film's credit line for posts is at the end of this file.", ""]
     out += ["## Animal calls", "| Film | Recording | Recordist, place, date | Licence | Source |", "|---|---|---|---|---|"]
-    notes = []
+    notes, captive = [], []
     any_call = False
     for d in docs:
         rows = {}
@@ -70,12 +77,20 @@ def to_md(docs, title=None):
                 note = f"- **{d['film']}, {r['name']}:** the {' and '.join(r['types'])} is a {r['relative']}, labelled as a close relative."
                 if note not in notes:
                     notes.append(note)
-            out.append(f"| {d['film']} | {what} | {_who(r)} | {r['licence']} | {r['page']} |")
+            if r.get("captive"):
+                what += "; " + r["captive"].split(" (")[0]
+                note = f"- **{d['film']}, {r['name']}:** the {' and '.join(r['types'])} recording: {r['captive']}."
+                if note not in captive:
+                    captive.append(note)
+            src = r["page"] + (f" (original: {r['original_url']})" if r.get("original_url") and r["original_url"] != r["page"] else "")
+            out.append(f"| {d['film']} | {what} | {_who(r)} | {r['licence']} | {src} |")
     if not any_call:
         out.append("| (none) | no recorded call is used | | | |")
     out += ["", "Each call was trimmed, high-passed, lightly de-noised and loudness-matched (scripts/lib/ark_audio/bankbuild.py)."]
     if notes:
         out += ["", "**Close relatives.**"] + notes
+    if captive:
+        out += ["", "**Captive animals.**"] + captive
     synth = sorted({s for d in docs for s in d.get("synth", [])})
     if synth:
         from .synth import SFX_NAMES

@@ -16,7 +16,8 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
-import {arkNowMs} from "@/ark-scene/shared-clock";
+import {arkNowMs, pinArkClock} from "@/ark-scene/shared-clock";
+import {InstancedMesh, Mesh, Raycaster, SkinnedMesh, Vector3, type Object3D} from "three";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
 import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
@@ -169,6 +170,9 @@ async function mountScenes(el: HTMLElement) {
     const decoded = decodeArkSnapshot({...fixture, animals: cast});
     if (!decoded) throw new Error("fixture did not decode");
     let snapshot = decoded;
+    // (C34-ANIM round 3: `?wild=1`: the cast on the wild island as islands mode reads it (every animal `island: "wild"`),
+    // so the island is built without its hamlet: no houses, fences, lamp posts or lanes in a wildlife film.)
+    if (!onTown && params.get("wild") === "1") snapshot = {...snapshot, animals: snapshot.animals.map((a) => ({...a, island: "wild"}) as typeof a)};
     let islandOptions: Record<string, unknown> = {};
     let townOrigin: {x: number; z: number} | null = null;
     if (onTown) {
@@ -180,6 +184,10 @@ async function mountScenes(el: HTMLElement) {
         islandOptions = {island: town, wildAnimals: split(snapshot, "wild").animals, openIsland: "town"};
     }
     let ready = false;
+    // (C34-ANIM: `?pinclock=<epoch s>`: the shared clock run on from there, so the weather, the clouds and the light are the
+    // same on every run (before/after comparisons; films in clear weather). Before the mount: the scene reads it from the start.)
+    const pinClock = Number(params.get("pinclock") ?? NaN);
+    if (Number.isFinite(pinClock)) pinArkClock(pinClock);
     // `?models=` (the harness's `--models`): a local model set (rig pilot); the close-up skins stay the live ones.
     const modelBase = params.get("models") ? new URL(params.get("models")!, location.href).href.replace(/\/+$/, "") : MODELS;
     const handle: ArkSceneHandle = mountArk(el, {snapshot, modelBase, closeUpBase: MODELS.replace(/\/ark$/, "/ark-closeup"), rigBase, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: 10, onReady: () => (ready = true), ...islandOptions});
@@ -535,11 +543,83 @@ async function mountScenes(el: HTMLElement) {
                 cam.updateProjectionMatrix();
             }
         };
+        const vfit = Number(new URLSearchParams(location.search).get("vfit") ?? NaN) || 0.62;
+        const aspect0 = () => window.innerWidth / Math.max(window.innerHeight, 1);
+        /**
+         * C34-ANIM round 3 (a tree trunk filled the hunt's hold, foliage blacked out the bears' bite): the shot camera keeps
+         * a clear line to its subject. At each cut, and every 0.5 s in a shot, a ray from the aim to where the camera
+         * would stand (the heading convention: x sin, z cos) against the scenery (not the grass and flowers: instanced
+         * fields of thousands; not the animals); when it is blocked the azimuth swings to the nearest clear one
+         * (0.3-rad steps, either side, to 1.5). Snapped on a cut, eased in a shot. `?clearview=0` turns it off.
+         */
+        const clearView = new URLSearchParams(location.search).get("clearview") !== "0";
+        const ray = new Raycaster();
+        let blockers: Object3D[] = [];
+        let blockersAt = -1e9;
+        const blockersNow = () => {
+            if (performance.now() - blockersAt < 5000) return blockers;
+            const scene = (debug() as unknown as {scene?: Object3D}).scene;
+            const list: Object3D[] = [];
+            scene?.traverseVisible((o) => {
+                if (o instanceof SkinnedMesh) return;
+                if (o instanceof InstancedMesh) {
+                    if (o.count > 8000) return;
+                    list.push(o);
+                } else if (o instanceof Mesh) list.push(o);
+            });
+            blockers = list;
+            blockersAt = performance.now();
+            return list;
+        };
+        // (The placed trees' trunks (the climb's own fit), as circles on the ground: the drawn trees are not in the
+        // raycast's reach (their own draw path), so a trunk between the lens and the subject is found this way.)
+        let trunks: Array<{x: number; z: number; r: number}> | null = null;
+        const trunksNow = () => {
+            if (trunks) return trunks;
+            const list: Array<{x: number; z: number; r: number}> = [];
+            for (const p of allAttachPoints()) {
+                const wind = (p as {wind?: Parameters<typeof placedTrunk>[1]}).wind;
+                if (!p.asset || !wind) continue;
+                const t = placedTrunk(p.asset, wind);
+                if (t) list.push({x: t.x, z: t.z, r: t.r0});
+            }
+            trunks = list;
+            return list;
+        };
+        const trunkBetween = (aim: {x: number; z: number}, cx: number, cz: number) => {
+            const dx = cx - aim.x, dz = cz - aim.z;
+            const len2 = dx * dx + dz * dz;
+            if (len2 < 1e-6) return false;
+            for (const t of trunksNow()) {
+                const u = ((t.x - aim.x) * dx + (t.z - aim.z) * dz) / len2;
+                if (u <= 0 || u > 1.08) continue;
+                if (u * Math.sqrt(len2) < 0.8) continue;
+                const px = aim.x + dx * u - t.x, pz = aim.z + dz * u - t.z;
+                if (px * px + pz * pz < (t.r * 1.6 + 0.3) ** 2) return true;
+            }
+            return false;
+        };
+        const blocked = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number) => {
+            const dir = new Vector3(Math.sin(azimuth) * Math.sin(polar), Math.cos(polar), Math.cos(azimuth) * Math.sin(polar)).normalize();
+            if (trunkBetween(aim, aim.x + dir.x * distance, aim.z + dir.z * distance)) return true;
+            ray.set(new Vector3(aim.x, aim.y, aim.z), dir);
+            ray.near = 0.5;
+            ray.far = distance;
+            return ray.intersectObjects(blockersNow(), false).some((h) => !(h.object as {isSkinnedMesh?: boolean}).isSkinnedMesh);
+        };
+        // (Nearer first (the same angle, the lens moved in to 0.75 or 0.55 of the way), then the angle swung.)
+        const clearOffset = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number, prefer: {off: number; k: number}) => {
+            const tries: Array<{off: number; k: number}> = [prefer, {off: 0, k: 1}, {off: 0, k: 0.75}, {off: 0, k: 0.55}];
+            for (const o of [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5]) tries.push({off: o, k: 1}, {off: o, k: 0.7});
+            for (const t of tries) if (!blocked(aim, distance * t.k, polar, azimuth + t.off)) return t;
+            return prefer;
+        };
         const shoot = (shots: Shot[], start: () => number) => {
             const token = ++tracking;
             debug().controls.minDistance = 0.05;
             let current = -1;
             let aim: {x: number; y: number; z: number} | null = null;
+            let offNow = 0, offWant = 0, kNow = 1, kWant = 1, checkedAt = -1e9;
             let last = performance.now();
             const log: Array<{name: string; at: number; wall: number}> = [];
             (window as unknown as {__rigShots?: Array<{name: string; at: number; wall: number}>}).__rigShots = log;
@@ -558,7 +638,8 @@ async function mountScenes(el: HTMLElement) {
                 last = t;
                 if (at) {
                     const want = {x: at.x, y: at.y + (shot.lift ?? 0), z: at.z};
-                    if (i !== current || !aim) {
+                    const fresh = i !== current || !aim;
+                    if (fresh || !aim) {
                         aim = want;
                         if (k >= 0) log.push({name: shot.name, at: nowS(), wall: Date.now() / 1000});
                         current = i;
@@ -566,11 +647,31 @@ async function mountScenes(el: HTMLElement) {
                         const e = 1 - Math.exp(-dt * 5);
                         aim = {x: aim.x + (want.x - aim.x) * e, y: aim.y + (want.y - aim.y) * e, z: aim.z + (want.z - aim.z) * e};
                     }
-                    lens(shot.fov);
+                    lens(aspect0() < 1 ? (2 * Math.atan(Math.tan((shot.fov / 2) * (Math.PI / 180)) * 1.8) * 180) / Math.PI : shot.fov);
                     // (`width` across the frame: three's fov is vertical, so through the aspect.)
                     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
-                    const distance = shot.width / (2 * Math.tan(((shot.fov / 2) * Math.PI) / 180) * aspect);
-                    handle.setView({target: aim, distance, polar: shot.polar, azimuth: shot.azimuth()});
+                    // (C34-ANIM: a portrait frame (9:16 socials) frames `width` × `vfit` (default 0.62) so the subjects fill it.)
+                    // (And a wider lens in portrait (tan x 1.8): the camera at about its landscape distance, inside the clearing.)
+                    const width = aspect < 1 ? shot.width * vfit : shot.width;
+                    const fov = aspect < 1 ? (2 * Math.atan(Math.tan((shot.fov / 2) * (Math.PI / 180)) * 1.8) * 180) / Math.PI : shot.fov;
+                    const distance = width / (2 * Math.tan(((fov / 2) * Math.PI) / 180) * aspect);
+                    const az = shot.azimuth();
+                    if (clearView && (fresh || t - checkedAt > 500)) {
+                        const got = clearOffset(aim, distance, shot.polar, az, fresh ? {off: 0, k: 1} : {off: offWant, k: kWant});
+                        offWant = got.off;
+                        kWant = got.k;
+                        if (fresh) {
+                            offNow = offWant;
+                            kNow = kWant;
+                        }
+                        checkedAt = t;
+                    }
+                    offNow += (offWant - offNow) * (1 - Math.exp(-dt * 2.5));
+                    kNow += (kWant - kNow) * (1 - Math.exp(-dt * 2.5));
+                    handle.setView({target: aim, distance: distance * kNow, polar: shot.polar, azimuth: az + offNow});
+                    // (The convention check: the camera where the ray assumed it, for the QC log.)
+                    const cam = (debug() as unknown as {camera?: {position: {x: number; y: number; z: number}}}).camera;
+                    if (cam && checkedAt === t) (window as unknown as {__clearView?: unknown[]}).__clearView = [...((window as unknown as {__clearView?: unknown[]}).__clearView ?? []), {shot: shot.name, off: offNow, k: kNow, want: {x: aim.x + Math.sin(az + offNow) * Math.sin(shot.polar) * distance * kNow, z: aim.z + Math.cos(az + offNow) * Math.sin(shot.polar) * distance * kNow}, cam: {x: cam.position.x, z: cam.position.z}}];
                 }
                 requestAnimationFrame(step);
             };
@@ -734,6 +835,10 @@ async function mountScenes(el: HTMLElement) {
                 const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
                 const lb = Math.max(handle.locate(b())?.length ?? 1, 0.1);
                 const R = Math.max(la * 14, 10);
+                // (C34-ANIM round 3: `?huntrot=<rad>`: the chase's circle turned about its centre (its arc off the beach and
+                // along the forest edge); 0 as before.)
+                const rot = Number(new URLSearchParams(location.search).get("huntrot") ?? "0") || 0;
+                const portrait = window.innerWidth < window.innerHeight;
                 const v = Math.min(la * 4, lb * 5, 9);
                 const stalkFrom = (lb * 3 + la * 5) / R;
                 const stalkTo = (lb * 2.5 + la * 3) / R;
@@ -768,12 +873,14 @@ async function mountScenes(el: HTMLElement) {
                     return hunterRun(k);
                 };
                 const place = (fn: (k: number) => number, who: "prey" | "hunter") => (epoch: number) => {
-                    const k = epoch - t0;
-                    const ang = fn(k);
-                    const moving = Math.abs(fn(k + 0.05) - ang) > 1e-5;
+                    // (C34-ANIM round 3: before `go` (t0 a million seconds off) each waits at its place 5 s before the
+                    // story, not at a far-off angle it ran back from at go, now and then through the prey (an early catch).)
+                    const k = Math.max(epoch - t0, -5);
+                    const ang = fn(k) + rot;
+                    const moving = Math.abs(fn(k + 0.05) + rot - ang) > 1e-5;
                     const x = centre.x + Math.cos(ang) * R;
                     const z = centre.z + Math.sin(ang) * R;
-                    const fast = Math.abs(fn(k + 0.05) - ang) * R / 0.05 > lb * 1.2;
+                    const fast = Math.abs(fn(k + 0.05) + rot - ang) * R / 0.05 > lb * 1.2;
                     const doing = who === "prey" ? (moving ? "flee" : k < bolt ? "graze" : "rest") : moving ? (fast ? "hunt" : "stalk") : "rest";
                     const beat = moving ? (fast ? "run" : "walk") : who === "prey" && k < bolt ? "bite" : "rest";
                     return {x, z, y: ground(x, z), yaw: Math.atan2(-Math.sin(ang), Math.cos(ang)), moving, aloft: false, doing, beat, nx: 0, ny: 1, nz: 0};
@@ -787,11 +894,11 @@ async function mountScenes(el: HTMLElement) {
                     if (c === null) return p;
                     const u = Math.min(Math.max((epoch - c - 1.3) / 1.8, 0), 1);
                     if (u <= 0) return p;
-                    const pa = preyAng(c - t0 + 1);
+                    const pa = preyAng(c - t0 + 1) + rot;
                     const fwd = {x: -Math.sin(pa), z: Math.cos(pa)};
                     const outx = Math.cos(pa), outz = Math.sin(pa);
                     const px = centre.x + outx * R, pz = centre.z + outz * R;
-                    const nx = px + fwd.x * la * 0.46 - outx * (lb * 0.34), nz = pz + fwd.z * la * 0.46 - outz * (lb * 0.34);
+                    const nx = px + fwd.x * la * 0.5 - outx * (lb * 0.4), nz = pz + fwd.z * la * 0.5 - outz * (lb * 0.4);
                     const e = u * u * (3 - 2 * u);
                     const x = p.x + (nx - p.x) * e, z = p.z + (nz - p.z) * e;
                     const yaw = u < 1 ? Math.atan2(nx - p.x, nz - p.z) : Math.atan2(outx, outz);
@@ -805,9 +912,9 @@ async function mountScenes(el: HTMLElement) {
                     // 2. The prey grazing, unaware; its head comes up.
                     {from: 2.2, name: "graze", subject: at(a(), 0.2, 0.2), width: la * 2.0, polar: 1.48, azimuth: side(a(), 1.2), fov: 22},
                     // 3. It bolts: a low tracking two-shot.
-                    {from: bolt - 0.2, name: "bolt", subject: mid(a(), b()), width: Math.max(la, lb) * 5.5, polar: 1.48, azimuth: () => Math.atan2(handle.locate(a())!.x - centre.x, handle.locate(a())!.z - centre.z), fov: 26},
+                    {from: bolt - 0.2, name: "bolt", subject: portrait ? at(a(), -0.3, 0.1) : mid(a(), b()), width: Math.max(la, lb) * (portrait ? 3.2 : 5.5), polar: 1.48, azimuth: () => Math.atan2(handle.locate(a())!.x - centre.x, handle.locate(a())!.z - centre.z), fov: 26},
                     // 4. Closing: tight from ahead of the prey, the hunter behind it.
-                    {from: bolt + 2.0, name: "closing", subject: at(a(), -0.4, 0.05), width: Math.max(la, lb) * 3.2, polar: 1.5, azimuth: () => yawOf(a()) + 0.55, fov: 20}
+                    {from: bolt + 2.0, name: "closing", subject: at(a(), -0.4, 0.05), width: Math.max(la, lb) * (portrait ? 2.3 : 3.2), polar: 1.5, azimuth: () => yawOf(a()) + 0.55, fov: 20}
                 ];
                 shoot(shots, () => t0);
                 // The catch's shots are added when it happens (they follow it, not a clock).
@@ -836,7 +943,7 @@ async function mountScenes(el: HTMLElement) {
                     setTimeout(() => {
                         const p = handle.locate(a());
                         if (!p) return;
-                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.46, y: p.y - (p.height ?? la) * 0.3, z: p.z + Math.cos(p.yaw) * la * 0.46};
+                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.5, y: p.y - (p.height ?? la) * 0.3, z: p.z + Math.cos(p.yaw) * la * 0.5};
                         anim()?.lookAt(b(), throat, 1);
                         anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 3.6});
                     }, 3100);
@@ -902,11 +1009,22 @@ async function mountScenes(el: HTMLElement) {
                     return {x, z, y: ground(x, z), yaw, moving, aloft: false, doing: moving ? "wander" : "rest", beat: moving ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
                 });
                 const L = Math.max(la, lb);
+                // (C34-ANIM round 3: square to the line between the pair, on the given side (+1: the side the old fixed
+                // angle looked from), so both faces read in profile however the grapple has turned them.)
+                const square = (sideK: number, plus = 0) => () => {
+                    const A = handle.locate(a()), B = handle.locate(b());
+                    if (!A || !B) return Math.PI + plus;
+                    const across = Math.atan2(B.x - A.x, B.z - A.z) + Math.PI / 2;
+                    const pick = Math.cos(across - Math.PI) * sideK >= 0 ? across : across + Math.PI;
+                    return pick + plus;
+                };
                 const shots: Shot[] = [
                     {from: 0, name: "approach", subject: mid(a(), b()), width: L * 3.4, polar: 1.48, azimuth: () => Math.PI + 0.25, fov: 24},
                     {from: walkIn + 0.2, name: "stand", subject: mid(a(), b()), width: L * 2.2, polar: 1.5, azimuth: () => Math.PI - 0.1, fov: 22, lift: L * 0.35},
-                    {from: walkIn + 3.4, name: "ots", subject: at(b(), 0, 0.55), width: L * 1.7, polar: 1.44, azimuth: () => -Math.PI / 2 - 0.8, fov: 20, lift: 0},
-                    {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.7, polar: 1.5, azimuth: () => 0.15, fov: 20, lift: L * 0.45},
+                    // (Low and square side-on to the pair, at their heads: both faces, the jaws and the raised forelimbs in profile.)
+                    // (From +z: the side the grapple turns both faces to, and where the bites land.)
+                    {from: walkIn + 3.4, name: "profile", subject: mid(a(), b()), width: L * 1.7, polar: 1.62, azimuth: square(-1, 0.06), fov: 20, lift: L * 0.62},
+                    {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.3, polar: 1.6, azimuth: square(-1, -0.18), fov: 20, lift: L * 0.66},
                     {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI - 0.3, fov: 24}
                 ];
                 shoot(shots, () => t0);
@@ -1727,6 +1845,7 @@ async function mountScenes(el: HTMLElement) {
         }
     };
 
+    let deferredGo: (() => void) | null = null;
     return {
         scenes: Object.keys(SCENES),
         ids,
@@ -1735,7 +1854,14 @@ async function mountScenes(el: HTMLElement) {
             await handle.preload(Array.from(new Set(cast.map((a) => a.model_slug))));
             return {settled: await settle(), stats: handle.stats()};
         },
-        setup: async (name: string) => {
+        // (C34-ANIM round 3: `defer`: the story's `go` waits for `start()`, so the harness can start its screencast and
+        // see frames flowing first.)
+        start: () => {
+            const go = deferredGo;
+            deferredGo = null;
+            go?.();
+        },
+        setup: async (name: string, defer = false) => {
             tracking++;
             for (const [prefix] of CAST) park(prefix);
             const run = SCENES[name];
@@ -1749,7 +1875,8 @@ async function mountScenes(el: HTMLElement) {
             await settle(20_000);
             await arrive(result.watch);
             await wait(2500);
-            result.go?.();
+            if (defer) deferredGo = result.go ?? null;
+            else result.go?.();
             return {note: result.note, watch: result.watch};
         },
         sample: (watch: string[]) => {
