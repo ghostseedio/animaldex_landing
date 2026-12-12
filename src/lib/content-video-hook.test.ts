@@ -234,6 +234,7 @@ test("the opening shot moves from frame 1 and flashes on its decisive instant", 
 
 test("a hook whose photo clip is missing still moves: the device lands, then a steady push", () => {
     const still = hookCameraFilters({source: "photo", motion: "impact-shake", from: 0, focusX: 0.5, focusY: 0.5, zoom: 1.4, impactAt: null, sound: "impact"}, 3, true);
-    assert.match(still[0], /\)\*\(1\+0\.14\*on\/90\)/);
-    assert.ok(!hookCameraFilters({source: "photo", motion: "impact-shake", from: 0, focusX: 0.5, focusY: 0.5, zoom: 1.4, impactAt: null, sound: "impact"}, 3)[0].includes("0.14*on"));
+    assert.match(still[0], /\)\*\(1\+0\.34\*on\/90\)/);
+    assert.match(still[0], /sin\(on\/90\*3\.14\)/);
+    assert.ok(!hookCameraFilters({source: "photo", motion: "impact-shake", from: 0, focusX: 0.5, focusY: 0.5, zoom: 1.4, impactAt: null, sound: "impact"}, 3)[0].includes("0.34*on"));
 });

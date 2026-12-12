@@ -319,8 +319,10 @@ export function hookCameraFilters(shot: HookShot, seconds: number, still = false
         "impact-shake": `if(lt(on,10),${z}*(1.28-0.028*on),${z})`,
         "real-speed": `if(lt(on,10),${z}*(1.22-0.022*on),${z}*(1+0.05*(on-10)/${n}))`
     }[shot.motion];
-    // A still keeps moving after the device lands: a steady push, so nothing ever sits frozen.
-    const moving = still ? `(${zoom})*(1+0.14*on/${n})` : zoom;
+    // A still keeps moving after the device lands: a strong push plus a slow drift, so nothing ever sits frozen
+    // (the falcon proof, 12-12: a 14% push read as a static hold).
+    const moving = still ? `(${zoom})*(1+0.34*on/${n})` : zoom;
+    const drift = still ? `+iw*0.05*sin(on/${n}*3.14)` : "";
     const impact = shot.impactAt !== null ? Math.round(shot.impactAt * VIDEO_FPS) : null;
     const near = (frame: number, width: number) => `max(0,1-abs(on-${frame})/${width})`;
     // Every hook shakes on frame 1 with the opening impact; the decisive instant shakes and punches again.
@@ -328,12 +330,10 @@ export function hookCameraFilters(shot: HookShot, seconds: number, still = false
     const shakeY = `+if(lt(on,12),13*cos(on*2.7)*(1-on/12),0)${impact !== null ? `+14*sin(on*2.9)*${near(impact, 9)}` : ""}`;
     const punch = impact !== null ? `+0.18*${near(impact, 6)}` : "";
     const whip = shot.motion === "whip" ? `+iw*0.42*max(0,1-on/7)` : "";
-    const x = `max(0,min(iw-iw/zoom,iw*${fx.toFixed(3)}-iw/zoom/2${whip}))${shakeX}`;
+    const x = `max(0,min(iw-iw/zoom,iw*${fx.toFixed(3)}-iw/zoom/2${whip}${drift}))${shakeX}`;
     const y = `max(0,min(ih-ih/zoom,ih*${fy.toFixed(3)}-ih/zoom/2))${shakeY}`;
-    const flash = impact !== null ? [
-        `drawbox=x=0:y=0:w=iw:h=ih:color=white@0.65:t=fill:enable='between(n,${impact},${impact})'`,
-        `drawbox=x=0:y=0:w=iw:h=ih:color=white@0.22:t=fill:enable='between(n,${impact + 1},${impact + 2})'`
-    ] : [];
+    // One light frame at the decisive instant: a stronger or longer flash reads as a fade (falcon proof, 12-12).
+    const flash = impact !== null ? [`drawbox=x=0:y=0:w=iw:h=ih:color=white@0.3:t=fill:enable='between(n,${impact},${impact})'`] : [];
     return [`zoompan=z='${moving}${punch}':x='${x}':y='${y}':d=1:s=${VIDEO_WIDTH}x${VIDEO_HEIGHT}:fps=${VIDEO_FPS}`, ...flash];
 }
 
