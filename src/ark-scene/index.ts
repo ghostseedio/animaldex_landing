@@ -11002,7 +11002,7 @@ const walkOf = (slug: string): number => {
             const animLook = lookAttr && level === "near" && !slept && animOn("lookat") && !forcedLooks.has(entry.animal.id)
                 ? solveLook(entry.animal.id, headPointOf({x: (entry.middle ?? where).x, y: (entry.middle?.y ?? where.base), z: (entry.middle ?? where).z, length: entry.length, yaw: where.yaw, height: entry.drawnHeight}), where.yaw, intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug, frameDt, epochNow)
                 : null;
-            const forcedLook = forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined;
+            const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
             if (lookAttr && forcedLook) lookAttr.setXYZ(index, forcedLook[0], forcedLook[1], forcedLook[2] * (rig ? rigLookShare(rig, entry.rig) : 1));
             else if (lookAttr && slept && slept.headWeight > 0.001 && level === "near") {
                 // Asleep: its posture's head (back to its flank, down, sunk), within its plan's limits, allowing for the
