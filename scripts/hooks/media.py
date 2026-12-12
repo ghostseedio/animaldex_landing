@@ -246,6 +246,9 @@ def _pw(keys, fps=FPS):
     return expr
 
 
+ZMAX = 3.2  # beyond this the upscale gets soft
+
+
 def _track_chain(sw, sh, plan, dur):
     """Cover-crop + zoompan that follow the tracked subject: the target (head for close framings, else the body pulled
     toward the head) sits at 50 % across and 58 % down (clear of the caption), zoom capped so the subject fits."""
@@ -266,15 +269,29 @@ def _track_chain(sw, sh, plan, dur):
     ox = int(max(0, min(cw - 2 * W, mx - W)))
     oy = int(max(0, min(ch - 2 * H, my - H)))
     z0, z1 = plan["zoom"]
-    cap = 3.2
+    # The planned move (z0 -> z1, ease-out), clamped per tracked key: floored so the subject is big in EVERY frame
+    # (body >= ~62 % of the frame width or >= ~50 % of its height, head for close framings), capped so it still fits.
+    # Outlier boxes (one bad vision box) are replaced by the median so they can't yank the zoom.
+    med = lambda v: sorted(v)[len(v) // 2]
+    caps, needs = [], []
     for k in keys:
         need_h = (k["hh"] * 1.6 if close else k["bh"] * 1.08) * ch   # canvas px that must stay in view
         need_w = (k["hh"] * 1.6 if close else k["bw"] * 1.04) * cw
-        cap = min(cap, 0.95 * 2 * H / max(1.0, need_h), 0.95 * 2 * W / max(1.0, need_w))
-    cap = max(1.0, cap)
-    z0, z1 = min(z0, cap), min(z1, cap)
+        caps.append(min(0.95 * 2 * H / max(1.0, need_h), 0.95 * 2 * W / max(1.0, need_w)))
+        big_w = 0.62 * 2 * W / max(1.0, (k["hh"] * 2.2 if close else k["bw"]) * cw)
+        big_h = 0.50 * 2 * H / max(1.0, (k["hh"] * 2.2 if close else k["bh"]) * ch)
+        needs.append(min(big_w, big_h))
+    mc, mn = med(caps), med(needs)
+    caps = [max(1.0, min(ZMAX, c if c >= 0.6 * mc else mc)) for c in caps]
+    floors = [min(c, n if n <= 1.7 * mn else mn) for c, n in zip(caps, needs)]
+    z0, z1 = min(max(z0, 1.0), ZMAX), min(max(z1, 1.0), ZMAX)
+    if z1 > z0 * 1.05 and z1 < floors[0] * 1.3:  # a crash-zoom/push-in keeps travelling past the floor
+        z1 = min(ZMAX, floors[0] * 1.3)
+    if tr.get("debug") is not None:
+        tr["debug"].update(caps=[round(c, 2) for c in caps], floors=[round(f, 2) for f in floors], z=[round(z0, 2), round(z1, 2)])
     frames = max(1, round(dur * FPS))
-    zexpr = f"{z0:.3f}+({z1 - z0:.3f})*(1-pow(1-min(1,on/{frames}),3))"
+    move = f"{z0:.3f}+({z1 - z0:.3f})*(1-pow(1-min(1,on/{frames}),3))"
+    zexpr = f"min({_pw([(k['o'], c) for k, c in zip(keys, caps)])},max({move},{_pw([(k['o'], f) for k, f in zip(keys, floors)])}))"
     tx = _pw([(k["o"], x * cw - ox) for k, (x, _) in zip(keys, tgt)])
     ty = _pw([(k["o"], y * ch - oy) for k, (_, y) in zip(keys, tgt)])
     xs = f"({tx})-0.5*iw/zoom"
