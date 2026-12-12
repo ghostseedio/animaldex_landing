@@ -1,0 +1,63 @@
+{
+ "slug": "domestic-pigeon",
+ "name": "Domestic pigeon",
+ "built": "2026-12-12",
+ "licences_read": "each licence re-read at its source on the build date",
+ "clips": [
+  {
+   "file": "domestic-pigeon-wings-01.wav",
+   "type": "wings",
+   "dur": 1.49,
+   "from_s": 0.605,
+   "to_s": 2.095,
+   "snr_db": 101.3,
+   "recordist": "Kinoton",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "Freesound",
+   "page": "https://freesound.org/people/Kinoton/sounds/689998/",
+   "url": "https://cdn.freesound.org/previews/689/689998_2247456-hq.mp3",
+   "place": "",
+   "date": "",
+   "title": "Pigeon, Flies Away, Flapping Wings by Kinoton",
+   "note": "Freesound high-quality preview (the sound's own licence)"
+  },
+  {
+   "file": "domestic-pigeon-wings-02.wav",
+   "type": "wings",
+   "dur": 1.725,
+   "from_s": 0.075,
+   "to_s": 1.8,
+   "snr_db": 50.5,
+   "recordist": "Glaneur de sons",
+   "licence": "CC BY 4.0",
+   "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+   "source": "Freesound",
+   "page": "https://freesound.org/people/Glaneur%20de%20sons/sounds/104954/",
+   "url": "https://cdn.freesound.org/previews/104/104954_161750-hq.mp3",
+   "place": "",
+   "date": "",
+   "title": "Pigeons taking off.wav by Glaneur de sons",
+   "note": "Freesound high-quality preview (the sound's own licence)"
+  },
+  {
+   "file": "domestic-pigeon-wings-03.wav",
+   "type": "wings",
+   "dur": 3.26,
+   "from_s": 0.045,
+   "to_s": 3.305,
+   "snr_db": 46.0,
+   "recordist": "csaszi",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "Freesound",
+   "page": "https://freesound.org/people/csaszi/sounds/528250/",
+   "url": "https://cdn.freesound.org/previews/528/528250_1147184-hq.mp3",
+   "place": "",
+   "date": "",
+   "title": "pigeons_fly away_ wing flaps_CsG by csaszi",
+   "note": "Freesound high-quality preview (the sound's own licence)"
+  }
+ ],
+ "note": "Wing sounds of feral rock doves (Columba livia, the domestic pigeon's own species): the take-off clatter and flapping flight. No coo is banked (the film's pigeon is in flight and silent); the flight's steady wing beats are synthesised (synth.flap)."
+}

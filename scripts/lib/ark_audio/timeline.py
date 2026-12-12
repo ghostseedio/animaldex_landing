@@ -2,21 +2,34 @@
 
 Timeline:
   {"duration": s, "cast": {"<id>": "<slug>"}, "surface": "grass|dirt|sand|snow|mud|water|rock",
-   "events": [{"t": s, "kind": "call|footfall|impact|bite|snarl|growl|grunt|whoosh|breath|bodyfall|squeal|roar",
-               "id": "<id>", "strength": 0..1, "surface": optional, "gait": optional, "pan": optional -1..1}]}
+   "events": [{"t": s, "kind": "call|footfall|impact|bite|snarl|growl|grunt|whoosh|breath|bodyfall|squeal|roar|wind|flap|
+                              feathers|dust|skid",
+               "id": "<id>", "strength": 0..1, "surface": optional, "gait": optional, "pan": optional -1..1,
+               "dur": s (wind, flap, skid), "cut": bool (wind: cut off hard at its end), "takeoff": bool (flap),
+               "rate": beats/s (flap; default the species' wing-beat rate)}]}
 
 from-events reads
-  - events.json, the anim layer's __arkDebug.anim.events() dump: [{t, kind: contact|blow|catch|death|strike|rear|lunge, a, b, strength}]
+  - events.json, the anim layer's __arkDebug.anim.events() dump: [{t, kind, a, b, strength, point}], kind one of
+    contact|blow|catch|death|strike|rear|lunge|spray (spray makes no sound) and
+      stoop (a dives): a wind roar from t to a's next strike or catch, cut off hard there (3 s and easing off if none);
+      strike (a hits b): a hard impact on b, and when b is a bird a feather burst and its squeal (a bird with no call
+        banked flails its wings: its bank's wing clatter); ending a stoop: no snarl or whoosh, the wind carries it;
+      feathers (b): a feather burst;  trip (a trips b): a's swipe, b's impact, bodyfall, skid and grunt on the ground;
+      dust (strength 0..1): a dry dirt burst (at b, else a, else the first of the cast)
   - acts: C34-VIRAL's acts.txt (every 0.5 s: `T s: w WT <role> <act> screen x,y,z shown B | <role> <act> ...`), the
     social-clips acts.txt (`T s: <act> (x, y, z) shown B ...`, one star, id "star"), or a C34-ANIM harness json
-    ({"trace": [{t, id, clip, action}]}): each member's act or gait over time
+    ({"trace": [{t, id, clip, action}]}): each member's act or gait over time. A bird's `fly` gets wing beats (a
+    take-off clatter when it follows a rest or perch), `glide`, `soar` and `stoop` none.
   - cast.json: {"<id or role>": "<slug>"}
 """
 import json, random, re
 
 from . import species as SP
 
-KINDS = ("call", "footfall", "impact", "bite", "snarl", "growl", "grunt", "whoosh", "breath", "bodyfall", "squeal", "roar")
+KINDS = ("call", "footfall", "impact", "bite", "snarl", "growl", "grunt", "whoosh", "breath", "bodyfall", "squeal", "roar",
+         "wind", "flap", "feathers", "dust", "skid")
+EVENT_KINDS = ("contact", "blow", "catch", "death", "strike", "rear", "lunge", "spray", "stoop", "trip", "feathers", "dust")
+STOOP_DEFAULT_S, STOOP_MAX_S = 3.0, 8.0
 SURFACES = ("grass", "dirt", "sand", "snow", "mud", "water", "rock")
 GAIT_ALIAS = {"chase": "run", "flee": "run", "charge": "gallop", "dash": "sprint", "lope": "canter", "jog": "trot", "creep": "stalk", "approach": "walk"}
 STRENGTH = {"stalk": 0.2, "walk": 0.35, "trot": 0.55, "run": 0.6, "canter": 0.7, "gallop": 0.8, "sprint": 0.9}
@@ -38,6 +51,8 @@ def validate(tl):
             raise ValueError(f"event id {e.get('id')!r} is not in the cast")
         if e.get("surface") and e["surface"] not in SURFACES:
             raise ValueError(f"unknown surface {e['surface']!r}")
+        if "dur" in e and (not isinstance(e["dur"], (int, float)) or e["dur"] <= 0):
+            raise ValueError(f"{e['kind']} at {e.get('t')}: dur must be a positive number")
     return tl
 
 
@@ -53,7 +68,7 @@ def parse_acts(path):
         d = json.load(open(path))
         for r in d.get("trace", []):
             clip, action = (r.get("clip") or "").lower(), (r.get("action") or "").lower()
-            act = clip if clip in SP.MOVING else (action if action in THREAT_ACTS else ("rest" if clip in ("idle", "") else clip))
+            act = clip if clip in SP.MOVING or clip in SP.FLIGHT else (action if action in THREAT_ACTS else ("rest" if clip in ("idle", "") else clip))
             out.setdefault(r["id"], []).append((float(r["t"]), _act_word(act)))
     else:
         for line in open(path):
@@ -112,11 +127,12 @@ def footfalls(slug, segs, rnd, until=None):
 
 
 def dedupe(evs, gap=0.35):
-    """Drops a voice or whoosh that repeats the same member's same kind within `gap` s (a lunge then its catch, a catch
-    then the death squeal): the first stays, at the stronger of the two strengths."""
+    """Drops a voice, whoosh or feather burst that repeats the same member's same kind within `gap` s (a lunge then its
+    catch, a catch then the death squeal, a strike and the film's own feathers event): the first stays, at the stronger
+    of the two strengths."""
     out, last = [], {}
     for e in evs:
-        if e["kind"] in SP.CALL_KINDS or e["kind"] == "whoosh":
+        if e["kind"] in SP.CALL_KINDS or e["kind"] in ("whoosh", "feathers"):
             k = (e["id"], e["kind"])
             if k in last and e["t"] - last[k]["t"] < gap:
                 last[k]["strength"] = max(last[k]["strength"], e["strength"])
@@ -137,16 +153,44 @@ def from_events(events, acts, cast, surface="grass", duration=None, seed=0):
         if i in cast and 0 <= t <= end:
             out.append({"t": round(t, 4), "kind": kind, "id": i, "strength": round(min(max(s, 0.0), 1.0), 3), **kw})
 
-    died, caught = {}, {}
-    for e in events:
+    bird = lambda i: i in cast and SP.info(cast[i])["class"] == "bird"
+    died, caught, catcher, stoop_end = {}, {}, {}, {}  # stoop_end: a stoop's index -> the index of the hit that ends it
+    for n, e in enumerate(events):
         k, a, b, s, t = e["kind"], e.get("a"), e.get("b"), float(e.get("strength", 0.7)), float(e["t"])
         if k == "death":
             died.setdefault(a if a in cast else b, t)
         if k == "catch" and b:
             caught.setdefault(b, t)
-    for e in events:
+        if k == "catch" and a:
+            catcher.setdefault(a, t)
+        if k == "stoop":
+            hit = next((m for m in range(n + 1, len(events)) if events[m]["kind"] in ("strike", "catch") and events[m].get("a") == a
+                        and float(events[m]["t"]) > t), None)
+            if hit is not None and float(events[hit]["t"]) - t <= STOOP_MAX_S:
+                stoop_end[n] = hit
+    stoop_hits = set(stoop_end.values())
+    for n, e in enumerate(events):
         k, a, b, s, t = e["kind"], e.get("a"), e.get("b"), float(e.get("strength", 0.7)), float(e["t"])
-        if k == "contact":
+        if k == "stoop":
+            hit = stoop_end.get(n)
+            if hit is not None:
+                add(t, "wind", a, max(s, 0.8), dur=round(float(events[hit]["t"]) - t, 4), cut=True)
+            else:
+                add(t, "wind", a, max(s, 0.8), dur=STOOP_DEFAULT_S, cut=False)
+        elif k == "trip":
+            who = b if b in cast else a
+            if b in cast:
+                add(t - 0.08, "whoosh", a, s * 0.6)  # the swipe at the hind leg
+            add(t, "impact", who, s * 0.8)
+            add(t + 0.18, "bodyfall", who, max(s, 0.7))
+            add(t + 0.24, "skid", who, s, dur=round(0.45 + 0.35 * s, 3))
+            add(t + 0.3, "grunt", who, s * 0.7)
+        elif k == "feathers":
+            add(t, "feathers", b if b in cast else a, s)
+        elif k == "dust":
+            who = b if b in cast else (a if a in cast else next(iter(cast), None))
+            add(t, "dust", who, s)
+        elif k == "contact":
             add(t, "impact", b or a, s * 0.6)
         elif k == "blow":
             add(t, "impact", b or a, s)
@@ -155,10 +199,17 @@ def from_events(events, acts, cast, surface="grass", duration=None, seed=0):
             if b and rnd.random() < 0.4:
                 add(t + 0.1, "snarl", b, s * 0.7)
         elif k == "strike":
-            add(t - 0.25, "snarl", a, s * 0.8)
-            add(t - 0.12, "whoosh", a, s)
-            if b:
-                add(t, "impact", b, s)
+            if n in stoop_hits:  # the stoop's end: a hard hit, the wind cut off on it
+                if b:
+                    add(t, "impact", b, max(s, 0.9))
+            else:
+                add(t - 0.25, "snarl", a, s * 0.8)
+                add(t - 0.12, "whoosh", a, s)
+                if b:
+                    add(t, "impact", b, s)
+            if bird(b):  # feathers fly and the struck bird's wings flail (its squeal: a pigeon's banked wing clatter)
+                add(t + 0.01, "feathers", b, s)
+                add(t + 0.05, "squeal", b, s * 0.8)
         elif k == "lunge":
             add(t - 0.05, "snarl", a, s * 0.7)
             add(t, "whoosh", a, s)
@@ -175,7 +226,8 @@ def from_events(events, acts, cast, surface="grass", duration=None, seed=0):
         elif k == "death":
             who = a if a in cast else b
             add(t - 0.05, "squeal", who, s * 0.6)
-            add(t + 0.12, "bodyfall", who, max(s, 0.7))
+            if not (bird(who) and who in caught and caught[who] <= t):  # a bird dying in its captor's talons does not fall
+                add(t + 0.12, "bodyfall", who, max(s, 0.7))
 
     for i, rows in acts.items():
         if i not in cast:
@@ -185,6 +237,14 @@ def from_events(events, acts, cast, surface="grass", duration=None, seed=0):
         for f in footfalls(slug, segs, rnd, until=died.get(i)):
             f["id"] = i
             out.append(f)
+        if SP.info(slug)["class"] == "bird":  # wing beats while it flies (none in a glide or a stoop)
+            before = None
+            for t0, t1, act in segs:
+                stop = min(t1, died.get(i, end), caught.get(i, end))
+                if act in SP.FLAPPING and stop - t0 > 0.05:
+                    fs = 0.85 if i in catcher and catcher[i] <= t0 + 0.05 else 0.7  # carrying its catch: laboured beats
+                    add(t0, "flap", i, fs, dur=round(stop - t0, 3), takeoff=before is not None and before not in SP.AIRBORNE)
+                before = act
         prev = None
         for t0, t1, act in segs:
             if i in died and t0 >= died[i]:

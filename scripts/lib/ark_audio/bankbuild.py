@@ -21,7 +21,7 @@ RAW = os.environ.get("ARK_AUDIO_RAW", "/Users/lennybeadle/AnimalDex-work/c34-ani
 UA = {"User-Agent": "animal-sound-credit-check/1.0"}
 CTX = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else ssl.create_default_context()
 SR = 48000
-MIN_DUR = {"howl": 0.8, "roar": 0.5, "bellow": 0.5, "whinny": 0.45, "growl": 0.3, "squeal": 0.25}  # shorter is a fragment, not that call
+MIN_DUR = {"howl": 0.8, "roar": 0.5, "bellow": 0.5, "whinny": 0.45, "growl": 0.3, "squeal": 0.25, "wings": 0.3}  # shorter is a fragment, not that call
 LIC_URL = {"CC0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC BY": "https://creativecommons.org/licenses/by/4.0/"}
 
 
@@ -100,7 +100,7 @@ def events(x, max_n=4, t_from=0.0, t_to=None, min_snr=20.0, min_dur=0.12, band=N
     db = 10 * np.log10(np.mean(frames.astype(np.float64) ** 2, axis=1) + 1e-12)
     db = np.convolve(db, np.ones(5) / 5, mode="same")
     i0 = int(t_from * SR / hop)
-    i1 = int(t_to * SR / hop) if t_to else len(db)
+    i1 = min(int(t_to * SR / hop), len(db)) if t_to else len(db)
     floor = np.percentile(db, 15)  # the recording's own noise floor (a window may be all call)
     peak = db[i0:i1].max()
     thr = max(floor + 10, peak - 26)
@@ -221,6 +221,8 @@ def build(slug, spec, refetch=False, log=print):
                 for k in ("place", "date"):  # from the source's own page text where its API has none (Freesound)
                     if src.get(k) and not c.get(k):
                         c[k] = src[k]
+                if src.get("recordist") and c.get("recordist") in (None, "", "unknown"):  # a Commons file with no machine-readable author
+                    c["recordist"] = src["recordist"]
                 for k in ("original_author", "original_url", "captive"):  # a re-upload's original author and link; a captive animal
                     if src.get(k):
                         c[k] = src[k]

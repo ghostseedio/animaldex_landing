@@ -1,5 +1,6 @@
 """Synthesised body sounds (credited "synthesised by AnimalDex"): footfalls by surface and foot, body impacts, flesh
-slaps, fur rustles, bites and snaps, whooshes, breath, bodyfalls, and a growl and a hiss for a species with no recording.
+slaps, fur rustles, bites and snaps, whooshes, breath, bodyfalls, a stoop's wind roar, wing beats, feather bursts, dust
+bursts and skids, and a growl and a hiss for a species with no recording.
 
 Each function takes a numpy Generator (seeded by the renderer, so a render is deterministic), a size 0..1 (log body
 mass, species.size01) and a strength 0..1, and returns mono float32 at SR. Levels are set relative to each other
@@ -13,7 +14,8 @@ SURFACES = ("grass", "dirt", "sand", "snow", "mud", "water", "rock")
 SFX_NAMES = {  # what each synthesised layer is, for the credits
     "footfall": "footfalls", "impact": "body impacts", "slap": "flesh slaps", "rustle": "fur rustles", "snap": "bite snaps",
     "tear": "flesh tears", "whoosh": "whooshes", "breath": "breathing", "bodyfall": "bodyfalls", "growl": "growls",
-    "hiss": "hisses", "grunt": "grunts",
+    "hiss": "hisses", "grunt": "grunts", "wind": "wind roar", "flap": "wing beats", "feathers": "feather bursts",
+    "dust": "dust bursts", "skid": "skids",
 }
 
 
@@ -260,3 +262,116 @@ def pitch(x, factor):
         return x
     n = max(int(len(x) / factor), 2)
     return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+
+
+# ---------------------------------------------------------------- flight, strikes and falls
+
+def _unit(x):
+    s = float(np.std(x))
+    return x / s if s > 0 else x
+
+
+def tv_band(x, lo, hi, block=256):
+    """x through a band-pass whose edges move: `lo`, `hi` (Hz) per sample, the filter redesigned every `block` samples
+    with its state carried across."""
+    out = np.empty(len(x))
+    zi = None
+    for i in range(0, len(x), block):
+        j = min(i + block, len(x))
+        sos = _sos("band", (float(lo[i]), float(hi[i])), 2)
+        if zi is None:
+            zi = np.zeros((sos.shape[0], 2))
+        out[i:j], zi = signal.sosfilt(sos, x[i:j], zi=zi)
+    return out
+
+
+def wind(rng, size, strength, dur, cut=True):
+    """A stoop's wind roar: air tearing past a diving bird over `dur` s, rising in level and pitch as it gathers speed
+    (a dive accelerates), buffeting, at its loudest at the end (the strike) and cut off hard there (`cut`; else it
+    eases off over 0.4 s)."""
+    n = _n(dur)
+    u = np.linspace(0, 1, n)
+    v = 0.25 + 0.75 * u ** 1.6  # speed, 0..1 (it is already fast at the tuck)
+    centre = (220 + 1100 * v) * (1.15 - 0.3 * size)
+    body = _unit(tv_band(rng.standard_normal(n), centre * 0.45, centre * 1.8)) * v ** 1.5
+    rumble = _unit(lp(rng.standard_normal(n), 160, 4)) * v ** 2 * 0.55
+    whistle = _unit(tv_band(rng.standard_normal(n), centre * 2.5, np.minimum(centre * 6, 16000))) * v ** 3 * 0.35
+    gust = np.clip(1 + 0.2 * _unit(lp(rng.standard_normal(n), 7)) * (1 - 0.5 * u), 0.3, None)
+    x = (body + rumble + whistle) * gust
+    x *= np.clip(u * dur / 0.3, 0, 1)
+    tail = _n(0.004 if cut else 0.4)
+    x[-tail:] *= np.linspace(1, 0, tail)
+    return norm(x, 0.35 + 0.35 * strength)
+
+
+def flap(rng, size, strength, dur, rate, takeoff=False):
+    """Wing beats over `dur` s at `rate` beats a second (jittered): each downstroke a soft whump of air with a feathery
+    rustle on top, each upstroke a fainter swish. `takeoff`: the first beats come faster and harder, with the claps a
+    pigeon's wings make as they meet over its back."""
+    rate = max(rate, 1.0)
+    n = _n(dur + 0.4)
+    out = np.zeros(n)
+    lo, hi = 110 + 280 * (1 - size), 900 + 2000 * (1 - size)
+    t = 0.0 if takeoff else rng.uniform(0, 0.3 / rate)
+    while t < dur:
+        w = max(1 - t / 0.9, 0.0) if takeoff else 0.0
+        per = 1 / (rate * (1 + 0.35 * w))
+        a = (1 + 0.8 * w) * rng.uniform(0.85, 1.15)
+        m = _n(per * 0.6)
+        noise = rng.standard_normal(m)
+        e = env(m, per * 0.12, per * 0.14)
+        down = (bp(noise, lo, hi) + 0.35 * hp(rng.standard_normal(m), 2500)) * e
+        up = bp(rng.standard_normal(m), lo * 1.6, hi * 1.5) * env(m, per * 0.1, per * 0.08) * 0.35
+        i = int(t * SR)
+        seg = mix(down.astype(np.float32), at(up.astype(np.float32), per * 0.5)) * a
+        j = min(i + len(seg), n)
+        out[i:j] += seg[: j - i]
+        if w > 0.3:  # a wing clap at the top of the stroke
+            k = _n(0.03)
+            clap = bp(rng.standard_normal(k), 900, 6000) * env(k, 0.0004, 0.005) * 2.2 * w
+            out[i:i + k] += clap[: max(min(k, n - i), 0)]
+        t += per * rng.uniform(0.96, 1.04)
+    return norm(out, 0.25 + 0.2 * strength)
+
+
+def feathers(rng, strength, dur=0.55):
+    """A burst of feathers at a strike: a soft breathy puff, a crackle of quills and a drifting rustle as they scatter."""
+    n = _n(dur)
+    puff = _unit(bp(rng.standard_normal(n), 600, 5000)) * env(n, 0.002, 0.045) * 0.8
+    quills = _unit(grains(rng, dur, 900, 2500, 11000, 0.0015)) * env(n, 0.001, 0.07)
+    drift = _unit(hp(rng.standard_normal(n), 3000)) * np.clip(_unit(lp(rng.standard_normal(n), 18)) * 0.6 + 0.5, 0, None) * env(n, 0.03, 0.17) * 0.45
+    return norm(puff + quills + drift, 0.25 + 0.25 * strength)
+
+
+def dust(rng, size, strength, dur=0.9):
+    """A dry dirt burst (a trip, a body hitting dry ground): a dull whump of earth, a dense spray of grit with its hiss,
+    then a patter of falling grains."""
+    n = _n(dur)
+    t = np.arange(n) / SR
+    whump = _unit(lp(rng.standard_normal(n), 260 + 200 * (1 - size))) * env(n, 0.003, 0.05) * 0.9
+    spray = _unit(grains(rng, dur, 2500, 700, 7000, 0.002)) * env(n, 0.004, 0.11)
+    hiss = _unit(bp(rng.standard_normal(n), 1500, 8000)) * env(n, 0.01, 0.14) * 0.35
+    patter = _unit(grains(rng, dur, 90, 1500, 6000, 0.003)) * np.clip((t - 0.06) / 0.1, 0, 1) * np.exp(-np.maximum(t - 0.16, 0) / 0.25) * 0.45
+    return norm(whump + spray + hiss + patter, 0.35 + 0.35 * strength)
+
+
+def skid(rng, size, strength, dur=0.6, surface="dirt"):
+    """A body sliding over the ground: a grinding scrape that falls in pitch as it slows, juddering over the rough
+    ground, with grit spitting off it and the dull drag of the body."""
+    n = _n(dur)
+    u = np.linspace(0, 1, n)
+    centre = (1400 - 500 * size) * (1 - 0.45 * u)
+    shape = np.clip(u * dur / 0.03, 0, 1) * (1 - u) ** 1.2
+    judder = np.clip(1 + 0.6 * _unit(lp(rng.standard_normal(n), 40)), 0.2, None)
+    scrape = _unit(tv_band(rng.standard_normal(n), centre * 0.4, centre * 2.2)) * judder
+    grit = _unit(grains(rng, dur, 900, 900, 6000, 0.002)) * 0.7
+    drag = _unit(lp(rng.standard_normal(n), 200)) * 0.5
+    if surface == "grass":
+        scrape, grit = _unit(hp(rng.standard_normal(n), 1500)) * judder * 0.8, grit * 0.3
+    elif surface in ("sand", "snow"):
+        scrape, grit = lp(scrape, 2500), grit * 0.5
+    elif surface in ("mud", "water"):
+        scrape, grit = lp(scrape, 900), grit * 0.15
+    elif surface == "rock":
+        grit = grit * 1.6
+    return norm((scrape + grit + drag) * shape, 0.3 + 0.3 * strength)

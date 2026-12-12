@@ -17,10 +17,10 @@ import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
 import {arkNowMs, pinArkClock} from "@/ark-scene/shared-clock";
-import {InstancedMesh, Mesh, Raycaster, SkinnedMesh, SpotLight, Vector3, type Object3D} from "three";
+import {IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial, Raycaster, SkinnedMesh, SpotLight, Vector3, type Camera, type Object3D} from "three";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
-import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
+import {allAttachPoints, attachPoints, surfaceAt} from "@/ark-scene/sampler";
 import {placedTrunk, treeClimb, treeClimbAt, trunkFrame, type Trunk} from "@/ark-scene/tree-climb";
 import {roostPosture} from "@/ark-scene/behaviour-recipes";
 import {G} from "@/ark-scene/locomotion/gaits";
@@ -190,7 +190,10 @@ async function mountScenes(el: HTMLElement) {
     if (Number.isFinite(pinClock)) pinArkClock(pinClock);
     // `?models=` (the harness's `--models`): a local model set (rig pilot); the close-up skins stay the live ones.
     const modelBase = params.get("models") ? new URL(params.get("models")!, location.href).href.replace(/\/+$/, "") : MODELS;
-    const handle: ArkSceneHandle = mountArk(el, {snapshot, modelBase, closeUpBase: MODELS.replace(/\/ark$/, "/ark-closeup"), rigBase, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: 10, onReady: () => (ready = true), ...islandOptions});
+    // (C34-ANIM round 4: `?closeup=0`: no close-up skins, so a local model set's own skins (`--models`: the in-painted
+    // atlases, the Tripo stand-ins) are what the close shots show.)
+    const closeUpBase = params.get("closeup") === "0" ? null : MODELS.replace(/\/ark$/, "/ark-closeup");
+    const handle: ArkSceneHandle = mountArk(el, {snapshot, modelBase, closeUpBase, rigBase, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: 10, onReady: () => (ready = true), ...islandOptions});
     handle.setEnvironment({seaLevel: 0, wetness: 0, snow: 0, wind: 0.2, storm: 0, windDirection: 0.4});
     const debug = () => (window as unknown as {__arkDebug: Debug}).__arkDebug;
     traceEntries = () => debug().entries() as unknown as Array<{animal: {id: string}; middle?: {x: number; y: number; z: number} | null}>;
@@ -522,6 +525,8 @@ async function mountScenes(el: HTMLElement) {
             blood?: (id: string, opts: {spot?: string; point?: {x: number; y: number; z: number}; amount?: number; spray?: boolean; side?: 1 | -1; from?: {x: number; z: number} | number}) => void;
             muzzle?: (id: string, amount?: number, paws?: number) => void;
             events?: (since?: number) => Array<{t: number; kind: string}>;
+            burst?: (kind: "dust" | "feathers", point: {x: number; y: number; z: number}, opts?: {size?: number; amount?: number; from?: {x: number; z: number} | number; colors?: number[]; seed?: number; at?: number; a?: string; b?: string | null}) => void;
+            event?: (kind: "stoop" | "strike" | "trip" | "dust" | "feathers", a: string, b?: string | null, opts?: {at?: number; strength?: number; point?: {x: number; y: number; z: number} | null}) => void;
         };
         const anim = () => (debug() as unknown as {anim?: AnimHooks}).anim;
         const centre = where0;
@@ -532,7 +537,7 @@ async function mountScenes(el: HTMLElement) {
          * camera, the heading convention). The aim eases after the subject (a damped follow) and cuts on a new shot.
          * Each shot's start goes to `window.__rigShots` so the edit knows where the cuts and the slow motion go.
          */
-        type Shot = {from: number; name: string; subject: () => {x: number; y: number; z: number} | null; width: number; polar: number; azimuth: () => number; fov: number; lift?: number};
+        type Shot = {from: number; name: string; subject: () => {x: number; y: number; z: number} | null; width: number; polar: number; azimuth: () => number; fov: number; lift?: number; /** How fast the aim follows the subject (1/s; default 5): quicker for a sprint, so it never runs out of frame. */ follow?: number};
         const lensDefault = {fov: 0};
         const lens = (fov: number) => {
             const cam = (debug() as unknown as {camera?: {fov: number; updateProjectionMatrix: () => void}}).camera;
@@ -644,6 +649,44 @@ async function mountScenes(el: HTMLElement) {
             if (hit) lastBlock = `${hit.object.type}:${hit.object.name || "?"}:${(hit.object as {count?: number}).count ?? ""}@${hit.distance.toFixed(1)}`;
             return Boolean(hit);
         };
+        /**
+         * C34-ANIM round 4: the ground as it is drawn (the terrain's mesh, straight down), not the analytic height: on a
+         * sharp peak the mesh lies up to half a metre under it, and an animal standing there stands on the mesh (the
+         * stoop's perch: aimed at by its analytic middle, the falcon was under the frame). Big meshes only (the terrain's
+         * chunks, not a plant or a stone), cached on a half-metre grid for a second.
+         */
+        const groundRay = new Raycaster();
+        const drawnCache = new Map<string, {y: number; at: number}>();
+        const drawnGround = (x: number, z: number) => {
+            const key = `${Math.round(x * 2)},${Math.round(z * 2)}`;
+            const now = performance.now();
+            const hit0 = drawnCache.get(key);
+            if (hit0 && now - hit0.at < 1000) return hit0.y;
+            const scene = (debug() as unknown as {scene?: Object3D}).scene;
+            let y = ground(x, z);
+            if (scene) {
+                groundRay.set(new Vector3(x, ground(x, z) + 30, z), new Vector3(0, -1, 0));
+                groundRay.near = 0;
+                groundRay.far = 60;
+                const hit = groundRay.intersectObject(scene, true).find((h) => {
+                    const o = h.object as Mesh & {isSkinnedMesh?: boolean; isInstancedMesh?: boolean};
+                    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.visible) return false;
+                    const g = o.geometry;
+                    if (!g.boundingSphere) g.computeBoundingSphere();
+                    return (g.boundingSphere?.radius ?? 0) * Math.max(o.scale.x, o.scale.z) > 15;
+                });
+                if (hit) y = hit.point.y;
+            }
+            drawnCache.set(key, {y, at: now});
+            return y;
+        };
+        /** `at`, for one standing on the ground: its height moved onto the ground as drawn. */
+        const atDrawn = (id: string, ahead = 0, up = 0) => () => {
+            const A = handle.locate(id);
+            if (!A) return null;
+            const dy = A.y - A.ground < A.length ? drawnGround(A.x, A.z) - A.ground : 0;
+            return {x: A.x + Math.sin(A.yaw) * A.length * ahead, y: A.y + dy + A.length * up, z: A.z + Math.cos(A.yaw) * A.length * ahead};
+        };
         // (Nearer first (the same angle, the lens moved in to 0.75 or 0.55 of the way), then the angle swung.)
         const clearOffset = (aim: {x: number; y: number; z: number}, distance: number, polar: number, azimuth: number, prefer: {off: number; k: number}, clear = 0.5) => {
             const tries: Array<{off: number; k: number}> = [prefer, {off: 0, k: 1}, {off: 0, k: 0.75}, {off: 0, k: 0.55}];
@@ -654,8 +697,15 @@ async function mountScenes(el: HTMLElement) {
         const shoot = (shots: Shot[], start: () => number) => {
             const token = ++tracking;
             debug().controls.minDistance = 0.05;
-            let current = -1;
+            // (C34-ANIM round 4: the shot's camera as asked. Without this the scene pulls the target 15 % a frame toward
+            // the ground (a bird 40 m up left the frame) and holds the polar under 1.36 (no low or from-below angle).
+            // The harness's own development-only key, as tales/l2 set it; the ground floor still keeps it out of the rock.)
+            (window as unknown as {__arkGoldenCamera?: {free?: boolean; maxPolar?: number}}).__arkGoldenCamera = {free: true, maxPolar: 2.6};
+            (debug().controls as unknown as {maxPolarAngle: number}).maxPolarAngle = 2.6;
+            let current = -1, logged = -1;
             let aim: {x: number; y: number; z: number} | null = null;
+            let prevAt: {x: number; y: number; z: number} | null = null;
+            let prevShot = -1;
             let offNow = 0, offWant = 0, kNow = 1, kWant = 1, checkedAt = -1e9;
             let last = performance.now();
             const log: Array<{name: string; at: number; wall: number}> = [];
@@ -669,20 +719,31 @@ async function mountScenes(el: HTMLElement) {
                 let i = 0;
                 for (let j = 0; j < shots.length; j++) if (k >= shots[j].from) i = j;
                 const shot = shots[i];
-                const at = shot.subject();
+                const at0 = shot.subject();
                 const t = performance.now();
                 const dt = Math.min((t - last) / 1000, 0.1);
                 last = t;
+                // (One frame ahead: this runs after the scene's frame, so the view set here is drawn with the animals'
+                // next positions: at a slow capture's 15 frames a second a bird at 10 m/s is 0.7 m on, a close frame's
+                // width, and it sat at the frame's edge. Its last frame's move, once more (not across a cut).)
+                const at = at0 && prevAt && prevShot === i && Math.hypot(at0.x - prevAt.x, at0.y - prevAt.y, at0.z - prevAt.z) < 3 ? {x: at0.x * 2 - prevAt.x, y: at0.y * 2 - prevAt.y, z: at0.z * 2 - prevAt.z} : at0;
+                prevAt = at0;
+                prevShot = i;
                 if (at) {
                     const want = {x: at.x, y: at.y + (shot.lift ?? 0), z: at.z};
                     const fresh = i !== current || !aim;
                     if (fresh || !aim) {
                         aim = want;
-                        if (k >= 0) log.push({name: shot.name, at: nowS(), wall: Date.now() / 1000});
                         current = i;
                     } else {
-                        const e = 1 - Math.exp(-dt * 5);
+                        const e = 1 - Math.exp(-dt * (shot.follow ?? 5));
                         aim = {x: aim.x + (want.x - aim.x) * e, y: aim.y + (want.y - aim.y) * e, z: aim.z + (want.z - aim.z) * e};
+                    }
+                    // (Logged once the story's clock has started: a shot begun before it (the first, framed during the
+                    // lead-in) is logged at its 0, not lost.)
+                    if (k >= 0 && logged !== i) {
+                        log.push({name: shot.name, at: nowS(), wall: Date.now() / 1000});
+                        logged = i;
                     }
                     lens(aspect0() < 1 ? (2 * Math.atan(Math.tan((shot.fov / 2) * (Math.PI / 180)) * 1.8) * 180) / Math.PI : shot.fov);
                     // (`width` across the frame: three's fov is vertical, so through the aspect.)
@@ -705,15 +766,83 @@ async function mountScenes(el: HTMLElement) {
                     }
                     offNow += (offWant - offNow) * (1 - Math.exp(-dt * 2.5));
                     kNow += (kWant - kNow) * (1 - Math.exp(-dt * 2.5));
+                    // (Every frame: the scene eases its closest distance back out (5 % a frame) when nothing is chosen.)
+                    debug().controls.minDistance = 0.05;
                     handle.setView({target: aim, distance: distance * kNow, polar: shot.polar, azimuth: az + offNow});
                     keyOn(aim);
                     // (The convention check: the camera where the ray assumed it, for the QC log.)
                     const cam = (debug() as unknown as {camera?: {position: {x: number; y: number; z: number}}}).camera;
-                    if (cam && checkedAt === t) (window as unknown as {__clearView?: unknown[]}).__clearView = [...((window as unknown as {__clearView?: unknown[]}).__clearView ?? []), {shot: shot.name, block: blocked(aim, distance, shot.polar, az, shot.width * 0.4) ? lastBlock : "", off: offNow, k: kNow, want: {x: aim.x + Math.sin(az + offNow) * Math.sin(shot.polar) * distance * kNow, z: aim.z + Math.cos(az + offNow) * Math.sin(shot.polar) * distance * kNow}, cam: {x: cam.position.x, z: cam.position.z}}];
+                    if (cam && checkedAt === t) (window as unknown as {__clearView?: unknown[]}).__clearView = [...((window as unknown as {__clearView?: unknown[]}).__clearView ?? []), {shot: shot.name, block: blocked(aim, distance, shot.polar, az, shot.width * 0.4) ? lastBlock : "", off: offNow, k: kNow, want: {x: aim.x + Math.sin(az + offNow) * Math.sin(shot.polar) * distance * kNow, z: aim.z + Math.cos(az + offNow) * Math.sin(shot.polar) * distance * kNow}, cam: {x: cam.position.x, y: cam.position.y, z: cam.position.z}, aim: {...aim}, subject: at, ndc: (() => { const c = cam as unknown as Camera; const v = new Vector3(aim.x, aim.y, aim.z).project(c); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3), +(c as unknown as {fov: number}).fov.toFixed(1), +(c as unknown as {near: number}).near.toFixed(3)]; })()}];
                 }
                 requestAnimationFrame(step);
             };
             requestAnimationFrame(step);
+        };
+        /**
+         * C34-ANIM round 4: where the island is open savanna. A cost grid (4 m cells over the island), built once: a placed
+         * tree's trunk within a few metres, scenery on anything but the ground (rocks, logs, bushes; far more for anything
+         * built), water, sand, snow, rock or mud underfoot, a slope, and a zone that isn't the grassland. `openCircle`
+         * scores a run round a circle (its path and the camera's ring outside it) at every centre and turn and gives the
+         * cheapest.
+         */
+        let costGrid: {x0: number; z0: number; cell: number; n: number; cost: Float32Array} | null = null;
+        const openCost = () => {
+            if (costGrid) return costGrid;
+            const cell = 4, half = 180, n = Math.ceil((half * 2) / cell);
+            const cost = new Float32Array(n * n);
+            const x0 = -half, z0 = -half;
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < n; j++) {
+                    const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
+                    const sf = surfaceAt(x, z);
+                    let c = 0;
+                    if (sf.waterDepth > 0 || sf.height < 0.5) c += 40;
+                    if (sf.surface !== "grass") c += 6;
+                    if (sf.zone !== "grassland") c += 12;
+                    const hx = ground(x + 2, z) - ground(x - 2, z), hz = ground(x, z + 2) - ground(x, z - 2);
+                    c += Math.hypot(hx, hz) * 2;
+                    cost[i * n + j] = c;
+                }
+            }
+            const add = (x: number, z: number, r: number, c: number) => {
+                const i0 = Math.max(Math.floor((x - r - x0) / cell), 0), i1 = Math.min(Math.floor((x + r - x0) / cell), n - 1);
+                const j0 = Math.max(Math.floor((z - r - z0) / cell), 0), j1 = Math.min(Math.floor((z + r - z0) / cell), n - 1);
+                for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) cost[i * n + j] += c;
+            };
+            for (const t of trunksNow()) add(t.x, t.z, t.r + 4, 12);
+            for (const p of allAttachPoints()) {
+                const host = String((p as {host?: string}).host ?? "");
+                if (!host || host === "ground") continue;
+                const built = /house|hut|fence|wall|bench|cabin|shed|barn|town|hamlet|farm|hive|pen|gate|post|road|path|boat|dock|pier|bridge|sign|lamp/i.test(host);
+                add(p.position.x, p.position.z, built ? 12 : 2.5, built ? 60 : 1.5);
+            }
+            costGrid = {x0, z0, cell, n, cost};
+            return costGrid;
+        };
+        const costAt = (x: number, z: number) => {
+            const g = openCost();
+            const i = Math.floor((x - g.x0) / g.cell), j = Math.floor((z - g.z0) / g.cell);
+            if (i < 0 || j < 0 || i >= g.n || j >= g.n) return 100;
+            return g.cost[i * g.n + j];
+        };
+        /** The cheapest circle of radius R for a run from arc sMin to sMax (m), the camera `ring` m outside it. */
+        const openCircle = (R: number, sMin: number, sMax: number, ring: number) => {
+            let best = {x: centre.x, z: centre.z, rot: 0, score: Infinity};
+            for (let cx = -160; cx <= 160; cx += 8) {
+                for (let cz = -160; cz <= 160; cz += 8) {
+                    if (costAt(cx, cz) >= 40) continue;
+                    for (let rot = 0; rot < Math.PI * 2; rot += 0.2) {
+                        let score = 0;
+                        for (let sm = sMin; sm <= sMax && score < best.score; sm += 3) {
+                            const th = sm / R + rot;
+                            const c = Math.cos(th), sn = Math.sin(th);
+                            score += costAt(cx + c * R, cz + sn * R) + 0.6 * costAt(cx + c * (R + ring), cz + sn * (R + ring)) + 0.4 * costAt(cx + c * (R - ring), cz + sn * (R - ring));
+                        }
+                        if (score < best.score) best = {x: cx, z: cz, rot, score};
+                    }
+                }
+            }
+            return best;
         };
         const mid = (p: string, q: string) => () => {
             const A = handle.locate(p), B = handle.locate(q);
@@ -1095,6 +1224,553 @@ async function mountScenes(el: HTMLElement) {
                             } else if (k === 1 || k === 5) anim()?.blood?.(a(), {spot: "shoulder", amount: 0.4, spray: false, side: -1, from: B ? {x: B.x, z: B.z} : 0});
                         }, ms);
                     });
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 2) {
+            const a = () => ids.c0[0];
+            const b = () => ids.c1[0];
+            /**
+             * C34-ANIM round 4: the cheetah chase, as its storyboard (`for-approval/round4/cheetah-chase/SCRIPT.md`): c1
+             * (the cheetah) lifts its head over the grass; c0 (the impala) grazes far off; c1 steps out tall, c0's head
+             * snaps up, c1 drops flat and freezes; c0 grazes again; c1 creeps in low; its hind legs bunch; the explosive
+             * start (dust), c0 bolts; flat out side by side, the gap closing; c0 zig-zags in, c1 cuts the corner beside
+             * its hind legs; the trip is the frame c1's paw or jaw reaches it (`catchOnContact`, no timer), c0 tumbles in
+             * dust; c1 holds it by the throat, its sides heaving.
+             *
+             * Round a circle like the hunt (camera outside it, side on); the circle turned (`?chaserot=<rad>`, else
+             * chosen here) so its run lies over open grass: no trunk within a few metres, no water, sand or snow, the
+             * least climb.
+             */
+            out.cheetahchase = () => {
+                const la = Math.max(handle.locate(a())?.length ?? 1.3, 0.1);
+                const lb = Math.max(handle.locate(b())?.length ?? 1.2, 0.1);
+                const R = Math.max(la * 16, 14);
+                const portrait = window.innerWidth < window.innerHeight;
+                // Paces (m/s): the impala flat out, the cheetah faster by what closes the gap by the zig-zag.
+                const vp = Math.min(la * 7, 12);
+                const D0 = la * 6 + lb * 4; // the gap at the first shot (metres of arc)
+                const walkTall = [4.4, 5.6], frozen = [6.0, 8.6], creep = [8.6, 11.2];
+                const start = 11.8, bolt = 12.15, zig = 15.4;
+                const sWalk = 0.7, sCreep = 0.85;
+                const gapAtStart = D0 - sWalk * (walkTall[1] - walkTall[0]) - sCreep * (creep[1] - creep[0]);
+                const vc = vp + (gapAtStart - lb * 0.9) / (zig + 1.0 - start - 0.6);
+                let t0 = nowS() + 1e6;
+                const ramp = (k: number, from: number, v: number, rise: number) => {
+                    const u = k - from;
+                    if (u <= 0) return 0;
+                    return u < rise ? (v * u * u) / (2 * rise) : (v * rise) / 2 + v * (u - rise);
+                };
+                const caughtAt = () => anim()?.caught?.(b(), a())?.at ?? null;
+                // Arc distance (m) and the offset in toward the centre (m), before any catch.
+                const preyRun = (k: number) => ramp(k, bolt, vp, 0.7) - Math.max(0, Math.min(k - zig, 0.5)) * vp * 0.25;
+                const zigIn = (k: number) => {
+                    const u = Math.min(Math.max((k - zig) / 0.45, 0), 1);
+                    return la * 1.3 * u * u * (3 - 2 * u);
+                };
+                const hunterRun = (k: number) => {
+                    let sc = -D0;
+                    sc += sWalk * Math.min(Math.max(k - walkTall[0], 0), walkTall[1] - walkTall[0]);
+                    sc += sCreep * Math.min(Math.max(k - creep[0], 0), creep[1] - creep[0]);
+                    return sc + ramp(k, start, vc, 1.0);
+                };
+                // (It cuts the corner: in toward the centre sooner than the impala went, and a little outside its line at
+                // the end, beside its hind legs.)
+                const hunterIn = (k: number) => zigIn(k + 0.2) - la * 0.18 * Math.min(Math.max((k - zig - 0.2) / 0.4, 0), 1);
+                const preyAt = (k: number) => {
+                    const c = caughtAt();
+                    if (c !== null) {
+                        const kc = c - t0;
+                        const slide = Math.min(Math.max(k - kc, 0), 0.7);
+                        return {s: preyRun(kc) + (vp * slide - (vp * slide * slide) / 1.4), r: zigIn(kc) + la * 0.25 * Math.min(slide / 0.7, 1)};
+                    }
+                    return {s: preyRun(k), r: zigIn(k)};
+                };
+                const hunterAt = (k: number) => {
+                    const c = caughtAt();
+                    if (c !== null) {
+                        const kc = c - t0;
+                        const brake = Math.min(Math.max(k - kc, 0), 0.6);
+                        const end = preyAt(k).s - (la * 0.35 + lb * 0.35);
+                        return {s: Math.min(hunterRun(kc) + vc * brake - (vc * brake * brake) / 1.2, Math.max(end, hunterRun(kc))), r: hunterIn(kc)};
+                    }
+                    return {s: hunterRun(k), r: hunterIn(k)};
+                };
+                // Where: the cheapest open circle on the island (`openCircle`), unless `?chaserot=<rad>` keeps the site's.
+                const q = new URLSearchParams(location.search);
+                let rot = Number(q.get("chaserot") ?? NaN);
+                let rotScore = -1;
+                let cc = {x: centre.x, z: centre.z};
+                const sEnd = preyRun(zig + 2) + la * 4;
+                if (!Number.isFinite(rot)) {
+                    const best = openCircle(R, -D0 - lb * 2, sEnd, 5);
+                    rot = best.rot;
+                    cc = {x: best.x, z: best.z};
+                    rotScore = Math.round(best.score * 10) / 10;
+                }
+                debug().setHome(a(), cc.x + Math.cos(rot) * R, cc.z + Math.sin(rot) * R);
+                debug().setHome(b(), cc.x + Math.cos(rot - D0 / R) * R, cc.z + Math.sin(rot - D0 / R) * R);
+                const posOf = (at: {s: number; r: number}) => {
+                    const th = at.s / R + rot;
+                    const rr = R - at.r;
+                    return {x: cc.x + Math.cos(th) * rr, z: cc.z + Math.sin(th) * rr};
+                };
+                const place = (fn: (k: number) => {s: number; r: number}, who: "prey" | "hunter") => (epoch: number) => {
+                    const k = Math.max(epoch - t0, -5);
+                    const p = posOf(fn(k)), p2 = posOf(fn(k + 0.05));
+                    const step = Math.hypot(p2.x - p.x, p2.z - p.z) / 0.05;
+                    const moving = step > 0.05;
+                    // (Facing its way of travel; standing, along the circle.)
+                    const th = fn(k).s / R + rot;
+                    const yaw = moving ? Math.atan2(p2.x - p.x, p2.z - p.z) : Math.atan2(-Math.sin(th), Math.cos(th));
+                    const fast = step > lb * 1.5;
+                    let doing: string, beat: string;
+                    if (who === "prey") {
+                        const alert = k >= walkTall[0] + 0.9 && k < frozen[1] - 0.6;
+                        doing = moving ? "flee" : alert ? "watch" : "graze";
+                        beat = moving ? "run" : alert ? "scan" : "bite";
+                    } else {
+                        doing = moving ? (fast ? "hunt" : "stalk") : "rest";
+                        beat = moving ? (fast ? "run" : "walk") : "rest";
+                    }
+                    return {x: p.x, z: p.z, y: ground(p.x, p.z), yaw, moving, aloft: false, doing, beat, nx: 0, ny: 1, nz: 0};
+                };
+                pinPose(a(), place(preyAt, "prey"));
+                const hunterPlace = place(hunterAt, "hunter");
+                // After the trip it goes round to the throat, on the far side from the camera, facing out over it.
+                pinPose(b(), (epoch: number) => {
+                    const p = hunterPlace(epoch) as {x: number; z: number; yaw: number};
+                    const c = caughtAt();
+                    if (c === null) return p;
+                    const u = Math.min(Math.max((epoch - c - 1.4) / 1.6, 0), 1);
+                    if (u <= 0) return p;
+                    const pk = preyAt(c - t0 + 1);
+                    const th = pk.s / R + rot;
+                    const fwd = {x: -Math.sin(th), z: Math.cos(th)};
+                    const outx = Math.cos(th), outz = Math.sin(th);
+                    const pp = posOf(pk);
+                    const nx = pp.x + fwd.x * la * 0.5 - outx * (lb * 0.42), nz = pp.z + fwd.z * la * 0.5 - outz * (lb * 0.42);
+                    const e = u * u * (3 - 2 * u);
+                    const x = p.x + (nx - p.x) * e, z = p.z + (nz - p.z) * e;
+                    const yaw = u < 0.85 ? Math.atan2(nx - p.x, nz - p.z) : Math.atan2(outx, outz);
+                    return {...p, x, z, y: ground(x, z), yaw, moving: u < 1, doing: u < 1 ? "walk" : "rest", beat: u < 1 ? "walk" : "rest"};
+                });
+                const outward = (id: string) => () => {
+                    const p = handle.locate(id);
+                    return p ? Math.atan2(p.x - cc.x, p.z - cc.z) : 0;
+                };
+                const side = (id: string, k = 1) => () => yawOf(id) + (Math.PI / 2) * k;
+                const fromHunter = () => {
+                    const A = handle.locate(a()), B = handle.locate(b());
+                    return A && B ? Math.atan2(B.x - A.x, B.z - A.z) : 0;
+                };
+                const W = portrait ? 1 : 1.5;
+                const shots: Shot[] = [
+                    // 1. Its head lifts over the grass (the hook's frame): low, head on, close.
+                    {from: 0, name: "rise", subject: at(b(), 0.42, 0.3), width: lb * 0.85 * W, polar: 1.53, azimuth: () => yawOf(b()) + 0.3, fov: 18},
+                    // 2. The impala far off, grazing: a long lens from behind the cheetah, its head in the foreground.
+                    {from: 2.6, name: "far", subject: at(a(), 0.05, 0.3), width: la * 4 * W, polar: 1.545, azimuth: () => fromHunter() + 0.05, fov: 8},
+                    // 3. It steps out, tall.
+                    {from: walkTall[0], name: "tall", subject: at(b(), 0.1, 0.25), width: lb * 1.3 * W, polar: 1.5, azimuth: side(b(), 1.25), fov: 18},
+                    // 3b. The impala's head snaps up.
+                    {from: walkTall[0] + 0.95, name: "alert", subject: at(a(), 0.38, 0.42), width: la * 0.85 * W, polar: 1.5, azimuth: () => yawOf(a()) + 0.9, fov: 16},
+                    // 3c. Flat and frozen: low, head on.
+                    {from: frozen[0] + 0.3, name: "freeze", subject: at(b(), 0.4, 0.12), width: lb * 0.85 * W, polar: 1.56, azimuth: () => yawOf(b()) + 0.15, fov: 16},
+                    // 4. It grazes again.
+                    {from: frozen[1] - 0.5, name: "graze", subject: at(a(), 0.2, 0.25), width: la * 1.3 * W, polar: 1.5, azimuth: side(a(), -1.15), fov: 18},
+                    // 4b. The creep: low beside its shoulder.
+                    {from: creep[0] + 0.6, name: "creep", subject: at(b(), 0.25, 0.12), width: lb * 1.15 * W, polar: 1.55, azimuth: side(b(), 0.75), fov: 16},
+                    // 5. Its hind legs bunch.
+                    {from: start - 0.9, name: "bunch", subject: at(b(), 0.05, 0.08), width: lb * 1.6 * W, polar: 1.53, azimuth: side(b(), 1.1), fov: 16},
+                    // 6. The start: dust, from behind its quarter.
+                    {from: start - 0.1, name: "burst", subject: at(b(), 0.2, 0.12), width: lb * 1.5 * W, polar: 1.5, azimuth: () => yawOf(b()) + Math.PI - 0.7, fov: 18, follow: 16},
+                    // 7. Flat out, side by side: the camera keeps pace outside the circle (the edit blurs the ground).
+                    {from: start + 1.1, name: "track", subject: at(b(), 0.3, 0.1), width: lb * 1.4 * W, polar: 1.52, azimuth: outward(b()), fov: 14, follow: 16},
+                    // 7b. The gap closing: from behind the cheetah, the impala ahead of it in the same (portrait) frame.
+                    {from: zig - 1.3, name: "gap", subject: mid(a(), b()), width: Math.max(la, lb) * 1.5 * W, polar: 1.48, azimuth: () => yawOf(b()) + Math.PI - 0.3, fov: 12, follow: 16},
+                    // 8. The zig-zag: from behind the cheetah, the impala cutting away ahead and its tail swinging out.
+                    {from: zig - 0.15, name: "zig", subject: mid(a(), b()), width: Math.max(la, lb) * 1.8 * W, polar: 1.46, azimuth: () => yawOf(b()) + Math.PI - 0.45, fov: 16, follow: 16}
+                ];
+                shoot(shots, () => t0);
+                let caughtShots = false;
+                const watchCatch = () => {
+                    if (caughtShots) return;
+                    const c = caughtAt();
+                    if (c === null) {
+                        if (nowS() - t0 < 40) setTimeout(watchCatch, 20);
+                        return;
+                    }
+                    caughtShots = true;
+                    const kc = c - t0;
+                    const P = handle.locate(a()), Q = handle.locate(b());
+                    // The trip: it goes down in dust where it was hit, and again where it lands.
+                    if (P) {
+                        anim()?.event?.("trip", b(), a(), {at: c, point: {x: P.x, y: P.y, z: P.z}});
+                        anim()?.burst?.("dust", {x: P.x, y: ground(P.x, P.z), z: P.z}, {size: la * 0.8, amount: 0.8, from: Q ? {x: Q.x, z: Q.z} : 0, seed: 7, at: c + 0.05, a: b(), b: a()});
+                        setTimeout(() => {
+                            const L = handle.locate(a());
+                            if (L) anim()?.burst?.("dust", {x: L.x, y: ground(L.x, L.z), z: L.z}, {size: la * 1.1, amount: 1.2, from: P ? {x: P.x, z: P.z} : 0, seed: 11, a: b(), b: a()});
+                        }, 450);
+                    }
+                    shots.push(
+                        // 9. The trip, slowed in the edit: low, side on, the two together.
+                        {from: kc - 0.35, name: "trip", subject: mid(a(), b()), width: Math.max(la, lb) * 1.9 * W, polar: 1.53, azimuth: side(a(), 1), fov: 18, follow: 16},
+                        // 10. The dust settling, the pair a little way off.
+                        {from: kc + 1.6, name: "settle", subject: mid(a(), b()), width: Math.max(la, lb) * 2.0 * W, polar: 1.5, azimuth: side(a(), 1), fov: 16},
+                        // 10b. The throat hold, low from the front.
+                        {from: kc + 3.6, name: "hold", subject: mid(a(), b()), width: Math.max(la, lb) * 1.6 * W, polar: 1.48, azimuth: () => yawOf(b()) + Math.PI / 2 - 0.3, fov: 18},
+                        // 10c. Its sides heaving.
+                        {from: kc + 6.4, name: "breath", subject: at(b(), 0.3, 0.1), width: lb * 1.25 * W, polar: 1.5, azimuth: () => yawOf(b()) + 0.85, fov: 16}
+                    );
+                    setTimeout(() => {
+                        const p = handle.locate(a());
+                        if (!p) return;
+                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.5, y: p.y - (p.height ?? la) * 0.3, z: p.z + Math.cos(p.yaw) * la * 0.5};
+                        anim()?.lookAt(b(), throat, 1);
+                        anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 6});
+                    }, 3100);
+                    setTimeout(() => {
+                        anim()?.blood?.(a(), {spot: "neck", amount: 0.8, spray: true, from: Q ? {x: Q.x, z: Q.z} : 0});
+                        anim()?.muzzle?.(b(), 0.8, 0.4);
+                    }, 3500);
+                };
+                return {note: `cheetahchase: ${COURSE_CAST[1].slug} stalks, sprints and trips ${COURSE_CAST[0].slug} on contact (centre ${cc.x},${cc.z} R ${R.toFixed(1)}, rot ${rot.toFixed(2)}, open-ground score ${rotScore}, vp ${vp.toFixed(1)}, vc ${vc.toFixed(1)})`, watch: [a(), b()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + STORY_LEAD;
+                    anim()?.hold?.(a());
+                    anim()?.hold?.(b());
+                    // Low in the grass to begin with, its head up over it after a moment; flat from the freeze to the start.
+                    anim()?.act?.(b(), "crouch", {at: t0 - 1, seconds: 2.2});
+                    setTimeout(() => anim()?.act?.(b(), "crouch", {at: t0 + frozen[0], seconds: start - frozen[0]}), (STORY_LEAD + 1.5) * 1000);
+                    anim()?.lookAt(b(), a(), 1);
+                    // The impala looks at the cheetah while alert, and again as it bolts.
+                    setTimeout(() => anim()?.lookAt(a(), b(), 1), (STORY_LEAD + walkTall[0] + 0.9) * 1000);
+                    setTimeout(() => anim()?.lookAt(a(), null, 0), (STORY_LEAD + frozen[1] - 0.6) * 1000);
+                    setTimeout(() => anim()?.lookAt(a(), b(), 0.6), (STORY_LEAD + start) * 1000);
+                    // The start: dust off its hind feet.
+                    setTimeout(() => {
+                        const B = handle.locate(b());
+                        if (!B) return;
+                        const back = {x: B.x - Math.sin(B.yaw) * lb * 0.35, z: B.z - Math.cos(B.yaw) * lb * 0.35};
+                        anim()?.burst?.("dust", {x: back.x, y: ground(back.x, back.z), z: back.z}, {size: lb * 0.7, amount: 0.9, from: B.yaw + Math.PI, seed: 3, a: b(), b: null});
+                    }, (STORY_LEAD + start + 0.12) * 1000);
+                    anim()?.catchOnContact?.(b(), a(), {die: true, style: "side"});
+                    watchCatch();
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 2) {
+            const f = () => ids.c0[0];
+            const g = () => ids.c1[0];
+            /**
+             * C34-ANIM round 4: the peregrine's stoop, as its storyboard (`for-approval/round4/peregrine-stoop/SCRIPT.md`):
+             * c0 (the falcon) perched on a high cliff's edge; c1 (a pigeon) flies past, fast and level with the top; the
+             * falcon's eyes lock on; its launch knocks a stone loose, seen straight down the cliff tumbling, bouncing and
+             * smashing in dust at the foot; the flat chase fails (the pigeon pulls away; the falcon gives up); the pigeon
+             * slows to a glide back along the cliff, below the top; the falcon climbs in circles high over it and looks
+             * down; the stoop, straight down the cliff as the stone fell, wings closed, the camera falling with it; the
+             * pigeon glides on; the strike (feathers); it binds to the pigeon and carries it off toward the cliff.
+             *
+             * The cliff: the island's steepest high drop (searched here; `?cliff=x,z,yaw` to give one), the falcon on its
+             * edge facing out over it.
+             */
+            out.stoopstrike = () => {
+                const lf = Math.max(handle.locate(f())?.length ?? 0.45, 0.05);
+                const lg = Math.max(handle.locate(g())?.length ?? 0.32, 0.05);
+                const portrait = window.innerWidth < window.innerHeight;
+                const W = portrait ? 1 : 1.5;
+                const q = new URLSearchParams(location.search);
+                // The cliff: the top of the biggest drop over 9 m out, the way it drops.
+                const dropAt = (x: number, z: number, dx: number, dz: number) => ground(x, z) - ground(x + dx * 9, z + dz * 9);
+                let cliff = {x: 0, z: 0, yaw: 0, drop: 0, h: 0};
+                const given = (q.get("cliff") ?? "").split(",").map(Number);
+                if (given.length === 3 && given.every(Number.isFinite)) cliff = {x: given[0], z: given[1], yaw: given[2], drop: 0, h: ground(given[0], given[1])};
+                else {
+                    let best = -Infinity;
+                    for (let x = -200; x <= 200; x += 3) {
+                        for (let z = -200; z <= 200; z += 3) {
+                            const h = ground(x, z);
+                            if (h < 4) continue;
+                            for (let i = 0; i < 8; i++) {
+                                const yaw = (i / 8) * Math.PI * 2;
+                                const dx = Math.sin(yaw), dz = Math.cos(yaw);
+                                const drop = dropAt(x, z, dx, dz);
+                                // (Steep, high, and a flat top to stand on: the ground behind no higher.)
+                                const back = ground(x - dx * 2, z - dz * 2) - h;
+                                const score = drop + 0.25 * h - Math.max(back, 0) * 3;
+                                if (drop > 6 && score > best) {
+                                    best = score;
+                                    cliff = {x, z, yaw, drop, h};
+                                }
+                            }
+                        }
+                    }
+                    // (Onto the edge itself: step out while the next half metre is still near the top.)
+                    const dx = Math.sin(cliff.yaw), dz = Math.cos(cliff.yaw);
+                    for (let k = 0; k < 12; k++) {
+                        const nx = cliff.x + dx * 0.4, nz = cliff.z + dz * 0.4;
+                        if (ground(nx, nz) < cliff.h - 0.35) break;
+                        cliff.x = nx;
+                        cliff.z = nz;
+                    }
+                    cliff.h = ground(cliff.x, cliff.z);
+                }
+                const out1 = {x: Math.sin(cliff.yaw), z: Math.cos(cliff.yaw)};
+                // Along the cliff (its edge's way, to the falcon's right as it faces out).
+                const along = {x: -out1.z, z: out1.x};
+                const top = cliff.h;
+                const foot = ground(cliff.x + out1.x * 12, cliff.z + out1.z * 12);
+                const P = (u: number, o: number, y: number) => ({x: cliff.x + along.x * u + out1.x * o, z: cliff.z + along.z * u + out1.z * o, y});
+                // Times (s from the story's start).
+                const pass = 2.6, lock = 4.0, launch = 5.0, chase = 6.4, giveUp = 8.6, circle = 9.8, stoopAt = 13.0, strikeAt = 14.6, carryTo = 19.0;
+                // The pigeon: past in front at the top's height (right to left in the falcon's view), on, faster than the
+                // falcon, a wide turn out over the sea, and back along the cliff below the top, slowing: all within ~35 m
+                // of the perch (take 1's straight line ran it 140 m out). By its distance along that path, tabulated.
+                const lineO = 6, glideO = 3.2, glideY = top - Math.min(Math.max(cliff.drop * 0.45, 4), 9);
+                const uA0 = -10, LA = 34, RT = 10, uC1 = -16;
+                const LB = Math.PI * RT, LC = Math.hypot(uA0 + LA - uC1, lineO + 2 * RT - glideO);
+                const speed = (k: number) => (k < launch ? 10 : k < giveUp ? Math.min(10 + 1.5 * (k - launch), 14) : Math.max(14 - (k - giveUp) * 2.5, 5));
+                const sTab: number[] = [];
+                for (let i = 0, sAcc = 0; i <= 3000; i++) {
+                    sTab.push(sAcc);
+                    sAcc += speed(pass + i * 0.01) * 0.01;
+                }
+                const sOf = (k: number) => {
+                    const x = (k - pass) / 0.01;
+                    if (x <= 0) return speed(pass) * (k - pass);
+                    const i = Math.min(Math.floor(x), sTab.length - 2);
+                    return sTab[i] + (sTab[i + 1] - sTab[i]) * (x - i);
+                };
+                const pathAt = (sv: number): {u: number; o: number; y: number; hu: number; ho: number} => {
+                    if (sv < LA) return {u: uA0 + sv, o: lineO, y: top + 0.8, hu: 1, ho: 0};
+                    if (sv < LA + LB) {
+                        const a = (sv - LA) / RT;
+                        return {u: uA0 + LA + Math.sin(a) * RT, o: lineO + RT - Math.cos(a) * RT, y: top + 0.8, hu: Math.cos(a), ho: Math.sin(a)};
+                    }
+                    const c0 = {u: uA0 + LA, o: lineO + 2 * RT}, c1 = {u: uC1, o: glideO};
+                    const du = (c1.u - c0.u) / LC, dov = (c1.o - c0.o) / LC;
+                    if (sv < LA + LB + LC) {
+                        const w = (sv - LA - LB) / LC;
+                        return {u: c0.u + du * (sv - LA - LB), o: c0.o + dov * (sv - LA - LB), y: top + 0.8 + (glideY - top - 0.8) * (w * w * (3 - 2 * w)), hu: du, ho: dov};
+                    }
+                    return {u: c1.u - (sv - LA - LB - LC), o: glideO, y: glideY - (sv - LA - LB - LC) * 0.05, hu: -1, ho: 0};
+                };
+                const pigeonAt = (k: number) => {
+                    const sv = sOf(k);
+                    const pa = pathAt(sv);
+                    const p = P(pa.u, pa.o, pa.y);
+                    // (Never into the rock: kept 2.5 m over the ground under it.)
+                    p.y = Math.max(p.y, ground(p.x, p.z) + 2.5);
+                    const hx = along.x * pa.hu + out1.x * pa.ho, hz = along.z * pa.hu + out1.z * pa.ho;
+                    return {...p, yaw: Math.atan2(hx, hz), doing: "fly", beat: k > giveUp + 1.2 ? "glide" : "fly"};
+                };
+                // Where the stoop meets it: the pigeon at the strike.
+                const hit = pigeonAt(strikeAt);
+                const H = Math.max(top + 20, hit.y + 26);
+                // (Out over the sea, 8 m off the face: under it only water, for the from-below shot; the stoop comes in on a slant.)
+                const orbit = {x: hit.x + out1.x * 8, z: hit.z + out1.z * 8};
+                const falconAt = (k: number): {x: number; y: number; z: number; yaw: number; doing: string; beat: string; aloft: boolean} => {
+                    const perchYaw = cliff.yaw;
+                    if (k < launch) return {x: cliff.x, y: top, z: cliff.z, yaw: perchYaw, doing: "rest", beat: "rest", aloft: false};
+                    if (k < giveUp) {
+                        // Off the edge and after it, flat out but slower: it falls behind.
+                        const tt = k - launch;
+                        const pg = pigeonAt(Math.max(k - 0.9 - tt * 0.18, pass));
+                        const off = Math.min(tt / 0.8, 1);
+                        const from = {x: cliff.x, z: cliff.z, y: top};
+                        const x = from.x + (pg.x - from.x) * off, z = from.z + (pg.z - from.z) * off, y = top + 0.4 + Math.sin(Math.min(tt, 1) * Math.PI) * 0.5;
+                        const ahead = pigeonAt(Math.max(k - 0.85 - tt * 0.18, pass));
+                        return {x, y, z, yaw: Math.atan2(ahead.x - x + along.x * 0.01, ahead.z - z + along.z * 0.01), doing: "fly", beat: "fly", aloft: true};
+                    }
+                    if (k < stoopAt) {
+                        // It gives up: out and round, then up in circles over where the pigeon will glide.
+                        const tt = k - giveUp;
+                        const g0 = falconAt(giveUp - 1e-3);
+                        const u = Math.min(tt / (stoopAt - giveUp), 1);
+                        const R = 6;
+                        const a = tt * 1.6;
+                        // (Over 3 s, eased: in 1.6 s the centre moved at 28 m/s and the drawn falcon, kept to a flyer's speed, fell 3 m behind.)
+                        const cm = Math.min(tt / 3, 1), ce = cm * cm * (3 - 2 * cm);
+                        const cx = g0.x + (orbit.x - g0.x) * ce, cz = g0.z + (orbit.z - g0.z) * ce;
+                        const w = Math.min(tt / 1.2, 1);
+                        const x = cx + Math.cos(a) * R * w, z = cz + Math.sin(a) * R * w;
+                        const y = g0.y + (H - g0.y) * (u * u * (3 - 2 * u));
+                        return {x, y, z, yaw: a + Math.PI, doing: "fly", beat: tt < 1.5 ? "fly" : "glide", aloft: true};
+                    }
+                    if (k < strikeAt) {
+                        // The stoop: straight at where the pigeon will be, accelerating, wings closed.
+                        const s0 = falconAt(stoopAt - 1e-3);
+                        const u = (k - stoopAt) / (strikeAt - stoopAt);
+                        const e = u * u * (0.4 + 0.6 * u);
+                        return {x: s0.x + (hit.x - s0.x) * e, y: s0.y + (hit.y + lg * 0.15 - s0.y) * e, z: s0.z + (hit.z - s0.z) * e, yaw: Math.atan2(hit.x - s0.x, hit.z - s0.z), doing: "dive", beat: "glide", aloft: true};
+                    }
+                    // Bound to it: carried on with the stoop's speed, out and round and up to the cliff top; then down on it.
+                    if (k >= carryTo) {
+                        const land = P(0, 0, top);
+                        const sw = {x: hit.x + out1.x * 6, z: hit.z + out1.z * 6};
+                        return {x: land.x, y: land.y, z: land.z, yaw: Math.atan2(land.x - sw.x, land.z - sw.z), doing: "rest", beat: "rest", aloft: false};
+                    }
+                    const tt = k - strikeAt;
+                    const u = Math.min(tt / (carryTo - strikeAt), 1);
+                    const e = u * u * (3 - 2 * u);
+                    // (Home to its own perch, the hook's frame again.)
+                    const land = P(0, 0, top);
+                    const swoop = {x: hit.x + out1.x * 6, z: hit.z + out1.z * 6};
+                    const bx = (1 - e) * (1 - e) * hit.x + 2 * (1 - e) * e * swoop.x + e * e * land.x;
+                    const bz = (1 - e) * (1 - e) * hit.z + 2 * (1 - e) * e * swoop.z + e * e * land.z;
+                    const by = hit.y + (land.y + 0.25 - hit.y) * e - Math.sin(e * Math.PI) * 1.5;
+                    const ahead = Math.min(u + 0.02, 1), ea = ahead * ahead * (3 - 2 * ahead);
+                    const ax = (1 - ea) * (1 - ea) * hit.x + 2 * (1 - ea) * ea * swoop.x + ea * ea * land.x;
+                    const az = (1 - ea) * (1 - ea) * hit.z + 2 * (1 - ea) * ea * swoop.z + ea * ea * land.z;
+                    return {x: bx, y: by, z: bz, yaw: Math.atan2(ax - bx, az - bz), doing: "fly", beat: "fly", aloft: true};
+                };
+                let t0 = nowS() + 1e6;
+                debug().setHome(f(), cliff.x, cliff.z);
+                debug().setHome(g(), cliff.x, cliff.z);
+                pinPose(f(), (epoch: number) => {
+                    const k = Math.max(epoch - t0, -5);
+                    const p = falconAt(k);
+                    // (The stoop's act, as L2's stoop sets it: the plunge clip (wings closed, the teardrop) and the dive's
+                    // pitch, nose down along its line; the rig adds 0.6 of the path's own climb, so 0.4 of it here.)
+                    let act: Record<string, unknown> | null = null;
+                    if (p.doing === "dive") {
+                        const b = falconAt(k + 0.02);
+                        const angle = Math.atan2(p.y - b.y, Math.hypot(b.x - p.x, b.z - p.z));
+                        act = {episode: "stoop", recipe: "c34", block: "stoop", state: "plunge", u: (k - stoopAt) / (strikeAt - stoopAt), pitch: 0.4 * angle, roll: 0, own: false, carry: null, prey: null, catch: null, fx: null, mark: null, label: "stoop"};
+                    }
+                    return {x: p.x, z: p.z, y: p.y, yaw: p.yaw, moving: p.aloft, aloft: p.aloft, doing: p.doing, beat: p.beat, act, nx: 0, ny: 1, nz: 0};
+                });
+                pinPose(g(), (epoch: number) => {
+                    const k = Math.max(epoch - t0, -5);
+                    if (k >= carryTo) {
+                        // Down on the cliff top under its feet.
+                        const p = falconAt(k);
+                        return {x: p.x + Math.sin(p.yaw) * lf * 0.35, z: p.z + Math.cos(p.yaw) * lf * 0.35, y: top, yaw: p.yaw + 1.2, moving: false, aloft: false, doing: "rest", beat: "rest", nx: 0, ny: 1, nz: 0};
+                    }
+                    if (k >= strikeAt) {
+                        // In the falcon's talons, limp under it.
+                        const p = falconAt(k);
+                        return {x: p.x, z: p.z, y: p.y - lf * 0.35, yaw: p.yaw, moving: true, aloft: true, doing: "rest", beat: "rest", nx: 0, ny: 1, nz: 0};
+                    }
+                    // (Before it comes past, well off along the line, out of shot.)
+                    const p = pigeonAt(Math.max(k, pass - 0.5));
+                    return {x: p.x, z: p.z, y: p.y, yaw: p.yaw, moving: true, aloft: true, doing: p.doing, beat: p.beat, nx: 0, ny: 1, nz: 0};
+                });
+                // The stone (a harness prop, a weathered rock): knocked off the edge at the launch, down the face, a bounce
+                // or two, smashed to dust at the foot.
+                const scene = (debug() as unknown as {scene?: Object3D}).scene;
+                const stone = new Mesh(new IcosahedronGeometry(Math.max(lf * 0.2, 0.06), 1), new MeshStandardMaterial({color: 0x8d8579, roughness: 1, flatShading: true}));
+                stone.visible = false;
+                stone.name = "harness-stone";
+                scene?.add(stone);
+                type StoneState = {x: number; y: number; z: number; vx: number; vy: number; vz: number; at: number; bounces: number; done: boolean};
+                let st: StoneState | null = null;
+                let lastStone = -1;
+                const stoneStep = () => {
+                    const k = nowS() - t0;
+                    if (k >= launch + 0.15 && !st && k < launch + 8) {
+                        st = {x: cliff.x + out1.x * 0.15, y: drawnGround(cliff.x + out1.x * 0.15, cliff.z + out1.z * 0.15) + 0.05, z: cliff.z + out1.z * 0.15, vx: out1.x * 0.7, vy: 0.4, vz: out1.z * 0.7, at: k, bounces: 0, done: false};
+                        lastStone = k;
+                        stone.visible = true;
+                    }
+                    if (st && !st.done) {
+                        // (Small steps for the bounce test.)
+                        let left = Math.min(Math.max(k - lastStone, 0), 0.1);
+                        lastStone = k;
+                        while (left > 1e-4) {
+                            const dt = Math.min(left, 1 / 240);
+                            left -= dt;
+                            st.vy -= 9.81 * dt;
+                            st.x += st.vx * dt;
+                            st.y += st.vy * dt;
+                            st.z += st.vz * dt;
+                            const gy = drawnGround(st.x, st.z);
+                            if (st.y <= gy) {
+                                if (st.bounces < 2 && st.y > foot + 1.5) {
+                                    st.bounces++;
+                                    st.y = gy + 0.01;
+                                    st.vy = Math.abs(st.vy) * 0.3;
+                                    st.vx = out1.x * (1.4 + st.bounces) + along.x * 0.4;
+                                    st.vz = out1.z * (1.4 + st.bounces) + along.z * 0.4;
+                                    anim()?.event?.("dust", f(), null, {strength: 0.3, point: {x: st.x, y: gy, z: st.z}});
+                                } else {
+                                    st.done = true;
+                                    stone.visible = false;
+                                    anim()?.burst?.("dust", {x: st.x, y: gy, z: st.z}, {size: 0.9, amount: 0.7, seed: 5, a: f(), b: null});
+                                    break;
+                                }
+                            }
+                        }
+                        stone.position.set(st.x, st.y, st.z);
+                        stone.rotation.set(k * 9, k * 6, k * 4);
+                    }
+                    if (k < launch + 12) requestAnimationFrame(stoneStep);
+                    else scene?.remove(stone);
+                };
+                requestAnimationFrame(stoneStep);
+                const stoneAt = () => () => (st && !st.done ? {x: st.x, y: st.y, z: st.z} : st ? {x: st.x, y: drawnGround(st.x, st.z), z: st.z} : {x: cliff.x + out1.x * 0.15, y: drawnGround(cliff.x, cliff.z), z: cliff.z + out1.z * 0.15});
+                const sideOf = (id: string, k = 1) => () => yawOf(id) + (Math.PI / 2) * k;
+                // (In the air the camera aims where the script has the bird, not where `locate` last saw it: one not
+                // drawn yet (off the picture) has no place there, and take 1's camera held on the perch.)
+                // (Drawn, it lags its pin (0.4 m at speed, more through a takeoff), half a close frame: where `locate` has it, the script's place only while it isn't drawn.)
+                const scripted = (id: string, fn: (k: number) => {x: number; y: number; z: number; yaw: number}, len: number, ahead = 0, up = 0) => () => {
+                    const p = fn(nowS() - t0);
+                    const A = handle.locate(id) as ({x: number; y: number; z: number; yaw: number; shown?: boolean} | null);
+                    const use = A && A.shown !== false ? A : p;
+                    return {x: use.x + Math.sin(p.yaw) * len * ahead, y: use.y + len * up, z: use.z + Math.cos(p.yaw) * len * ahead};
+                };
+                const pg = (ahead = 0, up = 0) => scripted(g(), pigeonAt, lg, ahead, up);
+                const fc = (ahead = 0, up = 0) => scripted(f(), falconAt, lf, ahead, up);
+                // (The cliff face's camera: out over the drop, looking along it.)
+                const faceAz = () => cliff.yaw;
+                const shots: Shot[] = [
+                    // 1. On the edge (the hook's frame): low beside it, the drop and the sky behind.
+                    {from: 0, name: "perch", subject: atDrawn(f(), 0.1, 0.35), width: lf * 1.7 * W, polar: 1.5, azimuth: () => cliff.yaw + Math.PI - 0.7, fov: 20},
+                    // 2. The pigeon past, fast and level: tracked, the cliff top behind it.
+                    {from: pass + 0.6, name: "pass", subject: pg(0, 0), width: lg * 4.2 * W, polar: 1.38, azimuth: () => cliff.yaw + Math.PI - 0.3, fov: 18, follow: 40},
+                    // 3. Its eyes lock on: close on the head.
+                    {from: lock, name: "lock", subject: atDrawn(f(), 0.3, 0.5), width: lf * 0.95 * W, polar: 1.3, azimuth: () => cliff.yaw - 0.9, fov: 16},
+                    // 4. The launch: off the edge.
+                    {from: launch + 0.2, name: "launch", subject: atDrawn(f(), 0.2, 0.1), width: lf * 3.6 * W, polar: 1.5, azimuth: () => cliff.yaw + Math.PI / 2 + 0.3, fov: 20, follow: 20},
+                    // 4b. The stone: straight down the cliff from its top.
+                    {from: launch + 0.6, name: "stone", subject: stoneAt(), width: 1.3 * W, polar: 0.16, azimuth: () => cliff.yaw + Math.PI, fov: 26, follow: 30},
+                    // 5. The chase along the cliff: the falcon flapping hard, the pigeon ahead pulling away.
+                    {from: chase, name: "chase", subject: fc(1.5, 0), width: lf * 6 * W, polar: 1.25, azimuth: () => cliff.yaw + Math.PI, fov: 18, follow: 40},
+                    // 5b. It gives up: off out over the drop.
+                    {from: giveUp - 0.2, name: "giveup", subject: fc(0, 0), width: lf * 6.5 * W, polar: 1.6, azimuth: () => cliff.yaw + Math.PI + 0.6, fov: 18, follow: 40},
+                    // 6. The falcon circling high over it, looking down: from below, against the sky.
+                    {from: circle + 0.6, name: "circle", subject: fc(0, 0), width: lf * 4.5 * W, polar: 2.25, azimuth: () => cliff.yaw + 0.4, fov: 22, follow: 40},
+                    // 7. The stoop: from just above it, falling with it, down the cliff as the stone went.
+                    {from: stoopAt, name: "stoop", subject: fc(0.6, 0), width: lf * 2.4 * W, polar: 0.42, azimuth: () => cliff.yaw + Math.PI + 0.7, fov: 26, follow: 60},
+                    // 8. The pigeon glides on.
+                    {from: strikeAt - 0.95, name: "unaware", subject: pg(0.2, 0.1), width: lg * 3.6 * W, polar: 1.52, azimuth: sideOf(g(), 1), fov: 18, follow: 40},
+                    // 9. The strike (the edit slows it): side on, close.
+                    {from: strikeAt - 0.3, name: "strike", subject: pg(0, 0), width: lf * 5.5 * W, polar: 1.5, azimuth: () => cliff.yaw + Math.PI / 2, fov: 18, follow: 30},
+                    // 10. Bound to it, carrying it off toward the cliff.
+                    {from: strikeAt + 1.4, name: "carry", subject: fc(0, -0.2), width: lf * 4 * W, polar: 1.95, azimuth: () => cliff.yaw + 0.4, fov: 18, follow: 40},
+                    {from: carryTo - 0.4, name: "home", subject: atDrawn(f(), 0.1, 0.3), width: lf * 2.2 * W, polar: 1.5, azimuth: () => cliff.yaw + Math.PI - 0.7, fov: 20, follow: 12}
+                ];
+                shoot(shots, () => t0);
+                return {note: `stoopstrike: ${COURSE_CAST[0].slug} takes ${COURSE_CAST[1].slug} in a stoop (cliff ${cliff.x.toFixed(1)},${cliff.z.toFixed(1)} yaw ${cliff.yaw.toFixed(2)}, top ${top.toFixed(1)}, drop ${cliff.drop.toFixed(1)}, foot ${foot.toFixed(1)}; lengths ${lf.toFixed(2)} ${lg.toFixed(2)})`, watch: [f(), g()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + STORY_LEAD;
+                    anim()?.hold?.(f());
+                    anim()?.hold?.(g());
+                    setTimeout(() => anim()?.lookAt(f(), g(), 1), (STORY_LEAD + lock - 0.3) * 1000);
+                    setTimeout(() => anim()?.lookAt(f(), null, 0), (STORY_LEAD + launch + 0.2) * 1000);
+                    setTimeout(() => anim()?.lookAt(f(), g(), 1), (STORY_LEAD + circle + 1) * 1000);
+                    setTimeout(() => {
+                        anim()?.event?.("stoop", f(), g());
+                        anim()?.lookAt(f(), null, 0);
+                    }, (STORY_LEAD + stoopAt) * 1000);
+                    setTimeout(() => {
+                        anim()?.event?.("strike", f(), g(), {point: {x: hit.x, y: hit.y, z: hit.z}});
+                        anim()?.burst?.("feathers", {x: hit.x, y: hit.y, z: hit.z}, {size: lg, amount: 1, from: falconAt(strikeAt - 0.2), seed: 9, a: f(), b: g()});
+                        anim()?.die(g(), "side", {at: nowS() + 0.05, side: 1});
+                        // (Documentary: the talons draw a little blood at its back; no spray. Off with the blood layer.)
+                        const from = falconAt(strikeAt - 0.2);
+                        anim()?.blood?.(g(), {spot: "shoulder", amount: 0.45, spray: false, from: {x: from.x, z: from.z}});
+                    }, (STORY_LEAD + strikeAt) * 1000);
                 }};
             };
         }

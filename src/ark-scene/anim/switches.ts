@@ -12,13 +12,16 @@
  *                     when the engine's act asks for one, or a narrator does
  *   ark_anim_blood    wet blood on wounds, muzzles and the ground (films and the sandbox)
  *   ark_anim_collide  heads kept apart in a paired grapple or spar (needs ark_anim_contact)
+ *   ark_anim_burst    bursts for the set pieces: a dust cloud where a runner kicks off or tumbles, a feather burst
+ *                     where talons strike a bird (`burst.ts`)
+ *   ark_anim_sprint   a galloping quadruped's spine flexes and stretches with its stride (`sprint.ts`)
  *
  * Development: `globalThis.__arkAnim = "all"` (or a list, "react,contact", or `{react: true}`) before mount, or the
  * page query `?anim=all` (the rig harness). The override wins over the remote answer in both directions:
  * `__arkAnim = "none"` turns every layer off for a before.
  */
 
-export const ANIM_SWITCHES = ["breath", "lookat", "settle", "react", "contact", "acts", "blood", "collide"] as const;
+export const ANIM_SWITCHES = ["breath", "lookat", "settle", "react", "contact", "acts", "blood", "collide", "burst", "sprint"] as const;
 export type AnimSwitch = (typeof ANIM_SWITCHES)[number];
 
 export const animFlagKey = (name: AnimSwitch): string => `ark_anim_${name}`;

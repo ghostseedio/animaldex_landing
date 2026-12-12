@@ -11,6 +11,7 @@ from .timeline import validate
 
 SR = S.SR
 JITTER = {"footfall": 0.006}
+FLAP_GAIN = 0.6  # a pigeon's wing beats close by sit between the feet and the blows
 FOOTFALL_GAIN = 0.35  # feet sit well under the blows and calls: at −14 LUFS a gallop peaks near −9 dBFS, a catch near −2
 VOICE_MAX_S = {"growl": 1.8, "snarl": 1.2, "grunt": 0.6, "squeal": 1.6, "roar": 3.0, "call": 2.5}  # a fight beat, not a whole recording
 VOICE_GAIN_DB = {"roar": 0.0, "call": -1.0, "squeal": -1.0, "growl": -3.0, "snarl": -2.0, "grunt": -4.0}
@@ -39,15 +40,15 @@ class Mixer:
     def voice(self, rng, slug, kind, strength):
         """A real call from the species' bank (credited), else a synthesised growl, grunt or hiss."""
         clip = banks.pick(slug, SP.call_types(slug, kind), rng, avoid=self.last.get((slug, kind)))
+        bird = SP.info(slug)["class"] == "bird"
         if clip is None and kind in SP.ANY_CLIP_KINDS:
-            clip = banks.pick(slug, banks.types(slug), rng)
+            clip = banks.pick(slug, [t for t in banks.types(slug) if t not in SP.NONVOCAL], rng)
+            if clip is None and bird and kind == "squeal":  # a bird with no call banked: a panic flutter of its wings
+                clip = banks.pick(slug, sorted(SP.NONVOCAL), rng)
         g = 10 ** ((VOICE_GAIN_DB.get(kind, -2) - 9 * (1 - strength)) / 20) * 1.6
         if clip:
             self.last[(slug, kind)] = clip["file"]
-            key = (slug, clip["file"])
-            row = self.used.setdefault(key, {"slug": slug, "name": SP.info(slug)["name"], **clip, "uses": 0})
-            row["uses"] += 1
-            x = banks.load(slug, clip)
+            x = self.credit(slug, clip)
             mx = int(VOICE_MAX_S.get(kind, 2.5) * SR)
             if len(x) > mx:  # its loudest stretch, faded out
                 c = np.concatenate([[0.0], np.cumsum(x.astype(np.float64) ** 2)])
@@ -58,6 +59,8 @@ class Mixer:
                 x[:240] *= np.linspace(0, 1, 240)
             f = rng.uniform(0.95, 1.05) * (1.04 if kind == "squeal" else 1.0)
             return S.pitch(x, f) * g
+        if bird:  # a bird with nothing banked stays silent (no synthesised growl from a pigeon)
+            return None
         size = SP.size01(slug)
         if SP.info(slug)["class"] == "reptile":
             self.synth.add("hiss")
@@ -67,6 +70,26 @@ class Mixer:
             return S.grunt(rng, size, strength) * g
         self.synth.add("growl")
         return S.growl(rng, size, strength) * g
+
+
+    def credit(self, slug, clip):
+        """A bank clip's samples, its use counted in the credits."""
+        key = (slug, clip["file"])
+        row = self.used.setdefault(key, {"slug": slug, "name": SP.info(slug)["name"], **clip, "uses": 0})
+        row["uses"] += 1
+        return banks.load(slug, clip)
+
+    def wings(self, rng, slug, max_s):
+        """A real wing clatter from the species' bank (credited), at most `max_s` s and faded out, or None."""
+        clip = banks.pick(slug, sorted(SP.NONVOCAL), rng, avoid=self.last.get((slug, "wings")))
+        if clip is None:
+            return None
+        self.last[(slug, "wings")] = clip["file"]
+        x = self.credit(slug, clip)[: int(max_s * SR)].copy()
+        fo = min(int(0.3 * SR), len(x) // 3)
+        if fo > 0:
+            x[-fo:] *= np.linspace(1, 0, fo)
+        return x
 
 
 def _pans(cast):
@@ -114,6 +137,29 @@ def mix(tl, seed=0, pan=True):
         elif k == "bodyfall":
             m.synth.update(("bodyfall", "rustle"))
             m.put(S.bodyfall(rng, size, s, surface), t, 1.0, p)
+        elif k == "wind":
+            m.synth.add("wind")
+            m.put(S.wind(rng, size, s, float(e.get("dur", 2.5)), cut=e.get("cut", True)), t, 1.0, p)
+        elif k == "flap":
+            dur = float(e.get("dur", 1.0))
+            syn = S.flap(rng, size, s, dur, float(e.get("rate") or SP.wingbeat_hz(slug)), takeoff=bool(e.get("takeoff")))
+            clatter = m.wings(rng, slug, min(dur + 0.3, 1.8)) if e.get("takeoff") else None
+            if clatter is not None:  # the real take-off clatter, the synthesised beats coming in under its tail
+                m.put(clatter, t, 0.8 * (0.6 + 0.4 * s), p)
+                syn = syn * np.clip((np.arange(len(syn)) / SR - 0.8) / 0.6, 0, 1)
+                if dur <= 1.0:
+                    continue
+            m.synth.add("flap")
+            m.put(syn, t, FLAP_GAIN, p)
+        elif k == "feathers":
+            m.synth.add("feathers")
+            m.put(S.feathers(rng, s), t, 1.0, p)
+        elif k == "dust":
+            m.synth.add("dust")
+            m.put(S.dust(rng, size, s), t, 1.0, p)
+        elif k == "skid":
+            m.synth.add("skid")
+            m.put(S.skid(rng, size, s, float(e.get("dur", 0.6)), surface), t, 1.0, p)
     return m.buf, m
 
 

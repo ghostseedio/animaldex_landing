@@ -21,6 +21,8 @@ SPECIES = {
     "black-spiny-tailed-iguana": ("Black spiny-tailed iguana", "reptile", 1.5, "claw"),
     "cheetah": ("Cheetah", "mammal", 50, "paw"),
     "peregrine-falcon": ("Peregrine falcon", "bird", 0.9, "talon"),
+    "impala": ("Impala", "mammal", 55, "hoof"),
+    "domestic-pigeon": ("Domestic pigeon", "bird", 0.35, "claw"),
 }
 
 # Keyword guesses for a slug not in SPECIES (a voice still comes only from a bank or the synth).
@@ -31,6 +33,7 @@ _GUESS = [
     (r"deer|elk|moose|antelope|gazelle|impala|goat|sheep|ibex|bison|buffalo|cattle|cow|ox", ("mammal", 120, "hoof")),
     (r"horse|zebra|donkey|ass\b|pony", ("mammal", 350, "hoof")), (r"rhino|hippo|elephant", ("mammal", 2000, "hoof")),
     (r"eagle|hawk|falcon|kite|owl|vulture|buzzard", ("bird", 2, "talon")),
+    (r"pigeon|dove", ("bird", 0.35, "claw")),
     (r"iguana|lizard|monitor|komodo|gecko|skink|crocodile|alligator|caiman|tortoise|turtle|snake|python|boa", ("reptile", 3, "claw")),
 ]
 
@@ -41,8 +44,11 @@ KIND_TYPES = {
     "snarl": ["snarl", "growl", "snort", "grunt", "hiss"],
     "grunt": ["grunt", "snort", "growl", "hiss"],
     "squeal": ["squeal", "distress", "alarm", "whinny", "call", "hiss"],
-    "call": ["call", "alarm", "roar", "howl", "bellow", "whinny"],
+    "call": ["call", "alarm", "roar", "howl", "bellow", "whinny", "snort"],
 }
+# Bank types that are not voices (a pigeon's wing clatter): a voice falls back to one only for a bird (a panic flutter
+# for its squeal), and the credits call them by their type, not "call".
+NONVOCAL = {"wings"}
 # Kinds for which any real call of the species beats a synthesised voice when none of the types above is banked.
 ANY_CLIP_KINDS = {"roar", "call", "squeal"}
 CALL_KINDS = set(KIND_TYPES)
@@ -62,6 +68,9 @@ GAIT_PHASES = {
     "sprint": ([0.0, 0.08, 0.4, 0.48], [0.0, 0.5]),
 }
 MOVING = set(GAIT_RATE)
+FLIGHT = {"fly", "glide", "soar", "stoop"}  # a bird's flight clips (the harness trace); only `fly` flaps
+FLAPPING = {"fly"}
+AIRBORNE = FLIGHT | {"strike", "dive", "carry", "hover"}  # a `fly` after one of these is not a take-off
 FAST = {"run", "trot", "canter", "gallop", "sprint"}
 
 
@@ -78,6 +87,12 @@ def info(slug):
 
 def stride_hz(slug, gait):
     return 4.48 * info(slug)["mass"] ** -0.14 * GAIT_RATE.get(gait, 0.55)
+
+
+def wingbeat_hz(slug):
+    """Flapping-flight wing beats a second: 4.6·M^-1/3 Hz (Pennycuick's scaling; about 6.5 for a 0.35 kg pigeon, 4.8 for
+    a peregrine, 2.8 for a golden eagle)."""
+    return 4.6 * info(slug)["mass"] ** (-1 / 3)
 
 
 def footfall_phases(slug, gait):

@@ -127,7 +127,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {animDebug, anyAnimOn, animOn, animHeld, animBlood, clipSetOf, headPointOf, loadAnimSwitches, setAnimClock, setAnimLocator, solveLook} from "@/ark-scene/anim";
+import {animDebug, anyAnimOn, animOn, animHeld, animBlood, animBurst, clipSetOf, headPointOf, loadAnimSwitches, setAnimClock, setAnimLocator, solveLook} from "@/ark-scene/anim";
 import type {BloodLook} from "@/ark-scene/anim/blood";
 import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigLookChain, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
@@ -1622,6 +1622,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // C34-ANIM: the wet blood layer (`anim/blood.ts`; drawn only with `ark_anim_blood` on).
     animBlood.clear();
     scene.add(animBlood.group);
+    // C34-ANIM round 4: the set pieces' dust and feather bursts (`anim/burst.ts`; drawn only with `ark_anim_burst` on).
+    animBurst.clear();
+    scene.add(animBurst.group);
     /** PEACOCK TRAIN FAN: displaying peacocks' wheels (`peacock-fan.ts`). */
     const peacockFans = new PeacockFans();
     scene.add(peacockFans.mesh);
@@ -17028,6 +17031,10 @@ const walkOf = (slug: string): number => {
         updateInstances(elapsed);
         bloodMarks.end();
         if (animOn("blood")) animBlood.end(worldMs() / 1000, frameDt);
+        if (animOn("burst")) {
+            animBurst.setView(renderer.domElement.height);
+            animBurst.step(worldMs() / 1000);
+        }
         peacockFans.end();
         beetleWings.end();
         dust.step(now);

@@ -1,5 +1,5 @@
 {
- "about": "The recordings each species' bank is cut from (bankbuild.py). Only CC0, CC BY or public domain; the licence is re-read at the source on every build and anything else is refused. 'type' is the call type the clips are filed under (a dict splits by length: clips shorter than 'split' s are 'short'). 'relative' marks a stand-in recording of a close relative, and is printed in the credits. 'place'/'date' fill what the source's API lacks (Freesound); 'original_author'/'original_url' name the original of a re-upload; 'captive' marks a captive animal; both are printed in the credits.",
+ "about": "The recordings each species' bank is cut from (bankbuild.py). Only CC0, CC BY or public domain; the licence is re-read at the source on every build and anything else is refused. 'type' is the call type the clips are filed under (a dict splits by length: clips shorter than 'split' s are 'short'). 'relative' marks a stand-in recording of a close relative, and is printed in the credits. 'place'/'date'/'recordist' fill what the source's API lacks (Freesound; a Commons file with no machine-readable author); 'original_author'/'original_url' name the original of a re-upload; 'captive' marks a captive animal; both are printed in the credits.",
  "species": {
   "red-deer": {
    "hp": 90,
@@ -534,7 +534,8 @@
        "max": 2,
        "label": "howl"
       }
-     ]
+     ],
+     "captive": "captive (the paper's cheetahs were captive animals in Russia and Namibia: 'Acoustic Structure and Contextual Use of Calls by Captive Male and Female Cheetahs', PLOS ONE 2016)"
     }
    ]
   },
@@ -591,6 +592,91 @@
    "sources": [],
    "synth": "hiss",
    "note": "No CC0 or CC BY recording of Ctenosaura similis exists on iNaturalist (0 observations with sounds). Its hiss is synthesised by AnimalDex."
+  },
+  "impala": {
+   "hp": 150,
+   "note": "No CC0/CC BY recording labelled as an impala alarm call was found (iNaturalist's impala sounds are all CC BY-NC or all rights reserved; Freesound has one CC BY rutting-male clip; xeno-canto does not cover mammals). The British Library's David Watts recording holds three single explosive snorts (the sound impalas give at a predator; the recording's notes say only 'Impala calls') and a rutting male's roaring snorts and grunts.",
+   "sources": [
+    {
+     "commons": "Impala (Aepyceros melampus) (W1CDR0000514 BD37).ogg",
+     "recordist": "David Watts",
+     "place": "Transvaal, South Africa",
+     "date": "1984-06-24",
+     "about": "British Library Listen to Nature / Europeana Sounds upload (CC BY 4.0; copyright holder and recordist David Watts, recorded 24 June 1984). 'Impala calls, recorded in Transvaal, South Africa'; filed under Aepyceros melampus (male). 0-25 s: three single explosive snorts, broadband 1-8 kHz, about 0.3 s each (checked on the spectrogram); 30-52 s: a rutting male's roaring display, snorts then pulsed grunts below 700 Hz.",
+     "min_snr": 14,
+     "segments": [
+      {
+       "from": 2.6,
+       "to": 4.4,
+       "type": "snort",
+       "max": 1,
+       "label": "single explosive snort"
+      },
+      {
+       "from": 11.6,
+       "to": 13.4,
+       "type": "snort",
+       "max": 1,
+       "label": "single explosive snort"
+      },
+      {
+       "from": 20.3,
+       "to": 22.0,
+       "type": "snort",
+       "max": 1,
+       "label": "single explosive snort"
+      },
+      {
+       "from": 33.3,
+       "to": 35.8,
+       "type": "grunt",
+       "max": 1,
+       "label": "rutting male's roaring grunts"
+      },
+      {
+       "from": 42.4,
+       "to": 44.1,
+       "type": "grunt",
+       "max": 1,
+       "label": "rutting male's roaring grunts"
+      },
+      {
+       "from": 48.2,
+       "to": 50.2,
+       "type": "grunt",
+       "max": 1,
+       "label": "rutting male's roaring grunts"
+      }
+     ]
+    }
+   ]
+  },
+  "domestic-pigeon": {
+   "hp": 90,
+   "note": "Wing sounds of feral rock doves (Columba livia, the domestic pigeon's own species): the take-off clatter and flapping flight. No coo is banked (the film's pigeon is in flight and silent); the flight's steady wing beats are synthesised (synth.flap).",
+   "sources": [
+    {
+     "freesound": "https://freesound.org/people/Kinoton/sounds/689998/",
+     "type": "wings",
+     "max": 1,
+     "min_snr": 20,
+     "about": "'Pigeon flies away with flapping wings at close distance' (MixPre-10 II, MK41 + MK8, MS stereo): one feral pigeon's take-off clatter and its first wing beats."
+    },
+    {
+     "freesound": "https://freesound.org/people/Glaneur%20de%20sons/sounds/104954/",
+     "type": "wings",
+     "max": 1,
+     "min_snr": 18,
+     "about": "'Pigeons taking off in a park': a take-off clatter of a few feral pigeons."
+    },
+    {
+     "freesound": "https://freesound.org/people/csaszi/sounds/528250/",
+     "type": "wings",
+     "max": 2,
+     "min_snr": 14,
+     "about": "'pigeon, flap, flapping, fly, wing' (Schoeps C4 ORTF): a pigeon's flapping wings close by."
+    }
+   ]
   }
  }
 }

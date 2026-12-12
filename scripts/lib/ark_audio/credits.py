@@ -3,6 +3,8 @@ licence note, an "Animal calls" table (Film | Recording | Recordist, place, date
 and the credit line each post needs."""
 import datetime, json
 
+from .species import NONVOCAL
+
 
 def _date(d):
     try:
@@ -42,7 +44,8 @@ def post_line(doc):
             continue
         seen.add(key)
         rel = f" ({c['relative'].split(' (')[0]})" if c.get("relative") else ""
-        parts.append(f"{c['name']} call{rel}: {_by(c)} ({_src_short(c)})")
+        what = c["type"] if c.get("type") in NONVOCAL else "call"
+        parts.append(f"{c['name']} {what}{rel}: {_by(c)} ({_src_short(c)})")
     line = ". ".join(parts)
     if doc.get("synth"):
         line += (". " if line else "") + "Sound effects synthesised by AnimalDex"

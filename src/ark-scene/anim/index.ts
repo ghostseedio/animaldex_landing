@@ -8,6 +8,7 @@
 
 import {addEvent, addHit, addWound, animCues, clearAnimCues, setDeath, setLook, type AnimEvent, type DeathStyle, type PairKind, type SoloKind, type Vec3} from "@/ark-scene/anim/cues";
 import {animBlood} from "@/ark-scene/anim/blood";
+import {animBurst, type BurstKind} from "@/ark-scene/anim/burst";
 import {animSpeciesSeen} from "@/ark-scene/anim/layers";
 import {attackerOf} from "@/ark-scene/anim/contact";
 import {soloSeconds} from "@/ark-scene/anim/acts";
@@ -22,6 +23,7 @@ export {pairSpacing, makePair} from "@/ark-scene/anim/contact";
 export {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
 export {animCues, setLook, addHit, setDeath, clearAnimCues, animHeld, addWound, addEvent} from "@/ark-scene/anim/cues";
 export {animBlood} from "@/ark-scene/anim/blood";
+export {animBurst} from "@/ark-scene/anim/burst";
 
 const CLIPS = new WeakMap<object, ReadonlySet<string>>();
 /** A rig model's clip names as a set (cached per model). */
@@ -110,9 +112,32 @@ export const animDebug = {
     act: (id: string, kind: SoloKind, opts: {at?: number; seconds?: number} = {}) => {
         animCues.acts.set(id, {kind, at: opts.at ?? nowS(), seconds: opts.seconds ?? soloSeconds(kind, locateAnimal(id)?.length ?? 1)});
     },
+    /**
+     * A burst (`ark_anim_burst`): dust where a runner kicks off or goes down, feathers where talons strike a bird. At a
+     * world point, `size` m across (or the struck bird's length), along a blow (`from` a point, or a yaw), seeded. It
+     * also goes in the events (for the sound): "dust" or "feathers", by `a` on `b`.
+     */
+    burst: (kind: BurstKind, point: Vec3, opts: {size?: number; amount?: number; from?: {x: number; z: number} | number; colors?: number[]; seed?: number; at?: number; a?: string; b?: string | null} = {}) => {
+        let dx = 0, dz = 0;
+        if (typeof opts.from === "number") {
+            dx = Math.sin(opts.from);
+            dz = Math.cos(opts.from);
+        } else if (opts.from) {
+            const l = Math.hypot(point.x - opts.from.x, point.z - opts.from.z) || 1;
+            dx = (point.x - opts.from.x) / l;
+            dz = (point.z - opts.from.z) / l;
+        }
+        const at = opts.at ?? nowS();
+        animBurst.add({kind, x: point.x, y: point.y, z: point.z, size: opts.size ?? 1, amount: opts.amount ?? 1, dx, dz, colors: opts.colors, seed: opts.seed ?? 1, at});
+        addEvent({t: at, kind, a: opts.a ?? "", b: opts.b ?? null, strength: opts.amount ?? 1, point});
+    },
+    /** A story's own event for the film's sound and edit (a stoop begun, a strike, a trip), by `a` on `b`. */
+    event: (kind: "stoop" | "strike" | "trip" | "dust" | "feathers", a: string, b: string | null = null, opts: {at?: number; strength?: number; point?: Vec3 | null} = {}) =>
+        addEvent({t: opts.at ?? nowS(), kind, a, b, strength: opts.strength ?? 1, point: opts.point ?? null}),
     clear: () => {
         clearAnimCues();
         animBlood.clear();
+        animBurst.clear();
     },
     cues: () => ({looks: Object.fromEntries(animCues.looks), deaths: Object.fromEntries(animCues.deaths), pairs: animCues.pairs.length})
 };

@@ -24,6 +24,8 @@ import {locateAnimal, lookNow} from "@/ark-scene/anim/look";
 import {soloForAct, soloPose, soloSeconds} from "@/ark-scene/anim/acts";
 import {COLLIDE_KINDS, halfPush, headsDrawn, pushMotion, HEAD_R, MAX_PUSH, MAX_TURN, MUZZLE_DOWN, MUZZLE_FWD, MUZZLE_R, NECK_R, type HeadSphere} from "@/ark-scene/anim/collide";
 import {boneSets, jointNow, pivotMotion, pivotScale, transformBones} from "@/ark-scene/anim/rows";
+import {crouchFold} from "@/ark-scene/anim/fold";
+import {sprintFlex} from "@/ark-scene/anim/sprint";
 import {newSpring, stepSpring, type Spring} from "@/ark-scene/locomotion/secondary";
 import type {GaitState, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
 import type {LocoAnimal} from "@/ark-scene/locomotion/layer";
@@ -67,6 +69,8 @@ type AnimState = {
     /** The engine's bite last mirrored as a wound, and how much blood it had then. */
     engineBite: string | null;
     engineAmount: number;
+    /** C34-ANIM round 4: the gallop's spine flex (`sprint.ts`). */
+    sprint?: Spring;
 };
 
 const G = 9.81;
@@ -209,6 +213,9 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
     const dying = death && now >= death.at ? now - death.at : null;
     const hips = rig.hips >= 0 ? rig.hips : 0;
 
+    // 0. A gallop's spine (`sprint.ts`, `ark_anim_sprint`): arched with the feet gathered, stretched with them apart.
+    if (animOn("sprint") && dying === null) sprintFlex(rig, rows, offset, sets, (st.sprint ??= newSpring()), bls, input.grounded, dt);
+
     // 1. Breath (not dead): the chest bone alone swells, the belly a little.
     if (animOn("breath") && dying === null && rig.chest >= 0) {
         const asleep = input.actState === "sleep";
@@ -302,7 +309,8 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
                 jointNow(rig, rows, offset, hips, pv2);
                 transformBones(rows, offset, sets.noHind, pivotMotion(mT, pv2, 0, pose.rear, 0));
             }
-            if (Math.abs(pose.drop) > 1e-4 || Math.abs(pose.fwd) > 1e-4) transformBones(rows, offset, sets.body, mT.makeTranslation(0, -pose.drop * rig.legHeight, pose.fwd * lengthMesh));
+            if (Math.abs(pose.drop) > 1e-4) crouchFold(rig, rows, offset, sets, pose.drop * rig.legHeight);
+            if (Math.abs(pose.fwd) > 1e-4) transformBones(rows, offset, sets.body, mT.makeTranslation(0, 0, pose.fwd * lengthMesh));
             if (Math.abs(pose.pitch) > 1e-4) {
                 jointNow(rig, rows, offset, hips, pv2);
                 transformBones(rows, offset, sets.all, pivotMotion(mT, pv2, 0, pose.pitch, 0));
@@ -356,7 +364,10 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
         }
         if (hits.length) {
             jointNow(rig, rows, offset, hips, pv2);
-            transformBones(rows, offset, sets.body, pivotMotion(mT, pv2, 0, pitchH, rollH, tx, 0, tz));
+            // (A quadruped is knocked whole, legs and all: the body knocked about its hips with the legs left standing tore
+            // the skin at the withers and hips on a hard blow, and its feet planted by IK swung the thighs through the
+            // rump (round 4). A knocked animal's feet slide.)
+            transformBones(rows, offset, rig.plan === "quadruped" ? sets.all : sets.body, pivotMotion(mT, pv2, 0, pitchH, rollH, tx, 0, tz));
             if (sets.neckHead.length) {
                 jointNow(rig, rows, offset, rig.neck >= 0 ? rig.neck : rig.head, pv2);
                 transformBones(rows, offset, sets.neckHead, pivotMotion(mT, pv2, whip, -flinch, 0));
@@ -364,8 +375,7 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
         }
         // The engine's own dying act (`live-deaths.ts` "weaken"): it sags and its head sinks; its fall is the act's.
         if (input.actState === "weaken" && dying === null) {
-            jointNow(rig, rows, offset, hips, pv2);
-            transformBones(rows, offset, sets.body, mT.makeTranslation(0, -0.12 * rig.legHeight, 0));
+            crouchFold(rig, rows, offset, sets, 0.12 * rig.legHeight);
             if (sets.neckHead.length) {
                 jointNow(rig, rows, offset, rig.neck >= 0 ? rig.neck : rig.head, pv2);
                 transformBones(rows, offset, sets.neckHead, pivotMotion(mT, pv2, 0, -0.35 + 0.04 * Math.sin(now * 9), 0));
@@ -380,8 +390,12 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
     if (dying !== null && death) {
         const d = deathRoll(dying);
         if (death.style !== "side") roll = 0;
-        jointNow(rig, rows, offset, hips, pv2);
-        transformBones(rows, offset, sets.body, mT.makeTranslation(0, -0.35 * rig.legHeight * d.drop, 0));
+        // (The body goes down with its legs folded under it (`fold.ts`); down on its side the legs fold further as it goes
+        // over: the forelegs back, the hind legs forward, each knee bent. Stiff legs sticking straight out went through the
+        // hunter's head at the throat hold (owner QC, round 3); a body moved down past still legs tore the skin at the
+        // shoulder (round 4).)
+        const fold = death.style === "side" ? Math.min(d.roll / 1.45, 1) : 0;
+        crouchFold(rig, rows, offset, sets, 0.35 * rig.legHeight * d.drop, fold);
         if (sets.neckHead.length) {
             jointNow(rig, rows, offset, rig.neck >= 0 ? rig.neck : rig.head, pv2);
             transformBones(rows, offset, sets.neckHead, pivotMotion(mT, pv2, 0, -d.head, 0));
@@ -389,23 +403,6 @@ export function animLayer(rig: LocoRig, rows: Float32Array, offset: number, inpu
         if (death.style === "side") {
             roll = d.roll;
             rollSide = death.side;
-            // (Down on its side, its legs fold as it goes over: the forelegs back, the hind legs forward, each knee bent.
-            // Stiff legs sticking straight out went through the hunter's head at the throat hold (owner QC, round 3).)
-            const fold = Math.min(d.roll / 1.45, 1) * (rig.plan === "quadruped" ? 1 : 0);
-            if (fold > 1e-3) {
-                for (const l of rig.legs) {
-                    if (l.upper < 0 || l.end === "mid") continue;
-                    const fore = l.end === "fore";
-                    const whole = [l.upper, ...(rig.below[l.upper] ?? [])];
-                    jointNow(rig, rows, offset, l.upper, pv2);
-                    transformBones(rows, offset, whole, pivotMotion(mT, pv2, 0, (fore ? -0.75 : 0.55) * fold, 0));
-                    if (l.lower >= 0) {
-                        const shin = [l.lower, ...(rig.below[l.lower] ?? [])];
-                        jointNow(rig, rows, offset, l.lower, pv2);
-                        transformBones(rows, offset, shin, pivotMotion(mT, pv2, 0, (fore ? 1.1 : -0.9) * fold, 0));
-                    }
-                }
-            }
         } else if (death.style === "front") {
             pv2.set(0, rig.minY, rig.length * 0.35);
             transformBones(rows, offset, sets.all, pivotMotion(mT, pv2, 0, -0.35 * ease((dying - 0.3) / 0.5), 0, 0, -0.25 * rig.legHeight * d.drop, 0));
