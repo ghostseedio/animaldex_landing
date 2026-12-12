@@ -1,3 +1,4 @@
+import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import type {ArkHunting} from "@/lib/ark-hunting";
 import type {ArkWorldLayout} from "@/ark-scene/islands/wild-default";
 import type {RideHost, RideSpot} from "@/ark-practice/ride";
@@ -625,6 +626,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     remotePuppets?: () => string[];
     /** PC-FEEL: draw other players' steered animals from ark-control's watcher feed (on once the room is reachable and on). */
     watchLive?: (on: boolean) => void;
+    /**
+     * Animal Bond (lane bond-live, step 2; `intent-ack.ts`): the owner's page acknowledges a physical-goal intent its chip
+     * just put: the animal looks up, turns toward its goal and starts toward it, then is let go there. Scene only. False:
+     * not drawn here, steered, live already, in the water or in the air, or reduced motion.
+     */
+    intentAck?: (animalId: string, intent: AutopilotIntent) => boolean;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
     watchView?: () => {island: "wild" | "town"; x: number; z: number; townOrigin: {x: number; z: number} | null} | null;
     /** PC-FEEL item 1: the ground the scene draws at a point (the world frame), for the watcher's remotes (`scene-watch.ts`). */
