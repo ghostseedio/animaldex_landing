@@ -16,6 +16,10 @@ MIN=${AC_BUFFER_MIN:-3}
 MAX=${AC_BUFFER_MAX:-5}
 export PATH="/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export TZ=Asia/Jakarta
+# LLM backend (owner money rule 12-12): the scheduled run uses the paid API path with its day caps; hand runs default
+# to session tokens (common.py llm_backend). An explicit AC_LLM_BACKEND in the environment still wins.
+export AC_SCHEDULED=1
+export AC_LLM_BACKEND=${AC_LLM_BACKEND:-api}
 mkdir -p "$HOME_AC/logs"
 LOG=$HOME_AC/logs/daily-$(date +%Y-%m-%d).log
 LOCK=$HOME_AC/logs/.daily.lock
@@ -40,6 +44,11 @@ watchdog() {
   { killtree $dog TERM; wait $dog; } 2>/dev/null
   return $rc
 }
+# Pause switch for the Ark story generator (lane C34-VIRAL, 12-12): AC_ARK_STORY=off in the environment, or the file
+# $HOME_AC/state/ark-story.off (its first line says why). Paused, it logs "ark: PAUSED" and makes nothing; promo runs as usual.
+ARK_OFF=""
+[ "${AC_ARK_STORY:-on}" = "off" ] && ARK_OFF="AC_ARK_STORY=off"
+[ -f "$HOME_AC/state/ark-story.off" ] && ARK_OFF="state/ark-story.off: $(head -1 "$HOME_AC/state/ark-story.off")"
 count() { ls -d "$QROOT/$1"/[0-9][0-9][0-9]-*/caption.json 2>/dev/null | wc -l | tr -d ' '; }
 
 ark=$(count ark-story); promo=$(count app-promo)
@@ -50,6 +59,7 @@ for g in $order; do
   [ $made -ge 2 ] && break
   if [ $g = ark ]; then n=$ark; else n=$promo; fi
   if [ "$n" -ge "$MAX" ]; then say "$g: buffer $n ≥ $MAX, skipped"; continue; fi
+  if [ $g = ark ] && [ -n "$ARK_OFF" ]; then say "ark: PAUSED ($ARK_OFF)"; continue; fi
   if [ $DRY = 1 ]; then say "DRY: would make one $g video"; made=$((made + 1)); continue; fi
   if [ $g = ark ]; then
     watchdog 14400 "$PY" "$TOOLS/arkstory.py" make --enqueue; rc=$?
@@ -61,7 +71,7 @@ for g in $order; do
 done
 # under the minimum after today's run: say so loudly (the coordinator's morning check greps for LOW BUFFER)
 ark=$(count ark-story); promo=$(count app-promo)
-[ "$ark" -lt "$MIN" ] && say "LOW BUFFER: ark-story has $ark (< $MIN)"
+[ "$ark" -lt "$MIN" ] && say "LOW BUFFER: ark-story has $ark (< $MIN)${ARK_OFF:+ (generator paused)}"
 [ "$promo" -lt "$MIN" ] && say "LOW BUFFER: app-promo has $promo (< $MIN)"
 say "done: buffer ark-story $ark, app-promo $promo"
 exit 0

@@ -701,6 +701,7 @@ def make(angle=None, dest=None, enqueue=False):
 
 
 if __name__ == "__main__":
+    C.set_backend_from_argv()  # --llm api|session (owner 12-12): daily.sh runs api, hand runs default to session tokens
     cmd = sys.argv[1] if len(sys.argv) > 1 else "pick"
     arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
     if cmd == "pick":
