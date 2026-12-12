@@ -73,3 +73,38 @@ test("bond_needs_v2 on: reads v2 and voices the social need", async () => {
     assert.ok(calls.includes("voyage_chat_self_facts_v2"));
     assert.ok(lines.join("\n").includes('"social":"alone_of_kind"'));
 });
+
+// Step 3: the intents offered on the web turn (the same gates as the edge's).
+async function intentsFor(flags: Record<string, unknown>, engineRows: unknown[] | null, read: ArkChatRead, selfRaw: Record<string, unknown> = identitySelfFactsRaw()) {
+    const {resetBondEngineCache} = await import("./ask-animaldex/ark-bond-intent");
+    resetArkKinFlagCache();
+    resetArkSelfFlagCache();
+    resetBondFlagCache();
+    resetBondEngineCache();
+    const base = fakeAdmin({voyage_chat_mention_enabled: true, voyage_chat_self_facts_v1: selfRaw, app_feature_flags_v1: flags});
+    const admin = engineRows
+        ? {...base.admin, from: () => ({select: () => ({in: () => Promise.resolve({data: engineRows, error: null})})})}
+        : base.admin;
+    const t = {userId: USER, speciesProfileId: "k", captureId: CAPTURE, greeting: false, call: false};
+    const reads = startArkChatReads(admin, t, Promise.resolve(read));
+    const result = await arkChatPromptLines(admin, reads, {...t, speaks: false, focusSensitive: false, read, now: NOW});
+    resetBondFlagCache();
+    resetBondEngineCache();
+    return result;
+}
+
+test("intents: off (or no engine switch) offers none and adds no line", async () => {
+    for (const [flags, engine] of [[{}, [{key: "bond_self_intents", value: true}]], [{bond_chat_intents: true}, null], [{bond_chat_intents: true}, []]] as const) {
+        const result = await intentsFor(flags, engine as unknown[] | null, {safety: false});
+        assert.deepEqual(result.intents, []);
+        assert.equal(result.lines.some((line) => line.startsWith("ark_wishes — ")), false);
+    }
+});
+
+test("intents: on with the engine switch, the eligible ones go in the user turn; never on a safety turn", async () => {
+    const on = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: false});
+    assert.deepEqual(on.intents, ["rest", "hide"]);
+    assert.ok(on.lines.some((line) => line.startsWith("ark_wishes — ")));
+    const safety = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: true});
+    assert.deepEqual(safety.intents, []);
+});

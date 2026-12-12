@@ -107,6 +107,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
+import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
@@ -1226,7 +1227,19 @@ export async function POST(request: Request) {
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {})
         };
 
-    const oneShot = async () => requestAskAnswerJSON({
+    // Animal Bond (bond_chat_intents, `ark-bond-intent.ts`): the intents this turn offered; an INTENT line naming one
+    // is taken out of the reply and sent as `intent_chip`. None offered (every Bond switch off): nothing is looked for.
+    const bondIntents: BondIntentName[] = arkChat?.intents ?? [];
+    const bondCaptureId = subject.captureId ? subject.captureId.toLowerCase() : null;
+    const bondChipFor = (intent: BondIntentName | null): BondIntentChip | null =>
+        intent && bondCaptureId ? bondIntentChip({captureId: bondCaptureId, intent, languageName}) : null;
+    /** The one-piece answer with its INTENT line taken out (unchanged when no intent was offered). */
+    const withBondIntent = <T extends {answer: string} | null>(whole: T): T & {intentChip?: BondIntentChip | null} => {
+        if (!whole || bondIntents.length === 0) return whole as T & {intentChip?: BondIntentChip | null};
+        const got = extractIntentLine(whole.answer, bondIntents);
+        return {...whole, answer: got.raw.trim(), intentChip: bondChipFor(got.intent)};
+    };
+    const oneShot = async () => withBondIntent(await requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
         // The one-piece answer draws no chip: its prompt carries no next options.
         userPrompt: userPromptWith(false),
@@ -1237,7 +1250,7 @@ export async function POST(request: Request) {
         // one for verified Pro only (DECISIONS 618).
         model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), rate?.isPro === true) : undefined,
         signal: request.signal
-    });
+    }));
     /** A one-piece answer, with the notice the stream would have led with. */
     const shownWhole = (answer: string) => visitorNotice ? answerWithAskVisitorNotice(answer, visitorNotice, "lead") : answer;
 
@@ -1252,7 +1265,7 @@ export async function POST(request: Request) {
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
                 rememberStory(cleanAskOwnStory(whole.ownStory));
-                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing});
+                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
             }
         } catch (error) {
             console.error("[ask-animaldex] one-piece answer failed", error instanceof Error ? error.message.slice(0, 200) : "unknown");
@@ -1422,11 +1435,13 @@ export async function POST(request: Request) {
                 // follow-ups are read, so they are never shown and never
                 // become chips.
                 const told = extractAskOwnStory(full);
+                // Animal Bond: the INTENT line, only when this turn offered intents.
+                const intented = bondIntents.length > 0 ? extractIntentLine(told.raw, bondIntents) : {raw: told.raw, intent: null};
                 // The NEXT line (`next.ts`) is taken out wherever it landed, and kept only when it is one of this
                 // turn's options with a label that speaks of no points.
                 const nexted: {raw: string; next: NextOffer | null} = drawsNext
-                    ? extractNextLine(told.raw, nextOptions)
-                    : {raw: told.raw, next: null};
+                    ? extractNextLine(intented.raw, nextOptions)
+                    : {raw: intented.raw, next: null};
                 const hidden = extractCompanionLines(nexted.raw);
                 const split = splitStreamedReply(hidden.raw);
                 if (split.answer.length > emitted) {
@@ -1439,7 +1454,8 @@ export async function POST(request: Request) {
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
                 const next = split.answer.trim() ? nexted.next : null;
-                send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields, ...(next ? {next} : {})});
+                const intentChip = split.answer.trim() ? bondChipFor(intented.intent) : null;
+                send({done: true, follow_up_prompts: split.followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {
@@ -1519,7 +1535,7 @@ export async function POST(request: Request) {
                     send({delta: shownWhole(whole.answer)});
                     speaker?.hear(shownWhole(whole.answer));
                     await speaker?.finish();
-                    send({done: true, follow_up_prompts: whole.followUps, ...closing});
+                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
                     afterAnswer(whole.answer);
                     recordTranscript(shownWhole(whole.answer));

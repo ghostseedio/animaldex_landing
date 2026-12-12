@@ -29,6 +29,7 @@ import {type ArkChatMentionFacts, arkMealPromptLines, chooseArkMeal, claimArkCha
 import {type ArkKinFacts, arkKinPromptLines, chooseArkKinMention, claimArkKinMention, loadArkKinEnabled, loadArkKinFacts} from "@/lib/ask-animaldex/ark-kin-activity";
 import {arkSelfBondFor, type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
 import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
+import {BOND_ENGINE_OFF, type BondConfigAdmin, bondEligibleIntents, type BondIntentName, bondIntentPromptLines, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 
 export type ArkChatAdmin = {
@@ -122,6 +123,8 @@ export type ArkChatLines = {
     afterReply: (() => Promise<void>) | null;
     /** For the timing line: which Ark lines went in. */
     noted: {self: string | null; meal: boolean; kin: "greeting" | "asked" | null; step: boolean};
+    /** Animal Bond (`ark-bond-intent.ts`): the intents this turn offered (an INTENT line naming one becomes `done.intent_chip`); [] when off. */
+    intents: BondIntentName[];
 };
 
 /**
@@ -165,6 +168,16 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             ...(arkBond ? {bond: arkBond} : {})
         }));
         noted.self = selfMode;
+    }
+    // Animal Bond (bond_chat_intents): the wishes this animal may take today, in the user turn only; none on a hello, a
+    // call or a quiet turn. Each needs its engine switch too (voyage_config, cached), so no chip is offered that the
+    // engine would refuse as off.
+    const bondQuiet = turn.focusSensitive || turn.read?.safety === true;
+    let intents: BondIntentName[] = [];
+    if (selfMode === "self" && !turn.greeting && !turn.call && !bondQuiet && bondFlags.bond_chat_intents) {
+        const engine = await loadBondEngineSwitches(admin as unknown as BondConfigAdmin).catch(() => BOND_ENGINE_OFF);
+        intents = bondEligibleIntents(self, bondFlags, engine);
+        lines.push(...bondIntentPromptLines(intents));
     }
     // In the days after its card's animal died, that thread's hello carries no other Ark news.
     const quietAfterDeath = selfMode === "kin_after_death" && diedRecently(self, turn.now);
@@ -213,5 +226,5 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted};
+    return {lines, afterReply, noted, intents};
 }
