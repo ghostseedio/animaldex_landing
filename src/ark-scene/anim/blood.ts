@@ -11,27 +11,31 @@
  * pool lie on the ground. Everything is drawn in four instanced meshes; nothing drawn when the switch is off.
  */
 
-import {CircleGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshPhysicalMaterial, Quaternion, Vector3} from "three";
+import {CircleGeometry, Color, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshPhysicalMaterial, Quaternion, Vector3, type BufferGeometry} from "three";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 import type {Vec3, WoundCue} from "@/ark-scene/anim/cues";
 import {unitOf} from "@/ark-scene/anim/cues";
 
 /** Fresh (sRGB) and dried; blood clots in minutes and darkens as it dries (as `blood-setting.ts`). */
-const FRESH = new Color(0x7a0b08);
-const DRIED = new Color(0x3a0604);
-const POOL_FRESH = new Color(0x5c0805);
+const FRESH = new Color(0x720806);
+const DRIED = new Color(0x2c0403);
+/** On the ground it soaks in: darker, and matte. */
+const GROUND_FRESH = new Color(0x3f0503);
+const POOL_FRESH = new Color(0x380403);
 const DRIES_S = 120;
 
-const MAX_BLOTS = 600;
+const MAX_BLOTS = 1600;
 const MAX_STAINS = 500;
 const MAX_DROPS = 400;
 
 /** A mark on a body, in its rest pose (mesh space), carried by one bone. */
-type Blot = {bone: number; rest: Vector3; normal: Vector3; size: number; grow: number; at: number; hits: number; seed: number};
-type Stain = {x: number; y: number; z: number; r: number; at: number; grow: number; pool: boolean; nx: number; nz: number};
+/** A splat on a body, in its rest pose (mesh space), carried by one bone; `group` 1 the muzzle, 3 the paws (shown past `show`). */
+type Blot = {bone: number; rest: Vector3; normal: Vector3; size: number; at: number; seed: number; group: number; show: number};
+type Centre = {rest: Vector3; normal: Vector3; bone: number; reach: number; hits: number};
+type Stain = {x: number; y: number; z: number; r: number; at: number; grow: number; pool: boolean; nx: number; nz: number; rot: number; long: number};
 type Drop = {p: Vector3; v: Vector3; r: number; born: number; floor: number};
 
-type Book = {blots: Blot[]; trailFrom: {x: number; z: number} | null; wound: number; pool: Stain | null; lastSeen: number};
+type Book = {blots: Blot[]; centres: Centre[]; trailFrom: {x: number; z: number} | null; wound: number; pool: Stain | null; lastSeen: number};
 
 const v1 = new Vector3();
 const v2 = new Vector3();
@@ -108,6 +112,75 @@ export function spotRest(rig: LocoRig, spot: "neck" | "rump" | "shoulder" | "fla
     return hips >= 0 ? hips : 0;
 }
 
+/**
+ * The body's own surface, from the rig's rest geometry (`rig-player.ts` restGeometry: mesh space, its texture bones'
+ * joints and weights): a mark sits on the coat where it is, rides the bone that coat rides, and faces out along its
+ * normal. (Without it, a capsule's guess: a mark at a rump's end floated off the body.)
+ */
+type Surface = {pos: ArrayLike<number>; nor: ArrayLike<number> | null; bone: Uint8Array; count: number};
+const SURFACES = new WeakMap<BufferGeometry, Surface | null>();
+function surfaceOf(geometry: BufferGeometry | null | undefined): Surface | null {
+    if (!geometry) return null;
+    if (SURFACES.has(geometry)) return SURFACES.get(geometry) ?? null;
+    const pos = geometry.getAttribute("position");
+    const joints = geometry.getAttribute("arkJoints");
+    const weights = geometry.getAttribute("arkWeights");
+    let out: Surface | null = null;
+    if (pos && joints && weights) {
+        const bone = new Uint8Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+            let best = 0;
+            for (let k = 1; k < 4; k++) if (weights.getComponent(i, k) > weights.getComponent(i, best)) best = k;
+            bone[i] = joints.getComponent(i, best);
+        }
+        out = {pos: pos.array as ArrayLike<number>, nor: (geometry.getAttribute("normal")?.array as ArrayLike<number> | undefined) ?? null, bone, count: pos.count};
+    }
+    SURFACES.set(geometry, out);
+    return out;
+}
+
+/** The vertex nearest a rest point (mesh space), optionally on one side (+x left, -x right). */
+function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0): number {
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < sf.count; i++) {
+        const x = sf.pos[i * 3];
+        if (side && x * side < 0) continue;
+        const dx = x - p.x, dy = sf.pos[i * 3 + 1] - p.y, dz = sf.pos[i * 3 + 2] - p.z;
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/** The vertex nearest a point in mesh space as the body is posed now (each vertex through its main bone's row). */
+function nearestPosed(sf: Surface, rows: Float32Array, offset: number, p: Vector3): number {
+    let best = -1, bestD = Infinity;
+    for (let i = 0; i < sf.count; i++) {
+        const o = offset + sf.bone[i] * 12;
+        const x = sf.pos[i * 3], y = sf.pos[i * 3 + 1], z = sf.pos[i * 3 + 2];
+        const px = rows[o] * x + rows[o + 1] * y + rows[o + 2] * z + rows[o + 3];
+        const py = rows[o + 4] * x + rows[o + 5] * y + rows[o + 6] * z + rows[o + 7];
+        const pz = rows[o + 8] * x + rows[o + 9] * y + rows[o + 10] * z + rows[o + 11];
+        const d = (px - p.x) ** 2 + (py - p.y) ** 2 + (pz - p.z) ** 2;
+        if (d < bestD) {
+            bestD = d;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/** A vertex's rest position, normal (or `fallback`) and bone. */
+function vertexAt(sf: Surface, i: number, rest: Vector3, normal: Vector3, fallback: (p: Vector3, out: Vector3) => Vector3): number {
+    rest.set(sf.pos[i * 3], sf.pos[i * 3 + 1], sf.pos[i * 3 + 2]);
+    if (sf.nor) normal.set(sf.nor[i * 3], sf.nor[i * 3 + 1], sf.nor[i * 3 + 2]).normalize();
+    else fallback(rest, normal);
+    return sf.bone[i];
+}
+
 /** The outward normal of a rest point on the trunk (from its middle line). */
 function restNormal(rig: LocoRig, p: Vector3, out: Vector3): Vector3 {
     out.set(p.x, p.y - axisY(rig), 0);
@@ -128,11 +201,11 @@ export class AnimBlood {
 
     constructor() {
         // (Wet: low roughness and a clear coat's sheen, as fresh blood on fur reads in sunlight.)
-        const wet = new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.32, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+        const wet = new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.4, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
         this.blotMesh = new InstancedMesh(new IcosahedronGeometry(1, 1), wet, MAX_BLOTS);
         const flat = new CircleGeometry(1, 14);
         flat.rotateX(-Math.PI / 2);
-        this.stainMesh = new InstancedMesh(flat, wet.clone(), MAX_STAINS);
+        this.stainMesh = new InstancedMesh(flat, new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), MAX_STAINS);
         this.dropMesh = new InstancedMesh(new IcosahedronGeometry(1, 0), new MeshPhysicalMaterial({color: 0xffffff, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.1}), MAX_DROPS);
         for (const m of [this.blotMesh, this.stainMesh, this.dropMesh]) {
             m.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -148,7 +221,7 @@ export class AnimBlood {
     private book(id: string): Book {
         let b = this.books.get(id);
         if (!b) {
-            b = {blots: [], trailFrom: null, wound: 0, pool: null, lastSeen: 0};
+            b = {blots: [], centres: [], trailFrom: null, wound: 0, pool: null, lastSeen: 0};
             this.books.set(id, b);
         }
         return b;
@@ -164,71 +237,76 @@ export class AnimBlood {
     }
 
     /**
-     * Takes an animal's waiting wounds into its rest pose (the nearest trunk bone's row; a paw's or muzzle's own), and
-     * draws every mark on it this frame. `instance`: mesh to world; `scale`: metres per mesh unit.
+     * Takes an animal's waiting wounds onto its body and draws every mark on it this frame. A wound is a patch of small
+     * thin splats, each on the skin nearest it (the rest geometry's vertex, riding that vertex's own bone, laid along its
+     * normal): small, they follow the coat's curve where one disc stood off it. The patch spreads over half a second,
+     * runs a little down the body, and a hit near an old one spreads it further. `instance`: mesh to world.
      */
-    body(id: string, rig: LocoRig, rows: Float32Array, offset: number, instance: Matrix4, scale: number, wounds: WoundCue[] | undefined, muzzle: {amount: number; paws: number} | undefined, now: number): Array<Vec3 & {dx: number; dz: number}> {
+    body(id: string, rig: LocoRig, rows: Float32Array, offset: number, instance: Matrix4, scale: number, wounds: WoundCue[] | undefined, muzzle: {amount: number; paws: number} | undefined, now: number, geometry: BufferGeometry | null = null, upSide: 1 | -1 | 0 = 0): Array<Vec3 & {dx: number; dz: number}> {
+        const sf = surfaceOf(geometry);
+        const normalOf = (p: Vector3, out: Vector3) => restNormal(rig, p, out);
         const book = this.book(id);
         book.lastSeen = now;
         const sprays: Array<Vec3 & {dx: number; dz: number}> = [];
-        const base = rig.length * 0.05;
+        const base = rig.length * 0.075;
         if (wounds?.length) {
             const inv = m2.copy(instance).invert();
             for (const w of wounds) {
                 const seed = unitOf(`${id}:${w.at}:${book.blots.length}`);
                 let bone: number;
                 const rest = new Vector3();
-                if (w.point) {
-                    // The world point into mesh space, then into the rest pose through the nearest trunk bone.
+                const normal = new Vector3();
+                const side: 1 | -1 = w.side ?? (upSide || (seed < 0.5 ? 1 : -1));
+                if (w.point && sf) {
+                    v1.set(w.point.x, w.point.y, w.point.z).applyMatrix4(inv);
+                    bone = vertexAt(sf, nearestPosed(sf, rows, offset, v1), rest, normal, normalOf);
+                } else if (sf) {
+                    spotRest(rig, w.spot ?? "neck", side, rest);
+                    bone = vertexAt(sf, nearestRest(sf, rest, side), rest, normal, normalOf);
+                } else if (w.point) {
                     v1.set(w.point.x, w.point.y, w.point.z).applyMatrix4(inv);
                     bone = this.nearestTrunk(rig, rows, offset, v1);
                     rest.copy(v1).applyMatrix4(rowMatrix(rows, offset, bone, m1).invert());
-                    // (Onto the coat: out along its normal to the trunk's half width.)
-                    const n = restNormal(rig, rest, v2);
-                    const y0 = axisY(rig);
-                    const rad = Math.max(Math.min(rig.width * 0.45, (rig.minY + rig.height - y0) * 0.95), 1e-3);
-                    rest.set(n.x * rad * 0.98, y0 + n.y * rad * 0.98, rest.z);
+                    restNormal(rig, rest, normal);
                 } else {
-                    const side: 1 | -1 = seed < 0.5 ? 1 : -1;
                     bone = spotRest(rig, w.spot ?? "neck", side, rest);
+                    restNormal(rig, rest, normal);
                 }
-                const normal = restNormal(rig, rest, new Vector3());
-                // Repeated hits near an old mark make it bigger rather than a new one.
-                const near = book.blots.find((b) => b.bone >= 0 && b.rest.distanceTo(rest) < base * 1.3 && b.grow === 0);
+                // A hit near an old patch spreads it (its centre and reach grow) rather than starting another.
+                const near = book.centres.find((c) => c.rest.distanceTo(rest) < c.reach * 1.2);
+                const amount = Math.min(Math.max(w.amount, 0.1), 1);
                 if (near) {
                     near.hits += 1;
-                    near.size = Math.min(near.size * 1.3, base * 2.6);
-                    near.at = Math.min(near.at, w.at);
+                    const reach = Math.min(near.reach * 1.25, base * 2.4);
+                    this.splats(book, sf, rig, near.rest, near.normal, near.bone, reach, Math.round(10 + 8 * amount), w.at, seed, 0);
+                    near.reach = reach;
                 } else {
-                    const size = base * (0.7 + 0.5 * Math.min(w.amount, 1));
-                    book.blots.push({bone, rest, normal, size, grow: 0, at: w.at, hits: 1, seed});
-                    // (Satellites: a mark is a cluster, not a disc.)
-                    for (let k = 0; k < 3; k++) {
-                        const s = unitOf(`${seed}:${k}`);
-                        const t = new Vector3((s - 0.5) * base * 1.6, (unitOf(`${s}y`) - 0.5) * base * 1.2, (unitOf(`${s}z`) - 0.5) * base * 1.8);
-                        t.addScaledVector(normal, -t.dot(normal));
-                        book.blots.push({bone, rest: rest.clone().add(t), normal, size: size * (0.35 + 0.3 * s), grow: 0, at: w.at + 0.15 + 0.3 * s, hits: 1, seed: s});
-                    }
+                    const reach = base * (0.6 + 0.6 * amount);
+                    book.centres.push({rest: rest.clone(), normal: normal.clone(), bone, reach, hits: 1});
+                    this.splats(book, sf, rig, rest, normal, bone, reach, Math.round(22 + 20 * amount), w.at, seed, 0);
                 }
-                book.wound += Math.min(w.amount, 1);
+                book.wound += amount;
                 if (w.spray) {
                     v3.copy(rest).applyMatrix4(rowMatrix(rows, offset, bone, m1)).applyMatrix4(instance);
-                    sprays.push({x: v3.x, y: v3.y, z: v3.z, dx: w.dx, dz: w.dz});
+                    sprays.push({x: v3.x, y: v3.y, z: v3.z, dx: w.dx, dz: w.dx === 0 && w.dz === 0 ? -1 : w.dz});
                 }
-                if (book.blots.length > 48) book.blots.splice(0, book.blots.length - 48);
+                if (book.blots.length > 260) book.blots.splice(0, book.blots.length - 260);
             }
         }
-        // The hunter's muzzle and claws (kept as their own marks, grown to the amount asked).
-        if (muzzle && (muzzle.amount > 0.01 || muzzle.paws > 0.01)) this.hunterMarks(book, rig, muzzle, now);
+        // The hunter's muzzle and claws: patches made once, more of them shown as the amount grows.
+        if (muzzle && (muzzle.amount > 0.01 || muzzle.paws > 0.01)) this.hunterMarks(book, rig, muzzle, sf);
+        const shown = {1: muzzle?.amount ?? 0, 3: muzzle?.paws ?? 0} as Record<number, number>;
         // Draw.
         for (const b of book.blots) {
             if (now < b.at || this.blotCount >= MAX_BLOTS) continue;
-            const grow = 1 - Math.exp(-(now - b.at) / 0.6);
-            const r = b.size * (0.35 + 0.65 * grow);
+            if (b.group && (shown[b.group] ?? 0) < b.show) continue;
+            const grow = 1 - Math.exp(-(now - b.at) / 0.35);
+            const r = b.size * (0.4 + 0.6 * grow);
             v1.copy(b.rest).applyMatrix4(rowMatrix(rows, offset, b.bone, m1));
-            // (The normal through the bone's rotation only.)
             v2.copy(b.normal).transformDirection(m1);
-            m2.compose(v1, q1.setFromUnitVectors(up, v2), v3.set(r, r * 0.22, r));
+            // (Thin, and half into the coat: matted in, not standing off it.)
+            v1.addScaledVector(v2, -r * 0.03);
+            m2.compose(v1, q1.setFromUnitVectors(up, v2), v3.set(r, r * 0.12, r * (0.7 + 0.6 * b.seed)));
             m2.premultiply(instance);
             this.blotMesh.setMatrixAt(this.blotCount, m2);
             this.blotMesh.setColorAt(this.blotCount, this.tint(now - b.at, FRESH));
@@ -238,28 +316,72 @@ export class AnimBlood {
         return sprays;
     }
 
-    private hunterMarks(book: Book, rig: LocoRig, muzzle: {amount: number; paws: number}, now: number): void {
-        const ensure = (key: number, spot: "muzzle" | "paws", side: 1 | -1, amount: number) => {
-            let b = book.blots.find((x) => x.grow === key);
-            if (!b) {
-                const rest = new Vector3();
-                const bone = spotRest(rig, spot, side, rest);
-                if (bone < 0) return;
-                const normal = spot === "muzzle" ? new Vector3(0, -0.35, 1).normalize() : new Vector3(0, 0.2, 1).normalize();
-                b = {bone, rest, normal, size: 0, grow: key, at: now, hits: 1, seed: key};
-                book.blots.push(b);
+    /**
+     * `n` splats round a centre on the coat, within `reach` (mesh units): denser at the middle, running a little down the
+     * body (gravity, as the body stood when hit), each snapped to the skin nearest it; they appear outward over 0.5 s.
+     */
+    private splats(book: Book, sf: Surface | null, rig: LocoRig, centre: Vector3, normal: Vector3, bone: number, reach: number, n: number, at: number, seed: number, group: number, show = 0): void {
+        // A tangent frame at the centre: u across, v as near "down" (−y) as the surface allows.
+        const down = new Vector3(0, -1, 0).addScaledVector(normal, normal.y);
+        if (down.lengthSq() < 1e-6) down.set(0, 0, 1).addScaledVector(normal, -normal.z);
+        down.normalize();
+        const across = new Vector3().crossVectors(normal, down).normalize();
+        const normalOf = (p: Vector3, out: Vector3) => restNormal(rig, p, out);
+        for (let k = 0; k < n; k++) {
+            const s = unitOf(`${seed}:${k}:${group}`);
+            const a = unitOf(`${s}a`) * Math.PI * 2;
+            const d = Math.sqrt(unitOf(`${s}d`)) * reach;
+            const run = Math.max(Math.sin(a), 0) * 0.6 + 1; // (further downhill than up)
+            const p = centre.clone().addScaledVector(across, Math.cos(a) * d * 0.85).addScaledVector(down, Math.sin(a) * d * run);
+            let b = bone;
+            const nn = normal.clone();
+            if (sf) {
+                const i = nearestRest(sf, p);
+                if (i >= 0) {
+                    const vtx = new Vector3();
+                    b = vertexAt(sf, i, vtx, nn, normalOf);
+                    // (On that vertex's tangent plane: where the splat falls, not the vertex itself.)
+                    p.addScaledVector(nn, -p.clone().sub(vtx).dot(nn));
+                }
             }
-            b.size = rig.length * (spot === "muzzle" ? 0.045 : 0.03) * Math.min(Math.max(amount, 0), 1.5);
-        };
-        if (muzzle.amount > 0.01) {
-            ensure(1, "muzzle", 1, muzzle.amount);
-            ensure(2, "muzzle", -1, muzzle.amount * 0.7);
-            const second = book.blots.find((x) => x.grow === 2);
-            if (second && second.rest.x === book.blots.find((x) => x.grow === 1)?.rest.x) second.rest.y -= rig.length * 0.02;
+            const size = reach * (0.16 + 0.2 * unitOf(`${s}r`)) * (1.15 - 0.5 * (d / Math.max(reach, 1e-6)));
+            book.blots.push({bone: b, rest: p, normal: nn, size, at: at + 0.5 * (d / Math.max(reach, 1e-6)) * (0.6 + 0.4 * s), seed: s, group, show: show || 0});
         }
-        if (muzzle.paws > 0.01) {
-            ensure(3, "paws", 1, muzzle.paws);
-            ensure(4, "paws", -1, muzzle.paws);
+    }
+
+    private hunterMarks(book: Book, rig: LocoRig, muzzle: {amount: number; paws: number}, sf: Surface | null): void {
+        const make = (group: 1 | 3, spot: "muzzle" | "paws", side: 1 | -1, n: number, reach: number) => {
+            const rest = new Vector3();
+            let bone = spotRest(rig, spot, side, rest);
+            if (bone < 0) return;
+            const normal = spot === "muzzle" ? new Vector3(0, -0.35, 1).normalize() : new Vector3(0, 0.2, 1).normalize();
+            if (sf) bone = vertexAt(sf, nearestRest(sf, rest, spot === "muzzle" ? 0 : side), rest, normal, (p, o) => o.copy(normal));
+            // Each splat shows once the amount passes its own share (more blood, more of the patch).
+            const seed = unitOf(`${rig.slug}:${group}:${side}`);
+            const before = book.blots.length;
+            this.splats(book, sf, rig, rest, normal, bone, reach, n, 0, seed, group);
+            for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.05 + 0.9 * unitOf(`${seed}:${i - before}:show`);
+        };
+        if (muzzle.amount > 0.01 && !book.blots.some((b) => b.group === 1)) {
+            make(1, "muzzle", 1, 22, rig.length * 0.065);
+            make(1, "muzzle", -1, 14, rig.length * 0.045);
+            // (And run down onto the chin and throat.)
+            if (rig.neck >= 0) {
+                const rest = new Vector3();
+                restJoint(rig, rig.neck, rest);
+                rest.z += rig.length * 0.04;
+                rest.y -= rig.length * 0.05;
+                const normal = new Vector3(0, -0.6, 0.8).normalize();
+                const bone = sf ? vertexAt(sf, nearestRest(sf, rest), rest, normal, (p, o) => o.copy(normal)) : rig.neck;
+                const seed = unitOf(`${rig.slug}:chin`);
+                const before = book.blots.length;
+                this.splats(book, sf, rig, rest, normal, bone, rig.length * 0.05, 14, 0, seed, 1);
+                for (let i = before; i < book.blots.length; i++) book.blots[i].show = 0.35 + 0.6 * unitOf(`${seed}:${i - before}:show`);
+            }
+        }
+        if (muzzle.paws > 0.01 && !book.blots.some((b) => b.group === 3)) {
+            make(3, "paws", 1, 10, rig.length * 0.035);
+            make(3, "paws", -1, 10, rig.length * 0.035);
         }
     }
 
@@ -287,17 +409,19 @@ export class AnimBlood {
         for (let i = 0; i < n && this.drops.length < MAX_DROPS; i++) {
             const s = unitOf(`${seed}:${i}`);
             const a = (unitOf(`${s}a`) - 0.5) * 2.2;
-            const sp = (1.2 + 2.6 * unitOf(`${s}s`)) * k;
+            const sp = (0.8 + 1.8 * unitOf(`${s}s`)) * k;
             const ca = Math.cos(a), sa = Math.sin(a);
             const vx = (dx * ca - dz * sa) * sp;
             const vz = (dx * sa + dz * ca) * sp;
-            this.drops.push({p: new Vector3(at.x, at.y, at.z), v: new Vector3(vx, (0.6 + 2.2 * unitOf(`${s}u`)) * k, vz), r: (0.006 + 0.014 * unitOf(`${s}r`)) * k, born: now + 0.02 * unitOf(`${s}t`), floor});
+            this.drops.push({p: new Vector3(at.x, at.y, at.z), v: new Vector3(vx, (0.3 + 1.2 * unitOf(`${s}u`)) * k, vz), r: (0.004 + 0.008 * unitOf(`${s}r`)) * k, born: now + 0.02 * unitOf(`${s}t`), floor});
         }
     }
 
     /** A drop of blood on the ground (a trail's), or a pool beginning. */
     stain(x: number, y: number, z: number, r: number, now: number, pool = false, nx = 0, nz = 0): Stain {
-        const st: Stain = {x, y: y + 0.004, z, r, at: now, grow: pool ? 1 : 0, pool, nx, nz};
+        const k = unitOf(`${x.toFixed(3)}:${z.toFixed(3)}:${now}`);
+        // (Never a disc: a splash is longer one way, at its own angle; a pool is a broad uneven oval.)
+        const st: Stain = {x, y: y + 0.004, z, r, at: now, grow: pool ? 1 : 0, pool, nx, nz, rot: k * Math.PI * 2, long: pool ? 1.2 + 0.3 * k : 1.3 + 1.2 * unitOf(`${k}l`)};
         this.stains.push(st);
         if (this.stains.length > MAX_STAINS) this.stains.splice(0, this.stains.length - MAX_STAINS);
         return st;
@@ -308,10 +432,11 @@ export class AnimBlood {
         const book = this.book(id);
         if (book.wound >= 0.5 && moving && !down) {
             const last = book.trailFrom;
-            const step = Math.max(lengthM * 0.18, 0.12);
+            const step = Math.max(lengthM * 0.22, 0.25);
             if (!last || Math.hypot(at.x - last.x, at.z - last.z) >= step) {
                 const s = unitOf(`${id}:${now.toFixed(2)}`);
-                this.stain(at.x + (s - 0.5) * lengthM * 0.12, floor, at.z + (unitOf(`${s}z`) - 0.5) * lengthM * 0.12, lengthM * (0.012 + 0.02 * s) * Math.min(book.wound, 2), now);
+                // (A drop on the ground is a centimetre or few, whatever the animal's size; more blood, a little bigger.)
+                this.stain(at.x + (s - 0.5) * lengthM * 0.12, floor, at.z + (unitOf(`${s}z`) - 0.5) * lengthM * 0.12, (0.012 + 0.022 * s) * Math.min(0.7 + book.wound * 0.3, 1.4), now);
                 book.trailFrom = {x: at.x, z: at.z};
             }
         }
@@ -340,7 +465,7 @@ export class AnimBlood {
             d.v.y -= 9.81 * step;
             d.p.addScaledVector(d.v, step);
             if (d.p.y <= d.floor) {
-                this.stain(d.p.x, d.floor, d.p.z, d.r * 2.4, now);
+                this.stain(d.p.x, d.floor, d.p.z, Math.min(d.r * 1.8, 0.05), now);
                 continue;
             }
             this.drops[nd++] = d;
@@ -351,7 +476,7 @@ export class AnimBlood {
             const stretch = Math.min(1 + d.v.length() * 0.04, 2.2);
             m1.compose(d.p, q1.setFromUnitVectors(up, v1.copy(d.v).normalize()), v2.set(d.r, d.r * stretch, d.r));
             this.dropMesh.setMatrixAt(i, m1);
-            this.dropMesh.setColorAt(i, this.color.copy(FRESH).multiplyScalar(1.15));
+            this.dropMesh.setColorAt(i, this.color.copy(FRESH).multiplyScalar(1.3));
         }
         this.dropMesh.count = nd;
         this.dropMesh.instanceMatrix.needsUpdate = true;
@@ -362,9 +487,9 @@ export class AnimBlood {
             const st = this.stains[i];
             const age = Math.max(now - st.at, 0);
             const r = st.pool ? st.r * (1 - Math.exp(-age / 9)) + st.r * 0.08 : st.r;
-            m1.compose(v1.set(st.x, st.y + (st.pool ? 0.002 : 0.004), st.z), q1.identity(), v2.set(r * (st.pool ? 1.25 : 1), 1, r));
+            m1.compose(v1.set(st.x, st.y + (st.pool ? 0.002 : 0.004), st.z), q1.setFromAxisAngle(up, st.rot), v2.set(r * st.long, 1, r / Math.sqrt(st.long)));
             this.stainMesh.setMatrixAt(i, m1);
-            this.stainMesh.setColorAt(i, this.tint(age, st.pool ? POOL_FRESH : FRESH));
+            this.stainMesh.setColorAt(i, this.tint(age, st.pool ? POOL_FRESH : GROUND_FRESH));
         }
         this.stainMesh.count = ns;
         this.stainMesh.instanceMatrix.needsUpdate = true;

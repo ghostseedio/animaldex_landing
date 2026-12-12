@@ -14,7 +14,7 @@
  * Visual only: the root never moves; every motion here is about a joint of the frame as posed.
  */
 
-import {Matrix4, Vector3} from "three";
+import {Matrix4, Vector3, type BufferGeometry} from "three";
 import {animOn, anyAnimOn} from "@/ark-scene/anim/switches";
 import {animSpecies, type AnimSpecies} from "@/ark-scene/anim/species";
 import {addEvent, addHit, addWound, animCues, hitsNow, setDeath, unitOf, HIT_SECONDS, type CatchCue, type HitCue, type Vec3} from "@/ark-scene/anim/cues";
@@ -40,6 +40,8 @@ export type AnimFrame = {
     dead?: boolean;
     lying?: boolean;
     meal?: {with: string; role: "hunter" | "quarry"} | null;
+    /** The rig's rest geometry (`rig-player.ts` restGeometry): blood sits on the body's own surface. */
+    surface?: BufferGeometry | null;
 };
 
 /** The species each animal was last drawn as (for `pairSpacing`'s upright grapple). */
@@ -428,7 +430,10 @@ function bloodFrame(rig: LocoRig, rows: Float32Array, offset: number, input: Loc
     }
     const wounds = animCues.wounds.get(frame.id);
     if (wounds) animCues.wounds.delete(frame.id);
-    const sprays = animBlood.body(frame.id, rig, rows, offset, input.instance, input.scale, wounds, animCues.muzzles.get(frame.id), now);
+    // (A body down on its side shows its other side: a wound asked for at a spot goes there, where it can be seen.)
+    const death = animCues.deaths.get(frame.id);
+    const upSide: 1 | -1 | 0 = death && death.style === "side" ? (death.side === 1 ? -1 : 1) : 0;
+    const sprays = animBlood.body(frame.id, rig, rows, offset, input.instance, input.scale, wounds, animCues.muzzles.get(frame.id), now, frame.surface ?? null, upSide);
     const e = input.instance.elements;
     const floorAt = (x: number, z: number) => {
         try {

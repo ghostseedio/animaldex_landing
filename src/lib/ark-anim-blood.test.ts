@@ -98,7 +98,7 @@ test("upright grapple pose: stands to the peak, bites on its own contacts, stand
     const own = cue.contacts[0];
     assert.ok(pairPose(cue, "a1", own, sp).bite > 0.9, "bites on its own contact");
     assert.ok(pairPose(cue, "b1", own, sp).bite < 0.05, "the other is bitten, not biting");
-    assert.ok(pairSpacing(2, 2, "grapple", true).distance < pairSpacing(2, 2, "grapple").distance * 0.6);
+    assert.ok(pairSpacing(2, 2, "grapple", true).distance < pairSpacing(2, 2, "grapple").distance * 0.75);
     // A deer's grapple stays a lean (no stand).
     assert.equal(pairPose(cue, "a1", 1004, animSpecies("red-deer", "quadruped", 2)).stand, 0);
 });

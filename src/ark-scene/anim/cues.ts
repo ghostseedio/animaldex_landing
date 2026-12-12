@@ -28,7 +28,7 @@ export type CatchCue = {predator: string; prey: string; radius: number | null; d
 /** What happened, for the film's sound and edit (`events()`): a blow, a catch, a death, a pair's contact. */
 export type AnimEvent = {t: number; kind: "contact" | "blow" | "catch" | "death" | "lunge" | "rear" | "spray"; a: string; b: string | null; strength: number; point: Vec3 | null};
 /** A wound to put on a body: a world point (taken into the body's rest pose on its next frame), how much, a spray. */
-export type WoundCue = {point: Vec3 | null; spot: "neck" | "rump" | "shoulder" | "flank" | null; amount: number; spray: boolean; dx: number; dz: number; at: number};
+export type WoundCue = {point: Vec3 | null; spot: "neck" | "rump" | "shoulder" | "flank" | null; amount: number; spray: boolean; dx: number; dz: number; at: number; side?: 1 | -1};
 
 export const animCues = {
     looks: new Map<string, LookCue>(),

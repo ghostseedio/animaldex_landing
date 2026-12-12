@@ -16,6 +16,7 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
 import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
@@ -211,7 +212,7 @@ async function mountScenes(el: HTMLElement) {
             const away = watch.some((id) => {
                 const fn = pins.get(id);
                 if (!fn) return false;
-                const p = fn(Date.now() / 1000) as {x?: number; z?: number};
+                const p = fn(arkNowMs() / 1000) as {x?: number; z?: number};
                 const a = handle.locate(id);
                 if (!a || typeof p.x !== "number" || typeof p.z !== "number") return true;
                 return Math.hypot(a.x - p.x, a.z - p.z) > Math.max(a.length * 0.4, 0.3);
@@ -221,7 +222,8 @@ async function mountScenes(el: HTMLElement) {
         }
         return false;
     };
-    const nowS = () => Date.now() / 1000;
+    // (The scene's world clock: the pins, the anim cues and the harness's timeline all read the same one.)
+    const nowS = () => arkNowMs() / 1000;
     /** The camera tracks an animal (its middle, as the scene draws it) from a fixed side, every frame, until the next setup. */
     let tracking = 0;
     const track = (id: string, distance: number, polar: number, azimuth: number) => {
@@ -505,9 +507,84 @@ async function mountScenes(el: HTMLElement) {
             pair: (a: string, b: string, kind: string, opts?: {at?: number; seconds?: number; seed?: number}) => {contacts: number[]; ends: number};
             pairSpacing: (a: string, b: string, kind: string) => {distance: number};
             clear: () => void;
+            act?: (id: string, kind: string, opts?: {at?: number; seconds?: number}) => void;
+            catchOnContact?: (predator: string, prey: string, opts?: {radius?: number; die?: boolean; style?: string}) => void;
+            caught?: (predator: string, prey: string) => {at: number; point: {x: number; y: number; z: number}; by: string} | null;
+            hold?: (id: string, on?: boolean) => void;
+            blood?: (id: string, opts: {spot?: string; point?: {x: number; y: number; z: number}; amount?: number; spray?: boolean; from?: {x: number; z: number} | number}) => void;
+            muzzle?: (id: string, amount?: number, paws?: number) => void;
+            events?: (since?: number) => Array<{t: number; kind: string}>;
         };
         const anim = () => (debug() as unknown as {anim?: AnimHooks}).anim;
         const centre = where0;
+        /**
+         * C34-ANIM round 2 (the owner: "it doesn't feel cinematic at all"): a shot list. Each shot from `from` seconds
+         * after the scene's start frames `width` metres at its subject through a long lens (`fov` degrees), low
+         * (`polar` near 1.5 rad: a metre or so off the ground), from `azimuth()` (the direction from the subject to the
+         * camera, the heading convention). The aim eases after the subject (a damped follow) and cuts on a new shot.
+         * Each shot's start goes to `window.__rigShots` so the edit knows where the cuts and the slow motion go.
+         */
+        type Shot = {from: number; name: string; subject: () => {x: number; y: number; z: number} | null; width: number; polar: number; azimuth: () => number; fov: number; lift?: number};
+        const lensDefault = {fov: 0};
+        const lens = (fov: number) => {
+            const cam = (debug() as unknown as {camera?: {fov: number; updateProjectionMatrix: () => void}}).camera;
+            if (!cam) return;
+            if (!lensDefault.fov) lensDefault.fov = cam.fov;
+            if (Math.abs(cam.fov - fov) > 1e-3) {
+                cam.fov = fov;
+                cam.updateProjectionMatrix();
+            }
+        };
+        const shoot = (shots: Shot[], start: () => number) => {
+            const token = ++tracking;
+            debug().controls.minDistance = 0.05;
+            let current = -1;
+            let aim: {x: number; y: number; z: number} | null = null;
+            let last = performance.now();
+            const log: Array<{name: string; at: number; wall: number}> = [];
+            (window as unknown as {__rigShots?: Array<{name: string; at: number; wall: number}>}).__rigShots = log;
+            const step = () => {
+                if (token !== tracking) {
+                    if (lensDefault.fov) lens(lensDefault.fov);
+                    return;
+                }
+                const k = nowS() - start();
+                let i = 0;
+                for (let j = 0; j < shots.length; j++) if (k >= shots[j].from) i = j;
+                const shot = shots[i];
+                const at = shot.subject();
+                const t = performance.now();
+                const dt = Math.min((t - last) / 1000, 0.1);
+                last = t;
+                if (at) {
+                    const want = {x: at.x, y: at.y + (shot.lift ?? 0), z: at.z};
+                    if (i !== current || !aim) {
+                        aim = want;
+                        if (k >= 0) log.push({name: shot.name, at: nowS(), wall: Date.now() / 1000});
+                        current = i;
+                    } else {
+                        const e = 1 - Math.exp(-dt * 5);
+                        aim = {x: aim.x + (want.x - aim.x) * e, y: aim.y + (want.y - aim.y) * e, z: aim.z + (want.z - aim.z) * e};
+                    }
+                    lens(shot.fov);
+                    // (`width` across the frame: three's fov is vertical, so through the aspect.)
+                    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+                    const distance = shot.width / (2 * Math.tan(((shot.fov / 2) * Math.PI) / 180) * aspect);
+                    handle.setView({target: aim, distance, polar: shot.polar, azimuth: shot.azimuth()});
+                }
+                requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        };
+        const mid = (p: string, q: string) => () => {
+            const A = handle.locate(p), B = handle.locate(q);
+            return A && B ? {x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, z: (A.z + B.z) / 2} : A ?? B;
+        };
+        const at = (id: string, ahead = 0, up = 0) => () => {
+            const A = handle.locate(id);
+            return A ? {x: A.x + Math.sin(A.yaw) * A.length * ahead, y: A.y + A.length * up, z: A.z + Math.cos(A.yaw) * A.length * ahead} : null;
+        };
+        const yawOf = (id: string) => handle.locate(id)?.yaw ?? 0;
         /** Watches one animal side on, close (its length × k), the camera still. */
         const closeOn = (id: string, k: number, azimuth: number, polar = 1.38) => {
             const token = ++tracking;
@@ -640,6 +717,211 @@ async function mountScenes(el: HTMLElement) {
                     const from = {x: centre.x + Math.cos(tail(catchAt)) * R, z: centre.z + Math.sin(tail(catchAt)) * R};
                     anim()?.hitReact(a(), from, 0.95, c);
                     anim()?.die(a(), "side", {at: c + 0.35, side: 1});
+                }};
+            };
+        }
+        if (COURSE_CAST.length >= 2) {
+            const a = () => ids.c0[0];
+            const b = () => ids.c1[0];
+            /**
+             * The hunt, as a story (story-rules: one want, each beat caused by the one before): c0 grazes; c1 stalks in
+             * low; c0 lifts its head and sees it; it bolts; c1 runs it down round an arc; the catch is the frame c1's jaw
+             * or paw reaches it (`catchOnContact`, no timer); it goes down; c1 takes it by the throat; c1's bloodied muzzle.
+             */
+            out.hunt = () => {
+                const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
+                const lb = Math.max(handle.locate(b())?.length ?? 1, 0.1);
+                const R = Math.max(la * 14, 10);
+                const v = Math.min(la * 4, lb * 5, 9);
+                const stalkFrom = (lb * 3 + la * 5) / R;
+                const stalkTo = (lb * 2.5 + la * 3) / R;
+                const bolt = 4.5;
+                const run = 7.5; // the hunter's gain brings it onto the prey's rump about here (the catch is the contact)
+                let t0 = nowS() + 1e6;
+                const angOf = (k: number, speed: number) => (k < 1 ? (speed * k * k) / 2 : speed / 2 + speed * (k - 1)) / R;
+                const caughtAt = () => anim()?.caught?.(b(), a())?.at ?? null;
+                const preyRun = (k: number) => angOf(Math.max(k - bolt, 0), v);
+                const preyAng = (k: number) => {
+                    const c = caughtAt();
+                    if (c !== null) {
+                        const kc = c - t0;
+                        // (Knocked on, a short slide to a stop.)
+                        const slide = Math.min(Math.max(k - kc, 0), 0.35);
+                        return preyRun(kc) + (v * slide - (v * slide * slide) / 0.7) / R;
+                    }
+                    return preyRun(k);
+                };
+                const gain = v + (stalkTo * R + la * 0.3) / (run - 0.6);
+                const hunterRun = (k: number) => (k < bolt ? -stalkFrom + (stalkFrom - stalkTo) * Math.min(k / bolt, 1) : -stalkTo + angOf(k - bolt, gain));
+                const hunterAng = (k: number) => {
+                    const c = caughtAt();
+                    if (c !== null) {
+                        const kc = c - t0;
+                        const at0 = hunterRun(kc);
+                        // It carries on into its catch and brakes over half a second, its jaw at the prey's rump.
+                        const brake = Math.min(Math.max(k - kc, 0), 0.5);
+                        const end = preyAng(k) - (la * 0.42 + lb * 0.4) / R;
+                        return Math.min(at0 + (gain * brake - gain * brake * brake) / R, end);
+                    }
+                    return hunterRun(k);
+                };
+                const place = (fn: (k: number) => number, who: "prey" | "hunter") => (epoch: number) => {
+                    const k = epoch - t0;
+                    const ang = fn(k);
+                    const moving = Math.abs(fn(k + 0.05) - ang) > 1e-5;
+                    const x = centre.x + Math.cos(ang) * R;
+                    const z = centre.z + Math.sin(ang) * R;
+                    const fast = Math.abs(fn(k + 0.05) - ang) * R / 0.05 > lb * 1.2;
+                    const doing = who === "prey" ? (moving ? "flee" : k < bolt ? "graze" : "rest") : moving ? (fast ? "hunt" : "stalk") : "rest";
+                    const beat = moving ? (fast ? "run" : "walk") : who === "prey" && k < bolt ? "bite" : "rest";
+                    return {x, z, y: ground(x, z), yaw: Math.atan2(-Math.sin(ang), Math.cos(ang)), moving, aloft: false, doing, beat, nx: 0, ny: 1, nz: 0};
+                };
+                pinPose(a(), place(preyAng, "prey"));
+                // After the catch it goes round to the throat, on the far side (the camera's is outward), and faces out over it.
+                const hunterPlace = place(hunterAng, "hunter");
+                pinPose(b(), (epoch: number) => {
+                    const p = hunterPlace(epoch) as {x: number; z: number; yaw: number};
+                    const c = caughtAt();
+                    if (c === null) return p;
+                    const u = Math.min(Math.max((epoch - c - 1.3) / 1.8, 0), 1);
+                    if (u <= 0) return p;
+                    const pa = preyAng(c - t0 + 1);
+                    const fwd = {x: -Math.sin(pa), z: Math.cos(pa)};
+                    const outx = Math.cos(pa), outz = Math.sin(pa);
+                    const px = centre.x + outx * R, pz = centre.z + outz * R;
+                    const nx = px + fwd.x * la * 0.36 - outx * (lb * 0.48), nz = pz + fwd.z * la * 0.36 - outz * (lb * 0.48);
+                    const e = u * u * (3 - 2 * u);
+                    const x = p.x + (nx - p.x) * e, z = p.z + (nz - p.z) * e;
+                    const yaw = u < 1 ? Math.atan2(nx - p.x, nz - p.z) : Math.atan2(outx, outz);
+                    return {...p, x, z, y: ground(x, z), yaw: u > 0.85 ? Math.atan2(outx, outz) : yaw, moving: u < 1, doing: u < 1 ? "walk" : "rest", beat: u < 1 ? "walk" : "rest"};
+                });
+                const after = (dt: number) => () => (caughtAt() ?? 1e12) + dt - t0;
+                const side = (id: string, k = 1) => () => yawOf(id) + (Math.PI / 2) * k;
+                const shots: Shot[] = [
+                    // 1. The hunter, low and head on through grass: it stalks.
+                    {from: 0, name: "stalk", subject: at(b(), 0.3, 0.15), width: lb * 2.2, polar: 1.5, azimuth: () => yawOf(b()) + 0.35, fov: 20},
+                    // 2. The prey grazing, unaware; its head comes up.
+                    {from: 2.2, name: "graze", subject: at(a(), 0.2, 0.2), width: la * 2.0, polar: 1.48, azimuth: side(a(), 1.2), fov: 22},
+                    // 3. It bolts: a low tracking two-shot.
+                    {from: bolt - 0.2, name: "bolt", subject: mid(a(), b()), width: Math.max(la, lb) * 5.5, polar: 1.48, azimuth: () => Math.atan2(handle.locate(a())!.x - centre.x, handle.locate(a())!.z - centre.z), fov: 26},
+                    // 4. Closing: tight from ahead of the prey, the hunter behind it.
+                    {from: bolt + 2.0, name: "closing", subject: at(a(), -0.4, 0.05), width: Math.max(la, lb) * 3.2, polar: 1.5, azimuth: () => yawOf(a()) + 0.55, fov: 20}
+                ];
+                shoot(shots, () => t0);
+                // The catch's shots are added when it happens (they follow it, not a clock).
+                let caughtShots = false;
+                const watchCatch = () => {
+                    if (caughtShots) return;
+                    const c = caughtAt();
+                    if (c === null) {
+                        if (nowS() - t0 < 30) setTimeout(watchCatch, 30);
+                        return;
+                    }
+                    caughtShots = true;
+                    const kc = c - t0;
+                    shots.push(
+                        // 5. The contact: low oblique two-shot (the edit slows this one).
+                        {from: kc - 0.05, name: "contact", subject: mid(a(), b()), width: Math.max(la, lb) * 2.3, polar: 1.5, azimuth: side(a(), 1), fov: 22},
+                        // 6. After the hit: the prey down, the wound and the pool.
+                        {from: kc + 1.4, name: "after-hit", subject: at(a(), 0.1, 0.05), width: la * 1.7, polar: 1.42, azimuth: side(a(), 1), fov: 20},
+                        // 7. The throat hold: the hunter over the neck, low from the front.
+                        {from: kc + 3.4, name: "hold", subject: mid(a(), b()), width: Math.max(la, lb) * 1.9, polar: 1.47, azimuth: () => yawOf(b()) + 0.35, fov: 20},
+                        // 8. The hunter's muzzle.
+                        {from: kc + 6.4, name: "muzzle", subject: at(b(), 0.42, 0.25), width: lb * 0.85, polar: 1.47, azimuth: () => yawOf(b()) + 0.45, fov: 18}
+                    );
+                    // The throat hold: it leans in to the neck (a pin) and bites; the second wound.
+                    // The throat hold: it crouches over the neck and its head goes down onto the throat (a look at it).
+                    setTimeout(() => {
+                        const p = handle.locate(a());
+                        if (!p) return;
+                        const throat = {x: p.x + Math.sin(p.yaw) * la * 0.36, y: p.y - (p.height ?? la) * 0.25, z: p.z + Math.cos(p.yaw) * la * 0.36};
+                        anim()?.lookAt(b(), throat, 1);
+                        anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 12});
+                    }, 3100);
+                    const preyAt = handle.locate(a());
+                    setTimeout(() => {
+                        anim()?.blood?.(a(), {spot: "neck", amount: 0.9, spray: true, from: preyAt ? {x: handle.locate(b())?.x ?? preyAt.x, z: handle.locate(b())?.z ?? preyAt.z} : 0});
+                        anim()?.muzzle?.(b(), 1, 0.7);
+                    }, 3600);
+                    setTimeout(() => anim()?.blood?.(a(), {spot: "neck", amount: 0.6, spray: false}), 5200);
+                };
+                void after;
+                return {note: `hunt: ${COURSE_CAST[1].slug} stalks, runs down and catches ${COURSE_CAST[0].slug} on contact`, watch: [a(), b()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + 0.3;
+                    anim()?.hold?.(a());
+                    anim()?.hold?.(b());
+                    anim()?.act?.(b(), "crouch", {at: t0, seconds: bolt + 0.3});
+                    anim()?.lookAt(b(), a(), 1);
+                    setTimeout(() => anim()?.lookAt(a(), b(), 1), (bolt - 1.6) * 1000);
+                    anim()?.catchOnContact?.(b(), a(), {die: true, style: "side"});
+                    watchCatch();
+                }};
+            };
+            /**
+             * Two bears over one spot (c0 holds it, c1 comes for it): c1 walks in, both stand up and lock (the upright
+             * grapple), shove, bite at neck and shoulder; c0's bites draw blood; c1 drops and backs off, bleeding.
+             */
+            out.bearfight = () => {
+                const la = Math.max(handle.locate(a())?.length ?? 1, 0.1);
+                const lb = Math.max(handle.locate(b())?.length ?? 1, 0.1);
+                const close = (la + lb) * 0.24;
+                const startD = (la + lb) * 1.2;
+                const walkIn = 2.2;
+                const fight = 9.5;
+                let t0 = nowS() + 1e6;
+                const ax = centre.x, az = centre.z;
+                // c0 on its spot facing +x; c1 from +x, walks in, then (after the fight) turns and goes.
+                pinPose(a(), () => ({x: ax, z: az, y: ground(ax, az), yaw: Math.PI / 2, moving: false, aloft: false, doing: "rest", beat: "rest", nx: 0, ny: 1, nz: 0}));
+                pinPose(b(), (epoch: number) => {
+                    const k = epoch - t0;
+                    let d = startD, yaw = -Math.PI / 2, moving = false;
+                    if (k > 0 && k < walkIn) {
+                        const u = k / walkIn;
+                        d = startD + (close - startD) * (u * u * (3 - 2 * u));
+                        moving = true;
+                    } else if (k >= walkIn && k < walkIn + fight + 0.6) d = close;
+                    else if (k >= walkIn + fight + 0.6) {
+                        const r = k - (walkIn + fight + 0.6);
+                        const turn = Math.min(r / 1.2, 1);
+                        yaw = -Math.PI / 2 + Math.PI * turn;
+                        d = close + Math.max(r - 0.8, 0) * Math.min(lb * 0.45, 1.4);
+                        moving = true;
+                    }
+                    const x = ax + d, z = az;
+                    return {x, z, y: ground(x, z), yaw, moving, aloft: false, doing: moving ? "wander" : "rest", beat: moving ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
+                });
+                const L = Math.max(la, lb);
+                const shots: Shot[] = [
+                    {from: 0, name: "approach", subject: mid(a(), b()), width: L * 3.4, polar: 1.48, azimuth: () => Math.PI + 0.25, fov: 24},
+                    {from: walkIn + 0.2, name: "stand", subject: mid(a(), b()), width: L * 2.2, polar: 1.5, azimuth: () => Math.PI - 0.1, fov: 22, lift: L * 0.35},
+                    {from: walkIn + 3.4, name: "ots", subject: at(b(), 0, 0.55), width: L * 1.5, polar: 1.44, azimuth: () => -Math.PI / 2 - 0.45, fov: 20, lift: 0},
+                    {from: walkIn + 6.4, name: "bite", subject: mid(a(), b()), width: L * 1.7, polar: 1.5, azimuth: () => 0.15, fov: 20, lift: L * 0.45},
+                    {from: walkIn + fight + 0.4, name: "retreat", subject: at(a(), 0.2, 0.25), width: L * 3.0, polar: 1.47, azimuth: () => Math.PI + 0.6, fov: 24}
+                ];
+                shoot(shots, () => t0);
+                return {note: `bearfight: two ${COURSE_CAST[0].slug}s stand and grapple; the loser backs off bleeding`, watch: [a(), b()], go: () => {
+                    anim()?.clear();
+                    t0 = nowS() + 0.3;
+                    anim()?.hold?.(a());
+                    anim()?.hold?.(b());
+                    anim()?.lookAt(a(), b(), 1);
+                    anim()?.lookAt(b(), a(), 1);
+                    const g = anim()?.pair(a(), b(), "grapple", {at: t0 + walkIn, seconds: fight, seed: 3});
+                    // Each bite c0 lands draws blood on c1 at neck or shoulder (deeper each time); c1 draws a little on c0.
+                    let n = 0;
+                    (g?.contacts ?? []).forEach((t, k) => {
+                        const byA = k % 2 === 0;
+                        const ms = Math.max((t - nowS()) * 1000, 0);
+                        setTimeout(() => {
+                            const A = handle.locate(a()), B = handle.locate(b());
+                            if (byA) {
+                                n++;
+                                anim()?.blood?.(b(), {spot: n % 2 ? "neck" : "shoulder", amount: Math.min(0.3 + 0.12 * n, 0.9), spray: n === 3, from: A ? {x: A.x, z: A.z} : 0});
+                                anim()?.muzzle?.(a(), Math.min(0.3 + 0.2 * n, 1), 0.3);
+                            } else if (k === 1) anim()?.blood?.(a(), {spot: "shoulder", amount: 0.3, spray: false, from: B ? {x: B.x, z: B.z} : 0});
+                        }, ms);
+                    });
                 }};
             };
         }
@@ -1469,6 +1751,13 @@ async function mountScenes(el: HTMLElement) {
                     // (ANIMATIONS, the swamp eel's trace: its drawn middle's height, the ground under it, and per frame since
                     // the last sample the largest height step and the frames its middle was under the ground.)
                     y: middle ? Math.round(middle.y * 1000) / 1000 : null,
+                    // (C34-ANIM: where it is drawn and where its pin has it, to see a trailing runner.)
+                    x: middle ? Math.round(middle.x * 100) / 100 : null,
+                    z: middle ? Math.round(middle.z * 100) / 100 : null,
+                    pin: (() => {
+                        const p = pins.get(id)?.(nowS()) as {x?: number; z?: number} | undefined;
+                        return p && typeof p.x === "number" && typeof p.z === "number" ? [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100] : null;
+                    })(),
                     ground: middle ? Math.round(heightAt(middle.x, middle.z) * 1000) / 1000 : null,
                     maxDyFrame: tr ? Math.round(tr.maxDy * 1000) / 1000 : null,
                     belowFrames: tr?.below ?? null,

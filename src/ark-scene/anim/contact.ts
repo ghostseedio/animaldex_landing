@@ -24,7 +24,7 @@ export function pairSpacing(lenA: number, lenB: number, kind: PairKind, upright 
         case "spar":
             return {distance: (lenA + lenB) * 0.5, facing: "toward"};
         case "grapple":
-            return {distance: (lenA + lenB) * (upright ? 0.17 : 0.34), facing: "toward"};
+            return {distance: (lenA + lenB) * (upright ? 0.24 : 0.34), facing: "toward"};
         case "pin":
             return {distance: lenA * 0.25, facing: "across"};
         case "carry":

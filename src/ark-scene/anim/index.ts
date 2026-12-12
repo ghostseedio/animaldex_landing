@@ -99,9 +99,9 @@ export const animDebug = {
         else animCues.holds.delete(id);
     },
     /** A wound: at a named spot or a world point, how much (0-1), with a burst of droplets along the blow. */
-    blood: (id: string, opts: {spot?: "neck" | "rump" | "shoulder" | "flank"; point?: Vec3; amount?: number; spray?: boolean; from?: {x: number; z: number} | number} = {}) => {
+    blood: (id: string, opts: {spot?: "neck" | "rump" | "shoulder" | "flank"; point?: Vec3; amount?: number; spray?: boolean; from?: {x: number; z: number} | number; side?: 1 | -1} = {}) => {
         const {dx, dz} = opts.from !== undefined ? blowDirection(id, opts.from) : {dx: 0, dz: -1};
-        addWound(id, {point: opts.point ?? null, spot: opts.point ? null : opts.spot ?? "neck", amount: opts.amount ?? 0.8, spray: opts.spray ?? false, dx, dz, at: nowS()});
+        addWound(id, {point: opts.point ?? null, spot: opts.point ? null : opts.spot ?? "neck", amount: opts.amount ?? 0.8, spray: opts.spray ?? false, dx, dz, at: nowS(), ...(opts.side ? {side: opts.side} : {})});
     },
     /** Blood on a hunter's muzzle (and its fore paws), 0-1. */
     muzzle: (id: string, amount = 1, paws = amount * 0.5) => animCues.muzzles.set(id, {amount, paws}),

@@ -3582,7 +3582,10 @@ const walkOf = (slug: string): number => {
             const collideAt = perf.on ? performance.now() : 0;
             // (CROWD: where its own path had it at the last step, for its pace below.)
             const lastBase = own.pose && own.shown ? {x: own.pose.x - own.shown.dx, z: own.pose.z - own.shown.dz} : null;
-            const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
+            // (C34-ANIM, `ark_anim_contact`: a staged animal on its mark (a film's cast, a pair or catch in play) is not eased
+            // off its partner: two bears locked upright stand closer than their bodies' room.)
+            const animMark = animOn("contact") && animHeld(entry.animal.id, epoch);
+            const at = (own.pose = modelled && !animMark ? withCollisions(entry, base, epoch) : base);
             const wasCollided = own.collided;
             own.collided = modelled;
             own.eased = {dx: at.x - base.x, dz: at.z - base.z};
@@ -6485,7 +6488,9 @@ const walkOf = (slug: string): number => {
             if (!c) return;
             // (Lane C34-TALES, development only: an animal acting in a talking film (its face held by `forceFace`) stays
             // on its mark: no flight, startle or step back from its scene partner or the camera.)
-            if (forcedFaces.size && forcedFaces.has(id)) {
+            // (C34-ANIM, `ark_anim_contact`: so does one a narrator holds on its mark (a film's cast, a pair or catch in play):
+            // a staged deer fled its own pin 6 m ahead of the wolf meant to catch it. Its looks are the narrator's.)
+            if ((forcedFaces.size && forcedFaces.has(id)) || (animOn("contact") && animHeld(id, epochNow))) {
                 c.entry.reactive = null;
                 return;
             }
@@ -10902,7 +10907,7 @@ const walkOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null} : null}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null, surface: animOn("blood") ? rig.geometry : null} : null}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;
