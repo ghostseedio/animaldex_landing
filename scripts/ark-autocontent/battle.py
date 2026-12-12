@@ -258,7 +258,7 @@ Dialogue: one speaker per panel at most, short complete lines, the listener visi
 action tell it; with the sound off the pictures alone still tell the story."""
 
 
-def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=3, log=None):
+def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=5, log=None):
     """The storyboard first, then the words (owner's story rules 12-12): numbered panels on the film's beats, judged by a
     'five-year-old' who sees only the panels and must retell hero, want, obstacle, action, ending and lesson; a grader
     compares. A failing board is rewritten with the grader's notes (at most `tries`); only a passing board becomes the
@@ -326,6 +326,10 @@ def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=3, 
              "Show only what the beats' footage shows (no extra animals, no herd unless it is on screen); after a catch the "
              "film shows the takedown and the prey going down, never feeding. The lesson line speaks to the viewer about the "
              "hero's choice in THIS film: no new events (mates, young, the future). "
+             "Five-year-old simple: the want is concrete (food, a place, to win) and said in the hero's FIRST line; any "
+             "backstory is one plain clause a child already understands; every worry or move the other animal shows is "
+             "answered on the page (it looks, sees nothing, settles back); the obstacle is beaten by an action we SEE; the "
+             "lesson is said in plain child words tied to that action (the species lesson in spirit, not its grown-up wording). "
              "One panel per beat above, in order (the `act` beat's line is one or two words at most). Also: `hook_text` (at most 6 "
              "words, on screen, a true claim), `jump_back` (at most 4 words), `title` (2–4 words), `hook` (post caption's first "
              "line, under 90 characters), `card_lesson` (2–3 lines, each at most 22 characters), `post_lesson` (one sentence), "
@@ -351,7 +355,7 @@ def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=3, 
             script = {k2: board[k2] for k2 in ("premise", "personality_a", "personality_b", "hook_text", "jump_back", "title", "hook", "card_lesson", "post_lesson", "hashtags")}
             script.update({"lines": lines, "board_pass": True})
             return script, record
-        notes = g["notes"] + [f"a real gap: {c}" for c in g["gaps"]]
+        notes = notes + [f"(try {k + 1}) {x}" for x in g["notes"] + [f"a real gap: {c}" for c in g["gaps"]]]  # (all of them: a rewrite must not reopen an old gap)
     return None, record
 
 
@@ -514,7 +518,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         script_md(f"{run}/SCRIPT.md", record, info, f"{scout['kind']} {scout.get('event', '')}: {info['what']}")
         json.dump(record, open(f"{run}/storyboards.json", "w"), indent=1)
         if not script:
-            return {"ok": False, "run": run, "mp4": None, "platform": None, "hooked": {}, "checks": [{"check": "storyboard: a five-year-old can retell it", "ok": False, "detail": "no board passed in 3 tries; see SCRIPT.md"}]}
+            return {"ok": False, "run": run, "mp4": None, "platform": None, "hooked": {}, "checks": [{"check": "storyboard: a five-year-old can retell it", "ok": False, "detail": "no board passed in 5 tries; see SCRIPT.md"}]}
         json.dump(script, open(f"{run}/script.json", "w"), indent=1)
     if board_only:
         return {"ok": True, "run": run, "mp4": None, "platform": None, "hooked": {}, "checks": [], "script": script}

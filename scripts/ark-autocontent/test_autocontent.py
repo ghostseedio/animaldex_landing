@@ -4,7 +4,7 @@
 """
 import json, os, sys, tempfile, unittest
 
-TMP = tempfile.mkdtemp(prefix="ac-test-")
+TMP = tempfile.mkdtemp(prefix="ac-test-") if "common" not in sys.modules else sys.modules["common"].HOME  # one scratch home when run with test_viral
 os.environ["AC_HOME"] = TMP  # ledger, state and runs go to a scratch folder
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402

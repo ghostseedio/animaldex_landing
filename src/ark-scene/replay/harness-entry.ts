@@ -259,10 +259,10 @@ async function main() {
          */
         garden: (eye: {x: number; y: number; z: number} | null, targets: Array<{x: number; y: number; z: number}> = [], keep = 0.6, margin = 0.25) => {
             const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
-            for (const [mesh, list] of gardened) {
+            gardened.forEach((list, mesh) => {
                 for (const [k, m] of list) mesh.setMatrixAt(k, m);
                 mesh.instanceMatrix.needsUpdate = true;
-            }
+            });
             gardened.clear();
             for (const mesh of gardenedPlain) mesh.visible = true;
             gardenedPlain.length = 0;
