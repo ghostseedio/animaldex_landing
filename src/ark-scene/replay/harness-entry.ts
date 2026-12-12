@@ -26,7 +26,7 @@ import {arkReplayableEvents, planArkEventReplay} from "@/ark-scene/replay/event-
 import {arkReplayText, renderArkReplayCard} from "@/ark-scene/replay/text";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
-import {Raycaster, Vector3, type Material, type Mesh, type Object3D} from "three";
+import {FogExp2, Matrix4, Quaternion, Raycaster, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene} from "three";
 import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
 import {arkIslandSnapshot, arkTwoIslands} from "@/lib/ark-islands";
 
@@ -250,6 +250,65 @@ async function main() {
          * every view the director would set (its shot still runs the clock, the cast and the acts); null hands the camera
          * back. `lens(fov)` a vertical field of view in degrees (null: the scene's own).
          */
+        /**
+         * C34-VIRAL film camera only (the sandbox page, never the live world): clear the lens's path. Every trunk, leaf card
+         * and bush whose bounds come within `margin` of a line from the eye to any target, between the eye and `keep` metres
+         * short of that target, is hidden for this frame (an instance scaled to nothing; a plain mesh made invisible); the
+         * last frame's are put back first. The ground, water, buildings (batched), animals and anything over 25 m across
+         * are never touched. Returns how many were hidden. `garden(null)` puts everything back.
+         */
+        garden: (eye: {x: number; y: number; z: number} | null, targets: Array<{x: number; y: number; z: number}> = [], keep = 0.6, margin = 0.25) => {
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            for (const [mesh, list] of gardened) {
+                for (const [k, m] of list) mesh.setMatrixAt(k, m);
+                mesh.instanceMatrix.needsUpdate = true;
+            }
+            gardened.clear();
+            for (const mesh of gardenedPlain) mesh.visible = true;
+            gardenedPlain.length = 0;
+            if (!scene || !eye || !targets.length) return 0;
+            const E = new Vector3(eye.x, eye.y, eye.z);
+            const segs = targets.map((t) => { const T = new Vector3(t.x, t.y, t.z); const d = T.clone().sub(E); const len = d.length(); return {d: d.divideScalar(Math.max(len, 1e-6)), len: Math.max(0, len - keep)}; });
+            const near = (p: Vector3, r: number) => segs.some((sg) => { const v = p.clone().sub(E); const t = v.dot(sg.d); if (t < -r || t > sg.len + r) return false; const c = sg.d.clone().multiplyScalar(Math.max(0, Math.min(sg.len, t))); return v.sub(c).length() < r + margin; });
+            const SKIPN = /^(ground|ark-ground|terrain)|water|sea|wave|shore|sky|cloud|shadow|road|path|floor/i;
+            let n = 0;
+            const m4 = new Matrix4(), zero = new Matrix4().makeScale(0, 0, 0), pos = new Vector3(), q = new Quaternion(), sc = new Vector3();
+            scene.traverse((o) => {
+                const mesh = o as Mesh & {isInstancedMesh?: boolean; isBatchedMesh?: boolean; count?: number};
+                if (!mesh.isMesh || mesh.isBatchedMesh || !mesh.visible || !mesh.geometry) return;
+                for (let p2: Object3D | null = mesh; p2; p2 = p2.parent) { const u = p2.userData ?? {}; if (u.arkAnimal || u.arkPlanarTwin || u.arkContactTwin || SKIPN.test(p2.name)) return; }
+                const g = mesh.geometry;
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                const r0 = g.boundingSphere?.radius ?? 0;
+                if (mesh.isInstancedMesh) {
+                    const im = mesh as unknown as InstancedMesh;
+                    const list: Array<[number, Matrix4]> = [];
+                    for (let k = 0; k < (im.count ?? 0); k++) {
+                        im.getMatrixAt(k, m4);
+                        m4.premultiply(mesh.matrixWorld).decompose(pos, q, sc);
+                        const r = r0 * Math.max(sc.x, sc.y, sc.z);
+                        if (r <= 0 || r > 25) continue;
+                        const ctr = g.boundingSphere!.center.clone().applyMatrix4(m4);
+                        if (near(ctr, r)) { const orig = new Matrix4(); im.getMatrixAt(k, orig); list.push([k, orig]); im.setMatrixAt(k, zero); }
+                    }
+                    if (list.length) { im.instanceMatrix.needsUpdate = true; gardened.set(im, list); n += list.length; }
+                } else {
+                    mesh.matrixWorld.decompose(pos, q, sc);
+                    const r = r0 * Math.max(sc.x, sc.y, sc.z);
+                    if (r <= 0 || r > 25) return;
+                    const ctr = g.boundingSphere!.center.clone().applyMatrix4(mesh.matrixWorld);
+                    if (near(ctr, r)) { mesh.visible = false; gardenedPlain.push(mesh); n++; }
+                }
+            });
+            return n;
+        },
+        /** C34-VIRAL film look (sandbox only): a warm haze for depth, `density` per metre (0 removes it). */
+        haze: (density = 0.012, color = 0xd9c9a8) => {
+            const scene = (window as unknown as {__arkDebug?: {scene: Scene}}).__arkDebug?.scene;
+            if (!scene) return false;
+            scene.fog = density > 0 ? new FogExp2(color, density) : null;
+            return true;
+        },
         camera: (view: {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number} | null) => {
             filmView = view;
             if (view) realSetView(view);
@@ -274,6 +333,15 @@ async function main() {
                 const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as {transparent?: boolean; opacity?: number; alphaTest?: number} | undefined;
                 if (mt && ((mt.transparent && (mt.opacity ?? 1) < 0.9) || (mt.alphaTest ?? 0) > 0)) return false;
                 if (named(mesh)) return true;
+                // (small things are not ground: leaf-litter cards, ferns, stones (12-12 wolf: the litter raised a low long-lens
+                // eye to straight down); terrain, cliffs and boulders are metres across)
+                const g = mesh.geometry;
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                const sc = new Vector3().setFromMatrixScale(mesh.matrixWorld);
+                const inst = (h as {instanceId?: number}).instanceId;
+                let r = (g.boundingSphere?.radius ?? 0) * Math.max(sc.x, sc.y, sc.z);
+                if (inst != null && (mesh as unknown as InstancedMesh).isInstancedMesh) { const m4 = new Matrix4(); (mesh as unknown as InstancedMesh).getMatrixAt(inst, m4); const s2 = new Vector3().setFromMatrixScale(m4); r *= Math.max(s2.x, s2.y, s2.z); }
+                if (r < 2) return false;
                 const nrm = h.face?.normal?.clone().transformDirection(mesh.matrixWorld);
                 return Boolean(nrm && nrm.y > 0.35);
             };
@@ -354,6 +422,8 @@ async function main() {
     };
     // (C34-VIRAL: the film camera's override, see `camera` above)
     const realSetView = handle.setView.bind(handle);
+    const gardened = new Map<InstancedMesh, Array<[number, Matrix4]>>();
+    const gardenedPlain: Mesh[] = [];
     let filmView: Parameters<typeof handle.setView>[0] | null = null;
     let sceneFov: number | null = null;
     handle.setView = (view) => realSetView(filmView ?? view);

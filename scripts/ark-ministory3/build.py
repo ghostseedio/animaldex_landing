@@ -6,7 +6,7 @@
   MS_ROOT: the lane folder (default round 3's). --inapp: the in-app copy (720 wide, no grain, no words, under 3.8 MB).
 
 timeline.json:
-  shots:  [{src, in, out, grade: cool|neutral|warm, speed?}]          cut in order, hard cuts
+  shots:  [{src, in, out, grade: cool|neutral|warm|golden, speed?}]   cut in order, hard cuts (timeline glow: 0..0.4 haze bloom)
           master (top level, "2560x1920"): every shot filmed once at 4:3 under shots/<story>/; the 9:16 is a 1080x1920
           window at x9 (0..1 across, or [from, to] for a pan), the 16:9 a w16-wide window (default 2560) at x16/y16.
   voice:  [{line, from, to, at, cap?}]                                phrases of voice/<story>/<line>.mp3 placed at film time `at`
@@ -44,6 +44,9 @@ GRADES = {
     "cool": "colortemperature=temperature=7600:mix=0.35,eq=contrast=1.05:saturation=0.98:gamma=0.98",
     "neutral": "colortemperature=temperature=6500:mix=0.0,eq=contrast=1.06:saturation=1.04",
     "warm": "colortemperature=temperature=5200:mix=0.35,eq=contrast=1.07:saturation=1.08:gamma=1.01",
+    # (coordinator 12-12, "dark and muddy": shadows and mids lifted so the subjects read, a warm golden-hour key, a touch
+    # more colour; the timeline's "glow" adds the haze)
+    "golden": "curves=all='0/0.035 0.22/0.27 0.55/0.63 1/0.99',colortemperature=temperature=4400:mix=0.45,eq=contrast=1.05:saturation=1.14:gamma=1.04",
 }
 
 
@@ -101,7 +104,11 @@ for i, s in enumerate(tl["shots"]):
 chains.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[cut]")
 # hold the last frame through the card / to the end
 grain = "" if inapp else ",noise=alls=6:allf=t"
-chains.append(f"[cut]tpad=stop_mode=clone:stop_duration=12,trim=duration={END}{grain},vignette=angle=PI/5:mode=forward{BARS}[graded]")
+# (`glow` (0..0.4): a blurred copy screened over the picture: haze, depth, a soft golden bloom on the highlights)
+glow = float(tl.get("glow", 0) or 0)
+if glow > 0:
+    chains.append(f"[cut]split[cutA][cutB];[cutB]scale=iw/4:-2,gblur=sigma=12,scale={W}:{H}[cutG];[cutA][cutG]blend=all_mode=screen:all_opacity={glow:.2f}[cutglow]")
+chains.append(f"[{'cutglow' if glow > 0 else 'cut'}]tpad=stop_mode=clone:stop_duration=12,trim=duration={END}{grain},vignette=angle=PI/5:mode=forward{BARS}[graded]")
 last = "graded"
 n = len(tl["shots"])
 # card

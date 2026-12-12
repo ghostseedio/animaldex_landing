@@ -7,6 +7,8 @@
  *
  *   node scripts/ark-replay-film.mjs --data <dir: voyage.json + events.json> --out <dir> --event <id>
  *        [--takes wide,track,faceP,faceQ,slow] [--hour 9] [--size 1080x1920] [--seconds 40]
+ *        [--haze 0.01] [--garden 0|1]   (fight coverage: tightP,tightQ,otsP,otsQ,contact; slow = contact at 1/4)
+ *        [--anim all] [--catch contact] [--spar spar|grapple]   (C34-ANIM's layers: blood, contact catch, contest spar)
  *
  * Rigs (P = the event's first animal (the hunter in a meal, the prey in an escape: see `--lead`), Q = the other):
  *   wide   a high wide two-shot from the side of their line            two    a side-on two-shot at eye level, fitted to both
@@ -78,6 +80,9 @@ try {
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 const page = await (await browser.newContext({viewport: {width: W, height: H}, deviceScaleFactor: 1})).newPage();
 page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) log("page error:", m.text().slice(0, 300)); });
+// (C34-ANIM's body layers on the film page: `--anim all` (blood, contact, react, …) or a list, e.g. "blood,react,contact";
+// off live, films and sandbox only (owner 12-12: blood in every fight master). `--anim off` for the in-app cut.)
+if (arg("anim", "") && arg("anim", "") !== "off") await page.addInitScript((v) => { globalThis.__arkAnim = v; }, arg("anim", ""));
 await page.goto(`http://127.0.0.1:${server.address().port}/replay.html?quality=high`, {waitUntil: "domcontentloaded", timeout: 180000});
 await page.waitForFunction(() => window.__replay?.ready || window.__replayError, null, {timeout: 600000, polling: 500});
 const failed = await page.evaluate(() => window.__replayError ?? null);
@@ -107,19 +112,28 @@ const prepare = async () => {
         await page.evaluate(() => window.__replay.frame(0, 0));
         await page.waitForTimeout(500);
     }
+    // (C34-ANIM's layers, needs `--anim` with "contact"/"all": `--catch contact` makes a meal's catch land only when the
+    // hunter's drawn jaw or fore paw reaches the prey (owner 12-12: "appears caught when the predator is nowhere near");
+    // a contest gets its kind's spar at the scout's fight start (`--spar spar|grapple`), the loser recoiling on contacts.)
+    if (arg("catch", "") === "contact" && p.kind === "meal")
+        log("catchOnContact", await page.evaluate(([a, b]) => { const an = window.__arkDebug?.anim; if (!an?.catchOnContact) return "no anim.catchOnContact"; an.catchOnContact(a, b, {die: true}); return "armed"; }, [p.cast[0].id, p.cast[1].id]));
+    if (arg("spar", "") && p.kind === "contest" && sparAt !== null)
+        log("pair", await page.evaluate(([a, b, kind, at, secs]) => { const an = window.__arkDebug?.anim; if (!an?.pair) return "no anim.pair"; an.hold?.(a, true); an.hold?.(b, true); an.pair(a, b, kind, {at, seconds: secs, seed: 1}); return `pair ${kind} at ${at.toFixed(2)} for ${secs.toFixed(1)} s`; }, [p.cast[0].id, p.cast[1].id, arg("spar", "spar"), sparAt, sparSeconds]));
     return p;
 };
+let sparAt = null, sparSeconds = 3;
 
 // ---------- scout: the event once, no pictures, the recorder's own camera ----------
 const prepared = await prepare();
 log("event", event, prepared.kind, JSON.stringify(prepared.cast.map((m) => `${m.role}:${m.name}`)), "hook:", prepared.hook);
 const scout = [];
-let catchFrame = null, missFrame = null;
+let catchFrame = null, missFrame = null, contactFrame = null;
 for (let f = 0; f < maxSeconds * FPS; f++) {
     const fr = await page.evaluate(() => window.__replay.frame(0, 1));
     const cast = await page.evaluate(() => window.__replay.cast());
     const acting = await page.evaluate(() => window.__replay.acting());
     if (catchFrame === null && acting?.meal?.catchAt > 0) catchFrame = f;
+    if (contactFrame === null && arg("catch", "") === "contact") { const c = await page.evaluate(([a, b]) => window.__arkDebug?.anim?.caught?.(a, b) ?? null, [prepared.cast[0].id, prepared.cast[1].id]); if (c) contactFrame = f; }
     if (missFrame === null && acting?.escape?.missAt != null) missFrame = f;
     scout.push({f, t: fr.t, cast: cast.map((m) => [m.x, m.y, m.z, m.yaw, m.length, m.act, m.shown ? 1 : 0])});
     if (fr.done) break;
@@ -134,7 +148,7 @@ const n = scout.length;
     const touch = (k) => { const [a, b] = scout[k].cast; return gapAt(k) < ((a?.[4] ?? 1) + (b?.[4] ?? 1)) * 0.45; };
     const strikeF = scout.findIndex((fr) => STRIKE.test(String(fr.cast[0]?.[5] ?? "")));
     const touchF = scout.findIndex((_, k) => touch(k));
-    if (catchFrame !== null) catchFrame = strikeF >= 0 ? strikeF : touchF >= 0 ? touchF : null;
+    if (catchFrame !== null) catchFrame = contactFrame ?? (strikeF >= 0 ? strikeF : touchF >= 0 ? touchF : null);
     if (missFrame !== null) { let best = 0; for (let k = 0; k < n; k++) if (gapAt(k) < gapAt(best)) best = k; missFrame = best; }
     // (A contest (two rivals' clash, `live-courts.ts`: walk, display, fight, the loser flees): the decisive moment is the
     // last shove, a third of a second before a rival first breaks off and flees; failing that, a second into the fight.)
@@ -142,6 +156,7 @@ const n = scout.length;
         const fightF = scout.findIndex((fr) => fr.cast.some((m) => /fight|clash|spar|wrestle|butt|grapple/.test(String(m?.[5] ?? ""))));
         const fleeF = scout.findIndex((fr, k) => k > Math.max(0, fightF) && fr.cast.slice(1).some((m) => /flee|run/.test(String(m?.[5] ?? ""))));
         catchFrame = fleeF > 0 ? Math.max(0, fleeF - 10) : fightF >= 0 ? Math.min(n - 1, fightF + 30) : null;
+        if (fightF >= 0) { sparAt = scout[fightF].t; sparSeconds = Math.max(1.5, ((fleeF > 0 ? fleeF : fightF + 90) - fightF) / FPS); }
         log("contest: fight", fightF, "flee", fleeF, "moment", catchFrame);
     }
     if (arg("moment")) catchFrame = Number(arg("moment"));
@@ -168,7 +183,22 @@ const RIGS = {
     faceP: (c) => { const a = mem(c, P); return {target: {x: a.x, y: a.y + a.length * 0.18, z: a.z}, distance: 2.4 * a.length, polar: 1.48, front: a.yaw, fov: 30, subject: a.id}; },
     faceQ: (c) => { const b = mem(c, Q); return {target: {x: b.x, y: b.y + b.length * 0.18, z: b.z}, distance: 2.6 * b.length, polar: 1.48, front: b.yaw, fov: 30, subject: b.id}; },
 };
-RIGS.slow = RIGS.track;
+// (Coverage, coordinator 12-12: "the animals are tiny in frame … low, close, telephoto-compressed: faces, legs and contact
+// filling 50–70 % of the frame". `distance` is framing at the scene's own lens (frame height ≈ 0.93 × distance at its
+// 50°), so 1.1 L frames about a body length top to bottom; the long lens then stands the camera 4–5 L off, compressed.)
+const head = (a) => { const L = a.length ?? 1, H = a.height ?? L * 0.6; return {x: a.x + Math.sin(a.yaw ?? 0) * L * 0.3, y: a.y + H * 0.62, z: a.z + Math.cos(a.yaw ?? 0) * L * 0.3}; };
+const bearing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+Object.assign(RIGS, {
+    // a 3/4 front close-up on each face, low
+    tightP: (c) => { const a = mem(c, P); return {target: head(a), distance: 1.15 * a.length, polar: 1.52, front: wrap((a.yaw ?? 0) + 0.6), fov: 14, subject: a.id}; },
+    tightQ: (c) => { const b = mem(c, Q); return {target: head(b), distance: 1.15 * b.length, polar: 1.52, front: wrap((b.yaw ?? 0) - 0.6), fov: 14, subject: b.id}; },
+    // over one's shoulder onto the other's face: the long lens stacks them (the near one a soft edge of the frame)
+    otsP: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(b), distance: 1.5 * b.length, polar: 1.5, front: wrap(bearing(b, a) + 0.28), fov: 12, subject: b.id}; },
+    otsQ: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(a), distance: 1.5 * a.length, polar: 1.5, front: wrap(bearing(a, b) - 0.28), fov: 12, subject: a.id}; },
+    // low and oblique on the pair (along the line more than across it, so they overlap and fill the tall frame)
+    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.3, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.3 * L, 0.55 * sep + 0.8 * L), polar: 1.53, front: wrap(bearing(a, b) + Math.PI / 2 - 0.55), fov: 16, subject: a.id}; },
+});
+RIGS.slow = RIGS.contact;
 
 async function film(take) {
     const rig = RIGS[take];
@@ -180,6 +210,8 @@ async function film(take) {
     // (slow: the world run on to 2 s before the moment without pictures, then 1/4 speed)
     for (let f = 0; f < startF; f++) await page.evaluate(() => window.__replay.frame(0, 1));
     const fov0 = await page.evaluate(() => window.__replay.lens(null));
+    // (the film look's depth: `--haze <per metre>`, warm; default a light 0.01)
+    await page.evaluate((d) => window.__replay.haze(d), Number(arg("haze", "0.01")));
     const raw = path.join(out, `${take}.mp4`);
     const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-r", String(FPS), raw], {stdio: ["pipe", "ignore", "inherit"]});
     const done = new Promise((resolve, reject) => enc.on("close", (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))));
@@ -202,7 +234,7 @@ async function film(take) {
         if (side === null) side = 1;
         const azWant = r.front !== undefined ? r.front : wrap(line + side * Math.PI / 2);
         const dt = (1 / FPS);
-        const tau = take === "wide" ? 1.2 : take.startsWith("face") ? 0.35 : 0.5;
+        const tau = take === "wide" ? 1.2 : /^(face|tight|ots)/.test(take) ? 0.35 : 0.5;
         if (!sm.pos) { sm.pos = {...r.target}; sm.az = azWant; sm.dist = r.distance; }
         sm.pos = {x: damp(sm.pos.x, r.target.x, sm.vel, "x", tau, dt), y: damp(sm.pos.y, r.target.y, sm.vel, "y", tau * 2, dt), z: damp(sm.pos.z, r.target.z, sm.vel, "z", tau, dt)};
         sm.az = sm.az + damp(0, wrap(azWant - sm.az), sm.vel, "a", tau * 2.5, dt);
@@ -211,18 +243,27 @@ async function film(take) {
         view = await director.frame(i, view, (vs) => page.evaluate(([id, v]) => window.__replay.clear(id, v), [r.subject, vs]));
         // (Never under the ground: on a hillside a low side-on eye goes into the slope, the picture the ground's white
         // underside. The eye raised (a smaller polar) until it stands 0.35 m over the ground drawn under it.)
-        view = await page.evaluate((v) => {
-            const eye = (p) => ({x: v.target.x + v.distance * Math.sin(p) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(p), z: v.target.z + v.distance * Math.sin(p) * Math.cos(v.azimuth)});
-            let polar = v.polar;
-            for (let k = 0; k < 14; k++) {
-                const e = eye(polar), g = window.__replay.ground(e.x, e.z);
-                if (g === null || e.y >= g + 0.35) break;
-                polar = Math.max(0.35, polar - 0.08);
-            }
-            return {...v, polar};
+        // (12-12 wolf on the hillside: a low long-lens eye 6 m off went into the slope and the old clamp raised it to straight
+        // down. Now: at most ~20° up; still under, swing round the subject along the slope (±0.35 … ±π) at the asked
+        // height; the polar and the swing smoothed so the camera glides, never jumps.)
+        const want = await page.evaluate((v) => {
+            const eye = (p, az) => ({x: v.target.x + v.distance * Math.sin(p) * Math.sin(az), y: v.target.y + v.distance * Math.cos(p), z: v.target.z + v.distance * Math.sin(p) * Math.cos(az)});
+            const clear = (p, az) => { const e = eye(p, az), g = window.__replay.ground(e.x, e.z); return g === null || e.y >= g + 0.35; };
+            for (let k = 0; k <= 4; k++) { const p = v.polar - k * 0.09; if (clear(p, v.azimuth)) return {dp: k * 0.09, da: 0}; }
+            for (const da of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.4, -2.4, Math.PI]) for (let k = 0; k <= 4; k++) { const p = v.polar - k * 0.09; if (clear(p, v.azimuth + da)) return {dp: k * 0.09, da}; }
+            for (let k = 5; k < 14; k++) { const p = Math.max(0.35, v.polar - k * 0.08); if (clear(p, v.azimuth)) return {dp: v.polar - p, da: 0}; }
+            return {dp: v.polar - 0.35, da: 0};
         }, view);
+        sm.dp = sm.dp === undefined ? want.dp : sm.dp + (want.dp - sm.dp) * (want.dp > sm.dp ? 0.5 : 0.08);
+        sm.da = sm.da === undefined ? want.da : sm.da + wrap(want.da - sm.da) * 0.12;
+        view = {...view, polar: view.polar - sm.dp, azimuth: wrap(view.azimuth + sm.da)};
         await page.evaluate((v) => window.__replay.camera(v), view);
         await page.evaluate((f) => window.__replay.lens(f), r.fov);
+        // (the lens's path cleared of trunks and leaf cards to each of the cast's heads; `--garden 0` turns it off)
+        if (arg("garden", "1") !== "0") await page.evaluate(([v, heads]) => {
+            const e = {x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(v.polar), z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)};
+            return window.__replay.garden(e, heads, 0.5, 0.2);
+        }, [view, cast.filter((m) => m.x != null).map(head)]);
         const fr = await page.evaluate((s) => window.__replay.frame(0.92, s), step);
         if (i % 15 === 0) {
             const now = await page.evaluate(() => window.__replay.cast());

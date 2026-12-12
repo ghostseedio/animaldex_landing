@@ -77,6 +77,11 @@ def acts_text(takes_dir, take, t0, t1):
     return ", ".join(seen) or "both on screen"
 
 
+# (the close, low, long-lens coverage first (coordinator 12-12: "animals tiny in frame"); the old wide rigs last)
+TAKE_ORDER = ("tightP", "tightQ", "otsQ", "otsP", "contact", "two", "track", "faceP", "faceQ", "wide")
+A_FACES, B_FACES = ("faceP", "tightP", "otsQ"), ("faceQ", "tightQ", "otsP")
+
+
 def seen_rows(takes_dir, take, t0, t1, need):
     """(samples where every cast member in `need` is on screen and drawn, samples) in a take's window, from its acts log."""
     ok = n = 0
@@ -104,7 +109,7 @@ def best_spot(takes_dir, prefer, t0, t1, need, avoid=(), lo=0.0, hi=1e9, slide=1
             return -1.0
         ok, n = seen_rows(takes_dir, t, a, a + (t1 - t0), need)
         return ok / n if n else -1.0
-    order = [prefer] + [t for t in ("two", "track", "wide", "faceP", "faceQ") if t != prefer and t not in avoid]
+    order = [prefer] + [t for t in TAKE_ORDER if t != prefer and t not in avoid]
     offs = sorted({round(k * 0.3, 2) for k in range(-int(slide / 0.3), int(slide / 0.3) + 1)}, key=abs)
     best = None
     for o in offs:
@@ -122,6 +127,48 @@ def best_spot(takes_dir, prefer, t0, t1, need, avoid=(), lo=0.0, hi=1e9, slide=1
     return (best[1], best[2], best[2] + (t1 - t0)) if best else (prefer, t0, t1)
 
 
+def blood_check(mp4, tl, a_name, b_name, model="claude-haiku-5-5"):
+    """QC (owner 12-12, "where is the blood??"): a kill master shows blood clearly at the strike's after-hit, and on the
+    prey or the predator's muzzle in at least one more of: the contact freeze, the payoff."""
+    from pydantic import BaseModel
+    from typing import List
+
+    class Frame(BaseModel):
+        index: int
+        blood: bool
+        what: str
+
+    class Verdict(BaseModel):
+        frames: List[Frame]
+
+    t, want = 0.0, {}
+    for s in tl["shots"]:
+        dur = (s["out"] - s["in"]) / s.get("speed", 1)
+        for key in ("act: contact (freeze)", "act: after (slow)"):
+            if s.get("desc") == key:
+                want[key] = t + dur * 0.6
+        if str(s.get("desc", "")).startswith("payoff") and "payoff" not in want:
+            want["payoff"] = t + dur / 2
+        t += dur
+    paths = []
+    for i, (k, at) in enumerate(want.items()):
+        p = f"{os.path.dirname(mp4)}/qc-blood-{i}.jpg"
+        subprocess.run([C.FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{at:.2f}", "-i", mp4, "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "3", p], check=True)
+        paths.append((i, k, p))
+    v = C.llm_parse("qc blood", "You check frames of a nature-documentary style animal fight film. For each numbered frame: is blood clearly visible (dark red, wet, on fur, a muzzle, the ground, or a spray)? Not a red-brown coat colour, not shadows.",
+                    f"Predator {a_name}, prey {b_name}. Frames: " + ", ".join(f"#{i} ({k})" for i, k, _ in paths), Verdict, model=model, max_tokens=800, images=[p for _, _, p in paths])
+    got = {paths[f.index][1]: f.blood for f in v.frames if 0 <= f.index < len(paths)}
+    ok = got.get("act: after (slow)", False) and sum(1 for x in got.values() if x) >= 2
+    return {"check": "blood: clearly visible at the after-hit and one more (kill masters)", "ok": ok, "detail": ", ".join(f"{k}: {'yes' if x else 'no'}" for k, x in got.items())}
+
+
+def turns(voice, gap=0.12):
+    """QC (story rules 12-12): one speaker at a time: no voice line starts before the last one ended (+ a breath)."""
+    spans = sorted((v["at"], v["at"] + v["to"] - v["from"], v["line"]) for v in voice)
+    bad = [f"{a[2]} / {b[2]} ({b[0] - a[1]:+.2f} s)" for a, b in zip(spans, spans[1:]) if b[0] < a[1] + gap]
+    return {"check": "dialogue: one speaker at a time (no line over another)", "ok": not bad, "detail": "; ".join(bad) or f"{len(spans)} lines, clean turns"}
+
+
 def best_take(takes_dir, prefer, t0, t1, need, avoid=()):
     """The preferred take when it shows the beat's subject(s) in this window (≥ 80 % of samples), else the take that
     shows them most (the takes are one clock filmed from several cameras: any of them can stand in)."""
@@ -132,7 +179,7 @@ def best_take(takes_dir, prefer, t0, t1, need, avoid=()):
         return ok / n if n else -1.0
     if share(prefer) >= 0.8:
         return prefer
-    order = [prefer] + [t for t in ("two", "track", "wide", "faceP", "faceQ") if t != prefer and t not in avoid]
+    order = [prefer] + [t for t in TAKE_ORDER if t != prefer and t not in avoid]
     return max(order, key=lambda t: (round(share(t), 2), -order.index(t)))
 
 
@@ -198,6 +245,131 @@ def write_script(info, beats, model="claude-sonnet-5-5", backend=None):
     return s.model_dump()
 
 
+STORY_CRAFT = """Story craft (owner's story rules, 12-12), principles not templates:
+- Fables (Aesop: The Tortoise and the Hare, The Lion and the Mouse, The Fox and the Crow; Kipling's Jungle Book and Just
+  So Stories): the moral comes from the hero's own choice, shown, never preached.
+- The Pixar story spine: Once upon a time … / Every day … / One day … / Because of that … / Because of that … / Until
+  finally … / Ever since …
+- Three acts, want vs obstacle: one hero, one clear want, one obstacle in the way.
+- Setup and payoff (Chekhov's gun): the thing that wins at the end is shown or said early.
+Every panel is CAUSED by the one before ("because of that"), never "and then". Nothing random. The ending is the result
+of the hero's choice, and that choice IS the hero's lesson. A five-year-old must be able to retell it.
+Dialogue: one speaker per panel at most, short complete lines, the listener visibly reacting; fewer words, let the
+action tell it; with the sound off the pictures alone still tell the story."""
+
+
+def story_script(info, beats, backend=None, model="claude-sonnet-5-5", tries=3, log=None):
+    """The storyboard first, then the words (owner's story rules 12-12): numbered panels on the film's beats, judged by a
+    'five-year-old' who sees only the panels and must retell hero, want, obstacle, action, ending and lesson; a grader
+    compares. A failing board is rewritten with the grader's notes (at most `tries`); only a passing board becomes the
+    script. Returns (script, record) — record has every board, retelling and verdict for SCRIPT.md."""
+    from pydantic import BaseModel, Field
+    from typing import List
+
+    class Panel(BaseModel):
+        n: int
+        beat: str = Field(description="the beat id this panel plays over")
+        sees: str = Field(description="what we see, plainly, matching the beat's footage")
+        speaker: str = Field(description="'A', 'B' or 'none'")
+        line: str = Field(description="the spoken line ('' when none); within the beat's word budget")
+        because: str = Field(description="why this panel follows from the one before")
+
+    class Board(BaseModel):
+        sources: List[str] = Field(description="which real stories / structures this draws on, and what from each")
+        hero: str
+        want: str
+        obstacle: str
+        choice: str = Field(description="what the hero chooses to do: its lesson in action")
+        ending: str
+        lesson: str
+        spine: List[str] = Field(description="the 7 Pixar spine lines for this story")
+        panels: List[Panel]
+        premise: str
+        personality_a: str
+        personality_b: str
+        hook_text: str
+        jump_back: str
+        title: str
+        hook: str
+        card_lesson: List[str]
+        post_lesson: str
+        hashtags: List[str]
+
+    class Retell(BaseModel):
+        retelling: str
+        confused: List[str] = Field(description="every 'but why did…?' or 'I don't get…' — empty if none")
+
+    class Grade(BaseModel):
+        hero_ok: bool
+        want_ok: bool
+        obstacle_ok: bool
+        action_ok: bool
+        ending_ok: bool
+        lesson_ok: bool
+        gaps: List[str] = Field(description="ONLY the child's questions or slips that are real story gaps: an event whose cause the pages never give, a contradiction, a random event, a misread of who did what. NOT idle curiosity beyond the story (feelings, the future, biology trivia)")
+        notes: List[str] = Field(description="what to fix in the board for each miss and each real gap")
+
+    a, b = info["A"], info["B"]
+    sex = lambda x: {"m": "male", "f": "female"}.get(str(x.get("sex") or "").lower()[:1], "sex not recorded")
+    rows = "\n".join(f"- beat `{x['id']}` (about {x['dur']:.1f} s{', slow motion' if x.get('slow') else ''}): on screen: {x['shows']}. Words: {x['words'][0]}–{x['words'][1]} if anyone speaks.{(' ' + x['note']) if x.get('note') else ''}" for x in beats if x.get("words"))
+    system = ("You storyboard a short vertical AnimalDex Ark film: two Ark animals (AI characters) in a real 3D simulation; "
+              "what happens on screen is a REAL encounter from the Ark's record, replayed, so the pictures are fixed: the board "
+              "must tell a story those pictures show. Nature-documentary honesty, character, tension. The words match the "
+              "picture: each animal is its kind or a word true of either sex unless its sex is given; no one-sex traits "
+              "(antlers, roars, harems) unless given. ElevenLabs v3 tags in square brackets, sparingly.\n\n" + STORY_CRAFT + "\n\n" + S2.HOOKS)
+    user0 = (f"Speaker A: {a['name']} ({sex(a)}), {a.get('kg', '?')} kg. Its lesson: \"{a['lesson']}\". {a.get('expression') or ''}\n"
+             f"Speaker B: {b['name']} ({sex(b)}), {b.get('kg', '?')} kg. Its lesson: \"{b['lesson']}\". {b.get('expression') or ''}\n"
+             f"What the record says happened: {info['what']}.\n"
+             f"The hero is A; A's choice is A's lesson. The film opens on the decisive moment (the `act` beat's picture) under "
+             f"`hook_text`, then `jump_back` takes us to the start; the panels then run in the beats' order.\n\n"
+             f"Beats in order:\n{rows}\n\n"
+             "Show only what the beats' footage shows (no extra animals, no herd unless it is on screen); after a catch the "
+             "film shows the takedown and the prey going down, never feeding. The lesson line speaks to the viewer about the "
+             "hero's choice in THIS film: no new events (mates, young, the future). "
+             "One panel per beat above, in order (the `act` beat's line is one or two words at most). Also: `hook_text` (at most 6 "
+             "words, on screen, a true claim), `jump_back` (at most 4 words), `title` (2–4 words), `hook` (post caption's first "
+             "line, under 90 characters), `card_lesson` (2–3 lines, each at most 22 characters), `post_lesson` (one sentence), "
+             "`hashtags` (3–4, lower case, A's animal first, ending with #AnimalDex).")
+    record, notes = [], []
+    for k in range(tries):
+        user = user0 + ("\n\nThe last board FAILED the five-year-old test. Fix these:\n- " + "\n- ".join(notes) if notes else "")
+        board = C.llm_parse(f"battle board {kebab(a['name'])}-{kebab(b['name'])} try {k}", system, user, Board, model=model, max_tokens=5000, backend=backend).model_dump()
+        pages = "\n".join(f"Page {p['n']}: {p['sees']}" + (f" {'The ' + a['name'] if p['speaker'] == 'A' else 'The ' + b['name']} says: \"{p['line']}\"" if p['speaker'] in ('A', 'B') and p['line'] else "") for p in board["panels"])
+        pages = f"(First, a flash of the big moment with the words: \"{board['hook_text']}\"; then \"{board['jump_back']}\".)\n" + pages + "\nLast page: " + " / ".join(board["card_lesson"])
+        kid = C.llm_parse(f"battle board judge {k}", "You are five years old. A grown-up reads you a picture book, page by page. Then you tell the story back in your own simple words: who it is about, what they wanted, what went wrong, what they did, how it ended, and what they learned. If anything did not make sense, say what (\"but why did…?\").", pages, Retell, model=model, max_tokens=1500, backend=backend).model_dump()
+        g = C.llm_parse(f"battle board grade {k}", "You check a child's retelling of a storyboard against what the board means. Strict: each item is right only if the child got it in substance. Notes say exactly what in the board caused each miss or confusion.",
+                        f"The board means:\nhero: {board['hero']}\nwant: {board['want']}\nobstacle: {board['obstacle']}\naction (the choice): {board['choice']}\nending: {board['ending']}\nlesson: {board['lesson']}\n\nThe child heard only these pages:\n{pages}\n\nThe child's retelling:\n{kid['retelling']}\nThe child was confused by: {kid['confused'] or 'nothing'}",
+                        Grade, model=model, max_tokens=1500, backend=backend).model_dump()
+        # (owner: "any retelling error, 'why did that happen?' gap or random event fails the board"; a child's idle curiosity
+        # about feelings or what happens next is not a gap)
+        ok = all(g[x] for x in ("hero_ok", "want_ok", "obstacle_ok", "action_ok", "ending_ok", "lesson_ok")) and not g["gaps"]
+        record.append({"try": k, "board": board, "pages": pages, "retelling": kid, "grade": g, "pass": ok})
+        if log:
+            log(f"storyboard try {k}: {'PASS' if ok else 'FAIL'} gaps={g['gaps']} notes={g['notes']}")
+        if ok:
+            lines = [{"beat": p["beat"], "speaker": p["speaker"], "text": p["line"]} for p in board["panels"] if p["speaker"] in ("A", "B") and p["line"].strip()]
+            script = {k2: board[k2] for k2 in ("premise", "personality_a", "personality_b", "hook_text", "jump_back", "title", "hook", "card_lesson", "post_lesson", "hashtags")}
+            script.update({"lines": lines, "board_pass": True})
+            return script, record
+        notes = g["notes"] + [f"a real gap: {c}" for c in g["gaps"]]
+    return None, record
+
+
+def script_md(path, record, info, event_note):
+    """SCRIPT.md: the real stories drawn on, the spine, the board's panels, the five-year-old's retelling and the verdict."""
+    out = [f"# {info['A']['name']} and {info['B']['name']} — story and storyboard", "", f"Event: {event_note}", ""]
+    for r in record:
+        bd = r["board"]
+        out += [f"## Board, try {r['try'] + 1}: {'PASS' if r['pass'] else 'FAIL'}", "", "**Drawn on:**"] + [f"- {x}" for x in bd["sources"]] + ["",
+                f"**Hero** {bd['hero']} · **wants** {bd['want']} · **obstacle** {bd['obstacle']} · **choice (the lesson)** {bd['choice']} · **ending** {bd['ending']}", "",
+                "**Story spine:**"] + [f"{i + 1}. {x}" for i, x in enumerate(bd["spine"])] + ["", "| # | beat | we see | who speaks | line | because |", "|---|---|---|---|---|---|"]
+        out += [f"| {p['n']} | {p['beat']} | {p['sees']} | {p['speaker']} | {p['line']} | {p['because']} |" for p in bd["panels"]]
+        out += ["", f"**Hook:** {bd['hook_text']} · **jump back:** {bd['jump_back']} · **card:** {' / '.join(bd['card_lesson'])}", "",
+                "**The five-year-old's retelling (judge saw only the pages):**", "", "> " + r["retelling"]["retelling"].replace("\n", "\n> "), "",
+                f"Asked: {r['retelling']['confused'] or 'nothing'}", "", f"Real story gaps (fail the board): {r['grade'].get('gaps') or 'none'}", "", "Grade: " + ", ".join(f"{k}: {'yes' if v else 'NO'}" for k, v in r["grade"].items() if k.endswith("_ok")) + (f" · notes: {r['grade']['notes']}" if r["grade"]["notes"] else ""), ""]
+    open(path, "w").write("\n".join(out))
+
+
 def species(slug_or_name, live):
     cards = jload(f"{C.REPO}/src/data/ark-species-cards.json")["bySlug"]
     powers = jload(f"{C.REPO}/src/data/published-species-powers.json", {}).get("powers", {})
@@ -258,7 +430,7 @@ def hook_sources(takes_dir):
     return out
 
 
-def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None):
+def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None, board_only=False):
     scout = jload(f"{takes_dir}/scout.json")
     ph = phases(scout)
     cast = scout["cast"]
@@ -276,11 +448,11 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     # The beats before the moment, laid back from it on the one clock (each take is the same event from another camera):
     # nominal lengths squeezed into the time there is (never under 1.1 s; the first ones start at 0 and may overlap).
     pre = [("back", "wide", 1.2, "-", None, None),
-           ("setup", "faceP", 2.6, "A", (4, 9), "What A wants, in character."),
-           ("other", "faceQ", 2.4, "B", (3, 8), "B in character, unaware or defiant: the viewer knows more than B."),
-           ("turn", "two", 2.8, "A", (5, 11), "A's lesson comes in as how it will win."),
+           ("setup", "tightP", 2.6, "A", (4, 9), "What A wants, in character."),
+           ("other", "tightQ", 2.4, "B", (3, 8), "B in character, unaware or defiant: the viewer knows more than B."),
+           ("turn", "otsQ", 2.8, "A", (5, 11), "A's lesson comes in as how it will win."),
            ("close", "track", 2.4, "B then A", (2, 8), ("The face-off's last seconds: B's dare, A's answer. Short, sharp." if scout.get("kind") == "contest" else "The stalk's last steps: B senses something (a short uneasy line), A answers under its breath." if ambush else "The chase: B's panic or dare, A's answer. Short, sharp.")),
-           ("build", "faceP", 1.0, "A", (1, 3), "A whisper, a breath before.")]
+           ("build", "tightP", 1.0, "A", (1, 3), "A whisper, a breath before.")]
     avail = max(1.0, m - 0.3)
     k = min(1.0, avail / sum(x[2] for x in pre))
     t1 = m - 0.3
@@ -293,9 +465,9 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     # feeding shots): a catch's prey down (lies / dies) is where the film stops looking.
     down = ph.get("down") or ph["end"]
     B_.append({"id": "act", "take": "slow", "in": slow_m - 3.0, "out": slow_m + 1.6, "who": "A", "words": (1, 2), "slow": True, "note": "The decisive moment: one sharp word."})
-    B_.append({"id": "payoff", "take": "wide", "in": m + 0.6, "out": min(down, m + 3.2), "who": "A", "words": (3, 8), "note": "The outcome, said in character; no gloating."})
+    B_.append({"id": "payoff", "take": "contact", "in": m + 0.6, "out": min(down, m + 3.2), "who": "A", "words": (3, 8), "note": "The outcome, said in character; no gloating."})
     lesson_need = 2.8 + CARD_S + 0.6
-    B_.append({"id": "lesson", "take": "two", "in": max(m + 1.0, min(m + 3.2, down + 0.3 - lesson_need)), "out": min(ph["end"], down + 0.3), "who": "A", "words": (6, 12), "lesson": True, "note": "Over the last action, before the card: A's lesson as advice to the viewer, in character."})
+    B_.append({"id": "lesson", "take": "tightP", "in": max(m + 1.0, min(m + 3.2, down + 0.3 - lesson_need)), "out": min(ph["end"], down + 0.3), "who": "A", "words": (6, 12), "lesson": True, "note": "Over the last action, before the card: A's lesson as advice to the viewer, in character."})
     # (before the moment a stalker is often far from its prey, never in one frame with it: the turn is A's line, A shown)
     prev = None
     NEED = {"back": (0,), "setup": (0,), "other": (1,), "turn": (0,), "close": (0,), "build": (0,), "payoff": (0, 1), "lesson": (0,)}
@@ -307,15 +479,23 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             b["need"] = NEED.get(b["id"], (0,))
             # (the face takes stand in for each other only as the other animal's face: faceQ never for a line about A)
             pre_beat = b["id"] in ("setup", "other", "turn", "close", "build")
-            b["take"], b["in"], b["out"] = best_spot(takes_dir, b["take"], b["in"], b["out"], b["need"], avoid=("faceQ",) if b["need"] == (0,) else ("faceP",) if b["need"] == (1,) else (),
+            b["take"], b["in"], b["out"] = best_spot(takes_dir, b["take"], b["in"], b["out"], b["need"], avoid=B_FACES if b["need"] == (0,) else A_FACES if b["need"] == (1,) else (),
                                                      lo=0.0, hi=(m - 0.2) if pre_beat else 1e9, slide=3.0 if pre_beat else 0.0, prev=prev)
             prev = b["take"]
         b["shows"] = acts_text(takes_dir, b["take"], b["in"], b["out"]) if b["take"] != "slow" else "the decisive moment in slow motion"
+        # (after the moment the engine's act words mislead a writer ("prey run" while held read as a herd running off,
+        # "eat" as feeding): what the footage shows, in plain words)
+        if b["id"] in ("payoff", "lesson") and scout.get("kind") == "meal":
+            dn = ph.get("down")
+            b["shows"] = (f"the {A['name']} has caught the {B['name']} and holds on; the {B['name']} struggles to break free" if dn is None or b["out"] <= dn + 0.05
+                          else f"the {B['name']} struggles, then goes down; the {A['name']} stands over it (no feeding shown)")
+        elif b["id"] in ("payoff", "lesson") and scout.get("kind") == "contest":
+            b["shows"] = f"the rival {B['name']} breaks off and runs; the {A['name']} stands its ground"
     # The jump back ("Minutes earlier..."): an establishing 1.2 s before the moment — the hunter on a wide camera (wide,
     # track, two), else the prey unaware on its face camera — the earliest one framed that no other beat already plays.
     back = next(b for b in B_ if b["id"] == "back")
     used = [(b["take"], b["in"], b["out"]) for b in B_ if b["id"] != "back"]
-    spots = [(t, nd, round(x * 0.3, 2)) for t, nd in (("wide", (0,)), ("track", (0,)), ("two", (0,)), ("faceQ", (1,))) for x in range(int(max(0.0, m - 1.5) / 0.3) + 1)]
+    spots = [(t, nd, round(x * 0.3, 2)) for t, nd in (("wide", (0,)), ("track", (0,)), ("two", (0,)), ("tightQ", (1,)), ("faceQ", (1,))) for x in range(int(max(0.0, m - 1.5) / 0.3) + 1)]
     for t, nd, a in spots:
         if any(u[0] == t and a < u[2] and a + 1.2 > u[1] for u in used):
             continue
@@ -328,9 +508,16 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     run = f"{out_root}/{kebab(A['name'])}-vs-{kebab(B['name'])}"
     os.makedirs(f"{run}/edit", exist_ok=True)
     script = jload(f"{run}/script.json")
-    if not script:
-        script = write_script(info, B_, backend=backend)
+    if not script or not script.get("board_pass"):
+        # (owner's story rules 12-12: no board that fails the five-year-old test is ever voiced or cut)
+        script, record = story_script(info, B_, backend=backend, log=C.log)
+        script_md(f"{run}/SCRIPT.md", record, info, f"{scout['kind']} {scout.get('event', '')}: {info['what']}")
+        json.dump(record, open(f"{run}/storyboards.json", "w"), indent=1)
+        if not script:
+            return {"ok": False, "run": run, "mp4": None, "platform": None, "hooked": {}, "checks": [{"check": "storyboard: a five-year-old can retell it", "ok": False, "detail": "no board passed in 3 tries; see SCRIPT.md"}]}
         json.dump(script, open(f"{run}/script.json", "w"), indent=1)
+    if board_only:
+        return {"ok": True, "run": run, "mp4": None, "platform": None, "hooked": {}, "checks": [], "script": script}
     # voices: each species' own (the same voice in every film), else the fallback narrator
     def vfor(slug):
         v = voices_all.get(slug)
@@ -360,19 +547,23 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     T = 0.0
     def shot(src, a, b, dur, speed=None, extra=None, need=(0,), desc=""):
         nonlocal T
-        s = {"src": src, "in": round(a, 3), "out": round(b, 3), "grade": "neutral", "v": "v", "desc": desc, "need": list(need)}
+        s = {"src": src, "in": round(a, 3), "out": round(b, 3), "grade": "golden", "v": "v", "desc": desc, "need": list(need)}
         if speed:
             s["speed"] = speed
         if extra:
             s.update(extra)
         shots.append(s)
         T += dur
+    voice_end = [0.0]
     def say(key, at, style="line", gain=0):
         v = takes.get(key)
         if not v:
             return 0
+        # (story rules 12-12: one speaker at a time, never a line over another: a line waits for the last to end)
+        at = max(at, voice_end[0] + 0.15)
+        voice_end[0] = at + v["span"]
         voice.append({"line": key.replace(":", "_"), "from": round(v["from"], 3), "to": round(v["to"], 3), "at": round(at, 3), **({"gain_db": gain} if gain else {})})
-        phrases.append({"id": key.replace(":", "_"), "words": [{"w": w["w"], "t0": round(at + w["t0"] - v["from"], 3), "t1": round(at + w["t1"] - v["from"], 3)} for w in v["words"]], "style": style})
+        phrases.append({"id": key.replace(":", "_"), "words": [{"w": w["w"], "t0": round(at + w["t0"] - v["from"], 3), "t1": round(at + w["t1"] - v["from"], 3)} for w in v["words"]], "style": style, "who": "B" if key.endswith(":B") else "A"})
         return v["span"]
     # cold open
     shot("slow", cold["in"], cold["out"], COLD_S, extra={"decisive": True, "shake": [[1.3, 26, 0.4]]}, desc="cold: the moment", need=(0, 1))
@@ -389,11 +580,16 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             phrases.append({"id": "back", "words": [{"w": w, "t0": T0 + 0.02, "t1": T0 + 1.15} for w in script["jump_back"].split()], "style": "hook", "t0": T0 + 0.02, "t1": T0 + 1.15})
             continue
         if b["id"] == "act":
-            lead0, strike, slow_end = slow_m - 2.4, slow_m, slow_m + 1.8
-            shot("slow", lead0, slow_m - 0.8, (slow_m - 0.8 - lead0) / 4, speed=4, desc="act: in (real time)", need=(0,))
+            # (coordinator 12-12: a speed ramp you can feel: real time → half → quarter into the contact, a 0.3 s freeze on
+            # the contact with a flash, a hard jolt and a punch-in, then the slow motion runs on. The slow take is 1/4 speed.)
+            c = slow_m
+            shot("slow", c - 4.0, c - 2.0, 0.5, speed=4, desc="act: in (real time)", need=(0,))
+            shot("slow", c - 2.0, c - 0.9, 0.55, speed=2, desc="act: in (ramp)", need=(0,))
+            shot("slow", c - 0.9, c, 0.9, extra={"decisive": True, "zoom": [1.0, 1.12, 0.5, 0.45]}, desc="act: strike (slow)", need=(0,))
             st = T
-            shot("slow", slow_m - 0.8, slow_end, slow_end - (slow_m - 0.8), extra={"decisive": True, "shake": [[0.8, 32, 0.5]]}, desc="act: strike (slow)", need=(0,))
-            strike_t = st + 0.8
+            shot("slow", c, c + 0.034, 0.3, extra={"decisive": True, "zoom": [1.12, 1.18, 0.5, 0.45], "shake": [[0.0, 46, 0.45]]}, desc="act: contact (freeze)", need=(0,))
+            shot("slow", c + 0.034, c + 1.3, 1.27, extra={"decisive": True, "zoom": [1.18, 1.06, 0.5, 0.45], "shake": [[0.0, 22, 0.5]]}, desc="act: after (slow)", need=(0,))
+            strike_t = st
             flashes.append(round(strike_t, 2))
             marks["strike"] = strike_t
             if vA:
@@ -409,12 +605,12 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             a0, take_k, used_k = b["in"], b["take"], []
             for j in range(k):
                 d = talk / k
-                take_k = best_spot(takes_dir, take_k, a0, a0 + d, (0,), avoid=tuple(used_k[-1:]), slide=0.0, prev=used_k[-1] if used_k else None)[0]
-                shot(take_k, a0, a0 + d, d, extra={"grade": "warm"}, desc=f"lesson: {take_k}", need=(0,))
+                take_k = best_spot(takes_dir, take_k, a0, a0 + d, (0,), avoid=tuple(used_k[-1:]) + B_FACES, slide=0.0, prev=used_k[-1] if used_k else None)[0]
+                shot(take_k, a0, a0 + d, d, desc=f"lesson: {take_k}", need=(0,))
                 used_k.append(take_k)
                 a0 += d
-            card_take = best_spot(takes_dir, "wide", a0, a0 + CARD_S, (0,), slide=0.0, prev=used_k[-1])[0]
-            shot(card_take, a0, a0 + CARD_S, CARD_S, extra={"under_card": True, "grade": "warm"}, desc=f"lesson card: {card_take}", need=(0,))
+            card_take = best_spot(takes_dir, "two", a0, a0 + CARD_S, (0,), slide=0.0, prev=used_k[-1])[0]
+            shot(card_take, a0, a0 + CARD_S, CARD_S, extra={"under_card": True}, desc=f"lesson card: {card_take}", need=(0,))
             if vA:
                 say(b["id"], T0 + 0.15)
             marks[b["id"]] = (T0, need_s)
@@ -422,7 +618,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         dur = min(max(1.3, span + 0.45), max(1.3, b["dur"]))
         if dur > S2.SHOT_MAX + 0.05:
             half = dur / 2
-            alt = best_take(takes_dir, {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two"}[b["take"]], b["in"] + half, b["in"] + dur, need, avoid=(b["take"],))
+            alt = best_take(takes_dir, {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two", "tightP": "otsQ", "tightQ": "otsP", "otsQ": "tightP", "otsP": "tightQ", "contact": "tightP"}.get(b["take"], "two"), b["in"] + half, b["in"] + dur, need, avoid=(b["take"],) + (B_FACES if need == (0,) else A_FACES if need == (1,) else ()))
             shot(b["take"], b["in"], b["in"] + half, half, desc=f"{b['id']}: {b['take']}", need=need)
             shot(alt, b["in"] + half, b["in"] + dur, half, desc=f"{b['id']}: {alt}", need=need)
         else:
@@ -454,7 +650,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     plates = captions2.render({"out": pdir, "phrases": phrases, "flashes": flashes})
     slug = f"{kebab(A['name'].split()[-1])}-{kebab(script['title'])}"[:60].strip("-")
     tl = {"name": slug, "story": "s", "end": END, "shots": shots, "voice": voice, "fx": fx, "music": mus, "beds": beds,
-          "card": {"at": card_at, "fade": 0.3}, "cold": True, "plates": plates, "plates_dir": pdir, "poster_at": round(strike + 0.2, 2),
+          "card": {"at": card_at, "fade": 0.3}, "cold": True, "glow": 0.16, "plates": plates, "plates_dir": pdir, "poster_at": round(strike + 0.2, 2),
           "ark": {"event": scout["event"], "kind": scout["kind"], "cast": [f"{x['role']}:{x['name']}" for x in cast]}}
     # (build.py reads shots/<v>/<src>.mp4 and audio/ from MS_ROOT: the takes and the shared audio are linked in)
     os.makedirs(f"{run}/shots", exist_ok=True)
@@ -478,11 +674,11 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     if scout.get("catchFrame") is not None and scout.get("kind") != "contest":  # (a contest hurts nobody: one cut for all)
         cut_shots = []
         for s in shots:
-            if s.get("desc") == "act: strike (slow)":
-                k = slow_m + 0.4 - s["in"]
-                cut_shots.append({**s, "out": round(slow_m + 0.4, 3)})
-                rest = (s["out"] - s["in"]) - k
-                cut_shots.append({"src": "wide", "in": round(m + 1.2, 3), "out": round(m + 1.2 + rest, 3), "grade": "neutral", "v": "v", "desc": "act: after (wide)", "need": [0]})
+            if s.get("desc") == "act: after (slow)":
+                # (the strike and the 0.3 s contact freeze stay: the impact is seen; the slow aftermath becomes the wide a
+                # moment later, the same length)
+                rest = (s["out"] - s["in"]) / s.get("speed", 1)
+                cut_shots.append({"src": "wide", "in": round(m + 1.2, 3), "out": round(m + 1.2 + rest, 3), "grade": "golden", "v": "v", "desc": "act: after (wide)", "need": [0]})
             else:
                 cut_shots.append(s)
         tlp = {**tl, "name": f"{slug}-platform", "shots": cut_shots}
@@ -492,9 +688,10 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         platform_mp4 = f"{run}/edit/out/{slug}-platform_9x16.mp4"
     # ---- QC ----
     texts = [l["text"] for l in script["lines"]] + script["card_lesson"] + [script["hook_text"], script["jump_back"], script["hook"], script["post_lesson"]]
-    checks = [visibility(takes_dir, [s for s in shots if not s.get("under_card")], len(cast)), Q.pacing(tl), Q.words(texts)]
+    checks = [visibility(takes_dir, [s for s in shots if not s.get("under_card")], len(cast)), Q.pacing(tl), Q.words(texts), turns(voice)]
     beats_j = [{"id": b["id"], "shows": b["shows"], "line": " / ".join(t["line"] for k, t in takes.items() if k.split(":")[0] == b["id"])} for b in B_]
-    for fn in (lambda: Q.acts_judge(beats_j), lambda: Q.vision(out_mp4, {**tl, "shots": shots}, [A["name"], B["name"]])):
+    kill = scout.get("catchFrame") is not None and scout.get("kind") != "contest"
+    for fn in (lambda: Q.acts_judge(beats_j), lambda: Q.vision(out_mp4, {**tl, "shots": shots}, [A["name"], B["name"]], big=True)) + ((lambda: blood_check(out_mp4, tl, A["name"], B["name"]),) if kill else ()):
         try:
             checks.append(fn())
         except Exception as e:  # noqa: BLE001
@@ -516,5 +713,5 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1] == "make":
         hook_sources(arg("--takes"))
-        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"))
+        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"), board_only="--board-only" in sys.argv)
         print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))

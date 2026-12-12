@@ -3,7 +3,7 @@
   python3 captions2.py spec.json      -> <out>/<id>_<k>.png per word step, and <out>/plates.json (file, t0, t1)
 
 spec.json: {"out": dir, "W": 1080, "H": 1920,
-            "phrases": [{"id": "setup0", "words": [{"w": "Something", "t0": 3.1, "t1": 3.5}, ...], "style": "line"|"hook"|"punch"}],
+            "phrases": [{"id": "setup0", "words": [{"w": "Something", "t0": 3.1, "t1": 3.5}, ...], "style": "line"|"hook"|"punch", "who"?: "A"|"B"}],
             "flashes": [t, ...]}                      (a white impact flash plate, 0.12 s, at each t)
 
 Styles:
@@ -21,6 +21,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 AV = "/System/Library/Fonts/Avenir Next.ttc"
 LIME = (167, 244, 50, 255)
+# (story rules 12-12: captions one speaker at a time, coloured per character: the word being said in its speaker's colour)
+SPEAKER = {"A": (255, 201, 74, 255), "B": (118, 208, 255, 255), "C": (255, 138, 160, 255)}
 WHITE = (255, 255, 255, 255)
 EDGE = (8, 10, 7, 255)
 _faces = {}
@@ -35,14 +37,14 @@ def font(name, size):
     return ImageFont.truetype(AV, int(size), index=next((v for k, v in _faces.items() if k.endswith(name)), 0))
 
 
-def draw_rows(W, H, rows, cy, size, hl=None, safe=0.78):
+def draw_rows(W, H, rows, cy, size, hl=None, safe=0.78, hl_fill=LIME):
     """rows: list of lists of words; hl: (row, index) of the lime word. Shrinks to fit the safe width."""
     f = font("Heavy", size)
     d0 = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
     space = d0.textlength(" ", font=f)
     widths = [sum(d0.textlength(w, font=f) for w in r) + space * (len(r) - 1) for r in rows]
     if max(widths) > W * safe:
-        return draw_rows(W, H, rows, cy, size * W * safe / max(widths), hl, safe)
+        return draw_rows(W, H, rows, cy, size * W * safe / max(widths), hl, safe, hl_fill)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(img), ImageDraw.Draw(shadow)
@@ -52,7 +54,7 @@ def draw_rows(W, H, rows, cy, size, hl=None, safe=0.78):
     for ri, r in enumerate(rows):
         x = (W - widths[ri]) / 2
         for wi, w in enumerate(r):
-            fill = LIME if hl == (ri, wi) else WHITE
+            fill = hl_fill if hl == (ri, wi) else WHITE
             ds.text((x + size * 0.04, y + size * 0.07), w, font=f, fill=(0, 0, 0, 170))
             d.text((x, y), w, font=f, fill=fill, stroke_width=edge, stroke_fill=EDGE)
             x += d.textlength(w, font=f) + space
@@ -99,7 +101,7 @@ def render(spec):
         for gi, g in enumerate(groups(ws, most, letters)):
             for k, w in enumerate(g):
                 rows = [[x["w"] for x in g]]
-                img = draw_rows(W, H, rows, cy, size, hl=(0, k))
+                img = draw_rows(W, H, rows, cy, size, hl=(0, k), hl_fill=SPEAKER.get(ph.get("who"), LIME))
                 name = f"{ph['id']}_{gi}_{k}.png"
                 img.save(f"{out}/{name}")
                 t0 = w["t0"]

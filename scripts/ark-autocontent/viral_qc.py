@@ -152,14 +152,17 @@ def acts_judge(beats, model="claude-haiku-5-5"):
             "detail": "; ".join(f"{m.beat}: '{m.claim}' ({m.why})" for m in v.misses) or "ok"}
 
 
-def vision(mp4, tl, animals, model="claude-haiku-5-5", workdir=None):
-    """One frame from the middle of each shot (film time), judged: is the animal clearly seen?"""
+def vision(mp4, tl, animals, model="claude-haiku-5-5", workdir=None, big=False):
+    """One frame from the middle of each shot (film time), judged: is the animal clearly seen? With `big` (fight films,
+    coordinator 12-12 "the animals are tiny in frame"), also: does the animal or the pair fill at least a third of the
+    frame's height, in at least 75 % of the shots?"""
     from pydantic import BaseModel
     from typing import List
 
     class Frame(BaseModel):
         index: int
         seen: bool
+        big: bool = True
         what: str
 
     class Verdict(BaseModel):
@@ -178,11 +181,18 @@ def vision(mp4, tl, animals, model="claude-haiku-5-5", workdir=None):
         paths.append((i, p))
     system = ("You check frames of a short vertical film about animals in a 3D world. For each numbered frame say whether "
               "at least one of the named animals is clearly seen: in the frame, not hidden behind a wall, tree or bank, "
-              "not a tiny speck, not a blur. A frame that is mostly a wall, a trunk or the ground with no animal FAILS.")
+              "not a tiny speck, not a blur. A frame that is mostly a wall, a trunk or the ground with no animal FAILS."
+              + (" Also say `big`: true only if the animal (or the two together) fills at least a third of the frame's height." if big else ""))
     user = f"Animals: {', '.join(animals)}. Frames in order: " + ", ".join(f"#{i}" for i, _ in paths)
     v = C.llm_parse("qc vision", system, user, Verdict, model=model, max_tokens=1500, images=[p for _, p in paths])
     bad = [f"shot {f.index}: {f.what}" for f in v.frames if not f.seen]
-    return {"check": "vision: the animal is clearly seen in every shot's middle frame", "ok": not bad and len(v.frames) >= len(paths), "detail": "; ".join(bad) or f"{len(paths)} frames ok"}
+    out = {"check": "vision: the animal is clearly seen in every shot's middle frame", "ok": not bad and len(v.frames) >= len(paths), "detail": "; ".join(bad) or f"{len(paths)} frames ok"}
+    if big:
+        small = [f.index for f in v.frames if f.seen and not f.big]
+        share = 1 - len(small) / max(1, len(v.frames))
+        out["ok"] = out["ok"] and share >= 0.75
+        out["detail"] += f"; big in {share:.0%} of shots" + (f" (small: shots {small})" if small else "")
+    return out
 
 
 def run_all(mp4, tl, shots_dir, beats, texts, animals, length, judge=True):
