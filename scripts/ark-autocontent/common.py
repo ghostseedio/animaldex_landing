@@ -19,7 +19,7 @@ QUEUE_ROOT = "/Users/lennybeadle/AnimalDex-work/social-queue"
 MS4 = "/Users/lennybeadle/AnimalDex-work/c34-ministory4"     # the approved round: voices, sounds, music
 PROMO = "/Users/lennybeadle/AnimalDex-work/c34-promo"        # the approved promo examples and their recordings
 LEDGER = f"{HOME}/costs.jsonl"
-LANE = "C34-AUTOCONTENT"
+LANE = os.environ.get("AC_LANE", "C34-AUTOCONTENT")  # (proof films by other lanes log as theirs: AC_LANE=c34-viral, coordinator 12-12)
 # The brand's only tagline (owner, 2026-12-10): the sign-off line of every caption and end card. Nothing else is a slogan.
 MOTTO = "Every animal has a lesson."
 EL_DAY_CAP = int(os.environ.get("AC_EL_DAY_CAP", "1500"))
