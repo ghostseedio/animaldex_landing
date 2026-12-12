@@ -331,6 +331,7 @@ if (mode === "probe") {
         if (f % 60 === 0) console.log(`frame ${f}/${n} (${((Date.now() - began) / 1000).toFixed(0)} s)`);
     }
     console.log("filmed", n, "frames");
+    console.log("lamps hidden", await page.evaluate(() => window.__tales.lamps?.() ?? 0));
     console.log("skins", JSON.stringify(await page.evaluate(() => window.__tales.skins?.() ?? [])));
 } else if (mode === "where") {
     const c = JSON.parse(arg("at", "null"));
@@ -355,6 +356,8 @@ if (mode === "probe") {
     const eyeArg = arg("eye", null);
     const view = shotView(info, {kind: `${arg("kind", "close")}:${i}`, eye: eyeArg === null ? undefined : eyeArg === "1" ? true : eyeArg, rear: arg("rear", null) === "1"}, 0.5);
     await page.evaluate(([vs, ss]) => window.__tales.clearPath(vs, ss), [[view], [info.ids[i]]]);
+    // (a probe's own script run before the stills: tint or hide a mesh to name it)
+    if (arg("pre", null)) console.log("pre", JSON.stringify(await page.evaluate(arg("pre", null))));
     const tests = JSON.parse(arg("tests", '[["shut",0,0.05,0,0],["open",1,0.05,0,0],["lids",0,0.5,0,0],["left",0,0.05,0.6,0],["right",0,0.05,-0.6,0]]'));
     // (a test may carry a camera offset: [label, jaw, lids, yaw, pitch, dAzimuth, dPolar, distanceScale])
     // (looking at its partner, as it does talking in the film)
@@ -366,6 +369,7 @@ if (mode === "probe") {
         writeFileSync(path.join(out, `face-${i}-${label}.jpg`), await page.screenshot({type: "jpeg", quality: 92}));
     }
     console.log("rig", JSON.stringify(await page.evaluate(() => window.__tales.where())));
+    console.log("lamps hidden", await page.evaluate(() => window.__tales.lamps?.() ?? 0));
     console.log("skins", JSON.stringify(await page.evaluate(() => window.__tales.skins?.() ?? [])));
     if (arg("eval", null)) console.log("eval", JSON.stringify(await page.evaluate(arg("eval", null))));
 } else if (mode === "gesture") {
