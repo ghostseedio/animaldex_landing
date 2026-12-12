@@ -553,8 +553,10 @@ def hook_sources(takes_dir):
     return out
 
 
-def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None, board_only=False, inapp_takes=None):
+def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None, board_only=False, inapp_takes=None, no_touch=False):
     scout = jload(f"{takes_dir}/scout.json")
+    if no_touch:
+        scout["no_touch"] = True  # (a contest whose rivals never touch on screen: told as a face-off and a break)
     ph = phases(scout)
     cast = scout["cast"]
     A, B = cast[0], cast[1]
@@ -562,7 +564,8 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     rec = records(voyage, {A["id"], B["id"]})
     info = {"A": {**species(A["slug"], None), "name": A["name"], "sex": rec.get(A["id"], {}).get("sex")}, "B": {**species(B["slug"], None), "name": B["name"], "sex": rec.get(B["id"], {}).get("sex")},
             "what": f"{scout['kind']}: {A['name']} ({A['role']}) and {B['name']} ({B['role']}); " + (
-                f"two rivals of one kind: they size each other up (their acts on screen), close in and fight; the rival breaks off and runs: {A['name']} (A) wins, nobody is hurt" if scout.get("kind") == "contest"
+                (f"two rivals of one kind: they size each other up with displays (their acts on screen) and face off at close range, never touching; the rival breaks away and runs: {A['name']} (A) wins without a fight, nobody is hurt" if scout.get("no_touch") else
+                 f"two rivals of one kind: they size each other up (their acts on screen), close in and fight; the rival breaks off and runs: {A['name']} (A) wins, nobody is hurt") if scout.get("kind") == "contest"
                 else "the hunter catches it" if scout.get("catchFrame") is not None else "it gets away")}
     m, chase = ph["moment"], ph["chase"]
     slow_m = min(60, scout["moment"]) * 4 / 30  # (the slow take starts 60 scout frames (2 s) before the moment, at 1/4 speed)
@@ -609,7 +612,9 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             b["take"], b["in"], b["out"] = best_spot(takes_dir, b["take"], b["in"], b["out"], b["need"], avoid=B_FACES if b["need"] == (0,) else A_FACES if b["need"] == (1,) else (),
                                                      lo=0.0, hi=(m - 0.2) if pre_beat else 1e9, slide=3.0 if pre_beat else 0.0, prev=prev)
             prev = b["take"]
-        b["shows"] = acts_text(takes_dir, b["take"], b["in"], b["out"]) if b["take"] != "slow" else "the decisive moment in slow motion"
+        b["shows"] = acts_text(takes_dir, b["take"], b["in"], b["out"]) if b["take"] != "slow" else ("slow motion: the rival breaks away and runs; they never touch" if scout.get("no_touch") else "the decisive moment in slow motion")
+        if scout.get("no_touch"):  # (the engine's "fight" act is a face-off on screen: no contact is drawn)
+            b["shows"] = re.sub(r"\bfight\b", "face-off (no touching)", b["shows"])
         # (after the moment the engine's act words mislead a writer ("prey run" while held read as a herd running off,
         # "eat" as feeding): what the footage shows, in plain words)
         if b["id"] in ("payoff", "lesson") and scout.get("kind") == "meal":
@@ -899,5 +904,5 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1] == "make":
         hook_sources(arg("--takes"))
-        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"), board_only="--board-only" in sys.argv, inapp_takes=arg("--inapp-takes"))
+        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"), board_only="--board-only" in sys.argv, inapp_takes=arg("--inapp-takes"), no_touch="--no-touch" in sys.argv)
         print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))

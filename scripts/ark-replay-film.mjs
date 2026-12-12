@@ -155,7 +155,9 @@ const n = scout.length;
     if (prepared.kind === "contest") {
         const fightF = scout.findIndex((fr) => fr.cast.some((m) => /fight|clash|spar|wrestle|butt|grapple/.test(String(m?.[5] ?? ""))));
         const fleeF = scout.findIndex((fr, k) => k > Math.max(0, fightF) && fr.cast.slice(1).some((m) => /flee|run/.test(String(m?.[5] ?? ""))));
-        catchFrame = fleeF > 0 ? Math.max(0, fleeF - 10) : fightF >= 0 ? Math.min(n - 1, fightF + 30) : null;
+        // (`--contest-moment break`: the decisive instant is the rival breaking away (12-12 iguanas: the "fight" never
+        // touched: the rival sat up the rock face, so the break is the act, not a clinch nobody sees))
+        catchFrame = arg("contest-moment", "") === "break" && fleeF > 0 ? Math.min(n - 1, fleeF + 4) : fleeF > 0 ? Math.max(0, fleeF - 10) : fightF >= 0 ? Math.min(n - 1, fightF + 30) : null;
         if (fightF >= 0) { sparAt = scout[fightF].t; sparSeconds = Math.max(1.5, ((fleeF > 0 ? fleeF : fightF + 90) - fightF) / FPS); }
         log("contest: fight", fightF, "flee", fleeF, "moment", catchFrame);
     }
