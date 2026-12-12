@@ -261,7 +261,9 @@ export function wordJaccard(a: string, b: string) {
     const left = hookWords(a);
     const right = hookWords(b);
     let shared = 0;
-    for (const word of left) if (right.has(word)) shared += 1;
+    left.forEach((word) => {
+        if (right.has(word)) shared += 1;
+    });
     return shared / Math.max(1, left.size + right.size - shared);
 }
 

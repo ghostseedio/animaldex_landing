@@ -158,9 +158,11 @@ export async function collectHookSources(plan: VideoPlan, source: VideoSource, d
         try {
             const bytes = await loadImageBytes(image.src);
             if (await hasTransparency(bytes)) continue;
-            const meta = await sharp(bytes).rotate().metadata();
-            const width = meta.autoOrient?.width ?? meta.width ?? 0;
-            const height = meta.autoOrient?.height ?? meta.height ?? 0;
+            const meta = await sharp(bytes).metadata();
+            // EXIF orientations 5–8 are turned a quarter: the photo as seen is the other way round.
+            const turned = (meta.orientation ?? 1) >= 5;
+            const width = (turned ? meta.height : meta.width) ?? 0;
+            const height = (turned ? meta.width : meta.height) ?? 0;
             if (Math.min(width, height) < 400) continue;
             const preview = await sharp(bytes).rotate().flatten({background: "#000"}).resize(768, 768, {fit: "inside", withoutEnlargement: true}).jpeg({quality: 80}).toBuffer();
             sources.push({id: `photo-${image.index}`, kind: "photo", desc: [image.alt, image.caption].filter(Boolean).join(" — ").slice(0, 240), image: image.index, seconds: 0, width, height, picture: bytes, preview});
