@@ -450,8 +450,10 @@ def apply_hook(edit, meta_shots, info, hook):
     D = round(hook["dur"], 3)
     edit["texts"] = [dict(t, start=round(t["start"] + D, 3), end=round(t["end"] + D, 3)) for t in edit["texts"] if t.get("style") != "hook"]
     for t in edit["texts"]:
-        if t["text"] == "Dramatised story":
+        if t["text"] == "Dramatised story":  # from frame 1, clear of the hook's caption box (it sat on the caption)
             t["start"] = 0.0
+            box = hook.get("cap_box") or [0, 370, 1080, 380]
+            t["y"] = max(t.get("y", 540), int(box[1] + box[3] + 50))
     edit["captions"]["mute"] = [[0, D]]
     a = edit["audio"]
     for v in a["voice"]:

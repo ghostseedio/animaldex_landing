@@ -551,7 +551,7 @@ def render_hook(ctx, cand, sources, workdir):
     dur = info["dur"]
     pic, aud, seg = f"{workdir}/picture.mp4", f"{workdir}/audio.wav", f"{workdir}/segment.mp4"
     return {"picture": pic, "audio": aud, "segment": seg, "dur": dur, "kind": kind, "sound": used, "spoken_s": spoken_s,
-            "notes": notes, "cap_height": info.get("cap_height"), "caption_lines": info.get("lines"), "src": src, "plan": plan}
+            "notes": notes, "cap_height": info.get("cap_height"), "cap_box": info.get("cap_box"), "caption_lines": info.get("lines"), "src": src, "plan": plan}
 
 
 # ---------------------------------------------------------------- 6. QC
