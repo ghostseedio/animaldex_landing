@@ -813,7 +813,7 @@ def make(angle=None, dest=None, enqueue=False):
     jdump(edit, f"{run}/edit.json")
     os.makedirs(f"{run}/out", exist_ok=True)
     with open(f"{run}/render.log", "w") as f:
-        subprocess.run(["bash", C.HEAVY, sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
+        subprocess.run(["bash", C.HEAVY, "nice", "-n", "10", sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
     out = edit["out"]
     ok, checks = qc(out, edit, meta_shots, ok_frac, script, angle, info)
     title = script["title"].strip().rstrip(".")
@@ -865,7 +865,7 @@ def rehook(src_run, out_dir):
     jdump(edit, f"{run}/edit.json")
     os.makedirs(f"{run}/out", exist_ok=True)
     with open(f"{run}/render.log", "w") as f:
-        subprocess.run(["bash", C.HEAVY, sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
+        subprocess.run(["bash", C.HEAVY, "nice", "-n", "10", sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
     ok, checks = qc(edit["out"], edit, meta_shots, ok_frac, script, angle, info)
     open(f"{run}/captions.md", "w").write(captions_md(angle, script, "proof", hook and hook["kind"]))
     open(f"{run}/script.md", "w").write(script_md(angle, script, rows, meta_shots, checks, info, C.PROMO_VOICES.get(ang["voice"], ang["voice"])))

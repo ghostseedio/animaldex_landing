@@ -21,8 +21,20 @@ MIN_CAP_HEIGHT = 90
 MIN_FONT = 136              # cap height ≈ 0.667 × size → 90 px
 
 
+FF_THREADS = os.environ.get("HOOKS_FF_THREADS", "4")  # coordinator 12-12 (Mac load): every encode -threads 4, niced
+
+
+def ff_threads(cmd):
+    """ffmpeg commands get -filter_complex_threads/-threads N (encoder side, just before the output file)."""
+    cmd = [str(c) for c in cmd]
+    if cmd and os.path.basename(cmd[0]) == "ffmpeg" and "-threads" not in cmd:
+        cmd = cmd[:1] + ["-filter_complex_threads", FF_THREADS] + cmd[1:-1] + ["-threads", FF_THREADS, cmd[-1]]
+    return cmd
+
+
 def run(cmd, check=True):
-    p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    cmd = ff_threads(cmd)
+    p = subprocess.run(cmd, capture_output=True, text=True)
     if check and p.returncode != 0:
         raise RuntimeError(f"{' '.join(str(c) for c in cmd)[:600]}\n{p.stderr[-1500:]}")
     return p
@@ -326,7 +338,7 @@ def render_picture(src, plan, out, workdir):
             sp = st["speed"]
             out_d = st["src_seconds"] / sp
             vf = [f"setpts=PTS/{sp}"]
-            if sp < 0.7:  # true slow motion: motion-compensated in-betweens, not duplicated frames
+            if sp < 0.7 and os.environ.get("HOOKS_MINTERP") == "1":  # motion-compensated in-betweens: heavy, off by default (coordinator 12-12)
                 vf.append(f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1")
             vf.append(f"fps={FPS}")
             run([FFMPEG, "-v", "error", "-y", "-ss", f"{t:.3f}", "-t", f"{st['src_seconds'] + 0.05:.3f}", "-i", src,

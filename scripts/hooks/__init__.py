@@ -537,7 +537,7 @@ def render_hook(ctx, cand, sources, workdir):
     amb = {"file": src, "from": plan["start_s"], "vol": 0.45} if has_audio and all(st["speed"] == 1 for st in plan["ramp"]) else None
     job = f"{workdir}/job.json"
     json.dump({"workdir": workdir, "src": src, "plan": plan, "layers": layers, "amb": amb}, open(job, "w"))
-    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + [sys.executable, os.path.join(HERE, "render_job.py"), job]
+    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + ["nice", "-n", "10", sys.executable, os.path.join(HERE, "render_job.py"), job]
     import subprocess
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:
@@ -725,7 +725,7 @@ def prepend(hook, video, out, lufs=-14.0):
     a1 = "[1:a]aresample=48000,aformat=channel_layouts=stereo[a1]" if vin["audio"] else f"anullsrc=r=48000:cl=stereo,atrim=0:{vin['dur']}[a1]"
     fc = (f"[0:v]fps={M.FPS},scale={M.W}:{M.H},setsar=1,format=yuv420p[v0];[1:v]fps={M.FPS},scale={M.W}:{M.H}:force_original_aspect_ratio=increase,"
           f"crop={M.W}:{M.H},setsar=1,format=yuv420p[v1];[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];{a1};[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]")
-    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + [M.FFMPEG, "-v", "error", "-y", "-i", tmp, "-i", video, "-filter_complex", fc,
+    cmd = ([] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]) + ["nice", "-n", "10", M.FFMPEG, "-threads", "4", "-v", "error", "-y", "-i", tmp, "-i", video, "-filter_complex", fc,
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
            "-map_metadata", "-1", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True)
