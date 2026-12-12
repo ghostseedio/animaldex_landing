@@ -3,7 +3,7 @@ replayed by the scene exactly as it happened and filmed by scripts/ark-replay-fi
 into a 20–32 s two-voice film: hook on the decisive moment, jump back, both characters in character, the chase or the
 contest, a speed-ramped strike, a brief outcome, the lesson over the last action, a 2.4 s card.
 
-  python battle.py make --takes <dir from ark-replay-film.mjs> --out <dir> [--event-json events.json] [--llm session]
+  python battle.py make --takes <dir from ark-replay-film.mjs> --out <dir> [--voyage voyage.json] [--no-hook] [--llm session]
 
 Graphic content (owner 12-12, socials only): the takedown is shown at nature-documentary level, fast, with a flash on
 impact; the outcome shot is short and wide (no lingering on wounds, no feeding). In-app surfaces never get this cut.
@@ -52,7 +52,12 @@ def phases(scout, fps=30):
     top = max(v[: m + 1] or [0])
     start = next((k for k in range(m) if v[k] > 0.4 * top and top > 1.0), max(0, m - 90))
     fr = scout["scout"]
-    down = next((k for k in range(m, n) if re.search(r"lie|dead|die|fall|limp|still", str(fr[k]["cast"][1][5] or ""))), None) if scout.get("catchFrame") is not None else None
+    kill = scout.get("catchFrame") is not None and scout.get("kind") != "contest"
+    down = next((k for k in range(m, n) if re.search(r"lie|dead|die|fall|limp|still", str(fr[k]["cast"][1][5] or ""))), None) if kill else None
+    if scout.get("kind") == "contest":
+        # (a contest's outcome: the rival breaks off and runs (live-courts.ts's flee); the film stops looking once it is gone)
+        run = next((k for k in range(m, n) if re.search(r"run|flee", str(fr[k]["cast"][1][5] or ""))), None)
+        down = min(n - 1, run + 75) if run is not None else None
     return {"chase": start / fps, "moment": m / fps, "end": n / fps, "top": top, "down": down / fps if down is not None else None}
 
 
@@ -72,30 +77,74 @@ def acts_text(takes_dir, take, t0, t1):
     return ", ".join(seen) or "both on screen"
 
 
+def seen_rows(takes_dir, take, t0, t1, need):
+    """(samples where every cast member in `need` is on screen and drawn, samples) in a take's window, from its acts log."""
+    ok = n = 0
+    for line in open(f"{takes_dir}/{take}-acts.txt"):
+        m = re.match(r"^([\d.]+) s:", line)
+        if not (m and t0 - 0.01 <= float(m.group(1)) <= t1 + 0.01):
+            continue
+        n += 1
+        seen = []
+        for p in line.split(" | "):
+            sc = re.search(r"screen ([-\d.]+),([-\d.]+),([-\d.]+)", p)
+            # (framed, not only on screen: the 12-12 wolf cut's QC saw a wolf at the frame's edge behind a trunk (x 0.93) and
+            # one a metre from the lens, clipped and warped (NDC z −0.74 … −0.94; good face shots sit at −0.3 … −0.6))
+            seen.append(bool(sc and "shown true" in p and abs(float(sc.group(1))) <= 0.8 and abs(float(sc.group(2))) <= 0.85 and -0.7 <= float(sc.group(3)) < 1))
+        if all(seen[i] for i in need if i < len(seen)):
+            ok += 1
+    return ok, n
+
+
+def best_spot(takes_dir, prefer, t0, t1, need, avoid=(), lo=0.0, hi=1e9, slide=1.5, prev=None):
+    """best_take, also sliding the window up to `slide` s either way (inside lo..hi) when no take frames the subject
+    where the layout put it: (take, t0, t1)."""
+    def share(t, a):
+        if not os.path.exists(f"{takes_dir}/{t}-acts.txt"):
+            return -1.0
+        ok, n = seen_rows(takes_dir, t, a, a + (t1 - t0), need)
+        return ok / n if n else -1.0
+    order = [prefer] + [t for t in ("two", "track", "wide", "faceP", "faceQ") if t != prefer and t not in avoid]
+    offs = sorted({round(k * 0.3, 2) for k in range(-int(slide / 0.3), int(slide / 0.3) + 1)}, key=abs)
+    best = None
+    for o in offs:
+        a = t0 + o
+        if a < lo - 1e-6 or a + (t1 - t0) > hi + 1e-6:
+            continue
+        for t in order:
+            sc = share(t, a)
+            if sc >= 0.8 and t == prefer and t != prev:
+                return t, a, a + (t1 - t0)
+            # (framed first; then not the previous beat's take (two beats running on one camera play as one long shot))
+            key = (round(sc, 1), t != prev, -abs(o), -order.index(t))
+            if best is None or key > best[0]:
+                best = (key, t, a)
+    return (best[1], best[2], best[2] + (t1 - t0)) if best else (prefer, t0, t1)
+
+
+def best_take(takes_dir, prefer, t0, t1, need, avoid=()):
+    """The preferred take when it shows the beat's subject(s) in this window (≥ 80 % of samples), else the take that
+    shows them most (the takes are one clock filmed from several cameras: any of them can stand in)."""
+    def share(t):
+        if not os.path.exists(f"{takes_dir}/{t}-acts.txt"):
+            return -1.0
+        ok, n = seen_rows(takes_dir, t, t0, t1, need)
+        return ok / n if n else -1.0
+    if share(prefer) >= 0.8:
+        return prefer
+    order = [prefer] + [t for t in ("two", "track", "wide", "faceP", "faceQ") if t != prefer and t not in avoid]
+    return max(order, key=lambda t: (round(share(t), 2), -order.index(t)))
+
+
 def visibility(takes_dir, shots, cast_n):
     """Share of half-second samples in the cut where the shot's subject (or, for two-shots, both) is on screen."""
     good = total = 0
     per = []
     for s in shots:
-        need = s.get("need", [0])
-        rows = []
-        for line in open(f"{takes_dir}/{s['src']}-acts.txt"):
-            m = re.match(r"^([\d.]+) s:", line)
-            if m and s["in"] - 0.01 <= float(m.group(1)) <= s["out"] + 0.01:
-                rows.append(line)
-        ok = 0
-        for line in rows:
-            parts = line.split(" | ")
-            seen = []
-            for p in parts:
-                sc = re.search(r"screen ([-\d.]+),([-\d.]+),([-\d.]+)", p)
-                shown = "shown true" in p
-                seen.append(bool(sc and shown and abs(float(sc.group(1))) <= 0.95 and abs(float(sc.group(2))) <= 0.95 and float(sc.group(3)) < 1))
-            if all(seen[i] for i in need if i < len(seen)):
-                ok += 1
-        per.append((s.get("desc", s["src"])[:22], ok / len(rows) if rows else 0.0))
+        ok, n = seen_rows(takes_dir, s["src"], s["in"], s["out"], s.get("need", [0]))
+        per.append((s.get("desc", s["src"])[:22], ok / n if n else 0.0))
         good += ok
-        total += len(rows)
+        total += n
     share = good / total if total else 0
     return {"check": "visibility: the shot's subject(s) on screen and drawn ≥ 90 % of samples, every shot ≥ 70 %",
             "ok": share >= 0.9 and min(p[1] for p in per) >= 0.7, "detail": f"{share:.0%}; " + ", ".join(f"{d} {v:.0%}" for d, v in per)}
@@ -130,9 +179,13 @@ def write_script(info, beats, model="claude-sonnet-5-5", backend=None):
               "Nature-documentary honesty with character comedy and tension. Speaker A and speaker B talk (to themselves, to "
               "each other, to the viewer). The lesson belongs to speaker A. Original words only. ElevenLabs v3 tags in square "
               "brackets, sparingly; tags are never spoken. Each line inside its word budget. The outcome is real: if A catches "
-              "B, the film shows it (documentary level); B's last line comes before the strike, and nobody gloats over a body.\n\n" + S2.HOOKS)
-    user = (f"Speaker A: {a['name']}, {a.get('kg', '?')} kg. Its lesson: {a['power']}: \"{a['lesson']}\". {a.get('expression') or ''}\n"
-            f"Speaker B: {b['name']}, {b.get('kg', '?')} kg. Its lesson: {b['power']}: \"{b['lesson']}\". {b.get('expression') or ''}\n"
+              "B, the film shows it (documentary level); B's last line comes before the strike, and nobody gloats over a body. "
+              "The words match the picture: each animal is called by its kind or a word true of either sex unless its sex is "
+              "given; no antlers, horns, manes, roars, harems or other one-sex traits unless given (12-12: a hind on screen "
+              "was scripted a roaring stag). Sizes and facts as the record and the species give them.\n\n" + S2.HOOKS)
+    sex = lambda x: {"m": "male", "f": "female"}.get(str(x.get("sex") or "").lower()[:1], "sex not recorded")
+    user = (f"Speaker A: {a['name']} ({sex(a)}), {a.get('kg', '?')} kg. Its lesson: {a['power']}: \"{a['lesson']}\". {a.get('expression') or ''}\n"
+            f"Speaker B: {b['name']} ({sex(b)}), {b.get('kg', '?')} kg. Its lesson: {b['power']}: \"{b['lesson']}\". {b.get('expression') or ''}\n"
             f"What the record says happened: {info['what']}.\n"
             f"The film opens on the decisive moment (the `act` beat's picture) under your hook, then jumps back.\n\n"
             f"Beats in order:\n{rows}\n\n"
@@ -155,55 +208,50 @@ def species(slug_or_name, live):
     return {"slug": slug, "power": card[1] or p.get("name", ""), "lesson": card[2] or p.get("lesson", ""), "expression": p.get("expression"), "kg": (mass.get(slug) or [None])[0]}
 
 
-COLD_S = 1.6  # (this editor's own cold open: the strike in slow motion under the hook words, then the jump back)
+COLD_S = S2.COLD_S  # (this editor's own cold open: the strike in slow motion under the hook words, then the jump back)
 
 
 def apply_hook(run, films, script, info, takes_dir, cold=COLD_S):
-    """The shared 0–5 s hook (lane C34-HOOKS, scripts/hooks): made from this encounter's own takes; when it passes its QC
-    it replaces this editor's cold open (each film cut from its jump back, the hook cut in before it). Any failure keeps the
-    film as built (its own cold open). Returns {film: hooked mp4} for the films hooked, and the hook's record."""
-    try:
-        sys.path.insert(0, f"{C.REPO}/scripts")
-        import hooks as H
-        from hooks import facts as HF
-        A, B = info["A"], info["B"]
-        srcs = [H.Source(id=t, path=f"{takes_dir}/{t}.mp4", desc=d, kind="ark") for t, d in
-                (("slow", f"the decisive moment at 1/4 speed: the {A['name']} strikes the {B['name']}"), ("two", "both animals side on, the whole encounter in real time"),
-                 ("track", f"low tracking on the {A['name']}, telephoto"), ("faceP", f"the {A['name']}'s face, close"), ("faceQ", f"the {B['name']}'s face, close"))
-                if os.path.exists(f"{takes_dir}/{t}.mp4")]
-        facts = HF.species_facts(name=A["name"])
-        ctx = H.HookContext(flow="battle", video_id=os.path.basename(run), species=A["name"], facts=facts.get("facts", []),
-                            story=f"{script['premise']} The film shows it as it happened in the Ark: {info['what']}.", surface="social",
-                            lesson=f"{A['power']}: {A['lesson']}", species_profile_id=facts.get("id"),
-                            note="two-character predator/prey film from the Ark's own record; after the hook the film jumps back in time (a 'jump back' title); no spoken line in the hook (the characters speak after)",
-                            speak=None, allow_generated=False)
-        hook = H.make_hook(ctx, srcs, f"{run}/hook")
-        rec = {k: hook.get(k) for k in ("ok", "dur", "kind", "segment", "notes")} | {"caption": (hook.get("cand") or {}).get("caption"), "claim": (hook.get("cand") or {}).get("claim")}
-        if not hook.get("ok"):
-            return {}, rec
-        out = {}
-        for f in films:
-            if not f:
-                continue
-            body = f.replace(".mp4", ".body.mp4")
-            subprocess.run([C.FFMPEG, "-v", "error", "-y", "-ss", f"{cold:.3f}", "-i", f, "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", body], check=True)
-            hooked = f.replace(".mp4", ".hooked.mp4")
-            H.prepend(hook, body, hooked)
-            out[f] = hooked
-        return out, rec
-    except Exception as e:  # noqa: BLE001  (the film keeps its own cold open)
-        C.log("battle hook failed", repr(e)[:300])
-        return {}, {"ok": False, "error": repr(e)[:300]}
+    """The shared 0–5 s hook from this encounter's own takes (story2.hook_films)."""
+    A, B = info["A"], info["B"]
+    sources = [(t, f"{takes_dir}/{t}.mp4", d) for t, d in
+               (("slow", f"the decisive moment at 1/4 speed: the {A['name']} strikes the {B['name']}"), ("two", "both animals side on, the whole encounter in real time"),
+                ("track", f"low tracking on the {A['name']}, telephoto"), ("faceP", f"the {A['name']}'s face, close"), ("faceQ", f"the {B['name']}'s face, close"))]
+    return S2.hook_films(run, films, flow="battle", species=A["name"], story=f"{script['premise']} The film shows it as it happened in the Ark: {info['what']}.",
+                         lesson=f"{A['power']}: {A['lesson']}", sources=sources, cold=cold,
+                         note="two-character predator/prey film from the Ark's own record; after the hook the film jumps back in time (a 'jump back' title); no spoken line in the hook (the characters speak after)")
 
 
-def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True):
+def records(voyage_json, ids):
+    """The cast's own records (sex and the like) from a voyage snapshot, where they are aboard in it: {id: record}."""
+    out = {}
+    if not voyage_json or not os.path.exists(voyage_json):
+        return out
+    def walk(o):
+        if isinstance(o, dict):
+            if o.get("id") in ids:
+                out[o["id"]] = o
+                return
+            for x in o.values():
+                walk(x)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+    walk(jload(voyage_json, {}))
+    return out
+
+
+def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None):
     scout = jload(f"{takes_dir}/scout.json")
     ph = phases(scout)
     cast = scout["cast"]
     A, B = cast[0], cast[1]
     voices_all = jload(f"{C.HOME}/voices.json", {})
-    info = {"A": {**species(A["slug"], None), "name": A["name"]}, "B": {**species(B["slug"], None), "name": B["name"]},
-            "what": f"{scout['kind']}: {A['name']} ({A['role']}) and {B['name']} ({B['role']}); " + ("the hunter catches it" if scout.get("catchFrame") is not None else "it gets away")}
+    rec = records(voyage, {A["id"], B["id"]})
+    info = {"A": {**species(A["slug"], None), "name": A["name"], "sex": rec.get(A["id"], {}).get("sex")}, "B": {**species(B["slug"], None), "name": B["name"], "sex": rec.get(B["id"], {}).get("sex")},
+            "what": f"{scout['kind']}: {A['name']} ({A['role']}) and {B['name']} ({B['role']}); " + (
+                f"two rivals of one kind: they size each other up (their acts on screen), close in and fight; the rival breaks off and runs: {A['name']} (A) wins, nobody is hurt" if scout.get("kind") == "contest"
+                else "the hunter catches it" if scout.get("catchFrame") is not None else "it gets away")}
     m, chase = ph["moment"], ph["chase"]
     slow_m = min(60, scout["moment"]) * 4 / 30  # (the slow take starts 60 scout frames (2 s) before the moment, at 1/4 speed)
     cold = {"id": "cold", "take": "slow", "in": slow_m - 1.6, "out": slow_m, "dur": 1.6}
@@ -214,7 +262,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
            ("setup", "faceP", 2.6, "A", (4, 9), "What A wants, in character."),
            ("other", "faceQ", 2.4, "B", (3, 8), "B in character, unaware or defiant: the viewer knows more than B."),
            ("turn", "two", 2.8, "A", (5, 11), "A's lesson comes in as how it will win."),
-           ("close", "track", 2.4, "B then A", (2, 8), ("The stalk's last steps: B senses something (a short uneasy line), A answers under its breath." if ambush else "The chase: B's panic or dare, A's answer. Short, sharp.")),
+           ("close", "track", 2.4, "B then A", (2, 8), ("The face-off's last seconds: B's dare, A's answer. Short, sharp." if scout.get("kind") == "contest" else "The stalk's last steps: B senses something (a short uneasy line), A answers under its breath." if ambush else "The chase: B's panic or dare, A's answer. Short, sharp.")),
            ("build", "faceP", 1.0, "A", (1, 3), "A whisper, a breath before.")]
     avail = max(1.0, m - 0.3)
     k = min(1.0, avail / sum(x[2] for x in pre))
@@ -231,9 +279,35 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     B_.append({"id": "payoff", "take": "wide", "in": m + 0.6, "out": min(down, m + 3.2), "who": "A", "words": (3, 8), "note": "The outcome, said in character; no gloating."})
     lesson_need = 2.8 + CARD_S + 0.6
     B_.append({"id": "lesson", "take": "two", "in": max(m + 1.0, min(m + 3.2, down + 0.3 - lesson_need)), "out": min(ph["end"], down + 0.3), "who": "A", "words": (6, 12), "lesson": True, "note": "Over the last action, before the card: A's lesson as advice to the viewer, in character."})
+    # (before the moment a stalker is often far from its prey, never in one frame with it: the turn is A's line, A shown)
+    prev = None
+    NEED = {"back": (0,), "setup": (0,), "other": (1,), "turn": (0,), "close": (0,), "build": (0,), "payoff": (0, 1), "lesson": (0,)}
     for b in B_:
         b["dur"] = b["out"] - b["in"]
+        if b["id"] == "back":
+            continue  # (placed after the others, below: it must not replay a window another beat uses)
+        if b["take"] != "slow":
+            b["need"] = NEED.get(b["id"], (0,))
+            # (the face takes stand in for each other only as the other animal's face: faceQ never for a line about A)
+            pre_beat = b["id"] in ("setup", "other", "turn", "close", "build")
+            b["take"], b["in"], b["out"] = best_spot(takes_dir, b["take"], b["in"], b["out"], b["need"], avoid=("faceQ",) if b["need"] == (0,) else ("faceP",) if b["need"] == (1,) else (),
+                                                     lo=0.0, hi=(m - 0.2) if pre_beat else 1e9, slide=3.0 if pre_beat else 0.0, prev=prev)
+            prev = b["take"]
         b["shows"] = acts_text(takes_dir, b["take"], b["in"], b["out"]) if b["take"] != "slow" else "the decisive moment in slow motion"
+    # The jump back ("Minutes earlier..."): an establishing 1.2 s before the moment — the hunter on a wide camera (wide,
+    # track, two), else the prey unaware on its face camera — the earliest one framed that no other beat already plays.
+    back = next(b for b in B_ if b["id"] == "back")
+    used = [(b["take"], b["in"], b["out"]) for b in B_ if b["id"] != "back"]
+    spots = [(t, nd, round(x * 0.3, 2)) for t, nd in (("wide", (0,)), ("track", (0,)), ("two", (0,)), ("faceQ", (1,))) for x in range(int(max(0.0, m - 1.5) / 0.3) + 1)]
+    for t, nd, a in spots:
+        if any(u[0] == t and a < u[2] and a + 1.2 > u[1] for u in used):
+            continue
+        ok, n_ = seen_rows(takes_dir, t, a, a + 1.2, nd)
+        if n_ and ok / n_ >= 0.99:
+            back.update({"take": t, "in": a, "out": a + 1.2, "dur": 1.2, "need": nd})
+            break
+    back["dur"] = back["out"] - back["in"]
+    back["shows"] = acts_text(takes_dir, back["take"], back["in"], back["out"])
     run = f"{out_root}/{kebab(A['name'])}-vs-{kebab(B['name'])}"
     os.makedirs(f"{run}/edit", exist_ok=True)
     script = jload(f"{run}/script.json")
@@ -292,9 +366,9 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         vA, vB = takes.get(b["id"]), takes.get(f"{b['id']}:B")
         span = (vA["span"] if vA else 0) + (vB["span"] + 0.2 if vB else 0)
         T0 = T
-        need = (0,) if b["take"] == "faceP" else (1,) if b["take"] == "faceQ" else (0, 1) if b["take"] in ("two", "wide") else (0,)
+        need = b.get("need", (0,))
         if b["id"] == "back":
-            shot("wide", b["in"], b["in"] + 1.2, 1.2, desc="back: wide", need=need)
+            shot(b["take"], b["in"], b["in"] + 1.2, 1.2, desc=f"back: {b['take']}", need=need)
             phrases.append({"id": "back", "words": [{"w": w, "t0": T0 + 0.02, "t1": T0 + 1.15} for w in script["jump_back"].split()], "style": "hook", "t0": T0 + 0.02, "t1": T0 + 1.15})
             continue
         if b["id"] == "act":
@@ -311,7 +385,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             continue
         if b["id"] == "lesson":
             need_s = max(2.0, (vA["span"] if vA else 2.5) + 0.4) + CARD_S
-            shot(b["take"], b["in"], b["in"] + need_s, need_s, extra={"under_card": True, "grade": "warm"}, desc="lesson: wide", need=(0,))
+            shot(b["take"], b["in"], b["in"] + need_s, need_s, extra={"under_card": True, "grade": "warm"}, desc=f"lesson: {b['take']}", need=(0,))
             if vA:
                 say(b["id"], T0 + 0.15)
             marks[b["id"]] = (T0, need_s)
@@ -319,9 +393,9 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         dur = min(max(1.3, span + 0.45), max(1.3, b["dur"]))
         if dur > S2.SHOT_MAX + 0.05:
             half = dur / 2
-            alt = {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two"}[b["take"]]
+            alt = best_take(takes_dir, {"faceP": "two", "faceQ": "two", "two": "faceP", "track": "two", "wide": "two"}[b["take"]], b["in"] + half, b["in"] + dur, need, avoid=(b["take"],))
             shot(b["take"], b["in"], b["in"] + half, half, desc=f"{b['id']}: {b['take']}", need=need)
-            shot(alt, b["in"] + half, b["in"] + dur, half, desc=f"{b['id']}: {alt}", need=(0,))
+            shot(alt, b["in"] + half, b["in"] + dur, half, desc=f"{b['id']}: {alt}", need=need)
         else:
             shot(b["take"], b["in"], b["in"] + dur, dur, desc=f"{b['id']}: {b['take']}", need=need)
         at = T0 + (0.35 if b["id"] == "build" else 0.08)
@@ -372,7 +446,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     # beat after contact and the rest of its time is the wide take a moment later: the impact is seen, the kill is not
     # lingered on. The uncut master is for X / Instagram Reels; the platform cut for TikTok / YouTube Shorts (REPORT.md).
     platform_mp4 = None
-    if scout.get("catchFrame") is not None:
+    if scout.get("catchFrame") is not None and scout.get("kind") != "contest":  # (a contest hurts nobody: one cut for all)
         cut_shots = []
         for s in shots:
             if s.get("desc") == "act: strike (slow)":
@@ -409,5 +483,5 @@ if __name__ == "__main__":
     C.set_backend_from_argv()
     arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
     if sys.argv[1] == "make":
-        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv)
+        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"))
         print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))

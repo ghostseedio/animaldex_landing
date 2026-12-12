@@ -58,19 +58,19 @@ def beats_v2(c, pick, all_keys, describe, EAT):
     # the cold open: the decisive moment (ending on the strike; the catch itself is left for the act's beat)
     B.append({"id": "cold", "takes": ["S2", "L"], "a0": strike - 0.45, "a1": strike + 0.0, "voice": False, "slow": True})
     B.append({"id": "back", "takes": ["W", "M"], "a0": try_k["a0"] - 4.0, "a1": try_k["a0"] - 2.6, "voice": False})
-    B.append({"id": "setup", "takes": ["M", "C", "W"], "a0": try_k["a0"] - 2.8, "a1": try_k["a0"] + 0.1, "voice": True, "words": (5, 10)})
+    B.append({"id": "setup", "takes": ["M", "C", "W"], "a0": try_k["a0"] - 2.8, "a1": try_k["a0"] + 0.1, "voice": True, "words": (4, 8)})
     t1 = min(try_k["a0"] + 0.9, try_k["a1"] + 0.2, clear_end(try_k["a0"]) - 0.1)
     B.append({"id": "try", "takes": ["S1", "L"], "a0": try_k["a0"] - 0.15, "a1": t1, "voice": True, "words": (1, 5), "slow": True})
     r0 = after_eat(t1)
     r1 = min(r0 + 2.4, clear_end(r0) - 0.1)
     if r1 - r0 < 1.2:
         r0, r1 = try_k["a0"] - 2.2, try_k["a0"] - 0.2
-    B.append({"id": "react", "takes": ["C", "M"], "a0": r0, "a1": r1, "voice": True, "words": (3, 8)})
+    B.append({"id": "react", "takes": ["C", "M"], "a0": r0, "a1": r1, "voice": True, "words": (3, 6)})
     lead1 = act_k["a0"] - 2.4
     lead0 = max(after_eat(max(r1 + 0.4, lead1 - 3.0)), lead1 - 3.0)
     if lead1 - lead0 < 2.0:
         lead0, lead1 = act_k["a0"] - 5.4, act_k["a0"] - 2.4
-    B.append({"id": "turn", "takes": ["L", "M", "W"], "a0": lead0, "a1": lead1, "voice": True, "words": (6, 12), "power": True})
+    B.append({"id": "turn", "takes": ["L", "M", "W"], "a0": lead0, "a1": lead1, "voice": True, "words": (5, 9), "power": True})
     B.append({"id": "build", "takes": ["C", "L"], "a0": act_k["a0"] - 2.3, "a1": act_k["a0"] - 0.35, "voice": True, "words": (1, 4), "whisper": True})
     e1 = min(act_k["a0"] + 1.4, act_k["a1"] + 0.3, clear_end(act_k["a0"]) - 0.15) if not hunt else min(act_k["a1"] + 0.4, strike + 1.0)
     B.append({"id": "act", "takes": ["S2", "L"], "a0": act_k["a0"] - 0.5, "a1": max(e1, strike + 0.3), "voice": True, "words": (1, 2), "slow": True, "now": True, "decisive": True, "strike": strike})
@@ -78,8 +78,8 @@ def beats_v2(c, pick, all_keys, describe, EAT):
     p1 = min(p0 + 2.6, clear_end(p0) - 0.1, eps[-1]["t1"] + 2.5)
     if p1 - p0 < 1.6:
         p0, p1 = act_k["a0"] - 2.0, e1
-    B.append({"id": "payoff", "takes": ["M", "W", "C"], "a0": p0, "a1": p1, "voice": True, "words": (4, 9)})
-    B.append({"id": "lesson", "takes": ["H", "W"], "a0": p0, "a1": p0 + 2.5 + CARD_S / 0.5, "voice": True, "words": (6, 12), "lesson": True})
+    B.append({"id": "payoff", "takes": ["M", "W", "C"], "a0": p0, "a1": p1, "voice": True, "words": (3, 7)})
+    B.append({"id": "lesson", "takes": ["H", "W"], "a0": p0, "a1": p0 + 2.5 + CARD_S / 0.5, "voice": True, "words": (6, 10), "lesson": True})
     for b in B:
         b["shows"] = describe(keys, b["a0"], b["a1"])
     return {"try": try_k, "act": act_k, "eps": eps, "beats": B, "kind": pick.get("kind", "hunt"), "strike": strike}
@@ -367,14 +367,16 @@ def build_timeline_v2(run, c, story, shots, script, takes, pick_window, music, b
             need = max(need, min(3.0, (b["a1"] - b["a0"]) / 0.25))
         T0 = T
         if need > SHOT_MAX + 0.05 and len(b["takes"]) > 1:
-            # two shots from two takes (camera variety), cut on the line's natural middle
-            half = need / 2
-            s1 = pick_window(story, shots, {**b, "a1": (b["a0"] + b["a1"]) / 2}, half, island, run)
-            s2 = pick_window(story, shots, {**b, "a0": (b["a0"] + b["a1"]) / 2, "takes": b["takes"][1:] + b["takes"][:1]}, half, island, run)
-            for sh in (s1, s2):
+            # as many shots as keep each at most SHOT_MAX, from the beat's takes in turn (camera variety), each from its
+            # share of the beat's window
+            n = math.ceil(need / SHOT_MAX)
+            part = need / n
+            for k in range(n):
+                a0 = b["a0"] + (b["a1"] - b["a0"]) * k / n
+                a1 = b["a0"] + (b["a1"] - b["a0"]) * (k + 1) / n
+                sh = pick_window(story, shots, {**b, "a0": a0, "a1": a1, "takes": b["takes"][k % len(b["takes"]):] + b["takes"][:k % len(b["takes"])]}, part, island, run)
                 sh["grade"] = g
-            add_shot(b, s1, half)
-            add_shot(b, s2, half)
+                add_shot(b, sh, part)
         else:
             shot = pick_window(story, shots, b, min(need, SHOT_MAX), island, run)
             shot["grade"] = g
@@ -408,3 +410,40 @@ def build_timeline_v2(run, c, story, shots, script, takes, pick_window, music, b
           "ark": {"island": island, "animal": c["id"][:8], "recipe": c["recipe"], "snapshot": f"live Ark public snapshot, {C.wib_day()}"}}
     credits = {"music": " and ".join(f'"{m["file"][:-4].replace("_", " ")}"' for m in mus), "nature": bed_credit}
     return tl, plates, rows, credits, marks
+
+
+# ---------------- the shared 0–5 s hook (lane C34-HOOKS) ----------------
+
+COLD_S = 1.6  # (the v2 films' own cold open: the decisive moment under the hook words, then the jump back)
+
+
+def hook_films(run, films, *, flow, species, story, lesson, note, sources, cold=COLD_S, surface="social"):
+    """The shared hook module (scripts/hooks) made from this film's own takes; when it passes its QC it replaces the film's
+    own cold open (each film cut from its jump back, the hook cut in before it). Any failure keeps the films as built.
+    sources: [(id, mp4 path, description)]. Returns ({film: hooked mp4}, record)."""
+    try:
+        sys.path.insert(0, f"{C.REPO}/scripts")
+        import hooks as H
+        from hooks import facts as HF
+        srcs = [H.Source(id=i, path=p, desc=d, kind="ark") for i, p, d in sources if os.path.exists(p)]
+        facts = HF.species_facts(name=species)
+        ctx = H.HookContext(flow=flow, video_id=os.path.basename(run), species=species, facts=facts.get("facts", []), story=story,
+                            surface=surface, lesson=lesson, species_profile_id=facts.get("id"), note=note, speak=None, allow_generated=False)
+        hook = H.make_hook(ctx, srcs, f"{run}/hook")
+        rec = {k: hook.get(k) for k in ("ok", "dur", "kind", "segment", "notes")}
+        rec.update({"caption": (hook.get("cand") or {}).get("caption"), "claim": (hook.get("cand") or {}).get("claim")})
+        if not hook.get("ok"):
+            return {}, rec
+        out = {}
+        for f in films:
+            if not f:
+                continue
+            body = f.replace(".mp4", ".body.mp4")
+            subprocess.run(["nice", "-n", "10", C.FFMPEG, "-v", "error", "-y", "-ss", f"{cold:.3f}", "-i", f, "-threads", "4", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", body], check=True)
+            hooked = f.replace(".mp4", ".hooked.mp4")
+            H.prepend(hook, body, hooked)
+            out[f] = hooked
+        return out, rec
+    except Exception as e:  # noqa: BLE001  (the films keep their own cold open)
+        C.log(f"{flow} hook failed", repr(e)[:300])
+        return {}, {"ok": False, "error": repr(e)[:300]}

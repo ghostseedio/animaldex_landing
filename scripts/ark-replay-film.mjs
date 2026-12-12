@@ -136,6 +136,14 @@ const n = scout.length;
     const touchF = scout.findIndex((_, k) => touch(k));
     if (catchFrame !== null) catchFrame = strikeF >= 0 ? strikeF : touchF >= 0 ? touchF : null;
     if (missFrame !== null) { let best = 0; for (let k = 0; k < n; k++) if (gapAt(k) < gapAt(best)) best = k; missFrame = best; }
+    // (A contest (two rivals' clash, `live-courts.ts`: walk, display, fight, the loser flees): the decisive moment is the
+    // last shove, a third of a second before a rival first breaks off and flees; failing that, a second into the fight.)
+    if (prepared.kind === "contest") {
+        const fightF = scout.findIndex((fr) => fr.cast.some((m) => /fight|clash|spar|wrestle|butt|grapple/.test(String(m?.[5] ?? ""))));
+        const fleeF = scout.findIndex((fr, k) => k > Math.max(0, fightF) && fr.cast.slice(1).some((m) => /flee|run/.test(String(m?.[5] ?? ""))));
+        catchFrame = fleeF > 0 ? Math.max(0, fleeF - 10) : fightF >= 0 ? Math.min(n - 1, fightF + 30) : null;
+        log("contest: fight", fightF, "flee", fleeF, "moment", catchFrame);
+    }
     if (arg("moment")) catchFrame = Number(arg("moment"));
 }
 const moment = catchFrame ?? missFrame ?? Math.round(n * 0.6);

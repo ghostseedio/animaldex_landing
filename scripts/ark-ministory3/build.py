@@ -49,7 +49,7 @@ GRADES = {
 
 def run(cmd, heavy=False):
     print(" ".join(cmd[:6]), "…")
-    subprocess.run((["bash", HEAVY] if heavy else []) + cmd, check=True)
+    subprocess.run((["bash", HEAVY, "nice", "-n", "10"] if heavy else []) + cmd, check=True)  # (12-12 Mac load rule: heavy encodes niced, 4 threads)
 
 
 # ---------- video ----------
@@ -89,14 +89,14 @@ for i, s in enumerate(tl["shots"]):
             window = f",crop={cw}:{ch}:x='({MW}-{cw})*{at(s.get('x16', 0.5))}':y='({MH}-{ch})*{at(s.get('y16', 0.5))}'"
     # (C34-VIRAL: a slow-motion take played faster than it was filmed (`speed` > 1: a speed ramp's real-time part) gets
     # its frames blended, `speed` of them into one: the motion blur a real camera's shutter would have.)
-    blur = f"tmix=frames={min(8, round(s['speed']))}," if s.get("speed", 1) >= 1.5 else ""
+    blur = f"tmix=frames={min(3, round(s['speed'] / 2))}," if s.get("speed", 1) >= 6 else ""  # (12-12 QC: a 4x ramp blended read as smear; only very fast ramps blend, half the speed, at most 3)
     # (`shake`: [[t, px, seconds], ...] from the shot's start: a hand-held jolt on an impact, decaying to nothing.)
     shake = ""
     if s.get("shake"):
         A = max(px for _, px, _ in s["shake"])
         env = "+".join(f"if(between(t\\,{t0}\\,{t0 + d})\\,{px / A:.3f}*pow(1-(t-{t0})/{d}\\,2)\\,0)" for t0, px, d in s["shake"])
-        shake = f",scale={W + 2 * A}:{H + 2 * A}:flags=lanczos,crop={W}:{H}:x='{A}+{A}*({env})*sin(t*71)':y='{A}+{A}*({env})*cos(t*53)'"
-    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{blur}{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom}{shake},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f}[v{i}]")
+        shake = f",scale={W + 2 * A}:{H + 2 * A}:flags=lanczos,crop={W}:{H}:x='{A}+{A}*({env})*sin(t*71)':y='{A}+{A}*({env})*cos(t*53)',setsar=1"
+    chains.append(f"[{i}:v]trim=start={s['in']}:end={s['out']},{blur}{pts},fps=30{window},scale={W}:{H}:flags=lanczos,setsar=1{zoom}{shake},{GRADES[s.get('grade', 'neutral')]},tpad=stop_mode=clone:stop_duration=2,trim=duration={dur:.3f},setsar=1[v{i}]")
     labels.append(f"[v{i}]")
 chains.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[cut]")
 # hold the last frame through the card / to the end
@@ -163,7 +163,7 @@ rate = ["-crf", "24", "-maxrate", "560k", "-bufsize", "1120k"] if inapp else ["-
 audio_only = "--audio-only" in sys.argv
 if not audio_only:
   run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *inputs, "-/filter_complex", f"{work}/{name}.video.filter",
-       "-map", "[vout]", "-t", str(END), "-c:v", "libx264", "-preset", "slow", *rate, "-r", "30", "-pix_fmt", "yuv420p", video], heavy=True)
+       "-map", "[vout]", "-t", str(END), "-c:v", "libx264", "-threads", "4", "-preset", "slow", *rate, "-r", "30", "-pix_fmt", "yuv420p", video], heavy=True)
 
 # ---------- audio ----------
 # (the voice bus is rendered on its own first and read three times below: an asplit of it feeding both the sidechains and

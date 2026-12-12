@@ -2,7 +2,8 @@
 
   /Users/lennybeadle/AnimalDex-work/c34-autocontent/.venv/bin/python -m unittest scripts/ark-autocontent/test_viral.py
 """
-import os, sys, tempfile, unittest
+import os
+import tempfile, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -77,6 +78,35 @@ class Plates(unittest.TestCase):
         self.assertTrue(any("hook" in p["file"] and p["t0"] == 0 for p in plates))
         for p in plates:
             self.assertTrue(os.path.exists(os.path.join(d, p["file"])))
+
+
+class Takes(unittest.TestCase):
+    """battle.seen_rows / best_spot: a beat goes to the take that frames its subject, sliding when none does."""
+    def _acts(self, d, take, rows):
+        with open(os.path.join(d, f"{take}-acts.txt"), "w") as f:
+            for t, (x, y, z) in rows:
+                f.write(f"{t:.1f} s: w {t:.2f} predator walk screen {x},{y},{z} shown true | prey rest screen 0,0,0.3 shown true\n")
+
+    def test_framed_only(self):
+        import battle
+        with tempfile.TemporaryDirectory() as d:
+            # edge of frame, a metre from the lens, then well framed
+            self._acts(d, "faceP", [(0.0, (0.93, 0, 0.3)), (0.5, (0, 0, -0.9)), (1.0, (0.1, 0.1, -0.4)), (1.5, (0.2, 0, 0.2))])
+            self.assertEqual(battle.seen_rows(d, "faceP", 0, 1.6, (0,)), (2, 4))
+
+    def test_slide_and_variety(self):
+        import battle
+        with tempfile.TemporaryDirectory() as d:
+            self._acts(d, "faceP", [(k * 0.5, (0, 0, 0.3) if k >= 4 else (0.99, 0, 0.3)) for k in range(12)])
+            self._acts(d, "track", [(k * 0.5, (0.99, 0, 0.3)) for k in range(12)])
+            take, a, b = battle.best_spot(d, "faceP", 0.0, 1.0, (0,), lo=0, hi=6, slide=3.0)
+            self.assertEqual(take, "faceP")
+            ok, n = battle.seen_rows(d, "faceP", a, b, (0,))
+            self.assertTrue(a > 0 and n and ok == n)  # slid to where faceP frames it
+            self.assertAlmostEqual(b - a, 1.0)
+            # the previous beat's take is passed over when another frames it as well
+            self._acts(d, "track", [(k * 0.5, (0, 0, 0.3)) for k in range(12)])
+            self.assertEqual(battle.best_spot(d, "faceP", 2.0, 3.0, (0,), lo=0, hi=6, slide=0, prev="faceP")[0], "track")
 
 
 if __name__ == "__main__":

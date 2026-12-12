@@ -13,7 +13,7 @@ Styles:
           middle 78 % of the width).
   hook  - the cold open's question: up to 6 words, 2 lines, huge, in the upper third (y 0.27), held as one plate; the
           last word in lime.
-  punch - one or two words, biggest, dead centre (the decisive moment's word).
+  punch - one or two words, biggest, upper third (the decisive moment's word, off the subject).
 Plates are full-frame RGBA; build.py overlays them by time (timeline "plates").
 """
 import json, os, sys
@@ -95,7 +95,7 @@ def render(spec):
             img.save(f"{out}/{name}")
             plates.append({"file": name, "t0": ph.get("t0", ws[0]["t0"]), "t1": ph.get("t1", ws[-1]["t1"]), "fade": 0.06})
             continue
-        size, cy, most, letters = (190, H * 0.5, 2, 10) if style == "punch" else (118, H * 0.60, 3, 14)
+        size, cy, most, letters = (190, H * 0.30, 2, 10) if style == "punch" else (118, H * 0.60, 3, 14)  # (punch in the upper third: dead centre covered the strike, 12-12 wolf QC)
         for gi, g in enumerate(groups(ws, most, letters)):
             for k, w in enumerate(g):
                 rows = [[x["w"] for x in g]]

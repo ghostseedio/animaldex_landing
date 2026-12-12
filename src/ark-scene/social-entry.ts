@@ -10,7 +10,7 @@
 
 import "@/ark-scene/runtime/measure-world";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
-import {Raycaster, Vector2, Vector3, type Camera, type Object3D, type Mesh, type BufferGeometry} from "three";
+import {MeshDepthMaterial, PerspectiveCamera, RGBADepthPacking, Raycaster, Vector2, Vector3, WebGLRenderTarget, type Camera, type Object3D, type Mesh, type BufferGeometry, type Scene, type WebGLRenderer} from "three";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {SLOT_SECONDS} from "@/ark-scene/behaviour-schedule";
 import type {ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -73,7 +73,8 @@ async function main() {
     const debug = (window as unknown as {__arkDebug: {entries: () => Entry[]; controls: {minDistance: number; maxDistance: number}; camera: {near: number; updateProjectionMatrix: () => void}}}).__arkDebug;
     let smooth: View | null = null;
     let baseFov: number | null = null; // (the scene's own lens, kept when a shot asks for another)
-    let sightReady = false; // (instanced bounding spheres refreshed once a run, for `clear`)
+const depthRig: {target?: WebGLRenderTarget; material?: MeshDepthMaterial; camera?: PerspectiveCamera; seeThrough?: Object3D[]} = {};
+let sightReady = false; // (instanced bounding spheres refreshed once a run, for `clear`)
     const api = {
         t0,
         hours,
@@ -274,9 +275,13 @@ async function main() {
             const origins = [new Vector3(m.x, m.y, m.z), new Vector3(m.x, m.y + e.length * 0.33, m.z)];
             const ray = new Raycaster();
             const seen = (o: Object3D) => { for (let p: Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
+            // (Animals hide nothing here: their bodies, and the planar / contact twins their layers draw straight under
+            // the scene (unnamed meshes, `userData.arkPlanarTwin`), read as a wall from the animal's own middle: 12-12 gull,
+            // every ring view "hidden (Mesh<Scene)".)
+            const animalPart = (o: Object3D) => { for (let p: Object3D | null = o; p; p = p.parent) { const u = p.userData ?? {}; if (u.arkAnimal || u.arkPlanarTwin || u.arkContactTwin) return true; } return false; };
             const solid = (h: {object: Object3D}) => {
                 const mesh = h.object as Mesh;
-                if (!mesh.isMesh || !seen(mesh)) return false;
+                if (!mesh.isMesh || !seen(mesh) || animalPart(mesh)) return false;
                 const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
                 return !mats.every((x) => !x || (x as {visible?: boolean}).visible === false || ((x as {transparent?: boolean}).transparent && ((x as {opacity?: number}).opacity ?? 1) < 0.6) || (x as {colorWrite?: boolean}).colorWrite === false);
             };
@@ -293,6 +298,65 @@ async function main() {
             };
             const sphereOf = (o: Vector3) => { const r0 = Math.max(o.length(), 0.05); return {distance: r0, polar: Math.acos(Math.min(1, Math.max(-1, o.y / r0))), azimuth: Math.atan2(o.x, o.z)}; };
             const engine = (debug as unknown as {viewBlocked?: (id: string, v: Array<{distance: number; polar: number; azimuth: number}>) => number[] | null}).viewBlocked?.(id, views.map(asSphere)) ?? null;
+            // (The picture's own answer, 12-12: the zoo's brick walls are a batched mesh that neither the engine's sight lines
+            // nor three's rays meet from these eyes, yet the frame was all wall. A small depth picture from the eye: the
+            // animal's body points, each compared with the depth drawn at its pixel; most of them behind something nearer =
+            // hidden, whatever hides it. Asked of views the lines find clear, and in a ring search only until one is clear.)
+            const R = (debug as unknown as {renderer?: WebGLRenderer}).renderer;
+            const cam0 = (debug as unknown as {camera: PerspectiveCamera}).camera;
+            const yaw = at.yaw ?? 0;
+            const L = e.length;
+            const pts = [[0, 0, 0], [0, 0.3, 0], [0.32, 0.1, 0], [-0.32, 0.1, 0], [0, 0.5, 0]].map(([f, u]) => new Vector3(m.x + Math.sin(yaw) * f * L, m.y + u * L, m.z + Math.cos(yaw) * f * L));
+            const depthHidden = (eye: Vector3, look: Vector3): number | null => {
+                if (!R) return null;
+                const W = 72, H = 128;
+                depthRig.target ??= new WebGLRenderTarget(W, H);
+                depthRig.material ??= new MeshDepthMaterial({depthPacking: RGBADepthPacking});
+                const c = depthRig.camera ?? (depthRig.camera = new PerspectiveCamera());
+                c.fov = cam0.fov; c.aspect = W / H; c.near = cam0.near; c.far = cam0.far; c.updateProjectionMatrix();
+                c.position.copy(eye); c.lookAt(look); c.updateMatrixWorld(true);
+                const sc = d.scene as Scene;
+                // (What one sees through, drawn solid under the depth material, left out: glass, nets, bars, water, and
+                // the cut-out leaf cards; listed once a run.)
+                if (!depthRig.seeThrough) {
+                    depthRig.seeThrough = [];
+                    sc.traverse((o) => {
+                        const mesh = o as Mesh;
+                        if (!mesh.isMesh) return;
+                        const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as {transparent?: boolean; alphaTest?: number; opacity?: number} | undefined;
+                        if ((mt && (mt.transparent || (mt.alphaTest ?? 0) > 0)) || /net|glass|bars|water|sea|grass|leaf|leaves|crown|canopy/i.test(mesh.name)) depthRig.seeThrough!.push(mesh);
+                    });
+                }
+                const wasVisible = depthRig.seeThrough.map((o) => o.visible);
+                depthRig.seeThrough.forEach((o) => { o.visible = false; });
+                const prevOverride = sc.overrideMaterial, prevTarget = R.getRenderTarget();
+                sc.overrideMaterial = depthRig.material;
+                R.setRenderTarget(depthRig.target);
+                R.clear();
+                R.render(sc, c);
+                const buf = new Uint8Array(W * H * 4);
+                R.readRenderTargetPixels(depthRig.target, 0, 0, W, H, buf);
+                R.setRenderTarget(prevTarget);
+                sc.overrideMaterial = prevOverride;
+                depthRig.seeThrough.forEach((o, i) => { o.visible = wasVisible[i]; });
+                let hidden = 0, counted = 0;
+                for (const q of pts) {
+                    const n = q.clone().project(c);
+                    if (Math.abs(n.x) > 1 || Math.abs(n.y) > 1 || n.z > 1) { hidden++; counted++; continue; }
+                    const px = Math.min(W - 1, Math.max(0, Math.round((n.x * 0.5 + 0.5) * (W - 1))));
+                    const py = Math.min(H - 1, Math.max(0, Math.round((n.y * 0.5 + 0.5) * (H - 1))));
+                    const k = (py * W + px) * 4;
+                    // (three's RGBA depth packing: r the finest byte, a the coarsest)
+                    const dz = buf[k] / 255 / 16777216 + buf[k + 1] / 255 / 65536 + buf[k + 2] / 255 / 256 + buf[k + 3] / 255;
+                    const viewZ = (dd: number) => (c.near * c.far) / ((c.far - c.near) * dd - c.far);
+                    const drawn = -viewZ(dz), own = -viewZ(n.z * 0.5 + 0.5);
+                    counted++;
+                    if (dz < 0.999 && drawn < own - Math.max(0.25, L * 0.3)) hidden++;
+                }
+                return counted ? hidden / counted : null;
+            };
+            let foundClear = false;
+            const lazy = views.length > 3;
             return views.map((v, vi) => {
                 // ("eye": where the camera is now, for the acts log's `occ`)
                 const r = v === "eye" ? 0 : Math.max(v.distance, 0.05);
@@ -330,7 +394,15 @@ async function main() {
                 const lines = engine ? engine[vi] : 0;
                 if (lines >= 3 && !what) what = lines === 5 ? "no place for an eye (ground / camera box)" : "drawn solid (engine sight)";
                 if (back === origins.length && !what) what = "drawn solid between it and the eye (engine sight, from the animal)";
-                return {blocked: hitN === origins.length || lines >= 3 || back === origins.length, part: Math.max(hitN / origins.length, Math.min(lines, 4) / 4, back / origins.length), lines, back, what, at: Number.isFinite(first) ? +first.toFixed(2) : null};
+                let blocked = hitN === origins.length || lines >= 3 || back === origins.length;
+                let depth: number | null = null;
+                if (!blocked && v !== "eye" && lazy && foundClear) return {blocked: true, part: 1, lines, back, what: "(not asked)", at: null, depth};
+                if (!blocked) {
+                    depth = depthHidden(eye, v === "eye" ? new Vector3(m.x, m.y, m.z) : new Vector3(v.target.x, v.target.y, v.target.z));
+                    if (depth !== null && depth >= 0.6) { blocked = true; what = what || `the picture: ${Math.round(depth * 100)} % of its body behind something nearer`; }
+                }
+                if (!blocked) foundClear = true;
+                return {blocked, part: Math.max(hitN / origins.length, Math.min(lines, 4) / 4, back / origins.length, depth ?? 0), lines, back, what, at: Number.isFinite(first) ? +first.toFixed(2) : null, depth};
             });
         },
         /** Where the animal's middle is on screen (-1..1 each way; |x|,|y| <= 1 and z < 1: in the frame) and its distance from the eye. */

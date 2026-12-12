@@ -1112,6 +1112,14 @@ def finish_v2(run, c, story, shots, enqueue, dest, music_i, backend=None):
             "hook": script["hook"], "music": credits["music"], "nature": credits["nature"], "call": call.get("credit"), "tags": script["hashtags"],
             "species_slug": c["slug"], "species_profile_id": c.get("species_profile_id"), "premise": script["premise"], "hook_text": script["hook_text"]}
     rows = [{**r, "line": " / ".join(t["line"] for k, t in takes.items() if k.split(":")[0] == r["beat"])} for r in rows]
+    # (The shared 0–5 s hook from this film's own takes, replacing its own cold open when it passes; AC_HOOKS=off skips it.)
+    if ok and os.environ.get("AC_HOOKS", "on") != "off":
+        isl = f"{run}/shots/{c['island']}"
+        sources = [(os.path.basename(p)[:-4], p, f"Ark take {os.path.basename(p)[:-4]} of the {c['name']}" + (f" and the {cast_info['name']}" if cast_info else "")) for p in sorted(glob.glob(f"{isl}/*.mp4"))]
+        hooked, meta["hook_module"] = S2.hook_films(run, [out_mp4], flow="arkstory", species=c["name"], story=script["premise"], lesson=f"{c['power']}: {c['lesson']}", sources=sources,
+                                                    note=("two characters; " if cast_info else "") + "after the hook the film jumps back in time (a 'jump back' title); no spoken line in the hook")
+        if hooked.get(out_mp4):
+            out_mp4 = hooked[out_mp4]
     dest = dest or f"{C.HOME}/out"
     d = deliver(run, slug, out_mp4, tl, meta, rows, script, voice, checks, dest)
     C.ledger({"kind": "video", "what": f"ark story v2 {slug}", "ok": ok, "path": d})

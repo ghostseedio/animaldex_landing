@@ -296,7 +296,7 @@ async function main() {
             // views the engine finds clear, in order, until one is wholly clear: the rest are not needed.)
             const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
             const ray = new Raycaster();
-            const animal = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (q.userData?.arkAnimal) return true; return false; };
+            const animal = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (q.userData?.arkAnimal || q.userData?.arkPlanarTwin || q.userData?.arkContactTwin) return true; return false; };  // (twins: the layers' planar / contact bodies straight under the scene)
             const solidHit = (e: {x: number; y: number; z: number}): string => {
                 if (!scene) return "";
                 let hits = 0, what = "";
