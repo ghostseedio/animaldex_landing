@@ -22,7 +22,6 @@ import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
 import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
-import {ackGate, listenIntentAcks, readIntentAutopilotFlag} from "@/ark-scene/intent-ack";
 import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -563,10 +562,21 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     }, [liveConfig, ready]);
     // (Animal Bond, lane bond-live step 2: an intent chip this reader just tapped, in this tab or another, is acknowledged by
     // the animal in the scene, `intent-ack.ts`. The switch `ark_intent_autopilot` is read only when one arrives.)
+    // (Loaded with its own import once the scene is ready, so it stays out of the page's first JavaScript; acks told
+    // before it loads are kept in storage and heard first.)
     useEffect(() => {
         if (!ready) return;
-        const gate = ackGate(() => readIntentAutopilotFlag());
-        return listenIntentAcks((ack) => gate(ack, (a) => void sceneRef.current?.intentAck?.(a.animalId, a.intent)));
+        let stop: (() => void) | null = null;
+        let disposed = false;
+        void import("@/ark-scene/intent-ack").then(({ackGate, listenIntentAcks, readIntentAutopilotFlag}) => {
+            if (disposed) return;
+            const gate = ackGate(() => readIntentAutopilotFlag());
+            stop = listenIntentAcks((ack) => gate(ack, (a) => void sceneRef.current?.intentAck?.(a.animalId, a.intent)));
+        });
+        return () => {
+            disposed = true;
+            stop?.();
+        };
     }, [ready]);
     const controlOffered = offersControl(liveConfig);
     const steered = useMemo(() => (controlling ? snapshot?.animals.find((animal) => animal.id === controlling) ?? null : null), [controlling, snapshot]);

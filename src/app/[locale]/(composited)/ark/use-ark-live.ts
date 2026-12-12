@@ -4,8 +4,6 @@ import {useCallback, useEffect, useRef, type MutableRefObject} from "react";
 import type {ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkLive} from "@/ark-scene/live/controller";
 import type {ArkWords} from "@/lib/ark-words";
-import {readIntentAutopilotFlag} from "@/ark-scene/intent-ack";
-import {flagOnce} from "@/ark-scene/intent-giveup";
 
 /** The log's fold, kept per reader. */
 const FOLD_KEY = "ark.live.folded";
@@ -52,7 +50,10 @@ export function useArkLive({sceneRef, snapshotRef, setSnapshot, ready, words, lo
         if (!ready || !host) return;
         let disposed = false;
         let live: ArkLive | null = null;
-        const voidGate = flagOnce(() => readIntentAutopilotFlag());
+        // (The switch is read through its own import, once, so the page's first JavaScript stays without it.)
+        let voidFlag: Promise<boolean> | null = null;
+        const voidGate = () =>
+            (voidFlag ??= import("@/ark-scene/intent-ack").then(({readIntentAutopilotFlag}) => readIntentAutopilotFlag()).catch(() => false));
         void import("@/ark-scene/live/controller").then(({ArkLive}) => {
             if (disposed) return;
             live = new ArkLive({
