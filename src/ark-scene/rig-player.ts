@@ -32,6 +32,7 @@
  */
 
 import type {TailPostureSpec} from "@/ark-scene/tail-posture";
+import type {AnimFrame} from "@/ark-scene/anim/layers";
 import {
     BufferAttribute,
     BufferGeometry,
@@ -2053,6 +2054,8 @@ export type RigLiveInput = {
     trunk?: {radius: number} | null;
     /** Lane SURFACES: a snake hurrying on sand sidewinds (`locomotion/sidewind.ts`). */
     sidewind?: boolean;
+    /** C34-ANIM: who it is, for the body layers (`anim/layers.ts`). */
+    anim?: AnimFrame | null;
 };
 
 /**
@@ -2065,7 +2068,9 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
     // BIG-CATS: a rig that bakes its own gaits plays them from its rows, as the shader blends them (null here): its
     // paws are pinned in the clip. Only while another clip fades out does the layer still blend the two.
     const ownGaits = bakedGaitRig(model.code);
-    if (ownGaits && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
+    // C34-ANIM: with a body layer on (`input.anim`), the baked rows come through here too, unplanted and with no driver
+    // (as during a fade), so the layers can work on them; with every anim switch off this is unchanged.
+    if (ownGaits && !input.anim && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
@@ -2097,7 +2102,8 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             canopy: input.canopy ?? null,
             limb: input.limb ?? null,
             trunk: input.trunk ?? null,
-            sidewind: input.sidewind ?? false
+            sidewind: input.sidewind ?? false,
+            anim: input.anim ?? null
         },
         a,
         b,

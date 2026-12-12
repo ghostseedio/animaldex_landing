@@ -127,6 +127,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
+import {animDebug, anyAnimOn, animOn, clipSetOf, headPointOf, loadAnimSwitches, setAnimLocator, solveLook} from "@/ark-scene/anim";
 import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {bakeWalk, disposeWalkBake, whyNoWalk, farWalkRows, newFarWalk, seedFromRig, seedRig, stepFarWalk, type FarWalk, type WalkBake} from "@/ark-scene/far-walk";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
@@ -554,6 +555,13 @@ const SEAT_ACT_FREE: ReadonlySet<string> = new Set(["leap", "swim", "fly", "glid
 /** ARK-CONTACT: animals this long (m) or shorter are kept out of the drawn rocks (`insideRock`): the bugs, snails, spiders. */
 const SMALL_ON_ROCKS = 0.15;
 const RIG_CAPS_DRAWN_LITE = {animals: 8, species: 4};
+/**
+ * C34-ANIM (episodes: ensemble scenes, close-ups at a distance): a recording (the film harnesses, `options.recording`;
+ * never a viewer's page) rigs twice as many animals and species, out to twice as far, so a herd or a mixed group in
+ * frame is all on its rig, not half on its far model.
+ */
+const RIG_CAPS_DRAWN_FILM = {animals: 48, species: 24};
+const RIG_WITHIN_FILM = 2;
 /**
  * Far walk cycles (`far-walk.ts`): the walk bakes kept (a kind's moving clips' rows and its far model's skin, about
  * 30 to 150 KB), the longest unused let go past these.
@@ -9955,12 +9963,12 @@ const walkOf = (slug: string): number => {
         const modelled = new Set(candidates.filter((c) => c.visible && !c.skip && c.model?.far).sort((a, b) => Number(leaping(b.entry)) - Number(leaping(a.entry)) || heldWeight(screenWeight(b.entry.length, b.distance), modelHeld(b.entry)) - heldWeight(screenWeight(a.entry.length, a.distance), modelHeld(a.entry))).slice(0, cap.models).map((c) => c.entry.animal.id));
 
         // Rigs: the viewer's own, the one looked at or followed, then the nearest, within the caps (none with reduced motion).
-        rigs.caps = liteOn() ? RIG_CAPS_LITE : RIG_CAPS;
-        const rigCap = reducedMotion ? null : liteOn() ? RIG_CAPS_DRAWN_LITE : RIG_CAPS_DRAWN;
+        rigs.caps = liteOn() ? RIG_CAPS_LITE : options.recording ? {species: RIG_CAPS.species, bytes: RIG_CAPS.bytes * 2} : RIG_CAPS;
+        const rigCap = reducedMotion ? null : liteOn() ? RIG_CAPS_DRAWN_LITE : options.recording ? RIG_CAPS_DRAWN_FILM : RIG_CAPS_DRAWN;
         const rigPriority = (entry: Entry) => (entry.animal.id === selectedId || entry.animal.id === followId ? 0 : entry.animal.mine ? 1 : 2);
         const rigWanted = rigCap
             ? candidates
-                  .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(drawSlug(c.entry)))
+                  .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN * (options.recording ? RIG_WITHIN_FILM : 1) + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(drawSlug(c.entry)))
                   // (GLITCH-FIX B: a walker before one standing still (a still one stiff is unseen, a mover gliding is
                   // not), then the nearest, the rigged last frame held a share nearer: C's hysteresis.)
                   .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || Number(gaitMoving(b.entry.gait, b.entry.length)) - Number(gaitMoving(a.entry.gait, a.entry.length)) || heldDistance(a.distance, Boolean(a.entry.rigOn)) - heldDistance(b.distance, Boolean(b.entry.rigOn)))
@@ -10867,7 +10875,7 @@ const walkOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where)}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig)} : null}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;
@@ -10989,7 +10997,12 @@ const walkOf = (slug: string): number => {
             // The head look (near only; it fades out as the animal falls asleep).
             const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
             const looked = level === "near" ? entry.reactive : null;
-            const forcedLook = forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined;
+            // C34-ANIM (switch ark_anim_lookat): an asked-for look (`anim/look.ts`) counts as a forced one: the head's share,
+            // within its plan's limits; the spine's share is the body layer's.
+            const animLook = lookAttr && level === "near" && !slept && animOn("lookat") && !forcedLooks.has(entry.animal.id)
+                ? solveLook(entry.animal.id, headPointOf({x: (entry.middle ?? where).x, y: (entry.middle?.y ?? where.base), z: (entry.middle ?? where).z, length: entry.length, yaw: where.yaw, height: entry.drawnHeight}), where.yaw, intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug, frameDt, epochNow)
+                : null;
+            const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
             if (lookAttr && forcedLook) lookAttr.setXYZ(index, forcedLook[0], forcedLook[1], forcedLook[2] * (rig ? rigLookShare(rig, entry.rig) : 1));
             else if (lookAttr && slept && slept.headWeight > 0.001 && level === "near") {
                 // Asleep: its posture's head (back to its flank, down, sunk), within its plan's limits, allowing for the
@@ -11354,7 +11367,7 @@ const walkOf = (slug: string): number => {
         if (now - lastEvict > 5) {
             lastEvict = now;
             // (And room under the caps for as many species as may be rigged at once: the caps count what is held.)
-            rigs.evict(now - RIG_KEEP_SECONDS, RIG_KEEP, (liteOn() ? RIG_CAPS_DRAWN_LITE : RIG_CAPS_DRAWN).species);
+            rigs.evict(now - RIG_KEEP_SECONDS, RIG_KEEP, (liteOn() ? RIG_CAPS_DRAWN_LITE : options.recording ? RIG_CAPS_DRAWN_FILM : RIG_CAPS_DRAWN).species);
             trimWalkBakes(lastUpdate);
         }
         // The splashes of the moments.
@@ -17407,6 +17420,8 @@ const walkOf = (slug: string): number => {
     // (Resume14 item 5: the marks and pauses near the camera now, for the probe and the still.)
     // (Cross reactions: where everyone is drawn by its schedule, and who is in a cross reaction now: to find and film them.)
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+        // C34-ANIM: the animation foundation's cues (lookAt, hitReact, die, pair; `anim/index.ts`).
+        anim: animDebug,
         animalsXZ: () => entries.filter((e) => e.sched?.pose).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: Math.round(e.sched!.pose!.x * 10) / 10, z: Math.round(e.sched!.pose!.z * 10) / 10})),
         groundFloor: () => groundFloorFrames,
         // (SURFACES census, owner 12-05 crocodile on a hill: its drawn body's vertices against the drawn ground under each:
@@ -19379,6 +19394,9 @@ const walkOf = (slug: string): number => {
             labelLayer.remove();
         }
     } satisfies ArkSceneHandle;
+    // C34-ANIM: where another animal is (a look at it, a pair's blows), and the foundation's remote switches.
+    setAnimLocator((id) => sceneHandle.locate(id));
+    loadAnimSwitches();
     return sceneHandle;
 }
 

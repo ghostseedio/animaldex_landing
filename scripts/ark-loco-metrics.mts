@@ -57,6 +57,7 @@ export const GOLDEN: Record<string, number> = {
     "carolina-wolf-spider": 0.035,
     "coconut-crab": 0.4
 };
+const extraLengths: Record<string, number> = arg("lengths") ? JSON.parse(readFileSync(path.resolve(arg("lengths") as string), "utf8")) : {};
 const slugs = (arg("slugs") ?? Object.keys(GOLDEN).join(",")).split(",").filter(Boolean);
 
 type Loaded = {raw: RawSkeleton; rig: LocoRig; data: Uint16Array; clips: Record<string, RigClipData>; bones: number};
@@ -162,7 +163,8 @@ for (const slug of slugs) {
     }
     const {rig} = loaded;
     if (flag("fixtures")) writeFileSync(path.join(fixtures, `${slug}.json`), JSON.stringify(fixtureOf(loaded.raw)));
-    const length = GOLDEN[slug] ?? 1;
+    // (C34-ANIM: `--lengths <json>`, slug → true length (m), for species outside the golden 20.)
+    const length = GOLDEN[slug] ?? (extraLengths[slug] as number | undefined) ?? 1;
     const scale = length / Math.max(rig.length, rig.height, 1e-6);
     const rows: Record<string, unknown> = {};
     for (const scenario of scenarios) {

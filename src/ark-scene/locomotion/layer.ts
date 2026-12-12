@@ -13,6 +13,7 @@ import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {createLivePose, type LivePose} from "@/ark-scene/locomotion/pose-texture";
 import {boneOrder, rowToWorld, skinRow} from "@/ark-scene/locomotion/skeleton";
 import type {GaitState, LocoDriver, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
+import {animLayer} from "@/ark-scene/anim/layers";
 
 // MARK: Drivers
 
@@ -243,6 +244,8 @@ export class LocoLayer {
         if (s >= 1) out.set(this.rowA, offset);
         else if (s <= 0) out.set(this.rowB, offset);
         else for (let i = 0; i < n; i++) out[offset + i] = this.rowB[i] * (1 - s) + this.rowA[i] * s;
+        // C34-ANIM: the body layers on the finished frame (each behind its own switch; none: nothing changes).
+        if (input.anim) animLayer(rig, out, offset, input, animal, gait);
         this.live.texture.needsUpdate = true;
         animal.gait = gait;
         this.ms += performance.now() - started;
