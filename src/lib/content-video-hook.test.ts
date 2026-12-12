@@ -125,6 +125,9 @@ test("both model prompts carry the principles verbatim, and the judge carries th
     assert.ok(HOOK_BRAINSTORM_PROMPT.startsWith(HOOK_PRINCIPLES));
     assert.ok(HOOK_JUDGE_PROMPT.startsWith(HOOK_PRINCIPLES));
     assert.match(HOOK_JUDGE_PROMPT, /S8 Unique/);
+    // The piranha proof (12-12): a dare plus a bridge "I think they're wrong" read as "putting a hand in is fine". The judge gates the pair.
+    assert.match(HOOK_JUDGE_PROMPT, /next_line/);
+    assert.match(HOOK_BRAINSTORM_PROMPT, /never answer a dare/);
     assert.notEqual(HOOK_BRAINSTORM_PROMPT, HOOK_JUDGE_PROMPT);
 });
 

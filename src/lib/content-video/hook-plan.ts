@@ -284,7 +284,7 @@ export async function planHook(plan: VideoPlan, source: VideoSource, options: {v
             contextBlock(plan, source),
             `\nHook log (last ${HOOK_UNIQUE_DAYS} days):\n${hookLogDigest(rows)}`,
             "\nCandidates:",
-            ...survivors.map((candidate, index) => `#${index}: ${JSON.stringify({idea: candidate.idea, subject: candidate.subject, source: candidate.source_id, framing: candidate.framing, motion: candidate.motion, caption: candidate.caption, caption_device: candidate.caption_device, spoken: candidate.spoken, sound: candidate.sound, claim: candidate.claim, payoff: candidate.payoff, opening_prompt: candidate.opening_prompt})}`),
+            ...survivors.map((candidate, index) => `#${index}: ${JSON.stringify({idea: candidate.idea, subject: candidate.subject, source: candidate.source_id, framing: candidate.framing, motion: candidate.motion, caption: candidate.caption, caption_device: candidate.caption_device, spoken: candidate.spoken, sound: candidate.sound, claim: candidate.claim, payoff: candidate.payoff, opening_prompt: candidate.opening_prompt, next_line: candidate.bridge.trim() || plan.scenes[0]?.narration || ""})}`),
             "\nScore every candidate (idx = its #)."
         ].join("\n");
         const judged = await hookClaude(hookModel("judge"), HOOK_JUDGE_PROMPT, judgeUser, HOOK_JUDGE_SCHEMA, [{label: "Frame-1 mocks, labelled #index:", jpeg: grid}]);
