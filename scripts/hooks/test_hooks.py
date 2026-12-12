@@ -43,6 +43,18 @@ class Prefilter(unittest.TestCase):
         p = H.check_candidate(cand(ramp=[{"src_seconds": 6, "speed": 1.0}]), self.ctx, self.src, [])
         self.assertTrue(any("hook length" in x for x in p))
 
+    def test_decisive_instant(self):
+        v = f"{TMP}/clip10.mp4"
+        if not os.path.exists(v):
+            M.run([M.FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=320x568:r=30:d=10", "-c:v", "libx264", v])
+        src = {"s": H.Source(id="s", path=v, desc="", kind="ark", instant_s=6.0)}
+        ok = cand(start_s=5.0, ramp=[{"src_seconds": 1.2, "speed": 1.0}, {"src_seconds": 0.8, "speed": 0.5}])
+        self.assertFalse(any("instant" in x for x in H.check_candidate(ok, self.ctx, src, [])))
+        early = cand(start_s=1.6, ramp=[{"src_seconds": 1.0, "speed": 1.0}, {"src_seconds": 0.8, "speed": 0.5}])
+        self.assertTrue(any("instant" in x for x in H.check_candidate(early, self.ctx, src, [])))
+        lead = cand(start_s=3.5, ramp=[{"src_seconds": 3.0, "speed": 1.0}])  # holds it, but frame 1 is 2.5 s before it
+        self.assertTrue(any("instant" in x for x in H.check_candidate(lead, self.ctx, src, [])))
+
     def test_generated_needs_permission(self):
         self.ctx.allow_generated = False
         self.assertIn("generated not allowed here", H.check_candidate(cand(generated=True), self.ctx, self.src, []))

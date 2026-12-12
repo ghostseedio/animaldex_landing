@@ -66,6 +66,7 @@ class Source:
     t1: Optional[float] = None
     has_audio: Optional[bool] = None
     generate_ok: bool = True       # may a generated opener start from a frame of this source
+    instant_s: Optional[float] = None  # the decisive instant (strike, catch, sharpest line): the hook's window must hold it
 
 
 @dataclass
@@ -292,6 +293,8 @@ Rules for the fields:
 def brainstorm(ctx, sources, workdir, n=14, feedback=None):
     sh = sheets(sources, workdir)
     srcs = "\n".join(f"- {s.id}: {s.kind}; {s.desc}; usable {s.t0:.1f}–{(s.t0 + _source_len(s)):.1f}s; {_motion_note(s)}; "
+                     + (f"DECISIVE INSTANT at {s.instant_s:.2f}s (frame 1 at most 1.5 s before it; the hook must show it); " if s.instant_s is not None else "")
+                     + 
                      f"generate-from {'ok' if _gen_ok(ctx, s) else 'NO'}" for s in sources)
     user = (f"Flow: {ctx.flow} (video {ctx.video_id}). Surface: {ctx.surface}.\nSpecies: {ctx.species}\n"
             f"True facts:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(ctx.facts)) +
@@ -335,6 +338,10 @@ def check_candidate(c, ctx, by_id, rows):
             p.append(f"outside source ({c.start_s:.1f}–{end:.1f})")
     if not (1.0 <= c.zoom_start <= 3.2 and 1.0 <= c.zoom_end <= 3.2):
         p.append("zoom range")
+    if s.instant_s is not None and not c.generated and not M.is_still(s.path):
+        end = c.start_s + sum(st.src_seconds for st in c.ramp)
+        if not (c.start_s - 0.05 <= s.instant_s <= end + 0.05) or s.instant_s - c.start_s > 1.55:
+            p.append(f"misses the decisive instant ({s.instant_s:.1f} s not within 1.5 s of frame 1 / inside {c.start_s:.1f}–{end:.1f})")
     p += uniqueness_problems(c, rows, ctx.video_id)
     return p
 
@@ -722,6 +729,9 @@ def make_hook(ctx, sources, workdir, n=14, tries=3, look=True):
     cand = Candidate(**best["cand"])
     log_hook(ctx, cand, best["score"], best["kind"], best["segment"])
     best.update(ranked_path=f"{workdir}/ranked.json", seconds=round(time.time() - t0, 1), backend=C.llm_backend())
+    fails = [f"{c['check']}: {c['detail']}"[:200] for c in best["qc"] if not c["ok"]]
+    if fails:  # (C34-VIRAL 12-12: say which check failed, not just ok:false)
+        best["notes"] = list(best.get("notes") or []) + [("soft QC miss: " if best.get("usable") else "QC FAIL: ") + f for f in fails]
     json.dump({k: v for k, v in best.items() if k not in ("plan",)}, open(f"{workdir}/hook.json", "w"), indent=1, default=str)
     return best
 
