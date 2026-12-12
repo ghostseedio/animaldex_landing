@@ -1,0 +1,75 @@
+/**
+ * Animal Bond on the web chat's Ark wiring (`ark-chat.ts`): the Bond switches and the diary go through the same reads
+ * as the edge's generate-applied-insight. Switches off (or unreadable), the lines are exactly what they were.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import {arkChatPromptLines, startArkChatReads, type ArkChatAdmin, type ArkChatRead} from "./ask-animaldex/ark-chat";
+import {resetArkKinFlagCache} from "./ask-animaldex/ark-kin-activity";
+import {resetArkSelfFlagCache} from "./ask-animaldex/ark-chat-self";
+import {resetBondFlagCache} from "./ask-animaldex/ark-bond";
+import {identitySelfFactsRaw} from "./ask-animaldex/__fixtures__/ark-bond-identity";
+
+const NOW = new Date("2026-12-13T12:00:00Z");
+const USER = "11111111-1111-4111-8111-111111111111";
+const CAPTURE = "cccccccc-0000-4000-8000-000000000001";
+
+function fakeAdmin(answers: Record<string, unknown>) {
+    const calls: string[] = [];
+    const admin: ArkChatAdmin = {
+        rpc: (fn) => {
+            calls.push(fn);
+            if (fn in answers) return Promise.resolve({data: answers[fn], error: null});
+            return Promise.resolve({data: null, error: {message: `Could not find the function public.${fn}`}});
+        }
+    };
+    return {admin, calls};
+}
+
+const DIARY = [{at: "2026-12-13T09:00:00Z", role: "other", kind: "courting", outcome: "declined", reason: "owner_wish", other_kind: "Gray Wolf", other_sex: "male", source: "recorded"}];
+
+async function linesFor(answers: Record<string, unknown>, read: ArkChatRead) {
+    resetArkKinFlagCache();
+    resetArkSelfFlagCache();
+    resetBondFlagCache();
+    const {admin, calls} = fakeAdmin({voyage_chat_mention_enabled: true, voyage_chat_self_facts_v1: identitySelfFactsRaw(), ...answers});
+    const t = {userId: USER, speciesProfileId: "k", captureId: CAPTURE, greeting: false, call: false};
+    const reads = startArkChatReads(admin, t, Promise.resolve(read));
+    const result = await arkChatPromptLines(admin, reads, {...t, speaks: false, focusSensitive: false, read, now: NOW});
+    resetBondFlagCache();
+    return {lines: result.lines, calls};
+}
+
+test("bond off or unreadable: main's ark_my_history and no diary read", async () => {
+    for (const flags of [{}, {app_feature_flags_v1: {bond_diary: false}}]) {
+        const {lines, calls} = await linesFor({...flags, voyage_animal_diary_v1: DIARY}, {ark: true, safety: false});
+        assert.ok(lines.some((line) => line.startsWith("ark_my_history — ")));
+        assert.equal(calls.includes("voyage_animal_diary_v1"), false);
+        assert.equal(calls.includes("voyage_chat_self_facts_v2"), false);
+    }
+});
+
+test("bond_diary on: an asked turn reads the diary and tells it in place of ark_my_history", async () => {
+    const {lines, calls} = await linesFor({app_feature_flags_v1: {bond_diary: true}, voyage_animal_diary_v1: DIARY}, {ark: true, safety: false});
+    assert.ok(calls.includes("voyage_animal_diary_v1"));
+    const text = lines.join("\n");
+    assert.ok(text.includes("ark_my_diary — "));
+    assert.ok(text.includes("i_said_not_now_like_you_asked"));
+    assert.equal(text.includes("ark_my_history — "), false);
+});
+
+test("bond_diary on: no diary read unless they asked about the Ark; a failed read keeps the history", async () => {
+    const notAsked = await linesFor({app_feature_flags_v1: {bond_diary: true}, voyage_animal_diary_v1: DIARY}, {safety: false});
+    assert.equal(notAsked.calls.includes("voyage_animal_diary_v1"), false);
+    const failed = await linesFor({app_feature_flags_v1: {bond_diary: true}}, {ark: true, safety: false});
+    assert.ok(failed.lines.some((line) => line.startsWith("ark_my_history — ")));
+});
+
+test("bond_needs_v2 on: reads v2 and voices the social need", async () => {
+    const {lines, calls} = await linesFor({
+        app_feature_flags_v1: {bond_needs_v2: true},
+        voyage_chat_self_facts_v2: {...identitySelfFactsRaw(), needs2: {social: "alone_of_kind", energy: "fresh"}}
+    }, {safety: false});
+    assert.ok(calls.includes("voyage_chat_self_facts_v2"));
+    assert.ok(lines.join("\n").includes('"social":"alone_of_kind"'));
+});

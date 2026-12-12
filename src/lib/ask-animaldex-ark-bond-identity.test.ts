@@ -25,3 +25,41 @@ test("identity: with no Bond the ark lines and the full user turn are main's", (
     nodeAssert.equal(sha256(lines.join("\n")), MAIN_HASHES.ark);
     nodeAssert.equal(sha256(identityUserPrompt(lines)), MAIN_HASHES.user);
 });
+
+// Step 2: the diary and needs change only the uncached user turn; switches off, nothing changes at all.
+import {BOND_FLAGS_OFF, decodeBondFlags, parseBondDiary} from "@/lib/ask-animaldex/ark-bond";
+import {arkSelfBondFor, arkSelfPromptLines, parseArkSelfFacts} from "@/lib/ask-animaldex/ark-chat-self";
+import {IDENTITY_NOW, identitySelfFactsRaw} from "@/lib/ask-animaldex/__fixtures__/ark-bond-identity";
+import {POISON} from "./ask-animaldex-ark-bond.test";
+
+const ALL_ON = decodeBondFlags(Object.fromEntries(["bond_diary", "bond_needs_v2", "bond_chat_intents", "bond_hunt_intent", "bond_guard", "bond_profile", "bond_push"].map((k) => [k, true])));
+const diaryRows = () => parseBondDiary([{
+    at: "2026-12-13T09:00:00Z", ark_day: 412, role: "actor", kind: "courting", outcome: "declined", reason: "owner_wish",
+    other_kind: "Gray Wolf", other_sex: "female", place: "forest", source: "recorded",
+    other_animal_id: POISON.otherAnimalId, other_owner: POISON.ownerName, owner_handle: POISON.username, user_id: POISON.otherUserId
+}]);
+
+test("identity: every switch off gives no Bond turn, so the user turn is main's", () => {
+    const facts = parseArkSelfFacts(identitySelfFactsRaw());
+    nodeAssert.equal(arkSelfBondFor(BOND_FLAGS_OFF, diaryRows(), facts, IDENTITY_NOW), null);
+    const withNeeds = parseArkSelfFacts({...identitySelfFactsRaw(), needs2: {social: "alone_of_kind", energy: "tired"}});
+    const off = arkSelfPromptLines(withNeeds, {mode: "self", greeting: false, asked: true, quiet: false, now: IDENTITY_NOW});
+    nodeAssert.equal(sha256(off.join("\n")), MAIN_HASHES.ark);
+    nodeAssert.equal(sha256(identityUserPrompt(off)), MAIN_HASHES.user);
+});
+
+test("identity: switches on change only the user turn; both cached blocks stay main's; nothing identifying leaks", () => {
+    const facts = parseArkSelfFacts({...identitySelfFactsRaw(), needs2: {social: "alone_of_kind", energy: "tired"}});
+    const bond = arkSelfBondFor(ALL_ON, diaryRows(), facts, IDENTITY_NOW);
+    nodeAssert.ok(bond);
+    const user = identityUserPrompt(arkSelfPromptLines(facts, {mode: "self", greeting: false, asked: true, quiet: false, now: IDENTITY_NOW, bond}));
+    nodeAssert.notEqual(sha256(user), MAIN_HASHES.user);
+    const [one, two] = identitySystemBlocks();
+    nodeAssert.equal(sha256(one), MAIN_HASHES.block1);
+    nodeAssert.equal(sha256(two), MAIN_HASHES.block2);
+    nodeAssert.ok(user.includes("ark_my_diary — "));
+    nodeAssert.equal(user.includes("ark_my_history — "), false);
+    nodeAssert.equal(user.includes("never that you are lonely"), false);
+    nodeAssert.ok(user.includes('"way_out":"others_of_my_kind_live_elsewhere_on_the_ark"'));
+    for (const bad of Object.values(POISON)) nodeAssert.equal(user.includes(bad), false, bad);
+});

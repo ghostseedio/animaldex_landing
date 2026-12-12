@@ -141,6 +141,11 @@ export type BondDiaryRow = {
   otherSex: BondSex;
   place: string | null;
   source: "recorded" | "derived";
+  /// Derived sleep: when it woke (null: still asleep). Derived place: the island label.
+  until?: string | null;
+  island?: string | null;
+  /// The derived place row's activity (diurnal, nocturnal, crepuscular, any), for the sleep lines.
+  activity?: string | null;
 };
 
 const KIND_RE = /^[a-z][a-z0-9_]{1,40}$/;
@@ -154,8 +159,10 @@ function sexOf(value: unknown): BondSex {
 }
 
 /// voyage_animal_diary_v1's answer, newest first. Rows that are not the documented shape are dropped; fields the
-/// CONTRACT does not list (ids, names, owners) are never copied, whatever the read sends.
-export function parseBondDiary(data: unknown): BondDiaryRow[] {
+/// CONTRACT does not list (ids, names, owners) are never copied, whatever the read sends. The read's one derived
+/// `place` row (bond-db 12-13: {kind:'place', place, island, area?, activity, source:'derived'}) carries no time or
+/// role: it is the reader's own, as of `now`.
+export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
   const list = Array.isArray(data)
     ? data
     : data && typeof data === "object" && Array.isArray((data as Record<string, unknown>).rows)
@@ -165,9 +172,14 @@ export function parseBondDiary(data: unknown): BondDiaryRow[] {
   for (const item of list) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const row = item as Record<string, unknown>;
-    const at = typeof row.at === "string" && Number.isFinite(Date.parse(row.at)) ? row.at : null;
+    const derived = row.source === "derived";
+    const at = typeof row.at === "string" && Number.isFinite(Date.parse(row.at))
+      ? row.at
+      : derived && now
+      ? now.toISOString()
+      : null;
     const kind = typeof row.kind === "string" && KIND_RE.test(row.kind) ? row.kind : null;
-    const role = row.role === "actor" || row.role === "other" ? row.role : null;
+    const role = row.role === "actor" || row.role === "other" ? row.role : derived ? "actor" : null;
     if (!at || !kind || !role) continue;
     const day = typeof row.ark_day === "number" && Number.isFinite(row.ark_day) ? row.ark_day : null;
     const outcome = (OUTCOMES as readonly string[]).includes(row.outcome as string) ? row.outcome as string : null;
@@ -184,7 +196,13 @@ export function parseBondDiary(data: unknown): BondDiaryRow[] {
       otherKind: safeLabel(row.other_kind),
       otherSex: sexOf(row.other_sex),
       place: safeLabel(typeof row.place === "string" ? row.place.replace(/_/g, " ") : null, 40),
-      source: row.source === "derived" ? "derived" : "recorded",
+      source: derived ? "derived" : "recorded",
+      ...(derived && kind === "place"
+        ? {
+          island: safeLabel(row.island, 20),
+          activity: (["diurnal", "nocturnal", "crepuscular", "any"] as const).find((a) => a === row.activity) ?? null,
+        }
+        : {}),
     });
   }
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -225,6 +243,10 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
       return "found_a_partner";
     case "meal":
       return mine ? "caught_food" : "was_caught";
+    case "place":
+      return "where_i_live_now";
+    case "slept":
+      return "slept";
     default:
       return row.kind;
   }
@@ -293,6 +315,50 @@ export function bondOtherAnimal(row: Pick<BondDiaryRow, "otherKind" | "otherSex"
   return `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
 }
 
+const ISLAND_WORDS: Record<string, string> = { wild: "the wild island", town: "the town" };
+
+/// The derived sleep lines: each bout of sleep in the last `windowHours` real hours, from the animal's own awake rule
+/// (ark-bond-sleep.ts), scanned every 15 real minutes; bouts under 45 minutes are left out, newest first, at most 4.
+export function bondSleepRows(awake: (ms: number) => boolean, now: Date, windowHours = 24): BondDiaryRow[] {
+  const step = 15 * 60_000;
+  const end = Math.floor(now.getTime() / step) * step;
+  const bouts: Array<{ from: number; to: number | null }> = [];
+  let from: number | null = null;
+  for (let t = end - windowHours * 3_600_000; t <= end; t += step) {
+    const asleep = !awake(t);
+    if (asleep && from === null) from = t;
+    if (!asleep && from !== null) {
+      bouts.push({ from, to: t });
+      from = null;
+    }
+  }
+  if (from !== null) bouts.push({ from, to: null });
+  return bouts
+    .filter((bout) => (bout.to ?? end) - bout.from >= 45 * 60_000 || bout.to === null)
+    .reverse()
+    .slice(0, 4)
+    .map((bout) => ({
+      at: new Date(bout.from).toISOString(),
+      arkDay: null,
+      role: "actor" as const,
+      kind: "slept",
+      outcome: null,
+      reason: null,
+      override: false,
+      intent: false,
+      otherKind: null,
+      otherSex: null,
+      place: null,
+      source: "derived" as const,
+      until: bout.to === null ? null : new Date(bout.to).toISOString(),
+    }));
+}
+
+/// The read's rows and the derived sleep lines, newest first.
+export function bondDiaryWithSleep(rows: BondDiaryRow[], sleep: BondDiaryRow[]): BondDiaryRow[] {
+  return [...rows, ...sleep].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 /// The diary as prompt data, newest first: each row from the reader's side. `limit` caps it (the prompt budget).
 export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12): Array<Record<string, unknown>> {
   return rows.slice(0, limit).map((row) => {
@@ -309,7 +375,124 @@ export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12):
       ...(row.intent && row.role === "actor" ? { you_asked_for_this: true } : {}),
       ...(row.override ? { of_its_own_spirit: true } : {}),
       ...(place ? { where: place } : {}),
+      ...(row.kind === "place" && row.island ? { island: ISLAND_WORDS[row.island] ?? row.island } : {}),
+      ...(row.kind === "slept" ? (row.until ? { woke: arkMealAgo(row.until, now) } : { still_asleep: true }) : {}),
       ...(row.source === "derived" ? { from: "the_ark_clock" } : {}),
     };
   });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 2a. Needs v2 (behind bond_needs_v2): social and energy, derived by the read, never stored meters
+
+export type BondSocial = "with_kin" | "kin_near" | "alone_of_kind";
+export type BondEnergy = "fresh" | "tired" | "spent";
+export type BondNeeds2 = { social: BondSocial | null; energy: BondEnergy | null };
+
+/// What the Bond reads add to voyage_chat_self_facts (v2, or v1 plus a `needs2` key; CONTRACT "Self facts"), and the
+/// kind traits the intent chips need (see the bond-chat amendment): all optional, all null when absent.
+export type BondSelfExtras = {
+  needs2: BondNeeds2 | null;
+  traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null };
+};
+
+const pickOf = <T extends string>(value: unknown, allowed: readonly T[]): T | null =>
+  allowed.find((item) => item === value) ?? null;
+const objOf = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+const boolOf = (value: unknown): boolean | null => typeof value === "boolean" ? value : null;
+
+/// The Bond parts of a self-facts answer, or null when it carries none (then the facts parse exactly as on main).
+export function parseBondSelfExtras(raw: unknown): BondSelfExtras | null {
+  const row = objOf(raw);
+  if (!row) return null;
+  const state = objOf(row.state);
+  const needsRaw = objOf(row.needs2) ?? objOf(state?.needs2) ?? objOf(row.needs);
+  const social = pickOf(needsRaw?.social, ["with_kin", "kin_near", "alone_of_kind"] as const);
+  const energy = pickOf(needsRaw?.energy, ["fresh", "tired", "spent"] as const);
+  const traitsRaw = objOf(row.bond_traits) ?? objOf(row.traits);
+  const traits = {
+    predator: boolOf(traitsRaw?.predator),
+    breedsInPairs: boolOf(traitsRaw?.breeds_in_pairs),
+    sociality: typeof traitsRaw?.sociality === "string" && /^[a-z_]{2,20}$/.test(traitsRaw.sociality) ? traitsRaw.sociality : null,
+  };
+  const needs2 = social || energy ? { social, energy } : null;
+  if (!needs2 && traits.predator === null && traits.breedsInPairs === null && traits.sociality === null) return null;
+  return { needs2, traits };
+}
+
+/// The social and energy needs for how_am_i, with the loneliness facts: lonely may be voiced only when the Ark has a
+/// real way out (others of its kind elsewhere aboard), and the way out always goes with it (owner decision 1).
+export function bondNeedsForPrompt(needs2: BondNeeds2 | null, kind: { aboard: number; nearMe: number }): Record<string, unknown> {
+  if (!needs2) return {};
+  const out: Record<string, unknown> = {};
+  if (needs2.energy) out.energy = needs2.energy;
+  if (needs2.social) {
+    out.social = needs2.social;
+    if (needs2.social === "alone_of_kind") {
+      const othersAboard = Math.max(0, kind.aboard - 1);
+      out.lonely_for_my_kind_ok = othersAboard > 0;
+      if (othersAboard > 0) out.way_out = "others_of_my_kind_live_elsewhere_on_the_ark";
+    }
+  }
+  return out;
+}
+
+/// The second of ark_self's rules, in place of main's "never lonely" when bond_needs_v2 is on (user turn only).
+export const BOND_FEELINGS_RULE =
+  "Feelings you speak of are about your Ark life only (hungry, sleepy, tired, busy with young, watchful of hunters, a little lonely for your own kind), never about them: never that you miss them or need them, never guilt, and never ask them for anything (a purchase, a step, a heart, a visit) because of your Ark life. Loneliness only from how_am_i.needs.social: when it is alone_of_kind and lonely_for_my_kind_ok is true you may say you feel a bit lonely for your own kind, only about company on the Ark, and always in the same breath as the real way out in way_out (others of your kind live elsewhere on the Ark); never that they left you, never that they should come, visit or do anything about it. Without lonely_for_my_kind_ok you are simply on your own and at ease with it.";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 2b. The diary in the prompt (behind bond_diary): in place of ark_my_history, with the addendum §4 rules 1-7
+
+export const BOND_DIARY_RULES = [
+  "1. Retell only lines given here. The facts are what happened, its outcome and why, where, and the other animal's kind and sex; never add a fight, an injury, a place or an animal that is not in a line. When the list is thin or does not hold what they ask, say you don't remember much else, in your own way.",
+  "2. Another animal's owner is only ever \"her human\", \"his human\" or \"their human\" (the_other_side). Never a name, a username, a handle, a guess at who, or where they live; never who brought any animal aboard.",
+  "3. No blame or guilt for anyone: not \"your fault\", not \"they ruined it\", no hint that they should have done otherwise. A no is the world being alive, not someone failing.",
+  "4. The colour comes only from your own nature and mood: proud, wry, flattered, wary, smug or philosophical. The same facts in your own voice.",
+  "5. A line with why \"…like_you_asked\" or you_asked_for_this is told as loyalty (\"like you asked\"), never as a sacrifice (\"I gave it up for you\").",
+  "6. of_its_own_spirit is your (or the other animal's) own spirit, told with warmth, never as defiance aimed at them.",
+  "7. Mating is only ever \"found a partner\" or \"raised young\", never more. Hunters as what lives near you, never graphically.",
+];
+
+/// The ark_my_diary line for an asked Ark turn. `rows` empty still gives the line: then the animal says it doesn't
+/// remember much, rather than falling back to anything invented.
+export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: string; now: Date; limit?: number }): string[] {
+  const limit = params.limit ?? 12;
+  const entries = bondDiaryForPrompt(rows, params.now, limit);
+  const data = {
+    entries,
+    ...(rows.length > limit ? { more_not_shown: rows.length - limit } : {}),
+    not_recorded: ["every move", "fights nobody saw"],
+  };
+  return [
+    `ark_my_diary — they are asking about the Ark. What happened to you there lately, newest first, each line from your own side, from the Ark's record (from: the_ark_clock is when the Ark says you slept or where you were):\n${
+      JSON.stringify(data)
+    }\nAnswer what they asked from it, in the first person and your own words: only the part that fits their question, never all of it, never as a list. Mates and young are "another ${params.species}" and your young. Rules for retelling it:\n${
+      BOND_DIARY_RULES.join("\n")
+    }`,
+  ];
+}
+
+/// The diary read for the owner's own card: the last 24 real hours. Null on any failure (no migration, an error):
+/// then the caller keeps main's ark_my_history.
+export async function loadBondDiary(
+  admin: BondAdmin,
+  params: { userId: string; captureId: string; now: Date },
+): Promise<BondDiaryRow[] | null> {
+  try {
+    const { data, error } = await admin.rpc("voyage_animal_diary_v1", {
+      p_user: params.userId,
+      p_capture: params.captureId,
+      p_since: new Date(params.now.getTime() - 24 * 3_600_000).toISOString(),
+    });
+    if (error) {
+      console.warn("voyage_animal_diary_v1 failed", error.message);
+      return null;
+    }
+    return parseBondDiary(data, params.now);
+  } catch (error) {
+    console.warn("bond diary unavailable", error instanceof Error ? error.message : String(error));
+    return null;
+  }
 }

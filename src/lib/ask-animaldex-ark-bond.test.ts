@@ -160,11 +160,14 @@ test("what: the kind turned around for the other side", () => {
 test("diary for the prompt: facts only, no ids, the other side's owner only as her human", () => {
   const rows = parseBondDiary([
     row({ at: "2026-12-13T09:00:00Z", other_animal_id: POISON.otherAnimalId, other_owner: POISON.ownerName }),
-    row({ at: "2026-12-13T11:00:00Z", kind: "slept", role: "actor", outcome: null, reason: null, other_kind: null, source: "derived", place: "rainforest" }),
+    { kind: "place", place: "rainforest", island: "wild", activity: "nocturnal", source: "derived" },
     row({ at: "2026-12-13T07:00:00Z", kind: "courting", role: "actor", outcome: "accepted", reason: null, intent: true }),
-  ]);
+  ], NOW);
   const entries = bondDiaryForPrompt(rows, NOW);
-  assertEquals(entries[0], { when: "about 1 hour ago", what: "slept", where: "the rainforest", from: "the_ark_clock" });
+  assertEquals(entries[0], { when: "within the last hour", what: "where_i_live_now", where: "the rainforest", island: "the wild island", from: "the_ark_clock" });
+  assertEquals(rows[0].activity, "nocturnal");
+  // Without `now` the time-less place row cannot be placed, so it is dropped.
+  assertEquals(parseBondDiary([{ kind: "place", place: "rainforest", source: "derived" }]).length, 0);
   assertEquals(entries[1].why, "her_human_asked_her_to_wait");
   assertEquals(entries[1].the_other_side, "her human");
   assertEquals(entries[1].with, "a female Lion");
@@ -172,4 +175,121 @@ test("diary for the prompt: facts only, no ids, the other side's owner only as h
   const text = JSON.stringify(entries);
   for (const bad of Object.values(POISON)) assertEquals(text.includes(bad), false, bad);
   assertEquals(bondDiaryForPrompt(rows, NOW, 1).length, 1);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Step 2: needs v2, loneliness, the diary line
+
+import {
+  BOND_DIARY_RULES,
+  BOND_FEELINGS_RULE,
+  bondDiaryPromptLines,
+  bondNeedsForPrompt,
+  loadBondDiary,
+  parseBondSelfExtras,
+} from "@/lib/ask-animaldex/ark-bond";
+
+test("needs v2: parsed from needs2, state.needs2 or needs; absent reads as none", () => {
+  assertEquals(parseBondSelfExtras({ enabled: true }), null);
+  assertEquals(parseBondSelfExtras({ needs2: { social: "alone_of_kind", energy: "tired" } })?.needs2, { social: "alone_of_kind", energy: "tired" });
+  assertEquals(parseBondSelfExtras({ state: { needs2: { energy: "spent" } } })?.needs2, { social: null, energy: "spent" });
+  assertEquals(parseBondSelfExtras({ needs: { social: "lonely" } }), null, "unknown values are dropped");
+  assertEquals(parseBondSelfExtras({ bond_traits: { predator: true, sociality: "group" } })?.traits, {
+    predator: true,
+    breedsInPairs: null,
+    sociality: "group",
+  });
+});
+
+test("loneliness: only with a real way out on the Ark, and the way out always goes with it", () => {
+  assertEquals(bondNeedsForPrompt(null, { aboard: 3, nearMe: 0 }), {});
+  assertEquals(bondNeedsForPrompt({ social: "alone_of_kind", energy: "fresh" }, { aboard: 3, nearMe: 0 }), {
+    energy: "fresh",
+    social: "alone_of_kind",
+    lonely_for_my_kind_ok: true,
+    way_out: "others_of_my_kind_live_elsewhere_on_the_ark",
+  });
+  // The only one of its kind aboard: no way out the engine can deliver, so no loneliness.
+  assertEquals(bondNeedsForPrompt({ social: "alone_of_kind", energy: null }, { aboard: 1, nearMe: 0 }), {
+    social: "alone_of_kind",
+    lonely_for_my_kind_ok: false,
+  });
+  assertEquals(bondNeedsForPrompt({ social: "with_kin", energy: "tired" }, { aboard: 3, nearMe: 2 }), { energy: "tired", social: "with_kin" });
+  // The rule: Ark company only, never about the player.
+  assert(BOND_FEELINGS_RULE.includes("only about company on the Ark"));
+  assert(BOND_FEELINGS_RULE.includes("never that they left you"));
+  assert(BOND_FEELINGS_RULE.includes("way_out"));
+});
+
+test("diary line: the rules 1-7, her/his/their human only, thin lists say so", () => {
+  assertEquals(BOND_DIARY_RULES.length, 7);
+  const [line] = bondDiaryPromptLines(parseBondDiary([row({})]), { species: "Lion", now: NOW });
+  assert(line.startsWith("ark_my_diary — "));
+  assert(line.includes('"her human"'));
+  assert(line.includes("don't remember much else"));
+  assert(line.includes("found a partner"));
+  const [empty] = bondDiaryPromptLines([], { species: "Lion", now: NOW });
+  assert(empty.includes('"entries":[]'));
+  const many = parseBondDiary(Array.from({ length: 15 }, (_, i) => row({ at: `2026-12-13T0${i % 10}:${10 + i}:00Z` })));
+  assert(bondDiaryPromptLines(many, { species: "Lion", now: NOW })[0].includes('"more_not_shown":3'));
+});
+
+test("diary read: the CONTRACT's arguments; null on error so the caller keeps ark_my_history", async () => {
+  let seen: Record<string, unknown> = {};
+  const ok = { rpc: (fn: string, args: Record<string, unknown>) => { seen = { fn, ...args }; return Promise.resolve({ data: [row({})], error: null }); } };
+  const rows = await loadBondDiary(ok, { userId: POISON.userId, captureId: "c0ffee00-0000-4000-8000-000000000001", now: NOW });
+  assertEquals(rows?.length, 1);
+  assertEquals(seen.fn, "voyage_animal_diary_v1");
+  assertEquals(seen.p_since, "2026-12-12T12:00:00.000Z");
+  const failed = { rpc: () => Promise.resolve({ data: null, error: { message: "function does not exist" } }) };
+  assertEquals(await loadBondDiary(failed, { userId: "u", captureId: "c", now: NOW }), null);
+});
+
+test("self facts: bond_needs_v2 tries v2 first, falls back to v1; off reads v1 only", async () => {
+  const { loadArkSelfFacts } = await import("@/lib/ask-animaldex/ark-chat-self");
+  const calls: string[] = [];
+  const admin = (v2ok: boolean) => ({
+    rpc: (fn: string) => {
+      calls.push(fn);
+      if (fn === "voyage_chat_self_facts_v2" && !v2ok) return Promise.resolve({ data: null, error: { message: "missing" } });
+      return Promise.resolve({ data: { enabled: true, aboard: false }, error: null });
+    },
+  });
+  await loadArkSelfFacts(admin(true), { userId: "u", captureId: "c" });
+  assertEquals(calls, ["voyage_chat_self_facts_v1"]);
+  calls.length = 0;
+  await loadArkSelfFacts(admin(false), { userId: "u", captureId: "c", v2: true });
+  assertEquals(calls, ["voyage_chat_self_facts_v2", "voyage_chat_self_facts_v1"]);
+  calls.length = 0;
+  await loadArkSelfFacts(admin(true), { userId: "u", captureId: "c", v2: true });
+  assertEquals(calls, ["voyage_chat_self_facts_v2"]);
+});
+
+test("sleep lines: derived bouts from the awake rule, newest first, ongoing marked", async () => {
+  const { bondSleepRows, bondDiaryWithSleep } = await import("@/lib/ask-animaldex/ark-bond");
+  // Asleep 00:00-06:00 and 14:00-14:30 (too short) UTC, and again from 11:00 to now (12:00).
+  const awake = (ms: number) => {
+    const h = new Date(ms).getUTCHours() + new Date(ms).getUTCMinutes() / 60;
+    return !(h < 6 || (h >= 14 && h < 14.5) || h >= 11 && h < 12.01);
+  };
+  const rows = bondSleepRows(awake, NOW);
+  assertEquals(rows.map((r) => [r.at, r.until]), [
+    ["2026-12-13T11:00:00.000Z", null],
+    ["2026-12-13T00:00:00.000Z", "2026-12-13T06:00:00.000Z"],
+  ]);
+  const entries = bondDiaryForPrompt(rows, NOW);
+  assertEquals(entries[0], { when: "about 1 hour ago", what: "slept", still_asleep: true, from: "the_ark_clock" });
+  assertEquals(entries[1], { when: "about 12 hours ago", what: "slept", woke: "about 6 hours ago", from: "the_ark_clock" });
+  const merged = bondDiaryWithSleep(parseBondDiary([row({ at: "2026-12-13T08:00:00Z" })]), rows);
+  assertEquals(merged.map((r) => r.kind), ["slept", "courting", "slept"]);
+});
+
+test("sleep: the positions' rule; unknown activity is never guessed", async () => {
+  const { bondAwakeAt } = await import("@/lib/ask-animaldex/ark-bond-sleep");
+  assertEquals(bondAwakeAt({ activity: null, animalId: "a", kindSpeciesProfileId: null }), null);
+  const diurnal = bondAwakeAt({ activity: "diurnal", animalId: "a", kindSpeciesProfileId: null })!;
+  assertEquals(diurnal(Date.parse("2026-12-13T12:00:00Z")), true);
+  assertEquals(diurnal(Date.parse("2026-12-13T00:00:00Z")), false);
+  const nocturnal = bondAwakeAt({ activity: "nocturnal", animalId: "a", kindSpeciesProfileId: null })!;
+  assertEquals(nocturnal(Date.parse("2026-12-13T00:00:00Z")), true);
 });

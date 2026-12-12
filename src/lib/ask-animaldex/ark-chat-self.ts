@@ -43,6 +43,18 @@
 
 import { arkMealAgo } from "@/lib/ask-animaldex/ark-chat-mention";
 import { type ArkActivity, arkIslandHours, arkKindAwake, arkTimeOfDay, arkZoneName } from "@/lib/ask-animaldex/ark-kin-activity";
+import {
+    BOND_FEELINGS_RULE,
+    bondDiaryPromptLines,
+    type BondDiaryRow,
+    bondDiaryWithSleep,
+    type BondFlags,
+    bondNeedsForPrompt,
+    type BondSelfExtras,
+    bondSleepRows,
+    parseBondSelfExtras,
+} from "@/lib/ask-animaldex/ark-bond";
+import { bondAwakeAt } from "@/lib/ask-animaldex/ark-bond-sleep";
 
 export type ArkSelfAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -143,6 +155,9 @@ export type ArkSelfFacts = {
     history: { entries: ArkSelfEntry[]; more: number; notRecorded: string[] };
     died: { at: string | null; kind: string | null; by: string | null; realDaysAboard: number | null; lives: number } | null;
     lastTalkAt: string | null;
+    /// Animal Bond (ark-bond.ts): present only when the read carries Bond fields (needs v2, kind traits); absent, the
+    /// facts are exactly main's.
+    bond?: BondSelfExtras;
 };
 
 export type ArkSelfMode = "self" | "kin_after_death";
@@ -227,6 +242,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const history = obj(row.history);
     const died = row.died && typeof row.died === "object" ? obj(row.died) : null;
     const hearts = num(row.hearts);
+    const bond = parseBondSelfExtras(row);
     return {
         enabled: true,
         aboard: true,
@@ -285,6 +301,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
             }
             : null,
         lastTalkAt: text(row.last_talk_at),
+        ...(bond ? { bond } : {}),
     };
 }
 
@@ -455,22 +472,52 @@ export type ArkSelfLineTurn = {
     /// alone, no Ark facts.
     quiet?: boolean;
     now: Date;
+    /// Animal Bond, only when a Bond switch is on (absent: main's lines, byte for byte). `needs2`: bond_needs_v2 (the
+    /// social and energy needs and the loneliness rule in place of "never lonely"); `diaryLines`: bond_diary's
+    /// ark_my_diary, given in place of ark_my_history on an asked turn (null: the read failed, keep the history).
+    bond?: ArkSelfBond | null;
 };
+
+export type ArkSelfBond = { needs2: boolean; diaryLines: string[] | null };
+
+/// The Bond part of the turn from the switches and the diary read, or null when no Bond switch changes these lines
+/// (then the caller passes nothing and the lines are main's). A failed diary read (null) keeps ark_my_history.
+export function arkSelfBondFor(
+    flags: BondFlags,
+    diary: BondDiaryRow[] | null,
+    facts: ArkSelfFacts | null,
+    now: Date,
+): ArkSelfBond | null {
+    let diaryLines: string[] | null = null;
+    if (flags.bond_diary && diary && facts?.enabled) {
+        // The sleep lines are derived here from the animal's own awake rule (the read's place row gives its activity).
+        const activity = diary.find((row) => row.kind === "place")?.activity ?? facts.activity ?? null;
+        const awake = bondAwakeAt({ activity, animalId: facts.animalId, kindSpeciesProfileId: facts.kindSpeciesProfileId });
+        const rows = awake ? bondDiaryWithSleep(diary, bondSleepRows(awake, now)) : diary;
+        diaryLines = bondDiaryPromptLines(rows, { species: facts.species ?? "animal", now });
+    }
+    if (!flags.bond_needs_v2 && !diaryLines) return null;
+    return { needs2: flags.bond_needs_v2, diaryLines };
+}
 
 const ARK_WORLD = "the Ark (the shared world in the app where people's animals live together)";
 
-const SELF_RULES = [
+const SELF_RULE_LIST = [
     "Only from these facts: anything they do not hold (exactly where you wander, any fight, a moment nobody recorded) you do not know; say so plainly and in character, and that they can watch you on the Ark in the app. Never invent an Ark moment.",
     "Feelings you speak of are about your Ark life only (hungry, sleepy, busy with young, watchful of hunters), never about them: never that you are lonely, miss them or need them, never guilt, and never ask them for anything (a purchase, a step, a heart, a visit) because of your Ark life.",
     "Hunters are named as what lives near you, never as a scene, never graphically. Your hearts (lives) only if they ask about your lives.",
     "Your own past deaths and returns (grew_old, was_caught, was_swatted or starved, then came_back_young) are yours to tell only when they ask: gently, plainly, in the first person, never as a scare and never in a hello.",
-].join(" ");
+];
+const SELF_RULES = SELF_RULE_LIST.join(" ");
+/// bond_needs_v2: the same rules with loneliness allowed about Ark company only, always with its way out.
+const SELF_RULES_BOND_NEEDS = [SELF_RULE_LIST[0], BOND_FEELINGS_RULE, ...SELF_RULE_LIST.slice(2)].join(" ");
 
 /// The facts and principles for this turn, never words to say. [] with no
 /// mode, so every other turn is unchanged.
 export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLineTurn): string[] {
     if (!facts?.enabled || !facts.aboard || !turn.mode) return [];
     const species = facts.species ?? "animal";
+    const selfRules = turn.bond?.needs2 ? SELF_RULES_BOND_NEEDS : SELF_RULES;
     if (turn.mode === "kin_after_death") {
         const died = facts.died;
         const data = JSON.stringify({
@@ -491,13 +538,16 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         `ark_self — you are the very ${species} that this card brought aboard ${ARK_WORLD}: that Ark animal and you are one and the same, so what the Ark records of it happened to you, and you speak of it in the first person. Others of your kind there are your kin, not you.`;
     if (turn.greeting) {
         return [
-            `${identity} In this hello say nothing of your Ark life unless a line below gives you news for it; never open with how you are on the Ark. ${SELF_RULES}`,
+            `${identity} In this hello say nothing of your Ark life unless a line below gives you news for it; never open with how you are on the Ark. ${selfRules}`,
         ];
     }
     if (turn.quiet) {
-        return [`${identity} What they bring now matters more: say nothing of your Ark life in this reply. ${SELF_RULES}`];
+        return [`${identity} What they bring now matters more: say nothing of your Ark life in this reply. ${selfRules}`];
     }
-    const how = arkHowAmI(facts, turn.now);
+    const plainHow = arkHowAmI(facts, turn.now);
+    const how = plainHow && turn.bond?.needs2
+        ? { ...plainHow, needs: { ...plainHow.needs, ...bondNeedsForPrompt(facts.bond?.needs2 ?? null, facts.kind) } }
+        : plainHow;
     const state = {
         ...(how ? { how_am_i: how } : {}),
         where_am_i: arkWhereAmI(facts, turn.now),
@@ -512,9 +562,11 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
         of_my_kind_near_me: facts.kind.nearMe,
     };
     const lines = [
-        `${identity} How you are there right now, true and theirs to know:\n${JSON.stringify(state)}\nUse it only when their message is about the Ark or about how you are (a "how are you" is); otherwise it is background and you do not bring it up. Say it in your own words, only what fits what they asked, never as a report or a list; "how_am_i.because" are the reasons for your mood. ${SELF_RULES}`,
+        `${identity} How you are there right now, true and theirs to know:\n${JSON.stringify(state)}\nUse it only when their message is about the Ark or about how you are (a "how are you" is); otherwise it is background and you do not bring it up. Say it in your own words, only what fits what they asked, never as a report or a list; "how_am_i.because" are the reasons for your mood. ${selfRules}`,
     ];
-    if (turn.asked) {
+    if (turn.asked && turn.bond?.diaryLines) {
+        lines.push(...turn.bond.diaryLines);
+    } else if (turn.asked) {
         const history = arkHistoryForPrompt(facts, turn.now);
         if (history.length > 0) {
             const hasPastDeaths = facts.history.entries.some((entry) => PAST_DEATHS.has(entry.what));
@@ -544,13 +596,17 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
 /// timeout): then nothing is said.
 export async function loadArkSelfFacts(
     admin: ArkSelfAdmin,
-    params: { userId: string; captureId: string },
+    params: { userId: string; captureId: string; v2?: boolean },
 ): Promise<ArkSelfFacts | null> {
     try {
-        const { data, error } = await admin.rpc("voyage_chat_self_facts_v1", {
-            p_user_id: params.userId,
-            p_capture_id: params.captureId,
-        });
+        const args = { p_user_id: params.userId, p_capture_id: params.captureId };
+        // Animal Bond (bond_needs_v2): voyage_chat_self_facts_v2 when bond-db ships it; v1 (which may carry `needs2`)
+        // when v2 is missing or fails. Off: main's single v1 read.
+        if (params.v2) {
+            const second = await admin.rpc("voyage_chat_self_facts_v2", args);
+            if (!second.error) return parseArkSelfFacts(second.data);
+        }
+        const { data, error } = await admin.rpc("voyage_chat_self_facts_v1", args);
         if (error) {
             console.warn("voyage_chat_self_facts_v1 failed", error.message);
             return null;

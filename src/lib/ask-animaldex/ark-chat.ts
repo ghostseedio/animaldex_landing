@@ -27,7 +27,8 @@
 
 import {type ArkChatMentionFacts, arkMealPromptLines, chooseArkMeal, claimArkChatMention, loadArkChatMentionFacts} from "@/lib/ask-animaldex/ark-chat-mention";
 import {type ArkKinFacts, arkKinPromptLines, chooseArkKinMention, claimArkKinMention, loadArkKinEnabled, loadArkKinFacts} from "@/lib/ask-animaldex/ark-kin-activity";
-import {type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
+import {arkSelfBondFor, type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
+import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 
 export type ArkChatAdmin = {
@@ -52,6 +53,10 @@ export type ArkChatReads = {
     step: Promise<ArkStepThriveFacts | null>;
     kin: Promise<ArkKinFacts | null>;
     self: Promise<ArkSelfFacts | null>;
+    /** Animal Bond (`ark-bond.ts`): its switches (one cached read a minute), all off outside a card's thread. */
+    bond: Promise<BondFlags>;
+    /** bond_diary: the animal's own diary, read only when the turn read says they asked about the Ark. */
+    diary: Promise<BondDiaryRow[] | null>;
 };
 
 const none = <T>() => Promise.resolve(null as T | null);
@@ -74,8 +79,9 @@ export function arkChatAsksArk(admin: ArkChatAdmin, params: {captureThread: bool
  * hello's for the switch alone.
  */
 export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRead: Promise<ArkChatRead> | null): ArkChatReads {
-    if (turn.call) return {meal: none(), step: none(), kin: none(), self: none()};
+    if (turn.call) return {meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none()};
     const ids = {userId: turn.userId, speciesProfileId: turn.speciesProfileId};
+    const bond: Promise<BondFlags> = turn.captureId ? loadBondFlags(admin).catch(() => BOND_FLAGS_OFF) : Promise.resolve(BOND_FLAGS_OFF);
     const reads: ArkChatReads = {
         meal: turn.greeting ? loadArkChatMentionFacts(admin, ids) : none(),
         step: turn.greeting ? none() : loadArkStepThrive(admin, ids),
@@ -83,7 +89,19 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
             ? loadArkKinEnabled(admin).then((on) => (on ? loadArkKinFacts(admin, {...ids, asked: false}) : null))
             : (turnRead ?? Promise.resolve(null)).then((read) => (read?.ark === true ? loadArkKinFacts(admin, {...ids, asked: true}) : null)),
         self: turn.captureId
-            ? loadArkSelfEnabled(admin).then((on) => (on ? loadArkSelfFacts(admin, {userId: turn.userId, captureId: turn.captureId!}) : null))
+            ? loadArkSelfEnabled(admin).then((on) =>
+                on ? bond.then((flags) => loadArkSelfFacts(admin, {userId: turn.userId, captureId: turn.captureId!, ...(flags.bond_needs_v2 ? {v2: true} : {})})) : null
+            )
+            : none(),
+        bond,
+        diary: turn.captureId && !turn.greeting
+            ? bond.then((flags) =>
+                flags.bond_diary
+                    ? (turnRead ?? Promise.resolve(null)).then((read) =>
+                        read?.ark === true ? loadBondDiary(admin, {userId: turn.userId, captureId: turn.captureId!, now: new Date()}) : null
+                    )
+                    : null
+            )
             : none()
     };
     // Each is awaited only when the turn needs it: none may reject unheard.
@@ -92,7 +110,9 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
         meal: reads.meal.catch(() => null),
         step: reads.step.catch(() => null),
         kin: reads.kin.catch(() => null),
-        self: reads.self.catch(() => null)
+        self: reads.self.catch(() => null),
+        bond: reads.bond.catch(() => BOND_FLAGS_OFF),
+        diary: reads.diary.catch(() => null)
     };
 }
 
@@ -132,13 +152,17 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     // says someone is hurting them gets the identity alone.
     const self = await reads.self;
     const selfMode = arkSelfMode(self, {audience, call: turn.call, captureThread: Boolean(turn.captureId)});
+    // Animal Bond: the switches (cached), and the diary only when bond_diary is on.
+    const bondFlags = selfMode ? await reads.bond : BOND_FLAGS_OFF;
+    const arkBond = arkSelfBondFor(bondFlags, bondFlags.bond_diary ? await reads.diary : null, self, turn.now);
     if (selfMode) {
         lines.push(...arkSelfPromptLines(self, {
             mode: selfMode,
             greeting: turn.greeting,
             asked: !turn.greeting && turn.read?.ark === true && !turn.read.safety,
             quiet: turn.focusSensitive || turn.read?.safety === true,
-            now: turn.now
+            now: turn.now,
+            ...(arkBond ? {bond: arkBond} : {})
         }));
         noted.self = selfMode;
     }
