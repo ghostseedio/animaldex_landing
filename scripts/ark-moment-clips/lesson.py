@@ -28,6 +28,9 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "scripts", "ark-autocontent"))
 import common as C  # noqa: E402
 import promo_edit as PE  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+import hooks as H  # noqa: E402  (lane C34-HOOKS: the shared 0–5 s hook module)
+from hooks import facts as HF  # noqa: E402
 
 # (This Python has no system CA store: common.py's context, as every autocontent request uses.)
 urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=C._ssl())))
@@ -253,7 +256,37 @@ def card_png(g, out, work):
 
 # ---------------------------------------------------------------- the edit
 
-def build(g, words, clip, out_mp4, work, voice_mp3=None):
+def lesson_hook(g, words, clip, work, surface="social", voice=False):
+    """The clip's 0–5 s hook (cached in work/hook/hook.json): a cold open on the event's own most dramatic instant (or a
+    generated photoreal opener from a real Ark frame of it, under the day cap); the event then plays from its start."""
+    hj = os.path.join(work, "hook", "hook.json")
+    if os.path.exists(hj):
+        return json.load(open(hj))
+    sid = g["moment"]["species_profile_id"]
+    try:
+        sf = HF.species_facts(species_profile_id=sid)
+    except Exception as e:
+        C.log("hook facts failed", str(e)[:100]); sf = {"facts": []}
+    facts = [f"The moment (a real event of the Ark, a shared world of AI animal characters): {json.dumps(g['facts'])}",
+             f"The picture is {g['filmed']}."] + [f"{g['name']}: {x}" for x in sf["facts"][:8]] + ([f"How it lives its lesson: {g['power']['basis']}"] if g["power"]["basis"] else [])
+    story = (f"A {round(PE.probe_dur(clip))}-second Ark moment clip about a {g['name']}: the real event plays in full after the hook, with three on-screen beats: "
+             f"\"{words['happened']}\" / \"{words['shows']}\" / \"{words['lesson']}\", then an end card with its lesson ({g['power']['name']}: {g['power']['motto']}).")
+    note = ("The hook is a cold open: frame 1 is the event's most dramatic instant (the strike, the catch, the escape, the last breath), "
+            "then the clip jumps back and plays the event from its start, so the hook pays off when that instant comes round again. "
+            "Ark footage is a 3D world: punch in hard and use slow motion to make it read; a generated photoreal opener from an Ark frame is allowed. "
+            "The Ark's animals are AI characters in a virtual world: never claim the event happened in the real wild.")
+    ctx = H.HookContext(flow="lesson", video_id=f"lesson-{g['moment']['id'][:8]}", species=g["name"], facts=facts, story=story, surface=surface,
+                        lesson=f"{g['power']['name']}: {g['power']['lesson']}", species_profile_id=sid, note=note,
+                        speak=(lambda text, out: speak(text, out)) if voice else None)
+    srcs = [H.Source(id="event", path=clip, desc=f"the Ark's film of the moment: {g['filmed']}", kind="ark", generate_ok=True)]
+    try:
+        return H.make_hook(ctx, srcs, os.path.join(work, "hook"))
+    except Exception as e:  # (a cap included)  # a hook failure never loses the clip: it opens on the event as before
+        C.log("hook FAILED, plain opening used:", str(e)[:300])
+        return None
+
+
+def build(g, words, clip, out_mp4, work, voice_mp3=None, hook=None):
     raw = PE.probe_dur(clip)
     # The event at its own speed; a short one slowed a little (never below 0.8) so the clip reaches 12 s with its card.
     speed = 1.0
@@ -287,17 +320,29 @@ def build(g, words, clip, out_mp4, work, voice_mp3=None):
     audio = {"voice": [], "voice_file": voice_mp3, "music": [{"file": f"{MUSIC_DIR}/{f}", "from": frm, "dur": total, "at": 0.0, "vol": vol, "fadein": 1.0, "fadeout": 1.6}], "sfx": [], "duck_ratio": 4}
     if voice_mp3:
         audio["voice"] = [{"file": voice_mp3, "from": 0.0, "to": round(PE.probe_dur(voice_mp3), 2), "at": 0.6, "vol": 1.0}]
+    if hook:  # (lane C34-HOOKS) the hook's 0–D s in front; everything else starts D later
+        D = round(hook["dur"], 3)
+        shots.insert(0, {"src": hook["picture"], "dur": D, "zoom": [1.0, 1.0]})
+        texts = [dict(t, start=round(t["start"] + D, 3), end=round(t["end"] + D, 3)) for t in texts]
+        for v in audio["voice"]:
+            v["at"] = round(v["at"] + D, 3)
+        for m in audio["music"]:
+            m.update(at=D, fadein=0.4)
+        audio["sfx"].append({"file": hook["audio"], "at": 0.0, "len": D, "vol": 1.0})
+        total = round(total + D, 2)
     edit = {"name": os.path.basename(out_mp4)[:-4], "dur": total, "shots": shots, "texts": texts, "audio": audio, "out": os.path.join(work, "master.mp4")}
     ej = os.path.join(work, "edit.json")
     json.dump(edit, open(ej, "w"), indent=1)
-    subprocess.run([sys.executable, os.path.join(REPO, "scripts/ark-autocontent/promo_edit.py"), ej], check=True, env={**os.environ, "PROMO_ROOT": work})
+    heavy = [] if os.environ.get("HOOKS_NO_HEAVY") else ["bash", C.HEAVY]  # (hand runs: the encode takes a heavy slot; set HOOKS_NO_HEAVY inside one)
+    subprocess.run(heavy + [sys.executable, os.path.join(REPO, "scripts/ark-autocontent/promo_edit.py"), ej], check=True, env={**os.environ, "PROMO_ROOT": work})
     # The app's size budget (3 MB): H.264 high, AAC 96 kb/s, faststart.
     for crf, rate in ((24, "1700k"), (28, "1200k"), (31, "900k")):
         subprocess.run([PE.FFMPEG, "-v", "error", "-y", "-i", edit["out"], "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-maxrate", rate, "-bufsize", "3400k",
                         "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", out_mp4], check=True)
         if os.path.getsize(out_mp4) <= MAX_BYTES:
             break
-    return {"seconds": PE.probe_dur(out_mp4), "bytes": os.path.getsize(out_mp4), "speed": speed, "event_seconds": ev, "edit": ej}
+    return {"seconds": PE.probe_dur(out_mp4), "bytes": os.path.getsize(out_mp4), "speed": speed, "event_seconds": ev, "edit": ej,
+            "hook": hook and {"caption": hook["cand"]["caption"], "kind": hook["kind"], "ok": hook["ok"], "score": hook["score"].get("avg"), "dur": hook["dur"]}}
 
 
 def main():
@@ -308,6 +353,9 @@ def main():
     ap.add_argument("--source", default="live", choices=["replay", "memorial", "icon", "live"])
     ap.add_argument("--voice", action="store_true")
     ap.add_argument("--words")
+    ap.add_argument("--voice-file", help="reuse an existing narration (no TTS call)")
+    ap.add_argument("--hook", default="on", choices=["on", "off"], help="lane C34-HOOKS: the 0–5 s hook (default on)")
+    ap.add_argument("--surface", default="social", choices=["social", "inapp"], help="social: documentary-level blood allowed; inapp (Discover): non-graphic")
     C.set_backend_from_argv()  # --llm api|session (owner 12-12: hand runs default to session tokens)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -328,9 +376,10 @@ def main():
     if words is None:
         raise SystemExit("no usable words")
     json.dump({"facts": g["facts"], "power": g["power"], "filmed": g["filmed"], "words": words}, open(os.path.join(work, "words.json"), "w"), indent=1)
-    voice = speak(words["narration"], os.path.join(work, "voice.mp3")) if a.voice else None
+    voice = a.voice_file or (speak(words["narration"], os.path.join(work, "voice.mp3")) if a.voice else None)
     out = os.path.join(a.out, f"lesson-{a.moment[:8]}.mp4")
-    r = build(g, words, a.clip, out, work, voice)
+    hook = lesson_hook(g, words, a.clip, work, a.surface, voice=a.voice) if a.hook == "on" else None
+    r = build(g, words, a.clip, out, work, voice, hook)
     print(json.dumps({"out": out, "words": words, **r}, indent=1))
 
 
