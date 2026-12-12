@@ -419,6 +419,14 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
     if (chewStyle > 6.5) {
         // (Lane C34-TALES, talk-face.ts: talking. The jaw (or the beak's lower half) held open by the gain, the voice's
         // own envelope, no rhythm of its own and no swing across; set only by the development films' face hook.)
+        // (Round 2, the mouth read: the lower jaw's top edge (its lip) carries the opening to the fragment, where the skin
+        // stretched across the gap is drawn as a mouth's dark red, not the fur's own colour (a black-chinned badger's open
+        // jaw did not read). Only here, on the talk path; every other style leaves vArkMouth at 0.)
+        // (Round 3, the owner's coordinator: a real bear's or dog's mouth is a dusky pink-grey, darker toward the back,
+        // seen only with the gape open: the weight waits for a real gape, and vArkMouthBack (0 at the tip, 1 at the joint)
+        // darkens it toward the throat.)
+        vArkMouth = smoothstep(0.3, 0.75, chewGain) * jawIn * (1.0 - smoothstep(0.0, jawBand * 1.5, jawTop - transformed.y));
+        vArkMouthBack = 1.0 - clamp(jawAlong, 0.0, 1.0);
         if (jawIn > 0.001) {
             float drop = chewGain * jawIn * 0.45;
             float dy = transformed.y - arkJaw.x;
@@ -802,6 +810,8 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
             .replace("#include <common>", `#include <common>
 attribute vec4 arkInstance;
 varying float vArkDim;
+varying float vArkMouth;
+varying float vArkMouthBack;
 ${MOTION_DECLARATIONS}
 ${DEFENCE_VERTEX_DECLARATIONS}
 ${options.rig ? RIG_DECLARATIONS : ""}
@@ -811,6 +821,8 @@ ${options.reflect ? REFLECT_VERTEX_DECLARATIONS : ""}`)
 ${options.rig ? RIG_SKIN : ""}`)
             .replace("#include <begin_vertex>", `#include <begin_vertex>
 vArkDim = arkInstance.y;
+vArkMouth = 0.0;
+vArkMouthBack = 0.0;
 vec4 arkSleep = arkSleepOf(arkInstance.w);
 ${JAW_VERTEX}
 ${LOOK_VERTEX}
@@ -823,6 +835,8 @@ ${options.reflect ? REFLECT_VERTEX : ""}`);
         shader.fragmentShader = shader.fragmentShader
             .replace("#include <common>", `#include <common>
 varying float vArkDim;
+varying float vArkMouth;
+varying float vArkMouthBack;
 uniform vec3 arkDimTint;
 uniform vec3 arkRim;
 ${DEFENCE_FRAGMENT_DECLARATIONS}
@@ -831,6 +845,7 @@ ${options.sexCoat ? "uniform sampler2D arkSexMap;\nuniform float arkSexReady;" :
 ${options.feather ? "uniform vec4 arkFeather;" : ""}
 ${options.reflect ? REFLECT_FRAGMENT_DECLARATIONS : ""}`)
             .replace("#include <map_fragment>", `#include <map_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.33, 0.22, 0.22), vec3(0.11, 0.07, 0.07), vArkMouthBack), clamp(vArkMouth * 1.6, 0.0, 0.7));
 ${options.sexCoat ? SEX_COAT_FRAGMENT : ""}
 ${LOOK_ALBEDO}
 ${DEFENCE_FRAGMENT}`)

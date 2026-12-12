@@ -16,18 +16,19 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
-import {headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
-import {Raycaster, Vector3, type Camera, type Mesh, type Object3D} from "three";
+import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
+import {Raycaster, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
+import {flattenSmears} from "@/ark-scene/tales-skin";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
 
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
-export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
+export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"};
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
-type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number};
+type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number; line?: number} | null};
 
 function castId(i: number): string {
     return `0000ta1e-0000-4000-8000-${i.toString(16).padStart(12, "0")}`;
@@ -39,6 +40,16 @@ function speciesId(i: number): string {
 // (A staged scene: the cast stands exactly on its marks. The live collision layer would push a trio standing a body
 // length apart off them (each about 1.6 m, measured 12 Dec 2026); the scout checks each mark is clear ground instead.)
 (globalThis as {__arkCollideOff?: boolean}).__arkCollideOff = true;
+// (Round 2: the body layers on in the sandbox (lane C34-ANIM, `anim/switches.ts`): breathing, settling, the acts a
+// line's gesture asks for (rear, crouch), a recoil's flinch. The live switches are untouched.)
+(globalThis as {__arkAnim?: unknown}).__arkAnim = "all";
+// (round 3: the user's orbit camera stops at polar 1.36, a little above level, and `setView` runs through it: every
+// single and eye-level shot asked for lower was lifted to it, so the bear was always seen from above. A film holds the
+// view it asks for, as the golden and L2 shots do (development builds only))
+(globalThis as {__arkGoldenCamera?: {free?: boolean; maxPolar?: number}}).__arkGoldenCamera = {free: true, maxPolar: 1.85};
+// (round 2: the graphics tier pinned, from the URL (?q=) or medium: left to the engine it follows the frame time
+// (`applyTier` on slow frames), so the look could change with the machine's load from one take to the next)
+(globalThis as {__arkQuality?: string}).__arkQuality = new URLSearchParams(location.search).get("q") ?? "medium";
 
 const realDateNow = Date.now.bind(Date);
 const realPerfNow = performance.now.bind(performance);
@@ -55,16 +66,20 @@ const frames = (n: number) =>
 
 async function main() {
     const params = new URLSearchParams(location.search);
-    (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
+    // (round 3: the tier the page was asked for (`?q=`, as pinned above; `?quality=` the old name); this line once reset
+    // it to high on every take, so the round-2 pin did nothing and every film had fur shells)
+    (globalThis as {__arkQuality?: string}).__arkQuality = params.get("q") ?? params.get("quality") ?? "medium";
     const stage = (await (await fetch(`./stage.json?${Date.now()}`)).json()) as TaleStage;
     const template = fixture.animals[0];
     const animals: Raw[] = stage.cast.map((c, i) => ({...template, id: castId(i), species_profile_id: speciesId(i), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: stage.zone, activity: stage.activity ?? "any", sociality: "solitary", slot: 0, slot_rank: i}) as Raw);
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");
     let ready = false;
-    const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
+    const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, closeUpBase: params.get("closeup") === "0" ? null : undefined, animalLook: params.get("look") !== "0", iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
     // (the season's ground: snow lying in a winter scene, set by the stage)
-    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
+    // (round 3b: the cloud pinned too, as canopy-entry does: left to the world clock's weather, the light changed between two
+    // takes of the same tale minutes apart)
+    handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0, cloud: 0.2});
     const t0 = stage.date + 60;
     const setAt = async (epoch: number) => {
         const ms = epoch * 1000;
@@ -95,12 +110,23 @@ async function main() {
         rigState: (id: string) => unknown;
         setHome: (id: string, x: number, z: number) => boolean;
         mouthDrawn?: (id: string) => {x: number; y: number; z: number} | null;
+        anim?: {
+            act: (id: string, kind: "strike" | "crouch" | "bow" | "rear" | "stoop", opts?: {at?: number; seconds?: number}) => void;
+            hitReact: (id: string, from: {x: number; z: number} | number, strength?: number, at?: number) => void;
+            switches: () => Record<string, boolean>;
+        };
     };
     const ids = stage.cast.map((_, i) => castId(i));
     debug.pin?.(ids);
     const entryOf = (id: string) => debug.entries().find((e) => e.animal.id === id) ?? null;
     const lengthOf = (id: string) => Math.max(entryOf(id)?.length ?? 1, 0.1);
     let spots: Record<string, {x: number; y: number; z: number; yaw: number}> = {};
+    // (each one's pinned pose: a line's `turn_away` turns it on its mark)
+    const poses: Record<string, {x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string}> = {};
+    // (the body gestures fired, by animal: the scene time of the last, so a line's gesture fires once)
+    const gestured: Record<string, number> = {};
+    // (flora instances hidden from a shot's camera path, to put back at the next: mesh, index, its matrix)
+    let cleared: Array<{mesh: InstancedMesh; i: number; m: number[]}> = [];
     let axis = {centre: {x: 0, z: 0}, rot: 0};
     const ground = (x: number, z: number) => handle.heightAt(x, z);
     const dry = (x: number, z: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => ground(x + a, z + b) > 0.35);
@@ -109,12 +135,13 @@ async function main() {
     /**
      * The blocking: two face each other across the axis, each turned a little toward the camera's side (an actor's
      * cheat, so both faces read in a two-shot); a third stands back between them, facing the camera's side. The gap is a
-     * body length and a half between them, so the two read as talking, not touching.
+     * body length and a bit between them, so the two read as talking, not touching.
      */
     const place = async (centre: {x: number; z: number}, rot: number, cheat = 0.45) => {
         axis = {centre, rot};
         const lens = ids.map(lengthOf);
-        const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.25 + 0.5;
+        // (round 2: a little closer (was x1.25 + 0.5 m): a tall frame's two-shot held a pair that far apart too small to read a bow)
+        const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.1 + 0.35;
         const ax = {x: Math.cos(rot), z: -Math.sin(rot)}; // (along the axis: +u)
         const tw = {x: Math.sin(rot), z: Math.cos(rot)}; // (toward the camera's side: +v; the camera's azimuth 0 is +z)
         const marks = stage.cast.map((c, i) => c.mark ?? (i === 0 ? {u: -gap / 2, v: 0} : i === 1 ? {u: gap / 2, v: 0} : {u: 0, v: -Math.max(gap * 0.9, lens[i] * 1.2 + 0.6)}));
@@ -136,9 +163,10 @@ async function main() {
             const y = ground(x, z) + (c.lift ?? 0);
             spots[ids[i]] = {x, y, z, yaw};
             const pose = {x, y, z, yaw, moving: false, aloft: Boolean(c.lift && c.lift > 0.3), doing: c.doing ?? "watch"};
+            poses[ids[i]] = pose;
             // (its home moved to its mark first, so the scene draws it there at once rather than walking it over: `setHome`)
             debug.setHome(ids[i], x, z);
-            debug.pinShared(ids[i], () => pose);
+            debug.pinShared(ids[i], () => poses[ids[i]]);
             // (an actor from now on: the face hook held (still face) keeps the reactive layer off it, so it never flees its partner)
             debug.forceFace(ids[i], {jaw: 0, lids: 0.05});
         });
@@ -150,7 +178,58 @@ async function main() {
             if (i % 20 === 0) handle.setView({target: {x: centre.x, y: ground(centre.x, centre.z) + 1, z: centre.z}, distance: 10, polar: 1.25, azimuth: Math.atan2(tw.x, tw.z)});
             await frames(1);
         }
+        // (a sleeper lies low on its mark (the rig's own sleep clip only drops its head): a held crouch, till its rear-up)
+        ids.forEach((id, i) => {
+            if (stage.cast[i]?.doing === "sleep") debug.anim?.act(id, "crouch", {seconds: 600});
+        });
+        cleanSkins();
         return api.info();
+    };
+    // (round 3: a cast member's skin with its smeared patches softened, for this film only: its drawn mesh found by where
+    // its instance stands, the texture copied to a canvas, cleaned, and put in its place; a texture the engine swaps in
+    // later (a close-up skin) is cleaned when it appears)
+    const cleanedSkins = new WeakSet<Texture>();
+    let skinTick = 0;
+    const skinLog: Array<{slug: string; touched: number; w: number}> = [];
+    const cleanSkins = () => {
+        ids.forEach((id, i) => {
+            if (stage.cast[i]?.skin !== "flatten") return;
+            const s = spots[id];
+            if (!s) return;
+            const L = lengthOf(id);
+            debug.scene.traverse((o) => {
+                const im = o as InstancedMesh;
+                if (!im.isInstancedMesh || im.count < 1 || im.count > 4) return;
+                const mats = (Array.isArray(im.material) ? im.material : [im.material]) as MeshStandardMaterial[];
+                const a = im.instanceMatrix.array as Float32Array;
+                const w = im.matrixWorld.elements;
+                let near = false;
+                for (let k = 0; k < im.count && !near; k++) {
+                    const x = w[0] * a[k * 16 + 12] + w[4] * a[k * 16 + 13] + w[8] * a[k * 16 + 14] + w[12];
+                    const z = w[2] * a[k * 16 + 12] + w[6] * a[k * 16 + 13] + w[10] * a[k * 16 + 14] + w[14];
+                    near = Math.hypot(x - s.x, z - s.z) < L * 0.4;
+                }
+                if (!near) return;
+                for (const m of mats) {
+                    const t = m?.map;
+                    const img = t?.image as (CanvasImageSource & {width?: number; height?: number}) | undefined;
+                    if (!t || !img || cleanedSkins.has(t) || !(img.width && img.width >= 256) || !img.height) continue;
+                    if (!(img instanceof ImageBitmap || img instanceof HTMLImageElement || img instanceof HTMLCanvasElement)) continue;
+                    const c = document.createElement("canvas");
+                    c.width = img.width;
+                    c.height = img.height;
+                    const g = c.getContext("2d", {willReadFrequently: true})!;
+                    g.drawImage(img, 0, 0);
+                    const px = g.getImageData(0, 0, c.width, c.height);
+                    const touched = flattenSmears(px.data, c.width, c.height);
+                    g.putImageData(px, 0, 0);
+                    t.image = c;
+                    t.needsUpdate = true;
+                    cleanedSkins.add(t);
+                    skinLog.push({slug: stage.cast[i].slug, touched: Math.round(touched * 1000) / 1000, w: c.width});
+                }
+            });
+        });
     };
     const headOf = (id: string) => {
         const s = spots[id];
@@ -166,7 +245,100 @@ async function main() {
         if (!s) return m;
         return {x: m.x + Math.sin(s.yaw) * L * 0.38, y: m.y + L * 0.12, z: m.z + Math.cos(s.yaw) * L * 0.38};
     };
+    let clearSpec: {eyes: Array<{x: number; z: number}>; subjects: string[]} | null = null;
+    /**
+     * The shot's set dressing applied (again): the scene re-lays its flora as the world steps (its chunks stream), so
+     * before every frame the plants put out last time are put back where they are still out, and the ones in the
+     * lens's path now are taken out, chosen by where they stand, not by their index.
+     */
+    const applyClear = () => {
+        for (const c of cleared) {
+            const a = c.mesh.instanceMatrix.array as Float32Array;
+            const o = c.i * 16;
+            if (a[o] === 0 && a[o + 5] === 0 && a[o + 10] === 0) {
+                a.set(c.m, o);
+                c.mesh.instanceMatrix.needsUpdate = true;
+            }
+        }
+        cleared = [];
+        if (!clearSpec) return 0;
+        const eyes = clearSpec.eyes;
+        const heads = clearSpec.subjects.map((id) => ({h: headOf(id), s: spots[id], L: lengthOf(id)}));
+        const flora: InstancedMesh[] = [];
+        debug.scene.traverse((o) => {
+            const im = o as InstancedMesh;
+            // (round 3b: a chunk's few big plants count too (one instance of a broad-leaved herb stood over the raven
+            // once the lens came down to its eye); never an animal's mesh (its material carries `arkLook`))
+            if (!im.isInstancedMesh || !im.visible || (im.userData as {kind?: unknown}).kind !== undefined || im.count < 1 || im.count > 20000) return;
+            if (o.name.startsWith("ark-") || ids.some((cid) => (o.userData as {animal?: string}).animal === cid)) return;
+            const mats = (Array.isArray(im.material) ? im.material : [im.material]) as Array<{userData?: {arkLook?: unknown}}>;
+            if (mats.some((m) => m?.userData?.arkLook !== undefined)) return;
+            flora.push(im);
+        });
+        for (const mesh of flora) {
+            const a = mesh.instanceMatrix.array as Float32Array;
+            const w = mesh.matrixWorld.elements;
+            let hit = false;
+            for (let i = 0; i < mesh.count; i++) {
+                const o = i * 16;
+                if (a[o] === 0 && a[o + 5] === 0 && a[o + 10] === 0) continue;
+                const lx = a[o + 12], ly = a[o + 13], lz = a[o + 14];
+                const px = w[0] * lx + w[4] * ly + w[8] * lz + w[12];
+                const pz = w[2] * lx + w[6] * ly + w[10] * lz + w[14];
+                let out = false;
+                for (const eye of eyes) {
+                    if (Math.hypot(px - eye.x, pz - eye.z) < 1.0) out = true;
+                    for (const {h, s, L} of heads) {
+                        if (out) break;
+                        const foot = s ?? h;
+                        // (along the ground from the eye to the subject: inside a corridor that widens with distance, short of its feet)
+                        const dx = foot.x - eye.x, dz = foot.z - eye.z;
+                        const len = Math.hypot(dx, dz) || 1;
+                        const along = ((px - eye.x) * dx + (pz - eye.z) * dz) / len;
+                        if (along < -0.6 || along > len - Math.max(0.15, L * 0.2)) continue;
+                        const side = Math.abs((px - eye.x) * dz - (pz - eye.z) * dx) / len;
+                        if (side < 0.55 + 0.3 * Math.max(along, 0)) out = true;
+                    }
+                    if (out) break;
+                }
+                if (!out) continue;
+                cleared.push({mesh, i, m: Array.from(a.subarray(o, o + 16))});
+                for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) a[o + k] = 0;
+                hit = true;
+            }
+            if (hit) mesh.instanceMatrix.needsUpdate = true;
+        }
+        return cleared.length;
+    };
     let performing: PerformInput | null = null;
+    let sceneT = 0;
+    /**
+     * A line's body gesture, acted once at its start through the body layer (lane C34-ANIM's acts and reactions): a
+     * rear-up, a lean in (a low, forward crouch), a sulk (a longer crouch), a flinch back, a play bow; a turn away turns
+     * it on its mark (its pinned heading eased round by the scene). Head gestures are drawn by the face layer.
+     */
+    const body = (id: string, cue: {name: string; u: number; line?: number}) => {
+        if (cue.u > 0.25 || (gestured[id] !== undefined && sceneT - gestured[id] < 1.2)) return;
+        const a = debug.anim;
+        const L = lengthOf(id);
+        const other = ids.find((x) => x !== id);
+        const o = other ? spots[other] : null;
+        let acted = true;
+        // (a resting actor (lying on its mark: `doing: "rest"`) gets up for its rear-up: lying, then standing tall)
+        if ((cue.name === "rear_up" || cue.name === "paw_lift") && poses[id] && poses[id].doing !== "watch") poses[id] = {...poses[id], doing: "watch"};
+        // (round 2: a rear-up stays up through its line and into the answer, so the next shot (the two of them) shows the height)
+        if (cue.name === "rear_up" || cue.name === "paw_lift") a?.act(id, "rear", {seconds: cue.name === "paw_lift" ? 1.3 : Math.max(2.0 * Math.max(L, 0.4) ** 0.2, (cue.line ?? 0) + 1.8)});
+        else if (cue.name === "lean_in") a?.act(id, "crouch", {seconds: 1.5});
+        else if (cue.name === "sulk") a?.act(id, "crouch", {seconds: 2.4});
+        // (a bow is held through its line and into the listener's answer: the story's turn rides on it being seen)
+        else if (cue.name === "bow") a?.act(id, "bow", {seconds: Math.max(1.6, (cue.line ?? 0) + 1.2)});
+        else if (cue.name === "recoil" && o) a?.hitReact(id, {x: o.x, z: o.z}, 0.65);
+        else if (cue.name === "turn_away") {
+            const p = poses[id];
+            if (p) poses[id] = {...p, yaw: p.yaw + Math.PI * 0.75};
+        } else acted = false;
+        if (acted) gestured[id] = sceneT;
+    };
     const api = {
         t0,
         ids,
@@ -187,7 +359,10 @@ async function main() {
         place,
         info: () => ({axis, cast: ids.map((id, i) => ({id, slug: stage.cast[i].slug, spot: spots[id] ?? null, length: lengthOf(id), middle: entryOf(id)?.middle ?? null, head: headOf(id), rig: debug.rigState(id)}))}),
         /** The world on by `dt` s with each animal's face, then the camera at `view`. */
+        /** Round 3: the skins cleaned for this film (`skin: "flatten"`), and how much of each was touched. */
+        skins: () => skinLog,
         frame: async (dt: number, view: View, faces: Record<string, Face>) => {
+            if (++skinTick % 30 === 0) cleanSkins();
             for (const id of ids) {
                 const f = faces[id];
                 if (!f) {
@@ -196,20 +371,26 @@ async function main() {
                     continue;
                 }
                 debug.forceFace(id, {jaw: f.jaw, lids: f.lids});
+                if (f.cue) body(id, f.cue);
                 const s = spots[id];
                 const target = f.look ? headOf(f.look) : null;
                 const turn = s && target ? headTurnTo({...headOf(id), yaw: s.yaw}, target) : {yaw: 0, pitch: 0};
-                debug.forceLook(id, [turn.yaw + f.yaw, turn.pitch + f.pitch, f.weight]);
+                // (round 2: looking down at a much smaller partner, the head dips no more than 0.1 rad: a badger eyeing a meerkat
+                // at its feet showed the lens the top of its head, the talking jaw hidden under it; a sulk's own drop still reads)
+                debug.forceLook(id, [turn.yaw + f.yaw, Math.min(Math.max(turn.pitch, -0.1) + f.pitch, chinCap(stage.cast[ids.indexOf(id)]?.slug ?? "")), f.weight]);
             }
             fake!.perf += dt * 1000;
             fake!.date += dt * 1000;
+            sceneT += dt;
             debug.controls.minDistance = 0.05;
             debug.controls.maxDistance = 100000;
             debug.camera.near = 0.02;
             debug.camera.updateProjectionMatrix();
             handle.setView(view);
+            applyClear();
             await frames(1);
             handle.setView(view);
+            applyClear();
             await frames(1);
             return true;
         },
@@ -227,11 +408,38 @@ async function main() {
         },
         /** The world on by `dt` s, the faces of the performance at its time `t` (s), the camera at `view`; returns the faces. */
         frameAt: async (t: number, dt: number, view: View) => {
+            sceneT = t - dt;
             const faces = performing ? performAt(performing, t) : {};
             await api.frame(dt, view, faces);
             return faces;
         },
         fov: () => (debug.camera as unknown as {fov: number; aspect: number}).fov,
+        /** What the lens sees through a screen point (-1..1): the first hits, for finding what fills a frame's corner. */
+        pick: (x: number, y: number) => {
+            const r = new Raycaster();
+            r.setFromCamera(new Vector2(x, y), debug.camera);
+            return r.intersectObjects(debug.scene.children, true).filter((h) => !(h.object.parent?.name ?? "").includes("effects") && h.object.type !== "Points").slice(0, 4).map((h) => {
+                const o = h.object as InstancedMesh;
+                const chain: string[] = [];
+                for (let q: Object3D | null = o.parent; q && chain.length < 4; q = q.parent) chain.push(q.name || q.type);
+                return {d: +h.distance.toFixed(2), type: o.type, name: o.name, inst: Boolean(o.isInstancedMesh), count: o.count ?? null, kind: (o.userData as {kind?: unknown}).kind ?? null, ud: Object.keys(o.userData), chain: chain.join("<"), id: h.instanceId ?? null};
+            });
+        },
+        /**
+         * A shot's set dressing: the flora between the lens and each subject taken out (a plant card filling the bottom of
+         * the frame), the plants round the actors' feet kept; the last shot's put back first. Flora is the instanced
+         * scatter (grass, herbs, ferns) drawn in many copies; props, rocks and trees (fewer, `userData.kind`) stay.
+         */
+        clearPath: (views: View[], subjects: string[]) => {
+            clearSpec = {
+                eyes: views.map((v) => ({
+                    x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth),
+                    z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)
+                })),
+                subjects
+            };
+            return applyClear();
+        },
         /**
          * For each view, whether something solid stands between the animal's head and where the view puts the eye (the
          * rays run from the animal to the eye, so an eye inside a wall or a trunk is caught: lane C34-VIRAL's director,

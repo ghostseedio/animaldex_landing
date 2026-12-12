@@ -27,11 +27,26 @@ test("both shaders open the jaw by the gain for the talk style (no rhythm), chec
     const gl = readFileSync("src/ark-scene/animal-material.ts", "utf8");
     const at = gl.indexOf("if (chewStyle > 6.5)");
     assert.ok(at > 0 && at < gl.indexOf("chewStyle > 5.5"), "talk before the trunk in GLSL");
-    assert.match(gl.slice(at, at + 600), /float drop = chewGain \* jawIn \* 0\.45;/);
+    assert.match(gl.slice(at, at + 1200), /float drop = chewGain \* jawIn \* 0\.45;/);
     const gpu = readFileSync("src/ark-scene/gpu/webgpu/ports/rig/jaw.ts", "utf8");
     const g = gpu.indexOf("chewStyle.greaterThan(6.5)");
     assert.ok(g > 0 && g < gpu.indexOf("chewStyle.greaterThan(5.5)"), "talk before the trunk in TSL");
     assert.match(gpu.slice(g, g + 600), /chewGain\.mul\(jawIn\)\.mul\(0\.45\)/);
+});
+
+test("the open mouth is tinted only on the talk path: zero for every other style, a dark red under the opening", () => {
+    const gl = readFileSync("src/ark-scene/animal-material.ts", "utf8");
+    const talk = gl.indexOf("if (chewStyle > 6.5)");
+    const trunk = gl.indexOf("chewStyle > 5.5");
+    let writes = 0;
+    for (let i = gl.indexOf("vArkMouth = "); i >= 0; i = gl.indexOf("vArkMouth = ", i + 1)) writes++;
+    assert.equal(writes, 2, "reset once, set once");
+    assert.ok(gl.indexOf("vArkMouth = 0.0;") < gl.indexOf("${JAW_VERTEX}"), "reset before the jaw runs");
+    const set = gl.indexOf("vArkMouth = smoothstep(0.3, 0.75, chewGain) * jawIn");
+    assert.ok(set > talk && set < trunk, "set inside the talk branch only");
+    assert.match(gl, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, mix\(vec3\(0\.33, 0\.22, 0\.22\), vec3\(0\.11, 0\.07, 0\.07\), vArkMouthBack\), clamp\(vArkMouth \* 1\.6, 0\.0, 0\.7\)\);/);
+    // (round 3: a dusky mouth, darker toward the throat, seen only with a real gape)
+    assert.ok(gl.indexOf("vArkMouthBack = 0.0;") < gl.indexOf("${JAW_VERTEX}"), "the depth is reset before the jaw runs too");
 });
 
 test("the face hook is development only and never set by the live world", () => {
@@ -125,4 +140,14 @@ test("the head turn to a target: left is +yaw, clamped to the head's limits", ()
     assert.equal(behind.yaw, 1.2);
     const up = headTurnTo({x: 0, y: 1, z: 0, yaw: 0}, {x: 0, y: 3, z: 1});
     assert.equal(up.pitch, 0.5);
+});
+
+test("round 2: a cat talks with a small gape and a level chin; a mustelid's small mouth opens wide", async () => {
+    const {talkGape, chinCap} = await import("@/ark-scene/talk-face");
+    assert.equal(talkGape("quadruped", "leopard"), 0.4);
+    assert.equal(talkGape("quadruped", "amur-leopard"), 0.4);
+    assert.equal(talkGape("quadruped", "domestic-cat"), 0.4);
+    assert.equal(talkGape("quadruped", "honey-badger"), 1);
+    assert.equal(talkGape("quadruped", "brown-bear"), 1);
+    assert.ok(chinCap("leopard") < 0.1 && chinCap("brown-bear") > chinCap("leopard"));
 });
