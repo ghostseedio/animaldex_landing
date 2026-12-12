@@ -17,8 +17,9 @@ import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
-import {Raycaster, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
+import {Raycaster, type BufferGeometry, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
 import {flattenSmears} from "@/ark-scene/tales-skin";
+import {microDecor} from "@/ark-scene/micro-decor";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -127,6 +128,7 @@ async function main() {
     const gestured: Record<string, number> = {};
     // (flora instances hidden from a shot's camera path, to put back at the next: mesh, index, its matrix)
     let cleared: Array<{mesh: InstancedMesh; i: number; m: number[]}> = [];
+    const spread = new WeakMap<BufferGeometry, number>();
     let axis = {centre: {x: 0, z: 0}, rot: 0};
     const ground = (x: number, z: number) => handle.heightAt(x, z);
     const dry = (x: number, z: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => ground(x + a, z + b) > 0.35);
@@ -183,6 +185,7 @@ async function main() {
             if (stage.cast[i]?.doing === "sleep") debug.anim?.act(id, "crouch", {seconds: 600});
         });
         cleanSkins();
+        hideLamps();
         return api.info();
     };
     // (round 3: a cast member's skin with its smeared patches softened, for this film only: its drawn mesh found by where
@@ -229,6 +232,44 @@ async function main() {
                     skinLog.push({slug: stage.cast[i].slug, touched: Math.round(touched * 1000) / 1000, w: c.width});
                 }
             });
+        });
+    };
+    // (round 3c: the hamlet's lamp posts (a post, a lantern and its glow at each land zone's micro corner, `micro-scene.ts`)
+    // stood behind the wolf in a wild scene: hidden for the film, every mesh and glow built at their places)
+    let lampsHidden = 0;
+    const hideLamps = () => {
+        const lamps = microDecor().filter((item) => item.kind === "lamp");
+        if (!lamps.length) return;
+        const nearLamp = (x: number, z: number, r: number) => lamps.some((l) => Math.hypot(x - l.x, z - l.z) < r);
+        const v = new Vector3();
+        debug.scene.traverse((o) => {
+            if (!o.visible) return;
+            const sprite = o as Object3D & {isSprite?: boolean};
+            if (sprite.isSprite) {
+                o.getWorldPosition(v);
+                if (nearLamp(v.x, v.z, 0.3)) {
+                    o.visible = false;
+                    lampsHidden++;
+                }
+                return;
+            }
+            const m = o as Mesh;
+            if (!m.isMesh || (m as unknown as InstancedMesh).isInstancedMesh) return;
+            const pos = m.geometry?.getAttribute("position");
+            if (!pos || pos.count < 8 || pos.count > 200000) return;
+            m.updateWorldMatrix(true, false);
+            const step = Math.max(1, Math.floor(pos.count / 200));
+            let n = 0;
+            let at = 0;
+            for (let i = 0; i < pos.count; i += step) {
+                v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+                n++;
+                if (nearLamp(v.x, v.z, 0.35)) at++;
+            }
+            if (n && at / n > 0.9) {
+                m.visible = false;
+                lampsHidden++;
+            }
         });
     };
     const headOf = (id: string) => {
@@ -278,6 +319,18 @@ async function main() {
         for (const mesh of flora) {
             const a = mesh.instanceMatrix.array as Float32Array;
             const w = mesh.matrixWorld.elements;
+            // (round 3d: a low, broad plant (a herb's rosette of flat leaves, 0.8 m across before its scale) whose leaves
+            // reach under the subject, on any side, cleared: its flat green cards read as fake against the animal (one
+            // stood behind the raven's wing in its singles). Never a tree or a set piece: low ones only.)
+            let reach = spread.get(mesh.geometry);
+            if (reach === undefined) {
+                const g = mesh.geometry;
+                if (!g.boundingBox) g.computeBoundingBox();
+                const b = g.boundingBox!;
+                const half = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+                reach = !mesh.name.startsWith("asset-tree") && !mesh.name.startsWith("props:") && b.max.y - b.min.y < 0.6 && half < 1.0 ? half : 0;
+                spread.set(g, reach);
+            }
             let hit = false;
             for (let i = 0; i < mesh.count; i++) {
                 const o = i * 16;
@@ -286,8 +339,23 @@ async function main() {
                 const px = w[0] * lx + w[4] * ly + w[8] * lz + w[12];
                 const pz = w[2] * lx + w[6] * ly + w[10] * lz + w[14];
                 let out = false;
+                if (reach > 0) {
+                    const r = reach * Math.hypot(a[o], a[o + 1], a[o + 2]);
+                    if (r >= 0.25)
+                        for (const {h, s, L} of heads) {
+                            const foot = s ?? h;
+                            if (Math.hypot(px - foot.x, pz - foot.z) < r + L * 0.5) out = true;
+                        }
+                }
                 for (const eye of eyes) {
                     if (Math.hypot(px - eye.x, pz - eye.z) < 1.0) out = true;
+                    // (round 3c: a chunk's few big plants (a broad-leaved herb's flat card) close beside the subject, on
+                    // the lens's side of it, cleared too: one sat over the raven's wing)
+                    if (!out && mesh.count < 20)
+                        for (const {h, s, L} of heads) {
+                            const foot = s ?? h;
+                            if (Math.hypot(px - foot.x, pz - foot.z) < Math.max(1.0, L * 1.2) && Math.hypot(px - eye.x, pz - eye.z) < Math.hypot(foot.x - eye.x, foot.z - eye.z) + 0.2) out = true;
+                        }
                     for (const {h, s, L} of heads) {
                         if (out) break;
                         const foot = s ?? h;
@@ -361,6 +429,8 @@ async function main() {
         /** The world on by `dt` s with each animal's face, then the camera at `view`. */
         /** Round 3: the skins cleaned for this film (`skin: "flatten"`), and how much of each was touched. */
         skins: () => skinLog,
+        /** Round 3c: how many lamp-post meshes and glows the film hid. */
+        lamps: () => lampsHidden,
         frame: async (dt: number, view: View, faces: Record<string, Face>) => {
             if (++skinTick % 30 === 0) cleanSkins();
             for (const id of ids) {
