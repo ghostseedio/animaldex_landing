@@ -1,5 +1,6 @@
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 import type {SourceType, TimelineEntry, VideoPlan, VideoSourceType} from "@/lib/content-video/plan";
+import type {HookRecord, RecentHook} from "@/lib/content-video/hook";
 
 // Service-role access to admin_content_videos and the content-videos bucket
 // (supabase/migrations/20261010120000_admin_content_videos.sql).
@@ -100,6 +101,23 @@ export async function findContentVideoByPath(videoPath: string) {
     const response = await expectOk(await rest(`admin_content_videos?video_path=eq.${encodeURIComponent(videoPath)}&archived_at=is.null&select=*`), "Loading blog video");
     const [row] = await response.json() as ContentVideoRow[];
     return row ? normalizeRow(row) : null;
+}
+
+/**
+ * The hooks of the last `days` days, newest first, for the uniqueness rule (hook.ts): the planned hook's fields when
+ * the video has one (plan.hook, hook-v1), else just its opening caption (plan.hookText).
+ */
+export async function recentHooks(days: number): Promise<RecentHook[]> {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const response = await expectOk(await rest(`admin_content_videos?select=id,created_at,hook:plan->hook,hook_text:plan->>hookText&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=400`), "Loading recent hooks");
+    const rows = await response.json() as Array<{id: string; created_at: string; hook: HookRecord | null; hook_text: string | null}>;
+    return rows.flatMap((row): RecentHook[] => {
+        const day = row.created_at.slice(0, 10);
+        if (row.hook?.caption) {
+            return [{videoId: row.id, day, caption: row.hook.caption, framing: row.hook.framing, motion: row.hook.motion, captionDevice: row.hook.caption_device, idea: row.hook.idea}];
+        }
+        return row.hook_text ? [{videoId: row.id, day, caption: row.hook_text}] : [];
+    });
 }
 
 /** Slugs of one page family that already have a live (not archived) video. */
