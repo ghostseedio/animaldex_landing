@@ -126,3 +126,13 @@ test("the head turn to a target: left is +yaw, clamped to the head's limits", ()
     const up = headTurnTo({x: 0, y: 1, z: 0, yaw: 0}, {x: 0, y: 3, z: 1});
     assert.equal(up.pitch, 0.5);
 });
+
+test("round 2: a cat talks with a small gape and a level chin; a mustelid's small mouth opens wide", async () => {
+    const {talkGape, chinCap} = await import("@/ark-scene/talk-face");
+    assert.equal(talkGape("quadruped", "leopard"), 0.4);
+    assert.equal(talkGape("quadruped", "amur-leopard"), 0.4);
+    assert.equal(talkGape("quadruped", "domestic-cat"), 0.4);
+    assert.equal(talkGape("quadruped", "honey-badger"), 1);
+    assert.equal(talkGape("quadruped", "brown-bear"), 1);
+    assert.ok(chinCap("leopard") < 0.1 && chinCap("brown-bear") > chinCap("leopard"));
+});

@@ -16,8 +16,8 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
-import {headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
-import {Raycaster, Vector3, type Camera, type Mesh, type Object3D} from "three";
+import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
+import {Raycaster, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type Object3D} from "three";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -27,7 +27,7 @@ type Raw = (typeof fixture)["animals"][number];
 export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
-type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number};
+type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number} | null};
 
 function castId(i: number): string {
     return `0000ta1e-0000-4000-8000-${i.toString(16).padStart(12, "0")}`;
@@ -39,6 +39,9 @@ function speciesId(i: number): string {
 // (A staged scene: the cast stands exactly on its marks. The live collision layer would push a trio standing a body
 // length apart off them (each about 1.6 m, measured 12 Dec 2026); the scout checks each mark is clear ground instead.)
 (globalThis as {__arkCollideOff?: boolean}).__arkCollideOff = true;
+// (Round 2: the body layers on in the sandbox (lane C34-ANIM, `anim/switches.ts`): breathing, settling, the acts a
+// line's gesture asks for (rear, crouch), a recoil's flinch. The live switches are untouched.)
+(globalThis as {__arkAnim?: unknown}).__arkAnim = "all";
 
 const realDateNow = Date.now.bind(Date);
 const realPerfNow = performance.now.bind(performance);
@@ -95,12 +98,23 @@ async function main() {
         rigState: (id: string) => unknown;
         setHome: (id: string, x: number, z: number) => boolean;
         mouthDrawn?: (id: string) => {x: number; y: number; z: number} | null;
+        anim?: {
+            act: (id: string, kind: "strike" | "crouch" | "bow" | "rear" | "stoop", opts?: {at?: number; seconds?: number}) => void;
+            hitReact: (id: string, from: {x: number; z: number} | number, strength?: number, at?: number) => void;
+            switches: () => Record<string, boolean>;
+        };
     };
     const ids = stage.cast.map((_, i) => castId(i));
     debug.pin?.(ids);
     const entryOf = (id: string) => debug.entries().find((e) => e.animal.id === id) ?? null;
     const lengthOf = (id: string) => Math.max(entryOf(id)?.length ?? 1, 0.1);
     let spots: Record<string, {x: number; y: number; z: number; yaw: number}> = {};
+    // (each one's pinned pose: a line's `turn_away` turns it on its mark)
+    const poses: Record<string, {x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string}> = {};
+    // (the body gestures fired, by animal: the scene time of the last, so a line's gesture fires once)
+    const gestured: Record<string, number> = {};
+    // (flora instances hidden from a shot's camera path, to put back at the next: mesh, index, its matrix)
+    let cleared: Array<{mesh: InstancedMesh; i: number; m: number[]}> = [];
     let axis = {centre: {x: 0, z: 0}, rot: 0};
     const ground = (x: number, z: number) => handle.heightAt(x, z);
     const dry = (x: number, z: number) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => ground(x + a, z + b) > 0.35);
@@ -136,9 +150,10 @@ async function main() {
             const y = ground(x, z) + (c.lift ?? 0);
             spots[ids[i]] = {x, y, z, yaw};
             const pose = {x, y, z, yaw, moving: false, aloft: Boolean(c.lift && c.lift > 0.3), doing: c.doing ?? "watch"};
+            poses[ids[i]] = pose;
             // (its home moved to its mark first, so the scene draws it there at once rather than walking it over: `setHome`)
             debug.setHome(ids[i], x, z);
-            debug.pinShared(ids[i], () => pose);
+            debug.pinShared(ids[i], () => poses[ids[i]]);
             // (an actor from now on: the face hook held (still face) keeps the reactive layer off it, so it never flees its partner)
             debug.forceFace(ids[i], {jaw: 0, lids: 0.05});
         });
@@ -166,7 +181,92 @@ async function main() {
         if (!s) return m;
         return {x: m.x + Math.sin(s.yaw) * L * 0.38, y: m.y + L * 0.12, z: m.z + Math.cos(s.yaw) * L * 0.38};
     };
+    let clearSpec: {eyes: Array<{x: number; z: number}>; subjects: string[]} | null = null;
+    /**
+     * The shot's set dressing applied (again): the scene re-lays its flora as the world steps (its chunks stream), so
+     * before every frame the plants put out last time are put back where they are still out, and the ones in the
+     * lens's path now are taken out, chosen by where they stand, not by their index.
+     */
+    const applyClear = () => {
+        for (const c of cleared) {
+            const a = c.mesh.instanceMatrix.array as Float32Array;
+            const o = c.i * 16;
+            if (a[o] === 0 && a[o + 5] === 0 && a[o + 10] === 0) {
+                a.set(c.m, o);
+                c.mesh.instanceMatrix.needsUpdate = true;
+            }
+        }
+        cleared = [];
+        if (!clearSpec) return 0;
+        const eyes = clearSpec.eyes;
+        const heads = clearSpec.subjects.map((id) => ({h: headOf(id), s: spots[id], L: lengthOf(id)}));
+        const flora: InstancedMesh[] = [];
+        debug.scene.traverse((o) => {
+            const im = o as InstancedMesh;
+            if (!im.isInstancedMesh || !im.visible || (im.userData as {kind?: unknown}).kind !== undefined || im.count < 20 || im.count > 20000) return;
+            if (o.name.startsWith("ark-") || ids.some((cid) => (o.userData as {animal?: string}).animal === cid)) return;
+            flora.push(im);
+        });
+        for (const mesh of flora) {
+            const a = mesh.instanceMatrix.array as Float32Array;
+            const w = mesh.matrixWorld.elements;
+            let hit = false;
+            for (let i = 0; i < mesh.count; i++) {
+                const o = i * 16;
+                if (a[o] === 0 && a[o + 5] === 0 && a[o + 10] === 0) continue;
+                const lx = a[o + 12], ly = a[o + 13], lz = a[o + 14];
+                const px = w[0] * lx + w[4] * ly + w[8] * lz + w[12];
+                const pz = w[2] * lx + w[6] * ly + w[10] * lz + w[14];
+                let out = false;
+                for (const eye of eyes) {
+                    if (Math.hypot(px - eye.x, pz - eye.z) < 1.0) out = true;
+                    for (const {h, s, L} of heads) {
+                        if (out) break;
+                        const foot = s ?? h;
+                        // (along the ground from the eye to the subject: inside a corridor that widens with distance, short of its feet)
+                        const dx = foot.x - eye.x, dz = foot.z - eye.z;
+                        const len = Math.hypot(dx, dz) || 1;
+                        const along = ((px - eye.x) * dx + (pz - eye.z) * dz) / len;
+                        if (along < -0.6 || along > len - Math.max(0.3, L * 0.25)) continue;
+                        const side = Math.abs((px - eye.x) * dz - (pz - eye.z) * dx) / len;
+                        if (side < 0.55 + 0.3 * Math.max(along, 0)) out = true;
+                    }
+                    if (out) break;
+                }
+                if (!out) continue;
+                cleared.push({mesh, i, m: Array.from(a.subarray(o, o + 16))});
+                for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) a[o + k] = 0;
+                hit = true;
+            }
+            if (hit) mesh.instanceMatrix.needsUpdate = true;
+        }
+        return cleared.length;
+    };
     let performing: PerformInput | null = null;
+    let sceneT = 0;
+    /**
+     * A line's body gesture, acted once at its start through the body layer (lane C34-ANIM's acts and reactions): a
+     * rear-up, a lean in (a low, forward crouch), a sulk (a longer crouch), a flinch back, a play bow; a turn away turns
+     * it on its mark (its pinned heading eased round by the scene). Head gestures are drawn by the face layer.
+     */
+    const body = (id: string, cue: {name: string; u: number}) => {
+        if (cue.u > 0.25 || (gestured[id] !== undefined && sceneT - gestured[id] < 1.2)) return;
+        const a = debug.anim;
+        const L = lengthOf(id);
+        const other = ids.find((x) => x !== id);
+        const o = other ? spots[other] : null;
+        let acted = true;
+        if (cue.name === "rear_up" || cue.name === "paw_lift") a?.act(id, "rear", {seconds: cue.name === "paw_lift" ? 1.3 : 2.0 * Math.max(L, 0.4) ** 0.2});
+        else if (cue.name === "lean_in") a?.act(id, "crouch", {seconds: 1.5});
+        else if (cue.name === "sulk") a?.act(id, "crouch", {seconds: 2.4});
+        else if (cue.name === "bow") a?.act(id, "bow", {seconds: 1.6});
+        else if (cue.name === "recoil" && o) a?.hitReact(id, {x: o.x, z: o.z}, 0.65);
+        else if (cue.name === "turn_away") {
+            const p = poses[id];
+            if (p) poses[id] = {...p, yaw: p.yaw + Math.PI * 0.75};
+        } else acted = false;
+        if (acted) gestured[id] = sceneT;
+    };
     const api = {
         t0,
         ids,
@@ -196,20 +296,24 @@ async function main() {
                     continue;
                 }
                 debug.forceFace(id, {jaw: f.jaw, lids: f.lids});
+                if (f.cue) body(id, f.cue);
                 const s = spots[id];
                 const target = f.look ? headOf(f.look) : null;
                 const turn = s && target ? headTurnTo({...headOf(id), yaw: s.yaw}, target) : {yaw: 0, pitch: 0};
-                debug.forceLook(id, [turn.yaw + f.yaw, turn.pitch + f.pitch, f.weight]);
+                debug.forceLook(id, [turn.yaw + f.yaw, Math.min(turn.pitch + f.pitch, chinCap(stage.cast[ids.indexOf(id)]?.slug ?? "")), f.weight]);
             }
             fake!.perf += dt * 1000;
             fake!.date += dt * 1000;
+            sceneT += dt;
             debug.controls.minDistance = 0.05;
             debug.controls.maxDistance = 100000;
             debug.camera.near = 0.02;
             debug.camera.updateProjectionMatrix();
             handle.setView(view);
+            applyClear();
             await frames(1);
             handle.setView(view);
+            applyClear();
             await frames(1);
             return true;
         },
@@ -227,11 +331,38 @@ async function main() {
         },
         /** The world on by `dt` s, the faces of the performance at its time `t` (s), the camera at `view`; returns the faces. */
         frameAt: async (t: number, dt: number, view: View) => {
+            sceneT = t - dt;
             const faces = performing ? performAt(performing, t) : {};
             await api.frame(dt, view, faces);
             return faces;
         },
         fov: () => (debug.camera as unknown as {fov: number; aspect: number}).fov,
+        /** What the lens sees through a screen point (-1..1): the first hits, for finding what fills a frame's corner. */
+        pick: (x: number, y: number) => {
+            const r = new Raycaster();
+            r.setFromCamera(new Vector2(x, y), debug.camera);
+            return r.intersectObjects(debug.scene.children, true).filter((h) => !(h.object.parent?.name ?? "").includes("effects") && h.object.type !== "Points").slice(0, 4).map((h) => {
+                const o = h.object as InstancedMesh;
+                const chain: string[] = [];
+                for (let q: Object3D | null = o.parent; q && chain.length < 4; q = q.parent) chain.push(q.name || q.type);
+                return {d: +h.distance.toFixed(2), type: o.type, name: o.name, inst: Boolean(o.isInstancedMesh), count: o.count ?? null, kind: (o.userData as {kind?: unknown}).kind ?? null, ud: Object.keys(o.userData), chain: chain.join("<"), id: h.instanceId ?? null};
+            });
+        },
+        /**
+         * A shot's set dressing: the flora between the lens and each subject taken out (a plant card filling the bottom of
+         * the frame), the plants round the actors' feet kept; the last shot's put back first. Flora is the instanced
+         * scatter (grass, herbs, ferns) drawn in many copies; props, rocks and trees (fewer, `userData.kind`) stay.
+         */
+        clearPath: (views: View[], subjects: string[]) => {
+            clearSpec = {
+                eyes: views.map((v) => ({
+                    x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth),
+                    z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)
+                })),
+                subjects
+            };
+            return applyClear();
+        },
         /**
          * For each view, whether something solid stands between the animal's head and where the view puts the eye (the
          * rays run from the animal to the eye, so an eye inside a wall or a trunk is caught: lane C34-VIRAL's director,

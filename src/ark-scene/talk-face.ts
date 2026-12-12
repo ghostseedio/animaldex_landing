@@ -30,12 +30,28 @@ export function talkChannel(open: number): number {
 }
 
 /** How wide each kind's jaw opens when it talks (a share of the shader's full opening): a beak opens less than a bear's jaw. */
+/** The cats (a short muzzle on a round head). */
+export const FELID = /lion|tiger|leopard|jaguar|panther|cougar|lynx|ocelot|serval|caracal|cheetah|(^|-)cat$/;
+
+/**
+ * How far up a head may tilt in a talking scene (rad): a look up at a taller partner shows a muzzle's underside, where a
+ * model's face is thinnest (the leopard's read melted, round 2); a cat's least.
+ */
+export function chinCap(slug: string): number {
+    return FELID.test(slug) ? 0.08 : 0.25;
+}
+
 export function talkGape(plan: string | null | undefined, slug: string): number {
     if (/parrot|macaw|cockatoo|toucan|hornbill|pelican/.test(slug)) return 0.75;
     if (plan === "bird" || plan === "flying_bird" || plan === "walking_bird") return 0.55;
     if (/crocodile|alligator|caiman|gharial/.test(slug)) return 0.5;
     if (plan === "reptile" || plan === "snake" || plan === "turtle" || plan === "frog" || plan === "amphibian") return 0.45;
-    if (/hippo|bear|lion|tiger|leopard|jaguar|wolf|hyena|dog|cat|panther|cougar/.test(slug)) return 1;
+    // (a cat's face is a short muzzle on a round head: a full drop slides its chin off the face (the leopard's, round 2);
+    // talking, it opens a little, and the camera keeps to its three-quarter side)
+    if (FELID.test(slug)) return 0.4;
+    // (a mustelid's mouth is small under a long snout: wide, or it doesn't read at all (the honey badger's, round 2))
+    if (/badger|otter|wolverine|weasel|stoat|marten|ferret|mink|polecat/.test(slug)) return 1;
+    if (/hippo|bear|wolf|hyena|dog/.test(slug)) return 1;
     return 0.8;
 }
 
@@ -92,7 +108,7 @@ export type Line = {
     gesture?: Gesture | null;
 };
 
-export type Gesture = "nod" | "shake" | "toss" | "lean_in" | "recoil" | "shrug" | "sulk" | "paw_lift" | "wing_flap" | "rear_up" | "tail_swish" | "ear_flick";
+export type Gesture = "nod" | "shake" | "toss" | "lean_in" | "recoil" | "shrug" | "sulk" | "paw_lift" | "wing_flap" | "rear_up" | "tail_swish" | "ear_flick" | "bow" | "turn_away";
 
 /** What the listener does at a line's emotion (a reaction a beat after the line begins, when it reads on a phone). */
 const REACTION: Partial<Record<Emotion, "double_take" | "eye_roll" | "recoil" | "nod" | "lean_in">> = {
@@ -210,11 +226,19 @@ export function performAt(p: PerformInput, t: number): Record<string, FaceFrame>
                 if (g === "nod") pitch -= 0.1 * Math.sin(u * Math.PI * 2) * (1 - u);
                 if (g === "shake") yaw += 0.16 * Math.sin(u * Math.PI * 4) * (1 - u * 0.6);
                 if (g === "toss") pitch += 0.2 * bump(u, 0, 0.6);
-                if (g === "lean_in") pitch -= 0.06 * ease(u, 0, 0.4);
-                if (g === "recoil") pitch += 0.12 * bump(u, 0, 0.7);
-                if (g === "sulk") pitch -= 0.12 * ease(u, 0, 0.5);
-                if (g === "shrug") pitch += 0.05 * bump(u, 0.1, 0.7);
+                // (round 2: big enough to read on a phone at a single's distance; the body layer adds its crouch, flinch, bow)
+                if (g === "recoil") pitch += 0.28 * bump(u, 0, 0.6);
+                if (g === "bow") pitch -= 0.3 * bump(u, 0, 0.9);
+                if (g === "shrug") {
+                    pitch += 0.14 * bump(u, 0.05, 0.6);
+                    yaw += 0.12 * Math.sin(u * Math.PI * 2) * (1 - u);
+                }
             }
+        }
+        // (a lean in or a sulk is held through its line, in and out over 0.4 s)
+        if (mine && (mine.gesture === "lean_in" || mine.gesture === "sulk")) {
+            const hold = ease(t, mine.t0, 0.4) * (1 - ease(t, mine.t1 - 0.2, 0.4));
+            pitch -= (mine.gesture === "sulk" ? 0.32 : 0.16) * hold;
         }
         // Listening: its reaction a beat into the other's line.
         if (!mine && heard) {

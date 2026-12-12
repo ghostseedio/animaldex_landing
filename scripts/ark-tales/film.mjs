@@ -152,10 +152,12 @@ function shotView(info, shot, u) {
     let dEye = camSide - eyeAz;
     while (dEye > Math.PI) dEye -= 2 * Math.PI;
     while (dEye < -Math.PI) dEye += 2 * Math.PI;
-    const threeQ = eyeAz + Math.sign(dEye || 1) * Math.min(Math.abs(dEye), 0.4);
+    // (round 2: a full three-quarter, 0.6 rad off its eyeline: a head-on lens flattens a muzzle (the leopard's read melted),
+    // the three-quarter shows its shape and still both eyes)
+    const threeQ = eyeAz + Math.sign(dEye || 1) * 0.6;
     if (kind === "single") return {target: {x: h.x, y: h.y - L * 0.08, z: h.z}, distance: fit(L * 0.7, L * 0.62, 1.0) * (1.05 - 0.07 * u), polar: 1.48 + breathe(3), azimuth: threeQ + breathe(4)};
     if (kind === "close") return {target: {x: h.x, y: h.y - L * 0.03, z: h.z}, distance: fit(L * 0.4, L * 0.34, 1.0) * (1.03 - 0.05 * u), polar: 1.52 + breathe(5), azimuth: threeQ + breathe(6)};
-    if (kind === "low") return {target: {x: h.x, y: h.y - L * 0.1, z: h.z}, distance: fit(L * 1.25, L * 1.1) * (1.04 - 0.06 * u), polar: 1.72, azimuth: threeQ + 0.05 * u};
+    if (kind === "low") return {target: {x: h.x, y: h.y - L * 0.06, z: h.z}, distance: fit(L * 0.8, L * 0.7, 1.0) * (1.04 - 0.06 * u), polar: 1.68, azimuth: threeQ + 0.05 * u};
     if (kind === "ots") {
         const v = sub(other.head, h);
         const dist = Math.hypot(v.x, v.z);
@@ -281,7 +283,12 @@ if (mode === "probe") {
             shotK = k;
             const i1 = await page.evaluate(() => window.__tales.info());
             infos[k] = {...i1, ids: info.ids};
+            // (the set dressed for this shot: flora out of the lens's path, before the director tests its sight lines)
+            const subs = subjectOf(s) === null ? info.ids.slice(0, 2) : [info.ids[subjectOf(s)]];
+            const base = [0, 0.5, 1].map((uu) => shotView(infos[k], s, uu));
+            await page.evaluate(([vs, ss]) => window.__tales.clearPath(vs, ss), [base, subs]);
             offs[k] = await direct(infos[k], s);
+            if (offs[k].off.daz || offs[k].off.dpol || offs[k].off.ds !== 1) await page.evaluate(([vs, ss]) => window.__tales.clearPath(vs, ss), [base.map((v) => withOff(v, offs[k].off)), subs]);
             if (offs[k].why) console.log(`director: ${s.kind} at ${s.t0}s: ${offs[k].why}; offset ${JSON.stringify(offs[k].off)}`);
         }
         const u = Math.min(1, Math.max(0, (t - s.t0) / Math.max(s.t1 - s.t0, 0.01)));
@@ -315,13 +322,39 @@ if (mode === "probe") {
     const info = {...info0, ids: info0.cast.map((x) => x.id)};
     const i = Number(arg("who", "0"));
     const view = shotView(info, {kind: `close:${i}`}, 0.5);
+    await page.evaluate(([vs, ss]) => window.__tales.clearPath(vs, ss), [[view], [info.ids[i]]]);
     const tests = JSON.parse(arg("tests", '[["shut",0,0.05,0,0],["open",1,0.05,0,0],["lids",0,0.5,0,0],["left",0,0.05,0.6,0],["right",0,0.05,-0.6,0]]'));
-    for (const [label, jaw, lids, yaw, pitch] of tests) {
-        const faces = {[info.ids[i]]: {jaw, lids, look: null, yaw, pitch, weight: 1}};
-        for (let k = 0; k < 12; k++) await page.evaluate(([v, f]) => window.__tales.frame(0.03, v, f), [view, faces]);
+    // (a test may carry a camera offset: [label, jaw, lids, yaw, pitch, dAzimuth, dPolar, distanceScale])
+    // (looking at its partner, as it does talking in the film)
+    const partner = info.ids.find((x) => x !== info.ids[i]) ?? null;
+    for (const [label, jaw, lids, yaw, pitch, daz = 0, dpol = 0, ds = 1] of tests) {
+        const faces = {[info.ids[i]]: {jaw, lids, look: partner, yaw, pitch, weight: 0.9}};
+        const v = withOff(view, {daz, dpol, ds});
+        for (let k = 0; k < 12; k++) await page.evaluate(([vv, f]) => window.__tales.frame(0.03, vv, f), [v, faces]);
         writeFileSync(path.join(out, `face-${i}-${label}.jpg`), await page.screenshot({type: "jpeg", quality: 92}));
     }
     console.log("rig", JSON.stringify(await page.evaluate(() => window.__tales.where())));
-} else throw new Error("mode: probe | film | where | face");
+    if (arg("eval", null)) console.log("eval", JSON.stringify(await page.evaluate(arg("eval", null))));
+} else if (mode === "gesture") {
+    // (the body layer's gestures on one animal, each from still: a still frame, then its peak, for the before and after)
+    const probe = JSON.parse(readFileSync(path.resolve(arg("probe")), "utf8"));
+    const info0 = await page.evaluate(([cc, r]) => window.__tales.place(cc, r), [probe.centre, probe.rot]);
+    const info = {...info0, ids: info0.cast.map((x) => x.id)};
+    const i = Number(arg("who", "0"));
+    const partner = info.ids.find((x) => x !== info.ids[i]) ?? null;
+    const view = withOff(shotView(info, {kind: `single:${i}`}, 0.5), {daz: 0, dpol: 0, ds: 1.35});
+    await page.evaluate(([vs, ss]) => window.__tales.clearPath(vs, ss), [[view], [info.ids[i]]]);
+    const still = {jaw: 0, lids: 0.05, look: partner, yaw: 0, pitch: 0, weight: 0.9};
+    for (const g of JSON.parse(arg("gestures", '["rear_up","lean_in","recoil","sulk","bow","turn_away"]'))) {
+        for (let k = 0; k < 40; k++) await page.evaluate(([v, f]) => window.__tales.frame(0.05, v, f), [view, {[info.ids[i]]: still}]);
+        writeFileSync(path.join(out, `gesture-${i}-${g}-0.jpg`), await page.screenshot({type: "jpeg", quality: 90}));
+        const peak = g === "turn_away" ? 40 : g === "recoil" ? 6 : 16;
+        for (let k = 0; k < peak; k++) await page.evaluate(([v, f, u]) => window.__tales.frame(0.05, v, f), [view, {[info.ids[i]]: {...still, cue: {name: g, u: k === 0 ? 0 : 0.5}}}, k]);
+        writeFileSync(path.join(out, `gesture-${i}-${g}-1.jpg`), await page.screenshot({type: "jpeg", quality: 90}));
+        if (g === "turn_away") await page.evaluate(() => window.__tales.place && true);
+    }
+    console.log("anim", JSON.stringify(await page.evaluate(() => window.__arkDebug.anim?.switches?.() ?? null)));
+    if (arg("eval", null)) console.log("eval", JSON.stringify(await page.evaluate(arg("eval", null))));
+} else throw new Error("mode: probe | film | where | face | gesture");
 await browser.close();
 server.close();
