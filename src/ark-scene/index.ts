@@ -460,6 +460,7 @@ import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {FEED_REACH, groundedCarcass, limpSide, practiceCarcass, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
+import {talkChannel} from "@/ark-scene/talk-face";
 import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
 import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
@@ -3370,6 +3371,8 @@ const walkOf = (slug: string): number => {
     const sharedPins = new Map<string, (epoch: number) => Partial<TripPose & {doing: ArkDoing}>>();
     /** Development only (the head-look probe): a fixed `arkLook` (yaw, pitch, weight) for an animal, over the reactive layer's. */
     const forcedLooks = new Map<string, [number, number, number]>();
+    /** Development only (lane C34-TALES, the talking films: `talk-face.ts`): a fixed face for an animal: its jaw open (0-1) and its lids (0 open, 1 shut). */
+    const forcedFaces = new Map<string, {jaw: number; lids: number}>();
     /** EATING: each eater's mouth as last drawn near (`meal-mouth.ts`, world; `t` its world ms), for its catch (`atMouth`). */
     const mouthsDrawn = new Map<string, MouthWorld & {t: number}>();
     /** Development only (the tail lab): a fixed social strength (0-1) for an animal's tail posture. */
@@ -10982,7 +10985,7 @@ const walkOf = (slug: string): number => {
             // (PETS-RIG stage 11: a penguin standing about awake nods off for a few seconds at a time, its eyes shut:
             // `microsleepEyes`, Libourel et al. 2023. Near, at its idle, not moving; never under reduced motion.)
             const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
-            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(nodding, 0, 0, 0)));
+            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(forcedFaces.size && level === "near" ? forcedFaces.get(animal.id)?.lids ?? nodding : nodding, 0, 0, 0)));
             setVary(mesh.geometry, index, animal.id);
             setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
             if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
@@ -11031,6 +11034,9 @@ const walkOf = (slug: string): number => {
                 const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
                 if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, chew.style === "rasp")) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
             }
+            // (Lane C34-TALES, development only: the talking films' jaw, over a chew: `talk-face.ts` talkChannel.)
+            const forcedFace = forcedFaces.size && lookAttr && level === "near" ? forcedFaces.get(animal.id) : undefined;
+            if (forcedFace && lookAttr && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false)) lookAttr.setW(index, talkChannel(forcedFace.jaw));
             // EATING gap D (`feed-tongue.ts`, owner 12-05): a tongue feeder shows its tongue: a frog's or a toad's flip at a
             // feeding pick or sitting in wait, a chameleon's shot, an agamid's lick, a pangolin's or an echidna's probing,
             // and at a hunt's strike out to its prey (near, awake, standing, within the snakes' tongue distance).
@@ -17338,6 +17344,8 @@ const walkOf = (slug: string): number => {
         })),
         pinShared: (id: string, fn: ((epoch: number) => Partial<TripPose & {doing: ArkDoing}>) | null) => (fn ? sharedPins.set(id, fn) : sharedPins.delete(id)),
         forceLook: (id: string, look: [number, number, number] | null) => (look ? forcedLooks.set(id, look) : forcedLooks.delete(id)),
+        /** Lane C34-TALES (`talk-face.ts`): a talking film's face for an animal (jaw 0-1, lids 0-1), or null to let it go. */
+        forceFace: (id: string, face: {jaw: number; lids: number} | null) => (face ? forcedFaces.set(id, face) : forcedFaces.delete(id)),
         forceTailSocial: (id: string, k: number | null) => (k === null ? forcedTailSocial.delete(id) : forcedTailSocial.set(id, k)), tailSocialOf: (id: string) => entryById.get(id)?.tailSocial?.k ?? null,
         forceLookState: (id: string, k: number | null) => (k === null ? forcedLookStates.delete(id) : forcedLookStates.set(id, k)), forceMonth: (month: number | null) => { forcedMonth = month; }, bareStage: (on: boolean) => { debugBareStage = on; }, lookStateOf: (id: string) => entryById.get(id)?.lookState ?? null,
         // 3.3 batch (A): an animal's defence move now (the harness).

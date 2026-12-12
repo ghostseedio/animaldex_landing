@@ -53,7 +53,18 @@ export function jawVertex(j: JawInput) {
             )
             .mul(float(1).sub(smoothstep(jawX.y, jawX.y.mul(1.4), abs(p.x.sub(jawX.x)))))
             .toVar();
-        If(chewStyle.greaterThan(5.5), () => {
+        If(chewStyle.greaterThan(6.5), () => {
+            // Talking (lane C34-TALES, `talk-face.ts`): the jaw held open by the gain, no rhythm, no swing across.
+            If(jawIn.greaterThan(0.001), () => {
+                const drop = chewGain.mul(jawIn).mul(0.26).toVar();
+                const dy = p.y.sub(jaw.x).toVar();
+                const dz = p.z.sub(jaw.y).toVar();
+                const cd = cos(drop);
+                const sd = sin(drop);
+                p.y.assign(jaw.x.add(dy.mul(cd)).sub(dz.mul(sd)));
+                p.z.assign(jaw.y.add(dy.mul(sd)).add(dz.mul(cd)));
+            });
+        }).ElseIf(chewStyle.greaterThan(5.5), () => {
             // An elephant's trunk.
             If(trunkX.z.greaterThan(0.5).and(p.y.lessThan(trunk.x)).and(p.z.greaterThan(trunkX.x)).and(trunk.x.sub(p.y).greaterThan(trunk.z)), () => {
                 const trTh = chewGain.mul(3.14159265);

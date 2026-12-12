@@ -416,7 +416,19 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
         * (1.0 - smoothstep(jawTop - jawBand * 0.5, jawTop + jawBand * 0.5, transformed.y))
         * smoothstep(arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand) - jawBand, arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand), transformed.y)
         * (1.0 - smoothstep(arkJawX.y, arkJawX.y * 1.4, abs(transformed.x - arkJawX.x)));
-    if (chewStyle > 5.5) {
+    if (chewStyle > 6.5) {
+        // (Lane C34-TALES, talk-face.ts: talking. The jaw (or the beak's lower half) held open by the gain, the voice's
+        // own envelope, no rhythm of its own and no swing across; set only by the development films' face hook.)
+        if (jawIn > 0.001) {
+            float drop = chewGain * jawIn * 0.26;
+            float dy = transformed.y - arkJaw.x;
+            float dz = transformed.z - arkJaw.y;
+            float cd = cos(drop);
+            float sd = sin(drop);
+            transformed.y = arkJaw.x + dy * cd - dz * sd;
+            transformed.z = arkJaw.y + dy * sd + dz * cd;
+        }
+    } else if (chewStyle > 5.5) {
         // (EATING gap H, trunk-feed.ts trunkBend: an elephant's trunk, below its root and in front of its forelegs, hangs
         // straight to its bend, turns round it by pi * the gain, and runs on straight: curled fully, its tip at its mouth.)
         if (arkTrunkX.z > 0.5 && transformed.y < arkTrunk.x && transformed.z > arkTrunkX.x && arkTrunk.x - transformed.y > arkTrunk.z) {
