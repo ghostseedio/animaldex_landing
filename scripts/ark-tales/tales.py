@@ -661,11 +661,24 @@ def plan_shots(lines, duration, n_cast, lesson_owner, sleepers=None):
             return "single:" + kind.split(":")[1]
         return kind
 
+    def asleep(kind, t):
+        # (a sleeper's shot before it gets up: the lens at its lowered head's level, not above it (from above, the
+        # owner saw the back of the bear's head))
+        return kind.startswith("single:") and t < sleepers.get(int(kind.split(":")[1]), -1)
+
     def add(t0, t1, kind, **kw):
         t0 = max(0.0, t0)
         if shots and t0 < shots[-1]["t1"]:
             t0 = shots[-1]["t1"]
         kind = awake(kind, t0)
+        if kw.get("rear"):
+            pass
+        elif asleep(kind, t0):
+            kw = {**kw, "eye": True}
+        elif (kind.startswith("single:") or kind.startswith("close:")) and int(kind.split(":")[1]) in sleepers:
+            # (round 3: up again, a big sleeper still carries its head low: the lens stays at its eye height, looking
+            # up at its face, not down on its crown)
+            kw = {**kw, "eye": "awake"}
         if t1 - t0 < 0.5:
             if shots:
                 shots[-1]["t1"] = max(shots[-1]["t1"], t1)
@@ -706,7 +719,11 @@ def plan_shots(lines, duration, n_cast, lesson_owner, sleepers=None):
             # (the two-shot holds the pair (cast 0 and 1); a third one speaking is held in its own single)
             kind = f"single:{x['who']}"
         dur = x["t1"] - x["t0"]
-        if dur > 2.6 and kind != "two":
+        if x["gesture"] in ("rear_up", "paw_lift") and kind.startswith("single:"):
+            # (round 3: the rear-up whole, from the front side, back far enough for its face and raised paws: never
+            # the low lens under its belly, and no reaction cut that would miss it)
+            add(start, end, kind, side=side, rear=True)
+        elif dur > 2.6 and kind != "two":
             # (a long line: the speaker, a cut to the listener taking it in, back to the speaker close)
             a = x["t0"] + dur * 0.5
             b = min(a + 1.1, x["t1"] - 0.6)
@@ -793,6 +810,16 @@ def chunks_of(lines, max_words=5):
     return out
 
 
+# (a lifted shot's shoulder: from 0.6 up, rolled off to at most 0.9, so a bright rim stays a rim, not a glow)
+LIFT_KNEE, LIFT_ROOM = 0.6, 0.3
+
+
+def lifted(y, gamma):
+    """A value through a lifted shot's curve (as `expose_for_subjects` draws it)."""
+    y = max(0.0, y) ** (1 / gamma)
+    return y if y <= LIFT_KNEE else LIFT_KNEE + LIFT_ROOM * math.tanh((y - LIFT_KNEE) / LIFT_ROOM)
+
+
 def expose_for_subjects(wd, fr, out, target=0.70, knee=0.55):
     """Per shot, the exposure its subject wants: the 97th-percentile brightness inside the subject's box on screen (its
     head and middle, from the film's QC log) brought down to `target`, a dim one lifted toward 0.6 (at most x1.4), and a
@@ -858,28 +885,41 @@ def expose_for_subjects(wd, fr, out, target=0.70, knee=0.55):
         m = sorted(mids)[len(mids) // 2] if mids else 0.3
         # (down to `target` when its highlights are bright; a subject in low-key light (canopy shade, a low sun: its rim
         # bright, its body dark) lifted by its middle tone toward 0.30, at most x1.6; the shoulder keeps the rim from clipping)
+        gamma = None
         if p >= 0.6 and m >= 0.22:
             g = min(1.0, max(0.72, target / max(p, 1e-3)))
         else:
             g = min(1.6, max(0.6 / max(p, 1e-3), 0.30 / max(m, 1e-3), 1.0))
-        gains.append({"t0": sh["t0"], "t1": sh["t1"], "kind": sh["kind"], "subject_p97": round(p, 3), "subject_p50": round(m, 3), "gain": round(g, 3)})
+            # (round 3: a lift is a curve, not a gain: its middle tone brought up as far as the gain would, its highlights
+            # barely (a backlit leopard's rim, x1.6, had glowed as a bright outline), then a firmer shoulder)
+            if g > 1.001 and 0 < m * g < 0.98:
+                gamma = round(math.log(max(m, 1e-3)) / math.log(m * g), 3)
+        row = {"t0": sh["t0"], "t1": sh["t1"], "kind": sh["kind"], "subject_p97": round(p, 3), "subject_p50": round(m, 3), "gain": round(g, 3)}
+        if gamma:
+            row["gamma"] = gamma
+        gains.append(row)
 
-    def lut(g):
+    def lut(g, gamma=None):
         out_ = []
         for v in range(256):
-            y = g * v / 255
-            if y > knee:
-                y = knee + (1 - knee) * math.tanh((y - knee) / (1 - knee))
+            if gamma:
+                y = (v / 255) ** (1 / gamma)
+                if y > LIFT_KNEE:
+                    y = LIFT_KNEE + LIFT_ROOM * math.tanh((y - LIFT_KNEE) / LIFT_ROOM)
+            else:
+                y = g * v / 255
+                if y > knee:
+                    y = knee + (1 - knee) * math.tanh((y - knee) / (1 - knee))
             out_.append(int(round(min(1.0, y) * 255)))
         return out_ * 3
 
     luts = {}
     for i, f in enumerate(files):
         t = i / FPS
-        g = next((x["gain"] for x in gains if x["t0"] <= t < x["t1"]), gains[-1]["gain"] if gains else 1.0)
-        key = round(g, 3)
+        row = next((x for x in gains if x["t0"] <= t < x["t1"]), gains[-1] if gains else {"gain": 1.0})
+        key = (round(row["gain"], 3), row.get("gamma"))
         if key not in luts:
-            luts[key] = lut(key)
+            luts[key] = lut(*key)
         Image.open(f"{fr}/{f}").convert("RGB").point(luts[key]).save(f"{out}/{f}", quality=95)
     return gains
 
@@ -997,13 +1037,19 @@ def qc(wd, s, lines, duration):
     probs, stats = [], {}
     # subject in frame: the shot's subject's head (both heads for a two-shot or a wide) inside the 9:16 frame
     bad = 0
+    # (round 3: an eye-level shot of a low head (`eye`) is judged by the animal, its head or its body in frame: the
+    # head point the page measures sits up at its crown (the crouch and the head dip are drawn on the GPU), above a
+    # frame that holds its face)
+    eye_spans = [(x["t0"], x["t1"]) for x in jload(f"{wd}/shots.json", []) if x.get("eye")]
+    inside = lambda p: abs(p[0]) <= 0.95 and abs(p[1]) <= 0.95 and p[2] < 1  # noqa: E731
     for r in rows:
         # (a two-shot frames the pair, the first two; a wide every one)
         who = [r["subject"]] if r["subject"] is not None else ["0", "1"] if r["shot"] == "two" and len(r["on"]) > 2 else list(r["on"].keys())
+        eye = any(a <= r["t"] < b for a, b in eye_spans)
         ok = True
         for w in who:
-            h = r["on"][str(w)]["head"]
-            if not (abs(h[0]) <= 0.95 and abs(h[1]) <= 0.95 and h[2] < 1):
+            o = r["on"][str(w)]
+            if not (inside(o["head"]) or (eye and inside(o["middle"]))):
                 ok = False
         bad += 0 if ok and not r["blocked"] else 1
     stats["subject_out_or_blocked_share"] = round(bad / max(1, len(rows)), 3)
@@ -1036,7 +1082,7 @@ def qc(wd, s, lines, duration):
     if ex:
         # (as encoded: the gain, then the soft shoulder above 0.55; past 0.92 a face reads blown)
         sh_ = lambda y: y if y <= 0.55 else 0.55 + 0.45 * math.tanh((y - 0.55) / 0.45)  # noqa: E731
-        stats["subject_highlight_max"] = round(max(sh_(x["subject_p97"] * x["gain"]) for x in ex), 3)
+        stats["subject_highlight_max"] = round(max(lifted(x["subject_p97"], x["gamma"]) if x.get("gamma") else sh_(x["subject_p97"] * x["gain"]) for x in ex), 3)
         if stats["subject_highlight_max"] > 0.92:
             probs.append(f"a subject's highlights reach {stats['subject_highlight_max']} after exposure")
     # one speaker at a time: each line starts after the last one ended, with a beat for the reaction

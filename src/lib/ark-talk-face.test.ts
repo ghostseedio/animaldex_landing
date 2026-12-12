@@ -27,11 +27,24 @@ test("both shaders open the jaw by the gain for the talk style (no rhythm), chec
     const gl = readFileSync("src/ark-scene/animal-material.ts", "utf8");
     const at = gl.indexOf("if (chewStyle > 6.5)");
     assert.ok(at > 0 && at < gl.indexOf("chewStyle > 5.5"), "talk before the trunk in GLSL");
-    assert.match(gl.slice(at, at + 600), /float drop = chewGain \* jawIn \* 0\.45;/);
+    assert.match(gl.slice(at, at + 1200), /float drop = chewGain \* jawIn \* 0\.45;/);
     const gpu = readFileSync("src/ark-scene/gpu/webgpu/ports/rig/jaw.ts", "utf8");
     const g = gpu.indexOf("chewStyle.greaterThan(6.5)");
     assert.ok(g > 0 && g < gpu.indexOf("chewStyle.greaterThan(5.5)"), "talk before the trunk in TSL");
     assert.match(gpu.slice(g, g + 600), /chewGain\.mul\(jawIn\)\.mul\(0\.45\)/);
+});
+
+test("the open mouth is tinted only on the talk path: zero for every other style, a dark red under the opening", () => {
+    const gl = readFileSync("src/ark-scene/animal-material.ts", "utf8");
+    const talk = gl.indexOf("if (chewStyle > 6.5)");
+    const trunk = gl.indexOf("chewStyle > 5.5");
+    let writes = 0;
+    for (let i = gl.indexOf("vArkMouth = "); i >= 0; i = gl.indexOf("vArkMouth = ", i + 1)) writes++;
+    assert.equal(writes, 2, "reset once, set once");
+    assert.ok(gl.indexOf("vArkMouth = 0.0;") < gl.indexOf("${JAW_VERTEX}"), "reset before the jaw runs");
+    const set = gl.indexOf("vArkMouth = chewGain * jawIn");
+    assert.ok(set > talk && set < trunk, "set inside the talk branch only");
+    assert.match(gl, /diffuseColor\.rgb = mix\(diffuseColor\.rgb, vec3\(0\.46, 0\.12, 0\.12\), clamp\(vArkMouth \* 2\.2, 0\.0, 0\.9\)\);/);
 });
 
 test("the face hook is development only and never set by the live world", () => {

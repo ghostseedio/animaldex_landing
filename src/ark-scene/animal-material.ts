@@ -419,6 +419,10 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
     if (chewStyle > 6.5) {
         // (Lane C34-TALES, talk-face.ts: talking. The jaw (or the beak's lower half) held open by the gain, the voice's
         // own envelope, no rhythm of its own and no swing across; set only by the development films' face hook.)
+        // (Round 2, the mouth read: the lower jaw's top edge (its lip) carries the opening to the fragment, where the skin
+        // stretched across the gap is drawn as a mouth's dark red, not the fur's own colour (a black-chinned badger's open
+        // jaw did not read). Only here, on the talk path; every other style leaves vArkMouth at 0.)
+        vArkMouth = chewGain * jawIn * (1.0 - smoothstep(0.0, jawBand * 1.5, jawTop - transformed.y));
         if (jawIn > 0.001) {
             float drop = chewGain * jawIn * 0.45;
             float dy = transformed.y - arkJaw.x;
@@ -802,6 +806,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
             .replace("#include <common>", `#include <common>
 attribute vec4 arkInstance;
 varying float vArkDim;
+varying float vArkMouth;
 ${MOTION_DECLARATIONS}
 ${DEFENCE_VERTEX_DECLARATIONS}
 ${options.rig ? RIG_DECLARATIONS : ""}
@@ -811,6 +816,7 @@ ${options.reflect ? REFLECT_VERTEX_DECLARATIONS : ""}`)
 ${options.rig ? RIG_SKIN : ""}`)
             .replace("#include <begin_vertex>", `#include <begin_vertex>
 vArkDim = arkInstance.y;
+vArkMouth = 0.0;
 vec4 arkSleep = arkSleepOf(arkInstance.w);
 ${JAW_VERTEX}
 ${LOOK_VERTEX}
@@ -823,6 +829,7 @@ ${options.reflect ? REFLECT_VERTEX : ""}`);
         shader.fragmentShader = shader.fragmentShader
             .replace("#include <common>", `#include <common>
 varying float vArkDim;
+varying float vArkMouth;
 uniform vec3 arkDimTint;
 uniform vec3 arkRim;
 ${DEFENCE_FRAGMENT_DECLARATIONS}
@@ -831,6 +838,7 @@ ${options.sexCoat ? "uniform sampler2D arkSexMap;\nuniform float arkSexReady;" :
 ${options.feather ? "uniform vec4 arkFeather;" : ""}
 ${options.reflect ? REFLECT_FRAGMENT_DECLARATIONS : ""}`)
             .replace("#include <map_fragment>", `#include <map_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.12, 0.12), clamp(vArkMouth * 2.2, 0.0, 0.9));
 ${options.sexCoat ? SEX_COAT_FRAGMENT : ""}
 ${LOOK_ALBEDO}
 ${DEFENCE_FRAGMENT}`)

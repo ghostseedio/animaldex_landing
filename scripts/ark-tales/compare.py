@@ -15,6 +15,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 W = 420  # (each frame's width in the sheet; 9:16)
+# (the two rows' names: COMPARE_TAGS="v2,v3", round 1 and round 2 by default)
+TAGS = os.environ.get("COMPARE_TAGS", "round 1,round 2").split(",")
 
 
 def grab(video, t, out):
@@ -40,7 +42,7 @@ def main():
         for i, (label, tb, ta) in enumerate(cols):
             x = gap + i * (W + gap)
             d.text((x + 6, 14), label, fill=(240, 240, 240), font=font(26))
-            for r, (video, t, tag) in enumerate(((before, tb, "round 1"), (after, ta, "round 2"))):
+            for r, (video, t, tag) in enumerate(((before, tb, TAGS[0]), (after, ta, TAGS[1]))):
                 y = head + r * (H + 44)
                 d.text((x + 6, y + 6), f"{tag}  {float(t):.1f} s", fill=(200, 200, 120) if r == 0 else (140, 220, 160), font=font(22))
                 sheet.paste(grab(video, t, f"{td}/{i}-{r}.jpg"), (x, y + 38))

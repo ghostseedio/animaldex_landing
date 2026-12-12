@@ -17,14 +17,15 @@ import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {chinCap, headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
-import {Raycaster, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type Object3D} from "three";
+import {Raycaster, Vector2, Vector3, type Camera, type InstancedMesh, type Mesh, type MeshStandardMaterial, type Object3D, type Texture} from "three";
+import {flattenSmears} from "@/ark-scene/tales-skin";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
 
 type Raw = (typeof fixture)["animals"][number];
 /** One of the cast: its kind, and how it holds itself in the scene ("watch": standing alert, "rest": lying, "perch"). */
-export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number};
+export type TaleCast = {slug: string; name: string; doing?: "watch" | "rest" | "perch" | "sleep"; /** Its mark on the stage (m, along the axis and toward the camera's side), when not the default blocking. */ mark?: {u: number; v: number}; /** Height above the ground (a bird on a branch). */ lift?: number; /** Round 3: its skin's smeared patches softened for this film (`tales-skin.ts`; never the live asset). */ skin?: "flatten"};
 export type TaleStage = {zone: string; hours: number; date: number; cast: TaleCast[]; activity?: string; /** Snow lying (0-1), for a winter scene. */ snow?: number; /** Where to look for the stage (a point of the habitat: the zone's own centre, a clearing); else the first one's home. */ centre?: {x: number; z: number}};
 type View = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 type Face = {jaw: number; lids: number; look: string | null; yaw: number; pitch: number; weight: number; cue?: {name: string; u: number; line?: number} | null};
@@ -42,6 +43,10 @@ function speciesId(i: number): string {
 // (Round 2: the body layers on in the sandbox (lane C34-ANIM, `anim/switches.ts`): breathing, settling, the acts a
 // line's gesture asks for (rear, crouch), a recoil's flinch. The live switches are untouched.)
 (globalThis as {__arkAnim?: unknown}).__arkAnim = "all";
+// (round 3: the user's orbit camera stops at polar 1.36, a little above level, and `setView` runs through it: every
+// single and eye-level shot asked for lower was lifted to it, so the bear was always seen from above. A film holds the
+// view it asks for, as the golden and L2 shots do (development builds only))
+(globalThis as {__arkGoldenCamera?: {free?: boolean; maxPolar?: number}}).__arkGoldenCamera = {free: true, maxPolar: 1.85};
 // (round 2: the graphics tier pinned, from the URL (?q=) or medium: left to the engine it follows the frame time
 // (`applyTier` on slow frames), so the look could change with the machine's load from one take to the next)
 (globalThis as {__arkQuality?: string}).__arkQuality = new URLSearchParams(location.search).get("q") ?? "medium";
@@ -61,14 +66,16 @@ const frames = (n: number) =>
 
 async function main() {
     const params = new URLSearchParams(location.search);
-    (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
+    // (round 3: the tier the page was asked for (`?q=`, as pinned above; `?quality=` the old name); this line once reset
+    // it to high on every take, so the round-2 pin did nothing and every film had fur shells)
+    (globalThis as {__arkQuality?: string}).__arkQuality = params.get("q") ?? params.get("quality") ?? "medium";
     const stage = (await (await fetch(`./stage.json?${Date.now()}`)).json()) as TaleStage;
     const template = fixture.animals[0];
     const animals: Raw[] = stage.cast.map((c, i) => ({...template, id: castId(i), species_profile_id: speciesId(i), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: stage.zone, activity: stage.activity ?? "any", sociality: "solitary", slot: 0, slot_rank: i}) as Raw);
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");
     let ready = false;
-    const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
+    const handle: ArkSceneHandle = mountArk(document.getElementById("ark")!, {snapshot, modelBase: MODELS, closeUpBase: params.get("closeup") === "0" ? null : undefined, animalLook: params.get("look") !== "0", iconUrl: (slug) => ICONS + encodeURIComponent(slug) + ".webp", recording: true, hours: stage.hours, onReady: () => (ready = true)});
     // (the season's ground: snow lying in a winter scene, set by the stage)
     handle.setEnvironment({seaLevel: 0, wetness: 0, snow: stage.snow ?? 0, wind: 0.12, storm: 0, windDirection: 0.4, rain: 0, fog: 0});
     const t0 = stage.date + 60;
@@ -173,7 +180,54 @@ async function main() {
         ids.forEach((id, i) => {
             if (stage.cast[i]?.doing === "sleep") debug.anim?.act(id, "crouch", {seconds: 600});
         });
+        cleanSkins();
         return api.info();
+    };
+    // (round 3: a cast member's skin with its smeared patches softened, for this film only: its drawn mesh found by where
+    // its instance stands, the texture copied to a canvas, cleaned, and put in its place; a texture the engine swaps in
+    // later (a close-up skin) is cleaned when it appears)
+    const cleanedSkins = new WeakSet<Texture>();
+    let skinTick = 0;
+    const skinLog: Array<{slug: string; touched: number; w: number}> = [];
+    const cleanSkins = () => {
+        ids.forEach((id, i) => {
+            if (stage.cast[i]?.skin !== "flatten") return;
+            const s = spots[id];
+            if (!s) return;
+            const L = lengthOf(id);
+            debug.scene.traverse((o) => {
+                const im = o as InstancedMesh;
+                if (!im.isInstancedMesh || im.count < 1 || im.count > 4) return;
+                const mats = (Array.isArray(im.material) ? im.material : [im.material]) as MeshStandardMaterial[];
+                const a = im.instanceMatrix.array as Float32Array;
+                const w = im.matrixWorld.elements;
+                let near = false;
+                for (let k = 0; k < im.count && !near; k++) {
+                    const x = w[0] * a[k * 16 + 12] + w[4] * a[k * 16 + 13] + w[8] * a[k * 16 + 14] + w[12];
+                    const z = w[2] * a[k * 16 + 12] + w[6] * a[k * 16 + 13] + w[10] * a[k * 16 + 14] + w[14];
+                    near = Math.hypot(x - s.x, z - s.z) < L * 0.4;
+                }
+                if (!near) return;
+                for (const m of mats) {
+                    const t = m?.map;
+                    const img = t?.image as (CanvasImageSource & {width?: number; height?: number}) | undefined;
+                    if (!t || !img || cleanedSkins.has(t) || !(img.width && img.width >= 256) || !img.height) continue;
+                    if (!(img instanceof ImageBitmap || img instanceof HTMLImageElement || img instanceof HTMLCanvasElement)) continue;
+                    const c = document.createElement("canvas");
+                    c.width = img.width;
+                    c.height = img.height;
+                    const g = c.getContext("2d", {willReadFrequently: true})!;
+                    g.drawImage(img, 0, 0);
+                    const px = g.getImageData(0, 0, c.width, c.height);
+                    const touched = flattenSmears(px.data, c.width, c.height);
+                    g.putImageData(px, 0, 0);
+                    t.image = c;
+                    t.needsUpdate = true;
+                    cleanedSkins.add(t);
+                    skinLog.push({slug: stage.cast[i].slug, touched: Math.round(touched * 1000) / 1000, w: c.width});
+                }
+            });
+        });
     };
     const headOf = (id: string) => {
         const s = spots[id];
@@ -299,7 +353,10 @@ async function main() {
         place,
         info: () => ({axis, cast: ids.map((id, i) => ({id, slug: stage.cast[i].slug, spot: spots[id] ?? null, length: lengthOf(id), middle: entryOf(id)?.middle ?? null, head: headOf(id), rig: debug.rigState(id)}))}),
         /** The world on by `dt` s with each animal's face, then the camera at `view`. */
+        /** Round 3: the skins cleaned for this film (`skin: "flatten"`), and how much of each was touched. */
+        skins: () => skinLog,
         frame: async (dt: number, view: View, faces: Record<string, Face>) => {
+            if (++skinTick % 30 === 0) cleanSkins();
             for (const id of ids) {
                 const f = faces[id];
                 if (!f) {
