@@ -139,12 +139,13 @@ function surfaceOf(geometry: BufferGeometry | null | undefined): Surface | null 
     return out;
 }
 
-/** The vertex nearest a rest point (mesh space), optionally on one side (+x left, -x right). */
-function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0): number {
+/** The vertex nearest a rest point (mesh space), optionally on one side (+x left, -x right) and on given bones only. */
+function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0, bones: ReadonlySet<number> | null = null): number {
     let best = -1, bestD = Infinity;
     for (let i = 0; i < sf.count; i++) {
         const x = sf.pos[i * 3];
         if (side && x * side < 0) continue;
+        if (bones && !bones.has(sf.bone[i])) continue;
         const dx = x - p.x, dy = sf.pos[i * 3 + 1] - p.y, dz = sf.pos[i * 3 + 2] - p.z;
         const d = dx * dx + dy * dy + dz * dz;
         if (d < bestD) {
@@ -153,6 +154,46 @@ function nearestRest(sf: Surface, p: Vector3, side: 0 | 1 | -1 = 0): number {
         }
     }
     return best;
+}
+
+/** The trunk's bones (the body and neck, not the head, legs or tail): where a wound at a named spot may sit. */
+const TRUNKS = new WeakMap<LocoRig, Set<number>>();
+function trunkBones(rig: LocoRig): Set<number> {
+    let t = TRUNKS.get(rig);
+    if (t) return t;
+    const out = new Set<number>(rig.bones.map((_, i) => i));
+    const drop = (b: number) => {
+        if (b < 0) return;
+        out.delete(b);
+        for (const c of rig.below[b] ?? []) out.delete(c);
+    };
+    for (const l of rig.legs) [l.upper, l.lower, l.foot].forEach(drop);
+    rig.tail.forEach(drop);
+    drop(rig.head);
+    t = out.size ? out : new Set<number>(rig.bones.map((_, i) => i));
+    TRUNKS.set(rig, t);
+    return t;
+}
+
+/** The head's frontmost vertex (the nose tip) at rest, or null. */
+const NOSES = new WeakMap<object, Vector3 | null>();
+function noseTip(sf: Surface, rig: LocoRig): Vector3 | null {
+    if (NOSES.has(sf)) return NOSES.get(sf) ?? null;
+    let out: Vector3 | null = null;
+    if (rig.head >= 0) {
+        const head = new Set<number>([rig.head, ...(rig.below[rig.head] ?? [])]);
+        let best = -Infinity;
+        for (let i = 0; i < sf.count; i++) {
+            if (!head.has(sf.bone[i])) continue;
+            const z = sf.pos[i * 3 + 2];
+            if (z > best) {
+                best = z;
+                out = new Vector3(sf.pos[i * 3], sf.pos[i * 3 + 1], z);
+            }
+        }
+    }
+    NOSES.set(sf, out);
+    return out;
 }
 
 /** The vertex nearest a point in mesh space as the body is posed now (each vertex through its main bone's row). */
@@ -262,7 +303,7 @@ export class AnimBlood {
                     bone = vertexAt(sf, nearestPosed(sf, rows, offset, v1), rest, normal, normalOf);
                 } else if (sf) {
                     spotRest(rig, w.spot ?? "neck", side, rest);
-                    bone = vertexAt(sf, nearestRest(sf, rest, side), rest, normal, normalOf);
+                    bone = vertexAt(sf, nearestRest(sf, rest, side, trunkBones(rig)), rest, normal, normalOf);
                 } else if (w.point) {
                     v1.set(w.point.x, w.point.y, w.point.z).applyMatrix4(inv);
                     bone = this.nearestTrunk(rig, rows, offset, v1);
@@ -336,7 +377,7 @@ export class AnimBlood {
             let b = bone;
             const nn = normal.clone();
             if (sf) {
-                const i = nearestRest(sf, p);
+                const i = nearestRest(sf, p, 0, group === 0 ? trunkBones(rig) : null);
                 if (i >= 0) {
                     const vtx = new Vector3();
                     b = vertexAt(sf, i, vtx, nn, normalOf);
@@ -355,6 +396,9 @@ export class AnimBlood {
             let bone = spotRest(rig, spot, side, rest);
             if (bone < 0) return;
             const normal = spot === "muzzle" ? new Vector3(0, -0.35, 1).normalize() : new Vector3(0, 0.2, 1).normalize();
+            // (The lips and chin: a little back from the nose tip, down, to each side.)
+            const nose = spot === "muzzle" && sf ? noseTip(sf, rig) : null;
+            if (nose) rest.set(nose.x + side * rig.width * 0.06, nose.y - rig.length * 0.025, nose.z - rig.length * 0.035);
             if (sf) bone = vertexAt(sf, nearestRest(sf, rest, spot === "muzzle" ? 0 : side), rest, normal, (p, o) => o.copy(normal));
             // Each splat shows once the amount passes its own share (more blood, more of the patch).
             const seed = unitOf(`${rig.slug}:${group}:${side}`);

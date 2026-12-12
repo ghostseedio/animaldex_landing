@@ -825,9 +825,9 @@ async function mountScenes(el: HTMLElement) {
                         // 6. After the hit: the prey down, the wound and the pool.
                         {from: kc + 1.4, name: "after-hit", subject: at(a(), 0.1, 0.05), width: la * 1.7, polar: 1.42, azimuth: side(a(), 1), fov: 20},
                         // 7. The throat hold: the hunter over the neck, low from the front.
-                        {from: kc + 3.4, name: "hold", subject: mid(a(), b()), width: Math.max(la, lb) * 1.9, polar: 1.47, azimuth: () => yawOf(b()) + 0.35, fov: 20},
-                        // 8. The hunter's muzzle.
-                        {from: kc + 6.4, name: "muzzle", subject: at(b(), 0.42, 0.25), width: lb * 0.85, polar: 1.47, azimuth: () => yawOf(b()) + 0.45, fov: 18}
+                        {from: kc + 3.4, name: "hold", subject: mid(a(), b()), width: Math.max(la, lb) * 2.0, polar: 1.42, azimuth: () => yawOf(b()) + Math.PI / 2 - 0.25, fov: 20},
+                        // 8. The hunter's muzzle: its head up off the kill, from three-quarter front, a little above the antlers.
+                        {from: kc + 7.0, name: "muzzle", subject: at(b(), 0.42, 0.3), width: lb * 0.9, polar: 1.36, azimuth: () => yawOf(b()) + 0.75, fov: 18}
                     );
                     // The throat hold: it leans in to the neck (a pin) and bites; the second wound.
                     // The throat hold: it crouches over the neck and its head goes down onto the throat (a look at it).
@@ -836,8 +836,14 @@ async function mountScenes(el: HTMLElement) {
                         if (!p) return;
                         const throat = {x: p.x + Math.sin(p.yaw) * la * 0.36, y: p.y - (p.height ?? la) * 0.25, z: p.z + Math.cos(p.yaw) * la * 0.36};
                         anim()?.lookAt(b(), throat, 1);
-                        anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 12});
+                        anim()?.act?.(b(), "crouch", {at: nowS(), seconds: 3.6});
                     }, 3100);
+                    // It lifts its head off the kill and looks out (the muzzle shot).
+                    setTimeout(() => {
+                        const q = handle.locate(b());
+                        if (!q) return;
+                        anim()?.lookAt(b(), {x: q.x + Math.sin(q.yaw + 0.5) * 6, y: q.y + 0.4, z: q.z + Math.cos(q.yaw + 0.5) * 6}, 0.9);
+                    }, 6800);
                     const preyAt = handle.locate(a());
                     setTimeout(() => {
                         anim()?.blood?.(a(), {spot: "neck", amount: 0.9, spray: true, from: preyAt ? {x: handle.locate(b())?.x ?? preyAt.x, z: handle.locate(b())?.z ?? preyAt.z} : 0});
