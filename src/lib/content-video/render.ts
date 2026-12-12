@@ -319,9 +319,9 @@ export function hookCameraFilters(shot: HookShot, seconds: number, still = false
         "impact-shake": `if(lt(on,10),${z}*(1.28-0.028*on),${z})`,
         "real-speed": `if(lt(on,10),${z}*(1.22-0.022*on),${z}*(1+0.05*(on-10)/${n}))`
     }[shot.motion];
-    // A still keeps moving after the device lands: a strong push plus a slow drift, so nothing ever sits frozen
-    // (the falcon proof, 12-12: a 14% push read as a static hold).
-    const moving = still ? `(${zoom})*(1+0.34*on/${n})` : zoom;
+    // A still (no clip) cannot use the zoom-out devices: on one picture they come back to where they started and
+    // read as a frozen hold (the falcon proof, 12-12). It punches in over 0.3 s, then keeps pushing and drifting.
+    const moving = still ? `if(lt(on,9),1+0.18*on/9,1.18+0.16*(on-9)/${Math.max(n - 9, 1)})` : zoom;
     const drift = still ? `+iw*0.05*sin(on/${n}*3.14)` : "";
     const impact = shot.impactAt !== null ? Math.round(shot.impactAt * VIDEO_FPS) : null;
     const near = (frame: number, width: number) => `max(0,1-abs(on-${frame})/${width})`;
