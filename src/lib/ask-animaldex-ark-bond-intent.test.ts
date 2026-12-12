@@ -1,0 +1,144 @@
+// Ported verbatim from the apps' supabase/functions/_shared/ark-bond-intent.test.ts (bond-chat lane; paths only).
+import nodeAssert from "node:assert/strict";
+import test from "node:test";
+const assert = (value: unknown, message?: string) => nodeAssert.ok(value, message);
+const assertEquals = (actual: unknown, expected: unknown, message?: string) => nodeAssert.deepStrictEqual(actual, expected, message);
+import { BOND_FLAGS_OFF, decodeBondFlags } from "@/lib/ask-animaldex/ark-bond";
+import {
+  BOND_ENGINE_OFF,
+  BOND_INTENT_KIND,
+  BOND_INTENT_LABEL_LANGUAGES,
+  BOND_INTENT_NAMES,
+  bondEligibleIntents,
+  type BondIntentFacts,
+  bondIntentChip,
+  bondIntentLabel,
+  bondIntentPromptLines,
+  decodeBondEngineSwitches,
+  extractIntentLine,
+  isIntentLine,
+  loadBondEngineSwitches,
+  resetBondEngineCache,
+} from "@/lib/ask-animaldex/ark-bond-intent";
+import { POISON } from "./ask-animaldex-ark-bond.test";
+
+const INTENTS_ON = decodeBondFlags({ bond_chat_intents: true });
+const ENGINE_ALL = decodeBondEngineSwitches([
+  { key: "bond_self_intents", value: true },
+  { key: "bond_courtship", value: true },
+  { key: "bond_groups", value: true },
+  { key: "player_hunting", value: true },
+  { key: "player_mating", value: true },
+]);
+
+function facts(over: Partial<BondIntentFacts> = {}, state: Partial<NonNullable<BondIntentFacts["state"]>> = {}): BondIntentFacts {
+  return {
+    status: "alive",
+    age: { stage: "adult" },
+    state: { hunger: "fed", season: "active", huntersHere: [], huntingHasStarted: false, ...state },
+    bond: { traits: { predator: null, breedsInPairs: null, sociality: null } },
+    ...over,
+  };
+}
+
+test("engine switches: only true is on; one cached read; all off on error", async () => {
+  assertEquals(decodeBondEngineSwitches(null), BOND_ENGINE_OFF);
+  assertEquals(decodeBondEngineSwitches([{ key: "bond_groups", value: "true" }, { key: "bond_courtship", value: 1 }]).bond_groups, true);
+  assertEquals(decodeBondEngineSwitches([{ key: "bond_courtship", value: 1 }]).bond_courtship, false);
+  resetBondEngineCache();
+  let reads = 0;
+  const admin = {
+    from: (_t: string) => ({
+      select: (_c: string) => ({ in: (_k: string, _v: readonly string[]) => { reads++; return Promise.resolve({ data: [{ key: "bond_self_intents", value: true }], error: null }); } }),
+    }),
+  };
+  assert((await loadBondEngineSwitches(admin, 0)).bond_self_intents);
+  await loadBondEngineSwitches(admin, 10_000);
+  assertEquals(reads, 1);
+  resetBondEngineCache();
+  const broken = { from: () => { throw new Error("down"); } } as unknown as Parameters<typeof loadBondEngineSwitches>[0];
+  assertEquals(await loadBondEngineSwitches(broken, 0), BOND_ENGINE_OFF);
+  resetBondEngineCache();
+});
+
+test("eligibility: nothing unless bond_chat_intents is on and the animal is alive", () => {
+  assertEquals(bondEligibleIntents(facts(), BOND_FLAGS_OFF, ENGINE_ALL), []);
+  assertEquals(bondEligibleIntents(null, INTENTS_ON, ENGINE_ALL), []);
+  assertEquals(bondEligibleIntents(facts({ status: "recovering" }), INTENTS_ON, ENGINE_ALL), []);
+  assertEquals(bondEligibleIntents(facts({ status: "gone" }), INTENTS_ON, ENGINE_ALL), []);
+  assertEquals(bondEligibleIntents(facts(), INTENTS_ON, BOND_ENGINE_OFF), [], "engine switches off: nothing the engine would refuse");
+});
+
+test("eligibility: the CONTRACT table, gate by gate", () => {
+  assertEquals(bondEligibleIntents(facts(), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  // flee only with hunters here and hunting started.
+  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: true }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "flee"]);
+  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: false }), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  // hunt: predator, hungry, player_hunting AND bond_hunt_intent.
+  const predator = facts({ bond: { traits: { predator: true, breedsInPairs: null, sociality: null } } }, { hunger: "hungry" });
+  assertEquals(bondEligibleIntents(predator, INTENTS_ON, ENGINE_ALL), ["rest", "hide"], "bond_hunt_intent off keeps hunt off");
+  const huntOn = decodeBondFlags({ bond_chat_intents: true, bond_hunt_intent: true });
+  assertEquals(bondEligibleIntents(predator, huntOn, ENGINE_ALL), ["rest", "hide", "hunt"]);
+  assertEquals(bondEligibleIntents(predator, huntOn, { ...ENGINE_ALL, player_hunting: false }), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(facts({ bond: predator.bond }, { hunger: "fed" }), huntOn, ENGINE_ALL), ["rest", "hide"], "not hungry");
+  // seek_mate and not_now_mate: adults of a breeding kind; seek_mate needs player_mating and the season.
+  const pairs = facts({ bond: { traits: { predator: false, breedsInPairs: true, sociality: null } } });
+  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "seek_mate", "not_now_mate"]);
+  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, { ...ENGINE_ALL, player_mating: false }), ["rest", "hide", "not_now_mate"]);
+  assertEquals(bondEligibleIntents({ ...pairs, age: { stage: "young" } }, INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(facts({ bond: pairs.bond }, { season: "dormant" }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "not_now_mate"]);
+  // Groups: sociality group only.
+  const herd = facts({ bond: { traits: { predator: false, breedsInPairs: null, sociality: "group" } } });
+  assertEquals(bondEligibleIntents(herd, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "join_group", "stay_apart", "welcome"]);
+  assertEquals(bondEligibleIntents(herd, INTENTS_ON, { ...ENGINE_ALL, bond_groups: false }), ["rest", "hide"]);
+  // Without the traits (bond-db amendment 2 not shipped), only the self intents.
+  assertEquals(bondEligibleIntents(facts({ bond: undefined }), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  // Kinds: one action plus one stance a day is the RPC's; the table is right here.
+  assertEquals(BOND_INTENT_NAMES.filter((n) => BOND_INTENT_KIND[n] === "stance"), ["not_now_mate", "stay_apart", "welcome"]);
+});
+
+test("prompt line: only the eligible intents, in the user turn; none means no line", () => {
+  assertEquals(bondIntentPromptLines([]), []);
+  const [line] = bondIntentPromptLines(["rest", "hide"]);
+  assert(line.startsWith("ark_wishes — "));
+  assert(line.includes('"intent":"rest"') && line.includes('"intent":"hide"'));
+  assertEquals(line.includes("flee"), false);
+  assert(line.includes("INTENT: <one intent from the list>"));
+  assert(line.includes("never make it about them being away"));
+});
+
+test("extract: stripped wherever it landed; only an eligible name makes a chip", () => {
+  const reply = "I'll curl up by the den today.\n§§FOLLOW_UPS§§\nWhere is your den?\nINTENT: rest";
+  const got = extractIntentLine(reply, ["rest", "hide"]);
+  assertEquals(got.intent, "rest");
+  assertEquals(got.raw, "I'll curl up by the den today.\n§§FOLLOW_UPS§§\nWhere is your den?");
+  // Not offered: stripped, no chip.
+  const hunt = extractIntentLine("Sure.\nINTENT: hunt", ["rest"]);
+  assertEquals(hunt, { raw: "Sure.", intent: null });
+  // Bullets, case and a trailing full stop.
+  assertEquals(extractIntentLine("ok\n- intent: Hide.", ["hide"]).intent, "hide");
+  // Two lines: both stripped, the first valid wins.
+  assertEquals(extractIntentLine("a\nINTENT: flee\nINTENT: rest", ["rest"]), { raw: "a", intent: "rest" });
+  // No line: the text is untouched (byte for byte).
+  const plain = "No wishes here. INTENT: rest is mid-sentence.";
+  assertEquals(extractIntentLine(plain, ["rest"]), { raw: plain, intent: null });
+  assert(isIntentLine("  INTENT: rest"));
+  assertEquals(isIntentLine("I intend to rest"), false);
+});
+
+test("chip: the CONTRACT shape, a localised label with English fallback, nothing else", () => {
+  const chip = bondIntentChip({ captureId: "c0ffee00-0000-4000-8000-000000000001", intent: "rest", languageName: "Spanish", newId: () => "r-1" });
+  assertEquals(chip, { capture_id: "c0ffee00-0000-4000-8000-000000000001", intent: "rest", label: "¿Descansar junto a la guarida hoy?", request_id: "r-1" });
+  assertEquals(bondIntentLabel("rest", null), "Rest by the den today?");
+  assertEquals(bondIntentLabel("rest", "Klingon"), "Rest by the den today?");
+  assertEquals(bondIntentLabel("welcome", "Chinese (Simplified)"), "今天欢迎新来的伙伴？");
+  for (const language of BOND_INTENT_LABEL_LANGUAGES) {
+    for (const intent of BOND_INTENT_NAMES) assert(bondIntentLabel(intent, language).length > 3, `${language}/${intent}`);
+  }
+  // A fresh uuid by default.
+  assert(/^[0-9a-f-]{36}$/.test(bondIntentChip({ captureId: "c", intent: "hide", languageName: null }).request_id));
+  // Anonymity: the chip carries only the reader's own capture, the intent, a fixed label and a fresh id.
+  const text = JSON.stringify(chip);
+  for (const bad of Object.values(POISON)) assertEquals(text.includes(bad), false, bad);
+  assertEquals(Object.keys(chip).sort(), ["capture_id", "intent", "label", "request_id"]);
+});

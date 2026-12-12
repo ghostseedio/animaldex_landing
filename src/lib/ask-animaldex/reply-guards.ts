@@ -334,3 +334,8 @@ export function turnGuideLines(params: {
     if (params.teenLines?.length) lines.push(...params.teenLines);
     return lines;
 }
+
+/// Animal Bond's reply post-filter (guilt and absence phrasing, @handles and usernames, owner names): see
+/// ark-bond-guard.ts (the apps' module verbatim). Runs only while a Bond switch is on.
+export {BOND_GUILT_PATTERNS, bondGuardText, BondReplyGuard, bondRewriteOwners, bondSentenceEnds, bondSentenceHit} from "@/lib/ask-animaldex/ark-bond-guard";
+export type {BondGuardHit, BondGuardOptions} from "@/lib/ask-animaldex/ark-bond-guard";
