@@ -23,6 +23,11 @@ from typing import List, Literal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import hooks as H  # noqa: E402  (lane C34-HOOKS: the shared 0–5 s hook module)
+from hooks import facts as HF  # noqa: E402
+
+HOOKS_ON = os.environ.get("AC_HOOKS", "on") != "off"   # AC_HOOKS=off: the pre-12-12 opening (footage + hook text)
 
 A = f"{C.HOME}/assets"
 STATE = f"{C.HOME}/state"
@@ -34,7 +39,7 @@ ENDCARD = f"{A}/promo/endcard.png"
 ENDCARD_MOTTO = f"{A}/promo/endcard-motto.png"  # the end card with the motto as its sign-off line (made from ENDCARD by motto_endcard())
 DOG = f"{A}/promo/stills/dog-original.jpg"
 V0 = 0.25  # the voice starts here
-CAP_Y = 1440
+CAP_Y = 1150  # (12-12, from C34-VIRAL's stats: 1440 sat in the TikTok/Reels UI band; centred-low reads better)
 
 # Footage with people other than the founder in frame (memory footage-library: only the founder may appear).
 EXCLUDE_FOOTAGE = {"animal-burmese-python-35dfed", "scan-any-93cc31"}
@@ -272,7 +277,7 @@ The pull (owner 12-11: every line must leave the viewer curious to find out more
 """ + FACTS
 
 
-def write_script(angle, rnd, foot_head, foot_tail, cl, model):
+def write_script(angle, rnd, foot_head, foot_tail, cl, model, hook=None):
     ang = ANGLES[angle]
     clip_list = "\n".join(f"- {cid}: {cl[cid]['shows']} ({cl[cid]['max']:.1f} s)" for cid in ang["clips"] if cid in cl)
     user = (f"Angle: {angle}\n{ang['brief']}\n\nReal-life footage under the hook and turn: {footage_desc(foot_head)}.\n"
@@ -280,7 +285,9 @@ def write_script(angle, rnd, foot_head, foot_tail, cl, model):
             f"App clips you may use in proof lines (id: what it shows, its longest usable length):\n{clip_list}\n\n"
             + (f"An approved earlier script for this angle (tone only; write new words, a new story):\n{ang['example']}\n\n" if ang["example"] else "")
             + ("Numbered angle: every proof line starts with its number word ('One.' 'Two.' ...) and has a label.\n" if ang.get("labels") else "Labels: leave ''.\n")
-            + f"Variation seed {rnd.randint(1, 9999)}: pick a fresh hook; don't reuse the example's first line.")
+            + f"Variation seed {rnd.randint(1, 9999)}: pick a fresh hook; don't reuse the example's first line."
+            + (f"\n\n{H.payoff_brief(hook)} Your hook line is the first thing said AFTER that opening: it carries the viewer on from it "
+               "(react to it, or turn it toward the app), and the payoff line closes the loop the opening opened." if hook else ""))
     s = C.llm_parse(f"promo script {angle}", SYSTEM, user, Script, model=model, max_tokens=6000)  # (thinking + JSON: 3000 cut long answers off mid-JSON)
     return s.model_dump()
 
@@ -346,6 +353,125 @@ def check_script(s, angle, cl):
     if "#animaldex" not in [h.lower() for h in s["hashtags"]]:
         probs.append("hashtags lack #animaldex")
     return probs
+
+
+# ---------------- hook (lane C34-HOOKS) ----------------
+
+def hook_sources(angle, head, tail, cl):
+    """The video's own animal material for the 0–5 s hook: its real footage (head and tail), the zoo lions for the lion
+    angles, and the Ark films among its clips. App screens are not hook material (no animal at frame 1)."""
+    out, seen = [], set()
+    lib = {c["id"]: c for c in library()}
+    def add_footage(c):
+        if "late" in c:
+            for x in c["late"]:
+                add_footage(x)
+            return
+        if "photo" in c:
+            if "photo" not in seen:
+                seen.add("photo")
+                out.append(H.Source(id="photo", path=c["photo"], desc="a real photo of a golden retriever (the story's dog)", kind="photo", generate_ok=True))
+            return
+        if c["id"] in seen or c.get("kind") in ("result",):
+            return
+        seen.add(c["id"])
+        f = f"{FOOT}/{os.path.basename(c['path'])}"
+        where = "in the wild, Komodo National Park" if c["id"] in WILD else "at a zoo or aquarium"
+        what = {"scan": "a phone photographing a " + (c.get("label") or "animal") + " with the app", "reaction": "the founder on camera reacting",
+                "intro": "the founder talking to camera"}.get(c["kind"], (c.get("label") or "an animal") + f" filmed {where}")
+        out.append(H.Source(id=c["id"], path=f, desc=what, kind="footage", generate_ok=c["kind"] == "animal"))
+    for c in list(head) + list(tail):
+        add_footage(c)
+    if ANGLES[angle]["lead"] in ("release", "identify"):
+        for lid in ZOO_LION:
+            if lid in lib:
+                add_footage(lib[lid])
+    for cid in ANGLES[angle]["clips"]:
+        c = cl.get(cid)
+        if c and cid.startswith("ark-") and not c["path"].endswith((".png", ".jpg")) and cid not in seen:
+            seen.add(cid)
+            out.append(H.Source(id=cid, path=c["path"], desc=c["shows"], kind="ark", t0=c.get("in", 0.0), t1=c.get("in", 0.0) + c["max"], generate_ok=True))
+    return out
+
+
+def hook_context(run, angle, srcs, script=None):
+    names = []
+    for s in srcs:
+        m = re.search(r"(?:animal|scan|reaction)-(.+)-[0-9a-f]{6}$", s.id)
+        nm = (m.group(1).replace("-", " ") if m and m.group(1) != "any" else None) or {"photo": "golden retriever"}.get(s.id)
+        if s.kind == "ark":
+            nm = {"heron": "grey heron", "otter": "smooth-coated otter", "peacock": "indian peafowl", "thrush": "song thrush"}.get(s.id.split("-")[1], None)
+        if nm and nm not in names:
+            names.append(nm)
+    facts = []
+    for nm in names[:4]:
+        try:
+            f = HF.species_facts(name=nm)
+            facts += [f"{f['name']}: {x}" for x in f["facts"][:5]]
+        except Exception as e:  # (facts are a help, never a blocker: the judge then marks unsupported claims false)
+            C.log("hook facts", nm, "failed", str(e)[:80])
+    facts += ["AnimalDex (the app): " + x.strip("- ") for x in FACTS.splitlines()[1:]]
+    ang = ANGLES[angle]
+    story = f"An app promo ({angle}): {ang['brief']}"
+    if script:
+        story += "\nThe voiceover after the hook: " + " / ".join(l["text"] for l in script["lines"])
+    else:
+        story += f"\nApp clips the video shows: " + "; ".join(f"{c}" for c in ang["clips"])
+    note = ("The narrator is a person sharing what the app did for them; the hook is the scroll-stopper before their first line. "
+            "Any animal in these sources may be the hook subject, as long as the rest of the video pays it off (the footage reappears, "
+            "or the app/Ark shows that kind of moment). The founder may appear; nobody else.")
+    if ang["dramatised"]:
+        note += " This angle is a dramatised story (labelled on screen); the hook must not claim the story is real."
+    return H.HookContext(flow="promo", video_id=os.path.basename(run), species=", ".join(names) or "animals", facts=facts, story=story,
+                         surface="social", note=note, speak=lambda text, out: C.el_speak(ang["voice"], text, out, f"promo hook {angle}", seed=ang["seed"], stability=0.5,
+                                                                                         fallback_voice_id="JBFqnCBsd6RMkjVDRZzb"))
+
+
+def promo_hook(run, angle, head, tail, cl, script=None):
+    """The run's hook (cached in run/hook/hook.json). None when hooks are off or every attempt failed hard."""
+    if not HOOKS_ON:
+        return None
+    hj = f"{run}/hook/hook.json"
+    if os.path.exists(hj):
+        return H.accept(jload(hj))
+    srcs = hook_sources(angle, head, tail, cl)
+    if not srcs:
+        return None
+    try:
+        return H.accept(H.make_hook(hook_context(run, angle, srcs, script), srcs, f"{run}/hook"))
+    except Exception as e:  # a hook failure (or a cap) never loses the day's video: the plain opening is used
+        C.log("hook", "FAILED, old opening used:", str(e)[:300])
+        return None
+
+
+def apply_hook(edit, meta_shots, info, hook):
+    """Put the hook's 0–D s in front: its picture is the first shot, its sound stem plays at 0, and the rest of the
+    video (voice, captions, texts, music, sfx) starts D later. The hook's caption replaces the old frame-0 hook text."""
+    D = round(hook["dur"], 3)
+    edit["texts"] = [dict(t, start=round(t["start"] + D, 3), end=round(t["end"] + D, 3)) for t in edit["texts"] if t.get("style") != "hook"]
+    for t in edit["texts"]:
+        if t["text"] == "Dramatised story":
+            t["start"] = 0.0
+    edit["captions"]["mute"] = [[0, D]]
+    a = edit["audio"]
+    for v in a["voice"]:
+        v["at"] = round(v["at"] + D, 3)
+    for m in a["music"]:
+        m["at"] = round(m["at"] + D, 3)
+    for x in a["sfx"]:
+        x["at"] = round(x["at"] + D, 3)
+    a["sfx"].insert(0, {"file": hook["audio"], "at": 0.0, "len": D, "vol": 1.0})
+    edit["shots"][0].pop("fade_in", None)
+    edit["shots"].insert(0, {"src": hook["picture"], "dur": D, "in": 0.0, "zoom": [1.0, 1.0], "focus": [0.5, 0.5]})
+    edit["dur"] = round(edit["dur"] + D, 3)
+    for s in meta_shots:
+        s["at"] = round(s["at"] + D, 2)
+    meta_shots.insert(0, {"at": 0.0, "dur": D, "kind": "hook-" + hook["kind"], "id": "hook"})
+    for k in ("card_at", "total", "first_proof_at"):
+        info[k] = round(info[k] + D, 2)
+    info["hook"] = {"dur": D, "kind": hook["kind"], "caption": hook["cand"]["caption"], "ok": hook["ok"], "usable": hook.get("usable", hook["ok"]), "score": hook["score"],
+                    "qc": hook["qc"], "idea": hook["cand"]["idea"]}
+    return edit
 
 
 # ---------------- voice ----------------
@@ -432,7 +558,7 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
     if cuts[first_proof] < 5.0:
         cuts[first_proof] = min(5.0, cuts[first_proof + 1] - 1.0 if first_proof + 1 < len(cuts) else 5.0)
     card_at = round(vend + 0.7, 2)
-    total = round(card_at + 3.2, 2)
+    total = round(card_at + 2.5, 2)  # (12-12: a 3.2 s card was a swipe-away; the motto still reads in 2.5 s)
     bounds = cuts + [card_at]
     shots, fi = [], 0
     head_end = bounds[first_proof]
@@ -480,7 +606,7 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
         sh, _ = fill_footage(foot_tail, t0, card_at, ang["grade"])
         shots += sh
     shots[-1]["fade_out"] = 0.25
-    shots[0]["fade_in"] = 0.15
+    # (no fade-in: frame 1 must already be the picture, lane C34-HOOKS audit 12-12: 6 of 7 promos opened on black)
     shots.append({"src": motto_endcard(), "dur": round(total - card_at, 3), "fade_in": 0.25, "kind": "card"})
     # fix rounding so the shots sum to the total
     shots[-1]["dur"] = round(total - sum(s["dur"] for s in shots[:-1]), 3)
@@ -544,9 +670,16 @@ def qc(out, edit, meta_shots, words_ok, script, angle, info):
     add("loudness −14 LUFS ±1", abs(i + 14) <= 1.0, f"{i:.1f} LUFS")
     add("true peak ≤ −1 dBTP", tp <= -1.0, f"{tp:.1f} dBTP")
     add("voice present (one take, ≥ 90 % of words timed)", words_ok >= 0.9, f"{words_ok:.0%} of words matched in the alignment")
-    real = sum(max(0.0, min(5.0, s["at"] + s["dur"]) - s["at"]) for s in meta_shots if s["kind"] in ("footage", "photo") and s["at"] < 5.0)
-    add("first 5 s ≥ 80 % real footage", real / 5.0 >= 0.8, f"{real / 5.0:.0%}")
-    add("frame 0: hook text over real footage", edit["texts"][0]["start"] == 0 and meta_shots[0]["kind"] in ("footage", "photo"), f'"{edit["texts"][0]["text"]}" over {meta_shots[0]["id"]}')
+    hk = info.get("hook")
+    if hk:  # (lane C34-HOOKS: the 0–5 s hook's own QC; a generated opener is allowed and disclosed in the captions)
+        add("hook QC (frame 1, motion, text size, sound at 0, vision, true claim)", hk.get("usable", hk["ok"]), f'"{hk["caption"]}" ({hk["kind"]}, {hk["dur"]:.1f} s, score {hk["score"].get("avg")}); '
+            + "; ".join(c["check"] for c in hk["qc"] if not c["ok"]) or "all passed")
+        real = sum(max(0.0, min(5.0, s["at"] + s["dur"]) - s["at"]) for s in meta_shots if s["kind"] in ("footage", "photo", "hook-real", "hook-generated") and s["at"] < 5.0)
+        add("first 5 s: hook + real footage", real / 5.0 >= 0.8, f"{real / 5.0:.0%}")
+    else:
+        real = sum(max(0.0, min(5.0, s["at"] + s["dur"]) - s["at"]) for s in meta_shots if s["kind"] in ("footage", "photo") and s["at"] < 5.0)
+        add("first 5 s ≥ 80 % real footage", real / 5.0 >= 0.8, f"{real / 5.0:.0%}")
+        add("frame 0: hook text over real footage", edit["texts"][0]["start"] == 0 and meta_shots[0]["kind"] in ("footage", "photo"), f'"{edit["texts"][0]["text"]}" over {meta_shots[0]["id"]}')
     bad = [t["text"] for t in edit["texts"] if t.get("y", 0) > 1920 - 300]
     add("no text in the bottom 300 px (platform UI)", not bad and CAP_Y < 1920 - 300, ", ".join(bad) or f"captions at y {CAP_Y}")
     probs = check_script(script, angle, clips())
@@ -600,10 +733,12 @@ def motto_endcard():
         return ENDCARD
 
 
-def captions_md(angle, script, slug):
+def captions_md(angle, script, slug, hook_kind=None):
     ang = ANGLES[angle]
     credit = credit_line(angle)
     dram = "\nDramatised story." if ang["dramatised"] else ""
+    if hook_kind == "generated":  # platform rules: realistic AI-generated footage is disclosed (and the post's AI label set)
+        dram += "\nOpening shot AI-generated from our own footage."
     tags = " ".join(script["hashtags"])
     tiktok = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: animaldex.app/get/tiktok\n{C.MOTTO}\n\n{credit}\n\n{tags}'
     insta = f'{script["caption_hook"]}{dram}\n\n{script["caption_question"]}\nFree on iPhone & Android: AnimalDex. Link in bio.\n{C.MOTTO}\n\n{credit}\n\n{tags}'
@@ -651,10 +786,11 @@ def make(angle=None, dest=None, enqueue=False):
     head, tail = plan["head"], plan["tail"]
     C.log("promo", angle, "footage", [h.get("id", "photo") for h in head])
     script = jload(f"{run}/script.json")
+    hook = promo_hook(run, angle, head, tail, cl, script)
     if not script:
         last = None
         for model in ("claude-haiku-5-5", "claude-haiku-5-5", "claude-sonnet-5-5"):
-            s = write_script(angle, rnd, head, tail, cl, model)
+            s = write_script(angle, rnd, head, tail, cl, model, hook=hook)
             probs = check_script(s, angle, cl)
             C.log("script", model, "problems:", probs or "none")
             if not probs:
@@ -672,6 +808,8 @@ def make(angle=None, dest=None, enqueue=False):
     words, ok_frac = word_times(al, script["lines"])
     vdur = C.probe_duration(mp3)
     edit, meta_shots, rows, info = build_edit(run, angle, script, words, head, tail, cl, vdur)
+    if hook:
+        apply_hook(edit, meta_shots, info, hook)
     jdump(edit, f"{run}/edit.json")
     os.makedirs(f"{run}/out", exist_ok=True)
     with open(f"{run}/render.log", "w") as f:
@@ -686,18 +824,54 @@ def make(angle=None, dest=None, enqueue=False):
     shutil.copy(out, f"{d}/{slug}_9x16.mp4")
     poster_t = max(0.5, info["first_proof_at"] + 1.0)
     subprocess.run([C.FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-ss", "0.6", "-i", out, "-frames:v", "1", "-q:v", "2", f"{d}/{slug}_9x16_poster.jpg"], check=True)
-    open(f"{d}/captions.md", "w").write(captions_md(angle, script, slug))
+    open(f"{d}/captions.md", "w").write(captions_md(angle, script, slug, hook and hook["kind"]))
     voice_name = C.PROMO_VOICES.get(ang["voice"], ang["voice"])
     open(f"{d}/script.md", "w").write(script_md(angle, script, rows, meta_shots, checks, info, voice_name))
-    jdump({"angle": angle, "script": script, "checks": checks, "shots": meta_shots, "info": info, "poster_alt_at": poster_t}, f"{d}/qc.json")
+    jdump({"angle": angle, "script": script, "checks": checks, "shots": meta_shots, "info": info, "poster_alt_at": poster_t,
+           "ai_generated_opener": bool(hook and hook["kind"] == "generated")}, f"{d}/qc.json")
     C.ledger({"kind": "video", "what": f"app promo {slug}", "ok": ok, "path": d})
     h = [x for x in history() if not (x["day"] == day and x["angle"] == angle)]  # (a re-render replaces its own entry)
-    h.append({"day": day, "angle": angle, "lead": ang["lead"], "slug": slug, "qc": ok, "footage": info["footage"]})
+    h.append({"day": day, "angle": angle, "lead": ang["lead"], "slug": slug, "qc": ok, "footage": info["footage"],
+              "hook": hook and {"caption": hook["cand"]["caption"], "kind": hook["kind"], "ok": hook["ok"]}})
     jdump(h, f"{STATE}/promo-history.json")
     C.log("QC", "PASS" if ok else "FAIL", json.dumps([x for x in checks if not x["ok"]]))
     if ok and enqueue:
         C.run(["node", f"{C.TOOLS}/queue/enqueue-q.mjs", "--queue", "app-promo", dest, slug])
     return {"ok": ok, "dir": d, "slug": slug, "checks": checks}
+
+
+def rehook(src_run, out_dir):
+    """Proof tool (lane C34-HOOKS): the same promo (its plan, script and voice, no new script or voiceover) with the
+    new 0–5 s hook in front, rendered to out_dir. No history, no queue, no video count; the hook's own spend is logged."""
+    import shutil as _sh
+    angle = jload(f"{src_run}/plan.json")["angle"]
+    ang = ANGLES[angle]
+    run = os.path.abspath(out_dir)
+    os.makedirs(f"{run}/voice", exist_ok=True)
+    for f in ("plan.json", "script.json"):
+        _sh.copy(f"{src_run}/{f}", f"{run}/{f}")
+    for f in os.listdir(f"{src_run}/voice"):
+        _sh.copy(f"{src_run}/voice/{f}", f"{run}/voice/{f}")
+    plan, script, cl = jload(f"{run}/plan.json"), jload(f"{run}/script.json"), clips()
+    head, tail = plan["head"], plan["tail"]
+    hook = promo_hook(run, angle, head, tail, cl, script)
+    mp3 = f"{run}/voice/promo.mp3"
+    words, ok_frac = word_times(jload(mp3 + ".align.json"), script["lines"])
+    edit, meta_shots, rows, info = build_edit(run, angle, script, words, head, tail, cl, C.probe_duration(mp3))
+    if hook:
+        apply_hook(edit, meta_shots, info, hook)
+    edit["out"] = f"{run}/out/promo.mp4"
+    edit["name"] = "promo-" + os.path.basename(run)
+    jdump(edit, f"{run}/edit.json")
+    os.makedirs(f"{run}/out", exist_ok=True)
+    with open(f"{run}/render.log", "w") as f:
+        subprocess.run(["bash", C.HEAVY, sys.executable, f"{C.TOOLS}/promo_edit.py", f"{run}/edit.json"], check=True, env={**os.environ, "PROMO_ROOT": run}, stdout=f, stderr=subprocess.STDOUT)
+    ok, checks = qc(edit["out"], edit, meta_shots, ok_frac, script, angle, info)
+    open(f"{run}/captions.md", "w").write(captions_md(angle, script, "proof", hook and hook["kind"]))
+    open(f"{run}/script.md", "w").write(script_md(angle, script, rows, meta_shots, checks, info, C.PROMO_VOICES.get(ang["voice"], ang["voice"])))
+    jdump({"angle": angle, "checks": checks, "shots": meta_shots, "info": info, "ai_generated_opener": bool(hook and hook["kind"] == "generated")}, f"{run}/qc.json")
+    C.log("rehook", run, "QC", "PASS" if ok else "FAIL", [c["check"] for c in checks if not c["ok"]])
+    return {"ok": ok, "out": edit["out"], "hook": hook and hook["cand"]["caption"]}
 
 
 if __name__ == "__main__":
@@ -708,6 +882,8 @@ if __name__ == "__main__":
         a = pick_angle(arg("--angle"))
         head, tail = footage_plan(a, random.Random(f"{C.wib_day()}-{a}"))
         print(a, ANGLES[a]["lead"], [h.get("id", "photo") for h in head], [t.get("id", "photo") for t in tail])
+    elif cmd == "rehook":
+        print(json.dumps(rehook(arg("--run"), arg("--out"))))
     elif cmd == "make":
         try:
             r = make(angle=arg("--angle"), dest=arg("--out"), enqueue="--enqueue" in sys.argv)

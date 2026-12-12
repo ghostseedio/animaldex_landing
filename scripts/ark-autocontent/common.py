@@ -258,10 +258,12 @@ def _session_call(what, system, user, schema, images=None, effort=None, timeout=
             d = json.loads(p.stdout)
         except ValueError:
             last = f"exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}"
+            log("llm session", what, f"attempt {attempt + 1} failed:", last[:200])
             continue
         so = d.get("structured_output")
         if d.get("is_error") or so is None:
             last = f"{d.get('subtype')}: {str(d.get('result'))[:300]}"
+            log("llm session", what, f"attempt {attempt + 1} failed:", last[:200])
             continue
         try:
             return schema.model_validate(so), d
@@ -294,7 +296,7 @@ def llm_parse(what, system, user, schema, model="claude-haiku-5-5", max_tokens=6
         return out
     import anthropic
     pin, pout = PRICES[model]
-    worst = (len(system) + len(user)) / 3.0 * pin / 1e6 + max_tokens * pout / 1e6
+    worst = ((len(system) + len(user)) / 3.0 + 1700 * len(images or [])) * pin / 1e6 + max_tokens * pout / 1e6
     spent = llm_spent_today()
     if spent + worst > LLM_DAY_CAP:
         ledger({"kind": "cap", "model": model, "what": what, "spent": round(spent, 4), "worst": round(worst, 4)})
