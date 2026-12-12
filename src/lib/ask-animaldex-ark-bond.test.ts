@@ -198,6 +198,7 @@ test("needs v2: parsed from needs2, state.needs2 or needs; absent reads as none"
     predator: true,
     breedsInPairs: null,
     sociality: "group",
+    nests: null,
   });
 });
 

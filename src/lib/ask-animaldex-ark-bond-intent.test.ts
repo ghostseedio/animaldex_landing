@@ -24,6 +24,8 @@ import { POISON } from "./ask-animaldex-ark-bond.test";
 
 const INTENTS_ON = decodeBondFlags({ bond_chat_intents: true });
 const ENGINE_ALL = decodeBondEngineSwitches([
+  { key: "bond_intents", value: true },
+  { key: "bond_hunt_intent", value: true },
   { key: "bond_self_intents", value: true },
   { key: "bond_courtship", value: true },
   { key: "bond_groups", value: true },
@@ -70,29 +72,29 @@ test("eligibility: nothing unless bond_chat_intents is on and the animal is aliv
 });
 
 test("eligibility: the CONTRACT table, gate by gate", () => {
-  assertEquals(bondEligibleIntents(facts(), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(facts(), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water"]);
   // flee only with hunters here and hunting started.
-  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: true }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "flee"]);
-  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: false }), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: true }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "flee", "go_to_water"]);
+  assertEquals(bondEligibleIntents(facts({}, { huntersHere: [["Lion", 2]], huntingHasStarted: false }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water"]);
   // hunt: predator, hungry, player_hunting AND bond_hunt_intent.
   const predator = facts({ bond: { traits: { predator: true, breedsInPairs: null, sociality: null } } }, { hunger: "hungry" });
-  assertEquals(bondEligibleIntents(predator, INTENTS_ON, ENGINE_ALL), ["rest", "hide"], "bond_hunt_intent off keeps hunt off");
+  assertEquals(bondEligibleIntents(predator, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water"], "bond_hunt_intent off keeps hunt off");
   const huntOn = decodeBondFlags({ bond_chat_intents: true, bond_hunt_intent: true });
-  assertEquals(bondEligibleIntents(predator, huntOn, ENGINE_ALL), ["rest", "hide", "hunt"]);
-  assertEquals(bondEligibleIntents(predator, huntOn, { ...ENGINE_ALL, player_hunting: false }), ["rest", "hide"]);
-  assertEquals(bondEligibleIntents(facts({ bond: predator.bond }, { hunger: "fed" }), huntOn, ENGINE_ALL), ["rest", "hide"], "not hungry");
+  assertEquals(bondEligibleIntents(predator, huntOn, ENGINE_ALL), ["rest", "hide", "hunt", "go_to_water"]);
+  assertEquals(bondEligibleIntents(predator, huntOn, { ...ENGINE_ALL, player_hunting: false }), ["rest", "hide", "go_to_water"]);
+  assertEquals(bondEligibleIntents(facts({ bond: predator.bond }, { hunger: "fed" }), huntOn, ENGINE_ALL), ["rest", "hide", "go_to_water"], "not hungry");
   // seek_mate and not_now_mate: adults of a breeding kind; seek_mate needs player_mating and the season.
   const pairs = facts({ bond: { traits: { predator: false, breedsInPairs: true, sociality: null } } });
-  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "seek_mate", "not_now_mate"]);
-  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, { ...ENGINE_ALL, player_mating: false }), ["rest", "hide", "not_now_mate"]);
-  assertEquals(bondEligibleIntents({ ...pairs, age: { stage: "young" } }, INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
-  assertEquals(bondEligibleIntents(facts({ bond: pairs.bond }, { season: "dormant" }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "not_now_mate"]);
+  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "seek_mate", "go_to_water", "not_now_mate"]);
+  assertEquals(bondEligibleIntents(pairs, INTENTS_ON, { ...ENGINE_ALL, player_mating: false }), ["rest", "hide", "go_to_water", "not_now_mate"]);
+  assertEquals(bondEligibleIntents({ ...pairs, age: { stage: "young" } }, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water"]);
+  assertEquals(bondEligibleIntents(facts({ bond: pairs.bond }, { season: "dormant" }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water", "not_now_mate"]);
   // Groups: sociality group only.
   const herd = facts({ bond: { traits: { predator: false, breedsInPairs: null, sociality: "group" } } });
-  assertEquals(bondEligibleIntents(herd, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "join_group", "stay_apart", "welcome"]);
-  assertEquals(bondEligibleIntents(herd, INTENTS_ON, { ...ENGINE_ALL, bond_groups: false }), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(herd, INTENTS_ON, ENGINE_ALL), ["rest", "hide", "join_group", "go_to_water", "stay_apart", "welcome"]);
+  assertEquals(bondEligibleIntents(herd, INTENTS_ON, { ...ENGINE_ALL, bond_groups: false }), ["rest", "hide", "go_to_water"]);
   // Without the traits (bond-db amendment 2 not shipped), only the self intents.
-  assertEquals(bondEligibleIntents(facts({ bond: undefined }), INTENTS_ON, ENGINE_ALL), ["rest", "hide"]);
+  assertEquals(bondEligibleIntents(facts({ bond: undefined }), INTENTS_ON, ENGINE_ALL), ["rest", "hide", "go_to_water"]);
   // Kinds: one action plus one stance a day is the RPC's; the table is right here.
   assertEquals(BOND_INTENT_NAMES.filter((n) => BOND_INTENT_KIND[n] === "stance"), ["not_now_mate", "stay_apart", "welcome"]);
 });
@@ -141,4 +143,35 @@ test("chip: the CONTRACT shape, a localised label with English fallback, nothing
   const text = JSON.stringify(chip);
   for (const bad of Object.values(POISON)) assertEquals(text.includes(bad), false, bad);
   assertEquals(Object.keys(chip).sort(), ["capture_id", "intent", "label", "request_id"]);
+});
+
+test("eligibility: the put RPC's switches (bond_intents; engine bond_hunt_intent); go_to_water and build_nest", () => {
+  const all = { ...ENGINE_ALL };
+  // No master engine switch: the put RPC would answer off, so nothing is offered.
+  assertEquals(bondEligibleIntents(facts(), INTENTS_ON, { ...all, bond_intents: false }), []);
+  const hungry = facts({ bond: { traits: { predator: true, breedsInPairs: null, sociality: null } } }, { hunger: "hungry" });
+  const huntFlags = decodeBondFlags({ bond_chat_intents: true, bond_hunt_intent: true });
+  assert(bondEligibleIntents(hungry, huntFlags, all).includes("hunt"));
+  assert(!bondEligibleIntents(hungry, huntFlags, { ...all, bond_hunt_intent: false }).includes("hunt"));
+  // go_to_water: any living animal while bond_self_intents is on.
+  assert(bondEligibleIntents(facts(), INTENTS_ON, all).includes("go_to_water"));
+  assert(!bondEligibleIntents(facts(), INTENTS_ON, { ...all, bond_self_intents: false }).includes("go_to_water"));
+  // build_nest: a kind that nests, and only with ark_intent_autopilot on.
+  const nester = facts({ bond: { traits: { predator: null, breedsInPairs: null, sociality: null, nests: true } } });
+  assert(!bondEligibleIntents(nester, INTENTS_ON, all).includes("build_nest"));
+  const autoFlags = decodeBondFlags({ bond_chat_intents: true, ark_intent_autopilot: true });
+  assert(bondEligibleIntents(nester, autoFlags, all).includes("build_nest"));
+  assert(!bondEligibleIntents(facts(), autoFlags, all).includes("build_nest"));
+  assertEquals(BOND_INTENT_KIND.go_to_water, "action");
+  assertEquals(BOND_INTENT_KIND.build_nest, "action");
+  for (const lang of BOND_INTENT_LABEL_LANGUAGES) {
+    assert(bondIntentLabel("go_to_water", lang).length > 0 && bondIntentLabel("build_nest", lang).length > 0, lang);
+  }
+});
+
+test("ark_intent_autopilot alone turns nothing on in the chat (no guard)", async () => {
+  const { bondAnyOn, bondGuardOn } = await import("@/lib/ask-animaldex/ark-bond");
+  const only = decodeBondFlags({ ark_intent_autopilot: true });
+  assertEquals(bondAnyOn(only), false);
+  assertEquals(bondGuardOn(only), false);
 });

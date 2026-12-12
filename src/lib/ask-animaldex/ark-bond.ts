@@ -31,6 +31,7 @@ export const BOND_FLAG_KEYS = [
   "bond_guard",
   "bond_profile",
   "bond_push",
+  "ark_intent_autopilot",
 ] as const;
 export type BondFlagKey = typeof BOND_FLAG_KEYS[number];
 export type BondFlags = Readonly<Record<BondFlagKey, boolean>>;
@@ -49,7 +50,8 @@ export function decodeBondFlags(raw: unknown): BondFlags {
 
 /// Any Bond switch on at all.
 export function bondAnyOn(flags: BondFlags): boolean {
-  return BOND_FLAG_KEYS.some((key) => flags[key]);
+  // ark_intent_autopilot is read only to offer build_nest; on its own it changes nothing in the chat.
+  return BOND_FLAG_KEYS.some((key) => key !== "ark_intent_autopilot" && flags[key]);
 }
 
 /// The Bond guard runs when its own switch is on, and ALWAYS when any other Bond switch is (CONTRACT).
@@ -393,7 +395,7 @@ export type BondNeeds2 = { social: BondSocial | null; energy: BondEnergy | null 
 /// kind traits the intent chips need (see the bond-chat amendment): all optional, all null when absent.
 export type BondSelfExtras = {
   needs2: BondNeeds2 | null;
-  traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null };
+  traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null; nests?: boolean | null };
 };
 
 const pickOf = <T extends string>(value: unknown, allowed: readonly T[]): T | null =>
@@ -415,9 +417,10 @@ export function parseBondSelfExtras(raw: unknown): BondSelfExtras | null {
     predator: boolOf(traitsRaw?.predator),
     breedsInPairs: boolOf(traitsRaw?.breeds_in_pairs),
     sociality: typeof traitsRaw?.sociality === "string" && /^[a-z_]{2,20}$/.test(traitsRaw.sociality) ? traitsRaw.sociality : null,
+    nests: boolOf(traitsRaw?.nests),
   };
   const needs2 = social || energy ? { social, energy } : null;
-  if (!needs2 && traits.predator === null && traits.breedsInPairs === null && traits.sociality === null) return null;
+  if (!needs2 && traits.predator === null && traits.breedsInPairs === null && traits.sociality === null && traits.nests === null) return null;
   return { needs2, traits };
 }
 

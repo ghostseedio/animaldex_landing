@@ -102,10 +102,14 @@ test("intents: off (or no engine switch) offers none and adds no line", async ()
 });
 
 test("intents: on with the engine switch, the eligible ones go in the user turn; never on a safety turn", async () => {
-    const on = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: false});
-    assert.deepEqual(on.intents, ["rest", "hide"]);
+    const engine = [{key: "bond_intents", value: true}, {key: "bond_self_intents", value: true}];
+    const on = await intentsFor({bond_chat_intents: true}, engine, {safety: false});
+    assert.deepEqual(on.intents, ["rest", "hide", "go_to_water"]);
     assert.ok(on.lines.some((line) => line.startsWith("ark_wishes — ")));
-    const safety = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: true});
+    // Without voyage_config bond_intents the put RPC refuses every intent, so none is offered.
+    const noMaster = await intentsFor({bond_chat_intents: true}, [{key: "bond_self_intents", value: true}], {safety: false});
+    assert.deepEqual(noMaster.intents, []);
+    const safety = await intentsFor({bond_chat_intents: true}, engine, {safety: true});
     assert.deepEqual(safety.intents, []);
 });
 

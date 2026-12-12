@@ -22,6 +22,8 @@ export const BOND_INTENT_NAMES = [
   "hunt",
   "seek_mate",
   "join_group",
+  "go_to_water",
+  "build_nest",
   "not_now_mate",
   "stay_apart",
   "welcome",
@@ -36,13 +38,15 @@ export const BOND_INTENT_KIND: Record<BondIntentName, BondIntentKind> = {
   hunt: "action",
   seek_mate: "action",
   join_group: "action",
+  go_to_water: "action",
+  build_nest: "action",
   not_now_mate: "stance",
   stay_apart: "stance",
   welcome: "stance",
 };
 
 /// voyage_config switches the intents depend on (CONTRACT "Intents"). All false when unreadable.
-export const BOND_ENGINE_KEYS = ["bond_self_intents", "bond_courtship", "bond_groups", "player_hunting", "player_mating"] as const;
+export const BOND_ENGINE_KEYS = ["bond_intents", "bond_hunt_intent", "bond_self_intents", "bond_courtship", "bond_groups", "player_hunting", "player_mating"] as const;
 export type BondEngineKey = typeof BOND_ENGINE_KEYS[number];
 export type BondEngineSwitches = Readonly<Record<BondEngineKey, boolean>>;
 export const BOND_ENGINE_OFF: BondEngineSwitches = Object.freeze(
@@ -96,13 +100,14 @@ export type BondIntentFacts = {
     huntersHere: Array<[string, number]>;
     huntingHasStarted: boolean;
   } | null;
-  bond?: { traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null } } | null;
+  bond?: { traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null; nests?: boolean | null } } | null;
 };
 
 /// The intents this animal may be asked for right now, in table order. Empty unless bond_chat_intents is on and the
 /// animal is alive on the Ark. Gates per CONTRACT "Intents"; live steering and the caps are the put RPC's.
 export function bondEligibleIntents(facts: BondIntentFacts | null, flags: BondFlags, engine: BondEngineSwitches): BondIntentName[] {
-  if (!flags.bond_chat_intents || !facts || facts.status !== "alive") return [];
+  // The put RPC refuses every intent while voyage_config bond_intents is off, so no chip is offered then.
+  if (!flags.bond_chat_intents || !engine.bond_intents || !facts || facts.status !== "alive") return [];
   const out: BondIntentName[] = [];
   const traits = facts.bond?.traits ?? { predator: null, breedsInPairs: null, sociality: null };
   const adult = facts.age.stage === "adult";
@@ -110,7 +115,9 @@ export function bondEligibleIntents(facts: BondIntentFacts | null, flags: BondFl
   if (engine.bond_self_intents) {
     out.push("rest", "hide");
     if (huntersNow) out.push("flee");
-    if (engine.player_hunting && flags.bond_hunt_intent && traits.predator === true && facts.state?.hunger === "hungry") out.push("hunt");
+    out.push("go_to_water");
+    if (flags.ark_intent_autopilot && traits.nests === true) out.push("build_nest");
+    if (engine.player_hunting && engine.bond_hunt_intent && flags.bond_hunt_intent && traits.predator === true && facts.state?.hunger === "hungry") out.push("hunt");
   }
   if (engine.bond_courtship && adult) {
     if (engine.player_mating && traits.breedsInPairs === true && facts.state?.season !== "dormant") out.push("seek_mate");
@@ -129,6 +136,8 @@ const ABOUT: Record<BondIntentName, string> = {
   hunt: "go hunting today (the Ark picks what, if anything)",
   seek_mate: "go looking for a partner today (the other animal decides)",
   join_group: "try to join a group of your kind today (they decide)",
+  go_to_water: "go down to the water today",
+  build_nest: "make a nest or den today",
   not_now_mate: "say not now to any suitor today",
   stay_apart: "keep your group to itself today",
   welcome: "welcome a newcomer to your group today",
@@ -179,6 +188,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Go hunting today?",
     seek_mate: "Look for a partner today?",
     join_group: "Join the others today?",
+    go_to_water: "Go down to the water?",
+    build_nest: "Build a nest today?",
     not_now_mate: "No courting today?",
     stay_apart: "Keep to yourselves today?",
     welcome: "Welcome a newcomer today?",
@@ -190,6 +201,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "¿Salir de caza hoy?",
     seek_mate: "¿Buscar pareja hoy?",
     join_group: "¿Unirte a los demás hoy?",
+    go_to_water: "¿Bajar al agua?",
+    build_nest: "¿Hacer un nido hoy?",
     not_now_mate: "¿Nada de cortejos hoy?",
     stay_apart: "¿Quedaros entre vosotros hoy?",
     welcome: "¿Dar la bienvenida a un recién llegado hoy?",
@@ -201,6 +214,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Partir chasser aujourd'hui ?",
     seek_mate: "Chercher un partenaire aujourd'hui ?",
     join_group: "Rejoindre les autres aujourd'hui ?",
+    go_to_water: "Descendre au point d'eau ?",
+    build_nest: "Construire un nid aujourd'hui ?",
     not_now_mate: "Pas de parade aujourd'hui ?",
     stay_apart: "Rester entre vous aujourd'hui ?",
     welcome: "Accueillir un nouveau venu aujourd'hui ?",
@@ -212,6 +227,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Heute auf die Jagd gehen?",
     seek_mate: "Heute einen Partner suchen?",
     join_group: "Dich heute den anderen anschließen?",
+    go_to_water: "Zum Wasser hinuntergehen?",
+    build_nest: "Heute ein Nest bauen?",
     not_now_mate: "Heute kein Werben?",
     stay_apart: "Heute unter euch bleiben?",
     welcome: "Heute einen Neuen willkommen heißen?",
@@ -223,6 +240,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Ir caçar hoje?",
     seek_mate: "Procurar um parceiro hoje?",
     join_group: "Juntar-se aos outros hoje?",
+    go_to_water: "Descer até a água?",
+    build_nest: "Fazer um ninho hoje?",
     not_now_mate: "Sem namoro hoje?",
     stay_apart: "Ficar só entre vocês hoje?",
     welcome: "Receber um recém-chegado hoje?",
@@ -234,6 +253,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Andare a caccia oggi?",
     seek_mate: "Cercare un compagno oggi?",
     join_group: "Unirti agli altri oggi?",
+    go_to_water: "Scendere all'acqua?",
+    build_nest: "Costruire un nido oggi?",
     not_now_mate: "Niente corteggiamenti oggi?",
     stay_apart: "Restare tra voi oggi?",
     welcome: "Accogliere un nuovo arrivato oggi?",
@@ -245,6 +266,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Berburu hari ini?",
     seek_mate: "Mencari pasangan hari ini?",
     join_group: "Bergabung dengan yang lain hari ini?",
+    go_to_water: "Turun ke air?",
+    build_nest: "Membuat sarang hari ini?",
     not_now_mate: "Tidak ada pendekatan hari ini?",
     stay_apart: "Tetap di kelompok sendiri hari ini?",
     welcome: "Menyambut pendatang baru hari ini?",
@@ -256,6 +279,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Vandaag op jacht gaan?",
     seek_mate: "Vandaag een partner zoeken?",
     join_group: "Vandaag aansluiten bij de anderen?",
+    go_to_water: "Naar het water gaan?",
+    build_nest: "Vandaag een nest bouwen?",
     not_now_mate: "Vandaag geen hofmakerij?",
     stay_apart: "Vandaag onder elkaar blijven?",
     welcome: "Vandaag een nieuwkomer verwelkomen?",
@@ -267,6 +292,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "今日は狩りに行く？",
     seek_mate: "今日はパートナーを探す？",
     join_group: "今日は仲間に加わる？",
+    go_to_water: "水辺へ行く？",
+    build_nest: "今日は巣を作る？",
     not_now_mate: "今日は求愛はなし？",
     stay_apart: "今日は仲間内で過ごす？",
     welcome: "今日は新入りを迎える？",
@@ -278,6 +305,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "오늘 사냥하러 갈까?",
     seek_mate: "오늘 짝을 찾아볼까?",
     join_group: "오늘 무리에 합류할까?",
+    go_to_water: "물가로 내려갈까?",
+    build_nest: "오늘 둥지를 만들까?",
     not_now_mate: "오늘은 구애 없이?",
     stay_apart: "오늘은 우리끼리 지낼까?",
     welcome: "오늘 새로 온 친구를 맞이할까?",
@@ -289,6 +318,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "今天去捕猎？",
     seek_mate: "今天去找伴侣？",
     join_group: "今天加入同伴？",
+    go_to_water: "去水边？",
+    build_nest: "今天筑巢？",
     not_now_mate: "今天不接受求偶？",
     stay_apart: "今天只和自己的群待在一起？",
     welcome: "今天欢迎新来的伙伴？",
@@ -300,6 +331,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "今天去捕獵？",
     seek_mate: "今天去找伴侶？",
     join_group: "今天加入同伴？",
+    go_to_water: "去水邊？",
+    build_nest: "今天築巢？",
     not_now_mate: "今天不接受求偶？",
     stay_apart: "今天只和自己的群待在一起？",
     welcome: "今天歡迎新來的夥伴？",
@@ -311,6 +344,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Bugün avlanmaya çıkmak?",
     seek_mate: "Bugün eş aramak?",
     join_group: "Bugün diğerlerine katılmak?",
+    go_to_water: "Suya inmek?",
+    build_nest: "Bugün yuva yapmak?",
     not_now_mate: "Bugün kur yok mu?",
     stay_apart: "Bugün kendi aranızda kalmak?",
     welcome: "Bugün yeni geleni karşılamak?",
@@ -322,6 +357,8 @@ const LABELS: Record<string, Record<BondIntentName, string>> = {
     hunt: "Пойти сегодня на охоту?",
     seek_mate: "Поискать сегодня пару?",
     join_group: "Присоединиться сегодня к остальным?",
+    go_to_water: "Спуститься к воде?",
+    build_nest: "Построить сегодня гнездо?",
     not_now_mate: "Сегодня без ухаживаний?",
     stay_apart: "Сегодня держаться своих?",
     welcome: "Принять сегодня новичка?",
