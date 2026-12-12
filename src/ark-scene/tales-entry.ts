@@ -36,6 +36,10 @@ function speciesId(i: number): string {
     return `5bec1e50-0000-4000-8000-${(0x7a1e00 + i).toString(16).padStart(12, "0")}`;
 }
 
+// (A staged scene: the cast stands exactly on its marks. The live collision layer would push a trio standing a body
+// length apart off them (each about 1.6 m, measured 12 Dec 2026); the scout checks each mark is clear ground instead.)
+(globalThis as {__arkCollideOff?: boolean}).__arkCollideOff = true;
+
 const realDateNow = Date.now.bind(Date);
 const realPerfNow = performance.now.bind(performance);
 let fake: {date: number; perf: number} | null = null;
@@ -90,6 +94,7 @@ async function main() {
         pin?: (ids: string[]) => void;
         rigState: (id: string) => unknown;
         setHome: (id: string, x: number, z: number) => boolean;
+        mouthDrawn?: (id: string) => {x: number; y: number; z: number} | null;
     };
     const ids = stage.cast.map((_, i) => castId(i));
     debug.pin?.(ids);
@@ -112,7 +117,7 @@ async function main() {
         const gap = (lens[0] + (lens[1] ?? lens[0])) * 0.5 * 1.25 + 0.5;
         const ax = {x: Math.cos(rot), z: -Math.sin(rot)}; // (along the axis: +u)
         const tw = {x: Math.sin(rot), z: Math.cos(rot)}; // (toward the camera's side: +v; the camera's azimuth 0 is +z)
-        const marks = stage.cast.map((c, i) => c.mark ?? (i === 0 ? {u: -gap / 2, v: 0} : i === 1 ? {u: gap / 2, v: 0} : {u: 0, v: -gap * 0.7}));
+        const marks = stage.cast.map((c, i) => c.mark ?? (i === 0 ? {u: -gap / 2, v: 0} : i === 1 ? {u: gap / 2, v: 0} : {u: 0, v: -Math.max(gap * 0.9, lens[i] * 1.2 + 0.6)}));
         spots = {};
         stage.cast.forEach((c, i) => {
             const m = marks[i];
@@ -149,6 +154,12 @@ async function main() {
     };
     const headOf = (id: string) => {
         const s = spots[id];
+        // (the face as drawn: its mouth from the engine (head bone, its clip, its look), a little up and back toward the eyes)
+        const mouth = debug.mouthDrawn?.(id);
+        if (mouth && s && Math.hypot(mouth.x - s.x, mouth.z - s.z) < lengthOf(id) * 1.2) {
+            const L = lengthOf(id);
+            return {x: mouth.x - Math.sin(s.yaw) * L * 0.06, y: mouth.y + L * 0.05, z: mouth.z - Math.cos(s.yaw) * L * 0.06};
+        }
         const e = entryOf(id);
         const L = lengthOf(id);
         const m = e?.middle && s && Math.hypot(e.middle.x - s.x, e.middle.z - s.z) < L * 1.5 ? e.middle : s ? {x: s.x, y: s.y + L * 0.3, z: s.z} : {x: 0, y: 0, z: 0};

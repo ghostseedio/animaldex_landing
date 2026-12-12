@@ -110,26 +110,31 @@ function shotView(info, shot, u) {
     const i = who === undefined ? 0 : Number(who);
     const me = c[i] ?? c[0];
     const other = c[i === 0 ? 1 : 0] ?? c[0];
-    const L = me.length;
+    // (the framing size: its length, or for a small or upright one (a meerkat on sentry) its height, never under a size a
+    // lens can hold without sitting in its fur)
+    const sizeOf = (x) => Math.max(x.length, x.head && x.spot ? (x.head.y - x.spot.y) * 1.5 : 0, 0.45);
+    const L = sizeOf(me);
     const facing = me.spot ? {x: Math.sin(me.spot.yaw), z: Math.cos(me.spot.yaw)} : tw;
     // (a held camera breathes: a slow drift of a few thousandths of a radian)
     const breathe = (k) => 0.004 * Math.sin(u * 3.1 + k) + 0.002 * Math.sin(u * 7.3 + 2 * k);
     if (kind === "two") {
+        // (on a diagonal, from the smaller one's side, so it stands nearer the lens and the two fill a tall frame by
+        // depth, not width; low, near their eye level; the frame fits their heads' spread across the view)
         const a = c[0].head;
         const b = (c[1] ?? c[0]).head;
-        const side = shot.side ?? 1;
-        const sep = Math.hypot(a.x - b.x, a.z - b.z);
-        const spanL = Math.max(c[0].length, (c[1] ?? c[0]).length);
-        // (on a diagonal, so the two overlap in depth and fill a tall frame; low, near their eye level)
-        const off = 0.7 * side;
-        const width = sep * Math.cos(off) + spanL * 0.75;
-        const d = fit(width, spanL * 1.1, 1.0) * (1.04 - 0.06 * u);
+        const small = (c[1] ?? c[0]).length < c[0].length ? b : a;
+        const spanL = Math.max(sizeOf(c[0]), sizeOf(c[1] ?? c[0]));
         const t = mid(a, b);
-        return {target: {x: t.x, y: t.y - spanL * 0.05, z: t.z}, distance: d, polar: 1.5 + breathe(1), azimuth: camSide + off + breathe(2)};
+        const near = (az) => Math.hypot(t.x + Math.sin(az) * 5 - small.x, t.z + Math.cos(az) * 5 - small.z);
+        const off = near(camSide + 0.75) < near(camSide - 0.75) ? 0.75 : -0.75;
+        const az = camSide + off + breathe(2);
+        const perp = Math.abs((a.x - b.x) * Math.cos(az) - (a.z - b.z) * Math.sin(az));
+        const d = fit(perp + spanL * 0.7, spanL * 0.9, 1.0) * (1.04 - 0.06 * u);
+        return {target: {x: t.x, y: t.y - spanL * 0.06, z: t.z}, distance: Math.max(d, spanL * 1.6), polar: 1.49 + breathe(1), azimuth: az};
     }
     if (kind === "wide") {
         const ctr = info.cast.reduce((s, x) => ({x: s.x + x.head.x / c.length, y: s.y + x.head.y / c.length, z: s.z + x.head.z / c.length}), {x: 0, y: 0, z: 0});
-        const spanL = Math.max(...c.map((x) => x.length));
+        const spanL = Math.max(...c.map(sizeOf));
         const sep = Math.max(...c.map((x) => Math.hypot(x.head.x - ctr.x, x.head.z - ctr.z))) * 2 + spanL;
         const d = fit(sep * 2.6, spanL * 4) * (1 + 0.08 * u);
         return {target: {x: ctr.x, y: ctr.y - spanL * 0.1, z: ctr.z}, distance: d, polar: 1.22 - 0.06 * u, azimuth: camSide - 0.25 * (shot.side ?? 1) + 0.12 * u};
@@ -258,16 +263,25 @@ if (mode === "probe") {
     const qc = path.join(out, "qc.jsonl");
     writeFileSync(qc, "");
     const n = Math.round(perform.duration * fps);
+    // (each shot framed and directed at its start, on the cast as drawn then: a head that rose (a meerkat up on sentry)
+    // or dropped since the placing is framed where it is)
     const offs = [];
-    for (const s of shots) offs.push(await direct(info, s));
-    shots.forEach((s, k) => offs[k].why && console.log(`director: ${s.kind} at ${s.t0}s: ${offs[k].why}; offset ${JSON.stringify(offs[k].off)}`));
+    const infos = [];
+    let shotK = -1;
     const began = Date.now();
     for (let f = 0; f < n; f++) {
         const t = f / fps;
         const k = Math.max(0, shots.findIndex((s) => t >= s.t0 && t < s.t1));
         const s = shots[k];
+        if (k !== shotK) {
+            shotK = k;
+            const i1 = await page.evaluate(() => window.__tales.info());
+            infos[k] = {...i1, ids: info.ids};
+            offs[k] = await direct(infos[k], s);
+            if (offs[k].why) console.log(`director: ${s.kind} at ${s.t0}s: ${offs[k].why}; offset ${JSON.stringify(offs[k].off)}`);
+        }
         const u = Math.min(1, Math.max(0, (t - s.t0) / Math.max(s.t1 - s.t0, 0.01)));
-        const view = withOff(shotView(info, s, u), offs[k].off);
+        const view = withOff(shotView(infos[k], s, u), offs[k].off);
         const faces = await page.evaluate(([tt, dt, v]) => window.__tales.frameAt(tt, dt, v), [t, f === 0 ? 0.001 : 1 / fps, view]);
         writeFileSync(path.join(frames, `${String(f).padStart(5, "0")}.jpg`), await page.screenshot({type: "jpeg", quality: 90}));
         const who = subjectOf(s);

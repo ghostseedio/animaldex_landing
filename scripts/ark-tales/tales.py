@@ -422,9 +422,18 @@ def voice(wd, s, voices):
                     depth = 0
                 continue
             clean.append({"w": w, "t0": round(t + remap(ws), 3), "t1": round(t + remap(we), 3)})
+        a = 0.0
+        if k == 0 and clean and clean[0]["t0"] > 0.9:
+            # (a leading tag (a laugh, a sigh) pushes the first word late: start the line earlier, and past zero cut the
+            # tag's head, so the first word still lands inside the first second)
+            shift = clean[0]["t0"] - 0.9
+            if t - shift < 0:
+                a = shift - t
+            t = max(0.0, t - shift)
+            clean = [{**c, "t0": round(c["t0"] - shift, 3), "t1": round(c["t1"] - shift, 3)} for c in clean]
         lines.append({"k": k, "who": l.who, "to": l.to, "emotion": l.emotion, "gesture": l.gesture, "beat": l.beat, "text": l.text,
-                      "src": wav, "a": 0.0, "b": round(dur, 3), "t0": round(t, 3), "t1": round(t + dur, 3), "words": clean})
-        prev_end = t + dur
+                      "src": wav, "a": round(a, 3), "b": round(dur, 3), "t0": round(t, 3), "t1": round(t + dur - a, 3), "words": clean})
+        prev_end = t + dur - a
     duration = prev_end + 0.5
     # stems: each character's lines at their times; the mix
     n = len(s.characters)
@@ -629,7 +638,7 @@ def edit(wd, s, lines, duration, voices_):
              "colorbalance=rs=-0.04:gs=-0.01:bs=0.05:rh=0.05:gh=0.015:bh=-0.04,"
              "curves=all='0/0.02 0.25/0.22 0.5/0.5 0.75/0.79 1/0.98',"
              "vignette=angle=PI/4.6,noise=alls=5:allf=t")
-    C.run([C.FFMPEG, "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{fr}/%05d.jpg", "-vf", grade, "-q:v", "2", f"{gd}/%05d.jpg"])
+    C.run(["nice", "-n", "10", C.FFMPEG, "-y", "-v", "error", "-threads", "4", "-framerate", str(FPS), "-i", f"{fr}/%05d.jpg", "-vf", grade, "-q:v", "2", f"{gd}/%05d.jpg"], heavy=True)
     frames = sorted(os.listdir(gd))
     chunks = chunks_of(lines)
     owner = s.characters[s.lesson_owner]
@@ -676,10 +685,10 @@ def edit(wd, s, lines, duration, voices_):
         img.save(f"{od}/{fname}", quality=93)
     # the audio: the dialogue, and a quiet bed of wind in leaves under it (no music: the voices carry it)
     out = f"{wd}/tale.mp4"
-    C.run([C.FFMPEG, "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{od}/%05d.jpg", "-i", f"{wd}/voice/dialogue.wav",
+    C.run(["nice", "-n", "10", C.FFMPEG, "-y", "-v", "error", "-threads", "4", "-framerate", str(FPS), "-i", f"{od}/%05d.jpg", "-i", f"{wd}/voice/dialogue.wav",
            "-f", "lavfi", "-t", f"{duration:.3f}", "-i", "anoisesrc=color=pink:amplitude=0.05:seed=4",
            "-filter_complex", "[2:a]lowpass=f=900,highpass=f=120,volume=0.35[bed];[1:a]loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[dl];[dl][bed]amix=inputs=2:normalize=0:duration=first[a]",
-           "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out])
+           "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", out], heavy=True)
     return out
 
 

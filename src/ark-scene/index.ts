@@ -11103,7 +11103,8 @@ const walkOf = (slug: string): number => {
                 }
                 lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(pitch, -limits.down), limits.up), 1);
             }
-            if (eatingNear && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
+            // (Lane C34-TALES, development only: an acting animal's mouth too, for the talking films' camera: `mouthDrawn`.)
+            if ((eatingNear || (forcedFaces.size && forcedFaces.has(animal.id) && level === "near")) && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
             else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
             // PEACOCK TRAIN FAN (`peacock-fan.ts`): a displaying peacock's wheel, on its raised train as its clip poses it now.
             const train = level === "near" && rig?.train && state && TRAIN_FAN_KINDS[rig.slug] !== undefined ? rig.train : null;
@@ -17352,6 +17353,8 @@ const walkOf = (slug: string): number => {
         forceLook: (id: string, look: [number, number, number] | null) => (look ? forcedLooks.set(id, look) : forcedLooks.delete(id)),
         /** Lane C34-TALES (`talk-face.ts`): a talking film's face for an animal (jaw 0-1, lids 0-1), or null to let it go. */
         forceFace: (id: string, face: {jaw: number; lids: number} | null) => (face ? forcedFaces.set(id, face) : forcedFaces.delete(id)),
+        /** Lane C34-TALES: where an acting (or eating) animal's mouth is drawn now (world), with its head's turn and its clip: the films aim at the face. */
+        mouthDrawn: (id: string) => mouthsDrawn.get(id) ?? null,
         forceTailSocial: (id: string, k: number | null) => (k === null ? forcedTailSocial.delete(id) : forcedTailSocial.set(id, k)), tailSocialOf: (id: string) => entryById.get(id)?.tailSocial?.k ?? null,
         forceLookState: (id: string, k: number | null) => (k === null ? forcedLookStates.delete(id) : forcedLookStates.set(id, k)), forceMonth: (month: number | null) => { forcedMonth = month; }, bareStage: (on: boolean) => { debugBareStage = on; }, lookStateOf: (id: string) => entryById.get(id)?.lookState ?? null,
         // 3.3 batch (A): an animal's defence move now (the harness).
