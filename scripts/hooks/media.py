@@ -332,7 +332,11 @@ def render_picture(src, plan, out, workdir):
     else:
         info = probe(src)
         sw, sh = info["w"], info["h"]
-        parts, t, total = [], plan["start_s"], 0.0
+        need = sum(st["src_seconds"] for st in plan["ramp"])
+        t0 = plan["start_s"]
+        if info["dur"] and t0 + need > info["dur"] - 0.08:  # the ramp must fit inside the source: slide it earlier
+            t0 = max(0.0, info["dur"] - need - 0.08)
+        parts, t, total = [], t0, 0.0
         for i, st in enumerate(plan["ramp"]):
             seg = f"{workdir}/step-{i}.mp4"
             sp = st["speed"]
@@ -363,6 +367,9 @@ def render_picture(src, plan, out, workdir):
     grade = plan.get("grade", "punch")
     gr = {"punch": "eq=contrast=1.08:saturation=1.12,unsharp=5:5:0.6", "none": "null"}.get(grade, "null")
     cap = plan.get("caption") or ""
+    real = probe(f"{workdir}/raw.mp4")["dur"]
+    if real and real < dur - 0.1:  # never claim more picture than was rendered
+        dur = round(real, 3)
     info = {"dur": dur, "cap_height": 0, "lines": []}
     if cap:
         plate = f"{workdir}/caption.png"

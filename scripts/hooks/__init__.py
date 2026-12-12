@@ -527,6 +527,11 @@ def render_hook(ctx, cand, sources, workdir):
     by_id = {s.id: s for s in sources}
     os.makedirs(workdir, exist_ok=True)
     src, plan, kind, notes = realise(ctx, cand, by_id, workdir)
+    if not M.is_still(src):  # the whole ramp must fit inside the source (a late start_s used to cut the hook short)
+        ln, need = M.probe(src)["dur"], sum(st["src_seconds"] for st in plan["ramp"])
+        if ln and plan["start_s"] + need > ln - 0.08:
+            plan["start_s"] = max(0.0, ln - need - 0.08)
+            notes.append(f"start slid to {plan['start_s']:.2f} s so the ramp fits the source")
     keys = track(ctx, cand, src, plan, workdir)
     if keys:
         plan["track"] = {"keys": keys, "close": cand.framing in ("extreme-macro", "close-up")}
@@ -568,13 +573,13 @@ def qc_hook(ctx, cand, r, look=True):
     pk = M.audio_head_peak(seg, 0.3)
     add("sound in the first 0.3 s (peak ≥ −20 dBFS)", pk >= -20, f"{pk:.1f} dBFS ({', '.join(r['sound'])})")
     add("spoken line ≤ 1.5 s", r["spoken_s"] <= MAX_SPOKEN_S + 0.05, f"{r['spoken_s']:.2f} s")
-    add("hook ≤ 5 s", r["dur"] <= ctx.max_seconds + 0.05, f"{r['dur']:.2f} s")
+    add(f"hook {ctx.min_seconds:g}–{ctx.max_seconds:g} s", ctx.min_seconds - 0.15 <= r["dur"] <= ctx.max_seconds + 0.05, f"{r['dur']:.2f} s")
     lk = None
     if look:
         fr = []
         for i, t in enumerate((0.0, 0.5, 1.5, max(0, r["dur"] - 0.1))):
             p = f"{os.path.dirname(seg)}/look-{i}.jpg"
-            M.frame_at(seg, t, p, 540); fr.append(p)
+            M.frame_at(seg, min(t, max(0, r["dur"] - 0.15)), p, 540); fr.append(p)
         user = (f"Species that must be shown: {cand.subject or ctx.species}. Surface: {ctx.surface} (social = documentary-level blood allowed, no lingering wounds/"
                 f"carcass feeding; inapp = no blood at all). Caption on screen: \"{cand.caption.replace('*', '')}\". Spoken: \"{cand.spoken}\".\n"
                 f"Claim: {cand.claim}\nTrue facts given:\n" + "\n".join(f"- {f}" for f in ctx.facts)
