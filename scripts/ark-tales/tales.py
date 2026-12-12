@@ -732,7 +732,8 @@ def qc(wd, s, lines, duration):
     # subject in frame: the shot's subject's head (both heads for a two-shot or a wide) inside the 9:16 frame
     bad = 0
     for r in rows:
-        who = [r["subject"]] if r["subject"] is not None else list(r["on"].keys())
+        # (a two-shot frames the pair, the first two; a wide every one)
+        who = [r["subject"]] if r["subject"] is not None else ["0", "1"] if r["shot"] == "two" and len(r["on"]) > 2 else list(r["on"].keys())
         ok = True
         for w in who:
             h = r["on"][str(w)]["head"]
@@ -828,7 +829,47 @@ def deliver(wd, dest_root=os.environ.get("TALES_FOR_APPROVAL", "/Users/lennybead
     for f in sorted(os.listdir(f"{wd}/probe")) if os.path.isdir(f"{wd}/probe") else []:
         if f.startswith("perf-") or f.startswith("face-"):
             shutil.copy(f"{wd}/probe/{f}", f"{d}/{f}")
+    face_pairs(wd, f"{d}/before-after.jpg")
+    hook_sources(wd, d)
     return d
+
+
+def hook_sources(wd, d):
+    """For the shared hook module (lane C34-HOOKS): the film, its clean graded frames (no captions) and every line with
+    its speaker, times and beat; the sharpest line marked (the twist, else the opening hook)."""
+    s = jload(f"{wd}/script.json", {})
+    tl = jload(f"{wd}/timeline.json", {})
+    chars = s.get("characters", [])
+    lines = [{"k": x["k"], "text": x["text"], "t0": x["t0"], "t1": x["t1"], "who": x["who"], "species": chars[x["who"]]["slug"] if x["who"] < len(chars) else None,
+              "name": chars[x["who"]]["name"] if x["who"] < len(chars) else None, "emotion": x.get("emotion"), "beat": x.get("beat"),
+              "words": x.get("words", [])} for x in tl.get("lines", [])]
+    pick = next((x for x in lines if x["beat"] == "twist"), None) or next((x for x in lines if x["beat"] == "hook"), lines[0] if lines else None)
+    shots = jload(f"{wd}/shots.json", [])
+    jsave(f"{d}/hook-sources.json", {"id": f"tale:{os.path.basename(wd)}", "mp4": f"{d}/tale.mp4", "clean_frames": f"{wd}/edit/graded/%05d.jpg", "fps": FPS,
+                                     "duration": tl.get("duration"), "title": s.get("title"), "premise": s.get("premise"), "lines": lines,
+                                     "sharpest": pick["k"] if pick else None, "shots": shots,
+                                     "note": "close:N / single:N shots frame speaker N's face big; captions are burned into tale.mp4, clean_frames have none"})
+
+
+def face_pairs(wd, out):
+    """The performance layer at a glance: a row per character, its close-up with the face still (jaw shut), talking (jaw
+    open) and squinting (lids), side by side and labelled."""
+    from PIL import Image, ImageDraw
+    names = [c["name"] for c in jload(f"{wd}/stage.json", {}).get("cast", [])]
+    cols = [("shut", "still"), ("open", "talking"), ("squint", "squint (lids)")]
+    rows = [i for i in range(len(names)) if all(os.path.exists(f"{wd}/probe/face-{i}-{k}.jpg") for k, _ in cols)]
+    if not rows:
+        return None
+    w, h, top = 360, 640, 44
+    sheet = Image.new("RGB", (w * len(cols), (h + top) * len(rows)), (16, 16, 20))
+    dr = ImageDraw.Draw(sheet)
+    fnt = font(26)
+    for r, i in enumerate(rows):
+        for c, (k, label) in enumerate(cols):
+            sheet.paste(Image.open(f"{wd}/probe/face-{i}-{k}.jpg").convert("RGB").resize((w, h)), (c * w, r * (h + top) + top))
+            dr.text((c * w + 12, r * (h + top) + 8), f"{names[i]}: {label}", fill=(240, 240, 240), font=fnt)
+    sheet.save(out, quality=88)
+    return out
 
 
 # ---------------- main ----------------

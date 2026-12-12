@@ -307,7 +307,14 @@ async function main() {
         },
         ground,
         /** Where the scene draws each one now (its own locate) against its pinned spot: the pins taken up? */
-        where: () => ids.map((id) => ({id, at: handle.locate(id), spot: spots[id] ?? null, rig: debug.rigState(id)}))
+        // (`origin`: where the engine draws its root this frame, pushes included; its middle can sit ahead of that, a
+        // fox's 0.54 m, so taking up a mark is judged on the root)
+        where: () =>
+            ids.map((id) => {
+                const drawn = (entryOf(id) as unknown as {drawn?: {wx?: number; wz?: number}} | null)?.drawn;
+                const origin = drawn && typeof drawn.wx === "number" && typeof drawn.wz === "number" ? {x: drawn.wx, z: drawn.wz} : null;
+                return {id, at: handle.locate(id), origin, spot: spots[id] ?? null, rig: debug.rigState(id)};
+            })
     };
     (window as unknown as {__tales: typeof api}).__tales = api;
     (window as unknown as {__talesReady: boolean}).__talesReady = true;

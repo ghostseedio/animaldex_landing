@@ -41,6 +41,13 @@ test("the face hook is development only and never set by the live world", () => 
     const hook = src.indexOf("forceFace: (id: string");
     const debugAt = src.indexOf('if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {');
     assert.ok(debugAt > 0 && hook > debugAt, "inside the development-only __arkDebug");
+    // (every read of it in the live loop is gated on the map being non-empty: with no actors, nothing changes)
+    const reads = src.match(/forcedFaces\.(has|get)\(/g) ?? [];
+    const gated = src.match(/forcedFaces\.size && [^;\n]*forcedFaces\.(has|get)\(/g) ?? [];
+    assert.ok(reads.length >= 4 && gated.length === reads.length, `every read gated (${gated.length}/${reads.length})`);
+    // (an actor is neither startled off its mark nor eased off a scene partner: the wary-distance push skips it)
+    const apart = src.indexOf("e.apart = undefined;\n                continue;");
+    assert.ok(apart > 0 && src.lastIndexOf("forcedFaces.has(e.animal.id)", apart) > apart - 400, "the keep-apart push skips actors");
 });
 
 test("the jaw follows the voice: shut in silence, open on loud syllables, closing between them, within the kind's gape", () => {

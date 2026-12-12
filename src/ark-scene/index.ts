@@ -6033,6 +6033,12 @@ const walkOf = (slug: string): number => {
         // The pushes, eased (and those pushed before, now clear or out of the set, eased back).
         for (const c of list) {
             const e = c.entry;
+            // (Lane C34-TALES, development only: an actor in a talking film (its face held by `forceFace`) stands on its
+            // mark: never eased off a scene partner, a wolf's raven included.)
+            if (forcedFaces.size && forcedFaces.has(e.animal.id)) {
+                e.apart = undefined;
+                continue;
+            }
             const w = wanted.get(e);
             if (!w && !e.apart) continue;
             const at = (e.apart ??= {x: 0, z: 0});

@@ -136,8 +136,9 @@ function shotView(info, shot, u) {
         const ctr = info.cast.reduce((s, x) => ({x: s.x + x.head.x / c.length, y: s.y + x.head.y / c.length, z: s.z + x.head.z / c.length}), {x: 0, y: 0, z: 0});
         const spanL = Math.max(...c.map(sizeOf));
         const sep = Math.max(...c.map((x) => Math.hypot(x.head.x - ctr.x, x.head.z - ctr.z))) * 2 + spanL;
-        const d = fit(sep * 2.6, spanL * 4) * (1 + 0.08 * u);
-        return {target: {x: ctr.x, y: ctr.y - spanL * 0.1, z: ctr.z}, distance: d, polar: 1.22 - 0.06 * u, azimuth: camSide - 0.25 * (shot.side ?? 1) + 0.12 * u};
+        // (the group across a tall frame, a little above them: the place they stand in reads, and so do they)
+        const d = Math.max(fit(sep * 1.15, spanL * 2.6), spanL * 3) * (1 + 0.08 * u);
+        return {target: {x: ctr.x, y: ctr.y - spanL * 0.1, z: ctr.z}, distance: d, polar: 1.34 - 0.05 * u, azimuth: camSide - 0.25 * (shot.side ?? 1) + 0.12 * u};
     }
     const h = me.head;
     const faceAz = azOf(facing);
@@ -152,8 +153,8 @@ function shotView(info, shot, u) {
     while (dEye > Math.PI) dEye -= 2 * Math.PI;
     while (dEye < -Math.PI) dEye += 2 * Math.PI;
     const threeQ = eyeAz + Math.sign(dEye || 1) * Math.min(Math.abs(dEye), 0.4);
-    if (kind === "single") return {target: {x: h.x, y: h.y - L * 0.08, z: h.z}, distance: fit(L * 0.7, L * 0.62, 1.0) * (1.05 - 0.07 * u), polar: 1.44 + breathe(3), azimuth: threeQ + breathe(4)};
-    if (kind === "close") return {target: {x: h.x, y: h.y - L * 0.03, z: h.z}, distance: fit(L * 0.4, L * 0.34, 1.0) * (1.03 - 0.05 * u), polar: 1.47 + breathe(5), azimuth: threeQ + breathe(6)};
+    if (kind === "single") return {target: {x: h.x, y: h.y - L * 0.08, z: h.z}, distance: fit(L * 0.7, L * 0.62, 1.0) * (1.05 - 0.07 * u), polar: 1.48 + breathe(3), azimuth: threeQ + breathe(4)};
+    if (kind === "close") return {target: {x: h.x, y: h.y - L * 0.03, z: h.z}, distance: fit(L * 0.4, L * 0.34, 1.0) * (1.03 - 0.05 * u), polar: 1.52 + breathe(5), azimuth: threeQ + breathe(6)};
     if (kind === "low") return {target: {x: h.x, y: h.y - L * 0.1, z: h.z}, distance: fit(L * 1.25, L * 1.1) * (1.04 - 0.06 * u), polar: 1.72, azimuth: threeQ + 0.05 * u};
     if (kind === "ots") {
         const v = sub(other.head, h);
@@ -206,7 +207,10 @@ if (mode === "probe") {
             const notes = [];
             // (each one drawn where it was pinned, standing on the ground there: not still walking over, not inside a rock)
             const where = await page.evaluate(() => window.__tales.where());
-            const off = where.map((w) => (w.at && w.spot ? Math.hypot(w.at.x - w.spot.x, w.at.z - w.spot.z) + Math.abs(w.at.ground - w.spot.y) : 99));
+            const off = where.map((w) => {
+                const o = w.origin ?? w.at;
+                return o && w.at && w.spot ? Math.hypot(o.x - w.spot.x, o.z - w.spot.z) + Math.abs(w.at.ground - w.spot.y) : 99;
+            });
             if (off.some((d, k) => d > Math.max(0.35, info.cast[k].length * 0.25))) {
                 console.log(`centre ${c.x},${c.z} rot ${rot}: not taken up (${off.map((d) => d.toFixed(2)).join(", ")} m off)`);
                 continue;
@@ -294,9 +298,15 @@ if (mode === "probe") {
 } else if (mode === "where") {
     const c = JSON.parse(arg("at", "null"));
     const info = await page.evaluate(([cc, r]) => window.__tales.place(cc, r), [c, 0]);
-    const view = {target: {x: c.x, y: info.cast[0].spot.y + 1, z: c.z}, distance: 9, polar: 1.3, azimuth: 0};
+    // (`--look k`: close on cast k's spot instead of the whole set)
+    const lk = arg("look", null);
+    const sp = lk === null ? null : info.cast[Number(lk)].spot;
+    const view = sp ? {target: {x: sp.x + Number(arg("dx", "0")), y: sp.y + 0.3, z: sp.z}, distance: Number(arg("dist", "3")), polar: 1.2, azimuth: 0} : {target: {x: c.x, y: info.cast[0].spot.y + 1, z: c.z}, distance: 9, polar: 1.3, azimuth: 0};
     for (let i = 0; i < 30; i++) await page.evaluate(([v]) => window.__tales.frame(0.05, v, {}), [view]);
     console.log(JSON.stringify(await page.evaluate(() => window.__tales.where()), null, 0));
+    console.log(JSON.stringify(await page.evaluate(() => window.__tales.info()), null, 0));
+    // (`--eval js`: a development probe run in the page after the placing)
+    if (arg("eval", null)) console.log("eval", JSON.stringify(await page.evaluate(arg("eval", null))));
     writeFileSync(path.join(out, "where.jpg"), await page.screenshot({type: "jpeg", quality: 80}));
 } else if (mode === "face") {
     // (the face layer on one animal, for its before and after: jaw shut and open, lids, the head turned each way)
