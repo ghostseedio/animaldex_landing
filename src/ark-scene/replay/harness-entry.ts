@@ -255,7 +255,17 @@ async function main() {
             if (view) realSetView(view);
         },
         /** The ground the scene draws at a point (a camera kept over it). */
-        ground: (x: number, z: number) => handle.groundAt?.(x, z) ?? null,
+        // (The higher of the analytic surface and the terrain as drawn, a ray straight down onto the ground meshes: on a
+        // steep band the drawn one stands metres over the analytic one, and an eye between them sees the sky through it.)
+        ground: (x: number, z: number) => {
+            const g = handle.groundAt?.(x, z) ?? null;
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            if (!scene) return g;
+            const ray = new Raycaster(new Vector3(x, (g ?? 0) + 300, z), new Vector3(0, -1, 0), 0, 700);
+            const named = (o: Object3D | null): boolean => { for (let q = o, k = 0; q && k < 3; q = q.parent, k++) if (/^(ground|ark-ground|terrain)/i.test(q.name)) return true; return false; };
+            const hit = ray.intersectObject(scene, true).find((h) => named(h.object));
+            return hit ? Math.max(g ?? -Infinity, hit.point.y) : g;
+        },
         lens: (fov: number | null) => {
             const cam = (window as unknown as {__arkDebug?: {camera: {fov: number; updateProjectionMatrix: () => void}}}).__arkDebug?.camera;
             if (!cam) return null;
@@ -281,7 +291,37 @@ async function main() {
             const eyes = views.map((v) => ({x: v.target.x + v.distance * Math.sin(v.polar) * Math.sin(v.azimuth), y: v.target.y + v.distance * Math.cos(v.polar), z: v.target.z + v.distance * Math.sin(v.polar) * Math.cos(v.azimuth)}));
             const sph = eyes.map((e) => { const dx = e.x - at.x, dy = e.y - at.y, dz = e.z - at.z; const r = Math.max(0.05, Math.hypot(dx, dy, dz)); return {distance: r, polar: Math.acos(Math.max(-1, Math.min(1, dy / r))), azimuth: Math.atan2(dx, dz)}; });
             const lines = debug.viewBlocked(id, sph) ?? sph.map(() => 0);
+            // (And what the engine's lines leave out, a trunk, a rock, a bank of leaves: the scene's own meshes on the lines
+            // from the eye to the animal's middle and upper body, the animals and see-through things left out. Asked only of
+            // views the engine finds clear, in order, until one is wholly clear: the rest are not needed.)
+            const scene = (window as unknown as {__arkDebug?: {scene: Object3D}}).__arkDebug?.scene;
+            const ray = new Raycaster();
+            const animal = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (q.userData?.arkAnimal) return true; return false; };
+            const solidHit = (e: {x: number; y: number; z: number}): string => {
+                if (!scene) return "";
+                let hits = 0, what = "";
+                for (const h of [0.05, 0.3]) {
+                    const to = new Vector3(at.x, at.y + h * L, at.z), from = new Vector3(e.x, e.y, e.z);
+                    const span = from.distanceTo(to);
+                    ray.set(from, to.clone().sub(from).normalize());
+                    ray.far = Math.max(0.05, span - L * 0.5);
+                    const hit = ray.intersectObject(scene, true).find((x) => {
+                        const mesh = x.object as Mesh;
+                        if (!(mesh as unknown as {isMesh?: boolean}).isMesh || animal(mesh) || !mesh.visible) return false;
+                        const m = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
+                        return !(m && m.transparent && (m.opacity ?? 1) < 0.9);
+                    });
+                    if (hit) { hits++; what = hit.object.name || hit.object.parent?.name || "a mesh"; }
+                }
+                return hits === 2 ? what : "";
+            };
+            let found = false;
+            const lazy = views.length > 3;  // (a ring search: the first clear view is all the director takes)
             return eyes.map((e, i) => {
+                if (lines[i] < 3 && !(lazy && found)) {
+                    const what = solidHit(e);
+                    if (what) return {blocked: true, lines: lines[i], back: 0, what: `scene: ${what}`};
+                }
                 let back = 0;
                 for (const h of [0, 0.33]) {
                     const o = {x: at.x, y: at.y + h * L, z: at.z};
@@ -291,7 +331,9 @@ async function main() {
                     const k = (L * 0.6) / r;
                     if (debug.sightLine?.({x: o.x + dx * k, y: o.y + dy * k, z: o.z + dz * k}, e, 0.05)) back++;
                 }
-                return {blocked: lines[i] >= 3 || back === 2, lines: lines[i], back, what: lines[i] === 5 ? "no place for an eye" : lines[i] >= 3 || back === 2 ? "drawn solid" : ""};
+                const blocked = lines[i] >= 3 || back === 2 || (lazy && found);
+                if (!blocked) found = true;
+                return {blocked, lines: lines[i], back, what: lines[i] === 5 ? "no place for an eye" : lines[i] >= 3 || back === 2 ? "drawn solid" : blocked ? "(not asked)" : ""};
             });
         },
         handle

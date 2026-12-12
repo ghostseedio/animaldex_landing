@@ -7,7 +7,8 @@
  * Grammar: the plan's view costs least. Every `every` frames its line of sight is tested; hidden on two tests running
  * (or on the first frame) the nearest clear view of a ring round the animal is chosen (round it, closer, higher, a
  * little further) and the camera CUTS there, never gliding through a wall. While on another view it tries the plan's
- * own view again every `back` frames and cuts back once that has been clear on two tests running.
+ * own view again every `back` frames and cuts back once that has been clear on two tests running. A shot is held at
+ * least `hold` frames after a cut (no flicker of cuts), unless the view in use is hidden for good.
  *
  *   const d = createDirector();
  *   const view = await d.frame(i, baseView, test);   // the view to set this frame; d.cuts: frame indices of cuts
@@ -32,7 +33,7 @@ export function offView(base, o) {
     return {...base, distance: base.distance * o.ds, polar: Math.min(1.56, Math.max(0.3, base.polar + o.dpol)), azimuth: base.azimuth + o.daz};
 }
 
-export function createDirector({every = 3, back = 45, log = () => {}} = {}) {
+export function createDirector({every = 3, back = 45, hold = 30, log = () => {}} = {}) {
     const ring = directorRing();
     const d = {
         off: {...PLAN},
@@ -41,6 +42,7 @@ export function createDirector({every = 3, back = 45, log = () => {}} = {}) {
         hidden: 0,
         planClear: 0,
         lastWhat: "",
+        lastCut: -1e9,
         /** The offset now as a short label, or "" on the plan's own view. */
         label: () => (isPlan(d.off) ? "" : `${d.off.daz.toFixed(2)},${d.off.dpol},${d.off.ds}`),
         /** The view for frame `i` (and a cut when the plan's view, or the one in use, is hidden). */
@@ -49,7 +51,7 @@ export function createDirector({every = 3, back = 45, log = () => {}} = {}) {
                 d.off = {daz: o.daz, dpol: o.dpol, ds: o.ds};
                 d.hidden = 0;
                 d.planClear = 0;
-                if (i > 0) { d.cuts.push(i); d.cutSinceLog = true; }
+                if (i > 0) { d.cuts.push(i); d.cutSinceLog = true; d.lastCut = i; }
                 log(`${i ? "cut" : "start"} at frame ${i}: ${why}; view offset ${d.label() || "the plan's own"}`);
             };
             if (i % every === 0) {
@@ -60,7 +62,11 @@ export function createDirector({every = 3, back = 45, log = () => {}} = {}) {
                 const now = r[0];
                 d.hidden = now?.blocked ? d.hidden + 1 : 0;
                 if (tryBack) d.planClear = r[1] && !r[1].blocked ? d.planClear + 1 : 0;
-                if (now?.blocked && (i === 0 || d.hidden >= 2)) {
+                // (A shot held at least `hold` frames after a cut: a cut away from a view hidden on two tests waits for it
+                // unless the view stays hidden (four tests running, or no place for an eye at all); a cut back never hurries.)
+                const settled = i - d.lastCut >= hold;
+                const stuck = d.hidden >= 4 || /no place for an eye/.test(now?.what || "");
+                if (now?.blocked && (i === 0 || (d.hidden >= 2 && (settled || stuck)))) {
                     d.lastWhat = now.what || "";
                     const cands = ring.filter((c) => !same(c, d.off));
                     if (!isPlan(d.off)) cands.unshift({...PLAN, cost: 0});
@@ -68,7 +74,7 @@ export function createDirector({every = 3, back = 45, log = () => {}} = {}) {
                     const k = rs.findIndex((q) => q && !q.blocked);
                     if (k >= 0) cut(cands[k], `${now.what || "something"} hides it`);
                     else log(`frame ${i}: hidden (${now.what || "?"}) and no clear view in the ring`);
-                } else if (d.planClear >= 2) cut(PLAN, "the plan's own view is clear again");
+                } else if (d.planClear >= 2 && settled) cut(PLAN, "the plan's own view is clear again");
             }
             return offView(base, d.off);
         }

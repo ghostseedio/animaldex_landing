@@ -84,7 +84,19 @@ const failed = await page.evaluate(() => window.__replayError ?? null);
 if (failed) throw new Error(failed);
 log("mounted", JSON.stringify(await page.evaluate(() => window.__replay.counts())));
 
+// (A second prepare of the event on the same page starts its cast from where the last pass left them, running in to
+// their places for the first seconds (seen 12-12: the wolf ran 38 m in for 7 s of every take after the scout). Every
+// pass after the first is on a freshly loaded page, as the scout is.)
+let passes = 0;
+const fresh = async () => {
+    if (passes++ === 0) return;
+    await page.reload({waitUntil: "domcontentloaded", timeout: 180000});
+    await page.waitForFunction(() => window.__replay?.ready || window.__replayError, null, {timeout: 600000, polling: 500});
+    const bad = await page.evaluate(() => window.__replayError ?? null);
+    if (bad) throw new Error(bad);
+};
 const prepare = async () => {
+    await fresh();
     await page.evaluate(() => window.__replay.camera(null));
     await page.evaluate(() => window.__replay.lens(null));
     const p = await page.evaluate(([id, o]) => window.__replay.prepare(id, o), [event, {mount: "show", hour: hour === null ? null : Number(hour), nightGain: 1}]);
@@ -206,7 +218,8 @@ async function film(take) {
         const fr = await page.evaluate((s) => window.__replay.frame(0.92, s), step);
         if (i % 15 === 0) {
             const now = await page.evaluate(() => window.__replay.cast());
-            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}`);
+            const eyeNow = await page.evaluate(() => { const c = window.__arkDebug?.camera?.position; return c ? [c.x, c.y, c.z, window.__replay.ground(c.x, c.z)] : null; });
+            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}${eyeNow ? ` eye ${eyeNow.slice(0, 3).map((n) => n.toFixed(2)).join(",")} g ${eyeNow[3] == null ? "-" : eyeNow[3].toFixed(2)} view ${view.distance.toFixed(2)},${view.polar.toFixed(2)},${view.azimuth.toFixed(2)}` : ""}`);
             director.cutSinceLog = false;
         }
         const comma = fr.image.indexOf(",");

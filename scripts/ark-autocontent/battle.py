@@ -155,7 +155,48 @@ def species(slug_or_name, live):
     return {"slug": slug, "power": card[1] or p.get("name", ""), "lesson": card[2] or p.get("lesson", ""), "expression": p.get("expression"), "kg": (mass.get(slug) or [None])[0]}
 
 
-def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None):
+COLD_S = 1.6  # (this editor's own cold open: the strike in slow motion under the hook words, then the jump back)
+
+
+def apply_hook(run, films, script, info, takes_dir, cold=COLD_S):
+    """The shared 0–5 s hook (lane C34-HOOKS, scripts/hooks): made from this encounter's own takes; when it passes its QC
+    it replaces this editor's cold open (each film cut from its jump back, the hook cut in before it). Any failure keeps the
+    film as built (its own cold open). Returns {film: hooked mp4} for the films hooked, and the hook's record."""
+    try:
+        sys.path.insert(0, f"{C.REPO}/scripts")
+        import hooks as H
+        from hooks import facts as HF
+        A, B = info["A"], info["B"]
+        srcs = [H.Source(id=t, path=f"{takes_dir}/{t}.mp4", desc=d, kind="ark") for t, d in
+                (("slow", f"the decisive moment at 1/4 speed: the {A['name']} strikes the {B['name']}"), ("two", "both animals side on, the whole encounter in real time"),
+                 ("track", f"low tracking on the {A['name']}, telephoto"), ("faceP", f"the {A['name']}'s face, close"), ("faceQ", f"the {B['name']}'s face, close"))
+                if os.path.exists(f"{takes_dir}/{t}.mp4")]
+        facts = HF.species_facts(name=A["name"])
+        ctx = H.HookContext(flow="battle", video_id=os.path.basename(run), species=A["name"], facts=facts.get("facts", []),
+                            story=f"{script['premise']} The film shows it as it happened in the Ark: {info['what']}.", surface="social",
+                            lesson=f"{A['power']}: {A['lesson']}", species_profile_id=facts.get("id"),
+                            note="two-character predator/prey film from the Ark's own record; after the hook the film jumps back in time (a 'jump back' title); no spoken line in the hook (the characters speak after)",
+                            speak=None, allow_generated=False)
+        hook = H.make_hook(ctx, srcs, f"{run}/hook")
+        rec = {k: hook.get(k) for k in ("ok", "dur", "kind", "segment", "notes")} | {"caption": (hook.get("cand") or {}).get("caption"), "claim": (hook.get("cand") or {}).get("claim")}
+        if not hook.get("ok"):
+            return {}, rec
+        out = {}
+        for f in films:
+            if not f:
+                continue
+            body = f.replace(".mp4", ".body.mp4")
+            subprocess.run([C.FFMPEG, "-v", "error", "-y", "-ss", f"{cold:.3f}", "-i", f, "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", body], check=True)
+            hooked = f.replace(".mp4", ".hooked.mp4")
+            H.prepend(hook, body, hooked)
+            out[f] = hooked
+        return out, rec
+    except Exception as e:  # noqa: BLE001  (the film keeps its own cold open)
+        C.log("battle hook failed", repr(e)[:300])
+        return {}, {"ok": False, "error": repr(e)[:300]}
+
+
+def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True):
     scout = jload(f"{takes_dir}/scout.json")
     ph = phases(scout)
     cast = scout["cast"]
@@ -243,7 +284,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None):
         phrases.append({"id": key.replace(":", "_"), "words": [{"w": w["w"], "t0": round(at + w["t0"] - v["from"], 3), "t1": round(at + w["t1"] - v["from"], 3)} for w in v["words"]], "style": style})
         return v["span"]
     # cold open
-    shot("slow", cold["in"], cold["out"], 1.6, extra={"decisive": True, "shake": [[1.3, 26, 0.4]]}, desc="cold: the moment", need=(0, 1))
+    shot("slow", cold["in"], cold["out"], COLD_S, extra={"decisive": True, "shake": [[1.3, 26, 0.4]]}, desc="cold: the moment", need=(0, 1))
     flashes.append(1.3)
     phrases.append({"id": "hook", "words": [{"w": w, "t0": 0.0, "t1": 1.6} for w in script["hook_text"].split()], "style": "hook", "t0": 0.0, "t1": 1.6})
     marks = {}
@@ -358,14 +399,15 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None):
     i, tp = C.loudness(out_mp4)
     checks += [{"check": "loudness −14 LUFS ±1", "ok": abs(i + 14) <= 1.0, "detail": f"{i:.1f} LUFS"}, {"check": "true peak ≤ −1 dBTP", "ok": tp <= -1.0, "detail": f"{tp:.1f} dBTP"}]
     ok = all(c["ok"] for c in checks)
-    json.dump({"ok": ok, "checks": checks, "script": script, "phases": ph, "voices": voices, "slug": slug, "master": out_mp4, "platform": platform_mp4}, open(f"{run}/qc.json", "w"), indent=1)
+    hooked, hook_rec = (apply_hook(run, [out_mp4, platform_mp4], script, info, takes_dir) if ok and hook else ({}, None))
+    json.dump({"ok": ok, "checks": checks, "script": script, "phases": ph, "voices": voices, "slug": slug, "master": out_mp4, "platform": platform_mp4, "hook": hook_rec, "hooked": hooked}, open(f"{run}/qc.json", "w"), indent=1)
     C.log("battle QC", "PASS" if ok else "FAIL", json.dumps([c for c in checks if not c["ok"]])[:1500])
-    return {"ok": ok, "run": run, "mp4": out_mp4, "platform": platform_mp4, "checks": checks}
+    return {"ok": ok, "run": run, "mp4": out_mp4, "platform": platform_mp4, "hooked": hooked, "checks": checks}
 
 
 if __name__ == "__main__":
     C.set_backend_from_argv()
     arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
     if sys.argv[1] == "make":
-        r = make(arg("--takes"), arg("--out"))
-        print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform")}))
+        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv)
+        print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))

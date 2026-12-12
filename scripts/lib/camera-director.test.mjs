@@ -46,3 +46,12 @@ test("nothing clear anywhere: holds the view, no cut", async () => {
     assert.equal(v.azimuth, 0);
     assert.deepEqual(d.cuts, []);
 });
+
+test("a flickering obstruction: cuts held at least `hold` frames apart", async () => {
+    const d = createDirector({hold: 30});
+    // (whatever view is in use is hidden for 6 frames every 18: trunks passing)
+    let i = 0;
+    const flick = async (views) => views.map((v, k) => ({blocked: k === 0 && i % 18 < 6, what: "trunk"}));
+    for (i = 0; i < 300; i++) await d.frame(i, base, flick);
+    for (let k = 1; k < d.cuts.length; k++) assert.ok(d.cuts[k] - d.cuts[k - 1] >= 30, `cuts ${d.cuts}`);
+});

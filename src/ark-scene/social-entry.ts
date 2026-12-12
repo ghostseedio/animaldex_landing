@@ -222,6 +222,16 @@ async function main() {
         eye: () => ({eye: {...cam.camera.position}, target: {...cam.controls.target}, min: cam.controls.minDistance}),
         /** The scene's own vertical field of view (degrees). */
         fov: () => baseFov ?? (debug.camera as unknown as {fov: number}).fov,
+        /** Every mesh a ray from `from` to `to` meets (name, its group's, kind, instanced/batched, see-through), nearest first: a probe for what the sight test leaves out. */
+        rayHits: (from: {x: number; y: number; z: number}, to: {x: number; y: number; z: number}) => {
+            const a = new Vector3(from.x, from.y, from.z), b = new Vector3(to.x, to.y, to.z);
+            const ray = new Raycaster(a, b.clone().sub(a).normalize(), 0, a.distanceTo(b));
+            return ray.intersectObject(debug.scene as unknown as Object3D, true).slice(0, 10).map((h) => {
+                const m = h.object as Mesh & {isInstancedMesh?: boolean; isBatchedMesh?: boolean};
+                const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as {transparent?: boolean; opacity?: number; side?: number} | undefined;
+                return {d: Math.round(h.distance * 100) / 100, name: m.name, parent: m.parent?.name ?? "", grand: m.parent?.parent?.name ?? "", kind: String(m.userData?.kind ?? ""), inst: Boolean(m.isInstancedMesh), batch: Boolean(m.isBatchedMesh), tris: ((m.geometry as BufferGeometry | undefined)?.index?.count ?? 0) / 3, transparent: Boolean(mat?.transparent), side: mat?.side};
+            });
+        },
         view: (v: View) => handle.setView(v),
         /** The aboard animals whose ids start so kept drawn one by one (`__arkDebug.pin`): the live budget's rotation would
          *  rest them at some hours. Returns their full ids. */
