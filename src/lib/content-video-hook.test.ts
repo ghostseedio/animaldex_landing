@@ -220,11 +220,13 @@ test("sound from frame 1: the impact at t = 0 always, a whoosh with it and a sec
     assert.ok(sfx.whooshes.includes(0));
 });
 
-test("the opening shot moves from frame 1 and flashes on its decisive instant", () => {
+test("the opening shot moves from frame 1 and punches (no white flash) on its decisive instant", () => {
     const footage = hookCameraFilters({source: "footage", motion: "crash-zoom", from: 2, focusX: 0.3, focusY: 0.6, zoom: 1.5, impactAt: 1.4, sound: "impact"}, 3);
     assert.match(footage[0], /^zoompan=z='if\(lt\(on,8\),1\.5\*\(1\.75/);
     assert.match(footage[0], /iw\*0\.300/);
-    assert.ok(footage.some((filter) => filter.includes("between(n,42,42)")));
+    assert.equal(footage.length, 1);
+    assert.match(footage[0], /0\.18\*max\(0,1-abs\(on-42\)\/6\)/);
+    assert.ok(!footage[0].includes("white"));
     // A photo clip was cropped before it was animated: the camera moves around its centre.
     const animated = hookCameraFilters({source: "photo", motion: "push-in", from: 0, focusX: 0.2, focusY: 0.2, zoom: 2, impactAt: null, sound: "impact"}, 3);
     assert.equal(animated.length, 1);

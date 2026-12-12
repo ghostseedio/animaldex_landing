@@ -332,9 +332,9 @@ export function hookCameraFilters(shot: HookShot, seconds: number, still = false
     const whip = shot.motion === "whip" ? `+iw*0.42*max(0,1-on/7)` : "";
     const x = `max(0,min(iw-iw/zoom,iw*${fx.toFixed(3)}-iw/zoom/2${whip}${drift}))${shakeX}`;
     const y = `max(0,min(ih-ih/zoom,ih*${fy.toFixed(3)}-ih/zoom/2))${shakeY}`;
-    // One light frame at the decisive instant: a stronger or longer flash reads as a fade (falcon proof, 12-12).
-    const flash = impact !== null ? [`drawbox=x=0:y=0:w=iw:h=ih:color=white@0.3:t=fill:enable='between(n,${impact},${impact})'`] : [];
-    return [`zoompan=z='${moving}${punch}':x='${x}':y='${y}':d=1:s=${VIDEO_WIDTH}x${VIDEO_HEIGHT}:fps=${VIDEO_FPS}`, ...flash];
+    // No white flash in the hook: the shake and punch mark the instant. Any flash frame reads as a fade
+    // (falcon and honey badger proofs, 12-12: the judge saw "washed out" at the impact second).
+    return [`zoompan=z='${moving}${punch}':x='${x}':y='${y}':d=1:s=${VIDEO_WIDTH}x${VIDEO_HEIGHT}:fps=${VIDEO_FPS}`];
 }
 
 /**
