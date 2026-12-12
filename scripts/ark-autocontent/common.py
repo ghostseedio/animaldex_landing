@@ -199,9 +199,99 @@ def _anthropic_key():
     raise RuntimeError("no Anthropic key")
 
 
-def llm_parse(what, system, user, schema, model="claude-haiku-5-5", max_tokens=6000, effort="low"):
-    """One structured-output call (Pydantic schema). Checks the day's $ cap first (with a worst-case estimate of this
-    call), logs tokens and dollars. Returns the parsed object."""
+# ---------------- LLM backend (owner money rule 12-12) ----------------
+# One shared function, identical prompts on both paths:
+#   api      today's paid API path (the day's $ cap, the ledger). Default for the scheduled launchd runs (daily.sh).
+#   session  headless `claude -p` on session tokens (Opus 5.5, high effort, JSON schema output). Default for any
+#            on-demand or hand-run video. Never counted against LLM_DAY_CAP; the ledger keeps claude's list price
+#            under `usd_session` for the record.
+# Choose with `--llm api|session` (set_backend_from_argv), env AC_LLM_BACKEND, else api when AC_SCHEDULED is set
+# (daily.sh sets it), else session. Kling/ElevenLabs are not LLM steps and keep their own caps.
+SESSION_MODEL = os.environ.get("AC_SESSION_MODEL", "claude-opus-5-5")
+SESSION_EFFORT = os.environ.get("AC_SESSION_EFFORT", "high")
+CLAUDE_BIN = os.environ.get("AC_CLAUDE_BIN", "/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin/claude")
+_backend_logged = set()
+
+
+def llm_backend(backend=None):
+    b = (backend or os.environ.get("AC_LLM_BACKEND") or ("api" if os.environ.get("AC_SCHEDULED") else "session")).strip().lower()
+    if b not in ("api", "session"):
+        raise ValueError(f"unknown LLM backend {b!r} (api | session)")
+    if b not in _backend_logged:
+        _backend_logged.add(b)
+        log("llm backend:", b, f"({SESSION_MODEL}, effort {SESSION_EFFORT}, session tokens)" if b == "session" else "(paid API, day cap)")
+    return b
+
+
+def set_backend_from_argv(argv=None):
+    """Reads `--llm api|session` from argv (removing it) and exports it for this run and its child processes."""
+    argv = sys.argv if argv is None else argv
+    if "--llm" in argv:
+        i = argv.index("--llm")
+        val = argv[i + 1] if i + 1 < len(argv) else ""
+        del argv[i:i + 2]
+        if val not in ("api", "session"):
+            raise SystemExit(f"--llm must be api or session, not {val!r}")
+        os.environ["AC_LLM_BACKEND"] = val
+    return llm_backend()
+
+
+def _session_call(what, system, user, schema, images=None, effort=None, timeout=1500):
+    """claude -p with the same system and user text; returns (parsed object, result json)."""
+    js = schema.model_json_schema()
+    prompt = user
+    cmd = [CLAUDE_BIN, "-p", "--model", SESSION_MODEL, "--effort", effort or SESSION_EFFORT, "--system-prompt", system,
+           "--no-session-persistence", "--output-format", "json", "--json-schema", json.dumps(js)]
+    if images:
+        dirs = sorted({os.path.dirname(os.path.abspath(p)) for p in images})
+        prompt = user + "\n\nImages for this task (open each one with the Read tool before answering):\n" + "\n".join(f"- {os.path.abspath(p)}" for p in images)
+        cmd += ["--tools", "Read", "--allowedTools", "Read"]
+        for d in dirs:
+            cmd += ["--add-dir", d]
+    else:
+        cmd += ["--tools", ""]
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    last = None
+    for attempt in range(2):
+        p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env, timeout=timeout, cwd="/tmp")
+        try:
+            d = json.loads(p.stdout)
+        except ValueError:
+            last = f"exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}"
+            continue
+        so = d.get("structured_output")
+        if d.get("is_error") or so is None:
+            last = f"{d.get('subtype')}: {str(d.get('result'))[:300]}"
+            continue
+        try:
+            return schema.model_validate(so), d
+        except Exception as e:  # (schema drift: one retry)
+            last = f"validation: {e}"[:300]
+    raise RuntimeError(f"LLM session {what}: {last}")
+
+
+def _image_block(path):
+    ext = os.path.splitext(path)[1].lower()
+    mt = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext, "image/jpeg")
+    return {"type": "image", "source": {"type": "base64", "media_type": mt, "data": base64.b64encode(open(path, "rb").read()).decode()}}
+
+
+def llm_parse(what, system, user, schema, model="claude-haiku-5-5", max_tokens=6000, effort="low", images=None, backend=None):
+    """One structured-output call (Pydantic schema) on the run's LLM backend (see llm_backend).
+    api: checks the day's $ cap first (with a worst-case estimate of this call), logs tokens and dollars.
+    session: claude -p (Opus 5.5) with the same prompts; logged with backend=session, not counted against the cap.
+    images: optional list of local image paths the model must look at. Returns the parsed object."""
+    if llm_backend(backend) == "session":
+        t0 = time.time()
+        try:
+            out, d = _session_call(what, system, user, schema, images=images)
+        except Exception as e:
+            ledger({"kind": "llm", "backend": "session", "model": SESSION_MODEL, "what": what, "usd": 0, "ok": False, "error": str(e)[:300]})
+            raise
+        u = d.get("usage") or {}
+        ledger({"kind": "llm", "backend": "session", "model": SESSION_MODEL, "what": what, "input_tokens": u.get("input_tokens"),
+                "output_tokens": u.get("output_tokens"), "usd": 0, "usd_session": d.get("total_cost_usd"), "seconds": round(time.time() - t0, 1), "ok": True})
+        return out
     import anthropic
     pin, pout = PRICES[model]
     worst = (len(system) + len(user)) / 3.0 * pin / 1e6 + max_tokens * pout / 1e6
@@ -210,11 +300,12 @@ def llm_parse(what, system, user, schema, model="claude-haiku-5-5", max_tokens=6
         ledger({"kind": "cap", "model": model, "what": what, "spent": round(spent, 4), "worst": round(worst, 4)})
         raise CapHit(f"LLM: {what} could cost ${worst:.3f}; ${spent:.3f} of ${LLM_DAY_CAP:.2f} spent today")
     client = anthropic.Anthropic(api_key=_anthropic_key())
+    content = user if not images else [_image_block(p) for p in images] + [{"type": "text", "text": user}]
     r = client.messages.parse(model=model, max_tokens=max_tokens, system=system, output_config={"effort": effort},
-                              messages=[{"role": "user", "content": user}], output_format=schema)
+                              messages=[{"role": "user", "content": content}], output_format=schema)
     u = r.usage
     usd = u.input_tokens * pin / 1e6 + u.output_tokens * pout / 1e6 + (getattr(u, "cache_read_input_tokens", 0) or 0) * pin * 0.1 / 1e6
-    ledger({"kind": "llm", "model": model, "what": what, "input_tokens": u.input_tokens, "output_tokens": u.output_tokens, "usd": round(usd, 5), "stop": r.stop_reason})
+    ledger({"kind": "llm", "backend": "api", "model": model, "what": what, "input_tokens": u.input_tokens, "output_tokens": u.output_tokens, "usd": round(usd, 5), "stop": r.stop_reason})
     if r.stop_reason == "refusal" or r.parsed_output is None:
         raise RuntimeError(f"LLM {what}: no output ({r.stop_reason})")
     return r.parsed_output

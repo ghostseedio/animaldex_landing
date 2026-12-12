@@ -308,6 +308,7 @@ def main():
     ap.add_argument("--source", default="live", choices=["replay", "memorial", "icon", "live"])
     ap.add_argument("--voice", action="store_true")
     ap.add_argument("--words")
+    C.set_backend_from_argv()  # --llm api|session (owner 12-12: hand runs default to session tokens)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     work = os.path.join(a.out, f"work-{a.moment[:8]}")

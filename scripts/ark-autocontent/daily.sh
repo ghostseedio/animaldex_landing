@@ -16,6 +16,10 @@ MIN=${AC_BUFFER_MIN:-3}
 MAX=${AC_BUFFER_MAX:-5}
 export PATH="/Users/lennybeadle/.nvm/versions/node/v22.13.0/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export TZ=Asia/Jakarta
+# LLM backend (owner money rule 12-12): the scheduled run uses the paid API path with its day caps; hand runs default
+# to session tokens (common.py llm_backend). An explicit AC_LLM_BACKEND in the environment still wins.
+export AC_SCHEDULED=1
+export AC_LLM_BACKEND=${AC_LLM_BACKEND:-api}
 mkdir -p "$HOME_AC/logs"
 LOG=$HOME_AC/logs/daily-$(date +%Y-%m-%d).log
 LOCK=$HOME_AC/logs/.daily.lock

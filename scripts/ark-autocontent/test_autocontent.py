@@ -147,7 +147,68 @@ class Caps(unittest.TestCase):
     def test_llm_cap_stops_before_spending(self):
         C.ledger({"kind": "llm", "model": "claude-haiku-5-5", "what": "earlier", "usd": C.LLM_DAY_CAP})
         with self.assertRaises(C.CapHit):
-            C.llm_parse("test", "s", "u", dict)
+            C.llm_parse("test", "s", "u", dict, backend="api")
+
+
+class Backend(unittest.TestCase):
+    """--llm api|session (owner money rule 12-12): one function, the same prompts, claude -p stubbed."""
+
+    def setUp(self):
+        self.env = {k: os.environ.get(k) for k in ("AC_LLM_BACKEND", "AC_SCHEDULED")}
+        for k in self.env:
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        for k, v in self.env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def test_defaults(self):
+        self.assertEqual(C.llm_backend(), "session")  # a hand run
+        os.environ["AC_SCHEDULED"] = "1"
+        self.assertEqual(C.llm_backend(), "api")  # daily.sh
+        os.environ["AC_LLM_BACKEND"] = "session"
+        self.assertEqual(C.llm_backend(), "session")  # explicit wins
+        argv = ["x", "make", "--llm", "api", "--enqueue"]
+        self.assertEqual(C.set_backend_from_argv(argv), "api")
+        self.assertEqual(argv, ["x", "make", "--enqueue"])
+        with self.assertRaises(ValueError):
+            C.llm_backend("gpt")
+
+    def test_session_path_same_prompt_no_api_key(self):
+        from pydantic import BaseModel
+        import subprocess as sp
+
+        class Out(BaseModel):
+            x: int
+
+        seen = {}
+
+        def fake_run(cmd, input=None, env=None, **kw):
+            seen.update(cmd=cmd, input=input, env=env)
+            return sp.CompletedProcess(cmd, 0, stdout=json.dumps({"is_error": False, "structured_output": {"x": 4}, "total_cost_usd": 0.01,
+                                                                 "usage": {"input_tokens": 5, "output_tokens": 3}}), stderr="")
+        orig = C.subprocess.run
+        C.subprocess.run = fake_run
+        os.environ["ANTHROPIC_API_KEY"] = "test-not-a-key"
+        try:
+            out = C.llm_parse("t", "SYSTEM TEXT", "USER TEXT", Out, backend="session", images=[f"{TMP}/a.png"])
+        finally:
+            C.subprocess.run = orig
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+        self.assertEqual(out.x, 4)
+        cmd = seen["cmd"]
+        self.assertEqual(cmd[cmd.index("--system-prompt") + 1], "SYSTEM TEXT")
+        self.assertEqual(cmd[cmd.index("--model") + 1], C.SESSION_MODEL)
+        self.assertIn("--json-schema", cmd)
+        self.assertTrue(seen["input"].startswith("USER TEXT"))
+        self.assertIn(f"{TMP}/a.png", seen["input"])
+        self.assertNotIn("ANTHROPIC_API_KEY", seen["env"])
+        row = [r for r in C.ledger_rows() if r.get("what") == "t"][-1]
+        self.assertEqual((row["backend"], row["usd"]), ("session", 0))
+        self.assertEqual(C.llm_spent_today() >= 0, True)
 
 
 if __name__ == "__main__":
