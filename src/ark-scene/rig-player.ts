@@ -2068,7 +2068,9 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
     // BIG-CATS: a rig that bakes its own gaits plays them from its rows, as the shader blends them (null here): its
     // paws are pinned in the clip. Only while another clip fades out does the layer still blend the two.
     const ownGaits = bakedGaitRig(model.code);
-    if (ownGaits && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
+    // C34-ANIM: with a body layer on (`input.anim`), the baked rows come through here too, unplanted and with no driver
+    // (as during a fade), so the layers can work on them; with every anim switch off this is unchanged.
+    if (ownGaits && !input.anim && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
