@@ -1,6 +1,6 @@
 import {runWithAiFeature} from "@/lib/ai-usage-context";
 import {recordAutomationRun} from "@/lib/automation-runs";
-import {planHasAiImagery} from "@/lib/content-video/footage";
+import {planHasAiImagery, planHasGeneratedOpener} from "@/lib/content-video/footage";
 import type {VideoPlan} from "@/lib/content-video/plan";
 import {contentVideoBusy} from "@/lib/content-video/runner";
 import {blogShareCopy} from "@/lib/content-video/share";
@@ -349,12 +349,6 @@ async function shareVideo(dryRun: boolean, posts: SocialPostRow[], ready: Ready,
     void runShareJob(queued).catch((error) => console.error("[social-auto-share]", error));
     console.info(`[social-auto-share] ${video.speciesName} (${video.mediaPath}) → ${queued.map((row) => row.platform).join(", ")}`);
     return {ok: true, shared: true, dryRun, video: summary, queued: queued.map((row) => row.platform), skipped, copySource: drafted.source};
-}
-
-/** A blog video whose hook-v1 opening shot is generated (an image-to-video clip from a real photo). */
-export function planHasGeneratedOpener(plan: Pick<VideoPlan, "scenes"> | null | undefined): boolean {
-    const first = plan?.scenes?.[0];
-    return Boolean(first?.hook && first.visual === "ai_clip");
 }
 
 /** Row options: auto, the page link, and for Zernio platforms the bookkeeping that marks the row as Zernio-held. */

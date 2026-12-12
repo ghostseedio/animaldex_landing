@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {applyFootage, type FootageClip, footageFor, planHasAiImagery, scanRevealSpecies} from "./content-video/footage";
+import {applyFootage, type FootageClip, footageFor, planHasAiImagery, planHasGeneratedOpener, scanRevealSpecies} from "./content-video/footage";
 import {normalizeScanPlan, SCAN_SYSTEM_PROMPT} from "./content-video/formats";
 import type {PlanScene, VideoPlan, VideoSource} from "./content-video/plan";
 
@@ -109,4 +109,15 @@ test("a missing animal shot falls back to an AI clip of the real animal; no scan
 test("a scan reveal without a clip of the scan or a reaction opens on the animal, then the result", () => {
     const made = normalizeScanPlan(reply, scanSource({result: [ref("r")], animal: [ref("a1"), ref("a2")]}))!;
     assert.deepEqual(made.scenes.map((scene) => scene.footage?.id ?? null).slice(0, 3), ["a1", "r", "a2"]);
+});
+
+test("planHasGeneratedOpener: only a hook-v1 opening that is an image-to-video clip (the AI label goes on)", () => {
+    const hook = {source: "photo", motion: "push-in", from: 0, focusX: 0.5, focusY: 0.5, zoom: 1.2, impactAt: null, sound: "impact"};
+    const scene = (extra: Record<string, unknown>) => ({narration: "x", overlay: "", visual: "image", image: 1, ...extra}) as unknown as PlanScene;
+    const plan = (scenes: PlanScene[]) => ({scenes}) as Pick<VideoPlan, "scenes">;
+    assert.equal(planHasGeneratedOpener(plan([scene({hook, visual: "ai_clip"}), scene({})])), true);
+    assert.equal(planHasGeneratedOpener(plan([scene({hook: {...hook, source: "footage"}, visual: "image", footage: {id: "a"}})])), false);
+    assert.equal(planHasGeneratedOpener(plan([scene({visual: "ai_clip"})])), false);  // an AI clip that is not the hook opener
+    assert.equal(planHasGeneratedOpener(plan([scene({}), scene({hook, visual: "ai_clip"})])), false);
+    assert.equal(planHasGeneratedOpener(null), false);
 });

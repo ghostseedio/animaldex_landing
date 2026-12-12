@@ -109,6 +109,13 @@ export function applyFootage(plan: VideoPlan, source: Pick<VideoSource, "lesson"
 }
 
 /** Whether a video shows AI-generated imagery (TikTok's AI label): any AI clip or drawn frame. */
+/** The hook-v1 opening shot is generated (an image-to-video clip from a real photo): YouTube's synthetic-content
+ *  disclosure goes on (coordinator 12-12: the platform AI label whenever the opener is generated). */
+export function planHasGeneratedOpener(plan: Pick<VideoPlan, "scenes"> | null | undefined): boolean {
+    const first = plan?.scenes?.[0];
+    return Boolean(first?.hook && first.visual === "ai_clip");
+}
+
 export function planHasAiImagery(plan: Pick<VideoPlan, "scenes" | "format"> | null | undefined) {
     if (!plan) return true;
     return plan.scenes.some((scene) => !scene.footage && (scene.visual === "ai_clip" || Boolean(scene.keyframePrompt)))
