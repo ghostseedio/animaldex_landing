@@ -8,7 +8,7 @@ contest, a speed-ramped strike, a brief outcome, the lesson over the last action
 Graphic content (owner 12-12, socials only): the takedown is shown at nature-documentary level, fast, with a flash on
 impact; the outcome shot is short and wide (no lingering on wounds, no feeding). In-app surfaces never get this cut.
 """
-import ast, json, math, os, re, subprocess, sys
+import ast, json, math, os, re, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C
@@ -125,6 +125,120 @@ def best_spot(takes_dir, prefer, t0, t1, need, avoid=(), lo=0.0, hi=1e9, slide=1
             if best is None or key > best[0]:
                 best = (key, t, a)
     return (best[1], best[2], best[2] + (t1 - t0)) if best else (prefer, t0, t1)
+
+
+AUDIO_KINDS = {"contact", "blow", "catch", "death", "strike", "rear", "lunge"}
+
+
+def _interp(xs, ys, x):
+    """Piecewise-linear y(x) on ascending xs (held at the ends)."""
+    if not xs:
+        return None
+    if x <= xs[0]:
+        return ys[0] + (x - xs[0]) if len(xs) < 2 else ys[0] + (x - xs[0]) * (ys[1] - ys[0]) / max(1e-9, xs[1] - xs[0])
+    for k in range(1, len(xs)):
+        if x <= xs[k]:
+            f = (x - xs[k - 1]) / max(1e-9, xs[k] - xs[k - 1])
+            return ys[k - 1] + f * (ys[k] - ys[k - 1])
+    return ys[-1] + (x - xs[-1]) * ((ys[-1] - ys[-2]) / max(1e-9, xs[-1] - xs[-2]) if len(xs) > 1 else 1)
+
+
+def film_sound(run, takes_dir, scout, shots, end, surface="dirt", name="ark-stem.wav"):
+    """The owner 12-12 ("fights need real animal sounds + SFX"): C34-ANIM's shared ark_audio stem on the FILM's clock.
+    Each shot's slice of its take (acts rows → footfalls, calls, panting; the body layer's contact/blow/catch/death
+    events → whoosh, bite, impact, squeal, bodyfall) is mapped through the cut, the ramps and the freeze; slow shots
+    keep their hits but no footsteps (a gait at normal tempo over slow motion reads wrong). Returns
+    {"file": <under audio/dl>, "credits": CREDITS.md} or None (no events, the tool missing)."""
+    cast = scout.get("cast") or []
+    role = {m["id"]: m["role"] for m in cast}
+    slugs = {m["role"]: m.get("slug") for m in cast if m.get("slug")}
+    if len(slugs) < len(cast) or not cast:
+        return None
+    sc = scout.get("scout") or []
+    cf = scout.get("catchFrame")
+    t_catch = sc[cf]["t"] if cf is not None and cf < len(sc) else None
+    cache = {}
+
+    def take(src):
+        if src not in cache:
+            ev = jload(f"{takes_dir}/{src}-events.json") if os.path.exists(f"{takes_dir}/{src}-events.json") else {"tmap": [], "events": []}
+            tm = ev.get("tmap") or []
+            evs = [e for e in (ev.get("events") or []) if isinstance(e, dict)]
+            # (world epoch → replay seconds: the clock column when the filmer wrote it, else the catch as the anchor)
+            if tm and len(tm[0]) > 2 and tm[0][2] is not None:
+                w2r = lambda w, tm=tm: _interp([r[2] for r in tm], [r[1] for r in tm], w)
+            else:
+                c = next((e for e in evs if e.get("kind") == "catch"), None)
+                off = (c["t"] - t_catch) if (c and t_catch is not None) else None
+                w2r = (lambda w, off=off: w - off) if off is not None else (lambda w: None)
+            r2k = lambda r, tm=tm: _interp([x[1] for x in tm], [x[0] for x in tm], r)
+            if ev.get("slow") and tm and not (len(tm[0]) > 2 and tm[0][2] is not None):
+                # (a slow take filmed before the clock column: its frame count ran at film speed, the world at a quarter)
+                r2k = lambda r, r0=tm[0][1]: (r - r0) / 0.25
+            rows = []
+            if os.path.exists(f"{takes_dir}/{src}-acts.txt"):
+                for line in open(f"{takes_dir}/{src}-acts.txt"):
+                    m_ = re.match(r"^([\d.]+) s: w [-\d.]+ (.*)$", line.strip())
+                    if m_:
+                        acts = {}
+                        for part in m_.group(2).split(" | "):
+                            w_ = part.split()
+                            if len(w_) >= 2:
+                                acts[w_[0]] = w_[1]
+                        rows.append((float(m_.group(1)), acts))
+            cache[src] = (evs, w2r, r2k, rows)
+        return cache[src]
+
+    t0, events, acts_out, seen = 0.0, [], [], set()
+    for s in shots:
+        spd = s.get("speed", 1) or 1
+        dur = (s["out"] - s["in"]) / spd
+        evs, w2r, r2k, rows = take(s["src"])
+        realtime = spd * (0.25 if s["src"] == "slow" else 1.0)
+        for kt, acts in rows:
+            if s["in"] - 1e-6 <= kt < s["out"]:
+                ft = t0 + (kt - s["in"]) / spd
+                acts_out.append((ft, {r: (a if realtime >= 0.8 else "rest") for r, a in acts.items()}))
+        if not any(a == t0 for a, _ in acts_out):  # (the shot's first instant carries its acts: no footfalls run on from the last shot)
+            near = min(rows, key=lambda r: abs(r[0] - s["in"]), default=None)
+            if near:
+                acts_out.append((t0, {r: (a if realtime >= 0.8 else "rest") for r, a in near[1].items()}))
+        for e in evs:
+            if e.get("kind") not in AUDIO_KINDS:
+                continue
+            r = w2r(e["t"])
+            kt = r2k(r) if r is not None else None
+            if kt is None or not (s["in"] - 1e-6 <= kt < s["out"] + 1e-6):
+                continue
+            ft = round(t0 + (kt - s["in"]) / spd, 3)
+            key = (e["kind"], e.get("a"), round(ft, 1))
+            if key in seen:
+                continue
+            seen.add(key)
+            events.append({"t": ft, "kind": e["kind"], "a": role.get(e.get("a"), e.get("a")), "b": role.get(e.get("b"), e.get("b")), "strength": e.get("strength", 1)})
+        if s.get("desc") == "act: contact (freeze)":
+            events.append({"t": round(t0, 3), "kind": "strike", "a": cast[0]["role"], "b": cast[1]["role"] if len(cast) > 1 else None, "strength": 1})
+        t0 += dur
+    if not events and not acts_out:
+        return None
+    d = f"{run}/edit/sound/{name.rsplit('.', 1)[0]}"
+    os.makedirs(d, exist_ok=True)
+    acts_out.sort(key=lambda r: r[0])
+    with open(f"{d}/acts.txt", "w") as f:
+        for ft, acts in acts_out:
+            f.write(f"{ft:.3f} s: w 0 " + " | ".join(f"{r} {a}" for r, a in acts.items()) + "\n")
+    json.dump(sorted(events, key=lambda e: e["t"]), open(f"{d}/events.json", "w"), indent=1)
+    json.dump(slugs, open(f"{d}/cast.json", "w"))
+    tool = f"{C.REPO}/scripts/lib/ark-audio"
+    if not os.path.exists(tool):
+        C.log("film sound: no scripts/lib/ark-audio (C34-ANIM) on this checkout")
+        return None
+    subprocess.run(["bash", tool, "from-events", "--events", f"{d}/events.json", "--acts", f"{d}/acts.txt", "--cast", f"{d}/cast.json", "--out", f"{d}/timeline.json", "--surface", surface, "--duration", f"{end:.2f}", "--seed", "7"], check=True)
+    subprocess.run(["bash", tool, "render", "--timeline", f"{d}/timeline.json", "--out", f"{d}/stem.wav", "--credits", f"{d}/credits.json", "--lufs", "-14"], check=True)
+    subprocess.run(["bash", tool, "credits", "--credits", f"{d}/credits.json", "--md", f"{d}/CREDITS.md"], check=True)
+    os.makedirs(f"{run}/audio/dl", exist_ok=True)
+    shutil.copy(f"{d}/stem.wav", f"{run}/audio/dl/{name}")
+    return {"file": name, "credits": f"{d}/CREDITS.md", "events": len(events)}
 
 
 def blood_check(mp4, tl, a_name, b_name, model="claude-haiku-5-5"):
@@ -530,7 +644,9 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         return v or {"voice_id": "JBFqnCBsd6RMkjVDRZzb", "name": "George (premade)", "seed": 7}
     voices = {"A": vfor(A["slug"]), "B": vfor(B["slug"])}
     if voices["A"]["voice_id"] == voices["B"]["voice_id"]:
-        voices["B"] = {"voice_id": "XrExE9yKIg1WjnnlVkGX", "name": "Matilda (premade)", "seed": 7}
+        # (two of one kind: the rival another voice, of its recorded sex where known (the board's he/she follows it))
+        fem = str(info["B"].get("sex") or "").lower()[:1] == "f"
+        voices["B"] = {"voice_id": "XrExE9yKIg1WjnnlVkGX", "name": "Matilda (premade)", "seed": 7} if fem else {"voice_id": "N2lVS1w4EtoT3dr4eOWO", "name": "Callum (premade)", "seed": 11}
     os.makedirs(f"{run}/voice/s", exist_ok=True)
     takes = {}
     for l in script["lines"]:
@@ -542,8 +658,10 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             continue
         mp3 = f"{run}/voice/s/{key.replace(':', '_')}.mp3"
         v = voices["B" if l["speaker"] == "B" else "A"]
-        if not os.path.exists(mp3 + ".align.json"):
+        said = open(mp3 + ".txt").read() if os.path.exists(mp3 + ".txt") else None
+        if not os.path.exists(mp3 + ".align.json") or (said is not None and said != l["text"]):
             C.el_speak(v["voice_id"], l["text"], mp3, f"battle {key}", seed=v.get("seed", 7), stability=0.0 if b["id"] == "build" else 0.5, fallback_voice_id=v.get("fallback_voice_id"))
+            open(mp3 + ".txt", "w").write(l["text"])  # (the cache is the line's words, not its beat: a new board re-voices)
         ws = S2.word_times(jload(mp3 + ".align.json"))
         dur = C.probe_duration(mp3)
         t0, t1 = max(0.0, ws[0]["t0"] - 0.06), min(dur, ws[-1]["t1"] + 0.14)
@@ -593,7 +711,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             shot("slow", c - 2.0, c - 0.9, 0.55, speed=2, desc="act: in (ramp)", need=(0,))
             shot("slow", c - 0.9, c, 0.9, extra={"decisive": True, "zoom": [1.0, 1.12, 0.5, 0.45]}, desc="act: strike (slow)", need=(0,))
             st = T
-            shot("slow", c, c + 0.034, 0.3, extra={"decisive": True, "zoom": [1.12, 1.18, 0.5, 0.45], "shake": [[0.0, 46, 0.45]]}, desc="act: contact (freeze)", need=(0,))
+            shot("slow", c, c + 0.034, 0.3, speed=round(0.034 / 0.3, 4), extra={"decisive": True, "zoom": [1.12, 1.18, 0.5, 0.45], "shake": [[0.0, 46, 0.45]]}, desc="act: contact (freeze)", need=(0,))
             shot("slow", c + 0.034, c + 1.3, 1.27, extra={"decisive": True, "zoom": [1.18, 1.06, 0.5, 0.45], "shake": [[0.0, 22, 0.5]]}, desc="act: after (slow)", need=(0,))
             strike_t = st
             flashes.append(round(strike_t, 2))
@@ -650,16 +768,34 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
     beds = [{"file": "proc/wind_soft.wav", "from": 0.0, "at": 0.0, "dur": END, "gain_db": -1, "fade_in": 0.05, "fade_out": 1.5, "dips": [[round(strike - 0.8, 2), round(strike, 2), -15]]}]
     fx = [{"file": "hit", "at": 0.0, "gain_db": 2}, {"file": "whoosh", "at": 1.0, "gain_db": 2}, {"file": "hit", "at": 1.3, "gain_db": 3}, {"file": "whoosh", "at": 1.55, "gain_db": 0},
           {"file": "whoosh", "at": round(strike - 0.7, 2), "gain_db": 4}, {"file": "hit", "at": round(strike, 2), "gain_db": 4}]
+    # (the owner 12-12: real animal sounds + SFX: the shared ark_audio stem on the film's clock, a bed under the voice;
+    # with it the wind sits lower and the stock strike hit steps back behind the real impact)
+    import arkstory
+    arkstory.setup_run_audio(run)
+    snd = None
+    try:
+        snd = film_sound(run, takes_dir, scout, shots, END)
+    except Exception as e:  # noqa: BLE001
+        C.log("film sound failed (the film keeps voice + music):", str(e)[:300])
+    def with_sound(beds_, fx_, snd_):
+        if not snd_:
+            return beds_, fx_
+        b2 = [{**b, "gain_db": -7} for b in beds_] + [{"file": snd_["file"], "from": 0.0, "at": 0.0, "dur": END, "gain_db": 0, "fade_in": 0.02, "fade_out": 0.8}]
+        f2 = [{**f, "gain_db": f["gain_db"] - 5} if abs(f["at"] - strike) < 0.05 and f["file"] == "hit" else f for f in fx_]
+        return b2, f2
+    beds, fx = with_sound(beds, fx, snd)
     sys.path.insert(0, f"{C.REPO}/scripts/ark-ministory3")
     import captions2
     pdir = f"{run}/edit/gfx/plates"
     plates = captions2.render({"out": pdir, "phrases": phrases, "flashes": flashes})
     slug = f"{kebab(A['name'].split()[-1])}-{kebab(script['title'])}"[:60].strip("-")
     tl = {"name": slug, "story": "s", "end": END, "shots": shots, "voice": voice, "fx": fx, "music": mus, "beds": beds,
-          "card": {"at": card_at, "fade": 0.3}, "cold": True, "glow": 0.16, "plates": plates, "plates_dir": pdir, "poster_at": round(strike + 0.2, 2),
+          "card": {"at": card_at, "fade": 0.3}, "cold": True, "glow": 0.16, "plates": plates, "plates_dir": pdir, "poster_at": round(strike + 0.2, 2), "sound_credits": snd["credits"] if snd else None,
           "ark": {"event": scout["event"], "kind": scout["kind"], "cast": [f"{x['role']}:{x['name']}" for x in cast]}}
     # (build.py reads shots/<v>/<src>.mp4 and audio/ from MS_ROOT: the takes and the shared audio are linked in)
     os.makedirs(f"{run}/shots", exist_ok=True)
+    if os.path.islink(f"{run}/shots/v") and os.path.realpath(f"{run}/shots/v") != os.path.realpath(takes_dir):
+        os.remove(f"{run}/shots/v")  # (a re-film: the link to the old takes would cut the new edit from old footage)
     if not os.path.exists(f"{run}/shots/v"):
         os.symlink(takes_dir, f"{run}/shots/v")
     import arkstory
@@ -688,6 +824,13 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             else:
                 cut_shots.append(s)
         tlp = {**tl, "name": f"{slug}-platform", "shots": cut_shots}
+        if snd:
+            try:
+                sp = film_sound(run, takes_dir, scout, cut_shots, END, name="ark-stem-platform.wav")
+                if sp:
+                    tlp["beds"] = [({**b, "file": sp["file"]} if b["file"] == snd["file"] else b) for b in tl["beds"]]
+            except Exception as e:  # noqa: BLE001
+                C.log("platform film sound failed (keeps the master's stem):", str(e)[:300])
         json.dump(tlp, open(f"{run}/edit/tl-platform.json", "w"), indent=1)
         with open(f"{run}/logs/build-platform.log", "w") as f:
             subprocess.run([sys.executable, f"{C.REPO}/scripts/ark-ministory3/build.py", f"{run}/edit/tl-platform.json", "9x16"], check=True, env=env, stdout=f, stderr=subprocess.STDOUT)
@@ -704,6 +847,7 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             checks.append({"check": "judge", "ok": False, "detail": f"judge failed: {e}"[:200]})
     i, tp = C.loudness(out_mp4)
     checks += [{"check": "loudness −14 LUFS ±1", "ok": abs(i + 14) <= 1.0, "detail": f"{i:.1f} LUFS"}, {"check": "true peak ≤ −1 dBTP", "ok": tp <= -1.0, "detail": f"{tp:.1f} dBTP"}]
+    checks.append({"check": "real animal sound + SFX (ark_audio stem)", "ok": bool(snd), "detail": f"{snd['events']} body events on the film clock, credits {snd['credits']}" if snd else "no stem: voice + music only"})
     ok = all(c["ok"] for c in checks)
     hooked, hook_rec = (apply_hook(run, [out_mp4, platform_mp4], script, info, takes_dir) if ok and hook else ({}, None))
     json.dump({"ok": ok, "checks": checks, "script": script, "phases": ph, "voices": voices, "slug": slug, "master": out_mp4, "platform": platform_mp4, "hook": hook_rec, "hooked": hooked}, open(f"{run}/qc.json", "w"), indent=1)

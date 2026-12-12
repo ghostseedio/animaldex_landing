@@ -188,7 +188,9 @@ const RIGS = {
 // 50°), so 1.1 L frames about a body length top to bottom; the long lens then stands the camera 4–5 L off, compressed.)
 // (the cast's y is the body's MIDDLE (scene locate): the head is a little over it and forward. 12-12: 0.62 H over the middle
 // aimed half a metre over the wolf, and on a 14° lens that is half the frame: the animal sank to its foot)
-const head = (a) => { const L = a.length ?? 1, H = a.height ?? L * 0.6; return {x: a.x + Math.sin(a.yaw ?? 0) * L * 0.32, y: a.y + H * 0.2, z: a.z + Math.cos(a.yaw ?? 0) * L * 0.32}; };
+// (lying down (rest, lie, sleep), the middle is still the standing one: the head is under it, 12-12 the deer's face fell
+// off the frame's foot)
+const head = (a) => { const L = a.length ?? 1, H = a.height ?? L * 0.6; const low = /rest|lie|sleep|sit|dead|down/.test(a.act ?? ""); return {x: a.x + Math.sin(a.yaw ?? 0) * L * 0.32, y: a.y + H * (low ? -0.2 : 0.2), z: a.z + Math.cos(a.yaw ?? 0) * L * 0.32}; };
 const bearing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 Object.assign(RIGS, {
     // a 3/4 front close-up on each face, low
@@ -198,7 +200,7 @@ Object.assign(RIGS, {
     otsP: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(b), distance: 1.5 * b.length, polar: 1.5, front: wrap(bearing(b, a) + 0.28), fov: 12, subject: b.id}; },
     otsQ: (c) => { const a = mem(c, P), b = mem(c, Q); return {target: head(a), distance: 1.5 * a.length, polar: 1.5, front: wrap(bearing(a, b) - 0.28), fov: 12, subject: a.id}; },
     // low and oblique on the pair (along the line more than across it, so they overlap and fill the tall frame)
-    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.08, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.5 * L, 0.9 * sep + 1.7 * L), polar: 1.53, front: wrap(bearing(a, b) + Math.PI / 2 - 1.05), fov: 16, subject: a.id}; },
+    contact: (c) => { const a = mem(c, P), b = mem(c, Q); const L = Math.max(a.length, b.length); const sep = Math.hypot(a.x - b.x, a.z - b.z); const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + L * 0.08, z: (a.z + b.z) / 2}; return {target: mid, distance: Math.max(1.9 * L, 0.9 * sep + 1.8 * L), polar: 1.42, front: wrap(bearing(a, b) + Math.PI / 2 - 1.05), fov: 16, subject: a.id}; },
     // (the tall frame is only 0.52 of its height across: the pair framed by its spread across the lens, 27° off their line
     // so the bodies stack, not by the frame's height)
 });
@@ -270,7 +272,7 @@ async function film(take) {
             return window.__replay.garden(e, heads, 0.5, 0.2);
         }, [view, cast.filter((m) => m.x != null).map(head)]);
         const fr = await page.evaluate((s) => window.__replay.frame(0.92, s), step);
-        if (i % 15 === 0 || fr.done) tmap.push([+(i / FPS).toFixed(3), +fr.t.toFixed(3)]);
+        if (i % 15 === 0 || fr.done || (slow && i % 4 === 0)) tmap.push([+(i / FPS).toFixed(3), +fr.t.toFixed(3), await page.evaluate(() => { const c = window.__arkDebug?.clock?.(); return c ? +(c.worldMs / 1000).toFixed(3) : null; })]);
         if (i % 15 === 0) {
             const now = await page.evaluate(() => window.__replay.cast());
             const eyeNow = await page.evaluate(() => { const c = window.__arkDebug?.camera?.position; return c ? [c.x, c.y, c.z, window.__replay.ground(c.x, c.z), window.__replay.groundBy?.() ?? ""] : null; });
