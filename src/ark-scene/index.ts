@@ -6458,6 +6458,12 @@ const walkOf = (slug: string): number => {
         out.forEach((o, id) => {
             const c = byId.get(id);
             if (!c) return;
+            // (Lane C34-TALES, development only: an animal acting in a talking film (its face held by `forceFace`) stays
+            // on its mark: no flight, startle or step back from its scene partner or the camera.)
+            if (forcedFaces.size && forcedFaces.has(id)) {
+                c.entry.reactive = null;
+                return;
+            }
             c.entry.reactive = o;
             const pose = c.pose;
             // 3.3 batch (C): a young one at its mother's flank to suckle moves as she does here (her step back from the

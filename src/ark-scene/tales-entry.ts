@@ -16,7 +16,7 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
-import {headTurnTo, performAt, type PerformInput} from "@/ark-scene/talk-face";
+import {headTurnTo, jawFromEnvelope, performAt, talkGape, type PerformInput} from "@/ark-scene/talk-face";
 import {Raycaster, Vector3, type Camera, type Mesh, type Object3D} from "three";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
@@ -88,6 +88,7 @@ async function main() {
         forceFace: (id: string, face: {jaw: number; lids: number} | null) => void;
         pin?: (ids: string[]) => void;
         rigState: (id: string) => unknown;
+        setHome: (id: string, x: number, z: number) => boolean;
     };
     const ids = stage.cast.map((_, i) => castId(i));
     debug.pin?.(ids);
@@ -129,7 +130,11 @@ async function main() {
             const y = ground(x, z) + (c.lift ?? 0);
             spots[ids[i]] = {x, y, z, yaw};
             const pose = {x, y, z, yaw, moving: false, aloft: Boolean(c.lift && c.lift > 0.3), doing: c.doing ?? "watch"};
+            // (its home moved to its mark first, so the scene draws it there at once rather than walking it over: `setHome`)
+            debug.setHome(ids[i], x, z);
             debug.pinShared(ids[i], () => pose);
+            // (an actor from now on: the face hook held (still face) keeps the reactive layer off it, so it never flees its partner)
+            debug.forceFace(ids[i], {jaw: 0, lids: 0.05});
         });
         // (Settled: the pins taken up, the rigs into their stance.)
         // (8 s of the world's time: a drawn animal eases to its shared pose at its own pace, and turns as it would)
@@ -174,7 +179,7 @@ async function main() {
             for (const id of ids) {
                 const f = faces[id];
                 if (!f) {
-                    debug.forceFace(id, null);
+                    debug.forceFace(id, {jaw: 0, lids: 0.05});
                     debug.forceLook(id, null);
                     continue;
                 }
@@ -197,9 +202,16 @@ async function main() {
             return true;
         },
         /** The scene's performance (`talk-face.ts`): its lines, each one's jaw per frame (from its voice), the frame rate. */
-        perform: (input: PerformInput) => {
-            performing = input;
-            return input.cast.length;
+        perform: (input: PerformInput & {rms?: Record<string, number[]>}) => {
+            // (each one's jaw from its own voice's loudness, opened as wide as its kind talks: `talkGape`)
+            const planOf = (debug as unknown as {planOf?: (slug: string) => string | null}).planOf;
+            const jaws: Record<string, number[]> = {...(input.jaws as Record<string, number[]>)};
+            for (const [id, rms] of Object.entries(input.rms ?? {})) {
+                const slug = stage.cast[ids.indexOf(id)]?.slug ?? "";
+                jaws[id] = jawFromEnvelope(rms, {fps: input.fps, gape: talkGape(planOf?.(slug) ?? null, slug)});
+            }
+            performing = {...input, jaws};
+            return Object.fromEntries(Object.entries(jaws).map(([k, v]) => [k, {max: Math.max(0, ...v), frames: v.length}]));
         },
         /** The world on by `dt` s, the faces of the performance at its time `t` (s), the camera at `view`; returns the faces. */
         frameAt: async (t: number, dt: number, view: View) => {

@@ -243,8 +243,8 @@ if (mode === "probe") {
     // (the performance's cast as the page's ids, in the stage's order)
     const idOf = (k) => info.ids[k];
     const map = (x) => (typeof x === "number" ? idOf(x) : x);
-    const input = {cast: info.ids, fps, duration: perform.duration, lines: perform.lines.map((l) => ({...l, who: map(l.who), to: l.to === null || l.to === undefined ? null : map(l.to)})), jaws: Object.fromEntries(Object.entries(perform.jaws).map(([k, v]) => [map(/^\d+$/.test(k) ? Number(k) : k), v]))};
-    await page.evaluate((x) => window.__tales.perform(x), input);
+    const input = {cast: info.ids, fps, duration: perform.duration, lines: perform.lines.map((l) => ({...l, who: map(l.who), to: l.to === null || l.to === undefined ? null : map(l.to)})), jaws: Object.fromEntries(Object.entries(perform.jaws ?? {}).map(([k, v]) => [map(/^\d+$/.test(k) ? Number(k) : k), v])), rms: Object.fromEntries(Object.entries(perform.rms ?? {}).map(([k, v]) => [map(/^\d+$/.test(k) ? Number(k) : k), v]))};
+    console.log("jaws", JSON.stringify(await page.evaluate((x) => window.__tales.perform(x), input)));
     const frames = path.join(out, "frames");
     rmSync(frames, {recursive: true, force: true});
     mkdirSync(frames, {recursive: true});
