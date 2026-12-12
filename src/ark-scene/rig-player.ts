@@ -32,6 +32,7 @@
  */
 
 import type {TailPostureSpec} from "@/ark-scene/tail-posture";
+import type {AnimFrame} from "@/ark-scene/anim/layers";
 import {
     BufferAttribute,
     BufferGeometry,
@@ -2053,6 +2054,8 @@ export type RigLiveInput = {
     trunk?: {radius: number} | null;
     /** Lane SURFACES: a snake hurrying on sand sidewinds (`locomotion/sidewind.ts`). */
     sidewind?: boolean;
+    /** C34-ANIM: who it is, for the body layers (`anim/layers.ts`). */
+    anim?: AnimFrame | null;
 };
 
 /**
@@ -2097,7 +2100,8 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             canopy: input.canopy ?? null,
             limb: input.limb ?? null,
             trunk: input.trunk ?? null,
-            sidewind: input.sidewind ?? false
+            sidewind: input.sidewind ?? false,
+            anim: input.anim ?? null
         },
         a,
         b,
