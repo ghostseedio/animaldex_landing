@@ -550,7 +550,7 @@ def hook_sources(takes_dir):
     return out
 
 
-def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None, board_only=False):
+def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None, board_only=False, inapp_takes=None):
     scout = jload(f"{takes_dir}/scout.json")
     ph = phases(scout)
     cast = scout["cast"]
@@ -835,6 +835,16 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
         with open(f"{run}/logs/build-platform.log", "w") as f:
             subprocess.run([sys.executable, f"{C.REPO}/scripts/ark-ministory3/build.py", f"{run}/edit/tl-platform.json", "9x16"], check=True, env=env, stdout=f, stderr=subprocess.STDOUT)
         platform_mp4 = f"{run}/edit/out/{slug}-platform_9x16.mp4"
+        # ---- the in-app cut (owner 12-12: "in-app none"): the platform cut's clock from the same replay filmed without
+        # the blood layer (`--anim breath,lookat,settle,react,contact,acts`), the app's own copy (720 wide, no words)
+        if inapp_takes:
+            if os.path.islink(f"{run}/shots/inapp"):
+                os.remove(f"{run}/shots/inapp")
+            os.symlink(inapp_takes, f"{run}/shots/inapp")
+            tli = {**tlp, "name": f"{slug}-inapp", "shots": [{**x, "v": "inapp"} for x in tlp["shots"]]}
+            json.dump(tli, open(f"{run}/edit/tl-inapp.json", "w"), indent=1)
+            with open(f"{run}/logs/build-inapp.log", "w") as f:
+                subprocess.run([sys.executable, f"{C.REPO}/scripts/ark-ministory3/build.py", f"{run}/edit/tl-inapp.json", "9x16", "--inapp"], check=True, env=env, stdout=f, stderr=subprocess.STDOUT)
     # ---- QC ----
     texts = [l["text"] for l in script["lines"]] + script["card_lesson"] + [script["hook_text"], script["jump_back"], script["hook"], script["post_lesson"]]
     checks = [visibility(takes_dir, [s for s in shots if not s.get("under_card")], len(cast)), Q.pacing(tl), Q.words(texts), turns(voice)]
@@ -863,5 +873,5 @@ if __name__ == "__main__":
         sys.exit(0)
     if sys.argv[1] == "make":
         hook_sources(arg("--takes"))
-        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"), board_only="--board-only" in sys.argv)
+        r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"), board_only="--board-only" in sys.argv, inapp_takes=arg("--inapp-takes"))
         print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))

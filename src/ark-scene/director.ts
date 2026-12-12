@@ -277,7 +277,9 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             const d = direction;
             if (!d) throw new Error("prepare() first");
             const t = index / DIRECTOR_FPS;
-            const frames = Math.max(Math.round(step), 1);
+            // (C34-VIRAL 12-12: a step under 1 is slow motion (the world moved on that part of a frame per picture: 0.25 is a
+            // quarter speed); it used to round up to 1, so every "slow" take was real time and its strike long over)
+            const frames = step > 0 && step < 1 ? step : Math.max(Math.round(step), 1);
             // The act: an arrival is the scene's own entrance, a meal its replay (which flies the camera itself).
             if (d.kind === "arrival" && d.subject && index === Math.round(d.lead * DIRECTOR_FPS)) {
                 handle.arrive(d.subject);
