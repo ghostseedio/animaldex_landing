@@ -227,7 +227,17 @@ async function film(take) {
         if (i % 15 === 0) {
             const now = await page.evaluate(() => window.__replay.cast());
             const eyeNow = await page.evaluate(() => { const c = window.__arkDebug?.camera?.position; return c ? [c.x, c.y, c.z, window.__replay.ground(c.x, c.z)] : null; });
-            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}${eyeNow ? ` eye ${eyeNow.slice(0, 3).map((n) => n.toFixed(2)).join(",")} g ${eyeNow[3] == null ? "-" : eyeNow[3].toFixed(2)} view ${view.distance.toFixed(2)},${view.polar.toFixed(2)},${view.azimuth.toFixed(2)}` : ""}`);
+            // (`occ 1`: something solid between the lens and that member (the sight tests of `__replay.clear` from the camera
+            // where it is): "shown" is only "in the frustum" (12-12 C34-HOOKS: a wolf behind a trunk was "shown true"))
+            const occ = await page.evaluate((members) => members.map((m) => {
+                const c = window.__arkDebug?.camera?.position;
+                if (!c || m.x == null) return null;
+                const t = {x: m.x, y: m.y + (m.length ?? 1) * 0.3, z: m.z};
+                const dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z, r = Math.max(0.05, Math.hypot(dx, dy, dz));
+                const v = window.__replay.clear(m.id, [{target: t, distance: r, polar: Math.acos(Math.max(-1, Math.min(1, dy / r))), azimuth: Math.atan2(dx, dz)}]);
+                return v && v[0] ? (v[0].blocked ? 1 : 0) : null;
+            }), now);
+            acts.push(`${(i / FPS).toFixed(1)} s: w ${fr.t.toFixed(2)} ${now.map((m, k) => `${m.role} ${m.act ?? "-"} screen ${m.screen ? m.screen.join(",") : "none"} shown ${m.shown}${occ[k] == null ? "" : ` occ ${occ[k]}`}`).join(" | ")}${director.cutSinceLog ? " cut" : ""}${director.label() ? ` dir ${director.label()}` : ""}${eyeNow ? ` eye ${eyeNow.slice(0, 3).map((n) => n.toFixed(2)).join(",")} g ${eyeNow[3] == null ? "-" : eyeNow[3].toFixed(2)} view ${view.distance.toFixed(2)},${view.polar.toFixed(2)},${view.azimuth.toFixed(2)}` : ""}`);
             director.cutSinceLog = false;
         }
         const comma = fr.image.indexOf(",");

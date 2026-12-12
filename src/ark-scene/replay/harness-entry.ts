@@ -263,7 +263,21 @@ async function main() {
             if (!scene) return g;
             const ray = new Raycaster(new Vector3(x, (g ?? 0) + 300, z), new Vector3(0, -1, 0), 0, 700);
             const named = (o: Object3D | null): boolean => { for (let q = o, k = 0; q && k < 3; q = q.parent, k++) if (/^(ground|ark-ground|terrain)/i.test(q.name)) return true; return false; };
-            const hit = ray.intersectObject(scene, true).find((h) => named(h.object));
+            // (12-12 iguana shore: the beach and its rock shelves are not named ground, and the eye went under them (their
+            // white undersides on screen). Any drawn, opaque, upward-facing surface counts, the highest one; animals,
+            // foliage, water and see-through things never do.)
+            const SKIP = /leaf|leaves|crown|canopy|grass|water|sea|wave|foam|net|glass|cloud|sky|shadow|splash|wake|ring/i;
+            const surface = (h: {object: Object3D; face?: {normal: Vector3} | null}): boolean => {
+                const mesh = h.object as Mesh;
+                if (!mesh.isMesh) return false;
+                for (let q: Object3D | null = mesh; q; q = q.parent) { if (!q.visible) return false; const u = q.userData ?? {}; if (u.arkAnimal || u.arkPlanarTwin || u.arkContactTwin || SKIP.test(q.name)) return false; }
+                const mt = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as {transparent?: boolean; opacity?: number; alphaTest?: number} | undefined;
+                if (mt && ((mt.transparent && (mt.opacity ?? 1) < 0.9) || (mt.alphaTest ?? 0) > 0)) return false;
+                if (named(mesh)) return true;
+                const nrm = h.face?.normal?.clone().transformDirection(mesh.matrixWorld);
+                return Boolean(nrm && nrm.y > 0.35);
+            };
+            const hit = ray.intersectObject(scene, true).find((h) => surface(h as {object: Object3D; face?: {normal: Vector3} | null}));
             return hit ? Math.max(g ?? -Infinity, hit.point.y) : g;
         },
         lens: (fov: number | null) => {

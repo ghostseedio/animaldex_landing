@@ -90,7 +90,7 @@ def seen_rows(takes_dir, take, t0, t1, need):
             sc = re.search(r"screen ([-\d.]+),([-\d.]+),([-\d.]+)", p)
             # (framed, not only on screen: the 12-12 wolf cut's QC saw a wolf at the frame's edge behind a trunk (x 0.93) and
             # one a metre from the lens, clipped and warped (NDC z −0.74 … −0.94; good face shots sit at −0.3 … −0.6))
-            seen.append(bool(sc and "shown true" in p and abs(float(sc.group(1))) <= 0.8 and abs(float(sc.group(2))) <= 0.85 and -0.7 <= float(sc.group(3)) < 1))
+            seen.append(bool(sc and "shown true" in p and "occ 1" not in p and abs(float(sc.group(1))) <= 0.8 and abs(float(sc.group(2))) <= 0.85 and -0.7 <= float(sc.group(3)) < 1))
         if all(seen[i] for i in need if i < len(seen)):
             ok += 1
     return ok, n
@@ -241,6 +241,23 @@ def records(voyage_json, ids):
     return out
 
 
+def hook_sources(takes_dir):
+    """`<takes>/hook-sources.json` for C34-HOOKS (hooks/sources.py viral_sources): each take with its decisive instant
+    (the real-time moment, or 8.0 s into the quarter-speed slow take), the event, the camera."""
+    s = jload(f"{takes_dir}/scout.json")
+    A, B = s["cast"][0], s["cast"][1]
+    m, slow_m = s["moment"] / 30, min(60, s["moment"]) * 4 / 30
+    event = {"meal": "kill", "escaped": "chase", "contest": "battle"}.get(s["kind"], s["kind"])
+    verb = {"kill": "catches", "chase": "lunges at", "battle": "fights"}.get(event, "meets")
+    cams = {"slow": ("slow motion 1/4, side-on long lens", slow_m), "track": ("side-on long lens tracking", m), "two": ("two-shot, both in frame", m),
+            "wide": ("wide, both small in their place", m), "faceP": (f"close low on the {A['name']}'s face", m), "faceQ": (f"close low on the {B['name']}'s face", m)}
+    out = [{"id": f"{os.path.basename(os.path.dirname(os.path.abspath(takes_dir)))}-{t}", "path": os.path.abspath(f"{takes_dir}/{t}.mp4"), "kind": "ark",
+            "species": [A["slug"], B["slug"]], "event": event, "instant_s": round(at, 2), "camera": cam, "acts": os.path.abspath(f"{takes_dir}/{t}-acts.txt"),
+            "desc": f"{A['name'].lower()} {verb} {B['name'].lower()} at {at:.1f} s, {cam}"} for t, (cam, at) in cams.items() if os.path.exists(f"{takes_dir}/{t}.mp4")]
+    json.dump(out, open(f"{takes_dir}/hook-sources.json", "w"), indent=1)
+    return out
+
+
 def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook=True, voyage=None):
     scout = jload(f"{takes_dir}/scout.json")
     ph = phases(scout)
@@ -385,7 +402,19 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
             continue
         if b["id"] == "lesson":
             need_s = max(2.0, (vA["span"] if vA else 2.5) + 0.4) + CARD_S
-            shot(b["take"], b["in"], b["in"] + need_s, need_s, extra={"under_card": True, "grade": "warm"}, desc=f"lesson: {b['take']}", need=(0,))
+            # (no shot over 3 s, the card's included (12-12: one 8.2 s lesson shot): the spoken part in pieces of at most
+            # SHOT_MAX on alternating framed takes, then the card on a shot of its own)
+            talk = need_s - CARD_S
+            k = max(1, math.ceil(talk / S2.SHOT_MAX - 1e-6))
+            a0, take_k, used_k = b["in"], b["take"], []
+            for j in range(k):
+                d = talk / k
+                take_k = best_spot(takes_dir, take_k, a0, a0 + d, (0,), avoid=tuple(used_k[-1:]), slide=0.0, prev=used_k[-1] if used_k else None)[0]
+                shot(take_k, a0, a0 + d, d, extra={"grade": "warm"}, desc=f"lesson: {take_k}", need=(0,))
+                used_k.append(take_k)
+                a0 += d
+            card_take = best_spot(takes_dir, "wide", a0, a0 + CARD_S, (0,), slide=0.0, prev=used_k[-1])[0]
+            shot(card_take, a0, a0 + CARD_S, CARD_S, extra={"under_card": True, "grade": "warm"}, desc=f"lesson card: {card_take}", need=(0,))
             if vA:
                 say(b["id"], T0 + 0.15)
             marks[b["id"]] = (T0, need_s)
@@ -482,6 +511,10 @@ def make(takes_dir, out_root, backend=None, music_i=None, voices_file=None, hook
 if __name__ == "__main__":
     C.set_backend_from_argv()
     arg = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
+    if sys.argv[1:2] == ["sources"]:
+        print(len(hook_sources(arg("--takes"))), "sources")
+        sys.exit(0)
     if sys.argv[1] == "make":
+        hook_sources(arg("--takes"))
         r = make(arg("--takes"), arg("--out"), hook="--no-hook" not in sys.argv, voyage=arg("--voyage"))
         print(json.dumps({k: r[k] for k in ("ok", "run", "mp4", "platform", "hooked")}))
