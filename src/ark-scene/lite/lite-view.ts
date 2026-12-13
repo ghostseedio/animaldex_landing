@@ -29,7 +29,7 @@ import {ARK_PLACEHOLDER_ICON, isArkPlaceholderSlug} from "@/ark-scene/placeholde
 import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type ArkLiteMine, type ArkLiteModel, type ArkLiteViewWords} from "@/lib/ark-lite";
 import {arkAgoText} from "@/lib/ark-loading";
 import {arkComputerLink, arkLiteWarnWords, arkNeeds3dWarning, arkRead3dOk, arkRemember3dOk, type ArkLiteWarnWords} from "@/lib/ark-lite-warning";
-import {arkSelectionExtras} from "@/lib/ark-selection-extras";
+import {arkSelectionExtras, arkTalkable} from "@/lib/ark-selection-extras";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkNowMs, arkSyncClock} from "@/ark-scene/shared-clock";
 
@@ -88,6 +88,8 @@ export type ArkLiteHandle = {
     set3dReady: (ready: boolean) => void;
     /** The founders read beside the snapshot (who brought which animal, while the server names founders). */
     setFounders: (founders: ArkFounders | null) => void;
+    /** The host can open an animal's own chat here (ark_talk_others): rows of other people's animals get Talk. */
+    setOnTalk: (handler: ArkLiteOptions["onTalk"]) => void;
     setShown: (shown: boolean) => void;
     dispose: () => void;
 };
@@ -192,6 +194,10 @@ button.arkl-more{border:0;background:none;padding:6px 4px;font:600 11.5px/1.2 ${
 .arkl-who a{color:#c8fa63;font-weight:700;text-decoration:none}
 .arkl-who .you{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#c8fa63;color:#14200c;font-size:10.5px;font-weight:700}
 .arkl-who .ago{flex:none;color:rgba(255,252,244,.5);font-variant-numeric:tabular-nums}
+.arkl-who li:has(.arkl-talk){align-items:center}
+.arkl-who li:has(.arkl-talk) .w{white-space:normal}
+.arkl-who .ago{margin-left:auto}
+.arkl-who button.arkl-talk{width:30px;height:30px;margin:0 -4px 0 0;border:0;cursor:pointer}
 .arkl-feedh{display:flex;align-items:center;gap:8px}
 .arkl-live{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(255,107,122,.16);color:#ff8d98;font-size:10.5px;letter-spacing:.06em}
 .arkl-live i{width:7px;height:7px;border-radius:4px;background:#ff5a6c;animation:arkl-pulse 1.6s ease-in-out infinite}
@@ -280,6 +286,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     let hearts: Readonly<Record<string, number>> | null = null;
     let ready = false;
     let talk = options.talk ?? null;
+    let onTalk = options.onTalk ?? null;
     let founders: ArkFounders | null = null;
     let shown = true;
     let disposed = false;
@@ -665,7 +672,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             talk.title = extras.talk.label;
             talk.href = extras.talk.href;
             talk.addEventListener("click", (event) => {
-                if (options.onTalk?.({id: animal.id, model_slug: animal.slug, name: animal.name})) event.preventDefault();
+                if (onTalk?.({id: animal.id, model_slug: animal.slug, name: animal.name})) event.preventDefault();
             });
             nameRow.appendChild(talk);
         }
@@ -720,6 +727,22 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             if (state) who.appendChild(el("span", "you", arkSeenStateText(state, state.kind === "stalking" && state.target ? snapshot?.animals.find((other) => other.id === state.target)?.name ?? null : null, arkSeenWordsOf(words as ArkLiveWordsIn))));
             row.appendChild(who);
             row.appendChild(el("span", "ago", arkAgoText(animal.arrivedAt, now, locale)));
+            // Someone else's animal, answering for itself (ark_talk_others): only once the host can open that chat.
+            if (onTalk && !animal.mine && arkTalkable({model_slug: kind.slug, placeholder: false})) {
+                const extras = arkSelectionExtras({
+                    animal: {name: animal.name, model_slug: kind.slug, placeholder: false, origin: animal.origin},
+                    founder: null,
+                    words: {talkA: talk?.a ?? null, talkAn: talk?.an ?? null},
+                    locale: options.linkLocale ?? null
+                });
+                const button = el("button", "arkl-talk");
+                button.type = "button";
+                button.innerHTML = CHAT_ICON;
+                button.setAttribute("aria-label", extras.talk?.label ?? animal.name);
+                button.title = extras.talk?.label ?? animal.name;
+                button.addEventListener("click", () => onTalk?.({id: animal.id, model_slug: kind.slug, name: animal.name}));
+                row.appendChild(button);
+            }
             list.appendChild(row);
         }
         if (more > 0) list.appendChild(el("li", "arkl-more", fillArkWords(lite.animalsMore, {count: number(more)})));
@@ -827,6 +850,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         setFounders: (next) => {
             founders = next;
             if (openKind) render();
+        },
+        setOnTalk: (next) => {
+            onTalk = next ?? null;
+            render();
         },
         setShown: (next) => {
             const was = shown;

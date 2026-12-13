@@ -4,7 +4,7 @@ import enMessages from "@/data/locales/en.json";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {getAppCapturesChecked} from "@/data/authenticated-app";
 import {loadLocaleMessages} from "@/loaders/locale";
-import {isAppFeatureOn} from "@/lib/app-feature-flags";
+import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
 import {arkTalkId, arkTalkWords, ARK_TALK_FLAG, type ArkTalkWords} from "@/lib/ark-talk";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {ARK_LIVES_SERVER_MAX, decodeArkCaptureLives} from "@/lib/ark-capture-lives";
@@ -39,6 +39,19 @@ export async function arkTalkReader(): Promise<ArkTalkReader | null> {
     if (!client) return null;
     const {data: {user}} = await client.auth.getUser();
     return user ? {client, userId: user.id} : null;
+}
+
+/**
+ * Are visits open to this reader: the public switch, or, while it is off, the
+ * tester list, which only `app_feature_flags_v1` asked with the reader's own
+ * session answers (so it is never cached or shared).
+ */
+export async function arkTalkOn(reader?: ArkTalkReader | null): Promise<boolean> {
+    if (await arkSwitchOn(ARK_TALK_FLAG)) return true;
+    const who = reader === undefined ? await arkTalkReader() : reader;
+    if (!who) return false;
+    const {data} = await arkTalkRpc(who.client, "app_feature_flags_v1", {});
+    return isAppFeatureOn(decodeAppFeatureFlags(data), ARK_TALK_FLAG);
 }
 
 export async function arkTalkWordsFor(locale: unknown): Promise<ArkTalkWords> {
@@ -92,7 +105,7 @@ export async function arkTalkOwnAnimals(client: SupabaseClient): Promise<ArkTalk
  * allowance, prompt or history.
  */
 export async function arkTalkTurn(request: Request, body: Record<string, unknown>): Promise<Response> {
-    if (!(await arkSwitchOn(ARK_TALK_FLAG))) return arkTalkUnavailable("off");
+    if (!(await arkTalkOn())) return arkTalkUnavailable("off");
     const animalId = arkTalkId(body.ark_animal_id);
     if (!animalId) return arkTalkJson({error: "invalid_request"}, 400);
     const question = resolveAskQuestion(body.question);

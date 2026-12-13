@@ -1,6 +1,6 @@
 import {type NextRequest} from "next/server";
-import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc, arkTalkWordsFor} from "@/data/ark-talk";
-import {arkTalkId, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {arkTalkOn, arkTalkJson, arkTalkReader, arkTalkRpc, arkTalkWordsFor} from "@/data/ark-talk";
+import {arkTalkId} from "@/lib/ark-talk";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -21,9 +21,9 @@ export async function GET(request: NextRequest) {
         open: {...(row && typeof row === "object" ? row : {}), animal_id: animalId, can_talk: false, reason},
         words
     });
-    if (!(await arkSwitchOn(ARK_TALK_FLAG))) return closed("off");
-
     const reader = await arkTalkReader();
+    if (!(await arkTalkOn(reader))) return closed("off");
+
     if (!reader) {
         // Not granted to anon everywhere: a refusal still says "sign in".
         const answer = await createSupabasePublicClient()?.rpc("ark_talk_open_v1", {p_animal: animalId});

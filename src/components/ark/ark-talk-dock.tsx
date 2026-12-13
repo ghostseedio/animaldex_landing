@@ -2,8 +2,8 @@
 
 /**
  * The visitor chat beside the 3D Ark on a wide window: a right-hand dock the
- * reader can widen or narrow (kept in this browser), so the animal stays in
- * view while it talks.
+ * reader can widen or narrow (kept in this browser). The Ark's frame narrows
+ * by the same width, so the animal stays in view while it talks.
  */
 
 import {useEffect, useRef, useState} from "react";
@@ -27,6 +27,13 @@ export default function ArkTalkDock({children, label}: {children: React.ReactNod
             // The default width.
         }
     }, []);
+    // The Ark's world makes room, so the animal and its card are not under the dock (ark-view's frame reads this).
+    useEffect(() => {
+        document.documentElement.style.setProperty("--ark-talk-dock", `min(${width}px, 92vw)`);
+        return () => {
+            document.documentElement.style.removeProperty("--ark-talk-dock");
+        };
+    }, [width]);
     const keep = () => {
         try {
             window.localStorage.setItem(WIDTH_KEY, String(widthRef.current));
@@ -57,6 +64,8 @@ export default function ArkTalkDock({children, label}: {children: React.ReactNod
                     requestAnimationFrame(keep);
                 }}
             />
+            {/* Beside a dock the card is narrow: its own Talk button, already answered, gives the name room. */}
+            <style>{`@media (max-width: 1279px) { [data-testid="ark-card-talk-itself"] { display: none; } }`}</style>
             {children}
         </aside>
     );

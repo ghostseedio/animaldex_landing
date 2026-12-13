@@ -1,5 +1,5 @@
-import {arkSwitchOn, arkTalkJson, arkTalkOwnAnimals, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
-import {arkTalkId, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {arkTalkOn, arkTalkJson, arkTalkOwnAnimals, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
+import {arkTalkId} from "@/lib/ark-talk";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
  * `{captureId, allow}` for one animal.
  */
 async function withReader(run: (reader: NonNullable<Awaited<ReturnType<typeof arkTalkReader>>>) => Promise<Response>) {
-    if (!(await arkSwitchOn(ARK_TALK_FLAG))) return arkTalkJson({available: false});
     const reader = await arkTalkReader();
+    if (!(await arkTalkOn(reader))) return arkTalkJson({available: false});
     return reader ? run(reader) : arkTalkJson({error: "sign_in_required"}, 401);
 }
 

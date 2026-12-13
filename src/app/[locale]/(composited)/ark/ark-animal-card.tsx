@@ -28,8 +28,8 @@ import type {ArkAnimalHearts, ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import type {ArkHeartsRules} from "@/lib/ark-hearts-rules";
 import ArkOverheardSlot from "@/components/ark/ark-overheard-slot";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
-import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
-import {arkTalkName, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {useArkTalkOn} from "@/components/ark/ark-talk-access";
+import {arkTalkName} from "@/lib/ark-talk";
 import {arkCycleKey, arkCycleOf, arkCycleStep, type ArkCycle} from "@/lib/ark-cycle";
 
 /**
@@ -307,7 +307,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
 export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, practiceLead = false, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
     arkPerfCountRender();
     // Someone else's animal can be talked to as itself where the server says so; otherwise its kind, as before.
-    const talkOthers = useAppFeatureFlag(ARK_TALK_FLAG) && Boolean(onTalkAnimal) && !animal.mine;
+    const talkOthers = useArkTalkOn() && Boolean(onTalkAnimal) && !animal.mine;
     const talkAnswer = useArkTalk(talkOthers ? animal.id : null, locale).answer;
     const talkItself = talkAnswer && (talkAnswer.open.canTalk || talkAnswer.open.reason === "sign_in_required")
         ? arkTalkName(talkAnswer.words.talkTo, talkAnswer.open.name || animal.name)
