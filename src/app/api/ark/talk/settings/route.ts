@@ -1,4 +1,4 @@
-import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
+import {arkSwitchOn, arkTalkJson, arkTalkOwnAnimals, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
 import {arkTalkId, ARK_TALK_FLAG} from "@/lib/ark-talk";
 
 export const runtime = "nodejs";
@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * The owner's say over visitors (`ark_talk_settings_v1` and its three
- * setters, which answer the settings). GET reads them. POST changes one:
+ * setters, which answer the settings). GET reads them; GET `?animals=1` lists
+ * the reader's animals aboard, read only when they open the list. POST changes one:
  * `{enabled}` for all their animals, `{digestEnabled}` for the daily line,
  * `{captureId, allow}` for one animal.
  */
@@ -24,7 +25,13 @@ async function answer(reader: NonNullable<Awaited<ReturnType<typeof arkTalkReade
         : arkTalkJson({available: true, settings: data});
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+    if (new URL(request.url).searchParams.get("animals") === "1") {
+        return withReader(async (reader) => {
+            const animals = await arkTalkOwnAnimals(reader.client);
+            return animals ? arkTalkJson({available: true, animals}) : arkTalkJson({error: "unavailable"}, 502);
+        });
+    }
     return withReader((reader) => answer(reader, "ark_talk_settings_v1", {}));
 }
 

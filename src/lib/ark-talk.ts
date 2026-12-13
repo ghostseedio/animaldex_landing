@@ -137,12 +137,22 @@ export type ArkTalkWords = {
     notNow: string;
     coolingDown: string;
     retry: string;
+    /** The owner's controls in settings. */
+    settingsTitle: string;
+    settingsAllow: string;
+    settingsAllowNote: string;
+    settingsDigest: string;
+    settingsDigestNote: string;
+    settingsChoose: string;
+    settingsNone: string;
+    settingsFailed: string;
 };
 
 const WORD_KEYS = [
     "talkTo", "back", "close", "loading", "loadFailed", "tryAgain", "voiceLabel", "days", "oneDay",
     "unavailable", "speciesInstead", "resting", "restingSoon", "gone", "budget", "signIn", "signInAction", "age", "notNow",
-    "coolingDown", "retry"
+    "coolingDown", "retry", "settingsTitle", "settingsAllow", "settingsAllowNote", "settingsDigest", "settingsDigestNote",
+    "settingsChoose", "settingsNone", "settingsFailed"
 ] as const;
 
 /** The words from a locale file's `askAnimalDex.arkTalk`, with English filling any that are missing. */

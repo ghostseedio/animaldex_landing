@@ -2,10 +2,12 @@ import "server-only";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import enMessages from "@/data/locales/en.json";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
+import {getAppCapturesChecked} from "@/data/authenticated-app";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import {arkTalkId, arkTalkWords, ARK_TALK_FLAG, type ArkTalkWords} from "@/lib/ark-talk";
 import {isMissingArkFunction} from "@/lib/ark-story";
+import {ARK_LIVES_SERVER_MAX, decodeArkCaptureLives} from "@/lib/ark-capture-lives";
 import {arkTalkUnavailable, forwardArkTalkTurn} from "@/lib/ask-animaldex/ark-talk-proxy";
 import {dedupeCurrentQuestion} from "@/lib/ask-animaldex/companion";
 import {
@@ -59,6 +61,29 @@ export async function arkTalkRpc(
     const missing = isMissingArkFunction(error);
     if (!missing) console.warn(`[ark-talk] ${name} failed`, error.message.slice(0, 200));
     return {data: null, missing, failed: !missing};
+}
+
+export type ArkTalkOwnAnimal = {captureId: string; name: string; imageSrc: string | null};
+
+/** The reader's own animals aboard the Ark, for the owner's one-by-one controls. */
+export async function arkTalkOwnAnimals(client: SupabaseClient): Promise<ArkTalkOwnAnimal[] | null> {
+    const {captures, failed} = await getAppCapturesChecked();
+    if (failed) return null;
+    const aboard: ArkTalkOwnAnimal[] = [];
+    for (let at = 0; at < captures.length; at += ARK_LIVES_SERVER_MAX) {
+        const part = captures.slice(at, at + ARK_LIVES_SERVER_MAX);
+        const ids = part.map((capture) => capture.captureId.toLowerCase());
+        const {data, missing, failed: unread} = await arkTalkRpc(client, "ark_capture_lives_v1", {p_capture_ids: ids});
+        if (missing || unread) return null;
+        const lives = decodeArkCaptureLives(data, ids);
+        for (const capture of part) {
+            const status = lives[capture.captureId.toLowerCase()]?.status;
+            if (status === "alive" || status === "recovering") {
+                aboard.push({captureId: capture.captureId.toLowerCase(), name: capture.displayName || capture.animalName, imageSrc: capture.imageSrc || null});
+            }
+        }
+    }
+    return aboard;
 }
 
 /**

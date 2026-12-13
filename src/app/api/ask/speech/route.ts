@@ -16,7 +16,8 @@ import {NextResponse} from "next/server";
  * error. GET → today's allowance, a peek (`my_animal_chat_speech_allowance`).
  *
  * Past the allowance the function may offer Credits: that answer then also
- * carries `credit_overflow`, and `{payWithCredits, requestId}` accepts it.
+ * carries `credit_overflow`, and `{payWithCredits, requestId}` accepts it; the
+ * paid reply says what it cost (`payment`).
  * `provider: "google_tts"` marks a reply spoken by the backup voice.
  */
 
@@ -132,6 +133,8 @@ export async function POST(request: Request) {
         url: payload.url,
         words: Array.isArray(payload.words) ? payload.words : null,
         allowance: payload.allowance ?? null,
-        ...(payload.provider === "google_tts" ? {provider: "google_tts"} : {})
+        ...(payload.provider === "google_tts" ? {provider: "google_tts"} : {}),
+        // What a Credit-paid reply cost, and the balance after it.
+        ...(payload.payment ? {payment: payload.payment} : {})
     });
 }

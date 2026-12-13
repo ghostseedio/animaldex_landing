@@ -2740,6 +2740,14 @@
   },
   "askAnimalDex": {
     "arkTalk": {
+      "settingsTitle": "Orang lain boleh ngobrol dengan hewan Ark-ku",
+      "settingsAllow": "Orang lain boleh ngobrol dengan hewan Ark-ku",
+      "settingsAllowNote": "Mereka ngobrol dengan hewan itu sebagai dirinya sendiri, tentang hidupnya di Ark. Tidak pernah tentang kamu, dan namamu tidak pernah terlihat di obrolan.",
+      "settingsDigest": "Beri tahu aku saat orang lain ngobrol dengan hewanku",
+      "settingsDigestNote": "Hanya jumlah harian. Tanpa nama dan tanpa isi obrolan.",
+      "settingsChoose": "Pilih hewan",
+      "settingsNone": "Belum ada hewanmu di Ark.",
+      "settingsFailed": "Gagal disimpan. Coba lagi.",
       "talkTo": "Ngobrol dengan {name}",
       "back": "Kembali ke {name}-mu",
       "close": "Tutup",

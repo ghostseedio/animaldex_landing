@@ -2738,6 +2738,14 @@
   },
   "askAnimalDex": {
     "arkTalk": {
+      "settingsTitle": "Others can talk to my Ark animals",
+      "settingsAllow": "Others can talk to my Ark animals",
+      "settingsAllowNote": "They chat with the animal as itself, about its own life on the Ark. Never about you, and they never see your name in the chat.",
+      "settingsDigest": "Tell me when others talk to my animals",
+      "settingsDigestNote": "A daily count only. No names and nothing that was said.",
+      "settingsChoose": "Choose animals",
+      "settingsNone": "None of your animals are aboard the Ark yet.",
+      "settingsFailed": "That didn’t save. Try again.",
       "talkTo": "Talk to {name}",
       "back": "Back to your {name}",
       "close": "Close",
