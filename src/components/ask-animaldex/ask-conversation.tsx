@@ -234,6 +234,7 @@ import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/l
 import {AskLitPlainText} from "@/components/ask-animaldex/ask-messenger";
 import {askReplyWords} from "@/lib/ask-animaldex/spoken-words";
 import {AskChatOptions, AskSoundCreditsPanel, AskVoiceIcon} from "@/components/ask-animaldex/ask-chat-audio";
+import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
@@ -333,6 +334,10 @@ export type AskDrawerLabels = {
     creditsOut: string;
     /** To the website's Credits page. */
     creditsGet: string;
+    limitCreditsBundle: string;
+    limitCreditsShort: string;
+    creditsFooterBundle: string;
+    everydayModel: string;
     /** The failed reply when the day's messages are gone, by who the reader is. */
     failedLimitAnon: string;
     failedLimitSignedIn: string;
@@ -455,6 +460,10 @@ export type AskDrawerLabels = {
     voiceLimitPro: string;
     voiceLimitFree: string;
     voiceFailed: string;
+    voiceUsed: string;
+    voiceUsedBundle: string;
+    voiceUseCredits: string;
+    voiceBackup: string;
     seePro: string;
     /** The chat's menu: one of the animal's recorded calls, now. */
     hearCall: string;
@@ -1877,8 +1886,11 @@ function AskConversation({
         }
     };
     // While paying with credits the footer says what a message costs instead.
+    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow});
     const remainingCopy = quota.paying
-        ? labels.creditsFooter
+        ? (limitOffer.rate !== null
+            ? labels.creditsFooterBundle.replace("{count}", String(limitOffer.rate))
+            : labels.creditsFooter)
             .replace("{cost}", String(quota.creditCost ?? quota.creditOverflow?.cost ?? 1))
             .replace("{balance}", String(quota.creditBalance ?? quota.creditOverflow?.balance ?? "…"))
         : quota.remaining !== null && quota.limit !== null
@@ -1887,8 +1899,7 @@ function AskConversation({
                 .replace("{limit}", String(quota.limit))
             : null;
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
-    const outOfCredits = !creditOffer && (quota.reason === "insufficient_credits"
-        || (quota.isPro === true && quota.creditOverflow !== null && quota.creditOverflow !== undefined));
+    const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
     const limitBody = limitTier === "pro"
         ? labels.limitBodyPro
@@ -2714,8 +2725,8 @@ function AskConversation({
             router.push(getLocalePath(locale, action.href));
         }
     };
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2725,6 +2736,7 @@ function AskConversation({
         onReport: (message) => rowClosuresRef.current.openReport(message),
         onResolveFollowUp: (message, resolution) => rowClosuresRef.current.resolveFollowUp(message, resolution),
         onToggleVoice: (message) => rowClosuresRef.current.toggleVoice(message.id, message.text),
+        onVoiceWithCredits: (message) => rowClosuresRef.current.voiceWithCredits(message.id, message.text),
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
         onNext: (message) => rowClosuresRef.current.openNext(message),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
@@ -3012,7 +3024,38 @@ function AskConversation({
     // Today's messages are spent: what to say and the reader's next step. A
     // card under the site-wide assistant's answers; in the animal's thread it
     // takes the composer's place, flush in its band, as in the apps.
-    const limitNoticeText = (
+    const limitBundleButton = "inline-flex min-h-11 items-center justify-center bg-primary-400 px-4 text-xs font-bold text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:opacity-50";
+    const limitBundleText = limitOffer.rate !== null && limitOffer.offer !== null ? (
+        <div data-ask-limit-credits={limitOffer.offer}>
+            <p className="text-sm leading-6 text-white">
+                {(limitOffer.offer === "continue" ? labels.limitCreditsBundle : labels.limitCreditsShort)
+                    .replace("{limit}", String(quota.limit ?? ""))
+                    .replace("{count}", String(limitOffer.rate))
+                    .replace("{balance}", String(quota.creditOverflow?.balance ?? 0))}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                {limitOffer.offer === "continue" ? (
+                    <button type="button" onClick={continueWithCredits} disabled={isSending} className={limitBundleButton}>
+                        {labels.creditsContinue}
+                    </button>
+                ) : (
+                    <Link href={CREDITS_HREF} onClick={() => trackLimitStep("drawer_limit_credits")} className={limitBundleButton}>
+                        {labels.creditsGet}
+                    </Link>
+                )}
+                {limitOffer.seePro ? (
+                    <Link
+                        href={labels.limitHrefSignedIn}
+                        onClick={() => trackLimitStep("drawer_limit_pro")}
+                        className="inline-flex min-h-11 items-center text-xs font-bold text-primary-300 transition-colors hover:text-primary-200"
+                    >
+                        {labels.seePro}
+                    </Link>
+                ) : null}
+            </div>
+        </div>
+    ) : null;
+    const limitNoticeText = limitBundleText ?? (
         <>
             <p className="text-sm font-semibold text-white">{labels.limitTitle}</p>
             <p className="mt-1.5 text-sm leading-6 text-ink-100">
@@ -3052,7 +3095,7 @@ function AskConversation({
     // or not, gets the one panel with its two actions (the app, free; Pro)
     // in place of the sign-in and Pro links. Pro readers and readers with
     // Credits to spend keep the notice above.
-    const limitNoticeContent = limitTier === "pro" || creditOffer ? limitNoticeText : (
+    const limitNoticeContent = limitOffer.notice ? limitNoticeText : (
         <AskLimitPanel
             slug={resolvedSubject.slug ?? null}
             speciesProfileId={context?.speciesProfileId ?? null}
@@ -3253,6 +3296,7 @@ function AskConversation({
                                             voicePhase={voicesOn ? (speech.phase.kind !== "idle" && speech.phase.messageId === message.id ? speech.phase : IDLE_PHASE) : null}
                                             voiceAllowance={voicesOn ? speech.allowance : null}
                                             voiceNotice={speech.notice?.messageId === message.id ? speech.notice : null}
+                                            voiceBackup={voicesOn && speech.backupIds.has(message.id)}
                                             spokenWord={speech.cursor?.messageId === message.id ? speech.cursor.word : null}
                                             askAnotherLabel={page && message.role === "assistant" && talkAskAnotherOffered({
                                                 publicChat: publicTalk,
@@ -3998,6 +4042,7 @@ function AskConversation({
                             is noise, and its arrival moved the message bar on phones); a Pro budget is
                             large enough that a meter reads as stingy (as in the apps). */}
                         {remainingCopy && (quota.paying || (!quota.isPro && quota.remaining !== null && quota.remaining <= ASK_REMAINING_SHOWN_FROM)) ? <span>{remainingCopy}</span> : null}
+                        {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
                         <span className="min-w-0">{labels.disclaimer}</span>
                     </p>
                     </div>
@@ -4166,6 +4211,8 @@ type AskRowActions = {
     onReport: (message: AskMessage) => void;
     onResolveFollowUp: (message: AskMessage, resolution: AskFollowUpResolution) => Promise<boolean>;
     onToggleVoice: (message: AskMessage) => void;
+    /** "Use Credits" under a reply whose voice is past today's allowance. */
+    onVoiceWithCredits: (message: AskMessage) => void;
     onAskAnother: (message: AskMessage) => void;
     /** The one next chip under the newest reply was tapped (3.4 C34-TALK). */
     onNext: (message: AskMessage) => void;
@@ -4182,6 +4229,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase = null,
     voiceAllowance = null,
     voiceNotice = null,
+    voiceBackup = false,
     spokenWord = null,
     askAnotherLabel = null,
     askAnotherSignUp = null,
@@ -4241,6 +4289,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase?: AskSpeechPhase | null;
     voiceAllowance?: AskSpeechAllowance | null;
     voiceNotice?: AskSpeechNotice | null;
+    /** This reply was read by the backup voice. */
+    voiceBackup?: boolean;
     /** The word its voice is saying, among the reply's words on screen; null when it is not speaking. */
     spokenWord?: number | null;
     /** The public Talk chat, under a reply to a real problem: a second side, and once, why to sign up (SPEC section 4.4). */
@@ -4397,15 +4447,32 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || askAnother || nextChip) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
                                 <p className="text-[11px] leading-4 text-ink-300">
                                     {voice.notice.kind === "failed"
                                         ? labels.voiceFailed
-                                        : voice.notice.offersPro ? labels.voiceLimitFree : labels.voiceLimitPro}
-                                    {voice.notice.offersPro ? (
+                                        : voice.notice.credits
+                                            ? voice.notice.credits.rate !== null
+                                                ? labels.voiceUsedBundle.replace("{count}", String(voice.notice.credits.rate))
+                                                : labels.voiceUsed
+                                            : voice.notice.offersPro ? labels.voiceLimitFree : labels.voiceLimitPro}
+                                    {voice.notice.credits ? (
+                                        <>
+                                            {" "}
+                                            {voice.notice.credits.offer === "use" ? (
+                                                <button type="button" onClick={() => actions.onVoiceWithCredits(message)} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
+                                                    {labels.voiceUseCredits}
+                                                </button>
+                                            ) : (
+                                                <Link href={CREDITS_HREF} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
+                                                    {labels.creditsGet}
+                                                </Link>
+                                            )}
+                                        </>
+                                    ) : voice.notice.offersPro ? (
                                         <>
                                             {" "}
                                             <Link href={labels.limitHrefSignedIn} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
@@ -4415,6 +4482,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                                     ) : null}
                                 </p>
                             ) : null}
+                            {voiceBackup ? <span className="border border-white/15 px-1.5 text-[11px] leading-4 text-ink-400">{labels.voiceBackup}</span> : null}
                             {checkIn}
                             {event}
                             {nextChip}

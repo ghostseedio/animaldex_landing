@@ -14,6 +14,8 @@
  */
 
 import {useCallback, useEffect, useRef, useState} from "react";
+import {askVoiceOffer, type AskVoiceOffer} from "@/lib/ask-animaldex/limit-notice";
+import {askCreditOverflow} from "@/lib/ask-animaldex/overflow";
 import {askReplyWordsOf, askEstimatedSpokenWords, askMatchSpokenWords, askSpokenIndex, parseAskSpokenWords, type AskSpokenWord} from "@/lib/ask-animaldex/spoken-words";
 
 /** The header's speaker: replies speak by themselves while it is on (the apps' autoplay key). */
@@ -28,12 +30,20 @@ export type AskSpeechPhase =
     | {kind: "playing"; messageId: string};
 
 /** Why a reply's voice could not play, said under that reply. */
-export type AskSpeechNotice = {messageId: string; kind: "limit" | "failed"; offersPro: boolean};
+export type AskSpeechNotice = {
+    messageId: string;
+    kind: "limit" | "failed";
+    offersPro: boolean;
+    /** Present when Credits can buy more spoken replies. */
+    credits?: AskVoiceOffer | null;
+};
 
 /** Which word of which reply the animal is saying, among the reply's words on screen. */
 export type AskSpokenCursor = {messageId: string; word: number} | null;
 
 type Clip = {src: string; words: AskSpokenWord[] | null};
+
+const NO_BACKUP: ReadonlySet<string> = new Set();
 
 type Timing = {messageId: string; shown: string[]; spoken: AskSpokenWord[]; toShown: Array<number | null>};
 
@@ -67,6 +77,10 @@ export function useAnimalSpeech(params: {
     const [phase, setPhase] = useState<AskSpeechPhase>({kind: "idle"});
     const [allowance, setAllowance] = useState<AskSpeechAllowance | null>(null);
     const [notice, setNotice] = useState<AskSpeechNotice | null>(null);
+    /** Replies read by the backup voice (the server says which provider spoke). */
+    const [backupIds, setBackupIds] = useState(NO_BACKUP);
+    /** One per reply, so a repeated "Use Credits" is never charged twice. */
+    const creditRequestsRef = useRef(new Map<string, string>());
     const [cursor, setCursor] = useState<AskSpokenCursor>(null);
     const [automaticPaused, setAutomaticPaused] = useState(false);
     const [autoplay, setAutoplayState] = useState(true);
@@ -190,7 +204,7 @@ export function useAnimalSpeech(params: {
         return true;
     }, [audio, startClock, stop]);
 
-    const start = useCallback(async (messageId: string, text: string, automatic: boolean) => {
+    const start = useCallback(async (messageId: string, text: string, automatic: boolean, withCredits = false) => {
         stop();
         setNotice(null);
         setPhaseBoth({kind: "loading", messageId});
@@ -201,6 +215,13 @@ export function useAnimalSpeech(params: {
         }
         const controller = new AbortController();
         requestRef.current = controller;
+        const creditRequest = (id: string) => {
+            const known = creditRequestsRef.current.get(id);
+            if (known) return known;
+            const made = crypto.randomUUID();
+            creditRequestsRef.current.set(id, made);
+            return made;
+        };
         const fail = () => {
             if (phaseRef.current.kind === "loading" && phaseRef.current.messageId === messageId) setPhaseBoth({kind: "idle"});
             if (automatic) {
@@ -218,20 +239,26 @@ export function useAnimalSpeech(params: {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 signal: controller.signal,
-                body: JSON.stringify({text, captureId, speciesProfileId})
+                body: JSON.stringify({
+                    text,
+                    captureId,
+                    speciesProfileId,
+                    ...(withCredits ? {payWithCredits: true, requestId: creditRequest(messageId)} : {})
+                })
             });
             const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
             if (controller.signal.aborted) return;
             const fetched = allowanceFrom(payload.allowance);
             if (fetched) setAllowance(fetched);
-            if (payload.reason === "speech_limit_reached") {
+            if (payload.reason === "speech_limit_reached" || payload.reason === "insufficient_credits") {
                 setPhaseBoth({kind: "idle"});
                 // Said once; the next replies just stay quiet.
                 if (automatic) {
                     pausedRef.current = true;
                     setAutomaticPaused(true);
                 }
-                setNotice({messageId, kind: "limit", offersPro: !(fetched?.isPro ?? false)});
+                const credits = askVoiceOffer(askCreditOverflow(payload.credit_overflow, 1));
+                setNotice({messageId, kind: "limit", offersPro: !(fetched?.isPro ?? false), ...(credits ? {credits} : {})});
                 return;
             }
             let src: string | null = null;
@@ -248,6 +275,7 @@ export function useAnimalSpeech(params: {
             }
             const clip = {src, words: parseAskSpokenWords(payload.words)};
             clipsRef.current.set(messageId, clip);
+            if (payload.provider === "google_tts") setBackupIds((current) => new Set(current).add(messageId));
             failuresRef.current = 0;
             if (!(await play(messageId, clip, text)) && automatic) fail();
         } catch {
@@ -271,6 +299,12 @@ export function useAnimalSpeech(params: {
         }
         void start(messageId, text, false);
     }, [start, stop]);
+
+    /** "Use Credits": this reply, paid for. Only ever from a tap. */
+    const payWithCredits = useCallback((messageId: string, text: string) => {
+        unlockedRef.current = true;
+        void start(messageId, text, false, true);
+    }, [start]);
 
     /** A reply that has just arrived speaks by itself, replacing whatever the animal was still saying. */
     const speakAutomatically = useCallback((messageId: string, text: string) => {
@@ -317,6 +351,8 @@ export function useAnimalSpeech(params: {
         setAutoplay,
         automaticPaused,
         toggle,
+        payWithCredits,
+        backupIds,
         speakAutomatically,
         prime,
         stop
