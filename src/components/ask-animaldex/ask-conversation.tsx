@@ -1833,7 +1833,7 @@ function AskConversation({
                 : labels.placeholderGeneral;
     // A visitor's first message: what to ask it about (newcomer UX vet, P0-2), said by the
     // empty field itself, never as a line above it that comes and goes (it moved the bar).
-    const visitorPlaceholder = messenger && context && !ownerChat && !aboutTrial && !hasConversation && !quota.reached
+    const visitorPlaceholder = messenger && context && !arkTalk && !ownerChat && !aboutTrial && !hasConversation && !quota.reached
         ? labels.companions.journey.chat.visitorHint
         : null;
     // Report mode: "Tell Leo how it went", and send once there are three characters.

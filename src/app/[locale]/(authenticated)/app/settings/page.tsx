@@ -1,7 +1,7 @@
 import {redirect} from "next/navigation";
 import ArkTalkSection from "@/app/[locale]/(authenticated)/app/settings/_components/ark-talk-section";
-import {arkSwitchOn, arkTalkWordsFor} from "@/data/ark-talk";
-import {ARK_TALK_DIGEST_FLAG, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {arkSwitchOn, arkTalkOn, arkTalkWordsFor} from "@/data/ark-talk";
+import {ARK_TALK_DIGEST_FLAG} from "@/lib/ark-talk";
 import {ArkFounderNameSection, ChatHistorySection, DebateRosterSection, InstagramRow, SoundEffectsRow} from "@/app/[locale]/(authenticated)/app/settings/_components/settings-client";
 import {
     SettingsDivider,
@@ -57,7 +57,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
     ]);
     const optedIn = debatesEnabled && supabase ? await readRosterOptIn(supabase) : null;
     // Talking to other people's Ark animals: the owner's say, only while it is on.
-    const arkTalk = await arkSwitchOn(ARK_TALK_FLAG)
+    const arkTalk = await arkTalkOn()
         ? {words: await arkTalkWordsFor(params.locale), digest: await arkSwitchOn(ARK_TALK_DIGEST_FLAG)}
         : null;
 

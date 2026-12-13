@@ -40,8 +40,8 @@ import {loadTalkingModelManifest, TALKING_MODELS_BASE_URL, talkingModelSlugFor} 
 import type {TalkWords} from "@/lib/ask-animaldex/talk";
 import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
-import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
-import {arkTalkName, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {useArkTalkOn} from "@/components/ark/ark-talk-access";
+import {arkTalkName} from "@/lib/ark-talk";
 
 /** Someone else's animal's chat (`ark_talk_others`), fetched only once someone asks to. */
 const ArkTalkChat = lazy(() => import("@/components/ark/ark-talk-chat"));
@@ -285,7 +285,7 @@ function ArkVisitorChat({target, ownName, locale, onBack}: {target: ArkTalkTarge
 
 /** "Talk to Red Fox" under someone else's animal in the panel, where the server says it can be talked to. */
 function ArkPanelTalk({animal, locale, onTalk}: {animal: ArkAnimal; locale: string; onTalk: (animal: ArkAnimal) => void}) {
-    const on = useAppFeatureFlag(ARK_TALK_FLAG);
+    const on = useArkTalkOn();
     const {answer} = useArkTalk(on ? animal.id : null, locale);
     if (!answer || !(answer.open.canTalk || answer.open.reason === "sign_in_required")) return null;
     return (

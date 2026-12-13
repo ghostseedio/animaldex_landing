@@ -1,6 +1,6 @@
 import {type NextRequest} from "next/server";
-import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
-import {arkTalkId, arkTalkThreadRows, ARK_TALK_FLAG} from "@/lib/ark-talk";
+import {arkTalkOn, arkTalkJson, arkTalkReader, arkTalkRpc} from "@/data/ark-talk";
+import {arkTalkId, arkTalkThreadRows} from "@/lib/ark-talk";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 async function turn(request: NextRequest, run: (context: {animalId: string; reader: NonNullable<Awaited<ReturnType<typeof arkTalkReader>>>}) => Promise<Response>) {
     const animalId = arkTalkId(request.nextUrl.searchParams.get("animal"));
     if (!animalId) return arkTalkJson({error: "invalid_request"}, 400);
-    if (!(await arkSwitchOn(ARK_TALK_FLAG))) return arkTalkJson({available: false, messages: []});
     const reader = await arkTalkReader();
+    if (!(await arkTalkOn(reader))) return arkTalkJson({available: false, messages: []});
     if (!reader) return arkTalkJson({error: "sign_in_required"}, 401);
     return run({animalId, reader});
 }

@@ -178,9 +178,24 @@ test("chats that name no Ark animal go the way they always did", () => {
 });
 
 test("every switch is checked on the server before anything Ark talk answers", () => {
-    for (const file of ["talk/open", "talk/thread", "talk/settings", "dialogues", "dialogues/[id]", "dialogues/[id]/voice"]) {
+    for (const file of ["talk/open", "talk/thread", "talk/settings"]) {
+        const route = fs.readFileSync(`src/app/api/ark/${file}/route.ts`, "utf8");
+        assert.ok(route.includes("arkTalkOn("), file);
+    }
+    for (const file of ["dialogues", "dialogues/[id]", "dialogues/[id]/voice"]) {
         const route = fs.readFileSync(`src/app/api/ark/${file}/route.ts`, "utf8");
         assert.ok(route.includes("arkSwitchOn("), file);
     }
-    assert.match(fs.readFileSync("src/data/ark-talk.ts", "utf8"), /if \(!\(await arkSwitchOn\(ARK_TALK_FLAG\)\)\) return arkTalkUnavailable\("off"\);/);
+    assert.match(fs.readFileSync("src/data/ark-talk.ts", "utf8"), /if \(!\(await arkTalkOn\(\)\)\) return arkTalkUnavailable\("off"\);/);
+});
+
+test("a listed tester is asked for with their own session, and signed out nothing more is read", () => {
+    const data = fs.readFileSync("src/data/ark-talk.ts", "utf8");
+    const on = data.slice(data.indexOf("export async function arkTalkOn"), data.indexOf("export async function arkTalkWordsFor"));
+    assert.ok(on.includes("arkSwitchOn(ARK_TALK_FLAG)"), "the public switch first");
+    assert.ok(on.includes("if (!who) return false;"), "signed out stops at the switch");
+    assert.ok(on.includes('arkTalkRpc(who.client, "app_feature_flags_v1"'), "the reader's own client, not the shared read");
+    const access = fs.readFileSync("src/components/ark/ark-talk-access.ts", "utf8");
+    assert.ok(access.includes("if (on || !requestHasSupabaseAuthCookie(document.cookie)) return on;"));
+    assert.ok(access.includes('cache: "no-store"'));
 });
