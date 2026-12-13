@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "reason": "insufficient_credits",
+  "quote": {
+    "available": true,
+    "voiced": false,
+    "credits": 1,
+    "free_unlock": false,
+    "balance": 0
+  }
+}

@@ -38,7 +38,9 @@ export const WEB_FEATURE_FLAGS = [
     "ark_talk_voices",
     "ark_animal_dialogues",
     "ark_dialogue_voices",
-    "ark_talk_digest"
+    "ark_talk_digest",
+    // The owner's animal and whoever can really reach it, talking together (`lib/ark-gathering.ts`).
+    "ark_gatherings"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

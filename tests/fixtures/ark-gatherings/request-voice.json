@@ -1,0 +1,8 @@
+{
+  "mode": "ark_gathering",
+  "ark_gathering": {
+    "action": "voice",
+    "gathering_id": "e0000000-0000-4000-8000-000000000001",
+    "request_id": "5f2c9b1e-0000-4000-8000-000000000009"
+  }
+}
