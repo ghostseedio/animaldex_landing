@@ -253,6 +253,8 @@ import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictat
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
 import {entryHidden} from "@/lib/hidden-entry-points";
+import {useArkGatheringOn} from "@/components/ark/ark-gathering-access";
+import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 
 /**
  * What only some chats ever draw, fetched when first drawn rather than with
@@ -267,6 +269,7 @@ const DebateThread = dynamic(() => import("@/components/debates/debate-thread"))
 const DebateQuietSection = dynamic(() => import("@/components/debates/debate-thread").then((module) => module.DebateQuietSection));
 const BondPanel = dynamic(() => import("@/components/companions/bond-panel"));
 const AnimalNameSheet = dynamic(() => import("@/components/companions/name-sheet"));
+const ArkGatheringSheet = dynamic(() => import("@/components/ark/ark-gathering-sheet"), {ssr: false});
 const StepReportComposer = dynamic(() => import("@/components/companions/step-views").then((module) => module.StepReportComposer));
 
 export type AskDrawerLabels = {
@@ -2430,6 +2433,9 @@ function AskConversation({
     // 3.4 R9: no new debate starts anywhere in the chat (••• menu, step sections, offers, the Bond panel); debates
     // already in a thread still draw.
     const debatesOffered = !entryHidden("debates") && Boolean(ownerChat && hostCaptureId && myDebates.enabled && !aboutTrial);
+    // Gatherings (lane gather-srv): the owner's animal and whoever can reach it, behind `ark_gatherings`.
+    const gatheringsOffered = useArkGatheringOn(Boolean(hostCaptureId)) && !aboutTrial;
+    const [gatheringKind, setGatheringKind] = useState<ArkGatheringKind | null>(null);
     const debateHost: DebateHost | null = hostCaptureId ? {
         captureId: hostCaptureId,
         name: speakerName,
@@ -3638,6 +3644,15 @@ function AskConversation({
                                     icon: <DebateIcon />,
                                     onSelect: () => openDebateSheet(null)
                                 }] : []),
+                                ...(gatheringsOffered ? [{
+                                    label: arkGatheringButtons(locale).gather,
+                                    icon: <ReferralIcon />,
+                                    onSelect: () => setGatheringKind("gather")
+                                }, {
+                                    label: arkGatheringButtons(locale).ask,
+                                    icon: <DebateIcon />,
+                                    onSelect: () => setGatheringKind("ask")
+                                }] : []),
                                 // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
                                 ...(askAnotherAnimal && page ? [{
                                     label: page.words.askAnother,
@@ -4090,6 +4105,9 @@ function AskConversation({
                         onSaved={() => undefined}
                         onClose={() => setShowingNameSheet(false)}
                     />
+                ) : null}
+                {gatheringKind && hostCaptureId ? (
+                    <ArkGatheringSheet target={{captureId: hostCaptureId}} name={speakerName} locale={locale} initialKind={gatheringKind} onClose={() => setGatheringKind(null)} />
                 ) : null}
         </>
     );

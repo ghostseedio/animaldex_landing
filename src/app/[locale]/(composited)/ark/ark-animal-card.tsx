@@ -66,6 +66,8 @@ const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day
 const ArkCardCare = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-care"));
 // BROODS: a parent's brood line ("9 eggs · 7 left"), from the engine's brood read; nothing while its switch is off.
 const ArkCardBrood = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-brood"));
+/** Gather its neighbours (lane gather-srv, behind `ark_gatherings`): the owner's own, under More. */
+const ArkGatheringEntry = lazy(() => import("@/components/ark/ark-gathering-entry"));
 /** Life so far (lane BIO): its recorded moments, newest first, in the reader's words (`ark.lifeSoFar`). */
 const ArkLifeSoFar = lazy(() => import("@/app/[locale]/(composited)/ark/ark-life-so-far"));
 
@@ -542,6 +544,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
 
                 {/* Under More: the follow / its day / life story / share icons, then the rest of what the card knows. */}
                 {moreOpen ? <div data-testid="ark-card-more" className="mt-2.5 flex items-center gap-1.5 sm:gap-2 md:pl-[3.75rem]">{secondary}</div> : null}
+                {moreOpen && animal.mine ? <Suspense fallback={null}><ArkGatheringEntry key={animal.id} animalId={animal.id} name={animal.name} locale={locale} /></Suspense> : null}
                 {moreOpen ? (
                     <div className={`mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.85fr)] md:pl-[3.75rem] ${storyOpen || dayShown ? "hidden md:grid" : ""}`}>
                         <div className="min-w-0 space-y-2">
