@@ -15,6 +15,7 @@ import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {askConversationHistory} from "@/lib/ask-animaldex/grounding";
+import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
 import {splitStreamedReply, visibleAnswerSoFar} from "@/lib/ask-animaldex/prompt";
 import {askStoppedReplyText} from "@/lib/ask-animaldex/stopped-reply";
 import {
@@ -138,18 +139,7 @@ export function askLimitNotice(error: AskLimitError): AskLimitNotice {
     return error.viewer.signedIn ? "free" : "anon";
 }
 
-/** Whether credits can carry the reader past today's allowance, and at what price. */
-export type AskCreditOverflow = {available: boolean; cost: number; balance: number};
-
-function creditOverflowFrom(raw: unknown): AskCreditOverflow | null {
-    if (!raw || typeof raw !== "object") return null;
-    const row = raw as Record<string, unknown>;
-    return {
-        available: row.available === true,
-        cost: typeof row.cost === "number" ? row.cost : 1,
-        balance: typeof row.balance === "number" ? row.balance : 0
-    };
-}
+export type {AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
 
 /**
  * "Continue with credits" lasts until the day's allowance resets (the
@@ -643,7 +633,7 @@ export function useAskThread(params: {
                     signedIn,
                     isPro,
                     reason: payload.reason,
-                    creditOverflow: creditOverflowFrom(payload.creditOverflow),
+                    creditOverflow: askCreditOverflow(payload.creditOverflow, 1),
                     paying: false
                 });
                 throw new AskLimitError(payload.retryAfterSeconds ?? 0, payload.limit ?? 0, payload.reason, {signedIn, isPro});
@@ -694,7 +684,7 @@ export function useAskThread(params: {
                             reached: event.remaining <= 0 && !paying,
                             signedIn: event.signed_in ?? callbacks.current.viewer?.signedIn ?? false,
                             isPro: event.is_pro ?? false,
-                            creditOverflow: event.credit_overflow ?? null,
+                            creditOverflow: askCreditOverflow(event.credit_overflow, 1),
                             paying,
                             creditCost: event.credit_cost ?? null,
                             creditBalance: event.credit_balance ?? null

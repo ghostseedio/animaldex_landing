@@ -12,6 +12,7 @@ import {getSupabaseAuthKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {hasAuthCookie} from "@/lib/viewer";
 import {askLimitForViewer, SPECIES_ASK_DAILY_LIMITS, SPECIES_ASK_WINDOW_MS} from "@/lib/species-ask";
 import {askPathWithoutLocale, askSubjectFromPath, type AskSubject} from "@/lib/ask-animaldex/subject";
+import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
 
 export const ASK_RESPONSE_HEADERS = {
     "Cache-Control": "private, no-store",
@@ -69,8 +70,7 @@ function bearerClient(jwt: string): SupabaseClient | null {
     });
 }
 
-/** Whether credits can carry the reader past today's allowance, and at what price. */
-export type AskCreditOverflow = {available: boolean; cost: number; balance: number};
+export type {AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
 
 /** Today's budget, as the database reports it, and how this message was paid. */
 export type AskAllowance = {
@@ -90,6 +90,8 @@ export type AskAllowance = {
     creditCost: number | null;
     creditBalance: number | null;
     creditOverflow: AskCreditOverflow | null;
+    /** Whether this message gets the Pro model: false for Pro past the day's window. Absent: as `isPro`. */
+    deepPro?: boolean;
 };
 
 type AllowanceRow = {
@@ -103,12 +105,12 @@ type AllowanceRow = {
     reason?: string;
     credit_cost?: number;
     credit_balance?: number | null;
-    credit_overflow?: {available?: boolean; cost?: number; balance?: number} | null;
+    credit_overflow?: unknown;
+    deep_pro?: boolean;
 };
 
 function allowanceFromRow(row: AllowanceRow, meter: AskAllowance["meter"]): AskAllowance {
     const resetsAt = row.resets_at ? Date.parse(row.resets_at) : Number.NaN;
-    const overflow = row.credit_overflow && typeof row.credit_overflow === "object" ? row.credit_overflow : null;
     return {
         allowed: row.allowed === true,
         remaining: typeof row.remaining === "number" ? row.remaining : 0,
@@ -126,13 +128,8 @@ function allowanceFromRow(row: AllowanceRow, meter: AskAllowance["meter"]): AskA
                 : null,
         creditCost: typeof row.credit_cost === "number" ? row.credit_cost : null,
         creditBalance: typeof row.credit_balance === "number" ? row.credit_balance : null,
-        creditOverflow: overflow
-            ? {
-                available: overflow.available === true,
-                cost: typeof overflow.cost === "number" ? overflow.cost : 0,
-                balance: typeof overflow.balance === "number" ? overflow.balance : 0
-            }
-            : null
+        creditOverflow: askCreditOverflow(row.credit_overflow),
+        ...(typeof row.deep_pro === "boolean" ? {deepPro: row.deep_pro} : {})
     };
 }
 

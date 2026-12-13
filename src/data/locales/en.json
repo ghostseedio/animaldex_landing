@@ -2737,6 +2737,43 @@
     "googlePlay": "Google Play"
   },
   "askAnimalDex": {
+    "arkTalk": {
+      "talkTo": "Talk to {name}",
+      "back": "Back to your {name}",
+      "close": "Close",
+      "loading": "Finding them on the Ark…",
+      "loadFailed": "That didn’t load.",
+      "tryAgain": "Try again",
+      "voiceLabel": "AI animal voice · chat only",
+      "days": "{days} Ark days aboard",
+      "oneDay": "1 Ark day aboard",
+      "stages": {
+        "baby": "young",
+        "young": "young",
+        "juvenile": "young",
+        "adult": "adult",
+        "elder": "old",
+        "senior": "old"
+      },
+      "openers": {
+        "ate_today": "What did you eat today?",
+        "lives_near": "Who lives near you?",
+        "close_call": "Any close calls lately?",
+        "your_day": "What is your day like?"
+      },
+      "unavailable": "This animal isn’t talking right now.",
+      "speciesInstead": "Talk to a {name} instead",
+      "resting": "Resting away from the Ark, back in about {hours} hours.",
+      "restingSoon": "Resting away from the Ark, back later.",
+      "gone": "This animal has left the Ark.",
+      "budget": "The animals are resting. Back tomorrow.",
+      "signIn": "Sign in to talk to this {name}.",
+      "signInAction": "Sign in",
+      "age": "Talk is for ages 13 and up, so the animals can’t chat with you yet. You can still collect and explore animals.",
+      "notNow": "This animal can’t talk just now. Try again in a little while.",
+      "coolingDown": "Give it a moment, then try again.",
+      "retry": "That didn’t go through. Try again."
+    },
     "launcher": "Talk to an animal",
     "title": "Ask AnimalDex",
     "aboutAnimal": "Talking with {animal}",

@@ -2739,6 +2739,43 @@
     "googlePlay": "Google Play"
   },
   "askAnimalDex": {
+    "arkTalk": {
+      "talkTo": "Ngobrol dengan {name}",
+      "back": "Kembali ke {name}-mu",
+      "close": "Tutup",
+      "loading": "Mencarinya di Ark…",
+      "loadFailed": "Gagal dimuat.",
+      "tryAgain": "Coba lagi",
+      "voiceLabel": "Suara hewan AI · hanya obrolan",
+      "days": "{days} hari Ark di atas bahtera",
+      "oneDay": "1 hari Ark di atas bahtera",
+      "stages": {
+        "baby": "muda",
+        "young": "muda",
+        "juvenile": "muda",
+        "adult": "dewasa",
+        "elder": "tua",
+        "senior": "tua"
+      },
+      "openers": {
+        "ate_today": "Kamu makan apa hari ini?",
+        "lives_near": "Siapa yang tinggal di dekatmu?",
+        "close_call": "Ada kejadian nyaris celaka belakangan ini?",
+        "your_day": "Seperti apa harimu?"
+      },
+      "unavailable": "Hewan ini sedang tidak bisa diajak ngobrol.",
+      "speciesInstead": "Ngobrol dengan {name} saja",
+      "resting": "Sedang istirahat di luar Ark, kembali sekitar {hours} jam lagi.",
+      "restingSoon": "Sedang istirahat di luar Ark, nanti kembali.",
+      "gone": "Hewan ini sudah meninggalkan Ark.",
+      "budget": "Para hewan sedang istirahat. Kembali lagi besok.",
+      "signIn": "Masuk untuk ngobrol dengan {name} ini.",
+      "signInAction": "Masuk",
+      "age": "Fitur ngobrol untuk usia 13 tahun ke atas, jadi para hewan belum bisa mengobrol denganmu. Kamu tetap bisa mengoleksi dan menjelajahi hewan.",
+      "notNow": "Hewan ini belum bisa ngobrol sekarang. Coba lagi sebentar lagi.",
+      "coolingDown": "Tunggu sebentar, lalu coba lagi.",
+      "retry": "Pesannya tidak terkirim. Coba lagi."
+    },
     "launcher": "Bicara dengan hewan",
     "title": "Tanya AnimalDex",
     "aboutAnimal": "Mengobrol dengan {animal}",

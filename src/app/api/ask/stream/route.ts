@@ -1,3 +1,4 @@
+import {arkTalkTurn} from "@/data/ark-talk";
 import {NextResponse} from "next/server";
 
 /**
@@ -19,7 +20,10 @@ import {NextResponse} from "next/server";
  * Deliberately not a proxy to that edge function: it requires a signed-in
  * account and a capture or species id, and an anonymous reader on a species
  * page has neither. The web's entitlement is the daily Ask allowance instead,
- * which is also what keeps the public species page out of a paywall.
+ * which is also what keeps the public species page out of a paywall. The one
+ * exception is a visitor talking to another person's Ark animal
+ * (`ark_animal_id`): only a signed-in reader may, and the gate, the facts and
+ * the thread are the function's, so that turn is passed to it as it is.
  *
  * On a signed-in reader's own card the animal works on their life with them
  * (the companion loop, `companion-focus.ts`): its focus, the step it set, a
@@ -284,6 +288,9 @@ export async function POST(request: Request) {
     } catch {
         return askJson({error: "invalid_request"}, 400);
     }
+    // A visitor talking to another person's animal on the Ark: that turn is the
+    // chat function's (`data/ark-talk.ts`), and nothing below runs for it.
+    if (body.ark_animal_id !== undefined) return arkTalkTurn(request, body);
 
     // The animal's opening line: it speaks before the reader has said anything.
     const isGreeting = body.greeting === true;
@@ -1058,7 +1065,7 @@ export async function POST(request: Request) {
             greeting: isGreeting,
             call: false,
             forceDeep: Boolean(stepReportId || aboutTrial),
-            isPro: rate?.isPro === true,
+            isPro: (rate?.deepPro ?? rate?.isPro) === true,
             personaEffort: persona?.effort ?? "low",
             maxEffort: askChatMaxEffort(),
             config: await (routingConfigPending ?? loadChatRoutingConfig(service)),
@@ -1209,6 +1216,8 @@ export async function POST(request: Request) {
             limit: rate?.limit,
             signed_in: viewer.signedIn,
             is_pro: rate?.isPro,
+            // Pro past the day's window on the Pro model: the footer says which answers now.
+            ...(rate?.isPro && rate.deepPro === false ? {everyday_model: true} : {}),
             has_wild_profile: wildProfile.hasWildProfile,
             conversation_mode: mode,
             ...(rate?.resetsAt ? {resets_at: rate.resetsAt} : {}),
@@ -1235,7 +1244,7 @@ export async function POST(request: Request) {
         effort,
         // The deep model for this reader, as the stream's real turns: the best
         // one for verified Pro only (DECISIONS 618).
-        model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), rate?.isPro === true) : undefined,
+        model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), (rate?.deepPro ?? rate?.isPro) === true) : undefined,
         signal: request.signal
     });
     /** A one-piece answer, with the notice the stream would have led with. */

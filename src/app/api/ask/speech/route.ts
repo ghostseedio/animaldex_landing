@@ -14,6 +14,10 @@ import {NextResponse} from "next/server";
  * POST {captureId?, speciesProfileId?, text} → {ok: true, url | audio, words,
  * allowance} | {ok: false, reason: "speech_limit_reached", allowance} | an
  * error. GET → today's allowance, a peek (`my_animal_chat_speech_allowance`).
+ *
+ * Past the allowance the function may offer Credits: that answer then also
+ * carries `credit_overflow`, and `{payWithCredits, requestId}` accepts it.
+ * `provider: "google_tts"` marks a reply spoken by the backup voice.
  */
 
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -85,7 +89,9 @@ export async function POST(request: Request) {
             body: JSON.stringify({
                 text,
                 ...(captureId ? {capture_id: captureId} : {}),
-                ...(speciesProfileId ? {species_profile_id: speciesProfileId} : {})
+                ...(speciesProfileId ? {species_profile_id: speciesProfileId} : {}),
+                // Only when they chose to pay: once per request id, so a retry is never charged twice.
+                ...(body.payWithCredits === true && uuid(body.requestId) ? {pay_with_credits: true, request_id: uuid(body.requestId)} : {})
             }),
             cache: "no-store",
             signal: controller.signal
@@ -112,14 +118,20 @@ export async function POST(request: Request) {
         const error = typeof payload.error === "string" ? payload.error : "speech_failed";
         return json({ok: false, error}, response.status >= 500 ? 502 : response.status);
     }
-    if (payload.reason === "speech_limit_reached") {
-        return json({ok: false, reason: "speech_limit_reached", allowance: payload.allowance ?? null});
+    if (payload.reason === "speech_limit_reached" || payload.reason === "insufficient_credits") {
+        return json({
+            ok: false,
+            reason: payload.reason,
+            allowance: payload.allowance ?? null,
+            ...(payload.credit_overflow ? {credit_overflow: payload.credit_overflow} : {})
+        });
     }
     if (typeof payload.url !== "string") return json({ok: false, error: "speech_failed"}, 502);
     return json({
         ok: true,
         url: payload.url,
         words: Array.isArray(payload.words) ? payload.words : null,
-        allowance: payload.allowance ?? null
+        allowance: payload.allowance ?? null,
+        ...(payload.provider === "google_tts" ? {provider: "google_tts"} : {})
     });
 }
