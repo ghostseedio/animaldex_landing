@@ -108,7 +108,7 @@ export const askSessionStore = {
         const current = ensureLoaded();
         const next: AskThreads = {};
         for (const [key, messages] of Object.entries(current)) {
-            if (!/^(species|capture):/.test(key)) next[key] = messages;
+            if (!/^(species|capture|ark):/.test(key)) next[key] = messages;
         }
         threads = next;
         emit();

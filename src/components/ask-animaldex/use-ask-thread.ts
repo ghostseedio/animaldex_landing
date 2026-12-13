@@ -16,6 +16,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore}
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {askConversationHistory} from "@/lib/ask-animaldex/grounding";
 import {askCreditOverflow, type AskCreditOverflow} from "@/lib/ask-animaldex/overflow";
+import {arkTalkReason, type ArkTalkReason} from "@/lib/ark-talk";
 import {splitStreamedReply, visibleAnswerSoFar} from "@/lib/ask-animaldex/prompt";
 import {askStoppedReplyText} from "@/lib/ask-animaldex/stopped-reply";
 import {
@@ -198,6 +199,13 @@ export class AskAnimalGoneError extends Error {
         super("animal_gone");
     }
 }
+
+/** An Ark animal that is not talking to this visitor, and why (`lib/ark-talk.ts`). */
+export class AskArkUnavailableError extends Error {
+    constructor(readonly reason: ArkTalkReason) {
+        super("ark_talk_unavailable");
+    }
+}
 export class AskEmptyError extends Error {}
 
 type StreamEvent = {
@@ -218,6 +226,8 @@ type StreamEvent = {
     credit_cost?: number | null;
     credit_balance?: number | null;
     credit_overflow?: AskCreditOverflow;
+    /** Pro past the day's window on the Pro model. */
+    everyday_model?: boolean;
     /** A call turn where they said yes to hearing other animals (3.2 Debates, SPEC section 6): `{problem, with}`. */
     debate_request?: unknown;
     /** The companion loop after this reply, on the owner's own chat (decoded tolerantly). */
@@ -279,6 +289,8 @@ export type AskQuota = {
     /** From the last answer paid with credits. */
     creditCost?: number | null;
     creditBalance?: number | null;
+    /** Pro past the day's window on the Pro model (the server says so). */
+    everydayModel?: boolean;
 };
 
 export function useAskThread(params: {
@@ -311,6 +323,12 @@ export function useAskThread(params: {
     onFailed?: (reason: string) => void;
     /** 3.4 Companions S4: a turn refused with 409 `animal_gone` (the chat shows the revive bar; the turn is taken back). */
     onAnimalGone?: () => void;
+    /**
+     * An Ark animal would not take a visitor's turn. Returns the words to say
+     * under their message when it is worth trying again, else null: the turn
+     * is taken back and the chat shows the card for the reason.
+     */
+    onArkUnavailable?: (reason: ArkTalkReason) => string | null;
     /**
      * Rich answers (docs/rich-chat/SPEC.md, section 1.1): how many monospace
      * characters fit across the reply column, once measured. Set, every
@@ -564,6 +582,8 @@ export function useAskThread(params: {
             locale,
             history,
             requestId,
+            // Another person's Ark animal: the server passes the turn to the chat function.
+            ...(subject.ark ? {ark_animal_id: subject.ark.animalId, ...(subject.ark.speciesProfileId ? {species_profile_id: subject.ark.speciesProfileId} : {})} : {}),
             // The reader's clock, for the animal's sense of its day.
             utc_offset_minutes: readerUtcOffset(),
             ...(payWithCredits ? {payWithCredits: true} : {}),
@@ -608,6 +628,12 @@ export function useAskThread(params: {
                 body: JSON.stringify(requestBody)
             });
 
+            if (subject.ark && (response.status === 409 || response.status === 403 || response.status === 401)) {
+                const payload = await response.json().catch(() => ({})) as {error?: unknown; reason?: unknown};
+                throw new AskArkUnavailableError(response.status === 401
+                    ? "sign_in_required"
+                    : arkTalkReason(response.status === 403 ? "age_restricted" : payload.reason));
+            }
             if (response.status === 409) {
                 const payload = await response.json().catch(() => ({}));
                 if (isAnimalGoneResponse(response.status, payload)) throw new AskAnimalGoneError();
@@ -687,7 +713,8 @@ export function useAskThread(params: {
                             creditOverflow: askCreditOverflow(event.credit_overflow, 1),
                             paying,
                             creditCost: event.credit_cost ?? null,
-                            creditBalance: event.credit_balance ?? null
+                            creditBalance: event.credit_balance ?? null,
+                            ...(event.everyday_model ? {everydayModel: true} : {})
                         });
                     }
                     callbacks.current.onAnswered?.({question, followUps: offers.length});
@@ -705,7 +732,8 @@ export function useAskThread(params: {
                 // Not attempted when the server itself reported a failure, which
                 // a second request would only repeat.
                 let whole: CompleteAnswer | null = null;
-                if (!streamError) {
+                // Not for an Ark animal: that turn is the chat function's, which streams or nothing.
+                if (!streamError && !subject.ark) {
                     try {
                         const retryResponse = await fetch("/api/ask/stream", {
                             method: "POST",
@@ -754,6 +782,13 @@ export function useAskThread(params: {
                 cancelFlush();
                 replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
                 callbacks.current.onAnimalGone?.();
+            } else if (error instanceof AskArkUnavailableError) {
+                // Not talking just now: what passes is said under their message, with its retry; anything
+                // else takes the turn back (never charged) and the chat shows the card for it.
+                cancelFlush();
+                const said = callbacks.current.onArkUnavailable?.(error.reason) ?? null;
+                if (said) settle(said, [], true);
+                else replace(askSessionStore.messages(threadKey).filter((message) => message.id !== placeholderId && message.id !== requestId));
             } else if (controller.signal.aborted) {
                 // Stopping is a reader action, not a failure. What the reader
                 // already saw of the reply is theirs to keep, as in the app;

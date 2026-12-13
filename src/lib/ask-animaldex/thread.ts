@@ -154,7 +154,9 @@ type AskThreadSnapshot = {
 };
 
 /** Where a conversation is filed. One animal, one capture, or the site at large. */
-export function askThreadKey(subject: {scope: "species" | "general"; slug?: string | null; captureId?: string | null; trialKey?: string | null}) {
+export function askThreadKey(subject: {scope: "species" | "general"; slug?: string | null; captureId?: string | null; trialKey?: string | null; ark?: {animalId: string} | null}) {
+    // Another person's Ark animal: its own thread, apart from the species'.
+    if (subject.ark) return `ark:${subject.ark.animalId}`;
     // A Trial conversation is its own thread, never a continuation of the animal's.
     if (subject.trialKey) return `trial:${subject.trialKey}`;
     if (subject.captureId) return `capture:${subject.captureId}`;
