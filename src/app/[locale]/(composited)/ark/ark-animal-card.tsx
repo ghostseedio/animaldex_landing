@@ -26,6 +26,10 @@ import {ArkCaptureBadges} from "@/app/[locale]/(composited)/ark/ark-capture-badg
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
 import type {ArkAnimalHearts, ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import type {ArkHeartsRules} from "@/lib/ark-hearts-rules";
+import ArkOverheardSlot from "@/components/ark/ark-overheard-slot";
+import {useArkTalk} from "@/components/ark/use-ark-talk";
+import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
+import {arkTalkName, ARK_TALK_FLAG} from "@/lib/ark-talk";
 import {arkCycleKey, arkCycleOf, arkCycleStep, type ArkCycle} from "@/lib/ark-cycle";
 
 /**
@@ -235,6 +239,11 @@ type CardProps = {
     snapshot?: ArkSnapshot | null;
     /** "My animals" is on: the chevrons page through the reader's own of its kind only (the others are hidden). */
     mineOnly?: boolean;
+    /**
+     * Talk to this animal as itself, for someone else's (behind `ark_talk_others`). Passed by the website's Ark only:
+     * the apps' embed has its own way in.
+     */
+    onTalkAnimal?: ((animal: ArkAnimal) => void) | null;
 };
 
 /**
@@ -295,8 +304,14 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
     );
 }
 
-export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, practiceLead = false, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false}: CardProps) {
+export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, practiceLead = false, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false, onTalkAnimal = null}: CardProps) {
     arkPerfCountRender();
+    // Someone else's animal can be talked to as itself where the server says so; otherwise its kind, as before.
+    const talkOthers = useAppFeatureFlag(ARK_TALK_FLAG) && Boolean(onTalkAnimal) && !animal.mine;
+    const talkAnswer = useArkTalk(talkOthers ? animal.id : null, locale).answer;
+    const talkItself = talkAnswer && (talkAnswer.open.canTalk || talkAnswer.open.reason === "sign_in_required")
+        ? arkTalkName(talkAnswer.words.talkTo, talkAnswer.open.name || animal.name)
+        : null;
     const life = state?.life ?? null;
     const {headingRef, onKeyDown} = useCardFocus(animal.id, focusOnOpen, onClose);
     // A species with no Ark model (A13): the stand-in figure, said so, and no Talk page to send to.
@@ -375,7 +390,12 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     // the status on a phone (the one not shown is out of the page, so each control is there once).
     const moves = (
         <>
-                {placeholder ? null : (
+                {talkItself && onTalkAnimal ? (
+                    <button type="button" onClick={() => onTalkAnimal(animal)} aria-label={talkItself} title={talkItself} data-testid="ark-card-talk-itself" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px]`}>
+                        <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
+                        <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talkItself} short={simple?.talk ?? "Talk"} /></span>
+                    </button>
+                ) : placeholder ? null : (
                     <Link href={`/talk/${animal.model_slug}`} aria-label={talk} title={talk} className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px]`}>
                         {/* On a phone the icon and one word, Steer's size (the owner via coordinator 70, 12-05); from md "Talk to a …" when it fits. */}
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
@@ -500,6 +520,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
                 </div>
+
+                <ArkOverheardSlot animalId={animal.id} locale={locale} />
 
                 {/* (No "Born on the Ark · Photo of its parent, brought aboard by …" line: the owner, 12-05: it repeated the "Born on
                     the Ark" chip and the by-line. The thumb's own caption still says whose photo it is.) */}

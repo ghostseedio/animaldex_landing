@@ -41,6 +41,7 @@ import {arkAsksForPhoto, decodeArkCapturePhoto, type ArkCapturePhoto} from "@/li
 import {postArkOpenProfile} from "@/lib/ark-profile-link";
 import {useParams} from "next/navigation";
 import ArkAgeAsk from "@/components/ark/ark-age-ask";
+import {closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
 import {ARK_SOUND_STORAGE_KEY, initialSoundPreference, storedSoundPreference} from "@/lib/ark-sound";
 import {ARK_RELATION_LINES_EVENT, arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 import ArkLoaderCard, {type ArkLoaderNewest} from "@/app/[locale]/(composited)/ark/ark-loader";
@@ -155,6 +156,8 @@ const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({defa
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
+/** Talking to someone else's animal (`ark_talk_others`); the chat itself is the site's (`ask-animaldex-surface`). */
+const talkToAnimal = (animal: ArkAnimal) => openArkTalk({animalId: animal.id, name: animal.name, modelSlug: animal.model_slug || null});
 
 function storage(): Storage | null {
     try {
@@ -289,6 +292,11 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const mountRef = useRef<HTMLDivElement | null>(null);
     const sceneRef = useRef<ArkSceneHandle | null>(null);
     const sceneOf = useCallback(() => sceneRef.current, []);
+    // Leaving the Ark ends a chat started on it.
+    useEffect(() => () => {
+        setArkTalkStage(null);
+        closeArkTalk();
+    }, []);
     const [snapshot, setSnapshot] = useState<ArkSnapshot | null>(initial);
     const [founders, setFounders] = useState<ArkFounders>(initialFounders);
     /** The founders now, for the box over the selected animal's bars ("Brought by @handle"), which the scene asks for. */
@@ -694,6 +702,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const phoneRef = useRef(false);
     const isPhone = useCallback(() => phoneRef.current, []);
     const [liteShown, setLiteShown] = useState(false);
+    useEffect(() => setArkTalkStage({scene: sceneOf, lite: liteShown}), [sceneOf, liteShown]);
     const [liteOffer, setLiteOffer] = useState(false);
     const rememberView = useCallback((view: ArkView) => {
         try {
@@ -1784,6 +1793,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             words={words}
                             locale={locale}
                             talk={talkTitle(selected.name, talkTitles)}
+                            onTalkAnimal={talkToAnimal}
                             arrived={dateFormat.format(new Date(selected.arrived_at))}
                             life={life?.id === selected.id ? life : null}
                             founders={founders.animals[selected.id] ?? null}

@@ -746,7 +746,8 @@ function AskConversation({
     // The animal itself talks here, and its thread is a messenger (the apps'
     // one-to-one chat since AnimalDex bdfaccde). The site-wide assistant keeps
     // its answers pinned under the question instead.
-    const messenger = resolvedSubject.scope === "species" && Boolean(hints.animalName ?? resolvedSubject.name);
+    // An Ark animal talks as itself whatever the catalogue knows of its kind.
+    const messenger = Boolean(arkTalk) || (resolvedSubject.scope === "species" && Boolean(hints.animalName ?? resolvedSubject.name));
 
     // The owner's own one-to-one chat: their card, signed in, not a Trial
     // thread. Only there does the animal work on their life with them.
@@ -1805,7 +1806,7 @@ function AskConversation({
     const aboutTrial = Boolean(resolvedSubject.trialContext);
     // On a species page the animal answers as itself; everywhere else the
     // site-wide assistant does.
-    const speaksAsAnimal = resolvedSubject.scope === "species" && Boolean(animalName);
+    const speaksAsAnimal = Boolean(arkTalk) || (resolvedSubject.scope === "species" && Boolean(animalName));
     // The animal's face is its icon art, never a capture photo.
     const faceUrl = speaksAsAnimal ? avatarUrl : photoUrl;
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).

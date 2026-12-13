@@ -23,6 +23,11 @@ function loadFlags(): Promise<AppFeatureFlags | null> {
     return flagsCache;
 }
 
+/** One switch, for code outside React: off when it cannot be read. */
+export async function loadAppFeatureFlag(key: WebFeatureFlag): Promise<boolean> {
+    return isAppFeatureOn(await loadFlags(), key);
+}
+
 export function useAppFeatureFlag(key: WebFeatureFlag, initial = false): boolean {
     const [on, setOn] = useState(initial);
     useEffect(() => {

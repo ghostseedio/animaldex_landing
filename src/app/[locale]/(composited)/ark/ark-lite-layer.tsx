@@ -36,7 +36,10 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
         const host = hostRef.current;
         if (!host) return;
         let disposed = false;
-        void import("@/ark-scene/lite/lite-view").then(({mountArkLite}) => {
+        void Promise.all([
+            import("@/ark-scene/lite/lite-view"),
+            import("@/components/ark/ark-talk-lite").then((module) => module.arkLiteTalk()).catch(() => null)
+        ]).then(([{mountArkLite}, onTalk]) => {
             if (disposed) return;
             const now = latest.current;
             const lite = mountArkLite(host, {
@@ -46,6 +49,7 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
                 posterUrl: ARK_POSTER.tall,
                 linkLocale,
                 talk,
+                onTalk,
                 eventsUrl,
                 // The ripple (C34-ARKLITE): with the record's read (not a fixture), its own read and the Lesson's.
                 rippleUrl: eventsUrl ? "/api/ark/ripple" : null,
