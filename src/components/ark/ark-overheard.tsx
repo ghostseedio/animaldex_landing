@@ -8,8 +8,8 @@
 
 import {useCallback, useEffect, useState} from "react";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
+import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import ArkDialoguePlayer from "@/components/ark/ark-dialogue-player";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {
     arkDialogueArtSlug,
     arkDialoguePair,
@@ -46,19 +46,19 @@ export default function ArkOverheard({animalId, locale}: {animalId: string; loca
     if (!strip?.items.length) return null;
     const {items, words} = strip;
     return (
-        <section aria-label={words.title} data-ark-overheard="" className="mt-2 border-y border-white/10">
+        <section aria-label={words.title} data-ark-overheard="" className="-mx-4 mt-2 border-y border-white/10 md:-mx-8">
             <ul className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {items.map((item) => (
-                    <li key={item.id} className={`shrink-0 snap-start ${items.length > 1 ? "w-[88%] border-r border-white/10 sm:w-[22rem]" : "w-full"}`}>
+                    <li key={item.id} className={`shrink-0 snap-start [&:first-child>button]:pl-4 md:[&:first-child>button]:pl-8 ${items.length > 1 ? "w-[88%] border-r border-white/10 sm:w-auto sm:min-w-[22rem] sm:flex-1 sm:last:border-r-0" : "w-full"}`}>
                         <button
                             type="button"
                             onClick={() => setOpen({id: item.id, hear: item.voiceState === "voiced"})}
-                            className="flex w-full items-center gap-2.5 py-2 pr-3 text-left transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
+                            className="flex w-full items-center gap-2.5 py-2 pl-3 pr-3 text-left transition-colors hover:bg-white/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300"
                         >
                             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                 {item.speakers.slice(0, 2).map((species, at) => (
                                     <span key={at} className="h-8 w-8">
-                                        <ArkSpeciesIcon src={getSpeciesArtworkRoute(arkDialogueArtSlug(species))} size={32} className="h-8 w-8 object-contain" />
+                                        <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={32} className="h-8 w-8 object-contain" />
                                     </span>
                                 ))}
                             </span>

@@ -3,10 +3,10 @@ import {unstable_cache} from "next/cache";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
+import {arkIconUrl} from "@/ark-scene/placeholder-icon";
 import ArkOverheardHear from "@/components/ark/ark-overheard-hear";
 import {Breadcrumbs} from "@/components/seo/text-page";
 import {arkDialogueWordsFor} from "@/data/ark-dialogues";
-import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import {arkSwitchOn} from "@/data/ark-talk";
 import {localeConfig} from "@/i18n";
 import {arkDialogueArtSlug, arkDialoguePair, decodeArkDialogue, decodeArkDialogueList, type ArkDialogue} from "@/lib/ark-dialogue";
@@ -88,7 +88,7 @@ export default async function ArkOverheardPage({params}: Props) {
                                 <span aria-hidden="true" className="flex shrink-0 -space-x-2">
                                     {names.slice(0, 2).map((species, at) => (
                                         <span key={at} className="h-11 w-11">
-                                            <ArkSpeciesIcon src={getSpeciesArtworkRoute(arkDialogueArtSlug(species))} size={44} className="h-11 w-11 object-contain" />
+                                            <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(species))} size={44} className="h-11 w-11 object-contain" />
                                         </span>
                                     ))}
                                 </span>
