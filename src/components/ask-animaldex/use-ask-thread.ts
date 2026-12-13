@@ -86,7 +86,7 @@ export function askErrorMessage(error: unknown): string {
             case "pro":
                 return "You've used today's messages. They come back tomorrow.";
             case "free":
-                return "You've used today's messages. They come back tomorrow, or go Pro for 100 a day.";
+                return "You've used today's messages. They come back tomorrow, or go Pro for more.";
             default:
                 return "You've used today's questions. Sign in for more, or come back tomorrow.";
         }
