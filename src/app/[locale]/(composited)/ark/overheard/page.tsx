@@ -1,5 +1,4 @@
 import type {Metadata} from "next";
-import {unstable_cache} from "next/cache";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
@@ -22,12 +21,19 @@ import {getPageWords, word} from "@/loaders/page-words";
  * between Ark animals, as text anyone can read, each with "Hear it". The words
  * live on their own page; /ark stays visual. Not found while
  * `ark_animal_dialogues` is off.
+ *
+ * A public, indexable page: cached, built on its first request (never during
+ * the build, which reads no database) and refreshed every 5 minutes.
  */
 
 const PATH = `${ARK_PATH}/overheard`;
 const COUNT = 12;
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+export function generateStaticParams(): Array<{locale: string}> {
+    return [];
+}
 
 type Props = {params: {locale: string}};
 
@@ -35,15 +41,15 @@ function pageLocale(locale: string) {
     return localeConfig.locales.includes(locale) ? locale : localeConfig.defaultLocale;
 }
 
-/** The newest conversations with every line, kept 5 minutes: the same for every reader. */
-const readOverheard = unstable_cache(async (): Promise<ArkDialogue[]> => {
+/** The newest conversations with every line: the same for every reader. */
+async function readOverheard(): Promise<ArkDialogue[]> {
     const client = createSupabasePublicClient();
     if (!client) return [];
     const feed = await client.rpc("ark_dialogues_feed_v1", {p_limit: COUNT, p_before: null});
     if (feed.error) throw new Error(feed.error.message);
     const full = await Promise.all(decodeArkDialogueList(feed.data).map((one) => client.rpc("ark_dialogue_v1", {p_id: one.id})));
     return full.flatMap((answer) => decodeArkDialogue(answer.data) ?? []);
-}, ["ark-overheard"], {revalidate: 300});
+}
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
     const locale = pageLocale(params.locale);
