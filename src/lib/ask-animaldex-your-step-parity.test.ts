@@ -116,8 +116,9 @@ test("the fixture is the apps' main with step outcomes (owner, 2026-11-03)", () 
     // scripts/generate-your-step-parity-fixture.mts.
     // 2026-12-11 (C34-LESSONSRV): refreshed from the commit that says "lesson", not "Power".
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
-    assert.equal(fixture.source.ref, "b0d5d3481");
-    assert.match(fixture.source.commit, /^b0d5d3481/);
+    // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
+    assert.equal(fixture.source.ref, "1ce8c6799");
+    assert.match(fixture.source.commit, /^1ce8c6799/);
     assert.equal(fixture.source.files.includes("ark-sim.ts"), true);
     assert.equal(fixture.source.files.includes("animal-next.ts"), true);
 });

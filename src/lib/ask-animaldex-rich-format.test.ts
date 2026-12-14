@@ -107,7 +107,8 @@ test("a heading's emoji is never an animal: it sits next to the species icon art
     // "more visuals" (2026-11-07) lets an idea sketch its twist and welcomes a drawing when it helps.
     // 2026-12-11 (C34-LESSONSRV): refreshed from the edge-function commit that says "lesson", not "Power".
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
-    assert.equal(fixture.source.commit, "b0d5d3481");
+    // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
+    assert.equal(fixture.source.commit, "1ce8c6799");
 });
 
 test("text_columns is clamped as the server clamps it", () => {
@@ -170,4 +171,34 @@ test("more pictures (2026-11-07): rich mode's drawing rule is the server's, and 
     assert.ok(rich.some((line) => line.startsWith("this_reply_shape — an idea: talk it through") && line.includes("sketch it once")));
     const plain = turnGuideLines({kind: "idea", hasTake: true, message: "a podcast", replies: []});
     assert.ok(plain.some((line) => line.startsWith("this_reply_shape — an idea gets no layout")));
+});
+
+test("tiny sketches (2026-12-14): the five-part answer's example or why may be a drawing, and the turn says it again, as the server does", async () => {
+    const {sketchLine, turnGuideLines, replyShape, formatVarietyLine} = await import("./ask-animaldex/reply-guards");
+    const rules = animalRichFormatRules(36).join("\n");
+    assert.ok(rules.includes("- A tiny sketch in place of sentences."));
+    assert.ok(rules.includes("Never in small talk, a hello, or when they are\n  upset or grieving."));
+    assert.ok(rules.includes("a diagram or a sketch counts as your one drawing"));
+    assert.ok(animalRichFormatRules(40).some((line) => line.startsWith("  - Every line of a sketch or a diagram, borders included, fits in 40 characters.")));
+    // The per-turn line is the server's, word for word.
+    assert.equal(sketchLine("problem", "full", true), (fixture as unknown as {sketchLine: string}).sketchLine);
+    assert.ok(sketchLine("chat", "full", true)?.startsWith("this_reply_sketch — "));
+    // Not for small talk, a crisis, an idea, a plain build, or when the read says it is hard.
+    assert.equal(sketchLine("chat", "light", true), null);
+    assert.equal(sketchLine("chat", null, true), null);
+    assert.equal(sketchLine("crisis", "full", true), null);
+    assert.equal(sketchLine("idea", "full", true), null);
+    assert.equal(sketchLine("problem", "full", false), null);
+    assert.equal(sketchLine("problem", "full", true, true), null);
+    const plain = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict"});
+    assert.equal(plain.some((line) => line.startsWith("this_reply_sketch")), false);
+    const rich = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict", rich: true});
+    assert.deepEqual(rich.filter((line) => !line.startsWith("this_reply_sketch")), plain);
+    assert.equal(rich.filter((line) => line.startsWith("this_reply_sketch")).length, 1);
+    // A reply whose only fences are tiny sketches is plain for the next turn; a boxed diagram is still a diagram.
+    const sketch = "Dig one spot.\n\nFor example, this week:\n```text\none goal → one patch\ntell no one → no noise\n```\n\nWhat is under it?";
+    assert.equal(replyShape(sketch), "plain");
+    assert.equal(formatVarietyLine([sketch], "problem", true), null);
+    assert.equal(replyShape("Here:\n```text\n┌─────┐\n│ one │\n└─────┘\n```"), "diagram");
+    assert.equal(replyShape("```text\na → b\nb → c\nc → d\nd → e\ne → f\n```"), "diagram");
 });

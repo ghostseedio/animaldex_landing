@@ -108,11 +108,21 @@ export function imagesReused(reply: string, images: string[]): string[] {
 
 export type ReplyShape = "headings" | "table" | "diagram" | "numbered" | "bullets" | "plain";
 
+/// A tiny sketch (two to four lines in a ```text fence, no box: the 'For
+/// example,' drawing of the rich rules) is part of an ordinary reply, not a
+/// layout of its own.
+function onlyTinySketches(text: string): boolean {
+    const opened = (text.match(/```text/g) ?? []).length;
+    const fences = [...text.matchAll(/```text\n([\s\S]*?)```/g)];
+    return opened > 0 && fences.length === opened &&
+        fences.every(([, body]) => body.trim().split("\n").length <= 4 && !/[┌┐└┘├┤┬┴┼│─]/.test(body));
+}
+
 /// The layout a reply was given, its most structured part first.
 export function replyShape(text: string): ReplyShape {
     if (/^#{2,3}\s/m.test(text)) return "headings";
     if (/^\|.+\|\s*$/m.test(text)) return "table";
-    if (/```text/.test(text)) return "diagram";
+    if (/```text/.test(text) && !onlyTinySketches(text)) return "diagram";
     if (/^\s*\d+\.\s/m.test(text)) return "numbered";
     if (/^\s*[-*•]\s/m.test(text)) return "bullets";
     return "plain";
@@ -144,6 +154,23 @@ export function formatVarietyLine(replies: string[], kind: TurnKind | null, rich
     const again = shapes.length === 2 && shapes[0] === last;
     return `this_reply_shape — your last ${again ? "two replies were" : "reply was"} laid out ${SHAPE_WORDS[last]}. Give this one a different shape: ` +
         "plain talk, or the one structure this answer really needs. Never the same skeleton twice in a row.";
+}
+
+/// A build that draws rich answers (owner, 2026-12-14: ideas explained visually
+/// again): a problem, a decision or a how or why may have a tiny drawing for
+/// its 'For example,' or 'Why' paragraph (animalRichFormatRules). The rule alone
+/// was read as optional (0 of 6 real advice and how/why messages drew one), so
+/// the turn says it again, next to the question. Never for small talk, a crisis
+/// or an idea (an idea has its own line above); the animal judges the rest.
+export function sketchLine(kind: TurnKind | null, depth: "light" | "full" | null, rich: boolean, sensitive = false): string | null {
+    if (!rich || sensitive || depth === "light" || kind === "crisis" || kind === "idea") return null;
+    if (kind === "chat" && depth !== "full") return null;
+    return "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: write " +
+        "'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what " +
+        "happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title, each line under 30 characters so it fits a phone. Take " +
+        "the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences " +
+        "that would have told it, so the reply gets no longer. Skip it only for small talk, a plain fact, or when they are " +
+        "upset or telling you something hard.";
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +319,8 @@ export function turnGuideLines(params: {
     teenLines?: string[] | null;
     /** This turn is drawn rich (`animalRichAnswers`): an idea may be sketched. */
     rich?: boolean;
+    /** The read says they are telling the animal something hard or private: no sketch. Optional; the line also says to stay plain then. */
+    sensitive?: boolean;
 }): string[] {
     const lines: string[] = [];
     const needs = (params.needs ?? "").replace(/\s+/g, " ").trim();
@@ -328,6 +357,8 @@ export function turnGuideLines(params: {
     }
     const shape = formatVarietyLine(params.replies, params.kind, params.rich === true);
     if (shape) lines.push(shape);
+    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true);
+    if (sketch) lines.push(sketch);
     const preference = params.memory ? preferenceLine(answerPreferences(params.memory)) : null;
     if (preference) lines.push(preference);
     if (params.appQuestion && params.appFacts) lines.push(...appFactsLines(params.appFacts));

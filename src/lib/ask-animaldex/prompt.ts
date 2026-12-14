@@ -326,11 +326,10 @@ export function animalRichFormatRules(columns: number): string[] {
         "  - Steps to do in order as '1. ' lines, each starting with the action in **bold**. Options to weigh as '- ' lines,",
         "    each starting with the option in **bold**, then what it gives and what it costs.",
         "  - A side-by-side comparison as a markdown table: at most 3 columns and 6 rows, a few words per cell.",
-        "  - Whenever a picture would make it click faster than words (a loop they are stuck in, a path from here to",
-        "    there, a fork between two choices, a before and after, two pulls against each other), draw ONE text diagram",
-        "    in a ```text fence. Use",
-        "    box-drawing characters (┌ ─ ┐ │ └ ┘ ├ ┤ ┬ ┴ ┼) and arrows (→ ← ↑ ↓). Every line of it, borders included, fits",
-        `    in ${width} characters. Put a short title in capitals on its first line, and plain words inside: no emoji,`,
+        "  - When the answer has real parts (a loop they are stuck in, a path from here to there, a fork between two",
+        "    choices, a before and after, two pulls against each other), one boxed diagram in a ```text fence instead:",
+        "    box-drawing characters (┌ ─ ┐ │ └ ┘ ├ ┤ ┬ ┴ ┼) and arrows (→ ← ↑ ↓), a short title in capitals on its first line.",
+        `  - Every line of a sketch or a diagram, borders included, fits in ${width} characters. Plain words inside: no emoji,`,
         "    no markdown and no tabs.",
         "  - Bold the two or three phrases worth remembering, never whole sentences.",
         "  - An emoji begins each heading, and may mark list items where it is the clearest marker. Never mid-sentence,",
@@ -338,12 +337,25 @@ export function animalRichFormatRules(columns: number): string[] {
         "  - A heading's emoji is an object or symbol, never an animal or an animal face.",
         "  - Symbols can carry a short sequence or a before and after inside your words (→ for leads to, ✓ and ✗ for keep",
         "    and drop, ↺ for a loop) when that reads faster than a sentence; a few, never a line full of them.",
+        "- A tiny sketch in place of sentences. For a problem, a decision, a 'how', a 'why' or an idea, make your 'For",
+        "  example,' paragraph (or your 'Why' paragraph) a sketch whenever that shows it faster than words, which is most",
+        "  of the time: a cause and its effect, this or that, a few steps, a before and after. Keep the 'For example,' line,",
+        "  then two to four short lines in a ```text fence, plain words joined by arrows (→) or marked ✓ and ✗, no box and no",
+        "  title:",
+        "    For example, here is what happens:",
+        "    ```text",
+        "    push him → he digs in",
+        "    sit with him → he rests",
+        "    ```",
+        "  Copy the shape, never these words: the lines come from their own situation and your own way. The sketch takes",
+        "  the place of the sentences it replaces, so the reply is no longer. Never in small talk, a hello, or when they are",
+        "  upset or grieving.",
         "- Every part is still you talking: your life, your lesson, your side, in the first person. The layout carries your",
         "  view. It never becomes a neutral menu of everyone's options, and it never softens the side you took.",
         "- Your nature still sets the manner: a spare animal keeps its parts few and short; a chatty one may add an aside.",
         "- A drawing, a table or a few symbol-marked lines is not extra length: it takes the place of the sentences that",
         "  would have described it, so a reply of a few sentences can still carry one.",
-        "- At most one table and one diagram in a reply, and a diagram counts as your one drawing. No '> ' quotes, no",
+        "- At most one table and one diagram in a reply, and a diagram or a sketch counts as your one drawing. No '> ' quotes, no",
         "  mottos, no sign-off, no 'Move today' / 'Avoid today' blocks."
     ];
 }
@@ -359,8 +371,9 @@ export const ANIMAL_RICH_DRAWING_LINE = "  A text diagram counts as a drawing.";
  */
 export const ANIMAL_RICH_DRAWING_RULES = [
     "- Never a drawing in small talk, or when they are telling you something hard. For a real problem, a decision, an",
-    "  idea or a how or why, one drawing is welcome whenever it shows your point faster than words: a sequence, a loop,",
-    "  a switch between states, a too-little/too-much scale, a before and after.",
+    "  idea or a how or why, one drawing is welcome whenever it shows your point faster than words, often a tiny sketch",
+    "  as your example or your why: a sequence, a loop, a switch between states, a too-little/too-much scale, a before",
+    "  and after.",
     ANIMAL_RICH_DRAWING_LINE
 ];
 
