@@ -111,6 +111,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
+import {ARK_SNAP_VISUAL, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPromptLines, arkSnapSentInConversation, loadArkSnapOffer} from "@/lib/ask-animaldex/ark-snap";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
@@ -647,6 +648,13 @@ export async function POST(request: Request) {
         ? loadArkStoryToday(service, {userId: viewer.userId, captureId: subject.captureId, now: askedAt})
         : Promise.resolve(null);
     arkStoryPending.catch(() => undefined);
+    // Ark snaps (`ark-snap.ts`, the edge's own): a fresh real still of this card's own Ark animal, in the owner's own
+    // card thread, for a client that draws one ("snap"). The SQL holds the switch, the tester list and the 3 hours.
+    const arkSnapPending: Promise<ArkSnapOffer | null> = speaksAsAnimal && ownsCapture && !isCall && !aboutTrial && subject.captureId &&
+            viewer.userId && service && advertised.includes(ARK_SNAP_VISUAL)
+        ? loadArkSnapOffer(service, {userId: viewer.userId, captureId: subject.captureId})
+        : Promise.resolve(null);
+    arkSnapPending.catch(() => undefined);
     // The chat is the Ark animal (`ark-chat.ts`): the edge's Ark reads for the owner's own turn, started beside the
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
@@ -1153,8 +1161,17 @@ export async function POST(request: Request) {
     // Today's Ark story (a hello may pick it up) is for every build; the options are only for a build that draws the chip.
     const arkStoryLines = arkStory && !arkQuietAfterDeath ? arkStoryTodayLines(arkStory, {greeting: isGreeting}) : [];
     const nextGuide = drawsNext ? nextOptionsLines(nextOptions) : [];
+    // Ark snaps: the live lines (in this user turn, after the cached system blocks and history), never on a quiet turn
+    // (a hard focus, a read that says someone is hurting them, the days after its card's animal died); the id is offered
+    // once a conversation, and the stream lets only that id through (`sourceFor`).
+    const arkSnap = await arkSnapPending.catch(() => null);
+    const arkSnapQuiet = arkQuietAfterDeath || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true ||
+        turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? "");
+    const arkSnapSent = arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""})));
+    const arkSnapLines = arkSnap && !arkSnapQuiet ? arkSnapPromptLines(arkSnap, {greeting: isGreeting, sent: arkSnapSent}) : [];
+    const arkSnapAllowed = arkSnapLines.length > 0 && !arkSnapSent ? arkSnap!.id : null;
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...arkStoryLines, ...(withNext ? nextGuide : [])];
+        const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({
@@ -1364,9 +1381,11 @@ export async function POST(request: Request) {
         const source = call
             ? call.source(provider, {...params, systemPrompt: streamingSystemBlocks.join("\n\n")})
             : askAnswerSource(provider, params);
-        if (!source || !visitorNotice) return source;
+        if (!source) return source;
         // The visitor is told once: at the end of a hello, at the start of a reply.
-        return withAskVisitorNotice(source, visitorNotice, isGreeting ? "tail" : "lead");
+        const told = visitorNotice ? withAskVisitorNotice(source, visitorNotice, isGreeting ? "tail" : "lead") : source;
+        // Ark snaps: a snap fence passes only with the id offered this turn, once; any other is taken out.
+        return arkSnapFilteredSource(told, arkSnapAllowed);
     };
 
     // Small talk: the reply's model starts now, beside the crisis check, and

@@ -361,6 +361,46 @@ async function main() {
             const probe = (index - 1) % FPS === 0 ? {screen: [Math.round(seen.x * 100) / 100, Math.round(seen.y * 100) / 100], shown: seen.shown, at: seen.at, camera: eye()} : null;
             return {index: index - 1, done: index >= total, image, seen: seen.in && seen.shown, hidden: hidden === null ? null : Math.round(hidden * 100) / 100, act: at?.act ?? null, probe};
         },
+        /**
+         * Ark snaps (`scripts/ark-snaps/shoot.mjs`): what the scene itself says of an animal now, for the words beside its
+         * still. Read only, nothing is acted: awake or asleep and its doing (the tap card's state), how it rests, who is
+         * drawn near it (their kinds), the hour. Null when it is not in the scene.
+         */
+        about: (id: string, withIds: string[] = []) => {
+            const at = handle.locate(id);
+            const animal = byId.get(id);
+            if (!at || !animal) return null;
+            const behaviour = handle.behaviour?.(id) ?? null;
+            const rest = handle.rest?.(id) ?? null;
+            const reach = Math.max(6, at.length * 10);
+            const skip = new Set([id, ...withIds]);
+            const near: Array<{name: string; d: number}> = [];
+            for (const other of snapshot.animals) {
+                if (skip.has(other.id) || islandOf(other) !== islandOf(animal) || other.zone !== animal.zone) continue;
+                const there = handle.locate(other.id);
+                if (!there || there.shown === false) continue;
+                const d = Math.hypot(there.x - at.x, there.y - at.y, there.z - at.z);
+                if (d <= reach) near.push({name: other.kind_name || other.name, d});
+            }
+            near.sort((a, b) => a.d - b.d);
+            return {
+                awake: at.awake,
+                act: at.act ?? null,
+                asleep: behaviour?.asleep ?? !at.awake,
+                doing: behaviour?.doing ?? null,
+                airborne: behaviour?.airborne ?? false,
+                rest,
+                under: at.under ?? 0,
+                near: Array.from(new Set(near.map((n) => n.name))).slice(0, 3),
+                zone: animal.zone,
+                island: islandOf(animal),
+                area: animal.area ?? null,
+                enclosure: animal.enclosure ?? null,
+                hour: Math.round(islandHours(arkEpochSeconds() * 1000) * 100) / 100
+            };
+        },
+        /** Of these, the ones the scene draws as young (not yet adult): a parent's still has only its young in it. */
+        juvenile: (ids: string[]) => ids.filter((id) => handle.lifeOf?.(id)?.adult === false),
         end: () => {
             handle.follow(null);
             handle.setWatchedCut?.(null);
