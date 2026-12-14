@@ -386,6 +386,8 @@ export function arkSnapPrompt(
     ...(turn.povId
       ? [
         "- What you see (the block with \"kind\":\"pov\"): send it when they ask what you see, what you are looking at or for your view.",
+        "  A photo of you shows you; your view shows what you are looking at. When what you are doing is watching something in",
+        "  your sight above (your young, a hunter, prey, others of your kind), your view answers better than a photo of you.",
         "  You may also offer it in your own words when something in your sight above is worth showing (your young, another animal",
         "  you are watching, water, the view from high up), rarely; if they say yes, send it then. Say only what the facts above",
         "  show; you cannot know what the new photo will show beyond them.",
@@ -410,6 +412,9 @@ export function arkSnapPrompt(
     "- Say it in a few words of your own, in their language. About the latest photo, say only what it shows above: never add a",
     "  place, an animal, a deed or a feeling it does not show; it is from a little while ago, so never say it is live. About a new",
     "  one you cannot know what it will show: say only that you will take it.",
+    "- When you send the latest photo, what it shows wins over anything else you know of your Ark life (it may show you standing",
+    "  when the Ark says you sleep): talk about the photo only as it shows you. Never offer a menu of things to show (a photo, your",
+    "  view, a film); pick the one that fits, or none.",
     "- At most ONE block per reply. Copy it exactly as above: never change an id, never make one up. Never describe the block or say",
     "  'here is a photo' as a report; your words and the picture say it.",
     "- A new photo or film (a block with \"request\") always comes LAST: first answer them fully in words, then say plainly that",
