@@ -2,7 +2,7 @@
   "source": {
     "repo": "AnimalDex",
     "ref": "strategy/chat-engine",
-    "commit": "1ce8c6799",
+    "commit": "a9f719874",
     "files": [
       "supabase/functions/_shared/animal-voice.ts",
       "supabase/functions/_shared/speech-text.ts"
@@ -662,5 +662,7 @@
     "  and after.",
     "  A text diagram counts as a drawing."
   ],
-  "sketchLine": "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title, each line under 30 characters so it fits a phone. Take the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer. Skip it only for small talk, a plain fact, or when they are upset or telling you something hard."
+  "sketchLine": "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most 30 characters (the screen is 36 wide), so count them. Take the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer. Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.",
+  "sketchLineSensitive": "this_reply_sketch — their message touches something sensitive, so check first. If they are upset, scared, grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), draw nothing: keep it plain and gentle. If they are calm and asking what to do, make your 'For example,' paragraph a tiny drawing: write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most 30 characters (the screen is 36 wide), so count them. Take the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer.",
+  "sketchLine72": "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most 66 characters (the screen is 72 wide), so count them. Take the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer. Skip it only for small talk, a plain fact, or when they are upset or telling you something hard."
 }

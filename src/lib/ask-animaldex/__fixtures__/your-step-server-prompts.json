@@ -1,8 +1,8 @@
 {
   "source": {
     "repo": "AnimalDex",
-    "ref": "1ce8c6799",
-    "commit": "1ce8c6799",
+    "ref": "a9f719874",
+    "commit": "a9f719874",
     "files": [
       "animal-focus.ts",
       "animal-companion.ts",

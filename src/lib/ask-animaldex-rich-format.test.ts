@@ -108,7 +108,7 @@ test("a heading's emoji is never an animal: it sits next to the species icon art
     // 2026-12-11 (C34-LESSONSRV): refreshed from the edge-function commit that says "lesson", not "Power".
     // 2026-12-14 (chat-easy-read): refreshed from the commit with shorter, easier, five-part replies.
     // 2026-12-14 (chat-drawings): refreshed from the commit with the tiny sketch for 'For example,' or 'Why'.
-    assert.equal(fixture.source.commit, "1ce8c6799");
+    assert.equal(fixture.source.commit, "a9f719874");
 });
 
 test("text_columns is clamped as the server clamps it", () => {
@@ -181,7 +181,12 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.ok(rules.includes("a diagram or a sketch counts as your one drawing"));
     assert.ok(animalRichFormatRules(40).some((line) => line.startsWith("  - Every line of a sketch or a diagram, borders included, fits in 40 characters.")));
     // The per-turn line is the server's, word for word.
-    assert.equal(sketchLine("problem", "full", true), (fixture as unknown as {sketchLine: string}).sketchLine);
+    const sketches = fixture as unknown as {sketchLine: string; sketchLineSensitive: string; sketchLine72: string};
+    assert.equal(sketchLine("problem", "full", true), sketches.sketchLine);
+    assert.equal(sketchLine("problem", "full", true, true), sketches.sketchLineSensitive);
+    assert.equal(sketchLine("problem", "full", true, false, 72), sketches.sketchLine72);
+    assert.ok(sketches.sketchLine.includes("Each line at most 30 characters (the screen is 36 wide)"));
+    assert.ok(sketches.sketchLine72.includes("Each line at most 66 characters (the screen is 72 wide)"));
     assert.ok(sketchLine("chat", "full", true)?.startsWith("this_reply_sketch — "));
     // Not for small talk, a crisis, an idea, a plain build, or when the read says it is hard.
     assert.equal(sketchLine("chat", "light", true), null);
@@ -189,7 +194,10 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.equal(sketchLine("crisis", "full", true), null);
     assert.equal(sketchLine("idea", "full", true), null);
     assert.equal(sketchLine("problem", "full", false), null);
-    assert.equal(sketchLine("problem", "full", true, true), null);
+    // A sensitive topic keeps the line with the animal's own check first (the server's wording, word for word).
+    assert.ok(sketches.sketchLineSensitive.startsWith("this_reply_sketch — their message touches something sensitive, so check first."));
+    assert.ok(sketches.sketchLineSensitive.includes("draw nothing: keep it plain and gentle"));
+    assert.equal(sketchLine("chat", "light", true, true), null);
     const plain = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict"});
     assert.equal(plain.some((line) => line.startsWith("this_reply_sketch")), false);
     const rich = turnGuideLines({kind: "problem", hasTake: true, message: "Should I go?", replies: [], depth: "full", needs: "a verdict", rich: true});
@@ -201,4 +209,16 @@ test("tiny sketches (2026-12-14): the five-part answer's example or why may be a
     assert.equal(formatVarietyLine([sketch], "problem", true), null);
     assert.equal(replyShape("Here:\n```text\n┌─────┐\n│ one │\n└─────┘\n```"), "diagram");
     assert.equal(replyShape("```text\na → b\nb → c\nc → d\nd → e\ne → f\n```"), "diagram");
+});
+
+test("the sketch line's numbers follow the reply column, and a sensitive read puts the animal's check first", async () => {
+    const {turnGuideLines} = await import("./ask-animaldex/reply-guards");
+    const lines = turnGuideLines({kind: "problem", hasTake: true, message: "x", replies: [], depth: "full", rich: true, sensitive: true, columns: 44});
+    const sketch = lines.filter((line) => line.startsWith("this_reply_sketch"));
+    assert.equal(sketch.length, 1);
+    assert.ok(sketch[0].includes("so check first."));
+    assert.ok(sketch[0].includes("Each line at most 38 characters (the screen is 44 wide)"));
+    // No columns given: the default phone width.
+    const plain = turnGuideLines({kind: "problem", hasTake: true, message: "x", replies: [], depth: "full", rich: true});
+    assert.ok(plain.some((line) => line.startsWith("this_reply_sketch") && line.includes("(the screen is 36 wide)")));
 });

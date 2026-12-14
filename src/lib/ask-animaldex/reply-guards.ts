@@ -166,15 +166,33 @@ export function formatVarietyLine(replies: string[], kind: TurnKind | null, rich
 /// was read as optional (0 of 6 real advice and how/why messages drew one), so
 /// the turn says it again, next to the question. Never for small talk, a crisis
 /// or an idea (an idea has its own line above); the animal judges the rest.
-export function sketchLine(kind: TurnKind | null, depth: "light" | "full" | null, rich: boolean, sensitive = false): string | null {
-    if (!rich || sensitive || depth === "light" || kind === "crisis" || kind === "idea") return null;
+///
+/// `sensitive` is the turn read's flag for a topic that touches health, grief,
+/// mental health, abuse, money, faith or politics. It cannot tell a calm "how do
+/// I handle my father" from a child telling about bullies (the same flags), so it
+/// does not remove the line: it puts the animal's own check first. `columns` is
+/// the reply column's width (askRichColumns), so the sketch's lines fit it.
+export function sketchLine(
+    kind: TurnKind | null,
+    depth: "light" | "full" | null,
+    rich: boolean,
+    sensitive = false,
+    columns = 36
+): string | null {
+    if (!rich || depth === "light" || kind === "crisis" || kind === "idea") return null;
     if (kind === "chat" && depth !== "full") return null;
-    return "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: write " +
-        "'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you could do → what " +
-        "happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title, each line under 30 characters so it fits a phone. Take " +
-        "the lines from what they asked, never from the sample in your rules. The drawing takes the place of the sentences " +
-        "that would have told it, so the reply gets no longer. Skip it only for small talk, a plain fact, or when they are " +
-        "upset or telling you something hard.";
+    const limit = Math.max(16, columns - 6);
+    const how = "write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you " +
+        "could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most " + limit +
+        " characters (the screen is " + columns + " wide), so count them. Take the lines from what they asked, never from " +
+        "the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer.";
+    if (sensitive) {
+        return "this_reply_sketch — their message touches something sensitive, so check first. If they are upset, scared, " +
+            "grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), draw nothing: keep it plain and gentle. " +
+            "If they are calm and asking what to do, make your 'For example,' paragraph a tiny drawing: " + how;
+    }
+    return "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: " +
+        how + " Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.";
 }
 
 // ---------------------------------------------------------------------------
@@ -323,8 +341,10 @@ export function turnGuideLines(params: {
     teenLines?: string[] | null;
     /** This turn is drawn rich (`animalRichAnswers`): an idea may be sketched. */
     rich?: boolean;
-    /** The read says they are telling the animal something hard or private: no sketch. Optional; the line also says to stay plain then. */
+    /** The read's sensitive flag (health, grief, abuse, money...): the sketch line then asks the animal to check they are calm before it draws. */
     sensitive?: boolean;
+    /** With rich: the reply column's width in diagram characters (`askRichColumns`), so a sketch's lines fit it. */
+    columns?: number;
 }): string[] {
     const lines: string[] = [];
     const needs = (params.needs ?? "").replace(/\s+/g, " ").trim();
@@ -361,7 +381,7 @@ export function turnGuideLines(params: {
     }
     const shape = formatVarietyLine(params.replies, params.kind, params.rich === true);
     if (shape) lines.push(shape);
-    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true);
+    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true, params.columns);
     if (sketch) lines.push(sketch);
     const preference = params.memory ? preferenceLine(answerPreferences(params.memory)) : null;
     if (preference) lines.push(preference);

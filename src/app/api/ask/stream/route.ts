@@ -1192,7 +1192,10 @@ export async function POST(request: Request) {
                             : null,
                         teenLines: teen ? TEEN_MODE_LINES : null,
                         // Drawn rich: an idea may be sketched (as the apps' function).
-                        rich: Boolean(rich)
+                        rich: Boolean(rich),
+                        // A sensitive topic: the sketch line asks the animal to check they are calm first. Their width, so its lines fit.
+                        sensitive: turnRead?.sensitive === true || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
+                        columns: rich?.columns
                     }), ...extra]
                     : null
             });
