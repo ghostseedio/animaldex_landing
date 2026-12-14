@@ -595,6 +595,7 @@ export function useAskThread(params: {
                 richColumns: callbacks.current.richColumns,
                 call: Boolean(options.onCallEvent),
                 chatBlocks: callbacks.current.chatBlocks,
+                snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 nextChip: callbacks.current.nextChip
             }),
             subject: {
@@ -883,6 +884,7 @@ export function useAskThread(params: {
                         ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                         richColumns: callbacks.current.richColumns,
                         chatBlocks: callbacks.current.chatBlocks,
+                        snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                         nextChip: callbacks.current.nextChip
                     }),
                     locale,

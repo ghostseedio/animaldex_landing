@@ -2226,7 +2226,8 @@
                 "loadFailed": "โหลดภารกิจไม่ได้"
             },
             "snap": {
-                "caption": "ใน Ark · {age}"
+                "caption": "ใน Ark · {age}",
+                "taking": "กำลังถ่ายรูป…"
             }
         }
     },

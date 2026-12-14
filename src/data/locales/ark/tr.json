@@ -2226,7 +2226,8 @@
                 "loadFailed": "Görevler yüklenemedi."
             },
             "snap": {
-                "caption": "Ark'ta · {age}"
+                "caption": "Ark'ta · {age}",
+                "taking": "Fotoğraf çekiliyor…"
             }
         }
     },

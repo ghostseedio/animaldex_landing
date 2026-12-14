@@ -2226,7 +2226,8 @@
                 "loadFailed": "મિશન લોડ થઈ શક્યા નહીં."
             },
             "snap": {
-                "caption": "Ark માં · {age}"
+                "caption": "Ark માં · {age}",
+                "taking": "ફોટો લેવાઈ રહ્યો છે…"
             }
         }
     },

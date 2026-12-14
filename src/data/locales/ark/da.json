@@ -2226,7 +2226,8 @@
                 "loadFailed": "Missionerne kunne ikke indlæses."
             },
             "snap": {
-                "caption": "I Ark · {age}"
+                "caption": "I Ark · {age}",
+                "taking": "Tager et billede…"
             }
         }
     },

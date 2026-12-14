@@ -2226,7 +2226,8 @@
                 "loadFailed": "Không tải được nhiệm vụ."
             },
             "snap": {
-                "caption": "Trên Ark · {age}"
+                "caption": "Trên Ark · {age}",
+                "taking": "Đang chụp ảnh…"
             }
         }
     },

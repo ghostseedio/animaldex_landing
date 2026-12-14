@@ -2226,7 +2226,8 @@
                 "loadFailed": "ミッションを読み込めませんでした。"
             },
             "snap": {
-                "caption": "Arkの様子 · {age}"
+                "caption": "Arkの様子 · {age}",
+                "taking": "写真を撮っています…"
             }
         }
     },

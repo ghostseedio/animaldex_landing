@@ -18,8 +18,8 @@ import ChatBlocksGalleryClient from "./blocks-client";
  * chatimage / chatimageplain (its Power's icon and a contrasting species'
  * art, and the same words alone); chatsnap / chatsnapplain (its own still from
  * the Ark with "On the Ark · 40 min. ago", from a fixture, and the same words
- * alone); chatnothing (a species without art, a Trial it does not have, a
- * picture that is not ours, a snap the server does not know and a loop with no
+ * alone); chatsnaprequest (a still being taken: "Taking a photo…" for 4 s, then the still); chatnothing (a species without art, a Trial it does not have, a
+ * picture that is not ours, a snap the server does not know, a photo that fails and a loop with no
  * chat animal: none of them draws anything).
  */
 

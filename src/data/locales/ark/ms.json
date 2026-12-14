@@ -2226,7 +2226,8 @@
                 "loadFailed": "Misi tidak dapat dimuatkan."
             },
             "snap": {
-                "caption": "Di Ark · {age}"
+                "caption": "Di Ark · {age}",
+                "taking": "Mengambil gambar…"
             }
         }
     },

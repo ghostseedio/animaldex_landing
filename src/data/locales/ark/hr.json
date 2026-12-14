@@ -2226,7 +2226,8 @@
                 "loadFailed": "Misije se nisu mogle učitati."
             },
             "snap": {
-                "caption": "U Arku · {age}"
+                "caption": "U Arku · {age}",
+                "taking": "Fotografiram…"
             }
         }
     },

@@ -2226,7 +2226,8 @@
                 "loadFailed": "تعذّر تحميل المهام."
             },
             "snap": {
-                "caption": "في Ark · {age}"
+                "caption": "في Ark · {age}",
+                "taking": "جارٍ التقاط صورة…"
             }
         }
     },

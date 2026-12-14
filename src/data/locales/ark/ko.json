@@ -2226,7 +2226,8 @@
                 "loadFailed": "미션을 불러오지 못했어요."
             },
             "snap": {
-                "caption": "Ark 속에서 · {age}"
+                "caption": "Ark 속에서 · {age}",
+                "taking": "사진을 찍는 중…"
             }
         }
     },

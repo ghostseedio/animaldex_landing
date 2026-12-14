@@ -2226,7 +2226,8 @@
                 "loadFailed": "مشن لوڈ نہیں ہو سکے۔"
             },
             "snap": {
-                "caption": "Ark میں · {age}"
+                "caption": "Ark میں · {age}",
+                "taking": "تصویر لی جا رہی ہے…"
             }
         }
     },

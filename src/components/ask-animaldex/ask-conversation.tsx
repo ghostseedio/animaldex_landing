@@ -71,6 +71,7 @@
  */
 
 import {AnimalChatBlockContext} from "@/components/ask-animaldex/animal-chat-blocks";
+import {useArkSnapRequestOnOpen} from "@/components/ask-animaldex/use-ark-snap-request";
 import {memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -785,6 +786,9 @@ function AskConversation({
     // 409 `animal_gone`, S4), the chat is read-only: history stays, the composer gives way to the revive bar (D4).
     const lifeCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
     const arkLife = useArkCaptureLife(lifeCaptureId);
+    // ARK-SNAPS v2: the owner's own card chat asks for a fresh still of its Ark animal once when it opens (signed in only,
+    // fire-and-forget; the server's `off` stops it for the page).
+    useArkSnapRequestOnOpen(arkLife?.status === "alive" ? lifeCaptureId : null);
     const chatPlace = useArkCapturePlace(arkLife?.status === "alive" ? lifeCaptureId : null);
     // C34-LEVELS: the card's level beside the alive tag in the header; its XP is read once for the owner's own chat (the chip waits for it).
     useEffect(() => {
@@ -3129,7 +3133,7 @@ function AskConversation({
     // the icon are read by the blocks themselves, once a species. A snap (its
     // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null}}>
+        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null}}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">

@@ -2226,7 +2226,8 @@
                 "loadFailed": "Misiunile nu s-au putut încărca."
             },
             "snap": {
-                "caption": "În Ark · {age}"
+                "caption": "În Ark · {age}",
+                "taking": "Se face o fotografie…"
             }
         }
     },

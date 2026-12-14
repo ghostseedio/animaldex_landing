@@ -2226,7 +2226,8 @@
                 "loadFailed": "ਮਿਸ਼ਨ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੇ।"
             },
             "snap": {
-                "caption": "Ark ਵਿੱਚ · {age}"
+                "caption": "Ark ਵਿੱਚ · {age}",
+                "taking": "ਫੋਟੋ ਖਿੱਚੀ ਜਾ ਰਹੀ ਹੈ…"
             }
         }
     },

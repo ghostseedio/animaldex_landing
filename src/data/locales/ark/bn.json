@@ -2226,7 +2226,8 @@
                 "loadFailed": "মিশন লোড করা যায়নি।"
             },
             "snap": {
-                "caption": "Ark-এ · {age}"
+                "caption": "Ark-এ · {age}",
+                "taking": "ছবি তোলা হচ্ছে…"
             }
         }
     },

@@ -3647,7 +3647,8 @@
         "loadFailed": "Missions couldn't load."
       },
       "snap": {
-        "caption": "On the Ark · {age}"
+        "caption": "On the Ark · {age}",
+        "taking": "Taking a photo…"
       }
     },
     "displayName": "{nickname} the {animal}",

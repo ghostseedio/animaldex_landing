@@ -2226,7 +2226,8 @@
                 "loadFailed": "Kunne ikke laste oppdragene."
             },
             "snap": {
-                "caption": "I Ark · {age}"
+                "caption": "I Ark · {age}",
+                "taking": "Tar et bilde…"
             }
         }
     },

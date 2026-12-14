@@ -2226,7 +2226,8 @@
                 "loadFailed": "మిషన్‌లను లోడ్ చేయలేకపోయాం."
             },
             "snap": {
-                "caption": "Ark లో · {age}"
+                "caption": "Ark లో · {age}",
+                "taking": "ఫోటో తీస్తున్నాము…"
             }
         }
     },

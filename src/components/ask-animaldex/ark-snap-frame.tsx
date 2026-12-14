@@ -46,3 +46,21 @@ export default function ArkSnapFrame({snap, caption, label, href, link: LinkTag,
         </LinkTag>
     );
 }
+
+/**
+ * While a still is being taken (the request form of the fence): the same panel and the same 4:5 slot, "Taking a photo…"
+ * in the middle, one quiet pulse (still under reduced motion). It is a status, announced once; it goes (or becomes the
+ * still) when the server answers, and goes without a word when the photo fails.
+ */
+export function ArkSnapPending({label, panelStyle}: {label: string; panelStyle: CSSProperties}) {
+    return (
+        <div className="flex w-full flex-col gap-2" style={panelStyle} role="status" aria-live="polite" aria-label={label} data-testid="chat-snap-pending">
+            <div
+                className="grid w-full place-items-center bg-black/20"
+                style={{borderRadius: "var(--r-panel)", maxWidth: ARK_SNAP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_ASPECT)}}
+            >
+                <span aria-hidden="true" className="px-4 text-center text-[13px] font-medium leading-5 text-ink-400 motion-safe:animate-pulse">{label}</span>
+            </div>
+        </div>
+    );
+}

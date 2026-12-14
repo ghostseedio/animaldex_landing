@@ -2226,7 +2226,8 @@
                 "loadFailed": "Hindi ma-load ang mga misyon."
             },
             "snap": {
-                "caption": "Sa Ark · {age}"
+                "caption": "Sa Ark · {age}",
+                "taking": "Kumukuha ng litrato…"
             }
         }
     },

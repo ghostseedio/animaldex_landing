@@ -2226,7 +2226,8 @@
                 "loadFailed": "Не удалось загрузить миссии."
             },
             "snap": {
-                "caption": "В Ark · {age}"
+                "caption": "В Ark · {age}",
+                "taking": "Делаю фото…"
             }
         }
     },

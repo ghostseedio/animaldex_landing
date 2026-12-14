@@ -2226,7 +2226,8 @@
                 "loadFailed": "Mise se nepodařilo načíst."
             },
             "snap": {
-                "caption": "V Ark · {age}"
+                "caption": "V Ark · {age}",
+                "taking": "Fotím…"
             }
         }
     },

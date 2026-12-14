@@ -2226,7 +2226,8 @@
                 "loadFailed": "Impossible de charger les missions."
             },
             "snap": {
-                "caption": "Dans l'Ark · {age}"
+                "caption": "Dans l'Ark · {age}",
+                "taking": "Photo en cours…"
             }
         }
     },

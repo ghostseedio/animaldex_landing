@@ -2226,7 +2226,8 @@
                 "loadFailed": "לא ניתן היה לטעון את המשימות."
             },
             "snap": {
-                "caption": "ב-Ark · {age}"
+                "caption": "ב-Ark · {age}",
+                "taking": "מצלם תמונה…"
             }
         }
     },

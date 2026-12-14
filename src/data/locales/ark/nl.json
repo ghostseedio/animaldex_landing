@@ -2226,7 +2226,8 @@
                 "loadFailed": "Missies konden niet laden."
             },
             "snap": {
-                "caption": "In de Ark · {age}"
+                "caption": "In de Ark · {age}",
+                "taking": "Foto maken…"
             }
         }
     },

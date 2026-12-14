@@ -2226,7 +2226,8 @@
                 "loadFailed": "任務載入失敗。"
             },
             "snap": {
-                "caption": "在 Ark 中 · {age}"
+                "caption": "在 Ark 中 · {age}",
+                "taking": "正在拍照…"
             }
         }
     },

@@ -2226,7 +2226,8 @@
                 "loadFailed": "മിഷനുകൾ ലോഡ് ചെയ്യാനായില്ല."
             },
             "snap": {
-                "caption": "Ark-ൽ · {age}"
+                "caption": "Ark-ൽ · {age}",
+                "taking": "ഫോട്ടോ എടുക്കുന്നു…"
             }
         }
     },

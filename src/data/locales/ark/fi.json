@@ -2226,7 +2226,8 @@
                 "loadFailed": "Tehtäviä ei voitu ladata."
             },
             "snap": {
-                "caption": "Arkissa · {age}"
+                "caption": "Arkissa · {age}",
+                "taking": "Otetaan kuvaa…"
             }
         }
     },

@@ -9,7 +9,7 @@
  * introduced it points at nothing.
  */
 
-import {decodeSnapFence} from "@/lib/ark-snap";
+import {decodeSnapFence, decodeSnapRequestFence} from "@/lib/ark-snap";
 
 export type AskFlowStep = {
     label: string;
@@ -72,12 +72,14 @@ export type AskImageSpec =
     | {of: "species"; name: string; caption: string | null};
 
 /**
- * A real still of the animal from the shared Ark (ARK-SNAPS, 2026-12-14): `{"snap":"<uuid>"}`, the uuid the server
- * offered in this turn. The picture, its time and its animal are read from the server (`ark_snap_v1`); nothing is
- * generated, and a snap the server does not know draws nothing.
+ * A real still of the animal from the shared Ark (ARK-SNAPS, 2026-12-14), in one of two forms the server offered in this
+ * turn: `{"snap":"<uuid>"}`, a finished still read from `ark_snap_v1`; or `{"request":"<uuid>"}`, one being taken now
+ * ("Taking a photo…" until `ark_snap_for_request_v1` says it is done). Exactly one of the two is set. Nothing is
+ * generated, and one the server does not know draws nothing.
  */
 export type AskSnapSpec = {
-    snap: string;
+    snap: string | null;
+    request: string | null;
 };
 
 export type AskVisual =
@@ -307,10 +309,15 @@ function decodeImage(input: Json): AskImageSpec | null {
     return null;
 }
 
-/** A snap names one real still by its uuid; anything else is no snap (the model never makes one up). */
+/**
+ * A snap names one real still by its uuid, or a still being taken by its request's; anything else is no snap (the
+ * model never makes one up). A fence that names both reads as the finished still.
+ */
 function decodeSnap(input: Json): AskSnapSpec | null {
     const snap = decodeSnapFence(input);
-    return snap ? {snap} : null;
+    if (snap) return {snap, request: null};
+    const request = decodeSnapRequestFence(input);
+    return request ? {snap: null, request} : null;
 }
 
 /**
@@ -377,7 +384,7 @@ export function askVisualIdentity(visual: AskVisual): string {
         case "image":
             return visual.spec.of === "species" ? `image-species-${visual.spec.name}` : "image-power";
         case "snap":
-            return `snap-${visual.spec.snap}`;
+            return visual.spec.request ? `snap-request-${visual.spec.request}` : `snap-${visual.spec.snap}`;
     }
 }
 

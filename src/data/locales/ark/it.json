@@ -2226,7 +2226,8 @@
                 "loadFailed": "Impossibile caricare le missioni."
             },
             "snap": {
-                "caption": "Nell'Ark · {age}"
+                "caption": "Nell'Ark · {age}",
+                "taking": "Sto scattando una foto…"
             }
         }
     },

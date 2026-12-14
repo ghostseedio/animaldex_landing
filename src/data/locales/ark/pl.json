@@ -2226,7 +2226,8 @@
                 "loadFailed": "Nie udało się wczytać misji."
             },
             "snap": {
-                "caption": "W Ark · {age}"
+                "caption": "W Ark · {age}",
+                "taking": "Robię zdjęcie…"
             }
         }
     },

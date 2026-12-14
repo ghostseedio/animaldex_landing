@@ -11,7 +11,18 @@
  * where a tap goes, and a reader that asks once per snap. Nothing here is generated: the picture, its time and its
  * animal are the server's, and a missing, unknown or failed snap is simply nothing (never raw JSON, never a frame).
  *
- * Ark photos and positions are public, and so are snaps, so the read needs no sign-in (the public Supabase client).
+ * Contract v2 adds a second form, a still being taken now (the user asked to see the animal and no still under ten
+ * minutes old existed):
+ *
+ *     ```animaldex-snap
+ *     {"request":"<uuid>"}
+ *     ```
+ *
+ * which draws a small "Taking a photo…" placeholder in the same 4:5 slot, asks `ark_snap_for_request_v1(p_request)` every
+ * 3 s for up to 90 s (`null` or "queued": keep asking; "done": the still; "failed" or no answer in time: nothing, never an
+ * error text), and the optional `ark_snap_request_v1(p_capture)` the own-animal chat fires once when it opens.
+ *
+ * Ark photos and positions are public, and so are snaps, so the reads need no sign-in (the public Supabase client).
  * iOS `AnimalChatBlocks.swift` and Android draw the same block.
  */
 
@@ -27,6 +38,19 @@ export const ARK_SNAP_RPC = "ark_snap_v1";
 
 /** English fallback for the caption (`companions.ark.snap.caption`), the contract's own words. */
 export const ARK_SNAP_CAPTION_EN = "On the Ark · {age}";
+/** English fallback for the placeholder while a still is being taken (`companions.ark.snap.taking`). */
+export const ARK_SNAP_TAKING_EN = "Taking a photo…";
+
+/** v2: the read of a still being taken, by the request the reply's fence names. */
+export const ARK_SNAP_FOR_REQUEST_RPC = "ark_snap_for_request_v1";
+/** v2 (optional): ask for a fresh still when the own-animal chat opens. */
+export const ARK_SNAP_REQUEST_RPC = "ark_snap_request_v1";
+/** The placeholder asks every 3 s... */
+export const ARK_SNAP_POLL_MS = 3_000;
+/** ...for at most 90 s, then draws nothing. */
+export const ARK_SNAP_POLL_MAX_MS = 90_000;
+/** A run of this many failed calls in a row (the function is missing, the network is down) ends the wait. */
+export const ARK_SNAP_POLL_MAX_ERRORS = 5;
 
 /** A snap as the chat draws it: the still, when it was taken, and whose it is. */
 export type ArkSnap = {
@@ -74,6 +98,12 @@ export function decodeSnapFence(input: Json): string | null {
     return isArkSnapId(raw) ? raw.trim().toLowerCase() : null;
 }
 
+/** The still being taken that a fence names: `{"request":"<uuid>"}` (also `request_id`, `requestId`), lower-cased; a uuid or nothing. */
+export function decodeSnapRequestFence(input: Json): string | null {
+    const raw = input.request ?? input.request_id ?? input.requestId;
+    return isArkSnapId(raw) ? raw.trim().toLowerCase() : null;
+}
+
 /** A picture address the page may load: http(s) only (never `javascript:` or `data:`). */
 function imageUrlOf(value: unknown): string | null {
     if (typeof value !== "string") return null;
@@ -92,15 +122,16 @@ function dimension(value: unknown, fallback: number): number {
 }
 
 /**
- * `ark_snap_v1`'s answer, checked: null for a null (no such snap), for another snap than the one asked (`asked`), for a
+ * `ark_snap_v1`'s answer, checked (also the `snap` object of a finished request, where no id was asked: `asked` null): null
+ * for a null (no such snap), for another snap than the one asked (`asked`), for a
  * picture that is not an http(s) address and for a missing or unreadable time (a snap with no honest age is not shown).
  * A one-row array is read as its row, as the REST layer can hand a function's row back.
  */
-export function decodeArkSnap(raw: unknown, asked: string): ArkSnap | null {
+export function decodeArkSnap(raw: unknown, asked: string | null = null): ArkSnap | null {
     const row = Array.isArray(raw) ? raw[0] : raw;
     if (!isRecord(row)) return null;
     const id = typeof row.id === "string" ? row.id.trim().toLowerCase() : "";
-    if (!isArkSnapId(id) || id !== asked.trim().toLowerCase()) return null;
+    if (!isArkSnapId(id) || (asked !== null && id !== asked.trim().toLowerCase())) return null;
     const imageUrl = imageUrlOf(row.image_url);
     if (!imageUrl) return null;
     const takenAt = typeof row.taken_at === "string" ? row.taken_at.trim() : "";
@@ -133,6 +164,11 @@ export function arkSnapAge(takenAt: string | null | undefined, locale: string, n
 export function arkSnapCaption(template: string | null | undefined, age: string | null): string | null {
     if (!age) return null;
     return fillArkWords(template && template.includes("{age}") ? template : ARK_SNAP_CAPTION_EN, {age});
+}
+
+/** "Taking a photo…" in the reader's language (the template without a word falls back to English). */
+export function arkSnapTaking(words: string | null | undefined): string {
+    return words && words.trim() ? words : ARK_SNAP_TAKING_EN;
 }
 
 /**
@@ -210,4 +246,202 @@ export function createArkSnapReader(rpc: ArkSnapRpc, now: () => number = Date.no
     };
 
     return {read, peek};
+}
+
+// MARK: - A still being taken (contract v2)
+
+/** What `ark_snap_for_request_v1` said, as the placeholder acts on it. */
+export type ArkSnapRequestState = {state: "pending"} | {state: "failed"} | {state: "done"; snap: ArkSnap};
+
+/**
+ * `ark_snap_for_request_v1(p_request)`'s answer: null (the row is not written yet, the first seconds) and "queued" keep
+ * the placeholder waiting; "done" carries the still (the `ark_snap_v1` object; one that cannot be read is a failure);
+ * "failed" ends it. A status this build does not know (a newer server) waits, and the 90 s end it.
+ */
+export function decodeArkSnapForRequest(raw: unknown): ArkSnapRequestState {
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (!isRecord(row)) return {state: "pending"};
+    const status = typeof row.status === "string" ? row.status.trim().toLowerCase() : "";
+    if (status === "failed") return {state: "failed"};
+    if (status === "done") {
+        const snap = decodeArkSnap(row.snap, null);
+        return snap ? {state: "done", snap} : {state: "failed"};
+    }
+    return {state: "pending"};
+}
+
+type Wait = (ms: number) => Promise<void>;
+
+const wait: Wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export type ArkSnapPollOptions = {
+    intervalMs?: number;
+    timeoutMs?: number;
+    now?: () => number;
+    sleep?: Wait;
+    maxErrors?: number;
+};
+
+/**
+ * Asks for the still every `intervalMs` (3 s) until it is done, has failed, or `timeoutMs` (90 s) has passed: the
+ * still, or null for everything else (the placeholder then goes and nothing is drawn). Calls that fail count: a run of
+ * `maxErrors` in a row (the function is not there, the network is down) ends the wait; a single hiccup does not.
+ * Never throws. The clock and the wait are the page's own (`Date.now`, `setTimeout`), so fake timers drive it in tests.
+ */
+export async function pollArkSnapRequest(requestId: string, rpc: ArkSnapRpc, options: ArkSnapPollOptions = {}): Promise<ArkSnap | null> {
+    const interval = options.intervalMs ?? ARK_SNAP_POLL_MS;
+    const timeout = options.timeoutMs ?? ARK_SNAP_POLL_MAX_MS;
+    const now = options.now ?? Date.now;
+    const sleep = options.sleep ?? wait;
+    const maxErrors = options.maxErrors ?? ARK_SNAP_POLL_MAX_ERRORS;
+    const id = requestId.trim().toLowerCase();
+    if (!isArkSnapId(id)) return null;
+    const started = now();
+    let errors = 0;
+    for (;;) {
+        let outcome: ArkSnapRequestState = {state: "pending"};
+        try {
+            const {data, error} = await rpc(id);
+            if (error) errors += 1;
+            else {
+                errors = 0;
+                outcome = decodeArkSnapForRequest(data);
+            }
+        } catch {
+            errors += 1;
+        }
+        if (outcome.state === "done") return outcome.snap;
+        if (outcome.state === "failed" || errors >= maxErrors) return null;
+        // The next ask would land after the 90 s: that is the end.
+        if (now() - started + interval > timeout) return null;
+        await sleep(interval);
+    }
+}
+
+export type ArkSnapRequestReader = {
+    /** The still the request became, or null (failed, timed out, never there). One poll per request, shared by every asker. */
+    read(requestId: string): Promise<ArkSnap | null>;
+    /** What is already known: the still, null for a request that ended with nothing, undefined when not known (yet). */
+    peek(requestId: string): ArkSnap | null | undefined;
+};
+
+/**
+ * Polls once per request: a finished still is kept for the page's lifetime (it never changes), an ended-with-nothing
+ * request for a minute, a poll already running is shared. Pure over `rpc` and the options, so it is tested without a network.
+ */
+export function createArkSnapRequestReader(rpc: ArkSnapRpc, options: ArkSnapPollOptions = {}): ArkSnapRequestReader {
+    const now = options.now ?? Date.now;
+    const done = new Map<string, ArkSnap>();
+    const ended = new Map<string, number>();
+    const polling = new Map<string, Promise<ArkSnap | null>>();
+
+    const peek = (requestId: string): ArkSnap | null | undefined => {
+        const id = requestId.trim().toLowerCase();
+        const snap = done.get(id);
+        if (snap) return snap;
+        const until = ended.get(id);
+        if (until !== undefined) {
+            if (until > now()) return null;
+            ended.delete(id);
+        }
+        return undefined;
+    };
+
+    const read = (requestId: string): Promise<ArkSnap | null> => {
+        const id = requestId.trim().toLowerCase();
+        if (!isArkSnapId(id)) return Promise.resolve(null);
+        const known = peek(id);
+        if (known !== undefined) return Promise.resolve(known);
+        const running = polling.get(id);
+        if (running) return running;
+        const promise = pollArkSnapRequest(id, rpc, options)
+            .then((snap) => {
+                if (snap) done.set(id, snap);
+                else ended.set(id, now() + ARK_SNAP_MISSING_MS);
+                return snap;
+            })
+            .finally(() => polling.delete(id));
+        polling.set(id, promise);
+        return promise;
+    };
+
+    return {read, peek};
+}
+
+// MARK: - Asking for a fresh still when the chat opens (optional)
+
+/** `ark_snap_request_v1`'s answer: `fresh` (a still under 10 min old exists), `queued`, `limited`, `off`, `not_aboard`. */
+export type ArkSnapRequestAnswer = {
+    status: "fresh" | "queued" | "limited" | "off" | "not_aboard";
+    requestId: string | null;
+    snapId: string | null;
+};
+
+const REQUEST_STATUSES = new Set(["fresh", "queued", "limited", "off", "not_aboard"]);
+
+/** The answer, read leniently: null for anything that is not one of the five statuses (nothing is drawn from it either way). */
+export function decodeArkSnapRequestAnswer(raw: unknown): ArkSnapRequestAnswer | null {
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (!isRecord(row)) return null;
+    const status = typeof row.status === "string" ? row.status.trim().toLowerCase() : "";
+    if (!REQUEST_STATUSES.has(status)) return null;
+    const requestId = isArkSnapId(row.request_id) ? row.request_id.trim().toLowerCase() : null;
+    const snapId = isArkSnapId(row.snap_id) ? row.snap_id.trim().toLowerCase() : null;
+    return {status: status as ArkSnapRequestAnswer["status"], requestId, snapId};
+}
+
+/** A function that is not there yet (the migration is not applied), as PostgREST and Postgres say it. */
+export function isMissingArkSnapFunction(error: unknown): boolean {
+    if (!isRecord(error)) return false;
+    const code = typeof error.code === "string" ? error.code : "";
+    const message = typeof error.message === "string" ? error.message : "";
+    return code === "PGRST202" || code === "42883" || /could not find the function|function .* does not exist/i.test(message);
+}
+
+/** A card's second ask inside this long is the same chat open (a remount, a strict-mode double run). */
+export const ARK_SNAP_REQUEST_COOLDOWN_MS = 30_000;
+
+export type ArkSnapRequester = {
+    /** Asks once for this card; null when nothing was asked or nothing readable came back. Never throws. */
+    request(captureId: string): Promise<ArkSnapRequestAnswer | null>;
+    /** True once the server said `off` (not let in) or has no such function: nothing more is asked this page. */
+    readonly stopped: boolean;
+};
+
+/**
+ * Fire-and-forget on chat open: one call per card per open (a repeat inside 30 s is the same open), and once the server
+ * says `off` (the switch is off and this person is not a tester) or does not have the function, nothing more is asked
+ * for the rest of the page. Nothing is drawn from the answer: the chat function asks for a fresh still on its own.
+ * Pure over `rpc`, so it is tested without a network.
+ */
+export function createArkSnapRequester(rpc: (captureId: string) => Promise<{data: unknown; error: unknown}>, now: () => number = Date.now): ArkSnapRequester {
+    let stopped = false;
+    const asked = new Map<string, number>();
+
+    const request = async (captureId: string): Promise<ArkSnapRequestAnswer | null> => {
+        const id = captureId.trim().toLowerCase();
+        if (stopped || !isArkSnapId(id)) return null;
+        const last = asked.get(id);
+        if (last !== undefined && now() - last < ARK_SNAP_REQUEST_COOLDOWN_MS) return null;
+        asked.set(id, now());
+        try {
+            const {data, error} = await rpc(id);
+            if (error) {
+                if (isMissingArkSnapFunction(error)) stopped = true;
+                return null;
+            }
+            const answer = decodeArkSnapRequestAnswer(data);
+            if (answer?.status === "off") stopped = true;
+            return answer;
+        } catch {
+            return null;
+        }
+    };
+
+    return {
+        request,
+        get stopped() {
+            return stopped;
+        }
+    };
 }

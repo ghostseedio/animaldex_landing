@@ -2226,7 +2226,8 @@
                 "loadFailed": "مأموریت‌ها بارگذاری نشدند."
             },
             "snap": {
-                "caption": "در Ark · {age}"
+                "caption": "در Ark · {age}",
+                "taking": "در حال عکس گرفتن…"
             }
         }
     },

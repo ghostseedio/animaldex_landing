@@ -2226,7 +2226,8 @@
                 "loadFailed": "Det gick inte att ladda uppdragen."
             },
             "snap": {
-                "caption": "I Ark · {age}"
+                "caption": "I Ark · {age}",
+                "taking": "Tar ett foto…"
             }
         }
     },

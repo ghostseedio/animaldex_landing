@@ -2226,7 +2226,8 @@
                 "loadFailed": "Misheni haikuweza kupakiwa."
             },
             "snap": {
-                "caption": "Ndani ya Ark · {age}"
+                "caption": "Ndani ya Ark · {age}",
+                "taking": "Inapiga picha…"
             }
         }
     },

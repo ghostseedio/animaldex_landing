@@ -2226,7 +2226,8 @@
                 "loadFailed": "A küldetések nem töltődtek be."
             },
             "snap": {
-                "caption": "Az Arkban · {age}"
+                "caption": "Az Arkban · {age}",
+                "taking": "Fotó készül…"
             }
         }
     },

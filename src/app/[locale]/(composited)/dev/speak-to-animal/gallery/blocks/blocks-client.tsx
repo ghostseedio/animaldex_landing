@@ -15,7 +15,7 @@ import examples from "@/lib/trial-motion/__fixtures__/examples.json";
  * Nothing is fetched for them.
  */
 
-const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatsnap", "chatsnapplain", "chatnothing"] as const;
+const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatsnap", "chatsnapplain", "chatsnaprequest", "chatnothing"] as const;
 type ChatBlocksGalleryPage = (typeof PAGES)[number];
 
 const WOLF_ID = "00000000-0000-4000-8000-00000000a001";
@@ -61,6 +61,28 @@ const SNAP_SVG = encodeURIComponent(
     + '<text x="540" y="1250" font-family="sans-serif" font-size="44" fill="#ffffff" fill-opacity="0.55" text-anchor="middle">fixture still</text></svg>'
 );
 
+/** A still being taken: this request is done after 4 s (the placeholder shows meanwhile); the other fails after 2 s (nothing is drawn). */
+const SNAP_REQUEST_OK = "5b5b5b5b-2222-4222-8222-5b5b5b5b5b5b";
+const SNAP_REQUEST_FAILS = "5c5c5c5c-3333-4333-8333-5c5c5c5c5c5c";
+
+function readFixtureSnapRequest(requestId: string): Promise<ArkSnap | null> {
+    if (requestId === SNAP_REQUEST_OK) return new Promise((resolve) => setTimeout(() => resolve(readFixtureSnapNow()), 4_000));
+    return new Promise((resolve) => setTimeout(() => resolve(null), 2_000));
+}
+
+function readFixtureSnapNow(): ArkSnap {
+    return {
+        id: SNAP_ID,
+        captureId: null,
+        animalId: WOLF_ID,
+        imageUrl: `data:image/svg+xml;charset=utf-8,${SNAP_SVG}`,
+        width: 1080,
+        height: 1350,
+        takenAt: new Date(Date.now() - 60_000).toISOString(),
+        activity: "asleep"
+    };
+}
+
 function readFixtureSnap(snapId: string): Promise<ArkSnap | null> {
     if (snapId !== SNAP_ID) return Promise.resolve(null);
     return Promise.resolve({
@@ -82,7 +104,9 @@ const CONTEXT: AnimalChatBlockContextValue = {
     powerIconSvg: PAW_ICON,
     locale: "en",
     snapCaption: "On the Ark · {age}",
-    readSnap: readFixtureSnap
+    snapTaking: "Taking a photo…",
+    readSnap: readFixtureSnap,
+    readSnapRequest: readFixtureSnapRequest
 };
 
 const IDEA_QUESTION = "I'm thinking of starting a small Sunday running club in my neighbourhood.";
@@ -113,6 +137,8 @@ const SNAP_QUESTION = "hi";
 const SNAP_WORDS = "Hey, sorry, I'm still half asleep. Look, this is me right now, curled up by the rock where it's warm.";
 const SNAP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_ID}"}\n\`\`\``;
 const SNAP_CLOSE = "What's up?";
+const SNAP_REQUEST_WORDS = "Sure, give me a second, I'll show you where I am.";
+const SNAP_REQUEST_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_OK}"}\n\`\`\``;
 
 const IMAGE_QUESTION = "My team keeps stepping on each other's work. What would you do?";
 const IMAGE_WORDS = "Name who owns each piece before anyone moves. A pack that argues mid-chase loses the elk.";
@@ -130,7 +156,9 @@ const NOTHING_BLOCKS = [
     "```animaldex-image\n{\"of\":\"selfie\"}\n```",
     // A snap the server does not know, and an id that is no uuid: nothing.
     "```animaldex-snap\n{\"snap\":\"11111111-1111-4111-8111-111111111111\"}\n```",
-    "```animaldex-snap\n{\"snap\":\"not-a-snap\"}\n```"
+    "```animaldex-snap\n{\"snap\":\"not-a-snap\"}\n```",
+    // A photo that fails to be taken: the placeholder goes and nothing is drawn.
+    `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_FAILS}"}\n\`\`\``
 ].join("\n\n");
 
 /** The question and the reply for a page: AFTER with its picture, BEFORE the same words alone. */
@@ -150,6 +178,8 @@ function exchange(page: ChatBlocksGalleryPage): {question: string; reply: string
             return {question: IMAGE_QUESTION, reply: [IMAGE_WORDS, IMAGE_MIDDLE].join("\n\n")};
         case "chatsnap":
             return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_BLOCK, SNAP_CLOSE].join("\n\n")};
+        case "chatsnaprequest":
+            return {question: "show me where you are", reply: [SNAP_REQUEST_WORDS, SNAP_REQUEST_BLOCK, SNAP_CLOSE].join("\n\n")};
         case "chatsnapplain":
             return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_CLOSE].join("\n\n")};
         case "chatnothing":

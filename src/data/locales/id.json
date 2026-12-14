@@ -3649,7 +3649,8 @@
         "loadFailed": "Misi tidak dapat dimuat."
       },
       "snap": {
-        "caption": "Di Ark · {age}"
+        "caption": "Di Ark · {age}",
+        "taking": "Sedang memotret…"
       }
     },
     "displayName": "{nickname} sang {animal}",

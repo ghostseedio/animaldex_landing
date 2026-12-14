@@ -19,9 +19,13 @@ import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
  * `chatBlocks` (off unless the chat says so): the chat supplies
  * `AnimalChatBlockContext`, so its replies draw the animal's Trial loops and
  * pictures (`animal-chat-blocks.tsx`, 2026-11-07); every one-to-one turn then
- * says "loop" and "image", and "snap" (its own still from the Ark, ARK-SNAPS
- * 2026-12-14: the server only offers one to a chat that says it draws it, and
- * only while the switch and tester gate are on). Never on a call. "rich" stays last.
+ * says "loop" and "image". Never on a call. "rich" stays last.
+ *
+ * `snap` (off unless the chat says so): the chat draws the animal's own still from
+ * the Ark (ARK-SNAPS 2026-12-14, `animal-chat-blocks.tsx`), in either form of its
+ * fence. Only the owner's own card chat says it (the server only offers one there,
+ * and only while the switch and the tester gate are on); a public chat never does.
+ * Needs `chatBlocks`. Never on a call. Before "next" and "rich".
  *
  * `nextChip` (3.4 C34-TALK, `next-chip.ts`): the chat draws the one "what's
  * next" chip under the newest reply, so every one-to-one turn says "next" and
@@ -33,14 +37,16 @@ export function askTurnVisuals(params: {
     richColumns: number | null | undefined;
     call?: boolean;
     chatBlocks?: boolean;
+    snap?: boolean;
     nextChip?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
     if (params.chatBlocks && !params.call) {
-        for (const name of [...ASK_CHAT_BLOCK_VISUALS, ASK_SNAP_VISUAL]) {
+        for (const name of ASK_CHAT_BLOCK_VISUALS) {
             if (!visuals.includes(name)) visuals.push(name);
         }
+        if (params.snap && !visuals.includes(ASK_SNAP_VISUAL)) visuals.push(ASK_SNAP_VISUAL);
     }
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);

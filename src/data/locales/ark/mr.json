@@ -2226,7 +2226,8 @@
                 "loadFailed": "मिशन लोड होऊ शकली नाहीत."
             },
             "snap": {
-                "caption": "Ark मध्ये · {age}"
+                "caption": "Ark मध्ये · {age}",
+                "taking": "फोटो काढला जात आहे…"
             }
         }
     },

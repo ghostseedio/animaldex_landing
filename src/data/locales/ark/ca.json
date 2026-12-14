@@ -2226,7 +2226,8 @@
                 "loadFailed": "No s'han pogut carregar les missions."
             },
             "snap": {
-                "caption": "A l'Ark · {age}"
+                "caption": "A l'Ark · {age}",
+                "taking": "Fent una foto…"
             }
         }
     },

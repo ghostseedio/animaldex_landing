@@ -2226,7 +2226,8 @@
                 "loadFailed": "Não foi possível carregar as missões."
             },
             "snap": {
-                "caption": "Na Ark · {age}"
+                "caption": "Na Ark · {age}",
+                "taking": "Tirando uma foto…"
             }
         }
     },
