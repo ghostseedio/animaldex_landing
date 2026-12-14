@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
-import test, {type TestContext} from "node:test";
+import test from "node:test";
 import React, {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 
@@ -160,8 +160,20 @@ test("ark_snap_for_request_v1: null and queued wait, done brings the still, fail
 
 type PollResult = ArkSnap | null | "running";
 
+/** The slice of node:test's fake timers these tests use (the repo's @types/node types the test context without `mock`). */
+type FakeTimers = {enable(options: {apis: string[]; now?: number}): void; tick(ms: number): void};
+
+function fake(t: unknown): FakeTimers {
+    return (t as {mock: {timers: FakeTimers}}).mock.timers;
+}
+
+/** The id of the still a poll ended with, null for nothing, "running" while it is still going. */
+function snapIdOf(result: PollResult): string | null {
+    return result === "running" || result === null ? (result === "running" ? "running" : null) : result.id;
+}
+
 /** Drives `pollArkSnapRequest` on fake timers: lets the promise chain settle, then moves the clock one interval, until it ends. */
-async function drive(t: TestContext, poll: Promise<ArkSnap | null>, max = 80): Promise<{result: PollResult; ticks: number}> {
+async function drive(timers: FakeTimers, poll: Promise<ArkSnap | null>, max = 80): Promise<{result: PollResult; ticks: number}> {
     let result: PollResult = "running";
     void poll.then((value) => {
         result = value;
@@ -170,14 +182,14 @@ async function drive(t: TestContext, poll: Promise<ArkSnap | null>, max = 80): P
     for (; ticks < max; ticks += 1) {
         await new Promise((resolve) => setImmediate(resolve));
         if (result !== "running") break;
-        t.mock.timers.tick(ARK_SNAP_POLL_MS);
+        timers.tick(ARK_SNAP_POLL_MS);
     }
     await new Promise((resolve) => setImmediate(resolve));
     return {result, ticks};
 }
 
 test("the placeholder asks every 3 s: null, then queued, then done shows the still", async (t) => {
-    t.mock.timers.enable({apis: ["setTimeout", "Date"], now: NOW});
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
     assert.equal(ARK_SNAP_POLL_MS, 3_000);
     assert.equal(ARK_SNAP_POLL_MAX_MS, 90_000);
     const calls: Array<{id: string; at: number}> = [];
@@ -186,36 +198,35 @@ test("the placeholder asks every 3 s: null, then queued, then done shows the sti
         calls.push({id, at: Date.now() - NOW});
         return {data: answers[Math.min(calls.length - 1, answers.length - 1)], error: null};
     };
-    const {result} = await drive(t, pollArkSnapRequest(REQ.toUpperCase(), rpc));
-    assert.ok(result && result !== "running");
-    assert.equal(result === "running" || result === null ? null : result.id, SNAP);
+    const {result} = await drive(fake(t), pollArkSnapRequest(REQ.toUpperCase(), rpc));
+    assert.equal(snapIdOf(result), SNAP);
     // The first ask is at once, the rest 3 s apart, with the request's own id.
     assert.deepEqual(calls.map((call) => call.at), [0, 3_000, 6_000, 9_000]);
-    assert.deepEqual([...new Set(calls.map((call) => call.id))], [REQ]);
+    assert.deepEqual(Array.from(new Set(calls.map((call) => call.id))), [REQ]);
 });
 
 test("a request still queued at 90 s draws nothing, after the ask at 90 s and no more", async (t) => {
-    t.mock.timers.enable({apis: ["setTimeout", "Date"], now: NOW});
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
     const calls: number[] = [];
     const rpc = async () => {
         calls.push(Date.now() - NOW);
         return {data: {status: "queued", snap: null}, error: null};
     };
-    const {result} = await drive(t, pollArkSnapRequest(REQ, rpc));
+    const {result} = await drive(fake(t), pollArkSnapRequest(REQ, rpc));
     assert.equal(result, null);
     assert.equal(calls[0], 0);
     assert.equal(calls[calls.length - 1], ARK_SNAP_POLL_MAX_MS);
     assert.equal(calls.length, 31);
     // Nothing more is asked afterwards.
-    t.mock.timers.tick(60_000);
+    fake(t).tick(60_000);
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(calls.length, 31);
 });
 
 test("failed ends the wait at once; calls that fail end it only in a run, and one hiccup does not", async (t) => {
-    t.mock.timers.enable({apis: ["setTimeout", "Date"], now: NOW});
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
     let failedCalls = 0;
-    const failed = await drive(t, pollArkSnapRequest(REQ, async () => {
+    const failed = await drive(fake(t), pollArkSnapRequest(REQ, async () => {
         failedCalls += 1;
         return {data: {status: "failed", snap: null}, error: null};
     }));
@@ -224,7 +235,7 @@ test("failed ends the wait at once; calls that fail end it only in a run, and on
 
     // The function is not in production yet: every call errors, so the wait ends after a run of them, not after 90 s.
     let missingCalls = 0;
-    const missing = await drive(t, pollArkSnapRequest(REQ, async () => {
+    const missing = await drive(fake(t), pollArkSnapRequest(REQ, async () => {
         missingCalls += 1;
         return {data: null, error: {code: "PGRST202", message: "Could not find the function"}};
     }));
@@ -241,8 +252,8 @@ test("failed ends the wait at once; calls that fail end it only in a run, and on
         async () => ({data: {status: "queued"}, error: null}),
         async () => ({data: {status: "done", snap: row()}, error: null})
     ];
-    const hiccup = await drive(t, pollArkSnapRequest(REQ, async () => answers[hiccups++]()));
-    assert.ok(hiccup.result && hiccup.result !== "running");
+    const hiccup = await drive(fake(t), pollArkSnapRequest(REQ, async () => answers[hiccups++]()));
+    assert.equal(snapIdOf(hiccup.result), SNAP);
     assert.equal(hiccups, 4);
 
     // An id that is no uuid is never asked.
@@ -255,7 +266,7 @@ test("failed ends the wait at once; calls that fail end it only in a run, and on
 });
 
 test("one poll per request, shared; a finished still is kept, an ended one for a minute", async (t) => {
-    t.mock.timers.enable({apis: ["setTimeout", "Date"], now: NOW});
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
     let calls = 0;
     const reader = createArkSnapRequestReader(async () => {
         calls += 1;
@@ -265,8 +276,8 @@ test("one poll per request, shared; a finished still is kept, an ended one for a
     // Two blocks for one request (a remount) share the poll.
     const first = reader.read(REQ);
     const second = reader.read(REQ.toUpperCase());
-    const {result} = await drive(t, first);
-    assert.equal(result !== "running" && result?.id, SNAP);
+    const {result} = await drive(fake(t), first);
+    assert.equal(snapIdOf(result), SNAP);
     assert.equal((await second)?.id, SNAP);
     assert.equal(calls, 2);
     // Kept against the request id: later looks ask nothing.
