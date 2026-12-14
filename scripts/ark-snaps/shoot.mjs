@@ -378,7 +378,7 @@ async function shoot(page, item) {
     if (!snapped.best) throw new Error(`no angle passed: ${triesLog.map((t) => t.why.join("/")).join(" | ") || snapped.error}`);
     const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: triesLog[snapped.best.index]?.hidden ?? null};
     // The words are what the picture shows: the scene's drawn action first (`state.ts`).
-    if (snapped.drawn) about.drawn = snapped.drawn;
+    about.drawn = snapped.drawn ?? await page.evaluate((a) => window.__clips.drawn(a), id).catch(() => null);
     const state = arkSnapState(about, {young: shot.with.length, dark: prepared.dark, sight: seen.sight});
     const file = path.join(out, `${name}-${kind}-${Date.now()}.jpg`);
     const bytes = await fit(pick.bytes, file);
