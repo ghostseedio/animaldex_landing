@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "AnimalDex",
-    "ref": "strategy/chat-engine",
+    "ref": "b0d5d3481",
     "commit": "b0d5d3481",
     "files": [
       "animal-focus.ts",
