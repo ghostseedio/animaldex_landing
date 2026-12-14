@@ -1080,6 +1080,8 @@ export async function POST(request: Request) {
             greeting: isGreeting,
             call: false,
             forceDeep: Boolean(stepReportId || aboutTrial),
+            // Ark snaps: a turn with the live snap block goes to the deep model (tester-only for now).
+            liveMedia: Boolean(await arkSnapPending.catch(() => null)) && turnRead?.safety !== true && !ASK_CRISIS_PATTERN.test(question ?? ""),
             isPro: (rate?.deepPro ?? rate?.isPro) === true,
             personaEffort: persona?.effort ?? "low",
             maxEffort: askChatMaxEffort(),
