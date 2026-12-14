@@ -2224,6 +2224,12 @@
                 "footer": "XP går till djuret du gjorde det med.",
                 "complete": "Uppdrag slutfört",
                 "loadFailed": "Det gick inte att ladda uppdragen."
+            },
+            "snap": {
+                "caption": "I Ark · {age}",
+                "taking": "Tar ett foto…",
+                "filming": "Filmar…",
+                "sound": "Ljud"
             }
         }
     },

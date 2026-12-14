@@ -2224,6 +2224,12 @@
                 "footer": "O XP vai para o animal com quem você fez isso.",
                 "complete": "Missão concluída",
                 "loadFailed": "Não foi possível carregar as missões."
+            },
+            "snap": {
+                "caption": "Na Ark · {age}",
+                "taking": "Tirando uma foto…",
+                "filming": "Filmando…",
+                "sound": "Som"
             }
         }
     },

@@ -2224,6 +2224,12 @@
                 "footer": "XP dostane zviera, s ktorým úlohu plníš.",
                 "complete": "Misia dokončená",
                 "loadFailed": "Misie sa nepodarilo načítať."
+            },
+            "snap": {
+                "caption": "V Ark · {age}",
+                "taking": "Fotím…",
+                "filming": "Natáčam…",
+                "sound": "Zvuk"
             }
         }
     },

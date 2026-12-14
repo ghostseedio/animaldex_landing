@@ -2224,6 +2224,12 @@
                 "footer": "XP diberikan kepada haiwan yang bersama anda melakukannya.",
                 "complete": "Misi selesai",
                 "loadFailed": "Misi tidak dapat dimuatkan."
+            },
+            "snap": {
+                "caption": "Di Ark · {age}",
+                "taking": "Mengambil gambar…",
+                "filming": "Sedang merakam…",
+                "sound": "Bunyi"
             }
         }
     },

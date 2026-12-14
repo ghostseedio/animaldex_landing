@@ -9,6 +9,8 @@
  * introduced it points at nothing.
  */
 
+import {decodeSnapFence, decodeSnapRequestEvent, decodeSnapRequestFence, decodeSnapRequestKind} from "@/lib/ark-snap";
+
 export type AskFlowStep = {
     label: string;
     detail: string | null;
@@ -69,13 +71,35 @@ export type AskImageSpec =
     | {of: "power"; caption: string | null}
     | {of: "species"; name: string; caption: string | null};
 
+/**
+ * A real still of the animal from the shared Ark (ARK-SNAPS, 2026-12-14), in one of two forms the server offered in this
+ * turn: `{"snap":"<uuid>"}`, a finished still read from `ark_snap_v1`; or `{"request":"<uuid>"}`, one being taken now
+ * ("Taking a photo…", or "Filming…" for `"kind":"clip"`, until `ark_snap_for_request_v1` says it is done). Exactly one of the two is set. Nothing is
+ * generated, and one the server does not know draws nothing.
+ */
+export type AskSnapSpec = {
+    snap: string | null;
+    request: string | null;
+    /**
+     * A request's `"kind"`: `"clip"` (a short film: "Filming…", up to 180 s), `"pov"` (a photo from the animal's own eyes: as
+     * any photo) or null (none, or one a newer server adds). Only a request carries it; a snap's own kind comes with the snap.
+     */
+    kind: "clip" | "pov" | null;
+    /**
+     * A clip request's `"event"`: a recorded Ark event's id, which makes it a replay (a film of something the Ark recorded, as
+     * it happened; "Filming…" like any clip, but waited for up to 300 s). An event makes the kind a clip. Only a request carries it.
+     */
+    event: string | null;
+};
+
 export type AskVisual =
     | {kind: "flow"; spec: AskFlowSpec}
     | {kind: "scale"; spec: AskScaleSpec}
     | {kind: "chart"; spec: AskChartSpec}
     | {kind: "photo"; spec: AskPhotoSpec}
     | {kind: "loop"; spec: AskLoopSpec}
-    | {kind: "image"; spec: AskImageSpec};
+    | {kind: "image"; spec: AskImageSpec}
+    | {kind: "snap"; spec: AskSnapSpec};
 
 export function isAskVisualLanguage(language: string): boolean {
     return language.startsWith("animaldex-");
@@ -296,6 +320,19 @@ function decodeImage(input: Json): AskImageSpec | null {
 }
 
 /**
+ * A snap names one real still by its uuid, or a still being taken by its request's; anything else is no snap (the
+ * model never makes one up). A fence that names both reads as the finished still.
+ */
+function decodeSnap(input: Json): AskSnapSpec | null {
+    const snap = decodeSnapFence(input);
+    if (snap) return {snap, request: null, kind: null, event: null};
+    const request = decodeSnapRequestFence(input);
+    if (!request) return null;
+    const event = decodeSnapRequestEvent(input);
+    return {snap: null, request, kind: event ? "clip" : decodeSnapRequestKind(input), event};
+}
+
+/**
  * Decodes one fenced visual block. A block that cannot be decoded returns null
  * and is dropped by the parser: a reader should never be handed raw JSON
  * because the model mis-typed a field.
@@ -334,6 +371,10 @@ export function decodeAskVisual(language: string, payload: string): AskVisual | 
             const spec = decodeImage(parsed);
             return spec ? {kind: "image", spec} : null;
         }
+        case "animaldex-snap": {
+            const spec = decodeSnap(parsed);
+            return spec ? {kind: "snap", spec} : null;
+        }
         default:
             return null;
     }
@@ -354,6 +395,8 @@ export function askVisualIdentity(visual: AskVisual): string {
             return `loop-${visual.spec.frequency}`;
         case "image":
             return visual.spec.of === "species" ? `image-species-${visual.spec.name}` : "image-power";
+        case "snap":
+            return visual.spec.request ? `snap-request-${visual.spec.request}` : `snap-${visual.spec.snap}`;
     }
 }
 
@@ -382,6 +425,9 @@ export function askVisualSpokenSummary(visual: AskVisual): string {
             return visual.spec.of === "species"
                 ? [visual.spec.name, visual.spec.caption].filter(Boolean).join(": ")
                 : visual.spec.caption ?? "";
+        case "snap":
+            // A picture, looked at: its caption ("On the Ark · 2 h ago") is the block's own, so nothing is read out or copied.
+            return "";
     }
 }
 

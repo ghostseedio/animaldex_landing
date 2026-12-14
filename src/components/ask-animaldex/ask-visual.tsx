@@ -9,13 +9,14 @@
  * too-little / too-much range, the photo is the reader's own picture with one
  * line pointing into it. A loop and an image are the chat animal's own
  * (`animal-chat-blocks.tsx`): its kind doing it, its Power's icon or another
- * species' art, drawn only where the chat supplies the animal.
+ * species' art, drawn only where the chat supplies the animal. A snap is its
+ * real still from the shared Ark, read by its id.
  */
 
 import Image from "next/image";
 import {askVisualSpokenSummary, type AskVisual} from "@/lib/ask-animaldex/visuals";
 import AskVisualChart from "@/components/ask-animaldex/ask-visual-chart";
-import {AnimalChatImageBlock, AnimalChatLoopBlock} from "@/components/ask-animaldex/animal-chat-blocks";
+import {AnimalChatImageBlock, AnimalChatLoopBlock, AnimalChatSnapBlock} from "@/components/ask-animaldex/animal-chat-blocks";
 
 function VisualFrame({title, summary, children}: {
     title: string | null;
@@ -186,5 +187,7 @@ export default function AskVisualView({visual, photoUrl, photoAlt}: {
             return <AnimalChatLoopBlock spec={visual.spec} />;
         case "image":
             return <AnimalChatImageBlock spec={visual.spec} />;
+        case "snap":
+            return <AnimalChatSnapBlock spec={visual.spec} />;
     }
 }

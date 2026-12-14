@@ -2224,6 +2224,12 @@
                 "footer": "L'XP va à l'animal avec lequel tu l'as fait.",
                 "complete": "Mission terminée",
                 "loadFailed": "Impossible de charger les missions."
+            },
+            "snap": {
+                "caption": "Dans l'Ark · {age}",
+                "taking": "Photo en cours…",
+                "filming": "Tournage…",
+                "sound": "Son"
             }
         }
     },

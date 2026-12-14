@@ -18,6 +18,13 @@
  * it as `AnimalChatBlockContext`. Without it, or with nothing to show, a block
  * draws nothing (no raw JSON, no empty frame).
  *
+ * A third drawing is the animal's own still from the shared Ark (ARK-SNAPS,
+ * the owner, 2026-12-14): `animaldex-snap` names a real snapshot by uuid; the
+ * block reads it (`ark_snap_v1`, public), shows the 4:5 still with "On the Ark ·
+ * 40 min. ago" under it, and a tap opens the Ark on the animal. A snap the
+ * server does not know, a failed read or a picture that will not load draws
+ * nothing.
+ *
  * The web port of `AnimalChatBlocks.swift` (AnimalDex, 2026-11-07).
  */
 
@@ -31,7 +38,26 @@ import {ASK_DIAGRAM_PANEL_STYLE} from "@/components/ask-animaldex/assistant-mark
 import {parseAnimalPowerIcon} from "@/lib/animal-power-icon";
 import type {AnimalTrial} from "@/lib/animal-trials";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
-import {askIsSpeciesArt, askSpeciesArtSlug, type AskImageSpec, type AskLoopSpec} from "@/lib/ask-animaldex/visuals";
+import {askIsSpeciesArt, askSpeciesArtSlug, type AskImageSpec, type AskLoopSpec, type AskSnapSpec} from "@/lib/ask-animaldex/visuals";
+import Link from "@/app/[locale]/_components/link";
+import ArkSnapFrame, {ArkSnapPending} from "@/components/ask-animaldex/ark-snap-frame";
+import ArkSnapClipFrame from "@/components/ask-animaldex/ark-snap-clip";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import {
+    ARK_SNAP_FOR_REQUEST_RPC,
+    ARK_SNAP_RPC,
+    arkSnapAge,
+    arkSnapCaption,
+    arkSnapHref,
+    arkSnapLabel,
+    arkSnapPendingLabel,
+    arkSnapRequestMode,
+    arkSnapSoundLabel,
+    createArkSnapReader,
+    createArkSnapRequestReader,
+    type ArkSnap,
+    type ArkSnapRequestMode
+} from "@/lib/ark-snap";
 
 /** What a reply's pictures may show of the animal in this chat: supplied by the chat, never by the model. */
 export type AnimalChatBlockContextValue = {
@@ -50,6 +76,19 @@ export type AnimalChatBlockContextValue = {
      * has none. Left out: read by `speciesProfileId`, as `AnimalPowerIcon` does.
      */
     powerIconSvg?: string | null;
+    /** The reader's language, for the age under a snap ("40 min. ago"); left out: English. */
+    locale?: string | null;
+    /** The caption template with its `{age}` (`companions.ark.snap.caption`); left out: "On the Ark · {age}". */
+    snapCaption?: string | null;
+    /** "Taking a photo…" (`companions.ark.snap.taking`) for a still being taken; left out: English. */
+    snapTaking?: string | null;
+    /** "Filming…" (`companions.ark.snap.filming`) for a clip being filmed, and the clip's sound switch's name ("Sound"); left out: English. */
+    snapFilming?: string | null;
+    snapSound?: string | null;
+    /** How a snap is read; left out: the public `ark_snap_v1`. A page that shows fixtures supplies its own. */
+    readSnap?: (snapId: string) => Promise<ArkSnap | null>;
+    /** How a still being taken (or a clip being filmed: `kind` "clip") is waited for (the 3 s poll of `ark_snap_for_request_v1`: 90 s, 180 s for a clip, 300 s for a replay); left out: that. Fixtures supply their own. */
+    readSnapRequest?: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>;
 };
 
 export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue | null>(null);
@@ -265,4 +304,187 @@ function SpeciesImage({name, caption}: {name: string; caption: string | null}) {
             ) : null}
         </div>
     );
+}
+
+// MARK: - The snap
+
+/** The public read of a snap, once per snap for the page's lifetime (`createArkSnapReader`). */
+const arkSnapReader = createArkSnapReader(async (snapId) => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return {data: null, error: new Error("no client")};
+    const {data, error} = await supabase.rpc(ARK_SNAP_RPC, {p_snap: snapId});
+    return {data, error};
+});
+
+const readPublicSnap = (snapId: string) => arkSnapReader.read(snapId);
+
+/** Stills proven to load, by address, for the page's lifetime (so a remount draws at once). */
+const stillsLoaded = new Set<string>();
+
+/**
+ * The snap once it is read and its picture has loaded; null before, and for ever for a snap the server does not know,
+ * a read that failed or a picture that will not load. The picture is loaded off screen first, so a missing still never
+ * shows as a broken frame.
+ */
+function useArkSnap(snapId: string, read: (snapId: string) => Promise<ArkSnap | null>): ArkSnap | null {
+    const [snap, setSnap] = useState<ArkSnap | null>(() => {
+        if (read !== readPublicSnap) return null;
+        const known = arkSnapReader.peek(snapId);
+        return known && stillsLoaded.has(known.imageUrl) ? known : null;
+    });
+
+    useEffect(() => {
+        let current = true;
+        void read(snapId).then((found) => {
+            if (!current) return;
+            if (!found) {
+                setSnap(null);
+                return;
+            }
+            if (stillsLoaded.has(found.imageUrl)) {
+                setSnap(found);
+                return;
+            }
+            const probe = new window.Image();
+            probe.onload = () => {
+                stillsLoaded.add(found.imageUrl);
+                if (current) setSnap(found);
+            };
+            // A picture that will not load is nothing; the next reply can try again.
+            probe.onerror = () => undefined;
+            probe.src = found.imageUrl;
+        });
+        return () => {
+            current = false;
+        };
+    }, [snapId, read]);
+
+    return snap;
+}
+
+/** The wait for a still being taken: one poll per request for the page's lifetime (`createArkSnapRequestReader`). */
+const arkSnapRequestReader = createArkSnapRequestReader(async (requestId) => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return {data: null, error: new Error("no client")};
+    const {data, error} = await supabase.rpc(ARK_SNAP_FOR_REQUEST_RPC, {p_request: requestId});
+    return {data, error};
+});
+
+const waitForPublicSnap = (requestId: string, mode: ArkSnapRequestMode | null) => arkSnapRequestReader.read(requestId, mode);
+
+type SnapRequestOutcome = {state: "waiting"} | {state: "gone"} | {state: "done"; snap: ArkSnap};
+
+/**
+ * The still a request becomes: "waiting" while the server takes the photo, the snap once it is done and its picture has
+ * loaded, "gone" for good when it failed, timed out or its picture will not load (the placeholder is then removed and
+ * nothing is drawn).
+ */
+function useArkSnapRequest(requestId: string, mode: ArkSnapRequestMode | null, wait: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
+    const [outcome, setOutcome] = useState<SnapRequestOutcome>(() => {
+        if (wait !== waitForPublicSnap) return {state: "waiting"};
+        const known = arkSnapRequestReader.peek(requestId);
+        if (known === null) return {state: "gone"};
+        return known && stillsLoaded.has(known.imageUrl) ? {state: "done", snap: known} : {state: "waiting"};
+    });
+
+    useEffect(() => {
+        let current = true;
+        void wait(requestId, mode).then((found) => {
+            if (!current) return;
+            if (!found) {
+                setOutcome({state: "gone"});
+                return;
+            }
+            if (stillsLoaded.has(found.imageUrl)) {
+                setOutcome({state: "done", snap: found});
+                return;
+            }
+            const probe = new window.Image();
+            probe.onload = () => {
+                stillsLoaded.add(found.imageUrl);
+                if (current) setOutcome({state: "done", snap: found});
+            };
+            // A picture that will not load is nothing.
+            probe.onerror = () => {
+                if (current) setOutcome({state: "gone"});
+            };
+            probe.src = found.imageUrl;
+        });
+        return () => {
+            current = false;
+        };
+    }, [requestId, mode, wait]);
+
+    return outcome;
+}
+
+/** The snap, drawn: the picture ("On the Ark · 40 min. ago", a tap into the Ark), or for a clip the film in the moments' player. */
+function ChatSnapStill({snap}: {snap: ArkSnap}) {
+    const context = useContext(AnimalChatBlockContext);
+    const [failed, setFailed] = useState(false);
+    const age = arkSnapAge(snap.takenAt, context?.locale || "en");
+    const caption = arkSnapCaption(context?.snapCaption, age);
+    // The engine's activity word ("asleep") is English, so the label does not carry it into another language.
+    const label = arkSnapLabel(context?.animalName, caption, null);
+    if (snap.kind === "clip") {
+        // A film that will not play is nothing, not a broken player.
+        if (failed) return null;
+        return (
+            <ArkSnapClipFrame
+                snap={snap}
+                caption={caption}
+                label={label}
+                soundLabel={arkSnapSoundLabel(context?.snapSound)}
+                href={arkSnapHref(snap)}
+                link={Link}
+                panelStyle={ASK_DIAGRAM_PANEL_STYLE}
+                onFail={() => setFailed(true)}
+            />
+        );
+    }
+    return (
+        <ArkSnapFrame
+            snap={snap}
+            caption={caption}
+            label={label}
+            href={arkSnapHref(snap)}
+            link={Link}
+            panelStyle={ASK_DIAGRAM_PANEL_STYLE}
+        />
+    );
+}
+
+/** A finished still, by its id: nothing until it is read and its picture has loaded, and nothing for ever if it is not there. */
+function ChatSnapById({snapId}: {snapId: string}) {
+    const context = useContext(AnimalChatBlockContext);
+    const snap = useArkSnap(snapId, context?.readSnap ?? readPublicSnap);
+    return snap ? <ChatSnapStill snap={snap} /> : null;
+}
+
+/** A still being taken (or a clip being filmed), by its request's id: "Taking a photo…" ("Filming…") in the same slot, then the still (the film), or nothing if it fails. */
+function ChatSnapByRequest({requestId, kind, event}: {requestId: string; kind: "clip" | "pov" | null; event: string | null}) {
+    const context = useContext(AnimalChatBlockContext);
+    // A clip with an event is a replay of something the Ark recorded: the same "Filming…" and player, but a longer wait.
+    const mode = arkSnapRequestMode(kind, event);
+    const outcome = useArkSnapRequest(requestId, mode, context?.readSnapRequest ?? waitForPublicSnap);
+    if (outcome.state === "gone") return null;
+    if (outcome.state === "done") return <ChatSnapStill snap={outcome.snap} />;
+    return (
+        <ArkSnapPending
+            label={arkSnapPendingLabel(mode, {taking: context?.snapTaking, filming: context?.snapFilming})}
+            panelStyle={ASK_DIAGRAM_PANEL_STYLE}
+            clip={mode === "clip" || mode === "replay"}
+        />
+    );
+}
+
+/**
+ * The animal's own still from the Ark, in either form of the fence: a finished one by its id (nothing for one the server
+ * does not know, a failed read or a still that will not load), or one being taken by its request (a placeholder, then the
+ * still, or nothing). A drawn still has "On the Ark · 40 min. ago" under it and a tap into the Ark.
+ */
+export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
+    if (spec.snap) return <ChatSnapById snapId={spec.snap} />;
+    if (spec.request) return <ChatSnapByRequest requestId={spec.request} kind={spec.kind} event={spec.event} />;
+    return null;
 }
