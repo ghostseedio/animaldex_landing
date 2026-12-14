@@ -362,7 +362,8 @@ export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
         <ArkSnapFrame
             snap={snap}
             caption={caption}
-            label={arkSnapLabel(context?.animalName, caption, snap.activity)}
+            // The engine's activity word ("asleep") is English, so the label does not carry it into another language.
+            label={arkSnapLabel(context?.animalName, caption, null)}
             href={arkSnapHref(snap)}
             link={Link}
             panelStyle={ASK_DIAGRAM_PANEL_STYLE}

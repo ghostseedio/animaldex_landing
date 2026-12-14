@@ -144,7 +144,7 @@ export function arkSnapHref(snap: Pick<ArkSnap, "animalId">): string {
     return snap.animalId && isArkAboardId(snap.animalId) ? arkAboardHref(snap.animalId) : "/ark";
 }
 
-/** What a screen reader says for the still: who it is not known here, so the caption carries it ("Luna. On the Ark · 2 h ago"). */
+/** What a screen reader says for the whole link: the animal, then the caption ("Luna. On the Ark · 2 hr. ago"); `activity` only where it is in the reader's language. */
 export function arkSnapLabel(animalName: string | null | undefined, caption: string | null, activity: string | null): string {
     return [animalName?.trim() || null, caption, activity].filter(Boolean).join(". ");
 }
