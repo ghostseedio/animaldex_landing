@@ -60,11 +60,28 @@ export type ArkSnap = {
   state: ArkSnapState;
 };
 
-/// The chat's read: let in and aboard, with its newest still (≤ 3 h) if any.
-export type ArkSnapOffer = { on: true; snap: ArkSnap | null };
+/// A recorded Ark event a clip can replay (private.ark_snap_events): its own or its kind's, ≤ 7 days old.
+export type ArkSnapEvent = {
+  id: string;
+  kind: "meal" | "escaped" | "mated" | "birth";
+  whose: "you" | "your_kind";
+  hoursAgo: number;
+  how: string | null;
+  other: string | null;
+};
+
+/// The chat's read: let in and aboard, with its newest still (≤ 3 h) if any, and the events a clip can replay.
+export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[] };
 
 /// The ids the stream lets through this turn: the still, a new still of it, a new photo from its eyes.
-export type ArkSnapAllowed = { snap: string | null; request: string | null; pov?: string | null; clip?: string | null };
+export type ArkSnapAllowed = {
+  snap: string | null;
+  request: string | null;
+  pov?: string | null;
+  clip?: string | null;
+  /// The recorded events a clip may replay this turn (their ids).
+  events?: string[];
+};
 export type ArkSnapFenceKind = "snap" | "request" | "pov" | "clip";
 /// What a request fence asks the shooter for.
 export type ArkSnapRequestKind = "self" | "pov" | "clip";
@@ -137,11 +154,48 @@ function sightOf(value: unknown): Record<string, unknown> | null {
   return Object.keys(out).length ? out : null;
 }
 
+const EVENT_KINDS = ["meal", "escaped", "mated", "birth"] as const;
+
+function parseEvents(value: unknown): ArkSnapEvent[] {
+  return (Array.isArray(value) ? value : []).slice(0, 5).flatMap((item) => {
+    const row = obj(item);
+    const id = text(row.id, 20);
+    const kind = EVENT_KINDS.find((k) => k === row.kind);
+    const hours = typeof row.hours_ago === "number" ? row.hours_ago : Number(row.hours_ago);
+    if (!id || !/^[0-9]+$/.test(id) || !kind || !Number.isFinite(hours)) return [];
+    return [{
+      id,
+      kind,
+      whose: row.whose === "you" ? "you" as const : "your_kind" as const,
+      hoursAgo: Math.max(0, Math.round(hours)),
+      how: text(row.how, 20),
+      other: text(row.other, 60),
+    }];
+  });
+}
+
 /// The offer RPC's answer: null when not let in or not aboard.
 export function parseArkSnapOffer(data: unknown): ArkSnapOffer | null {
   const row = obj(data);
   if (row.on !== true) return null;
-  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null };
+  const events = parseEvents(row.events);
+  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}) };
+}
+
+/// One plain line for a recorded event (the facts only).
+export function arkSnapEventLine(event: ArkSnapEvent): string {
+  const when = event.hoursAgo < 2 ? "just now" : event.hoursAgo < 36 ? `${event.hoursAgo} hours ago` : `${Math.round(event.hoursAgo / 24)} days ago`;
+  const who = event.whose === "you" ? "you" : "one of your kind";
+  const what = event.kind === "meal"
+    ? event.how === "carrion"
+      ? `${who} ate from ${event.other ? `a ${event.other}'s` : "a"} carcass`
+      : `${who} caught and ate ${event.other ? `a ${event.other}` : "something"}`
+    : event.kind === "escaped"
+    ? `${who} escaped ${event.other ? `a ${event.other}` : "a hunter"}`
+    : event.kind === "mated"
+    ? `${who} mated`
+    : `${event.whose === "you" ? "your" : "their"} young were born`;
+  return `${event.id}: ${what}, ${when}`;
 }
 
 /// The card's own Ark animal's offer, or null (gate off, not aboard, not their
@@ -171,7 +225,7 @@ export async function loadArkSnapOffer(
 /// out (its id), unset at a chat's start. Never throws; nothing waits on it.
 export async function requestArkSnap(
   admin: ArkSnapAdmin,
-  params: { userId: string; captureId: string; request?: string | null; source: "chat" | "fence"; kind?: ArkSnapRequestKind },
+  params: { userId: string; captureId: string; request?: string | null; source: "chat" | "fence"; kind?: ArkSnapRequestKind; event?: string | null },
 ): Promise<string | null> {
   try {
     const { data, error } = await admin.rpc("ark_snap_request_for_v1", {
@@ -180,6 +234,7 @@ export async function requestArkSnap(
       p_request: params.request ?? null,
       p_source: params.source,
       p_kind: params.kind ?? "self",
+      p_event: params.event ? Number(params.event) : null,
     });
     if (error) {
       console.warn("ark_snap_request_for_v1 failed", error.message);
@@ -289,11 +344,18 @@ export function arkSnapPrompt(
       ...block({ request: turn.povId, kind: "pov" }),
     );
   }
+  const events = turn.clipId ? offer.events ?? [] : [];
   if (turn.clipId) {
     lines.push(
       "To show them a short film of you as you are right now (a few seconds, with the sound of where you are; it takes the app a little longer), put this block on its own lines, exactly as written:",
       ...block({ request: turn.clipId, kind: "clip" }),
     );
+    if (events.length) {
+      lines.push(
+        `What the Ark recorded lately that a film can show again (its own replay, exactly as it happened), newest first:\n${events.map(arkSnapEventLine).join("\n")}`,
+        `To show one of these, put this block instead, with that line's number as "event": ${JSON.stringify({ request: turn.clipId, kind: "clip", event: events[0].id })}`,
+      );
+    }
   }
   const fresh = snap != null && snap.minutes <= ARK_SNAP_AUTO_MINUTES;
   const opening = (turn.opening ?? turn.greeting) && !turn.sent;
@@ -334,6 +396,14 @@ export function arkSnapPrompt(
         "- A film or a photo: when they ask to see you move or for a video, or when what is happening is movement (you were moving,",
         "  hunting, playing, eating, flying, with your young), the film; when you are resting or asleep, or the place is the point,",
         "  a photo. The same rules on when to send one hold for both; say you will film them, never what the film will show.",
+        ...(events.length
+          ? [
+            "- When they ask how you hunt, what you eat, how you raise your young, how you get away, or about your lesson, and a line",
+            "  above shows it: answer in words first. Then, when the question is really 'show me how', send that event's film; when",
+            "  your words already answer it, offer it in a few words instead (it happened: say when, and whether it was you or one of",
+            "  your kind), and send it if they say yes. Never offer a film of something not in the lines above.",
+          ]
+          : []),
       ]
       : []),
     "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
@@ -342,6 +412,9 @@ export function arkSnapPrompt(
     "  one you cannot know what it will show: say only that you will take it.",
     "- At most ONE block per reply. Copy it exactly as above: never change an id, never make one up. Never describe the block or say",
     "  'here is a photo' as a report; your words and the picture say it.",
+    "- A new photo or film (a block with \"request\") always comes LAST: first answer them fully in words, then say plainly that",
+    "  you will show them (in your own words, their language), then the block as the very last thing. A ready photo (\"snap\")",
+    "  may sit where it fits.",
   ].join("\n"));
   return {
     lines,
@@ -350,6 +423,7 @@ export function arkSnapPrompt(
       request: recent ? null : turn.requestId.toLowerCase(),
       pov: turn.povId ? turn.povId.toLowerCase() : null,
       clip: turn.clipId ? turn.clipId.toLowerCase() : null,
+      events: events.map((event) => event.id),
     },
   };
 }
@@ -360,7 +434,7 @@ export function arkSnapPrompt(
 
 const SNAP_OPENER = "```" + ARK_SNAP_FENCE;
 
-function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string } | null {
+function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
   try {
     const parsed = obj(JSON.parse(payload.trim()));
     const keys = Object.keys(parsed).sort().join(",");
@@ -370,6 +444,10 @@ function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string } | nu
     if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && id(parsed.request)) {
       return { kind: parsed.kind, id: id(parsed.request)! };
     }
+    const event = typeof parsed.event === "string" || typeof parsed.event === "number" ? String(parsed.event).trim() : "";
+    if (keys === "event,kind,request" && parsed.kind === "clip" && id(parsed.request) && /^[0-9]+$/.test(event)) {
+      return { kind: "clip", id: id(parsed.request)!, event };
+    }
     return null;
   } catch {
     return null;
@@ -377,23 +455,35 @@ function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string } | nu
 }
 
 /// The reply as it may be shown, for the text received so far: one snap fence
-/// (either form) is kept, the first that is closed and carries an id in
-/// `allowed`; every other snap fence is removed. While a snap fence is still
-/// open, or the last line could still become one ("```anim…"), that part is
-/// held back. Text inside any other fence passes as it is. Each answer for a
-/// longer `raw` starts with the answer for a shorter one, so it can be
-/// streamed. `final`: the reply is complete; an unclosed snap fence is dropped
-/// and a held last line is let go. `kept`: told which fence was kept.
+/// (any form) is kept, the first that is closed and carries an id in
+/// `allowed` (a replay only of an event in `allowed.events`); every other snap
+/// fence is removed. A ready still ("snap") stays where it is; a request (a new
+/// photo, an eye view, a film) always goes LAST: it is held back and put at the
+/// end of the reply (before `tail`, the follow-ups line, when given), and
+/// dropped when no words come before it. While a snap fence is still open, or
+/// the last line could still become one ("```anim…"), that part is held back.
+/// Text inside any other fence passes as it is. Each answer for a longer `raw`
+/// starts with the answer for a shorter one, so it can be streamed. `final`:
+/// the reply is complete; an unclosed snap fence is dropped and a held last
+/// line is let go. `kept`: told which fence was kept.
 export function filterArkSnapFences(
   raw: string,
   allowed: ArkSnapAllowed | null,
   final: boolean,
-  kept?: (fence: { kind: ArkSnapFenceKind; id: string }) => void,
+  kept?: (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) => void,
+  tail?: string | null,
 ): string {
   const lines = raw.split("\n");
   const out: string[] = [];
   let inOther = false;
   let done = false;
+  let held: string[] | null = null;
+  let placed = false;
+  const place = () => {
+    placed = true;
+    if (!held || !out.some((line) => line.trim() && !line.trim().startsWith("```") && !line.trim().startsWith("{"))) return;
+    out.push("", ...held);
+  };
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const last = index === lines.length - 1;
@@ -402,6 +492,19 @@ export function filterArkSnapFences(
       out.push(line);
       if (trimmed === "```" && (!last || final)) inOther = false;
       continue;
+    }
+    if (held && !placed && tail && !final && last && trimmed && tail.startsWith(trimmed)) {
+      // Could be the follow-ups line arriving: hold it.
+      out.push("");
+      break;
+    }
+    if (held && !placed && tail && trimmed === tail && (!last || final)) {
+      // The follow-ups line: the held request goes before it, once the reply is whole.
+      if (!final) {
+        out.push("");
+        break;
+      }
+      place();
     }
     if (!final && last && trimmed.startsWith("`") && SNAP_OPENER.startsWith(trimmed)) {
       // Could still become a snap fence: hold it (the line break before it stays).
@@ -423,10 +526,14 @@ export function filterArkSnapFences(
           break; // final: never closed, dropped
         }
         const fence = fenceIdOf(lines.slice(index + 1, close).join("\n"));
-        if (!done && fence && allowed && allowed[fence.kind] != null && allowed[fence.kind] === fence.id) {
-          out.push(...lines.slice(index, close + 1).map((item) => item.trim()));
+        const ok = !done && fence && allowed && allowed[fence.kind] != null && allowed[fence.kind] === fence.id &&
+          (!fence.event || (allowed.events ?? []).includes(fence.event));
+        if (ok) {
           done = true;
-          kept?.(fence);
+          const body = lines.slice(index, close + 1).map((item) => item.trim());
+          if (fence!.kind === "snap") out.push(...body);
+          else held = body;
+          kept?.(fence!);
         }
         index = close;
         continue;
@@ -435,6 +542,7 @@ export function filterArkSnapFences(
     }
     out.push(line);
   }
+  if (final && held && !placed) place();
   return out.join("\n");
 }
 
@@ -447,20 +555,22 @@ type DeltaSource = (emit: (delta: string) => void) => Promise<void>;
 export function arkSnapFilteredSource(
   source: DeltaSource,
   allowed: ArkSnapAllowed | null,
-  onRequest?: (id: string, kind: ArkSnapRequestKind) => void,
+  onRequest?: (id: string, kind: ArkSnapRequestKind, event?: string) => void,
+  /// The line that starts the follow-ups (the request goes before it).
+  tail?: string | null,
 ): DeltaSource {
   return async (emit) => {
     let raw = "";
     let sent = "";
     let told = false;
-    const kept = (fence: { kind: ArkSnapFenceKind; id: string }) => {
+    const kept = (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) => {
       if (fence.kind !== "snap" && !told) {
         told = true;
-        onRequest?.(fence.id, fence.kind === "pov" || fence.kind === "clip" ? fence.kind : "self");
+        onRequest?.(fence.id, fence.kind === "pov" || fence.kind === "clip" ? fence.kind : "self", fence.event);
       }
     };
     const push = (final: boolean) => {
-      const shown = filterArkSnapFences(raw, allowed, final, kept);
+      const shown = filterArkSnapFences(raw, allowed, final, kept, tail);
       if (shown.length > sent.length && shown.startsWith(sent)) {
         emit(shown.slice(sent.length));
         sent = shown;

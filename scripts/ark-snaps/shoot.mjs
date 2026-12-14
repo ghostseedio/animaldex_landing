@@ -54,9 +54,9 @@ const poll = Math.min(Math.max(Number(arg("poll", "10")) || 10, 2), 60);
 const fakeQueue = arg("fake-queue", "");
 const exitAfter = Math.max(Number(arg("exit-after", "0")) || 0, 0);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map((pair) => {
-    const [animal, capture, kind] = pair.split(":");
+    const [animal, capture, kind, event] = pair.split(":");
     if (!/^[0-9a-f-]{36}$/i.test(animal ?? "") || !/^[0-9a-f-]{36}$/i.test(capture ?? "")) throw new Error(`--only wants <animal id>:<capture id>, got ${pair}`);
-    return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" || kind === "clip" ? kind : "self"};
+    return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" || kind === "clip" ? kind : "self", event_id: kind === "clip" && /^[0-9]+$/.test(event ?? "") ? event : null};
 });
 const dry = flag("dry");
 const keepTries = flag("keep-tries");
@@ -272,7 +272,69 @@ async function shootClip(page, item, t0) {
     }
 }
 
+/**
+ * A film of a recorded event (kind "clip" with an event): the replay harness (`scripts/ark-replay-shots.mjs`, the path
+ * the moment clips' deaths use, `death.mjs`) acts the event of the public log again at its own time, from this run's
+ * read; the clip is cut around the act (just before it to its end, 6–9 s), the animal drawn in most of it; real sound.
+ * A separate page load, so it takes minutes, not seconds.
+ */
+async function shootReplay(item, t0) {
+    const id = item.voyage_animal_id;
+    const eventId = Number(item.event_id);
+    const name = `${id.slice(0, 8)}-replay-${eventId}`;
+    const [event] = await rest(`voyage_events?select=id,at,kind,species_profile_id&id=eq.${eventId}`);
+    if (!event) throw new Error(`event ${eventId} not found`);
+    const dir = path.join(out, `.replay-${eventId}`);
+    mkdirSync(dir, {recursive: true});
+    copyFileSync(path.join(data, "voyage.json"), path.join(dir, "voyage.json"));
+    const since = new Date(Date.parse(event.at) - 10 * 60_000).toISOString();
+    const response = await fetch(`${SITE}/api/ark/events?since=${encodeURIComponent(since)}`, {headers: {"User-Agent": "AnimalDex-ark-snaps"}});
+    if (!response.ok) throw new Error(`/api/ark/events ${response.status}`);
+    writeFileSync(path.join(dir, "events.json"), Buffer.from(await response.arrayBuffer()));
+    await run(process.execPath, [path.join(root, "scripts/ark-replay-shots.mjs"), "--data", dir, "--out", dir, "--events", String(eventId), "--kinds", event.kind, "--width", "1080", "--height", "1920", "--step", "1"]);
+    const summary = JSON.parse(readFileSync(path.join(dir, `summary-${eventId}.json`), "utf8"));
+    const entry = summary.events.find((e) => e.marks);
+    const raw = entry ? path.join(dir, `${entry.name}.mp4`) : null;
+    if (!entry || !raw || !existsSync(raw) || !entry.report?.acted) throw new Error(`the replay did not act: ${(summary.errors?.[0] ?? entry?.report?.reason ?? "no entry").toString().slice(0, 160)}`);
+    const shown = entry.report.seen?.[id];
+    const share = shown && shown.frames ? shown.shown / shown.frames : 0;
+    if (share < 0.6) throw new Error(`the animal was drawn in ${(share * 100).toFixed(0)}% of the replay`);
+    const marks = entry.marks;
+    const cut = (entry.report.cuts ?? []).map((c) => c.at).filter((t) => t > marks.act).sort((a, b) => a - b)[0];
+    let end = Math.min(cut !== undefined ? cut - 0.1 : marks.actEnd, marks.actEnd + 1, marks.total - 0.1);
+    let start = Math.max(marks.act - 1, 0);
+    if (end - start > 9) end = start + 9;
+    if (end - start < 6) start = Math.max(end - 6, 0);
+    if (end - start < 4) throw new Error("the act is too short to film");
+    const silent = path.join(out, `${name}-silent.mp4`);
+    const file = path.join(out, `${name}.mp4`);
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(start), "-to", String(end), "-i", raw, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-maxrate", "2400k", "-bufsize", "4800k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-movflags", "+faststart", silent]);
+    const zone = entry.plan?.cast?.find((c) => c.id === id)?.zone ?? null;
+    const sound = await addSound({file: silent, out: file, kind: event.kind === "meal" ? "your_young" : "snap", zone, featured: event.species_profile_id, other: null, death: null, seed: `${id}|${eventId}`, log});
+    const posterFile = file.replace(/\.mp4$/, ".jpg");
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(start + (end - start) * 0.4), "-i", raw, "-frames:v", "1", "-q:v", "4", posterFile]);
+    const bytes = statSync(file).size;
+    if (bytes > 3 * 1024 * 1024) throw new Error(`${(bytes / 1048576).toFixed(2)} MB`);
+    const seconds = Math.round((end - start) * 100) / 100;
+    const state = {activity: event.kind === "meal" ? "eating" : event.kind === "escaped" ? "alert" : event.kind === "mated" ? "moving" : "with_young", place_words: "", near: [], hour: entry.report.hour ?? 12, island: entry.plan?.cast?.find((c) => c.id === id)?.island === "town" ? "town" : "wild", event: {id: String(eventId), kind: event.kind, at: event.at}};
+    const takenAt = new Date().toISOString();
+    const result = {voyage_animal_id: id, capture_id: item.capture_id, kind: "clip", event_id: String(eventId), file: posterFile, video: file, seconds, bytes, seen: Math.round(share * 100) / 100, sound, taken_at: takenAt, state, shoot_ms: Date.now() - t0, id: null, url: null};
+    log(`  replay of ${event.kind} ${eventId}: ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s (${start}–${end} of the act), drawn ${(share * 100).toFixed(0)}%, in ${(result.shoot_ms / 1000).toFixed(0)} s`);
+    if (!dry) {
+        const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|replay|${eventId}|${Date.now()}`).digest("hex").slice(0, 8)}`;
+        for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
+            const up = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
+            if (!up.ok) throw new Error(`upload ${objectName} ${up.status}: ${(await up.text()).slice(0, 200)}`);
+        }
+        const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds, p_event: eventId});
+        result.id = recorded?.id ?? null;
+        await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
+    }
+    return result;
+}
+
 async function shoot(page, item) {
+    if (item.kind === "clip" && item.event_id) return shootReplay(item, Date.now());
     if (item.kind === "clip") return shootClip(page, item, Date.now());
     const id = item.voyage_animal_id;
     const name = id.slice(0, 8);
@@ -375,7 +437,7 @@ async function take(page, item) {
         made.push(entry);
         if (shots) {
             copyFileSync(entry.file, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}${entry.kind === "self" ? "" : `-${entry.kind}`}.jpg`));
-            if (entry.video) copyFileSync(entry.video, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}-clip.mp4`));
+            if (entry.video) copyFileSync(entry.video, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}-${entry.event_id ? `replay-${entry.event_id}` : "clip"}.mp4`));
         }
         await answer(item, entry, null);
     } catch (error) {

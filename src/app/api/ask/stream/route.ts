@@ -1186,8 +1186,8 @@ export async function POST(request: Request) {
     const arkSnapLines = arkSnapTurn.lines;
     const arkSnapAllowed = arkSnapTurn.allowed;
     // A "show me" fence that went out: the request is written, so the client's poll finds it.
-    const arkSnapOnRequest = (request: string, kind: "self" | "pov" | "clip") => {
-        if (service && viewer.userId && subject.captureId) void requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, request, source: "fence", kind});
+    const arkSnapOnRequest = (request: string, kind: "self" | "pov" | "clip", event?: string) => {
+        if (service && viewer.userId && subject.captureId) void requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, request, source: "fence", kind, event: event ?? null});
     };
     const userPromptWith = (withNext: boolean) => {
         const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines];
@@ -1404,7 +1404,8 @@ export async function POST(request: Request) {
         // The visitor is told once: at the end of a hello, at the start of a reply.
         const told = visitorNotice ? withAskVisitorNotice(source, visitorNotice, isGreeting ? "tail" : "lead") : source;
         // Ark snaps: one snap fence passes, only with an id offered this turn; any other is taken out.
-        return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest);
+        // (A new photo or film goes last, before the follow-ups line.)
+        return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest, ASK_FOLLOW_UP_SENTINEL);
     };
 
     // Small talk: the reply's model starts now, beside the crisis check, and
