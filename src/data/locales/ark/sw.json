@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Ndani ya Ark · {age}",
-                "taking": "Inapiga picha…"
+                "taking": "Inapiga picha…",
+                "filming": "Inarekodi video…",
+                "sound": "Sauti"
             }
         }
     },

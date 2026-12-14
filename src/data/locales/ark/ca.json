@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "A l'Ark · {age}",
-                "taking": "Fent una foto…"
+                "taking": "Fent una foto…",
+                "filming": "Gravant…",
+                "sound": "So"
             }
         }
     },

@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Nell'Ark · {age}",
-                "taking": "Sto scattando una foto…"
+                "taking": "Sto scattando una foto…",
+                "filming": "Sto filmando…",
+                "sound": "Audio"
             }
         }
     },

@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Dans l'Ark · {age}",
-                "taking": "Photo en cours…"
+                "taking": "Photo en cours…",
+                "filming": "Tournage…",
+                "sound": "Son"
             }
         }
     },

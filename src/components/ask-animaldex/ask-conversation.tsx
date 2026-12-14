@@ -3133,7 +3133,7 @@ function AskConversation({
     // the icon are read by the blocks themselves, once a species. A snap (its
     // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null}}>
+        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null}}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">

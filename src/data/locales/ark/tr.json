@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Ark'ta · {age}",
-                "taking": "Fotoğraf çekiliyor…"
+                "taking": "Fotoğraf çekiliyor…",
+                "filming": "Video çekiliyor…",
+                "sound": "Ses"
             }
         }
     },

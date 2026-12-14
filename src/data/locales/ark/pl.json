@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "W Ark · {age}",
-                "taking": "Robię zdjęcie…"
+                "taking": "Robię zdjęcie…",
+                "filming": "Nagrywam…",
+                "sound": "Dźwięk"
             }
         }
     },

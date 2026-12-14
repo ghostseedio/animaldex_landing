@@ -10,6 +10,8 @@ import {renderToStaticMarkup} from "react-dom/server";
 // nothing. The RPC is not in production yet: every read here is a mock.
 import {
     ARK_SNAP_CAPTION_EN,
+    ARK_SNAP_CLIP_POLL_MAX_MS,
+    ARK_SNAP_FILMING_EN,
     ARK_SNAP_FOR_REQUEST_RPC,
     ARK_SNAP_MISSING_MS,
     ARK_SNAP_POLL_MAX_ERRORS,
@@ -18,11 +20,15 @@ import {
     ARK_SNAP_REQUEST_COOLDOWN_MS,
     ARK_SNAP_REQUEST_RPC,
     ARK_SNAP_RPC,
+    ARK_SNAP_SOUND_EN,
     ARK_SNAP_TAKING_EN,
     arkSnapAge,
     arkSnapCaption,
     arkSnapHref,
+    arkSnapFilming,
     arkSnapLabel,
+    arkSnapPendingLabel,
+    arkSnapSoundLabel,
     arkSnapTaking,
     createArkSnapReader,
     createArkSnapRequestReader,
@@ -32,6 +38,7 @@ import {
     decodeArkSnapRequestAnswer,
     decodeSnapFence,
     decodeSnapRequestFence,
+    decodeSnapRequestKind,
     isArkSnapId,
     isMissingArkSnapFunction,
     pollArkSnapRequest,
@@ -43,6 +50,7 @@ import {askReplyPieces} from "@/lib/ask-animaldex/thread-layout";
 import {askMarkdownPlainText, parseAskMarkdown} from "@/lib/ask-animaldex/markdown";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
 import ArkSnapFrame, {ArkSnapPending} from "@/components/ask-animaldex/ark-snap-frame";
+import ArkSnapClipFrame from "@/components/ask-animaldex/ark-snap-clip";
 
 const SNAP = "5a5a5a5a-1111-4111-8111-5a5a5a5a5a5a";
 const REQ = "6b6b6b6b-2222-4222-8222-6b6b6b6b6b6b";
@@ -68,12 +76,12 @@ function row(overrides: Record<string, unknown> = {}) {
 // MARK: - The fence
 
 test("the fence names one snap by uuid, and anything else is no snap", () => {
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
     // Lower-cased and trimmed, and the spellings a model might write.
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":" ${SNAP.toUpperCase()} "}`), {kind: "snap", spec: {snap: SNAP, request: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap_id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snapId":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":" ${SNAP.toUpperCase()} "}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap_id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snapId":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
     // Not a uuid, not a string, nothing named, not an object, not JSON: no snap (never raw JSON in the chat).
     assert.equal(decodeAskVisual("animaldex-snap", '{"snap":"my-selfie"}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"snap":12}'), null);
@@ -117,10 +125,10 @@ test("copied, spoken and keyed: the still is looked at, never read out or copied
 // MARK: - The request form of the fence (contract v2)
 
 test("a request fence names a still being taken by uuid; a finished snap wins if both are named", () => {
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request_id":" ${REQ.toUpperCase()} "}`), {kind: "snap", spec: {snap: null, request: REQ}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"requestId":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","request":"${REQ}"}`), {kind: "snap", spec: {snap: SNAP, request: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request_id":" ${REQ.toUpperCase()} "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"requestId":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","request":"${REQ}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":"soon"}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":7}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":null}'), null);
@@ -320,6 +328,201 @@ test("the placeholder is a status in the slot, in the reader's words, with Engli
     assert.equal(html.includes("<img"), false);
 });
 
+// MARK: - Photos from its own eyes (kind "pov") and clips (kind "clip")
+
+const CLIP = "5e5e5e5e-5555-4555-8555-5e5e5e5e5e5e";
+
+function clipRow(overrides: Record<string, unknown> = {}) {
+    return {
+        id: CLIP,
+        kind: "clip",
+        capture_id: CAPTURE,
+        voyage_animal_id: ANIMAL,
+        video_url: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.mp4",
+        poster_url: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.jpg",
+        image_url: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.jpg",
+        seconds: 7,
+        width: 1080,
+        height: 1920,
+        taken_at: "2026-12-14T11:20:00Z",
+        state: {activity: "hunting"},
+        ...overrides
+    };
+}
+
+test("a request fence with a kind is still a request: pov is a photo, clip is a film, anything else is none", () => {
+    // (4) pov: the same request, the extra key ignored by anything that does not read it, kept by this one.
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"pov"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov"}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"kind":"POV","request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov"}});
+    // (5) clip.
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip"}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":" Clip "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip"}});
+    // A kind a newer server adds, or one that is not a word: a request all the same, with no kind.
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"hologram"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":7}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":null}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    // The kind does not make a request out of nothing, nor a snap's kind its own (that comes with the snap).
+    assert.equal(decodeAskVisual("animaldex-snap", '{"kind":"clip"}'), null);
+    assert.equal(decodeAskVisual("animaldex-snap", `{"request":"nope","kind":"clip"}`), null);
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","kind":"clip"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.equal(decodeSnapRequestKind({kind: "clip"}), "clip");
+    assert.equal(decodeSnapRequestKind({}), null);
+    // The reply lays out the same, and the block is keyed by its request whatever the kind.
+    const reply = `Watch.\n\n\`\`\`animaldex-snap\n{"request":"${REQ}","kind":"clip"}\n\`\`\`\n\nHere.`;
+    assert.deepEqual(askReplyPieces(reply, true).map((piece) => piece.kind), ["bubble", "visual", "bubble"]);
+    const clip = decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip"}`);
+    assert.ok(clip);
+    assert.equal(askVisualIdentity(clip), `snap-request-${REQ}`);
+    assert.equal(askCopyText(reply), "Watch.\n\nHere.");
+});
+
+test("a clip row carries its film, its poster and its length; a still of any other kind is a still", () => {
+    const clip = decodeArkSnap(clipRow(), CLIP);
+    assert.deepEqual(clip, {
+        id: CLIP,
+        captureId: CAPTURE,
+        animalId: ANIMAL,
+        imageUrl: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.jpg",
+        width: 1080,
+        height: 1920,
+        takenAt: "2026-12-14T11:20:00Z",
+        activity: "hunting",
+        kind: "clip",
+        videoUrl: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.mp4",
+        posterUrl: "https://example.supabase.co/storage/v1/object/public/ark-snaps/a/b.jpg",
+        seconds: 7
+    });
+    // The poster stands in for a missing image_url, and image_url for a missing poster; 1080 x 1920 when no size is said.
+    const posterOnly = decodeArkSnap(clipRow({image_url: undefined, width: undefined, height: undefined}), CLIP);
+    assert.equal(posterOnly?.imageUrl, clip?.posterUrl);
+    assert.equal(posterOnly?.height, 1920);
+    assert.equal(decodeArkSnap(clipRow({poster_url: undefined}), CLIP)?.posterUrl, clip?.imageUrl);
+    // No film to play (or one that is no http(s) address), or no picture at all: nothing.
+    for (const bad of [undefined, null, "", "javascript:alert(1)", "data:video/mp4;base64,AAAA"]) assert.equal(decodeArkSnap(clipRow({video_url: bad}), CLIP), null, String(bad));
+    assert.equal(decodeArkSnap(clipRow({image_url: undefined, poster_url: undefined}), CLIP), null);
+    assert.equal(decodeArkSnap(clipRow({taken_at: null}), CLIP), null);
+    // A silly length is not kept; a missing one is null.
+    assert.equal(decodeArkSnap(clipRow({seconds: -2}), CLIP)?.seconds, null);
+    assert.equal(decodeArkSnap(clipRow({seconds: 9_999}), CLIP)?.seconds, null);
+    assert.equal(decodeArkSnap(clipRow({seconds: "7"}), CLIP)?.seconds, null);
+    // A still's kinds: self and pov (and one a newer server adds) are all stills, with no film; a stray video_url on one is ignored.
+    for (const kind of ["self", "pov", "hologram", undefined]) {
+        const still = decodeArkSnap(row({kind, video_url: "https://example.supabase.co/a.mp4"}), SNAP);
+        assert.equal(still?.kind, "still", String(kind));
+        assert.equal(still?.videoUrl, null);
+        assert.equal(still?.posterUrl, null);
+    }
+    // The poll's done answer carries the clip, and a done with a clip that has no film is a failure.
+    const done = decodeArkSnapForRequest({status: "done", snap: clipRow()});
+    assert.equal(done.state === "done" ? done.snap.kind : null, "clip");
+    assert.deepEqual(decodeArkSnapForRequest({status: "done", snap: clipRow({video_url: null})}), {state: "failed"});
+});
+
+test("a clip is waited for up to 180 s, a photo (also from its own eyes) up to 90 s", async (t) => {
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
+    assert.equal(ARK_SNAP_CLIP_POLL_MAX_MS, 180_000);
+    const clipCalls: number[] = [];
+    const clipReader = createArkSnapRequestReader(async () => {
+        clipCalls.push(Date.now() - NOW);
+        return {data: {status: "queued", snap: null}, error: null};
+    });
+    const clip = await drive(fake(t), clipReader.read(REQ, "clip"), 120);
+    assert.equal(clip.result, null);
+    assert.equal(clipCalls[0], 0);
+    assert.equal(clipCalls[clipCalls.length - 1], ARK_SNAP_CLIP_POLL_MAX_MS);
+    assert.equal(clipCalls.length, 61);
+
+    for (const kind of [null, "pov"] as const) {
+        const calls: number[] = [];
+        const reader = createArkSnapRequestReader(async () => {
+            calls.push(Date.now() - NOW);
+            return {data: null, error: null};
+        });
+        const photo = await drive(fake(t), reader.read(REQ, kind), 120);
+        assert.equal(photo.result, null);
+        assert.equal(calls.length, 31, String(kind));
+        assert.equal(calls[calls.length - 1] - calls[0], ARK_SNAP_POLL_MAX_MS);
+    }
+
+    // A clip that comes back in time is the clip, kept against its request.
+    let asked = 0;
+    const quick = createArkSnapRequestReader(async () => {
+        asked += 1;
+        return {data: asked < 12 ? {status: "queued"} : {status: "done", snap: clipRow()}, error: null};
+    });
+    const done = await drive(fake(t), quick.read(REQ, "clip"), 120);
+    assert.equal(snapIdOf(done.result), CLIP);
+    assert.equal(quick.peek(REQ)?.kind, "clip");
+});
+
+test("the placeholder says Filming… for a clip and Taking a photo… for any photo; the sound switch has its word", () => {
+    assert.equal(ARK_SNAP_FILMING_EN, "Filming…");
+    assert.equal(arkSnapFilming(null), "Filming…");
+    assert.equal(arkSnapFilming("Sedang merekam…"), "Sedang merekam…");
+    const words = {taking: "Sedang memotret…", filming: "Sedang merekam…"};
+    assert.equal(arkSnapPendingLabel("clip", words), "Sedang merekam…");
+    assert.equal(arkSnapPendingLabel("pov", words), "Sedang memotret…");
+    assert.equal(arkSnapPendingLabel(null, words), "Sedang memotret…");
+    assert.equal(arkSnapPendingLabel("clip", {}), "Filming…");
+    assert.equal(arkSnapPendingLabel(null, {}), "Taking a photo…");
+    assert.equal(ARK_SNAP_SOUND_EN, "Sound");
+    assert.equal(arkSnapSoundLabel("Suara"), "Suara");
+    assert.equal(arkSnapSoundLabel("  "), "Sound");
+    // The clip's slot is 9:16, the photo's 4:5.
+    const clip = renderToStaticMarkup(createElement(ArkSnapPending, {label: "Filming…", panelStyle: PANEL, clip: true}));
+    assert.match(clip, /aspect-ratio:0\.5625/);
+    assert.match(clip, /max-width:270px/);
+    assert.ok(clip.includes(">Filming…<"));
+    assert.match(clip, /role="status"/);
+    const photo = renderToStaticMarkup(createElement(ArkSnapPending, {label: "Taking a photo…", panelStyle: PANEL}));
+    assert.match(photo, /aspect-ratio:0\.8/);
+});
+
+test("the clip is drawn like the moments' clips: poster first, muted looping inline film, a sound switch, the caption into the Ark", () => {
+    const snap = decodeArkSnap(clipRow(), CLIP) as ArkSnap;
+    const caption = arkSnapCaption(ARK_SNAP_CAPTION_EN, arkSnapAge(snap.takenAt, "en", NOW));
+    const html = renderToStaticMarkup(createElement(ArkSnapClipFrame, {
+        snap,
+        caption,
+        label: arkSnapLabel("Luna", caption, null),
+        soundLabel: "Sound",
+        href: arkSnapHref(snap),
+        link: anchor,
+        panelStyle: PANEL
+    }));
+    // The film and its poster, muted, looping, inline, nothing preloaded but its metadata, and never started by the markup.
+    assert.match(html, /<video [^>]*src="https:\/\/example\.supabase\.co\/storage\/v1\/object\/public\/ark-snaps\/a\/b\.mp4"/);
+    assert.match(html, /poster="https:\/\/example\.supabase\.co\/storage\/v1\/object\/public\/ark-snaps\/a\/b\.jpg"/);
+    for (const attribute of [" muted", " loop", " playsinline", 'preload="metadata"']) assert.ok(html.toLowerCase().includes(attribute), attribute);
+    assert.equal(html.toLowerCase().includes("autoplay"), false);
+    // 9:16, and narrower than a still.
+    assert.match(html, /aspect-ratio:0\.5625/);
+    assert.match(html, /max-width:270px/);
+    // A tap on the film switches the sound (the feed's one setting; off until the reader turns it on).
+    assert.match(html, /<button type="button" aria-label="Sound" aria-pressed="false"/);
+    // The caption is the link into the Ark on the animal, as for a still.
+    assert.match(html, /<a href="\/ark\?focus=0b3c9a52-7c1d-4f0e-9a42-1d6f5e8b7c20&(amp;)?follow=1"/);
+    assert.ok(html.includes("On the Ark · 40 min. ago"));
+    assert.equal(html.includes("{"), false);
+});
+
+test("clip wiring: the block draws the player for a clip however it was named, takes the film off if it will not play, and shares the feed's sound setting", () => {
+    const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
+    // `ChatSnapStill` is what both `{"snap":id}` (ChatSnapById) and a finished request (ChatSnapByRequest) draw.
+    assert.match(blocks, /if \(snap\.kind === "clip"\) \{[^]*?<ArkSnapClipFrame/);
+    assert.match(blocks, /onFail=\{\(\) => setFailed\(true\)\}/);
+    assert.match(blocks, /return snap \? <ChatSnapStill snap=\{snap\} \/> : null;/);
+    assert.match(blocks, /if \(outcome\.state === "done"\) return <ChatSnapStill snap=\{outcome\.snap\} \/>;/);
+    assert.match(blocks, /clip=\{kind === "clip"\}/);
+    assert.match(blocks, /arkSnapRequestReader\.read\(requestId, kind\)/);
+    const clip = readFileSync("src/components/ask-animaldex/ark-snap-clip.tsx", "utf8");
+    assert.match(clip, /useFeedVideoSoundEnabled/);
+    assert.match(clip, /setFeedVideoSoundEnabled\(next\)/);
+    assert.match(clip, /element\.muted = !next;/);
+    assert.match(clip, /ARK_SNAP_CLIP_PLAY_RATIO = 0\.6/);
+    assert.match(clip, /prefers-reduced-motion: reduce/);
+});
+
 // MARK: - Asking for a fresh still when the chat opens
 
 test("ark_snap_request_v1 is read as its five statuses, and anything else is nothing", () => {
@@ -411,13 +614,13 @@ test("the own-animal chat asks once when it opens: signed in, alive on the Ark, 
     // `lifeCaptureId` is the owner's own card chat only (signed in, not a Trial thread); the animal must be alive.
     assert.match(conversation, /useArkSnapRequestOnOpen\(arkLife\?\.status === "alive" \? lifeCaptureId : null\);/);
     assert.match(conversation, /const lifeCaptureId = ownerChat \? resolvedSubject\.captureId \?\? null : null;/);
-    assert.match(conversation, /snapTaking: words\.ark\.snap\?\.taking \?\? null/);
+    assert.match(conversation, /snapTaking: words\.ark\.snap\?\.taking \?\? null, snapFilming/);
     const hook = readFileSync("src/components/ask-animaldex/use-ark-snap-request.ts", "utf8");
     assert.match(hook, /supabase\.rpc\(ARK_SNAP_REQUEST_RPC, \{p_capture: captureId\}\)/);
     assert.match(hook, /if \(captureId\) void requester\.request\(captureId\);/);
     const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
     assert.match(blocks, /supabase\.rpc\(ARK_SNAP_FOR_REQUEST_RPC, \{p_request: requestId\}\)/);
-    assert.match(blocks, /if \(spec\.request\) return <ChatSnapByRequest requestId=\{spec\.request\} \/>;/);
+    assert.match(blocks, /if \(spec\.request\) return <ChatSnapByRequest requestId=\{spec\.request\} kind=\{spec\.kind\} \/>;/);
 });
 
 // MARK: - What a turn says it draws
@@ -452,7 +655,11 @@ test("ark_snap_v1's row is read as the contract writes it", () => {
         width: 1080,
         height: 1350,
         takenAt: "2026-12-14T11:20:00Z",
-        activity: "asleep"
+        activity: "asleep",
+        kind: "still",
+        videoUrl: null,
+        posterUrl: null,
+        seconds: null
     });
     // A function's single row can come back as a one-row list; the id may come back in capitals.
     assert.equal(decodeArkSnap([row({id: SNAP.toUpperCase()})], SNAP)?.id, SNAP);
@@ -478,7 +685,7 @@ test("a snap that is missing, another one, unpicturable or undated draws nothing
 
 test("what the server leaves out falls back, and nothing odd is trusted", () => {
     const sparse = decodeArkSnap({id: SNAP, image_url: "https://x.test/a.jpg", taken_at: "2026-12-14T11:20:00Z"}, SNAP);
-    assert.deepEqual(sparse, {id: SNAP, captureId: null, animalId: null, imageUrl: "https://x.test/a.jpg", width: 1080, height: 1350, takenAt: "2026-12-14T11:20:00Z", activity: null});
+    assert.deepEqual(sparse, {id: SNAP, captureId: null, animalId: null, imageUrl: "https://x.test/a.jpg", width: 1080, height: 1350, takenAt: "2026-12-14T11:20:00Z", activity: null, kind: "still", videoUrl: null, posterUrl: null, seconds: null});
     // Silly sizes and a capture id that is no uuid are dropped to the defaults.
     const odd = decodeArkSnap(row({width: -4, height: "tall", capture_id: "x", state: "asleep"}), SNAP);
     assert.equal(odd?.width, 1080);
@@ -528,11 +735,17 @@ test("every language has the caption, and English is the file's own", () => {
         const snap = JSON.parse(readFileSync(file, "utf8")).companions.ark.snap;
         assert.ok(typeof snap?.caption === "string" && snap.caption.includes("{age}") && snap.caption.trim().length > 8, `${file}: ${snap?.caption}`);
         assert.ok(typeof snap?.taking === "string" && snap.taking.trim().length >= 4 && snap.taking.endsWith("…"), `${file}: ${snap?.taking}`);
+        assert.ok(typeof snap?.filming === "string" && snap.filming.trim().length >= 4 && snap.filming.endsWith("…"), `${file}: ${snap?.filming}`);
+        assert.ok(typeof snap?.sound === "string" && snap.sound.trim().length >= 1, `${file}: ${snap?.sound}`);
     }
     assert.equal(JSON.parse(readFileSync("src/data/locales/en.json", "utf8")).companions.ark.snap.caption, COMPANION_WORDS_EN.ark.snap.caption);
     assert.equal(JSON.parse(readFileSync("src/data/locales/en.json", "utf8")).companions.ark.snap.taking, COMPANION_WORDS_EN.ark.snap.taking);
     assert.equal(COMPANION_WORDS_EN.ark.snap.caption, ARK_SNAP_CAPTION_EN);
     assert.equal(COMPANION_WORDS_EN.ark.snap.taking, ARK_SNAP_TAKING_EN);
+    const enSnap = JSON.parse(readFileSync("src/data/locales/en.json", "utf8")).companions.ark.snap;
+    assert.equal(enSnap.filming, ARK_SNAP_FILMING_EN);
+    assert.equal(enSnap.sound, ARK_SNAP_SOUND_EN);
+    assert.deepEqual(COMPANION_WORDS_EN.ark.snap, enSnap);
 });
 
 // MARK: - A tap
@@ -661,7 +874,7 @@ test("the chat wires the block in: the drawing view draws it, the conversation g
     const view = readFileSync("src/components/ask-animaldex/ask-visual.tsx", "utf8");
     assert.match(view, /case "snap":\s*return <AnimalChatSnapBlock spec=\{visual\.spec\} \/>/);
     const conversation = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-    assert.match(conversation, /AnimalChatBlockContext\.Provider value=\{\{[^}]*locale, snapCaption: words\.ark\.snap\?\.caption \?\? null, snapTaking: words\.ark\.snap\?\.taking \?\? null\}\}/);
+    assert.match(conversation, /AnimalChatBlockContext\.Provider value=\{\{[^}]*locale, snapCaption: words\.ark\.snap\?\.caption \?\? null, snapTaking: words\.ark\.snap\?\.taking \?\? null, snapFilming: words\.ark\.snap\?\.filming \?\? null, snapSound: words\.ark\.snap\?\.sound \?\? null\}\}/);
     const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
     // The public read, through the public client, and nothing else.
     assert.match(blocks, /createSupabaseBrowserClient\(\)/);

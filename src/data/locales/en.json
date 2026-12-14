@@ -3648,7 +3648,9 @@
       },
       "snap": {
         "caption": "On the Ark · {age}",
-        "taking": "Taking a photo…"
+        "taking": "Taking a photo…",
+        "filming": "Filming…",
+        "sound": "Sound"
       }
     },
     "displayName": "{nickname} the {animal}",

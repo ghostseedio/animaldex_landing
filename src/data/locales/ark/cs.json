@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "V Ark · {age}",
-                "taking": "Fotím…"
+                "taking": "Fotím…",
+                "filming": "Natáčím…",
+                "sound": "Zvuk"
             }
         }
     },

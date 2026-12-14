@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Arkissa · {age}",
-                "taking": "Otetaan kuvaa…"
+                "taking": "Otetaan kuvaa…",
+                "filming": "Kuvataan…",
+                "sound": "Ääni"
             }
         }
     },

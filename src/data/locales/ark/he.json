@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "ב-Ark · {age}",
-                "taking": "מצלם תמונה…"
+                "taking": "מצלם תמונה…",
+                "filming": "מצלם…",
+                "sound": "צליל"
             }
         }
     },

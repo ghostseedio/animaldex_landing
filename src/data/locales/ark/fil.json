@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Sa Ark · {age}",
-                "taking": "Kumukuha ng litrato…"
+                "taking": "Kumukuha ng litrato…",
+                "filming": "Nagvi-video…",
+                "sound": "Tunog"
             }
         }
     },

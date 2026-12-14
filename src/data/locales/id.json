@@ -3650,7 +3650,9 @@
       },
       "snap": {
         "caption": "Di Ark · {age}",
-        "taking": "Sedang memotret…"
+        "taking": "Sedang memotret…",
+        "filming": "Sedang merekam…",
+        "sound": "Suara"
       }
     },
     "displayName": "{nickname} sang {animal}",

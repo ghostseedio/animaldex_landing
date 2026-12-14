@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Di Ark · {age}",
-                "taking": "Mengambil gambar…"
+                "taking": "Mengambil gambar…",
+                "filming": "Sedang merakam…",
+                "sound": "Bunyi"
             }
         }
     },

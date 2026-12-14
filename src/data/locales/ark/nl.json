@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "In de Ark · {age}",
-                "taking": "Foto maken…"
+                "taking": "Foto maken…",
+                "filming": "Filmen…",
+                "sound": "Geluid"
             }
         }
     },

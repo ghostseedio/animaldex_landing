@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Ark 속에서 · {age}",
-                "taking": "사진을 찍는 중…"
+                "taking": "사진을 찍는 중…",
+                "filming": "촬영 중…",
+                "sound": "소리"
             }
         }
     },

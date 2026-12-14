@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "En el Ark · {age}",
-                "taking": "Tomando una foto…"
+                "taking": "Tomando una foto…",
+                "filming": "Grabando…",
+                "sound": "Sonido"
             }
         }
     },

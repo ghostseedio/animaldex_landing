@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "U Arku · {age}",
-                "taking": "Fotografiram…"
+                "taking": "Fotografiram…",
+                "filming": "Snimam…",
+                "sound": "Zvuk"
             }
         }
     },

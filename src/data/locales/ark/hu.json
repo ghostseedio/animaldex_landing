@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Az Arkban · {age}",
-                "taking": "Fotó készül…"
+                "taking": "Fotó készül…",
+                "filming": "Felvétel készül…",
+                "sound": "Hang"
             }
         }
     },

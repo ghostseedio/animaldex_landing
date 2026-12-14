@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "În Ark · {age}",
-                "taking": "Se face o fotografie…"
+                "taking": "Se face o fotografie…",
+                "filming": "Se filmează…",
+                "sound": "Sunet"
             }
         }
     },

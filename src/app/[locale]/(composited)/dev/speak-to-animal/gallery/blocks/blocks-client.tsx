@@ -15,7 +15,7 @@ import examples from "@/lib/trial-motion/__fixtures__/examples.json";
  * Nothing is fetched for them.
  */
 
-const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatsnap", "chatsnapplain", "chatsnaprequest", "chatnothing"] as const;
+const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatsnap", "chatsnapplain", "chatsnaprequest", "chatsnapclip", "chatnothing"] as const;
 type ChatBlocksGalleryPage = (typeof PAGES)[number];
 
 const WOLF_ID = "00000000-0000-4000-8000-00000000a001";
@@ -65,9 +65,32 @@ const SNAP_SVG = encodeURIComponent(
 const SNAP_REQUEST_OK = "5b5b5b5b-2222-4222-8222-5b5b5b5b5b5b";
 const SNAP_REQUEST_FAILS = "5c5c5c5c-3333-4333-8333-5c5c5c5c5c5c";
 
-function readFixtureSnapRequest(requestId: string): Promise<ArkSnap | null> {
+/** A clip being filmed: done after 6 s, a local clip from /public with the dusk still as its poster. */
+const SNAP_REQUEST_CLIP = "5d5d5d5d-4444-4444-8444-5d5d5d5d5d5d";
+const SNAP_CLIP_ID = "5e5e5e5e-5555-4555-8555-5e5e5e5e5e5e";
+
+function readFixtureSnapRequest(requestId: string, kind: "clip" | "pov" | null): Promise<ArkSnap | null> {
     if (requestId === SNAP_REQUEST_OK) return new Promise((resolve) => setTimeout(() => resolve(readFixtureSnapNow()), 4_000));
+    if (requestId === SNAP_REQUEST_CLIP && kind === "clip") return new Promise((resolve) => setTimeout(() => resolve(readFixtureClip()), 6_000));
     return new Promise((resolve) => setTimeout(() => resolve(null), 2_000));
+}
+
+function readFixtureClip(): ArkSnap {
+    const poster = `data:image/svg+xml;charset=utf-8,${SNAP_SVG}`;
+    return {
+        id: SNAP_CLIP_ID,
+        captureId: null,
+        animalId: WOLF_ID,
+        imageUrl: poster,
+        width: 1080,
+        height: 1920,
+        takenAt: new Date(Date.now() - 30_000).toISOString(),
+        activity: "moving",
+        kind: "clip",
+        videoUrl: "/images/home/ark/talk-komodo.mp4",
+        posterUrl: poster,
+        seconds: 7
+    };
 }
 
 function readFixtureSnapNow(): ArkSnap {
@@ -79,11 +102,17 @@ function readFixtureSnapNow(): ArkSnap {
         width: 1080,
         height: 1350,
         takenAt: new Date(Date.now() - 60_000).toISOString(),
-        activity: "asleep"
+        activity: "asleep",
+        kind: "still",
+        videoUrl: null,
+        posterUrl: null,
+        seconds: null
     };
 }
 
 function readFixtureSnap(snapId: string): Promise<ArkSnap | null> {
+    // A snap that reads as a clip draws the player too.
+    if (snapId === SNAP_CLIP_ID) return Promise.resolve(readFixtureClip());
     if (snapId !== SNAP_ID) return Promise.resolve(null);
     return Promise.resolve({
         id: SNAP_ID,
@@ -93,7 +122,11 @@ function readFixtureSnap(snapId: string): Promise<ArkSnap | null> {
         width: 1080,
         height: 1350,
         takenAt: new Date(Date.now() - 40 * 60_000).toISOString(),
-        activity: "asleep"
+        activity: "asleep",
+        kind: "still",
+        videoUrl: null,
+        posterUrl: null,
+        seconds: null
     });
 }
 
@@ -105,6 +138,8 @@ const CONTEXT: AnimalChatBlockContextValue = {
     locale: "en",
     snapCaption: "On the Ark · {age}",
     snapTaking: "Taking a photo…",
+    snapFilming: "Filming…",
+    snapSound: "Sound",
     readSnap: readFixtureSnap,
     readSnapRequest: readFixtureSnapRequest
 };
@@ -137,6 +172,9 @@ const SNAP_QUESTION = "hi";
 const SNAP_WORDS = "Hey, sorry, I'm still half asleep. Look, this is me right now, curled up by the rock where it's warm.";
 const SNAP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_ID}"}\n\`\`\``;
 const SNAP_CLOSE = "What's up?";
+const SNAP_CLIP_WORDS = "Watch this, I'm on the move right now.";
+const SNAP_CLIP_REQUEST_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_CLIP}","kind":"clip"}\n\`\`\``;
+const SNAP_CLIP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_CLIP_ID}"}\n\`\`\``;
 const SNAP_REQUEST_WORDS = "Sure, give me a second, I'll show you where I am.";
 const SNAP_REQUEST_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_OK}"}\n\`\`\``;
 
@@ -180,6 +218,8 @@ function exchange(page: ChatBlocksGalleryPage): {question: string; reply: string
             return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_BLOCK, SNAP_CLOSE].join("\n\n")};
         case "chatsnaprequest":
             return {question: "show me where you are", reply: [SNAP_REQUEST_WORDS, SNAP_REQUEST_BLOCK, SNAP_CLOSE].join("\n\n")};
+        case "chatsnapclip":
+            return {question: "can I see a video of you?", reply: [SNAP_CLIP_WORDS, SNAP_CLIP_REQUEST_BLOCK, "And here is one I filmed earlier:", SNAP_CLIP_BLOCK, SNAP_CLOSE].join("\n\n")};
         case "chatsnapplain":
             return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_CLOSE].join("\n\n")};
         case "chatnothing":

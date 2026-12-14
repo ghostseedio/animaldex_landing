@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "I Ark · {age}",
-                "taking": "Tager et billede…"
+                "taking": "Tager et billede…",
+                "filming": "Filmer…",
+                "sound": "Lyd"
             }
         }
     },

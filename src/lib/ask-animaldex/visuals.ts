@@ -9,7 +9,7 @@
  * introduced it points at nothing.
  */
 
-import {decodeSnapFence, decodeSnapRequestFence} from "@/lib/ark-snap";
+import {decodeSnapFence, decodeSnapRequestFence, decodeSnapRequestKind} from "@/lib/ark-snap";
 
 export type AskFlowStep = {
     label: string;
@@ -74,12 +74,17 @@ export type AskImageSpec =
 /**
  * A real still of the animal from the shared Ark (ARK-SNAPS, 2026-12-14), in one of two forms the server offered in this
  * turn: `{"snap":"<uuid>"}`, a finished still read from `ark_snap_v1`; or `{"request":"<uuid>"}`, one being taken now
- * ("Taking a photo…" until `ark_snap_for_request_v1` says it is done). Exactly one of the two is set. Nothing is
+ * ("Taking a photo…", or "Filming…" for `"kind":"clip"`, until `ark_snap_for_request_v1` says it is done). Exactly one of the two is set. Nothing is
  * generated, and one the server does not know draws nothing.
  */
 export type AskSnapSpec = {
     snap: string | null;
     request: string | null;
+    /**
+     * A request's `"kind"`: `"clip"` (a short film: "Filming…", up to 180 s), `"pov"` (a photo from the animal's own eyes: as
+     * any photo) or null (none, or one a newer server adds). Only a request carries it; a snap's own kind comes with the snap.
+     */
+    kind: "clip" | "pov" | null;
 };
 
 export type AskVisual =
@@ -315,9 +320,9 @@ function decodeImage(input: Json): AskImageSpec | null {
  */
 function decodeSnap(input: Json): AskSnapSpec | null {
     const snap = decodeSnapFence(input);
-    if (snap) return {snap, request: null};
+    if (snap) return {snap, request: null, kind: null};
     const request = decodeSnapRequestFence(input);
-    return request ? {snap: null, request} : null;
+    return request ? {snap: null, request, kind: decodeSnapRequestKind(input)} : null;
 }
 
 /**

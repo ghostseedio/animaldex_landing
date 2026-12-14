@@ -2227,7 +2227,9 @@
             },
             "snap": {
                 "caption": "Trên Ark · {age}",
-                "taking": "Đang chụp ảnh…"
+                "taking": "Đang chụp ảnh…",
+                "filming": "Đang quay…",
+                "sound": "Âm thanh"
             }
         }
     },
