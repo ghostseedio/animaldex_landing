@@ -32,7 +32,15 @@ export const WEB_FEATURE_FLAGS = [
     "sponsored_challenges",
     "arena_stakes",
     // 3.4 Companions S4: the chat refuses a turn on a card whose Ark animal is gone (`lib/ark-chat-death-lock.ts`).
-    "ark_chat_death_lock"
+    "ark_chat_death_lock",
+    // Talking to other people's Ark animals, and the animals' own conversations (ark-talk-others; `lib/ark-talk.ts`).
+    "ark_talk_others",
+    "ark_talk_voices",
+    "ark_animal_dialogues",
+    "ark_dialogue_voices",
+    "ark_talk_digest",
+    // The owner's animal and whoever can really reach it, talking together (`lib/ark-gathering.ts`).
+    "ark_gatherings"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

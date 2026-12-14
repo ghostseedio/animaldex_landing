@@ -45,6 +45,8 @@ export type AskSubject = {
     trialContext: string | null;
     /** Keeps a Trial conversation separate from the animal's Power thread. */
     trialKey: string | null;
+    /** Another person's animal on the Ark, talked to as itself (ark-talk-others): its Ark id, never a card. */
+    ark?: {animalId: string; speciesProfileId: string | null} | null;
 };
 
 /** Everything the drawer needs to write honest suggestions and waiting lines. */

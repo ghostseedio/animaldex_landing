@@ -1,0 +1,86 @@
+{
+  "id": "e0000000-0000-4000-8000-000000000001",
+  "kind": "gather",
+  "question": null,
+  "created_at": "2026-12-13T19:30:00Z",
+  "label": "imagined, based on where they really are",
+  "lang": "English",
+  "voice_state": "locked",
+  "gap_ms": 250,
+  "participants": [
+    {
+      "animal_id": "d0000000-0000-4000-8000-000000000001",
+      "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+      "species_name": "Red Fox",
+      "model_slug": "red-fox",
+      "is_you": true,
+      "zone_label": "The woodland",
+      "awake_now": true
+    },
+    {
+      "animal_id": "d0000000-0000-4000-8000-000000000002",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000010",
+      "species_name": "European Hedgehog",
+      "model_slug": "european-hedgehog",
+      "is_you": false,
+      "zone_label": "The woodland",
+      "awake_now": true
+    },
+    {
+      "animal_id": "d0000000-0000-4000-8000-000000000003",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000011",
+      "species_name": "Red Squirrel",
+      "model_slug": "red-squirrel",
+      "is_you": false,
+      "zone_label": "The woodland",
+      "awake_now": false
+    }
+  ],
+  "lines": [
+    {
+      "n": 1,
+      "animal_id": "d0000000-0000-4000-8000-000000000001",
+      "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+      "species": "Red Fox",
+      "is_you": true,
+      "phase": "open",
+      "text": "Evening, both. The beetles are slow by the old wall tonight, so I'm not."
+    },
+    {
+      "n": 2,
+      "animal_id": "d0000000-0000-4000-8000-000000000002",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000010",
+      "species": "European Hedgehog",
+      "is_you": false,
+      "phase": "react",
+      "text": "Slow beetles are my kind of beetle. I'll take the wall, you take the grass."
+    },
+    {
+      "n": 3,
+      "animal_id": "d0000000-0000-4000-8000-000000000003",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000011",
+      "species": "Red Squirrel",
+      "is_you": false,
+      "phase": "react",
+      "text": "Some of us are only just waking up to the good nuts, Hedgehog."
+    },
+    {
+      "n": 4,
+      "animal_id": "d0000000-0000-4000-8000-000000000001",
+      "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+      "species": "Red Fox",
+      "is_you": true,
+      "phase": "converge",
+      "text": "So we agree: there's enough edge of this wood for all three."
+    },
+    {
+      "n": 5,
+      "animal_id": "d0000000-0000-4000-8000-000000000002",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000010",
+      "species": "European Hedgehog",
+      "is_you": false,
+      "phase": "seal",
+      "text": "Enough for all of us. What did your day look like?"
+    }
+  ]
+}

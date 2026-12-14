@@ -1,0 +1,17 @@
+{
+  "mode": "ark_gathering",
+  "ark_gathering": {
+    "action": "start",
+    "kind": "gather",
+    "animal_id": "d0000000-0000-4000-8000-000000000001",
+    "animal_ids": [
+      "d0000000-0000-4000-8000-000000000002",
+      "d0000000-0000-4000-8000-000000000003"
+    ],
+    "user_question": "",
+    "language_name": "English",
+    "surface": "app",
+    "request_id": "ios-5F2C9B1E-0001",
+    "pay_with_credits": false
+  }
+}

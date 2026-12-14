@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "result": null,
+  "reason": "daily_limit_reached",
+  "allowance": {
+    "remaining": 0,
+    "limit": 30,
+    "is_pro": false,
+    "resets_at": "2026-12-14T00:00:00Z"
+  },
+  "credit_overflow": {
+    "available": true,
+    "cost": 1,
+    "balance": 12,
+    "messages_per_credit": 2,
+    "is_pro": false,
+    "eligible": true,
+    "requires_pro": false
+  }
+}

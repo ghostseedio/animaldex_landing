@@ -1,0 +1,8 @@
+{
+  "can_gather": true,
+  "animal_id": "d0000000-0000-4000-8000-000000000001",
+  "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+  "species_name": "Red Fox",
+  "model_slug": "red-fox",
+  "voices": true
+}

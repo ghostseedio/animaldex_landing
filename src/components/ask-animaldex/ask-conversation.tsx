@@ -234,6 +234,7 @@ import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/l
 import {AskLitPlainText} from "@/components/ask-animaldex/ask-messenger";
 import {askReplyWords} from "@/lib/ask-animaldex/spoken-words";
 import {AskChatOptions, AskSoundCreditsPanel, AskVoiceIcon} from "@/components/ask-animaldex/ask-chat-audio";
+import {askLimitOffer} from "@/lib/ask-animaldex/limit-notice";
 import {useAnimalSpeech, type AskSpeechAllowance, type AskSpeechNotice, type AskSpeechPhase} from "@/components/ask-animaldex/use-animal-speech";
 import {useAnimalSounds} from "@/components/ask-animaldex/use-animal-sounds";
 import AskVoiceCallButton from "@/components/ask-animaldex/voice-call/ask-voice-call-button";
@@ -246,11 +247,14 @@ import {talkAskAnotherOffered, talkChatPath, type TalkCapabilityWords, type Talk
 import {askSessionStore} from "@/components/ask-animaldex/ask-session-store";
 import {forgetAllTalkThreads, rememberTalkThread} from "@/components/ask-animaldex/ask-thread-meta";
 import {mergeServerThread, normalizeServerChatRows, serverThreadKey} from "@/lib/ask-animaldex/chat-sync";
+import {arkTalkHeaderLine, arkTalkOpeners, arkTalkPassing, type ArkTalkOpen, type ArkTalkReason, type ArkTalkWords} from "@/lib/ark-talk";
 import {useDictation} from "@/components/ask-animaldex/use-dictation";
 import {DictationButton, DictationStrip} from "@/components/ask-animaldex/dictation-views";
 import {callCopy, callSpeechLanguage} from "@/lib/ask-animaldex/call-copy";
 import TalkCapabilities from "@/components/ask-animaldex/talk-capabilities";
 import {entryHidden} from "@/lib/hidden-entry-points";
+import {useArkGatheringOn} from "@/components/ark/ark-gathering-access";
+import {arkGatheringButtons, type ArkGatheringKind} from "@/lib/ark-gathering";
 
 /**
  * What only some chats ever draw, fetched when first drawn rather than with
@@ -265,6 +269,7 @@ const DebateThread = dynamic(() => import("@/components/debates/debate-thread"))
 const DebateQuietSection = dynamic(() => import("@/components/debates/debate-thread").then((module) => module.DebateQuietSection));
 const BondPanel = dynamic(() => import("@/components/companions/bond-panel"));
 const AnimalNameSheet = dynamic(() => import("@/components/companions/name-sheet"));
+const ArkGatheringSheet = dynamic(() => import("@/components/ark/ark-gathering-sheet"), {ssr: false});
 const StepReportComposer = dynamic(() => import("@/components/companions/step-views").then((module) => module.StepReportComposer));
 
 export type AskDrawerLabels = {
@@ -332,6 +337,10 @@ export type AskDrawerLabels = {
     creditsOut: string;
     /** To the website's Credits page. */
     creditsGet: string;
+    limitCreditsBundle: string;
+    limitCreditsShort: string;
+    creditsFooterBundle: string;
+    everydayModel: string;
     /** The failed reply when the day's messages are gone, by who the reader is. */
     failedLimitAnon: string;
     failedLimitSignedIn: string;
@@ -454,6 +463,10 @@ export type AskDrawerLabels = {
     voiceLimitPro: string;
     voiceLimitFree: string;
     voiceFailed: string;
+    voiceUsed: string;
+    voiceUsedBundle: string;
+    voiceUseCredits: string;
+    voiceBackup: string;
     seePro: string;
     /** The chat's menu: one of the animal's recorded calls, now. */
     hearCall: string;
@@ -483,6 +496,16 @@ export type AskDrawerLabels = {
     deleteHistoryDone: string;
 };
 
+/** A visitor's chat with another person's Ark animal. */
+export type AskArkTalk = {
+    open: ArkTalkOpen;
+    words: ArkTalkWords;
+    /** Replies can be heard (`ark_talk_voices`). */
+    voices: boolean;
+    /** It would not take a turn and will not on a retry: the card for why. */
+    onUnavailable: (reason: ArkTalkReason) => void;
+};
+
 /**
  * The full-screen Talk page's part of the conversation (SPEC section 4):
  * the sidebar's menu button below 1024 px, and on the public chat (anyone
@@ -493,6 +516,12 @@ export type AskConversationPage = {
     words: TalkWords;
     /** "Ask another animal": the picker, with the question the reply answered carried over. */
     onAskAnother: (question: string) => void;
+    /**
+     * Another person's Ark animal, talked to as itself (ark-talk-others): the
+     * header says where it lives, its openers come with it, `onMenu` goes back,
+     * and nothing of an owner's chat (memory, steps, cards) is offered.
+     */
+    arkTalk?: AskArkTalk | null;
     /**
      * The owner's own chat (the owner, 2026-11-07): "Ask another animal" in
      * the ••• menu and under the open step opens the picker of their other
@@ -722,13 +751,15 @@ function AskConversation({
         return () => observer.disconnect();
     }, []);
 
+    const arkTalk = page?.arkTalk ?? null;
     const threadKey = askThreadKey(subject);
     const hints = context?.hints ?? EMPTY_ASK_HINTS;
     const resolvedSubject = context?.subject ?? subject;
     // The animal itself talks here, and its thread is a messenger (the apps'
     // one-to-one chat since AnimalDex bdfaccde). The site-wide assistant keeps
     // its answers pinned under the question instead.
-    const messenger = resolvedSubject.scope === "species" && Boolean(hints.animalName ?? resolvedSubject.name);
+    // An Ark animal talks as itself whatever the catalogue knows of its kind.
+    const messenger = Boolean(arkTalk) || (resolvedSubject.scope === "species" && Boolean(hints.animalName ?? resolvedSubject.name));
 
     // The owner's own one-to-one chat: their card, signed in, not a Trial
     // thread. Only there does the animal work on their life with them.
@@ -741,7 +772,7 @@ function AskConversation({
     // The public chat: anyone not on their own card, on the Talk page and in
     // the drawer alike (SPEC section 4.4; WEB-38). The owner's own card is never
     // shown as public while its context is still on its way.
-    const publicChat = messenger && !ownerChat && !(companionSpeciesProfileId && context === null) && !resolvedSubject.trialContext;
+    const publicChat = messenger && !ownerChat && !(companionSpeciesProfileId && context === null) && !resolvedSubject.trialContext && !arkTalk;
     const publicTalkChat = onPage && publicChat;
     const talkWords = page?.words ?? labels.talk ?? null;
     // What the animal is helping them with, and the step it set.
@@ -869,15 +900,22 @@ function AskConversation({
         transformThread
     } = useAskThread({
         threadKey,
-        subject: resolvedSubject,
+        // The context read names the species; an Ark animal stays the one they tapped.
+        subject: subject.ark ? {...resolvedSubject, ark: subject.ark} : resolvedSubject,
         locale,
+        onArkUnavailable: (reason) => {
+            if (!arkTalk) return null;
+            if (arkTalkPassing(reason)) return reason === "cooling_down" ? arkTalk.words.coolingDown : arkTalk.words.retry;
+            arkTalk.onUnavailable(reason);
+            return null;
+        },
         // A reply may draw one of the animal's Trial loops or a picture (the
         // owner, 2026-11-07: "messages seem to be lacking visuals"); a call
         // never sends the blocks.
-        chatBlocks: true,
+        chatBlocks: !subject.ark,
         // The animal may offer one next thing under its reply (3.4 C34-TALK, `next-chip.ts`): a signed-in
         // reader's one-to-one chat, never a Trial thread (a call never sends it, the hook knows).
-        nextChip: resolvedSubject.scope === "species" && context?.signedIn === true && !resolvedSubject.trialContext,
+        nextChip: resolvedSubject.scope === "species" && context?.signedIn === true && !resolvedSubject.trialContext && !subject.ark,
         principleName: hints.principleName,
         viewer: {signedIn: context?.signedIn ?? false, hasWildProfile: context?.hasWildProfile ?? false},
         ownerChat,
@@ -1014,7 +1052,7 @@ function AskConversation({
      * with nothing missing (or before the migration) nothing changes. The
      * thread follows to its end only when the reader was already there.
      */
-    const historyKey = context?.signedIn && context.subject.scope === "species" && !subject.trialContext
+    const historyKey = context?.signedIn && context.subject.scope === "species" && !subject.trialContext && !subject.ark
         ? serverThreadKey({captureId: subject.captureId ?? null, speciesProfileId: context.speciesProfileId ?? null})
         : null;
     // Each tick reads the account's thread again, so a turn on their phone
@@ -1037,24 +1075,43 @@ function AskConversation({
         };
     }, [historyKey, transformThread, historySyncTick]);
 
+    // Another person's Ark animal: the visitor's own thread with it, from their account.
+    const arkThreadAnimal = subject.ark?.animalId ?? null;
+    useEffect(() => {
+        if (!arkThreadAnimal) return;
+        let cancelled = false;
+        void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(arkThreadAnimal)}`, {headers: {Accept: "application/json"}})
+            .then((response) => (response.ok ? response.json() as Promise<{available?: boolean; messages?: unknown}> : null))
+            .then((payload) => {
+                if (cancelled || !payload?.available) return;
+                const rows = normalizeServerChatRows(payload.messages);
+                transformThread((current) => mergeServerThread(current, rows) ?? current);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [arkThreadAnimal, transformThread]);
+
     // A question the launcher was opened with is sent once, and only once the
     // subject has resolved — otherwise it would be answered from the wrong
     // grounding.
     useEffect(() => {
-        if (!context) return;
+        // Never into a chat with someone else's Ark animal: it was meant for another one.
+        if (!context || subject.ark) return;
         const pending = takePendingQuestion();
         if (pending) void send(pending);
         // `questionRequest`: a question asked while the drawer is already open.
-    }, [context, questionRequest, takePendingQuestion, send]);
+    }, [context, subject.ark, questionRequest, takePendingQuestion, send]);
     // The Talk front door (docs/talk-front-door/SPEC.md, section 4.4): what
     // they typed before this chat opened is sent once, as their first message
     // here, with `origin: "front_door"`, once the subject has resolved. Only
     // the chat it was sent to takes it (their card's, or a wild animal's
     // public chat), and the animal skips its hello, as with any chat opened
     // with a question.
-    const frontDoorChat = useMemo(() => (subject.scope === "species" && !subject.trialContext
+    const frontDoorChat = useMemo(() => (subject.scope === "species" && !subject.trialContext && !subject.ark
         ? {captureId: subject.captureId?.toLowerCase() ?? null, slug: subject.slug ?? null}
-        : null), [subject.scope, subject.trialContext, subject.captureId, subject.slug]);
+        : null), [subject.scope, subject.trialContext, subject.ark, subject.captureId, subject.slug]);
     const frontDoorWaiting = useMemo(() => typeof window !== "undefined" && frontDoorChat !== null && frontDoorMessageWaiting(frontDoorChat), [frontDoorChat]);
     useEffect(() => {
         if (!context || !frontDoorChat) return;
@@ -1261,10 +1318,11 @@ function AskConversation({
     // The animal's voice: replies spoken on request, or by themselves while
     // the header's speaker is on, with the word being said lit. The speech
     // allowance is an account's, so a signed-in reader's only.
+    const voicesOn = Boolean(context?.signedIn) && (!arkTalk || arkTalk.voices);
     const speech = useAnimalSpeech({
-        available: messenger && Boolean(context?.signedIn),
+        available: messenger && voicesOn,
         captureId: resolvedSubject.captureId ?? null,
-        speciesProfileId: context?.speciesProfileId ?? null
+        speciesProfileId: arkTalk?.open.speciesProfileId ?? context?.speciesProfileId ?? null
     });
     // Its own recorded sounds as it types, quiet once its voice is speaking
     // (not while the voice loads, so its opening call is not cut short).
@@ -1729,7 +1787,8 @@ function AskConversation({
         }
     }, []);
 
-    const animalName = hints.animalName ?? resolvedSubject.name ?? null;
+    // An Ark animal goes by its breed where it has one, else its species.
+    const animalName = (arkTalk?.open.name || hints.animalName) ?? resolvedSubject.name ?? null;
     // On someone else's card the animal is theirs; on the owner's, the name they gave it.
     const ownerName = context?.ownerName ?? null;
     const named = savedNickname && savedNickname.captureId === resolvedSubject.captureId ? savedNickname : null;
@@ -1752,14 +1811,14 @@ function AskConversation({
     const suggestions = context?.suggestions ?? askSuggestions(resolvedSubject, hints);
     // The Talk page's sidebar names and opens this thread (SPEC section 4.2).
     useEffect(() => {
-        if (!messenger || !resolvedSubject.slug || !animalName || resolvedSubject.trialContext) return;
+        if (!messenger || !resolvedSubject.slug || !animalName || resolvedSubject.trialContext || subject.ark) return;
         rememberTalkThread(threadKey, {slug: resolvedSubject.slug, name: animalName, captureId: resolvedSubject.captureId ?? null, nickname});
-    }, [messenger, resolvedSubject.slug, resolvedSubject.captureId, resolvedSubject.trialContext, animalName, nickname, threadKey]);
+    }, [messenger, resolvedSubject.slug, resolvedSubject.captureId, resolvedSubject.trialContext, subject.ark, animalName, nickname, threadKey]);
 
     const aboutTrial = Boolean(resolvedSubject.trialContext);
     // On a species page the animal answers as itself; everywhere else the
     // site-wide assistant does.
-    const speaksAsAnimal = resolvedSubject.scope === "species" && Boolean(animalName);
+    const speaksAsAnimal = Boolean(arkTalk) || (resolvedSubject.scope === "species" && Boolean(animalName));
     // The animal's face is its icon art, never a capture photo.
     const faceUrl = speaksAsAnimal ? avatarUrl : photoUrl;
     // The owner's own chat with no step open: what to bring it (newcomer UX vet, P0-2).
@@ -1777,7 +1836,7 @@ function AskConversation({
                 : labels.placeholderGeneral;
     // A visitor's first message: what to ask it about (newcomer UX vet, P0-2), said by the
     // empty field itself, never as a line above it that comes and goes (it moved the bar).
-    const visitorPlaceholder = messenger && context && !ownerChat && !aboutTrial && !hasConversation && !quota.reached
+    const visitorPlaceholder = messenger && context && !arkTalk && !ownerChat && !aboutTrial && !hasConversation && !quota.reached
         ? labels.companions.journey.chat.visitorHint
         : null;
     // Report mode: "Tell Leo how it went", and send once there are three characters.
@@ -1830,8 +1889,11 @@ function AskConversation({
         }
     };
     // While paying with credits the footer says what a message costs instead.
+    const limitOffer = askLimitOffer({isPro: quota.isPro === true, reason: quota.reason, overflow: quota.creditOverflow});
     const remainingCopy = quota.paying
-        ? labels.creditsFooter
+        ? (limitOffer.rate !== null
+            ? labels.creditsFooterBundle.replace("{count}", String(limitOffer.rate))
+            : labels.creditsFooter)
             .replace("{cost}", String(quota.creditCost ?? quota.creditOverflow?.cost ?? 1))
             .replace("{balance}", String(quota.creditBalance ?? quota.creditOverflow?.balance ?? "…"))
         : quota.remaining !== null && quota.limit !== null
@@ -1840,8 +1902,7 @@ function AskConversation({
                 .replace("{limit}", String(quota.limit))
             : null;
     const creditOffer = quota.creditOverflow?.available ? quota.creditOverflow : null;
-    const outOfCredits = !creditOffer && (quota.reason === "insufficient_credits"
-        || (quota.isPro === true && quota.creditOverflow !== null && quota.creditOverflow !== undefined));
+    const outOfCredits = limitOffer.offer === "get";
     const limitTier = quota.isPro ? "pro" : quota.signedIn ? "free" : "anon";
     const limitBody = limitTier === "pro"
         ? labels.limitBodyPro
@@ -2372,6 +2433,9 @@ function AskConversation({
     // 3.4 R9: no new debate starts anywhere in the chat (••• menu, step sections, offers, the Bond panel); debates
     // already in a thread still draw.
     const debatesOffered = !entryHidden("debates") && Boolean(ownerChat && hostCaptureId && myDebates.enabled && !aboutTrial);
+    // Gatherings (lane gather-srv): the owner's animal and whoever can reach it, behind `ark_gatherings`.
+    const gatheringsOffered = useArkGatheringOn(Boolean(hostCaptureId)) && !aboutTrial;
+    const [gatheringKind, setGatheringKind] = useState<ArkGatheringKind | null>(null);
     const debateHost: DebateHost | null = hostCaptureId ? {
         captureId: hostCaptureId,
         name: speakerName,
@@ -2535,14 +2599,15 @@ function AskConversation({
                     choice,
                     text: askMarkdownPlainText(reportTarget.text),
                     animalName: animalName ?? "",
-                    captureId: resolvedSubject.captureId
+                    captureId: resolvedSubject.captureId,
+                    ...(subject.ark ? {arkAnimalId: subject.ark.animalId} : {})
                 })
             });
             setReportState(response.ok ? "sent" : "failed");
         } catch {
             setReportState("failed");
         }
-    }, [reportTarget, animalName, resolvedSubject.captureId]);
+    }, [reportTarget, animalName, resolvedSubject.captureId, subject.ark]);
     const openReport = useCallback((message: AskMessage) => {
         setReportState("idle");
         setReportTarget(message);
@@ -2666,8 +2731,8 @@ function AskConversation({
             router.push(getLocalePath(locale, action.href));
         }
     };
-    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
-    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
+    const rowClosuresRef = useRef({copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext});
+    rowClosuresRef.current = {copyMessage, shareMessage, regenerate, retry, openReport, resolveFollowUp, submit, toggleVoice: speech.toggle, voiceWithCredits: speech.payWithCredits, askAnother: (message: AskMessage) => page?.onAskAnother(askedBefore(message.id) ?? ""), openReferral: openReferralInPlace, openNext};
     const rowActions = useMemo<AskRowActions>(() => ({
         onCopy: (message) => rowClosuresRef.current.copyMessage(message),
         onShare: (message) => rowClosuresRef.current.shareMessage(message),
@@ -2677,6 +2742,7 @@ function AskConversation({
         onReport: (message) => rowClosuresRef.current.openReport(message),
         onResolveFollowUp: (message, resolution) => rowClosuresRef.current.resolveFollowUp(message, resolution),
         onToggleVoice: (message) => rowClosuresRef.current.toggleVoice(message.id, message.text),
+        onVoiceWithCredits: (message) => rowClosuresRef.current.voiceWithCredits(message.id, message.text),
         onAskAnother: (message) => rowClosuresRef.current.askAnother(message),
         onNext: (message) => rowClosuresRef.current.openNext(message),
         onOpenReferral: (referral) => rowClosuresRef.current.openReferral(referral)
@@ -2964,7 +3030,38 @@ function AskConversation({
     // Today's messages are spent: what to say and the reader's next step. A
     // card under the site-wide assistant's answers; in the animal's thread it
     // takes the composer's place, flush in its band, as in the apps.
-    const limitNoticeText = (
+    const limitBundleButton = "inline-flex min-h-11 items-center justify-center bg-primary-400 px-4 text-xs font-bold text-canvas-950 transition-colors hover:bg-primary-300 active:bg-primary-500 disabled:opacity-50";
+    const limitBundleText = limitOffer.rate !== null && limitOffer.offer !== null ? (
+        <div data-ask-limit-credits={limitOffer.offer}>
+            <p className="text-sm leading-6 text-white">
+                {(limitOffer.offer === "continue" ? labels.limitCreditsBundle : labels.limitCreditsShort)
+                    .replace("{limit}", String(quota.limit ?? ""))
+                    .replace("{count}", String(limitOffer.rate))
+                    .replace("{balance}", String(quota.creditOverflow?.balance ?? 0))}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                {limitOffer.offer === "continue" ? (
+                    <button type="button" onClick={continueWithCredits} disabled={isSending} className={limitBundleButton}>
+                        {labels.creditsContinue}
+                    </button>
+                ) : (
+                    <Link href={CREDITS_HREF} onClick={() => trackLimitStep("drawer_limit_credits")} className={limitBundleButton}>
+                        {labels.creditsGet}
+                    </Link>
+                )}
+                {limitOffer.seePro ? (
+                    <Link
+                        href={labels.limitHrefSignedIn}
+                        onClick={() => trackLimitStep("drawer_limit_pro")}
+                        className="inline-flex min-h-11 items-center text-xs font-bold text-primary-300 transition-colors hover:text-primary-200"
+                    >
+                        {labels.seePro}
+                    </Link>
+                ) : null}
+            </div>
+        </div>
+    ) : null;
+    const limitNoticeText = limitBundleText ?? (
         <>
             <p className="text-sm font-semibold text-white">{labels.limitTitle}</p>
             <p className="mt-1.5 text-sm leading-6 text-ink-100">
@@ -3004,7 +3101,7 @@ function AskConversation({
     // or not, gets the one panel with its two actions (the app, free; Pro)
     // in place of the sign-in and Pro links. Pro readers and readers with
     // Credits to spend keep the notice above.
-    const limitNoticeContent = limitTier === "pro" || creditOffer ? limitNoticeText : (
+    const limitNoticeContent = limitOffer.notice ? limitNoticeText : (
         <AskLimitPanel
             slug={resolvedSubject.slug ?? null}
             speciesProfileId={context?.speciesProfileId ?? null}
@@ -3110,7 +3207,7 @@ function AskConversation({
                                 // animal's face, as the Claude app does (the owner, 2026-11-06); the animal's name is the line under it.
                                 name={rootSwitcher && messages.length === 0 ? greetingLine(labels, rootSwitcher.personName ?? null) : speakerName}
                                 // Its Power on one line under the name (DESIGN.md section 3); how it is, when it has none.
-                                subtitle={rootSwitcher && messages.length === 0 ? speakerName : (hints.principleName?.trim() || heroSubtitle)}
+                                subtitle={arkTalk ? arkTalkHeaderLine(arkTalk.open, arkTalk.words) : rootSwitcher && messages.length === 0 ? speakerName : (hints.principleName?.trim() || heroSubtitle)}
                                 // No AI badge in the input (the owner, 2026-11-06): the tag sits by the name here at the tab's root.
                                 aiTag={rootSwitcher ? <AiTag label={labels.aiTagLabel} linksToSafety /> : null}
                                 avatarUrl={faceUrl}
@@ -3124,8 +3221,26 @@ function AskConversation({
                                 }}
                                 // No positioning line (owner, 2026-11-06: "drop both"); the animals show it
                                 // by disagreeing.
-                                differenceLine={null}
+                                differenceLine={arkTalk?.words.voiceLabel ?? null}
                             />
+                            {arkTalk && messages.length === 0 && !quota.reached ? (
+                                // What a visitor might ask first: one tap sends it.
+                                <div className="mt-4 flex flex-wrap justify-center gap-2 px-4" data-testid="ark-talk-openers">
+                                    {arkTalkOpeners(arkTalk.open, arkTalk.words).map((opener) => (
+                                        <button
+                                            key={opener}
+                                            type="button"
+                                            onClick={() => {
+                                                speech.prime();
+                                                void send(opener);
+                                            }}
+                                            className="border border-white/12 px-3 py-2 text-[13px] font-semibold text-ink-100 transition-colors hover:border-primary-300/50 hover:text-white active:bg-white/8"
+                                        >
+                                            {opener}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : null}
                             {publicChat && talkWords ? (
                                 <TalkCapabilities
                                     name={speakerName}
@@ -3184,9 +3299,10 @@ function AskConversation({
                                             nextOffer={message.id === nextChipId ? message.next ?? null : null}
                                             resolvesFollowUp={Boolean(ownerChat && message.followUp && !message.followUpResolution)}
                                             // Only the reply being played sees the phase change; the others keep the idle one.
-                                            voicePhase={context?.signedIn ? (speech.phase.kind !== "idle" && speech.phase.messageId === message.id ? speech.phase : IDLE_PHASE) : null}
-                                            voiceAllowance={context?.signedIn ? speech.allowance : null}
+                                            voicePhase={voicesOn ? (speech.phase.kind !== "idle" && speech.phase.messageId === message.id ? speech.phase : IDLE_PHASE) : null}
+                                            voiceAllowance={voicesOn ? speech.allowance : null}
                                             voiceNotice={speech.notice?.messageId === message.id ? speech.notice : null}
+                                            voiceBackup={voicesOn && speech.backupIds.has(message.id)}
                                             spokenWord={speech.cursor?.messageId === message.id ? speech.cursor.word : null}
                                             askAnotherLabel={page && message.role === "assistant" && talkAskAnotherOffered({
                                                 publicChat: publicTalk,
@@ -3336,7 +3452,19 @@ function AskConversation({
     const body = (
         <>
                 <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage && page?.switcher ? "py-3" : onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
-                    {onPage && page ? (
+                    {arkTalk && page ? (
+                        // Another person's Ark animal: back to where they were, at every width.
+                        <button
+                            type="button"
+                            onClick={page.onMenu}
+                            aria-label={arkTalk.words.close}
+                            title={arkTalk.words.close}
+                            className="-ml-1.5 grid h-9 w-9 shrink-0 place-items-center text-ink-200 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12"
+                            data-testid="ark-talk-close"
+                        >
+                            <CloseIcon />
+                        </button>
+                    ) : onPage && page ? (
                         // Below 1024 px: on Talk the animal switcher (3.4 round 3, R8: their animals with their alive tags,
                         // no app menu any more); elsewhere the page's own list.
                         <button
@@ -3409,6 +3537,9 @@ function AskConversation({
                             </p>
                             {messenger && animalTalking ? (
                                 <p className="truncate text-[11px] leading-4 text-primary-300" aria-live="polite">{labels.typing}</p>
+                            ) : arkTalk ? (
+                                // Where it lives and how long it has been aboard. Never whose it is.
+                                <p className="truncate text-[11px] leading-4 text-ink-400" data-testid="ark-talk-header-line">{arkTalkHeaderLine(arkTalk.open, arkTalk.words)}</p>
                             ) : ownerChat && chipBond && chipBond.level !== null ? (
                                 <button
                                     type="button"
@@ -3475,7 +3606,7 @@ function AskConversation({
                         <span className={onPage && page?.switcher ? "[&>div>button]:h-9 [&>div>button]:w-9 [&>div>button]:bg-white/10 [&>div>button]:text-white [&>div>button]:backdrop-blur-xl" : ""}>
                         <AskChatOptions
                             labels={labels}
-                            voiceAvailable={Boolean(context?.signedIn)}
+                            voiceAvailable={voicesOn}
                             autoplay={speech.autoplay}
                             onAutoplay={speech.setAutoplay}
                             bank={sounds.bank}
@@ -3513,6 +3644,15 @@ function AskConversation({
                                     icon: <DebateIcon />,
                                     onSelect: () => openDebateSheet(null)
                                 }] : []),
+                                ...(gatheringsOffered ? [{
+                                    label: arkGatheringButtons(locale).gather,
+                                    icon: <ReferralIcon />,
+                                    onSelect: () => setGatheringKind("gather")
+                                }, {
+                                    label: arkGatheringButtons(locale).ask,
+                                    icon: <DebateIcon />,
+                                    onSelect: () => setGatheringKind("ask")
+                                }] : []),
                                 // "Ask another animal" (the owner, 2026-11-07): another of theirs picks the problem up.
                                 ...(askAnotherAnimal && page ? [{
                                     label: page.words.askAnother,
@@ -3531,7 +3671,7 @@ function AskConversation({
                                 }]),
                                 // A plain row that opens it, as iOS's menu (the owner, 2026-11-10: a
                                 // switch here read as turning memory off); its Back closes it.
-                                ...(context?.signedIn ? [{
+                                ...(context?.signedIn && !arkTalk ? [{
                                     label: labels.memoryOpen,
                                     icon: <MemoryIcon />,
                                     onSelect: openMemory
@@ -3611,6 +3751,7 @@ function AskConversation({
                                     speech.stop();
                                     sounds.stop();
                                     clear();
+                                    if (subject.ark) void fetch(`/api/ark/talk/thread?animal=${encodeURIComponent(subject.ark.animalId)}`, {method: "DELETE"}).catch(() => undefined);
                                     // A step still open shows again after the new hello; one already resolved goes with the thread.
                                     setShownStep({threadKey, step: null});
                                     setConfirmingClear(false);
@@ -3854,7 +3995,7 @@ function AskConversation({
                                     onFocus={() => setComposerFocused(true)}
                                     onBlur={() => setComposerFocused(false)}
                                 />
-                                {messenger && animalName && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
+                                {messenger && animalName && !arkTalk && askCallsOffered(context?.signedIn === true) && !debateEdit && !reporting && !showStop ? (
                                     // The call beside the mic, as ChatGPT's voice mode sits (the owner, 2026-11-06): with its talking 3D model (voice-call/).
                                     <AskVoiceCallButton
                                         threadKey={threadKey}
@@ -3916,6 +4057,7 @@ function AskConversation({
                             is noise, and its arrival moved the message bar on phones); a Pro budget is
                             large enough that a meter reads as stingy (as in the apps). */}
                         {remainingCopy && (quota.paying || (!quota.isPro && quota.remaining !== null && quota.remaining <= ASK_REMAINING_SHOWN_FROM)) ? <span>{remainingCopy}</span> : null}
+                        {quota.everydayModel && !quota.reached ? <span data-ask-everyday-model="">{labels.everydayModel}</span> : null}
                         <span className="min-w-0">{labels.disclaimer}</span>
                     </p>
                     </div>
@@ -3963,6 +4105,9 @@ function AskConversation({
                         onSaved={() => undefined}
                         onClose={() => setShowingNameSheet(false)}
                     />
+                ) : null}
+                {gatheringKind && hostCaptureId ? (
+                    <ArkGatheringSheet target={{captureId: hostCaptureId}} name={speakerName} locale={locale} initialKind={gatheringKind} onClose={() => setGatheringKind(null)} />
                 ) : null}
         </>
     );
@@ -4084,6 +4229,8 @@ type AskRowActions = {
     onReport: (message: AskMessage) => void;
     onResolveFollowUp: (message: AskMessage, resolution: AskFollowUpResolution) => Promise<boolean>;
     onToggleVoice: (message: AskMessage) => void;
+    /** "Use Credits" under a reply whose voice is past today's allowance. */
+    onVoiceWithCredits: (message: AskMessage) => void;
     onAskAnother: (message: AskMessage) => void;
     /** The one next chip under the newest reply was tapped (3.4 C34-TALK). */
     onNext: (message: AskMessage) => void;
@@ -4100,6 +4247,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase = null,
     voiceAllowance = null,
     voiceNotice = null,
+    voiceBackup = false,
     spokenWord = null,
     askAnotherLabel = null,
     askAnotherSignUp = null,
@@ -4159,6 +4307,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     voicePhase?: AskSpeechPhase | null;
     voiceAllowance?: AskSpeechAllowance | null;
     voiceNotice?: AskSpeechNotice | null;
+    /** This reply was read by the backup voice. */
+    voiceBackup?: boolean;
     /** The word its voice is saying, among the reply's words on screen; null when it is not speaking. */
     spokenWord?: number | null;
     /** The public Talk chat, under a reply to a real problem: a second side, and once, why to sign up (SPEC section 4.4). */
@@ -4315,15 +4465,32 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || askAnother || nextChip) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip) ? (
                         <div className="flex flex-col items-start gap-2.5">
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
                                 <p className="text-[11px] leading-4 text-ink-300">
                                     {voice.notice.kind === "failed"
                                         ? labels.voiceFailed
-                                        : voice.notice.offersPro ? labels.voiceLimitFree : labels.voiceLimitPro}
-                                    {voice.notice.offersPro ? (
+                                        : voice.notice.credits
+                                            ? voice.notice.credits.rate !== null
+                                                ? labels.voiceUsedBundle.replace("{count}", String(voice.notice.credits.rate))
+                                                : labels.voiceUsed
+                                            : voice.notice.offersPro ? labels.voiceLimitFree : labels.voiceLimitPro}
+                                    {voice.notice.credits ? (
+                                        <>
+                                            {" "}
+                                            {voice.notice.credits.offer === "use" ? (
+                                                <button type="button" onClick={() => actions.onVoiceWithCredits(message)} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
+                                                    {labels.voiceUseCredits}
+                                                </button>
+                                            ) : (
+                                                <Link href={CREDITS_HREF} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
+                                                    {labels.creditsGet}
+                                                </Link>
+                                            )}
+                                        </>
+                                    ) : voice.notice.offersPro ? (
                                         <>
                                             {" "}
                                             <Link href={labels.limitHrefSignedIn} className="font-bold text-primary-300 transition-colors hover:text-primary-200">
@@ -4333,6 +4500,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                                     ) : null}
                                 </p>
                             ) : null}
+                            {voiceBackup ? <span className="border border-white/15 px-1.5 text-[11px] leading-4 text-ink-400">{labels.voiceBackup}</span> : null}
                             {checkIn}
                             {event}
                             {nextChip}
