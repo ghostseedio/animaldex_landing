@@ -111,7 +111,7 @@ import {
     type StepTagAnimal
 } from "@/lib/ask-animaldex/ark-sim";
 import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines} from "@/lib/ask-animaldex/ark-chat";
-import {ARK_SNAP_VISUAL, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPromptLines, arkSnapSentInConversation, loadArkSnapOffer} from "@/lib/ask-animaldex/ark-snap";
+import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, arkSnapSentInConversation, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
@@ -655,6 +655,13 @@ export async function POST(request: Request) {
         ? loadArkSnapOffer(service, {userId: viewer.userId, captureId: subject.captureId})
         : Promise.resolve(null);
     arkSnapPending.catch(() => undefined);
+    // A fresh still at the chat's start (a hello, or the first reply) when the newest is over 30 min old: never waited
+    // on (the SQL keeps it to one per animal per 30 min).
+    void arkSnapPending.then((offer) => {
+        if (service && viewer.userId && subject.captureId && arkSnapAutoRequest(offer, {greeting: isGreeting, history: sentHistory.map((turn) => ({role: String(turn.role ?? "")}))})) {
+            return requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, source: "chat"});
+        }
+    }).catch(() => undefined);
     // The chat is the Ark animal (`ark-chat.ts`): the edge's Ark reads for the owner's own turn, started beside the
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
@@ -1162,14 +1169,22 @@ export async function POST(request: Request) {
     const arkStoryLines = arkStory && !arkQuietAfterDeath ? arkStoryTodayLines(arkStory, {greeting: isGreeting}) : [];
     const nextGuide = drawsNext ? nextOptionsLines(nextOptions) : [];
     // Ark snaps: the live lines (in this user turn, after the cached system blocks and history), never on a quiet turn
-    // (a hard focus, a read that says someone is hurting them, the days after its card's animal died); the id is offered
-    // once a conversation, and the stream lets only that id through (`sourceFor`).
+    // (a hard focus, a read that says someone is hurting them, the days after its card's animal died); the stream lets
+    // only this turn's ids through (`sourceFor`).
     const arkSnap = await arkSnapPending.catch(() => null);
     const arkSnapQuiet = arkQuietAfterDeath || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true ||
         turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? "");
-    const arkSnapSent = arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""})));
-    const arkSnapLines = arkSnap && !arkSnapQuiet ? arkSnapPromptLines(arkSnap, {greeting: isGreeting, sent: arkSnapSent}) : [];
-    const arkSnapAllowed = arkSnapLines.length > 0 && !arkSnapSent ? arkSnap!.id : null;
+    const arkSnapTurn = arkSnapPrompt(arkSnapQuiet ? null : arkSnap, {
+        greeting: isGreeting,
+        sent: arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}))),
+        requestId: crypto.randomUUID()
+    });
+    const arkSnapLines = arkSnapTurn.lines;
+    const arkSnapAllowed = arkSnapTurn.allowed;
+    // A "show me" fence that went out: the request is written, so the client's poll finds it.
+    const arkSnapOnRequest = (request: string) => {
+        if (service && viewer.userId && subject.captureId) void requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, request, source: "fence"});
+    };
     const userPromptWith = (withNext: boolean) => {
         const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines];
         return isGreeting
@@ -1384,8 +1399,8 @@ export async function POST(request: Request) {
         if (!source) return source;
         // The visitor is told once: at the end of a hello, at the start of a reply.
         const told = visitorNotice ? withAskVisitorNotice(source, visitorNotice, isGreeting ? "tail" : "lead") : source;
-        // Ark snaps: a snap fence passes only with the id offered this turn, once; any other is taken out.
-        return arkSnapFilteredSource(told, arkSnapAllowed);
+        // Ark snaps: one snap fence passes, only with an id offered this turn; any other is taken out.
+        return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest);
     };
 
     // Small talk: the reply's model starts now, beside the crisis check, and
