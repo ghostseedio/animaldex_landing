@@ -179,7 +179,8 @@ test("the shared rules are one cached block, the same for every animal", () => {
     // Each block carries its own cache breakpoint (providers.ts is server-only, so read as source).
     const providers = readFileSync(new URL("./ask-animaldex/providers.ts", import.meta.url), "utf8");
     assert.ok(providers.includes("system: claudeSystemBlocks(params.systemPrompt),"));
-    assert.ok(providers.includes('cache_control: {type: "ephemeral" as const}'));
+    assert.ok(providers.includes('{type: "ephemeral" as const}'));
+    assert.ok(providers.includes('{type: "ephemeral" as const, ttl: "1h" as const}'));
     const shared = flat(a[0]);
     assert.ok(shared.includes("say plainly that you are an AI speaking as this animal"));
     assert.ok(shared.includes("gets no side: build on it"));

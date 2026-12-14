@@ -156,12 +156,23 @@ function joinedSystem(systemPrompt: string | string[]): string {
     return Array.isArray(systemPrompt) ? systemPrompt.join("\n\n") : systemPrompt;
 }
 
-/** The system prompt as Claude's request sends it: one block per part, each with a cache breakpoint. */
+/**
+ * The system prompt as Claude's request sends it: one block per part, each with a cache breakpoint.
+ * With several parts the first is the shared rules, the same for every animal and reader, so it is
+ * kept for an hour (a 5-minute copy was nearly always gone at today's traffic); the rest keep the
+ * 5-minute default. An hour-long block must come before shorter ones, which the first one does.
+ */
 export function claudeSystemBlocks(systemPrompt: string | string[]) {
-    return (Array.isArray(systemPrompt) ? systemPrompt : [systemPrompt])
+    const parts = (Array.isArray(systemPrompt) ? systemPrompt : [systemPrompt])
         .filter((text) => text.trim().length > 0)
-        .slice(0, 3)
-        .map((text) => ({type: "text" as const, text, cache_control: {type: "ephemeral" as const}}));
+        .slice(0, 3);
+    return parts.map((text, index) => ({
+        type: "text" as const,
+        text,
+        cache_control: parts.length > 1 && index === 0
+            ? {type: "ephemeral" as const, ttl: "1h" as const}
+            : {type: "ephemeral" as const},
+    }));
 }
 
 /** The routed turn's Claude settings (`chat-routing.ts`), when a turn was routed. */
