@@ -168,6 +168,17 @@ test("arkSnapPrompt: the recorded events a film can replay, and the offer rule",
   assertEquals(turn.allowed.events, ["139119"]);
 });
 
+test("arkSnapPrompt: napping but drawn on its feet: no photo of it, its view instead", () => {
+  const offer = parseArkSnapOffer({ on: true, snap: { ...SNAP, minutes: 5, state: { ...SNAP.state, activity: "standing", pose_reads: false } } });
+  assertEquals(offer?.snap?.state.poseReads, false);
+  const turn = arkSnapPrompt(offer, { greeting: true, sent: false, requestId: REQ, povId: POV, opening: true });
+  const text = turn.lines.join("\n");
+  assertEquals([turn.allowed.snap, turn.allowed.request, turn.allowed.pov], [null, null, POV]);
+  assert(!text.includes(ID), "the still's id is not offered");
+  assertStringIncludes(text, "never send a photo of yourself now");
+  assertStringIncludes(text, "your napping spot from your own eyes");
+});
+
 test("arkSnapSentInConversation and arkSnapAgo", () => {
   assert(arkSnapSentInConversation([{ role: "assistant", content: `hi\n\n${fence({ snap: ID })}` }]));
   assert(!arkSnapSentInConversation([{ role: "user", content: fence({ snap: ID }) }, { role: "assistant", content: "hello" }]));

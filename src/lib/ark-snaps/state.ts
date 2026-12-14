@@ -71,6 +71,8 @@ export type ArkSnapState = {
     kept_in?: "a home" | "a farm" | "the zoo";
     dark?: boolean;
     height_m?: number;
+    /** False when the still's drawn pose does not read as its state (asleep by its day, drawn on its feet). */
+    pose_reads?: boolean;
     /** What was in its sight: the animals ahead (with how they are to it, from the Ark's own food links and family), water, light. */
     sight?: ArkSnapSight;
 };
@@ -190,6 +192,9 @@ export function arkSnapState(about: ArkSnapAbout, options: {young: number; dark:
         ...(kept ? {kept_in: kept} : {}),
         ...(options.dark > 0.5 ? {dark: true} : {}),
         ...(typeof about.height_m === "number" ? {height_m: about.height_m} : {}),
+        // Asleep by its day but drawn on its feet (no lying set for its rig: the scene's sleepsOnFeet): the picture does
+        // not read as asleep, so the chat does not send it as a photo of it sleeping.
+        ...(arkSnapActivity(about) === "standing" ? {pose_reads: false} : {}),
         ...(options.sight ? {sight: options.sight} : {})
     };
 }

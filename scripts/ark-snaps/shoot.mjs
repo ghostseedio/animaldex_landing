@@ -203,6 +203,7 @@ async function shootClip(page, item, t0) {
     try {
         const kids = await youngOf(id);
         const withIds = kids.length ? await page.evaluate((ids) => window.__clips.juvenile(ids), kids) : [];
+        await page.evaluate(() => window.__clips.snapMode(true));
         const prepared = await page.evaluate(([t, secs]) => window.__clips.prepare(t, secs), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, SECONDS]);
         const shot = prepared.shot;
         if (shot.mode !== "animal" || shot.subject !== id) throw new Error(`not drawn in the scene (${shot.why})`);
@@ -268,6 +269,7 @@ async function shootClip(page, item, t0) {
         }
         return entry;
     } finally {
+        await page.evaluate(() => window.__clips.snapMode(false)).catch(() => undefined);
         await page.setViewportSize({width: WIDTH, height: HEIGHT});
     }
 }
@@ -349,6 +351,9 @@ async function shoot(page, item) {
     }
     log(`  shot: ${shot.zone ?? "-"} on the ${shot.island} island, ${shot.with.length} young in frame; hour ${prepared.hour}, dark ${prepared.dark}`);
     const kind = item.kind === "pov" ? "pov" : "self";
+    // (A float or a missing shadow: what is drawn under it, for the log.)
+    const under = await page.evaluate((a) => window.__clips.under(a), id).catch(() => null);
+    if (under) log(`  under: ground gap ${under.drawnGround} m; hits ${JSON.stringify((under.hits ?? []).slice(0, 3))}`);
     // What is in its sight now, with how each is to it (its young; the Ark's food links between its kind and theirs).
     const about = await page.evaluate(([a, w]) => window.__clips.about(a, w), [id, shot.with]);
     if (!about) {

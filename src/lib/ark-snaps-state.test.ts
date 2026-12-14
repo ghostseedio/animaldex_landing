@@ -63,4 +63,7 @@ test("arkSnapState: the keys ark_snap_record_v1 accepts", () => {
     const allowed = new Set(["activity", "place_words", "near", "hour", "with_young", "island", "kept_in", "dark"]);
     for (const key of Object.keys(arkSnapState({...ABOUT, area: "zoo", island: "town"}, {young: 0, dark: 0}))) assert.ok(allowed.has(key), key);
     assert.equal(arkSnapState({...ABOUT, area: "zoo", island: "town"}, {young: 0, dark: 0}).kept_in, "the zoo");
+    // Asleep by its day, drawn on its feet: the still is marked as not reading as its state.
+    assert.equal(arkSnapState({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: false}}}, {young: 0, dark: 0}).pose_reads, false);
+    assert.equal(arkSnapState(ABOUT, {young: 0, dark: 0}).pose_reads, undefined);
 });

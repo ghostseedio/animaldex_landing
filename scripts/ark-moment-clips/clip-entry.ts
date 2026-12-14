@@ -126,7 +126,9 @@ function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
         ln += 1;
     }
     const sharp = ln ? Math.sqrt(Math.max(lq / ln - (ls / ln) ** 2, 0)) : 0;
-    return {bars, flat: Math.round((flat / blocks) * 1000) / 1000, sharp: Math.round(sharp * 10) / 10, light: Math.round(total / (w * h))};
+    let red = 0;
+    for (let i = 0; i < w * h; i++) if (px[i * 4] > 150 && px[i * 4 + 1] < 70 && px[i * 4 + 2] < 70) red += 1;
+    return {bars, flat: Math.round((flat / blocks) * 1000) / 1000, sharp: Math.round(sharp * 10) / 10, light: Math.round(total / (w * h)), red: Math.round((red / (w * h)) * 10000) / 10000};
 }
 
 async function main() {
@@ -301,8 +303,10 @@ async function main() {
     };
 
     /** The leaves and ground plants between the camera and who is filmed dissolve (the replay shot's own way, `near-fade.ts`); the animals never do. */
+    // Ark snaps: no dissolving cone of leaves in a snap film (it reads as a hole in the plants; the stills have none).
+    let snapMode = false;
     const cone = (view: ArkCameraView) => {
-        const all = shot?.mode === "zone" ? [] : bodies();
+        const all = shot?.mode === "zone" || snapMode ? [] : bodies();
         if (!all.length) {
             handle.setNearCone?.(null);
             handle.setGroundClear?.(null);
@@ -329,6 +333,11 @@ async function main() {
     };
     const api = {
         drawn: (id: string) => drawnOf(id),
+        snapMode: (on: boolean) => {
+            snapMode = on;
+        },
+        /** The drawn surfaces under it and its gap over the drawn ground (`__arkDebug.under`): a float or a missing shadow. */
+        under: (id: string) => (window as unknown as {__arkDebug?: {under?: (id: string) => unknown}}).__arkDebug?.under?.(id) ?? null,
         ready: true,
         counts: () => ({animals: snapshot.animals.length, attached: handle.attached(), loading: handle.loading(), island: handle.island(), asOf: snapshot.as_of ?? null}),
         resolve,
@@ -593,7 +602,9 @@ async function main() {
                 if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
                 if (check.sharp < 6) why.push(`soft ${check.sharp.toFixed(1)}`);
                 if (!grounded) why.push("not on anything drawn");
-                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (index >= 3 ? 0.5 : 0);
+                // (A big flat red shape in frame: the zoo's food item reads oddly up close; another angle is preferred.)
+                const oddRed = check.red > 0.004 ? 0.8 : 0;
+                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60 - (index >= 3 ? 0.5 : 0) - oddRed;
                 const image = shot.toDataURL("image/jpeg", 0.95);
                 tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: Math.round(view.distance * 100) / 100, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
                 if (score > 0 && (!best || score > best.score)) best = {score, image, index};
