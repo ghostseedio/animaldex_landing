@@ -1179,13 +1179,14 @@ export async function POST(request: Request) {
         sent: arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}))),
         requestId: crypto.randomUUID(),
         povId: crypto.randomUUID(),
+        clipId: crypto.randomUUID(),
         // The conversation's opening: the hello, or the first reply (a greeting there usually gets a photo).
         opening: isGreeting || sentHistory.filter((turn) => turn.role === "assistant").length <= 1
     });
     const arkSnapLines = arkSnapTurn.lines;
     const arkSnapAllowed = arkSnapTurn.allowed;
     // A "show me" fence that went out: the request is written, so the client's poll finds it.
-    const arkSnapOnRequest = (request: string, kind: "self" | "pov") => {
+    const arkSnapOnRequest = (request: string, kind: "self" | "pov" | "clip") => {
         if (service && viewer.userId && subject.captureId) void requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, request, source: "fence", kind});
     };
     const userPromptWith = (withNext: boolean) => {

@@ -27,7 +27,9 @@
 //      turn, with what was in its sight at its latest still (the scene's own
 //      facts: who and what was near, water, its eye height). The model decides
 //      when it is worth showing; asked what it sees, it sends it.
-//   5. arkSnapFilteredSource: the stream filter. One `animaldex-snap` fence a
+//   5. A short film of it ("clip"): a third request id each turn; the model
+//      picks a film when something is happening or they ask to see it move.
+//   6. arkSnapFilteredSource: the stream filter. One `animaldex-snap` fence a
 //      reply, and only with an id offered this turn; any other (a made-up id,
 //      an old one, a second one, none offered) is taken out before the client
 //      sees it. Old builds are never offered one, and the filter strips any
@@ -62,8 +64,10 @@ export type ArkSnap = {
 export type ArkSnapOffer = { on: true; snap: ArkSnap | null };
 
 /// The ids the stream lets through this turn: the still, a new still of it, a new photo from its eyes.
-export type ArkSnapAllowed = { snap: string | null; request: string | null; pov?: string | null };
-export type ArkSnapFenceKind = "snap" | "request" | "pov";
+export type ArkSnapAllowed = { snap: string | null; request: string | null; pov?: string | null; clip?: string | null };
+export type ArkSnapFenceKind = "snap" | "request" | "pov" | "clip";
+/// What a request fence asks the shooter for.
+export type ArkSnapRequestKind = "self" | "pov" | "clip";
 
 /// The language of the fence, as the clients read it.
 export const ARK_SNAP_FENCE = "animaldex-snap";
@@ -167,7 +171,7 @@ export async function loadArkSnapOffer(
 /// out (its id), unset at a chat's start. Never throws; nothing waits on it.
 export async function requestArkSnap(
   admin: ArkSnapAdmin,
-  params: { userId: string; captureId: string; request?: string | null; source: "chat" | "fence"; kind?: "self" | "pov" },
+  params: { userId: string; captureId: string; request?: string | null; source: "chat" | "fence"; kind?: ArkSnapRequestKind },
 ): Promise<string | null> {
   try {
     const { data, error } = await admin.rpc("ark_snap_request_for_v1", {
@@ -238,11 +242,13 @@ export function arkSnapPrompt(
     requestId: string;
     /// A second id made for this turn: a new photo from its own eyes (pov).
     povId?: string | null;
+    /// A third: a short film of it (clip).
+    clipId?: string | null;
     /// The conversation's opening (the app's hello, or the first reply: at most one earlier animal turn).
     opening?: boolean;
   },
 ): { lines: string[]; allowed: ArkSnapAllowed } {
-  if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null } };
+  if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null } };
   const snap = offer.snap;
   const recent = snap != null && snap.minutes <= ARK_SNAP_RETAKE_MINUTES;
   const lines: string[] = [
@@ -283,6 +289,12 @@ export function arkSnapPrompt(
       ...block({ request: turn.povId, kind: "pov" }),
     );
   }
+  if (turn.clipId) {
+    lines.push(
+      "To show them a short film of you as you are right now (a few seconds, with the sound of where you are; it takes the app a little longer), put this block on its own lines, exactly as written:",
+      ...block({ request: turn.clipId, kind: "clip" }),
+    );
+  }
   const fresh = snap != null && snap.minutes <= ARK_SNAP_AUTO_MINUTES;
   const opening = (turn.opening ?? turn.greeting) && !turn.sent;
   lines.push([
@@ -317,6 +329,13 @@ export function arkSnapPrompt(
         "  show; you cannot know what the new photo will show beyond them.",
       ]
       : []),
+    ...(turn.clipId
+      ? [
+        "- A film or a photo: when they ask to see you move or for a video, or when what is happening is movement (you were moving,",
+        "  hunting, playing, eating, flying, with your young), the film; when you are resting or asleep, or the place is the point,",
+        "  a photo. The same rules on when to send one hold for both; say you will film them, never what the film will show.",
+      ]
+      : []),
     "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
     "- Say it in a few words of your own, in their language. About the latest photo, say only what it shows above: never add a",
     "  place, an animal, a deed or a feeling it does not show; it is from a little while ago, so never say it is live. About a new",
@@ -330,6 +349,7 @@ export function arkSnapPrompt(
       snap: snap ? snap.id : null,
       request: recent ? null : turn.requestId.toLowerCase(),
       pov: turn.povId ? turn.povId.toLowerCase() : null,
+      clip: turn.clipId ? turn.clipId.toLowerCase() : null,
     },
   };
 }
@@ -347,7 +367,9 @@ function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string } | nu
     const id = (value: unknown) => typeof value === "string" && UUID.test(value.trim()) ? value.trim().toLowerCase() : null;
     if (keys === "snap" && id(parsed.snap)) return { kind: "snap", id: id(parsed.snap)! };
     if (keys === "request" && id(parsed.request)) return { kind: "request", id: id(parsed.request)! };
-    if (keys === "kind,request" && parsed.kind === "pov" && id(parsed.request)) return { kind: "pov", id: id(parsed.request)! };
+    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && id(parsed.request)) {
+      return { kind: parsed.kind, id: id(parsed.request)! };
+    }
     return null;
   } catch {
     return null;
@@ -425,7 +447,7 @@ type DeltaSource = (emit: (delta: string) => void) => Promise<void>;
 export function arkSnapFilteredSource(
   source: DeltaSource,
   allowed: ArkSnapAllowed | null,
-  onRequest?: (id: string, kind: "self" | "pov") => void,
+  onRequest?: (id: string, kind: ArkSnapRequestKind) => void,
 ): DeltaSource {
   return async (emit) => {
     let raw = "";
@@ -434,7 +456,7 @@ export function arkSnapFilteredSource(
     const kept = (fence: { kind: ArkSnapFenceKind; id: string }) => {
       if (fence.kind !== "snap" && !told) {
         told = true;
-        onRequest?.(fence.id, fence.kind === "pov" ? "pov" : "self");
+        onRequest?.(fence.id, fence.kind === "pov" || fence.kind === "clip" ? fence.kind : "self");
       }
     };
     const push = (final: boolean) => {

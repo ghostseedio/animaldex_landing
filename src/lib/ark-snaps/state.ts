@@ -26,10 +26,10 @@ export type ArkSnapAbout = {
     ahead?: Array<{id: string; name: string; species: string; d: number}>;
     in_water?: boolean;
     /** What the scene draws it doing when the photo is taken (`snap`): its reactive layer's action wins over its day's. */
-    drawn?: {reactive: {action: string; crouch?: number} | null} | null;
+    drawn?: {reactive: {action: string; crouch?: number} | null; sleepClip?: {rigged: boolean; sleepClipped: boolean; rigWeight?: number | null} | null} | null;
 };
 
-export type ArkSnapActivity = "asleep" | "resting" | "eating" | "drinking" | "hunting" | "moving" | "flying" | "swimming" | "playing" | "grooming" | "hiding" | "watching" | "alert" | "awake";
+export type ArkSnapActivity = "asleep" | "resting" | "standing" | "eating" | "drinking" | "hunting" | "moving" | "flying" | "swimming" | "playing" | "grooming" | "hiding" | "watching" | "alert" | "awake";
 
 /** The reactive layer's drawn action (`reactive.ts` ReactiveAction) as the still's word; "off": its own day decides. */
 const DRAWN: Record<string, ArkSnapActivity> = {
@@ -136,6 +136,16 @@ const RESTING = new Set(["rest", "watch", "perch", "bask", "idle", "breathe"]);
 
 /** The one word for what it was doing, by the scene's own state; "awake" when it said nothing more. */
 export function arkSnapActivity(about: Pick<ArkSnapAbout, "asleep" | "doing" | "act" | "airborne" | "rest" | "under" | "drawn">): ArkSnapActivity {
+    const word = dayActivity(about);
+    // "Asleep" only when a sleep or lying clip is what is drawn (and drawn with weight). A body the scene calls asleep but draws standing (a rig in
+    // its standing clip, or a model with no rig, posed as it was made) looks like it is standing in the picture.
+    const clip = about.drawn?.sleepClip;
+    // (The rig's weight is how much of the drawn body its clip poses: at 0 the model stands as it was made.)
+    const sleepDrawn = Boolean(clip?.sleepClipped) && (clip?.rigWeight ?? 1) >= 0.5;
+    return word === "asleep" && clip && !sleepDrawn ? "standing" : word;
+}
+
+function dayActivity(about: Pick<ArkSnapAbout, "asleep" | "doing" | "act" | "airborne" | "rest" | "under" | "drawn">): ArkSnapActivity {
     // What is drawn wins: an animal its day calls asleep but that the scene draws looking up or crouched is not "asleep".
     const action = about.drawn?.reactive?.action ?? "off";
     if (action !== "off" && DRAWN[action]) return DRAWN[action];

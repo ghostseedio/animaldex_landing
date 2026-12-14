@@ -32,6 +32,13 @@ test("arkSnapActivity: the scene's own state, never a guess", () => {
     assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "watch_camera"}}}), "watching");
     assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}}}), "asleep");
     assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "something_new"}}}), "awake");
+    // Asleep by its day, but drawn standing (its rig's standing clip, or a model with no rig): "standing", not asleep.
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: false}}}), "standing");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: true}}}), "asleep");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: true, rigWeight: 1}}}), "asleep");
+    // A sleep clip at no weight poses nothing: the model stands as it was made.
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: true, sleepClipped: true, rigWeight: 0}}}), "standing");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}, sleepClip: {rigged: false, sleepClipped: false}}}), "standing");
     assert.equal(arkSnapPlaceWords({...ABOUT, drawn: {reactive: {action: "alert"}}}), "the woodland on the wild island");
 });
 

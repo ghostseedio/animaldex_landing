@@ -29,6 +29,7 @@ const SNAP = {
 const ROW = { on: true, snap: SNAP };
 const fence = (body: Record<string, string>) => "```" + ARK_SNAP_FENCE + "\n" + JSON.stringify(body) + "\n```";
 const POV = "9c1d6f0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f";
+const CLIP = "3f2e1d0c-9b8a-4c7d-8e6f-5a4b3c2d1e0f";
 const both = { snap: ID, request: REQ };
 
 test("parseArkSnapOffer: on with its still, on without one, off, stale or malformed stills", () => {
@@ -71,7 +72,7 @@ test("arkSnapAutoRequest: at a chat's start only, when the newest still is over 
 });
 
 test("arkSnapPrompt: the real ids and state, the rules, and nothing without an offer", () => {
-  assertEquals(arkSnapPrompt(null, { greeting: false, sent: false, requestId: REQ }), { lines: [], allowed: { snap: null, request: null, pov: null } });
+  assertEquals(arkSnapPrompt(null, { greeting: false, sent: false, requestId: REQ }), { lines: [], allowed: { snap: null, request: null, pov: null, clip: null } });
   // A 40-minute-old still: send it, or take a new one when asked.
   const old = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: true, sent: false, requestId: REQ });
   const text = old.lines.join("\n");
@@ -83,7 +84,7 @@ test("arkSnapPrompt: the real ids and state, the rules, and nothing without an o
   assertStringIncludes(text, "This is your hello");
   // 40 minutes old is not fresh: a hello takes a new one.
   assertStringIncludes(text, "hang on, I'll snap you one");
-  assertEquals(old.allowed, { ...both, pov: null });
+  assertEquals(old.allowed, { ...both, pov: null, clip: null });
   // A 5-minute-old still: no request offered.
   // A reply at the start: a greeting in their message gets the fresh still; later replies get no greeting rule.
   const opening = arkSnapPrompt(parseArkSnapOffer({ on: true, snap: { ...SNAP, minutes: 20 } }), { greeting: false, sent: false, requestId: REQ, opening: true }).lines.join("\n");
@@ -92,11 +93,11 @@ test("arkSnapPrompt: the real ids and state, the rules, and nothing without an o
   const later = arkSnapPrompt(parseArkSnapOffer({ on: true, snap: { ...SNAP, minutes: 20 } }), { greeting: false, sent: false, requestId: REQ, opening: false }).lines.join("\n");
   assert(!later.includes("If their message is a greeting"));
   const recent = arkSnapPrompt(parseArkSnapOffer({ on: true, snap: { ...SNAP, minutes: 5 } }), { greeting: false, sent: false, requestId: REQ });
-  assertEquals(recent.allowed, { snap: ID, request: null, pov: null });
+  assertEquals(recent.allowed, { snap: ID, request: null, pov: null, clip: null });
   assert(!recent.lines.join("\n").includes(REQ));
   // No still at all: only the request, never unasked.
   const none = arkSnapPrompt({ on: true, snap: null }, { greeting: false, sent: true, requestId: REQ });
-  assertEquals(none.allowed, { snap: null, request: REQ, pov: null });
+  assertEquals(none.allowed, { snap: null, request: REQ, pov: null, clip: null });
   assertStringIncludes(none.lines.join("\n"), "There is no recent photo of you");
   assertStringIncludes(none.lines.join("\n"), "do not send another unless they ask");
 });
@@ -121,6 +122,19 @@ test("arkSnapPrompt: a photo from its eyes (pov), with what was in its sight", (
   assertEquals(seen, ["pov"]);
   assertEquals(filterArkSnapFences(`a\n${fence({ request: POV, kind: "view" })}`, turn.allowed, true), "a");
   assertEquals(filterArkSnapFences(`a\n${fence({ request: POV })}`, turn.allowed, true), "a");
+});
+
+test("arkSnapPrompt: a short film (clip) when something is happening", () => {
+  const turn = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: false, sent: false, requestId: REQ, povId: POV, clipId: CLIP });
+  const text = turn.lines.join("\n");
+  assertStringIncludes(text, fence({ request: CLIP, kind: "clip" }));
+  assertStringIncludes(text, "when they ask to see you move or for a video");
+  assertEquals(turn.allowed.clip, CLIP);
+  const seen: string[] = [];
+  const reply = `Watch this.\n${fence({ request: CLIP, kind: "clip" })}`;
+  assertEquals(filterArkSnapFences(reply, turn.allowed, true, (f) => seen.push(f.kind)), reply);
+  assertEquals(seen, ["clip"]);
+  assertEquals(filterArkSnapFences(`a\n${fence({ request: POV, kind: "clip" })}`, turn.allowed, true), "a");
 });
 
 test("arkSnapSentInConversation and arkSnapAgo", () => {
