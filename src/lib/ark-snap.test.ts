@@ -17,6 +17,7 @@ import {
     ARK_SNAP_POLL_MAX_ERRORS,
     ARK_SNAP_POLL_MAX_MS,
     ARK_SNAP_POLL_MS,
+    ARK_SNAP_REPLAY_POLL_MAX_MS,
     ARK_SNAP_REQUEST_COOLDOWN_MS,
     ARK_SNAP_REQUEST_RPC,
     ARK_SNAP_RPC,
@@ -28,6 +29,8 @@ import {
     arkSnapFilming,
     arkSnapLabel,
     arkSnapPendingLabel,
+    arkSnapPollMax,
+    arkSnapRequestMode,
     arkSnapSoundLabel,
     arkSnapTaking,
     createArkSnapReader,
@@ -37,6 +40,7 @@ import {
     decodeArkSnapForRequest,
     decodeArkSnapRequestAnswer,
     decodeSnapFence,
+    decodeSnapRequestEvent,
     decodeSnapRequestFence,
     decodeSnapRequestKind,
     isArkSnapId,
@@ -76,12 +80,12 @@ function row(overrides: Record<string, unknown> = {}) {
 // MARK: - The fence
 
 test("the fence names one snap by uuid, and anything else is no snap", () => {
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
     // Lower-cased and trimmed, and the spellings a model might write.
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":" ${SNAP.toUpperCase()} "}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap_id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snapId":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":" ${SNAP.toUpperCase()} "}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap_id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snapId":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"id":"${SNAP}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
     // Not a uuid, not a string, nothing named, not an object, not JSON: no snap (never raw JSON in the chat).
     assert.equal(decodeAskVisual("animaldex-snap", '{"snap":"my-selfie"}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"snap":12}'), null);
@@ -125,10 +129,10 @@ test("copied, spoken and keyed: the still is looked at, never read out or copied
 // MARK: - The request form of the fence (contract v2)
 
 test("a request fence names a still being taken by uuid; a finished snap wins if both are named", () => {
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request_id":" ${REQ.toUpperCase()} "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"requestId":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","request":"${REQ}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request_id":" ${REQ.toUpperCase()} "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"requestId":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","request":"${REQ}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":"soon"}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":7}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", '{"request":null}'), null);
@@ -352,19 +356,19 @@ function clipRow(overrides: Record<string, unknown> = {}) {
 
 test("a request fence with a kind is still a request: pov is a photo, clip is a film, anything else is none", () => {
     // (4) pov: the same request, the extra key ignored by anything that does not read it, kept by this one.
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"pov"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov"}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"kind":"POV","request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov"}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"pov"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov", event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"kind":"POV","request":"${REQ}"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "pov", event: null}});
     // (5) clip.
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip"}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":" Clip "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip"}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip", event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":" Clip "}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip", event: null}});
     // A kind a newer server adds, or one that is not a word: a request all the same, with no kind.
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"hologram"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":7}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":null}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"hologram"}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":7}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":null}`), {kind: "snap", spec: {snap: null, request: REQ, kind: null, event: null}});
     // The kind does not make a request out of nothing, nor a snap's kind its own (that comes with the snap).
     assert.equal(decodeAskVisual("animaldex-snap", '{"kind":"clip"}'), null);
     assert.equal(decodeAskVisual("animaldex-snap", `{"request":"nope","kind":"clip"}`), null);
-    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","kind":"clip"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null}});
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","kind":"clip"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
     assert.equal(decodeSnapRequestKind({kind: "clip"}), "clip");
     assert.equal(decodeSnapRequestKind({}), null);
     // The reply lays out the same, and the block is keyed by its request whatever the kind.
@@ -513,14 +517,121 @@ test("clip wiring: the block draws the player for a clip however it was named, t
     assert.match(blocks, /onFail=\{\(\) => setFailed\(true\)\}/);
     assert.match(blocks, /return snap \? <ChatSnapStill snap=\{snap\} \/> : null;/);
     assert.match(blocks, /if \(outcome\.state === "done"\) return <ChatSnapStill snap=\{outcome\.snap\} \/>;/);
-    assert.match(blocks, /clip=\{kind === "clip"\}/);
-    assert.match(blocks, /arkSnapRequestReader\.read\(requestId, kind\)/);
+    assert.match(blocks, /clip=\{mode === "clip" \|\| mode === "replay"\}/);
+    assert.match(blocks, /arkSnapRequestReader\.read\(requestId, mode\)/);
     const clip = readFileSync("src/components/ask-animaldex/ark-snap-clip.tsx", "utf8");
     assert.match(clip, /useFeedVideoSoundEnabled/);
     assert.match(clip, /setFeedVideoSoundEnabled\(next\)/);
     assert.match(clip, /element\.muted = !next;/);
     assert.match(clip, /ARK_SNAP_CLIP_PLAY_RATIO = 0\.6/);
     assert.match(clip, /prefers-reduced-motion: reduce/);
+});
+
+// MARK: - Replays of recorded events (kind "clip" with an "event"), and a request that is not last
+
+const EVENT = "7f7f7f7f-7777-4777-8777-7f7f7f7f7f7f";
+
+test("a clip request with an event is a replay: still a request, a clip, the event kept and nothing else asked of it", () => {
+    const replay = {kind: "snap", spec: {snap: null, request: REQ, kind: "clip", event: EVENT}};
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip","event":"${EVENT}"}`), replay);
+    // The key order and the spacing do not matter; an event makes the kind a clip whatever the kind says (or does not say).
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"event":" ${EVENT} ","kind":"clip","request":"${REQ}"}`), replay);
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","event":"${EVENT}"}`), replay);
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"pov","event":"${EVENT}"}`), replay);
+    // An event id may be a number or any short word the server writes; empty ones, objects and nulls are no event.
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip","event":4812}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip", event: "4812"}});
+    for (const none of ['""', '"   "', "null", "{}", "[]", "true"]) {
+        assert.deepEqual(decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip","event":${none}}`), {kind: "snap", spec: {snap: null, request: REQ, kind: "clip", event: null}}, none);
+    }
+    assert.equal(decodeSnapRequestEvent({event: EVENT}), EVENT);
+    assert.equal(decodeSnapRequestEvent({}), null);
+    // An event does not make a request out of nothing, and a finished snap does not take one.
+    assert.equal(decodeAskVisual("animaldex-snap", `{"event":"${EVENT}"}`), null);
+    assert.deepEqual(decodeAskVisual("animaldex-snap", `{"snap":"${SNAP}","event":"${EVENT}"}`), {kind: "snap", spec: {snap: SNAP, request: null, kind: null, event: null}});
+    // Keyed by its request, as every request is.
+    const decoded = decodeAskVisual("animaldex-snap", `{"request":"${REQ}","kind":"clip","event":"${EVENT}"}`);
+    assert.ok(decoded);
+    assert.equal(askVisualIdentity(decoded), `snap-request-${REQ}`);
+});
+
+test("a replay is waited for up to 300 s, a clip 180 s, a photo 90 s; its words are Filming…", async (t) => {
+    fake(t).enable({apis: ["setTimeout", "Date"], now: NOW});
+    assert.equal(ARK_SNAP_REPLAY_POLL_MAX_MS, 300_000);
+    assert.equal(arkSnapRequestMode("clip", EVENT), "replay");
+    assert.equal(arkSnapRequestMode(null, EVENT), "replay");
+    assert.equal(arkSnapRequestMode("pov", EVENT), "replay");
+    assert.equal(arkSnapRequestMode("clip", null), "clip");
+    assert.equal(arkSnapRequestMode("pov", null), "pov");
+    assert.equal(arkSnapRequestMode(null, null), null);
+    assert.equal(arkSnapPollMax("replay"), 300_000);
+    assert.equal(arkSnapPollMax("clip"), 180_000);
+    assert.equal(arkSnapPollMax("pov"), 90_000);
+    assert.equal(arkSnapPollMax(null), 90_000);
+    const words = {taking: "Taking a photo…", filming: "Filming…"};
+    assert.equal(arkSnapPendingLabel("replay", words), "Filming…");
+    assert.equal(arkSnapPendingLabel("clip", words), "Filming…");
+    assert.equal(arkSnapPendingLabel("pov", words), "Taking a photo…");
+
+    const calls: number[] = [];
+    const reader = createArkSnapRequestReader(async () => {
+        calls.push(Date.now() - NOW);
+        return {data: {status: "queued", snap: null}, error: null};
+    });
+    const replay = await drive(fake(t), reader.read(REQ, "replay"), 160);
+    assert.equal(replay.result, null);
+    assert.equal(calls[0], 0);
+    assert.equal(calls[calls.length - 1], ARK_SNAP_REPLAY_POLL_MAX_MS);
+    assert.equal(calls.length, 101);
+
+    // A replay that comes back after the clip's 180 s is still drawn (as a clip, whose snap carries the event it replays).
+    let asked = 0;
+    const slow = createArkSnapRequestReader(async () => {
+        asked += 1;
+        return {data: asked < 70 ? {status: "queued"} : {status: "done", snap: clipRow({event_id: EVENT})}, error: null};
+    });
+    const late = await drive(fake(t), slow.read(REQ.replace("6b", "6c"), "replay"), 160);
+    assert.equal(snapIdOf(late.result), CLIP);
+    assert.ok((asked - 1) * ARK_SNAP_POLL_MS > ARK_SNAP_CLIP_POLL_MAX_MS);
+});
+
+test("the done snap's event_id is ignored: it reads as the same clip", () => {
+    const plain = decodeArkSnap(clipRow(), CLIP);
+    const withEvent = decodeArkSnap(clipRow({event_id: EVENT}), CLIP);
+    assert.ok(plain && withEvent);
+    assert.deepEqual(withEvent, plain);
+    assert.equal(Object.keys(withEvent).includes("event_id"), false);
+    const done = decodeArkSnapForRequest({status: "done", snap: clipRow({event_id: EVENT})});
+    assert.equal(done.state === "done" ? done.snap.kind : null, "clip");
+});
+
+test("a request fence draws wherever it stands in the reply: first, in the middle or last (the server puts it last, a client does not need it to)", () => {
+    const request = `\`\`\`animaldex-snap\n{"request":"${REQ}","kind":"clip","event":"${EVENT}"}\n\`\`\``;
+    const photo = `\`\`\`animaldex-snap\n{"request":"${REQ}"}\n\`\`\``;
+    for (const block of [request, photo]) {
+        const kinds = (raw: string, complete = true) => askReplyPieces(raw, complete).map((piece) => piece.kind);
+        // Last, as the server sends it.
+        assert.deepEqual(kinds(`Here is how I hunt.\n\n${block}`), ["bubble", "visual"]);
+        // In the middle, with words after it.
+        assert.deepEqual(kinds(`Here is how I hunt.\n\n${block}\n\nThat is the whole chase.`), ["bubble", "visual", "bubble"]);
+        // First, with all the words after it.
+        assert.deepEqual(kinds(`${block}\n\nThat is the whole chase.\n\nAnd then I rest.`), ["visual", "bubble", "bubble"]);
+        // While the reply is still arriving: a finished fence with words typed after it already holds its place.
+        assert.deepEqual(kinds(`Here is how I hunt.\n\n${block}\n\nThat is the whole`, false), ["bubble", "visual", "bubble"]);
+        // The block is the same drawing wherever it stands: keyed by its request alone.
+        const blocks = parseAskMarkdown(`Words.\n\n${block}\n\nMore words.`);
+        assert.deepEqual(blocks.map((entry) => entry.kind), ["paragraph", "visual", "paragraph"]);
+        const [visual] = blocks.filter((entry) => entry.kind === "visual");
+        assert.equal(visual?.kind === "visual" ? askVisualIdentity(visual.visual) : null, `snap-request-${REQ}`);
+        // Not spoken or copied, wherever it is.
+        assert.equal(askCopyText(`Words.\n\n${block}\n\nMore words.`), "Words.\n\nMore words.");
+    }
+    // A ready still sits anywhere too, and beside a request.
+    const ready = `\`\`\`animaldex-snap\n{"snap":"${SNAP}"}\n\`\`\``;
+    assert.deepEqual(askReplyPieces(`${ready}\n\nWords.\n\n${request}`, true).map((piece) => piece.kind), ["visual", "bubble", "visual"]);
+    // The placeholder is not tied to the last piece in the block: it is the thread's visual piece, drawn where it stands.
+    const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
+    assert.match(blocks, /<ChatSnapByRequest requestId=\{spec\.request\} kind=\{spec\.kind\} event=\{spec\.event\} \/>/);
+    assert.match(blocks, /const mode = arkSnapRequestMode\(kind, event\);/);
 });
 
 // MARK: - Asking for a fresh still when the chat opens
@@ -620,7 +731,7 @@ test("the own-animal chat asks once when it opens: signed in, alive on the Ark, 
     assert.match(hook, /if \(captureId\) void requester\.request\(captureId\);/);
     const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
     assert.match(blocks, /supabase\.rpc\(ARK_SNAP_FOR_REQUEST_RPC, \{p_request: requestId\}\)/);
-    assert.match(blocks, /if \(spec\.request\) return <ChatSnapByRequest requestId=\{spec\.request\} kind=\{spec\.kind\} \/>;/);
+    assert.match(blocks, /if \(spec\.request\) return <ChatSnapByRequest requestId=\{spec\.request\} kind=\{spec\.kind\} event=\{spec\.event\} \/>;/);
 });
 
 // MARK: - What a turn says it draws

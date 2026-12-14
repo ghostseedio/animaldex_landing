@@ -9,7 +9,7 @@
  * introduced it points at nothing.
  */
 
-import {decodeSnapFence, decodeSnapRequestFence, decodeSnapRequestKind} from "@/lib/ark-snap";
+import {decodeSnapFence, decodeSnapRequestEvent, decodeSnapRequestFence, decodeSnapRequestKind} from "@/lib/ark-snap";
 
 export type AskFlowStep = {
     label: string;
@@ -85,6 +85,11 @@ export type AskSnapSpec = {
      * any photo) or null (none, or one a newer server adds). Only a request carries it; a snap's own kind comes with the snap.
      */
     kind: "clip" | "pov" | null;
+    /**
+     * A clip request's `"event"`: a recorded Ark event's id, which makes it a replay (a film of something the Ark recorded, as
+     * it happened; "Filming…" like any clip, but waited for up to 300 s). An event makes the kind a clip. Only a request carries it.
+     */
+    event: string | null;
 };
 
 export type AskVisual =
@@ -320,9 +325,11 @@ function decodeImage(input: Json): AskImageSpec | null {
  */
 function decodeSnap(input: Json): AskSnapSpec | null {
     const snap = decodeSnapFence(input);
-    if (snap) return {snap, request: null, kind: null};
+    if (snap) return {snap, request: null, kind: null, event: null};
     const request = decodeSnapRequestFence(input);
-    return request ? {snap: null, request, kind: decodeSnapRequestKind(input)} : null;
+    if (!request) return null;
+    const event = decodeSnapRequestEvent(input);
+    return {snap: null, request, kind: event ? "clip" : decodeSnapRequestKind(input), event};
 }
 
 /**

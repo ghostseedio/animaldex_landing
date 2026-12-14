@@ -27,6 +27,11 @@
  * "Filming…", the poll goes up to 180 s, and the snap that comes back has `kind: "clip"` with a `video_url`, drawn as a
  * muted looping player like the Ark moments' clips). A `{"snap":id}` that reads as a clip draws the player too.
  *
+ * Contract v2 (6): a clip request may also carry `"event":"<voyage event id>"`, a replay of something the Ark recorded
+ * (a meal, an escape, young born): drawn as any clip ("Filming…", the same player), but a replay takes minutes, so its wait
+ * goes up to 300 s. The done snap carries an `event_id`, which is ignored here. Any request block is the last thing in a
+ * reply (the server moves it there), but one anywhere draws all the same: the thread lays a drawing out where it stands.
+ *
  * Ark photos and positions are public, and so are snaps, so the reads need no sign-in (the public Supabase client).
  * iOS `AnimalChatBlocks.swift` and Android draw the same block.
  */
@@ -60,6 +65,8 @@ export const ARK_SNAP_POLL_MS = 3_000;
 export const ARK_SNAP_POLL_MAX_MS = 90_000;
 /** Filming takes longer than a still: a clip's wait goes up to 180 s. */
 export const ARK_SNAP_CLIP_POLL_MAX_MS = 180_000;
+/** A replay of a recorded event takes minutes: up to 300 s. */
+export const ARK_SNAP_REPLAY_POLL_MAX_MS = 300_000;
 /** A run of this many failed calls in a row (the function is missing, the network is down) ends the wait. */
 export const ARK_SNAP_POLL_MAX_ERRORS = 5;
 
@@ -134,6 +141,25 @@ export function decodeSnapRequestFence(input: Json): string | null {
 export function decodeSnapRequestKind(input: Json): "clip" | "pov" | null {
     const kind = typeof input.kind === "string" ? input.kind.trim().toLowerCase() : "";
     return kind === "clip" || kind === "pov" ? kind : null;
+}
+
+/**
+ * The `"event"` a clip request carries: a recorded Ark event's id (a string, or a number), which makes the clip a replay.
+ * Nothing is done with the id here (the server has the event), only whether there is one; null for none or an empty one.
+ */
+export function decodeSnapRequestEvent(input: Json): string | null {
+    const raw = input.event;
+    if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+    return text(raw, 80);
+}
+
+/** How a request is waited for: a photo (and a photo from its own eyes) 90 s, a clip 180 s, a replay of a recorded event 300 s. */
+export type ArkSnapRequestMode = "clip" | "replay" | "pov";
+
+/** The mode a fence's `kind` and `event` name: an event makes it a replay, whatever the kind says; none is a photo (null). */
+export function arkSnapRequestMode(kind: "clip" | "pov" | null, event: string | null): ArkSnapRequestMode | null {
+    if (event) return "replay";
+    return kind;
 }
 
 /** A picture address the page may load: http(s) only (never `javascript:` or `data:`). */
@@ -218,9 +244,9 @@ export function arkSnapFilming(words: string | null | undefined): string {
     return words && words.trim() ? words : ARK_SNAP_FILMING_EN;
 }
 
-/** The placeholder's words for a request: "Filming…" for a clip, "Taking a photo…" for a still (a photo from its own eyes too). */
-export function arkSnapPendingLabel(kind: "clip" | "pov" | null, words: {taking?: string | null; filming?: string | null}): string {
-    return kind === "clip" ? arkSnapFilming(words.filming) : arkSnapTaking(words.taking);
+/** The placeholder's words for a request: "Filming…" for a clip or a replay, "Taking a photo…" for a still (a photo from its own eyes too). */
+export function arkSnapPendingLabel(mode: ArkSnapRequestMode | null, words: {taking?: string | null; filming?: string | null}): string {
+    return mode === "clip" || mode === "replay" ? arkSnapFilming(words.filming) : arkSnapTaking(words.taking);
 }
 
 /** The sound switch's name for a screen reader. */
@@ -375,12 +401,17 @@ export async function pollArkSnapRequest(requestId: string, rpc: ArkSnapRpc, opt
     }
 }
 
+/** How long a request of this mode is waited for. */
+export function arkSnapPollMax(mode: ArkSnapRequestMode | null): number {
+    return mode === "replay" ? ARK_SNAP_REPLAY_POLL_MAX_MS : mode === "clip" ? ARK_SNAP_CLIP_POLL_MAX_MS : ARK_SNAP_POLL_MAX_MS;
+}
+
 export type ArkSnapRequestReader = {
     /**
      * The still (or clip) the request became, or null (failed, timed out, never there). One poll per request, shared by every
-     * asker; a clip's (`kind` "clip") goes up to 180 s, a still's to 90 s.
+     * asker; a clip's goes up to 180 s, a replay's to 300 s, a still's to 90 s.
      */
-    read(requestId: string, kind?: "clip" | "pov" | null): Promise<ArkSnap | null>;
+    read(requestId: string, mode?: ArkSnapRequestMode | null): Promise<ArkSnap | null>;
     /** What is already known: the still, null for a request that ended with nothing, undefined when not known (yet). */
     peek(requestId: string): ArkSnap | null | undefined;
 };
@@ -407,14 +438,14 @@ export function createArkSnapRequestReader(rpc: ArkSnapRpc, options: ArkSnapPoll
         return undefined;
     };
 
-    const read = (requestId: string, kind: "clip" | "pov" | null = null): Promise<ArkSnap | null> => {
+    const read = (requestId: string, mode: ArkSnapRequestMode | null = null): Promise<ArkSnap | null> => {
         const id = requestId.trim().toLowerCase();
         if (!isArkSnapId(id)) return Promise.resolve(null);
         const known = peek(id);
         if (known !== undefined) return Promise.resolve(known);
         const running = polling.get(id);
         if (running) return running;
-        const promise = pollArkSnapRequest(id, rpc, {...options, timeoutMs: options.timeoutMs ?? (kind === "clip" ? ARK_SNAP_CLIP_POLL_MAX_MS : ARK_SNAP_POLL_MAX_MS)})
+        const promise = pollArkSnapRequest(id, rpc, {...options, timeoutMs: options.timeoutMs ?? arkSnapPollMax(mode)})
             .then((snap) => {
                 if (snap) done.set(id, snap);
                 else ended.set(id, now() + ARK_SNAP_MISSING_MS);

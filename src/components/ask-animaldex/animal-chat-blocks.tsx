@@ -51,10 +51,12 @@ import {
     arkSnapHref,
     arkSnapLabel,
     arkSnapPendingLabel,
+    arkSnapRequestMode,
     arkSnapSoundLabel,
     createArkSnapReader,
     createArkSnapRequestReader,
-    type ArkSnap
+    type ArkSnap,
+    type ArkSnapRequestMode
 } from "@/lib/ark-snap";
 
 /** What a reply's pictures may show of the animal in this chat: supplied by the chat, never by the model. */
@@ -85,8 +87,8 @@ export type AnimalChatBlockContextValue = {
     snapSound?: string | null;
     /** How a snap is read; left out: the public `ark_snap_v1`. A page that shows fixtures supplies its own. */
     readSnap?: (snapId: string) => Promise<ArkSnap | null>;
-    /** How a still being taken (or a clip being filmed: `kind` "clip") is waited for (the 3 s poll of `ark_snap_for_request_v1`, 90 s, 180 s for a clip); left out: that. Fixtures supply their own. */
-    readSnapRequest?: (requestId: string, kind: "clip" | "pov" | null) => Promise<ArkSnap | null>;
+    /** How a still being taken (or a clip being filmed: `kind` "clip") is waited for (the 3 s poll of `ark_snap_for_request_v1`: 90 s, 180 s for a clip, 300 s for a replay); left out: that. Fixtures supply their own. */
+    readSnapRequest?: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>;
 };
 
 export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue | null>(null);
@@ -368,7 +370,7 @@ const arkSnapRequestReader = createArkSnapRequestReader(async (requestId) => {
     return {data, error};
 });
 
-const waitForPublicSnap = (requestId: string, kind: "clip" | "pov" | null) => arkSnapRequestReader.read(requestId, kind);
+const waitForPublicSnap = (requestId: string, mode: ArkSnapRequestMode | null) => arkSnapRequestReader.read(requestId, mode);
 
 type SnapRequestOutcome = {state: "waiting"} | {state: "gone"} | {state: "done"; snap: ArkSnap};
 
@@ -377,7 +379,7 @@ type SnapRequestOutcome = {state: "waiting"} | {state: "gone"} | {state: "done";
  * loaded, "gone" for good when it failed, timed out or its picture will not load (the placeholder is then removed and
  * nothing is drawn).
  */
-function useArkSnapRequest(requestId: string, kind: "clip" | "pov" | null, wait: (requestId: string, kind: "clip" | "pov" | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
+function useArkSnapRequest(requestId: string, mode: ArkSnapRequestMode | null, wait: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>): SnapRequestOutcome {
     const [outcome, setOutcome] = useState<SnapRequestOutcome>(() => {
         if (wait !== waitForPublicSnap) return {state: "waiting"};
         const known = arkSnapRequestReader.peek(requestId);
@@ -387,7 +389,7 @@ function useArkSnapRequest(requestId: string, kind: "clip" | "pov" | null, wait:
 
     useEffect(() => {
         let current = true;
-        void wait(requestId, kind).then((found) => {
+        void wait(requestId, mode).then((found) => {
             if (!current) return;
             if (!found) {
                 setOutcome({state: "gone"});
@@ -411,7 +413,7 @@ function useArkSnapRequest(requestId: string, kind: "clip" | "pov" | null, wait:
         return () => {
             current = false;
         };
-    }, [requestId, kind, wait]);
+    }, [requestId, mode, wait]);
 
     return outcome;
 }
@@ -460,16 +462,18 @@ function ChatSnapById({snapId}: {snapId: string}) {
 }
 
 /** A still being taken (or a clip being filmed), by its request's id: "Taking a photo…" ("Filming…") in the same slot, then the still (the film), or nothing if it fails. */
-function ChatSnapByRequest({requestId, kind}: {requestId: string; kind: "clip" | "pov" | null}) {
+function ChatSnapByRequest({requestId, kind, event}: {requestId: string; kind: "clip" | "pov" | null; event: string | null}) {
     const context = useContext(AnimalChatBlockContext);
-    const outcome = useArkSnapRequest(requestId, kind, context?.readSnapRequest ?? waitForPublicSnap);
+    // A clip with an event is a replay of something the Ark recorded: the same "Filming…" and player, but a longer wait.
+    const mode = arkSnapRequestMode(kind, event);
+    const outcome = useArkSnapRequest(requestId, mode, context?.readSnapRequest ?? waitForPublicSnap);
     if (outcome.state === "gone") return null;
     if (outcome.state === "done") return <ChatSnapStill snap={outcome.snap} />;
     return (
         <ArkSnapPending
-            label={arkSnapPendingLabel(kind, {taking: context?.snapTaking, filming: context?.snapFilming})}
+            label={arkSnapPendingLabel(mode, {taking: context?.snapTaking, filming: context?.snapFilming})}
             panelStyle={ASK_DIAGRAM_PANEL_STYLE}
-            clip={kind === "clip"}
+            clip={mode === "clip" || mode === "replay"}
         />
     );
 }
@@ -481,6 +485,6 @@ function ChatSnapByRequest({requestId, kind}: {requestId: string; kind: "clip" |
  */
 export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
     if (spec.snap) return <ChatSnapById snapId={spec.snap} />;
-    if (spec.request) return <ChatSnapByRequest requestId={spec.request} kind={spec.kind} />;
+    if (spec.request) return <ChatSnapByRequest requestId={spec.request} kind={spec.kind} event={spec.event} />;
     return null;
 }

@@ -4,7 +4,7 @@ import {useEffect} from "react";
 import {AskReplyBubbles, AskUserBubble} from "@/components/ask-animaldex/ask-messenger";
 import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {decodeAnimalTrial, type AnimalTrial} from "@/lib/animal-trials";
-import type {ArkSnap} from "@/lib/ark-snap";
+import type {ArkSnap, ArkSnapRequestMode} from "@/lib/ark-snap";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import examples from "@/lib/trial-motion/__fixtures__/examples.json";
 
@@ -69,11 +69,15 @@ const SNAP_REQUEST_FAILS = "5c5c5c5c-3333-4333-8333-5c5c5c5c5c5c";
 const SNAP_REQUEST_CLIP = "5d5d5d5d-4444-4444-8444-5d5d5d5d5d5d";
 const SNAP_CLIP_ID = "5e5e5e5e-5555-4555-8555-5e5e5e5e5e5e";
 
-function readFixtureSnapRequest(requestId: string, kind: "clip" | "pov" | null): Promise<ArkSnap | null> {
+function readFixtureSnapRequest(requestId: string, mode: ArkSnapRequestMode | null): Promise<ArkSnap | null> {
     if (requestId === SNAP_REQUEST_OK) return new Promise((resolve) => setTimeout(() => resolve(readFixtureSnapNow()), 4_000));
-    if (requestId === SNAP_REQUEST_CLIP && kind === "clip") return new Promise((resolve) => setTimeout(() => resolve(readFixtureClip()), 6_000));
+    if (requestId === SNAP_REQUEST_CLIP && mode === "clip") return new Promise((resolve) => setTimeout(() => resolve(readFixtureClip()), 6_000));
+    if (requestId === SNAP_REQUEST_REPLAY && mode === "replay") return new Promise((resolve) => setTimeout(() => resolve(readFixtureClip()), 8_000));
     return new Promise((resolve) => setTimeout(() => resolve(null), 2_000));
 }
+
+/** A replay of a recorded event: a request with an "event" is waited for as a clip, up to 300 s (here done after 8 s). */
+const SNAP_REQUEST_REPLAY = "5f5f5f5f-6666-4666-8666-5f5f5f5f5f5f";
 
 function readFixtureClip(): ArkSnap {
     const poster = `data:image/svg+xml;charset=utf-8,${SNAP_SVG}`;
@@ -174,6 +178,7 @@ const SNAP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_ID}"}\n\`\`\``;
 const SNAP_CLOSE = "What's up?";
 const SNAP_CLIP_WORDS = "Watch this, I'm on the move right now.";
 const SNAP_CLIP_REQUEST_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_CLIP}","kind":"clip"}\n\`\`\``;
+const SNAP_REPLAY_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_REPLAY}","kind":"clip","event":"7f7f7f7f-7777-4777-8777-7f7f7f7f7f7f"}\n\`\`\``;
 const SNAP_CLIP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_CLIP_ID}"}\n\`\`\``;
 const SNAP_REQUEST_WORDS = "Sure, give me a second, I'll show you where I am.";
 const SNAP_REQUEST_BLOCK = `\`\`\`animaldex-snap\n{"request":"${SNAP_REQUEST_OK}"}\n\`\`\``;
@@ -219,7 +224,7 @@ function exchange(page: ChatBlocksGalleryPage): {question: string; reply: string
         case "chatsnaprequest":
             return {question: "show me where you are", reply: [SNAP_REQUEST_WORDS, SNAP_REQUEST_BLOCK, SNAP_CLOSE].join("\n\n")};
         case "chatsnapclip":
-            return {question: "can I see a video of you?", reply: [SNAP_CLIP_WORDS, SNAP_CLIP_REQUEST_BLOCK, "And here is one I filmed earlier:", SNAP_CLIP_BLOCK, SNAP_CLOSE].join("\n\n")};
+            return {question: "can I see a video of you?", reply: [SNAP_CLIP_WORDS, SNAP_CLIP_REQUEST_BLOCK, "And here is one I filmed earlier:", SNAP_CLIP_BLOCK, "A request is last in a real reply; here the words come after it, and it still draws:", SNAP_REPLAY_BLOCK, SNAP_CLOSE].join("\n\n")};
         case "chatsnapplain":
             return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_CLOSE].join("\n\n")};
         case "chatnothing":
