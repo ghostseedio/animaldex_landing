@@ -2224,6 +2224,9 @@
                 "footer": "XP-ul merge la animalul cu care ai făcut asta.",
                 "complete": "Misiune finalizată",
                 "loadFailed": "Misiunile nu s-au putut încărca."
+            },
+            "snap": {
+                "caption": "În Ark · {age}"
             }
         }
     },

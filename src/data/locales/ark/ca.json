@@ -2224,6 +2224,9 @@
                 "footer": "L'XP va per a l'animal amb qui ho has fet.",
                 "complete": "Missió completada",
                 "loadFailed": "No s'han pogut carregar les missions."
+            },
+            "snap": {
+                "caption": "A l'Ark · {age}"
             }
         }
     },

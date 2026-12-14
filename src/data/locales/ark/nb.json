@@ -2224,6 +2224,9 @@
                 "footer": "XP-en går til dyret du gjorde det med.",
                 "complete": "Oppdrag fullført",
                 "loadFailed": "Kunne ikke laste oppdragene."
+            },
+            "snap": {
+                "caption": "I Ark · {age}"
             }
         }
     },

@@ -100,17 +100,17 @@ test("a species named in an image finds its art by slug, and the stand-in is not
 
 // MARK: - What a turn says it draws
 
-test("a chat says loop and image only when it draws them; rich stays last; never on a call", () => {
+test("a chat says loop, image and snap only when it draws them; rich stays last; never on a call", () => {
     const owner = {ownerVisuals: ["step", "card", "debate"], richColumns: 44};
     // Off by default: as before.
     assert.deepEqual(askTurnVisuals(owner), {supported_visuals: ["step", "card", "debate", "rich"], text_columns: 44});
     assert.deepEqual(askTurnVisuals({...owner, chatBlocks: false}), {supported_visuals: ["step", "card", "debate", "rich"], text_columns: 44});
     const drawn = askTurnVisuals({...owner, chatBlocks: true}).supported_visuals ?? [];
-    assert.deepEqual(drawn, ["step", "card", "debate", "loop", "image", "rich"]);
+    assert.deepEqual(drawn, ["step", "card", "debate", "loop", "image", "snap", "rich"]);
     assert.equal(drawn[drawn.length - 1], "rich");
     assert.ok(drawn.length <= 8);
     // A public chat, not yet measured.
-    assert.deepEqual(askTurnVisuals({ownerVisuals: null, richColumns: null, chatBlocks: true}), {supported_visuals: ["step", "loop", "image"]});
+    assert.deepEqual(askTurnVisuals({ownerVisuals: null, richColumns: null, chatBlocks: true}), {supported_visuals: ["step", "loop", "image", "snap"]});
     // A call never draws them.
     assert.deepEqual(askTurnVisuals({...owner, call: true, chatBlocks: true}), {supported_visuals: ["step", "card", "debate"]});
 });

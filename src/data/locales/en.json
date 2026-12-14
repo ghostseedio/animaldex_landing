@@ -3645,6 +3645,9 @@
         "footer": "XP goes to the animal you did it with.",
         "complete": "Mission complete",
         "loadFailed": "Missions couldn't load."
+      },
+      "snap": {
+        "caption": "On the Ark · {age}"
       }
     },
     "displayName": "{nickname} the {animal}",

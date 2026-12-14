@@ -7,6 +7,7 @@
 
 import {ASK_RICH_COLUMNS_MAX, ASK_RICH_COLUMNS_MIN, askRichColumns} from "@/lib/ask-animaldex/prompt";
 import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
+import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -18,7 +19,9 @@ import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
  * `chatBlocks` (off unless the chat says so): the chat supplies
  * `AnimalChatBlockContext`, so its replies draw the animal's Trial loops and
  * pictures (`animal-chat-blocks.tsx`, 2026-11-07); every one-to-one turn then
- * says "loop" and "image". Never on a call. "rich" stays last.
+ * says "loop" and "image", and "snap" (its own still from the Ark, ARK-SNAPS
+ * 2026-12-14: the server only offers one to a chat that says it draws it, and
+ * only while the switch and tester gate are on). Never on a call. "rich" stays last.
  *
  * `nextChip` (3.4 C34-TALK, `next-chip.ts`): the chat draws the one "what's
  * next" chip under the newest reply, so every one-to-one turn says "next" and
@@ -35,7 +38,7 @@ export function askTurnVisuals(params: {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
     if (params.chatBlocks && !params.call) {
-        for (const name of ASK_CHAT_BLOCK_VISUALS) {
+        for (const name of [...ASK_CHAT_BLOCK_VISUALS, ASK_SNAP_VISUAL]) {
             if (!visuals.includes(name)) visuals.push(name);
         }
     }

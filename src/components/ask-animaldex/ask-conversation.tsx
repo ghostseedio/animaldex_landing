@@ -3126,9 +3126,10 @@ function AskConversation({
     // The thread itself: the bond, the memory or the sound credits in its place when open.
     // The reply's own pictures (animal-chat-blocks): the animal this chat is
     // with, for a Trial loop or its Power's icon inside a reply. Trials and
-    // the icon are read by the blocks themselves, once a species.
+    // the icon are read by the blocks themselves, once a species. A snap (its
+    // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName}}>
+        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null}}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">

@@ -2224,6 +2224,9 @@
                 "footer": "XP inaenda kwa mnyama uliyefanya naye.",
                 "complete": "Misheni imekamilika",
                 "loadFailed": "Misheni haikuweza kupakiwa."
+            },
+            "snap": {
+                "caption": "Ndani ya Ark · {age}"
             }
         }
     },

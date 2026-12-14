@@ -4,6 +4,7 @@ import {useEffect} from "react";
 import {AskReplyBubbles, AskUserBubble} from "@/components/ask-animaldex/ask-messenger";
 import {AnimalChatBlockContext, type AnimalChatBlockContextValue} from "@/components/ask-animaldex/animal-chat-blocks";
 import {decodeAnimalTrial, type AnimalTrial} from "@/lib/animal-trials";
+import type {ArkSnap} from "@/lib/ark-snap";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import examples from "@/lib/trial-motion/__fixtures__/examples.json";
 
@@ -14,7 +15,7 @@ import examples from "@/lib/trial-motion/__fixtures__/examples.json";
  * Nothing is fetched for them.
  */
 
-const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatnothing"] as const;
+const PAGES = ["richidea", "richideaplain", "chatloop", "chatloopplain", "chatimage", "chatimageplain", "chatsnap", "chatsnapplain", "chatnothing"] as const;
 type ChatBlocksGalleryPage = (typeof PAGES)[number];
 
 const WOLF_ID = "00000000-0000-4000-8000-00000000a001";
@@ -45,11 +46,43 @@ const TRIALS: AnimalTrial[] = [
 /** A stand-in Power icon: a paw of four pads and a palm, in the icons' 24 × 24 units. */
 const PAW_ICON = '<svg viewBox="0 0 24 24"><circle cx="6" cy="9" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><circle cx="18" cy="9" r="2"/><path d="M8 16c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 2-1.6 3-4 3s-4-1-4-3z"/></svg>';
 
+/**
+ * A fixture still for the snap pages (no server here): a 4:5 dusk picture drawn in an svg, "taken" 40 minutes before it
+ * is read. The real read is `ark_snap_v1`; the page's chat supplies this one instead (`readSnap`), and any other
+ * snap id is one the server does not know, which draws nothing.
+ */
+const SNAP_ID = "5a5a5a5a-1111-4111-8111-5a5a5a5a5a5a";
+const SNAP_SVG = encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">'
+    + '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a49"/><stop offset="1" stop-color="#4a3b52"/></linearGradient></defs>'
+    + '<rect width="1080" height="1350" fill="url(#g)"/><circle cx="820" cy="280" r="90" fill="#f3e9c6"/>'
+    + '<ellipse cx="540" cy="980" rx="330" ry="170" fill="#6b6f7a"/><circle cx="330" cy="900" r="110" fill="#7c808c"/>'
+    + '<path d="M250 1040q290 90 580 0" stroke="#3b3f4a" stroke-width="14" fill="none"/>'
+    + '<text x="540" y="1250" font-family="sans-serif" font-size="44" fill="#ffffff" fill-opacity="0.55" text-anchor="middle">fixture still</text></svg>'
+);
+
+function readFixtureSnap(snapId: string): Promise<ArkSnap | null> {
+    if (snapId !== SNAP_ID) return Promise.resolve(null);
+    return Promise.resolve({
+        id: SNAP_ID,
+        captureId: null,
+        animalId: WOLF_ID,
+        imageUrl: `data:image/svg+xml;charset=utf-8,${SNAP_SVG}`,
+        width: 1080,
+        height: 1350,
+        takenAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+        activity: "asleep"
+    });
+}
+
 const CONTEXT: AnimalChatBlockContextValue = {
     speciesProfileId: WOLF_ID,
     animalName: "Luna",
     trials: TRIALS,
-    powerIconSvg: PAW_ICON
+    powerIconSvg: PAW_ICON,
+    locale: "en",
+    snapCaption: "On the Ark · {age}",
+    readSnap: readFixtureSnap
 };
 
 const IDEA_QUESTION = "I'm thinking of starting a small Sunday running club in my neighbourhood.";
@@ -76,6 +109,11 @@ const LOOP_WORDS = "Close all but two. When the pack is on an elk, nobody chases
 const LOOP_BLOCK = "```animaldex-loop\n{\"frequency\":\"MID\",\"caption\":\"Two jobs open, everything else closed until they are done.\"}\n```";
 const LOOP_CLOSE = "Write down the two tonight, and close every tab that isn't one of them.";
 
+const SNAP_QUESTION = "hi";
+const SNAP_WORDS = "Hey, sorry, I'm still half asleep. Look, this is me right now, curled up by the rock where it's warm.";
+const SNAP_BLOCK = `\`\`\`animaldex-snap\n{"snap":"${SNAP_ID}"}\n\`\`\``;
+const SNAP_CLOSE = "What's up?";
+
 const IMAGE_QUESTION = "My team keeps stepping on each other's work. What would you do?";
 const IMAGE_WORDS = "Name who owns each piece before anyone moves. A pack that argues mid-chase loses the elk.";
 const IMAGE_POWER = "```animaldex-image\n{\"of\":\"power\",\"caption\":\"Pack Coordination: everyone knows their piece before anyone moves.\"}\n```";
@@ -89,7 +127,10 @@ const IMAGE_SPECIES = "```animaldex-image\n{\"of\":\"species\",\"name\":\"Red Fo
 const NOTHING_BLOCKS = [
     "```animaldex-image\n{\"of\":\"species\",\"name\":\"Snorkel Weasel\",\"caption\":\"No art for this one.\"}\n```",
     "```animaldex-loop\n{\"frequency\":\"EXTREME\"}\n```",
-    "```animaldex-image\n{\"of\":\"selfie\"}\n```"
+    "```animaldex-image\n{\"of\":\"selfie\"}\n```",
+    // A snap the server does not know, and an id that is no uuid: nothing.
+    "```animaldex-snap\n{\"snap\":\"11111111-1111-4111-8111-111111111111\"}\n```",
+    "```animaldex-snap\n{\"snap\":\"not-a-snap\"}\n```"
 ].join("\n\n");
 
 /** The question and the reply for a page: AFTER with its picture, BEFORE the same words alone. */
@@ -107,6 +148,10 @@ function exchange(page: ChatBlocksGalleryPage): {question: string; reply: string
             return {question: IMAGE_QUESTION, reply: [IMAGE_WORDS, IMAGE_POWER, IMAGE_MIDDLE, IMAGE_SPECIES].join("\n\n")};
         case "chatimageplain":
             return {question: IMAGE_QUESTION, reply: [IMAGE_WORDS, IMAGE_MIDDLE].join("\n\n")};
+        case "chatsnap":
+            return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_BLOCK, SNAP_CLOSE].join("\n\n")};
+        case "chatsnapplain":
+            return {question: SNAP_QUESTION, reply: [SNAP_WORDS, SNAP_CLOSE].join("\n\n")};
         case "chatnothing":
             return {question: IMAGE_QUESTION, reply: [IMAGE_WORDS, NOTHING_BLOCKS, IMAGE_MIDDLE].join("\n\n")};
     }

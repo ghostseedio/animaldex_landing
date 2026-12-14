@@ -16,9 +16,11 @@ import ChatBlocksGalleryClient from "./blocks-client";
  * diagram, and as plain paragraphs), chatloop / chatloopplain (the animal's
  * kind doing it, one of its Trial loops, and the same words alone),
  * chatimage / chatimageplain (its Power's icon and a contrasting species'
- * art, and the same words alone); chatnothing (a species without art, a
- * Trial it does not have, a picture that is not ours and a loop with no chat
- * animal: none of them draws anything).
+ * art, and the same words alone); chatsnap / chatsnapplain (its own still from
+ * the Ark with "On the Ark · 40 min. ago", from a fixture, and the same words
+ * alone); chatnothing (a species without art, a Trial it does not have, a
+ * picture that is not ours, a snap the server does not know and a loop with no
+ * chat animal: none of them draws anything).
  */
 
 export const metadata: Metadata = {title: "Chat pictures gallery", robots: {index: false, follow: false}};

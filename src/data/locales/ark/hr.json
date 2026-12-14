@@ -2224,6 +2224,9 @@
                 "footer": "XP dobiva životinja s kojom to radiš.",
                 "complete": "Misija dovršena",
                 "loadFailed": "Misije se nisu mogle učitati."
+            },
+            "snap": {
+                "caption": "U Arku · {age}"
             }
         }
     },

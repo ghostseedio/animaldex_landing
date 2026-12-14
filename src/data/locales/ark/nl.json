@@ -2224,6 +2224,9 @@
                 "footer": "De XP gaan naar het dier waarmee je het deed.",
                 "complete": "Missie voltooid",
                 "loadFailed": "Missies konden niet laden."
+            },
+            "snap": {
+                "caption": "In de Ark · {age}"
             }
         }
     },

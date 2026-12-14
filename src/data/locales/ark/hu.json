@@ -2224,6 +2224,9 @@
                 "footer": "Az XP ahhoz az állathoz kerül, amelyikkel csináltad.",
                 "complete": "Küldetés teljesítve",
                 "loadFailed": "A küldetések nem töltődtek be."
+            },
+            "snap": {
+                "caption": "Az Arkban · {age}"
             }
         }
     },

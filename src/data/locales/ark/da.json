@@ -2224,6 +2224,9 @@
                 "footer": "XP går til det dyr, du gjorde det med.",
                 "complete": "Mission fuldført",
                 "loadFailed": "Missionerne kunne ikke indlæses."
+            },
+            "snap": {
+                "caption": "I Ark · {age}"
             }
         }
     },

@@ -2224,6 +2224,9 @@
                 "footer": "XP připadnou zvířeti, se kterým úkol plníš.",
                 "complete": "Mise dokončena",
                 "loadFailed": "Mise se nepodařilo načíst."
+            },
+            "snap": {
+                "caption": "V Ark · {age}"
             }
         }
     },

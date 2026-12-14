@@ -9,6 +9,8 @@
  * introduced it points at nothing.
  */
 
+import {decodeSnapFence} from "@/lib/ark-snap";
+
 export type AskFlowStep = {
     label: string;
     detail: string | null;
@@ -69,13 +71,23 @@ export type AskImageSpec =
     | {of: "power"; caption: string | null}
     | {of: "species"; name: string; caption: string | null};
 
+/**
+ * A real still of the animal from the shared Ark (ARK-SNAPS, 2026-12-14): `{"snap":"<uuid>"}`, the uuid the server
+ * offered in this turn. The picture, its time and its animal are read from the server (`ark_snap_v1`); nothing is
+ * generated, and a snap the server does not know draws nothing.
+ */
+export type AskSnapSpec = {
+    snap: string;
+};
+
 export type AskVisual =
     | {kind: "flow"; spec: AskFlowSpec}
     | {kind: "scale"; spec: AskScaleSpec}
     | {kind: "chart"; spec: AskChartSpec}
     | {kind: "photo"; spec: AskPhotoSpec}
     | {kind: "loop"; spec: AskLoopSpec}
-    | {kind: "image"; spec: AskImageSpec};
+    | {kind: "image"; spec: AskImageSpec}
+    | {kind: "snap"; spec: AskSnapSpec};
 
 export function isAskVisualLanguage(language: string): boolean {
     return language.startsWith("animaldex-");
@@ -295,6 +307,12 @@ function decodeImage(input: Json): AskImageSpec | null {
     return null;
 }
 
+/** A snap names one real still by its uuid; anything else is no snap (the model never makes one up). */
+function decodeSnap(input: Json): AskSnapSpec | null {
+    const snap = decodeSnapFence(input);
+    return snap ? {snap} : null;
+}
+
 /**
  * Decodes one fenced visual block. A block that cannot be decoded returns null
  * and is dropped by the parser: a reader should never be handed raw JSON
@@ -334,6 +352,10 @@ export function decodeAskVisual(language: string, payload: string): AskVisual | 
             const spec = decodeImage(parsed);
             return spec ? {kind: "image", spec} : null;
         }
+        case "animaldex-snap": {
+            const spec = decodeSnap(parsed);
+            return spec ? {kind: "snap", spec} : null;
+        }
         default:
             return null;
     }
@@ -354,6 +376,8 @@ export function askVisualIdentity(visual: AskVisual): string {
             return `loop-${visual.spec.frequency}`;
         case "image":
             return visual.spec.of === "species" ? `image-species-${visual.spec.name}` : "image-power";
+        case "snap":
+            return `snap-${visual.spec.snap}`;
     }
 }
 
@@ -382,6 +406,9 @@ export function askVisualSpokenSummary(visual: AskVisual): string {
             return visual.spec.of === "species"
                 ? [visual.spec.name, visual.spec.caption].filter(Boolean).join(": ")
                 : visual.spec.caption ?? "";
+        case "snap":
+            // A picture, looked at: its caption ("On the Ark · 2 h ago") is the block's own, so nothing is read out or copied.
+            return "";
     }
 }
 

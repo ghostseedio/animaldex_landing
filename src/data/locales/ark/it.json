@@ -2224,6 +2224,9 @@
                 "footer": "Gli XP vanno all'animale con cui l'hai fatto.",
                 "complete": "Missione completata",
                 "loadFailed": "Impossibile caricare le missioni."
+            },
+            "snap": {
+                "caption": "Nell'Ark · {age}"
             }
         }
     },

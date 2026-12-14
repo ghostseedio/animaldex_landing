@@ -2224,6 +2224,9 @@
                 "footer": "El XP va al animal con el que lo hiciste.",
                 "complete": "Misión completada",
                 "loadFailed": "No se pudieron cargar las misiones."
+            },
+            "snap": {
+                "caption": "En el Ark · {age}"
             }
         }
     },

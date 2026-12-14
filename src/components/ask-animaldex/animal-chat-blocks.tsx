@@ -18,6 +18,13 @@
  * it as `AnimalChatBlockContext`. Without it, or with nothing to show, a block
  * draws nothing (no raw JSON, no empty frame).
  *
+ * A third drawing is the animal's own still from the shared Ark (ARK-SNAPS,
+ * the owner, 2026-12-14): `animaldex-snap` names a real snapshot by uuid; the
+ * block reads it (`ark_snap_v1`, public), shows the 4:5 still with "On the Ark ·
+ * 40 min. ago" under it, and a tap opens the Ark on the animal. A snap the
+ * server does not know, a failed read or a picture that will not load draws
+ * nothing.
+ *
  * The web port of `AnimalChatBlocks.swift` (AnimalDex, 2026-11-07).
  */
 
@@ -31,7 +38,19 @@ import {ASK_DIAGRAM_PANEL_STYLE} from "@/components/ask-animaldex/assistant-mark
 import {parseAnimalPowerIcon} from "@/lib/animal-power-icon";
 import type {AnimalTrial} from "@/lib/animal-trials";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
-import {askIsSpeciesArt, askSpeciesArtSlug, type AskImageSpec, type AskLoopSpec} from "@/lib/ask-animaldex/visuals";
+import {askIsSpeciesArt, askSpeciesArtSlug, type AskImageSpec, type AskLoopSpec, type AskSnapSpec} from "@/lib/ask-animaldex/visuals";
+import Link from "@/app/[locale]/_components/link";
+import ArkSnapFrame from "@/components/ask-animaldex/ark-snap-frame";
+import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import {
+    ARK_SNAP_RPC,
+    arkSnapAge,
+    arkSnapCaption,
+    arkSnapHref,
+    arkSnapLabel,
+    createArkSnapReader,
+    type ArkSnap
+} from "@/lib/ark-snap";
 
 /** What a reply's pictures may show of the animal in this chat: supplied by the chat, never by the model. */
 export type AnimalChatBlockContextValue = {
@@ -50,6 +69,12 @@ export type AnimalChatBlockContextValue = {
      * has none. Left out: read by `speciesProfileId`, as `AnimalPowerIcon` does.
      */
     powerIconSvg?: string | null;
+    /** The reader's language, for the age under a snap ("40 min. ago"); left out: English. */
+    locale?: string | null;
+    /** The caption template with its `{age}` (`companions.ark.snap.caption`); left out: "On the Ark · {age}". */
+    snapCaption?: string | null;
+    /** How a snap is read; left out: the public `ark_snap_v1`. A page that shows fixtures supplies its own. */
+    readSnap?: (snapId: string) => Promise<ArkSnap | null>;
 };
 
 export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue | null>(null);
@@ -264,5 +289,83 @@ function SpeciesImage({name, caption}: {name: string; caption: string | null}) {
                 <p aria-hidden="true" className="min-w-0 text-[15px] font-semibold leading-[21px] text-ink-300">{caption}</p>
             ) : null}
         </div>
+    );
+}
+
+// MARK: - The snap
+
+/** The public read of a snap, once per snap for the page's lifetime (`createArkSnapReader`). */
+const arkSnapReader = createArkSnapReader(async (snapId) => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return {data: null, error: new Error("no client")};
+    const {data, error} = await supabase.rpc(ARK_SNAP_RPC, {p_snap: snapId});
+    return {data, error};
+});
+
+const readPublicSnap = (snapId: string) => arkSnapReader.read(snapId);
+
+/** Stills proven to load, by address, for the page's lifetime (so a remount draws at once). */
+const stillsLoaded = new Set<string>();
+
+/**
+ * The snap once it is read and its picture has loaded; null before, and for ever for a snap the server does not know,
+ * a read that failed or a picture that will not load. The picture is loaded off screen first, so a missing still never
+ * shows as a broken frame.
+ */
+function useArkSnap(snapId: string, read: (snapId: string) => Promise<ArkSnap | null>): ArkSnap | null {
+    const [snap, setSnap] = useState<ArkSnap | null>(() => {
+        if (read !== readPublicSnap) return null;
+        const known = arkSnapReader.peek(snapId);
+        return known && stillsLoaded.has(known.imageUrl) ? known : null;
+    });
+
+    useEffect(() => {
+        let current = true;
+        void read(snapId).then((found) => {
+            if (!current) return;
+            if (!found) {
+                setSnap(null);
+                return;
+            }
+            if (stillsLoaded.has(found.imageUrl)) {
+                setSnap(found);
+                return;
+            }
+            const probe = new window.Image();
+            probe.onload = () => {
+                stillsLoaded.add(found.imageUrl);
+                if (current) setSnap(found);
+            };
+            // A picture that will not load is nothing; the next reply can try again.
+            probe.onerror = () => undefined;
+            probe.src = found.imageUrl;
+        });
+        return () => {
+            current = false;
+        };
+    }, [snapId, read]);
+
+    return snap;
+}
+
+/**
+ * The animal's own still from the Ark: nothing for a snap the server does not know (it never says why), a failed read
+ * or a still that will not load; otherwise the picture, "On the Ark · 40 min. ago", and a tap into the Ark.
+ */
+export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
+    const context = useContext(AnimalChatBlockContext);
+    const snap = useArkSnap(spec.snap, context?.readSnap ?? readPublicSnap);
+    if (!snap) return null;
+    const age = arkSnapAge(snap.takenAt, context?.locale || "en");
+    const caption = arkSnapCaption(context?.snapCaption, age);
+    return (
+        <ArkSnapFrame
+            snap={snap}
+            caption={caption}
+            label={arkSnapLabel(context?.animalName, caption, snap.activity)}
+            href={arkSnapHref(snap)}
+            link={Link}
+            panelStyle={ASK_DIAGRAM_PANEL_STYLE}
+        />
     );
 }

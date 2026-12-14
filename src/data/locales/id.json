@@ -3647,6 +3647,9 @@
         "footer": "XP diberikan ke hewan yang kamu ajak melakukannya.",
         "complete": "Misi selesai",
         "loadFailed": "Misi tidak dapat dimuat."
+      },
+      "snap": {
+        "caption": "Di Ark · {age}"
       }
     },
     "displayName": "{nickname} sang {animal}",
