@@ -189,6 +189,22 @@ async function openArk(page) {
 }
 
 /** One animal shot: its still (fitted), the scene's state, and, unless dry, uploaded and recorded. Throws why not. */
+/** A film over 3 MB is encoded again at a lower quality (CRF 26, 28, 30, 32; its sound copied) until it fits; null if never. */
+async function fitFilm(file) {
+    const LIMIT = 3 * 1024 * 1024;
+    if (statSync(file).size <= LIMIT) return statSync(file).size;
+    const smaller = file.replace(/\.mp4$/, "-fit.mp4");
+    for (const crf of [26, 28, 30, 32]) {
+        await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-c:v", "libx264", "-preset", "slow", "-crf", String(crf), "-maxrate", "2000k", "-bufsize", "4000k", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", "30", "-c:a", "copy", "-movflags", "+faststart", smaller]);
+        if (statSync(smaller).size <= LIMIT) {
+            copyFileSync(smaller, file);
+            log(`  film encoded again at CRF ${crf}: ${(statSync(file).size / 1048576).toFixed(2)} MB`);
+            return statSync(file).size;
+        }
+    }
+    return null;
+}
+
 /**
  * A short film of the animal (kind "clip"): the moment clips' own recorder on this page (`prepare` + `frame`, the camera
  * following it, its young kept in), 7 s, 1080×1920 H.264 at 30 fps, then real sound (its zone's soundscape and its own
@@ -245,8 +261,8 @@ async function shootClip(page, item, t0) {
         const posterFile = file.replace(/\.mp4$/, ".jpg");
         if (poster) writeFileSync(posterFile, poster);
         if (!existsSync(posterFile)) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", "2.5", "-i", file, "-frames:v", "1", "-q:v", "4", posterFile]);
-        const bytes = statSync(file).size;
-        if (bytes > 3 * 1024 * 1024) throw new Error(`${(bytes / 1048576).toFixed(2)} MB`);
+        const bytes = await fitFilm(file);
+        if (bytes === null) throw new Error(`over 3 MB even at CRF 32`);
         const probe = JSON.parse(await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", file]));
         const seconds = Math.round(Number(probe.format.duration) * 100) / 100;
         // The words: what it was doing most of the film (the drawn act), else its state.
@@ -316,8 +332,8 @@ async function shootReplay(item, t0) {
     const sound = await addSound({file: silent, out: file, kind: event.kind === "meal" ? "your_young" : "snap", zone, featured: event.species_profile_id, other: null, death: null, seed: `${id}|${eventId}`, log});
     const posterFile = file.replace(/\.mp4$/, ".jpg");
     await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(start + (end - start) * 0.4), "-i", raw, "-frames:v", "1", "-q:v", "4", posterFile]);
-    const bytes = statSync(file).size;
-    if (bytes > 3 * 1024 * 1024) throw new Error(`${(bytes / 1048576).toFixed(2)} MB`);
+    const bytes = await fitFilm(file);
+    if (bytes === null) throw new Error(`over 3 MB even at CRF 32`);
     const seconds = Math.round((end - start) * 100) / 100;
     const state = {activity: event.kind === "meal" ? "eating" : event.kind === "escaped" ? "alert" : event.kind === "mated" ? "moving" : "with_young", place_words: "", near: [], hour: entry.report.hour ?? 12, island: entry.plan?.cast?.find((c) => c.id === id)?.island === "town" ? "town" : "wild", event: {id: String(eventId), kind: event.kind, at: event.at}};
     const takenAt = new Date().toISOString();
