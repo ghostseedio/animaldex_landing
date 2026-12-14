@@ -90,7 +90,7 @@ export function askReplyLengthLine(tier: AskReplyLength): string {
         few_words: "about a few words, or one short line",
         short: "about a line or two",
         medium: "two or three short sentences, at most about 50 words",
-        full: "short: your answer, then a few short sentences, no more than it takes; at most about 90 words, one small phone screen"
+        full: "short: your answer, then a few short sentences, no more than it takes; at most about 120 words, one phone screen"
     }[tier];
     const story = tier === "few_words" || tier === "short" ? "" : " A story of your own, if you tell one, may run a little longer.";
     // The animal judges the size of what was said; the tier only caps it.
