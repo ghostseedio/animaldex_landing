@@ -2,7 +2,7 @@
   "source": {
     "repo": "AnimalDex",
     "ref": "strategy/chat-engine",
-    "commit": "1b622f241",
+    "commit": "0e3e660f1",
     "files": [
       "supabase/functions/_shared/animal-voice.ts",
       "supabase/functions/_shared/speech-text.ts"
