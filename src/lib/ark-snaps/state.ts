@@ -20,9 +20,45 @@ export type ArkSnapAbout = {
     area: string | null;
     enclosure: string | null;
     hour: number;
+    /** Its eyes' height above the ground under it (m). */
+    height_m?: number;
+    /** The animals drawn ahead of it, within its sight, nearest first. */
+    ahead?: Array<{id: string; name: string; species: string; d: number}>;
+    in_water?: boolean;
+    /** What the scene draws it doing when the photo is taken (`snap`): its reactive layer's action wins over its day's. */
+    drawn?: {reactive: {action: string; crouch?: number} | null} | null;
 };
 
-export type ArkSnapActivity = "asleep" | "resting" | "eating" | "drinking" | "hunting" | "moving" | "flying" | "swimming" | "playing" | "grooming" | "hiding" | "awake";
+export type ArkSnapActivity = "asleep" | "resting" | "eating" | "drinking" | "hunting" | "moving" | "flying" | "swimming" | "playing" | "grooming" | "hiding" | "watching" | "alert" | "awake";
+
+/** The reactive layer's drawn action (`reactive.ts` ReactiveAction) as the still's word; "off": its own day decides. */
+const DRAWN: Record<string, ArkSnapActivity> = {
+    asleep: "asleep",
+    doze: "resting",
+    feed: "eating",
+    drink: "drinking",
+    stalk: "hunting",
+    watch_prey: "hunting",
+    play: "playing",
+    groom: "grooming",
+    shelter: "hiding",
+    hide_behind_parent: "hiding",
+    scan: "watching",
+    sentinel: "watching",
+    look_kin: "watching",
+    watch_camera: "watching",
+    investigate_camera: "watching",
+    alert: "alert",
+    freeze: "alert",
+    startle: "alert",
+    flee: "alert",
+    back_off_camera: "alert",
+    withdraw: "alert",
+    threat_display: "alert",
+    approach_kin: "moving",
+    follow_mixed: "moving",
+    aloft: "flying"
+};
 
 /** `public.ark_snaps.state`: the keys `ark_snap_record_v1` accepts. */
 export type ArkSnapState = {
@@ -34,7 +70,34 @@ export type ArkSnapState = {
     island: "wild" | "town";
     kept_in?: "a home" | "a farm" | "the zoo";
     dark?: boolean;
+    height_m?: number;
+    /** What was in its sight: the animals ahead (with how they are to it, from the Ark's own food links and family), water, light. */
+    sight?: ArkSnapSight;
 };
+
+export type ArkSnapRelation = "your young" | "your kind" | "you hunt it" | "hunts you";
+export type ArkSnapSight = {in_sight?: Array<{name: string; distance_m: number; relation?: ArkSnapRelation}>; water?: boolean; light: "day" | "dusk" | "night"};
+
+/**
+ * What was in its sight, from the scene's `ahead` list and the Ark's own relations: its young (by id), its kind, and the
+ * food links between its kind and theirs (`voyage_food_links`). The thing worth looking at (`lookAt`): its young, then a
+ * hunter or prey, then any animal within 12 m; null: where it faces.
+ */
+export function arkSnapSight(about: ArkSnapAbout & {species?: string}, options: {young: string[]; hunts: string[]; huntedBy: string[]; dark: number}): {sight: ArkSnapSight; lookAt: string | null} {
+    const relationOf = (thing: {id: string; species: string}): ArkSnapRelation | undefined =>
+        options.young.includes(thing.id) ? "your young" : options.huntedBy.includes(thing.species) ? "hunts you" : options.hunts.includes(thing.species) ? "you hunt it" : about.species && thing.species === about.species ? "your kind" : undefined;
+    const things = (about.ahead ?? []).slice(0, 5).map((thing) => ({thing, relation: relationOf(thing)}));
+    const rank = (r: ArkSnapRelation | undefined) => (r === "your young" ? 0 : r === "hunts you" || r === "you hunt it" ? 1 : r === "your kind" ? 2 : 3);
+    const worth = [...things].filter(({thing, relation}) => relation || thing.d <= 12).sort((a, b) => rank(a.relation) - rank(b.relation) || a.thing.d - b.thing.d)[0];
+    return {
+        sight: {
+            ...(things.length ? {in_sight: things.map(({thing, relation}) => ({name: thing.name.slice(0, 60), distance_m: Math.round(thing.d), ...(relation ? {relation} : {})}))} : {}),
+            ...(about.in_water ? {water: true} : {}),
+            light: options.dark > 0.66 ? "night" : options.dark > 0.25 ? "dusk" : "day"
+        },
+        lookAt: worth?.thing.id ?? null
+    };
+}
 
 const ZONES: Record<string, string> = {
     coral_reef: "the coral reef",
@@ -72,7 +135,11 @@ const MOVING = new Set(["wander", "crawl", "climb", "to_roost", "burrow"]);
 const RESTING = new Set(["rest", "watch", "perch", "bask", "idle", "breathe"]);
 
 /** The one word for what it was doing, by the scene's own state; "awake" when it said nothing more. */
-export function arkSnapActivity(about: Pick<ArkSnapAbout, "asleep" | "doing" | "act" | "airborne" | "rest" | "under">): ArkSnapActivity {
+export function arkSnapActivity(about: Pick<ArkSnapAbout, "asleep" | "doing" | "act" | "airborne" | "rest" | "under" | "drawn">): ArkSnapActivity {
+    // What is drawn wins: an animal its day calls asleep but that the scene draws looking up or crouched is not "asleep".
+    const action = about.drawn?.reactive?.action ?? "off";
+    if (action !== "off" && DRAWN[action]) return DRAWN[action];
+    if (action !== "off") return "awake";
     const act = (about.act ?? "").toLowerCase();
     if (/hunt|stalk|chase|pounce|ambush/.test(act) || about.doing === "stalk") return "hunting";
     if (/eat|feed|meal|graze|browse|forage|kill/.test(act)) return "eating";
@@ -90,8 +157,10 @@ export function arkSnapActivity(about: Pick<ArkSnapAbout, "asleep" | "doing" | "
 }
 
 /** Where it was, in the Ark's words: its spot when the rest says one, its zone, and the island. */
-export function arkSnapPlaceWords(about: Pick<ArkSnapAbout, "rest" | "zone" | "island" | "area">): string {
-    const spot = about.rest ? REST_SPOTS[about.rest] ?? null : null;
+export function arkSnapPlaceWords(about: Pick<ArkSnapAbout, "rest" | "zone" | "island" | "area" | "drawn">): string {
+    // A rest spot only while it is drawn resting there (not when the reactive layer has it up).
+    const up = about.drawn?.reactive?.action && !["off", "asleep", "doze"].includes(about.drawn.reactive.action);
+    const spot = about.rest && !up ? REST_SPOTS[about.rest] ?? null : null;
     const kept = about.area ? KEPT[about.area] ?? null : null;
     const zone = about.zone ? ZONES[about.zone] ?? null : null;
     const where = kept ? (about.island === "town" ? `${kept} in the town` : kept) : zone ? `${zone} on the ${about.island === "town" ? "town island" : "wild island"}` : about.island === "town" ? "the town" : "the wild island";
@@ -99,7 +168,7 @@ export function arkSnapPlaceWords(about: Pick<ArkSnapAbout, "rest" | "zone" | "i
 }
 
 /** The state stored with a still. `young`: how many of its young are in the picture with it. */
-export function arkSnapState(about: ArkSnapAbout, options: {young: number; dark: number}): ArkSnapState {
+export function arkSnapState(about: ArkSnapAbout, options: {young: number; dark: number; sight?: ArkSnapSight}): ArkSnapState {
     const kept = about.area ? KEPT[about.area] : undefined;
     return {
         activity: arkSnapActivity(about),
@@ -109,6 +178,8 @@ export function arkSnapState(about: ArkSnapAbout, options: {young: number; dark:
         ...(options.young > 0 ? {with_young: Math.min(options.young, 12)} : {}),
         island: about.island,
         ...(kept ? {kept_in: kept} : {}),
-        ...(options.dark > 0.5 ? {dark: true} : {})
+        ...(options.dark > 0.5 ? {dark: true} : {}),
+        ...(typeof about.height_m === "number" ? {height_m: about.height_m} : {}),
+        ...(options.sight ? {sight: options.sight} : {})
     };
 }

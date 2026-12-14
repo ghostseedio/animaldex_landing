@@ -27,6 +27,12 @@ test("arkSnapActivity: the scene's own state, never a guess", () => {
     assert.equal(arkSnapActivity({...ABOUT, asleep: false, rest: "basking", doing: null}), "resting");
     assert.equal(arkSnapActivity({...ABOUT, asleep: false, rest: null, doing: "wander"}), "moving");
     assert.equal(arkSnapActivity({...ABOUT, asleep: false, rest: null, doing: null}), "awake");
+    // What is drawn wins over the day's state (a "sleeping" cat drawn crouched and alert is not asleep).
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "flee", crouch: 0.6}}}), "alert");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "watch_camera"}}}), "watching");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "off"}}}), "asleep");
+    assert.equal(arkSnapActivity({...ABOUT, drawn: {reactive: {action: "something_new"}}}), "awake");
+    assert.equal(arkSnapPlaceWords({...ABOUT, drawn: {reactive: {action: "alert"}}}), "the woodland on the wild island");
 });
 
 test("arkSnapPlaceWords: its spot when the rest names one, its zone and island, or where it is kept", () => {

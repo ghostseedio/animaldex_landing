@@ -14,10 +14,11 @@
  *   --fake-queue <f>    with --watch: a local JSON queue instead ([{voyage_animal_id, capture_id, requested_at,
  *                       status: "queued"}]); answered in the file with ready_at and the still's path (for timing)
  *   --exit-after <n>    with --watch: stop after n requests answered (a measurement)
- *   --only <a:c,…>      these Ark animals only (voyage animal id : capture id), once, then exit
+ *   --only <a:c[:pov],…> these Ark animals only (voyage animal id : capture id [: pov for a photo from its eyes]), once
  *   --dry               nothing uploaded, no row changed (the queue is not read unless --fake-queue)
  *   --out <dir>         where stills, timings and the summary go (default ~/AnimalDex-work/ark-snaps/runs/<time>)
  *   --copy-to <dir>     also copy each still there
+ *   --keep-tries        also save every angle tried (<animal>-try<n>.jpg) beside the stills
  *
  * Owner 2026-12-14: on demand only (no scheduled run); one still per animal (ark_snap_record_v1 replaces the row and
  * returns the old file, deleted here). A still is kept only when the animal itself was drawn and clearly seen (never one
@@ -51,18 +52,17 @@ const poll = Math.min(Math.max(Number(arg("poll", "10")) || 10, 2), 60);
 const fakeQueue = arg("fake-queue", "");
 const exitAfter = Math.max(Number(arg("exit-after", "0")) || 0, 0);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map((pair) => {
-    const [animal, capture] = pair.split(":");
+    const [animal, capture, kind] = pair.split(":");
     if (!/^[0-9a-f-]{36}$/i.test(animal ?? "") || !/^[0-9a-f-]{36}$/i.test(capture ?? "")) throw new Error(`--only wants <animal id>:<capture id>, got ${pair}`);
-    return {voyage_animal_id: animal, capture_id: capture, last_taken_at: null};
+    return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" ? "pov" : "self"};
 });
 const dry = flag("dry");
+const keepTries = flag("keep-tries");
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const MAX_BYTES = 300 * 1024;
 const BUCKET = "ark-snaps";
 const SITE = "https://animaldex.app";
-/** Frames shot per animal (the camera settles for two seconds before them, `prepare`); the clearest late one is kept. */
-const FRAMES = 18;
 /** The Ark's read is fetched again (and the page reloaded) this often while watching. */
 const REFRESH_MS = 30 * 60_000;
 
@@ -128,7 +128,7 @@ await fetchVoyage();
 
 // The words beside a still (`src/lib/ark-snaps/state.ts`), bundled for node here.
 await build({entryPoints: [path.join(root, "src/lib/ark-snaps/state.ts")], outfile: path.join(site, "state.mjs"), bundle: true, format: "esm", platform: "node", target: ["node20"], logLevel: "warning"});
-const {arkSnapState} = await import(pathToFileURL(path.join(site, "state.mjs")).href);
+const {arkSnapState, arkSnapSight} = await import(pathToFileURL(path.join(site, "state.mjs")).href);
 
 if (!existsSync(path.join(root, "public", "ark", "ark-town-worker.js"))) throw new Error("public/ark has no workers: run `node scripts/build-ark-bundle.mjs` first");
 await build({entryPoints: [path.join(root, "scripts/ark-moment-clips/clip-entry.ts")], outfile: path.join(site, "clips.js"), bundle: true, format: "iife", platform: "browser", target: ["es2020"], minify: true, tsconfig: path.join(root, "tsconfig.json"), define: {"process.env.NODE_ENV": JSON.stringify("development"), "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(readFileSync(path.join(root, "public/ark/ark-version.txt"), "utf8").trim()), "process.env.ARK_GPU": JSON.stringify("webgl")}, banner: {js: "var process = globalThis.process || {env: {}};"}, loader: {".json": "json"}, logLevel: "warning"});
@@ -193,45 +193,56 @@ async function shoot(page, item) {
     const t0 = Date.now();
     const kids = await youngOf(id);
     const withIds = kids.length ? await page.evaluate((ids) => window.__clips.juvenile(ids), kids) : [];
-    const prepared = await page.evaluate(([t, secs]) => window.__clips.prepare(t, secs), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, FRAMES / 30]);
+    const prepared = await page.evaluate(([t, secs]) => window.__clips.prepare(t, secs), [{animalId: id, withIds, speciesProfileId: null, zone: null, wide: false}, 1]);
     const shot = prepared.shot;
     if (shot.mode !== "animal" || shot.subject !== id) {
         await page.evaluate(() => window.__clips.end());
         throw new Error(`not drawn in the scene (${shot.why})`);
     }
     log(`  shot: ${shot.zone ?? "-"} on the ${shot.island} island, ${shot.with.length} young in frame; hour ${prepared.hour}, dark ${prepared.dark}`);
-    // The clearest late frame: the subject in the picture and at most half of it hidden (sampled every 6th frame).
-    // Only a measured frame counts when the page can measure (a town wall or a fence between hides it); a frame with no
-    // measure only when the page has none at all.
-    let best = null;
-    let fallback = null;
-    let measured = false;
-    for (;;) {
-        const frame = await page.evaluate(() => window.__clips.frame(0.95));
-        const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
-        if (frame.hidden !== null && frame.hidden !== undefined) measured = true;
-        if (frame.seen && frame.hidden !== null && frame.hidden !== undefined && frame.hidden <= 0.5) best = {bytes, index: frame.index, hidden: frame.hidden};
-        else if (frame.seen && (frame.hidden === null || frame.hidden === undefined) && !best) fallback = {bytes, index: frame.index, hidden: null};
-        if (frame.done) break;
-    }
-    if (measured) fallback = null;
+    const kind = item.kind === "pov" ? "pov" : "self";
+    // What is in its sight now, with how each is to it (its young; the Ark's food links between its kind and theirs).
     const about = await page.evaluate(([a, w]) => window.__clips.about(a, w), [id, shot.with]);
+    if (!about) {
+        await page.evaluate(() => window.__clips.end());
+        throw new Error("gone from the scene while shot");
+    }
+    const kindsAhead = [...new Set((about.ahead ?? []).map((thing) => thing.species).filter(Boolean))];
+    let hunts = [];
+    let huntedBy = [];
+    if (kindsAhead.length && about.species) {
+        const links = await rest(`voyage_food_links?select=predator,prey&or=(and(predator.eq.${about.species},prey.in.(${kindsAhead.join(",")})),and(prey.eq.${about.species},predator.in.(${kindsAhead.join(",")})))`).catch(() => []);
+        hunts = links.filter((l) => l.predator === about.species).map((l) => l.prey);
+        huntedBy = links.filter((l) => l.prey === about.species).map((l) => l.predator);
+    }
+    const seen = arkSnapSight(about, {young: kids, hunts, huntedBy, dark: prepared.dark});
+    // The phone photo (self: the scene's photo mode, up to three angles; pov: from its own eyes, up to three headings),
+    // each checked, the best kept (`clip-entry.ts` snap / pov).
+    const snapped = kind === "pov"
+        ? await page.evaluate(([a, l]) => window.__clips.pov(a, l), [id, seen.lookAt])
+        : await page.evaluate(([a, w]) => window.__clips.snap(a, w), [id, shot.with]);
     await page.evaluate(() => window.__clips.end());
-    const pick = best ?? fallback;
-    if (!about) throw new Error("gone from the scene while shot");
-    if (!pick) throw new Error("never clearly seen (hidden behind plants or out of the picture)");
-    const state = arkSnapState(about, {young: shot.with.length, dark: prepared.dark});
-    const file = path.join(out, `${name}-${Date.now()}.jpg`);
+    if (keepTries) {
+        for (const t of snapped.tries ?? []) writeFileSync(path.join(out, `${name}-${kind}-try${t.index}.jpg`), Buffer.from(t.image.slice(t.image.indexOf(",") + 1), "base64"));
+    }
+    const triesLog = (snapped.tries ?? []).map(({image, ...t}) => t);
+    log(`  ${kind} tries: ${triesLog.map((t) => `#${t.index} ${t.score} ${t.why.join("/") || "ok"} fill ${t.fill ?? "-"} hidden ${t.hidden ?? "-"} moved ${t.moved ?? "-"} sharp ${t.sharp} light ${t.light}`).join(" | ")}; drawn ${JSON.stringify(snapped.drawn ?? null)}${kind === "pov" ? `; looking at ${seen.lookAt ?? "ahead"}` : ""}`);
+    if (!snapped.best) throw new Error(`no angle passed: ${triesLog.map((t) => t.why.join("/")).join(" | ") || snapped.error}`);
+    const pick = {bytes: Buffer.from(snapped.best.image.slice(snapped.best.image.indexOf(",") + 1), "base64"), index: snapped.best.index, hidden: triesLog[snapped.best.index]?.hidden ?? null};
+    // The words are what the picture shows: the scene's drawn action first (`state.ts`).
+    if (snapped.drawn) about.drawn = snapped.drawn;
+    const state = arkSnapState(about, {young: shot.with.length, dark: prepared.dark, sight: seen.sight});
+    const file = path.join(out, `${name}-${kind}-${Date.now()}.jpg`);
     const bytes = await fit(pick.bytes, file);
     const takenAt = new Date().toISOString();
-    const entry = {voyage_animal_id: id, capture_id: item.capture_id, file, bytes, frame: pick.index, hidden: pick.hidden, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
-    log(`  still ${(bytes / 1024).toFixed(0)} KB in ${(entry.shoot_ms / 1000).toFixed(1)} s, frame ${pick.index}, ${JSON.stringify(state)}`);
+    const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind, look_at: kind === "pov" ? seen.lookAt : null, file, bytes, angle: pick.index, hidden: pick.hidden, tries: triesLog, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
+    log(`  still ${(bytes / 1024).toFixed(0)} KB in ${(entry.shoot_ms / 1000).toFixed(1)} s, angle ${pick.index}, ${JSON.stringify(state)}`);
     if (!dry) {
         const objectName = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|${Date.now()}`).digest("hex").slice(0, 8)}.jpg`;
         const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(file)});
         if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
-        // One still per animal: this row replaces the last one, whose file goes in the same step.
-        const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: objectName, p_width: WIDTH, p_height: HEIGHT, p_state: state});
+        // One still per animal and kind: this row replaces the last one, whose file goes in the same step.
+        const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: objectName, p_width: WIDTH, p_height: HEIGHT, p_state: state, p_kind: kind});
         entry.id = recorded?.id ?? null;
         entry.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
         await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
@@ -245,7 +256,7 @@ const readFake = () => (existsSync(fakeQueue) ? JSON.parse(readFileSync(fakeQueu
 async function claim() {
     if (fakeQueue) {
         const seen = new Set();
-        return readFake().filter((r) => r.status === "queued" && !seen.has(r.voyage_animal_id) && seen.add(r.voyage_animal_id));
+        return readFake().filter((r) => r.status === "queued" && !seen.has(`${r.voyage_animal_id}|${r.kind ?? "self"}`) && seen.add(`${r.voyage_animal_id}|${r.kind ?? "self"}`));
     }
     if (dry) return [];
     const rows = await rpc("ark_snap_requests_claim_v1", {p_max: 4});
@@ -255,7 +266,7 @@ async function answer(item, entry, why) {
     if (fakeQueue) {
         const queue = readFake();
         for (const r of queue) {
-            if (r.voyage_animal_id !== item.voyage_animal_id || r.status !== "queued") continue;
+            if (r.voyage_animal_id !== item.voyage_animal_id || (r.kind ?? "self") !== (item.kind ?? "self") || r.status !== "queued") continue;
             r.status = entry ? "done" : "failed";
             r.ready_at = new Date().toISOString();
             r.ready_ms = Date.parse(r.ready_at) - Date.parse(r.requested_at);
@@ -267,7 +278,7 @@ async function answer(item, entry, why) {
         writeFileSync(fakeQueue, JSON.stringify(queue, null, 2));
         return;
     }
-    if (!entry && !dry) await rpc("ark_snap_requests_fail_v1", {p_animal: item.voyage_animal_id, p_error: String(why).slice(0, 300)}).catch(() => undefined);
+    if (!entry && !dry) await rpc("ark_snap_requests_fail_v1", {p_animal: item.voyage_animal_id, p_error: String(why).slice(0, 300), p_kind: item.kind === "pov" ? "pov" : "self"}).catch(() => undefined);
     if (entry && item.requested_at) timings.push({voyage_animal_id: item.voyage_animal_id, ready_ms: Date.now() - Date.parse(item.requested_at), shoot_ms: entry.shoot_ms});
 }
 
@@ -276,7 +287,7 @@ async function take(page, item) {
     try {
         const entry = await shoot(page, item);
         made.push(entry);
-        if (shots) copyFileSync(entry.file, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}.jpg`));
+        if (shots) copyFileSync(entry.file, path.join(shots, `${item.voyage_animal_id.slice(0, 8)}${entry.kind === "pov" ? "-pov" : ""}.jpg`));
         await answer(item, entry, null);
     } catch (error) {
         const why = error instanceof Error ? error.message.slice(0, 300) : String(error);

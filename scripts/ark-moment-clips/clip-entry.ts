@@ -54,6 +54,81 @@ const clamp01 = (k: number) => Math.min(Math.max(k, 0), 1);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const ease = (k: number) => k * k * (3 - 2 * k);
 
+/**
+ * Ark snaps' picture check, on a 270×338 copy of the still: a near-black band along an edge (`bars`: top, bottom, left,
+ * right); the share of 6×6 blocks that are one flat saturated colour (`flat`: a leaf or a stone at the lens, drawn as
+ * flat triangles); the sharpness inside the animal's box (`sharp`: the Laplacian's spread), and the picture's light.
+ */
+function pictureCheck(source: HTMLCanvasElement, span: number[] | null) {
+    const w = 270;
+    const h = 338;
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", {willReadFrequently: true})!;
+    g.drawImage(source, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data;
+    const lum = new Float32Array(w * h);
+    let total = 0;
+    for (let i = 0; i < w * h; i++) {
+        lum[i] = 0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2];
+        total += lum[i];
+    }
+    const band = (x0: number, y0: number, x1: number, y1: number) => {
+        let sum = 0;
+        let sq = 0;
+        let n = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+            const v = lum[y * w + x];
+            sum += v;
+            sq += v * v;
+            n += 1;
+        }
+        const mean = sum / n;
+        return {mean, sd: Math.sqrt(Math.max(sq / n - mean * mean, 0))};
+    };
+    const bars: string[] = [];
+    const edges: Array<[string, number, number, number, number]> = [["top", 0, 0, w, 8], ["bottom", 0, h - 8, w, h], ["left", 0, 0, 8, h], ["right", w - 8, 0, w, h]];
+    for (const [name, x0, y0, x1, y1] of edges) {
+        const b = band(x0, y0, x1, y1);
+        if (b.mean < 14 && b.sd < 6) bars.push(name);
+    }
+    let flat = 0;
+    let blocks = 0;
+    for (let by = 0; by + 6 <= h; by += 6) for (let bx = 0; bx + 6 <= w; bx += 6) {
+        blocks += 1;
+        let r = 0, gg = 0, b = 0, sd = 0;
+        const b0 = band(bx, by, bx + 6, by + 6);
+        sd = b0.sd;
+        for (let y = by; y < by + 6; y++) for (let x = bx; x < bx + 6; x++) {
+            const i = (y * w + x) * 4;
+            r += px[i];
+            gg += px[i + 1];
+            b += px[i + 2];
+        }
+        const max = Math.max(r, gg, b) / 36;
+        const min = Math.min(r, gg, b) / 36;
+        const sat = max > 0 ? (max - min) / max : 0;
+        if (sd < 1.2 && sat > 0.55 && max > 60) flat += 1;
+    }
+    // Sharpness inside the animal's box (the whole picture without one).
+    const [sx0, sx1, sy0, sy1] = span ? [span[0], span[1], span[2], span[3]] : [-1, 1, -1, 1];
+    const x0 = Math.max(1, Math.floor(((sx0 + 1) / 2) * w));
+    const x1 = Math.min(w - 1, Math.ceil(((sx1 + 1) / 2) * w));
+    const y0 = Math.max(1, Math.floor(((1 - sy1) / 2) * h));
+    const y1 = Math.min(h - 1, Math.ceil(((1 - sy0) / 2) * h));
+    let ls = 0, lq = 0, ln = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = y * w + x;
+        const l = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w];
+        ls += l;
+        lq += l * l;
+        ln += 1;
+    }
+    const sharp = ln ? Math.sqrt(Math.max(lq / ln - (ls / ln) ** 2, 0)) : 0;
+    return {bars, flat: Math.round((flat / blocks) * 1000) / 1000, sharp: Math.round(sharp * 10) / 10, light: Math.round(total / (w * h))};
+}
+
 async function main() {
     const params = new URLSearchParams(location.search);
     (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
@@ -383,7 +458,28 @@ async function main() {
                 if (d <= reach) near.push({name: other.kind_name || other.name, d});
             }
             near.sort((a, b) => a.d - b.d);
+            // What is in its sight: the animals drawn ahead of it (within 70° of where it faces), the nearest first, on
+            // its island, as far as an animal of its size sees well on the Ark (15 m, more for a big one).
+            const sightReach = Math.max(15, at.length * 25);
+            const ahead: Array<{id: string; name: string; species: string; d: number}> = [];
+            for (const other of snapshot.animals) {
+                if (other.id === id || islandOf(other) !== islandOf(animal)) continue;
+                const there = handle.locate(other.id);
+                if (!there || there.shown === false) continue;
+                const dx = there.x - at.x;
+                const dz = there.z - at.z;
+                const d = Math.hypot(dx, there.y - at.y, dz);
+                if (d > sightReach || d < 0.05) continue;
+                const turn = Math.abs(((Math.atan2(dx, dz) - at.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+                if (turn > (70 * Math.PI) / 180) continue;
+                ahead.push({id: other.id, name: other.kind_name || other.name, species: other.kind_species_profile_id || other.species_profile_id, d: Math.round(d * 10) / 10});
+            }
+            ahead.sort((a, b) => a.d - b.d);
             return {
+                species: animal.kind_species_profile_id || animal.species_profile_id,
+                height_m: Math.round(Math.max(at.y + at.height * 0.25 - at.ground, 0) * 100) / 100,
+                ahead: ahead.slice(0, 6),
+                in_water: (at.under ?? 0) > 0.05,
                 awake: at.awake,
                 act: at.act ?? null,
                 asleep: behaviour?.asleep ?? !at.awake,
@@ -398,6 +494,148 @@ async function main() {
                 enclosure: animal.enclosure ?? null,
                 hour: Math.round(islandHours(arkEpochSeconds() * 1000) * 100) / 100
             };
+        },
+        /**
+         * Ark snaps: one phone-photo still of an animal already brought into view (`prepare`), through the scene's own
+         * photo mode (no labels or rings, its depth of field and look): up to three low, three-quarter camera angles, each
+         * checked (the animal in the picture and not hidden, its size, no dark band at an edge, no flat shapes from
+         * geometry at the lens, sharp), the best kept. Also what the scene draws it doing (its reactive action, its rest,
+         * its behaviour), so the words stored with the still are what the picture shows.
+         */
+        snap: async (id: string, withIds: string[] = []) => {
+            const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; pick: (x: number, y: number) => unknown; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
+            const first = handle.locate(id);
+            if (!first) return {error: "not in the scene"};
+            const all = () => [id, ...withIds].map((other) => handle.locate(other)).filter((at): at is ArkLocated => Boolean(at));
+            const dark = exposure();
+            photoApi?.enter();
+            photoApi?.set({stops: Math.round(dark * 1.6 * 10) / 10, aperture: 0.35, filter: "natural"});
+            // On a wall or a perch (well off the ground under it): the camera level with it, from the side.
+            const lifted = first.y - first.height * 0.5 - first.ground > Math.max(first.height * 1.5, 0.15);
+            const polar = lifted ? 1.52 : 1.36;
+            const tries: Array<Record<string, unknown>> = [];
+            let best: {score: number; image: string; index: number} | null = null;
+            const yaws = [first.yaw + 0.75, first.yaw - 0.75, first.yaw + Math.PI / 2 + 0.6];
+            for (let index = 0; index < yaws.length; index++) {
+                const at = handle.locate(id);
+                if (!at) break;
+                const focus = middle(at);
+                let distance = Math.min(Math.max(at.length * 3 + 0.25, 0.35), 40);
+                const clear = handle.clearView?.(focus, distance, polar, yaws[index], all().map((b) => ({x: b.x, y: b.y, z: b.z}))) ?? {polar, azimuth: yaws[index]};
+                const view: ArkCameraView = {target: focus, distance, polar: Math.min(Math.max(clear.polar, 1.15), 1.55), azimuth: clear.azimuth};
+                // Its size held at about a third of the picture (the lens's own measure, `replay/fill.ts`).
+                for (let k = 0; k < 4; k++) {
+                    const scale = arkFillScale(view, at, all().length ? all() : [at], aspect(), fov(), {least: 0.3, most: 0.4});
+                    distance = Math.min(Math.max(distance * scale, 0.25), 60);
+                    view.distance = distance;
+                }
+                for (let k = 0; k < 14; k++) {
+                    set(view);
+                    clock.tick(1000 / FPS);
+                }
+                handle.filmFocus?.(null);
+                const now = handle.locate(id) ?? at;
+                const seen = onScreen(id);
+                let hidden: number | null = null;
+                if (handle.drawnHidden) {
+                    const along = (k: number) => ({x: now.x + Math.sin(now.yaw) * now.length * k, z: now.z + Math.cos(now.yaw) * now.length * k});
+                    const slack = Math.min(now.length, now.height) * 0.5 + 0.02;
+                    const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: now.y + now.height * 0.15, slack}));
+                    points.push({x: now.x, y: now.y + now.height * 0.4, z: now.z, slack});
+                    hidden = handle.drawnHidden(points);
+                }
+                const span = arkBodiesSpan(view, all().length ? all() : [now], aspect(), fov());
+                const fill = span ? Math.max((span[1] - span[0]) / 2, (span[3] - span[2]) / 2) : 0;
+                // The photo through the scene's photo mode, its focus on the animal.
+                const c = canvas();
+                if (photoApi && c && seen.in) {
+                    const rect = c.getBoundingClientRect();
+                    photoApi.pick(rect.left + ((seen.x + 1) / 2) * rect.width, rect.top + ((1 - seen.y) / 2) * rect.height);
+                }
+                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const check = pictureCheck(shot, span);
+                const why: string[] = [];
+                if (!seen.in || !seen.shown) why.push("not in the picture");
+                if (hidden !== null && hidden > 0.35) why.push(`hidden ${hidden.toFixed(2)}`);
+                if (fill < 0.2) why.push(`small ${fill.toFixed(2)}`);
+                if (fill > 0.75) why.push(`too close ${fill.toFixed(2)}`);
+                if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
+                if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
+                if (check.sharp < 6) why.push(`soft ${check.sharp.toFixed(1)}`);
+                const score = why.length ? -1 : (1 - (hidden ?? 0.2)) * 2 + (1 - Math.abs(fill - 0.38) * 2) + Math.min(check.sharp, 60) / 60;
+                const image = shot.toDataURL("image/jpeg", 0.95);
+                tries.push({index, polar: view.polar, azimuth: view.azimuth, distance: Math.round(view.distance * 100) / 100, hidden, fill: Math.round(fill * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                if (score > 0 && (!best || score > best.score)) best = {score, image, index};
+            }
+            photoApi?.exit();
+            const reactive = handle.reactive?.(id) ?? null;
+            return {
+                best: best ? {index: best.index, image: best.image} : null,
+                tries,
+                lifted,
+                dark,
+                drawn: {reactive: reactive ? {action: reactive.action, crouch: reactive.crouch} : null, behaviour: handle.behaviour?.(id) ?? null, rest: handle.rest?.(id) ?? null, act: handle.locate(id)?.act ?? null, awake: handle.locate(id)?.awake ?? null}
+            };
+        },
+        /**
+         * Ark snaps, a photo from its eyes ("pov"): the camera at its own eye height and place for its size (a mouse's at
+         * the ground, a giraffe's high, a bird's on its perch), a little ahead of its head so its body is behind the lens,
+         * looking where it faces (or at `lookAt`, a thing in its sight), tilted a little down, a wide lens. Up to three
+         * headings (where it faces, a little left, a little right), each checked like a still; the best kept.
+         */
+        pov: async (id: string, lookAt: string | null = null) => {
+            const photoApi = (handle as unknown as {photo?: () => {enter: () => void; exit: () => void; set: (s: Record<string, unknown>) => void; capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement}}).photo?.();
+            const at = handle.locate(id);
+            if (!at) return {error: "not in the scene"};
+            handle.filmFocus?.(null);
+            handle.setNearCone?.(null);
+            handle.setGroundClear?.(null);
+            const dark = exposure();
+            photoApi?.enter();
+            photoApi?.set({stops: Math.round(dark * 1.6 * 10) / 10, aperture: 0, lensMm: 24, filter: "natural"});
+            const ahead = {x: Math.sin(at.yaw), z: Math.cos(at.yaw)};
+            const eye = {x: at.x + ahead.x * at.length * 0.6, y: at.y + at.height * 0.3, z: at.z + ahead.z * at.length * 0.6};
+            const target = lookAt ? handle.locate(lookAt) : null;
+            const base = target ? Math.atan2(target.x - eye.x, target.z - eye.z) : at.yaw;
+            const far = target ? Math.max(Math.hypot(target.x - eye.x, target.z - eye.z), 1) : 25;
+            const down = target ? Math.atan2(eye.y - (target.y + target.height * 0.4), far) : 0.14;
+            const tries: Array<Record<string, unknown>> = [];
+            let best: {score: number; image: string; index: number} | null = null;
+            const headings = [base, base + 0.35, base - 0.35];
+            for (let index = 0; index < headings.length; index++) {
+                const h = headings[index];
+                const dir = {x: Math.sin(h) * Math.cos(down), y: -Math.sin(down), z: Math.cos(h) * Math.cos(down)};
+                // The view looks at a point ahead; the camera sits at the eye (azimuth and polar from that point back to it).
+                const look = {x: eye.x + dir.x * far, y: eye.y + dir.y * far, z: eye.z + dir.z * far};
+                const view: ArkCameraView = {target: look, distance: far, polar: Math.acos(Math.min(Math.max(-dir.y, -1), 1)), azimuth: Math.atan2(-dir.x, -dir.z)};
+                for (let k = 0; k < 14; k++) {
+                    const d = debug();
+                    if (d) {
+                        d.controls.minDistance = 0.01;
+                        d.controls.maxDistance = 100000;
+                    }
+                    handle.setView(view);
+                    clock.tick(1000 / FPS);
+                }
+                const c = canvas();
+                const shot = photoApi ? photoApi.capture({aspect: 1080 / 1350, scale: 1}) : c!;
+                const check = pictureCheck(shot, null);
+                const cam = debug()?.camera;
+                const moved = cam ? Math.hypot(cam.position.x - eye.x, cam.position.y - eye.y, cam.position.z - eye.z) : null;
+                const why: string[] = [];
+                if (check.bars.length) why.push(`dark band ${check.bars.join(",")}`);
+                if (check.flat > 0.04) why.push(`flat shapes ${check.flat.toFixed(3)}`);
+                if (check.sharp < 4) why.push(`soft ${check.sharp.toFixed(1)}`);
+                if (check.light < 18) why.push(`dark ${check.light}`);
+                // (The scene keeps a camera out of the ground and trunks: moved far from the eye, it is not its view.)
+                if (moved !== null && moved > Math.max(at.height * 2, 0.6)) why.push(`camera moved ${moved.toFixed(2)} m`);
+                const score = why.length ? -1 : 1 + Math.min(check.sharp, 60) / 60 - index * 0.1;
+                const image = shot.toDataURL("image/jpeg", 0.95);
+                tries.push({index, heading: Math.round(h * 100) / 100, moved: moved === null ? null : Math.round(moved * 100) / 100, ...check, why, score: Math.round(score * 100) / 100, image});
+                if (score > 0 && (!best || score > best.score)) best = {score, image, index};
+            }
+            photoApi?.exit();
+            return {best: best ? {index: best.index, image: best.image} : null, tries, eye: {height_m: Math.round(Math.max(eye.y - at.ground, 0) * 100) / 100}, lookAt: target ? lookAt : null, dark};
         },
         /** Of these, the ones the scene draws as young (not yet adult): a parent's still has only its young in it. */
         juvenile: (ids: string[]) => ids.filter((id) => handle.lifeOf?.(id)?.adult === false),
