@@ -299,7 +299,8 @@ async function shootReplay(item, t0) {
     const raw = entry ? path.join(dir, `${entry.name}.mp4`) : null;
     if (!entry || !raw || !existsSync(raw) || !entry.report?.acted) throw new Error(`the replay did not act: ${(summary.errors?.[0] ?? entry?.report?.reason ?? "no entry").toString().slice(0, 160)}`);
     const shown = entry.report.seen?.[id];
-    const share = shown && shown.frames ? shown.shown / shown.frames : 0;
+    // (The harness's `seen` is the share of the replay's samples the animal was drawn in, in percent.)
+    const share = shown && typeof shown.shown === "number" ? (shown.frames ? shown.shown / shown.frames : shown.shown / 100) : 0;
     if (share < 0.6) throw new Error(`the animal was drawn in ${(share * 100).toFixed(0)}% of the replay`);
     const marks = entry.marks;
     const cut = (entry.report.cuts ?? []).map((c) => c.at).filter((t) => t > marks.act).sort((a, b) => a - b)[0];
