@@ -201,15 +201,20 @@ async function shoot(page, item) {
     }
     log(`  shot: ${shot.zone ?? "-"} on the ${shot.island} island, ${shot.with.length} young in frame; hour ${prepared.hour}, dark ${prepared.dark}`);
     // The clearest late frame: the subject in the picture and at most half of it hidden (sampled every 6th frame).
+    // Only a measured frame counts when the page can measure (a town wall or a fence between hides it); a frame with no
+    // measure only when the page has none at all.
     let best = null;
     let fallback = null;
+    let measured = false;
     for (;;) {
         const frame = await page.evaluate(() => window.__clips.frame(0.95));
         const bytes = Buffer.from(frame.image.slice(frame.image.indexOf(",") + 1), "base64");
-        if (frame.seen && frame.hidden !== null && frame.hidden <= 0.5) best = {bytes, index: frame.index, hidden: frame.hidden};
-        else if (frame.seen && frame.hidden === null && !best) fallback = {bytes, index: frame.index, hidden: null};
+        if (frame.hidden !== null && frame.hidden !== undefined) measured = true;
+        if (frame.seen && frame.hidden !== null && frame.hidden !== undefined && frame.hidden <= 0.5) best = {bytes, index: frame.index, hidden: frame.hidden};
+        else if (frame.seen && (frame.hidden === null || frame.hidden === undefined) && !best) fallback = {bytes, index: frame.index, hidden: null};
         if (frame.done) break;
     }
+    if (measured) fallback = null;
     const about = await page.evaluate(([a, w]) => window.__clips.about(a, w), [id, shot.with]);
     await page.evaluate(() => window.__clips.end());
     const pick = best ?? fallback;
