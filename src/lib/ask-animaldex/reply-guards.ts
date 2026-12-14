@@ -112,10 +112,14 @@ export type ReplyShape = "headings" | "table" | "diagram" | "numbered" | "bullet
 /// example,' drawing of the rich rules) is part of an ordinary reply, not a
 /// layout of its own.
 function onlyTinySketches(text: string): boolean {
+    // `match` with /g (not `matchAll`): the web's tsc target cannot spread an iterator.
     const opened = (text.match(/```text/g) ?? []).length;
-    const fences = [...text.matchAll(/```text\n([\s\S]*?)```/g)];
+    const fences = text.match(/```text\n[\s\S]*?```/g) ?? [];
     return opened > 0 && fences.length === opened &&
-        fences.every(([, body]) => body.trim().split("\n").length <= 4 && !/[┌┐└┘├┤┬┴┼│─]/.test(body));
+        fences.every((fence) => {
+            const body = fence.slice("```text\n".length, -"```".length);
+            return body.trim().split("\n").length <= 4 && !/[┌┐└┘├┤┬┴┼│─]/.test(body);
+        });
 }
 
 /// The layout a reply was given, its most structured part first.
