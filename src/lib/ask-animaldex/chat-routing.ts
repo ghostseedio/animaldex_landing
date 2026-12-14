@@ -151,6 +151,9 @@ export function routeChatTurn(params: {
     call: boolean;
     /// A report on their step, or a Trial question: the deep model whatever the words.
     forceDeep?: boolean;
+    /// Ark snaps (`ark-snap.ts`): the turn carries the live snap block. The small-talk model does not keep to it, so
+    /// the deep model answers, a hello too, at low effort for a hello (tester-only while the switch is off).
+    liveMedia?: boolean;
     /// Verified Pro (take_animal_chat_turn_v2), for the deep model.
     isPro: boolean;
     /// The animal's own effort (animal-persona.ts): a floor for the deep turn, never its ceiling.
@@ -177,9 +180,12 @@ export function routeChatTurn(params: {
             fallback: !haiku,
         };
     }
-    if (params.greeting) return light("greeting", params.config.smallTalkModel);
-    if (params.depth === "light" && !params.forceDeep) return light("small_talk", params.config.smallTalkModel);
+    if (params.greeting && !params.liveMedia) return light("greeting", params.config.smallTalkModel);
+    if (params.depth === "light" && !params.forceDeep && !params.liveMedia) return light("small_talk", params.config.smallTalkModel);
     const model = deepModelFor(params.config, params.isPro);
+    if (params.greeting || params.depth === "light") {
+        return {tier: "deep", model, effort: "low", thinking: "adaptive", fallback: !isHaikuModel(model)};
+    }
     return {
         tier: "deep",
         model,

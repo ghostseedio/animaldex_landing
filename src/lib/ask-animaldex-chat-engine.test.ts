@@ -106,6 +106,9 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
     assert.equal(parseChatRoutingConfig({turn_routing: false}).enabled, false);
     // 3.4: a turn nobody could read goes to the deep model, never guessed from its words.
     assert.deepEqual(routeChatTurn({...base, depth: null}), routeChatTurn(base));
+    // Ark snaps: a turn with the live snap block goes to the deep model, a hello and small talk at low effort.
+    assert.deepEqual(routeChatTurn({...base, greeting: true, liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
+    assert.deepEqual(routeChatTurn({...base, depth: "light", liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
 });
 
 test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
