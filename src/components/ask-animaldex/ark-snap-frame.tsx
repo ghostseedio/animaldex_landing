@@ -5,7 +5,7 @@
  * panel's style come in as props), so it is rendered in a unit test without a page around it.
  */
 
-import type {ComponentType, CSSProperties, ReactNode} from "react";
+import React, {type ComponentType, type CSSProperties, type ReactNode} from "react";
 import {ARK_SNAP_ASPECT, type ArkSnap} from "@/lib/ark-snap";
 
 /** The still's width cap: the reply column's width up to this, at 4:5. */
