@@ -5,7 +5,7 @@ import {NextResponse} from "next/server";
  * AI-generated content needs an in-product way to flag offensive output, so
  * every animal reply offers Report.
  *
- * POST {choice, text, animalName, captureId?}. Filed into `moderation_reports`
+ * POST {choice, text, animalName, captureId?, arkAnimalId?}. Filed into `moderation_reports`
  * as the signed-in reporter (RLS allows reporter_id = auth.uid()): the animal
  * has no account, so nobody is reported — `content_type` 'other',
  * `reported_user_id` null, `content_id` the card the chat is about, the reason
@@ -38,7 +38,8 @@ export async function POST(request: Request) {
         choice: body.choice,
         animalName: typeof body.animalName === "string" ? body.animalName : "",
         replyText: text,
-        captureId: typeof body.captureId === "string" ? body.captureId : null
+        captureId: typeof body.captureId === "string" ? body.captureId : null,
+        arkAnimalId: typeof body.arkAnimalId === "string" ? body.arkAnimalId : null
     });
     const {error} = await viewer.client.from("moderation_reports").insert({
         reporter_id: viewer.userId,

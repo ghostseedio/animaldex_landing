@@ -2224,6 +2224,12 @@
                 "footer": "XP menee eläimelle, jonka kanssa teit sen.",
                 "complete": "Tehtävä suoritettu",
                 "loadFailed": "Tehtäviä ei voitu ladata."
+            },
+            "snap": {
+                "caption": "Arkissa · {age}",
+                "taking": "Otetaan kuvaa…",
+                "filming": "Kuvataan…",
+                "sound": "Ääni"
             }
         }
     },

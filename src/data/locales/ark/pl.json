@@ -2224,6 +2224,12 @@
                 "footer": "XP trafia do zwierzęcia, z którym wykonujesz zadanie.",
                 "complete": "Misja ukończona",
                 "loadFailed": "Nie udało się wczytać misji."
+            },
+            "snap": {
+                "caption": "W Ark · {age}",
+                "taking": "Robię zdjęcie…",
+                "filming": "Nagrywam…",
+                "sound": "Dźwięk"
             }
         }
     },

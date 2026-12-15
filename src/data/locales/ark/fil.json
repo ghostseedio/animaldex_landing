@@ -2224,6 +2224,12 @@
                 "footer": "Mapupunta ang XP sa hayop na kasama mo sa paggawa nito.",
                 "complete": "Kumpleto ang Misyon",
                 "loadFailed": "Hindi ma-load ang mga misyon."
+            },
+            "snap": {
+                "caption": "Sa Ark · {age}",
+                "taking": "Kumukuha ng litrato…",
+                "filming": "Nagvi-video…",
+                "sound": "Tunog"
             }
         }
     },

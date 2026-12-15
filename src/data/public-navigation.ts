@@ -163,6 +163,8 @@ export const footerArkLinks: PublicNavLink[] = [
 
 export const footerExploreLinks: PublicNavLink[] = [
     {href: "/animals", labelKey: "browseAnimals"},
+    // The lessons index (owner 12-14: "I can't find the lessons / powers index in the footer anymore").
+    {href: "/animal-powers", labelKey: "animalPowers"},
     {href: "/comparisons", labelKey: "compareAnimals"},
     {href: "/tier-list", labelKey: "animalTierLists"},
     {href: "/animal-hybrids", labelKey: "animalHybrids"}

@@ -108,11 +108,25 @@ export function imagesReused(reply: string, images: string[]): string[] {
 
 export type ReplyShape = "headings" | "table" | "diagram" | "numbered" | "bullets" | "plain";
 
+/// A tiny sketch (two to four lines in a ```text fence, no box: the 'For
+/// example,' drawing of the rich rules) is part of an ordinary reply, not a
+/// layout of its own.
+function onlyTinySketches(text: string): boolean {
+    // `match` with /g (not `matchAll`): the web's tsc target cannot spread an iterator.
+    const opened = (text.match(/```text/g) ?? []).length;
+    const fences = text.match(/```text\n[\s\S]*?```/g) ?? [];
+    return opened > 0 && fences.length === opened &&
+        fences.every((fence) => {
+            const body = fence.slice("```text\n".length, -"```".length);
+            return body.trim().split("\n").length <= 4 && !/[┌┐└┘├┤┬┴┼│─]/.test(body);
+        });
+}
+
 /// The layout a reply was given, its most structured part first.
 export function replyShape(text: string): ReplyShape {
     if (/^#{2,3}\s/m.test(text)) return "headings";
     if (/^\|.+\|\s*$/m.test(text)) return "table";
-    if (/```text/.test(text)) return "diagram";
+    if (/```text/.test(text) && !onlyTinySketches(text)) return "diagram";
     if (/^\s*\d+\.\s/m.test(text)) return "numbered";
     if (/^\s*[-*•]\s/m.test(text)) return "bullets";
     return "plain";
@@ -144,6 +158,41 @@ export function formatVarietyLine(replies: string[], kind: TurnKind | null, rich
     const again = shapes.length === 2 && shapes[0] === last;
     return `this_reply_shape — your last ${again ? "two replies were" : "reply was"} laid out ${SHAPE_WORDS[last]}. Give this one a different shape: ` +
         "plain talk, or the one structure this answer really needs. Never the same skeleton twice in a row.";
+}
+
+/// A build that draws rich answers (owner, 2026-12-14: ideas explained visually
+/// again): a problem, a decision or a how or why may have a tiny drawing for
+/// its 'For example,' or 'Why' paragraph (animalRichFormatRules). The rule alone
+/// was read as optional (0 of 6 real advice and how/why messages drew one), so
+/// the turn says it again, next to the question. Never for small talk, a crisis
+/// or an idea (an idea has its own line above); the animal judges the rest.
+///
+/// `sensitive` is the turn read's flag for a topic that touches health, grief,
+/// mental health, abuse, money, faith or politics. It cannot tell a calm "how do
+/// I handle my father" from a child telling about bullies (the same flags), so it
+/// does not remove the line: it puts the animal's own check first. `columns` is
+/// the reply column's width (askRichColumns), so the sketch's lines fit it.
+export function sketchLine(
+    kind: TurnKind | null,
+    depth: "light" | "full" | null,
+    rich: boolean,
+    sensitive = false,
+    columns = 36
+): string | null {
+    if (!rich || depth === "light" || kind === "crisis" || kind === "idea") return null;
+    if (kind === "chat" && depth !== "full") return null;
+    const limit = Math.max(16, columns - 6);
+    const how = "write 'For example,' and a few words, then two to four short lines in a ```text fence, each one 'what you " +
+        "could do → what happens' in plain words (or ✓ and ✗ for keep and drop), no box, no title. Each line at most " + limit +
+        " characters (the screen is " + columns + " wide), so count them. Take the lines from what they asked, never from " +
+        "the sample in your rules. The drawing takes the place of the sentences that would have told it, so the reply gets no longer.";
+    if (sensitive) {
+        return "this_reply_sketch — their message touches something sensitive, so check first. If they are upset, scared, " +
+            "grieving, hurting or being hurt (a child with bullies, a loss, a diagnosis), draw nothing: keep it plain and gentle. " +
+            "If they are calm and asking what to do, make your 'For example,' paragraph a tiny drawing: " + how;
+    }
+    return "this_reply_sketch — this answer is clearer drawn than told, so make your 'For example,' paragraph a tiny drawing: " +
+        how + " Skip it only for small talk, a plain fact, or when they are upset or telling you something hard.";
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +341,10 @@ export function turnGuideLines(params: {
     teenLines?: string[] | null;
     /** This turn is drawn rich (`animalRichAnswers`): an idea may be sketched. */
     rich?: boolean;
+    /** The read's sensitive flag (health, grief, abuse, money...): the sketch line then asks the animal to check they are calm before it draws. */
+    sensitive?: boolean;
+    /** With rich: the reply column's width in diagram characters (`askRichColumns`), so a sketch's lines fit it. */
+    columns?: number;
 }): string[] {
     const lines: string[] = [];
     const needs = (params.needs ?? "").replace(/\s+/g, " ").trim();
@@ -328,6 +381,8 @@ export function turnGuideLines(params: {
     }
     const shape = formatVarietyLine(params.replies, params.kind, params.rich === true);
     if (shape) lines.push(shape);
+    const sketch = sketchLine(params.kind, params.depth ?? null, params.rich === true, params.sensitive === true, params.columns);
+    if (sketch) lines.push(sketch);
     const preference = params.memory ? preferenceLine(answerPreferences(params.memory)) : null;
     if (preference) lines.push(preference);
     if (params.appQuestion && params.appFacts) lines.push(...appFactsLines(params.appFacts));

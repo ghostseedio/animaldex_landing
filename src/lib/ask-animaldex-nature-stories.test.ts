@@ -275,13 +275,13 @@ test("reply length follows the message, how they write, and the animal's own rhy
     // Two full replies in a row, and the next real question gets less room.
     const full = "word ".repeat(70);
     assert.deepEqual(len("How do you decide when to strike?", [{role: "assistant", content: full}, {role: "user", content: "and?"}, {role: "assistant", content: full}]), "medium");
-    assert.ok(askReplyLengthLine("full").includes("what it takes to answer it well"));
+    assert.ok(askReplyLengthLine("full").includes("no more than it takes"));
     assert.ok(askReplyLengthLine("few_words").includes("a few words"));
     assert.ok(askReplyLengthLine("full").includes("A story of your own"));
     assert.ok(!askReplyLengthLine("few_words").includes("A story of your own"));
     // A request for a long answer is always honoured, and nothing has a word cap.
     assert.ok(askReplyLengthLine("short").includes("give them a thorough one however long it takes"));
-    assert.ok(!/\d+ words/.test(askReplyLengthLine("full")));
+    assert.ok(/at most about \d+ words/.test(askReplyLengthLine("full")));
 });
 
 test("an idea, a decision or a problem gets a few sentences at least, however short the message", () => {

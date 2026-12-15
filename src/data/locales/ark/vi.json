@@ -2224,6 +2224,12 @@
                 "footer": "XP thuộc về con vật mà bạn đã làm cùng.",
                 "complete": "Nhiệm vụ hoàn thành",
                 "loadFailed": "Không tải được nhiệm vụ."
+            },
+            "snap": {
+                "caption": "Trên Ark · {age}",
+                "taking": "Đang chụp ảnh…",
+                "filming": "Đang quay…",
+                "sound": "Âm thanh"
             }
         }
     },

@@ -106,6 +106,9 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
     assert.equal(parseChatRoutingConfig({turn_routing: false}).enabled, false);
     // 3.4: a turn nobody could read goes to the deep model, never guessed from its words.
     assert.deepEqual(routeChatTurn({...base, depth: null}), routeChatTurn(base));
+    // Ark snaps: a turn with the live snap block goes to the deep model, a hello and small talk at low effort.
+    assert.deepEqual(routeChatTurn({...base, greeting: true, liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
+    assert.deepEqual(routeChatTurn({...base, depth: "light", liveMedia: true}), {tier: "deep", model: "claude-sonnet-5-5", effort: "low", thinking: "adaptive", fallback: true});
 });
 
 test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
@@ -179,7 +182,8 @@ test("the shared rules are one cached block, the same for every animal", () => {
     // Each block carries its own cache breakpoint (providers.ts is server-only, so read as source).
     const providers = readFileSync(new URL("./ask-animaldex/providers.ts", import.meta.url), "utf8");
     assert.ok(providers.includes("system: claudeSystemBlocks(params.systemPrompt),"));
-    assert.ok(providers.includes('cache_control: {type: "ephemeral" as const}'));
+    assert.ok(providers.includes('{type: "ephemeral" as const}'));
+    assert.ok(providers.includes('{type: "ephemeral" as const, ttl: "1h" as const}'));
     const shared = flat(a[0]);
     assert.ok(shared.includes("say plainly that you are an AI speaking as this animal"));
     assert.ok(shared.includes("gets no side: build on it"));

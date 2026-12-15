@@ -1,0 +1,51 @@
+import "server-only";
+import enMessages from "@/data/locales/en.json";
+import {arkSwitchOn, arkTalkJson, arkTalkReader, arkTalkRpc, type ArkTalkReader} from "@/data/ark-talk";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {decodeAppFeatureFlags, isAppFeatureOn} from "@/lib/app-feature-flags";
+import {arkGatheringWords, ARK_GATHERINGS_FLAG, type ArkGatheringWords} from "@/lib/ark-gathering";
+import {forwardArkGathering, type ArkGatheringTurn} from "@/lib/ask-animaldex/ark-gathering-proxy";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+
+/** The server's part of Ark gatherings: the switch, the words, the reads and the pass-through to the chat function. */
+
+/**
+ * The public switch, or, while it is off, the tester list, which only
+ * `app_feature_flags_v1` asked with the reader's own session answers.
+ */
+export async function arkGatheringOn(reader: ArkTalkReader | null): Promise<boolean> {
+    if (await arkSwitchOn(ARK_GATHERINGS_FLAG)) return true;
+    if (!reader) return false;
+    const {data} = await arkTalkRpc(reader.client, "app_feature_flags_v1", {});
+    return isAppFeatureOn(decodeAppFeatureFlags(data), ARK_GATHERINGS_FLAG);
+}
+
+export async function arkGatheringWordsFor(locale: unknown): Promise<ArkGatheringWords> {
+    const code = typeof locale === "string" && /^[a-z]{2}$/i.test(locale) ? locale.toLowerCase() : "en";
+    const own = await loadLocaleMessages(code).catch(() => null);
+    return arkGatheringWords((own as Record<string, unknown> | null)?.arkGathering, (enMessages as Record<string, unknown>).arkGathering);
+}
+
+/** One of the reader's own gathering functions, as `{available, data}`. */
+export async function arkGatheringRead(name: string, args: Record<string, unknown>): Promise<Response> {
+    const reader = await arkTalkReader();
+    if (!reader) return arkTalkJson({error: "sign_in_required"}, 401);
+    if (!(await arkGatheringOn(reader))) return arkTalkJson({available: false});
+    const {data, missing, failed} = await arkTalkRpc(reader.client, name, args);
+    if (failed) return arkTalkJson({error: "unavailable"}, 502);
+    return missing ? arkTalkJson({available: false}) : arkTalkJson({available: true, data});
+}
+
+/** One turn to the chat function with the reader's own token. It gates itself; the web only needs the session. */
+export async function arkGatheringForward(request: Request, turn: ArkGatheringTurn): Promise<Response> {
+    const reader = await arkTalkReader();
+    if (!reader) return arkTalkJson({error: "sign_in_required"}, 401);
+    if (!(await arkGatheringOn(reader))) return arkTalkJson({ok: true, result: null, reason: "off"});
+    const token = (await createSupabaseServerClient()?.auth.getSession())?.data.session?.access_token;
+    const url = getSupabaseUrl();
+    const apiKey = getSupabasePublicKey();
+    if (!token) return arkTalkJson({error: "sign_in_required"}, 401);
+    if (!url || !apiKey) return arkTalkJson({error: "unavailable"}, 503);
+    return forwardArkGathering(turn, {url, apiKey, token, signal: request.signal});
+}

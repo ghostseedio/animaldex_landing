@@ -2224,6 +2224,12 @@
                 "footer": "XP, bunu birlikte yaptığın hayvana gider.",
                 "complete": "Görev tamamlandı",
                 "loadFailed": "Görevler yüklenemedi."
+            },
+            "snap": {
+                "caption": "Ark'ta · {age}",
+                "taking": "Fotoğraf çekiliyor…",
+                "filming": "Video çekiliyor…",
+                "sound": "Ses"
             }
         }
     },

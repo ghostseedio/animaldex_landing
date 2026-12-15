@@ -25,7 +25,7 @@
  * arrival line opens the panel on it ("See it in the Ark").
  */
 
-import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
+import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, Suspense, lazy} from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -38,6 +38,13 @@ import {emitArkArrival, onArkArrival, recentArkArrival, type ArkArrivalEvent} fr
 import {noteArkArrivalsSeen, startArkSession, trackArk} from "@/lib/ark-measure-client";
 import {loadTalkingModelManifest, TALKING_MODELS_BASE_URL, talkingModelSlugFor} from "@/lib/talking-models/catalog";
 import type {TalkWords} from "@/lib/ask-animaldex/talk";
+import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useArkTalk} from "@/components/ark/use-ark-talk";
+import {useArkTalkOn} from "@/components/ark/ark-talk-access";
+import {arkTalkName} from "@/lib/ark-talk";
+
+/** Someone else's animal's chat (`ark_talk_others`), fetched only once someone asks to. */
+const ArkTalkChat = lazy(() => import("@/components/ark/ark-talk-chat"));
 
 const OPEN_KEY = "animaldex:ark-panel";
 const WIDTH_KEY = "animaldex:ark-panel-width";
@@ -155,6 +162,15 @@ export function ArkSplit({subject, words, locale, children}: {subject: ArkPanelS
     // The chat's own animal is the panel's camera already: opening it is all the next chip needs.
     const openPanel = useCallback(() => setOpenRemembered(true), [setOpenRemembered]);
     const context = useMemo(() => ({open, toggle, show, openPanel, words}), [open, toggle, show, openPanel, words]);
+    // Another person's animal, tapped in the panel: its chat takes the conversation's place until they go back.
+    const [visiting, setVisiting] = useState<ArkTalkTarget | null>(null);
+    useEffect(() => setVisiting(null), [subject.slug, subject.speciesProfileId]);
+    const talkToAnimal = useCallback((animal: ArkAnimal) => {
+        setVisiting({animalId: animal.id, name: animal.name, modelSlug: animal.model_slug || null});
+        // Below 1024 px the panel covers the chat.
+        if (!wide) setOpenRemembered(false);
+    }, [wide, setOpenRemembered]);
+    const backToOwn = useCallback(() => setVisiting(null), []);
 
     // A phone: a right-to-left swipe across the chat (not from the screen's edge, not over something that scrolls sideways) opens the Ark.
     const chatRef = useRef<HTMLDivElement | null>(null);
@@ -222,7 +238,9 @@ export function ArkSplit({subject, words, locale, children}: {subject: ArkPanelS
     return (
         <PanelContext.Provider value={context}>
             <div ref={splitRef} className="flex min-h-0 min-w-0 flex-1" data-testid="ark-split">
-                <div ref={chatRef} className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+                <div ref={chatRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    {visiting ? <ArkVisitorChat target={visiting} ownName={subject.name} locale={locale} onBack={backToOwn} /> : children}
+                </div>
                 {showPanel && wide ? (
                     <aside className="relative flex min-h-0 shrink-0 flex-col border-l border-white/10 bg-canvas-950" style={{width: `${width}%`}} aria-label={words.arkTitle} data-testid="ark-panel">
                         <div
@@ -234,16 +252,46 @@ export function ArkSplit({subject, words, locale, children}: {subject: ArkPanelS
                         >
                             <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent transition-colors group-hover:bg-primary-400/50" />
                         </div>
-                        <ArkChatPanel subject={subject} words={words} locale={locale} onClose={() => setOpenRemembered(false)} mobile={false} />
+                        <ArkChatPanel subject={subject} words={words} locale={locale} onClose={() => setOpenRemembered(false)} mobile={false} visiting={visiting} onTalkAnimal={talkToAnimal} />
                     </aside>
                 ) : null}
                 {showPanel && !wide ? (
                     <div className="ark-panel-over fixed inset-0 z-[60] flex flex-col bg-canvas-950" aria-label={words.arkTitle} data-testid="ark-panel">
-                        <ArkChatPanel subject={subject} words={words} locale={locale} onClose={() => setOpenRemembered(false)} mobile />
+                        <ArkChatPanel subject={subject} words={words} locale={locale} onClose={() => setOpenRemembered(false)} mobile visiting={visiting} onTalkAnimal={talkToAnimal} />
                     </div>
                 ) : null}
             </div>
         </PanelContext.Provider>
+    );
+}
+
+/** The visitor's chat, with the way back to their own animal above it. */
+function ArkVisitorChat({target, ownName, locale, onBack}: {target: ArkTalkTarget; ownName: string | null; locale: string; onBack: () => void}) {
+    const {answer} = useArkTalk(target.animalId, locale);
+    return (
+        <>
+            {answer && ownName ? (
+                <button type="button" onClick={onBack} className="flex min-h-11 shrink-0 items-center gap-2 border-b border-white/10 bg-white/[0.04] px-4 text-left text-[13px] font-semibold text-primary-200 transition-colors hover:bg-white/8" data-testid="ark-talk-back">
+                    <span aria-hidden="true" className="rtl:rotate-180">←</span>
+                    {arkTalkName(answer.words.back, ownName)}
+                </button>
+            ) : null}
+            <Suspense fallback={null}>
+                <ArkTalkChat key={target.animalId} target={target} locale={locale} onClose={onBack} />
+            </Suspense>
+        </>
+    );
+}
+
+/** "Talk to Red Fox" under someone else's animal in the panel, where the server says it can be talked to. */
+function ArkPanelTalk({animal, locale, onTalk}: {animal: ArkAnimal; locale: string; onTalk: (animal: ArkAnimal) => void}) {
+    const on = useArkTalkOn();
+    const {answer} = useArkTalk(on ? animal.id : null, locale);
+    if (!answer || !(answer.open.canTalk || answer.open.reason === "sign_in_required")) return null;
+    return (
+        <button type="button" onClick={() => onTalk(animal)} className="mt-3 flex min-h-10 w-full items-center justify-center bg-primary-400 text-[13px] font-bold text-canvas-950 transition-colors hover:bg-primary-300" data-testid="ark-panel-talk">
+            {arkTalkName(answer.words.talkTo, answer.open.name || animal.name)}
+        </button>
     );
 }
 
@@ -292,7 +340,7 @@ async function readSnapshot(onFounders?: (founders: ArkFounders) => void): Promi
 
 const DEMO_REPLY = "Patience is not waiting. It is watching closely, then moving once, when the moment is right. Try that today: one move, made at the right time.";
 
-function ArkChatPanel({subject, words, locale, onClose, mobile}: {subject: ArkPanelSubject; words: TalkWords; locale: string; onClose: () => void; mobile: boolean}) {
+function ArkChatPanel({subject, words, locale, onClose, mobile, visiting, onTalkAnimal}: {subject: ArkPanelSubject; words: TalkWords; locale: string; onClose: () => void; mobile: boolean; visiting: ArkTalkTarget | null; onTalkAnimal: (animal: ArkAnimal) => void}) {
     const mountRef = useRef<HTMLDivElement | null>(null);
     const sceneRef = useRef<ArkSceneHandle | null>(null);
     const focusIdRef = useRef<string | null>(null);
@@ -400,15 +448,16 @@ function ArkChatPanel({subject, words, locale, onClose, mobile}: {subject: ArkPa
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hasSnapshot, subject.slug, subject.speciesProfileId]);
 
-    // The chat's animal talking: its jaw follows the words as they appear, or the voice.
+    // The chat's animal talking: its jaw follows the words as they appear, or the voice. In a visitor's chat it is
+    // the animal they tapped.
     useEffect(() => onAnimalVoice((event) => {
         const scene = sceneRef.current;
-        const slug = modelSlugRef.current;
-        if (!scene || !slug || !voiceIsAbout(event, subject)) return;
-        if (event.kind === "talking") scene.setTalking({slug, animalId: focusIdRef.current, active: event.active});
+        const slug = visiting ? visiting.modelSlug : modelSlugRef.current;
+        if (!scene || !slug || !voiceIsAbout(event, visiting ? {slug, speciesProfileId: null} : subject)) return;
+        if (event.kind === "talking") scene.setTalking({slug, animalId: visiting ? visiting.animalId : focusIdRef.current, active: event.active});
         else if (event.kind === "text") scene.talkText(event.chunk);
         else scene.talkPulse(0.9);
-    }), [subject]);
+    }), [subject, visiting]);
 
     // An arrival of the reader's (a step that worked, Part 2): read the Ark again so it plays its entrance, then fly to it.
     const arrive = useCallback(async (event: ArkArrivalEvent) => {
@@ -552,6 +601,7 @@ function ArkChatPanel({subject, words, locale, onClose, mobile}: {subject: ArkPa
                         </div>
                     </div>
                 ) : null}
+                {shown && !isVisitor && !shown.mine && visiting?.animalId !== shown.id ? <ArkPanelTalk key={shown.id} animal={shown} locale={locale} onTalk={onTalkAnimal} /> : null}
                 {/* D6: a capture's animal's story is of a step that keeps it thriving; one a step brought, of how it got aboard. */}
                 {named?.story ? <ArkFounderStoryBlock story={named.story} founder={named.brought_by} title={shown?.source === "capture" ? words.arkHowThriving : words.arkHowAboard} className="mt-2.5 pl-14" /> : null}
                 <Link href="/ark" className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/14 text-[13px] font-semibold text-white transition-colors hover:border-primary-400 hover:text-primary-200" data-testid="ark-panel-full">

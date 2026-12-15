@@ -28,6 +28,8 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
+import {setAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
+import {useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {prefetchAskContextFor} from "@/components/ask-animaldex/ask-context-prefetch";
 import {SPECIES_ASK_EVENT} from "@/lib/ask-animaldex/events";
 import type {AskSubject} from "@/lib/ask-animaldex/subject";
@@ -36,6 +38,8 @@ import type {AskDrawerLabels} from "@/components/ask-animaldex/ask-drawer";
 
 // While the panel's code loads, its frame with the animal's header, never an
 // empty screen (newcomer UX vet, 2026-10-30, P0-2).
+/** A chat with another person's Ark animal (`ark_talk_others`), only once someone starts one. */
+const ArkTalkHost = dynamic(() => import("@/components/ark/ark-talk-host"), {ssr: false});
 const AskDrawer = dynamic(() => import("@/components/ask-animaldex/ask-drawer"), {ssr: false, loading: () => <AskDrawerShell />});
 
 /**
@@ -204,6 +208,18 @@ function warmDrawer(locale: string, subject: AskSubject) {
 }
 
 export default function AskAnimalDexSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
+    // For a chat mounted elsewhere on the site (the Ark's visitor chat).
+    useEffect(() => setAskDrawerLabels(labels), [labels]);
+    const talkingToArkAnimal = useArkTalkTarget() !== null;
+    return (
+        <>
+            <AskSurface labels={labels} />
+            {talkingToArkAnimal ? <ArkTalkHost /> : null}
+        </>
+    );
+}
+
+function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
     const {isOpen, open, close, subject, avatarUrl, locale} = useAskAnimalDex();
     // On the Talk page the page is the chat: a drawer left open elsewhere closes, so it doesn't reopen on the next page.
     const onTalk = subject.kind === "talk";

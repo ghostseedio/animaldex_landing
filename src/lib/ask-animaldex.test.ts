@@ -118,7 +118,7 @@ test("the streaming prompt keeps the rules that make an answer readable", () => 
     // is a silent regression: the answers still arrive, they are just worse.
     assert.match(prompt, /Never sound like an assistant\. Banned: 'Great question'/);
     assert.match(prompt, /nine-year-old/);
-    assert.match(prompt, /Never restate their question back/);
+    assert.match(prompt, /Never parrot their question back/);
     // The animal talks back; the assistant's structure contract (a heading or
     // list forced into every reply over 40 words) made it read like a report.
     assert.doesNotMatch(prompt, /HARD RULE/);

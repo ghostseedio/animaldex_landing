@@ -2224,6 +2224,12 @@
                 "footer": "XP 會給你一起完成任務的那隻動物。",
                 "complete": "任務完成",
                 "loadFailed": "任務載入失敗。"
+            },
+            "snap": {
+                "caption": "在 Ark 中 · {age}",
+                "taking": "正在拍照…",
+                "filming": "正在拍攝…",
+                "sound": "聲音"
             }
         }
     },

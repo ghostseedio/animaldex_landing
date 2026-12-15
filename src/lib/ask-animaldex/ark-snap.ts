@@ -1,0 +1,609 @@
+// Ark snaps (lane snap-srv, owner 2026-12-14): the animal can send its owner a
+// real still of itself on the Ark ("sorry, still half asleep, look"), and
+// "can you show me?" always works. The still is the shared Ark itself, shot on
+// demand by the Mac's headless shooter (AnimalDex-landing
+// scripts/ark-snaps/shoot.mjs --watch) at the animal's real spot and hour; its
+// words (asleep, where, with its young, who is near) are the scene's own state
+// at that moment (public.ark_snaps.state). No AI image.
+//
+// The web's copy of AnimalDex supabase/functions/_shared/ark-snap.ts, word for
+// word (the chat: generate-applied-insight there, src/app/api/ask/stream here):
+//   1. ark_snap_offer_v1(user, capture): in the owner's own card thread, when
+//      the switch ark_snaps is on or they are on ark_talk_testers, and the
+//      card's Ark animal is alive aboard: {on, snap} (its still if ≤ 3 h old).
+//      Asked only of a client that lists "snap" in its supported visuals.
+//   2. A fresh still is asked for at the chat's start (arkSnapAutoRequest: a
+//      hello, or the first reply), when the newest is over 30 min old; the SQL
+//      keeps it to one per animal per 30 min. Never waited on.
+//   3. arkSnapPromptLines: the live lines, in the user turn after the two
+//      cached system blocks (and after the cached history), so the 1-hour cache
+//      and the history cache keep hitting. Each turn they hold the still (if
+//      any) and a request id made for this turn: if they ask to see the animal
+//      and no still is from the last 10 min, the model sends the request fence;
+//      the server writes the request when that fence goes out
+//      (arkSnapFilteredSource's onRequest). The model decides; nothing is
+//      hard-coded and no word list reads their message.
+//   4. A photo from its own eyes ("pov", any animal): a second request id each
+//      turn, with what was in its sight at its latest still (the scene's own
+//      facts: who and what was near, water, its eye height). The model decides
+//      when it is worth showing; asked what it sees, it sends it.
+//   5. A short film of it ("clip"): a third request id each turn; the model
+//      picks a film when something is happening or they ask to see it move.
+//   6. arkSnapFilteredSource: the stream filter. One `animaldex-snap` fence a
+//      reply, and only with an id offered this turn; any other (a made-up id,
+//      an old one, a second one, none offered) is taken out before the client
+//      sees it. Old builds are never offered one, and the filter strips any
+//      that slips through, so they never see the block.
+
+export type ArkSnapAdmin = {
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+};
+
+export type ArkSnapState = {
+  activity: string;
+  placeWords: string | null;
+  near: string[];
+  hour: number | null;
+  withYoung: number;
+  keptIn: string | null;
+  dark: boolean;
+  /// How high its eyes were above the ground under it (m), when the scene said.
+  heightM: number | null;
+  /// What was in its sight when the still was taken (the scene's own facts, `sight` in the stored state).
+  sight: Record<string, unknown> | null;
+  /// False when the drawn pose does not read as its state (asleep by its day, drawn on its feet).
+  poseReads: boolean;
+};
+
+export type ArkSnap = {
+  id: string;
+  takenAt: string;
+  minutes: number;
+  state: ArkSnapState;
+};
+
+/// A recorded Ark event a clip can replay (private.ark_snap_events): its own or its kind's, ≤ 7 days old.
+export type ArkSnapEvent = {
+  id: string;
+  kind: "meal" | "escaped" | "mated" | "birth";
+  whose: "you" | "your_kind";
+  hoursAgo: number;
+  how: string | null;
+  other: string | null;
+};
+
+/// The chat's read: let in and aboard, with its newest still (≤ 3 h) if any, and the events a clip can replay.
+export type ArkSnapOffer = { on: true; snap: ArkSnap | null; events?: ArkSnapEvent[] };
+
+/// The ids the stream lets through this turn: the still, a new still of it, a new photo from its eyes.
+export type ArkSnapAllowed = {
+  snap: string | null;
+  request: string | null;
+  pov?: string | null;
+  clip?: string | null;
+  /// The recorded events a clip may replay this turn (their ids).
+  events?: string[];
+};
+export type ArkSnapFenceKind = "snap" | "request" | "pov" | "clip";
+/// What a request fence asks the shooter for.
+export type ArkSnapRequestKind = "self" | "pov" | "clip";
+
+/// The language of the fence, as the clients read it.
+export const ARK_SNAP_FENCE = "animaldex-snap";
+/// The client capability name (supported_visuals).
+export const ARK_SNAP_VISUAL = "snap";
+/// Older than this, a still is never offered (the SQL read holds it too).
+export const ARK_SNAP_FRESH_MINUTES = 180;
+/// Asked to see it, a still older than this is retaken.
+export const ARK_SNAP_RETAKE_MINUTES = 10;
+/// At a chat's start, a still older than this is retaken (the SQL holds it too).
+export const ARK_SNAP_AUTO_MINUTES = 30;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text = (value: unknown, max = 120): string | null =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+const obj = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/// One still as the offer RPC gives it, or null when it is not the documented shape or too old.
+export function parseArkSnap(data: unknown): ArkSnap | null {
+  const row = obj(data);
+  const id = text(row.id, 40);
+  const takenAt = text(row.taken_at, 40);
+  const minutes = typeof row.minutes === "number" ? row.minutes : Number(row.minutes);
+  if (!id || !UUID.test(id) || !takenAt || !Number.isFinite(minutes) || minutes < 0 || minutes > ARK_SNAP_FRESH_MINUTES) {
+    return null;
+  }
+  const state = obj(row.state);
+  const activity = text(state.activity, 24);
+  if (!activity || !/^[a-z_]+$/.test(activity)) return null;
+  const hour = typeof state.hour === "number" && Number.isFinite(state.hour) ? state.hour : null;
+  const young = typeof state.with_young === "number" && state.with_young > 0 ? Math.min(Math.floor(state.with_young), 12) : 0;
+  return {
+    id: id.toLowerCase(),
+    takenAt,
+    minutes: Math.floor(minutes),
+    state: {
+      activity,
+      placeWords: text(state.place_words, 160),
+      near: (Array.isArray(state.near) ? state.near : []).flatMap((name) => text(name, 60) ? [text(name, 60)!] : []).slice(0, 3),
+      hour,
+      withYoung: young,
+      keptIn: text(state.kept_in, 40),
+      dark: state.dark === true,
+      heightM: typeof state.height_m === "number" && Number.isFinite(state.height_m) ? Math.round(state.height_m * 10) / 10 : null,
+      sight: sightOf(state.sight),
+      poseReads: state.pose_reads !== false,
+    },
+  };
+}
+
+/// The sight facts as stored (bounded: a few named things, short words only).
+function sightOf(value: unknown): Record<string, unknown> | null {
+  const row = obj(value);
+  if (!Object.keys(row).length) return null;
+  const things = (Array.isArray(row.in_sight) ? row.in_sight : []).slice(0, 5).flatMap((item) => {
+    const thing = obj(item);
+    const name = text(thing.name, 60);
+    if (!name) return [];
+    const distance = typeof thing.distance_m === "number" && Number.isFinite(thing.distance_m) ? Math.round(thing.distance_m) : null;
+    const relation = text(thing.relation, 30);
+    return [{ name, ...(distance != null ? { distance_m: distance } : {}), ...(relation ? { relation } : {}) }];
+  });
+  const out: Record<string, unknown> = {};
+  if (things.length) out.in_sight = things;
+  for (const key of ["facing", "ground", "light"]) if (text(row[key], 60)) out[key] = text(row[key], 60);
+  if (row.water === true) out.water_in_sight = true;
+  return Object.keys(out).length ? out : null;
+}
+
+const EVENT_KINDS = ["meal", "escaped", "mated", "birth"] as const;
+
+function parseEvents(value: unknown): ArkSnapEvent[] {
+  return (Array.isArray(value) ? value : []).slice(0, 5).flatMap((item) => {
+    const row = obj(item);
+    const id = text(row.id, 20);
+    const kind = EVENT_KINDS.find((k) => k === row.kind);
+    const hours = typeof row.hours_ago === "number" ? row.hours_ago : Number(row.hours_ago);
+    if (!id || !/^[0-9]+$/.test(id) || !kind || !Number.isFinite(hours)) return [];
+    return [{
+      id,
+      kind,
+      whose: row.whose === "you" ? "you" as const : "your_kind" as const,
+      hoursAgo: Math.max(0, Math.round(hours)),
+      how: text(row.how, 20),
+      other: text(row.other, 60),
+    }];
+  });
+}
+
+/// The offer RPC's answer: null when not let in or not aboard.
+export function parseArkSnapOffer(data: unknown): ArkSnapOffer | null {
+  const row = obj(data);
+  if (row.on !== true) return null;
+  const events = parseEvents(row.events);
+  return { on: true, snap: row.snap ? parseArkSnap(row.snap) : null, ...(events.length ? { events } : {}) };
+}
+
+/// One plain line for a recorded event (the facts only).
+export function arkSnapEventLine(event: ArkSnapEvent): string {
+  const when = event.hoursAgo < 2 ? "just now" : event.hoursAgo < 36 ? `${event.hoursAgo} hours ago` : `${Math.round(event.hoursAgo / 24)} days ago`;
+  const who = event.whose === "you" ? "you" : "one of your kind";
+  const what = event.kind === "meal"
+    ? event.how === "carrion"
+      ? `${who} ate from ${event.other ? `a ${event.other}'s` : "a"} carcass`
+      : `${who} caught and ate ${event.other ? `a ${event.other}` : "something"}`
+    : event.kind === "escaped"
+    ? `${who} escaped ${event.other ? `a ${event.other}` : "a hunter"}`
+    : event.kind === "mated"
+    ? `${who} mated`
+    : `${event.whose === "you" ? "your" : "their"} young were born`;
+  return `${event.id}: ${what}, ${when}`;
+}
+
+/// The card's own Ark animal's offer, or null (gate off, not aboard, not their
+/// card, or any failure: then nothing is offered).
+export async function loadArkSnapOffer(
+  admin: ArkSnapAdmin,
+  params: { userId: string; captureId: string },
+): Promise<ArkSnapOffer | null> {
+  try {
+    const { data, error } = await admin.rpc("ark_snap_offer_v1", {
+      p_user: params.userId,
+      p_capture: params.captureId,
+      p_fresh_minutes: ARK_SNAP_FRESH_MINUTES,
+    });
+    if (error) {
+      console.warn("ark_snap_offer_v1 failed", error.message);
+      return null;
+    }
+    return parseArkSnapOffer(data);
+  } catch (error) {
+    console.warn("ark snap offer unavailable", error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+/// Asks the shooter for a still: `request` set for a "show me" fence that went
+/// out (its id), unset at a chat's start. Never throws; nothing waits on it.
+export async function requestArkSnap(
+  admin: ArkSnapAdmin,
+  params: { userId: string; captureId: string; request?: string | null; source: "chat" | "fence"; kind?: ArkSnapRequestKind; event?: string | null },
+): Promise<string | null> {
+  try {
+    const { data, error } = await admin.rpc("ark_snap_request_for_v1", {
+      p_user: params.userId,
+      p_capture: params.captureId,
+      p_request: params.request ?? null,
+      p_source: params.source,
+      p_kind: params.kind ?? "self",
+      p_event: params.event ? Number(params.event) : null,
+    });
+    if (error) {
+      console.warn("ark_snap_request_for_v1 failed", error.message);
+      return null;
+    }
+    return text(obj(data).status, 20);
+  } catch (error) {
+    console.warn("ark snap request unavailable", error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+/// Whether a chat's start should ask for a fresh still: a hello, or the first
+/// reply of a conversation (at most one earlier animal turn), when the newest
+/// still is over 30 minutes old or there is none.
+export function arkSnapAutoRequest(
+  offer: ArkSnapOffer | null,
+  turn: { greeting: boolean; history: Array<{ role: string }> | null | undefined },
+): boolean {
+  if (!offer?.on) return false;
+  const animalTurns = (turn.history ?? []).filter((item) => item.role === "assistant").length;
+  if (!turn.greeting && animalTurns > 1) return false;
+  return !offer.snap || offer.snap.minutes > ARK_SNAP_AUTO_MINUTES;
+}
+
+/// Whether the animal already sent a photo of itself in this conversation.
+export function arkSnapSentInConversation(history: Array<{ role: string; content: unknown }> | null | undefined): boolean {
+  return (history ?? []).some((turn) => turn.role === "assistant" && String(turn.content ?? "").includes(ARK_SNAP_FENCE));
+}
+
+/// Roughly when, as a fact for the prompt.
+export function arkSnapAgo(minutes: number): string {
+  if (minutes < 2) return "just now";
+  if (minutes < 60) return `${minutes} minutes ago`;
+  const hours = Math.round(minutes / 30) / 2;
+  return hours === 1 ? "about an hour ago" : `about ${hours} hours ago`;
+}
+
+function arkTime(hour: number | null): string | null {
+  if (hour == null) return null;
+  if (hour >= 5 && hour < 8) return "early_morning";
+  if (hour >= 8 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  if (hour >= 17 && hour < 20) return "evening";
+  return "night";
+}
+
+const block = (body: Record<string, string>) => ["```" + ARK_SNAP_FENCE, JSON.stringify(body), "```"];
+
+/// The live lines for this turn (facts and principles, never words to say),
+/// and the ids the stream may let through. `requestId`: made for this turn by
+/// the server. `sent`: a photo is already in this conversation (then none is
+/// volunteered again; asked, one still is). Nothing with no offer, so every
+/// other turn is unchanged.
+export function arkSnapPrompt(
+  offer: ArkSnapOffer | null,
+  turn: {
+    greeting: boolean;
+    sent: boolean;
+    requestId: string;
+    /// A second id made for this turn: a new photo from its own eyes (pov).
+    povId?: string | null;
+    /// A third: a short film of it (clip).
+    clipId?: string | null;
+    /// The conversation's opening (the app's hello, or the first reply: at most one earlier animal turn).
+    opening?: boolean;
+  },
+): { lines: string[]; allowed: ArkSnapAllowed } {
+  if (!offer?.on) return { lines: [], allowed: { snap: null, request: null, pov: null, clip: null } };
+  // A still whose pose does not read as its state (asleep, but drawn on its feet) is never sent as a photo of it:
+  // its facts still inform the words, and its view (pov) shows where it is napping.
+  const napping = offer.snap != null && !offer.snap.state.poseReads;
+  const snap = napping ? null : offer.snap;
+  const recent = snap != null && snap.minutes <= ARK_SNAP_RETAKE_MINUTES;
+  const lines: string[] = [
+    "ark_snap — the Ark's own camera can show them where you really are on the Ark: a real photo (never made up, never AI).",
+  ];
+  if (napping) {
+    lines.push(
+      `You are napping now, but a photo of you would not show it (the Ark draws you on your feet). So never send a photo of yourself now, and do not take a new one: if they ask to see you, show them your napping spot from your own eyes (the view block below) and say so, or answer in words.${
+        offer.snap!.state.placeWords ? ` You are in ${offer.snap!.state.placeWords}.` : ""
+      }`,
+    );
+  }
+  if (snap) {
+    lines.push(
+      `Your latest photo, taken ${arkSnapAgo(snap.minutes)}. What it shows, and nothing more:\n${
+        JSON.stringify({
+          you_were: snap.state.activity,
+          ...(snap.state.placeWords ? { where: snap.state.placeWords } : {}),
+          ...(snap.state.withYoung > 0 ? { your_young_in_it: snap.state.withYoung } : {}),
+          ...(snap.state.near.length > 0 ? { near_you: snap.state.near } : {}),
+          ...(arkTime(snap.state.hour) ? { ark_time: arkTime(snap.state.hour) } : {}),
+          ...(snap.state.dark ? { dark: true } : {}),
+        })
+      }`,
+      "To send it, put this block on its own lines, exactly as written:",
+      ...block({ snap: snap.id }),
+    );
+  }
+  if (!recent && !napping) {
+    lines.push(
+      `${snap ? "To" : "There is no recent photo of you. To"} take a new one right now (the app shows it in a few seconds), put this block on its own lines instead, exactly as written:`,
+      ...block({ request: turn.requestId }),
+    );
+  }
+  if (turn.povId) {
+    const seen = offer.snap;
+    const facts = {
+      ...(seen?.state.heightM != null ? { your_eyes_above_ground_m: seen.state.heightM } : {}),
+      ...(seen?.state.sight ?? {}),
+    };
+    lines.push(
+      Object.keys(facts).length
+        ? `What was in your sight ${arkSnapAgo(seen!.minutes)}, from the Ark's own record (nothing more):\n${JSON.stringify(facts)}`
+        : "What is in your sight right now is not known.",
+      "To show them what you see, from your own eyes and height, right now (a new photo, in a few seconds), put this block on its own lines, exactly as written:",
+      ...block({ request: turn.povId, kind: "pov" }),
+    );
+  }
+  const events = turn.clipId ? offer.events ?? [] : [];
+  if (turn.clipId) {
+    lines.push(
+      "To show them a short film of you as you are right now (a few seconds, with the sound of where you are; it takes the app a little longer), put this block on its own lines, exactly as written:",
+      ...block({ request: turn.clipId, kind: "clip" }),
+    );
+    if (events.length) {
+      lines.push(
+        `What the Ark recorded lately that a film can show again (its own replay, exactly as it happened), newest first:\n${events.map(arkSnapEventLine).join("\n")}`,
+        `To show one of these, put this block instead, with that line's number as "event": ${JSON.stringify({ request: turn.clipId, kind: "clip", event: events[0].id })}`,
+      );
+    }
+  }
+  const fresh = snap != null && snap.minutes <= ARK_SNAP_AUTO_MINUTES;
+  const opening = (turn.opening ?? turn.greeting) && !turn.sent;
+  lines.push([
+    "- If they ask to see you, where you are, what you look like now or for a photo, in any words or language: send one, always.",
+    napping
+      ? "  But not a photo of you now (see above): your napping spot from your own eyes (the view block), or words."
+      : recent
+      ? "  Send the latest photo above."
+      : snap
+      ? "  Take a new one (the request block): the latest is not from the last few minutes. Say you will take one now."
+      : "  Take one (the request block), and say you will take one now.",
+    ...(opening
+      ? [
+        turn.greeting
+          ? "- This is your hello, the start of the conversation: send a photo with it, most of the time."
+          : "- If their message is a greeting (hi, hey, hello, hola, halo… in any language) at the start of the conversation: answer it",
+        turn.greeting ? "" : "  with a photo, most of the time.",
+        napping
+          ? "  Not a photo of you now: your napping spot from your own eyes (the view block) fits, or just your words."
+          : fresh
+          ? "  Send the latest photo above, the way a friend answers 'hey' with a selfie: say how you are in it in a few words of your own."
+          : "  The latest is not fresh, so take a new one (the request block): say you'll snap them one (\"hang on, I'll snap you one\").",
+        "  Skip it only when it would be odd: they are upset, worried or straight into something serious.",
+      ].filter(Boolean)
+      : []),
+    turn.sent
+      ? "- Otherwise: you already sent a photo in this conversation, so do not send another unless they ask."
+      : snap
+      ? `- ${opening ? "Any other time" : "Otherwise"} it is rare: at most once in a whole conversation, only the latest photo, only when there is something worth seeing in it (you were asleep, somewhere special, with your young, eating, near another animal) and it fits the moment. Most replies send none, and never the request block unasked.`
+      : "- Otherwise send nothing: never the request block unasked.",
+    ...(turn.povId
+      ? [
+        "- What you see (the block with \"kind\":\"pov\"): send it when they ask what you see, what you are looking at or for your view.",
+        "  A photo of you shows you; your view shows what you are looking at. When what you are doing is watching something in",
+        "  your sight above (your young, a hunter, prey, others of your kind), your view answers better than a photo of you.",
+        "  You may also offer it in your own words when something in your sight above is worth showing (your young, another animal",
+        "  you are watching, water, the view from high up), rarely; if they say yes, send it then. Say only what the facts above",
+        "  show; you cannot know what the new photo will show beyond them.",
+      ]
+      : []),
+    ...(turn.clipId
+      ? [
+        "- A film or a photo: when they ask to see you move or for a video, or when what is happening is movement (you were moving,",
+        "  hunting, playing, eating, flying, with your young), the film; when you are resting or asleep, or the place is the point,",
+        "  a photo. The same rules on when to send one hold for both; say you will film them, never what the film will show.",
+        ...(events.length
+          ? [
+            "- When they ask how you hunt, what you eat, how you raise your young, how you get away, or about your lesson, and a line",
+            "  above shows it: answer in words first. Then, when the question is really 'show me how', send that event's film; when",
+            "  your words already answer it, offer it in a few words instead (it happened: say when, and whether it was you or one of",
+            "  your kind), and send it if they say yes. Never offer a film of something not in the lines above.",
+          ]
+          : []),
+      ]
+      : []),
+    "- Never when they are sad, worried, in trouble, or asking for help with something real, unless they ask to see you.",
+    "- Say it in a few words of your own, in their language. About the latest photo, say only what it shows above: never add a",
+    "  place, an animal, a deed or a feeling it does not show; it is from a little while ago, so never say it is live. About a new",
+    "  one you cannot know what it will show: say only that you will take it.",
+    "- When you send the latest photo, what it shows wins over anything else you know of your Ark life (it may show you standing",
+    "  when the Ark says you sleep): talk about the photo only as it shows you. Never offer a menu of things to show (a photo, your",
+    "  view, a film); pick the one that fits, or none.",
+    "- At most ONE block per reply. Copy it exactly as above: never change an id, never make one up. Never describe the block or say",
+    "  'here is a photo' as a report; your words and the picture say it.",
+    "- A new photo or film (a block with \"request\") always comes LAST: first answer them fully in words, then say plainly that",
+    "  you will show them (in your own words, their language), then the block as the very last thing. A ready photo (\"snap\")",
+    "  may sit where it fits.",
+  ].join("\n"));
+  return {
+    lines,
+    allowed: {
+      snap: snap ? snap.id : null,
+      request: recent || napping ? null : turn.requestId.toLowerCase(),
+      pov: turn.povId ? turn.povId.toLowerCase() : null,
+      clip: turn.clipId ? turn.clipId.toLowerCase() : null,
+      events: events.map((event) => event.id),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The stream filter
+// ---------------------------------------------------------------------------
+
+const SNAP_OPENER = "```" + ARK_SNAP_FENCE;
+
+function fenceIdOf(payload: string): { kind: ArkSnapFenceKind; id: string; event?: string } | null {
+  try {
+    const parsed = obj(JSON.parse(payload.trim()));
+    const keys = Object.keys(parsed).sort().join(",");
+    const id = (value: unknown) => typeof value === "string" && UUID.test(value.trim()) ? value.trim().toLowerCase() : null;
+    if (keys === "snap" && id(parsed.snap)) return { kind: "snap", id: id(parsed.snap)! };
+    if (keys === "request" && id(parsed.request)) return { kind: "request", id: id(parsed.request)! };
+    if (keys === "kind,request" && (parsed.kind === "pov" || parsed.kind === "clip") && id(parsed.request)) {
+      return { kind: parsed.kind, id: id(parsed.request)! };
+    }
+    const event = typeof parsed.event === "string" || typeof parsed.event === "number" ? String(parsed.event).trim() : "";
+    if (keys === "event,kind,request" && parsed.kind === "clip" && id(parsed.request) && /^[0-9]+$/.test(event)) {
+      return { kind: "clip", id: id(parsed.request)!, event };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/// The reply as it may be shown, for the text received so far: one snap fence
+/// (any form) is kept, the first that is closed and carries an id in
+/// `allowed` (a replay only of an event in `allowed.events`); every other snap
+/// fence is removed. A ready still ("snap") stays where it is; a request (a new
+/// photo, an eye view, a film) always goes LAST: it is held back and put at the
+/// end of the reply (before `tail`, the follow-ups line, when given), and
+/// dropped when no words come before it. While a snap fence is still open, or
+/// the last line could still become one ("```anim…"), that part is held back.
+/// Text inside any other fence passes as it is. Each answer for a longer `raw`
+/// starts with the answer for a shorter one, so it can be streamed. `final`:
+/// the reply is complete; an unclosed snap fence is dropped and a held last
+/// line is let go. `kept`: told which fence was kept.
+export function filterArkSnapFences(
+  raw: string,
+  allowed: ArkSnapAllowed | null,
+  final: boolean,
+  kept?: (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) => void,
+  tail?: string | null,
+): string {
+  const lines = raw.split("\n");
+  const out: string[] = [];
+  let inOther = false;
+  let done = false;
+  let held: string[] | null = null;
+  let placed = false;
+  const place = () => {
+    placed = true;
+    if (!held || !out.some((line) => line.trim() && !line.trim().startsWith("```") && !line.trim().startsWith("{"))) return;
+    out.push("", ...held);
+  };
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const last = index === lines.length - 1;
+    const trimmed = line.trim();
+    if (inOther) {
+      out.push(line);
+      if (trimmed === "```" && (!last || final)) inOther = false;
+      continue;
+    }
+    if (held && !placed && tail && !final && last && trimmed && tail.startsWith(trimmed)) {
+      // Could be the follow-ups line arriving: hold it.
+      out.push("");
+      break;
+    }
+    if (held && !placed && tail && trimmed === tail && (!last || final)) {
+      // The follow-ups line: the held request goes before it, once the reply is whole.
+      if (!final) {
+        out.push("");
+        break;
+      }
+      place();
+    }
+    if (!final && last && trimmed.startsWith("`") && SNAP_OPENER.startsWith(trimmed)) {
+      // Could still become a snap fence: hold it (the line break before it stays).
+      out.push("");
+      break;
+    }
+    if (trimmed.startsWith("```")) {
+      const language = trimmed.slice(3).trim().toLowerCase();
+      if (language === ARK_SNAP_FENCE) {
+        let close = -1;
+        for (let j = index + 1; j < lines.length; j++) {
+          if (lines[j].trim() === "```" && (j < lines.length - 1 || final)) {
+            close = j;
+            break;
+          }
+        }
+        if (close < 0) {
+          if (!final) out.push(""); // still arriving: held
+          break; // final: never closed, dropped
+        }
+        const fence = fenceIdOf(lines.slice(index + 1, close).join("\n"));
+        const ok = !done && fence && allowed && allowed[fence.kind] != null && allowed[fence.kind] === fence.id &&
+          (!fence.event || (allowed.events ?? []).includes(fence.event));
+        if (ok) {
+          done = true;
+          const body = lines.slice(index, close + 1).map((item) => item.trim());
+          if (fence!.kind === "snap") out.push(...body);
+          else held = body;
+          kept?.(fence!);
+        }
+        index = close;
+        continue;
+      }
+      inOther = true;
+    }
+    out.push(line);
+  }
+  if (final && held && !placed) place();
+  return out.join("\n");
+}
+
+type DeltaSource = (emit: (delta: string) => void) => Promise<void>;
+
+/// The model's stream with its snap fences checked (filterArkSnapFences).
+/// `onRequest`: called once when a request fence goes out (the server then
+/// writes the request, so the client's poll finds it): a new still of it, or
+/// a photo from its eyes ("pov").
+export function arkSnapFilteredSource(
+  source: DeltaSource,
+  allowed: ArkSnapAllowed | null,
+  onRequest?: (id: string, kind: ArkSnapRequestKind, event?: string) => void,
+  /// The line that starts the follow-ups (the request goes before it).
+  tail?: string | null,
+): DeltaSource {
+  return async (emit) => {
+    let raw = "";
+    let sent = "";
+    let told = false;
+    const kept = (fence: { kind: ArkSnapFenceKind; id: string; event?: string }) => {
+      if (fence.kind !== "snap" && !told) {
+        told = true;
+        onRequest?.(fence.id, fence.kind === "pov" || fence.kind === "clip" ? fence.kind : "self", fence.event);
+      }
+    };
+    const push = (final: boolean) => {
+      const shown = filterArkSnapFences(raw, allowed, final, kept, tail);
+      if (shown.length > sent.length && shown.startsWith(sent)) {
+        emit(shown.slice(sent.length));
+        sent = shown;
+      }
+    };
+    await source((delta) => {
+      if (!delta) return;
+      raw += delta;
+      push(false);
+    });
+    push(true);
+  };
+}

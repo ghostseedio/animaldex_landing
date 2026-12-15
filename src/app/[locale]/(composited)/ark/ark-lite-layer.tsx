@@ -55,6 +55,13 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
                 phone: () => latest.current.phone?.() ?? false
             });
             liteRef.current = lite;
+            // The animals' own chats (ark_talk_others), once the switch is read: Lite never waits for it.
+            void import("@/components/ark/ark-talk-lite")
+                .then((module) => module.arkLiteTalk())
+                .then((handler) => {
+                    if (!disposed && handler) lite.setOnTalk(handler);
+                })
+                .catch(() => undefined);
             lite.setFounders(now.founders);
             if (now.snapshot) lite.update(now.snapshot);
             lite.setHearts(now.hearts);

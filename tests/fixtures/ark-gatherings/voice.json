@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "voice_state": "voiced",
+  "gap_ms": 250,
+  "label": "imagined, based on where they really are",
+  "paid_with": "free",
+  "credit_balance": 12,
+  "lines": [
+    {
+      "n": 1,
+      "animal_id": "d0000000-0000-4000-8000-000000000001",
+      "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+      "species": "Red Fox",
+      "is_you": true,
+      "voice_key": "trickster",
+      "text": "Evening, both. The beetles are slow by the old wall tonight, so I'm not.",
+      "audio_url": "https://example.invalid/signed/line-1.mp3",
+      "words": [],
+      "ms": 3200,
+      "provider": "elevenlabs"
+    },
+    {
+      "n": 2,
+      "animal_id": "d0000000-0000-4000-8000-000000000002",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000010",
+      "species": "European Hedgehog",
+      "is_you": false,
+      "voice_key": "small_forager",
+      "text": "Slow beetles are my kind of beetle. I'll take the wall, you take the grass.",
+      "audio_url": "https://example.invalid/signed/line-2.mp3",
+      "words": [],
+      "ms": 3200,
+      "provider": "elevenlabs"
+    },
+    {
+      "n": 3,
+      "animal_id": "d0000000-0000-4000-8000-000000000003",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000011",
+      "species": "Red Squirrel",
+      "is_you": false,
+      "voice_key": "small_forager",
+      "text": "Some of us are only just waking up to the good nuts, Hedgehog.",
+      "audio_url": "https://example.invalid/signed/line-3.mp3",
+      "words": [],
+      "ms": 3200,
+      "provider": "elevenlabs"
+    },
+    {
+      "n": 4,
+      "animal_id": "d0000000-0000-4000-8000-000000000001",
+      "species_profile_id": "b0000000-0000-4000-8000-00000000000f",
+      "species": "Red Fox",
+      "is_you": true,
+      "voice_key": "trickster",
+      "text": "So we agree: there's enough edge of this wood for all three.",
+      "audio_url": "https://example.invalid/signed/line-4.mp3",
+      "words": [],
+      "ms": 3200,
+      "provider": "elevenlabs"
+    },
+    {
+      "n": 5,
+      "animal_id": "d0000000-0000-4000-8000-000000000002",
+      "species_profile_id": "b0000000-0000-4000-8000-000000000010",
+      "species": "European Hedgehog",
+      "is_you": false,
+      "voice_key": "small_forager",
+      "text": "Enough for all of us. What did your day look like?",
+      "audio_url": "https://example.invalid/signed/line-5.mp3",
+      "words": [],
+      "ms": 3200,
+      "provider": "elevenlabs"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "mode": "ark_gathering",
+  "ark_gathering": {
+    "action": "start",
+    "kind": "ask",
+    "capture_id": "c0000000-0000-4000-8000-000000000001",
+    "user_question": "I keep putting off a hard conversation. What would you do?",
+    "language_name": "English",
+    "surface": "web",
+    "request_id": "web-9a1f0c2d-0002"
+  }
+}

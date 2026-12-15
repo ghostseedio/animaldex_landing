@@ -17541,7 +17541,7 @@ const walkOf = (slug: string): number => {
                 level: e.level, air: e.air, state: e.state, home: e.sched?.animal.home ?? null,
                 pose: p ? {x: p.x, y: p.y, z: p.z, beat: p.beat, aloft: p.aloft, doing: (p as {doing?: string}).doing ?? null} : null,
                 drawn: d ? {x: d.x, y: d.y, z: d.z, root: d.root ?? null, level: d.level, ground: d.ground ?? null} : null, middle: e.middle ? {x: e.middle.x, y: e.middle.y, z: e.middle.z} : null,
-                ground: d ? heightAt(d.x, d.z) : p ? heightAt(p.x, p.z) : null, act: e.act ? `${e.act.state ?? "-"}${e.recipeAct ? " recipe" : ""}` : false, actAt: e.act ? {x: e.act.x, z: e.act.z, base: e.act.base} : null, moment: Boolean(e.moment), left: Boolean(e.left), cont: e.continuity ? {ox: e.continuity.ox, oy: e.continuity.oy, oz: e.continuity.oz, walking: e.continuity.walking} : null, depth: e.poseDepth ?? null
+                ground: d ? heightAt(d.x, d.z) : p ? heightAt(p.x, p.z) : null, act: e.act ? `${e.act.state ?? "-"}${e.recipeAct ? " recipe" : ""}` : false, actAt: e.act ? {x: e.act.x, z: e.act.z, base: e.act.base} : null, sleepClipped: e.sleepClipped ?? null, rigWeight: e.rig?.weight ?? null, rigged: Boolean(e.rig), moment: Boolean(e.moment), left: Boolean(e.left), cont: e.continuity ? {ox: e.continuity.ox, oy: e.continuity.oy, oz: e.continuity.oz, walking: e.continuity.walking} : null, depth: e.poseDepth ?? null
             };
         },
         cross: () => entries.filter((e) => e.reactive?.cross).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, action: e.reactive!.action, cross: e.reactive!.cross, lift: e.reactive!.lift ?? 0, looking: e.reactive!.looking, x: e.crossAt?.x ?? null, y: e.crossAt?.y ?? null, z: e.crossAt?.z ?? null}))
