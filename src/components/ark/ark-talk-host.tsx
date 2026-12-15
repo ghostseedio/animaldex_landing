@@ -1,30 +1,31 @@
 "use client";
 
 /**
- * Draws the visitor chat the Ark's page asked for (`ark-talk-store.ts`): a
- * dock beside the 3D Ark on a wide window, else a sheet; and moves the
- * talking animal's mouth with its words, on the page's own scene. Mounted by
- * the site's chat surface, so the Ark's page never carries the chat's code.
+ * Draws the chat the Ark's page asked for (`ark-talk-store.ts`) in the one panel (`ark-talk-panel.tsx`): docked on the
+ * right of the Ark on a wide window, over the screen on a narrow one, the same element either way. It moves the talking
+ * animal's mouth with its words, on the page's own scene, and never mounts, keys or moves that scene. Mounted by the
+ * site's chat surface, so the Ark's page never carries the chat's code.
  */
 
 import {useCallback, useEffect, useState} from "react";
 import {createPortal} from "react-dom";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import ArkTalkChat from "@/components/ark/ark-talk-chat";
-import ArkTalkDock from "@/components/ark/ark-talk-dock";
-import ArkTalkSheet from "@/components/ark/ark-talk-sheet";
+import ArkTalkPanel from "@/components/ark/ark-talk-panel";
 import {closeArkTalk, useArkTalkStage, useArkTalkTarget} from "@/components/ark/ark-talk-store";
 import {onAnimalVoice, voiceIsAbout} from "@/lib/ark/animal-voice";
+import {ARK_TALK_DOCK_MIN_WIDTH, arkTalkPresentation, type ArkTalkPresentation} from "@/lib/ark-talk-layout";
 
 export default function ArkTalkHost() {
     const {locale} = useAskAnimalDex();
     const target = useArkTalkTarget();
     const stage = useArkTalkStage();
     const scene = stage?.scene ?? null;
-    const [wide, setWide] = useState(false);
+    // Read at once (this component only ever draws after a tap, in the browser): no first frame as the wrong presentation.
+    const [presentation, setPresentation] = useState<ArkTalkPresentation>(() => (typeof window === "undefined" ? "overlay" : arkTalkPresentation(window.innerWidth)));
     useEffect(() => {
-        const query = window.matchMedia("(min-width: 1024px)");
-        const update = () => setWide(query.matches);
+        const query = window.matchMedia(`(min-width: ${ARK_TALK_DOCK_MIN_WIDTH}px)`);
+        const update = () => setPresentation(arkTalkPresentation(window.innerWidth));
         update();
         query.addEventListener("change", update);
         return () => query.removeEventListener("change", update);
@@ -65,8 +66,12 @@ export default function ArkTalkHost() {
     }, [target, scene]);
 
     if (!target || !frame) return null;
-    const chat = <ArkTalkChat key={target.animalId} target={target} locale={locale} onClose={close} />;
-    return createPortal(wide && !stage?.lite
-        ? <ArkTalkDock label={target.name}>{chat}</ArkTalkDock>
-        : <ArkTalkSheet label={target.name}>{chat}</ArkTalkSheet>, frame);
+    // One panel and one chat, whatever the width: a resize or a switch of animal changes the panel's classes or the chat's
+    // key, and nothing above the portal (the Ark's scene least of all) is rebuilt.
+    return createPortal(
+        <ArkTalkPanel label={target.name} presentation={presentation}>
+            <ArkTalkChat key={`${target.animalId}:${target.kindOnly ? "kind" : "self"}`} target={target} locale={locale} onClose={close} inPlace />
+        </ArkTalkPanel>,
+        frame
+    );
 }

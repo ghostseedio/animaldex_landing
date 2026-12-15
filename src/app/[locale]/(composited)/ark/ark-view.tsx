@@ -41,14 +41,14 @@ import {arkAsksForPhoto, decodeArkCapturePhoto, type ArkCapturePhoto} from "@/li
 import {postArkOpenProfile} from "@/lib/ark-profile-link";
 import {useParams} from "next/navigation";
 import ArkAgeAsk from "@/components/ark/ark-age-ask";
-import {closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
+import {arkTalkTargetOf, closeArkTalk, openArkTalk, setArkTalkStage} from "@/components/ark/ark-talk-store";
 import {ARK_SOUND_STORAGE_KEY, initialSoundPreference, storedSoundPreference} from "@/lib/ark-sound";
 import {ARK_RELATION_LINES_EVENT, arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 import ArkLoaderCard, {type ArkLoaderNewest} from "@/app/[locale]/(composited)/ark/ark-loader";
 import {ARK_LOAD_START, ARK_LOST_CONTEXT_WAIT_MS, arkAnimalsShare, arkFailureText, arkLoadAnimals, arkLoadStage, arkLoadStep, arkNewestArrival, arkWhenSettled, markArkLoad, type ArkLoadState, type ArkLoadStep} from "@/lib/ark-loading";
 import {arkPageSource, type ArkSource} from "@/lib/ark-measure";
 import {noteArkArrivalsSeen, startArkSession, trackArk} from "@/lib/ark-measure-client";
-import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
+import {arkPerfCountRender, arkPerfCountSceneMount} from "@/ark-scene/runtime/perf-count";
 import {ArkRecoveringCard} from "@/app/[locale]/(composited)/ark/ark-lives";
 import {arkAgeRisk, decodeArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {controlEndMoment, ANIMAL_END_REASONS, END_HOLD_MS, type ControlEndMoment} from "@/lib/ark-control-end";
@@ -156,8 +156,13 @@ const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({defa
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 /** GROWTH (items 3-5): the clip button, the Pro offer, photo mode's gate, the service worker; one module, after the page. */
 const ArkGrowth = lazy(() => import("@/app/[locale]/(composited)/ark/ark-growth"));
-/** Talking to someone else's animal (`ark_talk_others`); the chat itself is the site's (`ask-animaldex-surface`). */
-const talkToAnimal = (animal: ArkAnimal) => openArkTalk({animalId: animal.id, name: animal.name, modelSlug: animal.model_slug || null});
+/**
+ * Every Talk on this page (the card's buttons, the 3D box's chat link, a herd's, Ark Lite's rows) comes here and opens the
+ * site's ONE chat panel (`ask-animaldex-surface` mounts it; `components/ark/ark-talk-host.tsx` draws it): docked on the
+ * right of the Ark, or over a phone's screen. The animal itself where `ark_talk_others` allows, else its kind. None of them
+ * navigates, so the scene (`mountRef`, mounted once below) is never rebuilt by a chat.
+ */
+const talkToAnimal = (animal: ArkAnimal, kindOnly?: boolean) => openArkTalk(arkTalkTargetOf(animal, kindOnly));
 
 function storage(): Storage | null {
     try {
@@ -720,7 +725,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const phoneRef = useRef(false);
     const isPhone = useCallback(() => phoneRef.current, []);
     const [liteShown, setLiteShown] = useState(false);
-    useEffect(() => setArkTalkStage({scene: sceneOf, lite: liteShown}), [sceneOf, liteShown]);
+    useEffect(() => setArkTalkStage({scene: sceneOf}), [sceneOf]);
     const [liteOffer, setLiteOffer] = useState(false);
     const rememberView = useCallback((view: ArkView) => {
         try {
@@ -830,7 +835,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             words: {broughtBy: words.founders.card.broughtBy, bornAboard: words.life.bornAboard, talkA: talkTitles.a, talkAn: talkTitles.an, male: words.sex?.male, female: words.sex?.female},
                             locale: siteLocale
                         }),
-                        onSelectionLink: (link) => link.kind === "profile" ? postArkOpenProfile(window as unknown as Parameters<typeof postArkOpenProfile>[0], link.handle) : false,
+                        onSelectionLink: (link) => {
+                            if (link.kind === "profile") return postArkOpenProfile(window as unknown as Parameters<typeof postArkOpenProfile>[0], link.handle);
+                            // The box's chat link opens the Ark's own chat panel; the Talk page (which would leave the world) is only its fallback.
+                            const animal = snapshotRef.current?.animals.find((candidate) => candidate.id === link.animalId);
+                            if (!animal) return false;
+                            talkToAnimal(animal);
+                            return true;
+                        },
                         onHerd: setHerd,
                         herdBadge: (count) => fillArkWords(words.herd.badge, {count: count.toLocaleString(locale)}),
                         canvasLabel: words.a11y.scene,
@@ -861,6 +873,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         }
                     });
                     sceneRef.current = handle;
+                    arkPerfCountSceneMount();
                     // The island's seeded work done in its worker and the scene made (before its first frame).
                     // (A Galaxy A02s, 2026-11-15: an error while the island was made, three's "Error creating WebGL
                     // context" or the mount's own, was swallowed and the card waited for good. Now: the list, as without WebGL.)
@@ -1864,6 +1877,11 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         words={words}
                         locale={locale}
                         talk={isArkPlaceholderSlug(herd.slug) ? null : talkTitle(herd.name, talkTitles)}
+                        onTalk={() => {
+                            // A herd's chat is its kind's, in the Ark's panel; one of the herd stands in for the mouth that moves.
+                            const member = snapshot?.animals.find((animal) => arkLookKey(animal) === herd.key);
+                            if (member) talkToAnimal(member, true);
+                        }}
                         onMeet={meetOne}
                         onClose={closeCard}
                         focusOnOpen={Boolean(returnFocusRef.current)}
@@ -1914,7 +1932,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
  * A herd's card (A14): the species, how many are aboard and how many are
  * the reader's, its pair status, and the way to meet one of them.
  */
-function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onMeet, onClose, focusOnOpen}: {bandRef: React.Ref<HTMLDivElement>; herd: ArkHerdInfo; zone: ArkAnimal["zone"] | null; words: ArkWords; locale: string; talk: string | null; onMeet: () => void; onClose: () => void; focusOnOpen: boolean}) {
+function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onTalk, onMeet, onClose, focusOnOpen}: {bandRef: React.Ref<HTMLDivElement>; herd: ArkHerdInfo; zone: ArkAnimal["zone"] | null; words: ArkWords; locale: string; talk: string | null; onTalk: () => void; onMeet: () => void; onClose: () => void; focusOnOpen: boolean}) {
     const {headingRef, onKeyDown} = useCardFocus(herd.key, focusOnOpen, onClose);
     const count = herd.count.toLocaleString(locale);
     const status = arkPairStatus(herd.count);
@@ -1947,10 +1965,10 @@ function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onMeet, onClose,
                         {words.herd.meet}
                     </button>
                     {talk ? (
-                        <Link href={`/talk/${herd.slug}`} className={`${pill} flex-1 border border-line-100 px-4 text-ink-100 hover:border-primary-400 sm:flex-none`}>
+                        <button type="button" onClick={onTalk} data-testid="ark-herd-talk" className={`${pill} flex-1 border border-line-100 px-4 text-ink-100 hover:border-primary-400 sm:flex-none`}>
                             {talk}
                             <span aria-hidden="true">→</span>
-                        </Link>
+                        </button>
                     ) : null}
                 </div>
             </div>

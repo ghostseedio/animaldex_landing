@@ -1,20 +1,22 @@
 "use client";
 
 /**
- * Ark Lite's Talk tap (`lite-view.ts`'s `onTalk`): with the switch on, the
- * animal itself answers here, in a sheet; off, there is no handler, so the tap
- * follows its link to the species' chat as before. Loaded with Lite, not with
- * the page.
+ * Ark Lite's Talk tap (`lite-view.ts`'s `onTalk`): it opens the Ark's one chat panel (`ark-talk-host.tsx`), as every Talk
+ * on the Ark does, so the tap never leaves the page. The panel talks to the animal itself where `ark_talk_others` is on for
+ * this reader, else to its kind; `arkLiteTalks` says which, and whether the rows of other people's animals get their own
+ * Talk button. Loaded with Lite, not with the page.
  */
 
-import {openArkTalk} from "@/components/ark/ark-talk-store";
+import {openArkTalk, arkTalkTargetOf} from "@/components/ark/ark-talk-store";
 import {loadArkTalkOn} from "@/components/ark/ark-talk-access";
 
-export async function arkLiteTalk() {
-    const on = await loadArkTalkOn();
-    if (!on) return null;
-    return (animal: {id: string; model_slug: string; name: string}): boolean => {
-        openArkTalk({animalId: animal.id, name: animal.name, modelSlug: animal.model_slug || null});
-        return true;
-    };
+/** A Talk tap in Lite: true, it was handled (the link then does not navigate). */
+export function arkLiteTalk(animal: {id: string; model_slug: string; name: string}): boolean {
+    openArkTalk(arkTalkTargetOf(animal, false));
+    return true;
+}
+
+/** Whether other people's animals answer for themselves for this reader (the public switch, or a tester): their rows get a Talk button. */
+export function arkLiteTalksToOthers(): Promise<boolean> {
+    return loadArkTalkOn();
 }

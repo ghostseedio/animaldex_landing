@@ -37,14 +37,14 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
  * The price shown is the server's quote and the release sends only the animal and a retry key (`/api/ark/release`):
  * nothing here can set what is charged. Out of Credits: a link to the site's Credits page.
  */
-export default function ArkRelease({animal, words: all, locale, day: arkDay, link: Link, heartsRules = null}: {animal: ArkAnimal; words: ArkWords; locale: string; /** The snapshot's Ark day. */ day: number | null; link: ArkLink; /** Which rule the server runs for a heart (a survived attack, or a life): the sheet's hearts lines say it so. */ heartsRules?: ArkHeartsRules | null}) {
+export default function ArkRelease({animal, words: all, locale, day: arkDay, link: Link, heartsRules = null, onTalk = null}: {animal: ArkAnimal; words: ArkWords; locale: string; /** The snapshot's Ark day. */ day: number | null; link: ArkLink; /** Which rule the server runs for a heart (a survived attack, or a life): the sheet's hearts lines say it so. */ heartsRules?: ArkHeartsRules | null; /** The Ark's page: the step's chat opens in the Ark's own panel, not on a page that leaves the world; absent (the apps' embed): the Talk page's link. */ onTalk?: (() => void) | null}) {
     const released = useArkReleased();
     const words = useMemo(() => arkReleaseWords((all as unknown as {release?: unknown}).release, heartsRules), [all, heartsRules]);
     // Off (or unread), or an animal born on the Ark (nobody's to release): nothing.
     if (released === null || animal.origin === "born") return null;
     const talkHref = animal.placeholder === true || isArkPlaceholderSlug(animal.model_slug) ? null : `/talk/${animal.model_slug}`;
     const entry = arkReleasedEntry(animal, released);
-    if (entry) return <ArkWildSkillRow skill={entry.wildSkill} words={words} mine={animal.mine} talkHref={talkHref} Link={Link} />;
+    if (entry) return <ArkWildSkillRow skill={entry.wildSkill} words={words} mine={animal.mine} talkHref={talkHref} Link={Link} onTalk={onTalk} />;
     // The offer: only the reader's own zoo animal (the server checks it again, and their card, at the quote and at the spend).
     if (!animal.mine || animal.area !== "zoo") return null;
     return (
@@ -55,6 +55,7 @@ export default function ArkRelease({animal, words: all, locale, day: arkDay, lin
             locale={locale}
             talkHref={talkHref}
             Link={Link}
+            onTalk={onTalk}
             onReleased={(release) => noteArkReleased({animalId: release.animalId, releasedArkDay: arkDay ?? 0, wildSkill: release.wildSkill})}
         />
     );
@@ -65,7 +66,7 @@ export default function ArkRelease({animal, words: all, locale, day: arkDay, lin
  * this lazy chunk and the Ark page's static JavaScript, and the page's budgeted first load would pay for the sharing.
  */
 type ArkLink = typeof SiteLink;
-type SkillProps = {skill: number; words: ArkReleaseWords; mine: boolean; talkHref: string | null; Link: ArkLink};
+type SkillProps = {skill: number; words: ArkReleaseWords; mine: boolean; talkHref: string | null; Link: ArkLink; onTalk: (() => void) | null};
 type OfferProps = {
     animal: ArkAnimal;
     /** Its zone in the reader's words ("Woodland"). */
@@ -75,11 +76,12 @@ type OfferProps = {
     /** Its Talk page (where its step is), or null for a kind with none. */
     talkHref: string | null;
     Link: ArkLink;
+    onTalk: (() => void) | null;
     onReleased: (release: ArkReleaseResult) => void;
 };
 
 /** The wild skill as a bar with plain words; on the owner's own, the step that raises it. */
-function ArkWildSkillRow({skill, words, mine, talkHref, Link}: SkillProps) {
+function ArkWildSkillRow({skill, words, mine, talkHref, Link, onTalk}: SkillProps) {
     const band = arkWildSkillBand(skill);
     const percent = Math.round(Math.min(Math.max(skill, 0), 1) * 100);
     return (
@@ -91,14 +93,16 @@ function ArkWildSkillRow({skill, words, mine, talkHref, Link}: SkillProps) {
                 </span>
                 <span className="font-semibold text-ink-100">{arkWildSkillText(skill, words)}</span>
                 {mine && band !== "home" && talkHref ? (
-                    <Link href={talkHref} className="font-bold text-primary-300 underline-offset-2 hover:underline" title={words.stepHint}>{words.step}</Link>
+                    onTalk
+                        ? <button type="button" onClick={onTalk} className="font-bold text-primary-300 underline-offset-2 hover:underline" title={words.stepHint}>{words.step}</button>
+                        : <Link href={talkHref} className="font-bold text-primary-300 underline-offset-2 hover:underline" title={words.stepHint}>{words.step}</Link>
                 ) : null}
             </p>
         </div>
     );
 }
 
-function ArkReleaseOffer({animal, zoneName, words, locale, talkHref, Link, onReleased}: OfferProps) {
+function ArkReleaseOffer({animal, zoneName, words, locale, talkHref, Link, onTalk, onReleased}: OfferProps) {
     const [quote, setQuote] = useState<ArkReleaseQuote | null>(null);
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -188,6 +192,7 @@ function ArkReleaseOffer({animal, zoneName, words, locale, talkHref, Link, onRel
                     locale={locale}
                     talkHref={talkHref}
                     Link={Link}
+                    onTalk={onTalk}
                     anchor={rootRef}
                     busy={busy}
                     problem={problem}
@@ -212,6 +217,7 @@ type SheetProps = {
     locale: string;
     talkHref: string | null;
     Link: ArkLink;
+    onTalk: (() => void) | null;
     /** The offer's place on the page (its language and direction). */
     anchor: React.RefObject<HTMLElement>;
     busy: boolean;
@@ -222,7 +228,7 @@ type SheetProps = {
 };
 
 /** The confirm sheet: a bottom sheet on a phone, a dialog in the middle on a desktop. Escape and the backdrop close it. */
-function ReleaseSheet({animal, zoneName, quote, words, locale, talkHref, Link, anchor, busy, problem, done, onConfirm, onClose}: SheetProps) {
+function ReleaseSheet({animal, zoneName, quote, words, locale, talkHref, Link, onTalk, anchor, busy, problem, done, onConfirm, onClose}: SheetProps) {
     const [mounted, setMounted] = useState(false);
     // The page gives the Ark its language and direction on a wrapper (`/ark?lang=ar` reads right to left); a portal leaves it.
     const [place, setPlace] = useState<{dir?: string; lang?: string}>({});
@@ -299,7 +305,14 @@ function ReleaseSheet({animal, zoneName, quote, words, locale, talkHref, Link, a
                         <p className="mt-2 text-[13px] leading-snug text-ink-200">{words.warn}</p>
                         <p className="mt-1 text-[11.5px] leading-snug text-ink-400">{words.stepHint}</p>
                         <div className="mt-4 flex flex-wrap items-center gap-2">
-                            {talkHref ? <Link href={talkHref} data-testid="ark-release-step" className="inline-flex h-10 items-center justify-center rounded-full bg-primary-400 px-4 text-[13.5px] font-bold text-canvas-950 hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300">{words.step} <span aria-hidden="true" className="ml-1">→</span></Link> : null}
+                            {talkHref ? (() => {
+                                const stepClass = "inline-flex h-10 items-center justify-center rounded-full bg-primary-400 px-4 text-[13.5px] font-bold text-canvas-950 hover:bg-primary-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300";
+                                const stepLabel = <>{words.step} <span aria-hidden="true" className="ml-1">→</span></>;
+                                // The sheet goes with the tap, so the chat in the Ark's panel is not behind it.
+                                return onTalk
+                                    ? <button type="button" data-testid="ark-release-step" onClick={() => { onClose(); onTalk(); }} className={stepClass}>{stepLabel}</button>
+                                    : <Link href={talkHref} data-testid="ark-release-step" className={stepClass}>{stepLabel}</Link>;
+                            })() : null}
                             <button ref={firstRef} type="button" onClick={onClose} className="inline-flex h-10 items-center justify-center rounded-full border border-line-100 px-4 text-[13.5px] font-bold text-ink-100 hover:border-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300">{words.close}</button>
                         </div>
                     </>

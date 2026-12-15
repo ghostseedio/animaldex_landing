@@ -528,6 +528,11 @@ export type AskConversationPage = {
      */
     arkTalk?: AskArkTalk | null;
     /**
+     * The chat is docked on the Ark's page (ark-talk-panel): the header's first control is a close button at every
+     * width (`onMenu` closes it), not the Talk page's list of chats.
+     */
+    dockClose?: {label: string} | null;
+    /**
      * The owner's own chat (the owner, 2026-11-07): "Ask another animal" in
      * the ••• menu and under the open step opens the picker of their other
      * animals, with the problem the chat is on; a pick tells the server
@@ -3514,13 +3519,13 @@ function AskConversation({
     const body = (
         <>
                 <header className={`relative flex shrink-0 items-center gap-2 px-4 ${onPage && page?.switcher ? "py-3" : onPage ? "border-b border-white/10 py-3" : "border-b border-white/10 pb-3 pt-4 lg:pt-3"}`}>
-                    {arkTalk && page ? (
-                        // Another person's Ark animal: back to where they were, at every width.
+                    {(arkTalk || page?.dockClose) && page ? (
+                        // An Ark animal's chat in the Ark's panel: back to where they were, at every width.
                         <button
                             type="button"
                             onClick={page.onMenu}
-                            aria-label={arkTalk.words.close}
-                            title={arkTalk.words.close}
+                            aria-label={arkTalk?.words.close ?? page.dockClose?.label}
+                            title={arkTalk?.words.close ?? page.dockClose?.label}
                             className="-ml-1.5 grid h-9 w-9 shrink-0 place-items-center text-ink-200 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12"
                             data-testid="ark-talk-close"
                         >

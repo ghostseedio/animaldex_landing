@@ -55,11 +55,14 @@ export default function ArkLiteLayer({snapshot, hearts, words, locale, linkLocal
                 phone: () => latest.current.phone?.() ?? false
             });
             liteRef.current = lite;
-            // The animals' own chats (ark_talk_others), once the switch is read: Lite never waits for it.
+            // Every Talk in Lite opens the Ark's one chat panel, never a page of its own (the animals' own chats, ark_talk_others,
+            // only add a Talk on other people's rows, once the switch is read: Lite never waits for it).
             void import("@/components/ark/ark-talk-lite")
-                .then((module) => module.arkLiteTalk())
-                .then((handler) => {
-                    if (!disposed && handler) lite.setOnTalk(handler);
+                .then(async (module) => {
+                    if (disposed) return;
+                    lite.setOnTalk(module.arkLiteTalk, false);
+                    const others = await module.arkLiteTalksToOthers();
+                    if (!disposed && others) lite.setOnTalk(module.arkLiteTalk, true);
                 })
                 .catch(() => undefined);
             lite.setFounders(now.founders);

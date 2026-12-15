@@ -26,8 +26,9 @@ export function arkPractiseLine(stepSkill: Pick<ArkStepSkill, "hunts" | "hunted"
     return "line";
 }
 
-export default function ArkCardPractise({name, stepSkill, words, href, link: Link}: {name: string; stepSkill: ArkStepSkill | null | undefined; words?: ArkWords["life"]["practise"]; href: string | null; link: typeof SiteLink}) {
+export default function ArkCardPractise({name, stepSkill, words, href, link: Link, onOpen = null}: {name: string; stepSkill: ArkStepSkill | null | undefined; words?: ArkWords["life"]["practise"]; href: string | null; link: typeof SiteLink; /** The Ark's page: its chat opens in the Ark's own panel (never a page that leaves the world); absent (the apps' embed): the link. */ onOpen?: (() => void) | null}) {
     if (!stepSkill || !href) return null;
+    const buttonClass = "ms-auto inline-flex h-8 items-center bg-primary-400 px-3 text-[11.5px] font-bold text-black transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300";
     const w = {...ENGLISH, ...(words ?? {})};
     const which = arkPractiseLine(stepSkill);
     return (
@@ -35,7 +36,7 @@ export default function ArkCardPractise({name, stepSkill, words, href, link: Lin
             <p className="text-[12px] leading-snug text-ink-200">{fillArkWords(w[which], {animal: name})}</p>
             <div className="mt-1.5 flex items-center gap-2">
                 {stepSkill.xp > 0 ? <span className="text-[11.5px] font-bold text-primary-200">{w.boost}</span> : null}
-                <Link href={href} className="ms-auto inline-flex h-8 items-center bg-primary-400 px-3 text-[11.5px] font-bold text-black transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300">{w.button}</Link>
+                {onOpen ? <button type="button" onClick={onOpen} className={buttonClass}>{w.button}</button> : <Link href={href} className={buttonClass}>{w.button}</Link>}
             </div>
         </div>
     );

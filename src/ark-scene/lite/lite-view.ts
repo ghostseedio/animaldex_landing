@@ -47,6 +47,8 @@ export type ArkLiteOptions = {
     onOpen3d: () => void;
     /** A Talk tap; true when the host handled it (the link then does not navigate). */
     onTalk?: ((animal: Pick<ArkAnimal, "id" | "model_slug" | "name">) => boolean) | null;
+    /** With `onTalk`: rows of other people's animals also get a Talk button, each animal answering for itself (`ark_talk_others`). Default: none. */
+    talkOthers?: boolean;
     /** The site locale for the Talk links (`/id/talk/…`); null or "en": no prefix. */
     linkLocale?: string | null;
     /** The Talk pages' "Talk to a {animal}" / "Talk to an {animal}" (the words read's `talkPage`). */
@@ -88,8 +90,8 @@ export type ArkLiteHandle = {
     set3dReady: (ready: boolean) => void;
     /** The founders read beside the snapshot (who brought which animal, while the server names founders). */
     setFounders: (founders: ArkFounders | null) => void;
-    /** The host can open an animal's own chat here (ark_talk_others): rows of other people's animals get Talk. */
-    setOnTalk: (handler: ArkLiteOptions["onTalk"]) => void;
+    /** The host's Talk handler, and (`others`, once `ark_talk_others` is read) whether rows of other people's animals get a Talk button. */
+    setOnTalk: (handler: ArkLiteOptions["onTalk"], others?: boolean) => void;
     setShown: (shown: boolean) => void;
     dispose: () => void;
 };
@@ -287,6 +289,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     let ready = false;
     let talk = options.talk ?? null;
     let onTalk = options.onTalk ?? null;
+    let talkOthers = options.talkOthers ?? false;
     let founders: ArkFounders | null = null;
     let shown = true;
     let disposed = false;
@@ -728,7 +731,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             row.appendChild(who);
             row.appendChild(el("span", "ago", arkAgoText(animal.arrivedAt, now, locale)));
             // Someone else's animal, answering for itself (ark_talk_others): only once the host can open that chat.
-            if (onTalk && !animal.mine && arkTalkable({model_slug: kind.slug, placeholder: false})) {
+            if (onTalk && talkOthers && !animal.mine && arkTalkable({model_slug: kind.slug, placeholder: false})) {
                 const extras = arkSelectionExtras({
                     animal: {name: animal.name, model_slug: kind.slug, placeholder: false, origin: animal.origin},
                     founder: null,
@@ -851,8 +854,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
             founders = next;
             if (openKind) render();
         },
-        setOnTalk: (next) => {
+        setOnTalk: (next, others) => {
             onTalk = next ?? null;
+            if (others !== undefined) talkOthers = others;
             render();
         },
         setShown: (next) => {
