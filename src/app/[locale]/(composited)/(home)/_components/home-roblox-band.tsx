@@ -12,13 +12,28 @@ export type HomeRobloxWords = {
  * "AnimalDex Ark — coming soon to Roblox": one slim, edge-to-edge band (owner 2026-12-11). While the experience is
  * not public there is no button, only "Coming soon"; once `ROBLOX_EXPERIENCE_URL` is set (`lib/roblox-experience.ts`)
  * the same band says "Play on Roblox". Pictures: real in-game screenshots only (`public/images/home/roblox/shot-*`,
- * picked up as they appear); with none yet, the AnimalDex brand mark.
+ * picked up as they appear); with none yet, the AnimalDex brand mark. The game trailer (`readRobloxTrailer`), when present,
+ * plays muted on a loop in place of the screenshots (owner 2026-12-15).
  */
-export default function HomeRobloxBand({words, url, shots}: {words: HomeRobloxWords; url: string | null; shots: string[]}) {
+export default function HomeRobloxBand({words, url, shots, trailer = null}: {words: HomeRobloxWords; url: string | null; shots: string[]; trailer?: {src: string; poster: string} | null}) {
     return (
         <section aria-labelledby="home-roblox-title" className="mt-24 border-y border-line-200 bg-surface-900 md:mt-32">
             <div className="mx-auto grid w-full max-w-[86rem] items-center gap-x-8 gap-y-5 px-4 py-6 md:grid-cols-[auto_1fr_auto] md:px-8 md:py-7">
-                {shots.length ? (
+                {trailer ? (
+                    <video
+                        src={trailer.src}
+                        poster={trailer.poster || undefined}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        aria-label={words.shotAlt}
+                        width={960}
+                        height={540}
+                        className="theme-dark aspect-video w-full select-none bg-black object-cover md:w-[26rem]"
+                    />
+                ) : shots.length ? (
                     <div className="theme-dark flex gap-px md:w-[19rem]">
                         {shots.map((src) => (
                             // eslint-disable-next-line @next/next/no-img-element

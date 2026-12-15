@@ -11,7 +11,7 @@ import Anchor from "@/app/[locale]/(composited)/_components/anchor";
 import {ARK_HOW_IT_WORKS_HREF, HOW_IT_WORKS_HREF, TALK_HREF} from "@/data/public-navigation";
 import PlatformStoreBadges from "@/components/store/platform-store-badges";
 import {readHomePhotoWall, type HomeWallPhoto} from "@/data/home-photo-wall";
-import {readRobloxShots} from "@/data/roblox-shots";
+import {readRobloxShots, readRobloxTrailer} from "@/data/roblox-shots";
 import {HOME_WALL_SIZE} from "@/lib/home-photo-wall";
 import {robloxExperienceUrl} from "@/lib/roblox-experience";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -248,6 +248,7 @@ export default async function Home({params}: HomePageProps) {
         const lessonFigure = lessonPhoto ? figureOf(lessonPhoto, t) : null;
         const robloxUrl = robloxExperienceUrl();
         const robloxShots = await readRobloxShots();
+        const robloxTrailer = await readRobloxTrailer();
 
         return (
             <>
@@ -423,6 +424,7 @@ export default async function Home({params}: HomePageProps) {
                 <HomeRobloxBand
                     url={robloxUrl}
                     shots={robloxShots}
+                    trailer={robloxTrailer}
                     words={{
                         eyebrow: t("roblox.eyebrow"),
                         title: t("roblox.title"),
