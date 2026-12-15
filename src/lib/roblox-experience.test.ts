@@ -28,7 +28,7 @@ test("the Roblox band: the owner's words in EN and ID, no button without a link,
     // owner 2026-12-15: "collect every animal", and no "lesson" wording on the Roblox band
     assert.equal(en.title, "AnimalDex Ark on Roblox: collect every animal");
     assert.match(en.line, /^Collect 2,200\+ real animals/);
-    assert.doesNotMatch(`${en.title} ${en.line}`, /be any animal|lesson/i);
+    assert.doesNotMatch(`${en.title} ${en.line}`, /be any animal|lesson|\bpower\b/i);
     assert.deepEqual(Object.keys(id).sort(), Object.keys(en).sort());
     assert.match(id.title, /^AnimalDex Ark/);
     const band = readFileSync(join(root, "app/[locale]/(composited)/(home)/_components/home-roblox-band.tsx"), "utf8");
