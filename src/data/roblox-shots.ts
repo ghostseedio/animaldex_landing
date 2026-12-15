@@ -18,3 +18,20 @@ export async function readRobloxShots(limit = 3): Promise<string[]> {
         return [];
     }
 }
+
+const TRAILER = "videos/roblox/ark-trailer.mp4";
+const TRAILER_POSTER = "videos/roblox/ark-trailer-poster.webp";
+
+/**
+ * The game's trailer for the Roblox band (owner 2026-12-15): `public/videos/roblox/ark-trailer.mp4` (muted web loop)
+ * with its poster. Missing = null, and the band falls back to the screenshots / brand mark.
+ */
+export async function readRobloxTrailer(): Promise<{src: string; poster: string} | null> {
+    try {
+        const names = new Set(await readdir(path.join(process.cwd(), "public", "videos", "roblox")));
+        if (!names.has("ark-trailer.mp4")) return null;
+        return {src: `/${TRAILER}`, poster: names.has("ark-trailer-poster.webp") ? `/${TRAILER_POSTER}` : ""};
+    } catch {
+        return null;
+    }
+}

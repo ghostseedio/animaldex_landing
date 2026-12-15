@@ -25,8 +25,10 @@ test("a Roblox https link turns the band into Play on Roblox", () => {
 test("the Roblox band: the owner's words in EN and ID, no button without a link, shots picked up from a folder", () => {
     const en = JSON.parse(readFileSync(join(root, "data/locales/en.json"), "utf8")).landing.roblox;
     const id = JSON.parse(readFileSync(join(root, "data/locales/id.json"), "utf8")).landing.roblox;
-    assert.equal(en.title, "AnimalDex Ark — coming soon to Roblox");
-    assert.match(en.line, /^Play as any of 2,000\+ real animals\./);
+    // owner 2026-12-15: "collect every animal", and no "lesson" wording on the Roblox band
+    assert.equal(en.title, "AnimalDex Ark on Roblox: collect every animal");
+    assert.match(en.line, /^Collect 2,200\+ real animals/);
+    assert.doesNotMatch(`${en.title} ${en.line}`, /be any animal|lesson/i);
     assert.deepEqual(Object.keys(id).sort(), Object.keys(en).sort());
     assert.match(id.title, /^AnimalDex Ark/);
     const band = readFileSync(join(root, "app/[locale]/(composited)/(home)/_components/home-roblox-band.tsx"), "utf8");
@@ -36,4 +38,9 @@ test("the Roblox band: the owner's words in EN and ID, no button without a link,
     const shots = readFileSync(join(root, "data/roblox-shots.ts"), "utf8");
     assert.match(shots, /images\/home\/roblox/);
     assert.match(shots, /shot-/);
+    // the game trailer, when present, plays muted on a loop in the band
+    assert.match(shots, /videos\/roblox\/ark-trailer\.mp4/);
+    assert.match(band, /trailer \? \(/);
+    assert.match(band, /muted/);
+    assert.match(band, /playsInline/);
 });
