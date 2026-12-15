@@ -75,7 +75,7 @@ test("bond_needs_v2 on: reads v2 and voices the social need", async () => {
 });
 
 // Step 3: the intents offered on the web turn (the same gates as the edge's).
-async function intentsFor(flags: Record<string, unknown>, engineRows: unknown[] | null, read: ArkChatRead, selfRaw: Record<string, unknown> = identitySelfFactsRaw()) {
+async function intentsFor(flags: Record<string, unknown>, engineRows: unknown[] | null, read: ArkChatRead, selfRaw: Record<string, unknown> = identitySelfFactsRaw(), visuals: unknown = ["rich", "intent"]) {
     const {resetBondEngineCache} = await import("./ask-animaldex/ark-bond-intent");
     resetArkKinFlagCache();
     resetArkSelfFlagCache();
@@ -87,7 +87,7 @@ async function intentsFor(flags: Record<string, unknown>, engineRows: unknown[] 
         : base.admin;
     const t = {userId: USER, speciesProfileId: "k", captureId: CAPTURE, greeting: false, call: false};
     const reads = startArkChatReads(admin, t, Promise.resolve(read));
-    const result = await arkChatPromptLines(admin, reads, {...t, speaks: false, focusSensitive: false, read, now: NOW});
+    const result = await arkChatPromptLines(admin, reads, {...t, speaks: false, focusSensitive: false, read, now: NOW, visuals});
     resetBondFlagCache();
     resetBondEngineCache();
     return result;
@@ -147,4 +147,17 @@ test("profile: off reads no tone and adds no line; on adds one tone line, never 
     assert.equal(safety.lines.some((line) => line.startsWith("bond_tone — ")), false);
     const none = await toneFor({bond_profile: true}, undefined, {safety: false});
     assert.equal(none.lines.some((line) => line.startsWith("bond_tone — ")), false);
+});
+
+test("intents: only a build that says \"intent\" in supported_visuals is offered a wish (an older app has no button)", async () => {
+    const engine = [{key: "bond_intents", value: true}, {key: "bond_self_intents", value: true}];
+    const draws = await intentsFor({bond_chat_intents: true}, engine, {safety: false}, identitySelfFactsRaw(), ["rich", "intent"]);
+    assert.deepEqual(draws.intents, ["rest", "hide", "go_to_water"]);
+    assert.ok(draws.lines.some((line) => line.startsWith("ark_wishes — ")));
+    for (const visuals of [undefined, null, [], ["rich", "next", "snap"], ["Intent"], "intent", {intent: true}]) {
+        const old = await intentsFor({bond_chat_intents: true}, engine, {safety: false}, identitySelfFactsRaw(), visuals);
+        assert.deepEqual(old.intents, [], JSON.stringify(visuals));
+        // No wish line at all, so the animal never mentions a button.
+        assert.equal(old.lines.some((line) => line.startsWith("ark_wishes — ") || /button/i.test(line)), false, JSON.stringify(visuals));
+    }
 });

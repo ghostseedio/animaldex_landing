@@ -8,6 +8,7 @@
 import {ASK_RICH_COLUMNS_MAX, ASK_RICH_COLUMNS_MIN, askRichColumns} from "@/lib/ask-animaldex/prompt";
 import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
 import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
+import {BOND_INTENT_VISUAL} from "@/lib/ask-animaldex/ark-bond-intent";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -27,6 +28,10 @@ import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
  * and only while the switch and the tester gate are on); a public chat never does.
  * Needs `chatBlocks`. Never on a call. Before "next" and "rich".
  *
+ * `intent` (Animal Bond, 12-15): the chat draws the animal's wish chip under a reply (`intent-chip.ts`) and sends its
+ * tap to the Ark. Only the owner's own card chat says it; the server offers no wish (and the animal never speaks of a
+ * button) to a client that does not. Never on a call. Before "next" and "rich".
+ *
  * `nextChip` (3.4 C34-TALK, `next-chip.ts`): the chat draws the one "what's
  * next" chip under the newest reply, so every one-to-one turn says "next" and
  * the animal may offer one (the server's `done.next`). Never on a call; before
@@ -38,6 +43,7 @@ export function askTurnVisuals(params: {
     call?: boolean;
     chatBlocks?: boolean;
     snap?: boolean;
+    intent?: boolean;
     nextChip?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
@@ -48,6 +54,7 @@ export function askTurnVisuals(params: {
         }
         if (params.snap && !visuals.includes(ASK_SNAP_VISUAL)) visuals.push(ASK_SNAP_VISUAL);
     }
+    if (params.intent && !params.call && !visuals.includes(BOND_INTENT_VISUAL)) visuals.push(BOND_INTENT_VISUAL);
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");

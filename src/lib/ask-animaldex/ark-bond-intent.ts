@@ -103,6 +103,22 @@ export type BondIntentFacts = {
   bond?: { traits: { predator: boolean | null; breedsInPairs: boolean | null; sociality: string | null; nests?: boolean | null } } | null;
 };
 
+/// The `supported_visuals` entry that says this build draws the intent chip and sends its tap to the Ark (iOS and Android
+/// 3.5, the web chat). A client that does not list it is never offered a wish: it has no button to confirm one with, so the
+/// animal must not talk about one (12-15, owner: older apps are never promised a button that is not there).
+export const BOND_INTENT_VISUAL = "intent";
+
+/// Whether the request's `supported_visuals` lists the chip. Anything that is not a list of strings is "no".
+export function bondClientDrawsIntent(visuals: unknown): boolean {
+    return Array.isArray(visuals) && visuals.some((name) => name === BOND_INTENT_VISUAL);
+}
+
+/// What the chat offers this turn: the eligible intents, but only to a client that draws the chip. Empty (so no prompt
+/// line, no INTENT line read, no chip) for every other client.
+export function bondOfferedIntents(facts: BondIntentFacts | null, flags: BondFlags, engine: BondEngineSwitches, visuals: unknown): BondIntentName[] {
+    return bondClientDrawsIntent(visuals) ? bondEligibleIntents(facts, flags, engine) : [];
+}
+
 /// The intents this animal may be asked for right now, in table order. Empty unless bond_chat_intents is on and the
 /// animal is alive on the Ark. Gates per CONTRACT "Intents"; live steering and the caps are the put RPC's.
 export function bondEligibleIntents(facts: BondIntentFacts | null, flags: BondFlags, engine: BondEngineSwitches): BondIntentName[] {

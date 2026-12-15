@@ -9,11 +9,14 @@ import {
   BOND_INTENT_KIND,
   BOND_INTENT_LABEL_LANGUAGES,
   BOND_INTENT_NAMES,
+  BOND_INTENT_VISUAL,
+  bondClientDrawsIntent,
   bondEligibleIntents,
   type BondIntentFacts,
   bondIntentChip,
   bondIntentLabel,
   bondIntentPromptLines,
+  bondOfferedIntents,
   decodeBondEngineSwitches,
   extractIntentLine,
   isIntentLine,
@@ -174,4 +177,21 @@ test("ark_intent_autopilot alone turns nothing on in the chat (no guard)", async
   const only = decodeBondFlags({ ark_intent_autopilot: true });
   assertEquals(bondAnyOn(only), false);
   assertEquals(bondGuardOn(only), false);
+});
+
+test("supported_visuals gate: a client that does not list intent is never offered a wish or a button line", () => {
+  const wolf = facts({ bond: { traits: { predator: true, breedsInPairs: true, sociality: "group", nests: true } } });
+  const all = bondEligibleIntents(wolf, INTENTS_ON, ENGINE_ALL);
+  assert(all.length > 0, "the animal is eligible for something with every switch on");
+  assertEquals(BOND_INTENT_VISUAL, "intent");
+  assertEquals(bondOfferedIntents(wolf, INTENTS_ON, ENGINE_ALL, ["rich", "next", "intent"]), all);
+  assert(bondClientDrawsIntent(["intent"]));
+  for (const visuals of [undefined, null, [], ["rich", "next", "snap"], ["Intent"], ["intents"], "intent", { intent: true }, [7, null]]) {
+    assertEquals(bondClientDrawsIntent(visuals), false, JSON.stringify(visuals));
+    const offered = bondOfferedIntents(wolf, INTENTS_ON, ENGINE_ALL, visuals);
+    assertEquals(offered, []);
+    assertEquals(bondIntentPromptLines(offered), []);
+  }
+  assertEquals(bondOfferedIntents(wolf, BOND_FLAGS_OFF, ENGINE_ALL, ["intent"]), []);
+  assertEquals(bondOfferedIntents(wolf, INTENTS_ON, BOND_ENGINE_OFF, ["intent"]), []);
 });

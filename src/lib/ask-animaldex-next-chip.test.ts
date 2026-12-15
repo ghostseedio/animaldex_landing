@@ -139,3 +139,14 @@ test("the client opts in with next, before rich, never on a call", () => {
     assert.equal((askTurnVisuals({...params, nextChip: false}).supported_visuals ?? []).includes("next"), false);
     assert.equal((askTurnVisuals({ownerVisuals: null, richColumns: null}).supported_visuals ?? []).includes("next"), false);
 });
+
+test("the client opts in with intent (Animal Bond): owner chat only, before rich, never on a call", () => {
+    const params = {ownerVisuals: ["card"], richColumns: 40, intent: true};
+    const visuals = askTurnVisuals(params).supported_visuals ?? [];
+    assert.ok(visuals.includes("intent"));
+    assert.ok(visuals.indexOf("intent") < visuals.indexOf("rich"), `intent before rich: ${visuals.join(",")}`);
+    assert.equal(visuals[visuals.length - 1], "rich");
+    assert.equal((askTurnVisuals({...params, call: true}).supported_visuals ?? []).includes("intent"), false);
+    assert.equal((askTurnVisuals({...params, intent: false}).supported_visuals ?? []).includes("intent"), false);
+    assert.equal((askTurnVisuals({ownerVisuals: null, richColumns: null}).supported_visuals ?? []).includes("intent"), false);
+});

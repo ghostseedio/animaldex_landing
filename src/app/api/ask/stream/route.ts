@@ -805,7 +805,8 @@ export async function POST(request: Request) {
             speaks: Boolean(referral || greetingTaken === true),
             focusSensitive: (loop.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
             read: turnRead ? {...(turnRead.ark ? {ark: true as const} : {}), safety: turnRead.safety} : null,
-            now: askedAt
+            now: askedAt,
+            visuals: body.supported_visuals
         }).catch(() => null)
         : null;
 
