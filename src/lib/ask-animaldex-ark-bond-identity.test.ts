@@ -1,15 +1,17 @@
 /**
  * Animal Bond byte-identity on the web (CONTRACT "Switches": with every switch off the chat prompts, including the
  * uncached user turn, are byte-identical to main). Hashes from `__fixtures__/ark-bond-identity.ts` on landing
- * origin/main bba3d4ca6, before any Bond code existed (bond-chat decisions D1).
+ * origin/main bba3d4ca6, before any Bond code existed (bond-chat decisions D1). The two cached-block hashes were re-taken
+ * 2026-12-15 on origin/main 05beefb7c (a clean checkout with no Bond code): main's chat drawings moved them; `ark` and
+ * `user` did not.
  */
 import nodeAssert from "node:assert/strict";
 import test from "node:test";
 import {identityArkLines, identitySystemBlocks, identityUserPrompt, sha256} from "@/lib/ask-animaldex/__fixtures__/ark-bond-identity";
 
 export const MAIN_HASHES = {
-    block1: "429c75e8123312b9320e5c1c551c384833ad81b22bc84f7bfe9c47afbe88d3d0",
-    block2: "64a1ce1e2de8b896c9412e86275cb056198501b6644c2e87796fd860dea82d55",
+    block1: "13b7c8892ed1479cc35e22d9663936e7ed9a7aaf54a310eb8c3d2d2331e0b5c0",
+    block2: "1a6b174e358d2b9b4a48bd3312dfb2c6d72144ccf71b566766e5679f70fd5a99",
     ark: "3bee88b263a901837531fefd7b375a55c6131a4653f3dc70872b07227a0d1d21",
     user: "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c"
 };
