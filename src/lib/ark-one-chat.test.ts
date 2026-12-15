@@ -71,7 +71,8 @@ test("opening, switching animals and closing the chat never touch the Ark's stag
     assert.equal(arkTalkNow().target?.animalId, "a2", "switched in place, no close between");
     assert.equal(arkTalkNow().stage, stage, "switch");
     openArkTalk(mine);
-    assert.equal(arkTalkNow().target?.kindOnly, true, "your own animal answers as its kind, in the same panel");
+    assert.equal(arkTalkNow().target?.own, true, "your own animal answers as its own card's chat, in the same panel");
+    assert.equal(arkTalkNow().target?.kindOnly, undefined);
     assert.equal(arkTalkNow().stage, stage, "switch to your own");
     closeArkTalk();
     assert.equal(arkTalkNow().target, null);
@@ -79,11 +80,17 @@ test("opening, switching animals and closing the chat never touch the Ark's stag
     setArkTalkStage(null);
 });
 
-test("a target is made in one place: the animal itself unless it is yours or a kind is asked", () => {
+test("a target is made in one place: the animal itself unless it is yours (its own card's chat) or a kind is asked", () => {
     assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false}), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra"});
-    assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: true}), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra", kindOnly: true});
+    // Yours: its own card's chat (Animal Bond's chips live there), found among your cards by its species.
+    assert.deepEqual(
+        arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: true, species_profile_id: "AAA", kind_species_profile_id: "bbb"}),
+        {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra", own: true, speciesProfileIds: ["aaa", "bbb"]}
+    );
+    assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: true}), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra", own: true, speciesProfileIds: []});
+    // Its kind's public chat is asked for explicitly (a herd's, a switch off), even for one of yours.
     assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: false}, true), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra", kindOnly: true});
-    assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: true}, false), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra"});
+    assert.deepEqual(arkTalkTargetOf({id: "a1", name: "Plains Zebra", model_slug: "plains-zebra", mine: true}, true), {animalId: "a1", name: "Plains Zebra", modelSlug: "plains-zebra", kindOnly: true});
     // A species with no model has no slug to talk under (the panel then names it by its name).
     assert.equal(arkTalkTargetOf({id: "a4", name: "Okapi", model_slug: ""}).modelSlug, null);
 });
@@ -100,7 +107,7 @@ test("there is one chat panel and one chat mount: the left variant's pieces are 
     assert.match(host, /presentation=\{presentation\}/);
     assert.doesNotMatch(host, /presentation \?|wide \?|\? <Ark/);
     // The chat's key is its animal (and kind): not the presentation, so a resize keeps the conversation.
-    assert.match(host, /key=\{`\$\{target\.animalId\}:\$\{target\.kindOnly \? "kind" : "self"\}`\}/);
+    assert.match(host, /key=\{`\$\{target\.animalId\}:\$\{target\.kindOnly \? "kind" : target\.own \? "own" : "self"\}`\}/);
     const panel = code("src/components/ark/ark-talk-panel.tsx");
     assert.equal(count(panel, "<aside"), 1);
     // The site mounts the one host, and only that, for an Ark animal's chat.
@@ -144,7 +151,8 @@ test("every Talk on the web Ark opens the panel; the Talk page's link is only th
     // The card's Talk is a button on the web Ark; the Link is the branch with no handler (the apps' embed).
     assert.match(card, /\) : placeholder \? null : onTalkAnimal \? \(/);
     assert.equal(count(card, "href={`/talk/${animal.model_slug}`}"), 2, "the embed's Link and the practise nudge's fallback href");
-    assert.equal(count(card, /onTalkAnimal\(animal, (true|false)\)/g), 4, "Talk itself, Talk to its kind, the practise nudge, the step's release block");
+    assert.equal(count(card, /onTalkAnimal\(animal, (true|false|!animal\.mine)\)/g), 4, "Talk itself, Talk to its kind (yours: its own card's chat), the practise nudge, the step's release block");
+    assert.equal(count(card, /onTalkAnimal\(animal, !animal\.mine\)/g), 3, "yours opens its own card's chat; only someone else's falls back to its kind");
     assert.doesNotMatch(card, /\[data-testid="ark-card-talk-itself"\] \{ display: none/, "the global hiding rule went with the dock");
 
     const release = code(`${ARK}/ark-release.tsx`);
@@ -164,12 +172,12 @@ test("every Talk on the web Ark opens the panel; the Talk page's link is only th
 
 test("in the panel nothing navigates away but signing in: your own animal, a herd, a closed switch and 'its kind instead' answer in place", () => {
     const chat = code("src/components/ark/ark-talk-chat.tsx");
-    // Panel (inPlace): its kind's chat is the same conversation component as the animal's, with a close at every width.
-    assert.equal(count(chat, /<AskConversation\s/g), 2, "the animal's chat and its kind's: one conversation component");
+    // Panel (inPlace): its kind's chat and your own card's chat are the same conversation component as the animal's, with a close at every width.
+    assert.equal(count(chat, /<AskConversation\s/g), 3, "the animal's chat, its kind's and your own card's: one conversation component");
     assert.match(chat, /if \(inPlace && \(target\.kindOnly \|\| kindInstead \|\| animalsOn === false\)\) return <ArkKindChat/);
     assert.match(chat, /dockClose: \{label: labels\.close\}/);
     // Every push to a Talk page is behind "not in place" (the app's panel, which already is on a Talk page).
-    assert.match(chat, /if \(onKind\) \{\s+onKind\(\);\s+return;\s+\}\s+onClose\(\);\s+router\.push\(getLocalePath\(locale, `\/talk\/\$\{slug\}`\)\)/);
+    assert.match(chat, /if \(onOwn\) \{\s+onOwn\(\);\s+return;\s+\}\s+onClose\(\);\s+router\.push\(getLocalePath\(locale, `\/talk\/\$\{slug\}`\)\)/);
     assert.match(chat, /card\.action!\.kind === "species" && onKind/);
     // The conversation shows a close button for the panel's chat (it has no Talk page's list of chats to open).
     assert.match(code("src/components/ask-animaldex/ask-conversation.tsx"), /\(arkTalk \|\| page\?\.dockClose\) && page/);

@@ -10,6 +10,7 @@ import {
   BOND_INTENT_LABEL_LANGUAGES,
   BOND_INTENT_NAMES,
   BOND_INTENT_VISUAL,
+  bondActingPromptLines,
   bondClientDrawsIntent,
   bondEligibleIntents,
   type BondIntentFacts,
@@ -194,4 +195,30 @@ test("supported_visuals gate: a client that does not list intent is never offere
   }
   assertEquals(bondOfferedIntents(wolf, BOND_FLAGS_OFF, ENGINE_ALL, ["intent"]), []);
   assertEquals(bondOfferedIntents(wolf, INTENTS_ON, BOND_ENGINE_OFF, ["intent"]), []);
+});
+
+test("acting lines: never narrate an action as done; offer the nearest listed wish, or none", () => {
+  const withWishes = bondActingPromptLines(["rest", "hide"]);
+  assertEquals(withWishes.length, 1);
+  const [line] = withWishes;
+  assert(line.startsWith("ark_no_acting — "));
+  // It must say what it cannot do and what it must never write.
+  assert(line.includes("cannot be made to do anything on the Ark from this chat"));
+  assert(line.includes("no stage directions in asterisks or italics"));
+  assert(line.includes('no "Running." or "Done."'));
+  // The nearest listed wish is offered through its INTENT line; none close, none.
+  assert(line.includes("ark_wishes"));
+  assert(line.includes("close to what they asked"));
+  assert(line.includes("INTENT line"));
+  assert(line.includes("If none is close, no INTENT line."));
+  // It names no fixed reply: the words are the model's own.
+  assert(line.includes("in your own words"));
+  // A build that draws no chip (nothing offered): nothing is promised or offered.
+  const none = bondActingPromptLines([]);
+  assertEquals(none.length, 1);
+  assert(none[0].startsWith("ark_no_acting — "));
+  assert(none[0].includes("offer nothing of that kind and promise nothing"));
+  assertEquals(none[0].includes("INTENT:"), false);
+  // It never lists the wishes itself: they are ark_wishes' data, not this line's.
+  for (const name of ["flee", "hunt", "seek_mate"]) assertEquals(line.includes(name), false, name);
 });

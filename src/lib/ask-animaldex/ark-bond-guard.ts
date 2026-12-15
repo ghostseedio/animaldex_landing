@@ -5,7 +5,10 @@
 // reply that DROPS a sentence with guilt or absence phrasing ("you left me", "since you've been gone", "your fault",
 // "they ruined it", "if you don't come back I'll…"), DROPS a sentence with an @handle or a username, and REWRITES
 // another animal's owner, named or not, to "her human" / "his human" / "their human". It also hides any stray INTENT
-// line from the visible text (the server reads it from the raw reply).
+// line from the visible text (the server reads it from the raw reply), and takes out STAGE DIRECTIONS: a sentence that
+// is only an asterisk or underscore action ("*drops low and bolts across the dirt*"), and such an action opening a
+// sentence. The animal cannot be made to act on the Ark from a chat (ark_no_acting in the prompt); an action narrated
+// as done would be a lie (12-15, owner's wolf spider).
 //
 // It runs whenever any Bond switch is on (bond_guard itself, or any other: CONTRACT), in the owner's card thread
 // where Bond lines are in the prompt. Off, nothing calls it and the stream is main's byte for byte.
@@ -62,13 +65,40 @@ const OWNER_WORD = /\b(her|his|their) (?:owner|keeper)\b/gi;
 
 const INTENT = /^[-*\s]*INTENT:\s*[A-Za-z_]+\s*\.?\s*$/i;
 
+/// A sentence that is only an action in asterisks or underscores, two words or more: "*drops low and bolts across the
+/// dirt in a quick, sharp burst*", "_stretches out and yawns_." A single emphasised word or phrase inside a sentence
+/// ("I *really* mean it") is not one, and neither is a list bullet ("* one").
+const STAGE_DIRECTION = /^\s*(\*{1,2}|_{1,2})(?=\S)([^*_\n]*?\S)\1\s*[.!?…]*\s*$/u;
+/// The same opening a sentence: "*sniffs the air* It smells like rain." The action must start in lower case (a verb), so a
+/// capitalised emphasis ("*Never* do that") stays.
+const STAGE_DIRECTION_LEAD = /^(\s*)(\*{1,2}|_{1,2})(?=\p{Ll})([^*_\n]*?\S)\2[ \t]*(?=\S)/u;
+
+function isStageDirection(sentence: string): boolean {
+  const match = STAGE_DIRECTION.exec(sentence.trim());
+  return Boolean(match && /\s/.test(match[2].trim()));
+}
+
+/// A whole line that is one action in asterisks or underscores, however many sentences it runs ("*Running. Fast and low.*").
+const STAGE_LINE = /^\s*(\*{1,2}|_{1,2})(?=[^\s*_])([^*_\n]*?[^\s*_])\1\s*$/u;
+
+function isStageLine(line: string): boolean {
+  const match = STAGE_LINE.exec(line);
+  return Boolean(match && /\s/.test(match[2]));
+}
+
+/// A line that opens an asterisk action and has not closed it yet (a stream mid-way through "*Running. Fast and low.*").
+function opensStageLine(line: string): boolean {
+  const open = /^\s*(\*{1,2}|_{1,2})(?=[^\s*_])/.exec(line);
+  return Boolean(open && !line.slice(open[0].length).includes(open[1]));
+}
+
 export type BondGuardOptions = {
   /// Names the server knows must never be said (another person's name, when one is known). Matched as whole words,
   /// case-insensitively; a sentence holding one is dropped.
   blockNames?: readonly string[];
 };
 
-export type BondGuardHit = "guilt" | "handle" | "username" | "name" | "intent";
+export type BondGuardHit = "guilt" | "handle" | "username" | "name" | "intent" | "stage";
 
 function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -85,6 +115,7 @@ function nameMatchers(names: readonly string[] | undefined): RegExp[] {
 export function bondSentenceHit(sentence: string, options: BondGuardOptions = {}): BondGuardHit | null {
   const text = sentence.replace(/[’]/g, "'");
   if (INTENT.test(sentence.trim())) return "intent";
+  if (isStageDirection(sentence)) return "stage";
   if (BOND_GUILT_PATTERNS.some((pattern) => pattern.test(text))) return "guilt";
   if (HANDLE.test(sentence)) return "handle";
   if (USERNAME.test(sentence) || UUID.test(sentence)) return "username";
@@ -94,7 +125,14 @@ export function bondSentenceHit(sentence: string, options: BondGuardOptions = {}
 
 /// The owner rewrite: another animal's owner is only ever "her/his/their human", never named, never "owner".
 export function bondRewriteOwners(sentence: string): string {
-  return sentence.replace(OWNER_NAMED, "$1 human").replace(OWNER_WORD, "$1 human");
+  return stripLeadingStageDirection(sentence.replace(OWNER_NAMED, "$1 human").replace(OWNER_WORD, "$1 human"));
+}
+
+/// An action in asterisks that opens a sentence ("*sniffs the air* It smells like rain.") is taken off; the words after it stay.
+function stripLeadingStageDirection(sentence: string): string {
+  const match = STAGE_DIRECTION_LEAD.exec(sentence);
+  if (!match || !/\s/.test(match[3].trim())) return sentence;
+  return match[1] + sentence.slice(match[0].length);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -137,8 +175,16 @@ export function bondSentenceEnds(text: string): number[] {
 }
 
 /// Filters complete text, sentence by sentence. A dropped sentence keeps only its line breaks (so paragraphs stay).
-export function bondGuardText(text: string, options: BondGuardOptions = {}): { text: string; hits: BondGuardHit[] } {
+export function bondGuardText(raw: string, options: BondGuardOptions = {}): { text: string; hits: BondGuardHit[] } {
   const hits: BondGuardHit[] = [];
+  // A line that is only an action in asterisks goes whole, whatever sentences it runs (its line breaks stay).
+  const text = raw.includes("*") || raw.includes("_")
+    ? raw.split("\n").map((line) => {
+      if (!isStageLine(line)) return line;
+      hits.push("stage");
+      return "";
+    }).join("\n")
+    : raw;
   const ends = [...bondSentenceEnds(text), text.length];
   let out = "";
   let from = 0;
@@ -169,7 +215,10 @@ export class BondReplyGuard {
 
   visible(soFar: string): string {
     const ends = bondSentenceEnds(soFar);
-    const last = ends.length > 0 ? ends[ends.length - 1] : 0;
+    let last = ends.length > 0 ? ends[ends.length - 1] : 0;
+    // A line that has opened an asterisk action and not closed it is held back whole: it may turn out to be one.
+    const lineStart = soFar.lastIndexOf("\n", Math.max(0, last - 1)) + 1;
+    if (last > lineStart && opensStageLine(soFar.slice(lineStart, last))) last = lineStart;
     const guarded = bondGuardText(soFar.slice(0, last), this.options).text;
     // Never take back what was shown (it cannot shrink: sentences are filtered on their own).
     if (guarded.length > this.shown.length && guarded.startsWith(this.shown)) this.shown = guarded;

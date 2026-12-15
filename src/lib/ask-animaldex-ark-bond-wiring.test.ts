@@ -114,6 +114,43 @@ test("intents: on with the engine switch, the eligible ones go in the user turn;
     assert.deepEqual(safety.intents, []);
 });
 
+// 12-15: whatever they ask the animal to DO on the Ark, it is told to be honest (ark_no_acting), also to a client that draws no chip.
+test("acting: the honesty line goes with bond_chat_intents, in the user turn, whether or not a wish is offered", async () => {
+    const engine = [{key: "bond_intents", value: true}, {key: "bond_self_intents", value: true}];
+    const flags = {bond_chat_intents: true};
+    // A build that draws the chip: the wishes AND the honesty line, which points at the wishes.
+    const drawn = await intentsFor(flags, engine, {safety: false});
+    const wishes = drawn.lines.filter((line) => line.startsWith("ark_wishes — "));
+    const acting = drawn.lines.filter((line) => line.startsWith("ark_no_acting — "));
+    assert.equal(wishes.length, 1);
+    assert.equal(acting.length, 1);
+    assert.ok(acting[0].includes("ark_wishes"), "it offers the nearest listed wish");
+    assert.ok(drawn.lines.indexOf(acting[0]) > drawn.lines.indexOf(wishes[0]), "after the wishes it refers to");
+    // A build that does not (older apps, a client that says no "intent"): nothing is offered, and nothing is promised either.
+    for (const visuals of [["rich"], [], undefined]) {
+        const plain = await intentsFor(flags, engine, {safety: false}, identitySelfFactsRaw(), {visuals});
+        assert.deepEqual(plain.intents, []);
+        assert.equal(plain.lines.some((line) => line.startsWith("ark_wishes — ")), false);
+        const [line] = plain.lines.filter((entry) => entry.startsWith("ark_no_acting — "));
+        assert.ok(line, JSON.stringify(visuals));
+        assert.ok(line.includes("offer nothing of that kind and promise nothing"));
+    }
+    // A build that draws it but nothing is eligible (the engine says no): same honest line, no wish.
+    const nothing = await intentsFor(flags, [{key: "bond_intents", value: true}], {safety: false});
+    assert.deepEqual(nothing.intents, []);
+    assert.equal(nothing.lines.filter((line) => line.startsWith("ark_no_acting — ")).length, 1);
+});
+
+test("acting: none with every Bond switch off, on a hello or on a safety turn (the prompt is then what it was)", async () => {
+    const engine = [{key: "bond_intents", value: true}, {key: "bond_self_intents", value: true}];
+    for (const flags of [{}, {bond_diary: true}, {bond_chat_intents: false}]) {
+        const off = await intentsFor(flags, engine, {safety: false});
+        assert.equal(off.lines.some((line) => line.startsWith("ark_no_acting — ")), false, JSON.stringify(flags));
+    }
+    const safety = await intentsFor({bond_chat_intents: true}, engine, {safety: true});
+    assert.equal(safety.lines.some((line) => line.startsWith("ark_no_acting — ")), false);
+});
+
 async function toneFor(flags: Record<string, boolean>, tone: unknown, read: ArkChatRead) {
     resetArkKinFlagCache();
     resetArkSelfFlagCache();

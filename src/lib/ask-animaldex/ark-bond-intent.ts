@@ -170,6 +170,27 @@ export function bondIntentPromptLines(eligible: readonly BondIntentName[]): stri
   ];
 }
 
+/// The honest side of the same turn (12-15, owner: "walk forward", "spin in circles", "go to your nearest rock" were answered
+/// with "*drops low and bolts across the dirt*" and "Running. Fast and low.", and nothing moved on the Ark). From a chat the
+/// animal cannot be made to walk, spin, run or go anywhere: only the wishes in `ark_wishes` can be asked of it, and only
+/// the person's tap sends one. So whatever else they ask it to DO on the Ark, it must not act it out as done: no stage
+/// directions in asterisks, no "Running." / "Done." as if it happened. It says honestly what it can be asked, and offers
+/// the nearest listed wish (its INTENT line) when one fits. Model judgement only: no fixed reply (no hardcoded replies).
+/// In the user turn only, with `bond_chat_intents`, for every turn where the animal speaks as its own Ark animal (a hello,
+/// a quiet turn aside), also to a client that draws no chip: then nothing can be wished of it from here and it says so.
+export function bondActingPromptLines(eligible: readonly BondIntentName[]): string[] {
+  const head =
+    "ark_no_acting — you cannot be made to do anything on the Ark from this chat: nobody moves you by typing, so you do not walk, spin, run, turn, pose, go to a place or do a trick because they ask, and nothing in the Ark changes because of what they type. When they ask you to do something like that, never act it out and never say it is happening: no stage directions in asterisks or italics (like *flicks its tail*), no \"Running.\" or \"Done.\" or \"On my way\" as if it were done, no sound effects. Say honestly, in your own words and in your own way, that you cannot do that from here.";
+  if (eligible.length === 0) {
+    return [
+      `${head} Nothing can be asked of you from this chat today, so offer nothing of that kind and promise nothing; you may still tell them how your day is going, where you are, and what you would like to do and why.`,
+    ];
+  }
+  return [
+    `${head} What you can be asked is only what ark_wishes lists: say, in your own words, which one or two of those you could do today (never a list of all of them). If one of them is close to what they asked for (for example going to a rock is close to resting or hiding), say you could do that instead and end with its INTENT line (this is the one case besides a clear ask; at most one), so they can tap to confirm it. If none is close, no INTENT line.`,
+  ];
+}
+
 const INTENT_LINE = /^[-*\s]*INTENT:\s*([A-Za-z_]+)\s*\.?\s*$/i;
 
 /// Takes every INTENT line out of a finished reply (wherever it landed) and returns the first that names an eligible

@@ -119,3 +119,51 @@ test("stream guard: an INTENT line never shows, and no poison survives", () => {
   assertEquals(out.includes("INTENT"), false);
   for (const bad of Object.values(POISON)) assertEquals(out.includes(bad), false, bad);
 });
+
+test("guard: a stage direction in asterisks is taken out (the animal cannot act on the Ark from a chat)", () => {
+  // The owner's wolf spider, 12-15: an italic line of an action it never did.
+  const line = "*drops low and bolts across the dirt in a quick, sharp burst*";
+  assertEquals(bondSentenceHit(line), "stage");
+  assertEquals(bondSentenceHit("_stretches out and yawns slowly._"), "stage");
+  assertEquals(bondSentenceHit("**turns three times and sits**"), "stage");
+  const out = bondGuardText(`${line}\nI can rest by the den if you like.`);
+  assertEquals(out.text, "\nI can rest by the den if you like.");
+  assertEquals(out.hits, ["stage"]);
+  // A whole line however many sentences it runs, and one that follows a spoken sentence.
+  assertEquals(bondGuardText("*Runs. Fast and low.*\nI cannot do that from here.").text, "\nI cannot do that from here.");
+  assertEquals(bondGuardText("I hear you. *flicks its tail*").text, "I hear you. ");
+  // An action opening a sentence goes, the words after it stay.
+  assertEquals(bondGuardText("*sniffs the air* It smells like rain.").text, "It smells like rain.");
+});
+
+test("guard: emphasis and lists are not stage directions", () => {
+  for (const kept of [
+    "I *really* mean it.",
+    "*Never* do that near the den.",
+    "That is **very** close to my den.",
+    "* one thing\n* another thing",
+    "I like snake_case names and my_den.",
+    "Rest is *good*.",
+    "A 2 * 3 sum and a 4 * 5 sum.",
+  ]) {
+    assertEquals(bondGuardText(kept).hits, [], kept);
+    assertEquals(bondGuardText(kept).text, kept, kept);
+  }
+});
+
+test("stream guard: an action line never shows, not even its first half, and the whole ends equal", () => {
+  const answer = "I cannot walk on your word.\n*Runs. Fast and low.*\nI can rest by my den if you like.";
+  const guard = new BondReplyGuard();
+  let shown = "";
+  for (let i = 1; i <= answer.length; i++) {
+    const next = guard.visible(answer.slice(0, i));
+    assert(next.startsWith(shown), "never shrinks");
+    assertEquals(next.includes("*"), false, `no asterisk action at ${i}: ${next}`);
+    assertEquals(next.includes("Runs"), false, `no action word at ${i}`);
+    shown = next;
+  }
+  const whole = guard.whole(answer);
+  assert(whole.text.startsWith(shown));
+  assertEquals(whole.text.includes("Runs"), false);
+  assertEquals(whole.text.includes("rest by my den"), true);
+});

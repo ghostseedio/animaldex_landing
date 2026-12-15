@@ -70,7 +70,7 @@ export default function ArkTalkHost() {
     // key, and nothing above the portal (the Ark's scene least of all) is rebuilt.
     return createPortal(
         <ArkTalkPanel label={target.name} presentation={presentation}>
-            <ArkTalkChat key={`${target.animalId}:${target.kindOnly ? "kind" : "self"}`} target={target} locale={locale} onClose={close} inPlace />
+            <ArkTalkChat key={`${target.animalId}:${target.kindOnly ? "kind" : target.own ? "own" : "self"}`} target={target} locale={locale} onClose={close} inPlace />
         </ArkTalkPanel>,
         frame
     );

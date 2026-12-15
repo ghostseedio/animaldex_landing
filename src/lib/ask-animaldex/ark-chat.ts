@@ -30,7 +30,7 @@ import {type ArkKinFacts, arkKinPromptLines, chooseArkKinMention, claimArkKinMen
 import {arkSelfBondFor, type ArkSelfFacts, arkSelfMode, arkSelfPromptLines, diedRecently, loadArkSelfEnabled, loadArkSelfFacts, ownMealEventIds} from "@/lib/ask-animaldex/ark-chat-self";
 import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, bondGuardOn, loadBondDiary, loadBondFlags} from "@/lib/ask-animaldex/ark-bond";
 import {type BondProfileAdmin, type BondTone, bondTonePromptLines, loadBondTone} from "@/lib/ask-animaldex/ark-bond-profile";
-import {BOND_ENGINE_OFF, type BondConfigAdmin, bondClientDrawsIntent, type BondIntentName, bondIntentPromptLines, bondOfferedIntents, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
+import {BOND_ENGINE_OFF, type BondConfigAdmin, bondActingPromptLines, bondClientDrawsIntent, type BondIntentName, bondIntentPromptLines, bondOfferedIntents, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
 
 export type ArkChatAdmin = {
@@ -191,10 +191,15 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     // engine would refuse as off.
     const bondQuiet = turn.focusSensitive || turn.read?.safety === true;
     let intents: BondIntentName[] = [];
-    if (selfMode === "self" && !turn.greeting && !turn.call && !bondQuiet && bondFlags.bond_chat_intents && bondClientDrawsIntent(turn.visuals)) {
-        const engine = await loadBondEngineSwitches(admin as unknown as BondConfigAdmin).catch(() => BOND_ENGINE_OFF);
-        intents = bondOfferedIntents(self, bondFlags, engine, turn.visuals);
-        lines.push(...bondIntentPromptLines(intents));
+    if (selfMode === "self" && !turn.greeting && !bondQuiet && bondFlags.bond_chat_intents) {
+        if (!turn.call && bondClientDrawsIntent(turn.visuals)) {
+            const engine = await loadBondEngineSwitches(admin as unknown as BondConfigAdmin).catch(() => BOND_ENGINE_OFF);
+            intents = bondOfferedIntents(self, bondFlags, engine, turn.visuals);
+            lines.push(...bondIntentPromptLines(intents));
+        }
+        // Whatever else they ask it to DO on the Ark, it is honest about (12-15): never acted out as done, the nearest
+        // wish offered when one fits, and to a client that draws no chip nothing is promised at all.
+        lines.push(...bondActingPromptLines(intents));
     }
     // In the days after its card's animal died, that thread's hello carries no other Ark news.
     const quietAfterDeath = selfMode === "kin_after_death" && diedRecently(self, turn.now);

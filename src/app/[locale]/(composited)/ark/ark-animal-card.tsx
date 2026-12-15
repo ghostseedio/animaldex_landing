@@ -244,8 +244,8 @@ type CardProps = {
     mineOnly?: boolean;
     /**
      * Every Talk on this card opens the Ark's one chat panel (`components/ark/ark-talk-host.tsx`), in place: the animal
-     * itself for someone else's (behind `ark_talk_others`), or its kind (`kindOnly`: your own, a switch off, an owner who
-     * has talking closed). Passed by the website's Ark only: the apps' embed has its own way in, the Talk page's link.
+     * itself for someone else's (behind `ark_talk_others`), your own card's chat for your own animal (Animal Bond's chips
+     * work there), or its kind (`kindOnly`: a switch off, an owner who has talking closed). Passed by the website's Ark only: the apps' embed has its own way in, the Talk page's link.
      */
     onTalkAnimal?: ((animal: ArkAnimal, kindOnly?: boolean) => void) | null;
 };
@@ -404,7 +404,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     </button>
                 ) : placeholder ? null : onTalkAnimal ? (
                     // Its kind (the species' public chat), in the same panel on the Ark: the page is never left.
-                    <button type="button" onClick={() => onTalkAnimal(animal, true)} aria-label={talk} title={talk} data-testid="ark-card-talk" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
+                    <button type="button" onClick={() => onTalkAnimal(animal, !animal.mine)} aria-label={talk} title={talk} data-testid="ark-card-talk" className={`${pill} h-10 shrink-0 bg-primary-400 px-3.5 text-[13px] text-canvas-950 hover:bg-primary-100 md:min-w-0 md:max-w-[17rem] md:px-4 md:text-[13.5px] ${talkingNow ? "max-xl:hidden" : ""}`}>
                         <span aria-hidden="true" className="flex items-center gap-1.5 whitespace-nowrap md:hidden">{CHAT_ICON}{simple?.talk ?? "Talk"}</span>
                         <span className="hidden min-w-0 flex-1 md:flex"><ArkTalkLabel full={talk} short={simple?.talk ?? "Talk"} /></span>
                     </button>
@@ -573,7 +573,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                                 ) : null}
                             </div>
                         {/* Release to the Wild (P1-8, behind the server's switch) and carers (decision 418), then who is around it: what it eats, what could hunt it, its mates, as icons (lane ark-relation-lines; no fallback is React 18's null). */}
-                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, true) : null} /></Suspense>
+                        <Suspense><ArkTimeLeft release={Link} animal={animal} words={words} locale={locale} day={arkDay} scene={scene} snapshot={snapshot} heartsRules={lives?.rules ?? null} onTalk={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense>
                         {/* EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, or how it is fed; a kept animal's carers are said above. */}
                         {text?.soon && status?.eatSoon?.kind !== "kept" && !(status?.eatSoon?.kind === "hunting" && activity) ? (
                             <p data-testid="ark-card-eat-soon" data-kind={status?.eatSoon?.kind} className={`flex min-w-0 items-center gap-1.5 text-[12px] leading-snug text-ink-200 `}>
@@ -592,7 +592,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         </div>
                         <div className="min-w-0 space-y-2 self-start">
                         {/* Practise its Power (owner 12-04): its owner's, once ARK-FOOD's step_skill is on (the life read says so). */}
-                        {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} onOpen={onTalkAnimal ? () => onTalkAnimal(animal, true) : null} /></Suspense> : null}
+                        {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} onOpen={onTalkAnimal ? () => onTalkAnimal(animal, !animal.mine) : null} /></Suspense> : null}
                         </div>
                     {text?.log.length ? (
                         <div className="min-w-0">

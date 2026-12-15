@@ -5,10 +5,11 @@
  * when it is not talking (ark-talk-others DESIGN §3, §7.2). The panel on /ark (`ark-talk-panel.tsx`) and the app's Ark
  * panel both draw this.
  *
- * `inPlace` (the /ark panel): nothing leaves the Ark page. Your own animal, a herd, a reader the animals' own chats are
- * off for, and "talk to its kind instead" all answer here, as the species' public chat (`ArkKindChat`), in the same
- * panel; only signing in is a page of its own. Without it (the app's panel, already on a Talk page) those go to
- * `/talk/<species>` as before.
+ * `inPlace` (the /ark panel): nothing leaves the Ark page. Your own animal answers here as its own card's chat
+ * (`ArkOwnChat`: the card's id and "intent" in `supported_visuals`, so Animal Bond's chips are offered); a herd, a reader
+ * the animals' own chats are off for, and "talk to its kind instead" answer here as the species' public chat
+ * (`ArkKindChat`), in the same panel; only signing in is a page of its own. Without it (the app's panel, already on a
+ * Talk page) those go to `/talk/<species>` as before.
  */
 
 import {useCallback, useEffect, useMemo, useState} from "react";
@@ -18,9 +19,12 @@ import {useAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
 import {useArkTalk} from "@/components/ark/use-ark-talk";
 import {loadArkTalkOn} from "@/components/ark/ark-talk-access";
 import type {ArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {useCompanionCards} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {trackEvent} from "@/lib/analytics";
 import {arkTalkCard, ARK_TALK_VOICES_FLAG, type ArkTalkReason} from "@/lib/ark-talk";
+import {decodeArkCaptureLives, type ArkCaptureLife} from "@/lib/ark-capture-lives";
+import {arkOwnCandidates, arkOwnCard, arkOwnNeedsLives} from "@/lib/ark-own-chat";
 import {askDeclaredSubject} from "@/lib/ask-animaldex/subject";
 import {talkWords, type TalkWords} from "@/lib/ask-animaldex/talk";
 import {getLocalePath} from "@/lib/site";
@@ -30,11 +34,12 @@ function slugOf(name: string): string {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-/** The animal and its kind answer in the same panel: which one is asked is settled here, once, and shown by the chat below. */
+/** The animal, its card's chat and its kind answer in the same panel: which one is asked is settled here, once, and shown by the chat below. */
 export default function ArkTalkChat({target, locale, onClose, inPlace = false}: {target: ArkTalkTarget; locale: string; onClose: () => void; inPlace?: boolean}) {
     const [kindInstead, setKindInstead] = useState(false);
+    const [ownInstead, setOwnInstead] = useState(false);
     const [animalsOn, setAnimalsOn] = useState<boolean | null>(null);
-    const needsSwitch = inPlace && !target.kindOnly;
+    const needsSwitch = inPlace && !target.kindOnly && !target.own;
     useEffect(() => {
         if (!needsSwitch) return;
         let gone = false;
@@ -46,9 +51,12 @@ export default function ArkTalkChat({target, locale, onClose, inPlace = false}: 
         };
     }, [needsSwitch]);
     const showKind = useCallback(() => setKindInstead(true), []);
+    const showOwn = useCallback(() => setOwnInstead(true), []);
+    // Your own animal: its own card's chat (the one place Animal Bond's chips are offered), in this panel.
+    if (inPlace && !target.kindOnly && (target.own || ownInstead)) return <ArkOwnChat target={target} onClose={onClose} />;
     if (inPlace && (target.kindOnly || kindInstead || animalsOn === false)) return <ArkKindChat target={target} onClose={onClose} />;
     if (needsSwitch && animalsOn === null) return <ArkTalkWaiting onClose={onClose} />;
-    return <ArkAnimalChat target={target} locale={locale} onClose={onClose} onKind={inPlace ? showKind : null} />;
+    return <ArkAnimalChat target={target} locale={locale} onClose={onClose} onKind={inPlace ? showKind : null} onOwn={inPlace ? showOwn : null} />;
 }
 
 /** The three typing dots, in the panel's own frame, with a way out: the chat is being got ready (a slow connection must not trap the panel). */
@@ -98,7 +106,66 @@ function ArkKindChat({target, onClose}: {target: ArkTalkTarget; onClose: () => v
     return <AskConversation key={slug} labels={labels} presentation="page" page={page} />;
 }
 
-function ArkAnimalChat({target, locale, onClose, onKind}: {target: ArkTalkTarget; locale: string; onClose: () => void; onKind: (() => void) | null}) {
+/**
+ * Your own animal, in the Ark's panel: its own card's chat, the same conversation and thread as `/talk/<slug>?card=<id>`
+ * (`capture:<id>`), without the Talk page around it. That is the chat the owner's loop, the Ark facts and Animal Bond's
+ * chips belong to: the request carries the capture id, and the conversation says "intent" in `supported_visuals` because
+ * it is the owner's own card chat. The card is the capture that brought this Ark animal aboard (`ark-own-chat.ts`); with
+ * none found (or the cards not readable), its kind's public chat answers, as before, so the panel is never empty.
+ */
+function ArkOwnChat({target, onClose}: {target: ArkTalkTarget; onClose: () => void}) {
+    const labels = useAskDrawerLabels();
+    const {cards, didLoad} = useCompanionCards(true);
+    const candidates = useMemo(() => arkOwnCandidates(cards, target.speciesProfileIds), [cards, target.speciesProfileIds]);
+    const [lives, setLives] = useState<{key: string; lives: Record<string, ArkCaptureLife> | null} | null>(null);
+    const needsLives = didLoad && arkOwnNeedsLives(candidates);
+    const livesKey = `${target.animalId}|${candidates.cards.map((card) => card.captureId).join(",")}`;
+    useEffect(() => {
+        if (!needsLives) return;
+        let gone = false;
+        const ids = candidates.cards.map((card) => card.captureId);
+        fetch(`/api/app/ark/lives?captures=${ids.map(encodeURIComponent).join(",")}`, {credentials: "same-origin", cache: "no-store", headers: {Accept: "application/json"}})
+            .then((response) => (response.ok ? response.json() as Promise<{lives?: unknown}> : null))
+            .then((body) => {
+                if (!gone) setLives({key: livesKey, lives: body ? decodeArkCaptureLives(body.lives, ids) : null});
+            })
+            .catch(() => {
+                if (!gone) setLives({key: livesKey, lives: null});
+            });
+        return () => {
+            gone = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [needsLives, livesKey]);
+    const settled = didLoad && (!needsLives || lives?.key === livesKey);
+    const card = useMemo(
+        () => (settled ? arkOwnCard(candidates, target.animalId, needsLives ? lives?.lives ?? null : null) : null),
+        [settled, candidates, target.animalId, needsLives, lives]
+    );
+    const slug = card?.slug ?? target.modelSlug ?? slugOf(target.name);
+    const name = target.name;
+    const captureId = card?.captureId ?? null;
+    const speciesProfileId = card?.speciesProfileId ?? null;
+    const page = useMemo<AskConversationPage | null>(() => (labels && captureId && speciesProfileId ? {
+        onMenu: onClose,
+        words: {...talkWords(undefined), ...(labels.talk ?? {}), askAnother: "", signUpForMore: ""} as TalkWords,
+        onAskAnother: () => undefined,
+        initialQuestion: null,
+        appHref: "/#download",
+        dockClose: {label: labels.close},
+        subject: {
+            subject: askDeclaredSubject(`/talk/${slug}`, {scope: "species", slug, name, title: name, captureId}, null),
+            avatarUrl: getSpeciesImageRoute(slug),
+            companionSpeciesProfileId: speciesProfileId
+        }
+    } : null), [labels, onClose, slug, name, captureId, speciesProfileId]);
+    // No card of the reader's is this animal (or the cards could not be read): its kind's chat, as the panel always had.
+    if (settled && !card) return <ArkKindChat target={target} onClose={onClose} />;
+    if (!settled || !labels || !page) return <ArkTalkWaiting onClose={onClose} />;
+    return <AskConversation key={captureId ?? slug} labels={labels} presentation="page" page={page} />;
+}
+
+function ArkAnimalChat({target, locale, onClose, onKind, onOwn}: {target: ArkTalkTarget; locale: string; onClose: () => void; onKind: (() => void) | null; onOwn: (() => void) | null}) {
     const router = useRouter();
     const pathname = usePathname() ?? "/ark";
     const labels = useAskDrawerLabels();
@@ -118,16 +185,17 @@ function ArkAnimalChat({target, locale, onClose, onKind}: {target: ArkTalkTarget
         else trackEvent("ark_talk_open", {species_slug: slug});
     }, [open, reason, slug]);
 
-    // Your own animal: your own chat with it, in place on the Ark, else on its Talk page.
+    // Your own animal (the server says so even where the snapshot did not): your own card's chat with it, in place on the
+    // Ark, else on its Talk page.
     useEffect(() => {
         if (reason !== "mine") return;
-        if (onKind) {
-            onKind();
+        if (onOwn) {
+            onOwn();
             return;
         }
         onClose();
         router.push(getLocalePath(locale, `/talk/${slug}`));
-    }, [reason, slug, locale, router, onClose, onKind]);
+    }, [reason, slug, locale, router, onClose, onOwn]);
 
     const page = useMemo<AskConversationPage | null>(() => (open && words && labels && talking ? {
         onMenu: onClose,
