@@ -156,7 +156,7 @@ import {
     type AnswerDeltaSource,
     type AskProviderName
 } from "@/lib/ask-animaldex/providers";
-import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig, type AskTurnRead} from "@/lib/ask-animaldex/kind-verdict";
+import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
@@ -563,10 +563,6 @@ export async function POST(request: Request) {
         ).catch(() => null)
         : Promise.resolve(null);
     orderVocabularyPending.catch(() => undefined);
-    // Not for small talk by its words: a hello has no side to take, and the
-    // turn never waits for it.
-    const readsKind = Boolean(verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
-        !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question));
     const startKindVerdict = (verdictSpecies: NonNullable<typeof basePacket.species>, orderAsk: Promise<OrderVocabulary | null> | null) => Promise.all([
             companionPending,
             // Started with the record (heldStancesEarly); the same read.
@@ -613,11 +609,15 @@ export async function POST(request: Request) {
         // A failure inside the read (not only in the loads) is no verdict, never
         // a rejection nobody awaits.
         ).catch(() => null);
-    const kindVerdict: Promise<AskTurnRead | null> = readsKind
-        ? quickOrder?.confident && ordersGate
+    // Not for small talk by its words: a hello has no side to take, and the
+    // turn never waits for it.
+    const kindVerdict = verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
+            !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
+        ? (quickOrder?.confident && ordersGate
             // A plain imperative with Orders on needs no read; with them off, the read is asked as it always was.
-            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null)), () => startKindVerdict(verdictSpecies!, null))
-            : startKindVerdict(verdictSpecies!, ordersGate ? orderVocabularyPending : null)
+            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null)), () => startKindVerdict(verdictSpecies, null))
+            : startKindVerdict(verdictSpecies, ordersGate ? orderVocabularyPending : null)
+        ).catch(() => null)
         : Promise.resolve(null);
     // A Trial question is grounded on that Trial and kept there.
     const aboutTrial = Boolean(subject.trialContext);

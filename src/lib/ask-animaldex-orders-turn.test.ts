@@ -518,7 +518,7 @@ test("the stream route wires Orders: the gate, the quick read, the order questio
     assert.ok(route.includes("? ordersAllowed(service, viewer.userId)"));
     // A plain imperative with Orders on needs no read; with them off the read is asked as it always was.
     assert.ok(route.includes("quickOrder?.confident && ordersGate"));
-    assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null))"));
+    assert.ok(route.includes("ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies, null))"));
     assert.ok(route.includes("...(vocabulary ? {order: orderAskFor(vocabulary)!} : {})"));
     assert.ok(route.includes("}, smallTalk ? null : kindVerdict, ordersGate)"));
     // The reply: a short one from the small model, no snap block, notes on the timing line.
