@@ -110,6 +110,11 @@ export type AskTurnRead = {
     app: boolean;
     /** A question about the Ark or their kin on it: only asked, and only ever present, with `askArk`. */
     ark?: true;
+    /**
+     * They told the animal to do something on the Ark (Orders: `ark-orders/parse.ts` parseRawOrder reads it): the model's
+     * own object, kept as written. Only asked, and only ever present, when `AskKindVerdictInput.order` is set.
+     */
+    order?: Record<string, unknown>;
     verdict: AskKindVerdict | null;
 };
 
@@ -164,7 +169,24 @@ export type AskKindVerdictInput = {
      * voyage_config.ark_kin_activity or chat_mention on; off, the prompt is unchanged.
      */
     askArk?: boolean;
+    /**
+     * Orders (ark_orders on for this account, in the owner's own card thread): also ask whether they are telling the
+     * animal to do something on the Ark, with this animal's own acts and the places to name. Absent, the prompt is main's,
+     * byte for byte.
+     */
+    order?: AskKindVerdictOrder;
 };
+
+/** What the read is told to choose an order from (`ark-orders/acts.ts` vocabularyOf: `line`, `places`). */
+export type AskKindVerdictOrder = {
+    /** "id (gloss), id, ..." of this animal's acts, at most 40. */
+    acts: string;
+    /** The place ids an order may name. */
+    places: readonly string[];
+};
+
+/** Extra room the answer needs when it may carry an order (about 45 tokens at its word limits). */
+export const ASK_KIND_VERDICT_ORDER_EXTRA_TOKENS = 60;
 
 /**
  * The animal's stances, kept across everyone it talks to: off with
@@ -312,7 +334,25 @@ export function buildAskKindVerdictPrompt(input: AskKindVerdictInput): string {
         `An idea: {"kind": "idea", "safety": true or false, ${flags}, "obvious": "max 10 words", "latches": [{"from": "a part of`,
         `the record", "behaviour": "max 14 words", "twist": "max 14 words", "fit": 1-5, "fresh": 1-5}, and two more, each from another part]}`,
         `Chat: {"kind": "chat", "safety": true or false, ${flags}}`,
+        ...(input.order ? askOrderPromptLines(input.order) : [])
     ].filter((line, index, lines) => line !== "" || lines[index - 1] !== "").join("\n");
+}
+
+/**
+ * The extra question when Orders are on: is the person telling the animal to do something on the Ark? One more key in
+ * the same JSON, never a second call (the edge's `orderPromptLines`, word for word).
+ */
+export function askOrderPromptLines(order: AskKindVerdictOrder): string[] {
+    return [
+        "",
+        "Also: if the person tells this animal to DO something on the Ark, the shared world it lives in (move, perform, warn",
+        "others, rest, go somewhere), add \"order\": {\"act\": an id from ACTS or \"other\", \"verb\": their words (4 at most), \"count\":",
+        "the number if given, \"place\": one of PLACES if named, \"biome\": the habitat if named, \"target\": the animal kind if named,",
+        "\"danger\": the predator's name or true if they warn of a danger, \"tone\": kind, neutral, harmful (it would hurt or",
+        "endanger the animal) or testing (probing or joking)}. Questions, hellos and ideas are not orders: no \"order\" key.",
+        `ACTS: ${clip(order.acts, 1400)}`,
+        `PLACES: ${order.places.join(", ")}`
+    ];
 }
 
 /**
@@ -346,7 +386,12 @@ function readKind(raw: Record<string, unknown>): AskTurnRead["kind"] {
  * latches for an idea, none for chat. A same_as that names a held stance
  * returns that stance: the animal's earlier answer.
  */
-export function parseAskTurnRead(raw: Record<string, unknown>, held: AskHeldStance[] = []): AskTurnRead {
+export function parseAskTurnRead(
+    raw: Record<string, unknown>,
+    held: AskHeldStance[] = [],
+    /** Orders were asked: keep the `order` object. Otherwise a stray key is ignored. */
+    options: {order?: boolean} = {}
+): AskTurnRead {
     const kind = readKind(raw);
     const safety = raw.safety === true;
     const app = raw.app === true;
@@ -358,7 +403,10 @@ export function parseAskTurnRead(raw: Record<string, unknown>, held: AskHeldStan
         open_to_action: raw.open_to_action === true,
         sensitive: raw.sensitive === true
     };
-    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, verdict});
+    const order = options.order && raw.order && typeof raw.order === "object" && !Array.isArray(raw.order)
+        ? {order: raw.order as Record<string, unknown>}
+        : {};
+    const read = (verdict: AskKindVerdict | null): AskTurnRead => ({kind, safety, app, ...ark, ...free, ...order, verdict});
     // Safety is decided per message, never inherited, and must be said.
     if (raw.safety !== false || kind === null || kind === "chat") return read(null);
     const field = (key: string, max: number) => (typeof raw[key] === "string" ? clip(raw[key] as string, max) : "");

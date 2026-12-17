@@ -158,7 +158,24 @@ export type ArkSelfFacts = {
     /// Animal Bond (ark-bond.ts): present only when the read carries Bond fields (needs v2, kind traits); absent, the
     /// facts are exactly main's.
     bond?: BondSelfExtras;
+    /// Orders (`ark-orders/`): the two facts the judge reads beyond the above, present only when the read carries them
+    /// (voyage_chat_self_facts_v2 for an account let in by ark_orders_allowed); absent, the facts are exactly main's.
+    orders?: ArkSelfOrdersExtras;
 };
+
+/// predators_near: the kinds (slugs) in its zone that may eat its kind; group_n: others of its kind in its slot.
+export type ArkSelfOrdersExtras = { predatorsNear: string[]; groupN: number };
+
+/// The Orders fields of the facts read, or null when it carries none.
+export function parseArkSelfOrdersExtras(raw: unknown): ArkSelfOrdersExtras | null {
+    const row = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+    if (!row || (!Array.isArray(row.predators_near) && typeof row.group_n !== "number")) return null;
+    const near = (Array.isArray(row.predators_near) ? row.predators_near : [])
+        .flatMap((slug) => typeof slug === "string" && /^[a-z0-9][a-z0-9_-]{0,59}$/.test(slug) ? [slug] : [])
+        .slice(0, 8);
+    const group = typeof row.group_n === "number" && Number.isFinite(row.group_n) ? Math.max(0, Math.min(11, Math.floor(row.group_n))) : 0;
+    return { predatorsNear: near, groupN: group };
+}
 
 export type ArkSelfMode = "self" | "kin_after_death";
 
@@ -243,6 +260,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const died = row.died && typeof row.died === "object" ? obj(row.died) : null;
     const hearts = num(row.hearts);
     const bond = parseBondSelfExtras(row);
+    const orders = parseArkSelfOrdersExtras(row);
     return {
         enabled: true,
         aboard: true,
@@ -302,6 +320,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
             : null,
         lastTalkAt: text(row.last_talk_at),
         ...(bond ? { bond } : {}),
+        ...(orders ? { orders } : {}),
     };
 }
 

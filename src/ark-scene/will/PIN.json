@@ -1,0 +1,75 @@
+{
+  "about": "The web's copy of the Ark will engine (AnimalDex supabase/functions/_shared/ark-will/) and the two ark-ecology files it imports (rng.ts, temperament.ts; the web's types.ts beside them is a small stand-in, not a copy). The web's TypeScript is 4.9.5, which cannot read the Deno source's `.ts` import specifiers, `with { type: \"json\" }` or `export type *`, so scripts/sync-orders-from-app.sh rewrites exactly those three things and nothing else; `web` is the hash of this repo's file, `source` the hash of the Deno source. src/lib/ark-will-pin.test.ts undoes the rewrites and checks both. Change the source in AnimalDex, then re-run the script and commit.",
+  "source": {
+    "repo": "lennybeadle/animaldex",
+    "branch": "orders-will / orders-chat",
+    "path": "supabase/functions/_shared/ark-will/",
+    "commit": "6af4fc0a2"
+  },
+  "files": {
+    "will/contest.ts": {
+      "web": "e181e21e5383696f830b6337c5d25816a11e103b4895a5579e0594b6de7cbf09",
+      "source": "e181e21e5383696f830b6337c5d25816a11e103b4895a5579e0594b6de7cbf09"
+    },
+    "will/endurance.ts": {
+      "web": "2b260669b1a039d8ddb4ca6f03b65d9f1fb9c073739102a902afe824b26f6ac9",
+      "source": "87dbf4d334d831f265c9bd321193d0e8f2b460e712d9207549a7ec94293da3c4"
+    },
+    "will/fightback.ts": {
+      "web": "e6d893996b05c00c4f0e8544c11c7f18333fc6af605d2682fef9cf42f2d0c71a",
+      "source": "bef33d96b26950d0c09053da717034ad80f572da3d0244bb93eac8005bed2edb"
+    },
+    "will/habitat.ts": {
+      "web": "7f5028fd91e4ea1a2831151a73a9b168565af8dd243f55c4a7498120d3c71d13",
+      "source": "a84912fd2cf91abfe2f19b3ce224334d232abbafb6682eeb9eece405dbea2402"
+    },
+    "will/hash.ts": {
+      "web": "b4d09e6aa79540f7132c8eb5162a22a7490718858ee3bfeed65808c077d8ae31",
+      "source": "b6e7b43fb1fa8b8b9524a063250328fa98dc475c365ede817e8e5fab5a97bd52"
+    },
+    "will/herd.ts": {
+      "web": "45d48fe5c485112bae1b50f886ccb2fcb3d5d4f8fc2488bb0e8c6c8eac58c0f5",
+      "source": "0c4978b8697e7cd07181f96ae3e33bea275cb4b1e1eb83977f81a0c8bc0cb672"
+    },
+    "will/index.ts": {
+      "web": "ceaf2ccd955aa06f5a2d71caf78e782660642459deb7b5b39d0de6590663d90d",
+      "source": "ce78af45c9e8804932d48033ac51fefc1724f2faeb37897d5ec43329cf6a2c37"
+    },
+    "will/judge.ts": {
+      "web": "de41b3a68d2da03b3f0b2877fc3a6302f7a231e18914387b5bab6761d9e7a752",
+      "source": "7301465791651eda08749fd6978e46cb6283b91fc48f2a9451c1650674b10a16"
+    },
+    "will/species-cols.ts": {
+      "web": "81eb4e34e0a8f39ad33f869da8cd3fa3a7a60c14bb0911848b7db0d532ffe47f",
+      "source": "81eb4e34e0a8f39ad33f869da8cd3fa3a7a60c14bb0911848b7db0d532ffe47f"
+    },
+    "will/species.json": {
+      "web": "d5140f9d79c58dc92ccbd7384a8deb77279d88a7af584fa25106e2bedcd9b75f",
+      "source": "d5140f9d79c58dc92ccbd7384a8deb77279d88a7af584fa25106e2bedcd9b75f"
+    },
+    "will/species.ts": {
+      "web": "d2559f93417c76b4e7429bec72a4e1d8b68b8a5164cf6c1b279ddb0ad1e71d15",
+      "source": "755d5328696ce6511d340be97d7efceb4e3aad303451ed78dc7ac1738919b58c"
+    },
+    "will/trust.ts": {
+      "web": "1f3ec4d0b9ee3225d04179ce26478279fcec7037fb8ea3375f50e88e3b610b59",
+      "source": "a20796c4d20e03f0b4f14c713aa749fe416b3da9e47b4ae7f102347536e578ef"
+    },
+    "will/types.ts": {
+      "web": "6bf381c2b9a45a2fcf0d74ed31778cfad816109d552a3967e06231128aa7fa0b",
+      "source": "6bf381c2b9a45a2fcf0d74ed31778cfad816109d552a3967e06231128aa7fa0b"
+    },
+    "will/vocab.ts": {
+      "web": "8e585ab05b77d14649341bb3b677699bccbabd112b2a4db5bea11dbd9309b522",
+      "source": "f04cacdbdbb27b0b827c0024f4def0b64aeceb31cbe21b58a17606b5e8aff04b"
+    },
+    "ark-ecology/rng.ts": {
+      "web": "97927172dc8c14624aab79576f2e5244f3083109c5a2bc4c86e421ec45a5de4a",
+      "source": "97927172dc8c14624aab79576f2e5244f3083109c5a2bc4c86e421ec45a5de4a"
+    },
+    "ark-ecology/temperament.ts": {
+      "web": "d8f187aec02359a7f131229f72a35fa3ddf44a964424c6c1cc812ea4a44249c8",
+      "source": "0a76a502d7737c09c2b9559d52e988e4fcb7ca40d6ba891cf8c3dbdd56d3c1f7"
+    }
+  }
+}

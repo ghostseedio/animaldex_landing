@@ -11,6 +11,7 @@ import {anthropicClient} from "@/lib/anthropic-keys";
 import {
     ASK_HELD_MATCH_FLOOR,
     ASK_KIND_VERDICT_MAX_TOKENS,
+    ASK_KIND_VERDICT_ORDER_EXTRA_TOKENS,
     askHeldStances,
     askProblemSimilarity,
     askWithChosenLatch,
@@ -47,7 +48,7 @@ export function askVerdictModel(): string {
 export function askKindVerdictRequest(model: string, input: AskKindVerdictInput) {
     return {
         model,
-        max_tokens: ASK_KIND_VERDICT_MAX_TOKENS,
+        max_tokens: input.order ? ASK_KIND_VERDICT_MAX_TOKENS + ASK_KIND_VERDICT_ORDER_EXTRA_TOKENS : ASK_KIND_VERDICT_MAX_TOKENS,
         thinking: {type: "disabled" as const},
         messages: [{role: "user" as const, content: buildAskKindVerdictPrompt(input)}]
     };
@@ -77,7 +78,7 @@ export async function requestAskTurnRead(params: {
         const text = response.content.map((block) => (block.type === "text" ? block.text : "")).join("");
         const raw = jsonRecord(text);
         if (!raw) return null;
-        const read = parseAskTurnRead(raw, (params.input.held ?? []).slice(0, 8));
+        const read = parseAskTurnRead(raw, (params.input.held ?? []).slice(0, 8), {order: Boolean(params.input.order)});
         const verdict = read.verdict;
         // A "same kind" whose own description reads unlike the held one is
         // asked again without the held stances: a fresh answer beats someone else's.
