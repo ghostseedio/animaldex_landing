@@ -60,7 +60,8 @@ import {
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
-import {startMover, stepMover, type MoverState} from "@/ark-control/movement";
+import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
@@ -152,13 +153,25 @@ export interface Store {
      * ticket for `start`. Absent (an older store, or the function not applied): no autopilot.
      */
     autopilotClaim?(island: IslandId, limit: number): Promise<AutopilotClaim[]>;
+    /**
+     * Orders (lane orders-scene; DESIGN §7): `ark_live_order_claim_v1`. It claims this island's orders that were just
+     * judged (none while the app switch `ark_orders` is off, or for a user it does not allow) and mints each a ticket for
+     * `start`, as the autopilot claim does. Absent (an older store, or the function not applied): no orders acted.
+     */
+    orderClaim?(island: IslandId, limit: number): Promise<OrderClaim[]>;
 }
+
+export type {OrderClaim} from "@/ark-control/order-plans";
 
 /** One claimed intent, ready to start (its ticket's nonce, as a human's start redeems one). The user id stays in ark-control. */
 export type AutopilotClaim = {intentId: string; intent: AutopilotIntent; userId: string; animalId: string; island: IslandId; nonce: string; slot: number | null; slotRank: number | null; speciesProfileId: string | null};
 
-/** An autopilot session's own state: the intent, the planner, the mover it steers and its last pose's fate. */
-export type AutoState = {intentId: string; intent: AutopilotIntent; plan: AutoPlan; mover: MoverState; seq: number; refused: boolean};
+/**
+ * An autopilot session's own state: the intent, the planner, the mover it steers and its last pose's fate. An Orders
+ * session (lane orders-scene) has `order` (its script's run, its layer, when its beat began) in place of an intent's plan:
+ * `intent` null, `plan` null.
+ */
+export type AutoState = {intentId: string; intent: AutopilotIntent | null; plan: AutoPlan | null; mover: MoverState; seq: number; refused: boolean; order?: {run: OrderRun; layer: "engine" | "scene"; at: number}};
 
 /** The anonymous label every autopilot session carries (investigation §3): never the owner's. */
 export const AUTOPILOT_LABEL = "Voyager";
@@ -221,9 +234,16 @@ export type RoomOptions = {
     /** Launches pause while this says no (the egress meter past 80 % of the month's cap). Absent: open. */
     autopilotOpen?: () => boolean;
     /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
-    autopilotHome?: (claim: AutopilotClaim, facts: AnimalFacts) => {x: number; z: number} | null;
+    autopilotHome?: (claim: Pick<AutopilotClaim, "slot" | "slotRank" | "speciesProfileId">, facts: AnimalFacts) => {x: number; z: number} | null;
     /** Shared by the process's rooms (as `userSessions`): each live autopilot session's cancel, by session id. */
     autopilotCancels?: Map<string, (reason: EndReason) => Promise<void>>;
+    /**
+     * Orders (lane orders-scene): on (`ARK_CONTROL_ORDERS=1`), the room claims judged orders through `Store.orderClaim`
+     * every `AUTOPILOT_POLL_MS` and acts each out as an autopilot session (`order-plans.ts`); the claim answers nothing
+     * while the app switch `ark_orders` is off. Absent or false: none, and the room is exactly as before (byte-identical
+     * frames). Shares the autopilot's gate (`autopilotOpen`), home and cancels.
+     */
+    orders?: boolean;
 };
 
 /**
@@ -491,6 +511,9 @@ export class Room {
     private beating = false;
     /** Until then a behaviour press is answered `not_now` without a put (the last one failed). */
     private behaviourDownUntil = 0;
+    /** Orders: when the store was last asked for claims, and whether a claim is out. */
+    private orderPolledAt = 0;
+    private orderClaiming = false;
     /** Animal Bond autopilot: when the store was last asked for claims, whether a claim is out, and the cancels. */
     private autoPolledAt = 0;
     private autoClaiming = false;
@@ -742,7 +765,7 @@ export class Room {
     }
 
     private joinedOf(s: Session): TextToClient {
-        return {t: "joined", idx: s.idx, animalId: s.animalId, slug: s.slug, island: this.island, label: s.label, named: s.named, ...(s.auto ? {goal: s.auto.intent} : {})};
+        return {t: "joined", idx: s.idx, animalId: s.animalId, slug: s.slug, island: this.island, label: s.label, named: s.named, ...(s.auto?.intent ? {goal: s.auto.intent} : {}), ...(s.auto?.order ? {order: this.orderWireOf(s)} : {})};
     }
 
     private ctx(s: Session, now: number) {
@@ -1173,6 +1196,24 @@ export class Room {
     }
 
     private async openAutopilot(c: AutopilotClaim, sessionId: string): Promise<boolean> {
+        return this.openAuto(c, sessionId, ({start, a, facts, home}) => {
+            const goal = autopilotGoal(c.intent, {terrain: this.o.terrain, a, facts, from: start, home});
+            if (!goal || Math.hypot(goal.x - start.x, goal.z - start.z) <= goal.r) return null;
+            const yaw = facingGoal(start, goal);
+            return {yaw, auto: (from) => ({intentId: c.intentId, intent: c.intent, plan: newPlan(goal, from), order: undefined})};
+        });
+    }
+
+    /**
+     * An autopilot session's start, for an intent's walk or an order's script (`make`: its start yaw and its state, or
+     * null: nothing to act here): the same engine-live session check, start-pose check and `ark_live_start_v1` as a
+     * player's start, with no socket.
+     */
+    private async openAuto(
+        c: Pick<AutopilotClaim, "userId" | "animalId" | "nonce" | "slot" | "slotRank" | "speciesProfileId">,
+        sessionId: string,
+        make: (g: {start: WirePose; a: Abilities; facts: AnimalFacts; home: HomeDisc}) => {yaw: number; auto: (from: WirePose) => Pick<AutoState, "intentId" | "intent" | "plan" | "order">} | null
+    ): Promise<boolean> {
         let check: SessionCheck | EngineRefusal;
         try {
             check = await this.o.engine.sessionCheck({...this.envelope(c.userId, c.animalId), minutes: CHECK_MINUTES});
@@ -1199,9 +1240,9 @@ export class Room {
             }
         }
         if (!start) return false;
-        const goal = autopilotGoal(c.intent, {terrain: this.o.terrain, a, facts, from: start, home});
-        if (!goal || Math.hypot(goal.x - start.x, goal.z - start.z) <= goal.r) return false;
-        start = {...start, yaw: facingGoal(start, goal)};
+        const made = make({start, a, facts, home});
+        if (!made) return false;
+        start = {...start, yaw: made.yaw};
         const calledAt = this.o.now();
         let result: StartResult;
         try {
@@ -1260,8 +1301,10 @@ export class Room {
             behaviourAt: {},
             behaviourPuts: [],
             sleeper: sleeperOf(animal, this.o.activityOf?.(animal.slug) ?? null),
-            auto: {intentId: c.intentId, intent: c.intent, plan: newPlan(goal, start), mover: startMover(start, ctx), seq: 0, refused: false}
+            auto: {...made.auto(start), mover: startMover(start, ctx), seq: 0, refused: false}
         };
+        if (s.auto?.order) s.auto.order.at = now;
+        else if (s.auto) delete s.auto.order;
         this.sessions.set(s.id, s);
         this.byAnimal.set(s.animalId, s.id);
         this.userSessions.set(s.userId, {island: this.island, sessionId: s.id});
@@ -1274,17 +1317,102 @@ export class Room {
         return true;
     }
 
+    // MARK: Orders (lane orders-scene; `order-plans.ts`)
+
+    /** An order session's wire beat (its run's step, from when it began). */
+    private orderWireOf(s: Session): OrderWire {
+        const o = s.auto!.order!;
+        return wireOrder(o.run, o.at);
+    }
+
+    /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
+    private pollOrders(now: number): void {
+        const store = this.o.store;
+        if (!store.orderClaim || this.orderClaiming || now - this.orderPolledAt < AUTOPILOT_POLL_MS) return;
+        this.orderPolledAt = now;
+        if (this.o.autopilotOpen && !this.o.autopilotOpen()) return;
+        const room = this.autoRoom();
+        if (room <= 0) return;
+        this.orderClaiming = true;
+        void store
+            .orderClaim(this.island, Math.min(room, AUTOPILOT_CLAIM_LIMIT))
+            .then(async (claims) => {
+                for (const c of Array.isArray(claims) ? claims : []) await this.startOrder(c);
+            })
+            .catch((error) => this.o.log?.(`order claim failed: ${(error as Error).message}`))
+            .finally(() => {
+                this.orderClaiming = false;
+            });
+    }
+
+    /**
+     * Act one claimed order (DESIGN §7): an autopilot session that runs its script. A new order on an animal whose
+     * scene-only order is still playing replaces it (that session ends `replaced` first; an engine walk in progress is
+     * left to finish: the claim leaves the new one for later). Never while a person steers it or its owner is live
+     * elsewhere: live steering always wins. Answers whether it started.
+     */
+    async startOrder(c: OrderClaim): Promise<boolean> {
+        if (c.island !== this.island) return false;
+        const replaceable = (id: string | undefined) => {
+            const s = id ? this.sessions.get(id) : undefined;
+            return s?.auto?.order && (s.auto.order.layer === "scene" || s.auto.order.run.plan.kind === "none") ? s : null;
+        };
+        for (const old of [replaceable(this.byAnimal.get(c.animalId)), replaceable(this.userSessions.get(c.userId)?.sessionId)]) {
+            const cancel = old ? this.autoCancels.get(old.id) : undefined;
+            if (cancel) await cancel("replaced");
+        }
+        if (this.userSessions.has(c.userId) || this.byAnimal.has(c.animalId) || this.isPending(c.animalId) || this.autoRoom() <= 0) {
+            this.o.log?.("order: skipped (its person or animal is live, or the room is full)");
+            return false;
+        }
+        const sessionId = uuid();
+        this.pending.set(sessionId, {user: c.userId, animal: c.animalId});
+        this.userSessions.set(c.userId, {island: this.island, sessionId});
+        try {
+            return await this.openAuto(c, sessionId, ({start, a, facts, home}) => {
+                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw});
+                if (!steps || !steps.length) {
+                    this.o.log?.(`order: nothing to act (${c.plan.kind})`);
+                    return null;
+                }
+                // (A walk starts facing its goal; anything else turns from where it stands.)
+                const first = steps[0];
+                const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from), layer: c.layer, at: 0}})};
+            });
+        } finally {
+            this.letGo(sessionId);
+        }
+    }
+
     /**
      * One tick of an autopilot session: the planner's stick, the page's mover, then the pose through the same codec and
      * `takePose` as a player's. Answers true when the session ended here (arrived and settled, or gave up and settled).
      */
     private stepAuto(s: Session, now: number): boolean {
         const auto = s.auto!;
-        const {input, plan} = autoInput(auto.plan, s.motion.last, auto.refused);
-        auto.plan = plan;
-        if (plan.phase === "done") {
-            void this.release(s, "player");
-            return true;
+        let input: ControlInput;
+        if (auto.order) {
+            const step = orderInput(auto.order.run, s.motion.last, auto.refused);
+            auto.order.run = step.run;
+            input = step.input;
+            if (step.run.phase === "done") {
+                void this.release(s, "player");
+                return true;
+            }
+            // (A new beat: every viewer of it is told, so each draws the same beat from the same moment.)
+            if (step.run.changed) {
+                auto.order.at = now;
+                this.toArea([s.idx], {t: "presence", idx: s.idx, label: s.label, named: s.named, order: this.orderWireOf(s)});
+            }
+        } else {
+            const step = autoInput(auto.plan!, s.motion.last, auto.refused);
+            auto.plan = step.plan;
+            input = step.input;
+            if (step.plan.phase === "done") {
+                void this.release(s, "player");
+                return true;
+            }
         }
         const ctx = {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000)};
         const next = stepMover(auto.mover, input, AUTO_DT, ctx);
@@ -2026,6 +2154,7 @@ export class Room {
         this.stepNpc(now);
         this.stepOffers(now);
         if (this.o.autopilot) this.pollAutopilot(now);
+        if (this.o.orders) this.pollOrders(now);
         if (!this.beating && now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;
             if (this.sessions.size) void this.heartbeatRound();
@@ -2076,7 +2205,9 @@ export class Room {
             // (Animal Bond, bond-live step 4: the engine voided an autopilot's intent. It stops where it is and settles,
             // then is let go there: never a snap. CONTRACT amendment bond-live: the heartbeat names it `intent_void`.)
             if (s.auto && g.reason === "intent_void") {
-                s.auto.plan = voidPlan(s.auto.plan);
+                // (Orders: the engine voided its order (the heartbeat names it the same way): it stops and looks round.)
+                if (s.auto.order) s.auto.order.run = voidOrder(s.auto.order.run);
+                else if (s.auto.plan) s.auto.plan = voidPlan(s.auto.plan);
                 continue;
             }
             const reason: ReleaseReason = g.reason === "ended" ? "lost" : isEndReason(g.reason) ? g.reason : "off";
