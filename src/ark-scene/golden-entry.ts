@@ -35,6 +35,8 @@ import type {createPropsModule} from "@/ark-scene/props";
 import {goldenCropField, goldenObstacles} from "@/ark-scene/golden-world";
 import {seaVents} from "@/ark-scene/sea-bubbles";
 import {seaCaves} from "@/ark-scene/sea-caves";
+import {ordersFixture, playOrder} from "@/ark-scene/golden-orders";
+import type {OrderDecision, OrderPlan} from "@/ark-control/order-plans";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -417,7 +419,8 @@ async function mountGolden(el: HTMLElement) {
     const decoded = decodeArkSnapshot(raw);
     if (!decoded) throw new Error("fixture did not decode");
     // The props lane's close-ups (`?props=1`): the props' species aboard, in the breeding season, clutches in.
-    const snapshot = params.get("props") ? propsFixture(decoded) : decoded;
+    // (Orders' picture check (`?orders=1`, scripts/ark-order-shots.mjs): an otter and an orangutan aboard as well.)
+    const snapshot = params.get("props") ? propsFixture(decoded) : params.get("orders") ? ordersFixture(decoded) : decoded;
     const timing: Record<string, number> = {fetchMs: decodeStarted - fetchStarted, decodeMs: performance.now() - decodeStarted};
     const mountStarted = performance.now();
     let ready = false;
@@ -480,6 +483,8 @@ async function mountGolden(el: HTMLElement) {
     return {
         /** The scene itself (the liveliness clips pin the weather, the tide and the camera through it). */
         handle,
+        /** Orders' picture check: act an order on a drawn animal as a viewer's page draws an order session (`golden-orders.ts`). */
+        playOrder: (id: string, slug: string, zone: string, plan: OrderPlan, decision: OrderDecision, orderId: string) => playOrder(handle, id, slug, zone, plan, decision, orderId),
         places: GOLDEN_PLACES,
         times: GOLDEN_TIMES,
         /** 3.3 batch (E): the sea's places for `scripts/ark-sea-shots.mjs` (the vents, the caves). */
