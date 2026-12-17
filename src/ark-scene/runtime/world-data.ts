@@ -154,6 +154,80 @@ export function arkWorldDataDecode(text: string): unknown {
     return restore(JSON.parse(text));
 }
 
+// MARK: The device's cache (PERF 12-18): where the engine has no file (a 404: most visitors' browsers, 12-18 census),
+// the world's builds are kept on the device, as the file's text, for the next visit. The key names the code version, the
+// world and the math, so a cached text is only ever read by the page that wrote it (`primeArkWorldData` checks it again).
+
+const CACHE_DB = "animaldex-ark";
+const CACHE_STORE = "world-data";
+
+function cacheKey(version: string): string {
+    return `${version}|${arkWorldDataWorld()}|${arkMathFingerprint()}`;
+}
+
+function openCache(): Promise<IDBDatabase | null> {
+    return new Promise((resolve) => {
+        if (typeof indexedDB === "undefined") return resolve(null);
+        try {
+            const request = indexedDB.open(CACHE_DB, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore(CACHE_STORE);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => resolve(null);
+            request.onblocked = () => resolve(null);
+        } catch {
+            resolve(null);
+        }
+    });
+}
+
+/** The cached file's text for this version, world and math; null where there is none (or no storage). */
+export async function arkWorldDataCacheGet(version: string): Promise<string | null> {
+    const db = await openCache();
+    if (!db) return null;
+    return new Promise((resolve) => {
+        try {
+            const get = db.transaction(CACHE_STORE, "readonly").objectStore(CACHE_STORE).get(cacheKey(version));
+            get.onsuccess = () => {
+                db.close();
+                resolve(typeof get.result === "string" ? get.result : null);
+            };
+            get.onerror = () => {
+                db.close();
+                resolve(null);
+            };
+        } catch {
+            db.close();
+            resolve(null);
+        }
+    });
+}
+
+/** Keeps one text on the device (this build's world and engine); never throws. */
+export async function arkWorldDataCachePut(version: string, text: string): Promise<void> {
+    const db = await openCache();
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+        try {
+            const tx = db.transaction(CACHE_STORE, "readwrite");
+            const store = tx.objectStore(CACHE_STORE);
+            store.clear();
+            store.put(text, cacheKey(version));
+            tx.oncomplete = () => {
+                db.close();
+                resolve();
+            };
+            tx.onerror = () => {
+                db.close();
+                resolve();
+            };
+            tx.onabort = tx.onerror;
+        } catch {
+            db.close();
+            resolve();
+        }
+    });
+}
+
 // MARK: Making and priming
 
 /** The v3 island's walk grid answers placement asks (`map/walk-mask.ts`), a bit a cell per slope. */
@@ -219,6 +293,16 @@ export async function loadArkWorldData(scriptUrl: string, timeoutMs = 8000): Pro
     if (!name) return {primed: [], skipped: "no file for this world", ms: 0};
     if (!version) return {primed: [], skipped: "unversioned", ms: 0};
     if (typeof fetch !== "function") return {primed: [], skipped: "no fetch", ms: 0};
+    // PERF 12-18: the device's own copy first (`arkWorldDataCacheGet`), then the file.
+    try {
+        const cached = await arkWorldDataCacheGet(version);
+        if (cached !== null) {
+            const primed = primeArkWorldData(arkWorldDataDecode(cached), version);
+            if (primed.primed.length) return {...primed, ms: Date.now() - started};
+        }
+    } catch {
+        // (A copy that will not read is ignored: the file, or the builds as before.)
+    }
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     const timer = setTimeout(() => controller?.abort(), timeoutMs);
     try {
