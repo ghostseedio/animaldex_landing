@@ -399,6 +399,7 @@ import {TOWN_GRID, TOWN_NEAR_LIVE} from "@/ark-scene/islands/town/chunks";
 import type {CatWalls as CatWallsT} from "@/ark-scene/islands/town/cat-walls"; // gfx (fauna)
 import {arkGrassBuild, createArkRuntime, type ArkRuntime} from "@/ark-scene/runtime";
 import {prepareGhostPlaces, prepareReadPlaces} from "@/ark-scene/runtime/prebuild";
+import {firstTownJoin, nextTownJoin} from "@/ark-scene/runtime/town-join";
 import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
@@ -19344,12 +19345,22 @@ const walkOf = (slug: string): number => {
             const wildAnimals = snapshot.animals.filter((animal) => !isl.has(animal));
             isl.joining(true);
             let joinedCount = 0;
+            // (PERF 12-18, B2: as many a batch as fit a time budget, `runtime/town-join.ts`: fewer once the town's behaviour
+            // world is in, when each joiner's day is worked out as it joins. The last lay-out is of the whole read, as before.)
+            let batch = 0;
+            let joinMs = 0;
+            let scheduledAtLast = false;
             const join = () => {
                 if (disposed || island !== isl) return;
-                joinedCount = Math.min(joinedCount + 450, townAnimals.length);
+                const scheduledNow = Boolean(townWorld);
+                batch = batch ? nextTownJoin(batch, joinMs, scheduledNow && !scheduledAtLast) : firstTownJoin(scheduledNow);
+                scheduledAtLast = scheduledNow;
+                joinedCount = Math.min(joinedCount + batch, townAnimals.length);
                 const done = joinedCount >= townAnimals.length;
                 if (done) isl.joining(false);
+                const began = performance.now();
                 setSnapshot(done ? snapshot : {...snapshot, animals: [...wildAnimals, ...townAnimals.slice(0, joinedCount)].sort((a, b) => a.arrived_at.localeCompare(b.arrived_at))}, false);
+                joinMs = performance.now() - began;
                 if (done) joined?.();
                 else {
                     const ric = (globalThis as {requestIdleCallback?: (cb: () => void, o?: {timeout: number}) => number}).requestIdleCallback;

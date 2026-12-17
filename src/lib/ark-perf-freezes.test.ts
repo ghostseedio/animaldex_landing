@@ -1,11 +1,12 @@
 /**
- * PERF 12-18 (perf audit 12-17, B1): the biggest freeze after the first frame, the broods' nests placed on the main
- * thread, taken off it with the same results.
+ * PERF 12-18 (perf audit 12-17, B1 and B2): the two biggest freezes after the first frame, taken off the main thread or
+ * cut into pieces, with the same results.
  *
  * - B1: the broods' nests placed in the places worker the mount keeps (`prebuild.ts` keepReadWorker) and handed to
  *   `placeAnimals` for that very list (`primePlacesFor`, several lists at once now); the brood layer asks again for the
  *   very same nests once their places are in (`LiveBroods` with a host `place` that answers null). And `attachOf`'s
  *   spacing (`spacedApart`), the same points kept as the loop it replaced.
+ * - B2: the town's animals join in batches sized to a time budget (`runtime/town-join.ts`); the last is the whole read.
  */
 
 import assert from "node:assert/strict";
@@ -16,6 +17,7 @@ import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {LiveBroods, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
 import {decodeArkBroods} from "@/lib/ark-broods";
 import {rawBrood, rawBroodsRead} from "@/ark-scene/fixtures/broods";
+import {firstTownJoin, nextTownJoin, TOWN_JOIN_BUDGET_MS, TOWN_JOIN_LEAST, TOWN_JOIN_MOST} from "@/ark-scene/runtime/town-join";
 import type {ArkAnimal} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 
@@ -207,4 +209,40 @@ test("B1: without being told, the waiting nests are asked again at the layer's n
     const drawn = aside.step(T0 + 30);
     assert.ok(drawn.length > 0);
     assert.deepEqual(drawn, sync.step(T0 + 30));
+});
+
+// MARK: B2, the town's join
+
+test("B2: the town's batches: 450 while joining is cheap, fewer when the town's world is in, within the bounds; the last is everyone", () => {
+    assert.equal(firstTownJoin(false), TOWN_JOIN_MOST);
+    assert.equal(firstTownJoin(true), TOWN_JOIN_LEAST);
+    // At the budget's pace or faster: the most; slower: as many as the budget holds at that pace, never fewer than the least.
+    assert.equal(nextTownJoin(450, 90), TOWN_JOIN_MOST);
+    assert.equal(nextTownJoin(450, TOWN_JOIN_BUDGET_MS), TOWN_JOIN_MOST);
+    assert.equal(nextTownJoin(450, TOWN_JOIN_BUDGET_MS * 2), 225);
+    assert.equal(nextTownJoin(120, 800), TOWN_JOIN_LEAST);
+    assert.equal(nextTownJoin(120, 100), 180);
+    // The town's world came in since the last batch: its pace says nothing; the least.
+    assert.equal(nextTownJoin(450, 60, true), TOWN_JOIN_LEAST);
+    // Nonsense timings: the most, as before.
+    for (const ms of [0, -1, NaN, Infinity]) assert.equal(nextTownJoin(200, ms), TOWN_JOIN_MOST);
+    // A join of 1,360 animals at ~3 ms a joiner (the audit's 0.83 s for 450): batches within the least and the most, ascending
+    // to everyone; the slowest batch near the budget's reach rather than 0.8 s.
+    const total = 1360;
+    const counts: number[] = [];
+    let joined = 0;
+    let batch = 0;
+    let ms = 0;
+    let slowest = 0;
+    while (joined < total) {
+        batch = batch ? nextTownJoin(batch, ms) : firstTownJoin(true);
+        assert.ok(batch >= TOWN_JOIN_LEAST && batch <= TOWN_JOIN_MOST);
+        joined = Math.min(joined + batch, total);
+        counts.push(joined);
+        ms = 40 + 3 * batch;
+        slowest = Math.max(slowest, ms);
+    }
+    assert.equal(counts[counts.length - 1], total);
+    assert.ok(counts.every((n, i) => i === 0 || n > counts[i - 1]));
+    assert.ok(slowest <= 40 + 3 * TOWN_JOIN_LEAST, `slowest batch ${slowest} ms`);
 });
