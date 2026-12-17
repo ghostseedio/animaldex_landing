@@ -473,7 +473,9 @@ import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
 import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarget, stepStrength} from "@/ark-scene/look-state";
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
-import {FEED_REACH, groundedCarcass, limpSide, practiceCarcass, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
+import {DRAG_ROLL_TURNS, FEED_REACH, groundedCarcass, limpSide, practiceCarcass, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
+import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/ark-scene/fmove-pick";
+import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {talkChannel} from "@/ark-scene/talk-face";
@@ -2538,6 +2540,25 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** SIG-EVENTS: the saved signature moves' cues by animal (`addSignatureCues`). */
     const signatureCues = new Map<string, Array<{animalId: string; recipe: string; from: number; to: number}>>();
     let powerLoading = false;
+    // ANIM-PORT: the Roblox game's authored attack moves on the rigs (`fmove-clips.ts`), behind the scene switch
+    // (`fmove-pick.ts` arkFmovesOn: `?fmoves=1`, default off). Off, nothing is loaded and every clip is chosen as before.
+    let fmoves: ArkFmoveClips | null = null;
+    if (arkFmovesOn())
+        void import("@/ark-scene/fmove-clips")
+            .then((m) => {
+                if (disposed) return;
+                fmoves = m.createArkFmoveClips({
+                    base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
+                    loaded: (slug) => {
+                        const rig = rigs.get(slug);
+                        return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+                    },
+                    request: (slug) => rigs.request(slug, true),
+                    flight: (slug) => Boolean(rigs.get(slug)?.flight),
+                    add: (slug, set, rig, bin, clips) => rigs.addFmoveClips(slug, set, rig, bin, clips)
+                });
+            })
+            .catch(() => undefined);
     let width = 1;
     let height = 1;
     let onScreen = true;
@@ -9074,6 +9095,37 @@ const walkOf = (slug: string): number => {
             mode = "time";
             rate = 1;
         }
+        // ANIM-PORT: the Roblox game's own attack move for the beat (`fmove-clips.ts`, `fmove-pick.ts`; only with the switch
+        // on): a strike, a contest, a box, a rear or a threat display on the species' F-move clip where one is on its rig,
+        // over the clip chosen above (never over a Power or a drive-off clip; a travelling beat keeps its gait, but for a
+        // strike's lunge). A crocodilian rolling with its catch plays its death roll in step with the roll, the roll taken
+        // off the instance (below). While anything is missing, the beat plays as before.
+        let fmHold: {name: string; roll: number} | null = null;
+        if (fmoves && !reducedMotion && !(powerClip && rig.clips[powerClip]) && !(driveClip && rig.clips[driveClip])) {
+            const act = entry.act && !entry.act.dead ? entry.act : null;
+            const beat = fmoveBeat({
+                flying: state.flying,
+                state: courtState ?? recipeAct?.state ?? act?.state ?? null,
+                reactive: reacted ? null : entry.reactive?.action ?? null,
+                holdRoll: act?.role === "hunter" && rig.facingDeg === 0 ? act.roll : null,
+                rollTurns: DRAG_ROLL_TURNS,
+                travelling: mode === "distance"
+            });
+            const uses = beat ? fmoves.usesFor(slug, beat.kind) : null;
+            const use = beat && uses ? fmovePick(uses, beat.kind, state.now, entry.phase, clockNow()) : null;
+            if (beat && act && use && rig.clips[use.name] && beat.play === "sync") {
+                want = use.name;
+                mode = "sync";
+                sync = fmoveRollPhase(act.roll);
+                fmHold = {name: use.name, roll: act.roll};
+            } else if (beat && use && rig.clips[use.name] && beat.play !== "sync") {
+                want = use.name;
+                mode = "time";
+                rate = 1;
+                // (A threat or a contest goes again after its rest, its last frame held meanwhile.)
+                if (beat.play === "repeat" && !use.loop && state.now.name === use.name && state.now.phase >= 1 + FMOVE_REST) state.now.phase = 0;
+            }
+        }
         // STRUGGLE (coordinator 70, 2026-12-03: "a fresh carcass lies limp"): a body down on its flank (a catch, a
         // carcass: `meal-acts.ts` lying) lies in its rig's own side pose (`sleep_side`, legs loose along the ground),
         // held at its first frame (no breath), the rigid roll of the standing pose taken off as it fades in (below).
@@ -9133,6 +9185,8 @@ const walkOf = (slug: string): number => {
         // On its side by itself (contract 8.1, `sleep_side`): no recipe roll on top.
         if (want === "sleep_side" && recipeAct?.roll) where.roll -= recipeAct.roll * state.weight;
         if (limp) where.roll -= lyingRoll(entry.act!.lying!) * (state.now.name !== "sleep_side" ? 0 : state.from ? Math.min(Math.max(state.fade, 0), 1) : 1) * state.weight;
+        // (ANIM-PORT: the death roll turns the body itself: the act's roll comes off the instance as the clip fades in.)
+        if (fmHold) where.roll -= fmHold.roll * (state.now.name !== fmHold.name ? 0 : state.from ? Math.min(Math.max(state.fade, 0), 1) : 1) * state.weight;
         // A sleep posture, a lying base or the way down and up draws the posture itself (the head, the drop, the breath):
         // the procedural one (`sleep.ts` sleepDraw) gives way to it as the rig fades in.
         state.entering = false;
@@ -19479,6 +19533,7 @@ const walkOf = (slug: string): number => {
             nests.dispose();
             broods?.draw.dispose(); // BROODS
             broods?.driveClips.dispose();
+            fmoves?.dispose(); // ANIM-PORT
             document.removeEventListener("visibilitychange", syncSound);
             document.removeEventListener("visibilitychange", syncClock);
             window.clearInterval(clockTimer);

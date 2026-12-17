@@ -337,6 +337,9 @@ function subdueGrip(c: MealCatch, method: KillMethod, S: number, large: boolean,
     return {grip: {x, z, base: c.ground(x, z), yaw}, drag};
 }
 
+/** A crocodilian's roll with its catch (drag_roll): whole turns (ANIM-PORT: its death roll is played in step with them, `fmove-pick.ts`). */
+export const DRAG_ROLL_TURNS = 2;
+
 /**
  * The subdue, `u` seconds after the catch (0 to `s.subdue.to`): the hunter holding on its way, the prey fighting back
  * (kicking, thrashing, heaving to rise) and going still. Pure in the script and the time.
@@ -445,7 +448,7 @@ export function subdueAt(s: MealScript, u: number): {predator: MealPose; prey: A
                 qx += dx * dragK;
                 qz += dz * dragK;
             }
-            const spin = 2 * Math.PI * 2 * ease((k - 0.42) / 0.33);
+            const spin = 2 * Math.PI * DRAG_ROLL_TURNS * ease((k - 0.42) / 0.33);
             pRoll = spin;
             qRoll = spin;
             pState = k < 0.42 ? "walk" : "eat";

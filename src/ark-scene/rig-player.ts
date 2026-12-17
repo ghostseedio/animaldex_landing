@@ -163,6 +163,8 @@ export type RigModel = {
     powerClips?: string[];
     /** BROODS: a parent's drive-off clips appended (`addDriveClips`), as the Power clips are. */
     driveClips?: string[];
+    /** ANIM-PORT: the F-move clips appended (`addFmoveClips`), as the Power clips are. */
+    fmoveClips?: string[];
     /** ARK-ANIM round 3: the posed lie's check (`locomotion/lie-pose.ts`), when the rig was a candidate; its clips are in `clips` when it passed. */
     posedLie?: {ok: boolean; reason: string | null; belly: number; sink: number} | null;
     /** Lane BAKEOFF (the skin pass): skinned with dual quaternions (rig.json `"skin": "dq"`; the shader's ARK_DQ). */
@@ -834,6 +836,20 @@ export class RigLibrary {
         const names = this.appendClips(model, bin, clips);
         if (!names) return false;
         model.driveClips = names;
+        return true;
+    }
+
+    /**
+     * ANIM-PORT: a species' F-move clips (the Roblox game's attack moves, `fmove-clips.json` beside the v3 set;
+     * `fmove-clips.ts`), appended as the Power clips are. Only on the rig file they were converted for: its set (v3,
+     * or v6 for the pets, snakes and waterfowl re-made there; never a baked-gait v5 big cat) and its version.
+     */
+    addFmoveClips(slug: string, set: number, rig: string, bin: ArrayBuffer, clips: ReadonlyArray<RigClip & {name: string; row: number; rows: number}>): boolean {
+        const model = this.models.get(slug);
+        if (!model || (set !== 3 && set !== 6) || model.set !== set || model.version !== rig || model.fmoveClips) return false;
+        const names = this.appendClips(model, bin, clips);
+        if (!names) return false;
+        model.fmoveClips = names;
         return true;
     }
 
