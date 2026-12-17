@@ -161,7 +161,7 @@ import {leapAt, leapBoutsIn, leapPose, leapShown, leapSplashes, sailDelay, sailT
 import {ARK_CAUSTICS} from "@/ark-scene/terrain";
 import {ArkNests, nestKind} from "@/ark-scene/nests";
 import {ARK_SCENE_MODULES, type ArkSceneModule} from "@/ark-scene/scene-modules";
-import {placeAnimals, type Placement} from "@/ark-scene/placement";
+import {placeAnimals, placesPrimedFor, type Placement} from "@/ark-scene/placement";
 import {gripPoint} from "@/ark-scene/map/grip";
 import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident} from "@/ark-scene/map/hamlet";
 import type {HomePlot} from "@/ark-scene/props/home-layout";
@@ -15890,6 +15890,38 @@ const walkOf = (slug: string): number => {
         }
         return false;
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, B1): the nests' places worked out in the places worker the mount kept
+     * (`prepareReadPlaces`), not on the page. The page's map points are not built (the mount's places came from the
+     * worker), and building them for the first brood read's nests was one task of 2.6-3 s on a fast desktop. The
+     * worker's answer for that very list is primed (`primePlacesFor`) and `placeAnimals` takes it: the same places. The
+     * list asked: its ids in order, and whether its places are coming, in, or failed (then worked out here, as before).
+     * A list asked while another's answer is still untaken has a few tries before it is worked out here.
+     */
+    let nestJob: {key: string; wild: ArkAnimal[]; state: "coming" | "in" | "failed"; tries: number} | null = null;
+    /** True: the nests' places are being worked out aside (the brood layer asks again for the same list when told). */
+    const nestsAside = (wild: ArkAnimal[]): boolean => {
+        if (options.recording || typeof Worker === "undefined" || placesPrimedFor(wild)) return false;
+        const key = wild.map((animal) => animal.id).join("\n");
+        if (nestJob?.key === key) return nestJob.state === "coming";
+        // (Asked for another list before the last one's answer was taken, a few times running: worked out here, as before.)
+        const before = nestJob;
+        const tries = before && (before.state === "coming" || (before.state === "in" && placesPrimedFor(before.wild))) ? before.tries + 1 : 1;
+        if (tries > 4) return false;
+        const job: NonNullable<typeof nestJob> = {key, wild, state: "coming", tries};
+        nestJob = job;
+        void prepareReadPlaces(wild).then(
+            (ok) => {
+                job.state = ok ? "in" : "failed";
+                if (!disposed) broods?.layer.placeSoon();
+            },
+            () => {
+                job.state = "failed";
+                if (!disposed) broods?.layer.placeSoon();
+            }
+        );
+        return true;
+    };
     let broodsLoading = false;
     /** Who the other live layers hold this frame (the brood layer leaves them alone). */
     let broodsBusy: ReadonlySet<string> = new Set();
@@ -15934,6 +15966,10 @@ const walkOf = (slug: string): number => {
                         // (The nest at its parent's own place where that still is the nest's slot; else placed from the record.)
                         const placed = new Map<string, Placement>();
                         const rest = animals.filter((animal) => !broodHome(animal.id, placed));
+                        // (PERF 12-18: the wild island's, as `placeAll` hands them to `placeAnimals`, from the places worker.)
+                        const isl = island;
+                        const wild = isl ? rest.filter((animal) => !isl.has(animal)) : rest;
+                        if (wild.length && nestsAside(wild)) return null;
                         if (rest.length) placeAll(rest, true).forEach((place, id) => placed.set(id, place));
                         placed.forEach((place, id) => {
                             // (A small bird's home is its perch, a point of its own: `map/place.ts` MapPerch.)

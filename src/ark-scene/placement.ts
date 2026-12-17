@@ -354,25 +354,42 @@ export function primePlaces(animals: ArkAnimal[], places: Map<string, Placement>
     primedPlaces = {animals, places};
 }
 
-/** Runtime hook: places worked out in the places worker for a list with these ids in this order (a replay's ghosts). */
-let primedKeyed: {key: string; places: Map<string, Placement>} | null = null;
+/**
+ * Runtime hook: places worked out in the places worker for a list with these ids in this order (a replay's ghosts, a new
+ * read's wild animals, the broods' nests), each taken once. (PERF 12-18: a few lists at once, not the last alone: a read's
+ * and the nests' are worked out together, and the read's waits for the view to rest before it is laid out.)
+ */
+const primedKeyed = new Map<string, Map<string, Placement>>();
+const PRIMED_LISTS_MOST = 4;
+const listKey = (animals: readonly ArkAnimal[]) => animals.map((animal) => animal.id).join("\n");
 // Islands mode flips (`no-hamlet.ts`): built from the other world's scenery.
 onHamletSwitch(() => {
     obstacles = null;
     grids.clear();
     layouts.clear();
     primedPlaces = null;
-    primedKeyed = null;
+    primedKeyed.clear();
 });
 export function primePlacesFor(animals: ArkAnimal[], places: Map<string, Placement>): void {
-    primedKeyed = {key: animals.map((animal) => animal.id).join("\n"), places};
+    const key = listKey(animals);
+    primedKeyed.delete(key);
+    primedKeyed.set(key, places);
+    while (primedKeyed.size > PRIMED_LISTS_MOST) primedKeyed.delete(primedKeyed.keys().next().value as string);
+}
+
+/** Whether places worked out aside wait for a list with these ids in this order (`primePlacesFor`): `placeAnimals` takes them. */
+export function placesPrimedFor(animals: readonly ArkAnimal[]): boolean {
+    return primedKeyed.size > 0 && primedKeyed.has(listKey(animals));
 }
 
 export function placeAnimals(animals: ArkAnimal[]): Map<string, Placement> {
-    if (primedKeyed && primedKeyed.key === animals.map((animal) => animal.id).join("\n")) {
-        const places = primedKeyed.places;
-        primedKeyed = null;
-        return places;
+    if (primedKeyed.size) {
+        const key = listKey(animals);
+        const places = primedKeyed.get(key);
+        if (places) {
+            primedKeyed.delete(key);
+            return places;
+        }
     }
     if (primedPlaces && primedPlaces.animals === animals) {
         const places = primedPlaces.places;
