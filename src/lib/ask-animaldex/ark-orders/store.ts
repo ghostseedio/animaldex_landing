@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit d96d42715). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 4a535b5ed). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -123,6 +123,10 @@ export function putParams(order: Order, rawVerb?: string): Record<string, unknow
   const params: Record<string, unknown> = {};
   if (typeof order.count === "number" && order.count >= 1) params.count = Math.min(50, Math.floor(order.count));
   if (order.place) params.place = order.place;
+  // The habitat they named (the diary says where they wanted it to go) and how they spoke (the scene and the diary read the tone).
+  const biome = (order.biome ?? "").normalize("NFKD").replace(/\p{M}+/gu, "").replace(/[^A-Za-z0-9 _'.-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (/^[A-Za-z0-9]/.test(biome)) params.biome = biome;
+  params.tone = order.tone;
   const target = putSlug(order.target?.slug ?? order.target_kind);
   if (target) params.target_kind = target;
   if (order.claim) {

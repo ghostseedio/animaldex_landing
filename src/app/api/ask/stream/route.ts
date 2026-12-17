@@ -156,7 +156,12 @@ import {
     type AnswerDeltaSource,
     type AskProviderName
 } from "@/lib/ask-animaldex/providers";
-import {askKindVerdictEnabled, askStanceMemoryConfig} from "@/lib/ask-animaldex/kind-verdict";
+import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig, type AskTurnRead} from "@/lib/ask-animaldex/kind-verdict";
+import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
+import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
+import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
+import {orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
 import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
 import {isDeepTurn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
@@ -541,11 +546,28 @@ export async function POST(request: Request) {
     const arkAsks: Promise<boolean> = service && ownsCapture && speaksAsAnimal && !isCall && !subject.trialContext
         ? arkChatAsksArk(service, {captureThread: true})
         : Promise.resolve(false);
+    // Orders (`ark-orders/`, behind ark_orders and its tester list): asked only in the owner's own card thread, never on a hello,
+    // a report on a step, a call, a Trial or an emergency. Off for this account, nothing below differs from before.
+    const ordersGate: Promise<boolean> | null = service && viewer.userId && ownsCapture && speaksAsAnimal && subject.captureId && question &&
+            !isGreeting && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
+        ? ordersAllowed(service, viewer.userId)
+        : null;
+    ordersGate?.catch(() => undefined);
+    // A plain imperative ("spin 10 times", "come here") is read by its words alone (`animal-order-words.ts`): with Orders on,
+    // the turn read is then not asked at all and the reply starts at once.
+    const quickOrder: PreParse | null = ordersGate && question ? preParseOrder(question, {language: askLanguageName(body.locale), knownKind: isKindName}) : null;
+    // This animal's own acts (the will engine's, by its body, and its kind's catalog), when Orders are on: the read's order question.
+    const orderVocabularyPending: Promise<OrderVocabulary | null> = ordersGate && service && verdictSpecies
+        ? Promise.all([ordersGate, speciesIdPending]).then(([on, speciesId]) =>
+            on && speciesId ? orderVocabularyFor(service as unknown as OrderSlugAdmin, speciesId, verdictSpecies.slug) : null
+        ).catch(() => null)
+        : Promise.resolve(null);
+    orderVocabularyPending.catch(() => undefined);
     // Not for small talk by its words: a hello has no side to take, and the
     // turn never waits for it.
-    const kindVerdict = verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
-            !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question)
-        ? Promise.all([
+    const readsKind = Boolean(verdictKey && askKindVerdictEnabled() && speaksAsAnimal && verdictSpecies && question &&
+        !smallTalk && !isVisit && !isCall && !stepReportId && !subject.trialContext && !ASK_CRISIS_PATTERN.test(question));
+    const startKindVerdict = (verdictSpecies: NonNullable<typeof basePacket.species>, orderAsk: Promise<OrderVocabulary | null> | null) => Promise.all([
             companionPending,
             // Started with the record (heldStancesEarly); the same read.
             stanceMemory && heldStancesEarly
@@ -553,10 +575,11 @@ export async function POST(request: Request) {
                 : Promise.resolve([]),
             // The angles this reader has already heard from this animal (`angle.ts`).
             speciesIdPending.then((speciesId) => (speciesId && viewer.userId && service ? loadAnglesHeard(service, viewer.userId, speciesId) : [])),
-            arkAsks
+            arkAsks,
+            orderAsk ?? Promise.resolve(null)
         ]).then(
-            ([companion, held, heard, askArk]) => requestAskTurnRead({
-                key: verdictKey,
+            ([companion, held, heard, askArk, vocabulary]) => requestAskTurnRead({
+                key: verdictKey!,
                 input: {
                     animalName: verdictSpecies.name,
                     scientificName: verdictSpecies.scientificName,
@@ -570,12 +593,14 @@ export async function POST(request: Request) {
                     // Only a real voice card's lens: the stand-in card has no first question.
                     stance: companion?.voice?.first_question ? companion.voice.stance : null,
                     firstQuestion: companion?.voice?.first_question ?? null,
-                    message: question,
+                    message: question!,
                     history,
                     held,
                     facets: askRecordFacets(verdictSpecies),
                     heard,
-                    ...(askArk ? {askArk: true} : {})
+                    ...(askArk ? {askArk: true} : {}),
+                    // Orders: the read also says whether they are telling the animal to do something (its own acts, its places).
+                    ...(vocabulary ? {order: orderAskFor(vocabulary)!} : {})
                 }
             }).then((read) => {
                 const verdict = read?.verdict ?? null;
@@ -587,7 +612,12 @@ export async function POST(request: Request) {
             () => null
         // A failure inside the read (not only in the loads) is no verdict, never
         // a rejection nobody awaits.
-        ).catch(() => null)
+        ).catch(() => null);
+    const kindVerdict: Promise<AskTurnRead | null> = readsKind
+        ? quickOrder?.confident && ordersGate
+            // A plain imperative with Orders on needs no read; with them off, the read is asked as it always was.
+            ? ordersGate.then((on) => (on ? null : startKindVerdict(verdictSpecies!, null)), () => startKindVerdict(verdictSpecies!, null))
+            : startKindVerdict(verdictSpecies!, ordersGate ? orderVocabularyPending : null)
         : Promise.resolve(null);
     // A Trial question is grounded on that Trial and kept there.
     const aboutTrial = Boolean(subject.trialContext);
@@ -676,7 +706,7 @@ export async function POST(request: Request) {
                 captureId: subject.captureId ?? null,
                 greeting: isGreeting,
                 call: false
-            }, smallTalk ? null : kindVerdict)
+            }, smallTalk ? null : kindVerdict, ordersGate)
             : null
     );
     const [memory, companion, quantiles, owner, extras, ownerContext, dueFollowUp, visitorNotes, ownStories, holdsSpecies, greetingTaken, arkRevisions] =
@@ -794,6 +824,8 @@ export async function POST(request: Request) {
     // The Ark's lines (`ark-chat.ts`, the edge's order after the revisions): the step's, the card's own Ark animal,
     // the hello's meal or its kin, or its kin when they ask about the Ark. Only with the loop, as the edge.
     const arkReads = await arkReadsPending;
+    // Orders: this animal's own acts (resolved beside the turn read; null when they are off for this account).
+    const orderVocabulary = ordersGate && await ordersGate.catch(() => false) ? await orderVocabularyPending : null;
     const arkChat: ArkChatLines | null = loop && arkReads && service && viewer.userId && ownerSpeciesId
         ? await arkChatPromptLines(service, arkReads, {
             userId: viewer.userId,
@@ -804,9 +836,15 @@ export async function POST(request: Request) {
             // A hello the model writes: another animal sent them, or the day's free hello was taken.
             speaks: Boolean(referral || greetingTaken === true),
             focusSensitive: (loop.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true,
-            read: turnRead ? {...(turnRead.ark ? {ark: true as const} : {}), safety: turnRead.safety} : null,
+            read: turnRead
+                ? {...(turnRead.ark ? {ark: true as const} : {}), safety: turnRead.safety, ...(turnRead.order ? {order: turnRead.order} : {}), depth: turnRead.depth ?? null}
+                : null,
             now: askedAt,
-            visuals: body.supported_visuals
+            visuals: body.supported_visuals,
+            // Orders (`ark-orders/`): only with the gate on for this account, in the owner's own card thread.
+            ...(ordersGate && orderVocabulary
+                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID()}}
+                : {})
         }).catch(() => null)
         : null;
 
@@ -856,7 +894,14 @@ export async function POST(request: Request) {
     // tell: from its character, the relationship and what it has told. The
     // animal matches the size of what was said; a short reply has no room
     // for a story.
-    const lengthTier = askReplyLengthFor({message: question ?? "", mode, history, turnKind, depth: turnDepth});
+    const orderOnly = arkChat?.orderOnly === true;
+    // Orders: what the turn's timing line keeps (the order, its decision, how big the read's order question was).
+    const orderTimingNotes: Record<string, unknown> = {
+        ...(arkChat?.orderNotes ?? {}),
+        ...(orderVocabulary && turnRead ? {order_prompt: {acts: orderVocabulary.ids.length, chars: askOrderPromptLines(orderAskFor(orderVocabulary)!).join("\n").length}} : {})
+    };
+    const orderTimingFields = Object.keys(orderTimingNotes).length > 0 ? {notes: orderTimingNotes} : {};
+    const lengthTier = askReplyLengthFor({message: question ?? "", mode, history, turnKind, depth: turnDepth, ...(orderOnly ? {orderOnly: true} : {})});
     const thisReply = isGreeting
         ? null
         : isCall
@@ -1086,7 +1131,9 @@ export async function POST(request: Request) {
             call: false,
             forceDeep: Boolean(stepReportId || aboutTrial),
             // Ark snaps: a turn with the live snap block goes to the deep model (tester-only for now).
-            liveMedia: Boolean(await arkSnapPending.catch(() => null)) && turnRead?.safety !== true && !ASK_CRISIS_PATTERN.test(question ?? ""),
+            liveMedia: Boolean(await arkSnapPending.catch(() => null)) && turnRead?.safety !== true && !ASK_CRISIS_PATTERN.test(question ?? "") && !orderOnly,
+            // Orders: a command already judged by the animal's rules is a short reply from the small model.
+            ...(orderOnly ? {orderOnly: true} : {}),
             isPro: (rate?.deepPro ?? rate?.isPro) === true,
             personaEffort: persona?.effort ?? "low",
             maxEffort: askChatMaxEffort(),
@@ -1180,7 +1227,7 @@ export async function POST(request: Request) {
     // only this turn's ids through (`sourceFor`).
     const arkSnap = await arkSnapPending.catch(() => null);
     const arkSnapQuiet = arkQuietAfterDeath || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true ||
-        turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? "");
+        turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? "") || orderOnly;
     const arkSnapTurn = arkSnapPrompt(arkSnapQuiet ? null : arkSnap, {
         greeting: isGreeting,
         sent: arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}))),
@@ -1537,7 +1584,7 @@ export async function POST(request: Request) {
                     });
                 }
                 // What it drew, by its fence markers only, like the apps' timing line.
-                console.info(askTimingLine({answer: answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
+                console.info(askTimingLine({answer: answer, totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                 if (answer.trim()) {
                     afterAnswer(answer);
                     recordTranscript(answer);
@@ -1606,7 +1653,7 @@ export async function POST(request: Request) {
                     speaker?.hear(shownWhole(whole.answer));
                     await speaker?.finish();
                     send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
-                    console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk}));
+                    console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                     afterAnswer(whole.answer);
                     recordTranscript(shownWhole(whole.answer));
                     rememberStory(cleanAskOwnStory(whole.ownStory));

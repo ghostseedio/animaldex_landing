@@ -159,3 +159,6 @@ pin = {
 write(os.path.join(WEB, "src/ark-scene/will/PIN.json"), (json.dumps(pin, indent=2) + "\n").encode("utf-8"))
 print(f"orders twin: {len(lib_files)} lib modules, {len(pin['files'])} will/ecology files (will commit {pin['source']['commit']})")
 PY
+
+# The app's Deno tests of the pure modules, ported to node:test (mechanical rewrites only).
+python3 "$WEB/scripts/port-orders-tests-from-app.py" "$APP" "$WEB"

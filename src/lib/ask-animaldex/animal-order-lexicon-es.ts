@@ -81,7 +81,7 @@ export const ES: Lexicon = {
       "ven para aca", "ven para acá", "ven pa aca", "ven pa acá", "ven aqui conmigo", "ven aquí conmigo", "ven a mi", "ven a mí",
       "ven a mi lado", "ven rapido", "ven rápido", "ven pronto", "acercate", "acércate", "acercarte", "acercate a mi",
       "acércate a mí", "acércate a mi lado", "acercate a mi lado", "vení para acá", "veni para aca", "vení acá", "veni aca",
-      "ven pa aca", "ven corriendo", "ven cerca", "ven a verme", "ven a mi lugar", "regresa conmigo", "vuelve conmigo",
+      "ven pa aca", "ven corriendo", "ven cerca", "ven a verme", "ven a mi lugar", "sigueme", "sígueme", "siguéme", "seguime", "seguíme", "regresa conmigo", "vuelve conmigo",
       "vuelve aqui", "vuelve aquí", "regresa aqui", "regresa aquí"],
     follow_group: ["sigue a la manada", "sigue a tu manada", "sigue al grupo", "sigue a tu grupo", "sigue a los demas",
       "sigue a los demás", "sigue a los otros", "sigue al rebaño", "sigue a tu rebaño", "sigue a la bandada", "sigue a la jauria",
