@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-es.ts (app commit 7c34b7392). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-es.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Spanish (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Imperative (gira), infinitive (girar), subjunctive (gires), voseo (girá) and the polite "puedes ...": accented and plain spellings.

@@ -455,7 +455,8 @@ test("flag off for this account: no order is read, judged or written, and the ol
     assert.equal(off.calls.some((c) => ["voyage_animal_orders_state_v1", "voyage_animal_order_put_v1", "apply_animal_order_trust_v1", "voyage_chat_self_facts_v2"].includes(c.name)), false);
     // The Bond line is main's: the animal says honestly that it cannot be made to do things from here.
     assert.equal(off.result.lines.filter((line) => line.startsWith("ark_no_acting — ")).length, 1);
-    // On, but this turn holds no order: the same line, and the chip path is as it was.
+    assert.equal(off.result.lines.some((line) => line.startsWith("ark_orders_open — ")), false);
+    // On, but this turn holds no order: the animal is told it decides (in place of ark_no_acting), and the chip path is as it was.
     const none = await turn({
         slug: "sea-otter",
         message: "how was your day?",
@@ -464,7 +465,10 @@ test("flag off for this account: no order is read, judged or written, and the ol
         flags: {bond_chat_intents: true}
     });
     assert.equal(none.result.lines.some((line) => line.startsWith("ark_order — ")), false);
-    assert.equal(none.result.lines.filter((line) => line.startsWith("ark_no_acting — ")).length, 1);
+    // Orders on and nothing ordered: "nobody moves you by typing" is untrue for this person, so ark_orders_open takes its place.
+    assert.equal(none.result.lines.some((line) => line.startsWith("ark_no_acting — ")), false);
+    assert.equal(none.result.lines.filter((line) => line.startsWith("ark_orders_open — ")).length, 1);
+    assert.equal(none.result.orderNotes.orders_open, true);
     assert.equal(none.result.orderOnly, false);
     assert.equal(none.calls.some((c) => c.name === "voyage_animal_order_put_v1"), false);
     assert.ok(none.calls.some((c) => c.name === "voyage_chat_self_facts_v2"), "on: the facts are the v2 read");

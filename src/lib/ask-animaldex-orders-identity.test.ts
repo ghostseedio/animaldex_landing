@@ -11,7 +11,7 @@ import {buildAskKindVerdictPrompt, ASK_KIND_VERDICT_MAX_TOKENS, parseAskTurnRead
 import {askKindVerdictRequest, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
 import {orderAskFor} from "@/lib/ask-animaldex/ark-orders-chat";
 import {vocabularyOf} from "@/lib/ask-animaldex/ark-orders/acts";
-import {arkOrderPromptLines, buildOrder} from "@/lib/ask-animaldex/ark-orders/turn";
+import {arkOrderPromptLines, arkOrdersOpenPromptLines, buildOrder} from "@/lib/ask-animaldex/ark-orders/turn";
 import {identityArkLines, identitySystemBlocks, identityUserPrompt, sha256 as bondSha} from "@/lib/ask-animaldex/__fixtures__/ark-bond-identity";
 import {ORDER_IDENTITY_MODEL, orderIdentityInputs, orderIdentityRequests, sha256} from "./ask-animaldex-orders-identity.fixture";
 
@@ -106,6 +106,20 @@ test("identity: with no order judged the cached blocks and the user turn are mai
     const text = lines.join("\n");
     assert.ok(text.includes("Never claim more than"));
     assert.ok(text.includes("no asterisks or italics"));
+});
+
+test("with Orders on and nothing ordered, the animal is told it decides, and still acts nothing out in the chat", () => {
+    const [line] = arkOrdersOpenPromptLines();
+    assert.ok(line.startsWith("ark_orders_open — "));
+    assert.ok(line.includes("you always decide for yourself"));
+    assert.ok(line.includes("no stage directions"));
+    // It replaces ark_no_acting, whose "nobody moves you by typing" is untrue for this person.
+    assert.equal(line.includes("cannot be made to do anything"), false);
+    const user = identityUserPrompt([...identityArkLines(), line]);
+    assert.notEqual(bondSha(user), "a85ce35a215527209fdc9a1d5ed1d565cf6a66e6f095d24de454208e1a5cc91c");
+    const [one, two] = identitySystemBlocks();
+    assert.equal(bondSha(one), "13b7c8892ed1479cc35e22d9663936e7ed9a7aaf54a310eb8c3d2d2331e0b5c0");
+    assert.equal(bondSha(two), "1a6b174e358d2b9b4a48bd3312dfb2c6d72144ccf71b566766e5679f70fd5a99");
 });
 
 // No model inside the rules --------------------------------------------------------------------------------------------

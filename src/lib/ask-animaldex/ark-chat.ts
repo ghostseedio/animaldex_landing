@@ -39,7 +39,7 @@ import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
 import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/store";
-import {type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
+import {arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
 
 export type ArkChatAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string} | null}>;
@@ -248,6 +248,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     let orderTurn: OrderTurn | null = null;
     let orderOnly = false;
     let orderNotes: Record<string, unknown> = {};
+    // Orders can act this turn (on for this account, the animal aboard and alive, its kind judged, its state read).
+    let ordersReady = false;
     if (
         turn.orders?.vocabulary && selfMode === "self" && self?.status === "alive" && turn.captureId && !turn.greeting && !turn.call &&
         !(turn.focusSensitive || turn.read?.safety === true) && await reads.orders
@@ -255,6 +257,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
         const vocabulary = turn.orders.vocabulary;
         const ordersState = await reads.ordersState;
         if (ordersState) {
+            ordersReady = true;
             const fromRead = turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
             // A read that answered decided; the words only stand in when no read was made.
             const fromWords = !turn.read && !fromRead
@@ -298,8 +301,15 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             lines.push(...bondIntentPromptLines(intents));
         }
         // Whatever else they ask it to DO on the Ark, it is honest about (12-15): never acted out as done, the nearest
-        // wish offered when one fits, and to a client that draws no chip nothing is promised at all.
-        lines.push(...bondActingPromptLines(intents));
+        // wish offered when one fits, and to a client that draws no chip nothing is promised at all. (With Orders able to
+        // act this turn, the `ark_orders_open` line below says it instead: "nobody moves you by typing" would be untrue.)
+        if (!ordersReady) lines.push(...bondActingPromptLines(intents));
+    }
+    // Orders on and nothing ordered this turn (a question, a story, "what can I ask you?"): the animal is told it decides, and
+    // that nothing is acted out in the chat. It replaces ark_no_acting for this person (the edge does the same).
+    if (ordersReady && !orderTurn && !turn.greeting && !bondQuiet) {
+        lines.push(...arkOrdersOpenPromptLines());
+        orderNotes = {...orderNotes, orders_open: true};
     }
     // In the days after its card's animal died, that thread's hello carries no other Ark news.
     const quietAfterDeath = selfMode === "kin_after_death" && diedRecently(self, turn.now);

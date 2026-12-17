@@ -12,17 +12,54 @@ APP, WEB = sys.argv[1], sys.argv[2]
 SRC = os.path.join(APP, "supabase/functions/_shared")
 
 ALIASES = [
+    (re.compile(r"^ark-orders/slug\.ts$"), lambda m: "@/lib/ask-animaldex/ark-orders-chat"),
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^animal-reply-length\.ts$"), lambda m: "@/lib/ask-animaldex/reply-length"),
 ]
 
+# The edge's slug test is the apps' own (loadSpeciesSlug); the web has its own helper (ark-orders-chat.ts), so its test replaces it.
+WEB_SLUG_TEST = """test("the slug: the Ark's own model slug, else the packet's, cached; the question the read is asked", async () => {
+    resetOrderSlugCache();
+    let reads = 0;
+    const admin = (table: string | null) => ({
+        from: () => ({
+            select: () => ({
+                eq: () => ({
+                    maybeSingle: () => {
+                        reads++;
+                        return Promise.resolve({data: table === "voyage_species" ? {model_slug: "sea-otter"} : null});
+                    }
+                })
+            })
+        })
+    });
+    assert.deepEqual(await loadOrderSpeciesSlug(admin("voyage_species"), "id-1", "common-sea-otter"), "sea-otter");
+    assert.deepEqual(await loadOrderSpeciesSlug(admin("voyage_species"), "id-1", "common-sea-otter"), "sea-otter");
+    assert.deepEqual(reads, 1);
+    // A kind the Ark has no row for: the packet's slug.
+    assert.deepEqual(await loadOrderSpeciesSlug(admin(null), "id-2", "plains-zebra"), "plains-zebra");
+    const broken = {from: () => { throw new Error("down"); }};
+    assert.deepEqual(await loadOrderSpeciesSlug(broken as never, "id-3", "plains-zebra"), "plains-zebra");
+    assert.deepEqual(await loadOrderSpeciesSlug(broken as never, "id-4", null), null);
+    // The read's order question: its own acts and the places, null for a kind the will engine has no row for.
+    assert.deepEqual(orderAskFor(null), null);
+    const ask = orderAskFor(await orderVocabularyFor(admin("voyage_species"), "id-1", null));
+    assert.ok(ask?.acts.startsWith("shell_tool"));
+    assert.ok(ask?.places.includes("water"));
+    assert.deepEqual(await orderVocabularyFor(admin(null), "id-5", "no-such-animal"), null);
+});
+
+"""
+
+
 # (source test, destination, per-file extra substitutions)
 PORTS = [
     ("animal-order-words.test.ts", "src/lib/ask-animaldex-orders-words.test.ts", []),
     ("animal-order-words-locales.test.ts", "src/lib/ask-animaldex-orders-words-locales.test.ts", []),
     ("animal-reply-length-orders.test.ts", "src/lib/ask-animaldex-orders-reply-length.test.ts", [("replyLengthFor", "askReplyLengthFor")]),
+    ("ark-orders/ark-orders.test.ts", "src/lib/ask-animaldex-orders-units.test.ts", []),
 ]
 
 
@@ -54,6 +91,13 @@ def port(name, dest, extra):
     text = text.replace("Deno.test(", "test(")
     for a, b in extra:
         text = re.sub(rf"\b{a}\b", b, text)
+    if name == "ark-orders/ark-orders.test.ts":
+        # (the edge's slug test -> the web's own)
+        text = re.sub(r"import \{[^}]*\} from \"@/lib/ask-animaldex/ark-orders-chat\";\n", "", text)
+        text = text.replace('import assert from "node:assert/strict";', 'import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, resetOrderSlugCache} from "@/lib/ask-animaldex/ark-orders-chat";\nimport assert from "node:assert/strict";', 1)
+        a = text.index('test("the slug:')
+        b = text.index('test("the put')
+        text = text[:a] + WEB_SLUG_TEST + text[b:]
     header = f"// Web port of AnimalDex supabase/functions/_shared/{name} (node:test; written by scripts/port-orders-tests-from-app.py: assert calls and import specifiers only).\n"
     out = os.path.join(WEB, dest)
     os.makedirs(os.path.dirname(out), exist_ok=True)

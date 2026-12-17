@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 0da9a982e). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 0bc479981). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2.1, §8.5): the deterministic pre-parser. A short imperative in the
 // chat ("spin 10 times", "go to the river", "watch out there's a lion", "come here", "fight that bear") is read by its
@@ -171,6 +171,9 @@ const CONFIDENT_ACTS: ReadonlySet<string> = new Set([
   "follow_group", "join_group", "stay_apart", "welcome", "explore", "wander_off", "warn_group", "build_nest", "go_to", "play",
 ]);
 
+/// First-person and question markers in languages written without spaces (Chinese, Japanese): talk, never a plain order.
+const SPACELESS_TALK = /^(?:[我咱俺僕私]|わたし|ぼく|おれ|昨日|昨天|刚才|剛才)|(?:[吗嗎呢]|か)[?？]?$/u;
+
 /// The most words a confident imperative has.
 const CONFIDENT_WORDS_MOST = 9;
 /// A confident imperative in a language written without spaces: this many characters at most.
@@ -210,11 +213,21 @@ function countIn(p: Prepared, doc: Doc, to: number): number | undefined {
     if (/^\d{1,3}$/.test(token)) return clampCount(Number(token));
     const value = p.lexicon.numbers[token];
     if (value === undefined) continue;
-    const next = i + 1 < to ? p.lexicon.numbers[doc.tokens[i + 1]] : undefined;
-    return clampCount(value >= 20 && value % 10 === 0 && next !== undefined && next < 10 ? value + next : value);
+    // A tens word or ten, then a ones word, adds ("twenty five", "dix sept", "vinte e cinco", "on iki").
+    if (value >= 10 && value % 10 === 0) {
+      let j = i + 1;
+      // (A joiner may also be the language's "and": the clause break after the ten; the count still reads on.)
+      if (j < doc.tokens.length && NUMBER_JOINERS.has(doc.tokens[j])) j++;
+      const next = j < doc.tokens.length ? p.lexicon.numbers[doc.tokens[j]] : undefined;
+      if (next !== undefined && next >= 1 && next < 10) return clampCount(value + next);
+    }
+    return clampCount(value);
   }
   return undefined;
 }
+
+/// Words between a tens word and its ones word in some languages ("vinte e cinco", "veinte y cinco", "vingt et un").
+const NUMBER_JOINERS: ReadonlySet<string> = new Set(["e", "y", "et", "und", "en", "i"]);
 
 function clampCount(n: number): number | undefined {
   return Number.isFinite(n) && n >= 1 ? Math.min(ORDER_COUNT_MOST, Math.round(n)) : undefined;
@@ -376,6 +389,10 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
       const hit = bestHit(doc, phrases, clauseEnd);
       if (hit) later = true;
     }
+  } else if ((act !== "warn_group" && used.start > 8) || SPACELESS_TALK.test(doc.text)) {
+    // No word boundaries to check a lead by: an order begins the message, and a first person ("我先去睡觉了", "昨日川に
+    // 行ってきた") or a question particle (吗, 呢, か) is talk, not an order.
+    leftover = 3;
   }
   const words = sl ? doc.text.length : doc.tokens.length;
   const confident = !question && !later && clauseEnd === length && leftover === 0 &&
@@ -479,7 +496,8 @@ export function preParseOrder(message: string, options: PreParseOptions = {}): P
     .sort((a, b) => rank(a.code, first) - rank(b.code, first));
   for (const lexicon of ranked) {
     const parsed = parseWith(prepare(lexicon), text, options);
-    if (parsed) return parsed;
+    // English read in a chat that has its own language is a guess ("come stai?" is not an order): never plain enough to skip the read.
+    if (parsed) return lexicon.code === "en" && first && first !== "en" ? { ...parsed, confident: false } : parsed;
   }
   return null;
 }

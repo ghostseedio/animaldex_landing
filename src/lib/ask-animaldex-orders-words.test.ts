@@ -150,3 +150,20 @@ test("deterministic and cheap: the same message the same answer, and it never th
     parse(odd);
   }
 });
+
+test("numbers: a ten and a ones word add, with or without a joiner; a chat's own language is read first and English is never plain", () => {
+  assert.deepEqual(preParseOrder("tourne dix sept fois", { language: "French" })?.order.count, 17);
+  assert.deepEqual(preParseOrder("gire vinte e cinco vezes", { language: "Portuguese" })?.order.count, 25);
+  assert.deepEqual(preParseOrder("on iki kez dön", { language: "Turkish" })?.order.count, 12);
+  assert.deepEqual(parse("spin twenty five times")?.order.count, 25);
+  assert.deepEqual(parse("spin ten times")?.order.count, 10);
+  // Chinese and Japanese: first person and question particles are talk, not orders.
+  for (const message of ["我先去睡觉了", "我想去河边", "你能转10圈吗", "昨日川に行ってきた"]) {
+    assert.ok(!preParseOrder(message, { language: message.includes("川") ? "Japanese" : "Chinese (Simplified)" })?.confident, message);
+  }
+  // English in a chat that has its own language: a guess, never confident ("come stai?" is "how are you").
+  const guess = preParseOrder("come here", { language: "Italian" });
+  assert.deepEqual(guess?.order.act, "come");
+  assert.deepEqual(guess?.confident, false);
+  assert.deepEqual(parse("come here")?.confident, true);
+});

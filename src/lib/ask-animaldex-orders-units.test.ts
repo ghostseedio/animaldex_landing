@@ -1,10 +1,10 @@
-// Web port of AnimalDex supabase/functions/_shared/ark-orders/ark-orders.test.ts (node:test: assert calls and import specifiers only; the slug test is the web's own).
+// Web port of AnimalDex supabase/functions/_shared/ark-orders/ark-orders.test.ts (node:test; written by scripts/port-orders-tests-from-app.py: assert calls and import specifiers only).
+import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, resetOrderSlugCache} from "@/lib/ask-animaldex/ark-orders-chat";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { actInVocabulary, VOCABULARY_MOST, vocabularyOf } from "@/lib/ask-animaldex/ark-orders/acts";
 import { ordersAllowed, resetOrdersGateCache } from "@/lib/ask-animaldex/ark-orders/gate";
 import { isKindName, resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
-import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, resetOrderSlugCache} from "@/lib/ask-animaldex/ark-orders-chat";
 import { orderRequestId, putAct, putParams, putSlug } from "@/lib/ask-animaldex/ark-orders/store";
 import { speciesSlugs } from "@/ark-scene/will/species";
 import { buildOrder } from "@/lib/ask-animaldex/ark-orders/turn";
