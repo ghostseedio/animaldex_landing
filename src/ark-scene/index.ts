@@ -43,6 +43,7 @@
 
 import {ACK_S, ackGoal, ackPlan, ackPose} from "@/ark-scene/intent-ack";
 import {GIVE_UP_S, giveUpPose} from "@/ark-scene/intent-giveup";
+import {ABANDON_S, abandonClips, abandonPose, BUNCH_MOST, BUNCH_REACH_M, BUNCH_S, bunchClips, bunchPlan, bunchPose, walkPace} from "@/ark-scene/order-beats";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {hasRole} from "@/ark-scene/cross-reactions";
 import {BEE_HOME_FORM, beeHomeOf, beeTripPose} from "@/ark-scene/bee-colonies";
@@ -2283,6 +2284,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * (the same pose path), never followed by the camera.
      */
     const remotes = new Map<string, ArkPuppet>();
+    /** Orders (`order-beats.ts`): the bunches played (by key), each alarm animal's bunch's end (world ms), and the hunters' give-ups played. */
+    const bunchKeys = new Set<string>();
+    const bunchUntil = new Map<string, number>();
+    const abandonKeys = new Set<string>();
     /**
      * MATING ACTS STAGE 2 (item 3): a steered animal's Court answered yes, played as its kind's own mating act
      * (`steered-mating.ts`), by the steered one's id: its drawn body is the act's while it lasts (`puppetFor`), its partner's
@@ -17885,7 +17890,7 @@ const walkOf = (slug: string): number => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 applyRemoteWords(steerWords?.remote);
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct, drawnAt: h.drawnAt, orderBunch: h.orderBunch}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -18112,6 +18117,89 @@ const walkOf = (slug: string): number => {
                 }, GIVE_UP_S * 1000);
             }));
             return true;
+        },
+        orderBunch: (id: string, key: string, atMs: number): boolean => {
+            // (Orders, lane orders-scene: an animal raised the alarm. The others of its kind near it, as this scene lays
+            // them out, walk into a ring round the group and stand facing out for BUNCH_S, then are let go where they stand
+            // (they walk back to their day). Keyed on the shared clock: two viewers at the same moment draw the same.)
+            if (disposed || reducedMotion || bunchKeys.has(key)) return false;
+            const age0 = (worldMs() - atMs) / 1000;
+            if (!(age0 < BUNCH_S) || age0 < -5) return false;
+            const alarmEntry = findEntry(id);
+            const remoteAt = remotes.get(id)?.at() ?? null;
+            const alarm = remoteAt ? {x: remoteAt.x, z: remoteAt.z, yaw: remoteAt.yaw} : alarmEntry?.middle ? {x: alarmEntry.middle.x, z: alarmEntry.middle.z, yaw: alarmEntry.yawNow ?? alarmEntry.place.yaw} : null;
+            if (!alarm || !alarmEntry) return false;
+            const slug = alarmEntry.animal.model_slug;
+            const near = entries
+                .filter((e) => e !== alarmEntry && e.animal.model_slug === slug && e.middle && !e.steered && puppet?.id !== e.animal.id && !remotes.has(e.animal.id) && !inWater(e) && e.air <= 0.05)
+                .map((e) => ({e, d: Math.hypot(e.middle!.x - alarm.x, e.middle!.z - alarm.z)}))
+                .filter((r) => r.d <= BUNCH_REACH_M)
+                .sort((a, b) => a.d - b.d || (a.e.animal.id < b.e.animal.id ? -1 : a.e.animal.id > b.e.animal.id ? 1 : 0))
+                .slice(0, BUNCH_MOST);
+            if (!near.length) return false;
+            bunchKeys.add(key);
+            bunchUntil.set(id, atMs + BUNCH_S * 1000);
+            const plan = bunchPlan(alarm, near.map(({e}) => ({id: e.animal.id, x: e.middle!.x, z: e.middle!.z, yaw: e.yawNow ?? e.place.yaw, length: e.length})), key, Math.max(0, age0));
+            for (const m of plan) {
+                const t = () => (worldMs() - atMs) / 1000;
+                const bunch: ArkPuppet = {
+                    id: m.id,
+                    live: true,
+                    at: () => {
+                        const p = bunchPose(m, t());
+                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                    },
+                    clips: () => bunchClips(m, t())
+                };
+                sceneHandle.setRemotePuppet(m.id, bunch);
+                setTimeout(() => {
+                    if (remotes.get(m.id) === bunch) sceneHandle.setRemotePuppet(m.id, null);
+                }, Math.max(0, BUNCH_S - age0) * 1000);
+            }
+            return true;
+        },
+        huntAbandoned: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>): void => {
+            // (Orders: the engine's hunt_abandoned. The hunter coasts to a stop, looks at the group, turns away and walks
+            // off; the group bunches facing it, unless it is bunching already. Never a snap.)
+            for (const act of acts) {
+                if (disposed || reducedMotion || abandonKeys.has(act.key)) continue;
+                const age0 = (worldMs() - act.atMs) / 1000;
+                if (!(age0 < ABANDON_S)) continue;
+                const entry = findEntry(act.hunter);
+                if (!entry || !entry.middle || puppet?.id === act.hunter || remotes.has(act.hunter) || entry.steered || inWater(entry) || entry.air > 0.05) continue;
+                abandonKeys.add(act.key);
+                const groupEntry = act.group ? findEntry(act.group) : null;
+                const groupRemote = act.group ? remotes.get(act.group)?.at() ?? null : null;
+                const groupAt = groupRemote ? {x: groupRemote.x, z: groupRemote.z} : groupEntry?.middle ? {x: groupEntry.middle.x, z: groupEntry.middle.z} : null;
+                if (act.group && (bunchUntil.get(act.group) ?? 0) <= worldMs()) sceneHandle.orderBunch?.(act.group, `abandon:${act.key}`, act.atMs);
+                // (Its speed and heading as drawn: its middle across two frames, so a runner coasts on and a stander stays.)
+                const a = {x: entry.middle.x, z: entry.middle.z, t: performance.now() / 1000};
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (disposed || !entry.middle || puppet?.id === act.hunter || remotes.has(act.hunter)) return;
+                    const b = {x: entry.middle.x, z: entry.middle.z, t: performance.now() / 1000};
+                    const dt = Math.max(b.t - a.t, 1e-3);
+                    const speed = Math.min(Math.hypot(b.x - a.x, b.z - a.z) / dt, 6);
+                    const yaw = speed > 0.05 ? Math.atan2(b.x - a.x, b.z - a.z) : entry.yawNow ?? entry.place.yaw;
+                    const from = {x: b.x, z: b.z, yaw, speed: speed > 0.05 ? speed : 0};
+                    // (From when this page took it: a page that came late still sees the whole beat, from where it draws it.)
+                    const t0 = worldMs();
+                    const walk = walkPace(entry.length);
+                    const t = () => (worldMs() - t0) / 1000;
+                    const give: ArkPuppet = {
+                        id: act.hunter,
+                        live: true,
+                        at: () => {
+                            const p = abandonPose(from, groupAt, t(), act.key, walk);
+                            return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                        },
+                        clips: () => abandonClips(t())
+                    };
+                    sceneHandle.setRemotePuppet(act.hunter, give);
+                    setTimeout(() => {
+                        if (remotes.get(act.hunter) === give) sceneHandle.setRemotePuppet(act.hunter, null);
+                    }, ABANDON_S * 1000);
+                }));
+            }
         },
         setPuppet: (next: ArkPuppet | null) => {
             const was = puppet ? findEntry(puppet.id) : null;

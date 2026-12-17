@@ -638,6 +638,17 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * drawn, is steered or live elsewhere, is in the water or aloft, or motion is reduced. Gated by `ark_intent_autopilot`.
      */
     intentGiveUp?: (animalId: string) => boolean;
+    /**
+     * Orders (lane orders-scene, `order-beats.ts`): an animal raised the alarm at `atMs` (epoch ms, the shared clock: its
+     * order session's `alarm_call` beat). The others of its kind near it, as this scene lays them out, bunch round it facing
+     * out for `BUNCH_S`, then are let go. Once per `key`. False: nothing to bunch (not drawn, none near, too late, reduced motion).
+     */
+    orderBunch?: (animalId: string, key: string, atMs: number) => boolean;
+    /**
+     * Orders (`live/hunt-abandoned-lines.ts`): the engine's `hunt_abandoned` (DESIGN §6): each hunter breaks off, looks at
+     * the group (`group`'s animal, where drawn) and walks away; the group bunches facing it. Once per `key`. Scene only.
+     */
+    huntAbandoned?: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>) => void;
     /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
     drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
