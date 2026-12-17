@@ -77,3 +77,26 @@ test("hunt abandoned: the ark_orders flag is read only when such a row comes, on
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(played, 1);
 });
+
+test("orders kinds in the shared decoder (ark-life ARK_EVENT_KINDS): off by default, on once ark_orders reads yes; went_to opens the gate too", async () => {
+    const {ARK_EVENT_KINDS, decodeArkEvents, setArkOrdersEvents} = await import("@/lib/ark-life");
+    assert.ok((ARK_EVENT_KINDS as readonly string[]).includes("hunt_abandoned") && (ARK_EVENT_KINDS as readonly string[]).includes("went_to"));
+    const went = {id: 502, kind: "went_to", at: new Date(AT).toISOString(), animal: {id: ZEBRA, name: "Plains Zebra", model_slug: "plains-zebra", zone: "grassland"}, payload: {place: "water"}};
+    setArkOrdersEvents(false);
+    assert.deepEqual(decodeArkEvents([row(), went], null), [], "off: not decoded (the record exactly as before)");
+    const decodeOn: boolean[] = [];
+    let played = 0;
+    const gate = huntAbandonedGate(async () => true, (on) => decodeOn.push(on));
+    gate([went], () => played++);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(decodeOn, [true], "a went_to row reads the flag and turns the decoder on");
+    assert.equal(played, 1);
+    setArkOrdersEvents(true);
+    assert.deepEqual(decodeArkEvents([row(), went], null).map((e) => e.kind), ["hunt_abandoned", "went_to"]);
+    setArkOrdersEvents(false);
+    const no: boolean[] = [];
+    const closed = huntAbandonedGate(async () => false, (on) => no.push(on));
+    closed([went], () => played++);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(no, [], "flag off: the decoder stays off");
+});

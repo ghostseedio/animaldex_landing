@@ -31,7 +31,12 @@ import {arkLabelHasFounderKey, arkLabelText, decodeArkFounder, decodeArkFounderS
  * (A3): the step that brought an animal was revised after it arrived; the
  * animal stays. Counted in its life story, never acted out.
  */
-export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "swatted", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care"] as const;
+export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "swatted", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care", "hunt_abandoned", "went_to"] as const;
+/* Orders (lane orders-scene; ~/AnimalDex-work/animal-commands/DESIGN.md §6, orders-db 20270204140000): `hunt_abandoned` (a hunter
+ * gave up on a herd on the alert: animal = the hunter, other = the animal that raised the alarm, payload {reason: "herd_alert",
+ * by}) and `went_to` (an order walked it to a place: payload {place}). Decoded only while the app switch `ark_orders` is on
+ * (`setArkOrdersEvents`, the live log turns it on when its flag reads yes): off, the decoded events are exactly as before. The
+ * public feed never carries order_settled / order_done / alarm_checked (nobody learns a person gave an order). */
 /* `revived` / `revive_failed` (hearts are lives, AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md section 6): an animal back
  * from recovering at its home spot (`payload {cause, heartsLeft, ageReset, revive}`), or one whose revive could not
  * happen (`{reason, cause}`): said in the live log; the scene walks a revived one out of its home. */
@@ -271,6 +276,13 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
 
 const ZONES = new Set<string>(ARK_ZONES);
 const KINDS = new Set<string>(ARK_EVENT_KINDS);
+/** Orders' kinds: decoded only while `ark_orders` is on (`setArkOrdersEvents`). */
+const ORDER_KINDS: ReadonlySet<string> = new Set(["hunt_abandoned", "went_to"]);
+let ordersEvents = false;
+/** Orders: decode `hunt_abandoned` and `went_to` rows (the app switch `ark_orders` read yes). Off by default. */
+export function setArkOrdersEvents(on: boolean): void {
+    ordersEvents = on;
+}
 
 function text(value: unknown, max = 200): string | null {
     if (typeof value !== "string") return null;
@@ -369,7 +381,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
         if (!row) return;
         const kind = text(row.kind, 20);
         const at = text(row.at, 40);
-        if (!kind || !KINDS.has(kind) || !at || Number.isNaN(Date.parse(at))) return;
+        if (!kind || !KINDS.has(kind) || (!ordersEvents && ORDER_KINDS.has(kind)) || !at || Number.isNaN(Date.parse(at))) return;
         const serial = whole(row.id);
         const speciesId = text(row.species_profile_id, 80);
         const speciesName = text(row.species, 120);

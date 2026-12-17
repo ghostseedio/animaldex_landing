@@ -12,6 +12,7 @@
 import {arkWithArticle, type ArkLiveItem, type ArkLiveText} from "@/lib/ark-live-log";
 import {fillArkWords} from "@/lib/ark-words";
 import {flagOnce} from "@/ark-scene/intent-giveup";
+import {setArkOrdersEvents} from "@/lib/ark-life";
 
 const ENGLISH = "{aPredator} gave up on {aPrey}: its herd saw it coming";
 const ENGLISH_ALONE = "{aPredator} gave up its hunt: the herd saw it coming";
@@ -78,16 +79,25 @@ export function huntAbandonedText(line: Pick<ArkLiveItem, "animal" | "other"> & 
     return text ? text[0].toLocaleUpperCase() + text.slice(1) : text;
 }
 
+/** Whether a page of rows holds any of Orders' public kinds (`hunt_abandoned`, `went_to`). */
+export function hasOrderRows(raw: unknown): boolean {
+    return rowsOf(raw).some((row) => row && typeof row === "object" && (row.kind === "hunt_abandoned" || row.kind === "went_to"));
+}
+
 /**
- * The log's gate on the app switch `ark_orders`: read once, the first time a page of rows holds a `hunt_abandoned` row
- * (a page that never sees one never asks); `play` runs for such a page only while the switch is on. A failed read is off.
+ * The log's gate on the app switch `ark_orders`: read once, the first time a page of rows holds a `hunt_abandoned` or a
+ * `went_to` row (a page that never sees one never asks); then, while the switch is on, the shared decoder takes those
+ * kinds from then on (`setArkOrdersEvents`, coordinator: ark-life's ARK_EVENT_KINDS) and `play` runs for such a page. A
+ * failed read is off: nothing is decoded, said or acted.
  */
-export function huntAbandonedGate(read: () => Promise<boolean>): (raw: unknown, play: () => void) => void {
+export function huntAbandonedGate(read: () => Promise<boolean>, decodeOn: (on: boolean) => void = setArkOrdersEvents): (raw: unknown, play: () => void) => void {
     const on = flagOnce(read);
     return (raw, play) => {
-        if (!hasHuntAbandoned(raw)) return;
+        if (!hasOrderRows(raw)) return;
         void on().then((yes) => {
-            if (yes) play();
+            if (!yes) return;
+            decodeOn(true);
+            play();
         });
     };
 }
