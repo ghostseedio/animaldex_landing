@@ -7,10 +7,13 @@
  * Set, the wild ground's sampler (`islands/wild/ground.ts` sampleWildGround) answers outside the square as the open sea
  * far out (one real sample of the deep water off the island's corner): every builder that asks the ground where to put
  * a tree, a rock, a tuft or a snowdrift finds nothing to put there, so the island's scenery, its forest fill, its grass,
- * its floor and its attach points are built for the square alone (a fifth of the island or less), in the worker and on
- * the page. Inside the square every answer is the real one, so what stands there stands where the live Ark has it. The
- * ground itself is the exception: it is drawn everywhere, in full inside the square and from a coarser grid of real
- * samples outside it (`islands/wild/render/ground.ts`), so the land past the square is bare, never a cliff into the sea.
+ * its floor and its attach points are built for the square alone (a tenth of the v3 island or less), in the worker and on
+ * the page. Inside the square every answer is the real one, so what stands there stands where the live Ark has it; what
+ * the live Ark chooses over the whole island (the big animals' ranges and the whales' cells, the micro corners' and the
+ * props' seeded streams, the grass's place in the tier's count, the jungle's art) is made from the real ground with the
+ * patch lifted (`unpatched`), and the square is grown out to whole scenery chunks (src/lib/ark-world-patch.test.ts: inside
+ * it the scenery is the whole island's, item for item). The ground itself is drawn everywhere, in full inside the square
+ * and from a coarser grid of real samples outside it (`islands/wild/render/ground.ts`): bare land past it, never a cliff.
  *
  * Imports nothing, so the ground's lowest modules can ask it without a cycle.
  */
