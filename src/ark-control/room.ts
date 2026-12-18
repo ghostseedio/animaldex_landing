@@ -60,7 +60,7 @@ import {
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
-import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderClaimTarget, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
 import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
@@ -234,6 +234,11 @@ export type RoomOptions = {
     autopilot?: boolean;
     /** Launches pause while this says no (the egress meter past 80 % of the month's cap). Absent: open. */
     autopilotOpen?: () => boolean;
+    /**
+     * (lane SERVER-MENTIONS) Where a claimed order's TARGET animal is drawn (an animal the room has no live session for: its atlas home from
+     * the claim's `target`), or null. Absent: only a target live in this room is found; an order aimed at anyone else is acted as before.
+     */
+    orderTargetAt?: (target: OrderClaimTarget) => {x: number; z: number} | null;
     /** A claimed animal's atlas home (`positions.ts` homeOf from its slot), where viewers draw it, or null. Absent: none. */
     autopilotHome?: (claim: Pick<AutopilotClaim, "slot" | "slotRank" | "speciesProfileId">, facts: AnimalFacts) => {x: number; z: number} | null;
     /** Shared by the process's rooms (as `userSessions`): each live autopilot session's cancel, by session id. */
@@ -1331,6 +1336,19 @@ export class Room {
         return wireOrder(o.run, o.at);
     }
 
+    /**
+     * (lane SERVER-MENTIONS) Where the animal an order is aimed at is now: its live pose when it has a session in this room (steered or
+     * acting an order of its own), else `orderTargetAt` from the claim's `target`; null: not known (the plan is acted as before).
+     */
+    private orderToward(c: OrderClaim): {x: number; z: number} | null {
+        const id = c.plan.target_animal_id;
+        if (!id || id === c.animalId) return null;
+        const sid = this.byAnimal.get(id);
+        const s = sid ? this.sessions.get(sid) : undefined;
+        if (s) return {x: s.motion.last.x, z: s.motion.last.z};
+        return c.target && this.o.orderTargetAt ? this.o.orderTargetAt(c.target) : null;
+    }
+
     /** Every `AUTOPILOT_POLL_MS`: the store's newly judged orders, each started (one call out at a time). */
     private pollOrders(now: number): void {
         const store = this.o.store;
@@ -1377,7 +1395,8 @@ export class Room {
         this.userSessions.set(c.userId, {island: this.island, sessionId});
         try {
             return await this.openAuto(c, sessionId, ({start, a, facts, home}) => {
-                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw});
+                const toward = this.orderToward(c);
+                const steps = orderScript(c.plan, {terrain: this.o.terrain, a, facts, from: start, home, slug: facts.slug, orderId: c.orderId, decision: c.decision, yaw: start.yaw, ...(toward ? {toward} : {})});
                 if (!steps || !steps.length) {
                     this.o.log?.(`order: nothing to act (${c.plan.kind})`);
                     return null;

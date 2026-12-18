@@ -91,6 +91,11 @@ export type ReplayFile = {
     cast: ReplayCast[];
     env: ReplayEnv | null;
     end: ReplayEnd;
+    /**
+     * (lane SERVER-MENTIONS, additive) The animal the order was aimed at (an @mention): its id and kind, so a viewer draws it and the
+     * subject's beats read toward it (a live one is in `cast` too). Absent for every other order.
+     */
+    target?: {animal: string; slug?: string};
 };
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
@@ -477,7 +482,8 @@ export class OrderRecorder implements OrderRecorderHooks {
                 ? [...rec.cast.values()].map((c) => ({animal: c.animal, slug: c.slug, steered: c.steered, track: castTracks ? encodeTrack(c.frames.filter(keep), rec.t0) : encodeTrack(c.frames.slice(0, 1), rec.t0)}))
                 : [],
             env: rec.env,
-            end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned}
+            end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned},
+            ...(plan.target_animal_id ? {target: {animal: plan.target_animal_id, ...(plan.target ? {slug: plan.target} : {})}} : {})
         };
     }
 

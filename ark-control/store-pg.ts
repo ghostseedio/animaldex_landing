@@ -215,10 +215,27 @@ export function readOrderClaims(r: unknown): OrderClaim[] {
             speciesProfileId: typeof row.species_profile_id === "string" && UUID.test(row.species_profile_id) ? row.species_profile_id : null,
             decision,
             layer: row.layer,
-            plan
+            plan,
+            // (lane SERVER-MENTIONS, app 20270226130000: where the animal the plan is aimed at lives; absent on every other row)
+            ...(readClaimTarget(row.target) ? {target: readClaimTarget(row.target)!} : {})
         });
     }
     return out;
+}
+
+/** (lane SERVER-MENTIONS) A claim row's `target` ({animal_id, species_profile_id, slot, slot_rank, zone, slug}), or null when absent or bad. */
+export function readClaimTarget(t: unknown): OrderClaim["target"] | null {
+    if (!isObj(t) || typeof t.animal_id !== "string" || !UUID.test(t.animal_id)) return null;
+    const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : null);
+    const word = (v: unknown, re: RegExp) => (typeof v === "string" && re.test(v) ? v : null);
+    return {
+        animalId: t.animal_id.toLowerCase(),
+        speciesProfileId: typeof t.species_profile_id === "string" && UUID.test(t.species_profile_id) ? t.species_profile_id : null,
+        slot: int(t.slot),
+        slotRank: int(t.slot_rank),
+        zone: word(t.zone, /^[a-z_]{1,24}$/),
+        slug: word(t.slug, /^[a-z0-9][a-z0-9_-]{0,59}$/)
+    };
 }
 
 /**
