@@ -103,3 +103,29 @@ test("flag off: a read without `social` parses exactly as before (no new key on 
   // the herd_alert row (an order's warning) keeps its loyalty flag: the SQL fix only clears it for self/friend alarms
   assert.deepEqual(bondDiaryForPrompt(rows, NOW)[1].you_asked_for_this, undefined, "role other: the flag is only shown for actor rows");
 });
+
+test("befriend outcomes (20270209150000): a hello accepted or declined is retold gently, kinds only, never the raw word", () => {
+  const rows = parseBondDiary([
+    row({ kind: "befriended", other_kind: "Meerkat", intent: true, social: { how: "befriend" } }),
+    row({ kind: "rebuffed", other_kind: "Plains Zebra", other_sex: "f", intent: true, social: { how: "befriend", declined: "owner_wish" } }),
+    row({ kind: "rebuffed", other_kind: "Lion", social: { how: "befriend", declined: "eats_me" } }),
+    row({ kind: "rebuffed", role: "other", other_kind: "Pied Crow", social: { how: "befriend", declined: "owner_wish" } }),
+    row({ kind: "rebuffed", role: "other", other_kind: "Pied Crow", social: { how: "befriend", declined: "own_choice" } }),
+  ], NOW);
+  const e = bondDiaryForPrompt(rows, NOW);
+  assert.deepEqual(e.map((x) => x.what), [
+    "we_said_hello_and_now_we_know_each_other", "they_did_not_want_to_be_friends", "they_did_not_want_to_be_friends",
+    "i_kept_my_distance_when_one_came_to_say_hello", "i_kept_my_distance_when_one_came_to_say_hello",
+  ]);
+  assert.deepEqual(e[0].you_asked_for_this, true, "a hello its human asked for: loyalty");
+  assert.deepEqual([e[1].why_not, e[1].the_other_side, e[1].with], ["her_human_wished_it_to_keep_apart", "her human", "a female Plains Zebra"]);
+  assert.deepEqual(e[2].why_not, "it_hunts_animals_like_me");
+  assert.deepEqual(e[3].why_not, "like_you_asked", "the decliner kept apart because its own human asked");
+  assert.deepEqual(e[4].why_not, "my_own_choice");
+  for (const x of e) assert.ok(x.what !== "rebuffed" && x.what !== "befriended");
+  const text = bondDiaryPromptLines(rows, { species: "Meerkat", now: NOW })[0];
+  assert.ok(text.includes(BOND_SOCIAL_RULE) && BOND_SOCIAL_RULE.includes("never anyone's fault"));
+  assert.ok(!/rebuffed|reject/i.test(JSON.stringify(e)));
+  // a declined reason outside the list is dropped; no social object (flags off: the read sends none) -> the row as on main
+  assert.deepEqual(parseBondSocial({ declined: "hates_you" }), {});
+});

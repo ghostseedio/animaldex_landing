@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit cbdac0bf7). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit d5ce1004e). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -175,6 +175,11 @@ export type BondDiaryRow = {
 /// friendship and gossip event kinds the diary may hold (_shared/ark-ecology/ties.ts, ties-alarm.ts, gossip.ts).
 export const SOCIAL_DIARY_KINDS = ["alarm_raised", "friend_warned", "befriended", "hunter_adapted", "friend_lost", "gossiped", "rumoured"] as const;
 
+/// Befriend outcomes (P2-INT follow-up, voyage_animal_diary_v1 20270209150000; app flag ark_social_diary or ark_befriend): why a hello
+/// its human asked for was declined, from ties-befriend.ts. Always the OTHER animal's reason (the read leaves the row's own `reason` out).
+export const BEFRIEND_DECLINED = ["eats_me", "afraid", "rival", "owner_wish", "own_choice"] as const;
+export type BefriendDeclined = typeof BEFRIEND_DECLINED[number];
+
 /// A friendship row's facts, each a closed word list (never an id, a name or a number but a rumour's depth).
 export type BondSocialFacts = {
   /// friend_warned: the reader got away, or the hunter gave up.
@@ -193,6 +198,8 @@ export type BondSocialFacts = {
   alarm?: "self" | "friend";
   /// The kind of the hunter a warning or a rumour was about (safeLabel).
   hunterKind?: string;
+  /// rebuffed: why the other animal declined the hello (eats_me: it hunts the asker's kind; afraid: the asker's kind hunts it).
+  declined?: BefriendDeclined;
 };
 
 /// B-TRIAL (lane B-TRIAL, 2026-12-18): the diary's one practice line. The keys are the engine's own list (skill-growth.ts
@@ -222,6 +229,8 @@ export function parseBondSocial(raw: unknown): BondSocialFacts | null {
   if (row.alarm === "self" || row.alarm === "friend") out.alarm = row.alarm;
   const hunterKind = safeLabel(row.hunter_kind);
   if (hunterKind) out.hunterKind = hunterKind;
+  const declined = BEFRIEND_DECLINED.find((d) => d === row.declined);
+  if (declined) out.declined = declined;
   return out;
 }
 
@@ -237,7 +246,12 @@ export function socialDiaryWhat(kind: string, mine: boolean, social: BondSocialF
     case "alarm_raised":
       return mine ? "i_raised_the_alarm" : "my_prey_raised_the_alarm";
     case "befriended":
+      // (A hello its human asked for, accepted: each side reads its own row.)
+      if (social.how === "befriend") return "we_said_hello_and_now_we_know_each_other";
       return mine ? "made_a_friend" : "another_animal_took_to_me";
+    case "rebuffed":
+      // (A hello its human asked for, declined: the asker reads "they did not want to"; the other kept its distance.)
+      return mine ? "they_did_not_want_to_be_friends" : "i_kept_my_distance_when_one_came_to_say_hello";
     case "hunter_adapted":
       return mine ? "i_tried_other_prey" : "the_hunter_left_me_alone";
     case "friend_lost":
@@ -619,7 +633,28 @@ function socialDiaryFacts(row: BondDiaryRow): Record<string, unknown> {
     ...(row.kind === "alarm_raised" && s.friendsTold ? { my_friends_heard_too: true } : {}),
     ...(row.kind === "befriended" && s.how === "shared_danger" ? { through: "danger_we_faced_together" } : {}),
     ...(row.kind === "friend_lost" ? { tell_only_if_asked: true } : {}),
+    ...(row.kind === "rebuffed" && s.declined ? declinedFacts(row, s.declined) : {}),
   };
+}
+
+/// Befriend: why a hello was declined, from the reader's side, as keys (never a sentence). The other's owner is only "her human";
+/// the reader's own human's stance (it kept apart because they asked) is loyalty.
+function declinedFacts(row: BondDiaryRow, declined: BefriendDeclined): Record<string, unknown> {
+  const mine = row.role === "actor";
+  switch (declined) {
+    case "eats_me":
+      return { why_not: mine ? "it_hunts_animals_like_me" : "it_is_a_kind_i_hunt" };
+    case "afraid":
+      return { why_not: mine ? "it_is_wary_of_my_kind" : "its_kind_hunts_mine" };
+    case "rival":
+      return { why_not: "we_do_not_get_along" };
+    case "owner_wish":
+      return mine
+        ? { why_not: `${otherHuman(row.otherSex).replace(" ", "_")}_wished_it_to_keep_apart`, the_other_side: otherHuman(row.otherSex) }
+        : { why_not: "like_you_asked" };
+    case "own_choice":
+      return { why_not: mine ? "it_was_not_in_the_mood" : "my_own_choice" };
+  }
 }
 
 /// Friendship: the fact keys a social row can carry (the rule below is added only when one of these is in the diary).
@@ -628,6 +663,7 @@ const SOCIAL_WHATS: ReadonlySet<string> = new Set([
   "my_prey_raised_the_alarm", "made_a_friend", "another_animal_took_to_me", "i_tried_other_prey", "the_hunter_left_me_alone",
   "a_friend_is_gone", "i_told_my_friend_about_a_hunter", "a_friend_told_me_about_a_hunter", "they_say_i_am_one_to_watch",
   "i_gave_up_my_prey_was_warned", "my_call_saved_a_friend_the_hunter_gave_up", "my_alarm_call_made_the_hunter_give_up",
+  "we_said_hello_and_now_we_know_each_other", "they_did_not_want_to_be_friends", "i_kept_my_distance_when_one_came_to_say_hello",
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -712,7 +748,7 @@ export const BOND_PRACTICE_RULE =
 /// Friendship (A2-1 SOCIAL): the rule added to the diary rules ONLY on a turn whose diary holds a friendship or gossip line
 /// (so every other turn's prompt is byte-identical). Numbered after the rules already given.
 export const BOND_SOCIAL_RULE =
-  "Friends and what others say: a warning that saved you is told as what happened between animals, your friend's call or your own (the crow shouted, so you ran), never because anyone was told to. A friend made is warm and simple. A friend who is gone (tell_only_if_asked) is spoken of only if they ask about your friends or about that friend: gently, in a few words, never how it went, never sad for long, never anyone's fault, and never brought up on your own. What others say (about_hunter, talk, they_knew_it) is \"they say\": mild, a hunter seen about, never a hunt, a wound or a death, and always only kinds, never a person, a name or who brought anyone aboard. Never \"welcome back\", never how long they were away, never that you missed them.";
+  "Friends and what others say: a warning that saved you is told as what happened between animals, your friend's call or your own (the crow shouted, so you ran), never because anyone was told to. A friend made is warm and simple. A hello that was not wanted (they_did_not_want_to_be_friends, why_not) is told lightly and kindly, as the other animal's own nature or its human's wish, never anyone's fault, never sad, never as if they did something wrong by asking, and never a reason to try again. A friend who is gone (tell_only_if_asked) is spoken of only if they ask about your friends or about that friend: gently, in a few words, never how it went, never sad for long, never anyone's fault, and never brought up on your own. What others say (about_hunter, talk, they_knew_it) is \"they say\": mild, a hunter seen about, never a hunt, a wound or a death, and always only kinds, never a person, a name or who brought anyone aboard. Never \"welcome back\", never how long they were away, never that you missed them.";
 
 /// The ark_my_diary line for an asked Ark turn. `rows` empty still gives the line: then the animal says it doesn't
 /// remember much, rather than falling back to anything invented.
