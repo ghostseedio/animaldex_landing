@@ -21,7 +21,8 @@ export type ArkPatch = {x0: number; z0: number; x1: number; z1: number};
 // (On the global object, as `no-hamlet.ts`'s switch: a script's loader may hold two copies of the scene's modules, and
 // both must see one patch.)
 const STATE_KEY = "__arkWorldPatch";
-const state: {patch: ArkPatch | null; lifted: ArkPatch | null} = (((globalThis as Record<string, unknown>)[STATE_KEY] as {patch: ArkPatch | null; lifted: ArkPatch | null} | undefined) ??= {patch: null, lifted: null});
+type PatchState = {patch: ArkPatch | null; lifted: ArkPatch | null; view: ArkPatch | null};
+const state: PatchState = (((globalThis as Record<string, unknown>)[STATE_KEY] as PatchState | undefined) ??= {patch: null, lifted: null, view: null});
 
 /** The patch in force, or null (the whole island: the default, and every page but the replay's). */
 export function arkPatch(): ArkPatch | null {
@@ -47,8 +48,17 @@ export function validArkPatch(value: unknown): ArkPatch | null {
  * Set the patch (null: the whole island). Set it before anything is built from the ground (`prepareArk` does, before its
  * workers and the world's data; the scenery worker before its job): what was built before keeps the world it was built in.
  */
-export function setArkPatch(value: ArkPatch | null): void {
+export function setArkPatch(value: ArkPatch | null, view: ArkPatch | null = null): void {
     state.patch = validArkPatch(value);
+    state.view = state.patch ? validArkPatch(view) : null;
+}
+
+/**
+ * What the replay's frame can show of the patch (its animals' ground and the follow camera's reach round it), else the
+ * whole patch; null with no patch. What is built for the whole island and only cut to the patch (`jungle.ts`) is cut to it.
+ */
+export function arkPatchView(): ArkPatch | null {
+    return state.patch ? state.view ?? state.patch : null;
 }
 
 /**

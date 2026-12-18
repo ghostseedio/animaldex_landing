@@ -24,7 +24,9 @@ import type {QualityTier} from "@/ark-scene/post";
 import {ARK_DAYLIGHT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
 import {arkWildWorld} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
-import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
+// (REPLAY-FAST: the real ground, the replay page's patch or none (`world-patch.ts`): a replay with jungle in its frame keeps
+// the whole jungle, whose art is drawn tree by tree with caps over the whole band, so it reads the whole band's ground.)
+import {realWildGround as sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 import {jungleStranglers, jungleTrees, wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {BAND_RECIPES, JUNGLE_PLANT_KINDS, PLANT_CELL, plantsIn, type JunglePlantKind, type PlantPlacement} from "@/ark-scene/islands/wild/art/jungle-recipe";

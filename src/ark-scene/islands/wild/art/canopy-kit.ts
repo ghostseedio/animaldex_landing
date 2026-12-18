@@ -19,7 +19,9 @@ import manifest from "@/ark-scene/assets-manifest.json";
 import {blade, Builder, hash, tube, type V3} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {jungleTrees, wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
-import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
+// (REPLAY-FAST: the real ground, the replay page's patch or none (`world-patch.ts`): a replay with jungle in its frame keeps
+// the whole jungle, whose art is drawn tree by tree with caps over the whole band, so it reads the whole band's ground.)
+import {realWildGround as sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
 
 type Asset = {height: number; crown_radius?: number; trunk_radius?: number};

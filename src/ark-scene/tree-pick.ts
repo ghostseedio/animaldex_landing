@@ -7,6 +7,7 @@
  * attach points' table. `tree-assets.ts` re-exports everything here.
  */
 
+import {unpatched} from "@/ark-scene/world-patch";
 import manifest from "@/ark-scene/assets-manifest.json";
 import type {DecorItem} from "@/ark-scene/decor";
 import {DECOR_SINK} from "@/ark-scene/micro-decor";
@@ -152,7 +153,9 @@ export function assetTreePlacement(item: Placeable): TreePlacement | null {
     if (!arkWildWorld()) return placeTree(item);
     const known = placedTrees.get(item);
     if (known !== undefined) return known;
-    const placed = placeTree(item);
+    // (REPLAY-FAST: on the real ground, the replay page's patch lifted (`world-patch.ts`): a replay with jungle in its
+    // frame keeps the whole jungle, its trees past the patch seated as the live Ark seats them.)
+    const placed = unpatched(() => placeTree(item));
     placedTrees.set(item, placed);
     return placed;
 }

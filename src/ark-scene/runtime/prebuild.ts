@@ -50,8 +50,8 @@ import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPart, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
 import {ARK_ZONES, type ArkAnimal, type ArkSnapshot} from "@/ark-scene/types";
-import {alignArkPatch, setArkPatch, unpatched, validArkPatch, type ArkPatch} from "@/ark-scene/world-patch";
-import {primeWildJungle} from "@/ark-scene/islands/wild/jungle";
+import {alignArkPatch, arkPatchView, setArkPatch, unpatched, validArkPatch, type ArkPatch} from "@/ark-scene/world-patch";
+import {JUNGLE_REACH, primeWildJungle} from "@/ark-scene/islands/wild/jungle";
 import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
 
 /**
@@ -59,7 +59,18 @@ import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
  * alone, and the animals' places its file's own first poses (each a puppet on its recorded poses from its first frame),
  * so neither the places worker nor the behaviour's sampler worker is asked for.
  */
-export type ArkReplayPatch = {square: ArkPatch; places: Array<{id: string; x: number; z: number; yaw: number}>};
+export type ArkReplayPatch = {
+    square: ArkPatch;
+    /** What the replay's frame can show (its animals' ground and the follow camera's reach round it), inside `square`. */
+    view?: ArkPatch;
+    places: Array<{id: string; x: number; z: number; yaw: number}>;
+    /**
+     * Scenery workers the replay page started as soon as it knew the world (`url` as `forWorld` makes it), so their
+     * code is loaded and their world built while the page loads the scene's: taken for the patch's three parts when the
+     * URL is this page's, else let go.
+     */
+    workers?: {url: string; list: Worker[]};
+};
 
 export {packGrass, unpackGrass};
 
@@ -202,7 +213,7 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     // REPLAY-FAST: the replay page's patch, set before anything is built from the ground (only that page passes one).
     const asked = options.patch ? validArkPatch(options.patch.square) : null;
     let patch = asked && arkWildWorld() ? alignArkPatch(asked, WILD_GRID.size) : null;
-    if (patch) setArkPatch(patch);
+    if (patch) setArkPatch(patch, options.patch?.view ?? null);
     if (typeof Worker === "undefined") return {where: "skipped", ms: 0, error: "no workers"};
     // WORLD-LAYOUT streaming (a): the ground worker beside the scenery's (the v3 ground's tiles by view).
     setGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-ground-worker.js")));
@@ -217,13 +228,18 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     // world data's whole jungle, as the live Ark draws it, or, where this page has no world data (another engine's math),
     // no patch at all: the whole island, as before (its jungle is made from the whole island's scenery).
     if (patch) {
-        if (!patchNearJungle(patch)) primeWildJungle({trees: [], gaps: []});
+        if (!patchNearJungle(arkPatchView() ?? patch)) primeWildJungle({trees: [], gaps: []});
         else if (!(await worldData).primed.includes("jungle")) {
             patch = null;
             setArkPatch(null);
         }
     }
-    const sceneryJob = (part?: ArkSceneryPart) => ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild, ...(patch ? {patch} : {}), ...(part ? {part} : {})}, timeout);
+    const sceneryUrl = forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js");
+    // (REPLAY-FAST: the replay page's own, started early, when they are of this URL and the patch stands.)
+    const early = options.patch?.workers;
+    const pool = early && patch && sameScript(early.url, sceneryUrl) ? early.list.slice() : [];
+    if (early) for (const worker of early.list) if (!pool.includes(worker)) worker.terminate();
+    const sceneryJob = (part?: ArkSceneryPart) => ask<ArkSceneryPrebuild>(() => pool.shift() ?? new Worker(sceneryUrl), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild, ...(patch ? {patch} : {}), ...(part ? {part} : {})}, timeout);
     // REPLAY-FAST: the patch's scenery in three workers at once (the ground; the grass; the rest), put together here.
     const scenery = patch ? sceneryInParts(sceneryJob) : sceneryJob();
     if (patch && animals) primeReplayPlaces(animals, options.patch!.places);
@@ -293,12 +309,15 @@ async function sceneryInParts(job: (part: ArkSceneryPart) => Promise<{data: ArkS
     return {data: {...rest.data, grass: grass.data.grass, ground: ground.data?.ground ?? null, ms: Math.max(rest.data.ms, ground.data?.ms ?? 0, grass.data.ms)}, error: ground.error};
 }
 
-/** REPLAY-FAST: rainforest (the jungle's ground) within a crown's and a liana's reach of the patch (the real ground, 8 m apart). */
-function patchNearJungle(patch: ArkPatch): boolean {
-    const REACH = 40;
+/**
+ * REPLAY-FAST: rainforest (the jungle's ground) within a jungle tree's reach of what the replay's frame can show
+ * (`jungle.ts` JUNGLE_REACH; the real ground, 8 m apart, unpatched past the patch's edge).
+ */
+function patchNearJungle(view: ArkPatch): boolean {
+    const R = JUNGLE_REACH;
     return unpatched(() => {
-        for (let z = patch.z0 - REACH; z <= patch.z1 + REACH; z += 8) {
-            for (let x = patch.x0 - REACH; x <= patch.x1 + REACH; x += 8) if ((sampleGround(x, z).weights.rainforest ?? 0) > 0.2) return true;
+        for (let z = view.z0 - R; z <= view.z1 + R; z += 8) {
+            for (let x = view.x0 - R; x <= view.x1 + R; x += 8) if ((sampleGround(x, z).weights.rainforest ?? 0) > 0.2) return true;
         }
         return false;
     });
