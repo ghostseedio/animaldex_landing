@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-pt.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-pt.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Portuguese, Brazilian first (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference).
 // Data only. Imperative (gira, pula), subjunctive (gire, pule), infinitive (girar), "voce" and "tu" forms, with and without accents;
@@ -276,6 +276,15 @@ export const PT: Lexicon = {
       "arruma um namorado",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "faz amizade com", "faça amizade com", "faca amizade com", "faz amigos com", "faça amigos com", "faca amigos com", "fica amigo de",
+    "fique amigo de", "fica amiga de", "fique amiga de", "torna te amigo de", "torne se amigo de", "torna te amiga de", "torne se amiga de",
+    "vai fazer amizade com", "vá fazer amizade com", "va fazer amizade com", "vai fazer amigos com", "vá fazer amigos com",
+    "vai ficar amigo de", "vá ficar amigo de", "vai dizer oi para", "vai dizer oi pro", "vai dizer oi pra", "vá dizer oi para",
+    "vá dizer oi pro", "vá dizer oi pra", "vai dizer olá para", "vá dizer olá para", "diz oi para", "diz oi pro", "diga oi para",
+    "diga oi pro", "cumprimenta", "cumprimente", "vai cumprimentar", "vá cumprimentar", "va cumprimentar",
+  ],
   moveVerbs: [
     "vai", "vá", "va",
     ...x(MOVERS, PREPS),

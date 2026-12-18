@@ -30,6 +30,11 @@
 //                that eats it, or a dangerous kind (danger ≥ 0.6) at least its size: appeal 0.05, risk 0.8
 //   OWN NEEDS    hunt / eat when starving, rest when spent or asleep, drink in a drought, flee / hide in danger, a safe
 //                place in a hazard: trust counts at least the default 0.6 (it wanted to anyway)
+// Lane F-BEFRIEND (2026-12-18), `befriend` (go say hello to / make friends with a kind; the engine settles the other animal's answer,
+// ark-ecology/ties-befriend.ts): `cannot` no_contact / `refuse` too_far for a kind it can never meet (as approach); a flat `refuse`
+// judged_dangerous + eats_me for a kind that eats its own; appeal −0.05 + 0.65·sociality + 0.12·bold + 0.08·wander (+ its own kind, +
+// a herd / pack / sentinel Power, − 0.40 for a solitary hunter): a herd animal says yes about 9 times in 10, a pair-living one
+// 7 in 10, a loner 4 in 10, a lone hunter 1 in 5; risk 0.25·the target's aggression (a big dangerous kind: 0.8).
 // No deaths or wounds from orders (D2): an accepted risky order runs to its first danger beat and turns back (lost_nerve);
 // an accepted fight is a display (FightBack: threaten / mock charge / mob).
 // Pure: no I/O, no Date, no Math.random.
@@ -39,7 +44,7 @@ import { response as fightResponse } from "./fightback";
 import { STAMINA_BONUS } from "./endurance";
 import { biomeZone, bodyFits, REGION_OF, zoneFit } from "./habitat";
 import { hashKey, hashUnit } from "./hash";
-import { namedKindNear } from "./kinds";
+import { kindKey, namedKindNear } from "./kinds";
 import { believes, COME_REFUSE_BELOW, isSharp, lossScale, TRUST_DEFAULT, trustAfterJudge } from "./trust";
 import { ACTS, canDo, catalogInfo, isBuiltin, nearestAct, playLevel, type ActInfo } from "./vocab";
 import type {
@@ -132,6 +137,18 @@ export const W = {
   callVoice: 0.05,
   /** go up to a kind that eats it: the appeal */
   approachFear: 0.05,
+  // ---- lane F-BEFRIEND (2026-12-18): make friends with a kind. Appeal = base + soc·social + bold·b + curious·w (+ same kind) (+ a
+  // herd / pack / recruit / sentinel Power) − a lone hunter's loner; risk = wary·the target's aggression (a big dangerous kind: as
+  // approach). The target's own answer is the engine's (ties-befriend.ts); the asker only decides whether it will go and say hello.
+  befBase: -0.05,
+  befSoc: 0.65,
+  befBold: 0.12,
+  befCurious: 0.08,
+  befKin: 0.1,
+  befPower: 0.05,
+  /** a solitary hunter has no use for company: it rarely goes to make a friend */
+  befLoner: 0.4,
+  befWary: 0.25,
 } as const;
 
 /** Weapons that work against a giant (a sting, a spray): a bee or a skunk still gets its point across to a bear. */
@@ -336,7 +353,9 @@ export function judgeOrder(
     engine: false,
     ...(place ? { place } : {}),
     ...(zone ? { zone } : {}),
-    ...(targetSlug ? { target: targetSlug } : {}),
+    // (befriend, lane F-BEFRIEND: the engine reads the plan's target as a slug and a name it cannot read would mean "anyone": the
+    // kind's key, "blue jay" -> "blue-jay"; nothing readable is refused below.)
+    ...(targetSlug ? { target: act === "befriend" && !target ? kindKey(targetSlug) || targetSlug : targetSlug } : {}),
     ...over,
   });
   const harmful = order.tone === "harmful";
@@ -389,14 +408,25 @@ export function judgeOrder(
     return finish("refuse", ["not_interested"], basePlan({ beat: "look_at_owner" }));
   }
 
+  // ---- (lane F-BEFRIEND) a name for a kind to befriend that has no letters it can be matched on (another script, noise): there is no
+  // such kind it can go to. Never "anyone": the engine would take a name it cannot read for no name at all.
+  if (act === "befriend" && !target && order.target_kind && !kindKey(order.target_kind)) {
+    return finish("cannot", ["no_contact"], basePlan({ beat: "look_at_owner" }));
+  }
+
   // ---- a target it must meet (lane will-tune): fight / challenge / approach / hunt with a named kind
   /** A dangerous kind (danger ≥ threatDanger) at least its own size. */
   const bigDanger = (x: SpeciesRow) => x.slug !== s.slug && x.danger >= W.threatDanger && x.massKg >= s.massKg * STAGE_MASS[state.stage];
   const fightish = act === "fight" || act === "challenge" || catAct?.kind === "challenge";
-  if (target && (fightish || act === "approach" || act === "hunt")) {
+  if (target && (fightish || act === "approach" || act === "hunt" || act === "befriend")) {
     const m = meets(s, target, state.zone);
     if (m === "realm") return finish("cannot", ["no_contact"], basePlan({ beat: "look_at_owner" }));
     if (m === "far") return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
+    // (lane F-BEFRIEND) Nobody goes to make friends with what eats its kind: a flat refusal, whoever asks and however bold.
+    if (act === "befriend" && target.slug !== s.slug && eatsMe(target, s)) {
+      numbers.R = 0.8;
+      return finish("refuse", ["judged_dangerous", "eats_me"], basePlan({ beat: "look_at_owner" }), { dangerRefusal: true });
+    }
     if (fightish) {
       const ratio = target.massKg / Math.max(s.massKg * STAGE_MASS[state.stage], 1e-6);
       const threat = eatsMe(target, s);
@@ -490,6 +520,13 @@ export function judgeOrder(
     } else {
       R = act === "fight" ? 0.5 : 0.25;
     }
+  } else if (act === "befriend") {
+    // (lane F-BEFRIEND) a hello to a dangerous kind bigger than it is no safer for not eating its kind (as approach); to anyone else a
+    // little wariness of a short temper. No target named: nobody in particular, no risk.
+    if (target && bigDanger(target)) {
+      R = 0.8;
+      why.push("outmatched");
+    } else if (target) R = clamp01(W.befWary * target.aggression);
   } else if (act === "approach" || (act === "hunt" && target)) {
     if (target && eatsMe(target, s)) {
       R = 0.8;
@@ -610,6 +647,12 @@ export function judgeOrder(
         break;
       case "challenge":
         A = 0.1 + 0.4 * s.aggression;
+        break;
+      case "befriend":
+        A = W.befBase + W.befSoc * soc + W.befBold * b + W.befCurious * w +
+          (target && target.slug === s.slug ? W.befKin : 0) +
+          (atoms.has("herd") || atoms.has("recruit") || atoms.has("pack") || sentinel ? W.befPower : 0) -
+          (soc === 0 && s.predator ? W.befLoner : 0);
         break;
       case "approach":
         // (lane will-tune) going up to a kind that eats it is the last thing it wants

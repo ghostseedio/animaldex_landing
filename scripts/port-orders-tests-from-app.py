@@ -14,6 +14,7 @@ SRC = os.path.join(APP, "supabase/functions/_shared")
 ALIASES = [
     (re.compile(r"^ark-orders/slug\.ts$"), lambda m: "@/lib/ask-animaldex/ark-orders-chat"),
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
+    (re.compile(r"^ark-bond\.ts$"), lambda m: "@/lib/ask-animaldex/ark-bond"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
     (re.compile(r"^animal-reply-length\.ts$"), lambda m: "@/lib/ask-animaldex/reply-length"),
@@ -60,6 +61,13 @@ PORTS = [
     ("animal-order-words-locales.test.ts", "src/lib/ask-animaldex-orders-words-locales.test.ts", []),
     ("animal-reply-length-orders.test.ts", "src/lib/ask-animaldex-orders-reply-length.test.ts", [("replyLengthFor", "askReplyLengthFor")]),
     ("ark-orders/ark-orders.test.ts", "src/lib/ask-animaldex-orders-units.test.ts", []),
+    # Friendship and the diary (lane web-chat-port): the befriend act's words, vocabulary and gate, the will's judge for it, and the
+    # Bond diary's Orders, practice and friendship rows.
+    ("animal-order-befriend.test.ts", "src/lib/ask-animaldex-orders-befriend.test.ts", []),
+    ("ark-will/befriend.test.ts", "src/lib/ask-animaldex-orders-befriend-will.test.ts", []),
+    ("ark-bond-orders.test.ts", "src/lib/ask-animaldex-ark-bond-orders.test.ts", []),
+    ("ark-bond-practice.test.ts", "src/lib/ask-animaldex-ark-bond-practice.test.ts", []),
+    ("ark-bond-social.test.ts", "src/lib/ask-animaldex-ark-bond-social.test.ts", []),
 ]
 
 
@@ -81,6 +89,11 @@ def port(name, dest, extra):
                 return f'{m.group(1)}"{make(mm)}"'
         raise SystemExit(f"{name}: no web location for {spec}")
 
+    if name == "ark-bond-practice.test.ts":
+        # The last block pins the SQL's thresholds against the ENGINE's stepBoost (ark-ecology, not carried on the web): the app's own test keeps it.
+        text = text[: text.rfind("\n", 0, text.index("// The engine's own number") - 1) + 1]
+        text = re.sub(r'import \{[^}]*\} from "\./ark-ecology/[\w-]+\.ts";\n', "", text)
+        text = text.replace("assert, assertAlmostEquals, assertEquals", "assert, assertEquals")
     text = re.sub(r'(from\s+)"([^"]+)"', swap, text)
     # The assert library: Deno's std -> node's strict assert, one default import.
     names = re.search(r'import \{([^}]*)\} from "jsr:@std/assert@1";', text)

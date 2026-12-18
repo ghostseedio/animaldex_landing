@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 32f983935). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 4e9ddc4a9). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -160,6 +160,8 @@ export function arkOrderPromptLines(params: {
       toward: plan.target,
       how: plan.kind === "turn_back" ? "go to the first sign of danger and turn back" : plan.kind === "display" ? plan.display : undefined,
       ends_with: plan.beat,
+      // (lane F-BEFRIEND: it goes and says hello; whether the other animal wants to be friends is the other animal's to say, later.)
+      ...(plan.act === "befriend" ? { the_other_animal_decides_if_you_become_friends: true } : {}),
     }
     : undefined;
   const data = {

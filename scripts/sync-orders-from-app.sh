@@ -4,9 +4,11 @@
 # or the locale lexicons change, then run `npx tsx --test src/lib/ark-will-pin.test.ts src/lib/ask-animaldex-orders-*.test.ts`.
 #
 #   APP=/path/to/AnimalDex-checkout bash scripts/sync-orders-from-app.sh        (default: the orders-chat worktree)
+#   WEB=/path/to/landing-checkout   (default: the checkout this script lives in; lane web-chat-port, 2026-12-18)
 #
 # What goes where (source = $APP/supabase/functions/_shared/):
-#   ark-orders/{acts,parse,gate,resolve,store,turn}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
+#   ark-orders/{acts,befriend,parse,gate,resolve,store,turn}.ts, order-acts.json  -> src/lib/ask-animaldex/ark-orders/   (slug.ts is the edge's: the web has the slug in its packet)
+#   ark-bond.ts (the Bond diary: its Orders, practice and friendship rows) -> src/lib/ask-animaldex/ark-bond.ts   (two import specifiers rewritten; lane web-chat-port)
 #   animal-order-words.ts, animal-order-lexicon.ts, animal-order-lexicon-*.ts -> src/lib/ask-animaldex/
 #   ark-will/*  (not the tests, not golden-roblox.json)                  -> src/ark-scene/will/        (the engine's own rules)
 #   ark-ecology/{rng,temperament}.ts                                     -> src/ark-scene/ark-ecology/ (what ark-will/hash.ts imports)
@@ -21,7 +23,7 @@
 set -e
 
 APP="${APP:-/Users/lennybeadle/AnimalDex-work/wt/orders-chat}"
-WEB="/Users/lennybeadle/AnimalDex-work/wt/orders-chat-web"
+WEB="${WEB:-$(cd "$(dirname "$0")/.." && pwd)}"
 SRC="$APP/supabase/functions/_shared"
 test -d "$SRC/ark-will" || { echo "no ark-will in $SRC"; exit 1; }
 
@@ -53,7 +55,7 @@ ALIASES = [
     (re.compile(r"^ark-will/([\w-]+)\.ts$"), lambda m: f"@/ark-scene/will/{m.group(1)}"),
     (re.compile(r"^ark-orders/([\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/ark-orders/{m.group(1)}"),
     (re.compile(r"^(animal-order-[\w-]+)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
-    (re.compile(r"^(ark-chat-self)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
+    (re.compile(r"^(ark-chat-self|ark-chat-mention|ark-kin-activity)\.ts$"), lambda m: f"@/lib/ask-animaldex/{m.group(1)}"),
 ]
 
 
@@ -89,8 +91,10 @@ def lib_text(rel: str) -> bytes:
 
 
 lib_files = {}
-for name in ["acts", "parse", "gate", "resolve", "store", "turn"]:
+for name in ["acts", "befriend", "parse", "gate", "resolve", "store", "turn"]:
     lib_files[f"ark-orders/{name}.ts"] = f"src/lib/ask-animaldex/ark-orders/{name}.ts"
+# The Bond diary (lane web-chat-port): the diary's Orders facts, the practice line and the friendship rows. It was a hand copy; it is a sync now.
+lib_files["ark-bond.ts"] = "src/lib/ask-animaldex/ark-bond.ts"
 lib_files["animal-order-words.ts"] = "src/lib/ask-animaldex/animal-order-words.ts"
 for f in sorted(os.listdir(SRC)):
     if re.fullmatch(r"animal-order-lexicon[\w-]*\.ts", f):

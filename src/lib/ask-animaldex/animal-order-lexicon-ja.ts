@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ja.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ja.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Japanese (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 //
@@ -249,6 +249,12 @@ export const JA: Lexicon = {
       "子孫を残して", "家族を作って", "家庭を築いて",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    ...["友達になって", "友だちになって", "お友達になって", "仲良くなって", "仲良くして", "仲良くしてあげて", "挨拶しに行って", "挨拶に行って", "声をかけて", "話しかけて"]
+      .flatMap((stem) => ENDINGS.map((end) => stem + end)),
+    "友達になりなさい", "友だちになりなさい", "仲良くなりなさい", "仲良くしなさい", "挨拶しに行きなさい", "挨拶に行きなさい", "声をかけなさい", "話しかけなさい",
+  ],
   moveVerbs: [
     "行って", "行きなさい", "向かって", "向かいなさい", "歩いて", "歩きなさい", "走って", "走りなさい", "泳いで", "泳ぎなさい", "飛んで", "飛びなさい", "移動して", "移動しなさい",
     "移動しろ", "登って", "登りなさい", "上って", "下りて", "降りて", "渡って", "渡りなさい", "進んで", "進みなさい", "出かけて", "戻って", "戻りなさい", "帰って", "帰りなさい",

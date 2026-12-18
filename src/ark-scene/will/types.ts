@@ -145,7 +145,7 @@ export type MovementAct = "go_to" | "go_to_biome" | "follow_group" | "stay" | "c
 /** Moving by its own body's means (capability from its locomotion flags). */
 export type LocomotionAct = "run" | "climb" | "swim" | "fly" | "dig" | "dive";
 export type StateAct = "rest" | "sleep" | "hide" | "flee" | "eat" | "drink" | "groom" | "call" | "look_out";
-export type SocialAct = "warn_group" | "join_group" | "stay_apart" | "welcome" | "seek_mate" | "not_now_mate" | "play";
+export type SocialAct = "warn_group" | "join_group" | "stay_apart" | "welcome" | "seek_mate" | "not_now_mate" | "play" | "befriend";
 /** Countable routines (any catalog act can also be counted). */
 export type RoutineAct = "spin" | "jump" | "roll" | "circle";
 export type RiskAct = "fight" | "approach";

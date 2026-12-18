@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ko.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ko.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Korean (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 //
@@ -358,6 +358,11 @@ export const KO: Lexicon = {
       "사랑에 빠져", "사랑에 빠져봐",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "친구가 되어*", "친구가 돼*", "친구해*", "친구 해*", "친구 하*", "친해져*", "친해지*", "친하게 지내*", "가서 인사해*", "인사하러 가*",
+    "가서 친구가 되어*", "가서 친구가 돼*", "가서 친구해*", "가서 말 걸어*", "말 걸어*", "말을 걸어*", "인사해*",
+  ],
   moveVerbs: [
     "가", "가줘", "가봐", "가라", "가세요", "가주세요", "가자", "가렴", "가요", "가줄래", "가볼래", "가보렴", "가봐라", "걸어가", "걸어가라", "걸어가봐", "걸어가세요",
     "걸어가줘", "달려가", "달려가라", "달려가봐", "달려가세요", "달려가줘", "뛰어가", "뛰어가라", "뛰어가봐", "뛰어가세요", "뛰어가줘", "헤엄쳐", "헤엄쳐가", "헤엄쳐 가",

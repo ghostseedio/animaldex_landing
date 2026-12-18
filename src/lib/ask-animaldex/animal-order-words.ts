@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 0bc479981). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-words.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2.1, §8.5): the deterministic pre-parser. A short imperative in the
 // chat ("spin 10 times", "go to the river", "watch out there's a lion", "come here", "fight that bear") is read by its
@@ -126,6 +126,7 @@ type Prepared = {
   notTargets: Compiled[];
   targetFillers: Set<string>;
   catalog: Array<[string, Compiled[]]>;
+  befriend: Compiled[];
 };
 
 const PREPARED = new WeakMap<Lexicon, Prepared>();
@@ -156,6 +157,7 @@ function prepare(lexicon: Lexicon): Prepared {
     notTargets: compileAll(lexicon.notTargets, sl),
     targetFillers: words(lexicon.targetFillers),
     catalog: Object.entries(lexicon.catalog ?? {}).map(([id, phrases]) => [id, compileAll(phrases, sl)]),
+    befriend: compileAll(lexicon.befriend, sl),
   };
   PREPARED.set(lexicon, prepared);
   return prepared;
@@ -196,6 +198,9 @@ export type PreParseOptions = {
   knownKind?: ((name: string) => boolean) | null;
   /// The kind's own acts: a fixed act is turned into the kind's id for it, and its own catalog words are read.
   vocabulary?: OrderVocabulary | null;
+  /// The chat offers `befriend` (lane F-BEFRIEND; ark-orders/befriend.ts: app flag ark_befriend with ties on): the lexicon's
+  /// befriend phrases are read, and win over `approach`'s greetings. Absent or false: not read at all, the parse is what it was.
+  befriend?: boolean;
 };
 
 /// A count in the clause: digits, or number words ("ten", "twenty five"); 1..50.
@@ -265,6 +270,8 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
       first = { act, start: hit.start, end: hit.end };
     }
   };
+  // (befriend first: at the same place and length as an `approach` greeting, the first considered stays.)
+  if (options.befriend === true && p.befriend.length > 0) consider("befriend", bestHit(doc, p.befriend));
   for (const [act, phrases] of p.acts) consider(act, bestHit(doc, phrases));
   for (const { id, phrases } of own) consider(id, bestHit(doc, phrases));
   const firstAct = first as Found | null;
@@ -314,7 +321,7 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
   const said = (hit: Hit) => (sl ? doc.text.slice(hit.start, hit.end) : doc.tokens.slice(hit.start, hit.end).join(" "));
 
   const actHere = within(firstAct) ? firstAct : null;
-  const aimed = actHere?.act === "fight" || actHere?.act === "approach";
+  const aimed = actHere?.act === "fight" || actHere?.act === "approach" || actHere?.act === "befriend";
 
   if (within(danger) && !aimed) {
     // A warning: a danger is claimed, with the predator's name when one is said.
@@ -342,12 +349,13 @@ function parseWith(p: Prepared, message: string, options: PreParseOptions): PreP
     verb = said(actHere);
     used = actHere;
     if (act === "come" && place !== undefined && place !== "me") act = "go_to";
-    if (act === "fight" || act === "approach" || act === "hunt" || act === "challenge") {
+    if (act === "fight" || act === "approach" || act === "hunt" || act === "challenge" || act === "befriend") {
       const found = targetOf(p, doc, actHere.end, clauseEnd, options);
-      // A fight or an approach needs a kind to go at: a person, a pronoun or nothing is not an order to the animal.
-      if ((act === "fight" || act === "approach") && (found === "blocked" || found === null)) return null;
+      // A fight, an approach or a hello needs a kind to go at: a person, a pronoun or nothing is not an order to the animal.
+      if ((act === "fight" || act === "approach" || act === "befriend") && (found === "blocked" || found === null)) return null;
       if (found !== "blocked" && found !== null) target = found;
       if (act === "fight") tone = "harmful";
+      if (act === "befriend") tone = "kind";
     }
   } else if (within(move) && (place !== undefined || zone !== undefined)) {
     act = wantsBiome ? "go_to_biome" : "go_to";

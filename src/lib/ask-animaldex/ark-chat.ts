@@ -188,6 +188,8 @@ export type ArkChatOrders = {
     names: Array<string | null | undefined>;
     /** The chat turn's own request id: a retried turn is the same order. */
     requestId: string;
+    /** Friendship (`ark-orders/befriend.ts`): the chat offers the act `befriend` (the vocabulary then lists it). Absent or false: the words are read as they were. */
+    befriend?: boolean;
 };
 
 /**
@@ -261,7 +263,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             const fromRead = turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
             // A read that answered decided; the words only stand in when no read was made.
             const fromWords = !turn.read && !fromRead
-                ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary})
+                ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary, befriend: turn.orders.befriend === true})
                 : null;
             const raw: RawOrder | null = fromRead ?? fromWords?.order ?? null;
             if (raw) {

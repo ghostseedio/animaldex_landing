@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-it.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-it.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Italian (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // The engine drops apostrophes ("c'è" -> "cè", "dell'acqua" -> "dellacqua", "all'ombra" -> "allombra"): the lists below are
@@ -191,6 +191,14 @@ export const IT: Lexicon = {
       "trova moglie", "trova marito", "corteggia*", "trova la tua anima gemella", "cerca la tua anima gemella", "cerca una fidanzata",
       "cerca un fidanzato", "trovati una fidanzata", "trovati un fidanzato"],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "fai amicizia con", "fatti amico di", "fatti amica di", "fatti amico del", "fatti amica del", "fatti amico della", "fatti amica della",
+    "diventa amico di", "diventa amica di", "diventa amico del", "diventa amica del", "diventa amico della", "diventa amica della",
+    "vai a fare amicizia con", "vai a farti amico di", "vai a farti amica di", "stringi amicizia con", "vai a stringere amicizia con",
+    "vai a salutare", "vai a dire ciao a", "vai a dire ciao al", "vai a dire ciao alla", "di ciao a", "dì ciao a", "di ciao al", "dì ciao al",
+    "saluta", "presentati a", "presentati al", "presentati alla", "vai a presentarti a", "vai a presentarti al",
+  ],
   moveVerbs: [
     "vai", "vacci", "andare", "cammina", "camminare", "nuota", "nuotare", "vola", "volare", "corri", "correre", "dirigiti", "spostati",
     "recati", "portati", "sali", "salire", "scendi", "scendere", "arrampicati", "attraversa*", "tuffati", "avanza", "avanzare", "migra",
