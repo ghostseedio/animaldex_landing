@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Tornar al zoo",
                 "zooReturnBody": "Deixa la natura i torna a un recinte del zoo. Això paga el seu primer mes de manteniment al zoo.",
                 "zooReturnBodyPro": "Deixa la natura i torna a un recinte del zoo. El manteniment del zoo és gratuït amb Pro.",
-                "zooReturnDone": "De nou al zoo"
+                "zooReturnDone": "De nou al zoo",
+                "placeLineCare": "Sota la cura del zoo · la seva espècie ja no queda en estat salvatge"
             },
             "appNav": {
                 "tabs": "Navegació principal",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP per al nivell {next}",
                 "rowRead": "Llegeix la seva lliçó",
                 "rowVideo": "Mira el vídeo de la seva lliçó",
-                "rowTraining": "Supera el seu Entrenament",
+                "rowTraining": "Comprova què has après",
                 "rowTrial": "Fes la seva Prova",
                 "rowPower": "Fes teva la seva lliçó",
                 "rowArk": "La seva vida a l'Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Has vist el vídeo de la seva lliçó",
                 "learnLesson": "Aprèn la seva lliçó",
-                "tryTrial": "Afronta la seva Prova",
-                "talk": "Parla-hi"
+                "tryTrial": "Fes la Prova",
+                "talk": "Parla-hi",
+                "checkLesson": "Comprova què has après",
+                "lessonLearned": "Lliçó apresa",
+                "trialDone": "Prova feta",
+                "maxLevel": "Nivell màxim",
+                "checkNotReady": "Aquest test de la lliçó encara no està a punt.",
+                "checkLoadFailed": "No s'ha pogut carregar el test de la lliçó. Torna-ho a provar d'aquí a un moment.",
+                "checkCapture": "Captura aquest animal per fer el seu test de la lliçó."
             },
             "missions": {
                 "yourNext": "La teva propera missió",
@@ -2342,6 +2350,32 @@
                     "previous": "Enrere",
                     "close": "Tanca"
                 }
+            },
+            "match": {
+                "aboutLesson": "Sobre {name}",
+                "rightNow": "Ara mateix",
+                "newConversationBody": "Això comença una conversa nova. Podràs recuperar aquesta a «Converses anteriors».",
+                "pastConversations": "Converses anteriors",
+                "pastNone": "Encara no hi ha converses anteriors. Quan comencis una conversa nova, l’antiga t’esperarà aquí.",
+                "pastLoadFailed": "No s’han pogut carregar les converses anteriors. Comprova la connexió i torna-ho a provar.",
+                "pastOpenFailed": "No s’ha pogut obrir aquesta conversa.",
+                "pastDeleteTitle": "Vols suprimir aquesta conversa?",
+                "pastDeleteBody": "Aquesta conversa se suprimirà definitivament.",
+                "delete": "Suprimeix",
+                "cancel": "Cancel·la",
+                "done": "Fet",
+                "tryAgain": "Torna-ho a provar",
+                "somethingWrong": "Alguna cosa ha anat malament. Torna-ho a provar.",
+                "indexed": "{count} indexats",
+                "mention": "Menciona",
+                "mentionWhich": "Quin dels teus animals ha de mencionar {name}?",
+                "mentionNone": "Captura primer un animal propi i després podrà mencionar aquest.",
+                "mentionFriends": "fes amistat amb {token}",
+                "mentionFollow": "segueix {token}",
+                "mentionFlee": "fuig de {token}",
+                "mentionTry": "Prova una ordre",
+                "mentionAdds": "Afegeix aquestes paraules al teu missatge",
+                "mentionSearchMore": "Cerca per trobar els teus altres animals"
             }
         }
     },

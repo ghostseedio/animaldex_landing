@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Z powrotem do zoo",
                 "zooReturnBody": "Opuszcza dziką przyrodę i wraca do wybiegu w zoo. To opłaca pierwszy miesiąc utrzymania w zoo.",
                 "zooReturnBodyPro": "Opuszcza dziką przyrodę i wraca do wybiegu w zoo. Z Pro utrzymanie w zoo jest bezpłatne.",
-                "zooReturnDone": "Znów w zoo"
+                "zooReturnDone": "Znów w zoo",
+                "placeLineCare": "Pod opieką zoo · jego gatunek zniknął na wolności"
             },
             "appNav": {
                 "tabs": "Główna nawigacja",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP do poziomu {next}",
                 "rowRead": "Przeczytaj jego lekcję",
                 "rowVideo": "Obejrzyj film z jego lekcją",
-                "rowTraining": "Zalicz jego Trening",
+                "rowTraining": "Sprawdź, co już wiesz",
                 "rowTrial": "Podejmij jego Próbę",
                 "rowPower": "Zrób jego lekcję swoją",
                 "rowArk": "Jego życie w Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Obejrzano film z jego lekcją",
                 "learnLesson": "Poznaj jego lekcję",
-                "tryTrial": "Spróbuj jego Próby",
-                "talk": "Porozmawiaj z nim"
+                "tryTrial": "Wykonaj Próbę",
+                "talk": "Porozmawiaj z nim",
+                "checkLesson": "Sprawdź, co już wiesz",
+                "lessonLearned": "Lekcja poznana",
+                "trialDone": "Próba ukończona",
+                "maxLevel": "Maks. poziom",
+                "checkNotReady": "Ten sprawdzian z lekcji nie jest jeszcze gotowy.",
+                "checkLoadFailed": "Nie udało się wczytać sprawdzianu z lekcji. Spróbuj ponownie za chwilę.",
+                "checkCapture": "Sfotografuj to zwierzę, aby podejść do jego sprawdzianu z lekcji."
             },
             "missions": {
                 "yourNext": "Twoja następna misja",
@@ -2342,6 +2350,32 @@
                     "previous": "Wstecz",
                     "close": "Zamknij"
                 }
+            },
+            "match": {
+                "aboutLesson": "O lekcji: {name}",
+                "rightNow": "Teraz",
+                "newConversationBody": "To rozpocznie nową rozmowę. Do tej wrócisz w sekcji Dawne rozmowy.",
+                "pastConversations": "Dawne rozmowy",
+                "pastNone": "Nie ma jeszcze dawnych rozmów. Gdy zaczniesz nową rozmowę, stara będzie tu czekać.",
+                "pastLoadFailed": "Nie udało się wczytać dawnych rozmów. Sprawdź połączenie i spróbuj ponownie.",
+                "pastOpenFailed": "Nie udało się otworzyć tej rozmowy.",
+                "pastDeleteTitle": "Usunąć tę rozmowę?",
+                "pastDeleteBody": "Ta rozmowa zostanie usunięta na zawsze.",
+                "delete": "Usuń",
+                "cancel": "Anuluj",
+                "done": "Gotowe",
+                "tryAgain": "Spróbuj ponownie",
+                "somethingWrong": "Coś poszło nie tak. Spróbuj ponownie.",
+                "indexed": "{count} zindeksowano",
+                "mention": "Wspomnij",
+                "mentionWhich": "Które z twoich zwierząt ma wspomnieć o {name}?",
+                "mentionNone": "Najpierw sfotografuj własne zwierzę, a wtedy będzie mogło wspomnieć o tym.",
+                "mentionFriends": "zaprzyjaźnij się z {token}",
+                "mentionFollow": "podążaj za {token}",
+                "mentionFlee": "uciekaj przed {token}",
+                "mentionTry": "Wypróbuj polecenie",
+                "mentionAdds": "Dodaje te słowa do twojej wiadomości",
+                "mentionSearchMore": "Szukaj, aby znaleźć swoje pozostałe zwierzęta"
             }
         }
     },

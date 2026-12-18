@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "回到動物園",
                 "zooReturnBody": "牠會離開野外，回到動物園的展區。這筆費用支付牠在動物園的第一個月照料費。",
                 "zooReturnBodyPro": "牠會離開野外，回到動物園的展區。Pro 免收動物園照料費。",
-                "zooReturnDone": "已回到動物園"
+                "zooReturnDone": "已回到動物園",
+                "placeLineCare": "由動物園照顧 · 牠的物種在野外已經消失"
             },
             "appNav": {
                 "tabs": "主導覽",
@@ -2253,7 +2254,7 @@
                 "toNext": "距離 {next} 級還差 {xp} XP",
                 "rowRead": "閱讀牠的啟示",
                 "rowVideo": "觀看牠的啟示影片",
-                "rowTraining": "通過牠的訓練",
+                "rowTraining": "檢查你學到了什麼",
                 "rowTrial": "完成牠的試煉",
                 "rowPower": "讓牠的啟示成為你的",
                 "rowArk": "牠在 Ark 中的生活",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "已觀看牠的啟示影片",
                 "learnLesson": "學習牠的啟示",
-                "tryTrial": "試試牠的試煉",
-                "talk": "和牠聊聊"
+                "tryTrial": "進行試煉",
+                "talk": "和牠聊聊",
+                "checkLesson": "檢查你學到了什麼",
+                "lessonLearned": "已學到啟示",
+                "trialDone": "這個試煉完成了",
+                "maxLevel": "已達最高等級",
+                "checkNotReady": "這個啟示小考還沒準備好。",
+                "checkLoadFailed": "啟示小考無法載入。請稍後再試。",
+                "checkCapture": "捕獲這隻動物，就能參加牠的啟示小考。"
             },
             "missions": {
                 "yourNext": "你的下一個任務",
@@ -2342,6 +2350,32 @@
                     "previous": "返回",
                     "close": "關閉"
                 }
+            },
+            "match": {
+                "aboutLesson": "關於{name}",
+                "rightNow": "此刻",
+                "newConversationBody": "這會開始新的對話。你可以在「過往對話」中重新找回這一個。",
+                "pastConversations": "過往對話",
+                "pastNone": "還沒有過往對話。開始新對話後，舊的對話會在這裡等你。",
+                "pastLoadFailed": "無法載入你的過往對話。請檢查網路連線後再試一次。",
+                "pastOpenFailed": "無法開啟該對話。",
+                "pastDeleteTitle": "要刪除此對話嗎？",
+                "pastDeleteBody": "此對話將被永久刪除。",
+                "delete": "刪除",
+                "cancel": "取消",
+                "done": "完成",
+                "tryAgain": "再試一次",
+                "somethingWrong": "發生錯誤，請再試一次。",
+                "indexed": "已收錄 {count}",
+                "mention": "提及",
+                "mentionWhich": "你的哪隻動物要提及{name}？",
+                "mentionNone": "先捕獲一隻你自己的動物，牠才能提及這一隻。",
+                "mentionFriends": "和{token}交朋友",
+                "mentionFollow": "跟著{token}",
+                "mentionFlee": "從{token}身邊逃開",
+                "mentionTry": "試試下達指令",
+                "mentionAdds": "把這些話加到你的訊息裡",
+                "mentionSearchMore": "搜尋即可找到你的其他動物"
             }
         }
     },

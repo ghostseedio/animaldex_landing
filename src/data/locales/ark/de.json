@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Zurück in den Zoo",
                 "zooReturnBody": "Es verlässt die Wildnis und kommt zurück in ein Gehege im Zoo. Damit ist der erste Monat Zoo-Unterhalt bezahlt.",
                 "zooReturnBodyPro": "Es verlässt die Wildnis und kommt zurück in ein Gehege im Zoo. Mit Pro ist der Zoo-Unterhalt kostenlos.",
-                "zooReturnDone": "Wieder im Zoo"
+                "zooReturnDone": "Wieder im Zoo",
+                "placeLineCare": "In der Obhut des Zoos · seine Art gibt es in der Wildnis nicht mehr"
             },
             "appNav": {
                 "tabs": "Hauptnavigation",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP bis Level {next}",
                 "rowRead": "Lies seine Lektion",
                 "rowVideo": "Sieh dir sein Lektionsvideo an",
-                "rowTraining": "Bestehe sein Training",
+                "rowTraining": "Prüfe, was du gelernt hast",
                 "rowTrial": "Mach seine Prüfung",
                 "rowPower": "Mach seine Lektion zu deiner",
                 "rowArk": "Sein Leben in der Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Lektionsvideo angesehen",
                 "learnLesson": "Lerne seine Lektion",
-                "tryTrial": "Probier seine Prüfung aus",
-                "talk": "Sprich mit ihm"
+                "tryTrial": "Prüfung machen",
+                "talk": "Sprich mit ihm",
+                "checkLesson": "Prüfe, was du gelernt hast",
+                "lessonLearned": "Lektion gelernt",
+                "trialDone": "Prüfung erledigt",
+                "maxLevel": "Max. Level",
+                "checkNotReady": "Dieser Lektionscheck ist noch nicht bereit.",
+                "checkLoadFailed": "Der Lektionscheck konnte nicht geladen werden. Versuch es gleich noch einmal.",
+                "checkCapture": "Nimm dieses Tier auf, um seinen Lektionscheck zu machen."
             },
             "missions": {
                 "yourNext": "Deine nächste Mission",
@@ -2342,6 +2350,32 @@
                     "previous": "Zurück",
                     "close": "Schließen"
                 }
+            },
+            "match": {
+                "aboutLesson": "Über {name}",
+                "rightNow": "Gerade jetzt",
+                "newConversationBody": "Damit beginnt eine neue Unterhaltung. Diese kannst du unter „Frühere Unterhaltungen“ wieder aufnehmen.",
+                "pastConversations": "Frühere Unterhaltungen",
+                "pastNone": "Noch keine früheren Unterhaltungen. Wenn du eine neue Unterhaltung beginnst, wartet die alte hier auf dich.",
+                "pastLoadFailed": "Deine früheren Unterhaltungen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+                "pastOpenFailed": "Diese Unterhaltung konnte nicht geöffnet werden.",
+                "pastDeleteTitle": "Diese Unterhaltung löschen?",
+                "pastDeleteBody": "Diese Unterhaltung wird endgültig gelöscht.",
+                "delete": "Löschen",
+                "cancel": "Abbrechen",
+                "done": "Fertig",
+                "tryAgain": "Erneut versuchen",
+                "somethingWrong": "Etwas ist schiefgelaufen. Versuch es erneut.",
+                "indexed": "{count} indexiert",
+                "mention": "Erwähnen",
+                "mentionWhich": "Welches deiner Tiere soll {name} erwähnen?",
+                "mentionNone": "Fang zuerst ein eigenes Tier, dann kann es dieses hier erwähnen.",
+                "mentionFriends": "freunde dich mit {token} an",
+                "mentionFollow": "folge {token}",
+                "mentionFlee": "lauf vor {token} weg",
+                "mentionTry": "Probier einen Befehl",
+                "mentionAdds": "Fügt diese Worte deiner Nachricht hinzu",
+                "mentionSearchMore": "Suche, um deine anderen Tiere zu finden"
             }
         }
     },

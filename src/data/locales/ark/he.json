@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "חזרה לגן החיות",
                 "zooReturnBody": "היא עוזבת את הטבע וחוזרת למתחם בגן החיות. זה משלם את החודש הראשון של התחזוקה בגן החיות.",
                 "zooReturnBodyPro": "היא עוזבת את הטבע וחוזרת למתחם בגן החיות. התחזוקה בגן החיות חינם עם Pro.",
-                "zooReturnDone": "שוב בגן החיות"
+                "zooReturnDone": "שוב בגן החיות",
+                "placeLineCare": "בטיפול גן החיות · מינו נעלם מהטבע"
             },
             "appNav": {
                 "tabs": "ניווט ראשי",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP לרמה {next}",
                 "rowRead": "קרא את הלקח שלו",
                 "rowVideo": "צפה בסרטון הלקח שלו",
-                "rowTraining": "עבור את האימון שלו",
+                "rowTraining": "בדוק מה למדת",
                 "rowTrial": "עשה את הניסיון שלו",
                 "rowPower": "הפוך את הלקח שלו לשלך",
                 "rowArk": "החיים שלו ב-Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "צפית בסרטון הלקח שלו",
                 "learnLesson": "למד את הלקח שלו",
-                "tryTrial": "נסה את הניסיון שלו",
-                "talk": "דברו איתו"
+                "tryTrial": "בצע את הניסיון",
+                "talk": "דברו איתו",
+                "checkLesson": "בדוק מה למדת",
+                "lessonLearned": "הלקח נלמד",
+                "trialDone": "הניסיון בוצע",
+                "maxLevel": "רמה מרבית",
+                "checkNotReady": "בוחן הלקח הזה עדיין לא מוכן.",
+                "checkLoadFailed": "לא ניתן היה לטעון את בוחן הלקח. נסה שוב בעוד רגע.",
+                "checkCapture": "צלם את החיה הזו כדי לעשות את בוחן הלקח שלה."
             },
             "missions": {
                 "yourNext": "המשימה הבאה שלך",
@@ -2342,6 +2350,32 @@
                     "previous": "חזרה",
                     "close": "סגור"
                 }
+            },
+            "match": {
+                "aboutLesson": "על {name}",
+                "rightNow": "כרגע",
+                "newConversationBody": "פעולה זו מתחילה שיחה חדשה. תוכל להמשיך את השיחה הזו מתוך “שיחות קודמות”.",
+                "pastConversations": "שיחות קודמות",
+                "pastNone": "עדיין אין שיחות קודמות. כשתתחיל שיחה חדשה, הישנה תחכה כאן.",
+                "pastLoadFailed": "לא ניתן היה לטעון את השיחות הקודמות שלך. בדוק את החיבור ונסה שוב.",
+                "pastOpenFailed": "לא ניתן היה לפתוח את השיחה הזו.",
+                "pastDeleteTitle": "למחוק את השיחה הזו?",
+                "pastDeleteBody": "השיחה הזו תימחק לצמיתות.",
+                "delete": "מחק",
+                "cancel": "ביטול",
+                "done": "סיום",
+                "tryAgain": "נסה שוב",
+                "somethingWrong": "משהו השתבש. נסה שוב.",
+                "indexed": "{count} מקוטלגים",
+                "mention": "אזכור",
+                "mentionWhich": "איזו מהחיות שלך צריכה להזכיר את {name}?",
+                "mentionNone": "צלם קודם חיה משלך, ואז היא תוכל להזכיר את זו.",
+                "mentionFriends": "תתיידד עם {token}",
+                "mentionFollow": "עקוב אחרי {token}",
+                "mentionFlee": "ברח מ־{token}",
+                "mentionTry": "נסו פקודה",
+                "mentionAdds": "מוסיף את המילים האלה להודעה שלך",
+                "mentionSearchMore": "חפש כדי למצוא את שאר החיות שלך"
             }
         }
     },

@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "De vuelta al zoo",
                 "zooReturnBody": "Deja la naturaleza y vuelve a un recinto del zoo. Esto paga su primer mes de mantenimiento en el zoo.",
                 "zooReturnBodyPro": "Deja la naturaleza y vuelve a un recinto del zoo. El mantenimiento del zoo es gratis con Pro.",
-                "zooReturnDone": "De vuelta en el zoo"
+                "zooReturnDone": "De vuelta en el zoo",
+                "placeLineCare": "Al cuidado del zoo · su especie desapareció en libertad"
             },
             "appNav": {
                 "tabs": "Navegación principal",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP para el nivel {next}",
                 "rowRead": "Lee su lección",
                 "rowVideo": "Mira el vídeo de su lección",
-                "rowTraining": "Supera su Entrenamiento",
+                "rowTraining": "Comprueba lo que aprendiste",
                 "rowTrial": "Haz su Prueba",
                 "rowPower": "Haz tuya su lección",
                 "rowArk": "Su vida en el Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Has visto el vídeo de su lección",
                 "learnLesson": "Aprende su lección",
-                "tryTrial": "Afronta su Prueba",
-                "talk": "Habla con él"
+                "tryTrial": "Haz la Prueba",
+                "talk": "Habla con él",
+                "checkLesson": "Comprueba lo que aprendiste",
+                "lessonLearned": "Lección aprendida",
+                "trialDone": "Prueba hecha",
+                "maxLevel": "Nivel máximo",
+                "checkNotReady": "Este test de la lección aún no está listo.",
+                "checkLoadFailed": "No se pudo cargar el test de la lección. Inténtalo de nuevo en un momento.",
+                "checkCapture": "Captura este animal para hacer su test de la lección."
             },
             "missions": {
                 "yourNext": "Tu próxima misión",
@@ -2342,6 +2350,32 @@
                     "previous": "Atrás",
                     "close": "Cerrar"
                 }
+            },
+            "match": {
+                "aboutLesson": "Acerca de {name}",
+                "rightNow": "Ahora mismo",
+                "newConversationBody": "Esto inicia una conversación nueva. Podrás retomar esta en «Conversaciones anteriores».",
+                "pastConversations": "Conversaciones anteriores",
+                "pastNone": "Aún no hay conversaciones anteriores. Cuando empieces una conversación nueva, la antigua te esperará aquí.",
+                "pastLoadFailed": "No se pudieron cargar tus conversaciones anteriores. Comprueba tu conexión e inténtalo de nuevo.",
+                "pastOpenFailed": "No se pudo abrir esa conversación.",
+                "pastDeleteTitle": "¿Eliminar esta conversación?",
+                "pastDeleteBody": "Esta conversación se eliminará para siempre.",
+                "delete": "Eliminar",
+                "cancel": "Cancelar",
+                "done": "Listo",
+                "tryAgain": "Intentar de nuevo",
+                "somethingWrong": "Algo salió mal. Inténtalo de nuevo.",
+                "indexed": "{count} indexados",
+                "mention": "Mencionar",
+                "mentionWhich": "¿Cuál de tus animales debería mencionar a {name}?",
+                "mentionNone": "Captura primero un animal propio y luego podrá mencionar a este.",
+                "mentionFriends": "hazte amigo de {token}",
+                "mentionFollow": "sigue a {token}",
+                "mentionFlee": "huye de {token}",
+                "mentionTry": "Prueba una orden",
+                "mentionAdds": "Añade estas palabras a tu mensaje",
+                "mentionSearchMore": "Busca para encontrar tus otros animales"
             }
         }
     },

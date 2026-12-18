@@ -54,8 +54,8 @@ import {
 const CHIP = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-[14px] py-1.5 text-left text-xs leading-4 transition-colors disabled:opacity-50";
 const PRIMARY = `${CHIP} bg-primary-400 font-black text-black hover:bg-primary-300 active:bg-primary-500`;
 const SECONDARY = `${CHIP} border border-white/12 bg-white/[0.07] font-bold text-white hover:bg-white/10 active:bg-white/15`;
-/** Media inside a bubble: the panel radius token, as every inner block of a special section. */
-const MEDIA_RADIUS: CSSProperties = {borderRadius: "var(--r-panel)"};
+/** Media inside a special card: the inline-card radius token (cards polish, 2026-12-18). */
+const MEDIA_RADIUS: CSSProperties = {borderRadius: "var(--r-inline)"};
 
 function Problem({children}: {children: ReactNode}) {
     return <p role="alert" className="text-[11px] leading-4 text-white/60">{children}</p>;
@@ -546,7 +546,7 @@ export function AskWarmupOfferSection({
     );
 }
 
-const CHOICE_RADIUS: CSSProperties = {borderRadius: "var(--r-panel)"};
+const CHOICE_RADIUS: CSSProperties = {borderRadius: "var(--r-inline)"};
 
 /**
  * A Warmup question, as the animal's message: "WARMUP · 1 OF 2", the
@@ -581,7 +581,7 @@ export function AskWarmupQuestion({
     onRetry: () => void;
 }) {
     return (
-        <AskSpecialBubble avatarUrl={avatarUrl} showsFace={showsFace} testId={`warmup-question-${item.index + 1}`}>
+        <AskSpecialBubble avatarUrl={avatarUrl} showsFace={showsFace} blended testId={`warmup-question-${item.index + 1}`}>
             <AskSpecialLabel icon={<BoltIcon />}>{warmupQuestionLabel(item.index + 1, item.total, words)}</AskSpecialLabel>
             <p role="heading" aria-level={3} className="text-[15px] font-semibold leading-6 text-white">{item.prompt}</p>
             <div className="flex flex-col gap-[7px]" role="group" aria-label={item.prompt}>

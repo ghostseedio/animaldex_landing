@@ -58,11 +58,12 @@ test("endorsements and stars do not lift a grade: the breakdown carries no endor
     assert.ok(!fields.gradeBreakdown.adjustments.some((adjustment) => /endorse/i.test(adjustment.id + adjustment.title)));
 });
 
-test("the uncertain-badge check (grade 1) reads the stored grade", () => {
+test("the stored grade is still the stored grade; the Uncertain badge no longer reads it (only a capture with no usable guess shows it, as iOS, 2026-12-18)", () => {
     assert.equal(storedGradeFields({...weakAnalysis, capture_grade: 1}).captureGrade, 1);
     assert.notEqual(storedGradeFields({...weakAnalysis, capture_grade: null}).captureGrade, 1);
     const source = read("../data/discover-timeline.ts");
-    assert.match(source, /storedGradeFieldsForRow\(row\)\.captureGrade !== 1/);
+    assert.match(source, /const isUncertain = !usableGuess;/);
+    assert.match(source, /storedGradeFieldsForRow\(row\)/, "the card's grade is the stored one");
 });
 
 test("every payload that builds a capture's analysis selects capture_grade", () => {
