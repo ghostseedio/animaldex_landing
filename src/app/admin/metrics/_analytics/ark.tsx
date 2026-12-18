@@ -115,6 +115,10 @@ export function ArkMeasureView({ data }: { data: ArkMeasureResponse }) {
   const opensBySource = ARK_SOURCES.map((source) => ({ source, count: weeks.reduce((sum, week) => sum + week.opens[source], 0) }));
   const sessions = weeks.reduce((sum, week) => sum + week.sessions, 0);
   const sessionSeconds = weeks.reduce((sum, week) => sum + (week.avgSeconds ?? 0) * week.sessions, 0);
+  // The frame loop's alarm (lane perf-ark-frame): sessions whose scene threw in its frames (drawn on, but something broke).
+  const frameMeasured = weeks.reduce((sum, week) => sum + week.frameMeasuredSessions, 0);
+  const frameErrorSessions = weeks.reduce((sum, week) => sum + week.frameErrorSessions, 0);
+  const frameErrors = weeks.reduce((sum, week) => sum + week.frameErrors, 0);
 
   return (
     <div className="space-y-4">
@@ -213,6 +217,14 @@ export function ArkMeasureView({ data }: { data: ArkMeasureResponse }) {
           ) : (
             <p className="text-sm text-ink-400">Opens, time and taps are recorded once landing migration 20261110130000 (web_ark_events) is applied and the site is deployed.</p>
           )}
+          {data.eventsRecorded && frameMeasured ? (
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-400">
+              <Badge tone={frameErrorSessions ? "warn" : "good"}>
+                {frameErrorSessions ? `${num(frameErrorSessions)} of ${num(frameMeasured)} sessions had frame errors` : `No frame errors in ${num(frameMeasured)} sessions`}
+              </Badge>
+              {frameErrorSessions ? <span>{num(frameErrors)} errors caught in the scene's frame loop (each counted, the frame drawn on): open /ark?perf=1 and the console for the first one.</span> : null}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
 

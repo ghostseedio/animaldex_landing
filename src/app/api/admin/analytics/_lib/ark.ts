@@ -50,7 +50,8 @@ async function loadWebEvents(start: string, end: string, notes: string[]): Promi
   const range = `created_at=gte.${start}&created_at=lt.${end}&order=created_at.asc`;
   const missing = "Ark opens, time and taps are recorded once landing migration 20261110130000 (web_ark_events) is applied. The apps send theirs to Firebase only.";
   try {
-    return await optional<ArkWebEventRow>("web_ark_events", `select=event,source,seconds,created_at,visitor_id,device,internal&${range}`, notes, missing);
+    // (`events_count`: a session's frame-loop errors, lane perf-ark-frame; the column is the table's own, 20261110130000.)
+    return await optional<ArkWebEventRow>("web_ark_events", `select=event,source,seconds,events_count,created_at,visitor_id,device,internal&${range}`, notes, missing);
   } catch (error) {
     if (!isMissingColumnError(error, "visitor_id") && !isMissingColumnError(error, "device") && !isMissingColumnError(error, "internal")) throw error;
     notes.push("Visitors, devices and leaving out your own browsers start once landing migration 20261126120000 is applied.");

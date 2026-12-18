@@ -13,6 +13,10 @@
  * - **The overlay**: a small block in the world's top-left corner, rewritten twice a second, that a reader can read
  *   numbers off on their own phone (fps, frame-time p95, draw calls, triangles, heap, tier, DPR, animals drawn and
  *   rigged, and the costliest sections). Plain DOM, no dependency.
+ * - **Drawn against ticked** (lane perf-ark-frame, 12-18): the display's animation frames a second, the frames that
+ *   reached the end of their render a second, and the errors the frame loop caught a second (`frame-errors.ts`). The
+ *   fps above times frames from their start, so a frame that threw before its render still counted as drawn: live
+ *   /ark drew 9 a second for 13 days while this said ~59. The line turns red when a frame throws.
  * - `window.__arkPerfReport()`: the same numbers as data (the measurement harness reads it).
  * - `window.__arkPerfSlow()`: the last slow frames (their own work over `SLOW_FRAME_MS`), each with when it was drawn
  *   and its sections: which part of the frame a hitch was in (the interaction scenarios read it).
@@ -79,10 +83,34 @@ export type ArkPerfReport = {
     hudRenders: number;
     /** When (ms from the navigation) the view was first complete: the behaviour world built and the view's models in. */
     inViewAt: number | null;
+    /** The display's animation frames a second (the loop's ticks, drawn or not), over the last ~2 s. */
+    rafFps: number;
+    /** Frames whose render ran to its end, a second, over the last ~2 s. */
+    drawnFps: number;
+    /** The frame loop's caught errors (`frame-errors.ts`): a second over the last ~2 s, and since the mount. */
+    errors: {perSecond: number; total: number; frames: number; sections: Record<string, number>; first: string | null};
 };
 
 /** What the scene hands the overlay each time it is rewritten. */
-export type ArkPerfScene = {gpu: ArkPerfGpu; tier: string; dpr: number; scale: number; device?: string | null; drawn: number; rigged: number; mode: string; inView: boolean};
+export type ArkPerfScene = {
+    gpu: ArkPerfGpu;
+    tier: string;
+    dpr: number;
+    scale: number;
+    device?: string | null;
+    drawn: number;
+    rigged: number;
+    mode: string;
+    inView: boolean;
+    /** The frame loop's caught errors since the mount (`ArkFrameErrors.summary`). */
+    errors?: {total: number; frames: number; sections: Record<string, number>; first: string | null};
+};
+
+/** Ticks, drawn frames and errors counted since the profiler came on; a mark of them every `RATE_MARK_MS`. */
+const RATE_MARK_MS = 250;
+const RATE_MARKS = 12;
+/** The rates are over at least this much of the marks (ms). */
+const RATE_WINDOW_MS = 2000;
 
 /** Where it was once remembered on the device: cleared when read (12-05). */
 const STORAGE_KEY = "ark:perf";
@@ -131,6 +159,12 @@ export class ArkPerf {
     private rendersAt = {t: 0, n: 0, rate: 0};
     private readonly index = new Map<ArkPerfSection, number>(ARK_PERF_SECTIONS.map((name, i) => [name, i]));
     private el: HTMLElement | null = null;
+    /** Cumulative: animation-frame ticks, frames drawn to the end of their render, errors caught. */
+    private ticks = 0;
+    private drawnCount = 0;
+    private errorCount = 0;
+    /** (t, ticks, drawn, errors) marks, the oldest first, for the rates. */
+    private readonly marks: Array<[number, number, number, number]> = [];
 
     constructor(on: boolean) {
         this.on = on;
@@ -151,6 +185,7 @@ export class ArkPerf {
             this.ringFilled = 0;
             this.frameFilled = 0;
             this.lastStart = 0;
+            this.marks.length = 0;
             this.show();
         } else {
             this.overlay?.remove();
@@ -183,6 +218,42 @@ export class ArkPerf {
         this.overlay = box;
         (globalThis as {__arkPerfReport?: () => ArkPerfReport}).__arkPerfReport = () => this.report();
         (globalThis as {__arkPerfSlow?: () => ArkPerfSlowFrame[]}).__arkPerfSlow = () => this.slow.slice();
+    }
+
+    /** Every animation frame the loop is called for, drawn or not (hidden, idle-capped, warming): the display's ticks. */
+    tick(t: number) {
+        if (!this.on) return;
+        this.ticks++;
+        const last = this.marks[this.marks.length - 1];
+        if (!last || t - last[0] >= RATE_MARK_MS) {
+            this.marks.push([t, this.ticks, this.drawnCount, this.errorCount]);
+            if (this.marks.length > RATE_MARKS) this.marks.shift();
+        }
+    }
+
+    /** This frame's render ran to its end. */
+    drawn() {
+        if (!this.on) return;
+        this.drawnCount++;
+    }
+
+    /** Errors this frame's loop caught (`ArkFrameErrors.end`). */
+    errors(n: number) {
+        if (!this.on || !(n > 0)) return;
+        this.errorCount += n;
+    }
+
+    /** Ticks, drawn frames and errors a second since the oldest mark at least `RATE_WINDOW_MS` back (or the oldest kept). */
+    private rates(): {raf: number; drawn: number; errors: number} {
+        const t = performance.now();
+        let from = this.marks[0];
+        for (const mark of this.marks) {
+            if (t - mark[0] >= RATE_WINDOW_MS) from = mark;
+            else break;
+        }
+        const seconds = from ? (t - from[0]) / 1000 : 0;
+        if (!from || seconds <= 0.2) return {raf: 0, drawn: 0, errors: 0};
+        return {raf: round1((this.ticks - from[1]) / seconds), drawn: round1((this.drawnCount - from[2]) / seconds), errors: round1((this.errorCount - from[3]) / seconds)};
     }
 
     /** The top of a drawn frame. */
@@ -235,7 +306,10 @@ export class ArkPerf {
         const t = performance.now();
         if (this.overlay && t - this.overlayAt > 500) {
             this.overlayAt = t;
-            this.overlay.textContent = this.text(this.report());
+            const report = this.report();
+            this.overlay.textContent = this.text(report);
+            // (A frame that threw: the block turns red, so a stall is never read as a slow frame again.)
+            this.overlay.style.background = report.errors.perSecond > 0 ? "rgba(170, 0, 0, 0.8)" : "rgba(0, 0, 0, 0.62)";
         }
     }
 
@@ -255,6 +329,8 @@ export class ArkPerf {
         });
         const scene = this.scene?.() ?? {gpu: {calls: 0, triangles: 0, programs: 0, textures: 0, geometries: 0}, tier: "-", dpr: 0, scale: 1, drawn: 0, rigged: 0, mode: "-", inView: false};
         if (scene.inView && this.inViewAt === null) this.inViewAt = Math.round(performance.now());
+        const rates = this.rates();
+        const caught = scene.errors ?? {total: 0, frames: 0, sections: {}, first: null};
         const heap = (performance as Performance & {memory?: {usedJSHeapSize?: number}}).memory?.usedJSHeapSize;
         return {
             frames: n,
@@ -278,7 +354,10 @@ export class ArkPerf {
             rigged: scene.rigged,
             mode: scene.mode,
             hudRenders: (globalThis as {__arkPerfRenders?: number}).__arkPerfRenders ?? 0,
-            inViewAt: this.inViewAt
+            inViewAt: this.inViewAt,
+            rafFps: rates.raf,
+            drawnFps: rates.drawn,
+            errors: {perSecond: rates.errors, ...caught}
         };
     }
 
@@ -288,6 +367,9 @@ export class ArkPerf {
         const tris = r.gpu.triangles >= 1e6 ? `${(r.gpu.triangles / 1e6).toFixed(2)}M` : `${Math.round(r.gpu.triangles / 1000)}k`;
         const lines = [
             `${r.fps} fps  p95 ${r.interval.p95} ms`,
+            `drawn ${r.drawnFps}/s  raf ${r.rafFps}/s`,
+            `errors ${r.errors.perSecond}/s  (${r.errors.total})`,
+            ...(r.errors.first ? [r.errors.first.slice(0, 44)] : []),
             `>16ms ${r.interval.over16}%  >33ms ${r.interval.over33}%`,
             `cpu ${r.cpu.p50}/${r.cpu.p95} ms  ${r.mode}`,
             `${r.tier}  dpr ${r.dpr}${Math.abs(r.scale - 1) > 0.001 ? ` (x${r.scale})` : ""}`,

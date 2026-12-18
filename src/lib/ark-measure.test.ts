@@ -290,3 +290,25 @@ test("ark_open carries what the browser can draw with (webgpu, webgl2, none), a 
     assert.equal("gpu" in arkMeasureRow(report, undefined, false), false, "before the migration: the open without it");
     assert.equal("gpu" in arkMeasureRow(normalizeArkMeasureReport({event: "ark_open", props: {source: "chat_panel"}})!), false);
 });
+
+test("frame errors (lane perf-ark-frame): a session's end carries its frame-loop errors, and the week counts the sessions that threw", () => {
+    assert.deepEqual(arkMeasureProps("ark_session_seconds", {source: "ark_page", seconds: 40, events_count: 2938}), {source: "ark_page", seconds: 40, events_count: 2938});
+    assert.deepEqual(arkMeasureProps("ark_session_seconds", {source: "ark_page", seconds: 40, events_count: 0}), {source: "ark_page", seconds: 40, events_count: 0}, "a clean session says so");
+    assert.deepEqual(arkMeasureProps("ark_session_seconds", {source: "ark_page", seconds: 40, events_count: 10 ** 7}), {source: "ark_page", seconds: 40, events_count: 10000}, "capped at the column's check");
+    assert.deepEqual(arkMeasureProps("ark_session_seconds", {source: "ark_page", seconds: 40, events_count: -3}), {source: "ark_page", seconds: 40}, "a bad count dropped, the session kept");
+    assert.deepEqual(arkMeasureProps("ark_open", {source: "ark_page", events_count: 4}), {source: "ark_page"}, "only the session's end carries it");
+    const report = normalizeArkMeasureReport({event: "ark_session_seconds", props: {source: "chat_panel", seconds: 12, events_count: 7}})!;
+    assert.equal(arkMeasureRow(report).events_count, 7, "written to the table's own events_count column");
+    const events = [
+        {event: "ark_session_seconds", source: "ark_page", seconds: 30, events_count: 2938, created_at: "2026-11-10T02:01:00Z"},
+        {event: "ark_session_seconds", source: "ark_page", seconds: 30, events_count: 0, created_at: "2026-11-10T02:02:00Z"},
+        {event: "ark_session_seconds", source: "chat_panel", seconds: 30, events_count: 5, created_at: "2026-11-11T02:02:00Z"},
+        // A page from before the alarm: no count, not measured.
+        {event: "ark_session_seconds", source: "ark_page", seconds: 30, events_count: null, created_at: "2026-11-11T02:03:00Z"}
+    ];
+    const week = summarizeArkMeasure(input({events})).weeks[2];
+    assert.equal(week.sessions, 4);
+    assert.equal(week.frameMeasuredSessions, 3);
+    assert.equal(week.frameErrorSessions, 2);
+    assert.equal(week.frameErrors, 2943);
+});
