@@ -581,7 +581,7 @@ export function AskWarmupQuestion({
     onRetry: () => void;
 }) {
     return (
-        <AskSpecialBubble avatarUrl={avatarUrl} showsFace={showsFace} testId={`warmup-question-${item.index + 1}`}>
+        <AskSpecialBubble avatarUrl={avatarUrl} showsFace={showsFace} blended testId={`warmup-question-${item.index + 1}`}>
             <AskSpecialLabel icon={<BoltIcon />}>{warmupQuestionLabel(item.index + 1, item.total, words)}</AskSpecialLabel>
             <p role="heading" aria-level={3} className="text-[15px] font-semibold leading-6 text-white">{item.prompt}</p>
             <div className="flex flex-col gap-[7px]" role="group" aria-label={item.prompt}>

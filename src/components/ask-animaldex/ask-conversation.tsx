@@ -586,14 +586,14 @@ export type AskConversationPage = {
             onFile: (key: "camera" | "library", file: File) => void;
         } | null;
         /**
-         * The chat's one side menu (the owner, 2026-12-18): the header's ••• at the top left opens it, an edge swipe on a
-         * touch screen too, and the animal's pill in the composer. It holds the chat's own options (what the ••• dropdown
-         * held but New conversation), then their animals' chats. The page owns whether it is open and what its list is;
-         * the conversation hands it the options it offers now.
+         * The chat's side menu (the owner, 2026-12-18): the header's hamburger at the top left opens it, an edge swipe on a
+         * touch screen too, and the animal's pill in the composer. It holds their animals' chats only (Recents, Gone, a
+         * search); the chat's own options are the ⋯ popover at the top right, beside New conversation. The page owns whether
+         * it is open and what its list is.
          */
         menu?: {
             open: boolean;
-            render: (parts: {options: AskMenuItem[]; settings: AskMenuItem[]; settingsLabel: string}) => React.ReactNode;
+            render: () => React.ReactNode;
         } | null;
     } | null;
 };
@@ -3038,7 +3038,7 @@ function AskConversation({
             className={threadStepAt === 0 ? "" : messages[threadStepAt - 1].role === "assistant" ? "pt-1.5" : "pt-3.5"}
             data-testid="thread-step"
         >
-            <AskSpecialBubble avatarUrl={faceUrl}>{stepSection(threadStep, false)}</AskSpecialBubble>
+            <AskSpecialBubble avatarUrl={faceUrl} blended>{stepSection(threadStep, false)}</AskSpecialBubble>
             {arkThread?.withThreadStep.map(arkReveal)}
         </div>
     ) : null;
@@ -3724,10 +3724,14 @@ function AskConversation({
             setShowingSoundCredits(true);
         }
     };
-    // The side menu's options, only where it is shown (nothing built for the chats that do not have it).
-    const rootMenu = rootSwitcher?.menu?.open && messenger
+    // The chat's options, the ⋯ popover at the top right of the tab's root (the owner, 2026-12-18: back out of the side menu,
+    // beside New conversation): what the old dropdown held but New conversation, then one Settings row folding the rest.
+    const rootMenu = rootSwitcher && messenger
         ? buildAskChatMenu({labels, bank: sounds.bank, soundsOn: sounds.soundsOn, onSounds: sounds.setSoundsOn, extraItems: chatExtraItems, settingsItems: chatSettingsItems, ...chatMenuHandlers})
         : null;
+    const rootMenuItems: AskMenuItem[] = rootMenu
+        ? [...rootMenu.options, ...(rootMenu.settings.length > 0 ? [{label: labels.settings, icon: <AskSettingsIcon />, submenu: rootMenu.settings, onSelect: () => {}}] : [])]
+        : [];
     // At the tab's root the bar has no fill: the thread runs under it, and a soft fade of the canvas keeps its words from
     // colliding with the icons once something scrolls under (the owner, 2026-12-18).
     const rootBar = Boolean(rootSwitcher);
@@ -3764,20 +3768,20 @@ function AskConversation({
                             <CloseIcon />
                         </button>
                     ) : onPage && page?.switcher ? (
-                        // At Talk's root (the owner, 2026-12-18): the ••• at the top left, at every width, opens the one side
-                        // menu (the chat's options on top, their animals' chats under them). The animal switcher's own button
-                        // is gone: the menu lists the animals, and the pill in the bar switches too.
+                        // At Talk's root (the owner, 2026-12-18): the hamburger at the top left ("Chats"), at every width, opens
+                        // the side menu (their animals' chats, a search); the chat's options are the ⋯ at the top right. The
+                        // animal switcher's own button is gone: the menu lists the animals, and the pill in the bar switches too.
                         <button
                             type="button"
                             onClick={page.switcher.onOpen}
-                            aria-label={labels.chatOptions}
-                            title={labels.chatOptions}
+                            aria-label={page.words.openChats}
+                            title={page.words.openChats}
                             aria-haspopup="dialog"
                             aria-expanded={page.switcher.menu?.open === true}
                             className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white backdrop-blur-xl transition-colors hover:bg-white/15"
                             data-testid="talk-menu"
                         >
-                            <MoreIcon />
+                            <MenuIcon />
                             {page.switcher.othersUnread > 0 ? <span aria-hidden="true" className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-400 ring-2 ring-canvas-950" data-testid="talk-menu-unread" /> : null}
                         </button>
                     ) : onPage && page ? (
@@ -3921,8 +3925,8 @@ function AskConversation({
                     </button>}
                     {onPage && page?.headerAccessory ? page.headerAccessory : null}
                     {messenger && rootBar ? (
-                        // At the tab's root: the speaker, and New conversation as its own button at the top right (the owner,
-                        // 2026-12-18). The rest of what the ••• held is in the side menu.
+                        // At the tab's root: the speaker, New conversation as its own button at the top right, and the chat's
+                        // options in a ⋯ popover beside it (the owner, 2026-12-18).
                         <>
                             {voicesOn ? <AskChatSpeaker labels={labels} autoplay={speech.autoplay} onAutoplay={speech.setAutoplay} className={ROOT_ICON_BUTTON} /> : null}
                             <button
@@ -3937,6 +3941,11 @@ function AskConversation({
                             >
                                 <NewConversationIcon />
                             </button>
+                            {rootMenuItems.length > 0 ? (
+                                <AskMenu label={labels.chatOptions} items={rootMenuItems} align="right" buttonClassName={ROOT_ICON_BUTTON}>
+                                    <MoreIcon />
+                                </AskMenu>
+                            ) : null}
                         </>
                     ) : null}
                     {messenger && !rootBar ? (
@@ -4375,7 +4384,7 @@ function AskConversation({
                         onClose={() => setShowingNameSheet(false)}
                     />
                 ) : null}
-                {rootSwitcher?.menu?.open && rootMenu ? rootSwitcher.menu.render({options: rootMenu.options, settings: rootMenu.settings, settingsLabel: labels.settings}) : null}
+                {rootSwitcher?.menu?.open ? rootSwitcher.menu.render() : null}
                 {gatheringKind && hostCaptureId ? (
                     <ArkGatheringSheet target={{captureId: hostCaptureId}} name={speakerName} locale={locale} initialKind={gatheringKind} onClose={() => setGatheringKind(null)} />
                 ) : null}

@@ -24,12 +24,16 @@ import type {CompanionsChatEntry} from "@/app/[locale]/(authenticated)/app/compa
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
 import type {AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {chatListMatches, splitChatList} from "@/lib/chat-list-order";
+import {splitChatList} from "@/lib/chat-list-order";
+import ChatSearchView from "@/app/[locale]/(authenticated)/app/companions/chat-search-view";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** A swipe left of this many pixels, mostly horizontal, closes the menu. */
 const CLOSE_SWIPE_PX = 56;
+
+/** A pull down of this many pixels from the top of the list, mostly vertical, opens the Search view. */
+const PULL_SEARCH_PX = 84;
 
 function Chevron({up}: {up: boolean}) {
     return (
@@ -87,13 +91,11 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
 }) {
     const nav = words.ark.appNav;
     const panelRef = useRef<HTMLDivElement | null>(null);
-    const searchRef = useRef<HTMLInputElement | null>(null);
-    const [query, setQuery] = useState("");
+    const searchViewRef = useRef<HTMLDivElement | null>(null);
+    const searchToggleRef = useRef<HTMLButtonElement | null>(null);
     const [searchOpen, setSearchOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
-    const searchId = useId();
     const settingsId = useId();
-    const needle = query.trim();
 
     // Focus in on open, back to what opened it on close.
     useEffect(() => {
@@ -106,10 +108,11 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
 
     const closeSearch = useCallback(() => {
         setSearchOpen(false);
-        setQuery("");
+        // Back to the menu, with the icon that opened the search focused again.
+        window.setTimeout(() => searchToggleRef.current?.focus(), 0);
     }, []);
 
-    // Escape: the search folds first, then the menu goes. Tab stays inside the panel.
+    // Escape: the Search view closes first (it hears its own keys), then the menu goes. Tab stays inside the panel.
     const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
         if (event.key === "Escape") {
             event.stopPropagation();
@@ -140,13 +143,12 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
 
     // A swipe left on the panel closes it, as it came out with a swipe right.
     const touchStart = useRef<{x: number; y: number} | null>(null);
+    // A pull down from the top of the list opens the Search view.
+    const pullStart = useRef<{x: number; y: number} | null>(null);
 
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map((entry) => lifeCaptureIdFor(entry)), [entries, lifeCaptureIdFor]));
-    const shown = useMemo(
-        () => (needle ? entries.filter(({row, line}) => chatListMatches(needle, {displayName: row.displayName, animal: row.animal, line: line.text})) : entries),
-        [entries, needle]
-    );
-    const {alive, gone} = useMemo(() => splitChatList(shown, (entry) => lifeStatus(lifeCaptureIdFor(entry))), [shown, lifeStatus, lifeCaptureIdFor]);
+    const lifeStatusOf = useCallback((entry: CompanionsChatEntry) => lifeStatus(lifeCaptureIdFor(entry)), [lifeStatus, lifeCaptureIdFor]);
+    const {alive, gone} = useMemo(() => splitChatList(entries, lifeStatusOf), [entries, lifeStatusOf]);
 
     const run = useCallback((item: AskMenuItem) => {
         // A switch, or one that plays or flips something right here, leaves the menu open; the rest close it first,
@@ -204,18 +206,11 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                     <h2 className="min-w-0 flex-1 truncate font-display text-[20px] font-bold leading-6 text-white">AnimalDex</h2>
                     <button
                         type="button"
-                        onClick={() => {
-                            if (searchOpen) {
-                                closeSearch();
-                            } else {
-                                setSearchOpen(true);
-                                window.setTimeout(() => searchRef.current?.focus(), 0);
-                            }
-                        }}
+                        ref={searchToggleRef}
+                        onClick={() => setSearchOpen(true)}
                         aria-label={nav.searchAnimals}
-                        aria-expanded={searchOpen}
-                        aria-controls={searchId}
-                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition-colors hover:bg-white/15 ${searchOpen ? "bg-white/15" : "bg-white/10"}`}
+                        aria-haspopup="dialog"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/15"
                         data-testid="chat-side-menu-search-toggle"
                     >
                         <AppIcon name="search" className="h-[18px] w-[18px]" />
@@ -224,22 +219,23 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                         <AppIcon name="close" className="h-4 w-4" />
                     </button>
                 </div>
-                {searchOpen ? (
-                    <div id={searchId} className="side-menu-search-in shrink-0 px-4 pb-2" data-testid="chat-side-menu-search">
-                        <input
-                            ref={searchRef}
-                            type="search"
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                            placeholder={nav.searchAnimals}
-                            aria-label={nav.searchAnimals}
-                            className="h-11 w-full rounded-card border border-white/10 bg-white/[0.06] px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-primary-400/60"
-                            data-testid="chat-side-menu-search-field"
-                        />
-                    </div>
-                ) : null}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-                    {!needle && (options.length > 0 || settings.length > 0) ? (
+                <div
+                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+                    onTouchStart={(event) => {
+                        const touch = event.touches[0];
+                        pullStart.current = touch && event.currentTarget.scrollTop <= 0 ? {x: touch.clientX, y: touch.clientY} : null;
+                    }}
+                    onTouchEnd={(event) => {
+                        const start = pullStart.current;
+                        pullStart.current = null;
+                        const touch = event.changedTouches[0];
+                        if (!start || !touch) return;
+                        const dx = touch.clientX - start.x;
+                        const dy = touch.clientY - start.y;
+                        if (dy >= PULL_SEARCH_PX && Math.abs(dx) < dy * 0.5) setSearchOpen(true);
+                    }}
+                >
+                    {options.length > 0 || settings.length > 0 ? (
                         <div data-testid="chat-menu-options">
                             {options.map((item) => <OptionRow key={item.label} item={item} onRun={run} />)}
                             {settings.length > 0 ? (
@@ -280,9 +276,11 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                             {gone.map(rowFor)}
                         </section>
                     ) : null}
-                    {needle && shown.length === 0 ? <p className="px-4 pt-4 text-[15px] text-white/60" role="status">{nav.nothingMatches}</p> : null}
                 </div>
             </div>
+            {searchOpen ? (
+                <ChatSearchView entries={entries} words={words} lifeStatusOf={lifeStatusOf} rowFor={rowFor} viewRef={searchViewRef} onBack={closeSearch} />
+            ) : null}
         </div>
     );
 }

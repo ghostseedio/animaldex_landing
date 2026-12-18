@@ -399,8 +399,9 @@ export function AskReplyBubbles({
                         const bubble = (
                             <div
                                 // 10 × 14 of padding on every bubble, the special one too (its outline is even on every side).
-                                className={`min-w-0 max-w-full break-words py-2.5 text-[15px] leading-6 text-white ${carries ? "ask-special w-full px-3.5" : plain ? "w-full px-0 py-1.5" : wide ? "w-full px-3.5" : "px-3.5"}`}
-                                style={plain && !carries ? undefined : {backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: radius}}
+                                className={`min-w-0 max-w-full break-words py-2.5 text-[15px] leading-6 text-white ${carries && !plain ? "ask-special w-full px-3.5" : plain ? "w-full px-0 py-1.5" : wide ? "w-full px-3.5" : "px-3.5"}`}
+                                // The chat's own (plain) draws what a reply carries as part of the message: no card, no outline (owner 2026-12-18).
+                                style={plain ? undefined : {backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: radius}}
                                 data-testid={carries ? "special-message" : undefined}
                             >
                                 {piece.isPlain
@@ -421,7 +422,7 @@ export function AskReplyBubbles({
                                             {sparkle ? <AskSparkle /> : null}
                                         </>
                                     )}
-                                {carries ? <AskSpecialSections>{specialHere}</AskSpecialSections> : null}
+                                {carries ? <AskSpecialSections blended={plain}>{specialHere}</AskSpecialSections> : null}
                             </div>
                         );
                         if (wide) {
@@ -454,7 +455,7 @@ export function AskReplyBubbles({
                         <div className="flex flex-col">
                             <div className="flex items-end">
                                 <div className="flex min-w-0 flex-1 flex-col items-start">
-                                    <AskSpecialShell>{specialHere}</AskSpecialShell>
+                                    <AskSpecialShell blended={plain}>{specialHere}</AskSpecialShell>
                                 </div>
                                 <div className="hidden w-[60px] shrink-0 items-center justify-start gap-0.5 pl-1 sm:flex">{trailing}</div>
                             </div>
@@ -472,12 +473,25 @@ export function AskReplyBubbles({
 }
 
 /** The special part of a bubble: after the animal's words, set apart by a neon hairline, one section after another. */
-function AskSpecialSections({children}: {children: ReactNode}) {
+function AskSpecialSections({children, blended = false}: {children: ReactNode; blended?: boolean}) {
+    // Blended (owner 2026-12-18): no hairline, the sections read as the rest of the message.
+    if (blended) return <div className="mt-2.5 flex flex-col gap-[11px]">{children}</div>;
     return <div className="ask-special-sections mt-[11px] flex flex-col pt-[11px]">{children}</div>;
 }
 
-/** A special message's bubble on its own: the neon outline, the wash, and what it carries. */
-export function AskSpecialShell({children, testId = "special-message"}: {children: ReactNode; testId?: string}) {
+/**
+ * A special message's bubble on its own: the neon outline, the wash, and what it carries.
+ * `blended` (the chat's own, owner 2026-12-18): no card, no fill, no outline, as the
+ * animal's plain words across the thread.
+ */
+export function AskSpecialShell({children, testId = "special-message", blended = false}: {children: ReactNode; testId?: string; blended?: boolean}) {
+    if (blended) {
+        return (
+            <div className="flex w-full min-w-0 flex-col gap-2.5 break-words px-0 py-1.5 text-[15px] leading-6 text-white" data-testid={testId}>
+                {children}
+            </div>
+        );
+    }
     return (
         <div
             className="ask-special flex w-full min-w-0 flex-col gap-2.5 break-words py-2.5 px-3.5 text-[15px] leading-6 text-white"
@@ -495,7 +509,7 @@ export function AskSpecialShell({children, testId = "special-message"}: {childre
  * special bubble (a Warmup question, docs/your-step/INLINE.md), with room
  * beside it where a reply's controls sit, so the edges line up.
  */
-export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, children, testId}: {
+export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, blended = false, children, testId}: {
     avatarUrl: string | null;
     /** False while the next message is the animal's too (the next Warmup question): its face sits by the newest only. */
     showsFace?: boolean;
@@ -505,9 +519,21 @@ export function AskSpecialBubble({avatarUrl, showsFace = true, plain = false, ch
      * it, so it lines up with the step card in the reply above it.
      */
     plain?: boolean;
+    /**
+     * Blended into the thread (owner 2026-12-18, "Your Trial" and the Warmup): no face beside it,
+     * no card, no outline; the label, the words and the buttons laid out as a message.
+     */
+    blended?: boolean;
     children: ReactNode;
     testId?: string;
 }) {
+    if (blended) {
+        return (
+            <div className="flex min-w-0 flex-col items-start">
+                <AskSpecialShell testId={testId} blended>{children}</AskSpecialShell>
+            </div>
+        );
+    }
     if (plain) {
         return (
             <div className="flex min-w-0 flex-col items-start">
