@@ -35,6 +35,8 @@ import {holdTransform} from "@/ark-scene/held-transform";
 import {gpuNodes, gpuPort} from "@/ark-scene/gpu/ports";
 import {hasFlare, type TrunkFlare} from "@/ark-control/trunk-flare";
 import {footSkirt} from "@/ark-scene/tree-foot-skirt";
+import {firstChangedSlot} from "@/ark-scene/streaming/slot-lists";
+import {uploadRange} from "@/ark-scene/streaming/bounds";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 /** Every instance's colour before its first tint (what `setColorAt` fills a new colour list with). */
@@ -62,6 +64,12 @@ function writeSkirt(mesh: InstancedMesh, i: number, instance: Instance): void {
     else data.fill(0, i * 4, i * 4 + 4);
     mesh.userData.arkFootVersion = ((mesh.userData.arkFootVersion as number | undefined) ?? 0) + 1;
 }
+
+/** A level's list: the instances (by index in its asset's list) in its slots, and the mesh they were written to. */
+type SlotList = {mesh: InstancedMesh; slots: Int32Array; n: number};
+/** PERF panning (`streaming/slot-lists.ts`): each level's list as last written, this re-sort's lists, and a tree mid-fall's matrix. */
+type SlotLists = {written: Partial<Record<Level | "near", SlotList>>; next: Record<Level | "near", Int32Array>; dirty: Record<Level | "near", number>; posed: Float32Array | null};
+const SLOT_KEYS = [...LEVELS, "near"] as const;
 
 /**
  * p5 (humans): logging and replanting (`forestry/forest-trees.ts`). `covers` marks the trees a stand holds (asked once
@@ -366,7 +374,7 @@ export class AssetTrees {
     readonly group = holdTransform(new Group());
     /** Ready once every needed tree is loaded (the procedural trees stand in until then). */
     ready = false;
-    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; near?: InstancedMesh; distances: [number, number, number]; crown: number; height: number; conifer: boolean; /** Its far card is not a picture of its crown (`CROWN_HOLD_HEIGHTS`). */ holdCrown: boolean}>();
+    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; near?: InstancedMesh; distances: [number, number, number]; crown: number; height: number; conifer: boolean; /** Its far card is not a picture of its crown (`CROWN_HOLD_HEIGHTS`). */ holdCrown: boolean; /** PERF panning: what each level drew at the last re-sort (`SlotLists`). */ lists?: SlotLists}>();
     private readonly materials = {double: windMaterial(true), front: windMaterial(false), nearDouble: windMaterial(true, true), nearFront: windMaterial(false, true)};
     /** Pines and spruces (batch 6): their own shading of the needles. */
     private readonly coniferMaterials = {double: windMaterial(true, false, true), front: windMaterial(false, false, true), nearDouble: windMaterial(true, true, true), nearFront: windMaterial(false, true, true)};
@@ -573,20 +581,26 @@ export class AssetTrees {
             const counts: Record<Level, number> = {lod0: 0, lod1: 0, lod2: 0, card: 0};
             let nearCount = 0;
             const reach = this.reachOf(entry);
-            for (const instance of entry.instances) {
+            // (PERF panning: each level's list of instances first, then only the slots from the first that changed are
+            // written and uploaded, none when nothing did: `streaming/slot-lists.ts`. The same buffers as writing them whole.)
+            const total = entry.instances.length;
+            const lists = (entry.lists ??= {written: {}, next: {lod0: new Int32Array(total), lod1: new Int32Array(total), lod2: new Int32Array(total), card: new Int32Array(total), near: new Int32Array(total)}, dirty: {lod0: 0, lod1: 0, lod2: 0, card: 0, near: 0}, posed: null});
+            for (const key of SLOT_KEYS) lists.dirty[key] = total;
+            for (let i = 0; i < total; i++) {
+                const instance = entry.instances[i];
                 if (instance.fill && instance.rank > (instance.woods ? Math.max(this.fill, WOODS_FILL) : this.fill)) continue;
                 if (this.drawnAt && !this.drawnAt(instance.x, instance.z)) continue;
                 // p5 (humans): a logging stand's tree: felled, falling, hauled away or a sapling.
-                const matrix = instance.ov && this.override ? this.override.matrix(instance, this.overMatrix) : instance.matrix;
-                if (!matrix) continue;
+                const posed = instance.ov && this.override ? this.override.matrix(instance, this.overMatrix) : null;
+                if (instance.ov && this.override && !posed) continue;
+                // (Its matrix as posed now, kept for the write below; its slot written again whatever it held before.)
+                if (posed) posed.toArray((lists.posed ??= new Float32Array(total * 16)), i * 16);
                 if (entry.near) {
                     const across = Math.hypot(instance.x - camera.x, instance.z - camera.z);
                     const above = camera.y - instance.y;
                     if (across < entry.crown * instance.scale + margin && above < entry.height * instance.scale + margin && above > -margin) {
-                        entry.near.setMatrixAt(nearCount, matrix);
-                        entry.near.setColorAt(nearCount, instance.tint);
-                        if (this.skirts) writeSkirt(entry.near, nearCount, instance);
-                        nearCount++;
+                        if (posed && lists.dirty.near > nearCount) lists.dirty.near = nearCount;
+                        lists.next.near[nearCount++] = i;
                         continue;
                     }
                 }
@@ -601,27 +615,41 @@ export class AssetTrees {
                 level = LEVELS[index];
                 const mesh = entry.meshes[level];
                 if (!mesh) continue;
-                mesh.setMatrixAt(counts[level], matrix);
-                mesh.setColorAt(counts[level], instance.tint);
-                if (this.skirts) writeSkirt(mesh, counts[level], instance);
-                counts[level]++;
+                if (posed && lists.dirty[level] > counts[level]) lists.dirty[level] = counts[level];
+                lists.next[level][counts[level]++] = i;
             }
             for (const level of LEVELS) {
                 const mesh = entry.meshes[level];
-                if (!mesh) continue;
-                mesh.count = counts[level];
-                mesh.visible = counts[level] > 0;
-                mesh.instanceMatrix.needsUpdate = true;
-                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+                if (mesh) this.writeList(entry.instances, lists, level, mesh, counts[level]);
             }
-            if (entry.near) {
-                entry.near.count = nearCount;
-                entry.near.visible = nearCount > 0;
-                entry.near.instanceMatrix.needsUpdate = true;
-                if (entry.near.instanceColor) entry.near.instanceColor.needsUpdate = true;
-            }
+            if (entry.near) this.writeList(entry.instances, lists, "near", entry.near, nearCount);
         });
         return true;
+    }
+
+    /** PERF panning: a level's slots from the first that changed since its last write (none when none did), and its count. */
+    private writeList(instances: Instance[], lists: SlotLists, key: Level | "near", mesh: InstancedMesh, n: number) {
+        const next = lists.next[key];
+        let was = lists.written[key];
+        // (A mesh made since, a late level loaded: written whole.)
+        if (!was || was.mesh !== mesh) was = lists.written[key] = {mesh, slots: new Int32Array(instances.length), n: -1};
+        const first = firstChangedSlot(was.slots, was.n, next, n, lists.dirty[key]);
+        mesh.count = n;
+        mesh.visible = n > 0;
+        if (first < n) {
+            for (let k = first; k < n; k++) {
+                const i = next[k];
+                const instance = instances[i];
+                const matrix = instance.ov && this.override ? this.overMatrix.fromArray(lists.posed!, i * 16) : instance.matrix;
+                mesh.setMatrixAt(k, matrix);
+                mesh.setColorAt(k, instance.tint);
+                if (this.skirts) writeSkirt(mesh, k, instance);
+            }
+            uploadRange(mesh.instanceMatrix, first * 16, (n - first) * 16);
+            if (mesh.instanceColor) uploadRange(mesh.instanceColor, first * 3, (n - first) * 3);
+        }
+        was.slots.set(next.subarray(0, n));
+        was.n = n;
     }
 
     /**
