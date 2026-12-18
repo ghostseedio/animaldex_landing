@@ -3,6 +3,7 @@ import {getBattleTier, type SpeciesStats} from "@/lib/battle-tier";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {attachProfileStats} from "@/lib/species-catalog-stats";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 /**
  * Draft the content an AnimalDex number implies, for review.
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
             .map((row) => `#${row.animaldex_number} ${row.display_name} (${row.scientific_name ?? "?"}) ${JSON.stringify(row.canonical_game_stats)}${row.species_subtitle ? ` — subtitle: "${row.species_subtitle}"` : ""}`)
             .join("\n");
 
-        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        const response = await aiFetch("admin/catalog-draft")("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: {"Content-Type": "application/json", Authorization: `Bearer ${apiKey}`},
             cache: "no-store",

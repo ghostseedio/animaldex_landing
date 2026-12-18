@@ -9,7 +9,7 @@ let client: Anthropic | null = null;
 export function claudeClient() {
     const apiKey = anthropicApiKey();
     if (!apiKey) throw new Error("CLAUDE_API_KEY is not set");
-    client ??= anthropicClient({apiKey, timeout: 15 * 60_000});
+    client ??= anthropicClient({apiKey, feature: "blog-generator/claude", timeout: 15 * 60_000});
     return client;
 }
 

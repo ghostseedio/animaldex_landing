@@ -3,6 +3,7 @@ import path from "node:path";
 import {ASK_CHAT_VOICE_KEYS, chooseAskChatVoiceKey, type AskChatVoiceKey, type AskSpeciesTaxonomy} from "@/lib/ask-animaldex/persona";
 import {wavSeconds} from "@/lib/content-video/tts";
 import {ARK_STORY_PRICES, arkStoryCanSpend, logArkStoryCost} from "@/lib/ark-clips/story-costs";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 /**
  * The animal's own voice for its mini story (C34-MINISTORY). The voice is its chat voice (Talk to this animal): the
@@ -75,7 +76,7 @@ export async function resolveArkStoryVoice(speciesProfileId: string, animalName:
 export async function elevenLabsCharactersLeft(key = process.env.ELEVENLABS_API_KEY?.trim()): Promise<number | null> {
     if (!key) return null;
     try {
-        const response = await fetch("https://api.elevenlabs.io/v1/user/subscription", {headers: {"xi-api-key": key}, signal: AbortSignal.timeout(20_000)});
+        const response = await aiFetch("ark-clips/story-voice")("https://api.elevenlabs.io/v1/user/subscription", {headers: {"xi-api-key": key}, signal: AbortSignal.timeout(20_000)});
         if (!response.ok) return null;
         const body = await response.json() as {character_count?: number; character_limit?: number};
         return typeof body.character_count === "number" && typeof body.character_limit === "number" ? Math.max(body.character_limit - body.character_count, 0) : null;
@@ -104,7 +105,7 @@ function pcmToWav(pcm: Buffer, sampleRate: number): Buffer {
 }
 
 async function elevenLine(text: string, voice: ArkStoryVoice, key: string): Promise<Buffer> {
-    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice.elevenlabsVoiceId!)}?output_format=pcm_24000`, {
+    const response = await aiFetch("ark-clips/story-voice")(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice.elevenlabsVoiceId!)}?output_format=pcm_24000`, {
         method: "POST",
         headers: {"xi-api-key": key, "Content-Type": "application/json"},
         body: JSON.stringify({text, model_id: "eleven_multilingual_v2", voice_settings: {stability: 0.5, similarity_boost: 0.75, speed: Math.min(Math.max(voice.baseSpeed, 0.8), 1.15)}}),
@@ -115,7 +116,7 @@ async function elevenLine(text: string, voice: ArkStoryVoice, key: string): Prom
 }
 
 async function googleLine(text: string, voice: ArkStoryVoice, key: string): Promise<Buffer> {
-    const call = (audioConfig: Record<string, unknown>) => fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+    const call = (audioConfig: Record<string, unknown>) => aiFetch("ark-clips/story-voice")(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({input: {text}, voice: {languageCode: "en-US", name: voice.googleVoice}, audioConfig}),

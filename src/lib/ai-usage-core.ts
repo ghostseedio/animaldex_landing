@@ -172,6 +172,9 @@ export function hasBillableUsage(usage: ParsedUsage) {
     return Boolean(usage.inputTokens || usage.outputTokens || usage.cachedInputTokens || usage.cacheWriteTokens || usage.imageCount || usage.characters);
 }
 
+/** The feature the logger falls back to when nothing names a call: always a bug in the caller. */
+export const UNATTRIBUTED_FEATURE = "unattributed";
+
 /**
  * Which part of the site made a call, from the stack of the fetch: a
  * src/lib or src/app file in the dev server and scripts, the compiled route
@@ -191,7 +194,7 @@ export function featureFromStack(stack: string | undefined): string {
         const compiled = line.match(/[\\/]server[\\/]app[\\/]([^:()]+?)[\\/](route|page)\.js/);
         if (compiled) return `${compiled[2] === "route" ? "" : "page:"}${compiled[1].replace(/\\/g, "/")}`;
     }
-    return "unattributed";
+    return UNATTRIBUTED_FEATURE;
 }
 
 const WEB_FEATURE = /^web:(prod|local):(.*)$/;

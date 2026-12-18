@@ -156,7 +156,7 @@ test("background jobs name their AI calls: the job's feature beats the stack, an
     assert.equal(currentAiFeature(), null);
     // The nested, more specific name wins.
     assert.equal(runWithAiFeature("blog-generator/auto-generate", () => runWithAiFeature("blog-generator/generate", () => currentAiFeature())), "blog-generator/generate");
-    assert.match(read("src/lib/ai-usage.ts"), /webFeature\(source, currentAiFeature\(\) \?\? featureFromStack\(stack\)\)/);
+    assert.match(read("src/lib/ai-usage.ts"), /const named = currentAiFeature\(\) \?\? featureFromStack\(stack\);/);
     for (const [file, name] of [
         ["src/lib/blog-generator/jobs.ts", "runWithAiFeature(`blog-generator/${job.kind}`"],
         ["src/lib/content-video/runner.ts", 'runWithAiFeature("content-video/runner"'],

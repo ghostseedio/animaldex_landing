@@ -21,6 +21,7 @@ import "server-only";
 import {anthropicApiKey, anthropicClient} from "@/lib/anthropic-keys";
 import type {AskChatEffort} from "@/lib/ask-animaldex/persona";
 import type {AskConversationTurn} from "@/lib/ask-animaldex/prompt";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 export const DEFAULT_CLAUDE_ASK_MODEL = "claude-opus-5-5";
 export const DEFAULT_GEMINI_ASK_MODEL = "gemini-2.5-flash";
@@ -202,7 +203,7 @@ export function claudeAnswerSource(params: SourceParams & {
     fallback?: boolean;
 }): AnswerDeltaSource {
     return async (emit) => {
-        const client = anthropicClient({apiKey: params.key, timeout: 90_000, maxRetries: 0});
+        const client = anthropicClient({apiKey: params.key, feature: "ask/answer", timeout: 90_000, maxRetries: 0});
         const stream = client.beta.messages.stream({
             model: params.model,
             max_tokens: params.maxTokens ?? 6000,
@@ -265,7 +266,7 @@ function openAIMessages(params: {systemPrompt: string | string[]; userPrompt: st
 export function geminiAnswerSource(params: SourceParams & {key: string; model: string}): AnswerDeltaSource {
     const systemPrompt = joinedSystem(params.systemPrompt);
     return async (emit) => {
-        const response = await fetch(
+        const response = await aiFetch("ask/answer")(
             `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}`
             + `:streamGenerateContent?alt=sse&key=${encodeURIComponent(params.key)}`,
             {
@@ -300,7 +301,7 @@ export function geminiAnswerSource(params: SourceParams & {key: string; model: s
 
 export function openAIAnswerSource(params: SourceParams & {key: string; model: string}): AnswerDeltaSource {
     return async (emit) => {
-        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        const response = await aiFetch("ask/answer")("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: {
                 Authorization: `Bearer ${params.key}`,
@@ -499,7 +500,7 @@ async function requestClaudeJSON(params: {
     // One retry: this is already the last resort for a reader whose stream
     // died, and a dropped connection (seen once on a cold dev server) is
     // worth one more try before the answer comes from another model.
-    const client = anthropicClient({apiKey: params.key, timeout: 60_000, maxRetries: 1});
+    const client = anthropicClient({apiKey: params.key, feature: "ask/answer", timeout: 60_000, maxRetries: 1});
     const response = await client.beta.messages.create({
         model: params.model,
         max_tokens: 8000,
@@ -538,7 +539,7 @@ async function requestGeminiRaw(params: {
     model: string;
     signal?: AbortSignal;
 }): Promise<string> {
-    const response = await fetch(
+    const response = await aiFetch("ask/answer")(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}`
         + `:generateContent?key=${encodeURIComponent(params.key)}`,
         {
@@ -582,7 +583,7 @@ async function requestOpenAIRaw(params: {
     model: string;
     signal?: AbortSignal;
 }): Promise<string | null> {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await aiFetch("ask/answer")("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
             Authorization: `Bearer ${params.key}`,

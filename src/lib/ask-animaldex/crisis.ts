@@ -118,6 +118,7 @@ export async function requestCrisisCheck(params: {
     try {
         const client = anthropicClient({
             apiKey: params.apiKey,
+            feature: "ask/crisis-check",
             fetch: (input, init) => (params.fetchImpl ?? fetch)(input, init),
             timeout: params.timeoutMs ?? 4_000,
             maxRetries: 0,

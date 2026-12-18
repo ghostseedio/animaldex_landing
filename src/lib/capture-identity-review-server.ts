@@ -4,6 +4,7 @@ import {anthropicApiKey, anthropicClient} from "@/lib/anthropic-keys";
 import {findReviewCandidates, type CaptureForReview} from "@/lib/capture-identity-review";
 import {createSignedStorageUrl} from "@/lib/capture-storage-image";
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 /**
  * The identity-review scan: queue suspect pairs, then compare each pair's two
@@ -194,7 +195,7 @@ function providers(): Provider[] {
         list.push({
             name: process.env.CLAUDE_IDENTITY_REVIEW_MODEL?.trim() || "claude-opus-5-5",
             run: async (prompt, images) => {
-                const client = anthropicClient({apiKey: claudeKey});
+                const client = anthropicClient({apiKey: claudeKey, feature: "identity-review/claude"});
                 const response = await client.beta.messages.create({
                     model: process.env.CLAUDE_IDENTITY_REVIEW_MODEL?.trim() || "claude-opus-5-5",
                     max_tokens: 4000,
@@ -227,7 +228,7 @@ function providers(): Provider[] {
         list.push({
             name: model,
             run: async (prompt, images) => {
-                const response = await fetch("https://api.openai.com/v1/chat/completions", {
+                const response = await aiFetch("identity-review/review")("https://api.openai.com/v1/chat/completions", {
                     method: "POST",
                     headers: {Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json"},
                     body: JSON.stringify({
@@ -263,7 +264,7 @@ function providers(): Provider[] {
         list.push({
             name: model,
             run: async (prompt, images) => {
-                const response = await fetch(
+                const response = await aiFetch("identity-review/review")(
                     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
                     {
                         method: "POST",

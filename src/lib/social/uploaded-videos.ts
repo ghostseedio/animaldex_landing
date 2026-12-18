@@ -4,6 +4,7 @@ import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/s
 import {CONTENT_VIDEO_BUCKET, publicStorageUrl} from "@/lib/content-video/store";
 import {normalizeShareCopy, parseShareCopy, SHARE_COPY_JSON_SCHEMA, type ShareCopy} from "@/lib/social/share-copy";
 import {getAbsoluteUrl} from "@/lib/site";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 // Finished videos made outside the site (travel vlogs, edits), uploaded in
 // /admin/story-videos and shared like story and page videos. The browser puts
@@ -205,7 +206,7 @@ export async function uploadedShareCopy(id: string, regenerate: boolean): Promis
     const key = anthropicApiKey();
     if (!key) return {copy: fallback, source: "template", error: "CLAUDE_API_KEY is not configured"};
     try {
-        const client = anthropicClient({apiKey: key});
+        const client = anthropicClient({apiKey: key, feature: "social/uploaded-videos"});
         const response = await client.beta.messages.create({
             model: process.env.CLAUDE_SOCIAL_COPY_MODEL?.trim() || "claude-opus-5-5",
             max_tokens: 4000,
@@ -309,7 +310,7 @@ async function describeWithGemini(key: string, row: UploadedVideoRow, transcript
     const file = await geminiFileFromStorage(key, row);
     try {
         const model = process.env.UPLOAD_DESCRIBE_GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-        const response = await fetch(`${GEMINI_API}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+        const response = await aiFetch("social/uploaded-videos")(`${GEMINI_API}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
@@ -340,7 +341,7 @@ async function describeWithClaude(row: UploadedVideoRow, frames: string[], trans
     const key = anthropicApiKey();
     if (!key) throw new Error("CLAUDE_API_KEY is not configured");
     if (!frames.length && !transcript) throw new Error("no frames or voiceover to describe");
-    const client = anthropicClient({apiKey: key});
+    const client = anthropicClient({apiKey: key, feature: "social/uploaded-videos"});
     const response = await client.beta.messages.create({
         model: process.env.CLAUDE_SOCIAL_COPY_MODEL?.trim() || "claude-opus-5-5",
         max_tokens: 1500,

@@ -1,5 +1,5 @@
 import {currentAiFeature} from "@/lib/ai-usage-context";
-import {aiProviderForUrl, featureFromStack, hasBillableUsage, newUsage, parseUsageFromBody, requestCharacters, requestModel, webFeature, type AiSource, type ParsedUsage} from "@/lib/ai-usage-core";
+import {aiProviderForUrl, featureFromStack, UNATTRIBUTED_FEATURE, hasBillableUsage, newUsage, parseUsageFromBody, requestCharacters, requestModel, webFeature, type AiSource, type ParsedUsage} from "@/lib/ai-usage-core";
 import {getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 
 // Logs every paid AI call this server (or a local script) makes into
@@ -108,24 +108,61 @@ async function persist(original: Fetch, row: Record<string, unknown>) {
     if (!response.ok) console.error(`[ai-usage] logging failed (${response.status}): ${(await response.text().catch(() => "")).slice(0, 200)}`);
 }
 
-async function observe(original: Fetch, response: Response, usage: ParsedUsage, feature: string, started: number) {
+async function observe(save: (row: Record<string, unknown>) => Promise<void>, response: Response, usage: ParsedUsage, feature: string, started: number) {
     let parsed = usage;
     const type = response.headers.get("content-type") ?? "";
     // Audio replies carry no usage; the voice providers bill the request's characters.
     if (!/audio|octet-stream/.test(type) && response.body) parsed = parseUsageFromBody(usage, await response.text());
     if (!hasBillableUsage(parsed)) return;
-    await persist(original, usageRow(parsed, feature, Date.now() - started, response.ok));
+    await save(usageRow(parsed, feature, Date.now() - started, response.ok));
 }
 
-/** Wraps globalThis.fetch once per process; later calls are no-ops. */
-export function installAiUsageLogging() {
-    const scope = globalThis as GlobalWithUsage;
-    if (scope.__aiUsageOriginalFetch || typeof scope.fetch !== "function") return;
-    if (process.env.AI_USAGE_LOG === "off" || process.env.NODE_TEST_CONTEXT) return;
-    const original = scope.fetch.bind(scope);
-    scope.__aiUsageOriginalFetch = original;
-    const source = aiUsageSource();
-    const wrapped: Fetch = async (input, init) => {
+let untaggedReported = 0;
+let untaggedWindowStart = 0;
+const untaggedListeners: Array<(detail: {provider: string; path: string}) => void> = [];
+
+/** For tests and the admin page: told about every AI call that reached the logger with no feature name. */
+export function onUntaggedAiCall(listener: (detail: {provider: string; path: string}) => void) {
+    untaggedListeners.push(listener);
+    return () => {
+        const at = untaggedListeners.indexOf(listener);
+        if (at >= 0) untaggedListeners.splice(at, 1);
+    };
+}
+
+/**
+ * A paid call with no feature name is a bug in the code that made it (anthropicClient({feature}) and
+ * aiFetch(feature) are how a call names itself). It is still logged, as unattributed, and the call is never
+ * touched; but it is shouted about in the server log (at most 5 a minute), so it is found in a day, not in a
+ * month of ledger. src/lib/ai-usage-untagged.test.ts is what keeps new call sites from getting here.
+ */
+function reportUntaggedCall(provider: string, url: string) {
+    let path = "";
+    try {
+        path = new URL(url).pathname;
+    } catch {
+        path = "";
+    }
+    for (const listener of untaggedListeners) listener({provider, path});
+    const now = Date.now();
+    if (now - untaggedWindowStart > 60_000) {
+        untaggedWindowStart = now;
+        untaggedReported = 0;
+    }
+    if (untaggedReported++ < 5) console.error(`[ai-usage] UNTAGGED ${provider} call (${path}): give the call a feature name (anthropic client option, or aiFetch); it is logged as web:*:unattributed`);
+}
+
+type LoggingDeps = {
+    source: Exclude<AiSource, "app">;
+    /** Writes one ledger row (ai_usage_events). Never throws into the call it watches. */
+    persist: (row: Record<string, unknown>) => Promise<void>;
+    /** The stack of the call, read before the first await (tests pass a production-shaped one). */
+    stack?: () => string | undefined;
+};
+
+/** `original` with every paid AI call logged; the pure part of installAiUsageLogging, so tests can drive it. */
+export function makeLoggingFetch(original: Fetch, deps: LoggingDeps): Fetch {
+    return async (input, init) => {
         let provider = null;
         try {
             provider = aiProviderForUrl(requestUrl(input));
@@ -135,24 +172,38 @@ export function installAiUsageLogging() {
         if (!provider) return original(input, init);
         // Read before the first await: the stack names the caller. The SDK
         // and Next's own fetch wrapper add frames, so look deeper than 10.
-        const limit = Error.stackTraceLimit;
-        Error.stackTraceLimit = 60;
-        const stack = new Error().stack;
-        Error.stackTraceLimit = limit;
-        const feature = webFeature(source, currentAiFeature() ?? featureFromStack(stack));
+        const stack = deps.stack ? deps.stack() : (() => {
+            const limit = Error.stackTraceLimit;
+            Error.stackTraceLimit = 60;
+            const read = new Error().stack;
+            Error.stackTraceLimit = limit;
+            return read;
+        })();
+        const named = currentAiFeature() ?? featureFromStack(stack);
+        if (named === UNATTRIBUTED_FEATURE) reportUntaggedCall(provider, requestUrl(input));
+        const feature = webFeature(deps.source, named);
         const body = requestJson(init);
         const usage = newUsage(provider, requestModel(provider, requestUrl(input), body), requestCharacters(provider, body));
         const started = Date.now();
         const response = await original(input, init);
         try {
             const copy = response.clone();
-            void observe(original, copy, usage, feature, started).catch((error) => console.error("[ai-usage] could not read usage", error));
+            void observe(deps.persist, copy, usage, feature, started).catch((error) => console.error("[ai-usage] could not read usage", error));
         } catch (error) {
             console.error("[ai-usage] could not read usage", error);
         }
         return response;
     };
-    scope.fetch = wrapped;
+}
+
+/** Wraps globalThis.fetch once per process; later calls are no-ops. */
+export function installAiUsageLogging() {
+    const scope = globalThis as GlobalWithUsage;
+    if (scope.__aiUsageOriginalFetch || typeof scope.fetch !== "function") return;
+    if (process.env.AI_USAGE_LOG === "off" || process.env.NODE_TEST_CONTEXT) return;
+    const original = scope.fetch.bind(scope);
+    scope.__aiUsageOriginalFetch = original;
+    scope.fetch = makeLoggingFetch(original, {source: aiUsageSource(), persist: (row) => persist(original, row)});
 }
 
 installAiUsageLogging();

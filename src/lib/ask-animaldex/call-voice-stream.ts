@@ -25,6 +25,7 @@ import {
     type SpeechAlignment,
     type SpeechSettings
 } from "@/lib/ask-animaldex/call-speech";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 const CALL_OUTPUT_FORMAT = "pcm_24000";
 const ELEVENLABS_TIMEOUT_MS = 20_000;
@@ -67,7 +68,7 @@ export class CallVoiceStream {
         private readonly voice: CallVoice,
         private readonly apiKey: string,
         private readonly send: CallEventSink,
-        private readonly fetchImpl: typeof fetch = fetch
+        private readonly fetchImpl: typeof fetch = aiFetch("ask/call-voice-tts")
     ) {}
 
     /** True once some audio went out (the spoken reply was used). */

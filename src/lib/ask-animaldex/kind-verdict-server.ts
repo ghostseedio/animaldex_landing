@@ -69,6 +69,7 @@ export async function requestAskTurnRead(params: {
     try {
         const client = anthropicClient({
             apiKey: params.key,
+            feature: "ask/kind-verdict",
             timeout: params.timeoutMs ?? 5_000,
             // The reply goes ahead without a verdict rather than wait for a retry.
             maxRetries: 0,

@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 // Every Claude key the server has, in the order they are tried, and a client
 // that moves to the next key when the one it sent is refused. The same rules
@@ -105,8 +106,16 @@ export function anthropicKeyFallbackFetch(base: typeof fetch = (input, init) => 
 
 type ClientOptions = NonNullable<ConstructorParameters<typeof Anthropic>[0]>;
 
-/** `new Anthropic(options)` with the key fallback in its fetch; starts on `options.apiKey`, else the primary key. */
-export function anthropicClient(options: ClientOptions = {}): Anthropic {
-    const base = (options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init))) as typeof fetch;
-    return new Anthropic({...options, apiKey: options.apiKey ?? anthropicApiKey(), fetch: anthropicKeyFallbackFetch(base)});
+/**
+ * `new Anthropic(options)` with the key fallback in its fetch; starts on `options.apiKey`, else the primary key.
+ *
+ * `feature` is required: the ledger (ai_usage_events) names every call by it, and a call without a name
+ * showed up as web:prod:unattributed (45% of a week's spend, 2026-12-18). It is set on the request itself, so it
+ * holds in a stream callback, a background job or an `after` task. A job that already runs inside
+ * runWithAiFeature keeps its own, more specific name.
+ */
+export function anthropicClient(options: ClientOptions & {feature: string}): Anthropic {
+    const {feature, ...rest} = options;
+    const base = aiFetch(feature, (rest.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init))) as typeof fetch);
+    return new Anthropic({...rest, apiKey: rest.apiKey ?? anthropicApiKey(), fetch: anthropicKeyFallbackFetch(base)});
 }

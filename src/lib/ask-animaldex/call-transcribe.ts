@@ -17,6 +17,7 @@
  */
 
 import {parseWav, CALL_HEARING} from "@/lib/ask-animaldex/call-hearing";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 export const CALL_TRANSCRIBE_LIMITS = {
     maxSeconds: 31,
@@ -134,7 +135,7 @@ export async function handleCallTranscribe(request: Request, deps: CallTranscrib
     const onAbort = () => controller.abort();
     request.signal?.addEventListener("abort", onAbort, {once: true});
     try {
-        const response = await (deps.fetchImpl ?? fetch)("https://api.elevenlabs.io/v1/speech-to-text", {
+        const response = await (deps.fetchImpl ?? aiFetch("ask/call-transcribe"))("https://api.elevenlabs.io/v1/speech-to-text", {
             method: "POST",
             headers: {"xi-api-key": deps.apiKey},
             body: form,

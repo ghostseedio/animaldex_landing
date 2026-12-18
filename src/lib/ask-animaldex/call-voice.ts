@@ -152,7 +152,7 @@ function claudeCallAnswerSource(params: {
     signal?: AbortSignal;
 }): AnswerDeltaSource {
     return async (emit) => {
-        const client = anthropicClient({apiKey: params.key, timeout: 90_000, maxRetries: 0});
+        const client = anthropicClient({apiKey: params.key, feature: "ask/call-voice", timeout: 90_000, maxRetries: 0});
         const stream = client.beta.messages.stream({
             model: params.model,
             max_tokens: 3000,

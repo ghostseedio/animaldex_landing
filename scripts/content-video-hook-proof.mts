@@ -167,7 +167,7 @@ if (flags.includes("--judge") && existsSync(after) && !existsSync(judgePath)) {
             }
         }]))
     };
-    const client = anthropicClient({apiKey: anthropicApiKey()!});
+    const client = anthropicClient({apiKey: anthropicApiKey()!, feature: "scripts/content-video-hook-proof"});
     const response = await client.beta.messages.create({
         model: "claude-opus-5-5",
         max_tokens: 8000,

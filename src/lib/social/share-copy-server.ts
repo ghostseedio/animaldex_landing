@@ -68,7 +68,7 @@ export async function generateShareCopy(context: SpeciesShareContext): Promise<G
     const key = anthropicApiKey();
     if (!key) return {copy: buildTemplateCopy(context), source: "template", error: "CLAUDE_API_KEY is not configured"};
     try {
-        const client = anthropicClient({apiKey: key});
+        const client = anthropicClient({apiKey: key, feature: "social/share-copy"});
         const response = await client.beta.messages.create({
             model: process.env.CLAUDE_SOCIAL_COPY_MODEL?.trim() || "claude-opus-5-5",
             max_tokens: 4000,

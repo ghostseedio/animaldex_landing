@@ -2,6 +2,7 @@ import {API_PROVIDERS, classifyProviderReply, higgsfieldCreditFailure, monthStar
 import {higgsfieldAuthorization, keyframePayload, textToImagePath} from "@/lib/content-video/higgsfield";
 import {listContentVideos, spentTodayUSD} from "@/lib/content-video/store";
 import {anthropicApiKey, anthropicKeyFallbackFetch} from "@/lib/anthropic-keys";
+import {runWithAiFeature} from "@/lib/ai-usage-context";
 
 // /admin/api-status: a one-token probe per AI provider (a fraction of a cent
 // each; Higgsfield's is a free price estimate), plus spend where the provider
@@ -26,7 +27,8 @@ const TIMEOUT_MS = 20_000;
 async function probe(request: () => Promise<Response>) {
     const started = Date.now();
     try {
-        const response = await request();
+        // Every probe is one AI call: named here, so the ledger never shows it as unattributed.
+        const response = await runWithAiFeature("admin/api-status", request);
         const body = response.ok ? "" : await response.text().catch(() => "");
         return {health: classifyProviderReply(response.status, body), status: response.status, body: body.slice(0, 300), latencyMs: Date.now() - started};
     } catch (error) {

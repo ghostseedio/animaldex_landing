@@ -66,7 +66,7 @@ function hookModel(kind: "brainstorm" | "judge") {
 async function hookClaude(model: string, system: string, user: string, schema: Record<string, unknown>, images: Array<{label: string; jpeg: Buffer}>) {
     const apiKey = anthropicApiKey();
     if (!apiKey) throw new Error("CLAUDE_API_KEY is not set");
-    const client = anthropicClient({apiKey});
+    const client = anthropicClient({apiKey, feature: "content-video/hook-plan"});
     const response = await client.beta.messages.create({
         model,
         max_tokens: 16000,

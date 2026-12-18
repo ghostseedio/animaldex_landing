@@ -34,7 +34,7 @@ export async function structuredClaude(input: {system: string; user: string; sch
     const apiKey = anthropicApiKey();
     if (!apiKey) throw new Error("CLAUDE_API_KEY is not set on the server");
     const photos = (await Promise.all((input.images ?? []).slice(0, 12).map(photo))).filter((entry): entry is {index: number; data: string} => entry !== null);
-    const client = anthropicClient({apiKey});
+    const client = anthropicClient({apiKey, feature: "social-content/claude"});
     const response = await client.beta.messages.create({
         model: process.env.SOCIAL_CONTENT_CLAUDE_MODEL?.trim() || "claude-opus-5-5",
         max_tokens: 16000,

@@ -1,3 +1,4 @@
+import {aiFetch} from "@/lib/ai-usage-context";
 
 
 export type SocialIdeaGenerationInput = {
@@ -26,7 +27,7 @@ export type SocialIdeaGenerationInput = {
 export async function generateSocialIdeas(input: SocialIdeaGenerationInput) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("OPENAI_API_KEY is not configured for this environment");
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await aiFetch("admin/growth-social-ideas")("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -172,7 +173,7 @@ export async function backfillSocialIdeaProjections(
 ) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) throw new Error("OPENAI_API_KEY is not configured for this environment");
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await aiFetch("admin/growth-social-ideas")("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

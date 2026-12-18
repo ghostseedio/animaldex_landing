@@ -1,6 +1,7 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import path from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import {anthropicClient} from "@/lib/anthropic-keys";
 import {checkArkStoryWords, withSmoothedWords, type ArkStoryInput, type ArkStoryScript} from "@/lib/ark-clips/story";
 import {ARK_STORY_PRICES, arkStoryCanSpend, logArkStoryCost} from "@/lib/ark-clips/story-costs";
 
@@ -77,7 +78,7 @@ export async function smoothArkStoryWords(eventId: string, script: ArkStoryScrip
         draft: {setup: script.lines[0]?.text, tension: script.lines[1]?.text, moment: script.lines[2]?.text, lesson: script.lessonSpoken}
     };
     try {
-        const client = new Anthropic({apiKey});
+        const client = anthropicClient({apiKey, feature: "ark-clips/story-words"});
         const response = await client.messages.create({
             model: ARK_STORY_WORDS_MODEL,
             max_tokens: 2000,

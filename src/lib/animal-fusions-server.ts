@@ -10,6 +10,7 @@ import {
     type FusionStat
 } from "@/data/animal-fusions";
 import {getPublishedSpeciesForContent} from "@/lib/static-species-overlay";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 /**
  * Species-level port of the iOS `fuse-capture-principle` edge function
@@ -342,7 +343,7 @@ function fusionProviders(): FusionProvider[] {
         providers.push({
             name: "claude",
             generate: async ({systemPrompt, userPrompt}) => {
-                const client = anthropicClient({apiKey: claudeKey});
+                const client = anthropicClient({apiKey: claudeKey, feature: "animal-fusions/claude"});
                 const response = await client.beta.messages.create({
                     model: process.env.CLAUDE_PRINCIPLE_FUSION_MODEL?.trim() || "claude-opus-5-5",
                     max_tokens: 16000,
@@ -366,7 +367,7 @@ function fusionProviders(): FusionProvider[] {
         providers.push({
             name: "openai",
             generate: async ({systemPrompt, userPrompt}) => {
-                const response = await fetch("https://api.openai.com/v1/chat/completions", {
+                const response = await aiFetch("animal-fusions/generate")("https://api.openai.com/v1/chat/completions", {
                     method: "POST",
                     headers: {Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json"},
                     body: JSON.stringify({
@@ -394,7 +395,7 @@ function fusionProviders(): FusionProvider[] {
             name: "gemini",
             generate: async ({systemPrompt, userPrompt}) => {
                 const model = process.env.GEMINI_PRINCIPLE_FUSION_MODEL?.trim() || "gemini-2.5-flash";
-                const response = await fetch(
+                const response = await aiFetch("animal-fusions/generate")(
                     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
                     {
                         method: "POST",

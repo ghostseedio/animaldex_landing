@@ -70,7 +70,7 @@ describe("anthropic keys", () => {
                 one: () => json(401, {type: "error", error: {type: "authentication_error", message: "invalid x-api-key"}}),
                 two: () => json(200, {id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5", content: [{type: "text", text: "hi"}], stop_reason: "end_turn", stop_sequence: null, usage: {input_tokens: 1, output_tokens: 1}})
             });
-            const message = await anthropicClient({fetch: fetchImpl, maxRetries: 0}).messages.create({model: "claude-haiku-5-5", max_tokens: 10, messages: [{role: "user", content: "hi"}]});
+            const message = await anthropicClient({fetch: fetchImpl, maxRetries: 0, feature: "test/anthropic-keys"}).messages.create({model: "claude-haiku-5-5", max_tokens: 10, messages: [{role: "user", content: "hi"}]});
             assert.equal(message.content[0].type === "text" ? message.content[0].text : "", "hi");
             assert.deepEqual(sent, ["one", "two"]);
         } finally {

@@ -1,3 +1,4 @@
+import {aiFetch} from "@/lib/ai-usage-context";
 // The voiceover, one line at a time: Google Cloud TTS (an HD voice), else
 // OpenAI. Each line comes back as 16-bit mono WAV, so its exact length is in
 // the header — that is what times the scenes and the captions.
@@ -39,7 +40,7 @@ export async function alignLine(text: string, wav: Buffer, state: AlignState): P
         const form = new FormData();
         form.append("file", new Blob([new Uint8Array(wav)], {type: "audio/wav"}), "line.wav");
         form.append("text", text);
-        const response = await fetch("https://api.elevenlabs.io/v1/forced-alignment", {
+        const response = await aiFetch("content-video/tts")("https://api.elevenlabs.io/v1/forced-alignment", {
             method: "POST",
             headers: {"xi-api-key": key},
             body: form,
@@ -133,7 +134,7 @@ const DEEP_INSTRUCTIONS = "Deep, calm, low male narrator for a stoic quote video
 async function googleLine(text: string, key: string, profile: VoiceProfile = "brisk"): Promise<Buffer> {
     const voice = (profile === "deep" ? process.env.CONTENT_VIDEO_TTS_VOICE_DEEP?.trim() : undefined) || process.env.CONTENT_VIDEO_TTS_VOICE?.trim() || "en-US-Chirp3-HD-Charon";
     const languageCode = voice.split("-").slice(0, 2).join("-");
-    const call = (audioConfig: Record<string, unknown>) => fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+    const call = (audioConfig: Record<string, unknown>) => aiFetch("content-video/tts")(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({input: {text}, voice: {languageCode, name: voice}, audioConfig}),
@@ -151,7 +152,7 @@ async function googleLine(text: string, key: string, profile: VoiceProfile = "br
 }
 
 async function openaiLine(text: string, key: string, profile: VoiceProfile = "brisk"): Promise<Buffer> {
-    const response = await fetch("https://api.openai.com/v1/audio/speech", {
+    const response = await aiFetch("content-video/tts")("https://api.openai.com/v1/audio/speech", {
         method: "POST",
         headers: {Authorization: `Bearer ${key}`, "Content-Type": "application/json"},
         body: JSON.stringify({

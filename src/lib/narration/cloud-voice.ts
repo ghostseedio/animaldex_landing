@@ -1,5 +1,6 @@
 import {getSupabaseHeaders, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {narrationCachePath, narrationLanguageCode, splitNarrationText} from "@/lib/narration-text";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 // The AI voiceover signed-in readers get on blog posts and animal stories.
 // Google Cloud TTS (a Chirp 3 HD voice), else OpenAI, as MP3. Each reading is
@@ -81,7 +82,7 @@ async function upload(path: string, mp3: Buffer) {
 
 async function googlePiece(text: string, voice: string, key: string): Promise<Buffer> {
     const languageCode = voice.split("-").slice(0, 2).join("-");
-    const response = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
+    const response = await aiFetch("narration/cloud-voice")(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({input: {text}, voice: {languageCode, name: voice}, audioConfig: {audioEncoding: "MP3"}}),
@@ -94,7 +95,7 @@ async function googlePiece(text: string, voice: string, key: string): Promise<Bu
 }
 
 async function openaiPiece(text: string, key: string): Promise<Buffer> {
-    const response = await fetch("https://api.openai.com/v1/audio/speech", {
+    const response = await aiFetch("narration/cloud-voice")("https://api.openai.com/v1/audio/speech", {
         method: "POST",
         headers: {Authorization: `Bearer ${key}`, "Content-Type": "application/json"},
         body: JSON.stringify({

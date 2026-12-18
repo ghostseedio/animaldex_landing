@@ -16,6 +16,7 @@ import {
     type SpeciesAskLayerKind,
     type SpeciesAskRouteIntent
 } from "@/lib/species-ask";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 export const runtime = "nodejs";
 
@@ -91,7 +92,7 @@ async function generateModelAnswer(question: string, grounding: SpeciesAskGround
     const apiKey = process.env.OPENAI_API_KEY?.trim();
     if (!apiKey) return null;
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await aiFetch("animals/ask")("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
             Authorization: `Bearer ${apiKey}`,

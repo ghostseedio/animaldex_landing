@@ -45,6 +45,7 @@ import {
 } from "@/lib/content-video/formats";
 import {loadImageBytes} from "@/lib/content-video/source";
 import {experimentBrief, type Experiment} from "@/lib/social-lab/arms";
+import {aiFetch} from "@/lib/ai-usage-context";
 
 // Writes the script and shot plan: Claude first, then OpenAI, then Gemini.
 // Each one SEES the photos, so the shots and motion prompts describe what is
@@ -77,7 +78,7 @@ function providers(): Provider[] {
         list.push({
             name: "claude",
             generate: async ({system, schema}, user, images) => {
-                const client = anthropicClient({apiKey: claudeKey});
+                const client = anthropicClient({apiKey: claudeKey, feature: "content-video/llm"});
                 const response = await client.beta.messages.create({
                     model: process.env.CONTENT_VIDEO_CLAUDE_MODEL?.trim() || "claude-opus-5-5",
                     max_tokens: 8000,
@@ -108,7 +109,7 @@ function providers(): Provider[] {
         list.push({
             name: "openai",
             generate: async ({system, schema}, user, images) => {
-                const response = await fetch("https://api.openai.com/v1/chat/completions", {
+                const response = await aiFetch("content-video/llm")("https://api.openai.com/v1/chat/completions", {
                     method: "POST",
                     headers: {Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json"},
                     body: JSON.stringify({
@@ -144,7 +145,7 @@ function providers(): Provider[] {
             name: "gemini",
             generate: async ({system, schema}, user, images) => {
                 const model = process.env.CONTENT_VIDEO_GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-                const response = await fetch(
+                const response = await aiFetch("content-video/llm")(
                     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
                     {
                         method: "POST",
