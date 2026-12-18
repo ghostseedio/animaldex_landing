@@ -31,6 +31,7 @@ test("lake ghost: the occlusion's depth and normal pass leaves out the rigged an
     assert.equal(gtaoLeavesOut(new Mesh(bare, new MeshBasicMaterial({transparent: true, depthWrite: false}))), true, "a layer with no normals");
     assert.equal(gtaoLeavesOut(new Group()), false, "a group stays (hiding it would hide what it holds)");
     assert.ok(ShaderChunk.cube_uv_reflection_fragment.includes("if ( any( isnan( uv ) ) || any( isinf( uv ) ) ) uv = vec2( 1.0 );"), "the cube-UV lookup's NaN guard (GPU-BLACK)");
+    assert.ok(ShaderChunk.cube_uv_reflection_fragment.includes("return arkFinite( texture2DGradEXT("), "the environment texel's NaN guard (GPU-BLACK)");
 });
 
 test("lake ghost: v1's lake and the sea under an animal are as they were (the lake at its fixed 0, the sea at its level now)", () => {

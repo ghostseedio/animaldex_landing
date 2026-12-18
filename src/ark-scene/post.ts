@@ -34,13 +34,15 @@ import {gpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/
 
 /**
  * GPU-BLACK: on an NVIDIA GPU the environment map's cube-UV lookup (three's PMREM blur and every material's
- * reflections) can come out NaN or infinite; the NaN texels it leaves in the map turn whole frames black through the
- * bloom. Such a lookup reads the face's first texel instead (Metal never gets there).
+ * reflections) can come out NaN or infinite, and NaN texels in the map turn whole frames black through the bloom.
+ * Such a lookup reads the face's first texel instead, and a texel that is not a number reads as black (Metal never
+ * gets there).
  */
-ShaderChunk.cube_uv_reflection_fragment = ShaderChunk.cube_uv_reflection_fragment.replace(
-    "uv = getUV( direction, face ) * ( faceSize - 2.0 ) + 1.0;",
-    "$&\n\t\tif ( any( isnan( uv ) ) || any( isinf( uv ) ) ) uv = vec2( 1.0 );"
-);
+ShaderChunk.cube_uv_reflection_fragment = ShaderChunk.cube_uv_reflection_fragment
+    .replace("uv = getUV( direction, face ) * ( faceSize - 2.0 ) + 1.0;", "$&\n\t\tif ( any( isnan( uv ) ) || any( isinf( uv ) ) ) uv = vec2( 1.0 );")
+    .replace("vec3 bilinearCubeUV(", "vec3 arkFinite( vec3 c ) { return any( isnan( c ) ) || any( isinf( c ) ) ? vec3( 0.0 ) : c; }\n\t$&")
+    .replace("return texture2DGradEXT( envMap, uv, vec2( 0.0 ), vec2( 0.0 ) ).rgb;", "return arkFinite( texture2DGradEXT( envMap, uv, vec2( 0.0 ), vec2( 0.0 ) ).rgb );")
+    .replace("return texture2D( envMap, uv ).rgb;", "return arkFinite( texture2D( envMap, uv ).rgb );");
 
 export type QualityTier = "high" | "medium" | "low";
 
