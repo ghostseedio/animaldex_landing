@@ -14,6 +14,10 @@
  * or after `RELAYOUT_REST_S` at rest (whatever is left asked then, as before). The same answers (each is the step's own,
  * remembered per animal and step) and the same animals outside, a few seconds later. Anything else that lays the
  * snapshot out meanwhile lays it out at the new budget, as before, and ends the wait (`clear`).
+ *
+ * PERF 12-18 (perf audit 12-17, B4): a new rotation step's relayout waits the same way when the warm-up
+ * (`prewarmResting`) has not asked all its answers ahead (a page opened late in a step, a world built late): it asked the
+ * rest in its one frame (346 ms measured on an M3 Max). A step whose answers are all known lays out at once, as before.
  */
 
 /** The wait's asks a frame (ms): the warm-up's own share. */

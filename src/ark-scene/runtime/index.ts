@@ -771,8 +771,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         },
 
         /**
-         * The rotation moved on to a new step (not merely the budget changed): a new step's answers were worked out ahead,
-         * so its relayout never waits (PERF-WEB FRAME-1, `runtime/relayout-wait.ts`).
+         * The rotation moved on to a new step (not merely the budget changed). (PERF 12-18: its relayout waits too while
+         * the warm-up has not worked all its answers out ahead, `runtime/relayout-wait.ts`.)
          */
         rotationStepDue(): boolean {
             return restAt !== null && arkRestStep(arkEpochSeconds()) !== restAt.step;

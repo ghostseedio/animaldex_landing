@@ -275,9 +275,10 @@ import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
+import {slotPlanKnown, warmSlotPlan} from "@/ark-scene/behaviour-schedule";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
-import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
+import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, slotStartIn, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
 import {ArkSelectionBars} from "@/ark-scene/selection-bars";
 import {ArkBarTags, pulseBars} from "@/ark-scene/bar-tags";
@@ -4341,14 +4342,63 @@ const walkOf = (slug: string): number => {
         const a = best.entry.animal;
         return {id: `now:leap:${a.id}:${Math.round(best.at)}`, kind: best.kind, activity: "swimming", animalId: a.id, name: a.name, speciesId: a.kind_species_profile_id || a.species_profile_id || `slug:${a.model_slug}`, zone: a.zone, count: 1, at: best.at};
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, B4): a call's windows held back while its subjects' plans are worked out (`pickMoment`
+     * asks each subject's plan at the window's start and end; cold, after the schedules are wired, that was one task of
+     * 0.3 to 0.95 s). The plans are worked out `MOMENT_WARM_MS` a call (the same plans, remembered as `slotPlanAt`
+     * remembers them), the call's windows answered once they are in, for the very subjects of the call that began it: the
+     * same moments, said a few beats later. Never longer than `MOMENT_HOLD_MOST_MS` (then the rest is worked out at once,
+     * as before), well inside a window, so no window is ever skipped for it.
+     */
+    let momentHold: {from: number; to: number; subjects: MomentSubject[]; since: number; queue: Array<{subject: MomentSubject; epoch: number}> | null} | null = null;
+    const MOMENT_WARM_MS = 8;
+    const MOMENT_HOLD_MOST_MS = 4000;
+    /** True once this call's windows' plans are worked out (or the hold has run its time). */
+    const warmMoments = (hold: NonNullable<typeof momentHold>): boolean => {
+        if (performance.now() - hold.since > MOMENT_HOLD_MOST_MS) return true;
+        if (!hold.queue) {
+            // (Each plan pickMoment may ask, not known yet: the window's start and end, a slot starting in it ±0.5 s.)
+            const queue: Array<{subject: MomentSubject; epoch: number}> = [];
+            for (let w = hold.from; w <= hold.to; w++) {
+                const start = w * MOMENT_WINDOW_SECONDS;
+                const end = start + MOMENT_WINDOW_SECONDS;
+                for (const subject of hold.subjects) {
+                    const slot = slotStartIn(subject.id, start, end);
+                    for (const epoch of slot === null ? [start, end - 0.001] : [start, end - 0.001, slot + 0.5, slot - 0.5]) {
+                        if (!slotPlanKnown(subject.world, subject.animalAt(epoch), epoch, subject.hoursAt)) queue.push({subject, epoch});
+                    }
+                }
+            }
+            hold.queue = queue;
+        }
+        const started = performance.now();
+        while (hold.queue.length) {
+            if (performance.now() - started >= MOMENT_WARM_MS) return false;
+            const {subject, epoch} = hold.queue.pop()!;
+            warmSlotPlan(subject.world, subject.profile, subject.animalAt(epoch), epoch, subject.hoursAt, subject.activity);
+        }
+        return true;
+    };
     const happening = (after: number | null): {window: number; moments: ArkHappening[]} => {
         const done = Math.floor(worldMs() / 1000 / MOMENT_WINDOW_SECONDS) - 1;
-        if (!world || reducedMotion || !scheduleOn) return {window: done, moments: []};
+        if (!world || reducedMotion || !scheduleOn) {
+            momentHold = null;
+            return {window: done, moments: []};
+        }
+        // (PERF 12-18: the windows held back at the last call, for the subjects it had, while the caller waits for them.)
+        const held = momentHold && after === momentHold.from - 1 ? momentHold : null;
         // Two windows a call at most; a caller far behind (a hidden tab) skips to now.
-        const from = after === null || after < done - 2 ? done - 1 : after + 1;
-        const subjects = from <= done ? momentSubjectsNow() : [];
+        const from = held ? held.from : after === null || after < done - 2 ? done - 1 : after + 1;
+        const last = held ? held.to : done;
+        const subjects = held ? held.subjects : from <= last ? momentSubjectsNow() : [];
+        momentHold = held;
+        if (from <= last && subjects.length) {
+            const hold = (momentHold ??= {from, to: last, subjects, since: performance.now(), queue: null});
+            if (!warmMoments(hold)) return {window: from - 1, moments: []};
+        }
+        momentHold = null;
         const moments: ArkHappening[] = [];
-        for (let w = from; w <= done; w++) {
+        for (let w = from; w <= last; w++) {
             const start = w * MOMENT_WINDOW_SECONDS;
             // Encounter hunting: a predator whose forays begin in this window (the server's next hunt came, and it is awake).
             const forays = hunting.active ? subjects.filter((s) => {
@@ -4383,7 +4433,7 @@ const walkOf = (slug: string): number => {
             // WATCH: a species' own signature line, or two rivals' contest, is a shot the director may cut to.
             if (ownLine || moment.kind === "contest") watchMoments.push({id: a.id, kind: moment.kind === "contest" ? "rivals" : "signature", weight: moment.kind === "contest" ? 0.3 : 0.8, at: moment.at});
         }
-        return {window: Math.max(done, after ?? done), moments};
+        return {window: Math.max(last, after ?? last), moments};
     };
 
     /** The badge over a herd: its count, tappable (the population panel is the way in for the keyboard). */
@@ -16774,10 +16824,13 @@ const walkOf = (slug: string): number => {
      * PERF-WEB FRAME-1 (`runtime/relayout-wait.ts`): whether the rotation's relayout for a new live budget (a tier drop,
      * the lighter view) waits this frame, its resting answers for this step asked meanwhile. Only live and once the start
      * is over, with both behaviour worlds built and the spacing applied (the wiring the answers are asked with is then the
-     * relayout's own), and never for a new step (the warm-up asked that step's answers ahead, for the budget now).
+     * relayout's own).
+     * PERF 12-18 (perf audit 12-17, B4): a new step's too, when the warm-up has not asked all its answers (a page opened
+     * late in a step, a world built late, a warm-up held back while the reader steered): it asked the rest in that one
+     * frame (0.3 to 1.1 s measured). A step whose answers are all known lays out at once, as before.
      */
     const relayoutHeld = (startedAt: number) => {
-        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn || runtime.rotationStepDue()) return false;
+        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn) return false;
         const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
         const step = Math.floor(worldMs() / 1000 / REST_STEP);
         const ask = rotation ? restingForStep(current, placedAll, step) : null;

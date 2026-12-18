@@ -5,7 +5,7 @@ import test from "node:test";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
 import fixtureEvents from "@/ark-scene/fixtures/events.json";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
-import {drawnRecipeAt, flightSpan, forgetSchedules, groupSpread, pairMeetingsAt, poseOnTrip, rangeReach, slotPlanAt, spaceHomes, stayIsFeeding, tripAt, wireThreats, SLOT_SECONDS, type ArkDoing, type ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
+import {drawnRecipeAt, flightSpan, forgetSchedules, groupSpread, pairMeetingsAt, poseOnTrip, rangeReach, slotPlanAt, slotPlanKnown, spaceHomes, stayIsFeeding, tripAt, warmSlotPlan, wireThreats, SLOT_SECONDS, type ArkDoing, type ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import {drinkArrival, DRINK_MOMENT_SECONDS, EATING, FLIGHT_MOMENT_SECONDS, MOMENT_WINDOW_SECONDS, momentKind, pickMoment, planOf, scheduleFed, scheduleStatus, slotStartIn, type MomentSubject} from "@/ark-scene/animal-status";
 import {eats} from "@/ark-scene/food-links";
 import {placeAnimals} from "@/ark-scene/placement";
@@ -221,6 +221,31 @@ test("a stalk says what the body does (card truth, 2026-11-13): held still in th
         }
     }
     assert.ok(still > 0 && moving > 0, `the fixture has both kinds of stalk (still ${still}, moving ${moving})`);
+});
+
+test("PERF 12-18: the slot plans worked out ahead (warmSlotPlan) are those pickMoment works out cold: the same moments", () => {
+    const windows = Array.from({length: 120}, (_, k) => Math.floor((DAY + 9 * 3600) / MOMENT_WINDOW_SECONDS) + k);
+    const subjects = items.map((i) => i.subject);
+    forgetSchedules();
+    const cold = windows.map((w) => pickMoment(w, subjects));
+    forgetSchedules();
+    // (As the scene's moments hold works them out, `index.ts` warmMoments: each window's start and end, a slot starting in it ±0.5 s.)
+    let warmed = 0;
+    for (const w of windows) {
+        const start = w * MOMENT_WINDOW_SECONDS;
+        const end = start + MOMENT_WINDOW_SECONDS;
+        for (const subject of subjects) {
+            const slot = slotStartIn(subject.id, start, end);
+            for (const epoch of slot === null ? [start, end - 0.001] : [start, end - 0.001, slot + 0.5, slot - 0.5]) {
+                if (slotPlanKnown(subject.world, subject.animalAt(epoch), epoch, subject.hoursAt)) continue;
+                warmSlotPlan(subject.world, subject.profile, subject.animalAt(epoch), epoch, subject.hoursAt, subject.activity);
+                warmed++;
+                assert.ok(slotPlanKnown(subject.world, subject.animalAt(epoch), epoch, subject.hoursAt), "known once worked out");
+            }
+        }
+    }
+    assert.ok(warmed > subjects.length, "plans were worked out ahead");
+    assert.deepEqual(windows.map((w) => pickMoment(w, subjects)), cold, "the same moments, window for window");
 });
 
 test("the live log's moments: the same on two runs, at most one a window, and each one is its animal's own new slot", () => {
