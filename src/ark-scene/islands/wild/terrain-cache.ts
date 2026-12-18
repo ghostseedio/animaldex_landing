@@ -4,7 +4,7 @@
  */
 
 import {realWildGround, sampleWildGround} from "@/ark-scene/islands/wild/ground";
-import {arkPatch} from "@/ark-scene/world-patch";
+import {arkPatchSet} from "@/ark-scene/world-patch";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
@@ -21,7 +21,7 @@ const TILE = 32;
 
 function grid(): Float32Array {
     if (heights) return heights;
-    if (arkPatch()) {
+    if (arkPatchSet()) {
         heights = new Float32Array(SIZE * SIZE);
         tiles = new Uint8Array(Math.ceil(SIZE / TILE) ** 2);
         return heights;

@@ -48,7 +48,7 @@ import {setGroundWorkerUrl} from "@/ark-scene/islands/wild/render/ground-stream"
 import {setNavGroundWorkerUrl} from "@/ark-scene/nav-ground";
 import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
-import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
+import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPart, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
 import {ARK_ZONES, type ArkAnimal, type ArkSnapshot} from "@/ark-scene/types";
 import {alignArkPatch, setArkPatch, unpatched, validArkPatch, type ArkPatch} from "@/ark-scene/world-patch";
 import {primeWildJungle} from "@/ark-scene/islands/wild/jungle";
@@ -223,7 +223,9 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
             setArkPatch(null);
         }
     }
-    const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild, ...(patch ? {patch} : {})}, timeout);
+    const sceneryJob = (part?: ArkSceneryPart) => ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild, ...(patch ? {patch} : {}), ...(part ? {part} : {})}, timeout);
+    // REPLAY-FAST: the patch's scenery in three workers at once (the ground; the grass; the rest), put together here.
+    const scenery = patch ? sceneryInParts(sceneryJob) : sceneryJob();
     if (patch && animals) primeReplayPlaces(animals, options.patch!.places);
     const big = Boolean(animals && animals.length >= PLACES_IN_WORKER_FROM) && !patch;
     // (PERF 12-18, B1: the places worker, its map built by now, is kept as the read worker, `keepReadWorker`: the broods'
@@ -278,6 +280,17 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
         worldData: primedWorld,
         ...(prewarm ? {prewarm} : {})
     };
+}
+
+/**
+ * REPLAY-FAST: the patch's scenery from three workers, each one part (`prebuild-scenery.ts` ArkSceneryPart), as the one
+ * worker's answer; without the grass or the rest none (the modules then build it on the page, as without workers),
+ * without the ground's arrays the page samples the ground itself.
+ */
+async function sceneryInParts(job: (part: ArkSceneryPart) => Promise<{data: ArkSceneryPrebuild | null; error?: string}>): Promise<{data: ArkSceneryPrebuild | null; error?: string}> {
+    const [ground, grass, rest] = await Promise.all([job("ground"), job("grass"), job("rest")]);
+    if (!rest.data || !grass.data) return {data: null, error: rest.error ?? grass.error ?? "no answer"};
+    return {data: {...rest.data, grass: grass.data.grass, ground: ground.data?.ground ?? null, ms: Math.max(rest.data.ms, ground.data?.ms ?? 0, grass.data.ms)}, error: ground.error};
 }
 
 /** REPLAY-FAST: rainforest (the jungle's ground) within a crown's and a liana's reach of the patch (the real ground, 8 m apart). */

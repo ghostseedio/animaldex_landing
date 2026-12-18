@@ -21,11 +21,16 @@ export type ArkPatch = {x0: number; z0: number; x1: number; z1: number};
 // (On the global object, as `no-hamlet.ts`'s switch: a script's loader may hold two copies of the scene's modules, and
 // both must see one patch.)
 const STATE_KEY = "__arkWorldPatch";
-const state: {patch: ArkPatch | null} = (((globalThis as Record<string, unknown>)[STATE_KEY] as {patch: ArkPatch | null} | undefined) ??= {patch: null});
+const state: {patch: ArkPatch | null; lifted: ArkPatch | null} = (((globalThis as Record<string, unknown>)[STATE_KEY] as {patch: ArkPatch | null; lifted: ArkPatch | null} | undefined) ??= {patch: null, lifted: null});
 
 /** The patch in force, or null (the whole island: the default, and every page but the replay's). */
 export function arkPatch(): ArkPatch | null {
     return state.patch;
+}
+
+/** The patch set for this page, lifted for a moment or not (`unpatched`): what is built lazily for it builds so. */
+export function arkPatchSet(): ArkPatch | null {
+    return state.patch ?? state.lifted;
 }
 
 /** A finite, non-empty square, or null. */
@@ -55,10 +60,12 @@ export function unpatched<T>(build: () => T): T {
     const p = state.patch;
     if (p === null) return build();
     state.patch = null;
+    state.lifted = p;
     try {
         return build();
     } finally {
         state.patch = p;
+        state.lifted = null;
     }
 }
 
