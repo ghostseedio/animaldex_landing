@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} curtează",
                 "playing": "{who} se joacă"
             },
-            "powerShown": "{aAnimal} își arată lecția: {power}"
+            "powerShown": "{aAnimal} își arată lecția: {power}",
+            "droughtBegan": "{zone}: ploile nu au venit, a început o secetă",
+            "droughtEnded": "{zone}: ploile au revenit, seceta s-a încheiat",
+            "fireStarted": "{zone}: un fulger a aprins un incendiu",
+            "fireSpread": "{zone}: incendiul se extinde",
+            "fireOut": "{zone}: incendiul s-a stins",
+            "fireBurned": "{aAnimal}: prins de incendiu",
+            "mastBegan": "{zone}: un an de belșug, copacii încărcați de nuci",
+            "bloomBegan": "{zone}: toată pădurea înflorește deodată",
+            "superbloomBegan": "{zone}: o superînflorire, deșertul e un covor de flori",
+            "mastEnded": "{zone}: anul de belșug s-a încheiat",
+            "bloomEnded": "{zone}: înflorirea și rodirea pădurii s-au încheiat",
+            "superbloomEnded": "{zone}: superînflorirea s-a ofilit",
+            "alatesFlew": "{zone}: termitele înaripate roiesc, păsările se ospătează",
+            "mayfliesRose": "{zone}: nori de efemere se ridică deasupra apei"
         },
         "card": {
             "now": "Acum: {activity}",

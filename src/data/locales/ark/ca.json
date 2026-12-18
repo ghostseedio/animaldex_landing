@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} festeja",
                 "playing": "{who} juga"
             },
-            "powerShown": "{aAnimal} mostra la seva lliçó: {power}"
+            "powerShown": "{aAnimal} mostra la seva lliçó: {power}",
+            "droughtBegan": "{zone}: les pluges no han arribat, ha començat una sequera",
+            "droughtEnded": "{zone}: han tornat les pluges, la sequera s'ha acabat",
+            "fireStarted": "{zone}: un llamp ha encès un incendi forestal",
+            "fireSpread": "{zone}: l'incendi s'estén",
+            "fireOut": "{zone}: l'incendi s'ha apagat",
+            "fireBurned": "{aAnimal}: atrapat per l'incendi",
+            "mastBegan": "{zone}: un any de gran collita, els arbres carregats de fruits secs",
+            "bloomBegan": "{zone}: tot el bosc ha florit alhora",
+            "superbloomBegan": "{zone}: una superfloració, el desert catifat de flors",
+            "mastEnded": "{zone}: l'any de gran collita s'ha acabat",
+            "bloomEnded": "{zone}: la floració i la fructificació del bosc s'han acabat",
+            "superbloomEnded": "{zone}: la superfloració s'ha marcit",
+            "alatesFlew": "{zone}: tèrmits alats en eixam, i els ocells s'afarten",
+            "mayfliesRose": "{zone}: núvols d'efímeres s'aixequen sobre l'aigua"
         },
         "card": {
             "now": "Ara: {activity}",

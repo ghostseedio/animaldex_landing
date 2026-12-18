@@ -275,7 +275,6 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
 }
 
 const ZONES = new Set<string>(ARK_ZONES);
-const KINDS = new Set<string>(ARK_EVENT_KINDS);
 /** Orders' kinds: decoded only while `ark_orders` is on (`setArkOrdersEvents`). */
 const ORDER_KINDS: ReadonlySet<string> = new Set(["hunt_abandoned", "went_to"]);
 let ordersEvents = false;
@@ -283,6 +282,14 @@ let ordersEvents = false;
 export function setArkOrdersEvents(on: boolean): void {
     ordersEvents = on;
 }
+/**
+ * The kinds the decoder takes. Exported as a set the environment layer extends at run time (lane ark-env-scene,
+ * `src/ark-scene/env/lines.ts` setEnvKinds: drought_*, fire_*, burned, mast_*, emergence), and only once the app switch
+ * `ark_environment` reads on; nothing here names them, so the Ark page's static JavaScript is as it was (an exported
+ * binding costs no bytes in the page's bundle). Off: exactly `ARK_EVENT_KINDS`.
+ */
+export const ARK_EVENT_KIND_SET = new Set<string>(ARK_EVENT_KINDS);
+const KINDS = ARK_EVENT_KIND_SET;
 
 function text(value: unknown, max = 200): string | null {
     if (typeof value !== "string") return null;

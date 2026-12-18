@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} baltst",
                 "playing": "{who} speelt"
             },
-            "powerShown": "{aAnimal} toont zijn les: {power}"
+            "powerShown": "{aAnimal} toont zijn les: {power}",
+            "droughtBegan": "{zone}: de regen is uitgebleven, er is een droogte begonnen",
+            "droughtEnded": "{zone}: de regen is terug, de droogte is voorbij",
+            "fireStarted": "{zone}: de bliksem heeft een natuurbrand aangestoken",
+            "fireSpread": "{zone}: de natuurbrand breidt zich uit",
+            "fireOut": "{zone}: de natuurbrand is uit",
+            "fireBurned": "{aAnimal}: ingehaald door de brand",
+            "mastBegan": "{zone}: een mastjaar, de bomen hangen vol noten",
+            "bloomBegan": "{zone}: het hele bos bloeit tegelijk",
+            "superbloomBegan": "{zone}: een superbloei, de woestijn is een bloementapijt",
+            "mastEnded": "{zone}: het mastjaar is voorbij",
+            "bloomEnded": "{zone}: de bloei en vruchtzetting van het bos zijn voorbij",
+            "superbloomEnded": "{zone}: de superbloei is uitgebloeid",
+            "alatesFlew": "{zone}: gevleugelde termieten zwermen uit, de vogels smullen",
+            "mayfliesRose": "{zone}: eendagsvliegen stijgen in wolken op boven het water"
         },
         "card": {
             "now": "Nu: {activity}",

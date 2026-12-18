@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} ухаживает",
                 "playing": "{who} играет"
             },
-            "powerShown": "{aAnimal} показывает свой урок: {power}"
+            "powerShown": "{aAnimal} показывает свой урок: {power}",
+            "droughtBegan": "{zone}: дождей не было, началась засуха",
+            "droughtEnded": "{zone}: дожди вернулись, засуха закончилась",
+            "fireStarted": "{zone}: молния вызвала пожар",
+            "fireSpread": "{zone}: пожар распространяется",
+            "fireOut": "{zone}: пожар потух",
+            "fireBurned": "{aAnimal}: застигнут пожаром",
+            "mastBegan": "{zone}: урожайный год, деревья усыпаны орехами",
+            "bloomBegan": "{zone}: весь лес цветёт разом",
+            "superbloomBegan": "{zone}: суперцветение, пустыня покрыта ковром цветов",
+            "mastEnded": "{zone}: урожайный год закончился",
+            "bloomEnded": "{zone}: цветение и плодоношение леса закончились",
+            "superbloomEnded": "{zone}: суперцветение отцвело",
+            "alatesFlew": "{zone}: крылатые термиты роятся, птицы пируют",
+            "mayfliesRose": "{zone}: над водой облаками поднимаются подёнки"
         },
         "card": {
             "now": "Сейчас: {activity}",

@@ -36,6 +36,7 @@ import {
     episodeSummary,
     episodeTitle
 } from "@/lib/ark-events-admin";
+import EnvForcePanel from "@/app/admin/ark-events/env-force-panel";
 
 /**
  * The Ark's environment events: switches, a calendar of what has happened and is happening, and who changed what.
@@ -405,6 +406,8 @@ export default function AdminArkEventsClient() {
                     </Alert>
                 )
             ) : null}
+
+            <EnvForcePanel />
 
             {loading && !payload ? (
                 <div className="mt-6 space-y-6">

@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-id.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-id.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Indonesian (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Bare root imperatives ("putar", "lompat"), -lah forms, ber-/me- forms and the polite "tolong ... dong". Negation ("jangan") comes
@@ -210,6 +210,14 @@ export const ID: Lexicon = {
       "punya bayi", "punya keturunan", "bentuk keluarga", "membentuk keluarga", "buat keluarga", "bikin keluarga", "bikin anak",
       "berkencan*", "kencan"],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "berteman dengan", "berteman sama", "berteman*", "bertemanlah dengan", "jadi teman", "jadilah teman", "jadi temannya", "berkawan dengan",
+    "berkawan sama", "pergi berteman dengan", "pergi berkawan dengan", "ayo berteman dengan", "temenan sama", "temenan dengan",
+    "temanan sama", "temanan dengan", "sapa", "sapalah", "menyapa*", "pergi menyapa", "pergi sapa", "ucapkan halo pada",
+    "ucapkan halo kepada", "bilang halo ke", "bilang halo sama", "katakan halo pada", "katakan halo kepada", "perkenalkan diri ke",
+    "perkenalkan dirimu ke", "perkenalkan diri pada", "perkenalkan dirimu pada",
+  ],
   moveVerbs: [
     "pergi ke", "pergilah ke", "pergi menuju", "pergi sampai", "pergi hingga", "pergi ke arah", "pergi kearah", "jalan ke",
     "berjalan ke", "jalan menuju", "berjalan menuju", "jalan kaki ke", "lari ke", "berlari ke", "lari menuju", "berlari menuju",

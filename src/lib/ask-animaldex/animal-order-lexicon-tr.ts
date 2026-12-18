@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-tr.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-tr.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Turkish (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Turkish is verb-final ("nehre git", "10 kez dön", "karlı bölgeye git"): the place and habitat words, with every case suffix, are
@@ -218,6 +218,9 @@ export const TR: Lexicon = {
       "çiftleş", "çiftleşin", "çiftleşsene", "çiftleşmeye git", "yavru yap", "yavru sahibi ol", "aile kur", "kendine aile kur",
       "yeni bir aile kur", "çocuk sahibi ol", "yavrula", "kendine eş ara", "kendine partner bul"]),
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: v(["arkadaş ol", "arkadaş olun", "arkadaşlık kur", "dost ol", "dost edin", "selamla", "selam ver", "merhaba de", "git selamla",
+    "git merhaba de", "git selam ver", "tanış", "tanışın", "tanışsana", "tanışmaya git", "kendini tanıt", "kendini tanıt ona"]),
   moveVerbs: v(["git", "gidin", "gider misin", "gidebilir misin", "gitsene", "yürü", "yürüyün", "yürüsene", "koş", "koşun", "koşsana", "yüz",
     "yüzün", "uç", "uçun", "ilerle", "ilerleyin", "hareket et", "hareket edin", "yönel", "yönelin", "tırman", "tırmanın", "çık", "çıkın",
     "dön", "dönün", "geri dön", "geç", "geçin", "karşıya geç", "sürün", "emekle", "ulaş", "ulaşın", "göç et", "dal", "dalın", "gir", "girin",

@@ -42,9 +42,19 @@ export async function loadOrderSpeciesSlug(admin: OrderSlugAdmin, speciesProfile
     }
 }
 
-/** This animal's vocabulary (its own acts and the acts its body allows), or null for a kind the will engine has no row for. */
-export async function orderVocabularyFor(admin: OrderSlugAdmin, speciesProfileId: string, fallbackSlug: string | null): Promise<OrderVocabulary | null> {
-    return vocabularyOf(await loadOrderSpeciesSlug(admin, speciesProfileId, fallbackSlug));
+/**
+ * This animal's vocabulary (its own acts and the acts its body allows), or null for a kind the will engine has no row for.
+ * `befriend` (lane web-chat-port, the edge's `ark-orders/befriend.ts`): the act "make friends with / say hello to <kind>" is listed
+ * only while the chat offers it (app flag ark_befriend with the engine's ties and befriend switches on); absent or false, the
+ * list is what it was.
+ */
+export async function orderVocabularyFor(
+    admin: OrderSlugAdmin,
+    speciesProfileId: string,
+    fallbackSlug: string | null,
+    options: {befriend?: boolean} = {}
+): Promise<OrderVocabulary | null> {
+    return vocabularyOf(await loadOrderSpeciesSlug(admin, speciesProfileId, fallbackSlug), options);
 }
 
 /** The turn read's order question for a vocabulary. */

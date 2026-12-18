@@ -112,7 +112,7 @@ const BUILTIN: Readonly<Record<string, {kind: OrderPlanKind; place?: OrderPlace;
     warn_group: {kind: "alarm"}, join_group: {kind: "goto", place: "group"}, stay_apart: {kind: "stay"}, welcome: {kind: "stay"},
     seek_mate: {kind: "goto"}, not_now_mate: {kind: "stay"}, play: {kind: "stay"},
     spin: {kind: "routine"}, jump: {kind: "routine"}, roll: {kind: "routine"}, circle: {kind: "routine"},
-    fight: {kind: "display"}, approach: {kind: "goto"}, hunt: {kind: "goto", gait: "stalk"}, court: {kind: "display"}, challenge: {kind: "display"},
+    fight: {kind: "display"}, approach: {kind: "goto"}, befriend: {kind: "goto"}, hunt: {kind: "goto", gait: "stalk"}, court: {kind: "display"}, challenge: {kind: "display"},
     build_nest: {kind: "stay"}, go_to_water: {kind: "goto", place: "water"}
 };
 

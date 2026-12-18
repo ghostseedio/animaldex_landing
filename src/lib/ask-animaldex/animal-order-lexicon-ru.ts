@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ru.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-ru.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Russian (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Imperatives (покрутись, прыгни), infinitives (прыгать), the plural/polite -те forms, and the case endings of places and animal groups
@@ -265,6 +265,10 @@ export const RU: Lexicon = {
       "заведи малышей", "заведи потомство", "спаривайся", "спаривайтесь", "спариваться", "спарись", "спаритесь", "спариться", "размножайся",
       "размножайтесь", "размножаться"]),
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: v(["подружись с", "подружитесь с", "сдружись с", "завяжи дружбу с", "иди подружись с", "иди подружиться с", "сходи подружись с",
+    "поздоровайся с", "иди поздороваться с", "сходи поздороваться с", "подойди поздороваться с", "поприветствуй", "приветствуй",
+    "познакомься с", "иди познакомься с", "сходи познакомься с", "сходи поздоровайся с", "иди поздоровайся с"]),
   moveVerbs: v(combine(GO_VERBS, GO_PREPS)),
   numbers: NUMBERS,
   times: v(["раз", "раза", "разок", "разочек", "х", "x", "кругов", "круга", "круг", "круги", "оборотов", "оборота", "оборот", "обороты",

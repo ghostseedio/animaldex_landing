@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-es.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-es.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Spanish (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Imperative (gira), infinitive (girar), subjunctive (gires), voseo (girá) and the polite "puedes ...": accented and plain spellings.
@@ -159,6 +159,15 @@ export const ES: Lexicon = {
       "ve a buscar pareja", "ten crias", "ten crías", "ten bebes", "ten bebés", "ten hijos", "formen una familia",
       "forma una familia", "forma una pareja", "crea una familia", "tengan crias", "tengan crías", "tengan bebes", "tengan bebés"],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "hazte amigo de", "hazte amigo del", "hazte amiga de", "hazte amiga del", "hazte amigo", "hazte amiga", "haz amistad con",
+    "haz amigos con", "ve a hacer amistad con", "ve a hacer amigos con", "ve a hacerte amigo de", "ve a hacerte amigo del",
+    "ve a hacerte amiga de", "ve a hacerte amiga del", "sé amigo de", "se amigo de", "sé amigo del", "se amigo del", "sé amiga de",
+    "se amiga de", "ve a saludar a", "ve a saludar al", "saluda a", "saluda al", "ve a decir hola a", "ve a decir hola al",
+    "ve a decirle hola a", "ve a decirle hola al", "di hola a", "di hola al", "dile hola a", "dile hola al", "preséntate a",
+    "presentate a", "preséntate al", "presentate al", "ve a presentarte a", "ve a presentarte al", "ve a conocer a", "ve a conocer al",
+  ],
   moveVerbs: [
     "ve a", "ve al", "ve hacia", "ve hasta", "ve por", "ve para", "vete a", "vete al", "vete hacia", "vete hasta", "ándate a",
     "andate a", "andá a", "anda a", "anda al", "anda hacia", "corre a", "corre al", "corre hacia", "corre hasta", "corré a",

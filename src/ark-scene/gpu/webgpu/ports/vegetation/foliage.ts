@@ -19,6 +19,7 @@ import {instanceLists} from "@/ark-scene/gpu/webgpu/ports/rig/instance-data";
 import {ARK_GRASS_PRESS, ARK_GRASS_PRESS_COUNT, GRASS_PRESS_MAX} from "@/ark-scene/grass-press";
 import {ARK_GRASS_CLEAR, ARK_GRASS_CLEAR_COUNT, GRASS_CLEAR_MAX} from "@/ark-scene/grass-clear";
 import {ARK_GRAZED} from "@/ark-scene/grass-grazed";
+import {ARK_DROUGHT_DRY, ARK_DROUGHT_FLUSH} from "@/ark-scene/env-uniforms";
 
 type N = ShaderNodeObject<Node>;
 export type FoliagePortOptions = {windAmount: number; windHeight: number; cards: boolean};
@@ -46,6 +47,9 @@ const pressCount = uniform(0).onRenderUpdate(() => ARK_GRASS_PRESS_COUNT.value) 
 const clear = arrayOf(ARK_GRASS_CLEAR, "vec4");
 const clearCount = uniform(0).onRenderUpdate(() => ARK_GRASS_CLEAR_COUNT.value) as unknown as N;
 const grazed = arrayOf(ARK_GRAZED, "float");
+// (The environment layer, lane ark-env-scene: `drought-look.ts` GRASS_GLSL.)
+const droughtDry = arrayOf(ARK_DROUGHT_DRY, "float");
+const droughtFlush = arrayOf(ARK_DROUGHT_FLUSH, "float");
 
 /** near-fade.ts ARK_NEAR_FADE_CLIP (inside a fragment Fn): beside the lens, dissolved by a screen-space dither. */
 export function nearFadeDiscard() {
@@ -98,6 +102,15 @@ registerGpuPort<FoliagePortOptions>("vegetation:foliage", (target, options) => {
             // withGrazing's colour: drier, yellower as the zone is grazed down (its level, from the vertex).
             const level = varying(grazed.element(int(attribute("arkGrassZone", "float").add(0.5)))) as unknown as N;
             tinted = mix(tinted, tinted.mul(vec3(1.18, 1, 0.55)).add(vec3(0.06, 0.04, 0)), float(1).sub(smoothstep(0.1, 0.6, level)));
+            if ((builder.material as {defines?: Record<string, unknown>}).defines?.ARK_DROUGHT) {
+                // The environment layer's straw and green flush (`drought-look.ts` GRASS_GLSL), the dead grey tufts left out.
+                const zone = int(attribute("arkGrassZone", "float").add(0.5));
+                const dry = varying(droughtDry.element(zone)) as unknown as N;
+                const flush = varying(droughtFlush.element(zone)) as unknown as N;
+                const luma = dot(tinted, vec3(0.299, 0.587, 0.114));
+                tinted = mix(tinted, vec3(luma).mul(vec3(1.62, 1.34, 0.6)).add(vec3(0.05, 0.035, 0)), dry.mul(0.92));
+                tinted = mix(tinted, tinted.mul(vec3(0.76, 1.18, 0.6)).add(vec3(0, 0.03, 0)), flush.mul(0.7));
+            }
         }
         const base = vec4(own.rgb.mul(tinted), vc.a) as unknown as N;
         const map = builder.material.map;
@@ -152,6 +165,17 @@ registerGpuPort<FoliagePortOptions>("vegetation:foliage", (target, options) => {
                 // (transpose(mat3) × v: the dot of v with each of the instance's turned axes.)
                 p.addAssign(vec3(dot(turn0, pushed), dot(turn1, pushed), dot(turn2, pushed)).div(scale).mul(tip));
                 p.y.mulAssign(float(1).sub(down.mul(tip).mul(0.55)));
+            });
+        }
+        if (instanced && material.defines?.ARK_GRAZED && material.defines?.ARK_DROUGHT) {
+            // The environment layer (`drought-look.ts` GRASS_GLSL): shorter and sparser tufts in a zone in drought.
+            const dry = droughtDry.element(int(attribute("arkGrassZone", "float").add(0.5)));
+            If(dry.greaterThan(0.001), () => {
+                const hash = fract(sin(dot(root.xz, vec2(41.31, 17.77))).mul(23421.631));
+                p.y.mulAssign(mix(1, 0.66, dry));
+                If(hash.lessThan(dry.mul(0.5)), () => {
+                    p.assign(vec3(0));
+                });
             });
         }
         if (instanced && material.defines?.ARK_GRAZED) {

@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} está cortejando",
                 "playing": "{who} está jugando"
             },
-            "powerShown": "{aAnimal} muestra su lección: {power}"
+            "powerShown": "{aAnimal} muestra su lección: {power}",
+            "droughtBegan": "{zone}: no han llegado las lluvias, ha empezado una sequía",
+            "droughtEnded": "{zone}: han vuelto las lluvias, la sequía ha terminado",
+            "fireStarted": "{zone}: un rayo ha provocado un incendio",
+            "fireSpread": "{zone}: el incendio se extiende",
+            "fireOut": "{zone}: el incendio se ha apagado",
+            "fireBurned": "{aAnimal}: atrapado por el incendio",
+            "mastBegan": "{zone}: un año de vecería, los árboles cargados de frutos secos",
+            "bloomBegan": "{zone}: todo el bosque ha florecido a la vez",
+            "superbloomBegan": "{zone}: una superfloración, el desierto alfombrado de flores",
+            "mastEnded": "{zone}: el año de vecería ha terminado",
+            "bloomEnded": "{zone}: la floración y la fructificación del bosque han terminado",
+            "superbloomEnded": "{zone}: la superfloración se ha marchitado",
+            "alatesFlew": "{zone}: termitas aladas en enjambre, las aves se dan un festín",
+            "mayfliesRose": "{zone}: nubes de efímeras se elevan sobre el agua"
         },
         "card": {
             "now": "Ahora: {activity}",

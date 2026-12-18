@@ -519,7 +519,21 @@
                 "courtingAlone": "{who}正在求偶",
                 "playing": "{who}正在玩耍"
             },
-            "powerShown": "{aAnimal}展现了它的启示：{power}"
+            "powerShown": "{aAnimal}展现了它的启示：{power}",
+            "droughtBegan": "{zone}：雨季没有到来，旱灾开始了",
+            "droughtEnded": "{zone}：雨水回来了，旱灾结束了",
+            "fireStarted": "{zone}：雷击引发了野火",
+            "fireSpread": "{zone}：野火正在蔓延",
+            "fireOut": "{zone}：野火已经熄灭",
+            "fireBurned": "{aAnimal}：被野火困住了",
+            "mastBegan": "{zone}：丰年来了，树上挂满了坚果",
+            "bloomBegan": "{zone}：整片森林同时开花",
+            "superbloomBegan": "{zone}：超级花海，沙漠铺满了花毯",
+            "mastEnded": "{zone}：丰年结束了",
+            "bloomEnded": "{zone}：森林的花期和果期结束了",
+            "superbloomEnded": "{zone}：超级花海凋谢了",
+            "alatesFlew": "{zone}：有翅白蚁成群飞出，鸟儿大饱口福",
+            "mayfliesRose": "{zone}：蜉蝣像云一样从水面升起"
         },
         "card": {
             "now": "现在：{activity}",

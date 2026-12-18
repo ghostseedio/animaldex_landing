@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-de.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-de.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: German (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Imperative (dreh dich), infinitive (drehen), polite "kannst du ...", separable verbs (greif ... an), umlaut and ss/ß spellings
@@ -157,7 +157,7 @@ export const DE: Lexicon = {
       "verprügel*", "verpruegel*", "bekämpf*", "bekaempf*", "bezwing*", "besiege*", "überwältige*", "ueberwaeltige*", "vernichte*"],
     approach: ["nähere dich dem", "nähere dich der", "nähere dich den", "naehere dich dem", "naehere dich der", "naehere dich den",
       "geh näher an", "geh naeher an", "geh nah an", "geh dicht an", "geh in die nähe von", "geh in die naehe von", "geh hin zu",
-      "geh und sag hallo zu", "sag hallo zu", "sag guten tag zu", "besuche*", "besuch", "beschnuppere*", "schnuppere an", "schnüffle an",
+      "sag hallo zu", "sag guten tag zu", "besuche*", "besuch", "beschnuppere*", "schnuppere an", "schnüffle an",
       "schnueffle an", "riech an", "riech mal an", "triff", "treffe", "treffen", "begrüß*", "begrüss*", "begruess*", "begruss*"],
     warn_group: [
       "warn*", "alarmier*", "schlag alarm", "schlage alarm", "gib alarm", "gib den alarm weiter", "gib die warnung weiter", "gib es weiter",
@@ -183,6 +183,12 @@ export const DE: Lexicon = {
       "bekomm junge", "bekomme junge", "bekomm kinder", "bekomme kinder", "geh auf partnersuche", "partnersuche",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "freunde dich mit", "befreunde dich mit", "werde freund mit", "werde freundin mit", "werde freund von", "werde freundin von",
+    "werde ein freund von", "schließe freundschaft mit", "schliesse freundschaft mit", "schließ freundschaft mit", "schliess freundschaft mit",
+    "mach freunde mit", "such freundschaft mit", "sag hallo zu", "sag hi zu", "sag hey zu", "sag guten tag zu", "begrüß*", "begrüss*", "begruess*", "begruss*",
+  ],
   moveVerbs: [
     "geh", "gehe", "gehen", "gehst", "lauf", "laufe", "laufen", "renn", "renne", "rennen", "schwimm*", "flieg*", "begib dich", "bewege dich",
     "beweg dich", "kletter*", "steig*", "kriech*", "krabbel*", "schleich*", "tauch*", "wate", "waten", "zieh", "ziehe", "kehr*", "wander*",

@@ -1,4 +1,5 @@
-// Ported verbatim from the apps' supabase/functions/_shared/ark-bond.ts (bond-chat lane; paths only).
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit d5ce1004e). Written by scripts/sync-orders-from-app.sh:
+// import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
 //
@@ -125,6 +126,20 @@ export const BOND_REASONS = [
 ] as const;
 export type BondReason = typeof BOND_REASONS[number];
 
+/// Orders (lane orders-engine, 2026-12-18): reasons only the Orders event kinds carry (order_settled, order_done); read
+/// only on those kinds, so every other row parses exactly as before.
+/// Order replays (lane R1-settle, append-only): the CAUSES of an interrupted order (the live room's `by`: predator, other_animal,
+/// steered, superseded, quota, timeout, engine, gone, server, weather) and `short` (it ran to its end but did fewer than planned).
+export const ORDER_REASONS = [
+  "dizzy", "tired", "bored", "lost_nerve", "true_alarm", "false_alarm",
+  "predator", "other_animal", "steered", "superseded", "quota", "timeout", "engine", "gone", "server", "weather", "short",
+] as const;
+export type OrderReason = typeof ORDER_REASONS[number];
+
+/// Orders (lane orders-engine): the engine's event kinds for the animal's orders (DESIGN amendment "settled event shapes").
+export const ORDER_DIARY_KINDS = ["order_settled", "order_done", "went_to", "hunt_abandoned", "alarm_checked"] as const;
+const ORDER_KIND_SET: ReadonlySet<string> = new Set(ORDER_DIARY_KINDS);
+
 export type BondDiaryRole = "actor" | "other";
 export type BondSex = "female" | "male" | null;
 
@@ -135,7 +150,7 @@ export type BondDiaryRow = {
   role: BondDiaryRole;
   kind: string;
   outcome: string | null;
-  reason: BondReason | null;
+  reason: BondReason | OrderReason | null;
   override: boolean;
   /// The reader's own animal acted on its human's intent (optional in the read; see the amendment).
   intent: boolean;
@@ -148,10 +163,111 @@ export type BondDiaryRow = {
   island?: string | null;
   /// The derived place row's activity (diurnal, nocturnal, crepuscular, any), for the sleep lines.
   activity?: string | null;
+  /// The derived practice row (B-TRIAL, voyage_animal_practice_v1): what the real-life steps and trials its person
+  /// finished help it with on the Ark, once that practice is at least a quarter of what the engine's cap allows.
+  practice?: BondPractice;
+  /// Friendship (A2-1 SOCIAL): the whitelisted facts of a friendship or gossip row (the read sends `social` only while the
+  /// app flag ark_social_diary is on; absent, the row is exactly as before).
+  social?: BondSocialFacts;
 };
 
+/// Friendship (lane A2-1 SOCIAL, 2026-12-18; voyage_animal_diary_v1 20270209120000, app flag ark_social_diary): the engine's
+/// friendship and gossip event kinds the diary may hold (_shared/ark-ecology/ties.ts, ties-alarm.ts, gossip.ts).
+export const SOCIAL_DIARY_KINDS = ["alarm_raised", "friend_warned", "befriended", "hunter_adapted", "friend_lost", "gossiped", "rumoured"] as const;
+
+/// Befriend outcomes (P2-INT follow-up, voyage_animal_diary_v1 20270209150000; app flag ark_social_diary or ark_befriend): why a hello
+/// its human asked for was declined, from ties-befriend.ts. Always the OTHER animal's reason (the read leaves the row's own `reason` out).
+export const BEFRIEND_DECLINED = ["eats_me", "afraid", "rival", "owner_wish", "own_choice"] as const;
+export type BefriendDeclined = typeof BEFRIEND_DECLINED[number];
+
+/// A friendship row's facts, each a closed word list (never an id, a name or a number but a rumour's depth).
+export type BondSocialFacts = {
+  /// friend_warned: the reader got away, or the hunter gave up.
+  outcome?: "escaped" | "abandoned";
+  /// befriended: through danger shared, or a befriend its human asked for.
+  how?: "shared_danger" | "befriend";
+  /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew.
+  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour";
+  /// gossiped: 1 = the friend saw it itself, 2 = the friend had heard it from another.
+  depth?: 1 | 2;
+  /// rumoured: how far the talk about the reader (a hunter) has gone.
+  band?: "whispered" | "feared";
+  /// alarm_raised: the caller's friends were told too.
+  friendsTold?: boolean;
+  /// hunt_abandoned of a self or friend alarm (not an order's).
+  alarm?: "self" | "friend";
+  /// The kind of the hunter a warning or a rumour was about (safeLabel).
+  hunterKind?: string;
+  /// rebuffed: why the other animal declined the hello (eats_me: it hunts the asker's kind; afraid: the asker's kind hunts it).
+  declined?: BefriendDeclined;
+};
+
+/// B-TRIAL (lane B-TRIAL, 2026-12-18): the diary's one practice line. The keys are the engine's own list (skill-growth.ts
+/// stepBoost reach: the prey's escape, the forage reach, and the hunter's catch only for an animal that has caught prey on
+/// the Ark); the model's words are never these keys. `howMuch` is a size word, never a number.
+export const PRACTICE_BETTER_AT = ["slipping_away_from_predators", "finding_food", "going_after_prey"] as const;
+export type BondPracticeBetterAt = typeof PRACTICE_BETTER_AT[number];
+export type BondPractice = { betterAt: BondPracticeBetterAt[]; howMuch: "a_little" | "clearly" };
+
 const KIND_RE = /^[a-z][a-z0-9_]{1,40}$/;
-const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught"] as const;
+const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught", "done", "partial", "own_way"] as const;
+
+const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour"] as const;
+
+/// voyage_animal_diary_v1's `social` object (20270209120000), cut to the documented words; null when it is not an object.
+export function parseBondSocial(raw: unknown): BondSocialFacts | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const out: BondSocialFacts = {};
+  if (row.outcome === "escaped" || row.outcome === "abandoned") out.outcome = row.outcome;
+  if (row.how === "shared_danger" || row.how === "befriend") out.how = row.how;
+  const source = SOCIAL_SOURCES.find((s) => s === row.source);
+  if (source) out.source = source;
+  if (row.depth === 1 || row.depth === 2) out.depth = row.depth;
+  if (row.band === "whispered" || row.band === "feared") out.band = row.band;
+  if (typeof row.friends_told === "boolean") out.friendsTold = row.friends_told;
+  if (row.alarm === "self" || row.alarm === "friend") out.alarm = row.alarm;
+  const hunterKind = safeLabel(row.hunter_kind);
+  if (hunterKind) out.hunterKind = hunterKind;
+  const declined = BEFRIEND_DECLINED.find((d) => d === row.declined);
+  if (declined) out.declined = declined;
+  return out;
+}
+
+/// Friendship: a friendship or gossip row as a fact key from the reader's own side (never a sentence); null when the row
+/// is not one (the caller then reads it as before). The reasons are the animals' own: a warning saved it because a
+/// friend called, never because anyone was told to.
+export function socialDiaryWhat(kind: string, mine: boolean, social: BondSocialFacts): string | null {
+  switch (kind) {
+    case "friend_warned":
+      return mine
+        ? (social.outcome === "abandoned" ? "a_friend_warned_me_and_the_hunter_gave_up" : "a_friend_warned_me_and_i_got_away")
+        : "i_warned_my_friend";
+    case "alarm_raised":
+      return mine ? "i_raised_the_alarm" : "my_prey_raised_the_alarm";
+    case "befriended":
+      // (A hello its human asked for, accepted: each side reads its own row.)
+      if (social.how === "befriend") return "we_said_hello_and_now_we_know_each_other";
+      return mine ? "made_a_friend" : "another_animal_took_to_me";
+    case "rebuffed":
+      // (A hello its human asked for, declined: the asker reads "they did not want to"; the other kept its distance.)
+      return mine ? "they_did_not_want_to_be_friends" : "i_kept_my_distance_when_one_came_to_say_hello";
+    case "hunter_adapted":
+      return mine ? "i_tried_other_prey" : "the_hunter_left_me_alone";
+    case "friend_lost":
+      return mine ? "a_friend_is_gone" : null;
+    case "gossiped":
+      return mine ? "i_told_my_friend_about_a_hunter" : "a_friend_told_me_about_a_hunter";
+    case "rumoured":
+      return mine ? null : "they_say_i_am_one_to_watch";
+    case "hunt_abandoned":
+      if (!social.alarm) return null;
+      if (mine) return "i_gave_up_my_prey_was_warned";
+      return social.alarm === "friend" ? "my_call_saved_a_friend_the_hunter_gave_up" : "my_alarm_call_made_the_hunter_give_up";
+    default:
+      return null;
+  }
+}
 
 function sexOf(value: unknown): BondSex {
   const word = typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -185,7 +301,11 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
     if (!at || !kind || !role) continue;
     const day = typeof row.ark_day === "number" && Number.isFinite(row.ark_day) ? row.ark_day : null;
     const outcome = (OUTCOMES as readonly string[]).includes(row.outcome as string) ? row.outcome as string : null;
-    const reason = (BOND_REASONS as readonly string[]).includes(row.reason as string) ? row.reason as BondReason : null;
+    const reason = (BOND_REASONS as readonly string[]).includes(row.reason as string)
+      ? row.reason as BondReason
+      : ORDER_KIND_SET.has(kind) && (ORDER_REASONS as readonly string[]).includes(row.reason as string)
+      ? row.reason as OrderReason
+      : null;
     rows.push({
       at,
       arkDay: day,
@@ -199,6 +319,8 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
       otherSex: sexOf(row.other_sex),
       place: safeLabel(typeof row.place === "string" ? row.place.replace(/_/g, " ") : null, 40),
       source: derived ? "derived" : "recorded",
+      // (Friendship: only when the read sends it, ark_social_diary on; absent, the row is exactly as before.)
+      ...(!derived && row.social !== undefined && parseBondSocial(row.social) ? { social: parseBondSocial(row.social)! } : {}),
       ...(derived && kind === "place"
         ? {
           island: safeLabel(row.island, 20),
@@ -208,6 +330,36 @@ export function parseBondDiary(data: unknown, now?: Date): BondDiaryRow[] {
     });
   }
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+/// voyage_animal_practice_v1's answer (B-TRIAL): `[]` or one derived practice row. Only the documented keys are copied
+/// (a number, an id or any other field the read might ever send is dropped); a row with no known `better_at` key is no row.
+export function parseBondPractice(data: unknown, now: Date): BondDiaryRow[] {
+  const list = Array.isArray(data) ? data : [];
+  const rows: BondDiaryRow[] = [];
+  for (const item of list.slice(0, 1)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    if (row.kind !== "practice" || row.source !== "derived") continue;
+    const betterAt = PRACTICE_BETTER_AT.filter((key) => Array.isArray(row.better_at) && row.better_at.includes(key));
+    if (!betterAt.length) continue;
+    rows.push({
+      at: now.toISOString(),
+      arkDay: null,
+      role: "actor",
+      kind: "practice",
+      outcome: null,
+      reason: null,
+      override: false,
+      intent: false,
+      otherKind: null,
+      otherSex: null,
+      place: null,
+      source: "derived",
+      practice: { betterAt, howMuch: row.how_much === "clearly" ? "clearly" : "a_little" },
+    });
+  }
+  return rows;
 }
 
 /// "her human", "his human" or "their human": the only way another animal's owner is ever named.
@@ -224,8 +376,14 @@ function pronoun(sex: BondSex): { subj: string; obj: string; pos: string } {
 }
 
 /// What happened, from the reader's own side: the row's kind, turned around when the reader was the other animal.
-export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome">): string {
+export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome"> & { reason?: BondReason | OrderReason | null; social?: BondSocialFacts }): string {
   const mine = row.role === "actor";
+  // Friendship (A2-1 SOCIAL): rows that carry social facts (ark_social_diary on); every other row as before.
+  if (row.social) {
+    const key = socialDiaryWhat(row.kind, mine, row.social);
+    if (key) return key;
+  }
+  if (ORDER_KIND_SET.has(row.kind)) return orderDiaryWhat(row.kind, mine, row.outcome, row.reason ?? null);
   switch (row.kind) {
     case "courting":
       return mine ? "went_courting" : "was_courted";
@@ -249,9 +407,79 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
       return "where_i_live_now";
     case "slept":
       return "slept";
+    case "practice":
+      return "my_practice_is_paying_off";
     default:
       return row.kind;
   }
+}
+
+/// Orders: what the engine did with the reader's order, as a fact key (never a sentence). `reason` is the engine's code.
+///   done -> did_what_you_asked (warn_group: warned_the_herd, or false_alarm when no hunter was there);
+///   partial -> gave_up_dizzy | gave_up_tired | gave_up_bored | lost_my_nerve_and_turned_back (else did_part_of_what_you_asked);
+///     interrupted (order replays: the room's truth that it was cut short) is told as partial, by its cause: stopped_when_a_predator_came |
+///     stopped_when_another_animal_got_in_the_way | stopped_when_you_took_over_steering | stopped_for_your_newer_order |
+///     ran_out_of_time_for_it_today | took_too_long_so_i_stopped | had_to_leave_before_finishing | stopped_because_of_the_weather
+///     (engine, server, short: did_part_of_what_you_asked);
+///   own_way -> did_it_my_way; void -> could_not_do_what_you_asked_today; went_to -> did_what_you_asked;
+///   hunt_abandoned -> the_hunter_gave_up (the reader's warned herd; `with` says which hunter) | i_gave_up_the_herd_was_alert.
+export function orderDiaryWhat(kind: string, mine: boolean, outcome: string | null, reason: string | null): string {
+  if (kind === "hunt_abandoned") return mine ? "i_gave_up_the_herd_was_alert" : "the_hunter_gave_up";
+  if (kind === "alarm_checked") return "your_warning_was_checked";
+  if (kind === "went_to") return outcome === "void" ? "could_not_do_what_you_asked_today" : "did_what_you_asked";
+  if (reason === "true_alarm" && outcome !== "void") return "warned_the_herd";
+  if (reason === "false_alarm" && outcome !== "void") return "false_alarm";
+  switch (outcome) {
+    case "own_way":
+      return "did_it_my_way";
+    case "void":
+      return "could_not_do_what_you_asked_today";
+    case "interrupted":
+    case "partial":
+      switch (reason) {
+        case "dizzy":
+          return "gave_up_dizzy";
+        case "tired":
+          return "gave_up_tired";
+        case "bored":
+          return "gave_up_bored";
+        case "lost_nerve":
+          return "lost_my_nerve_and_turned_back";
+        case "predator":
+          return "stopped_when_a_predator_came";
+        case "other_animal":
+          return "stopped_when_another_animal_got_in_the_way";
+        case "steered":
+          return "stopped_when_you_took_over_steering";
+        case "superseded":
+          return "stopped_for_your_newer_order";
+        case "quota":
+          return "ran_out_of_time_for_it_today";
+        case "timeout":
+          return "took_too_long_so_i_stopped";
+        case "gone":
+          return "had_to_leave_before_finishing";
+        case "weather":
+          return "stopped_because_of_the_weather";
+        default:
+          return "did_part_of_what_you_asked";
+      }
+    default:
+      return "did_what_you_asked";
+  }
+}
+
+/// Orders: an order row of the state read (voyage_animal_orders_state_v1 `orders[]`, or the owner read) as a fact key, for
+/// the orders the engine never sees (refuse, cannot) and the ones it settled. Null for a row still pending.
+///   refuse + judged_dangerous -> refused_harm; refuse -> said_no; cannot -> could_not_do_that; a settled row: as
+///   orderDiaryWhat (its outcome, its settle_reason; a checked claim that was false -> false_alarm).
+export function orderRowFact(o: { decision?: unknown; reasons?: unknown; outcome?: unknown; settle_reason?: unknown; claim_checked?: unknown }): string | null {
+  const reasons = Array.isArray(o.reasons) ? o.reasons.filter((r): r is string => typeof r === "string") : [];
+  if (o.decision === "refuse") return reasons[0] === "judged_dangerous" ? "refused_harm" : "said_no";
+  if (o.decision === "cannot") return "could_not_do_that";
+  if (typeof o.outcome !== "string" || !["done", "partial", "own_way", "void", "interrupted"].includes(o.outcome)) return null;
+  if (o.claim_checked === false && o.outcome !== "void") return "false_alarm";
+  return orderDiaryWhat("order_settled", true, o.outcome, typeof o.settle_reason === "string" ? o.settle_reason : null);
 }
 
 /// The reason as a fact told from the reader's side (step 1 of the build order): what the model may say about WHY.
@@ -259,6 +487,8 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
 /// other animal's human it is "her human asked her to wait".
 export function bondReasonFact(row: Pick<BondDiaryRow, "kind" | "role" | "outcome" | "reason" | "otherSex" | "override">): string | null {
   const mine = row.role === "actor";
+  // (Orders: the `what` key already tells it: dizzy, own_choice ... are part of it.)
+  if (ORDER_KIND_SET.has(row.kind)) return null;
   const other = pronoun(row.otherSex);
   const human = otherHuman(row.otherSex);
   if (row.override) {
@@ -306,6 +536,9 @@ export function bondReasonFact(row: Pick<BondDiaryRow, "kind" | "role" | "outcom
       return "could_not_find_a_partner_free_today";
     case "partner_gone":
       return "the_one_i_looked_for_was_gone";
+    default:
+      // (The Orders reasons: only on the Orders kinds, which returned above.)
+      return null;
   }
 }
 
@@ -364,6 +597,10 @@ export function bondDiaryWithSleep(rows: BondDiaryRow[], sleep: BondDiaryRow[]):
 /// The diary as prompt data, newest first: each row from the reader's side. `limit` caps it (the prompt budget).
 export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12): Array<Record<string, unknown>> {
   return rows.slice(0, limit).map((row) => {
+    // B-TRIAL: the practice line is standing, not an event: no "when", no number, only what it helps and a size word.
+    if (row.kind === "practice" && row.practice) {
+      return { what: bondDiaryWhat(row), better_at: row.practice.betterAt, how_much: row.practice.howMuch };
+    }
     const why = bondReasonFact(row);
     const withAnimal = bondOtherAnimal(row);
     const place = row.place ? arkZoneName(row.place.replace(/ /g, "_")) ?? row.place : null;
@@ -380,9 +617,54 @@ export function bondDiaryForPrompt(rows: BondDiaryRow[], now: Date, limit = 12):
       ...(row.kind === "place" && row.island ? { island: ISLAND_WORDS[row.island] ?? row.island } : {}),
       ...(row.kind === "slept" ? (row.until ? { woke: arkMealAgo(row.until, now) } : { still_asleep: true }) : {}),
       ...(row.source === "derived" ? { from: "the_ark_clock" } : {}),
+      ...(row.social ? socialDiaryFacts(row) : {}),
     };
   });
 }
+
+/// Friendship: a social row's extra facts for the prompt (keys and kind names only). A friend gone is told only when asked.
+function socialDiaryFacts(row: BondDiaryRow): Record<string, unknown> {
+  const s = row.social!;
+  const hunter = s.hunterKind ? `${/^[aeiou]/i.test(s.hunterKind) ? "an" : "a"} ${s.hunterKind}` : null;
+  return {
+    ...(hunter ? { about_hunter: hunter } : {}),
+    ...(row.kind === "gossiped" && s.depth ? { they_knew_it: s.depth === 1 ? "saw_it_themselves" : "heard_it_from_another" } : {}),
+    ...(row.kind === "rumoured" && s.band ? { talk: s.band === "feared" ? "many_are_saying_it" : "a_few_are_saying_it" } : {}),
+    ...(row.kind === "alarm_raised" && s.friendsTold ? { my_friends_heard_too: true } : {}),
+    ...(row.kind === "befriended" && s.how === "shared_danger" ? { through: "danger_we_faced_together" } : {}),
+    ...(row.kind === "friend_lost" ? { tell_only_if_asked: true } : {}),
+    ...(row.kind === "rebuffed" && s.declined ? declinedFacts(row, s.declined) : {}),
+  };
+}
+
+/// Befriend: why a hello was declined, from the reader's side, as keys (never a sentence). The other's owner is only "her human";
+/// the reader's own human's stance (it kept apart because they asked) is loyalty.
+function declinedFacts(row: BondDiaryRow, declined: BefriendDeclined): Record<string, unknown> {
+  const mine = row.role === "actor";
+  switch (declined) {
+    case "eats_me":
+      return { why_not: mine ? "it_hunts_animals_like_me" : "it_is_a_kind_i_hunt" };
+    case "afraid":
+      return { why_not: mine ? "it_is_wary_of_my_kind" : "its_kind_hunts_mine" };
+    case "rival":
+      return { why_not: "we_do_not_get_along" };
+    case "owner_wish":
+      return mine
+        ? { why_not: `${otherHuman(row.otherSex).replace(" ", "_")}_wished_it_to_keep_apart`, the_other_side: otherHuman(row.otherSex) }
+        : { why_not: "like_you_asked" };
+    case "own_choice":
+      return { why_not: mine ? "it_was_not_in_the_mood" : "my_own_choice" };
+  }
+}
+
+/// Friendship: the fact keys a social row can carry (the rule below is added only when one of these is in the diary).
+const SOCIAL_WHATS: ReadonlySet<string> = new Set([
+  "a_friend_warned_me_and_the_hunter_gave_up", "a_friend_warned_me_and_i_got_away", "i_warned_my_friend", "i_raised_the_alarm",
+  "my_prey_raised_the_alarm", "made_a_friend", "another_animal_took_to_me", "i_tried_other_prey", "the_hunter_left_me_alone",
+  "a_friend_is_gone", "i_told_my_friend_about_a_hunter", "a_friend_told_me_about_a_hunter", "they_say_i_am_one_to_watch",
+  "i_gave_up_my_prey_was_warned", "my_call_saved_a_friend_the_hunter_gave_up", "my_alarm_call_made_the_hunter_give_up",
+  "we_said_hello_and_now_we_know_each_other", "they_did_not_want_to_be_friends", "i_kept_my_distance_when_one_came_to_say_hello",
+]);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // 2a. Needs v2 (behind bond_needs_v2): social and energy, derived by the read, never stored meters
@@ -458,6 +740,16 @@ export const BOND_DIARY_RULES = [
   "7. Mating is only ever \"found a partner\" or \"raised young\", never more. Hunters as what lives near you, never graphically.",
 ];
 
+/// B-TRIAL: rule 8, added to the diary rules ONLY on a turn whose diary holds the practice line (so every other turn's prompt
+/// is byte-identical to before). The practice is the engine's own (skill-growth.ts stepBoost), small by design.
+export const BOND_PRACTICE_RULE =
+  "8. A line with what \"my_practice_is_paying_off\": the Ark counts the real steps and trials your person finished as practice for you, and better_at is what it helps you with when no one is steering you (how_much: a_little or clearly). Say it once, in your own words, only when it fits what they asked (how you are getting on, hunters, finding food), as a small true thing you notice about yourself: never a number, never a lot, never that it saved you, never what the steps or trials were. No guilt and no pressure: do not thank them as if you were owed more, never ask for another step or trial, never mention a streak or a next one. Never the words skill, stats, XP or level.";
+
+/// Friendship (A2-1 SOCIAL): the rule added to the diary rules ONLY on a turn whose diary holds a friendship or gossip line
+/// (so every other turn's prompt is byte-identical). Numbered after the rules already given.
+export const BOND_SOCIAL_RULE =
+  "Friends and what others say: a warning that saved you is told as what happened between animals, your friend's call or your own (the crow shouted, so you ran), never because anyone was told to. A friend made is warm and simple. A hello that was not wanted (they_did_not_want_to_be_friends, why_not) is told lightly and kindly, as the other animal's own nature or its human's wish, never anyone's fault, never sad, never as if they did something wrong by asking, and never a reason to try again. A friend who is gone (tell_only_if_asked) is spoken of only if they ask about your friends or about that friend: gently, in a few words, never how it went, never sad for long, never anyone's fault, and never brought up on your own. What others say (about_hunter, talk, they_knew_it) is \"they say\": mild, a hunter seen about, never a hunt, a wound or a death, and always only kinds, never a person, a name or who brought anyone aboard. Never \"welcome back\", never how long they were away, never that you missed them.";
+
 /// The ark_my_diary line for an asked Ark turn. `rows` empty still gives the line: then the animal says it doesn't
 /// remember much, rather than falling back to anything invented.
 export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: string; now: Date; limit?: number }): string[] {
@@ -472,17 +764,34 @@ export function bondDiaryPromptLines(rows: BondDiaryRow[], params: { species: st
     `ark_my_diary — they are asking about the Ark. What happened to you there lately, newest first, each line from your own side, from the Ark's record (from: the_ark_clock is when the Ark says you slept or where you were):\n${
       JSON.stringify(data)
     }\nAnswer what they asked from it, in the first person and your own words: only the part that fits their question, never all of it, never as a list. Mates and young are "another ${params.species}" and your young. Rules for retelling it:\n${
-      BOND_DIARY_RULES.join("\n")
+      diaryRules(entries).join("\n")
     }`,
   ];
 }
 
+/// The rules for this diary: 1-7, the practice rule when its line is there, the friendship rule when a friendship line is.
+function diaryRules(entries: Array<Record<string, unknown>>): string[] {
+  const rules = entries.some((entry) => entry.what === "my_practice_is_paying_off") ? [...BOND_DIARY_RULES, BOND_PRACTICE_RULE] : BOND_DIARY_RULES;
+  if (!entries.some((entry) => SOCIAL_WHATS.has(entry.what as string))) return rules;
+  return [...rules, `${rules.length + 1}. ${BOND_SOCIAL_RULE}`];
+}
+
 /// The diary read for the owner's own card: the last 24 real hours. Null on any failure (no migration, an error):
-/// then the caller keeps main's ark_my_history.
+/// then the caller keeps main's ark_my_history. B-TRIAL: the practice line (voyage_animal_practice_v1, answered `[]`
+/// unless the app flag step_trials is on) is read alongside it; it can only ADD its one row: a failure of that read
+/// (migration not applied yet, a timeout) is quiet and leaves the diary exactly as the diary read gave it.
 export async function loadBondDiary(
   admin: BondAdmin,
   params: { userId: string; captureId: string; now: Date },
 ): Promise<BondDiaryRow[] | null> {
+  const practicePending = (async (): Promise<BondDiaryRow[]> => {
+    try {
+      const { data, error } = await admin.rpc("voyage_animal_practice_v1", { p_user: params.userId, p_capture: params.captureId });
+      return error ? [] : parseBondPractice(data, params.now);
+    } catch {
+      return [];
+    }
+  })();
   try {
     const { data, error } = await admin.rpc("voyage_animal_diary_v1", {
       p_user: params.userId,
@@ -493,7 +802,9 @@ export async function loadBondDiary(
       console.warn("voyage_animal_diary_v1 failed", error.message);
       return null;
     }
-    return parseBondDiary(data, params.now);
+    const rows = parseBondDiary(data, params.now);
+    const practice = await practicePending;
+    return practice.length ? bondDiaryWithSleep(rows, practice) : rows;
   } catch (error) {
     console.warn("bond diary unavailable", error instanceof Error ? error.message : String(error));
     return null;

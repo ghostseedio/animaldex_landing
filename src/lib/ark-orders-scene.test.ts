@@ -173,6 +173,8 @@ test("orders: each plan kind makes only valid poses (validatePose accepts every 
         ["plains-zebra", plan({kind: "turn_back", act: "approach", turn_back: true, beat: "turn_back"}), "partial"],
         ["red-fox", plan({kind: "own_way", act: "rest", engine: true}), "own_way"],
         ["red-fox", plan({kind: "own_way", act: "look_out"}), "own_way"],
+        ["red-fox", plan({kind: "goto", act: "befriend", target: "plains-zebra", engine: true}), "accept"],
+        ["red-fox", plan({kind: "own_way", act: "befriend", target: "plains-zebra"}), "own_way"],
         ["red-fox", plan({kind: "display", act: "fight", display: "mock_charge", beat: "threat_display", engine: true, target: "red-fox"}), "accept"],
         ["red-fox", plan({kind: "display", act: "fight", display: "threaten", beat: "threat_display", engine: true}), "accept"],
         // (Lane orders-polish: every give-up beat, and the refusals of a sharp and a plain mind.)
@@ -202,6 +204,25 @@ test("orders: a refusal or a cannot never walks: a turn away (or a look round) w
     assert.ok(turned > 0.8, `it turned away (${turned.toFixed(2)} rad)`);
     // (`me`: no marker the room knows: a come order acts nothing.)
     assert.equal(orderScript(plan({kind: "goto", act: "come", place: "me"}), {terrain, a: abilitiesOf("red-fox"), facts: factsOf("red-fox"), from: START, home: {...HOME, r: 20}, slug: "red-fox", orderId: "1", decision: "accept", yaw: 0}), null);
+});
+
+test("orders befriend: the animal walks toward the other kind like approach, as an order and as its own way (not left standing)", () => {
+    const ctx = (orderId: string) => ({terrain, a: abilitiesOf("red-fox"), facts: factsOf("red-fox"), from: START, home: {...HOME, r: 20}, slug: "red-fox", orderId, decision: "accept" as const, yaw: 0});
+    for (const orderId of ["4242", "9", "777"]) {
+        const asked = orderScript(plan({kind: "goto", act: "befriend", target: "plains-zebra"}), ctx(orderId));
+        const approach = orderScript(plan({kind: "goto", act: "approach", target: "plains-zebra"}), ctx(orderId));
+        assert.ok(asked && asked[0].do === "walk", `${orderId}: a walk, not a stand`);
+        assert.deepEqual(asked, approach, `${orderId}: the very walk of an approach`);
+        // (An own_way befriend, the animal's own choice of it: still a goto, not the stay an act the table did not know became.)
+        const own = orderScript(plan({kind: "own_way", act: "befriend", target: "plains-zebra"}), ctx(orderId));
+        assert.ok(own && own[0].do === "walk", `${orderId}: own way walks too`);
+        assert.deepEqual(own, orderScript(plan({kind: "own_way", act: "approach", target: "plains-zebra"}), ctx(orderId)), `${orderId}: as an own-way approach`);
+        assert.equal(JSON.stringify(own).includes('"do":"walk"'), true);
+    }
+    const r = drive("red-fox", plan({kind: "goto", act: "befriend", target: "plains-zebra", engine: true}), "accept");
+    assert.equal(r.rejected, 0);
+    assert.equal(r.run.phase, "done");
+    assert.ok(Math.hypot(r.last.x - START.x, r.last.z - START.z) > 2, "it moved toward the other kind");
 });
 
 test("orders: lost nerve walks out short of the goal, freezes, and walks back to where it began", () => {
