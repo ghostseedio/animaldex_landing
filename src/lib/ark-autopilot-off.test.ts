@@ -9,6 +9,8 @@
  * - the option present but the store's claim answering nothing (the DB flag `ark_intent_autopilot` off);
  * - the option present with no claim method on the store.
  * Orders (lane orders-scene) adds the same three for the room's `orders` switch and the DB flag `ark_orders`.
+ * Order replays (lane R1) adds two with the recorder attached (`ARK_CONTROL_ORDER_REPLAYS=1`): it only observes, so the
+ * frames are the same whether the DB flag `ark_order_replays` is off or on, and a human's session is never recorded.
  * Session ids and resume tokens are random, so they are replaced by placeholders before hashing.
  */
 
@@ -20,6 +22,7 @@ import {MemoryStore} from "@/ark-control/memory-store";
 import {encodePose, type StartPose} from "@/ark-control/protocol";
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
+import {OrderRecorder} from "@/ark-control/order-recorder";
 import {ANIMAL_FOX, FakeClock, FakeEngine, FakeLink, GridTerrain, sendControl, settle, TEST_KEY, USER_A} from "@/lib/ark-control-fixtures";
 
 /** Recorded on origin/main bba3d4ca6 (no autopilot code). */
@@ -131,4 +134,27 @@ test("orders off: frames are byte-identical with autopilot and orders both on an
         return {autopilot: true, orders: true, autopilotOpen: () => true};
     });
     assert.equal(digest, MAIN_DIGEST);
+});
+
+// Order replays (lane R1): the recorder attached (the server's ARK_CONTROL_ORDER_REPLAYS=1), the same digest.
+
+test("replays off: frames are byte-identical with an order recorder attached, orders on and ark_orders off (the database answers off)", async () => {
+    let calls = 0;
+    const recorder = new OrderRecorder({island: "wild", sink: {orderResult: async () => (calls++, {ok: false, code: "off"})}});
+    const digest = await scenarioDigest((store) => {
+        store.ordersOn = false;
+        return {orders: true, autopilotOpen: () => true, orderRecorder: recorder};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+    assert.equal(recorder.counters.recorded, 0, "nothing recorded: no order session");
+    assert.equal(calls, 0, "no database call");
+});
+
+test("replays: frames are byte-identical with a recorder that writes attached while a person steers (a human's session is never recorded)", async () => {
+    let calls = 0;
+    const recorder = new OrderRecorder({island: "wild", sink: {orderResult: async () => (calls++, {ok: true, outcome: "done", replay: "ready"})}});
+    const digest = await scenarioDigest(() => ({orderRecorder: recorder}));
+    assert.equal(digest, MAIN_DIGEST);
+    assert.equal(recorder.counters.recorded, 0);
+    assert.equal(calls, 0);
 });

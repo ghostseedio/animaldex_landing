@@ -24,6 +24,7 @@ import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
 import {ORDER_DECISIONS, readOrderPlan} from "@/ark-control/order-plans";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
+import type {OrderResult, ReplaySink, ReplayUpload, SinkAnswer} from "@/ark-control/order-recorder";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** A call with no answer by then is cancelled (above the role's 8 s statement timeout, so the server's answer comes first). */
@@ -220,7 +221,17 @@ export function readOrderClaims(r: unknown): OrderClaim[] {
     return out;
 }
 
-export class PgStore implements Store {
+/**
+ * Order replays (lane R1): `ark_live_order_result_v1`'s answer, `{ok: true, outcome, replay}` or `{ok: false, code}` (`off`
+ * while the app switch `ark_order_replays` is off: nothing was written). Anything else throws.
+ */
+export function readOrderResult(r: unknown): SinkAnswer {
+    if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_order_result_v1: not its shape");
+    if (!r.ok) return {ok: false, code: (str(r.code) ?? "refused").slice(0, 40)};
+    return {ok: true, outcome: str(r.outcome), replay: str(r.replay)};
+}
+
+export class PgStore implements Store, ReplaySink {
     /** Calls by outcome, and when one last answered (for /health and /stats). */
     readonly counters = {starts: 0, heartbeats: 0, ends: 0, behaviours: 0, failures: 0};
     lastAnswerAt = 0;
@@ -283,6 +294,15 @@ export class PgStore implements Store {
     async orderClaim(island: IslandId, limit: number): Promise<OrderClaim[]> {
         const r = await this.one("ark_live_order_claim_v1", "select public.ark_live_order_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
         return readOrderClaims(r);
+    }
+
+    /**
+     * Order replays (lane R1): the order session's real result (did, how it ended) and its replay file (base64 of the
+     * gzip, its SHA-256) for the order row. The database checks the session holds this order. A failed call throws.
+     */
+    async orderResult(sessionId: string, orderId: string, result: OrderResult, replay: ReplayUpload | null): Promise<SinkAnswer> {
+        const r = await this.one("ark_live_order_result_v1", "select public.ark_live_order_result_v1($1::uuid, $2::bigint, $3::jsonb, $4::text, $5::text) as r", [sessionId, orderId, new Json(result), replay?.base64 ?? null, replay?.sha256 ?? null]);
+        return readOrderResult(r);
     }
 
     /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */

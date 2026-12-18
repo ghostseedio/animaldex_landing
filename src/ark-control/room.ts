@@ -61,6 +61,7 @@ import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import {AUTO_DT, AUTOPILOT_CLAIM_LIMIT, AUTOPILOT_MAX_PER_ROOM, AUTOPILOT_POLL_MS, AUTOPILOT_ROOM_SHARE, autoInput, autopilotGoal, facingGoal, newPlan, voidPlan, type AutoPlan} from "@/ark-control/autopilot";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {newOrderRun, orderInput, orderScript, voidOrder, wireOrder, type OrderClaim, type OrderRun, type OrderWire} from "@/ark-control/order-plans";
+import type {OrderRecorderHooks} from "@/ark-control/order-recorder";
 import {startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
@@ -244,6 +245,8 @@ export type RoomOptions = {
      * frames). Shares the autopilot's gate (`autopilotOpen`), home and cancels.
      */
     orders?: boolean;
+    /** Order replays (lane R1, `order-recorder.ts`): watches order sessions' accepted poses and beats; never sends or changes anything. */
+    orderRecorder?: OrderRecorderHooks;
 };
 
 /**
@@ -728,6 +731,7 @@ export class Room {
             if (!ACT_CLIPS.has(pose.clip)) s.plainClip = pose.clip;
             const p = s.motion.last;
             this.trails.get(s.id)?.push({x: p.x, y: p.y, z: p.z, at: now});
+            this.o.orderRecorder?.pose(s, now);
             return true;
         }
         if (verdict.kind === "reject") {
@@ -1085,6 +1089,7 @@ export class Room {
      */
     async release(s: Session, reason: ReleaseReason, beaten = false): Promise<void> {
         if (!this.sessions.has(s.id)) return;
+        this.o.orderRecorder?.end(s, reason, this.o.now());
         this.sessions.delete(s.id);
         this.byAnimal.delete(s.animalId);
         if (s.auto) this.autoCancels.delete(s.id);
@@ -1312,6 +1317,7 @@ export class Room {
         const trail = new PoseTrail();
         trail.push({x: start.x, y: start.y, z: start.z, at: now});
         this.trails.set(s.id, trail);
+        if (s.auto?.order) this.o.orderRecorder?.begin(s, now, this.sessions.values());
         this.counters.starts++;
         this.refreshAreas();
         return true;
@@ -1359,6 +1365,7 @@ export class Room {
         };
         for (const old of [replaceable(this.byAnimal.get(c.animalId)), replaceable(this.userSessions.get(c.userId)?.sessionId)]) {
             const cancel = old ? this.autoCancels.get(old.id) : undefined;
+            if (old && cancel) this.o.orderRecorder?.superseded(old.id);
             if (cancel) await cancel("replaced");
         }
         if (this.userSessions.has(c.userId) || this.byAnimal.has(c.animalId) || this.isPending(c.animalId) || this.autoRoom() <= 0) {
@@ -1404,6 +1411,7 @@ export class Room {
             if (step.run.changed) {
                 auto.order.at = now;
                 this.toArea([s.idx], {t: "presence", idx: s.idx, label: s.label, named: s.named, order: this.orderWireOf(s)});
+                this.o.orderRecorder?.beat(s, this.orderWireOf(s), now);
             }
         } else {
             const step = autoInput(auto.plan!, s.motion.last, auto.refused);
