@@ -171,6 +171,7 @@ import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFrameErrors} from "@/ark-scene/runtime/frame-errors";
+import {uploadDrawn} from "@/ark-scene/streaming/bounds";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
@@ -11416,14 +11417,18 @@ const walkOf = (slug: string): number => {
                 mesh.count = count;
                 mesh.visible = count > 0;
                 if (count) {
-                    mesh.instanceMatrix.needsUpdate = true;
-                    (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).needsUpdate = true;
-                    const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
-                    if (lookAttr) lookAttr.needsUpdate = true;
-                    AnimalLook.touch(mesh);
-                    if (mesh === meshes.rig || mesh === meshes.farRig) {
-                        (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).needsUpdate = true;
-                        (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).needsUpdate = true;
+                    // (Lane perf-ark-frame: each instance attribute sent for the drawn instances, [0, count), not its whole
+                    // capacity: ~1 MB a frame was the capacity's. Every instance attribute of the mesh, the ones written
+                    // above (matrix, arkInstance, arkLook, arkCoat, arkRigA/B) and the ones their own writers flag whole
+                    // (arkVary `setVary`, arkPlane `setPlanar`/`beginPlanarFrame`), so every drawn frame's upload holds all
+                    // of [0, count) as the array has it: the GPU's drawn instances as a whole upload left them. Nothing
+                    // draws a species mesh's instances past its count (its planar twins take its count; the shells, the
+                    // reflections and the taps read the arrays): `streaming/bounds.ts` uploadDrawn.)
+                    uploadDrawn(mesh.instanceMatrix, count);
+                    const attributes = mesh.geometry.attributes;
+                    for (const name in attributes) {
+                        const attribute = attributes[name] as InstancedBufferAttribute;
+                        if (attribute.isInstancedBufferAttribute) uploadDrawn(attribute, count);
                     }
                 }
             }

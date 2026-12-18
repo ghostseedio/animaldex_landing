@@ -100,3 +100,23 @@ export function uploadRange(attribute: {updateRanges: Array<{start: number; coun
     } else attribute.addUpdateRange(start, count);
     attribute.needsUpdate = true;
 }
+
+/**
+ * Lane perf-ark-frame (12-18): a species mesh's instance attribute uploaded for its drawn instances only, the first
+ * `items` (each `itemSize` long), instead of its whole capacity. A range from 0 already waiting (the mesh not drawn since,
+ * held back for its shader) is widened rather than another added, so the list never grows. What the GPU holds for the
+ * drawn instances is then what the array holds, as a whole upload left it: each drawn frame sends [0, count) from the
+ * array, and an instance past the count is never drawn (`ark-instance-uploads.test.ts`).
+ */
+export function uploadDrawn(attribute: {itemSize: number; count: number; updateRanges: Array<{start: number; count: number}>; clearUpdateRanges(): void; addUpdateRange(start: number, count: number): void; needsUpdate: boolean}, items: number) {
+    // (Never past the array's end: a range past it is refused by WebGL, and nothing would be sent.)
+    const count = Math.min(items, attribute.count) * attribute.itemSize;
+    const waiting = attribute.updateRanges;
+    for (let i = 0; i < waiting.length; i++) {
+        if (waiting[i].start !== 0) continue;
+        if (waiting[i].count < count) waiting[i].count = count;
+        attribute.needsUpdate = true;
+        return;
+    }
+    uploadRange(attribute, 0, count);
+}
