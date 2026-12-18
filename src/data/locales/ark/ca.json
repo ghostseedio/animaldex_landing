@@ -2297,6 +2297,51 @@
                 "taking": "Fent una foto…",
                 "filming": "Gravant…",
                 "sound": "So"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Encara hi treballa",
+                    "started": "va començar {age}"
+                },
+                "replay": {
+                    "play": "Reprodueix la repetició",
+                    "close": "Tanca la repetició",
+                    "full": "Pantalla completa",
+                    "noPlayer": "Aquest navegador no pot reproduir la repetició. Això és el que va passar:",
+                    "loading": "S'està carregant la repetició…",
+                    "marker": "{label} a {time}",
+                    "shared": "Enllaç copiat",
+                    "shareFailed": "No s'ha pogut copiar l'enllaç",
+                    "label": "Repetició, {seconds} segons"
+                },
+                "state": {
+                    "offline": "Esperant connexió",
+                    "error": "No s'ha pogut arribar a l'Arca. La teva ordre està desada; tornaré a mirar.",
+                    "retry": "Torna a comprovar"
+                },
+                "circle": {
+                    "loading": "S'està carregant el cercle…",
+                    "saved": "Còpia desada",
+                    "error": "No s'ha pogut carregar el cercle de {name}",
+                    "tryAgain": "Torna-ho a provar",
+                    "heading": "Cercle",
+                    "seeAll": "Mostra-ho tot",
+                    "showLess": "Mostra'n menys",
+                    "strength": "Proximitat: {n} de {of}"
+                },
+                "needs": {
+                    "strip": "Necessitats de {name}",
+                    "updated": "actualitzat {age}",
+                    "offline": "sense connexió",
+                    "close": "Tanca"
+                },
+                "stack": {
+                    "label": "Mentre {name} era a l'Arca",
+                    "card": "Moment {n} de {total}",
+                    "next": "Següent",
+                    "previous": "Enrere",
+                    "close": "Tanca"
+                }
             }
         }
     },

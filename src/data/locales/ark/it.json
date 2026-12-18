@@ -2297,6 +2297,51 @@
                 "taking": "Sto scattando una foto…",
                 "filming": "Sto filmando…",
                 "sound": "Audio"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Ci sta ancora lavorando",
+                    "started": "iniziato {age}"
+                },
+                "replay": {
+                    "play": "Riproduci il replay",
+                    "close": "Chiudi il replay",
+                    "full": "Schermo intero",
+                    "noPlayer": "Questo browser non può riprodurre il replay. Ecco cosa è successo:",
+                    "loading": "Caricamento del replay…",
+                    "marker": "{label} a {time}",
+                    "shared": "Link copiato",
+                    "shareFailed": "Impossibile copiare il link",
+                    "label": "Replay, {seconds} secondi"
+                },
+                "state": {
+                    "offline": "In attesa di connessione",
+                    "error": "Non riesco a raggiungere l'Arca. Il tuo ordine è salvato; riguarderò.",
+                    "retry": "Controlla di nuovo"
+                },
+                "circle": {
+                    "loading": "Caricamento del cerchio…",
+                    "saved": "Copia salvata",
+                    "error": "Impossibile caricare il cerchio di {name}",
+                    "tryAgain": "Riprova",
+                    "heading": "Cerchio",
+                    "seeAll": "Vedi tutto",
+                    "showLess": "Mostra meno",
+                    "strength": "Vicinanza: {n} su {of}"
+                },
+                "needs": {
+                    "strip": "Bisogni di {name}",
+                    "updated": "aggiornato {age}",
+                    "offline": "offline",
+                    "close": "Chiudi"
+                },
+                "stack": {
+                    "label": "Mentre {name} era sull'Arca",
+                    "card": "Momento {n} di {total}",
+                    "next": "Avanti",
+                    "previous": "Indietro",
+                    "close": "Chiudi"
+                }
             }
         }
     },

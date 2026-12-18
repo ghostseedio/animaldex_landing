@@ -2297,6 +2297,51 @@
                 "taking": "Tar ett foto…",
                 "filming": "Filmar…",
                 "sound": "Ljud"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Håller fortfarande på",
+                    "started": "startade {age}"
+                },
+                "replay": {
+                    "play": "Spela upp repriser",
+                    "close": "Stäng repriser",
+                    "full": "Helskärm",
+                    "noPlayer": "Den här webbläsaren kan inte spela upp repriser. Så här gick det till:",
+                    "loading": "Laddar repris…",
+                    "marker": "{label} vid {time}",
+                    "shared": "Länken kopierades",
+                    "shareFailed": "Det gick inte att kopiera länken",
+                    "label": "Repris, {seconds} sekunder"
+                },
+                "state": {
+                    "offline": "Väntar på anslutning",
+                    "error": "Kunde inte nå Arken. Din order är sparad; jag tittar igen.",
+                    "retry": "Kolla igen"
+                },
+                "circle": {
+                    "loading": "Laddar kretsen…",
+                    "saved": "Sparad kopia",
+                    "error": "Det gick inte att ladda {name}s krets",
+                    "tryAgain": "Försök igen",
+                    "heading": "Krets",
+                    "seeAll": "Visa alla",
+                    "showLess": "Visa färre",
+                    "strength": "Närhet: {n} av {of}"
+                },
+                "needs": {
+                    "strip": "{name}s behov",
+                    "updated": "uppdaterad {age}",
+                    "offline": "offline",
+                    "close": "Stäng"
+                },
+                "stack": {
+                    "label": "Medan {name} var på Arken",
+                    "card": "Ögonblick {n} av {total}",
+                    "next": "Nästa",
+                    "previous": "Tillbaka",
+                    "close": "Stäng"
+                }
             }
         }
     },

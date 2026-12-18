@@ -2297,6 +2297,51 @@
                 "taking": "Fotím…",
                 "filming": "Natáčam…",
                 "sound": "Zvuk"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Ešte na tom pracuje",
+                    "started": "začalo {age}"
+                },
+                "replay": {
+                    "play": "Prehrať záznam",
+                    "close": "Zavrieť záznam",
+                    "full": "Celá obrazovka",
+                    "noPlayer": "Tento prehliadač záznam neprehrá. Tu je, čo sa stalo:",
+                    "loading": "Načítava sa záznam…",
+                    "marker": "{label} o {time}",
+                    "shared": "Odkaz skopírovaný",
+                    "shareFailed": "Odkaz sa nepodarilo skopírovať",
+                    "label": "Záznam, {seconds} s"
+                },
+                "state": {
+                    "offline": "Čakám na pripojenie",
+                    "error": "K Arche sa nepodarilo dostať. Tvoj príkaz je uložený; skúsim to znova.",
+                    "retry": "Skontrolovať znova"
+                },
+                "circle": {
+                    "loading": "Načítava sa okruh…",
+                    "saved": "Uložená kópia",
+                    "error": "Okruh zvieraťa {name} sa nepodarilo načítať",
+                    "tryAgain": "Skúsiť znova",
+                    "heading": "Okruh",
+                    "seeAll": "Zobraziť všetko",
+                    "showLess": "Zobraziť menej",
+                    "strength": "Blízkosť: {n} z {of}"
+                },
+                "needs": {
+                    "strip": "Potreby: {name}",
+                    "updated": "aktualizované {age}",
+                    "offline": "offline",
+                    "close": "Zavrieť"
+                },
+                "stack": {
+                    "label": "Kým bol {name} na Arche",
+                    "card": "Okamih {n} z {total}",
+                    "next": "Ďalej",
+                    "previous": "Späť",
+                    "close": "Zavrieť"
+                }
             }
         }
     },

@@ -3651,6 +3651,51 @@
         "taking": "Taking a photo…",
         "filming": "Filming…",
         "sound": "Sound"
+      },
+      "cards": {
+        "track": {
+          "stillOnIt": "Still on it",
+          "started": "started {age}"
+        },
+        "replay": {
+          "play": "Play the replay",
+          "close": "Close the replay",
+          "full": "Full screen",
+          "noPlayer": "This browser can't play the replay. Here is what happened:",
+          "loading": "Loading the replay…",
+          "marker": "{label} at {time}",
+          "shared": "Link copied",
+          "shareFailed": "Couldn't copy the link",
+          "label": "Replay, {seconds} seconds"
+        },
+        "state": {
+          "offline": "Waiting for connection",
+          "error": "Couldn't reach the Ark. Your order is saved; I'll check again.",
+          "retry": "Check again"
+        },
+        "circle": {
+          "loading": "Loading the circle…",
+          "saved": "Saved copy",
+          "error": "Couldn't load {name}'s circle",
+          "tryAgain": "Try again",
+          "heading": "Circle",
+          "seeAll": "See all",
+          "showLess": "Show less",
+          "strength": "Closeness: {n} of {of}"
+        },
+        "needs": {
+          "strip": "{name}'s needs",
+          "updated": "updated {age}",
+          "offline": "offline",
+          "close": "Close"
+        },
+        "stack": {
+          "label": "While {name} was on the Ark",
+          "card": "Moment {n} of {total}",
+          "next": "Next",
+          "previous": "Back",
+          "close": "Close"
+        }
       }
     },
     "displayName": "{nickname} the {animal}",

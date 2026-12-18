@@ -1,0 +1,58 @@
+{
+  "done": true,
+  "follow_up_prompts": [],
+  "cards": [
+    {
+      "v": 1,
+      "id": "order:48213",
+      "variant": "order",
+      "placement": "thread",
+      "seq": 1,
+      "updated_at": "2026-12-18T09:40:00Z",
+      "locale": "en",
+      "a11y": "Going to the water. Order sent.",
+      "animal": {
+        "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+        "name": "Luna",
+        "kind": "plains-zebra",
+        "icon": {
+          "bucket": "animals",
+          "path": "plains-zebra.webp",
+          "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+        }
+      },
+      "order": {
+        "order_id": "48213",
+        "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+        "created_at": "2026-12-18T09:38:12Z",
+        "started_at": null,
+        "layer": "scene",
+        "act": "go_to",
+        "their_words": "go drink at the river"
+      },
+      "state": "sent",
+      "title": "Going to the water",
+      "status_line": "Order sent",
+      "track": [
+        {
+          "key": "sent",
+          "label": "Sent",
+          "state": "current"
+        },
+        {
+          "key": "on_it",
+          "label": "On it",
+          "state": "todo"
+        },
+        {
+          "key": "done",
+          "label": "Done",
+          "state": "todo"
+        }
+      ],
+      "track_a11y": "Order: Going to the water. Step 1 of 3: Sent.",
+      "actions": [],
+      "result": null
+    }
+  ]
+}

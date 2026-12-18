@@ -2297,6 +2297,51 @@
                 "taking": "Inapiga picha…",
                 "filming": "Inarekodi video…",
                 "sound": "Sauti"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Bado anaendelea nayo",
+                    "started": "ilianza {age}"
+                },
+                "replay": {
+                    "play": "Cheza marudio",
+                    "close": "Funga marudio",
+                    "full": "Skrini nzima",
+                    "noPlayer": "Kivinjari hiki hakiwezi kucheza marudio. Hiki ndicho kilichotokea:",
+                    "loading": "Inapakia marudio…",
+                    "marker": "{label} saa {time}",
+                    "shared": "Kiungo kimenakiliwa",
+                    "shareFailed": "Kiungo hakikuweza kunakiliwa",
+                    "label": "Marudio, sekunde {seconds}"
+                },
+                "state": {
+                    "offline": "Inasubiri muunganisho",
+                    "error": "Haikuweza kufikia Safina. Agizo lako limehifadhiwa; nitaangalia tena.",
+                    "retry": "Angalia tena"
+                },
+                "circle": {
+                    "loading": "Inapakia mduara…",
+                    "saved": "Nakala iliyohifadhiwa",
+                    "error": "Haikuweza kupakia mduara wa {name}",
+                    "tryAgain": "Jaribu tena",
+                    "heading": "Mduara",
+                    "seeAll": "Ona zote",
+                    "showLess": "Onyesha kidogo",
+                    "strength": "Ukaribu: {n} kati ya {of}"
+                },
+                "needs": {
+                    "strip": "Mahitaji ya {name}",
+                    "updated": "imesasishwa {age}",
+                    "offline": "nje ya mtandao",
+                    "close": "Funga"
+                },
+                "stack": {
+                    "label": "{name} alipokuwa kwenye Safina",
+                    "card": "Wakati {n} kati ya {total}",
+                    "next": "Inayofuata",
+                    "previous": "Rudi",
+                    "close": "Funga"
+                }
             }
         }
     },

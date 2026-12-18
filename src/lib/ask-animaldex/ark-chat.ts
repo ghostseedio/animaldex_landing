@@ -40,6 +40,7 @@ import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/store";
 import {arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
+import {orderRequestId} from "@/lib/ask-animaldex/ark-orders/store";
 
 export type ArkChatAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string} | null}>;
@@ -174,6 +175,8 @@ export type ArkChatLines = {
     orderOnly: boolean;
     /** Orders: the turn's timing notes (`order`, `order_act`, `order_decision`), empty when no order was judged. */
     orderNotes: Record<string, unknown>;
+    /** Ark cards (`ark-cards/turn.ts`): the put's derived request id when this turn judged and WROTE an order (how the card finds it); null otherwise. */
+    orderRequestId: string | null;
 };
 
 /** Orders, for one turn: what the route knows that the Ark reads do not. */
@@ -250,6 +253,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     let orderTurn: OrderTurn | null = null;
     let orderOnly = false;
     let orderNotes: Record<string, unknown> = {};
+    let orderRequestIdForCards: string | null = null;
     // Orders can act this turn (on for this account, the animal aboard and alive, its kind judged, its state read).
     let ordersReady = false;
     if (
@@ -286,6 +290,7 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
                 // imperative that needed no read (DESIGN §8.3).
                 orderOnly = turn.read?.depth === "light" || (fromWords?.confident === true && !turn.read);
                 orderNotes = {order: {...orderTurn.note, only: orderOnly}, order_act: orderTurn.note.act, order_decision: orderTurn.note.decision};
+                if (orderTurn.put.ok) orderRequestIdForCards = await orderRequestId(turn.orders.requestId);
                 // The judge's own trust change, once, never waited on (the edge runs it after its response).
                 void orderTurn.commit().catch(() => undefined);
             }
@@ -360,5 +365,5 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile, orderOnly, orderNotes};
+    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile, orderOnly, orderNotes, orderRequestId: orderRequestIdForCards};
 }

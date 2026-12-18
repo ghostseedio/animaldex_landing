@@ -1,0 +1,115 @@
+{
+  "v": 1,
+  "id": "order:48220",
+  "variant": "order",
+  "placement": "thread",
+  "seq": 5,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "“spin 10 times”. Partly done, dizzy. I did 2 of 10, then I stopped. I felt dizzy.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "order": {
+    "order_id": "48220",
+    "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+    "created_at": "2026-12-18T09:38:12Z",
+    "started_at": null,
+    "layer": "scene",
+    "act": "spin",
+    "their_words": "spin 10 times"
+  },
+  "state": "result",
+  "title": "“spin 10 times”",
+  "status_line": null,
+  "track": [
+    {
+      "key": "sent",
+      "label": "Sent",
+      "state": "done"
+    },
+    {
+      "key": "on_it",
+      "label": "On it",
+      "state": "done"
+    },
+    {
+      "key": "done",
+      "label": "Done",
+      "state": "done"
+    }
+  ],
+  "track_a11y": "Order: “spin 10 times”. Step 3 of 3: Done.",
+  "actions": [],
+  "result": {
+    "refusal_kind": null,
+    "reason": {
+      "code": "dizzy",
+      "label": "dizzy"
+    },
+    "hint": {
+      "text": "Luna gets dizzy fast. Try fewer next time.",
+      "action": {
+        "type": "send_message",
+        "label": "spin 2 times",
+        "text": "spin 2 times"
+      }
+    },
+    "account": "I did 2 of 10, then I stopped. I felt dizzy.",
+    "did": 2,
+    "planned": 10,
+    "settled_at": "2026-12-18T09:38:29Z",
+    "beats": [
+      {
+        "t_ms": 0,
+        "kind": "start",
+        "text": "Set off"
+      },
+      {
+        "t_ms": 5200,
+        "kind": "end",
+        "text": "Stopped"
+      }
+    ],
+    "still": {
+      "url": null
+    },
+    "next": "Try again later",
+    "actions": [
+      {
+        "type": "play_replay",
+        "label": "Play",
+        "order_id": "48220",
+        "token": "a3d1e7b4-6c02-49f8-8e15-0b9d4f7a2c61"
+      },
+      {
+        "type": "share_replay",
+        "label": "Share",
+        "order_id": "48220"
+      }
+    ],
+    "outcome": "partly",
+    "outcome_label": "Partly done",
+    "replay": {
+      "state": "ready",
+      "order_id": "48220",
+      "token": "a3d1e7b4-6c02-49f8-8e15-0b9d4f7a2c61",
+      "format": 1,
+      "duration_ms": 5200,
+      "bytes": 5120,
+      "poster_url": null,
+      "mp4_url": null,
+      "viewer_url": "https://animaldex.app/ark/replay.html?token=a3d1e7b4-6c02-49f8-8e15-0b9d4f7a2c61",
+      "markers": [],
+      "label": null,
+      "expires_at": "2027-01-17T09:40:00Z"
+    }
+  }
+}

@@ -28,7 +28,7 @@
  * The web port of `AnimalChatBlocks.swift` (AnimalDex, 2026-11-07).
  */
 
-import {createContext, useContext, useEffect, useMemo, useState} from "react";
+import {createContext, lazy, Suspense, useContext, useEffect, useMemo, useState} from "react";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
@@ -43,6 +43,9 @@ import Link from "@/app/[locale]/_components/link";
 import ArkSnapFrame, {ArkSnapPending} from "@/components/ask-animaldex/ark-snap-frame";
 import ArkSnapClipFrame from "@/components/ask-animaldex/ark-snap-clip";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
+import type {OrderRead} from "@/lib/ark-cards/reads";
+import type {ArkCardWords} from "@/lib/ark-cards/words";
+import type {ArkCard} from "@/lib/ark-cards/types";
 import {
     ARK_SNAP_FOR_REQUEST_RPC,
     ARK_SNAP_RPC,
@@ -89,6 +92,23 @@ export type AnimalChatBlockContextValue = {
     readSnap?: (snapId: string) => Promise<ArkSnap | null>;
     /** How a still being taken (or a clip being filmed: `kind` "clip") is waited for (the 3 s poll of `ark_snap_for_request_v1`: 90 s, 180 s for a clip, 300 s for a replay); left out: that. Fixtures supply their own. */
     readSnapRequest?: (requestId: string, mode: ArkSnapRequestMode | null) => Promise<ArkSnap | null>;
+    /**
+     * 3.6 Ark cards (lane WEB-CARDS): the cards' own words in the reader's language (`companions.ark.cards`; left out:
+     * English), how an order is read (left out: `voyage_animal_orders_for_v1`; null: not read at all, as in a fixture),
+     * how a card's own button sends the person's message (a hint's "Spin twice"), how the Circle opens in place, and
+     * what is on when the page shows fixtures (left out: the server's switches decide).
+     */
+    cardWords?: ArkCardWords | null;
+    readOrder?: OrderRead | null;
+    sendFromCard?: ((say: string) => void) | null;
+    openCircle?: (() => void) | null;
+    /** A `talk` action: focuses the composer. */
+    focusComposer?: (() => void) | null;
+    cardFlags?: Partial<Record<"cards" | "replays" | "circle", boolean>>;
+    /** The clock the cards' relative times read (a fixture page pins it); left out: now. */
+    cardNow?: number;
+    /** The connection state an order card shows (a fixture page's offline and error pictures); left out: what its reads say. */
+    cardNet?: "offline" | "error";
 };
 
 export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue | null>(null);
@@ -487,4 +507,21 @@ export function AnimalChatSnapBlock({spec}: {spec: AskSnapSpec}) {
     if (spec.snap) return <ChatSnapById snapId={spec.snap} />;
     if (spec.request) return <ChatSnapByRequest requestId={spec.request} kind={spec.kind} event={spec.event} />;
     return null;
+}
+
+// MARK: - The 3.6 Ark cards (`ark_card`)
+
+/** The card renderer is its own chunk (the order card, the replay frame, the Circle): a reply with none never loads it. */
+const ArkCardBlock = lazy(() => import("@/components/ask-animaldex/ark-card-block"));
+
+/**
+ * One `ark_card` (an order, the Circle, a friend, a recap, a warning): drawn by its variant's own component, and not at
+ * all while its switch is off. The card's own words are the server's; the client's chrome is `cardWords`.
+ */
+export function AnimalChatArkCardBlock({card}: {card: ArkCard}) {
+    return (
+        <Suspense fallback={null}>
+            <ArkCardBlock card={card} />
+        </Suspense>
+    );
 }

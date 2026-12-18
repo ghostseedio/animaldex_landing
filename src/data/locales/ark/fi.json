@@ -2297,6 +2297,51 @@
                 "taking": "Otetaan kuvaa…",
                 "filming": "Kuvataan…",
                 "sound": "Ääni"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "On vielä siinä",
+                    "started": "alkoi {age}"
+                },
+                "replay": {
+                    "play": "Toista uusinta",
+                    "close": "Sulje uusinta",
+                    "full": "Koko näyttö",
+                    "noPlayer": "Tämä selain ei voi toistaa uusintaa. Näin kävi:",
+                    "loading": "Ladataan uusintaa…",
+                    "marker": "{label} kohdassa {time}",
+                    "shared": "Linkki kopioitu",
+                    "shareFailed": "Linkkiä ei voitu kopioida",
+                    "label": "Uusinta, {seconds} sekuntia"
+                },
+                "state": {
+                    "offline": "Odotetaan yhteyttä",
+                    "error": "Arkkiin ei saatu yhteyttä. Käskysi on tallessa; katson uudelleen.",
+                    "retry": "Tarkista uudelleen"
+                },
+                "circle": {
+                    "loading": "Ladataan piiriä…",
+                    "saved": "Tallennettu kopio",
+                    "error": "Eläimen {name} piiriä ei voitu ladata",
+                    "tryAgain": "Yritä uudelleen",
+                    "heading": "Piiri",
+                    "seeAll": "Näytä kaikki",
+                    "showLess": "Näytä vähemmän",
+                    "strength": "Läheisyys: {n} / {of}"
+                },
+                "needs": {
+                    "strip": "{name}: tarpeet",
+                    "updated": "päivitetty {age}",
+                    "offline": "offline",
+                    "close": "Sulje"
+                },
+                "stack": {
+                    "label": "Kun {name} oli Arkissa",
+                    "card": "Hetki {n} / {total}",
+                    "next": "Seuraava",
+                    "previous": "Takaisin",
+                    "close": "Sulje"
+                }
             }
         }
     },

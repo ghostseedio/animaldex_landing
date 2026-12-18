@@ -2297,6 +2297,51 @@
                 "taking": "Robię zdjęcie…",
                 "filming": "Nagrywam…",
                 "sound": "Dźwięk"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Wciąż nad tym pracuje",
+                    "started": "zaczęło {age}"
+                },
+                "replay": {
+                    "play": "Odtwórz powtórkę",
+                    "close": "Zamknij powtórkę",
+                    "full": "Pełny ekran",
+                    "noPlayer": "Ta przeglądarka nie odtworzy powtórki. Oto, co się stało:",
+                    "loading": "Wczytywanie powtórki…",
+                    "marker": "{label} o {time}",
+                    "shared": "Skopiowano link",
+                    "shareFailed": "Nie udało się skopiować linku",
+                    "label": "Powtórka, {seconds} s"
+                },
+                "state": {
+                    "offline": "Czekam na połączenie",
+                    "error": "Nie udało się połączyć z Arką. Twoje polecenie jest zapisane; sprawdzę jeszcze raz.",
+                    "retry": "Sprawdź jeszcze raz"
+                },
+                "circle": {
+                    "loading": "Wczytywanie kręgu…",
+                    "saved": "Zapisana kopia",
+                    "error": "Nie udało się wczytać kręgu: {name}",
+                    "tryAgain": "Spróbuj ponownie",
+                    "heading": "Krąg",
+                    "seeAll": "Zobacz wszystko",
+                    "showLess": "Pokaż mniej",
+                    "strength": "Bliskość: {n} z {of}"
+                },
+                "needs": {
+                    "strip": "Potrzeby: {name}",
+                    "updated": "zaktualizowano {age}",
+                    "offline": "offline",
+                    "close": "Zamknij"
+                },
+                "stack": {
+                    "label": "Gdy {name} był na Arce",
+                    "card": "Chwila {n} z {total}",
+                    "next": "Dalej",
+                    "previous": "Wstecz",
+                    "close": "Zamknij"
+                }
             }
         }
     },

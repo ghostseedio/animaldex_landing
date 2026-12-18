@@ -2297,6 +2297,51 @@
                 "taking": "Đang chụp ảnh…",
                 "filming": "Đang quay…",
                 "sound": "Âm thanh"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Vẫn đang làm",
+                    "started": "bắt đầu {age}"
+                },
+                "replay": {
+                    "play": "Phát lại",
+                    "close": "Đóng phần phát lại",
+                    "full": "Toàn màn hình",
+                    "noPlayer": "Trình duyệt này không phát được bản phát lại. Đây là chuyện đã xảy ra:",
+                    "loading": "Đang tải bản phát lại…",
+                    "marker": "{label} lúc {time}",
+                    "shared": "Đã sao chép liên kết",
+                    "shareFailed": "Không sao chép được liên kết",
+                    "label": "Phát lại, {seconds} giây"
+                },
+                "state": {
+                    "offline": "Đang chờ kết nối",
+                    "error": "Không liên lạc được với Con tàu. Lệnh của bạn đã được lưu; mình sẽ kiểm tra lại.",
+                    "retry": "Kiểm tra lại"
+                },
+                "circle": {
+                    "loading": "Đang tải vòng bạn bè…",
+                    "saved": "Bản đã lưu",
+                    "error": "Không tải được vòng bạn bè của {name}",
+                    "tryAgain": "Thử lại",
+                    "heading": "Vòng bạn bè",
+                    "seeAll": "Xem tất cả",
+                    "showLess": "Xem ít hơn",
+                    "strength": "Độ thân thiết: {n}/{of}"
+                },
+                "needs": {
+                    "strip": "Nhu cầu của {name}",
+                    "updated": "cập nhật {age}",
+                    "offline": "ngoại tuyến",
+                    "close": "Đóng"
+                },
+                "stack": {
+                    "label": "Trong lúc {name} ở trên Con tàu",
+                    "card": "Khoảnh khắc {n}/{total}",
+                    "next": "Tiếp",
+                    "previous": "Quay lại",
+                    "close": "Đóng"
+                }
             }
         }
     },

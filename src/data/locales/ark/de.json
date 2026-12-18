@@ -2297,6 +2297,51 @@
                 "taking": "Foto wird gemacht…",
                 "filming": "Wird gefilmt…",
                 "sound": "Ton"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Ist noch dabei",
+                    "started": "gestartet {age}"
+                },
+                "replay": {
+                    "play": "Wiederholung abspielen",
+                    "close": "Wiederholung schließen",
+                    "full": "Vollbild",
+                    "noPlayer": "Dieser Browser kann die Wiederholung nicht abspielen. Das ist passiert:",
+                    "loading": "Wiederholung wird geladen…",
+                    "marker": "{label} bei {time}",
+                    "shared": "Link kopiert",
+                    "shareFailed": "Link konnte nicht kopiert werden",
+                    "label": "Wiederholung, {seconds} Sekunden"
+                },
+                "state": {
+                    "offline": "Warte auf Verbindung",
+                    "error": "Die Arche war nicht erreichbar. Dein Auftrag ist gespeichert; ich schaue später noch einmal nach.",
+                    "retry": "Erneut prüfen"
+                },
+                "circle": {
+                    "loading": "Kreis wird geladen…",
+                    "saved": "Gespeicherte Kopie",
+                    "error": "Der Kreis von {name} konnte nicht geladen werden",
+                    "tryAgain": "Noch einmal versuchen",
+                    "heading": "Kreis",
+                    "seeAll": "Alle ansehen",
+                    "showLess": "Weniger anzeigen",
+                    "strength": "Nähe: {n} von {of}"
+                },
+                "needs": {
+                    "strip": "Bedürfnisse von {name}",
+                    "updated": "aktualisiert {age}",
+                    "offline": "offline",
+                    "close": "Schließen"
+                },
+                "stack": {
+                    "label": "Während {name} auf der Arche war",
+                    "card": "Moment {n} von {total}",
+                    "next": "Weiter",
+                    "previous": "Zurück",
+                    "close": "Schließen"
+                }
             }
         }
     },

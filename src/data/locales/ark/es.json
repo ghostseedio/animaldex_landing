@@ -2297,6 +2297,51 @@
                 "taking": "Tomando una foto…",
                 "filming": "Grabando…",
                 "sound": "Sonido"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Sigue con ello",
+                    "started": "empezó {age}"
+                },
+                "replay": {
+                    "play": "Reproducir la repetición",
+                    "close": "Cerrar la repetición",
+                    "full": "Pantalla completa",
+                    "noPlayer": "Este navegador no puede reproducir la repetición. Esto fue lo que pasó:",
+                    "loading": "Cargando la repetición…",
+                    "marker": "{label} en {time}",
+                    "shared": "Enlace copiado",
+                    "shareFailed": "No se pudo copiar el enlace",
+                    "label": "Repetición, {seconds} segundos"
+                },
+                "state": {
+                    "offline": "Esperando conexión",
+                    "error": "No se pudo llegar al Arca. Tu orden está guardada; volveré a mirar.",
+                    "retry": "Comprobar de nuevo"
+                },
+                "circle": {
+                    "loading": "Cargando el círculo…",
+                    "saved": "Copia guardada",
+                    "error": "No se pudo cargar el círculo de {name}",
+                    "tryAgain": "Intentar de nuevo",
+                    "heading": "Círculo",
+                    "seeAll": "Ver todo",
+                    "showLess": "Ver menos",
+                    "strength": "Cercanía: {n} de {of}"
+                },
+                "needs": {
+                    "strip": "Necesidades de {name}",
+                    "updated": "actualizado {age}",
+                    "offline": "sin conexión",
+                    "close": "Cerrar"
+                },
+                "stack": {
+                    "label": "Mientras {name} estaba en el Arca",
+                    "card": "Momento {n} de {total}",
+                    "next": "Siguiente",
+                    "previous": "Atrás",
+                    "close": "Cerrar"
+                }
             }
         }
     },

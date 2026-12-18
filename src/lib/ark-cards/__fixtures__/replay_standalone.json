@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "id": "replay:order:48213",
+  "variant": "replay",
+  "placement": "thread",
+  "seq": 5,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "Replay, 14 seconds.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "title": "Luna's walk to the water",
+  "replay": {
+    "state": "ready",
+    "order_id": "48213",
+    "token": "7e3b0c52-9a11-4d6f-bd73-2c5f8a1e4b90",
+    "format": 1,
+    "duration_ms": 14200,
+    "bytes": 5120,
+    "poster_url": null,
+    "mp4_url": null,
+    "viewer_url": "https://animaldex.app/ark/replay.html?token=7e3b0c52-9a11-4d6f-bd73-2c5f8a1e4b90",
+    "markers": [
+      {
+        "t_ms": 4000,
+        "kind": "warning",
+        "label": "warning"
+      },
+      {
+        "t_ms": 9000,
+        "kind": "escape",
+        "label": "escape"
+      }
+    ],
+    "label": null,
+    "expires_at": "2027-01-17T09:40:00Z"
+  },
+  "actions": [
+    {
+      "type": "play_replay",
+      "label": "Play",
+      "order_id": "48213",
+      "token": "7e3b0c52-9a11-4d6f-bd73-2c5f8a1e4b90"
+    },
+    {
+      "type": "share_replay",
+      "label": "Share",
+      "order_id": "48213"
+    }
+  ]
+}

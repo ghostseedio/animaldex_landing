@@ -2297,6 +2297,51 @@
                 "taking": "Foto maken…",
                 "filming": "Filmen…",
                 "sound": "Geluid"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Is er nog mee bezig",
+                    "started": "gestart {age}"
+                },
+                "replay": {
+                    "play": "Herhaling afspelen",
+                    "close": "Herhaling sluiten",
+                    "full": "Volledig scherm",
+                    "noPlayer": "Deze browser kan de herhaling niet afspelen. Dit is er gebeurd:",
+                    "loading": "Herhaling laden…",
+                    "marker": "{label} om {time}",
+                    "shared": "Link gekopieerd",
+                    "shareFailed": "Link kopiëren is niet gelukt",
+                    "label": "Herhaling, {seconds} seconden"
+                },
+                "state": {
+                    "offline": "Wachten op verbinding",
+                    "error": "De Ark was niet bereikbaar. Je opdracht is opgeslagen; ik kijk later nog eens.",
+                    "retry": "Opnieuw kijken"
+                },
+                "circle": {
+                    "loading": "Kring laden…",
+                    "saved": "Bewaarde kopie",
+                    "error": "De kring van {name} kon niet worden geladen",
+                    "tryAgain": "Opnieuw proberen",
+                    "heading": "Kring",
+                    "seeAll": "Alles bekijken",
+                    "showLess": "Minder tonen",
+                    "strength": "Nabijheid: {n} van {of}"
+                },
+                "needs": {
+                    "strip": "Behoeften van {name}",
+                    "updated": "bijgewerkt {age}",
+                    "offline": "offline",
+                    "close": "Sluiten"
+                },
+                "stack": {
+                    "label": "Terwijl {name} op de Ark was",
+                    "card": "Moment {n} van {total}",
+                    "next": "Volgende",
+                    "previous": "Terug",
+                    "close": "Sluiten"
+                }
             }
         }
     },

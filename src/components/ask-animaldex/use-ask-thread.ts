@@ -33,6 +33,7 @@ import {isCallFrame} from "@/lib/ask-animaldex/call-events";
 import {askTurnVisuals} from "@/lib/ask-animaldex/rich";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {decodeAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
+import {storedArkCards} from "@/lib/ark-cards/decode";
 import {TRIAL_ASK_FALLBACK_FOLLOW_UPS} from "@/lib/animal-trial-ask";
 import {
     isEmptyCompanionEvent,
@@ -239,6 +240,8 @@ type StreamEvent = {
     next?: unknown;
     /** Animal Bond: `{capture_id, intent, label, request_id}` (`intent-chip.ts`). */
     intent_chip?: unknown;
+    /** 3.6 Ark cards (`ark_card`, CONTRACT-CARDS §1.1): the cards this turn created (the order, the needs strip, the Circle link). */
+    cards?: unknown;
     /** A check-in this reply raised, on the owner's own chat. */
     follow_up?: {id?: unknown; topic?: unknown};
     error?: string;
@@ -550,7 +553,8 @@ export function useAskThread(params: {
             followUp?: AskMessage["followUp"],
             failureKind?: AskFailureKind,
             offered?: AskNext | null,
-            intentChip?: AskIntentChip | null
+            intentChip?: AskIntentChip | null,
+            arkCards?: unknown[]
         ) => {
             cancelFlush();
             const thread = askSessionStore.messages(threadKey);
@@ -569,6 +573,8 @@ export function useAskThread(params: {
                 // The one next thing it offered (3.4 C34-TALK): kept with the reply, drawn under the newest only.
                 ...(!failed && offered ? {next: offered} : {}),
                 ...(!failed && intentChip ? {intentChip} : {}),
+                // Kept with the reply it came with (as the intent chip is), so a reload draws it again and polling resumes.
+                ...(!failed && arkCards?.length ? {arkCards} : {}),
                 ...(failed && limitNotice ? {limitNotice} : {}),
                 ...(failed && failureKind && !limitNotice ? {failureKind} : {})
             };
@@ -602,6 +608,7 @@ export function useAskThread(params: {
                 chatBlocks: callbacks.current.chatBlocks,
                 snap: callbacks.current.chatBlocks && callbacks.current.ownerChat,
                 intent: callbacks.current.ownerChat,
+                arkCard: callbacks.current.ownerChat,
                 nextChip: callbacks.current.nextChip
             }),
             subject: {
@@ -706,7 +713,8 @@ export function useAskThread(params: {
                         undefined,
                         // Never on a call (the server sends none; nothing is drawn there either).
                         options.onCallEvent ? null : decodeAskNext(event.next),
-                        options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip)
+                        options.onCallEvent ? null : decodeAskIntentChip(event.intent_chip),
+                        options.onCallEvent ? undefined : storedArkCards(event.cards)
                     );
                     if (typeof event.remaining === "number") {
                         const paying = isPaying();
@@ -762,7 +770,7 @@ export function useAskThread(params: {
                 if (whole?.answer?.trim()) {
                     const offers = offersFor(whole.follow_up_prompts ?? [], whole);
                     settle(whole.answer, offers, false, takeCompanion(whole.companion, whole.bond), undefined, takeFollowUp(whole.follow_up), undefined, null,
-                        decodeAskIntentChip(whole.intent_chip));
+                        decodeAskIntentChip(whole.intent_chip), storedArkCards(whole.cards));
                     if (typeof whole.remaining === "number") {
                         const paying = isPaying();
                         setQuota({

@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "id": "order:48230",
+  "variant": "order",
+  "placement": "thread",
+  "seq": 5,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "“go fight that bear”. Not doing that, too dangerous. Luna won't do something that could hurt it. Ask for something safer.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "order": {
+    "order_id": "48230",
+    "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+    "created_at": "2026-12-18T09:50:00Z",
+    "started_at": null,
+    "layer": "scene",
+    "act": "fight",
+    "their_words": "go fight that bear"
+  },
+  "state": "result",
+  "title": "“go fight that bear”",
+  "status_line": null,
+  "track": null,
+  "track_a11y": null,
+  "actions": [],
+  "result": {
+    "refusal_kind": "refuse",
+    "reason": {
+      "code": "judged_dangerous",
+      "label": "too dangerous"
+    },
+    "hint": {
+      "text": "Luna won't do something that could hurt it. Ask for something safer.",
+      "action": null
+    },
+    "account": null,
+    "did": 0,
+    "planned": null,
+    "settled_at": "2026-12-18T09:50:00Z",
+    "beats": [],
+    "still": {
+      "url": null
+    },
+    "next": null,
+    "actions": [],
+    "outcome": "refused",
+    "outcome_label": "Not doing that",
+    "replay": {
+      "state": "none",
+      "order_id": "48230",
+      "token": null,
+      "format": 1,
+      "duration_ms": null,
+      "bytes": null,
+      "poster_url": null,
+      "mp4_url": null,
+      "viewer_url": null,
+      "markers": [],
+      "label": null,
+      "expires_at": null
+    }
+  }
+}
