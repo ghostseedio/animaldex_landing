@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit d00e7fa7d). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 562eb358a). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -189,8 +189,9 @@ export type BondSocialFacts = {
   outcome?: "escaped" | "abandoned";
   /// befriended: through danger shared, or a befriend its human asked for.
   how?: "shared_danger" | "befriend";
-  /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew.
-  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour";
+  /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew;
+  /// fire (lane SIM-EVENTS, fire_warning): the alarm at a wildfire's smoke.
+  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour" | "fire";
   /// gossiped: 1 = the friend saw it itself, 2 = the friend had heard it from another.
   depth?: 1 | 2;
   /// rumoured: how far the talk about the reader (a hunter) has gone.
@@ -216,7 +217,7 @@ const KIND_RE = /^[a-z][a-z0-9_]{1,40}$/;
 // (lane SIM-EVENTS, append-only: `interrupted`, an order the engine cut short (a fire, fire_orders); only Orders kinds carry it.)
 const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught", "done", "partial", "own_way", "interrupted"] as const;
 
-const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour"] as const;
+const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour", "fire"] as const;
 
 /// voyage_animal_diary_v1's `social` object (20270209120000), cut to the documented words; null when it is not an object.
 export function parseBondSocial(raw: unknown): BondSocialFacts | null {

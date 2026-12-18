@@ -104,7 +104,14 @@ const side = Math.atan2(FIRE.wx, FIRE.wz) + Math.PI / 2;
 const mid = START + (lit.out - START) * 0.5;
 // (ark-env-scene2: the front a little further in, so the head's wall, its smoke and its plume are all in the frame.)
 const late = START + (lit.out - START) * 0.62;
+// (--warn, lane SIM-EVENTS: fire parity's smoke first, 0.1 Ark day before the flames, as the engine's fire_warning stores it.)
+const WARN = flag("warn") ? START - 0.1 : undefined;
+if (WARN !== undefined) FIRE.warn = WARN;
 const PHASES = [
+    ...(WARN !== undefined ? [
+        {name: "smoke", label: "The smoke first: a wildfire is coming", day: START - 0.03, time: "day", frame: "ignition", distance: 85, polar: 1.2, turn: Math.PI},
+        {name: "smoke-far", label: "The smoke from afar (no flames yet)", day: START - 0.01, time: "day", frame: "ignition", distance: 160, polar: 1.1, turn: Math.PI}
+    ] : []),
     {name: "lit", label: "Lightning: the fire starts", day: START + 0.03, time: "day", frame: "line", distance: 34, polar: 1.2},
     {name: "front", label: "The front mid-way (day): the line, its smoke and plume", day: late, time: "day", frame: "line", distance: 95, polar: 1.18, turn: Math.PI},
     {name: "front-night", label: "The front mid-way (night)", day: late, time: "night", frame: "line", distance: 95, polar: 1.18, turn: Math.PI},
@@ -143,7 +150,7 @@ const tiles = await Promise.all(files.map(async ({file, label}) => {
     const svg = Buffer.from(`<svg width="${tileW}" height="${tileH}"><rect x="0" y="0" width="${tileW}" height="34" fill="rgba(0,0,0,0.45)"/><text x="12" y="23" font-family="Helvetica, Arial" font-size="19" fill="#fff">${label}</text></svg>`);
     return sharp(file).resize(tileW, tileH).composite([{input: svg, top: 0, left: 0}]).toBuffer();
 }));
-await sharp({create: {width: tileW * 3, height: tileH * 2, channels: 3, background: "#222"}})
+await sharp({create: {width: tileW * 3, height: tileH * Math.ceil(tiles.length / 3), channels: 3, background: "#222"}})
     .composite(tiles.map((input, i) => ({input, left: (i % 3) * tileW, top: Math.floor(i / 3) * tileH})))
     .jpeg({quality: 78, mozjpeg: true})
     .toFile(path.join(out, "fire-sheet.jpg"));
