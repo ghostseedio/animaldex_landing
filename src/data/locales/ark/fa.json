@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} در حال خواستگاری است",
                 "playing": "{who} در حال بازی است"
             },
-            "powerShown": "{aAnimal} درس خود را نشان می‌دهد: {power}"
+            "powerShown": "{aAnimal} درس خود را نشان می‌دهد: {power}",
+            "droughtBegan": "{zone}: باران‌ها نیامد و خشکسالی آغاز شد",
+            "droughtEnded": "{zone}: باران‌ها بازگشت و خشکسالی پایان یافت",
+            "fireStarted": "{zone}: صاعقه آتش‌سوزی به راه انداخت",
+            "fireSpread": "{zone}: آتش‌سوزی در حال گسترش است",
+            "fireOut": "{zone}: آتش‌سوزی خاموش شد",
+            "fireBurned": "{aAnimal} در آتش‌سوزی گرفتار شد",
+            "mastBegan": "{zone}: سال پربار، درختان پر از دانه و میوه",
+            "bloomBegan": "{zone}: همه جنگل یکباره شکوفه داده است",
+            "superbloomBegan": "{zone}: شکوفایی بزرگ، بیابان فرشی از گل شده",
+            "mastEnded": "{zone}: سال پربار به پایان رسید",
+            "bloomEnded": "{zone}: گل‌دهی و میوه‌دهی جنگل به پایان رسید",
+            "superbloomEnded": "{zone}: شکوفایی بزرگ پژمرد",
+            "alatesFlew": "{zone}: موریانه‌های بالدار دسته‌دسته پرواز می‌کنند، پرندگان ضیافت دارند",
+            "mayfliesRose": "{zone}: یک‌روزه‌ها مثل ابر بر فراز آب بالا می‌روند"
         },
         "card": {
             "now": "اکنون: {activity}",

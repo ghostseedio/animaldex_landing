@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} रिझवत आहे",
                 "playing": "{who} खेळत आहे"
             },
-            "powerShown": "{aAnimal} ने आपला धडा दाखवला: {power}"
+            "powerShown": "{aAnimal} ने आपला धडा दाखवला: {power}",
+            "droughtBegan": "{zone}: पाऊस पडला नाही, दुष्काळ सुरू झाला",
+            "droughtEnded": "{zone}: पाऊस परत आला, दुष्काळ संपला",
+            "fireStarted": "{zone}: वीज पडून वणवा लागला",
+            "fireSpread": "{zone}: वणवा पसरत आहे",
+            "fireOut": "{zone}: वणवा विझला",
+            "fireBurned": "{aAnimal} वणव्यात सापडले",
+            "mastBegan": "{zone}: भरघोस फळांचे वर्ष, झाडे फळांनी लगडली",
+            "bloomBegan": "{zone}: संपूर्ण जंगल एकाच वेळी फुलले",
+            "superbloomBegan": "{zone}: महाबहर, वाळवंट फुलांच्या गालिच्याने झाकले",
+            "mastEnded": "{zone}: भरघोस फळांचे वर्ष संपले",
+            "bloomEnded": "{zone}: जंगलाचा फुलण्याचा आणि फळण्याचा काळ संपला",
+            "superbloomEnded": "{zone}: महाबहर कोमेजला",
+            "alatesFlew": "{zone}: पंख असलेल्या वाळव्या थव्याने उडत आहेत, पक्ष्यांची मेजवानी",
+            "mayfliesRose": "{zone}: पाण्यावर ढगांसारख्या मे-माश्या उडत आहेत"
         },
         "card": {
             "now": "आत्ता: {activity}",

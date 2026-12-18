@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} ಓಲೈಸುತ್ತಿದೆ",
                 "playing": "{who} ಆಡುತ್ತಿದೆ"
             },
-            "powerShown": "{aAnimal} ತನ್ನ ಪಾಠವನ್ನು ತೋರಿಸುತ್ತಿದೆ: {power}"
+            "powerShown": "{aAnimal} ತನ್ನ ಪಾಠವನ್ನು ತೋರಿಸುತ್ತಿದೆ: {power}",
+            "droughtBegan": "{zone}: ಮಳೆ ಬರಲಿಲ್ಲ, ಬರ ಆರಂಭವಾಗಿದೆ",
+            "droughtEnded": "{zone}: ಮಳೆ ಮರಳಿದೆ, ಬರ ಮುಗಿದಿದೆ",
+            "fireStarted": "{zone}: ಸಿಡಿಲಿನಿಂದ ಕಾಡ್ಗಿಚ್ಚು ಹತ್ತಿದೆ",
+            "fireSpread": "{zone}: ಕಾಡ್ಗಿಚ್ಚು ಹರಡುತ್ತಿದೆ",
+            "fireOut": "{zone}: ಕಾಡ್ಗಿಚ್ಚು ಆರಿದೆ",
+            "fireBurned": "{aAnimal} ಕಾಡ್ಗಿಚ್ಚಿನಲ್ಲಿ ಸಿಲುಕಿತು",
+            "mastBegan": "{zone}: ಸಮೃದ್ಧ ಫಸಲಿನ ವರ್ಷ, ಮರಗಳು ಕಾಯಿಗಳಿಂದ ತುಂಬಿವೆ",
+            "bloomBegan": "{zone}: ಇಡೀ ಕಾಡು ಒಂದೇ ಬಾರಿಗೆ ಹೂಬಿಟ್ಟಿದೆ",
+            "superbloomBegan": "{zone}: ಮಹಾ ಹೂಬಿಡುವಿಕೆ, ಮರುಭೂಮಿ ಹೂವಿನ ಹಾಸಿನಂತಿದೆ",
+            "mastEnded": "{zone}: ಸಮೃದ್ಧ ಫಸಲಿನ ವರ್ಷ ಮುಗಿದಿದೆ",
+            "bloomEnded": "{zone}: ಕಾಡಿನ ಹೂ ಮತ್ತು ಹಣ್ಣಿನ ಕಾಲ ಮುಗಿದಿದೆ",
+            "superbloomEnded": "{zone}: ಮಹಾ ಹೂಬಿಡುವಿಕೆ ಬಾಡಿದೆ",
+            "alatesFlew": "{zone}: ರೆಕ್ಕೆಯ ಗೆದ್ದಲುಗಳು ಹಿಂಡಾಗಿ ಹಾರುತ್ತಿವೆ, ಹಕ್ಕಿಗಳಿಗೆ ಹಬ್ಬ",
+            "mayfliesRose": "{zone}: ನೀರಿನ ಮೇಲೆ ಮೋಡಗಳಂತೆ ಮೇಫ್ಲೈಗಳು ಏರುತ್ತಿವೆ"
         },
         "card": {
             "now": "ಈಗ: {activity}",

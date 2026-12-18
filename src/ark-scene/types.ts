@@ -953,6 +953,20 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setVegetation?: (raw: unknown, words?: Partial<Record<GrassKey, string | null>> | null) => void;
     /** The grass where an animal of this zone lives ("wild" or "town"), in the card's words; null while vegetation is off. */
     grassAt?: (zone: string, island?: string | null) => string | null;
+    /**
+     * The environment layer (lanes ark-env-scene and ark-env-scene2, behind the app switch `ark_environment`; `env/scene.ts`,
+     * a lazy chunk loaded on the first call): the record's vegetation read, raw (`/api/ark/vegetation`'s `vegetation`): each
+     * wild zone's drought (`drought`, `droughtUntil`: straw grass, cracked ground, shrunk pools, dust, no rain, the rains'
+     * front and the green flush), wildfire (`fire`, `burnt`, `flushUntil`: the flame front, sparks, smoke, the scar, the
+     * flush, the animals ahead of it running), crop (`mast`, `mastType`, `mastPhase`, `mastUntil`: a mast year's nuts, a
+     * forest's flowering then fruit, a desert's superbloom then seed heads) and emergence (`emergence`, `emergenceUntil`:
+     * alates rising from the mounds, mayflies over the water, birds hawking them). Never called with the switch off: the
+     * scene is then exactly as before. `pin.arkDay` (development): the Ark day the looks are drawn at, instead of the shared
+     * clock's. Resolves once drawn.
+     */
+    setEnvLevels?: (raw: unknown, pin?: {arkDay?: number | null} | null) => Promise<void>;
+    /** The environment layer: a page of the record's rows (raw), so the rains' front, a crop's litter and a swarm's nights go on after the read lets them go. */
+    envRows?: (raw: unknown) => Promise<void>;
     /** p5 (humans): the record's forestry (`/api/ark/forestry`: `{fromDay, v}`, or null when off). */
     setForestry?: (record: {fromDay?: unknown; v?: unknown} | null) => void;
     /** Carers (decision 418): the server's carers (`/api/ark/carers`: `{v, keepers, farmers, homes}`, or null when off). */

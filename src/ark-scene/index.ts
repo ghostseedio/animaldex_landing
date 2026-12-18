@@ -211,6 +211,8 @@ import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
 import {buildVegetation} from "@/ark-scene/vegetation";
 import {decodeVegetation, grassKey, type ArkVegetation} from "@/ark-scene/grass-grazed";
+// (The environment layer's chasers' length: the flames' (`wildfire-scene.ts` FIRE_AGENT_LENGTH), here so the chunk stays lazy.)
+const FIRE_AGENT_LENGTH = 5;
 import {seaEpochSeconds} from "@/ark-scene/fish-schools";
 // 3.3 batch (E): the sea's own look from under the surface (the water by depth, marine snow).
 import {seaClockSeconds} from "@/ark-scene/fish-schools";
@@ -1542,11 +1544,41 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let lookWeather: LookWeather = {wetness: 0, rain: 0, wind: 0.35};
     let environmentAt = 0;
     const voyageStart = Date.parse(options.snapshot.voyage.started_at ?? "") || null;
+    // The environment layer (lanes ark-env-scene and ark-env-scene2, `env/scene.ts`): its looks are a lazy chunk, loaded the
+    // first time the page hands the scene an environment moment (the live log does only with the app switch
+    // `ark_environment` on). Until then null: the weather, ground, water, grass and trees are exactly as before.
+    let envLayer: import("@/ark-scene/env/scene").EnvLayer | null = null;
+    let envLoading: Promise<import("@/ark-scene/env/scene").EnvLayer> | null = null;
+    const loadEnvLayer = () =>
+        (envLoading ??= import("@/ark-scene/env/scene").then(({EnvLayer}) => {
+            const fresh = landscape?.ground.getObjectByName("ark-fresh-water") as (Mesh & {material: ShaderMaterial}) | undefined;
+            envLayer = new EnvLayer({
+                scene,
+                // The materials it hooks (once each, on its first moment): the ground, the fresh water, the grass, the trees.
+                targets: {
+                    ground: landscape?.groundMaterial ?? null,
+                    water: fresh && (fresh.material as ShaderMaterial).isShaderMaterial ? fresh.material : null,
+                    grass: () => (vegetation?.grass.material as Material | undefined) ?? null,
+                    trees: () => assetTrees.envMaterials()
+                },
+                heightAt: (x, z) => heightAt(x, z),
+                arkDay: () => (voyageStart !== null ? arkDayAt(worldMs(), voyageStart) : Number.NaN),
+                lights: {sun: lighting.sun, fill: lighting.fill},
+                slugs: () => current.animals.map((animal) => animal.model_slug)
+            });
+            // D-ENV-1 (c): the engine's hazards over the calendar's weather where the camera looks.
+            liveliness.environmentOver = (env, nowMs) => envLayer!.weather(env, nowMs, controls.target);
+            // (Development: the golden page's environment stills read what it draws.)
+            if (process.env.NODE_ENV !== "production") (globalThis as {__arkEnv?: unknown}).__arkEnv = envLayer;
+            return envLayer;
+        }));
     const applyEnvironment = (force = false) => {
         const realMs = Date.now();
         // Every 2 s (a fast clock for a recording: every frame, so a tide's turn is smooth).
         if (!force && realMs - environmentAt < (clockScale > 1 ? 0 : 2000)) return;
         environmentAt = realMs;
+        // (The environment layer: its slow looks on the shared Ark day before the weather reads them.)
+        envLayer?.update();
         // The world's time (the island clock, run faster for a recording): weather, tide, young, shelter (`liveliness-scene.ts`).
         const env = liveliness.environmentAt(worldMs(), pinnedEnvironment);
         reactiveWeather = {rain: env.rain, wind: env.wind, windDirection: env.windDirection, fog: env.fog, storm: env.storm};
@@ -6644,6 +6676,10 @@ const walkOf = (slug: string): number => {
         reactiveQueries ??= reactiveWorldQueries(island ? composedSampler(sampler, island.sampler(), island.contains) : sampler, budget.sightSamples);
         reactiveQueries.samples = budget.sightSamples;
         const queries = reactiveQueries;
+        // The environment layer: a wildfire's flames as chasers (a chase's scatter): what is near the line runs from it.
+        envLayer?.chasers().forEach((c, k) => {
+            inputs.push({id: `fire:${k}`, slug: "wildfire", plan: "other", length: FIRE_AGENT_LENGTH, size: 100, dominance: 100, speed: 50, social: "solitary", diet: "none", intel: intelProfile("wildfire", "other", 50), asleep: false, acting: true, chasing: true, shared: {x: c.x, y: Math.max(heightAt(c.x, c.z), 0), z: c.z, yaw: c.yaw, moving: true, aloft: false, doing: "walk", spot: null}});
+        });
         const out = reactive.step(inputs, {
             now: worldMs() / 1000,
             dt,
@@ -17448,6 +17484,8 @@ const walkOf = (slug: string): number => {
             spiderWebs?.update(camera.position, hoursNow(), worldMs() / 1000, {width: renderer.domElement.width, height: renderer.domElement.height, pixelRatio: renderer.getPixelRatio()}, reducedMotion); // ARK-WEBS
             stepAnts(controls.target, viewDistance); // ARK-ANTS
             forest.step(arkDayNow(current, worldMs())); // p5 (humans): before the trees' re-sort
+            // The environment layer: a wildfire's line, sparks and smoke, the swarms, the fire's light, on the shared Ark clock.
+            envLayer?.frame(renderer.domElement.height, camera.fov, camera.position, controls.target);
             forest.draw(camera.position, worldMs() / 1000); // p5 (humans): the crews
             assetTrees?.update(camera.position);
             assetRocks?.update(camera.position);
@@ -19323,6 +19361,18 @@ const walkOf = (slug: string): number => {
             const levels = grazing?.levels;
             setBugGrazing(levels ? (zone) => levels.get(`wild|${zone}`) ?? 1 : null);
         },
+        // The environment layer (lanes ark-env-scene and ark-env-scene2; behind `ark_environment`, so never called with it
+        // off): the record's vegetation read and rows, handed to the lazy chunk (`env/scene.ts`), loaded on the first.
+        setEnvLevels: (raw, pin) =>
+            loadEnvLayer().then((layer) => {
+                layer.setLevels(raw, pin);
+                applyEnvironment(true);
+            }),
+        envRows: (raw) =>
+            loadEnvLayer().then((layer) => {
+                layer.addRows(raw, current);
+                applyEnvironment(true);
+            }),
         grassAt: (zone, island) => {
             const level = grazing?.levels.get(`${island === "town" ? "town" : "wild"}|${zone}`);
             return level === undefined ? null : (grassWords?.[grassKey(level)] ?? null);

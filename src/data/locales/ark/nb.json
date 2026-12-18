@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} kurtiserer",
                 "playing": "{who} leker"
             },
-            "powerShown": "{aAnimal} viser leksjonen sin: {power}"
+            "powerShown": "{aAnimal} viser leksjonen sin: {power}",
+            "droughtBegan": "{zone}: regnet har uteblitt, en tørke har begynt",
+            "droughtEnded": "{zone}: regnet er tilbake, tørken er over",
+            "fireStarted": "{zone}: et lynnedslag har startet en brann",
+            "fireSpread": "{zone}: brannen sprer seg",
+            "fireOut": "{zone}: brannen er slukket",
+            "fireBurned": "{aAnimal} ble tatt av brannen",
+            "mastBegan": "{zone}: et oldenår, trærne bugner av nøtter",
+            "bloomBegan": "{zone}: hele skogen blomstrer på en gang",
+            "superbloomBegan": "{zone}: en superblomstring, ørkenen er et teppe av blomster",
+            "mastEnded": "{zone}: oldenåret er over",
+            "bloomEnded": "{zone}: skogens blomstring og fruktsetting er over",
+            "superbloomEnded": "{zone}: superblomstringen har visnet",
+            "alatesFlew": "{zone}: vingede termitter svermer, fuglene holder fest",
+            "mayfliesRose": "{zone}: døgnfluer stiger opp over vannet i skyer"
         },
         "card": {
             "now": "Nå: {activity}",

@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} anachumbia",
                 "playing": "{who} anacheza"
             },
-            "powerShown": "{aAnimal} anaonyesha somo lake: {power}"
+            "powerShown": "{aAnimal} anaonyesha somo lake: {power}",
+            "droughtBegan": "{zone}: mvua hazikunyesha, ukame umeanza",
+            "droughtEnded": "{zone}: mvua zimerudi, ukame umekwisha",
+            "fireStarted": "{zone}: radi imeanzisha moto wa nyika",
+            "fireSpread": "{zone}: moto wa nyika unasambaa",
+            "fireOut": "{zone}: moto wa nyika umezimika",
+            "fireBurned": "{aAnimal} amekumbwa na moto wa nyika",
+            "mastBegan": "{zone}: mwaka wa mavuno makubwa, miti imesheheni njugu",
+            "bloomBegan": "{zone}: msitu mzima unachanua maua kwa pamoja",
+            "superbloomBegan": "{zone}: maua mengi ajabu, jangwa limetandikwa zulia la maua",
+            "mastEnded": "{zone}: mwaka wa mavuno makubwa umekwisha",
+            "bloomEnded": "{zone}: wakati wa maua na matunda msituni umekwisha",
+            "superbloomEnded": "{zone}: maua mengi ajabu yamenyauka",
+            "alatesFlew": "{zone}: kumbikumbi wanaruka kwa makundi, ndege wanakula karamu",
+            "mayfliesRose": "{zone}: inzi wa siku moja wanapanda juu ya maji kama mawingu"
         },
         "card": {
             "now": "Sasa: {activity}",
