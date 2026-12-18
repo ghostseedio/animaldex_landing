@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import path from "node:path";
-import test, {mock} from "node:test";
+import test from "node:test";
 import {ArkFrameErrors, arkFrameErrorCount} from "@/ark-scene/runtime/frame-errors";
 import {ArkPerf} from "@/ark-scene/runtime/perf";
 
@@ -34,6 +34,7 @@ test("errors: counted by section and by frame; the first of each kind logged onc
     assert.equal(summary.first, "animal:instances: ReferenceError: Cannot access 'moving' before initialization");
     assert.deepEqual(logged, ["animal:instances Cannot access 'moving' before initialization", "render lost context"]);
     assert.equal(arkFrameErrorCount() - before, 55, "the page's count, for the session's report");
+    assert.equal((globalThis as {__arkFrameErrors?: number}).__arkFrameErrors, arkFrameErrorCount(), "and where the page's measure reads it");
 });
 
 test("errors: a logger that throws never escapes into the frame", () => {
@@ -56,7 +57,8 @@ test("errors: at most a dozen kinds are logged with their stack, however many th
 
 test("overlay: drawn frames against the display's ticks, and the errors a second", () => {
     let now = 1000;
-    const clock = mock.method(performance, "now", () => now);
+    const clock = performance as {now: () => number};
+    clock.now = () => now;
     try {
         const perf = new ArkPerf(true);
         // 3 s of a 60 Hz display where one frame in six reaches the end of its render and the others throw (as live did).
@@ -82,7 +84,7 @@ test("overlay: drawn frames against the display's ticks, and the errors a second
         assert.equal(off.report().rafFps, 0);
         assert.equal(off.report().errors.perSecond, 0);
     } finally {
-        clock.mock.restore();
+        delete (clock as {now?: () => number}).now;
     }
 });
 

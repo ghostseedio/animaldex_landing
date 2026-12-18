@@ -9,7 +9,9 @@
  */
 
 import {trackEvent} from "@/lib/analytics";
-import {arkFrameErrorCount} from "@/ark-scene/runtime/frame-errors";
+
+/** The errors the scene's frame loop has caught on this page (`src/ark-scene/runtime/frame-errors.ts` keeps the count). */
+const frameErrorCount = () => (globalThis as {__arkFrameErrors?: number}).__arkFrameErrors ?? 0;
 import {arkGpuOf, arkMeasureProps, type ArkGpu, type ArkMeasureEvent, type ArkMeasureProps, type ArkSource} from "@/lib/ark-measure";
 
 export const ARK_EVENTS_ENDPOINT = "/api/ark-events";
@@ -96,7 +98,7 @@ export function arkGpu(): ArkGpu | undefined {
 export function startArkSession(source: ArkSource): () => void {
     if (!inBrowser()) return () => undefined;
     trackArk("ark_open", {source, gpu: arkGpu()});
-    const errorsBefore = arkFrameErrorCount();
+    const errorsBefore = frameErrorCount();
     let shownMs = 0;
     let since: number | null = document.visibilityState === "visible" ? performance.now() : null;
     let ended = false;
@@ -115,7 +117,7 @@ export function startArkSession(source: ArkSource): () => void {
         document.removeEventListener("visibilitychange", onVisibility);
         window.removeEventListener("pagehide", end);
         const seconds = Math.round(shownMs / 1000);
-        if (seconds >= 1) trackArk("ark_session_seconds", {source, seconds, events_count: arkFrameErrorCount() - errorsBefore});
+        if (seconds >= 1) trackArk("ark_session_seconds", {source, seconds, events_count: frameErrorCount() - errorsBefore});
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", end);

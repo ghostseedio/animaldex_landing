@@ -10,8 +10,10 @@
  *   calls in the same order.
  * - The first of each kind of error is logged once with its stack (`console.error`); the rest are counted, never logged
  *   again (thousands a minute would bury the console).
- * - The page's count (`arkFrameErrorCount`) goes out with the session's end (`ark_session_seconds`' `events_count`,
- *   `lib/ark-measure-client.ts`), so /admin/metrics shows the sessions whose frames threw.
+ * - The page's count (`arkFrameErrorCount`, also `globalThis.__arkFrameErrors` for the page's measure, which imports
+ *   nothing of the scene: the page's first JavaScript has a budget) goes out with the session's end
+ *   (`ark_session_seconds`' `events_count`, `lib/ark-measure-client.ts`), so /admin/metrics shows the sessions whose
+ *   frames threw.
  * - The ?perf overlay (`perf.ts`) shows the frames drawn against the display's ticks and the errors a second.
  */
 
@@ -60,6 +62,7 @@ export class ArkFrameErrors {
         this.total++;
         this.inFrame++;
         pageErrors++;
+        (globalThis as {__arkFrameErrors?: number}).__arkFrameErrors = pageErrors;
         this.bySection.set(section, (this.bySection.get(section) ?? 0) + 1);
         const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
         const kind = `${section}|${message}`.slice(0, 240);
