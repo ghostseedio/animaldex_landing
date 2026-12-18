@@ -9,7 +9,8 @@ import test from "node:test";
 import {abilitiesOf} from "@/ark-control/species";
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {StartPose} from "@/ark-control/protocol";
-import {AWAY_M, orderScript, readOrderPlan, towardGoal, type OrderPlan} from "@/ark-control/order-plans";
+import {AIMED_MOST_S, AWAY_M, aimedWalk, newOrderRun, orderScript, readOrderPlan, towardGoal, type OrderPlan} from "@/ark-control/order-plans";
+import {planOrderReplay, type DecodedOrderReplay} from "@/ark-scene/replay-order/plan";
 import {readClaimTarget, readOrderClaims} from "../../ark-control/store-pg";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 
@@ -58,4 +59,64 @@ test("the claim's target is read (uuid, ints, words), a bad one is dropped; old 
     assert.deepEqual(withTarget[0].target, {animalId: TARGET, speciesProfileId: null, slot: 3, slotRank: 2, zone: "grassland", slug: "plains-zebra"});
     assert.equal("target" in readOrderClaims([row])[0], false);
     assert.equal(readClaimTarget({animal_id: "x"}), null);
+});
+
+// MARK: Order reach (lane ORDER-DISTANCE): a measured walk (`travel_m`) gets the time to arrive; NPC targets are found; the replay names where.
+
+test("readOrderPlan keeps travel_m only with a target (rounded, bounded)", () => {
+    assert.equal(readOrderPlan({kind: "goto", act: "befriend", asked: 1, count: 1, target_animal_id: TARGET, travel_m: 140.6})!.travel_m, 141);
+    assert.equal(readOrderPlan({kind: "goto", act: "befriend", asked: 1, count: 1, travel_m: 140})!.travel_m, undefined);
+    assert.equal(readOrderPlan({kind: "goto", act: "befriend", asked: 1, count: 1, target_animal_id: TARGET, travel_m: -3})!.travel_m, undefined);
+    assert.equal(readOrderPlan({kind: "goto", act: "befriend", asked: 1, count: 1, target_animal_id: TARGET, travel_m: 1e6})!.travel_m, undefined);
+});
+
+test("a measured walk far off gets the time to arrive (running if walking would not make it); a short one or no measure: as before", () => {
+    const far = {x: -10, z: -30 - 160};
+    const base = plan({kind: "goto", act: "befriend", target_animal_id: TARGET});
+    const walk0 = orderScript(base, ctx("plains-zebra", far))![0] as {most: number; gait: string};
+    assert.equal(walk0.most, 120, "no travel_m: today's cap");
+    const measured = orderScript({...base, travel_m: 158}, ctx("plains-zebra", far))![0] as {most: number; gait: string};
+    assert.ok(measured.most > 120 && measured.most <= AIMED_MOST_S, `most ${measured.most}`);
+    const a = abilitiesOf("plains-zebra");
+    if (measured.gait === "walk") assert.ok((160 / a.walk) * 1.2 + 4 <= AIMED_MOST_S);
+    else assert.equal(measured.gait, "run");
+    // a short walk its cap covers: identical with or without the measure
+    const near = {x: -10, z: -45};
+    assert.equal(JSON.stringify(orderScript({...base, travel_m: 12}, ctx("plains-zebra", near))), JSON.stringify(orderScript(base, ctx("plains-zebra", near))));
+    // aimedWalk itself: nothing without the measure
+    assert.deepEqual(aimedWalk(base, ctx("plains-zebra", far), far, 120, "walk"), {most: 120, gait: "walk"});
+});
+
+test("the replay roster: an NPC target stands where the room found it; a live one is drawn first from its own track", () => {
+    const t0 = 1_700_000_000_000;
+    const pose = (t: number, x: number, z: number) => ({t, x, y: 0, z, yaw: 0, pitch: 0, roll: 0, speed: 1, mode: "ground" as const, clip: "walk" as const});
+    const file = {
+        f: "ark-order-replay", v: 1, order: "77", island: "wild", animal: "subject-1", slug: "plains-zebra", layer: "scene", plan: {kind: "goto", act: "befriend", asked: 1, count: 1, give_up_at: null},
+        t0, t1: t0 + 10_000, q: {xz: 100, y: 100, yaw: 1000, tilt: 100, speed: 100}, track: null, cut: null, beats: [], cast: [], env: null,
+        end: {reason: "player", ran_to_end: true, by: null, did: 1, planned: 1},
+        target: {animal: TARGET, slug: "mallard", x: 40, z: 10},
+        poses: [pose(0, 0, 0), pose(5000, 35, 8)], castPoses: []
+    } as unknown as DecodedOrderReplay;
+    const p = planOrderReplay(file);
+    assert.equal(p.drawn.length, 2);
+    assert.deepEqual([p.drawn[1].id, p.drawn[1].slug, p.drawn[1].poses[0].x, p.drawn[1].poses[0].z], [TARGET, "mallard", 40, 10]);
+    // no place in the file (an older file): nobody made up
+    const old = planOrderReplay({...file, target: {animal: TARGET, slug: "mallard"}} as unknown as DecodedOrderReplay);
+    assert.equal(old.drawn.length, 1);
+    // live: from its own cast track, first among the cast
+    const live = planOrderReplay({
+        ...file,
+        cast: [{animal: "other-1", slug: "red-fox", steered: false, track: null}, {animal: TARGET, slug: "mallard", steered: true, track: null}],
+        castPoses: [[pose(0, 1, 1)], [pose(0, 30, 30)]]
+    } as unknown as DecodedOrderReplay);
+    assert.deepEqual(live.drawn.map((d) => d.id), ["subject-1", TARGET, "other-1"]);
+    assert.equal(live.drawn[1].poses[0].x, 30);
+});
+
+test("newOrderRun keeps the target place only for an aimed plan", () => {
+    const aimed = newOrderRun("77", plan({kind: "goto", act: "befriend", target_animal_id: TARGET}), [], {x: 0, z: 0, yaw: 0}, {x: 4, z: 5});
+    assert.deepEqual(aimed.toward, {x: 4, z: 5});
+    const plain = newOrderRun("78", plan({kind: "goto", act: "befriend"}), [], {x: 0, z: 0, yaw: 0}, {x: 4, z: 5});
+    assert.equal("toward" in plain, false);
+    assert.equal("toward" in newOrderRun("79", plan({kind: "goto", act: "befriend", target_animal_id: TARGET}), [], {x: 0, z: 0, yaw: 0}), false);
 });
