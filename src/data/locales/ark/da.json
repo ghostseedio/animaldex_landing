@@ -2244,6 +2244,51 @@
                 "taking": "Tager et billede…",
                 "filming": "Filmer…",
                 "sound": "Lyd"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Er stadig i gang",
+                    "started": "startede {age}"
+                },
+                "replay": {
+                    "play": "Afspil optagelsen",
+                    "close": "Luk optagelsen",
+                    "full": "Fuld skærm",
+                    "noPlayer": "Denne browser kan ikke afspille optagelsen. Her er hvad der skete:",
+                    "loading": "Indlæser optagelsen…",
+                    "marker": "{label} ved {time}",
+                    "shared": "Link kopieret",
+                    "shareFailed": "Linket kunne ikke kopieres",
+                    "label": "Optagelse, {seconds} sekunder"
+                },
+                "state": {
+                    "offline": "Venter på forbindelse",
+                    "error": "Kunne ikke nå Arken. Din ordre er gemt; jeg tjekker igen.",
+                    "retry": "Tjek igen"
+                },
+                "circle": {
+                    "loading": "Indlæser kredsen…",
+                    "saved": "Gemt kopi",
+                    "error": "Kunne ikke indlæse {name}s kreds",
+                    "tryAgain": "Prøv igen",
+                    "heading": "Kreds",
+                    "seeAll": "Se alle",
+                    "showLess": "Vis færre",
+                    "strength": "Nærhed: {n} af {of}"
+                },
+                "needs": {
+                    "strip": "{name}s behov",
+                    "updated": "opdateret {age}",
+                    "offline": "offline",
+                    "close": "Luk"
+                },
+                "stack": {
+                    "label": "Mens {name} var på Arken",
+                    "card": "Øjeblik {n} af {total}",
+                    "next": "Næste",
+                    "previous": "Tilbage",
+                    "close": "Luk"
+                }
             }
         }
     },

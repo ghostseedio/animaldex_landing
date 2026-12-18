@@ -2244,6 +2244,51 @@
                 "taking": "사진을 찍는 중…",
                 "filming": "촬영 중…",
                 "sound": "소리"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "아직 하는 중이에요",
+                    "started": "{age} 시작"
+                },
+                "replay": {
+                    "play": "리플레이 재생",
+                    "close": "리플레이 닫기",
+                    "full": "전체 화면",
+                    "noPlayer": "이 브라우저에서는 리플레이를 재생할 수 없어요. 있었던 일은 이래요:",
+                    "loading": "리플레이 불러오는 중…",
+                    "marker": "{time}에 {label}",
+                    "shared": "링크를 복사했어요",
+                    "shareFailed": "링크를 복사하지 못했어요",
+                    "label": "리플레이, {seconds}초"
+                },
+                "state": {
+                    "offline": "연결을 기다리는 중",
+                    "error": "방주에 연결하지 못했어요. 명령은 저장되었고, 다시 확인할게요.",
+                    "retry": "다시 확인"
+                },
+                "circle": {
+                    "loading": "서클 불러오는 중…",
+                    "saved": "저장된 사본",
+                    "error": "{name}의 서클을 불러오지 못했어요",
+                    "tryAgain": "다시 시도",
+                    "heading": "서클",
+                    "seeAll": "모두 보기",
+                    "showLess": "줄여서 보기",
+                    "strength": "친밀도: {of}단계 중 {n}"
+                },
+                "needs": {
+                    "strip": "{name}의 상태",
+                    "updated": "{age} 업데이트",
+                    "offline": "오프라인",
+                    "close": "닫기"
+                },
+                "stack": {
+                    "label": "{name}이(가) 방주에 있는 동안",
+                    "card": "{total}개 중 {n}번째 순간",
+                    "next": "다음",
+                    "previous": "뒤로",
+                    "close": "닫기"
+                }
             }
         }
     },

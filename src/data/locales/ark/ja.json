@@ -2244,6 +2244,51 @@
                 "taking": "写真を撮っています…",
                 "filming": "撮影しています…",
                 "sound": "音"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "まだ続けています",
+                    "started": "{age}に開始"
+                },
+                "replay": {
+                    "play": "リプレイを再生",
+                    "close": "リプレイを閉じる",
+                    "full": "全画面",
+                    "noPlayer": "このブラウザではリプレイを再生できません。何があったかはこちらです:",
+                    "loading": "リプレイを読み込み中…",
+                    "marker": "{time}に{label}",
+                    "shared": "リンクをコピーしました",
+                    "shareFailed": "リンクをコピーできませんでした",
+                    "label": "リプレイ、{seconds}秒"
+                },
+                "state": {
+                    "offline": "接続を待っています",
+                    "error": "箱舟につながりませんでした。命令は保存されています。もう一度確認します。",
+                    "retry": "もう一度確認"
+                },
+                "circle": {
+                    "loading": "サークルを読み込み中…",
+                    "saved": "保存したコピー",
+                    "error": "{name}のサークルを読み込めませんでした",
+                    "tryAgain": "もう一度試す",
+                    "heading": "サークル",
+                    "seeAll": "すべて見る",
+                    "showLess": "少なく表示",
+                    "strength": "親しさ: {of}段階中{n}"
+                },
+                "needs": {
+                    "strip": "{name}の状態",
+                    "updated": "{age}に更新",
+                    "offline": "オフライン",
+                    "close": "閉じる"
+                },
+                "stack": {
+                    "label": "{name}が箱舟にいる間",
+                    "card": "{total}件中{n}件目",
+                    "next": "次へ",
+                    "previous": "戻る",
+                    "close": "閉じる"
+                }
             }
         }
     },

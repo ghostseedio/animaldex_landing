@@ -122,7 +122,7 @@ export function OrderCardView({
                 </>
             ) : !settled ? (
                 <>
-                    <OrderTrack steps={card.track} />
+                    <OrderTrack steps={card.track} label={card.trackA11y} />
                     <p className="m-0 text-[13px] leading-5 text-white" data-testid="order-title">
                         {card.title}
                         {started ? <span className="text-ink-400"> · {started}</span> : null}
@@ -131,7 +131,7 @@ export function OrderCardView({
                 </>
             ) : result ? (
                 <>
-                    <OrderTrack steps={card.track} />
+                    <OrderTrack steps={card.track} label={card.trackA11y} />
                     <p className="m-0 text-[12px] leading-4 text-ink-400" data-testid="order-title">{card.title}</p>
                     <OutcomeRow outcome={result.outcome} line={line ?? result.outcomeLabel} />
                     {replayOpen && replay?.state === "ready" && replay.token ? (

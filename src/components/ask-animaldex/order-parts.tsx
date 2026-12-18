@@ -16,11 +16,12 @@ export const ACCENT_FILL = "bg-[rgb(var(--c-primary-text-400))]";
 const ACCENT_BORDER = "border-[rgb(var(--c-primary-text-400))]";
 
 /** The three steps: a dot (a check once reached, a ring and a pulse while current) and the server's word for each. */
-export function OrderTrack({steps}: {steps: readonly ArkTrackStep[]}) {
-    if (steps.length === 0) return null;
+/** `label` is the server's `track_a11y` ("Order: Going to the water. Step 2 of 3: On it."): the track reads as one picture with that sentence. */
+export function OrderTrack({steps, label}: {steps: readonly ArkTrackStep[] | null; label?: string | null}) {
+    if (!steps || steps.length === 0) return null;
     const current = steps.findIndex((step) => step.state === "current");
     return (
-        <ol aria-hidden="true" className="m-0 flex list-none items-center gap-1.5 p-0 text-[11px] font-semibold leading-4" data-testid="order-track" data-step={current >= 0 ? current + 1 : steps.length}>
+        <ol {...(label ? {role: "img", "aria-label": label} : {"aria-hidden": true})} className="m-0 flex list-none items-center gap-1.5 p-0 text-[11px] font-semibold leading-4" data-testid="order-track" data-step={current >= 0 ? current + 1 : steps.length}>
             {steps.map((step, index) => {
                 const reached = step.state !== "todo";
                 return (

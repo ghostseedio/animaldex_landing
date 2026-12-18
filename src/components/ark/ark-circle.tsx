@@ -13,7 +13,7 @@
 
 import React from "react";
 import {ArkIcon, type ArkIconName} from "@/components/ark/ark-card-icons";
-import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
+import ArkCardFace from "@/components/ark/ark-card-face";
 import {arkMomentAgo} from "@/lib/ark-moments";
 import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkCardAction, ArkCircleBand, ArkCircleCard, ArkCircleEntry, ArkCircleLinkCard, ArkCircleOther, ArkStrength} from "@/lib/ark-cards/types";
@@ -47,7 +47,7 @@ export function Pips({strength, words}: {strength: ArkStrength; words: ArkCardWo
 
 /** The faces' own art. */
 function Face({other, size}: {other: Pick<ArkCircleOther, "iconUrl">; size: number}) {
-    return <AskAnimalFace url={other.iconUrl} size={size} />;
+    return <ArkCardFace url={other.iconUrl} size={size} />;
 }
 
 /** "/ark?focus=<id>": that animal's Ark card (an `open_animal` action). */

@@ -2244,6 +2244,51 @@
                 "taking": "Fotografiram…",
                 "filming": "Snimam…",
                 "sound": "Zvuk"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Još uvijek radi na tome",
+                    "started": "počelo {age}"
+                },
+                "replay": {
+                    "play": "Reproduciraj snimku",
+                    "close": "Zatvori snimku",
+                    "full": "Cijeli zaslon",
+                    "noPlayer": "Ovaj preglednik ne može reproducirati snimku. Evo što se dogodilo:",
+                    "loading": "Učitavanje snimke…",
+                    "marker": "{label} u {time}",
+                    "shared": "Poveznica kopirana",
+                    "shareFailed": "Poveznica nije kopirana",
+                    "label": "Snimka, {seconds} s"
+                },
+                "state": {
+                    "offline": "Čekam vezu",
+                    "error": "Nije moguće doći do Arke. Tvoja je naredba spremljena; provjerit ću opet.",
+                    "retry": "Provjeri opet"
+                },
+                "circle": {
+                    "loading": "Učitavanje kruga…",
+                    "saved": "Spremljena kopija",
+                    "error": "Krug životinje {name} nije učitan",
+                    "tryAgain": "Pokušaj ponovno",
+                    "heading": "Krug",
+                    "seeAll": "Prikaži sve",
+                    "showLess": "Prikaži manje",
+                    "strength": "Bliskost: {n} od {of}"
+                },
+                "needs": {
+                    "strip": "Potrebe: {name}",
+                    "updated": "ažurirano {age}",
+                    "offline": "izvan mreže",
+                    "close": "Zatvori"
+                },
+                "stack": {
+                    "label": "Dok je {name} bio na Arci",
+                    "card": "Trenutak {n} od {total}",
+                    "next": "Dalje",
+                    "previous": "Natrag",
+                    "close": "Zatvori"
+                }
             }
         }
     },

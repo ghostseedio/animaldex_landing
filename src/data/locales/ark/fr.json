@@ -2244,6 +2244,51 @@
                 "taking": "Photo en cours…",
                 "filming": "Tournage…",
                 "sound": "Son"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Toujours en cours",
+                    "started": "commencé {age}"
+                },
+                "replay": {
+                    "play": "Lire le replay",
+                    "close": "Fermer le replay",
+                    "full": "Plein écran",
+                    "noPlayer": "Ce navigateur ne peut pas lire le replay. Voici ce qui s'est passé :",
+                    "loading": "Chargement du replay…",
+                    "marker": "{label} à {time}",
+                    "shared": "Lien copié",
+                    "shareFailed": "Impossible de copier le lien",
+                    "label": "Replay, {seconds} secondes"
+                },
+                "state": {
+                    "offline": "En attente de connexion",
+                    "error": "Impossible de joindre l'Arche. Ton ordre est enregistré ; je vérifierai à nouveau.",
+                    "retry": "Vérifier à nouveau"
+                },
+                "circle": {
+                    "loading": "Chargement du cercle…",
+                    "saved": "Copie enregistrée",
+                    "error": "Impossible de charger le cercle de {name}",
+                    "tryAgain": "Réessayer",
+                    "heading": "Cercle",
+                    "seeAll": "Tout voir",
+                    "showLess": "Voir moins",
+                    "strength": "Proximité : {n} sur {of}"
+                },
+                "needs": {
+                    "strip": "Besoins de {name}",
+                    "updated": "mis à jour {age}",
+                    "offline": "hors connexion",
+                    "close": "Fermer"
+                },
+                "stack": {
+                    "label": "Pendant que {name} était sur l'Arche",
+                    "card": "Moment {n} sur {total}",
+                    "next": "Suivant",
+                    "previous": "Retour",
+                    "close": "Fermer"
+                }
             }
         }
     },

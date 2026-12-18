@@ -2244,6 +2244,51 @@
                 "taking": "Fotó készül…",
                 "filming": "Felvétel készül…",
                 "sound": "Hang"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Még dolgozik rajta",
+                    "started": "elkezdte {age}"
+                },
+                "replay": {
+                    "play": "Visszajátszás lejátszása",
+                    "close": "Visszajátszás bezárása",
+                    "full": "Teljes képernyő",
+                    "noPlayer": "Ez a böngésző nem tudja lejátszani a visszajátszást. Ez történt:",
+                    "loading": "Visszajátszás betöltése…",
+                    "marker": "{label} – {time}",
+                    "shared": "Link másolva",
+                    "shareFailed": "A link nem másolható",
+                    "label": "Visszajátszás, {seconds} másodperc"
+                },
+                "state": {
+                    "offline": "Kapcsolatra várunk",
+                    "error": "Nem érhető el a Bárka. A parancsod el van mentve; később újra megnézem.",
+                    "retry": "Újra ellenőrzés"
+                },
+                "circle": {
+                    "loading": "A kör betöltése…",
+                    "saved": "Mentett másolat",
+                    "error": "{name} köre nem tölthető be",
+                    "tryAgain": "Próbáld újra",
+                    "heading": "Kör",
+                    "seeAll": "Mind",
+                    "showLess": "Kevesebb",
+                    "strength": "Közelség: {n} / {of}"
+                },
+                "needs": {
+                    "strip": "{name} szükségletei",
+                    "updated": "frissítve {age}",
+                    "offline": "offline",
+                    "close": "Bezárás"
+                },
+                "stack": {
+                    "label": "Amíg {name} a Bárkán volt",
+                    "card": "{n}. pillanat / {total}",
+                    "next": "Tovább",
+                    "previous": "Vissza",
+                    "close": "Bezárás"
+                }
             }
         }
     },

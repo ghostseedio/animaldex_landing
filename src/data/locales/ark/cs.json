@@ -2244,6 +2244,51 @@
                 "taking": "Fotím…",
                 "filming": "Natáčím…",
                 "sound": "Zvuk"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Pořád na tom pracuje",
+                    "started": "začalo {age}"
+                },
+                "replay": {
+                    "play": "Přehrát záznam",
+                    "close": "Zavřít záznam",
+                    "full": "Celá obrazovka",
+                    "noPlayer": "Tento prohlížeč záznam nepřehraje. Tady je, co se stalo:",
+                    "loading": "Načítá se záznam…",
+                    "marker": "{label} v {time}",
+                    "shared": "Odkaz zkopírován",
+                    "shareFailed": "Odkaz se nepodařilo zkopírovat",
+                    "label": "Záznam, {seconds} s"
+                },
+                "state": {
+                    "offline": "Čekám na připojení",
+                    "error": "K Arše se nepodařilo dostat. Tvůj příkaz je uložený; zkusím to znovu.",
+                    "retry": "Zkontrolovat znovu"
+                },
+                "circle": {
+                    "loading": "Načítá se okruh…",
+                    "saved": "Uložená kopie",
+                    "error": "Okruh zvířete {name} se nepodařilo načíst",
+                    "tryAgain": "Zkusit znovu",
+                    "heading": "Okruh",
+                    "seeAll": "Zobrazit vše",
+                    "showLess": "Zobrazit méně",
+                    "strength": "Blízkost: {n} ze {of}"
+                },
+                "needs": {
+                    "strip": "Potřeby: {name}",
+                    "updated": "aktualizováno {age}",
+                    "offline": "offline",
+                    "close": "Zavřít"
+                },
+                "stack": {
+                    "label": "Zatímco byl {name} na Arše",
+                    "card": "Okamžik {n} z {total}",
+                    "next": "Další",
+                    "previous": "Zpět",
+                    "close": "Zavřít"
+                }
             }
         }
     },

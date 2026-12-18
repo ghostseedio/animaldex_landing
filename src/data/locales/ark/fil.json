@@ -2244,6 +2244,51 @@
                 "taking": "Kumukuha ng litrato…",
                 "filming": "Nagvi-video…",
                 "sound": "Tunog"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Ginagawa pa rin",
+                    "started": "nagsimula {age}"
+                },
+                "replay": {
+                    "play": "I-play ang replay",
+                    "close": "Isara ang replay",
+                    "full": "Buong screen",
+                    "noPlayer": "Hindi ma-play ng browser na ito ang replay. Ito ang nangyari:",
+                    "loading": "Nilo-load ang replay…",
+                    "marker": "{label} sa {time}",
+                    "shared": "Nakopya ang link",
+                    "shareFailed": "Hindi nakopya ang link",
+                    "label": "Replay, {seconds} segundo"
+                },
+                "state": {
+                    "offline": "Naghihintay ng koneksyon",
+                    "error": "Hindi maabot ang Ark. Nakasave ang utos mo; titingnan ko ulit.",
+                    "retry": "Tingnan ulit"
+                },
+                "circle": {
+                    "loading": "Nilo-load ang circle…",
+                    "saved": "Naka-save na kopya",
+                    "error": "Hindi ma-load ang circle ni {name}",
+                    "tryAgain": "Subukan ulit",
+                    "heading": "Circle",
+                    "seeAll": "Tingnan lahat",
+                    "showLess": "Mas kaunti",
+                    "strength": "Lapit: {n} sa {of}"
+                },
+                "needs": {
+                    "strip": "Mga pangangailangan ni {name}",
+                    "updated": "na-update {age}",
+                    "offline": "offline",
+                    "close": "Isara"
+                },
+                "stack": {
+                    "label": "Habang nasa Ark si {name}",
+                    "card": "Sandali {n} sa {total}",
+                    "next": "Susunod",
+                    "previous": "Bumalik",
+                    "close": "Isara"
+                }
             }
         }
     },

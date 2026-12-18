@@ -2244,6 +2244,51 @@
                 "taking": "Tar et bilde…",
                 "filming": "Filmer…",
                 "sound": "Lyd"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Jobber fortsatt med det",
+                    "started": "startet {age}"
+                },
+                "replay": {
+                    "play": "Spill av gjentakelsen",
+                    "close": "Lukk gjentakelsen",
+                    "full": "Fullskjerm",
+                    "noPlayer": "Denne nettleseren kan ikke spille av gjentakelsen. Her er hva som skjedde:",
+                    "loading": "Laster gjentakelsen…",
+                    "marker": "{label} ved {time}",
+                    "shared": "Lenken er kopiert",
+                    "shareFailed": "Kunne ikke kopiere lenken",
+                    "label": "Gjentakelse, {seconds} sekunder"
+                },
+                "state": {
+                    "offline": "Venter på tilkobling",
+                    "error": "Kom ikke fram til Arken. Ordren din er lagret; jeg sjekker igjen.",
+                    "retry": "Sjekk igjen"
+                },
+                "circle": {
+                    "loading": "Laster kretsen…",
+                    "saved": "Lagret kopi",
+                    "error": "Kunne ikke laste kretsen til {name}",
+                    "tryAgain": "Prøv igjen",
+                    "heading": "Krets",
+                    "seeAll": "Se alle",
+                    "showLess": "Vis færre",
+                    "strength": "Nærhet: {n} av {of}"
+                },
+                "needs": {
+                    "strip": "{name} sine behov",
+                    "updated": "oppdatert {age}",
+                    "offline": "frakoblet",
+                    "close": "Lukk"
+                },
+                "stack": {
+                    "label": "Mens {name} var på Arken",
+                    "card": "Øyeblikk {n} av {total}",
+                    "next": "Neste",
+                    "previous": "Tilbake",
+                    "close": "Lukk"
+                }
             }
         }
     },

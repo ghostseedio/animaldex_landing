@@ -2244,6 +2244,51 @@
                 "taking": "正在拍照…",
                 "filming": "正在拍摄…",
                 "sound": "声音"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "还在做",
+                    "started": "{age}开始"
+                },
+                "replay": {
+                    "play": "播放回放",
+                    "close": "关闭回放",
+                    "full": "全屏",
+                    "noPlayer": "这个浏览器无法播放回放。发生的事情是这样的:",
+                    "loading": "正在加载回放…",
+                    "marker": "{time}时{label}",
+                    "shared": "链接已复制",
+                    "shareFailed": "无法复制链接",
+                    "label": "回放，{seconds}秒"
+                },
+                "state": {
+                    "offline": "正在等待连接",
+                    "error": "没能连上方舟。你的指令已保存，我会再看一次。",
+                    "retry": "再检查一次"
+                },
+                "circle": {
+                    "loading": "正在加载圈子…",
+                    "saved": "已保存的副本",
+                    "error": "无法加载{name}的圈子",
+                    "tryAgain": "再试一次",
+                    "heading": "圈子",
+                    "seeAll": "查看全部",
+                    "showLess": "收起",
+                    "strength": "亲密度：{of}分中的{n}分"
+                },
+                "needs": {
+                    "strip": "{name}的状态",
+                    "updated": "{age}更新",
+                    "offline": "离线",
+                    "close": "关闭"
+                },
+                "stack": {
+                    "label": "{name}在方舟上的时候",
+                    "card": "第{n}个瞬间，共{total}个",
+                    "next": "下一个",
+                    "previous": "返回",
+                    "close": "关闭"
+                }
             }
         }
     },

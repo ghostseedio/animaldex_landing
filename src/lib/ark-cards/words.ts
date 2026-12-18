@@ -45,8 +45,7 @@ export const ARK_CARD_WORDS_EN = {
         seeAll: "See all",
         showLess: "Show less",
         /** The closeness pips, for a screen reader when the server sent none: "Closeness: 3 of 4". */
-        strength: "Closeness: {n} of {of}",
-        back: "Back"
+        strength: "Closeness: {n} of {of}"
     },
     needs: {
         strip: "{name}'s needs",

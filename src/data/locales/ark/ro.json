@@ -2244,6 +2244,51 @@
                 "taking": "Se face o fotografie…",
                 "filming": "Se filmează…",
                 "sound": "Sunet"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Încă lucrează la asta",
+                    "started": "a început {age}"
+                },
+                "replay": {
+                    "play": "Redă reluarea",
+                    "close": "Închide reluarea",
+                    "full": "Ecran complet",
+                    "noPlayer": "Acest browser nu poate reda reluarea. Iată ce s-a întâmplat:",
+                    "loading": "Se încarcă reluarea…",
+                    "marker": "{label} la {time}",
+                    "shared": "Linkul a fost copiat",
+                    "shareFailed": "Linkul nu a putut fi copiat",
+                    "label": "Reluare, {seconds} secunde"
+                },
+                "state": {
+                    "offline": "Se așteaptă conexiunea",
+                    "error": "Nu s-a putut ajunge la Arcă. Comanda ta este salvată; voi verifica din nou.",
+                    "retry": "Verifică din nou"
+                },
+                "circle": {
+                    "loading": "Se încarcă cercul…",
+                    "saved": "Copie salvată",
+                    "error": "Cercul lui {name} nu s-a putut încărca",
+                    "tryAgain": "Încearcă din nou",
+                    "heading": "Cerc",
+                    "seeAll": "Vezi tot",
+                    "showLess": "Arată mai puțin",
+                    "strength": "Apropiere: {n} din {of}"
+                },
+                "needs": {
+                    "strip": "Nevoile lui {name}",
+                    "updated": "actualizat {age}",
+                    "offline": "offline",
+                    "close": "Închide"
+                },
+                "stack": {
+                    "label": "Cât timp {name} a fost pe Arcă",
+                    "card": "Moment {n} din {total}",
+                    "next": "Următorul",
+                    "previous": "Înapoi",
+                    "close": "Închide"
+                }
             }
         }
     },

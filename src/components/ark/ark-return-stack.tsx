@@ -15,7 +15,7 @@
 
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {ArkIcon} from "@/components/ark/ark-card-icons";
-import {AskAnimalFace} from "@/components/ask-animaldex/ask-messenger";
+import ArkCardFace from "@/components/ark/ark-card-face";
 import {arkMomentAgo} from "@/lib/ark-moments";
 import {ARK_CARD_WORDS_EN, fillCardWords, type ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
@@ -102,7 +102,7 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
                             {item.posterUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={item.posterUrl} alt="" loading="lazy" decoding="async" className="block h-14 w-14 rounded-xl object-cover" />
-                            ) : <AskAnimalFace url={item.animal?.iconUrl ?? null} size={44} />}
+                            ) : <ArkCardFace url={item.animal?.iconUrl ?? null} size={44} />}
                             {item.kindLabel ? <span className="text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-text-400">{item.kindLabel}</span> : null}
                         </div>
                         <p aria-hidden="true" className="m-0 text-[15px] font-semibold leading-[21px] text-white">{item.text}</p>

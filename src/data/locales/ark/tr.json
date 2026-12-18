@@ -2244,6 +2244,51 @@
                 "taking": "Fotoğraf çekiliyor…",
                 "filming": "Video çekiliyor…",
                 "sound": "Ses"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Hâlâ onunla ilgileniyor",
+                    "started": "{age} başladı"
+                },
+                "replay": {
+                    "play": "Tekrarı oynat",
+                    "close": "Tekrarı kapat",
+                    "full": "Tam ekran",
+                    "noPlayer": "Bu tarayıcı tekrarı oynatamıyor. Olanlar şöyle:",
+                    "loading": "Tekrar yükleniyor…",
+                    "marker": "{time} anında {label}",
+                    "shared": "Bağlantı kopyalandı",
+                    "shareFailed": "Bağlantı kopyalanamadı",
+                    "label": "Tekrar, {seconds} saniye"
+                },
+                "state": {
+                    "offline": "Bağlantı bekleniyor",
+                    "error": "Gemiye ulaşılamadı. Emrin kaydedildi; tekrar bakacağım.",
+                    "retry": "Tekrar kontrol et"
+                },
+                "circle": {
+                    "loading": "Çevre yükleniyor…",
+                    "saved": "Kayıtlı kopya",
+                    "error": "{name} çevresi yüklenemedi",
+                    "tryAgain": "Tekrar dene",
+                    "heading": "Çevre",
+                    "seeAll": "Tümünü gör",
+                    "showLess": "Daha az göster",
+                    "strength": "Yakınlık: {of} üzerinden {n}"
+                },
+                "needs": {
+                    "strip": "{name} ihtiyaçları",
+                    "updated": "{age} güncellendi",
+                    "offline": "çevrimdışı",
+                    "close": "Kapat"
+                },
+                "stack": {
+                    "label": "{name} gemideyken",
+                    "card": "An {n}/{total}",
+                    "next": "İleri",
+                    "previous": "Geri",
+                    "close": "Kapat"
+                }
             }
         }
     },
