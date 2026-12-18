@@ -177,3 +177,15 @@ test("the cards in the conversation take the inline radius (10), not the panel's
     assert.match(special, /const CHOICE_RADIUS: CSSProperties = \{borderRadius: "var\(--r-inline\)"\};/);
     assert.match(read("src/app/[locale]/_assets/globals.css"), /--r-inline: 10px;/);
 });
+
+test("/ark: full screen is its own icon button on the toolbar (labelled, a switch), in the More toolbar and in the apps' one", () => {
+    const tools = read("src/app/[locale]/(composited)/ark/ark-world-tools.tsx");
+    const button = tools.slice(tools.indexOf("const fullscreenButton"), tools.indexOf("    if (more) {"));
+    assert.match(button, /data-testid="ark-fullscreen"/);
+    assert.match(button, /<IconSwitch on=\{fullscreen\.on\} label=\{fullscreen\.label\}/);
+    assert.match(button, /<FullscreenIcon on=\{fullscreen\.on\} \/>/);
+    assert.equal(tools.split("{fullscreenButton}").length - 1, 2, "once in each toolbar");
+    assert.doesNotMatch(read("src/app/[locale]/(composited)/ark/ark-more-panel.tsx"), /fullscreen/i);
+    // The labels flip with the state ("Full screen" / "Exit full screen"); the page keeps its Fullscreen API and Esc.
+    assert.match(read("src/app/[locale]/(composited)/ark/ark-view.tsx"), /label: full \? words\.fullscreen\?\.exit \?\? "Exit full screen" : words\.fullscreen\?\.label \?\? "Full screen"/);
+});

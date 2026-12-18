@@ -165,7 +165,7 @@ function MenuIcon() {
 }
 
 /** "More": one button, its panel under it (opaque and square: no blur over the world's glass). */
-function MoreMenu({more, lite, lines, photo, fullscreen, words}: {more: ArkMoreMenu; lite: Props["lite"]; lines: Props["lines"]; photo: Props["photo"]; fullscreen: Props["fullscreen"]; words: ArkWords}) {
+function MoreMenu({more, lite, lines, photo, words}: {more: ArkMoreMenu; lite: Props["lite"]; lines: Props["lines"]; photo: Props["photo"]; words: ArkWords}) {
     const [open, setOpen] = useState(false);
     // The panel's rows load with its first opening (a lazy chunk: the page's first JS budget), then stay (Lost and Alone read once).
     const [everOpen, setEverOpen] = useState(false);
@@ -222,7 +222,7 @@ function MoreMenu({more, lite, lines, photo, fullscreen, words}: {more: ArkMoreM
             >
                 {everOpen ? (
                     <Suspense fallback={null}>
-                        <ArkMorePanel more={more} lite={lite} lines={lines} photo={photo} fullscreen={fullscreen} words={words} pick={pick} close={() => setOpen(false)} icons={{lite: <LiteIcon />, lines: <LinesIcon />, fullscreen: <FullscreenIcon on={Boolean(fullscreen?.on)} />, camera: <CameraIcon />}} />
+                        <ArkMorePanel more={more} lite={lite} lines={lines} photo={photo} words={words} pick={pick} close={() => setOpen(false)} icons={{lite: <LiteIcon />, lines: <LinesIcon />, camera: <CameraIcon />}} />
                     </Suspense>
                 ) : null}
             </div>
@@ -231,6 +231,14 @@ function MoreMenu({more, lite, lines, photo, fullscreen, words}: {more: ArkMoreM
 }
 
 export function ArkWorldTools({words, locale, islands, lite, sound, lines = null, photo = null, fullscreen = null, more = null}: Props) {
+    // Full screen is its own icon button, never a row in a menu (the owner, 2026-12-18), in both toolbars.
+    const fullscreenButton = fullscreen ? (
+        <span className="inline-flex" data-testid="ark-fullscreen">
+            <IconSwitch on={fullscreen.on} label={fullscreen.label} hint={fullscreen.hint} onClick={fullscreen.onToggle}>
+                <FullscreenIcon on={fullscreen.on} />
+            </IconSwitch>
+        </span>
+    ) : null;
     if (more) {
         return (
             <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
@@ -239,7 +247,8 @@ export function ArkWorldTools({words, locale, islands, lite, sound, lines = null
                     <IconSwitch on={sound.on} label={words.sound.label} hint={words.sound.hint} onClick={sound.onToggle}>
                         <SoundIcon on={sound.on} />
                     </IconSwitch>
-                    <MoreMenu more={more} lite={lite} lines={lines} photo={photo} fullscreen={fullscreen} words={words} />
+                    {fullscreenButton}
+                    <MoreMenu more={more} lite={lite} lines={lines} photo={photo} words={words} />
                 </span>
             </div>
         );
@@ -263,13 +272,7 @@ export function ArkWorldTools({words, locale, islands, lite, sound, lines = null
                         </IconSwitch>
                     </span>
                 ) : null}
-                {fullscreen ? (
-                    <span className="inline-flex" data-testid="ark-fullscreen">
-                        <IconSwitch on={fullscreen.on} label={fullscreen.label} hint={fullscreen.hint} onClick={fullscreen.onToggle}>
-                            <FullscreenIcon on={fullscreen.on} />
-                        </IconSwitch>
-                    </span>
-                ) : null}
+                {fullscreenButton}
                 {lines ? (
                     <span className="rows-in inline-flex" data-testid="ark-lines-toggle">
                         <IconSwitch on={lines.on} label={lines.label} hint={lines.hint} onClick={lines.onToggle}>
