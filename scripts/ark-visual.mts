@@ -252,21 +252,33 @@ type GoldenWindow = Window & {
  */
 const RIG_LOAD_MS = 120_000;
 const RIG_DRAW_MS = 8000;
+/** A rig the view wants that nothing is loading or queued for this long is not coming: no use waiting `RIG_LOAD_MS` for it (the CI waited 120 s for the european-rabbit in 15 of 19 shots, 2026-12-04 on). */
+const RIG_IDLE_MS = 15_000;
 async function settleRigs(page: Page): Promise<string> {
     const started = Date.now();
     let loadedAt = 0;
+    let idleSince = 0;
+    // (Rigs the view wants that were never asked for or never came: told in the line, the draw wait for the others goes on.)
+    let missing = "";
     const drawn = new Set<string>();
+    const told = (rigs: RigState["wanted"]) => rigs.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ");
     for (;;) {
         const state = await page.evaluate(() => (window as unknown as GoldenWindow).__arkGolden!.rigState());
         const listed = state.wanted.filter((rig) => rig.available);
         const waiting = listed.filter((rig) => !rig.loaded);
         const now = Date.now();
         if (!loadedAt && !state.busy && !waiting.length) loadedAt = now;
+        if (!state.busy && waiting.length) idleSince ||= now;
+        else idleSince = 0;
+        if (!loadedAt && idleSince && now - idleSince > RIG_IDLE_MS) {
+            missing = `, ${waiting.length} not asked for (${told(waiting)})`;
+            loadedAt = now;
+        }
         for (const rig of listed) if (rig.loaded && rig.weight > 0) drawn.add(rig.id);
         const undrawn = listed.filter((rig) => rig.loaded && !drawn.has(rig.id));
-        if (loadedAt && !undrawn.length) return `${listed.length} rigs in`;
-        if (loadedAt && now - loadedAt > RIG_DRAW_MS) return `${listed.length} rigs in, ${undrawn.length} not drawn on them (${undrawn.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ")})`;
-        if (!loadedAt && now - started > RIG_LOAD_MS) return `${listed.length - waiting.length} rigs in, ${waiting.length} never came (${waiting.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ")})`;
+        if (loadedAt && !undrawn.length) return `${listed.length - (missing ? waiting.length : 0)} rigs in${missing}`;
+        if (loadedAt && now - loadedAt > RIG_DRAW_MS) return `${listed.length - (missing ? waiting.length : 0)} rigs in${missing}, ${undrawn.length} not drawn on them (${told(undrawn)})`;
+        if (!loadedAt && now - started > RIG_LOAD_MS) return `${listed.length - waiting.length} rigs in, ${waiting.length} never came (${told(waiting)})`;
         await page.evaluate(FRAMES(3));
     }
 }
