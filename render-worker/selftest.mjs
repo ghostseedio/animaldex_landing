@@ -29,7 +29,8 @@ const info = await page.evaluate(() => {
     const s = performance.now();
     for (let i = 0; i < 40; i++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return {webgl2: true, vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null, drawMs: Math.round(performance.now() - s), maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE)};
+    const compressed = (gl.getSupportedExtensions() || []).filter((e) => /compressed|compression/i.test(e));
+    return {webgl2: true, compressed, vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : null, drawMs: Math.round(performance.now() - s), maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE)};
 });
 await browser.close();
 const ff = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=1080x1920:rate=30", "-t", "1", "-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p", "-f", "null", "-"]);
