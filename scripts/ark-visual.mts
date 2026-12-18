@@ -24,6 +24,7 @@
  * (`settleRigs`: the scene's `loading()` does not count rigs, so a slow bucket could give a picture with some animals on
  * their standing model), and the scene's `resetTransients` drops what the real-clock frames carried over (the gait among
  * it). What still moves between runs is inside the tolerances.
+ *   --cpu-throttle <n>   the page's CPU n times slower (CDP), as the CI's runners are: for what only shows there
  *   --slow-rigs <ms>   hold every rig file's download this long (a slow bucket, locally: the pictures must not change)
  *   --wait-before-freeze <ms>   let the page run this long on the real clock before each shot's clock freezes (a slower or
  *                      faster runner reaches the freeze with the animals elsewhere: the pictures must not change)
@@ -83,6 +84,15 @@ async function raw(file: Buffer | string): Promise<{data: Buffer; width: number;
 if (command === "accept") {
     const from = path.resolve(arg("from", path.join(root, ".ark-golden", "visual")));
     const folder = existsSync(path.join(from, "actual")) ? path.join(from, "actual") : from;
+    // (Baselines are CI's own render. A Mac's SwiftShader draws some things differently from the Linux runner's: the field
+    // tiles' colours, whole tiles flipping. The 12-04 goldens re-accepted from a Mac render (f65e1a58e) failed CI by
+    // 0.9-4 % the same night, the Mac's own render matching them. `--local-ok` for the rare shot known to be the same.)
+    const reportFile = path.join(from, "report.json");
+    const drawn = existsSync(reportFile) ? (JSON.parse(readFileSync(reportFile, "utf8")) as {ci?: boolean; platform?: string}) : null;
+    if (!flag("local-ok") && (!drawn || drawn.ci !== true)) {
+        console.error(`Refusing to accept ${drawn ? `a render made off CI (${drawn.platform ?? "?"})` : "pictures with no report.json beside them (unknown where they were drawn)"}: baselines come from the CI run's own artifact (docs/ark/visual-ci.md). Add --local-ok to accept them anyway.`);
+        process.exit(2);
+    }
     mkdirSync(baselines, {recursive: true});
     let accepted = 0;
     for (const name of readdirSync(folder).filter((entry) => entry.endsWith(".webp"))) {
@@ -255,7 +265,7 @@ async function settleRigs(page: Page): Promise<string> {
         for (const rig of listed) if (rig.loaded && rig.weight > 0) drawn.add(rig.id);
         const undrawn = listed.filter((rig) => rig.loaded && !drawn.has(rig.id));
         if (loadedAt && !undrawn.length) return `${listed.length} rigs in`;
-        if (loadedAt && now - loadedAt > RIG_DRAW_MS) return `${listed.length} rigs in, ${undrawn.length} not drawn on them (${undrawn.map((rig) => rig.slug).join(", ")})`;
+        if (loadedAt && now - loadedAt > RIG_DRAW_MS) return `${listed.length} rigs in, ${undrawn.length} not drawn on them (${undrawn.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ")})`;
         if (!loadedAt && now - started > RIG_LOAD_MS) return `${listed.length - waiting.length} rigs in, ${waiting.length} never came (${waiting.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ")})`;
         await page.evaluate(FRAMES(3));
     }
@@ -266,6 +276,10 @@ const rows: Row[] = [];
 const devices = arg("devices", Object.keys(config.devices).join(",")).split(",").filter((name) => config.devices[name]);
 const shots = config.shots.filter((shot) => devices.includes(shot.device) && (!only || only.has(idOf(shot))));
 const update = flag("update");
+if (update && !process.env.CI && !flag("local-ok")) {
+    console.error("Refusing --update off CI: a Mac's SwiftShader draws some tiles differently from the Linux runner's, so baselines taken here fail the check (12-04, f65e1a58e). Take them from the CI run's artifact: `accept --from <artifact>`; or add --local-ok to write them anyway (to look at).");
+    process.exit(2);
+}
 const waitBeforeFreeze = Number(arg("wait-before-freeze", "0"));
 const errors: string[] = [];
 // (The rig loader's own console.warn when a species' rig file fails: told in the shot's line, so a rig that never comes is
@@ -286,6 +300,8 @@ for (const deviceName of devices) {
         });
     }
     const page = await context.newPage();
+    // (`--cpu-throttle <n>`: the page's CPU n times slower, as the CI's small runners are: a diagnostic for what only shows there.)
+    if (Number(arg("cpu-throttle", "0")) > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", {rate: Number(arg("cpu-throttle", "0"))});
     page.on("pageerror", (error) => errors.push(`${deviceName}: ${String(error)}`));
     page.on("console", (message) => {
         if (message.type() === "error" && !/Failed to load resource/.test(message.text())) errors.push(`${deviceName}: ${message.text()}`);
@@ -366,7 +382,7 @@ try {
 } catch {
     commit = "?";
 }
-writeFileSync(path.join(out, "report.json"), JSON.stringify({commit, chromium: chromiumVersion, gpu, update, rows, errors}, null, 2));
+writeFileSync(path.join(out, "report.json"), JSON.stringify({commit, chromium: chromiumVersion, gpu, update, ci: Boolean(process.env.CI), platform: process.platform, rows, errors}, null, 2));
 const lines = [
     `# Ark visual check: ${update ? "baselines written" : fails.length ? `${fails.length} of ${rows.length} shots differ` : fresh.length ? `${rows.length - fresh.length} pass, ${fresh.length} without a baseline` : `all ${rows.length} shots pass`}${held.length ? ` (${held.length} held, known: see below)` : ""}`,
     "",

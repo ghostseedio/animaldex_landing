@@ -242,6 +242,12 @@ if (command === "visual" || command === "parity") {
     mkdirSync(path.join(out, "actual"), {recursive: true});
     mkdirSync(path.join(out, "diff"), {recursive: true});
     // (Parity: the WebGL run is the baselines' own.)
+    // (The visual set's baselines are CI's own render: `--update` off CI is refused, as scripts/ark-visual.mts does; the
+    // parity set's are this machine's own, written by design.)
+    if (!parity && flag("update") && !process.env.CI && !flag("local-ok")) {
+        console.error("Refusing --update off CI: a Mac's SwiftShader draws some things differently from the Linux runner's. Copy the CI run's town artifact (actual/*.webp) into tests/ark-visual/town; or add --local-ok.");
+        process.exit(2);
+    }
     const update = flag("update") || (parity && !webgpu);
     const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
     // (`--quality`: the spots on another tier than the config's, as the golden set's two.)
