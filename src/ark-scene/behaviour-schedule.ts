@@ -2752,6 +2752,18 @@ export type SlotPlan = {
      */
     still: boolean;
 };
+/**
+ * PERF 12-18 (perf audit 12-17, B4): whether its slot's plan at a moment is worked out already (`slotPlanAt` then costs
+ * next to nothing), and working it out ahead: the plan `slotPlanAt` reads, remembered as it remembers it. The live log's
+ * moments ask every subject's plan at once (`pickMoment`); cold, that was one task of 0.3 to 0.95 s.
+ */
+export function slotPlanKnown(world: ScheduleWorld, animal: ScheduleAnimal, epochSeconds: number, hoursAt: HoursAt): boolean {
+    return memoOf(world, hoursAt, animal).placed.has(slotOf(animal, epochSeconds));
+}
+export function warmSlotPlan(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, epochSeconds: number, hoursAt: HoursAt, activity?: ArkBehaviourProfile["activity"] | null): void {
+    placedIntent(world, profile, animal, activity, slotOf(animal, epochSeconds), hoursAt);
+}
+
 export function slotPlanAt(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, epochSeconds: number, hoursAt: HoursAt, activity?: ArkBehaviourProfile["activity"] | null): SlotPlan {
     const slot = slotOf(animal, epochSeconds);
     const plan = placedIntent(world, profile, animal, activity, slot, hoursAt);

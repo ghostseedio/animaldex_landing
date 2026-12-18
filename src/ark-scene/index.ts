@@ -163,11 +163,11 @@ import {leapAt, leapBoutsIn, leapPose, leapShown, leapSplashes, sailDelay, sailT
 import {ARK_CAUSTICS} from "@/ark-scene/terrain";
 import {ArkNests, nestKind} from "@/ark-scene/nests";
 import {ARK_SCENE_MODULES, type ArkSceneModule} from "@/ark-scene/scene-modules";
-import {placeAnimals, type Placement} from "@/ark-scene/placement";
+import {placeAnimals, placesPrimedFor, type Placement} from "@/ark-scene/placement";
 import {gripPoint} from "@/ark-scene/map/grip";
 import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident} from "@/ark-scene/map/hamlet";
 import type {HomePlot} from "@/ark-scene/props/home-layout";
-import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
+import {mapHabitatAt, mapPointsBuilt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
 import {gpuPort, gpuService, maxTextureSize} from "@/ark-scene/gpu/ports";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
@@ -277,9 +277,10 @@ import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
+import {slotPlanKnown, warmSlotPlan} from "@/ark-scene/behaviour-schedule";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, tripEpisode, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
-import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
+import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, slotStartIn, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
 import {ArkSelectionBars} from "@/ark-scene/selection-bars";
 import {ArkBarTags, pulseBars} from "@/ark-scene/bar-tags";
@@ -401,6 +402,7 @@ import {TOWN_GRID, TOWN_NEAR_LIVE} from "@/ark-scene/islands/town/chunks";
 import type {CatWalls as CatWallsT} from "@/ark-scene/islands/town/cat-walls"; // gfx (fauna)
 import {arkGrassBuild, createArkRuntime, type ArkRuntime} from "@/ark-scene/runtime";
 import {prepareGhostPlaces, prepareReadPlaces} from "@/ark-scene/runtime/prebuild";
+import {firstTownJoin, nextTownJoin} from "@/ark-scene/runtime/town-join";
 import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
@@ -1314,6 +1316,42 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         else townIds = new Set(town.map((animal) => animal.id));
         return places;
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, after B1): one stand-in's home (a carcass, a meal's prey, a death's body) as
+     * `placeAll([animal], true)` gives it. The page's map points are not built (the mount's and the nests' places come from
+     * the places worker): the first stand-in of the wild island built them, one task of 2-3 s. Until they are built here,
+     * a wild one's home is worked out in the places worker (`prepareReadPlaces`, kept from the mount, else a new one),
+     * taken by `placeAll` for that very animal at once (the same home), and remembered for that very record. Undefined:
+     * coming (`again` is called once it is in; the layer asks again). A failed worker: worked out here, as before.
+     */
+    const standInHomes = new Map<string, {state: "coming" | "in" | "failed"; place: Placement | null}>();
+    const STAND_IN_HOMES_MOST = 400;
+    const standInHome = (animal: ArkAnimal, again?: () => void): Placement | null | undefined => {
+        const isl = island;
+        if ((isl && isl.has(animal)) || options.recording || typeof Worker === "undefined" || mapPointsBuilt()) return placeAll([animal], true).get(animal.id) ?? null;
+        const key = JSON.stringify(animal);
+        const known = standInHomes.get(key);
+        if (known?.state === "in") return known.place;
+        if (known?.state === "coming") return undefined;
+        if (known) standInHomes.delete(key);
+        if (known?.state === "failed") return placeAll([animal], true).get(animal.id) ?? null;
+        const job: {state: "coming" | "in" | "failed"; place: Placement | null} = {state: "coming", place: null};
+        standInHomes.set(key, job);
+        while (standInHomes.size > STAND_IN_HOMES_MOST) standInHomes.delete(standInHomes.keys().next().value as string);
+        const done = (ok: boolean) => {
+            if (disposed) return;
+            // (The worker's answer, primed for `[animal]`, taken now: a later ask for the same id never finds it stale.)
+            if (ok && placesPrimedFor([animal])) {
+                job.place = placeAll([animal], true).get(animal.id) ?? null;
+                job.state = "in";
+            } else job.state = "failed";
+            again?.();
+        };
+        void prepareReadPlaces([animal]).then(done, () => done(false));
+        return undefined;
+    };
+    /** Whether a stand-in's home is being worked out aside now (`standInHome` answered undefined). */
+    const standInComing = (animal: ArkAnimal): boolean => standInHomes.get(JSON.stringify(animal))?.state === "coming";
     // L1's foot IK on the drawn ground (L3's request, docs/ark/grounding.md): feet plant on the drawn triangles, not the
     // analytic surface (they differ by metres at the cliff bands). On the town, its own ground (`island.heightAt`, the
     // normal from its slope), never the wild island's.
@@ -4351,14 +4389,63 @@ const walkOf = (slug: string): number => {
         const a = best.entry.animal;
         return {id: `now:leap:${a.id}:${Math.round(best.at)}`, kind: best.kind, activity: "swimming", animalId: a.id, name: a.name, speciesId: a.kind_species_profile_id || a.species_profile_id || `slug:${a.model_slug}`, zone: a.zone, count: 1, at: best.at};
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, B4): a call's windows held back while its subjects' plans are worked out (`pickMoment`
+     * asks each subject's plan at the window's start and end; cold, after the schedules are wired, that was one task of
+     * 0.3 to 0.95 s). The plans are worked out `MOMENT_WARM_MS` a call (the same plans, remembered as `slotPlanAt`
+     * remembers them), the call's windows answered once they are in, for the very subjects of the call that began it: the
+     * same moments, said a few beats later. Never longer than `MOMENT_HOLD_MOST_MS` (then the rest is worked out at once,
+     * as before), well inside a window, so no window is ever skipped for it.
+     */
+    let momentHold: {from: number; to: number; subjects: MomentSubject[]; since: number; queue: Array<{subject: MomentSubject; epoch: number}> | null} | null = null;
+    const MOMENT_WARM_MS = 8;
+    const MOMENT_HOLD_MOST_MS = 4000;
+    /** True once this call's windows' plans are worked out (or the hold has run its time). */
+    const warmMoments = (hold: NonNullable<typeof momentHold>): boolean => {
+        if (performance.now() - hold.since > MOMENT_HOLD_MOST_MS) return true;
+        if (!hold.queue) {
+            // (Each plan pickMoment may ask, not known yet: the window's start and end, a slot starting in it ±0.5 s.)
+            const queue: Array<{subject: MomentSubject; epoch: number}> = [];
+            for (let w = hold.from; w <= hold.to; w++) {
+                const start = w * MOMENT_WINDOW_SECONDS;
+                const end = start + MOMENT_WINDOW_SECONDS;
+                for (const subject of hold.subjects) {
+                    const slot = slotStartIn(subject.id, start, end);
+                    for (const epoch of slot === null ? [start, end - 0.001] : [start, end - 0.001, slot + 0.5, slot - 0.5]) {
+                        if (!slotPlanKnown(subject.world, subject.animalAt(epoch), epoch, subject.hoursAt)) queue.push({subject, epoch});
+                    }
+                }
+            }
+            hold.queue = queue;
+        }
+        const started = performance.now();
+        while (hold.queue.length) {
+            if (performance.now() - started >= MOMENT_WARM_MS) return false;
+            const {subject, epoch} = hold.queue.pop()!;
+            warmSlotPlan(subject.world, subject.profile, subject.animalAt(epoch), epoch, subject.hoursAt, subject.activity);
+        }
+        return true;
+    };
     const happening = (after: number | null): {window: number; moments: ArkHappening[]} => {
         const done = Math.floor(worldMs() / 1000 / MOMENT_WINDOW_SECONDS) - 1;
-        if (!world || reducedMotion || !scheduleOn) return {window: done, moments: []};
+        if (!world || reducedMotion || !scheduleOn) {
+            momentHold = null;
+            return {window: done, moments: []};
+        }
+        // (PERF 12-18: the windows held back at the last call, for the subjects it had, while the caller waits for them.)
+        const held = momentHold && after === momentHold.from - 1 ? momentHold : null;
         // Two windows a call at most; a caller far behind (a hidden tab) skips to now.
-        const from = after === null || after < done - 2 ? done - 1 : after + 1;
-        const subjects = from <= done ? momentSubjectsNow() : [];
+        const from = held ? held.from : after === null || after < done - 2 ? done - 1 : after + 1;
+        const last = held ? held.to : done;
+        const subjects = held ? held.subjects : from <= last ? momentSubjectsNow() : [];
+        momentHold = held;
+        if (from <= last && subjects.length) {
+            const hold = (momentHold ??= {from, to: last, subjects, since: performance.now(), queue: null});
+            if (!warmMoments(hold)) return {window: from - 1, moments: []};
+        }
+        momentHold = null;
         const moments: ArkHappening[] = [];
-        for (let w = from; w <= done; w++) {
+        for (let w = from; w <= last; w++) {
             const start = w * MOMENT_WINDOW_SECONDS;
             // Encounter hunting: a predator whose forays begin in this window (the server's next hunt came, and it is awake).
             const forays = hunting.active ? subjects.filter((s) => {
@@ -4393,7 +4480,7 @@ const walkOf = (slug: string): number => {
             // WATCH: a species' own signature line, or two rivals' contest, is a shot the director may cut to.
             if (ownLine || moment.kind === "contest") watchMoments.push({id: a.id, kind: moment.kind === "contest" ? "rivals" : "signature", weight: moment.kind === "contest" ? 0.3 : 0.8, at: moment.at});
         }
-        return {window: Math.max(done, after ?? done), moments};
+        return {window: Math.max(last, after ?? last), moments};
     };
 
     /** The badge over a herd: its count, tappable (the population panel is the way in for the keyboard). */
@@ -14475,7 +14562,10 @@ const walkOf = (slug: string): number => {
     };
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
+    /** The carcasses last read (laid again once a stand-in's home worked out aside is in: `standInHome`). */
+    let carcassRows: ArkCarcass[] = [];
     const setCarcassRows = (rows: ArkCarcass[]) => {
+        carcassRows = rows;
         const keep = new Set<string>();
         for (const row of rows) {
             // (Still on this view's roster (an older snapshot) or acted by a meal now: not drawn twice.)
@@ -14487,7 +14577,10 @@ const walkOf = (slug: string): number => {
             let had = carcassGhosts.get(row.id);
             if (!had) {
                 const animal: ArkAnimal = {id: row.id, species_profile_id: row.species, name: "", scientific_name: null, model_slug: row.modelSlug, zone: row.zone as ArkAnimal["zone"], arrived_at: "", brought_by: {label: "", named: false}, mine: false, slot: row.slot, slot_rank: row.slotRank, sociality: null, activity: "any" as ArkAnimal["activity"], island: row.island};
-                const placed = placeAll([animal], true).get(animal.id);
+                // (PERF 12-18: its home from the places worker while this page's map is not built; laid once it is in.)
+                const placed = standInHome(animal, () => {
+                    if (carcassRows === rows) setCarcassRows(rows);
+                });
                 if (!placed) continue;
                 // (The record's spot (engine 3631bcff, `carcass {x, z, r}`): where a kill drawn here fell when inside its
                 // disc, else its centre; without it, its home as every viewer places it.)
@@ -14545,7 +14638,8 @@ const walkOf = (slug: string): number => {
         find: (id) => entryById.get(id) ?? null,
         ghost: (act) => {
             const animal = ghostAnimalOf(act.prey);
-            const place = placeAll([animal], true).get(animal.id);
+            // (PERF 12-18: its home from the places worker while this page's map is not built; the meal asks again.)
+            const place = standInHome(animal);
             if (!place) return null;
             const ghost = Object.assign(newEntry(animal, place, null), {ghost: true});
             ghost.leader = null;
@@ -14564,6 +14658,7 @@ const walkOf = (slug: string): number => {
             if (alive) alive.held = true;
             return ghost;
         },
+        ghostComing: (act) => standInComing(ghostAnimalOf(act.prey)),
         drop: (ghost) => {
             if (ghost.act && !ghost.act.hidden) {
                 fellAt.set(ghost.animal.id, {x: ghost.act.x, z: ghost.act.z});
@@ -14629,19 +14724,23 @@ const walkOf = (slug: string): number => {
         arkDayAt: (epoch) => (voyageStart ? (epoch * 1000 - voyageStart) / ARK_DAY_MS : null)
     });
     // 3.3 fix (log): the record's deaths (owner 2026-11-16: "i should see its corpse"): where it died, its body there.
-    const deathEntryOf = (death: DeathRecord): Entry | null => {
+    const deathEntryOf = (death: DeathRecord): Entry | null | undefined => {
         const known = entryById.get(death.animal.id) ?? departed.get(death.animal.id);
         // ARK-LOG-FOOD: the one drawn now only while it is where it died (the record's place); one that has moved since
         // (a return to care, a release, a heart back in the zoo) lies at the place of its death, not its home now.
         const there = !known || !death.animal.island || (islandOfAnimal(known.animal) === death.animal.island && (known.animal.area ?? null) === (death.animal.area ?? null));
         if (known && there) return known;
         const animal: ArkAnimal = {...ghostAnimalOf(death.animal), area: death.animal.area ?? null, thrive: death.animal.thrive ?? null};
-        const place = placeAll([animal], true).get(animal.id);
+        // (PERF 12-18: its home from the places worker while this page's map is not built: undefined until it is in.)
+        const place = standInHome(animal);
+        if (place === undefined) return undefined;
         return place ? newEntry(animal, place, null) : null;
     };
     const liveDeaths = new LiveDeaths<Entry>({
         spotOf: (death) => {
             const e = deathEntryOf(death);
+            // (PERF 12-18: its home still being worked out aside: asked again at the next step.)
+            if (e === undefined) return undefined;
             if (!e) return null;
             // SWATTED: a swatted mosquito's body lies where her fall in her host's blow ended (`live-bites.ts` swatRest).
             const swatted = liveBites.swatRestOf(death.animal.id);
@@ -15939,6 +16038,38 @@ const walkOf = (slug: string): number => {
         }
         return false;
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, B1): the nests' places worked out in the places worker the mount kept
+     * (`prepareReadPlaces`), not on the page. The page's map points are not built (the mount's places came from the
+     * worker), and building them for the first brood read's nests was one task of 2.6-3 s on a fast desktop. The
+     * worker's answer for that very list is primed (`primePlacesFor`) and `placeAnimals` takes it: the same places. The
+     * list asked: its ids in order, and whether its places are coming, in, or failed (then worked out here, as before).
+     * A list asked while another's answer is still untaken has a few tries before it is worked out here.
+     */
+    let nestJob: {key: string; wild: ArkAnimal[]; state: "coming" | "in" | "failed"; tries: number} | null = null;
+    /** True: the nests' places are being worked out aside (the brood layer asks again for the same list when told). */
+    const nestsAside = (wild: ArkAnimal[]): boolean => {
+        if (options.recording || typeof Worker === "undefined" || placesPrimedFor(wild)) return false;
+        const key = wild.map((animal) => animal.id).join("\n");
+        if (nestJob?.key === key) return nestJob.state === "coming";
+        // (Asked for another list before the last one's answer was taken, a few times running: worked out here, as before.)
+        const before = nestJob;
+        const tries = before && (before.state === "coming" || (before.state === "in" && placesPrimedFor(before.wild))) ? before.tries + 1 : 1;
+        if (tries > 4) return false;
+        const job: NonNullable<typeof nestJob> = {key, wild, state: "coming", tries};
+        nestJob = job;
+        void prepareReadPlaces(wild).then(
+            (ok) => {
+                job.state = ok ? "in" : "failed";
+                if (!disposed) broods?.layer.placeSoon();
+            },
+            () => {
+                job.state = "failed";
+                if (!disposed) broods?.layer.placeSoon();
+            }
+        );
+        return true;
+    };
     let broodsLoading = false;
     /** Who the other live layers hold this frame (the brood layer leaves them alone). */
     let broodsBusy: ReadonlySet<string> = new Set();
@@ -15983,6 +16114,10 @@ const walkOf = (slug: string): number => {
                         // (The nest at its parent's own place where that still is the nest's slot; else placed from the record.)
                         const placed = new Map<string, Placement>();
                         const rest = animals.filter((animal) => !broodHome(animal.id, placed));
+                        // (PERF 12-18: the wild island's, as `placeAll` hands them to `placeAnimals`, from the places worker.)
+                        const isl = island;
+                        const wild = isl ? rest.filter((animal) => !isl.has(animal)) : rest;
+                        if (wild.length && nestsAside(wild)) return null;
                         if (rest.length) placeAll(rest, true).forEach((place, id) => placed.set(id, place));
                         placed.forEach((place, id) => {
                             // (A small bird's home is its perch, a point of its own: `map/place.ts` MapPerch.)
@@ -16738,10 +16873,13 @@ const walkOf = (slug: string): number => {
      * PERF-WEB FRAME-1 (`runtime/relayout-wait.ts`): whether the rotation's relayout for a new live budget (a tier drop,
      * the lighter view) waits this frame, its resting answers for this step asked meanwhile. Only live and once the start
      * is over, with both behaviour worlds built and the spacing applied (the wiring the answers are asked with is then the
-     * relayout's own), and never for a new step (the warm-up asked that step's answers ahead, for the budget now).
+     * relayout's own).
+     * PERF 12-18 (perf audit 12-17, B4): a new step's too, when the warm-up has not asked all its answers (a page opened
+     * late in a step, a world built late, a warm-up held back while the reader steered): it asked the rest in that one
+     * frame (0.3 to 1.1 s measured). A step whose answers are all known lays out at once, as before.
      */
     const relayoutHeld = (startedAt: number) => {
-        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn || runtime.rotationStepDue()) return false;
+        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn) return false;
         const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
         const step = Math.floor(worldMs() / 1000 / REST_STEP);
         const ask = rotation ? restingForStep(current, placedAll, step) : null;
@@ -19473,12 +19611,22 @@ const walkOf = (slug: string): number => {
             const wildAnimals = snapshot.animals.filter((animal) => !isl.has(animal));
             isl.joining(true);
             let joinedCount = 0;
+            // (PERF 12-18, B2: as many a batch as fit a time budget, `runtime/town-join.ts`: fewer once the town's behaviour
+            // world is in, when each joiner's day is worked out as it joins. The last lay-out is of the whole read, as before.)
+            let batch = 0;
+            let joinMs = 0;
+            let scheduledAtLast = false;
             const join = () => {
                 if (disposed || island !== isl) return;
-                joinedCount = Math.min(joinedCount + 450, townAnimals.length);
+                const scheduledNow = Boolean(townWorld);
+                batch = batch ? nextTownJoin(batch, joinMs, scheduledNow && !scheduledAtLast) : firstTownJoin(scheduledNow);
+                scheduledAtLast = scheduledNow;
+                joinedCount = Math.min(joinedCount + batch, townAnimals.length);
                 const done = joinedCount >= townAnimals.length;
                 if (done) isl.joining(false);
+                const began = performance.now();
                 setSnapshot(done ? snapshot : {...snapshot, animals: [...wildAnimals, ...townAnimals.slice(0, joinedCount)].sort((a, b) => a.arrived_at.localeCompare(b.arrived_at))}, false);
+                joinMs = performance.now() - began;
                 if (done) joined?.();
                 else {
                     const ric = (globalThis as {requestIdleCallback?: (cb: () => void, o?: {timeout: number}) => number}).requestIdleCallback;

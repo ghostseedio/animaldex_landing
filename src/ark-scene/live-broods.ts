@@ -106,8 +106,12 @@ export type LiveBroodsHost<E> = {
     out: (id: string) => boolean;
     /** The model's body plan (`ark.json` behaviour.plan: mammal, bird, reptile, snake, frog, fish, arthropod...), or null: not in yet. */
     plan: (slug: string) => string | null;
-    /** Where the scene's home function puts each of these (a nest's slot as an animal's): from the record alone. */
-    place: (animals: ArkAnimal[]) => Map<string, BroodPlace>;
+    /**
+     * Where the scene's home function puts each of these (a nest's slot as an animal's): from the record alone. Null
+     * (PERF 12-18): being worked out aside (a places worker); the layer asks again for the very same nests once told
+     * (`placeSoon`), or at its next try.
+     */
+    place: (animals: ArkAnimal[]) => Map<string, BroodPlace> | null;
     /** The water's edge near a point (a land-layer whose home is in the water lays on the shore), or null: none near. */
     shore?: (x: number, z: number) => Point | null;
     /** Water near a point (spawn is laid in it, whatever damp ground the parent's home is on), or null: none near. */
@@ -822,6 +826,12 @@ export class LiveBroods<E> {
     /** The frame (counted by `step`), for what is worked out once a frame (`attendant`). */
     private frame = 0;
     private placeTried = -Infinity;
+    /**
+     * PERF 12-18: the nests last asked of `host.place` while it works their places out aside (it answered null), by
+     * brood id in the order asked: asked again as they were, so the answer worked out is for that very list; a nest
+     * ready since waits for the next try. Null: none waiting.
+     */
+    private asked: string[] | null = null;
     /** Where the camera looks from and how far its reach is this frame (`step`); null: everywhere is in reach. */
     private view: Point | null = null;
     private reach = Infinity;
@@ -1214,14 +1224,28 @@ export class LiveBroods<E> {
     private placeAll(): Live[] {
         // (Its kind's model not in yet: placed when it is, `step` asks again. Only the ones ready are asked of the scene:
         // a placement is a search, and the ones still waiting were asked again every two seconds for a minute.)
-        const ready: Live[] = [];
+        let ready: Live[] = [];
         this.broods.forEach((live) => {
             if (live.placed) return;
             if (this.host.plan(live.brood.model_slug) === null && this.now - live.seenAt < 60) this.unplaced = true;
             else ready.push(live);
         });
-        const asks = ready.filter((live) => live.brood.nest).map((live) => this.memberAnimal(live.brood, `nest:${live.brood.id}`, 0));
-        const places = asks.length ? this.host.place(asks) : new Map<string, BroodPlace>();
+        // (PERF 12-18: nests being placed aside: the ones asked, as asked; any other nest waits for the next try.)
+        const asked = this.asked ? new Set(this.asked) : null;
+        if (asked && ready.some((live) => live.brood.nest && !asked.has(live.brood.id))) {
+            this.unplaced = true;
+            ready = ready.filter((live) => !live.brood.nest || asked.has(live.brood.id));
+        }
+        const nests = ready.filter((live) => live.brood.nest);
+        const asks = nests.map((live) => this.memberAnimal(live.brood, `nest:${live.brood.id}`, 0));
+        let places = asks.length ? this.host.place(asks) : new Map<string, BroodPlace>();
+        if (places === null) {
+            // (Not worked out yet: the nests wait, unplaced, for the answer; the rest are placed now.)
+            this.asked = nests.map((live) => live.brood.id);
+            this.unplaced = true;
+            ready = ready.filter((live) => !live.brood.nest);
+            places = new Map<string, BroodPlace>();
+        } else this.asked = null;
         for (const live of ready) {
             const plan = this.host.plan(live.brood.model_slug);
             live.placed = true;
@@ -1389,10 +1413,16 @@ export class LiveBroods<E> {
         }
     }
 
+    /** PERF 12-18: the places `host.place` was working out aside are in: the waiting nests are asked again at the next step. */
+    placeSoon(): void {
+        if (this.asked) this.placeTried = -Infinity;
+    }
+
     clear(): void {
         this.acting.forEach((e) => this.host.setAct(e, null));
         this.acting.clear();
         this.broods.clear();
+        this.asked = null;
         this.standInKey = "";
         if (this.standIns.length) {
             this.standIns = [];

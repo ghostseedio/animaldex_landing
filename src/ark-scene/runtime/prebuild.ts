@@ -96,12 +96,15 @@ export function applyArkPrebuild(data: Partial<ArkPrebuild>, animals: ArkAnimal[
 
 export type ArkPrepared = {where: "worker" | "skipped"; ms: number; workerMs?: number; places?: "worker" | "main"; error?: string; prewarm?: Promise<ArkPrewarm>; worldData?: {primed: string[]; skipped?: string; ms: number}};
 
-/** One worker's answer (null on any failure or timeout). */
-function ask<T>(make: () => Worker, message: unknown, timeoutMs: number): Promise<{data: T | null; error?: string}> {
+/**
+ * One worker's answer (null on any failure or timeout). `keep`: asked with the worker once it has answered; true: it is
+ * not terminated (the caller keeps it).
+ */
+function ask<T>(make: () => Worker, message: unknown, timeoutMs: number, keep?: (worker: Worker) => boolean): Promise<{data: T | null; error?: string}> {
     return new Promise((resolve) => {
         let worker: Worker | null = null;
         const finish = (data: T | null, error?: string) => {
-            worker?.terminate();
+            if (!(data !== null && worker && keep?.(worker))) worker?.terminate();
             resolve({data, error});
         };
         try {
@@ -198,8 +201,11 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     const worldData = loadArkWorldData(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js"));
     const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild}, timeout);
     const big = Boolean(animals && animals.length >= PLACES_IN_WORKER_FROM);
+    // (PERF 12-18, B1: the places worker, its map built by now, is kept as the read worker, `keepReadWorker`: the broods'
+    // nests and the next read are placed in it at once, not in a new one that builds the map again first.)
+    const placesUrl = forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js");
     const places = big
-        ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js")), {animals, noHamlet: wild}, timeout)
+        ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(placesUrl), {animals, noHamlet: wild}, timeout, (worker) => keepReadWorker(placesUrl, worker))
         : Promise.resolve({data: null as {places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>} | null, error: undefined});
     // PERF 12-05: and beside it a second instance for the wild schedule world's sampler points (`world-sampler.ts`), so the
     // page's build of that world (the prewarm's, then the mount's) makes none of them; then its walk grid's cells.
@@ -261,33 +267,80 @@ export async function prepareGhostPlaces(animals: ArkAnimal[], placesWorkerUrl =
     return true;
 }
 
-/** The places worker kept for a page's new reads (its map's sampler built once), and when it is let go. */
-let readWorker: {url: string; worker: Worker; idle: ReturnType<typeof setTimeout> | null} | null = null;
+/** The places worker kept for a page's new reads (its map's sampler built once), when it is let go, and its jobs in turn. */
+type ReadWorker = {url: string; worker: Worker; idle: ReturnType<typeof setTimeout> | null; queue: Promise<unknown>};
+let readWorker: ReadWorker | null = null;
 /** A kept worker idle this long (ms) is let go (its heap: the map's sampler and the species data). */
 const READ_WORKER_KEEP_MS = 60_000;
 
 /**
- * A new read's animals (mobile performance lane: the scene's `update` when the wild animals changed) placed in a places
- * worker and handed to `placeAnimals` for that very list (same ids, same order), as `prepareGhostPlaces` does for a
- * replay. The worker is kept a minute after its answer, so reads close together (an arrival, then the next) skip
- * building its sampler again; it skips the zone capacities (the mount's). Resolves false on any failure (the scene then
- * places them itself, as before).
+ * The same worker script (PERF 12-18): the apps' embed starts the mount's workers from `./ark-prebuild-places-worker.js`
+ * beside its page, the scene asks for `/ark/ark-prebuild-places-worker.js`: one file, whichever way it is written.
  */
-export async function prepareReadPlaces(animals: ArkAnimal[], placesWorkerUrl = "/ark/ark-prebuild-places-worker.js"): Promise<boolean> {
-    if (typeof Worker === "undefined" || !animals.length) return false;
+function sameScript(a: string, b: string): boolean {
+    if (a === b) return true;
+    try {
+        const base = (globalThis as {location?: {href?: string}}).location?.href;
+        return Boolean(base) && new URL(a, base).href === new URL(b, base).href;
+    } catch {
+        return false;
+    }
+}
+
+/** Let a kept worker go once it has been idle `READ_WORKER_KEEP_MS`. */
+function idleReadWorker(kept: ReadWorker): void {
+    if (kept.idle) clearTimeout(kept.idle);
+    kept.idle = setTimeout(() => {
+        kept.worker.terminate();
+        if (readWorker === kept) readWorker = null;
+    }, READ_WORKER_KEEP_MS);
+}
+
+/**
+ * PERF 12-18 (perf audit 12-17, B1): the mount's places worker, which has built the map and placed the whole Ark, kept as
+ * the read worker (unless one is kept already): the broods' nests (`index.ts`, the broods' host `place`) and the next read
+ * are placed in it within moments, off the main thread, where the page itself had to build the map's points first (one
+ * 3 s task as the nests came in). The same worker code answers, so the places are the same.
+ */
+function keepReadWorker(url: string, worker: Worker): boolean {
+    if (readWorker) return false;
+    readWorker = {url, worker, idle: null, queue: Promise.resolve()};
+    idleReadWorker(readWorker);
+    return true;
+}
+
+/**
+ * A new read's animals (mobile performance lane: the scene's `update` when the wild animals changed), or the broods'
+ * nests (PERF 12-18), placed in a places worker and handed to `placeAnimals` for that very list (same ids, same order),
+ * as `prepareGhostPlaces` does for a replay. The worker is kept a minute after its answer, so reads close together (an
+ * arrival, then the next) skip building its sampler again; it skips the zone capacities (the mount's). One list at a
+ * time: one asked while another is being placed waits for it. Resolves false on any failure (the scene then places them
+ * itself, as before).
+ */
+export function prepareReadPlaces(animals: ArkAnimal[], placesWorkerUrl = "/ark/ark-prebuild-places-worker.js"): Promise<boolean> {
+    if (typeof Worker === "undefined" || !animals.length) return Promise.resolve(false);
     const url = forWorld(placesWorkerUrl);
-    if (readWorker && readWorker.url !== url) {
+    if (readWorker && !sameScript(readWorker.url, url)) {
+        if (readWorker.idle) clearTimeout(readWorker.idle);
         readWorker.worker.terminate();
         readWorker = null;
     }
     if (!readWorker) {
         try {
-            readWorker = {url, worker: new Worker(url), idle: null};
+            readWorker = {url, worker: new Worker(url), idle: null, queue: Promise.resolve()};
         } catch {
-            return false;
+            return Promise.resolve(false);
         }
     }
     const kept = readWorker;
+    const job = kept.queue.then(() => placeInReadWorker(kept, animals));
+    kept.queue = job.catch(() => false);
+    return job;
+}
+
+async function placeInReadWorker(kept: ReadWorker, animals: ArkAnimal[]): Promise<boolean> {
+    // (Let go, or failed, while this one waited its turn: the scene places them itself.)
+    if (readWorker !== kept) return false;
     if (kept.idle) clearTimeout(kept.idle);
     kept.idle = null;
     const answer = await new Promise<{places: Array<[string, Placement]>} | null>((resolve) => {
@@ -302,15 +355,12 @@ export async function prepareReadPlaces(animals: ArkAnimal[], placesWorkerUrl = 
         };
         kept.worker.postMessage({animals, noHamlet: noHamlet(), placesOnly: true});
     });
-    if (!answer) {
+    if (!answer?.places) {
         kept.worker.terminate();
         if (readWorker === kept) readWorker = null;
         return false;
     }
-    kept.idle = setTimeout(() => {
-        kept.worker.terminate();
-        if (readWorker === kept) readWorker = null;
-    }, READ_WORKER_KEEP_MS);
+    idleReadWorker(kept);
     primePlacesFor(animals, new Map(answer.places));
     return true;
 }

@@ -108,6 +108,14 @@ export class MapPoints {
         this.water = new WaterCells(sampler);
     }
 
+    /**
+     * PERF 12-18: whether the lists one placing builds the first time are built (the launch lists, their cells, the attach
+     * points and their tags): after that one animal is placed in milliseconds; before, 2-3 s on a fast desktop.
+     */
+    built(): boolean {
+        return this.launched && this.listPoints !== null && this.attachPools.size > 0;
+    }
+
     /** The ground on a grid: each cell's zone and tags (dry cells clear of trunks, rocks and buildings; water half a metre deep). */
     private grid(): Cell[] {
         if (this.cells) return this.cells;
@@ -647,19 +655,7 @@ export class MapPoints {
             const candidates = owned.some((point) => point.zone === zone) || (owned.length && !shared.some((point) => point.zone === zone)) ? owned : shared;
             // Points a body's length and a little apart (a small rock's four faces are one place for a puffin), in a fixed order.
             const gap = Math.max(length * 1.2, 0.03);
-            const fitting: AttachPoint[] = [];
-            const near = new Map<string, Array<{x: number; y: number; z: number}>>();
-            const cell = (x: number, z: number) => `${Math.floor(x / 2)},${Math.floor(z / 2)}`;
-            for (const point of candidates) {
-                const at = this.listed(point);
-                const [cx, cz] = [Math.floor(at.x / 2), Math.floor(at.z / 2)];
-                let clear = true;
-                for (let dx = -1; dx <= 1 && clear; dx++) for (let dz = -1; dz <= 1 && clear; dz++) clear = (near.get(`${cx + dx},${cz + dz}`) ?? []).every((other) => Math.hypot(other.x - at.x, other.y - point.y, other.z - at.z) >= gap);
-                if (!clear) continue;
-                fitting.push(point);
-                const key = cell(at.x, at.z);
-                near.set(key, [...(near.get(key) ?? []), {x: at.x, y: point.y, z: at.z}]);
-            }
+            const fitting = spacedApart(candidates, gap, (point) => this.listed(point));
             const own = fitting.filter((point) => point.zone === zone);
             const chosen = own.length ? own : fitting;
             // (A point a terrain fix took from the list: a home on it moves to the nearest free one that is usable today.)
@@ -693,6 +689,50 @@ const COAST_TAGS: ReadonlySet<MapTag> = new Set<MapTag>(["rocky_shore", "sandy_b
 
 /** A body's mass a limb must hold, as a share of the limb's load (a margin for a moving, landing body). */
 const LOAD_MARGIN = 1.5;
+
+/**
+ * Points a gap apart (`attachOf`'s spacing): greedy in the list's order, each kept unless one kept before is nearer than
+ * `gap` (in 3D, `at`'s x and z and the point's own y) in the 2 m squares round it (the squares only: a farther one in
+ * a square beyond is not asked, whatever the gap). PERF 12-18: the same squares and the same test, the squares keyed
+ * by a number and each square's list added to in place (it was nine string keys made per point and the square's list
+ * copied at each point kept).
+ */
+export function spacedApart<P extends {y: number}>(points: readonly P[], gap: number, at: (point: P) => {x: number; z: number}): P[] {
+    const kept: P[] = [];
+    const near = new Map<number | string, Array<{x: number; y: number; z: number}>>();
+    for (const point of points) {
+        const {x, z} = at(point);
+        const cx = Math.floor(x / 2);
+        const cz = Math.floor(z / 2);
+        let clear = true;
+        for (let dx = -1; dx <= 1 && clear; dx++) {
+            for (let dz = -1; dz <= 1 && clear; dz++) {
+                const list = near.get(squareKey(cx + dx, cz + dz));
+                if (!list) continue;
+                for (const other of list) {
+                    // (Not `< gap`: a distance that is not a number holds a point back, as before.)
+                    if (!(Math.hypot(other.x - x, other.y - point.y, other.z - z) >= gap)) {
+                        clear = false;
+                        break;
+                    }
+                }
+            }
+        }
+        if (!clear) continue;
+        kept.push(point);
+        const key = squareKey(cx, cz);
+        const list = near.get(key);
+        if (list) list.push({x, y: point.y, z});
+        else near.set(key, [{x, y: point.y, z}]);
+    }
+    return kept;
+}
+
+/** A square's key from its whole-number indices: one number for each square (strings far out, never the same as one). */
+const SQUARE_SPAN = 2 ** 20;
+function squareKey(i: number, j: number): number | string {
+    return Math.abs(i) < SQUARE_SPAN && Math.abs(j) < SQUARE_SPAN ? (i + SQUARE_SPAN) * 2 * SQUARE_SPAN + (j + SQUARE_SPAN) : `${i},${j}`;
+}
 
 /** Keep the points at least `gap` apart (greedy, in the list's order), with a 2 m spatial hash. */
 function thin(points: AttachPoint[], gap: number, at: (point: AttachPoint) => {x: number; z: number} = (point) => point): AttachPoint[] {

@@ -34,6 +34,11 @@ export type LiveMealsHost<E> = {
     find: (id: string) => E | null;
     /** A stand-in for the eaten one (from the event's record), made once per meal; `drop` forgets it. */
     ghost: (act: MealAct) => E | null;
+    /**
+     * PERF 12-18: whether the eaten one's stand-in is not made yet only because its home is being worked out aside (a
+     * places worker): a carrion meal asks again at its next step instead of giving up. Absent: never.
+     */
+    ghostComing?: (act: MealAct) => boolean;
     drop: (ghost: E) => void;
     /** The chase (ending at the catch: `mealStage` with `meal: true`) from the encounter alone, and the catch's ground. */
     stage: (act: MealAct, predator: E, prey: E) => {stage: MealStage; kind: ChaseKind; plan: MealPlan; catch: Omit<MealCatch, "predator" | "prey" | "kind">; predatorHeight: number; preyHeight: number; predatorLength: number; preyLength: number} | null;
@@ -427,13 +432,14 @@ export class LiveMeals<E> {
     }
 
     /** CARCASSES: the carrion meal's visit, built once from the record (null: nothing to act here). */
-    private buildCarrion(m: Live<E>): Carrion | null {
+    private buildCarrion(m: Live<E>): Carrion | null | undefined {
         const h = this.host;
         const enc = m.act.encounter;
         const scav = h.find(m.act.predator.id);
         if (!enc || !scav) return null;
         m.ghost ??= h.ghost(m.act);
-        if (!m.ghost) return null;
+        // (PERF 12-18: its stand-in's home still being worked out aside: asked again at the next step.)
+        if (!m.ghost) return h.ghostComing?.(m.act) ? undefined : null;
         const me = h.body?.(scav) ?? {length: 1, height: 0.5, flies: false};
         const dead = h.body?.(m.ghost) ?? {length: 1, height: 0.5, flies: false};
         const seed = `${m.act.prey.id}#${m.act.at}`;
