@@ -106,11 +106,14 @@ export function uploadRange(attribute: {updateRanges: Array<{start: number; coun
  * `items` (each `itemSize` long), instead of its whole capacity. A range from 0 already waiting (the mesh not drawn since,
  * held back for its shader) is widened rather than another added, so the list never grows. What the GPU holds for the
  * drawn instances is then what the array holds, as a whole upload left it: each drawn frame sends [0, count) from the
- * array, and an instance past the count is never drawn (`ark-instance-uploads.test.ts`).
+ * array, and an instance past the count is never drawn (`ark-instance-uploads.test.ts`). Also the broods' pools
+ * (`brood-draw.ts`) and the logging's pieces (`forestry/`), whose lists are written from 0 each frame.
  */
 export function uploadDrawn(attribute: {itemSize: number; count: number; updateRanges: Array<{start: number; count: number}>; clearUpdateRanges(): void; addUpdateRange(start: number, count: number): void; needsUpdate: boolean}, items: number) {
-    // (Never past the array's end: a range past it is refused by WebGL, and nothing would be sent.)
+    // (Never past the array's end: a range past it is refused by WebGL, and nothing would be sent. None drawn: nothing to
+    // send, and no empty range, which WebGL's bufferSubData reads as "to the end".)
     const count = Math.min(items, attribute.count) * attribute.itemSize;
+    if (!(count > 0)) return;
     const waiting = attribute.updateRanges;
     for (let i = 0; i < waiting.length; i++) {
         if (waiting[i].start !== 0) continue;

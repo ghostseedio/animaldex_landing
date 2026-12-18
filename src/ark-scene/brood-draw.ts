@@ -27,6 +27,7 @@ import {
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {placeholderGeometry} from "@/ark-scene/placeholder";
+import {uploadDrawn} from "@/ark-scene/streaming/bounds";
 import type {BroodSink, EggLook, NestLook, SpeckLook} from "@/ark-scene/live-broods";
 import {eggLook, nestProfile} from "@/ark-scene/props/nest-kinds";
 
@@ -222,8 +223,10 @@ class Pool {
         // (Nothing drawn and nothing was: nothing to send.)
         if (!this.n && !this.mesh.count) return;
         this.mesh.count = this.n;
-        this.mesh.instanceMatrix.needsUpdate = true;
-        this.mesh.instanceColor!.needsUpdate = true;
+        // (Lane perf-ark-frame: the instances drawn, [0, n), not the pool's whole capacity: 1,536 eggs' matrices (98 KB) a
+        // frame for a few eggs. Written here only, from 0, every frame: `streaming/bounds.ts` uploadDrawn.)
+        uploadDrawn(this.mesh.instanceMatrix, this.n);
+        uploadDrawn(this.mesh.instanceColor!, this.n);
     }
 
     get count() {

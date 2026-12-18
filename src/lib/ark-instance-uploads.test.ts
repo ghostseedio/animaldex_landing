@@ -113,4 +113,8 @@ test("a range never runs past the array, however many instances are asked for", 
     uploadDrawn(attribute, 3);
     assert.deepEqual(attribute.updateRanges, [{start: 0, count: 32}], "a waiting range from 0 widened, never narrowed");
     assert.equal(attribute.version, 2, "flagged each time");
+    const none = new InstancedBufferAttribute(new Float32Array(8 * 3), 3);
+    uploadDrawn(none, 0);
+    assert.deepEqual(none.updateRanges, [], "none drawn: no range (WebGL reads an empty one as 'to the end')");
+    assert.equal(none.version, 0, "and nothing flagged");
 });

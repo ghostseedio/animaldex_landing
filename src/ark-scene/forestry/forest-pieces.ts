@@ -10,6 +10,7 @@
  */
 
 import {Color, Matrix4, Quaternion, Vector3, type InstancedMesh} from "three";
+import {uploadDrawn} from "@/ark-scene/streaming/bounds";
 import {cutDay, forestUnit, HAUL_DAYS, inStand, PLANT_FROM, plantDay, type Logging} from "@/ark-scene/positions/forestry";
 import {fallHeading, FALL_DAYS, treeFate} from "@/ark-scene/forestry/forest-state";
 
@@ -66,7 +67,8 @@ export function fillInstances(mesh: InstancedMesh, list: PieceList): void {
     for (let i = 0; i < list.n; i++) mesh.setMatrixAt(i, list.m[i]);
     mesh.count = list.n;
     mesh.visible = list.n > 0;
-    mesh.instanceMatrix.needsUpdate = true;
+    // (Lane perf-ark-frame: the pieces placed, [0, n), not the list's whole cap: 1,400 slash clumps' matrices a frame.)
+    uploadDrawn(mesh.instanceMatrix, list.n);
 }
 
 /** Every piece logging leaves, by kind (each list's own cap, as the renderer's instances). */

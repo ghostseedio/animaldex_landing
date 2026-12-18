@@ -7,6 +7,7 @@
  */
 
 import {BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial} from "three";
+import {uploadDrawn} from "@/ark-scene/streaming/bounds";
 import {fillInstances, MAX_DUST, MAX_LEAVES, MAX_LIMBS, MAX_LOGS, MAX_PILE, TAPER, type ForestPieces} from "@/ark-scene/forestry/forest-pieces";
 
 export {logLength} from "@/ark-scene/forestry/forest-pieces";
@@ -181,7 +182,7 @@ export class ForestLogs {
         fillInstances(this.limbs, pieces.limbs);
         fillInstances(this.leaves, pieces.leaves);
         for (let i = 0; i < pieces.leaves.n; i++) this.leaves.setColorAt(i, pieces.leafColours[i]);
-        if (this.leaves.instanceColor) this.leaves.instanceColor.needsUpdate = true;
+        if (this.leaves.instanceColor) uploadDrawn(this.leaves.instanceColor, pieces.leaves.n);
         fillInstances(this.dust, pieces.dust);
         fillInstances(this.pile, pieces.pile);
     }
