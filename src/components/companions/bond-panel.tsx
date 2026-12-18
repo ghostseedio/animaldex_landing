@@ -78,6 +78,7 @@ export default function BondPanel({
     onDropped,
     onTrialPicked,
     warmup = null,
+    circle = null,
     onDebate = null,
     onBondChanged,
     locale = null,
@@ -105,6 +106,8 @@ export default function BondPanel({
     /** A Trial is their step now: the chat tells the animal. */
     onTrialPicked: (frequency: StepFrequency) => void;
     warmup?: BondWarmup | null;
+    /** 3.6 (lane WEB-CARDS): the Circle band, drawn after the actions; null while the Circle is off. */
+    circle?: React.ReactNode;
     /**
      * 3.2 Debates: "Compare with other animals", once its Power is earned and
      * while the server has Debates on; null hides it.
@@ -323,6 +326,9 @@ export default function BondPanel({
                     </div>
                 ) : null}
             </section>
+
+            {/* 6b. Its Circle (3.6): who it is close to, who it is wary of. */}
+            {circle}
 
             {/* 7. Your record with it: every done step, private to you. */}
             <StepRecordList

@@ -1766,6 +1766,59 @@
             "peopleHelped": "La pràctica real de la seva gent l'ha ajudat {count} vegades aquesta setmana.",
             "loading": "Llegint l'Ark…",
             "unavailable": "Ara mateix no es pot llegir la seva onada."
+        },
+        "orderReplay": {
+            "play": "Reprodueix",
+            "pause": "Pausa",
+            "again": "Torna-ho a reproduir",
+            "back5": "Enrere 5 segons",
+            "forward5": "Endavant 5 segons",
+            "speed": "Velocitat {speed}",
+            "captionsOn": "Subtítols activats",
+            "captionsOff": "Subtítols desactivats",
+            "timeline": "{elapsed} de {total}",
+            "loading": "S'està carregant la repetició…",
+            "noReplay": "No hi ha repetició d'això",
+            "expired": "La repetició ja no es conserva",
+            "failed": "No s'ha pogut reproduir aquesta repetició",
+            "whatHappened": "Què va passar",
+            "skipped": "S'ha saltat",
+            "markerWarning": "Avís",
+            "markerEscape": "Fugida",
+            "markerCatch": "Atrapat",
+            "you": "{animal} (tu)",
+            "friend": "amic",
+            "rival": "rival",
+            "predator": "depredador",
+            "otherPlayer": "d'un altre jugador",
+            "pageTitle": "{animal} a l'Ark",
+            "pageDescription": "Repetició d'un {animal} a l'Ark d'AnimalDex, enregistrada tal com va passar.",
+            "pageCta": "Obre l'Ark",
+            "frameTitle": "Repetició d'un {animal} a l'Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "De camí",
+                "run": "Corrent",
+                "stalk": "A l'aguait",
+                "spin": "Donant voltes",
+                "jump": "Saltant",
+                "acts": "{act}",
+                "dizzy": "Marejat",
+                "yawn": "Esgotat",
+                "bored": "Avorrit",
+                "refuse": "No ho farà",
+                "cannot": "No ho pot fer",
+                "alert": "Alerta",
+                "alarm_call": "Donant l'alarma",
+                "look": "Mirant al voltant",
+                "lost_nerve": "Ha perdut el valor",
+                "walk_back": "Tornant",
+                "threat": "Exhibició d'amenaça",
+                "settle": "Calmant-se",
+                "face": "Et mira",
+                "look_back": "Mira enrere",
+                "wander_off": "Se'n va"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Fent una foto…",
                 "filming": "Gravant…",
                 "sound": "So"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Encara hi treballa",
+                    "started": "va començar {age}"
+                },
+                "replay": {
+                    "play": "Reprodueix la repetició",
+                    "close": "Tanca la repetició",
+                    "full": "Pantalla completa",
+                    "noPlayer": "Aquest navegador no pot reproduir la repetició. Això és el que va passar:",
+                    "loading": "S'està carregant la repetició…",
+                    "marker": "{label} a {time}",
+                    "shared": "Enllaç copiat",
+                    "shareFailed": "No s'ha pogut copiar l'enllaç",
+                    "label": "Repetició, {seconds} segons"
+                },
+                "state": {
+                    "offline": "Esperant connexió",
+                    "error": "No s'ha pogut arribar a l'Arca. La teva ordre està desada; tornaré a mirar.",
+                    "retry": "Torna a comprovar"
+                },
+                "circle": {
+                    "loading": "S'està carregant el cercle…",
+                    "saved": "Còpia desada",
+                    "error": "No s'ha pogut carregar el cercle de {name}",
+                    "tryAgain": "Torna-ho a provar",
+                    "heading": "Cercle",
+                    "seeAll": "Mostra-ho tot",
+                    "showLess": "Mostra'n menys",
+                    "strength": "Proximitat: {n} de {of}"
+                },
+                "needs": {
+                    "strip": "Necessitats de {name}",
+                    "updated": "actualitzat {age}",
+                    "offline": "sense connexió",
+                    "close": "Tanca"
+                },
+                "stack": {
+                    "label": "Mentre {name} era a l'Arca",
+                    "card": "Moment {n} de {total}",
+                    "next": "Següent",
+                    "previous": "Enrere",
+                    "close": "Tanca"
+                }
             }
         }
     },

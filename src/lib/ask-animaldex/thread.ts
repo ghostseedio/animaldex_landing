@@ -16,6 +16,7 @@
 import {normalizeCompanionEvent, type AskCompanionEvent} from "@/lib/ask-animaldex/companion-loop";
 import {decodeAskNext, type AskNext} from "@/lib/ask-animaldex/next-chip";
 import {storedAskIntentChip, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
+import {storedArkCards} from "@/lib/ark-cards/decode";
 
 export type AskMessageRole = "user" | "assistant";
 
@@ -73,6 +74,12 @@ export type AskMessage = {
     next?: AskNext;
     /** Animal Bond: the intent the animal offered here, and what became of it (`intent-chip.ts`). */
     intentChip?: AskIntentChip;
+    /**
+     * 3.6 Ark cards (`ark_card`, lane WEB-CARDS; CONTRACT-CARDS §1.1): the raw card payloads this reply came with (the order
+     * card, the needs strip, the Circle link), kept so the thread draws them again offline and an open order is polled on.
+     * Decoded when drawn (`ark-cards/decode.ts`); one this build cannot read is dropped there, never the thread.
+     */
+    arkCards?: unknown[];
     /** On a failed reply only: why, so the drawer says it in the reader's language. */
     failureKind?: AskFailureKind;
     /**
@@ -194,6 +201,7 @@ export function createAskMessage(
         ...arkMessageField(overrides.arkMessage),
         ...nextField(overrides.next),
         ...intentChipField(overrides.intentChip),
+        ...arkCardsField(overrides.arkCards),
         ...(overrides.stepReportId ? {stepReportId: overrides.stepReportId} : {}),
         ...stepReportMediaFields(overrides.stepReportId ? overrides : {}),
         ...(overrides.cardsDismissed ? {cardsDismissed: true} : {}),
@@ -206,6 +214,12 @@ export function createAskMessage(
 function nextField(raw: unknown): {next?: AskNext} {
     const next = decodeAskNext(raw);
     return next ? {next} : {};
+}
+
+/** The Ark cards as stored: the ones that decode (at most 4, each small), or nothing; a broken one is dropped, never the thread. */
+function arkCardsField(raw: unknown): {arkCards?: unknown[]} {
+    const arkCards = storedArkCards(raw);
+    return arkCards.length ? {arkCards} : {};
 }
 
 /** The intent chip as stored, or nothing: a broken one is dropped, never the thread. */
@@ -324,6 +338,7 @@ function normalizeMessage(value: unknown): AskMessage | null {
         ...arkMessageField(row.arkMessage),
         ...nextField(row.next),
         ...intentChipField(row.intentChip),
+        ...arkCardsField(row.arkCards),
         ...(typeof row.stepReportId === "string" && row.stepReportId ? {stepReportId: row.stepReportId, ...stepReportMediaFields(row)} : {}),
         ...(row.cardsDismissed === true ? {cardsDismissed: true} : {}),
         ...debateIdField(row.debateId),

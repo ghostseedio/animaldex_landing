@@ -1766,6 +1766,59 @@
             "peopleHelped": "Ćwiczenie jego ludzi w prawdziwym życiu pomogło mu w tym tygodniu {count}×.",
             "loading": "Odczytywanie Ark…",
             "unavailable": "Nie można teraz odczytać jego fal."
+        },
+        "orderReplay": {
+            "play": "Odtwórz",
+            "pause": "Pauza",
+            "again": "Odtwórz ponownie",
+            "back5": "5 sekund wstecz",
+            "forward5": "5 sekund do przodu",
+            "speed": "Prędkość {speed}",
+            "captionsOn": "Napisy włączone",
+            "captionsOff": "Napisy wyłączone",
+            "timeline": "{elapsed} z {total}",
+            "loading": "Pobieranie powtórki…",
+            "noReplay": "Brak powtórki",
+            "expired": "Powtórka nie jest już przechowywana",
+            "failed": "Nie udało się odtworzyć tej powtórki",
+            "whatHappened": "Co się stało",
+            "skipped": "Przeskoczono",
+            "markerWarning": "Ostrzeżenie",
+            "markerEscape": "Ucieczka",
+            "markerCatch": "Złapany",
+            "you": "{animal} (ty)",
+            "friend": "przyjaciel",
+            "rival": "rywal",
+            "predator": "drapieżnik",
+            "otherPlayer": "innego gracza",
+            "pageTitle": "{animal} na Arce",
+            "pageDescription": "Powtórka: {animal} na Arce AnimalDex, nagrana tak, jak się wydarzyło.",
+            "pageCta": "Otwórz Ark",
+            "frameTitle": "Powtórka: {animal} na Arce",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "W drodze",
+                "run": "Biegnie",
+                "stalk": "Skrada się",
+                "spin": "Kręci się w kółko",
+                "jump": "Skacze",
+                "acts": "{act}",
+                "dizzy": "Kręci mu się w głowie",
+                "yawn": "Wyczerpany",
+                "bored": "Znudzony",
+                "refuse": "Nie zrobi tego",
+                "cannot": "Nie da rady",
+                "alert": "Czujny",
+                "alarm_call": "Podnosi alarm",
+                "look": "Rozgląda się",
+                "lost_nerve": "Stracił odwagę",
+                "walk_back": "Wraca",
+                "threat": "Pokaz groźby",
+                "settle": "Uspokaja się",
+                "face": "Patrzy na ciebie",
+                "look_back": "Ogląda się",
+                "wander_off": "Odchodzi"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Robię zdjęcie…",
                 "filming": "Nagrywam…",
                 "sound": "Dźwięk"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Wciąż nad tym pracuje",
+                    "started": "zaczęło {age}"
+                },
+                "replay": {
+                    "play": "Odtwórz powtórkę",
+                    "close": "Zamknij powtórkę",
+                    "full": "Pełny ekran",
+                    "noPlayer": "Ta przeglądarka nie odtworzy powtórki. Oto, co się stało:",
+                    "loading": "Wczytywanie powtórki…",
+                    "marker": "{label} o {time}",
+                    "shared": "Skopiowano link",
+                    "shareFailed": "Nie udało się skopiować linku",
+                    "label": "Powtórka, {seconds} s"
+                },
+                "state": {
+                    "offline": "Czekam na połączenie",
+                    "error": "Nie udało się połączyć z Arką. Twoje polecenie jest zapisane; sprawdzę jeszcze raz.",
+                    "retry": "Sprawdź jeszcze raz"
+                },
+                "circle": {
+                    "loading": "Wczytywanie kręgu…",
+                    "saved": "Zapisana kopia",
+                    "error": "Nie udało się wczytać kręgu: {name}",
+                    "tryAgain": "Spróbuj ponownie",
+                    "heading": "Krąg",
+                    "seeAll": "Zobacz wszystko",
+                    "showLess": "Pokaż mniej",
+                    "strength": "Bliskość: {n} z {of}"
+                },
+                "needs": {
+                    "strip": "Potrzeby: {name}",
+                    "updated": "zaktualizowano {age}",
+                    "offline": "offline",
+                    "close": "Zamknij"
+                },
+                "stack": {
+                    "label": "Gdy {name} był na Arce",
+                    "card": "Chwila {n} z {total}",
+                    "next": "Dalej",
+                    "previous": "Wstecz",
+                    "close": "Zamknij"
+                }
             }
         }
     },

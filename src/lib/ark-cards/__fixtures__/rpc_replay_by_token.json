@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "species": "plains-zebra",
+  "island": "wild",
+  "act": "go_to",
+  "outcome": "done",
+  "did": 1,
+  "t0": "2026-12-18T09:38:14Z",
+  "t1": "2026-12-18T09:38:28Z",
+  "format": 1,
+  "bytes": 5120,
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "body": "H4sIAAAAAAAAA0tOTSwBAFb1d5QEAAAA"
+}

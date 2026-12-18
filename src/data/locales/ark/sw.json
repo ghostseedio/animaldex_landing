@@ -1766,6 +1766,59 @@
             "peopleHelped": "Mazoezi ya maisha halisi ya watu wake yalimsaidia mara {count} wiki hii.",
             "loading": "Inasoma Ark…",
             "unavailable": "Mawimbi yake hayawezi kusomwa sasa hivi."
+        },
+        "orderReplay": {
+            "play": "Cheza",
+            "pause": "Sitisha",
+            "again": "Cheza tena",
+            "back5": "Rudi sekunde 5",
+            "forward5": "Songa mbele sekunde 5",
+            "speed": "Kasi {speed}",
+            "captionsOn": "Manukuu yamewashwa",
+            "captionsOff": "Manukuu yamezimwa",
+            "timeline": "{elapsed} kati ya {total}",
+            "loading": "Inaleta marudio…",
+            "noReplay": "Hakuna marudio ya hili",
+            "expired": "Marudio hayahifadhiwi tena",
+            "failed": "Marudio haya hayakuweza kuchezwa",
+            "whatHappened": "Kilichotokea",
+            "skipped": "Imerukwa mbele",
+            "markerWarning": "Tahadhari",
+            "markerEscape": "Kutoroka",
+            "markerCatch": "Amekamatwa",
+            "you": "{animal} (wewe)",
+            "friend": "rafiki",
+            "rival": "mpinzani",
+            "predator": "mwindaji",
+            "otherPlayer": "wa mchezaji mwingine",
+            "pageTitle": "{animal} kwenye Ark",
+            "pageDescription": "Marudio ya {animal} kwenye Ark ya AnimalDex, yaliyorekodiwa jinsi yalivyotokea.",
+            "pageCta": "Fungua Ark",
+            "frameTitle": "Marudio ya {animal} kwenye Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "Yuko njiani",
+                "run": "Anakimbia",
+                "stalk": "Ananyemelea",
+                "spin": "Anazunguka",
+                "jump": "Anaruka",
+                "acts": "{act}",
+                "dizzy": "Ana kizunguzungu",
+                "yawn": "Amechoka",
+                "bored": "Amechoshwa",
+                "refuse": "Hatafanya hivyo",
+                "cannot": "Hawezi",
+                "alert": "Yuko macho",
+                "alarm_call": "Anatoa tahadhari",
+                "look": "Anaangalia pande zote",
+                "lost_nerve": "Amepoteza ujasiri",
+                "walk_back": "Anarudi",
+                "threat": "Onyesho la kutisha",
+                "settle": "Anatulia",
+                "face": "Anakutazama",
+                "look_back": "Anatazama nyuma",
+                "wander_off": "Anaondoka"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Inapiga picha…",
                 "filming": "Inarekodi video…",
                 "sound": "Sauti"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Bado anaendelea nayo",
+                    "started": "ilianza {age}"
+                },
+                "replay": {
+                    "play": "Cheza marudio",
+                    "close": "Funga marudio",
+                    "full": "Skrini nzima",
+                    "noPlayer": "Kivinjari hiki hakiwezi kucheza marudio. Hiki ndicho kilichotokea:",
+                    "loading": "Inapakia marudio…",
+                    "marker": "{label} saa {time}",
+                    "shared": "Kiungo kimenakiliwa",
+                    "shareFailed": "Kiungo hakikuweza kunakiliwa",
+                    "label": "Marudio, sekunde {seconds}"
+                },
+                "state": {
+                    "offline": "Inasubiri muunganisho",
+                    "error": "Haikuweza kufikia Safina. Agizo lako limehifadhiwa; nitaangalia tena.",
+                    "retry": "Angalia tena"
+                },
+                "circle": {
+                    "loading": "Inapakia mduara…",
+                    "saved": "Nakala iliyohifadhiwa",
+                    "error": "Haikuweza kupakia mduara wa {name}",
+                    "tryAgain": "Jaribu tena",
+                    "heading": "Mduara",
+                    "seeAll": "Ona zote",
+                    "showLess": "Onyesha kidogo",
+                    "strength": "Ukaribu: {n} kati ya {of}"
+                },
+                "needs": {
+                    "strip": "Mahitaji ya {name}",
+                    "updated": "imesasishwa {age}",
+                    "offline": "nje ya mtandao",
+                    "close": "Funga"
+                },
+                "stack": {
+                    "label": "{name} alipokuwa kwenye Safina",
+                    "card": "Wakati {n} kati ya {total}",
+                    "next": "Inayofuata",
+                    "previous": "Rudi",
+                    "close": "Funga"
+                }
             }
         }
     },

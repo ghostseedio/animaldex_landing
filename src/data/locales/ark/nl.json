@@ -1766,6 +1766,59 @@
             "peopleHelped": "Echte oefening door zijn mensen hielp het deze week {count} keer.",
             "loading": "De Ark wordt gelezen…",
             "unavailable": "Zijn rimpeling kan nu niet worden gelezen."
+        },
+        "orderReplay": {
+            "play": "Afspelen",
+            "pause": "Pauzeren",
+            "again": "Opnieuw afspelen",
+            "back5": "5 seconden terug",
+            "forward5": "5 seconden vooruit",
+            "speed": "Snelheid {speed}",
+            "captionsOn": "Ondertiteling aan",
+            "captionsOff": "Ondertiteling uit",
+            "timeline": "{elapsed} van {total}",
+            "loading": "Herhaling ophalen…",
+            "noReplay": "Geen herhaling hiervan",
+            "expired": "Herhaling niet meer bewaard",
+            "failed": "Deze herhaling kon niet worden afgespeeld",
+            "whatHappened": "Wat er gebeurde",
+            "skipped": "Vooruitgesprongen",
+            "markerWarning": "Waarschuwing",
+            "markerEscape": "Ontsnapping",
+            "markerCatch": "Gevangen",
+            "you": "{animal} (jij)",
+            "friend": "vriend",
+            "rival": "rivaal",
+            "predator": "roofdier",
+            "otherPlayer": "van een andere speler",
+            "pageTitle": "{animal} op de Ark",
+            "pageDescription": "Een herhaling van een {animal} op de AnimalDex Ark, opgenomen zoals het gebeurde.",
+            "pageCta": "Open de Ark",
+            "frameTitle": "Herhaling van een {animal} op de Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "Onderweg",
+                "run": "Rent",
+                "stalk": "Sluipt",
+                "spin": "Draait rondjes",
+                "jump": "Springt",
+                "acts": "{act}",
+                "dizzy": "Duizelig",
+                "yawn": "Uitgeput",
+                "bored": "Verveelt zich",
+                "refuse": "Doet het niet",
+                "cannot": "Kan het niet",
+                "alert": "Alert",
+                "alarm_call": "Slaat alarm",
+                "look": "Kijkt rond",
+                "lost_nerve": "Verloor de moed",
+                "walk_back": "Gaat terug",
+                "threat": "Dreighouding",
+                "settle": "Komt tot rust",
+                "face": "Kijkt naar je",
+                "look_back": "Kijkt om",
+                "wander_off": "Loopt weg"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Foto maken…",
                 "filming": "Filmen…",
                 "sound": "Geluid"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Is er nog mee bezig",
+                    "started": "gestart {age}"
+                },
+                "replay": {
+                    "play": "Herhaling afspelen",
+                    "close": "Herhaling sluiten",
+                    "full": "Volledig scherm",
+                    "noPlayer": "Deze browser kan de herhaling niet afspelen. Dit is er gebeurd:",
+                    "loading": "Herhaling laden…",
+                    "marker": "{label} om {time}",
+                    "shared": "Link gekopieerd",
+                    "shareFailed": "Link kopiëren is niet gelukt",
+                    "label": "Herhaling, {seconds} seconden"
+                },
+                "state": {
+                    "offline": "Wachten op verbinding",
+                    "error": "De Ark was niet bereikbaar. Je opdracht is opgeslagen; ik kijk later nog eens.",
+                    "retry": "Opnieuw kijken"
+                },
+                "circle": {
+                    "loading": "Kring laden…",
+                    "saved": "Bewaarde kopie",
+                    "error": "De kring van {name} kon niet worden geladen",
+                    "tryAgain": "Opnieuw proberen",
+                    "heading": "Kring",
+                    "seeAll": "Alles bekijken",
+                    "showLess": "Minder tonen",
+                    "strength": "Nabijheid: {n} van {of}"
+                },
+                "needs": {
+                    "strip": "Behoeften van {name}",
+                    "updated": "bijgewerkt {age}",
+                    "offline": "offline",
+                    "close": "Sluiten"
+                },
+                "stack": {
+                    "label": "Terwijl {name} op de Ark was",
+                    "card": "Moment {n} van {total}",
+                    "next": "Volgende",
+                    "previous": "Terug",
+                    "close": "Sluiten"
+                }
             }
         }
     },

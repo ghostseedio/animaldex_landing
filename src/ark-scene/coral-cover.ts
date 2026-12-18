@@ -79,6 +79,8 @@ const ACCENTS = ["#86a06a", "#a07f86", "#94785a"].map((hex) => linearOf(hex));
  * Under water only.
  */
 export function coralCover(items: readonly ReefItem[], half: number, size = CORAL_TEXELS): Uint8Array {
+    // (No growth: no cover anywhere, the map below's answer without its passes (REPLAY-FAST: a replay's patch on land).)
+    if (!items.length) return new Uint8Array(size * size * 4);
     const texel = (2 * half) / size;
     // (Per texel: the cover splatted, and the colour of the one growth with the biggest share of it: a mosaic of the
     // reef's own colours, a red fan's patch beside an olive boulder's, not one averaged tan over the whole lagoon.)

@@ -1766,6 +1766,59 @@
             "peopleHelped": "本週牠的人們在現實生活中的練習幫到了牠 {count} 次。",
             "loading": "正在讀取 Ark…",
             "unavailable": "目前無法讀取牠的漣漪。"
+        },
+        "orderReplay": {
+            "play": "播放",
+            "pause": "暫停",
+            "again": "再播一次",
+            "back5": "倒退 5 秒",
+            "forward5": "快轉 5 秒",
+            "speed": "速度 {speed}",
+            "captionsOn": "字幕開",
+            "captionsOff": "字幕關",
+            "timeline": "{elapsed} / {total}",
+            "loading": "正在取得重播…",
+            "noReplay": "這個沒有重播",
+            "expired": "重播已不再保存",
+            "failed": "無法播放此重播",
+            "whatHappened": "發生了什麼",
+            "skipped": "已跳過",
+            "markerWarning": "警告",
+            "markerEscape": "逃脫",
+            "markerCatch": "被抓住",
+            "you": "{animal}(你)",
+            "friend": "朋友",
+            "rival": "對手",
+            "predator": "掠食者",
+            "otherPlayer": "其他玩家的",
+            "pageTitle": "Ark 上的{animal}",
+            "pageDescription": "AnimalDex Ark 上一隻{animal}的重播，依實際發生記錄。",
+            "pageCta": "開啟 Ark",
+            "frameTitle": "Ark 上{animal}的重播",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "正在路上",
+                "run": "奔跑",
+                "stalk": "悄悄靠近",
+                "spin": "轉圈",
+                "jump": "跳躍",
+                "acts": "{act}",
+                "dizzy": "暈了",
+                "yawn": "累壞了",
+                "bored": "膩了",
+                "refuse": "不做",
+                "cannot": "做不到",
+                "alert": "警覺",
+                "alarm_call": "發出警報",
+                "look": "四處張望",
+                "lost_nerve": "嚇退了",
+                "walk_back": "往回走",
+                "threat": "威脅展示",
+                "settle": "安靜下來",
+                "face": "看著你",
+                "look_back": "回頭看",
+                "wander_off": "走開"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "正在拍照…",
                 "filming": "正在拍攝…",
                 "sound": "聲音"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "還在做",
+                    "started": "{age}開始"
+                },
+                "replay": {
+                    "play": "播放回放",
+                    "close": "關閉回放",
+                    "full": "全螢幕",
+                    "noPlayer": "這個瀏覽器無法播放回放。發生的事情是這樣的：",
+                    "loading": "正在載入回放…",
+                    "marker": "{time}時{label}",
+                    "shared": "連結已複製",
+                    "shareFailed": "無法複製連結",
+                    "label": "回放，{seconds}秒"
+                },
+                "state": {
+                    "offline": "正在等待連線",
+                    "error": "沒能連上方舟。你的指令已儲存，我會再看一次。",
+                    "retry": "再檢查一次"
+                },
+                "circle": {
+                    "loading": "正在載入圈子…",
+                    "saved": "已儲存的副本",
+                    "error": "無法載入{name}的圈子",
+                    "tryAgain": "再試一次",
+                    "heading": "圈子",
+                    "seeAll": "查看全部",
+                    "showLess": "收合",
+                    "strength": "親密度：{of}分中的{n}分"
+                },
+                "needs": {
+                    "strip": "{name}的狀態",
+                    "updated": "{age}更新",
+                    "offline": "離線",
+                    "close": "關閉"
+                },
+                "stack": {
+                    "label": "{name}在方舟上的時候",
+                    "card": "第{n}個瞬間，共{total}個",
+                    "next": "下一個",
+                    "previous": "返回",
+                    "close": "關閉"
+                }
             }
         }
     },

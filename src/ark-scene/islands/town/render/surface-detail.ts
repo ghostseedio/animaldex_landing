@@ -608,6 +608,8 @@ if (bldDetailOn > 0.5) {
     vec3 r2 = cross(normal, bdx);
     float det = dot(bdx, r1);
     vec3 grad = sign(det) * (dFdx(bldRelief) * r1 + dFdy(bldRelief) * r2);
-    normal = normalize(abs(det) * normal - grad);
+    // (GPU-BLACK: zero screen derivatives leave the normal as it was: normalize(0) is a NaN, a black block on NVIDIA.)
+    vec3 bldBent = abs(det) * normal - grad;
+    normal = dot(bldBent, bldBent) > 0.0 ? normalize(bldBent) : normal;
 }
 `;

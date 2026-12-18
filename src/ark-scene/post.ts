@@ -10,7 +10,7 @@
  * The scene picks the tier (`tierFor`, then drops one if frames run long).
  */
 
-import {AdditiveBlending, HalfFloatType, Vector2, WebGLRenderTarget, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
+import {AdditiveBlending, HalfFloatType, ShaderChunk, Vector2, WebGLRenderTarget, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
 import {EffectComposer} from "three/examples/jsm/postprocessing/EffectComposer.js";
 import {RenderPass} from "three/examples/jsm/postprocessing/RenderPass.js";
 import {GTAOPass} from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -31,6 +31,18 @@ import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
 import {MIST_TIER} from "@/ark-scene/mist";
 import {gpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/gpu/ports";
+
+/**
+ * GPU-BLACK: on an NVIDIA GPU the environment map's cube-UV lookup (three's PMREM blur and every material's
+ * reflections) can come out NaN or infinite, and NaN texels in the map turn whole frames black through the bloom.
+ * Such a lookup reads the face's first texel instead, and a texel that is not a number reads as black (Metal never
+ * gets there).
+ */
+ShaderChunk.cube_uv_reflection_fragment = ShaderChunk.cube_uv_reflection_fragment
+    .replace("uv = getUV( direction, face ) * ( faceSize - 2.0 ) + 1.0;", "$&\n\t\tif ( any( isnan( uv ) ) || any( isinf( uv ) ) ) uv = vec2( 1.0 );")
+    .replace("vec3 bilinearCubeUV(", "vec3 arkFinite( vec3 c ) { return any( isnan( c ) ) || any( isinf( c ) ) ? vec3( 0.0 ) : c; }\n\t$&")
+    .replace("return texture2DGradEXT( envMap, uv, vec2( 0.0 ), vec2( 0.0 ) ).rgb;", "return arkFinite( texture2DGradEXT( envMap, uv, vec2( 0.0 ), vec2( 0.0 ) ).rgb );")
+    .replace("return texture2D( envMap, uv ).rgb;", "return arkFinite( texture2D( envMap, uv ).rgb );");
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -161,6 +173,10 @@ export function gtaoLeavesOut(object: Object3D): boolean {
     if ((object as Sprite).isSprite) return true;
     // p4 (waterfall): see-through layers drawn in their own shaders (the falls' water and mist) mark themselves.
     if (object.userData.gtaoSkip === true) return true;
+    // GPU-BLACK: a mesh with no normals (a layer drawn in its own shader: the surf round the sea stacks, the rain, insect
+    // wings, webs) has none for the pass's normal material, which reads (0,0,0) and writes normalize(0), a NaN. Metal folds
+    // it away; an NVIDIA GPU carries it through the occlusion, the bloom and the blurs into black blocks.
+    if ((object as Mesh).isMesh && !(object as Mesh).geometry.getAttribute("normal")) return true;
     const material = (object as Mesh).material as Material | Material[] | undefined;
     if (!!material && !Array.isArray(material) && material.blending === AdditiveBlending && !material.depthWrite) return true;
     return Boolean((object as InstancedMesh).isInstancedMesh && (object as InstancedMesh).geometry?.getAttribute("arkRigA"));
@@ -241,6 +257,8 @@ export class ArkPost {
             const gtao = new GTAOPass(this.scene, this.camera, this.width, this.height);
             gtao.blendIntensity = 0.85;
             gtao.updateGtaoMaterial({radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12});
+            // (GPU-BLACK: the horizons' cosines can round past 1, and sqrt / acos of that is an NVIDIA NaN: held in range.)
+            gtao.gtaoMaterial.fragmentShader = gtao.gtaoMaterial.fragmentShader.replace("vec2 sinHorizons =", "cosHorizons = clamp(cosHorizons, -1., 1.);\n\t\t\t\tvec2 sinHorizons =");
             // Its depth and normal pass draws every visible object with one opaque material: what that material cannot
             // draw as it is seen stays out (`gtaoLeavesOut`). The water stays in, so its surface keeps the occlusion it had.
             // (The pass caches every object's visibility before hiding points and lines, and restores them all after.)

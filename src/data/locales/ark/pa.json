@@ -1766,6 +1766,59 @@
             "peopleHelped": "ਇਸ ਦੇ ਲੋਕਾਂ ਦੇ ਅਸਲ ਜ਼ਿੰਦਗੀ ਦੇ ਅਭਿਆਸ ਨੇ ਇਸ ਹਫ਼ਤੇ {count} ਵਾਰ ਇਸ ਦੀ ਮਦਦ ਕੀਤੀ।",
             "loading": "Ark ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
             "unavailable": "ਇਸ ਵੇਲੇ ਇਸ ਦੀਆਂ ਲਹਿਰਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕਦੀਆਂ।"
+        },
+        "orderReplay": {
+            "play": "ਚਲਾਓ",
+            "pause": "ਰੋਕੋ",
+            "again": "ਦੁਬਾਰਾ ਚਲਾਓ",
+            "back5": "5 ਸਕਿੰਟ ਪਿੱਛੇ",
+            "forward5": "5 ਸਕਿੰਟ ਅੱਗੇ",
+            "speed": "ਰਫ਼ਤਾਰ {speed}",
+            "captionsOn": "ਕੈਪਸ਼ਨ ਚਾਲੂ",
+            "captionsOff": "ਕੈਪਸ਼ਨ ਬੰਦ",
+            "timeline": "{total} ਵਿੱਚੋਂ {elapsed}",
+            "loading": "ਰੀਪਲੇਅ ਲਿਆ ਰਹੇ ਹਾਂ…",
+            "noReplay": "ਇਸ ਦਾ ਕੋਈ ਰੀਪਲੇਅ ਨਹੀਂ",
+            "expired": "ਰੀਪਲੇਅ ਹੁਣ ਰੱਖਿਆ ਨਹੀਂ ਗਿਆ",
+            "failed": "ਇਹ ਰੀਪਲੇਅ ਚੱਲ ਨਹੀਂ ਸਕਿਆ",
+            "whatHappened": "ਕੀ ਹੋਇਆ",
+            "skipped": "ਅੱਗੇ ਛੱਡਿਆ",
+            "markerWarning": "ਚੇਤਾਵਨੀ",
+            "markerEscape": "ਬਚ ਨਿਕਲਿਆ",
+            "markerCatch": "ਫੜਿਆ ਗਿਆ",
+            "you": "{animal} (ਤੁਸੀਂ)",
+            "friend": "ਦੋਸਤ",
+            "rival": "ਵਿਰੋਧੀ",
+            "predator": "ਸ਼ਿਕਾਰੀ",
+            "otherPlayer": "ਕਿਸੇ ਹੋਰ ਖਿਡਾਰੀ ਦਾ",
+            "pageTitle": "Ark ਉੱਤੇ {animal}",
+            "pageDescription": "AnimalDex Ark ਉੱਤੇ ਇੱਕ {animal} ਦਾ ਰੀਪਲੇਅ, ਜਿਵੇਂ ਹੋਇਆ ਉਵੇਂ ਰਿਕਾਰਡ ਕੀਤਾ।",
+            "pageCta": "Ark ਖੋਲ੍ਹੋ",
+            "frameTitle": "Ark ਉੱਤੇ {animal} ਦਾ ਰੀਪਲੇਅ",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "ਰਸਤੇ ਵਿੱਚ",
+                "run": "ਦੌੜ ਰਿਹਾ ਹੈ",
+                "stalk": "ਘਾਤ ਲਾ ਰਿਹਾ ਹੈ",
+                "spin": "ਘੁੰਮ ਰਿਹਾ ਹੈ",
+                "jump": "ਛਾਲ ਮਾਰ ਰਿਹਾ ਹੈ",
+                "acts": "{act}",
+                "dizzy": "ਚੱਕਰ ਆ ਰਹੇ ਹਨ",
+                "yawn": "ਥੱਕ ਗਿਆ",
+                "bored": "ਅੱਕ ਗਿਆ",
+                "refuse": "ਇਹ ਨਹੀਂ ਕਰੇਗਾ",
+                "cannot": "ਇਹ ਨਹੀਂ ਕਰ ਸਕਦਾ",
+                "alert": "ਚੌਕਸ",
+                "alarm_call": "ਖ਼ਤਰੇ ਦੀ ਚੇਤਾਵਨੀ ਦੇ ਰਿਹਾ ਹੈ",
+                "look": "ਆਲੇ-ਦੁਆਲੇ ਦੇਖ ਰਿਹਾ ਹੈ",
+                "lost_nerve": "ਹੌਸਲਾ ਹਾਰ ਗਿਆ",
+                "walk_back": "ਵਾਪਸ ਜਾ ਰਿਹਾ ਹੈ",
+                "threat": "ਧਮਕੀ ਦਿਖਾਉਣਾ",
+                "settle": "ਸ਼ਾਂਤ ਹੋ ਰਿਹਾ ਹੈ",
+                "face": "ਤੁਹਾਡੇ ਵੱਲ ਦੇਖਦਾ ਹੈ",
+                "look_back": "ਪਿੱਛੇ ਦੇਖਦਾ ਹੈ",
+                "wander_off": "ਦੂਰ ਚਲਾ ਜਾਂਦਾ ਹੈ"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "ਫੋਟੋ ਖਿੱਚੀ ਜਾ ਰਹੀ ਹੈ…",
                 "filming": "ਫ਼ਿਲਮਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
                 "sound": "ਆਵਾਜ਼"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "ਅਜੇ ਵੀ ਕਰ ਰਿਹਾ ਹੈ",
+                    "started": "{age} ਸ਼ੁਰੂ ਹੋਇਆ"
+                },
+                "replay": {
+                    "play": "ਰੀਪਲੇ ਚਲਾਓ",
+                    "close": "ਰੀਪਲੇ ਬੰਦ ਕਰੋ",
+                    "full": "ਪੂਰੀ ਸਕ੍ਰੀਨ",
+                    "noPlayer": "ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਰੀਪਲੇ ਨਹੀਂ ਚਲਾ ਸਕਦਾ। ਕੀ ਹੋਇਆ ਸੀ, ਇੱਥੇ ਹੈ:",
+                    "loading": "ਰੀਪਲੇ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+                    "marker": "{time} ਤੇ {label}",
+                    "shared": "ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ",
+                    "shareFailed": "ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕਿਆ",
+                    "label": "ਰੀਪਲੇ, {seconds} ਸਕਿੰਟ"
+                },
+                "state": {
+                    "offline": "ਕਨੈਕਸ਼ਨ ਦੀ ਉਡੀਕ",
+                    "error": "ਆਰਕ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਤੁਹਾਡਾ ਹੁਕਮ ਸੰਭਾਲਿਆ ਹੈ; ਮੈਂ ਫਿਰ ਵੇਖਾਂਗਾ।",
+                    "retry": "ਫਿਰ ਜਾਂਚੋ"
+                },
+                "circle": {
+                    "loading": "ਸਰਕਲ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
+                    "saved": "ਸੰਭਾਲੀ ਹੋਈ ਕਾਪੀ",
+                    "error": "{name} ਦਾ ਸਰਕਲ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ",
+                    "tryAgain": "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+                    "heading": "ਸਰਕਲ",
+                    "seeAll": "ਸਭ ਵੇਖੋ",
+                    "showLess": "ਘੱਟ ਵਿਖਾਓ",
+                    "strength": "ਨੇੜਤਾ: {of} ਵਿੱਚੋਂ {n}"
+                },
+                "needs": {
+                    "strip": "{name} ਦੀਆਂ ਲੋੜਾਂ",
+                    "updated": "{age} ਅੱਪਡੇਟ ਹੋਇਆ",
+                    "offline": "ਆਫ਼ਲਾਈਨ",
+                    "close": "ਬੰਦ ਕਰੋ"
+                },
+                "stack": {
+                    "label": "ਜਦੋਂ {name} ਆਰਕ ਉੱਤੇ ਸੀ",
+                    "card": "ਪਲ {n}/{total}",
+                    "next": "ਅੱਗੇ",
+                    "previous": "ਪਿੱਛੇ",
+                    "close": "ਬੰਦ ਕਰੋ"
+                }
             }
         }
     },

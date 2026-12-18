@@ -114,7 +114,20 @@ import {arkChatAsksArk, arkChatPromptLines, startArkChatReads, type ArkChatLines
 import {bondIntentChip, type BondIntentChip, type BondIntentName, extractIntentLine} from "@/lib/ask-animaldex/ark-bond-intent";
 import {bondGuardOn} from "@/lib/ask-animaldex/ark-bond";
 import {BondReplyGuard} from "@/lib/ask-animaldex/reply-guards";
-import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, arkSnapSentInConversation, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
+import {ARK_SNAP_VISUAL, arkSnapAutoRequest, arkSnapFilteredSource, type ArkSnapOffer, arkSnapPrompt, loadArkSnapOffer, requestArkSnap} from "@/lib/ask-animaldex/ark-snap";
+import {
+    arkFirstness,
+    arkShowcaseTurn,
+    arkSnapSentLately,
+    type ArkThreadFacts,
+    GREETING_READ_MAX_CHARS,
+    loadArkThreadFacts,
+    planShowcaseChips,
+    requestGreetingCheck,
+    showcaseChipLines,
+    showcaseFallbackFollowUps,
+    withFallbackFollowUps
+} from "@/lib/ask-animaldex/ark-showcase";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
 import {
@@ -160,9 +173,10 @@ import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from 
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {arkCardsWanted, cardsExtras, loadTurnCards, type TurnCardsRpc} from "@/lib/ark-cards/turn";
 import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-orders/befriend";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
-import {orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
+import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
 import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
 import {isDeepTurn, type TurnKind} from "@/lib/ask-animaldex/turn-kind";
 import type {AskTurnDepth} from "@/lib/ask-animaldex/kind-verdict";
@@ -703,6 +717,20 @@ export async function POST(request: Request) {
             return requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, source: "chat"});
         }
     }).catch(() => undefined);
+    // SHOWCASE (`ark-showcase.ts`, owner 2026-12-18): a hello carries the animal's photo unless this chat sent one in the
+    // last 3 hours. The thread the server keeps says whether one went out; a small model reads whether their message is a
+    // hello, in any language (the app's own hello needs no read). Both start with the offer, only when there is one.
+    const arkThreadPending: Promise<ArkThreadFacts | null> = service && viewer.userId && subject.captureId
+        ? arkSnapPending.then((offer) => (offer ? loadArkThreadFacts(service, {userId: viewer.userId!, captureId: subject.captureId!, now: askedAt}) : null)).catch(() => null)
+        : Promise.resolve(null);
+    const arkSentHistory = sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}));
+    const arkHelloPending: Promise<boolean | null> = Promise.all([arkSnapPending, arkThreadPending]).then(async ([offer, thread]) => {
+        const readerKey = claudeAskKey();
+        if (!offer || !readerKey || isGreeting || stepReportId || !question || question.length > GREETING_READ_MAX_CHARS) return null;
+        if (arkSnapSentLately(thread, arkSentHistory, settings.historySync)) return null;
+        return await requestGreetingCheck({apiKey: readerKey, model: askVerdictModel(), message: question, timeoutMs: 2_000});
+    }).catch(() => null);
+    arkHelloPending.catch(() => undefined);
     // The chat is the Ark animal (`ark-chat.ts`): the edge's Ark reads for the owner's own turn, started beside the
     // loop (the same rule as the revisions: personalisation on, not a Trial, not a call). A question's kin facts
     // wait for the turn read.
@@ -1231,30 +1259,63 @@ export async function POST(request: Request) {
         : [];
     // Today's Ark story (a hello may pick it up) is for every build; the options are only for a build that draws the chip.
     const arkStoryLines = arkStory && !arkQuietAfterDeath ? arkStoryTodayLines(arkStory, {greeting: isGreeting}) : [];
-    const nextGuide = drawsNext ? nextOptionsLines(nextOptions) : [];
     // Ark snaps: the live lines (in this user turn, after the cached system blocks and history), never on a quiet turn
     // (a hard focus, a read that says someone is hurting them, the days after its card's animal died); the stream lets
     // only this turn's ids through (`sourceFor`).
     const arkSnap = await arkSnapPending.catch(() => null);
     const arkSnapQuiet = arkQuietAfterDeath || (loop?.state?.focus as {sensitive?: boolean} | null | undefined)?.sensitive === true ||
         turnRead?.safety === true || ASK_CRISIS_PATTERN.test(question ?? "") || orderOnly;
+    // SHOWCASE: did a photo of it go out in this chat in the last 3 hours, and is their message a hello?
+    const arkThread = arkSnap ? await arkThreadPending.catch(() => null) : null;
+    const arkSentLately = arkSnap ? arkSnapSentLately(arkThread, arkSentHistory, settings.historySync) : false;
+    const arkHelloRead = arkSnap && !arkSnapQuiet ? await arkHelloPending.catch(() => null) : null;
+    const showcase = arkShowcaseTurn({appHello: isGreeting, read: arkHelloRead, sentLately: arkSentLately});
     const arkSnapTurn = arkSnapPrompt(arkSnapQuiet ? null : arkSnap, {
         greeting: isGreeting,
-        sent: arkSnapSentInConversation(sentHistory.map((turn) => ({role: String(turn.role ?? ""), content: turn.content ?? ""}))),
+        sent: arkSentLately,
         requestId: crypto.randomUUID(),
         povId: crypto.randomUUID(),
         clipId: crypto.randomUUID(),
         // The conversation's opening: the hello, or the first reply (a greeting there usually gets a photo).
-        opening: isGreeting || sentHistory.filter((turn) => turn.role === "assistant").length <= 1
+        opening: isGreeting || sentHistory.filter((turn) => turn.role === "assistant").length <= 1,
+        // A hello always carries the photo (the stream puts it in when the words leave it out); a read that says it is no hello leaves the hello rules out.
+        selfie: showcase.selfie,
+        notGreeting: showcase.hello === false
     });
     const arkSnapLines = arkSnapTurn.lines;
     const arkSnapAllowed = arkSnapTurn.allowed;
+    const arkSnapEnsure = arkSnapTurn.ensure;
     // A "show me" fence that went out: the request is written, so the client's poll finds it.
     const arkSnapOnRequest = (request: string, kind: "self" | "pov" | "clip", event?: string) => {
         if (service && viewer.userId && subject.captureId) void requestArkSnap(service, {userId: viewer.userId, captureId: subject.captureId, request, source: "fence", kind, event: event ?? null});
     };
+    // SHOWCASE: the first hello of their day (or the first time they talk): what this animal can show, as its follow-up chips.
+    // Each chip is only offered because it works for this animal now (its own moves, a best friend, its own view).
+    const arkFirst = arkFirstness({
+        thread: arkThread,
+        history: sentHistory.map((turn) => ({role: String(turn.role ?? "")})),
+        historySync: settings.historySync,
+        now: askedAt,
+        utcOffsetMinutes: resolveUtcOffset(body.utc_offset_minutes) ?? 0
+    });
+    const showcaseSpeciesId = await speciesIdPending;
+    const showcaseChips = arkSnapLines.length > 0 && followUpsOn && arkChat?.noted.self === "self" && arkSelfFacts?.status === "alive" &&
+            ((showcase.hello === true && arkFirst.firstOfDay) || arkFirst.firstEver) && service && viewer.userId
+        ? planShowcaseChips({
+            name: card?.nickname?.trim() || verdictSpecies?.name || "it",
+            ordersReady: await ordersAllowed(service, viewer.userId),
+            speciesSlug: showcaseSpeciesId ? await loadOrderSpeciesSlug(service as unknown as OrderSlugAdmin, showcaseSpeciesId, verdictSpecies?.slug ?? null) : verdictSpecies?.slug ?? null,
+            bestFriend: arkSelfFacts?.bestFriend ?? null,
+            viewPossible: Boolean(arkSnapAllowed.pov),
+            seedKey: `${subject.captureId}:${new Date(askedAt.getTime() + (resolveUtcOffset(body.utc_offset_minutes) ?? 0) * 60_000).toISOString().slice(0, 10)}`
+        })
+        : [];
+    const showcaseLines = showcaseChipLines(showcaseChips);
+    // (The one NEXT chip would hide the follow-ups on the apps: not this turn.)
+    const nextGuide = drawsNext && showcaseChips.length === 0 ? nextOptionsLines(nextOptions) : [];
+    const showcaseFollowUps = showcaseChips.length > 0 ? showcaseFallbackFollowUps(showcaseChips) : undefined;
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines];
+        const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({
@@ -1338,6 +1399,27 @@ export async function POST(request: Request) {
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {})
         };
 
+    // Ark cards v1 (`ark-cards/turn.ts`, CONTRACT-CARDS §1.1): only a build that lists `ark_card`, only the owner's own turn (never a visitor,
+    // a call or a hello). The database is asked ONCE, at `done`, for the cards the turn created: the order it wrote, the needs strip after an
+    // order or an Ark question, the Circle link after an Ark question. `{}` without the capability: `done` is exactly what it was.
+    const arkCardsOn = arkCardsWanted({advertised, ownerTurn: speaksAsAnimal && ownsCapture && !isVisit, call: isCall, greeting: isGreeting, captureId: subject.captureId});
+    const arkCardsAsked = turnRead?.ark === true && !turnRead.safety;
+    const arkTurnCards = async (): Promise<Record<string, unknown>> => {
+        if (!arkCardsOn || !service || !viewer.userId || !subject.captureId || arkChat?.noted.self !== "self") return {};
+        const judged = arkChat?.orderRequestId ?? null;
+        const rpc: TurnCardsRpc = (name, args) => (service as unknown as {rpc: TurnCardsRpc}).rpc(name, args);
+        const cards = await loadTurnCards(rpc, {
+            userId: viewer.userId,
+            captureId: subject.captureId,
+            orderRequestId: judged,
+            turnRequestId: resolveAskRequestId(body.requestId) ?? null,
+            languageName,
+            wantNeeds: judged !== null || arkCardsAsked,
+            wantCircleLink: judged === null && arkCardsAsked
+        });
+        return cardsExtras(cards);
+    };
+
     // Animal Bond (bond_chat_intents, `ark-bond-intent.ts`): the intents this turn offered; an INTENT line naming one
     // is taken out of the reply and sent as `intent_chip`. None offered (every Bond switch off): nothing is looked for.
     const bondIntents: BondIntentName[] = arkChat?.intents ?? [];
@@ -1385,7 +1467,7 @@ export async function POST(request: Request) {
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
                 rememberStory(cleanAskOwnStory(whole.ownStory));
-                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
+                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
             }
         } catch (error) {
             console.error("[ask-animaldex] one-piece answer failed", error instanceof Error ? error.message.slice(0, 200) : "unknown");
@@ -1493,7 +1575,7 @@ export async function POST(request: Request) {
         const told = visitorNotice ? withAskVisitorNotice(source, visitorNotice, isGreeting ? "tail" : "lead") : source;
         // Ark snaps: one snap fence passes, only with an id offered this turn; any other is taken out.
         // (A new photo or film goes last, before the follow-ups line.)
-        return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest, ASK_FOLLOW_UP_SENTINEL);
+        return arkSnapFilteredSource(told, arkSnapAllowed, arkSnapOnRequest, ASK_FOLLOW_UP_SENTINEL, arkSnapEnsure);
     };
 
     // Small talk: the reply's model starts now, beside the crisis check, and
@@ -1567,7 +1649,7 @@ export async function POST(request: Request) {
                     ? extractNextLine(intented.raw, nextOptions)
                     : {raw: intented.raw, next: null};
                 const hidden = extractCompanionLines(nexted.raw);
-                const split = splitStreamedReply(hidden.raw);
+                const split = withFallbackFollowUps(splitStreamedReply(hidden.raw), showcaseFollowUps);
                 // Animal Bond's post-filter on the finished answer and its follow-ups (absent: as it was).
                 const answer = bondGuard ? bondGuard.whole(split.answer).text : split.answer;
                 const followUps = bondGuard ? bondGuard.followUps(split.followUps) : split.followUps;
@@ -1575,9 +1657,11 @@ export async function POST(request: Request) {
                     send({delta: answer.slice(emitted)});
                     speaker?.hear(answer.slice(emitted));
                 }
-                const companionFields = answer.trim() && onCompanion
-                    ? await onCompanion(hidden.lines, answer).catch(() => ({}))
-                    : {};
+                // Ark cards v1: the turn's cards ride in `done` beside the companion's fields (nothing added, byte for byte, when there are none).
+                const companionFields = {
+                    ...(answer.trim() && onCompanion ? await onCompanion(hidden.lines, answer).catch(() => ({})) : {}),
+                    ...(answer.trim() && arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})
+                };
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
                 const next = answer.trim() ? nexted.next : null;
@@ -1662,7 +1746,7 @@ export async function POST(request: Request) {
                     send({delta: shownWhole(whole.answer)});
                     speaker?.hear(shownWhole(whole.answer));
                     await speaker?.finish();
-                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
+                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                     afterAnswer(whole.answer);
                     recordTranscript(shownWhole(whole.answer));

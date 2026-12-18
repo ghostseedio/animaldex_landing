@@ -1766,6 +1766,59 @@
             "peopleHelped": "Amalan dalam kehidupan sebenar oleh orangnya membantunya {count} kali minggu ini.",
             "loading": "Membaca Ark…",
             "unavailable": "Riaknya tidak dapat dibaca sekarang."
+        },
+        "orderReplay": {
+            "play": "Main",
+            "pause": "Jeda",
+            "again": "Main semula",
+            "back5": "Undur 5 saat",
+            "forward5": "Maju 5 saat",
+            "speed": "Kelajuan {speed}",
+            "captionsOn": "Kapsyen dihidupkan",
+            "captionsOff": "Kapsyen dimatikan",
+            "timeline": "{elapsed} daripada {total}",
+            "loading": "Mendapatkan ulang tayang…",
+            "noReplay": "Tiada ulang tayang untuk ini",
+            "expired": "Ulang tayang tidak lagi disimpan",
+            "failed": "Ulang tayang ini tidak dapat dimainkan",
+            "whatHappened": "Apa yang berlaku",
+            "skipped": "Dilangkau",
+            "markerWarning": "Amaran",
+            "markerEscape": "Melarikan diri",
+            "markerCatch": "Ditangkap",
+            "you": "{animal} (anda)",
+            "friend": "kawan",
+            "rival": "saingan",
+            "predator": "pemangsa",
+            "otherPlayer": "milik pemain lain",
+            "pageTitle": "{animal} di Ark",
+            "pageDescription": "Ulang tayang {animal} di Ark AnimalDex, dirakam semasa ia berlaku.",
+            "pageCta": "Buka Ark",
+            "frameTitle": "Ulang tayang {animal} di Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "Dalam perjalanan",
+                "run": "Berlari",
+                "stalk": "Mengendap",
+                "spin": "Berpusing",
+                "jump": "Melompat",
+                "acts": "{act}",
+                "dizzy": "Pening",
+                "yawn": "Keletihan",
+                "bored": "Bosan",
+                "refuse": "Tidak mahu",
+                "cannot": "Tidak boleh",
+                "alert": "Berjaga-jaga",
+                "alarm_call": "Memberi amaran",
+                "look": "Melihat sekeliling",
+                "lost_nerve": "Hilang keberanian",
+                "walk_back": "Kembali",
+                "threat": "Pameran ancaman",
+                "settle": "Bertenang",
+                "face": "Memandang anda",
+                "look_back": "Menoleh ke belakang",
+                "wander_off": "Beredar"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Mengambil gambar…",
                 "filming": "Sedang merakam…",
                 "sound": "Bunyi"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Masih mengusahakannya",
+                    "started": "bermula {age}"
+                },
+                "replay": {
+                    "play": "Main semula ulang tayang",
+                    "close": "Tutup ulang tayang",
+                    "full": "Skrin penuh",
+                    "noPlayer": "Pelayar ini tidak dapat memainkan ulang tayang. Inilah yang berlaku:",
+                    "loading": "Memuatkan ulang tayang…",
+                    "marker": "{label} pada {time}",
+                    "shared": "Pautan disalin",
+                    "shareFailed": "Pautan tidak dapat disalin",
+                    "label": "Ulang tayang, {seconds} saat"
+                },
+                "state": {
+                    "offline": "Menunggu sambungan",
+                    "error": "Tidak dapat menghubungi Ark. Arahan anda disimpan; saya akan semak lagi.",
+                    "retry": "Semak lagi"
+                },
+                "circle": {
+                    "loading": "Memuatkan bulatan…",
+                    "saved": "Salinan disimpan",
+                    "error": "Bulatan {name} tidak dapat dimuatkan",
+                    "tryAgain": "Cuba lagi",
+                    "heading": "Bulatan",
+                    "seeAll": "Lihat semua",
+                    "showLess": "Lihat kurang",
+                    "strength": "Keakraban: {n} daripada {of}"
+                },
+                "needs": {
+                    "strip": "Keperluan {name}",
+                    "updated": "dikemas kini {age}",
+                    "offline": "luar talian",
+                    "close": "Tutup"
+                },
+                "stack": {
+                    "label": "Semasa {name} berada di Ark",
+                    "card": "Detik {n} daripada {total}",
+                    "next": "Seterusnya",
+                    "previous": "Kembali",
+                    "close": "Tutup"
+                }
             }
         }
     },

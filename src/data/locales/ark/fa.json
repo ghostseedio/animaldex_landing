@@ -1766,6 +1766,59 @@
             "peopleHelped": "تمرین واقعی آدم‌هایش این هفته {count} بار به آن کمک کرد.",
             "loading": "در حال خواندن Ark…",
             "unavailable": "الان نمی‌شود موج آن را خواند."
+        },
+        "orderReplay": {
+            "play": "پخش",
+            "pause": "مکث",
+            "again": "پخش دوباره",
+            "back5": "۵ ثانیه عقب",
+            "forward5": "۵ ثانیه جلو",
+            "speed": "سرعت {speed}",
+            "captionsOn": "زیرنویس روشن",
+            "captionsOff": "زیرنویس خاموش",
+            "timeline": "{elapsed} از {total}",
+            "loading": "در حال دریافت بازپخش…",
+            "noReplay": "بازپخشی برای این نیست",
+            "expired": "بازپخش دیگر نگه‌داری نمی‌شود",
+            "failed": "این بازپخش پخش نشد",
+            "whatHappened": "چه اتفاقی افتاد",
+            "skipped": "جلو رفت",
+            "markerWarning": "هشدار",
+            "markerEscape": "فرار",
+            "markerCatch": "گرفتار شد",
+            "you": "{animal} (شما)",
+            "friend": "دوست",
+            "rival": "رقیب",
+            "predator": "شکارچی",
+            "otherPlayer": "متعلق به بازیکن دیگر",
+            "pageTitle": "{animal} در Ark",
+            "pageDescription": "بازپخش یک {animal} در Ark اَنیمال‌دکس، همان‌طور که رخ داد ضبط شده.",
+            "pageCta": "باز کردن Ark",
+            "frameTitle": "بازپخش یک {animal} در Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "در راه",
+                "run": "می‌دود",
+                "stalk": "کمین می‌کند",
+                "spin": "دور خودش می‌چرخد",
+                "jump": "می‌پرد",
+                "acts": "{act}",
+                "dizzy": "سرگیجه دارد",
+                "yawn": "خسته است",
+                "bored": "حوصله‌اش سر رفته",
+                "refuse": "این کار را نمی‌کند",
+                "cannot": "نمی‌تواند",
+                "alert": "گوش به زنگ",
+                "alarm_call": "هشدار می‌دهد",
+                "look": "به اطراف نگاه می‌کند",
+                "lost_nerve": "جرئتش را از دست داد",
+                "walk_back": "برمی‌گردد",
+                "threat": "نمایش تهدید",
+                "settle": "آرام می‌شود",
+                "face": "به شما نگاه می‌کند",
+                "look_back": "به عقب نگاه می‌کند",
+                "wander_off": "دور می‌شود"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "در حال عکس گرفتن…",
                 "filming": "در حال فیلم‌برداری…",
                 "sound": "صدا"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "هنوز مشغول است",
+                    "started": "شروع شد {age}"
+                },
+                "replay": {
+                    "play": "پخش بازپخش",
+                    "close": "بستن بازپخش",
+                    "full": "تمام‌صفحه",
+                    "noPlayer": "این مرورگر نمی‌تواند بازپخش را پخش کند. این است آنچه اتفاق افتاد:",
+                    "loading": "در حال بارگذاری بازپخش…",
+                    "marker": "{label} در {time}",
+                    "shared": "پیوند کپی شد",
+                    "shareFailed": "کپی پیوند ممکن نشد",
+                    "label": "بازپخش، {seconds} ثانیه"
+                },
+                "state": {
+                    "offline": "در انتظار اتصال",
+                    "error": "دسترسی به کشتی ممکن نشد. دستور شما ذخیره شده است؛ دوباره بررسی می‌کنم.",
+                    "retry": "دوباره بررسی کن"
+                },
+                "circle": {
+                    "loading": "در حال بارگذاری حلقه…",
+                    "saved": "نسخهٔ ذخیره‌شده",
+                    "error": "بارگذاری حلقهٔ {name} ممکن نشد",
+                    "tryAgain": "دوباره تلاش کن",
+                    "heading": "حلقه",
+                    "seeAll": "دیدن همه",
+                    "showLess": "نمایش کمتر",
+                    "strength": "نزدیکی: {n} از {of}"
+                },
+                "needs": {
+                    "strip": "نیازهای {name}",
+                    "updated": "به‌روزرسانی {age}",
+                    "offline": "آفلاین",
+                    "close": "بستن"
+                },
+                "stack": {
+                    "label": "وقتی {name} روی کشتی بود",
+                    "card": "لحظهٔ {n} از {total}",
+                    "next": "بعدی",
+                    "previous": "بازگشت",
+                    "close": "بستن"
+                }
             }
         }
     },

@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "switches": {
+    "cards": true,
+    "orders": true,
+    "needs": true,
+    "circle": true,
+    "return_stack": false
+  }
+}

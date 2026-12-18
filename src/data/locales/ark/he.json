@@ -1766,6 +1766,59 @@
             "peopleHelped": "התרגול בחיים האמיתיים של האנשים שלו עזר לו {count} פעמים השבוע.",
             "loading": "קוראים את ה-Ark…",
             "unavailable": "אי אפשר לקרוא את האדוות שלו כרגע."
+        },
+        "orderReplay": {
+            "play": "הפעלה",
+            "pause": "השהיה",
+            "again": "הפעלה מחדש",
+            "back5": "5 שניות אחורה",
+            "forward5": "5 שניות קדימה",
+            "speed": "מהירות {speed}",
+            "captionsOn": "כתוביות פועלות",
+            "captionsOff": "כתוביות כבויות",
+            "timeline": "{elapsed} מתוך {total}",
+            "loading": "טוען את השידור החוזר…",
+            "noReplay": "אין שידור חוזר לזה",
+            "expired": "השידור החוזר כבר לא נשמר",
+            "failed": "לא ניתן להפעיל את השידור החוזר",
+            "whatHappened": "מה קרה",
+            "skipped": "דילוג קדימה",
+            "markerWarning": "אזהרה",
+            "markerEscape": "בריחה",
+            "markerCatch": "נתפס",
+            "you": "{animal} (את/ה)",
+            "friend": "חבר",
+            "rival": "יריב",
+            "predator": "טורף",
+            "otherPlayer": "של שחקן אחר",
+            "pageTitle": "{animal} ב-Ark",
+            "pageDescription": "שידור חוזר של {animal} ב-Ark של AnimalDex, מוקלט כפי שקרה.",
+            "pageCta": "פתיחת ה-Ark",
+            "frameTitle": "שידור חוזר של {animal} ב-Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "בדרך",
+                "run": "רץ",
+                "stalk": "אורב",
+                "spin": "מסתובב",
+                "jump": "קופץ",
+                "acts": "{act}",
+                "dizzy": "סחרחר",
+                "yawn": "מותש",
+                "bored": "משועמם",
+                "refuse": "לא יעשה את זה",
+                "cannot": "לא יכול",
+                "alert": "בכוננות",
+                "alarm_call": "משמיע אזעקה",
+                "look": "מביט סביב",
+                "lost_nerve": "איבד את האומץ",
+                "walk_back": "חוזר",
+                "threat": "הפגנת איום",
+                "settle": "נרגע",
+                "face": "מביט בך",
+                "look_back": "מביט לאחור",
+                "wander_off": "מתרחק"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "מצלם תמונה…",
                 "filming": "מצלם…",
                 "sound": "צליל"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "עדיין בזה",
+                    "started": "התחיל {age}"
+                },
+                "replay": {
+                    "play": "הפעל את ההשמעה החוזרת",
+                    "close": "סגור את ההשמעה החוזרת",
+                    "full": "מסך מלא",
+                    "noPlayer": "הדפדפן הזה לא יכול להשמיע את ההשמעה החוזרת. הנה מה שקרה:",
+                    "loading": "טוען את ההשמעה החוזרת…",
+                    "marker": "{label} ב-{time}",
+                    "shared": "הקישור הועתק",
+                    "shareFailed": "לא הצלחנו להעתיק את הקישור",
+                    "label": "השמעה חוזרת, {seconds} שניות"
+                },
+                "state": {
+                    "offline": "ממתין לחיבור",
+                    "error": "לא הצלחנו להגיע לתיבה. ההוראה שלך נשמרה; אבדוק שוב.",
+                    "retry": "בדוק שוב"
+                },
+                "circle": {
+                    "loading": "טוען את המעגל…",
+                    "saved": "עותק שמור",
+                    "error": "לא הצלחנו לטעון את המעגל של {name}",
+                    "tryAgain": "נסה שוב",
+                    "heading": "מעגל",
+                    "seeAll": "הצג הכול",
+                    "showLess": "הצג פחות",
+                    "strength": "קרבה: {n} מתוך {of}"
+                },
+                "needs": {
+                    "strip": "הצרכים של {name}",
+                    "updated": "עודכן {age}",
+                    "offline": "לא מחובר",
+                    "close": "סגור"
+                },
+                "stack": {
+                    "label": "בזמן ש-{name} היה בתיבה",
+                    "card": "רגע {n} מתוך {total}",
+                    "next": "הבא",
+                    "previous": "חזרה",
+                    "close": "סגור"
+                }
             }
         }
     },

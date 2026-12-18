@@ -276,7 +276,10 @@ nonPerturbedNormal *= faceDirection;
     vec3 q2 = cross(normal, rdx);
     float qdet = dot(rdx, q1);
     vec3 qgrad = sign(qdet) * (dFdx(arkBarkRelief) * q1 + dFdy(arkBarkRelief) * q2) * 0.03;
-    normal = normalize(abs(qdet) * normal - qgrad);
+    // (GPU-BLACK: a bump that cannot bend it leaves the normal as it was. After an alpha-cut neighbour's discard an NVIDIA GPU
+    // can give zero screen derivatives, the vector is 0 and normalize(0) a NaN, which the bloom spreads into a black block.)
+    vec3 qbent = abs(qdet) * normal - qgrad;
+    normal = dot(qbent, qbent) > 0.0 ? normalize(qbent) : normal;
 }
 {
     // Pass 3: each leaf's fold, curl and veins from its picture (three's perturbNormal2Arb, the frame from the screen
@@ -293,7 +296,8 @@ nonPerturbedNormal *= faceDirection;
     float lscale = ldet == 0.0 ? 0.0 : inversesqrt(ldet);
     vec2 lxy = (arkLeafTexel.gb * 2.0 - 1.0) * 0.9;
     vec3 lmap = vec3(lxy, sqrt(max(0.0, 1.0 - dot(lxy, lxy))));
-    vec3 lbent = normalize(mat3(lT * lscale, lB * lscale, normal) * lmap);
+    vec3 lbent = mat3(lT * lscale, lB * lscale, normal) * lmap;
+    lbent = dot(lbent, lbent) > 0.0 ? normalize(lbent) : normal;
     normal = normalize(mix(normal, lbent, arkTexd * step(1e-8, ldet)));
 }`)
             // Seen from below a crown is not black (batch 4): leaves are thin, so the sky's light comes through them
@@ -353,7 +357,8 @@ float arkBarkH = 0.0;`)
     vec3 r2 = cross(normal, bdx);
     float det = dot(bdx, r1);
     vec3 grad = sign(det) * (dFdx(arkBarkH) * r1 + dFdy(arkBarkH) * r2) * 0.035;
-    normal = normalize(mix(normal, normalize(abs(det) * normal - grad), arkBarkNear));
+    vec3 arkBent = abs(det) * normal - grad;
+    normal = normalize(mix(normal, dot(arkBent, arkBent) > 0.0 ? normalize(arkBent) : normal, arkBarkNear));
 }
 #include <lights_fragment_begin>`);
             // The bark's colour close up: darker in the furrows, lighter on the ridges, a few grey-green lichen flecks.

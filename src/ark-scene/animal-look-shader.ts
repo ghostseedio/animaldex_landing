@@ -276,7 +276,10 @@ vec3 arkLookBump(vec3 surfPos, vec3 surfNorm, float h, float faceDirection) {
     vec3 r2 = cross(surfNorm, sigmaX);
     float det = dot(sigmaX, r1) * faceDirection;
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    return normalize(abs(det) * surfNorm - grad);
+    // (GPU-BLACK: a bump that cannot bend it leaves the normal as it was. After an alpha-cut neighbour's discard an NVIDIA GPU
+    // can give zero screen derivatives, the vector is 0 and normalize(0) a NaN, which the bloom spreads into a black block.)
+    vec3 bent = abs(det) * surfNorm - grad;
+    return dot(bent, bent) > 0.0 ? normalize(bent) : surfNorm;
 }
 // How much of an eye this point is (1 in it, 0 beyond its rim), from its view-space offset to the eye's centre.
 float arkEyeMask(vec3 offset) {

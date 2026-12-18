@@ -26,6 +26,7 @@
  * Visual only: nothing here decides anything that happens in the Ark.
  */
 
+import {arkPatch} from "@/ark-scene/world-patch";
 import {WEB_CYCLE_SECONDS} from "@/ark-scene/props/web-spin";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {Group, Vector3} from "three";
@@ -131,7 +132,9 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
     let arkDayPin: number | null = null;
     const rebuildHomes = () => {
         if (!areas) return;
-        const presence = propsPresence(snapshot, context.planOf);
+        // (REPLAY-FAST: the replay page's patch, `world-patch.ts`: its animals are puppets on their recorded poses, placed
+        // where its file has them, so no den, nest or warren of theirs: those stand at their homes on the live Ark.)
+        const presence = propsPresence(arkPatch() ? {...snapshot, animals: []} : snapshot, context.planOf);
         // The sitters' and the den-keepers' places too: the scene places everyone after the module is built.
         const placed = [...presence.nests.map((nest) => nest.sitter), ...Array.from(presence.groups.values()).flat().map((animal) => animal.id)]
             .map((id) => (id ? context.placeOf(id) : null))

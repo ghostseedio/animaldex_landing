@@ -42,8 +42,22 @@ const bundles = [
     // PERF 12-04: the walk grids' heights (src/ark-scene/nav-ground.ts).
     {entry: "runtime/nav-ground-worker.ts", out: "ark-nav-worker.js"},
     // The apps' panel and card (lane ARK-SIMPLE): /ark's own components, loaded by embed.html once the world is up.
-    {entry: "embed-ui/embed-ui-entry.tsx", out: "ark-ui.js", ui: true}
+    {entry: "embed-ui/embed-ui-entry.tsx", out: "ark-ui.js", ui: true},
+    // Order replays (lane R2): the replay page's player (public/ark/replay.html), a few KB: the scene's pieces it plays
+    // a file with come from ark-scene.js (`replayKit`), never packed twice.
+    {entry: "replay-order/entry.ts", out: "ark-replay.js", replay: true}
 ];
+
+// Order replays (lane R2): in ark-replay.js the recorder module is the scene's (`replay-order/recorder-kit.ts`), so its
+// order scripts and species tables stay in ark-scene.js.
+const replayShims = {
+    name: "ark-replay-shims",
+    setup(pluginBuild) {
+        pluginBuild.onResolve({filter: /^@\/ark-control\/order-recorder$/}, () => ({path: path.join(root, "src/ark-scene/replay-order/recorder-kit.ts")}));
+    }
+};
+/** The replay page's own bundle stays small (its budget; ark-scene.js holds the rest). */
+const REPLAY_BUNDLE_MAX = 64 * 1024;
 
 // The UI bundle's Next pieces, without Next: the site's Link as a plain anchor the host can take, and next/navigation's hooks.
 const embedShims = {
@@ -101,7 +115,7 @@ function bundleOptions(bundle, version, write) {
         },
         legalComments: "none",
         jsx: "automatic",
-        plugins: bundle.ui ? [embedShims] : bundle.lazyData ? [lazyShims, ...(bundle.gpu === "webgpu" ? [webgpuThree] : [])] : [],
+        plugins: bundle.ui ? [embedShims] : bundle.replay ? [replayShims] : bundle.lazyData ? [lazyShims, ...(bundle.gpu === "webgpu" ? [webgpuThree] : [])] : [],
         metafile: true,
         write,
         logLevel: "warning"
@@ -153,6 +167,10 @@ const results = await Promise.all(bundles.map((bundle) => build(bundleOptions(bu
 results.forEach((result, i) => {
     const bytes = Object.values(result.metafile.outputs).reduce((sum, output) => sum + output.bytes, 0);
     console.log(`public/ark/${bundles[i].out}: ${(bytes / 1024).toFixed(0)} KB`);
+    if (bundles[i].replay && bytes > REPLAY_BUNDLE_MAX) {
+        console.error(`build-ark-bundle: ${bundles[i].out} is ${bytes} bytes, over its ${REPLAY_BUNDLE_MAX}: something of the scene was packed into it`);
+        process.exit(1);
+    }
 });
 writeFileSync(path.join(root, "public/ark/ark-ui.css"), uiCss);
 // The version beside the bundles: next.config.js reads it and inlines it in the pages (`NEXT_PUBLIC_ARK_CODE_V`), so a page
@@ -171,6 +189,10 @@ if (process.env.ARK_STAMP_EMBED === "1" || process.argv.includes("--stamp-embed"
     const stamped = stampEmbedGpuDefault(stampEmbedVersion(page, version), gpu);
     writeFileSync(embedPath, stamped);
     console.log(`public/ark/embed.html: stamped ${version}${gpu ? `, default scene ${gpu}` : ""}`);
+    // (Lane R2: the replay page asks for the same build's scene, so a phone's cached ark-scene.js serves it.)
+    const replayPath = path.join(root, "public/ark/replay.html");
+    writeFileSync(replayPath, stampEmbedVersion(readFileSync(replayPath, "utf8"), version));
+    console.log(`public/ark/replay.html: stamped ${version}`);
 }
 // Encounter hunting's positions atlas (src/ark-scene/positions/atlas.json, pinned): a static file the scene reads only
 // when the Ark hunts by encounter (`src/ark-scene/hunting.ts`), never in the bundle.

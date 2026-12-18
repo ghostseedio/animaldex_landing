@@ -1766,6 +1766,59 @@
             "peopleHelped": "এই সপ্তাহে এর মানুষদের বাস্তব জীবনের অনুশীলন একে {count} বার সাহায্য করেছে।",
             "loading": "Ark পড়া হচ্ছে…",
             "unavailable": "এই মুহূর্তে এর ঢেউ পড়া যাচ্ছে না।"
+        },
+        "orderReplay": {
+            "play": "চালান",
+            "pause": "বিরতি",
+            "again": "আবার চালান",
+            "back5": "৫ সেকেন্ড পিছনে",
+            "forward5": "৫ সেকেন্ড সামনে",
+            "speed": "গতি {speed}",
+            "captionsOn": "ক্যাপশন চালু",
+            "captionsOff": "ক্যাপশন বন্ধ",
+            "timeline": "{total} এর মধ্যে {elapsed}",
+            "loading": "রিপ্লে আনা হচ্ছে…",
+            "noReplay": "এর কোনো রিপ্লে নেই",
+            "expired": "রিপ্লে আর রাখা নেই",
+            "failed": "এই রিপ্লে চালানো যায়নি",
+            "whatHappened": "কী ঘটেছিল",
+            "skipped": "সামনে এগিয়ে গেছে",
+            "markerWarning": "সতর্কতা",
+            "markerEscape": "পালানো",
+            "markerCatch": "ধরা পড়েছে",
+            "you": "{animal} (আপনি)",
+            "friend": "বন্ধু",
+            "rival": "প্রতিদ্বন্দ্বী",
+            "predator": "শিকারি",
+            "otherPlayer": "অন্য খেলোয়াড়ের",
+            "pageTitle": "Ark-এ {animal}",
+            "pageDescription": "AnimalDex Ark-এ একটি {animal}-এর রিপ্লে, যেমন ঘটেছিল তেমন রেকর্ড করা।",
+            "pageCta": "Ark খুলুন",
+            "frameTitle": "Ark-এ {animal}-এর রিপ্লে",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "পথে আছে",
+                "run": "দৌড়াচ্ছে",
+                "stalk": "চুপিসারে এগোচ্ছে",
+                "spin": "ঘুরছে",
+                "jump": "লাফাচ্ছে",
+                "acts": "{act}",
+                "dizzy": "মাথা ঘুরছে",
+                "yawn": "ক্লান্ত",
+                "bored": "বিরক্ত",
+                "refuse": "এটা করবে না",
+                "cannot": "এটা পারে না",
+                "alert": "সতর্ক",
+                "alarm_call": "বিপদের সংকেত দিচ্ছে",
+                "look": "চারপাশে দেখছে",
+                "lost_nerve": "সাহস হারিয়েছে",
+                "walk_back": "ফিরে যাচ্ছে",
+                "threat": "হুমকি প্রদর্শন",
+                "settle": "শান্ত হচ্ছে",
+                "face": "আপনার দিকে তাকায়",
+                "look_back": "পিছনে তাকায়",
+                "wander_off": "সরে যায়"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "ছবি তোলা হচ্ছে…",
                 "filming": "ভিডিও করা হচ্ছে…",
                 "sound": "শব্দ"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "এখনও কাজ চলছে",
+                    "started": "শুরু হয়েছে {age}"
+                },
+                "replay": {
+                    "play": "রিপ্লে চালান",
+                    "close": "রিপ্লে বন্ধ করুন",
+                    "full": "পূর্ণ পর্দা",
+                    "noPlayer": "এই ব্রাউজার রিপ্লে চালাতে পারছে না। কী ঘটেছিল তা এখানে:",
+                    "loading": "রিপ্লে লোড হচ্ছে…",
+                    "marker": "{time}-এ {label}",
+                    "shared": "লিঙ্ক কপি হয়েছে",
+                    "shareFailed": "লিঙ্ক কপি করা যায়নি",
+                    "label": "রিপ্লে, {seconds} সেকেন্ড"
+                },
+                "state": {
+                    "offline": "সংযোগের অপেক্ষায়",
+                    "error": "আর্কে পৌঁছানো যায়নি। আপনার নির্দেশ সংরক্ষিত আছে; আমি আবার দেখব।",
+                    "retry": "আবার দেখুন"
+                },
+                "circle": {
+                    "loading": "সার্কেল লোড হচ্ছে…",
+                    "saved": "সংরক্ষিত কপি",
+                    "error": "{name}-এর সার্কেল লোড করা যায়নি",
+                    "tryAgain": "আবার চেষ্টা করুন",
+                    "heading": "সার্কেল",
+                    "seeAll": "সব দেখুন",
+                    "showLess": "কম দেখুন",
+                    "strength": "ঘনিষ্ঠতা: {of}-এর মধ্যে {n}"
+                },
+                "needs": {
+                    "strip": "{name}-এর প্রয়োজন",
+                    "updated": "হালনাগাদ {age}",
+                    "offline": "অফলাইন",
+                    "close": "বন্ধ করুন"
+                },
+                "stack": {
+                    "label": "{name} যখন আর্কে ছিল",
+                    "card": "মুহূর্ত {n}/{total}",
+                    "next": "পরবর্তী",
+                    "previous": "পিছনে",
+                    "close": "বন্ধ করুন"
+                }
             }
         }
     },

@@ -1766,6 +1766,59 @@
             "peopleHelped": "इस हफ़्ते इसके लोगों के असल ज़िंदगी के अभ्यास ने {count} बार इसकी मदद की।",
             "loading": "Ark पढ़ा जा रहा है…",
             "unavailable": "अभी इसकी लहर पढ़ी नहीं जा सकती।"
+        },
+        "orderReplay": {
+            "play": "चलाएँ",
+            "pause": "रोकें",
+            "again": "फिर से चलाएँ",
+            "back5": "5 सेकंड पीछे",
+            "forward5": "5 सेकंड आगे",
+            "speed": "गति {speed}",
+            "captionsOn": "कैप्शन चालू",
+            "captionsOff": "कैप्शन बंद",
+            "timeline": "{total} में से {elapsed}",
+            "loading": "रीप्ले ला रहे हैं…",
+            "noReplay": "इसका कोई रीप्ले नहीं",
+            "expired": "रीप्ले अब नहीं रखा गया",
+            "failed": "यह रीप्ले नहीं चल सका",
+            "whatHappened": "क्या हुआ",
+            "skipped": "आगे बढ़ गए",
+            "markerWarning": "चेतावनी",
+            "markerEscape": "बच निकला",
+            "markerCatch": "पकड़ा गया",
+            "you": "{animal} (आप)",
+            "friend": "दोस्त",
+            "rival": "प्रतिद्वंद्वी",
+            "predator": "शिकारी",
+            "otherPlayer": "दूसरे खिलाड़ी का",
+            "pageTitle": "Ark पर {animal}",
+            "pageDescription": "AnimalDex Ark पर एक {animal} का रीप्ले, जैसा हुआ वैसा रिकॉर्ड किया गया।",
+            "pageCta": "Ark खोलें",
+            "frameTitle": "Ark पर {animal} का रीप्ले",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "रास्ते में",
+                "run": "दौड़ रहा है",
+                "stalk": "दबे पाँव",
+                "spin": "घूम रहा है",
+                "jump": "कूद रहा है",
+                "acts": "{act}",
+                "dizzy": "चक्कर आ रहे हैं",
+                "yawn": "थक गया",
+                "bored": "ऊब गया",
+                "refuse": "यह नहीं करेगा",
+                "cannot": "यह नहीं कर सकता",
+                "alert": "चौकन्ना",
+                "alarm_call": "खतरे की चेतावनी दे रहा है",
+                "look": "इधर-उधर देख रहा है",
+                "lost_nerve": "हिम्मत हार गया",
+                "walk_back": "वापस जा रहा है",
+                "threat": "धमकी दिखाना",
+                "settle": "शांत हो रहा है",
+                "face": "आपको देखता है",
+                "look_back": "पीछे देखता है",
+                "wander_off": "दूर चला जाता है"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "फ़ोटो ली जा रही है…",
                 "filming": "वीडियो बन रहा है…",
                 "sound": "आवाज़"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "अभी भी कर रहा है",
+                    "started": "{age} शुरू हुआ"
+                },
+                "replay": {
+                    "play": "रीप्ले चलाएँ",
+                    "close": "रीप्ले बंद करें",
+                    "full": "पूरी स्क्रीन",
+                    "noPlayer": "यह ब्राउज़र रीप्ले नहीं चला सकता। यह हुआ था:",
+                    "loading": "रीप्ले लोड हो रहा है…",
+                    "marker": "{time} पर {label}",
+                    "shared": "लिंक कॉपी हो गया",
+                    "shareFailed": "लिंक कॉपी नहीं हो सका",
+                    "label": "रीप्ले, {seconds} सेकंड"
+                },
+                "state": {
+                    "offline": "कनेक्शन का इंतज़ार",
+                    "error": "आर्क तक नहीं पहुँच सके। आपका आदेश सहेजा गया है; मैं फिर देखूँगा।",
+                    "retry": "फिर से जाँचें"
+                },
+                "circle": {
+                    "loading": "सर्कल लोड हो रहा है…",
+                    "saved": "सहेजी हुई कॉपी",
+                    "error": "{name} का सर्कल लोड नहीं हो सका",
+                    "tryAgain": "फिर कोशिश करें",
+                    "heading": "सर्कल",
+                    "seeAll": "सब देखें",
+                    "showLess": "कम दिखाएँ",
+                    "strength": "नज़दीकी: {of} में से {n}"
+                },
+                "needs": {
+                    "strip": "{name} की ज़रूरतें",
+                    "updated": "{age} अपडेट हुआ",
+                    "offline": "ऑफ़लाइन",
+                    "close": "बंद करें"
+                },
+                "stack": {
+                    "label": "जब {name} आर्क पर था",
+                    "card": "पल {n}/{total}",
+                    "next": "आगे",
+                    "previous": "पीछे",
+                    "close": "बंद करें"
+                }
             }
         }
     },

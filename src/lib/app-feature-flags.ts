@@ -42,7 +42,13 @@ export const WEB_FEATURE_FLAGS = [
     "ark_dialogue_voices",
     "ark_talk_digest",
     // The owner's animal and whoever can really reach it, talking together (`lib/ark-gathering.ts`).
-    "ark_gatherings"
+    "ark_gatherings",
+    // 3.6 Ark cards (lane WEB-CARDS, CONTRACT-CARDS §8): the cards at all, the needs strip, the Circle, the return stack, the replay in a card.
+    "ark_cards",
+    "ark_needs_ui",
+    "ark_circle",
+    "ark_return_stack",
+    "ark_order_replays"
 ] as const;
 
 /** iOS `FeaturePause.title`. */

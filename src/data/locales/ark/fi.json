@@ -1766,6 +1766,59 @@
             "peopleHelped": "Sen ihmisten harjoittelu oikeassa elämässä auttoi sitä tällä viikolla {count} kertaa.",
             "loading": "Luetaan Arkia…",
             "unavailable": "Sen aaltoja ei voi lukea juuri nyt."
+        },
+        "orderReplay": {
+            "play": "Toista",
+            "pause": "Tauko",
+            "again": "Toista uudelleen",
+            "back5": "5 sekuntia taaksepäin",
+            "forward5": "5 sekuntia eteenpäin",
+            "speed": "Nopeus {speed}",
+            "captionsOn": "Tekstitys päällä",
+            "captionsOff": "Tekstitys pois",
+            "timeline": "{elapsed} / {total}",
+            "loading": "Haetaan uusintaa…",
+            "noReplay": "Tästä ei ole uusintaa",
+            "expired": "Uusintaa ei enää säilytetä",
+            "failed": "Tätä uusintaa ei voitu toistaa",
+            "whatHappened": "Mitä tapahtui",
+            "skipped": "Hypätty eteenpäin",
+            "markerWarning": "Varoitus",
+            "markerEscape": "Pako",
+            "markerCatch": "Kiinni",
+            "you": "{animal} (sinä)",
+            "friend": "ystävä",
+            "rival": "kilpailija",
+            "predator": "peto",
+            "otherPlayer": "toisen pelaajan",
+            "pageTitle": "{animal} Arkissa",
+            "pageDescription": "Uusinta: {animal} AnimalDexin Arkissa, tallennettu niin kuin se tapahtui.",
+            "pageCta": "Avaa Ark",
+            "frameTitle": "Uusinta: {animal} Arkissa",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "Matkalla",
+                "run": "Juoksee",
+                "stalk": "Hiipii",
+                "spin": "Pyörii",
+                "jump": "Hyppää",
+                "acts": "{act}",
+                "dizzy": "Pyörryksissä",
+                "yawn": "Uupunut",
+                "bored": "Kyllästynyt",
+                "refuse": "Ei tee sitä",
+                "cannot": "Ei pysty siihen",
+                "alert": "Valppaana",
+                "alarm_call": "Hälyttää",
+                "look": "Katselee ympärilleen",
+                "lost_nerve": "Menetti rohkeutensa",
+                "walk_back": "Palaa takaisin",
+                "threat": "Uhkailee",
+                "settle": "Rauhoittuu",
+                "face": "Katsoo sinua",
+                "look_back": "Katsoo taakseen",
+                "wander_off": "Lähtee pois"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Otetaan kuvaa…",
                 "filming": "Kuvataan…",
                 "sound": "Ääni"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "On vielä siinä",
+                    "started": "alkoi {age}"
+                },
+                "replay": {
+                    "play": "Toista uusinta",
+                    "close": "Sulje uusinta",
+                    "full": "Koko näyttö",
+                    "noPlayer": "Tämä selain ei voi toistaa uusintaa. Näin kävi:",
+                    "loading": "Ladataan uusintaa…",
+                    "marker": "{label} kohdassa {time}",
+                    "shared": "Linkki kopioitu",
+                    "shareFailed": "Linkkiä ei voitu kopioida",
+                    "label": "Uusinta, {seconds} sekuntia"
+                },
+                "state": {
+                    "offline": "Odotetaan yhteyttä",
+                    "error": "Arkkiin ei saatu yhteyttä. Käskysi on tallessa; katson uudelleen.",
+                    "retry": "Tarkista uudelleen"
+                },
+                "circle": {
+                    "loading": "Ladataan piiriä…",
+                    "saved": "Tallennettu kopio",
+                    "error": "Eläimen {name} piiriä ei voitu ladata",
+                    "tryAgain": "Yritä uudelleen",
+                    "heading": "Piiri",
+                    "seeAll": "Näytä kaikki",
+                    "showLess": "Näytä vähemmän",
+                    "strength": "Läheisyys: {n} / {of}"
+                },
+                "needs": {
+                    "strip": "{name}: tarpeet",
+                    "updated": "päivitetty {age}",
+                    "offline": "offline",
+                    "close": "Sulje"
+                },
+                "stack": {
+                    "label": "Kun {name} oli Arkissa",
+                    "card": "Hetki {n} / {total}",
+                    "next": "Seuraava",
+                    "previous": "Takaisin",
+                    "close": "Sulje"
+                }
             }
         }
     },

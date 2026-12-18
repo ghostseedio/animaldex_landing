@@ -3651,6 +3651,51 @@
         "taking": "Taking a photo…",
         "filming": "Filming…",
         "sound": "Sound"
+      },
+      "cards": {
+        "track": {
+          "stillOnIt": "Still on it",
+          "started": "started {age}"
+        },
+        "replay": {
+          "play": "Play the replay",
+          "close": "Close the replay",
+          "full": "Full screen",
+          "noPlayer": "This browser can't play the replay. Here is what happened:",
+          "loading": "Loading the replay…",
+          "marker": "{label} at {time}",
+          "shared": "Link copied",
+          "shareFailed": "Couldn't copy the link",
+          "label": "Replay, {seconds} seconds"
+        },
+        "state": {
+          "offline": "Waiting for connection",
+          "error": "Couldn't reach the Ark. Your order is saved; I'll check again.",
+          "retry": "Check again"
+        },
+        "circle": {
+          "loading": "Loading the circle…",
+          "saved": "Saved copy",
+          "error": "Couldn't load {name}'s circle",
+          "tryAgain": "Try again",
+          "heading": "Circle",
+          "seeAll": "See all",
+          "showLess": "Show less",
+          "strength": "Closeness: {n} of {of}"
+        },
+        "needs": {
+          "strip": "{name}'s needs",
+          "updated": "updated {age}",
+          "offline": "offline",
+          "close": "Close"
+        },
+        "stack": {
+          "label": "While {name} was on the Ark",
+          "card": "Moment {n} of {total}",
+          "next": "Next",
+          "previous": "Back",
+          "close": "Close"
+        }
       }
     },
     "displayName": "{nickname} the {animal}",
@@ -6660,6 +6705,59 @@
       "peopleHelped": "Real-life practice by its people helped it {count} times this week.",
       "loading": "Reading the Ark…",
       "unavailable": "Its ripple can't be read right now."
+    },
+    "orderReplay": {
+      "play": "Play",
+      "pause": "Pause",
+      "again": "Play again",
+      "back5": "Back 5 seconds",
+      "forward5": "Forward 5 seconds",
+      "speed": "Speed {speed}",
+      "captionsOn": "Captions on",
+      "captionsOff": "Captions off",
+      "timeline": "{elapsed} of {total}",
+      "loading": "Getting the replay…",
+      "noReplay": "No replay for this one",
+      "expired": "Replay no longer kept",
+      "failed": "This replay could not be played",
+      "whatHappened": "What happened",
+      "skipped": "Skipped ahead",
+      "markerWarning": "Warning",
+      "markerEscape": "Escape",
+      "markerCatch": "Caught",
+      "you": "{animal} (you)",
+      "friend": "friend",
+      "rival": "rival",
+      "predator": "predator",
+      "otherPlayer": "another player's",
+      "pageTitle": "{animal} on the Ark",
+      "pageDescription": "A replay of a {animal} on the AnimalDex Ark, recorded as it happened.",
+      "pageCta": "Open the Ark",
+      "frameTitle": "Replay of a {animal} on the Ark",
+      "ownerLabel": "{label} · {owner}",
+      "beats": {
+        "walk": "On its way",
+        "run": "Running",
+        "stalk": "Stalking",
+        "spin": "Spinning round",
+        "jump": "Jumping",
+        "acts": "{act}",
+        "dizzy": "Dizzy",
+        "yawn": "Tired out",
+        "bored": "Bored of it",
+        "refuse": "Not doing that",
+        "cannot": "Can't do that",
+        "alert": "On alert",
+        "alarm_call": "Raising the alarm",
+        "look": "Looking round",
+        "lost_nerve": "Lost its nerve",
+        "walk_back": "Heading back",
+        "threat": "Threat display",
+        "settle": "Settling",
+        "face": "Looks at you",
+        "look_back": "Looks back",
+        "wander_off": "Wanders off"
+      }
     }
   },
   "seo": {

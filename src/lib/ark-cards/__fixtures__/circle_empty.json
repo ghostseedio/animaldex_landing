@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "id": "circle:5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+  "variant": "circle",
+  "placement": "thread",
+  "seq": 1766050800,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "Luna's circle.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "title": "Luna's circle",
+  "empty": true,
+  "empty_text": "No friends yet. Animals become friends by spending time together.",
+  "bands": [],
+  "actions": [
+    {
+      "type": "talk",
+      "label": "Talk to Luna",
+      "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10"
+    }
+  ]
+}

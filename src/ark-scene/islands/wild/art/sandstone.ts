@@ -1040,7 +1040,9 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                     vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
                     float det = dot(dpx, r1);
                     vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-                    normal = normalize(abs(det) * normal - grad);
+                    // (GPU-BLACK: zero screen derivatives leave the normal as it was: normalize(0) is an NVIDIA NaN.)
+                    vec3 ssBent = abs(det) * normal - grad;
+                    normal = dot(ssBent, ssBent) > 0.0 ? normalize(ssBent) : normal;
                 }`
             );
     };

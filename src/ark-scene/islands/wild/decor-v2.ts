@@ -47,6 +47,7 @@ import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 import {habitatBandOf, SNOW_BARE, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
+import {arkPatch, unpatched} from "@/ark-scene/world-patch";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -352,6 +353,14 @@ function grassPerChunk(count: number): GrassTuft[] {
     const box = wildLandBounds();
     const sites = clearings();
     const size = WILD_GRID.size;
+    // REPLAY-FAST (`world-patch.ts`): the replay page's patch draws the tufts the whole island's list holds within its
+    // `count` (a tier draws that many from its start, `vegetation.ts` setGrassCount): each tuft's place in that list counts
+    // the tufts of the chunks before it, those outside the patch made as the whole build makes them (on the real ground)
+    // but not kept; past the patch's last chunk nothing more is made.
+    const patch = arkPatch();
+    let place = 0;
+    const lastRow = patch ? Math.floor((patch.z1 - 1e-6) / size) : 0;
+    const lastColumn = patch ? Math.floor((patch.x1 - 1e-6) / size) : 0;
     for (let cz = Math.floor(box.minZ / size); cz * size < box.maxZ; cz++) {
         for (let cx = Math.floor(box.minX / size); cx * size < box.maxX; cx++) {
             const x0 = Math.max(cx * size, box.minX);
@@ -360,26 +369,36 @@ function grassPerChunk(count: number): GrassTuft[] {
             const z1 = Math.min((cz + 1) * size, box.maxZ);
             if (x1 <= x0 || z1 <= z0) continue;
             // Its share by its own grassable ground (8 × 8 looks), at a fixed density: tufts per m² of the 1× island's.
-            let ground = 0;
-            for (let a = 0; a < 8; a++) {
-                for (let b = 0; b < 8; b++) {
-                    const s = wild(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0));
-                    // (The jungle's ground at the recipe's share of grass: its tufts are not made up elsewhere in the chunk.)
-                    if (s.height >= 0.35 && s.land >= 0.85 && s.ice <= 0.3 && s.fresh < 0.5) ground += habitatBandOf(s, x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0)) === "jungle" ? BAND_RECIPES.jungle!.floor.grass : 1;
+            const share = () => {
+                let ground = 0;
+                for (let a = 0; a < 8; a++) {
+                    for (let b = 0; b < 8; b++) {
+                        const s = wild(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0));
+                        // (The jungle's ground at the recipe's share of grass: its tufts are not made up elsewhere in the chunk.)
+                        if (s.height >= 0.35 && s.land >= 0.85 && s.ice <= 0.3 && s.fresh < 0.5) ground += habitatBandOf(s, x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0)) === "jungle" ? BAND_RECIPES.jungle!.floor.grass : 1;
+                    }
                 }
-            }
-            const want = Math.round((count * (ground / 64) * (x1 - x0) * (z1 - z0)) / GRASS_GROUND_M2);
-            const random = seeded((((cx + 4096) * 73856093) ^ ((cz + 4096) * 19349663) ^ 77002) >>> 0);
-            let made = 0;
-            for (let guard = 0; made < want && guard < want * 12; guard++) {
-                const x = x0 + random() * (x1 - x0);
-                const z = z0 + random() * (z1 - z0);
-                const tuft = grassTuft(x, z, random(), random, sites);
-                if (tuft) {
-                    tufts.push(tuft);
-                    made++;
+                return Math.round((count * (ground / 64) * (x1 - x0) * (z1 - z0)) / GRASS_GROUND_M2);
+            };
+            const outside = patch !== null && (x1 <= patch.x0 || x0 >= patch.x1 || z1 <= patch.z0 || z0 >= patch.z1);
+            if (outside && (place >= count || cz > lastRow || (cz === lastRow && cx > lastColumn))) continue;
+            const make = () => {
+                const want = share();
+                const random = seeded((((cx + 4096) * 73856093) ^ ((cz + 4096) * 19349663) ^ 77002) >>> 0);
+                let made = 0;
+                for (let guard = 0; made < want && guard < want * 12; guard++) {
+                    const x = x0 + random() * (x1 - x0);
+                    const z = z0 + random() * (z1 - z0);
+                    const tuft = grassTuft(x, z, random(), random, sites);
+                    if (tuft) {
+                        if (!patch || (!outside && place < count)) tufts.push(tuft);
+                        place++;
+                        made++;
+                    }
                 }
-            }
+            };
+            if (outside) unpatched(make);
+            else make();
         }
     }
     return tufts;

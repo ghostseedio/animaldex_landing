@@ -985,7 +985,7 @@ test("the chat wires the block in: the drawing view draws it, the conversation g
     const view = readFileSync("src/components/ask-animaldex/ask-visual.tsx", "utf8");
     assert.match(view, /case "snap":\s*return <AnimalChatSnapBlock spec=\{visual\.spec\} \/>/);
     const conversation = readFileSync("src/components/ask-animaldex/ask-conversation.tsx", "utf8");
-    assert.match(conversation, /AnimalChatBlockContext\.Provider value=\{\{[^}]*locale, snapCaption: words\.ark\.snap\?\.caption \?\? null, snapTaking: words\.ark\.snap\?\.taking \?\? null, snapFilming: words\.ark\.snap\?\.filming \?\? null, snapSound: words\.ark\.snap\?\.sound \?\? null\}\}/);
+    assert.match(conversation, /AnimalChatBlockContext\.Provider value=\{\{[^}]*locale, snapCaption: words\.ark\.snap\?\.caption \?\? null, snapTaking: words\.ark\.snap\?\.taking \?\? null, snapFilming: words\.ark\.snap\?\.filming \?\? null, snapSound: words\.ark\.snap\?\.sound \?\? null[,}]/);
     const blocks = readFileSync("src/components/ask-animaldex/animal-chat-blocks.tsx", "utf8");
     // The public read, through the public client, and nothing else.
     assert.match(blocks, /createSupabaseBrowserClient\(\)/);

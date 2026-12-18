@@ -3653,6 +3653,51 @@
         "taking": "Sedang memotret…",
         "filming": "Sedang merekam…",
         "sound": "Suara"
+      },
+      "cards": {
+        "track": {
+          "stillOnIt": "Masih mengerjakannya",
+          "started": "dimulai {age}"
+        },
+        "replay": {
+          "play": "Putar ulang",
+          "close": "Tutup putar ulang",
+          "full": "Layar penuh",
+          "noPlayer": "Peramban ini tidak bisa memutar ulang. Ini yang terjadi:",
+          "loading": "Memuat putar ulang…",
+          "marker": "{label} pada {time}",
+          "shared": "Tautan disalin",
+          "shareFailed": "Tautan tidak bisa disalin",
+          "label": "Putar ulang, {seconds} detik"
+        },
+        "state": {
+          "offline": "Menunggu koneksi",
+          "error": "Tidak bisa menjangkau Ark. Perintahmu tersimpan; aku akan cek lagi.",
+          "retry": "Cek lagi"
+        },
+        "circle": {
+          "loading": "Memuat lingkaran…",
+          "saved": "Salinan tersimpan",
+          "error": "Lingkaran {name} tidak bisa dimuat",
+          "tryAgain": "Coba lagi",
+          "heading": "Lingkaran",
+          "seeAll": "Lihat semua",
+          "showLess": "Lihat lebih sedikit",
+          "strength": "Kedekatan: {n} dari {of}"
+        },
+        "needs": {
+          "strip": "Kebutuhan {name}",
+          "updated": "diperbarui {age}",
+          "offline": "offline",
+          "close": "Tutup"
+        },
+        "stack": {
+          "label": "Saat {name} berada di Ark",
+          "card": "Momen {n} dari {total}",
+          "next": "Berikutnya",
+          "previous": "Kembali",
+          "close": "Tutup"
+        }
       }
     },
     "displayName": "{nickname} sang {animal}",
@@ -6662,6 +6707,59 @@
       "peopleHelped": "Latihan nyata orang-orangnya membantunya {count} kali minggu ini.",
       "loading": "Membaca Ark…",
       "unavailable": "Riaknya belum bisa dibaca sekarang."
+    },
+    "orderReplay": {
+      "play": "Putar",
+      "pause": "Jeda",
+      "again": "Putar lagi",
+      "back5": "Mundur 5 detik",
+      "forward5": "Maju 5 detik",
+      "speed": "Kecepatan {speed}",
+      "captionsOn": "Teks aktif",
+      "captionsOff": "Teks mati",
+      "timeline": "{elapsed} dari {total}",
+      "loading": "Mengambil tayangan ulang…",
+      "noReplay": "Tidak ada tayangan ulang untuk ini",
+      "expired": "Tayangan ulang tidak lagi disimpan",
+      "failed": "Tayangan ulang ini tidak bisa diputar",
+      "whatHappened": "Yang terjadi",
+      "skipped": "Dilompati",
+      "markerWarning": "Peringatan",
+      "markerEscape": "Kabur",
+      "markerCatch": "Tertangkap",
+      "you": "{animal} (kamu)",
+      "friend": "teman",
+      "rival": "saingan",
+      "predator": "pemangsa",
+      "otherPlayer": "milik pemain lain",
+      "pageTitle": "{animal} di Ark",
+      "pageDescription": "Tayangan ulang {animal} di Ark AnimalDex, direkam saat terjadi.",
+      "pageCta": "Buka Ark",
+      "frameTitle": "Tayangan ulang {animal} di Ark",
+      "ownerLabel": "{label} · {owner}",
+      "beats": {
+        "walk": "Sedang berjalan",
+        "run": "Berlari",
+        "stalk": "Mengendap",
+        "spin": "Berputar",
+        "jump": "Melompat",
+        "acts": "{act}",
+        "dizzy": "Pusing",
+        "yawn": "Kelelahan",
+        "bored": "Bosan",
+        "refuse": "Tidak mau",
+        "cannot": "Tidak bisa",
+        "alert": "Waspada",
+        "alarm_call": "Memberi tanda bahaya",
+        "look": "Melihat sekeliling",
+        "lost_nerve": "Nyalinya ciut",
+        "walk_back": "Kembali",
+        "threat": "Pamer ancaman",
+        "settle": "Tenang lagi",
+        "face": "Menatapmu",
+        "look_back": "Menoleh ke belakang",
+        "wander_off": "Pergi sendiri"
+      }
     }
   },
   "seo": {

@@ -29,7 +29,8 @@ import Image from "next/image";
 import Link from "@/app/[locale]/_components/link";
 import {useAskAnimalDex} from "@/components/ask-animaldex/ask-animaldex-provider";
 import {setAskDrawerLabels} from "@/components/ask-animaldex/ask-labels-store";
-import {useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import {closeArkTalk, useArkTalkTarget} from "@/components/ark/ark-talk-store";
+import SurfaceBoundary from "@/components/error-boundary";
 import {prefetchAskContextFor} from "@/components/ask-animaldex/ask-context-prefetch";
 import {SPECIES_ASK_EVENT} from "@/lib/ask-animaldex/events";
 import type {AskSubject} from "@/lib/ask-animaldex/subject";
@@ -214,7 +215,8 @@ export default function AskAnimalDexSurface({labels}: {labels: AskDrawerLabels &
     return (
         <>
             <AskSurface labels={labels} />
-            {talkingToArkAnimal ? <ArkTalkHost /> : null}
+            {/* A chat that cannot draw closes itself and leaves the page (the Ark, its scene) as it was, never the framework's error screen. */}
+            {talkingToArkAnimal ? <SurfaceBoundary name="ark-talk-host" onError={() => closeArkTalk()}><ArkTalkHost /></SurfaceBoundary> : null}
         </>
     );
 }
@@ -288,7 +290,7 @@ function AskSurface({labels}: {labels: AskDrawerLabels & {launcher: string}}) {
     // The Talk page is the conversation itself: no launcher and no drawer over it.
     if (onTalk) return null;
 
-    if (isOpen) return conversationReady ? <AskDrawer labels={labels} /> : <AskDrawerShell />;
+    if (isOpen) return conversationReady ? <SurfaceBoundary name="ask-drawer" onError={() => close()}><AskDrawer labels={labels} /></SurfaceBoundary> : <AskDrawerShell />;
 
     if (quiet) return null;
 

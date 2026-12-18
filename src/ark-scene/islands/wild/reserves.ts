@@ -18,6 +18,7 @@ import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import type {WildLandZone} from "@/ark-scene/islands/wild/biomes";
 import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+import {unpatched} from "@/ark-scene/world-patch";
 
 /** Land animals at least this long (m) take a big-animal range. */
 export const BIG_LAND_LENGTH = 2.5;
@@ -48,6 +49,12 @@ function scatter(x: number, z: number): number {
 /** Every zone's big-animal ranges: open, gentle, dry ground in the zone's core, spread out. */
 export function bigRanges(): Range[] {
     if (ranges) return ranges;
+    // (REPLAY-FAST: chosen over the whole island's real ground, the replay page's patch lifted, `world-patch.ts`.)
+    ranges = unpatched(chooseRanges);
+    return ranges;
+}
+
+function chooseRanges(): Range[] {
     const out: Range[] = [];
     const candidates: Array<{zone: WildLandZone; x: number; y: number; z: number; h: number; score: number}> = [];
     for (let z = -WILD_HALF + 6; z < WILD_HALF; z += 6) {
@@ -81,7 +88,6 @@ export function bigRanges(): Range[] {
         out.push({zone: c.zone, x: c.x, y: c.y, z: c.z, index: taken.get(c.zone) ?? 0});
         taken.set(c.zone, (taken.get(c.zone) ?? 0) + 1);
     }
-    ranges = out;
     return out;
 }
 
@@ -99,6 +105,12 @@ export function inRange(x: number, z: number, margin = 0): boolean {
 /** The whales' cells: the deepest open water of the east's drop-off, furthest out first, 30 m apart. */
 export function whaleCells(): WhaleCell[] {
     if (whales) return whales;
+    // (REPLAY-FAST: as the ranges, over the whole island's real ground.)
+    whales = unpatched(chooseWhaleCells);
+    return whales;
+}
+
+function chooseWhaleCells(): WhaleCell[] {
     const candidates: Array<{x: number; y: number; z: number; depth: number; off: number}> = [];
     for (let z = -WILD_HALF + 8; z < WILD_HALF - 8; z += 4) {
         for (let x = -WILD_HALF + 8; x < WILD_HALF - 8; x += 4) {
@@ -115,7 +127,6 @@ export function whaleCells(): WhaleCell[] {
         if (out.some((w) => Math.hypot(w.x - c.x, w.z - c.z) < WHALE_SPACING)) continue;
         out.push({...c, index: out.length});
     }
-    whales = out;
     return out;
 }
 

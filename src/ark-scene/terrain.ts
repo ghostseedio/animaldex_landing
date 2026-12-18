@@ -1196,7 +1196,8 @@ void main() {
     body *= 1.0 - arkSunShadowStrength * (1.0 - sunLit);
 
     // The sky in it (Fresnel), and the low sun's glint.
-    float facing = max(dot(n, view), 0.0);
+    // (GPU-BLACK: clamped at 1 too: a dot of unit vectors can round over it, and pow() of the negative is an NVIDIA NaN.)
+    float facing = clamp(dot(n, view), 0.0, 1.0);
     float fresnel = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
     vec3 r = reflect(-view, n);
     vec3 skyColour = mix(skyHorizon, skyZenith, pow(clamp(r.y, 0.0, 1.0), 0.35));

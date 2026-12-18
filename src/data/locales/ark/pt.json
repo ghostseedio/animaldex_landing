@@ -1766,6 +1766,59 @@
             "peopleHelped": "A prática na vida real das pessoas dele o ajudou {count} vezes nesta semana.",
             "loading": "Lendo a Ark…",
             "unavailable": "Não é possível ler suas ondas agora."
+        },
+        "orderReplay": {
+            "play": "Reproduzir",
+            "pause": "Pausar",
+            "again": "Reproduzir de novo",
+            "back5": "Voltar 5 segundos",
+            "forward5": "Avançar 5 segundos",
+            "speed": "Velocidade {speed}",
+            "captionsOn": "Legendas ativadas",
+            "captionsOff": "Legendas desativadas",
+            "timeline": "{elapsed} de {total}",
+            "loading": "Carregando o replay…",
+            "noReplay": "Não há replay disto",
+            "expired": "O replay não está mais guardado",
+            "failed": "Não foi possível reproduzir este replay",
+            "whatHappened": "O que aconteceu",
+            "skipped": "Avançou",
+            "markerWarning": "Alerta",
+            "markerEscape": "Fuga",
+            "markerCatch": "Capturado",
+            "you": "{animal} (você)",
+            "friend": "amigo",
+            "rival": "rival",
+            "predator": "predador",
+            "otherPlayer": "de outro jogador",
+            "pageTitle": "{animal} na Ark",
+            "pageDescription": "Replay de um {animal} na Ark do AnimalDex, gravado como aconteceu.",
+            "pageCta": "Abrir a Ark",
+            "frameTitle": "Replay de um {animal} na Ark",
+            "ownerLabel": "{label} · {owner}",
+            "beats": {
+                "walk": "A caminho",
+                "run": "Correndo",
+                "stalk": "À espreita",
+                "spin": "Girando",
+                "jump": "Pulando",
+                "acts": "{act}",
+                "dizzy": "Tonto",
+                "yawn": "Exausto",
+                "bored": "Entediado",
+                "refuse": "Não vai fazer isso",
+                "cannot": "Não consegue",
+                "alert": "Em alerta",
+                "alarm_call": "Dando o alarme",
+                "look": "Olhando em volta",
+                "lost_nerve": "Perdeu a coragem",
+                "walk_back": "Voltando",
+                "threat": "Exibição de ameaça",
+                "settle": "Acalmando-se",
+                "face": "Olha para você",
+                "look_back": "Olha para trás",
+                "wander_off": "Vai embora"
+            }
         }
     },
     "talkPage": {
@@ -2244,6 +2297,51 @@
                 "taking": "Tirando uma foto…",
                 "filming": "Filmando…",
                 "sound": "Som"
+            },
+            "cards": {
+                "track": {
+                    "stillOnIt": "Ainda está a fazer isso",
+                    "started": "começou {age}"
+                },
+                "replay": {
+                    "play": "Reproduzir o replay",
+                    "close": "Fechar o replay",
+                    "full": "Ecrã inteiro",
+                    "noPlayer": "Este navegador não consegue reproduzir o replay. Foi isto que aconteceu:",
+                    "loading": "A carregar o replay…",
+                    "marker": "{label} aos {time}",
+                    "shared": "Link copiado",
+                    "shareFailed": "Não foi possível copiar o link",
+                    "label": "Replay, {seconds} segundos"
+                },
+                "state": {
+                    "offline": "À espera de ligação",
+                    "error": "Não foi possível chegar à Arca. A tua ordem está guardada; vou verificar de novo.",
+                    "retry": "Verificar de novo"
+                },
+                "circle": {
+                    "loading": "A carregar o círculo…",
+                    "saved": "Cópia guardada",
+                    "error": "Não foi possível carregar o círculo de {name}",
+                    "tryAgain": "Tentar de novo",
+                    "heading": "Círculo",
+                    "seeAll": "Ver tudo",
+                    "showLess": "Ver menos",
+                    "strength": "Proximidade: {n} de {of}"
+                },
+                "needs": {
+                    "strip": "Necessidades de {name}",
+                    "updated": "atualizado {age}",
+                    "offline": "offline",
+                    "close": "Fechar"
+                },
+                "stack": {
+                    "label": "Enquanto {name} estava na Arca",
+                    "card": "Momento {n} de {total}",
+                    "next": "Seguinte",
+                    "previous": "Voltar",
+                    "close": "Fechar"
+                }
             }
         }
     },

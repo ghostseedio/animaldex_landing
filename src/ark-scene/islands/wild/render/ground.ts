@@ -12,7 +12,8 @@ import {ZONE_PALETTES} from "@/ark-scene/palettes";
 import {fbm, smoothstep} from "@/ark-scene/world";
 import {tidalReach} from "@/ark-scene/water-level";
 import type {GroundArrays} from "@/ark-scene/terrain";
-import {sampleWildGround, type WildGroundSample} from "@/ark-scene/islands/wild/ground";
+import {realWildGround, sampleWildGround, type WildGroundSample} from "@/ark-scene/islands/wild/ground";
+import {arkPatch, type ArkPatch} from "@/ark-scene/world-patch";
 import {LAKE, lakeEdge} from "@/ark-scene/islands/wild/fields";
 import {CRATER, lavaFlow} from "@/ark-scene/islands/wild/crater";
 import {WILD_HALF, WILD_SEGMENTS} from "@/ark-scene/islands/wild/frame";
@@ -275,15 +276,20 @@ export function wildGroundArrays(): WildGround {
     const samples: WildGroundSample[] = new Array(count);
     const tones = groundTones();
     const out = {colors, layers, layers2, rock, depth};
-    for (let i = 0; i < count; i++) {
-        const x = positions[i * 3];
-        const z = positions[i * 3 + 2];
-        const s = sampleWildGround(x, z);
-        samples[i] = s;
-        positions[i * 3 + 1] = s.height;
-        heights[i] = s.height;
-        freshLevels[i] = s.freshLevel ?? Number.NaN;
-        shadeVertex(tones, s, x, z, i, out);
+    const patch = arkPatch();
+    if (patch) {
+        patchedGround(patch, {size, segment, positions, heights, freshLevels, samples, tones, out});
+    } else {
+        for (let i = 0; i < count; i++) {
+            const x = positions[i * 3];
+            const z = positions[i * 3 + 2];
+            const s = sampleWildGround(x, z);
+            samples[i] = s;
+            positions[i * 3 + 1] = s.height;
+            heights[i] = s.height;
+            freshLevels[i] = s.freshLevel ?? Number.NaN;
+            shadeVertex(tones, s, x, z, i, out);
+        }
     }
     // Scree at the foot of the steep faces, and ambient occlusion from the ground's own shape.
     for (let row = 0; row < size; row++) {
@@ -363,6 +369,78 @@ export function wildGroundArrays(): WildGround {
     return {size, positions, normals, uvs, index, colors, layers, layers2, rock, depth, freshLevels, freshBed};
 }
 
+/** REPLAY-FAST: outside the patch the ground is sampled every this many vertices (8.8 m), the rest between them. */
+const PATCH_STRIDE = 8;
+/** And it is sampled in full this many vertices past the patch's edge (the scree's and the shading's reach, and some). */
+const PATCH_BORDER = 6;
+
+/**
+ * REPLAY-FAST (`world-patch.ts`): the replay page's ground, every vertex inside the patch (and a border round it) sampled
+ * as the whole build samples it, the real ground (`realWildGround`, never the patch's open sea); outside it only every
+ * `PATCH_STRIDE`th row and column, the vertices between them taken bilinearly from those four (their heights, colours,
+ * layers and water), so the land past the patch is there and its shape the island's, drawn coarser, as the far view is.
+ */
+function patchedGround(patch: ArkPatch, a: {size: number; segment: number; positions: Float32Array; heights: Float32Array; freshLevels: Float32Array; samples: WildGroundSample[]; tones: GroundTones; out: ShadeOut}): void {
+    const {size, segment, positions, heights, freshLevels, samples, tones, out} = a;
+    const pad = PATCH_BORDER * segment;
+    const last = size - 1;
+    const onLattice = (k: number) => k % PATCH_STRIDE === 0 || k === last;
+    const inside = (x: number, z: number) => x >= patch.x0 - pad && x <= patch.x1 + pad && z >= patch.z0 - pad && z <= patch.z1 + pad;
+    const sampled = new Uint8Array(size * size);
+    for (let row = 0; row < size; row++) {
+        for (let column = 0; column < size; column++) {
+            const i = row * size + column;
+            const x = positions[i * 3];
+            const z = positions[i * 3 + 2];
+            if (!inside(x, z) && !(onLattice(row) && onLattice(column))) continue;
+            const s = realWildGround(x, z);
+            samples[i] = s;
+            positions[i * 3 + 1] = s.height;
+            heights[i] = s.height;
+            freshLevels[i] = s.freshLevel ?? Number.NaN;
+            shadeVertex(tones, s, x, z, i, out);
+            sampled[i] = 1;
+        }
+    }
+    const lower = (k: number) => Math.min(Math.floor(k / PATCH_STRIDE) * PATCH_STRIDE, last);
+    const upper = (k: number) => Math.min(lower(k) + PATCH_STRIDE, last);
+    const {colors, layers, layers2, rock, depth} = out;
+    const blend = (array: Float32Array | Uint8Array, width: number, i: number, corners: number[], weights: number[], round: boolean) => {
+        for (let c = 0; c < width; c++) {
+            let v = 0;
+            for (let k = 0; k < 4; k++) v += array[corners[k] * width + c] * weights[k];
+            array[i * width + c] = round ? Math.round(v) : v;
+        }
+    };
+    for (let row = 0; row < size; row++) {
+        const r0 = lower(row);
+        const r1 = upper(row);
+        const tz = r1 > r0 ? (row - r0) / (r1 - r0) : 0;
+        for (let column = 0; column < size; column++) {
+            const i = row * size + column;
+            if (sampled[i]) continue;
+            const c0 = lower(column);
+            const c1 = upper(column);
+            const tx = c1 > c0 ? (column - c0) / (c1 - c0) : 0;
+            const corners = [r0 * size + c0, r0 * size + c1, r1 * size + c0, r1 * size + c1];
+            const weights = [(1 - tx) * (1 - tz), tx * (1 - tz), (1 - tx) * tz, tx * tz];
+            let h = 0;
+            for (let k = 0; k < 4; k++) h += heights[corners[k]] * weights[k];
+            heights[i] = h;
+            positions[i * 3 + 1] = h;
+            // (Its water, its sample (the scree reads its weights): the nearest corner's.)
+            const nearest = corners[(tx < 0.5 ? 0 : 1) + (tz < 0.5 ? 0 : 2)];
+            freshLevels[i] = freshLevels[nearest];
+            samples[i] = samples[nearest];
+            blend(colors, 3, i, corners, weights, false);
+            blend(layers, 4, i, corners, weights, false);
+            blend(layers2, 4, i, corners, weights, false);
+            blend(rock, 3, i, corners, weights, false);
+            blend(depth, 4, i, corners, weights, true);
+        }
+    }
+}
+
 /** A block of the ground's vertices: columns `col0…col1` and rows `row0…row1` of the whole grid, both ends in. */
 export type GroundRange = {col0: number; col1: number; row0: number; row1: number};
 
@@ -417,7 +495,8 @@ export function wildGroundBlock(range: GroundRange): WildGround & {rows: number}
             const j = at(row, column);
             const x = px[j * 3];
             const z = px[j * 3 + 2];
-            const s = sampleWildGround(x, z);
+            // (The real ground, the replay page's patch or none: a tile is drawn as the ground's mesh is, `patchedGround`.)
+            const s = realWildGround(x, z);
             heights[j] = s.height;
             px[j * 3 + 1] = s.height;
             levels[j] = s.freshLevel ?? Number.NaN;
