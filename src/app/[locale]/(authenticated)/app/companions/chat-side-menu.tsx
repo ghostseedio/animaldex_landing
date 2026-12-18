@@ -1,30 +1,27 @@
 "use client";
 
 /**
- * The chat's one side menu (the owner, 2026-12-18, after ChatGPT: "the ••• top left, New conversation its own button top
- * right, and merge the popover with the animal chats list so we have the options at the top and the list of previous
- * chats underneath, all in a side menu"). It replaces both the chat's ••• dropdown and Talk's animal switcher
- * (3.4 round 3, R8). From the top:
+ * The chat's side menu (the owner, 2026-12-18, after ChatGPT and the Claude app; the chat's options are the ⋯ popover at the
+ * top right, beside New conversation, so the menu holds their animals' chats only). From the top:
  *
- *   the chat's options    what the ••• popover held, but New conversation: name it, start a debate, ask another animal
- *                         (each only where it applies), then one Settings row that folds how the two of you talk
- *   Recents               their animals still here, newest first, each with its alive tag, the open one marked
- *   Gone                  the animals that are gone, a quiet header and the same rows (their chat stays openable)
+ *   Recents   their animals still here, newest first, ten of them: the animal's name alone and the Ark glyph (no words: its
+ *             word is the glyph's label), the open one marked, an unread dot
+ *   Gone      the animals that are gone, a quiet header, ten of them; their chat stays openable
  *
- * A small search icon in the header unfolds a field above the list (no bar in sight until asked for). It slides in from
- * the left (an edge swipe on a touch screen, or the ••• top left), and goes with a tap past it, Escape, a swipe left, or a
- * pick. It is a modal dialog: focus moves in, Tab stays inside, Escape closes (the search first), and focus goes back to
- * what opened it. Reduced motion: no slide.
+ * The search icon in the header (or a pull down from the top of the list) opens the search as a view of its own, with the rest
+ * of their animals. No place rows (the tab bar, the profile's icons and the Ark pill reach the places). It slides in from the
+ * left (a swipe right on the chat on a touch screen, or the hamburger top left), and goes with a tap past it, Escape, a swipe
+ * left, or a pick. It is a modal dialog: focus moves in, Tab stays inside, Escape closes (the search first), and focus goes back
+ * to what opened it. Reduced motion: no slide.
  */
 
-import {useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode} from "react";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import {CompanionRow} from "@/app/[locale]/(authenticated)/app/companions/companion-row";
 import type {CompanionsChatEntry} from "@/app/[locale]/(authenticated)/app/companions/companions-chat";
 import {useArkLifeStatuses} from "@/components/ark/use-ark-lives-for";
-import type {AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, splitChatList} from "@/lib/chat-list-order";
 import ChatSearchView from "@/app/[locale]/(authenticated)/app/companions/chat-search-view";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -35,57 +32,13 @@ const CLOSE_SWIPE_PX = 56;
 /** A pull down of this many pixels from the top of the list, mostly vertical, opens the Search view. */
 const PULL_SEARCH_PX = 84;
 
-function Chevron({up}: {up: boolean}) {
-    return (
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" className="shrink-0 text-white/50">
-            <path d={up ? "m2.5 7.5 3.5-3.5 3.5 3.5" : "M2.5 4.5 6 8l3.5-3.5"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-    );
-}
-
-function Switch({on}: {on: boolean}) {
-    return (
-        <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors motion-reduce:transition-none ${on ? "bg-primary-400" : "bg-white/15"}`}>
-            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all motion-reduce:transition-none ${on ? "left-[18px]" : "left-0.5"}`} />
-        </span>
-    );
-}
-
-/** One of the chat's rows: an action, or a switch that applies at once and keeps the menu open. */
-function OptionRow({item, indented = false, onRun}: {item: AskMenuItem; indented?: boolean; onRun: (item: AskMenuItem) => void}) {
-    const isSwitch = item.checked !== undefined;
-    return (
-        <button
-            type="button"
-            role={isSwitch ? "switch" : undefined}
-            aria-checked={isSwitch ? item.checked : undefined}
-            disabled={item.disabled}
-            onClick={() => onRun(item)}
-            className={`flex w-full items-center gap-3.5 rounded-card px-3.5 text-left text-white transition-colors hover:bg-white/[0.06] active:bg-white/10 disabled:opacity-40 ${indented ? "min-h-12 pl-10 text-[15px]" : "min-h-[52px] text-[17px]"}`}
-            data-testid="chat-menu-option"
-        >
-            {item.icon ? <span className="grid h-6 w-6 shrink-0 place-items-center text-white/80 [&>svg]:h-5 [&>svg]:w-5">{item.icon}</span> : null}
-            <span className="min-w-0 flex-1 py-2">
-                <span className="block leading-snug">{item.label}</span>
-                {item.detail ? <span className="mt-0.5 block text-[12px] leading-4 text-white/50">{item.detail}</span> : null}
-            </span>
-            {isSwitch ? <Switch on={item.checked === true} /> : null}
-        </button>
-    );
-}
-
-export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, words, locale, options, settings, settingsLabel, onPick, onClose}: {
+export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, words, locale, onPick, onClose}: {
     entries: CompanionsChatEntry[];
     currentId: string | null;
     /** The card whose alive tag a row shows (the one they talk through). */
     lifeCaptureIdFor: (entry: CompanionsChatEntry) => string | null;
     words: CompanionWords;
     locale: string;
-    /** The chat's own rows at the top; none where it has none. */
-    options: AskMenuItem[];
-    /** Folded under one Settings row. */
-    settings: AskMenuItem[];
-    settingsLabel: string;
     onPick: (speciesProfileId: string) => void;
     onClose: () => void;
 }) {
@@ -94,8 +47,6 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
     const searchViewRef = useRef<HTMLDivElement | null>(null);
     const searchToggleRef = useRef<HTMLButtonElement | null>(null);
     const [searchOpen, setSearchOpen] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
-    const settingsId = useId();
 
     // Focus in on open, back to what opened it on close.
     useEffect(() => {
@@ -149,17 +100,6 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
     const lifeStatus = useArkLifeStatuses(useMemo(() => entries.map((entry) => lifeCaptureIdFor(entry)), [entries, lifeCaptureIdFor]));
     const lifeStatusOf = useCallback((entry: CompanionsChatEntry) => lifeStatus(lifeCaptureIdFor(entry)), [lifeStatus, lifeCaptureIdFor]);
     const {alive, gone} = useMemo(() => splitChatList(entries, lifeStatusOf), [entries, lifeStatusOf]);
-
-    const run = useCallback((item: AskMenuItem) => {
-        // A switch, or one that plays or flips something right here, leaves the menu open; the rest close it first,
-        // and whatever they open opens once it has gone (as the ••• dropdown did).
-        if (item.keepsOpen || item.checked !== undefined) {
-            item.onSelect();
-            return;
-        }
-        onClose();
-        window.setTimeout(item.onSelect, 0);
-    }, [onClose]);
 
     const rowFor = (entry: CompanionsChatEntry): ReactNode => (
         <CompanionRow
@@ -235,51 +175,22 @@ export default function ChatSideMenu({entries, currentId, lifeCaptureIdFor, word
                         if (dy >= PULL_SEARCH_PX && Math.abs(dx) < dy * 0.5) setSearchOpen(true);
                     }}
                 >
-                    {options.length > 0 || settings.length > 0 ? (
-                        <div data-testid="chat-menu-options">
-                            {options.map((item) => <OptionRow key={item.label} item={item} onRun={run} />)}
-                            {settings.length > 0 ? (
-                                <>
-                                    <button
-                                        type="button"
-                                        onClick={() => setSettingsOpen((open) => !open)}
-                                        aria-expanded={settingsOpen}
-                                        aria-controls={settingsId}
-                                        className="flex min-h-[52px] w-full items-center gap-3.5 rounded-card px-3.5 text-left text-[17px] text-white transition-colors hover:bg-white/[0.06] active:bg-white/10"
-                                        data-testid="chat-menu-settings"
-                                    >
-                                        <span className="grid h-6 w-6 shrink-0 place-items-center text-white/80">
-                                            <AppIcon name="settings" className="h-5 w-5" />
-                                        </span>
-                                        <span className="min-w-0 flex-1 py-2">{settingsLabel}</span>
-                                        <Chevron up={settingsOpen} />
-                                    </button>
-                                    {settingsOpen ? (
-                                        <div id={settingsId} data-testid="chat-menu-settings-rows">
-                                            {settings.map((item) => <OptionRow key={item.label} item={item} indented onRun={run} />)}
-                                        </div>
-                                    ) : null}
-                                </>
-                            ) : null}
-                            <div aria-hidden="true" className="mx-3.5 mb-1 mt-3 border-t border-white/[0.08]" />
-                        </div>
-                    ) : null}
                     {alive.length > 0 ? (
                         <section aria-label={words.list.recents ?? "Recents"} data-testid="chat-menu-alive">
                             {heading(words.list.recents ?? "Recents", "chat-menu-recents")}
-                            {alive.map(rowFor)}
+                            {alive.slice(0, CHAT_LIST_LIMIT).map(rowFor)}
                         </section>
                     ) : null}
                     {gone.length > 0 ? (
                         <section aria-label={words.ark.lives.goneShort} data-testid="chat-menu-gone">
                             {heading(words.ark.lives.goneShort, "chat-menu-gone-header")}
-                            {gone.map(rowFor)}
+                            {gone.slice(0, CHAT_LIST_LIMIT).map(rowFor)}
                         </section>
                     ) : null}
                 </div>
             </div>
             {searchOpen ? (
-                <ChatSearchView entries={entries} words={words} lifeStatusOf={lifeStatusOf} rowFor={rowFor} viewRef={searchViewRef} onBack={closeSearch} />
+                <ChatSearchView recents={[...alive, ...gone]} all={entries} words={words} rowFor={rowFor} viewRef={searchViewRef} onBack={closeSearch} />
             ) : null}
         </div>
     );

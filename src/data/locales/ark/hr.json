@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Natrag u zoološki vrt",
                 "zooReturnBody": "Napušta divljinu i vraća se u nastambu u zoološkom vrtu. Time je plaćen prvi mjesec skrbi u zoološkom vrtu.",
                 "zooReturnBodyPro": "Napušta divljinu i vraća se u nastambu u zoološkom vrtu. Uz Pro je skrb u zoološkom vrtu besplatna.",
-                "zooReturnDone": "Ponovno u zoološkom vrtu"
+                "zooReturnDone": "Ponovno u zoološkom vrtu",
+                "placeLineCare": "U skrbi zoološkog vrta · njegova vrsta nestala je iz divljine"
             },
             "appNav": {
                 "tabs": "Glavna navigacija",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP do razine {next}",
                 "rowRead": "Pročitaj njezinu lekciju",
                 "rowVideo": "Pogledaj video njezine lekcije",
-                "rowTraining": "Prođi njezin Trening",
+                "rowTraining": "Provjeri svoje znanje",
                 "rowTrial": "Riješi njezinu Kušnju",
                 "rowPower": "Neka njezina lekcija postane tvoja",
                 "rowArk": "Njezin život u Arku",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video njezine lekcije pogledan",
                 "learnLesson": "Nauči njezinu lekciju",
-                "tryTrial": "Isprobaj njezinu Kušnju",
-                "talk": "Razgovaraj s njim"
+                "tryTrial": "Odradi Kušnju",
+                "talk": "Razgovaraj s njim",
+                "checkLesson": "Provjeri svoje znanje",
+                "lessonLearned": "Lekcija naučena",
+                "trialDone": "Kušnja završena",
+                "maxLevel": "Najviša razina",
+                "checkNotReady": "Ova provjera lekcije još nije spremna.",
+                "checkLoadFailed": "Provjera lekcije nije se učitala. Pokušaj ponovno za trenutak.",
+                "checkCapture": "Ulovi ovu životinju da možeš polagati njezinu provjeru lekcije."
             },
             "missions": {
                 "yourNext": "Tvoja sljedeća misija",
@@ -2342,6 +2350,23 @@
                     "previous": "Natrag",
                     "close": "Zatvori"
                 }
+            },
+            "match": {
+                "aboutLesson": "O lekciji: {name}",
+                "rightNow": "Upravo sada",
+                "newConversationBody": "Time se započinje novi razgovor. Ovaj možeš nastaviti u odjeljku Prošli razgovori.",
+                "pastConversations": "Prošli razgovori",
+                "pastNone": "Još nema prošlih razgovora. Kad započneš novi razgovor, stari će te čekati ovdje.",
+                "pastLoadFailed": "Tvoji prošli razgovori nisu se mogli učitati. Provjeri vezu i pokušaj ponovno.",
+                "pastOpenFailed": "Taj se razgovor nije mogao otvoriti.",
+                "pastDeleteTitle": "Izbrisati ovaj razgovor?",
+                "pastDeleteBody": "Ovaj će razgovor biti trajno izbrisan.",
+                "delete": "Izbriši",
+                "cancel": "Odustani",
+                "done": "Gotovo",
+                "tryAgain": "Pokušaj ponovno",
+                "somethingWrong": "Nešto je pošlo po zlu. Pokušaj ponovno.",
+                "indexed": "{count} indeksirano"
             }
         }
     },

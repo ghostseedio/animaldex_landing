@@ -96,18 +96,16 @@ export function AskAnimalFace({url, size, className = ""}: {url: string | null; 
 }
 
 /**
- * The contact card at the top of the conversation (polish pass, DESIGN.md
- * section 3): the art at 72 in a thin neon ring, the name on one line, its
- * Power on one line under it, the one positioning line, and on the owner's
- * chat the bond line. Nothing else above the first message; the count of
- * people who talked with it and "Name your…" live in the ••• menu and the
- * header. It is there before the hello, which follows as the first message.
+ * The contact card at the top of the conversation (polish pass, DESIGN.md section 3; the owner, 2026-12-18, as iOS: no avatar,
+ * just the name, cleaner, the faces stay in the side menu and the rows): the name, its lesson on one line under it with the
+ * small "i" that explains it (or the AI tag where there is no lesson), the one positioning line, and on the owner's chat the
+ * bond line. Nothing else above the first message. It is there before the hello, which follows as the first message.
  */
 export function AskAnimalHero({
     name,
     subtitle,
     aiTag = null,
-    avatarUrl,
+    avatarUrl = null,
     bondLabel,
     onBond,
     differenceLine = null
@@ -115,9 +113,10 @@ export function AskAnimalHero({
     name: string;
     /** Its Power, on one line; else how it is. */
     subtitle: string | null;
-    /** The AI tag by the subtitle (shared SPEC section 3.1), where the chat's header no longer carries it (the owner, 2026-11-06). */
+    /** What closes the lesson's line: the "i" that explains the lesson, or the AI tag where there is none (shared SPEC section 3.1). */
     aiTag?: ReactNode;
-    avatarUrl: string | null;
+    /** The chat in the app has none (the faces stay in the menu and the rows); only the public Talk pages, where it is the animal's face, draw one. */
+    avatarUrl?: string | null;
     /** "Level 4 · Working together" on the owner's chat. */
     bondLabel?: string | null;
     onBond?: () => void;
@@ -127,11 +126,13 @@ export function AskAnimalHero({
     const showsBond = Boolean(bondLabel && onBond);
     return (
         <div className="flex flex-col items-center px-6 pt-3 text-center" data-testid="contact-card">
-            <div className="relative grid h-[72px] w-[72px] place-items-center">
-                <span aria-hidden="true" className="ask-hero-glow absolute h-[88px] w-[88px] rounded-full bg-primary-400/[0.12] blur-xl" />
-                <AskAnimalFace url={avatarUrl} size={72} className="ring-1 ring-primary-400/60" />
-            </div>
-            <h2 className="mt-2 max-w-full truncate font-display text-[17px] font-semibold leading-6 text-white">{name}</h2>
+            {avatarUrl ? (
+                <div className="relative mb-2 grid h-[72px] w-[72px] place-items-center">
+                    <span aria-hidden="true" className="ask-hero-glow absolute h-[88px] w-[88px] rounded-full bg-primary-400/[0.12] blur-xl" />
+                    <AskAnimalFace url={avatarUrl} size={72} className="ring-1 ring-primary-400/60" />
+                </div>
+            ) : null}
+            <h2 className="max-w-full truncate font-display text-[24px] font-semibold leading-8 text-white">{name}</h2>
             {subtitle || aiTag ? (
                 <p className="mt-0.5 flex max-w-full items-center justify-center gap-1.5 text-[13px] leading-[18px] text-ink-300">
                     {subtitle ? <span className="min-w-0 truncate">{subtitle}</span> : null}

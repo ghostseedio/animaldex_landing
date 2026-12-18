@@ -6,6 +6,9 @@ import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_compone
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import LevelChip, {type LevelActions} from "@/components/card-level/level-chip";
+import ArkRightNow, {useArkZoneLabel} from "@/components/ark/ark-right-now";
+import type {ArkCardWords} from "@/lib/ark-cards/words";
+import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
 import {arkEarnLine, decodeArkCaptureEarnings, type ArkCaptureEarnings} from "@/lib/ark-earnings";
 import ArkZooHome, {ArkRenewRow} from "@/components/ark/ark-zoo-home";
@@ -145,7 +148,13 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
      * chip and the zoo / upkeep line, which stood in and under the bar, are rows here. `levelActions`: where the level sheet's
      * rows go in that chat.
      */
-    chatRows?: {levelActions?: Partial<LevelActions>};
+    chatRows?: {
+        levelActions?: Partial<LevelActions>;
+        /** "Right now" (the owner, 2026-12-19, as iOS): the chat's needs read, last known while offline, and its words. */
+        rightNow?: {card: ArkNeedsCard | null; stale: boolean; words: ArkCardWords; title: string};
+        /** "See it in the Ark": opens the Ark beside the chat (where the chat has one). */
+        seeInArk?: {label: string; onOpen: () => void} | null;
+    };
     onClose: () => void;
     /** Something changed on the server (released, restored, revived): the caller reads the life again. */
     onChanged: () => void;
@@ -231,6 +240,9 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const lines = arkSheetLines(life, place ?? null, words, locale);
     // The line that stood under the chat's bar ("Lives in the Ark zoo · kept until Dec 16, then 8 Credits a month"), now a row here.
     const chatLine = chatRows && living ? arkPlaceLine(place, words, locale, "dated") : null;
+    // "The grassland · Wild": the habitat the Ark's header gives, then the place the card knows.
+    const zoneLabel = useArkZoneLabel(chatRows?.rightNow && living ? life.animalId : null, locale);
+    const rightNowPlace = [zoneLabel, place?.place === "wild" ? words.tileWild : place?.place === "zoo" ? words.tileZoo : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
     const refusalLine = place && place.releaseAvailable === false
@@ -396,6 +408,16 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                             ) : null}
                         </p>
                         {revived ? <p className="mt-0.5 text-[13px] leading-5 text-white/55">{revived}</p> : null}
+                        {chatRows?.rightNow && living ? (
+                            <ArkRightNow
+                                title={chatRows.rightNow.title}
+                                placeText={rightNowPlace}
+                                card={chatRows.rightNow.card}
+                                stale={chatRows.rightNow.stale}
+                                words={chatRows.rightNow.words}
+                                locale={locale}
+                            />
+                        ) : null}
                         {chatRows && living ? (
                             <div className="mt-3 flex items-center gap-2" data-testid="ark-life-sheet-level">
                                 <LevelChip captureId={life.captureId} xp={null} own name={who} kind={kind || who} actions={chatRows.levelActions} />
@@ -461,6 +483,17 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                                     ) : refusalLine ? <p className="mt-2 text-[13px] leading-5 text-white/60" data-testid="ark-life-sheet-release-refusal">{refusalLine}</p> : null
                                 ) : null}
                             </div>
+                        ) : null}
+
+                        {chatRows?.seeInArk && living ? (
+                            <button
+                                type="button"
+                                onClick={() => { chatRows.seeInArk?.onOpen(); onClose(); }}
+                                className={`mt-4 ${SECONDARY}`}
+                                data-testid="ark-life-sheet-see-in-ark"
+                            >
+                                {chatRows.seeInArk.label}
+                            </button>
                         ) : null}
 
                         {lines.why ? (

@@ -8,7 +8,7 @@ import {useParams, useRouter, useSearchParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import ArkLifeTag, {useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ArkPlaceLine from "@/components/ark/ark-place-line";
-import {useArkLifeWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import {useArkLifeWords, useArkPhase2Words} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGiftsPanel from "@/app/[locale]/(authenticated)/app/_components/capture-gifts-panel";
 import {MediaCarousel} from "@/app/[locale]/(authenticated)/app/discover-timeline-cards";
@@ -18,11 +18,13 @@ import AnimalStatsPanel from "@/components/animal-detail/animal-stats-panel";
 import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/system-dynamics-section";
 import AnimalPowerBand, {useLearnMoreExpanded} from "@/components/animal-detail/animal-powers/animal-power-band";
 import LevelChip from "@/components/card-level/level-chip";
-import PrimaryStepButton from "@/components/card-level/primary-step-button";
+import PrimaryStepButton, {PrimaryStepNote} from "@/components/card-level/primary-step-button";
+import CardLessonCheck from "@/components/card-level/card-lesson-check";
+import {TRAINING_COPY} from "@/lib/species-training";
 import {useCardLevelRead, useCardXp} from "@/components/card-level/use-card-level";
 import {useLessonXp, useVisibleDwell} from "@/components/card-level/use-lesson-xp";
 import {readCardLevel} from "@/lib/card-level-client";
-import {cardNextStep} from "@/lib/card-level";
+import {cardDoneNote, cardNextStep} from "@/lib/card-level";
 import BondPanel from "@/components/companions/bond-panel";
 import {noteOpenStep, useOpenStepUpdates} from "@/components/companions/use-steps";
 import type {AnimalStep} from "@/lib/your-step";
@@ -301,7 +303,12 @@ export default function CaptureDetailClient({
     useEffect(() => {
         if (viewer.isOwner) void readCardLevel(capture.id);
     }, [capture.id, viewer.isOwner]);
-    const nextStep = viewer.isOwner ? cardNextStep(levelRead?.steps ?? null) : "talk";
+    // One path on the bottom button (the owner, 2026-12-18, as iOS): learn its lesson, check what you learned (its quiz, when it has one
+    // that is not passed), do the Trial, then talk to it, with "Lesson learned · 40 XP to level 6" under it.
+    const nextStep = viewer.isOwner ? cardNextStep(levelRead?.steps ?? null, Boolean(speciesProfileId)) : "talk";
+    const levelWords = useArkPhase2Words().levels;
+    const [checkingLesson, setCheckingLesson] = useState(false);
+    const doneNote = viewer.isOwner ? cardDoneNote(nextStep, levelRead?.steps ?? null, cardXp ?? levelRead?.totalXp ?? null, levelWords) : null;
     const sendLessonXp = useLessonXp(capture.id);
     const lessonBandRef = useRef<HTMLDivElement | null>(null);
     // Read its lesson: the lesson band at least half on screen for 8 s in total, or its "Learn more" opened.
@@ -324,11 +331,12 @@ export default function CaptureDetailClient({
             setTab("about");
             setLessonVideoRequest((count) => count + 1);
         },
-        training: () => openAsk(undefined, {kind: "warmup"}),
+        training: () => (speciesProfileId ? setCheckingLesson(true) : openAsk(undefined, {kind: "warmup"})),
         talk: () => talk()
-    }), [goToLesson, openAsk, talk]);
+    }), [goToLesson, openAsk, talk, speciesProfileId]);
     const runNextStep = useCallback(() => {
         if (nextStep === "lesson") goToLesson();
+        else if (nextStep === "check") setCheckingLesson(true);
         else talk();
     }, [goToLesson, nextStep, talk]);
     // `?lesson=1` / `?lesson=video` is the Level sheet's row from another screen: the lesson, or its video.
@@ -606,7 +614,10 @@ export default function CaptureDetailClient({
                         (C34-LEVELS: Learn its lesson, Try its Trial, Talk to it); on a phone it sits in a bar above the tab bar (below). */}
                     {resolvedPowerProfile || speciesProfileId ? (
                         viewer.isOwner ? (
-                            <PrimaryStepButton step={nextStep} onClick={runNextStep} className="hidden lg:flex" />
+                            <span className="hidden flex-col gap-1 lg:flex">
+                                <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex" />
+                                <PrimaryStepNote note={doneNote} />
+                            </span>
                         ) : (
                             <button
                                 type="button"
@@ -650,7 +661,7 @@ export default function CaptureDetailClient({
                             captureId={capture.id}
                             animalName={capture.animalName}
                             assets={mediaAssets}
-                            isUncertain={capture.hasUncertaintyFallback}
+                            isUncertain={!capture.hasUsableIdentityGuess}
                             isMarkedAsPet={isMarkedAsPet}
                             canMarkAsPet={canMarkAsPet}
                             copyRecordIdLabel={cardWords.copyRecordId}
@@ -658,7 +669,7 @@ export default function CaptureDetailClient({
                         />
                     ) : showsHeroCarousel ? (
                         <div className="absolute inset-0">
-                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={capture.hasUncertaintyFallback} layout="hero" />
+                            <MediaCarousel assets={mediaAssets} animalName={capture.animalName} isUncertain={!capture.hasUsableIdentityGuess} layout="hero" />
                         </div>
                     ) : (
                         <>
@@ -968,7 +979,25 @@ export default function CaptureDetailClient({
             {viewer.isOwner && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
                     <PrimaryStepButton step={nextStep} onClick={runNextStep} className="pointer-events-auto flex w-full" />
+                    <PrimaryStepNote note={doneNote} className="pointer-events-auto mt-1.5" />
                 </div>
+            ) : null}
+            {checkingLesson && speciesProfileId ? (
+                <CardLessonCheck
+                    speciesProfileId={speciesProfileId}
+                    words={levelWords}
+                    closeLabel={TRAINING_COPY.close}
+                    tryAgainLabel={TRAINING_COPY.tryAgain}
+                    onPassed={() => {
+                        setCheckingLesson(false);
+                        void readCardLevel(capture.id);
+                    }}
+                    onReadAgain={() => {
+                        setCheckingLesson(false);
+                        window.setTimeout(goToLesson, 350);
+                    }}
+                    onClose={() => setCheckingLesson(false)}
+                />
             ) : null}
             {showsNameSheet && viewer.isOwner ? (
                 <AnimalNameSheet

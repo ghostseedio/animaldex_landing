@@ -1173,3 +1173,26 @@ video[src*="capture-images"],
     -webkit-user-select: none;
     user-select: none;
 }
+
+/* The Collection's pinned search and filters row (the owner, 2026-12-18, as iOS's pinned Liquid Glass bar): the grid scrolls under a
+   frosted band, the search and the controls are glass capsules. Reduce Transparency, a browser without backdrop-filter keep a solid
+   surface; the light theme has its own tints. */
+.collection-glass-bar {
+    background: linear-gradient(to bottom, rgb(var(--c-canvas-950) / 0.8), rgb(var(--c-canvas-950) / 0.62));
+}
+.collection-glass-control {
+    background: rgb(255 255 255 / 0.08);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+:root[data-theme="light"] .collection-glass-control {
+    background: rgb(0 0 0 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+@media (prefers-reduced-transparency: reduce) {
+    .collection-glass-bar { background: rgb(var(--c-canvas-950)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .collection-glass-control { background: rgb(40 44 42); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    :root[data-theme="light"] .collection-glass-control { background: rgb(228 231 226); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .collection-glass-bar { background: rgb(var(--c-canvas-950) / 0.96); }
+}

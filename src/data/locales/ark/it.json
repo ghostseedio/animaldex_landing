@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Di nuovo allo zoo",
                 "zooReturnBody": "Lascia la natura e torna in un recinto dello zoo. Così paghi il suo primo mese di mantenimento allo zoo.",
                 "zooReturnBodyPro": "Lascia la natura e torna in un recinto dello zoo. Con Pro il mantenimento allo zoo è gratis.",
-                "zooReturnDone": "Di nuovo allo zoo"
+                "zooReturnDone": "Di nuovo allo zoo",
+                "placeLineCare": "Affidato alle cure dello zoo · la sua specie è scomparsa in natura"
             },
             "appNav": {
                 "tabs": "Navigazione principale",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP al livello {next}",
                 "rowRead": "Leggi la sua lezione",
                 "rowVideo": "Guarda il video della sua lezione",
-                "rowTraining": "Supera il suo Allenamento",
+                "rowTraining": "Verifica cosa hai imparato",
                 "rowTrial": "Affronta la sua Prova",
                 "rowPower": "Fai tua la sua lezione",
                 "rowArk": "La sua vita nell'Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video della sua lezione guardato",
                 "learnLesson": "Impara la sua lezione",
-                "tryTrial": "Tenta la sua Prova",
-                "talk": "Parlagli"
+                "tryTrial": "Svolgi la Prova",
+                "talk": "Parlagli",
+                "checkLesson": "Verifica cosa hai imparato",
+                "lessonLearned": "Lezione imparata",
+                "trialDone": "Prova fatta",
+                "maxLevel": "Livello massimo",
+                "checkNotReady": "Questo quiz della lezione non è ancora pronto.",
+                "checkLoadFailed": "Non è stato possibile caricare il quiz della lezione. Riprova tra un momento.",
+                "checkCapture": "Cattura questo animale per fare il suo quiz della lezione."
             },
             "missions": {
                 "yourNext": "La tua prossima missione",
@@ -2342,6 +2350,23 @@
                     "previous": "Indietro",
                     "close": "Chiudi"
                 }
+            },
+            "match": {
+                "aboutLesson": "Informazioni su {name}",
+                "rightNow": "In questo momento",
+                "newConversationBody": "Questo avvia una nuova conversazione. Potrai riprendere questa da «Conversazioni passate».",
+                "pastConversations": "Conversazioni passate",
+                "pastNone": "Nessuna conversazione passata per ora. Quando inizi una nuova conversazione, quella vecchia ti aspetta qui.",
+                "pastLoadFailed": "Impossibile caricare le conversazioni passate. Controlla la connessione e riprova.",
+                "pastOpenFailed": "Impossibile aprire questa conversazione.",
+                "pastDeleteTitle": "Eliminare questa conversazione?",
+                "pastDeleteBody": "Questa conversazione verrà eliminata per sempre.",
+                "delete": "Elimina",
+                "cancel": "Annulla",
+                "done": "Fine",
+                "tryAgain": "Riprova",
+                "somethingWrong": "Qualcosa è andato storto. Riprova.",
+                "indexed": "{count} indicizzati"
             }
         }
     },

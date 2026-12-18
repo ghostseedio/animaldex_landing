@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Terug naar de dierentuin",
                 "zooReturnBody": "Het verlaat de natuur en gaat terug naar een verblijf in de dierentuin. Hiermee betaal je de eerste maand onderhoud in de dierentuin.",
                 "zooReturnBodyPro": "Het verlaat de natuur en gaat terug naar een verblijf in de dierentuin. Onderhoud in de dierentuin is gratis met Pro.",
-                "zooReturnDone": "Weer in de dierentuin"
+                "zooReturnDone": "Weer in de dierentuin",
+                "placeLineCare": "In de zorg van de dierentuin · zijn soort is in het wild verdwenen"
             },
             "appNav": {
                 "tabs": "Hoofdnavigatie",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP tot level {next}",
                 "rowRead": "Lees zijn les",
                 "rowVideo": "Bekijk de video van zijn les",
-                "rowTraining": "Haal zijn Training",
+                "rowTraining": "Check wat je hebt geleerd",
                 "rowTrial": "Doe zijn Proef",
                 "rowPower": "Maak zijn les de jouwe",
                 "rowArk": "Zijn leven in de Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video van zijn les bekeken",
                 "learnLesson": "Leer zijn les",
-                "tryTrial": "Probeer zijn Proef",
-                "talk": "Praat ermee"
+                "tryTrial": "Doe de Proef",
+                "talk": "Praat ermee",
+                "checkLesson": "Check wat je hebt geleerd",
+                "lessonLearned": "Les geleerd",
+                "trialDone": "Proef gedaan",
+                "maxLevel": "Max. level",
+                "checkNotReady": "Deze lescheck is nog niet klaar.",
+                "checkLoadFailed": "De lescheck kon niet worden geladen. Probeer het zo opnieuw.",
+                "checkCapture": "Leg dit dier vast om zijn lescheck te doen."
             },
             "missions": {
                 "yourNext": "Je volgende missie",
@@ -2342,6 +2350,23 @@
                     "previous": "Terug",
                     "close": "Sluiten"
                 }
+            },
+            "match": {
+                "aboutLesson": "Over {name}",
+                "rightNow": "Op dit moment",
+                "newConversationBody": "Hiermee begin je een nieuw gesprek. Dit gesprek vind je terug onder Eerdere gesprekken.",
+                "pastConversations": "Eerdere gesprekken",
+                "pastNone": "Nog geen eerdere gesprekken. Als je een nieuw gesprek begint, wacht het oude hier op je.",
+                "pastLoadFailed": "Je eerdere gesprekken konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
+                "pastOpenFailed": "Dat gesprek kon niet worden geopend.",
+                "pastDeleteTitle": "Dit gesprek verwijderen?",
+                "pastDeleteBody": "Dit gesprek wordt definitief verwijderd.",
+                "delete": "Verwijderen",
+                "cancel": "Annuleer",
+                "done": "Klaar",
+                "tryAgain": "Probeer opnieuw",
+                "somethingWrong": "Er is iets misgegaan. Probeer het opnieuw.",
+                "indexed": "{count} geïndexeerd"
             }
         }
     },

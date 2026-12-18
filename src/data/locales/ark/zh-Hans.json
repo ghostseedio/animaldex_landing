@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "回到动物园",
                 "zooReturnBody": "它会离开野外，回到动物园的展区。这笔费用支付它在动物园的第一个月照料费。",
                 "zooReturnBodyPro": "它会离开野外，回到动物园的展区。Pro 免收动物园照料费。",
-                "zooReturnDone": "已回到动物园"
+                "zooReturnDone": "已回到动物园",
+                "placeLineCare": "由动物园照顾 · 它的物种在野外已经消失"
             },
             "appNav": {
                 "tabs": "主导航",
@@ -2253,7 +2254,7 @@
                 "toNext": "距离 {next} 级还差 {xp} XP",
                 "rowRead": "阅读它的启示",
                 "rowVideo": "观看它的启示视频",
-                "rowTraining": "通过它的训练",
+                "rowTraining": "检查你学到了什么",
                 "rowTrial": "完成它的试炼",
                 "rowPower": "让它的启示成为你的",
                 "rowArk": "它在 Ark 中的生活",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} 经验值",
                 "watchedToast": "已观看它的启示视频",
                 "learnLesson": "学习它的启示",
-                "tryTrial": "试试它的试炼",
-                "talk": "和它聊聊"
+                "tryTrial": "完成试炼",
+                "talk": "和它聊聊",
+                "checkLesson": "检查你学到了什么",
+                "lessonLearned": "已学到启示",
+                "trialDone": "这个试炼完成了",
+                "maxLevel": "满级",
+                "checkNotReady": "这个启示小测还没准备好。",
+                "checkLoadFailed": "启示小测加载失败。请稍后再试。",
+                "checkCapture": "拍摄这只动物，即可参加它的启示小测。"
             },
             "missions": {
                 "yourNext": "你的下一个任务",
@@ -2342,6 +2350,23 @@
                     "previous": "返回",
                     "close": "关闭"
                 }
+            },
+            "match": {
+                "aboutLesson": "关于{name}",
+                "rightNow": "此刻",
+                "newConversationBody": "这会开始新的对话。你可以在“过往对话”中重新找回这一个。",
+                "pastConversations": "过往对话",
+                "pastNone": "还没有过往对话。开始新对话后，旧的对话会在这里等你。",
+                "pastLoadFailed": "无法加载你的过往对话。请检查网络连接后重试。",
+                "pastOpenFailed": "无法打开该对话。",
+                "pastDeleteTitle": "删除此对话？",
+                "pastDeleteBody": "此对话将被永久删除。",
+                "delete": "删除",
+                "cancel": "取消",
+                "done": "完成",
+                "tryAgain": "重试",
+                "somethingWrong": "出了点问题。请重试。",
+                "indexed": "已收录 {count}"
             }
         }
     },

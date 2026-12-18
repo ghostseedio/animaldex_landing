@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Hayvanat bahçesine geri",
                 "zooReturnBody": "Doğayı bırakıp hayvanat bahçesindeki bir alana geri döner. Bu, hayvanat bahçesindeki ilk ayının bakımını öder.",
                 "zooReturnBodyPro": "Doğayı bırakıp hayvanat bahçesindeki bir alana geri döner. Pro ile hayvanat bahçesi bakımı ücretsizdir.",
-                "zooReturnDone": "Yeniden hayvanat bahçesinde"
+                "zooReturnDone": "Yeniden hayvanat bahçesinde",
+                "placeLineCare": "Hayvanat bahçesinin bakımında · türü doğada tükendi"
             },
             "appNav": {
                 "tabs": "Ana gezinme",
@@ -2253,7 +2254,7 @@
                 "toNext": "Seviye {next} için {xp} XP",
                 "rowRead": "Dersini oku",
                 "rowVideo": "Ders videosunu izle",
-                "rowTraining": "Eğitimini geç",
+                "rowTraining": "Öğrendiklerini kontrol et",
                 "rowTrial": "Denemesini yap",
                 "rowPower": "Dersini senin yap",
                 "rowArk": "Ark'taki hayatı",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Ders videosunu izledin",
                 "learnLesson": "Dersini öğren",
-                "tryTrial": "Denemesine gir",
-                "talk": "Onunla konuş"
+                "tryTrial": "Denemeyi Yap",
+                "talk": "Onunla konuş",
+                "checkLesson": "Öğrendiklerini kontrol et",
+                "lessonLearned": "Ders öğrenildi",
+                "trialDone": "Deneme tamam",
+                "maxLevel": "Maks seviye",
+                "checkNotReady": "Bu ders testi henüz hazır değil.",
+                "checkLoadFailed": "Ders testi yüklenemedi. Birazdan tekrar dene.",
+                "checkCapture": "Ders testine girmek için bu hayvanı yakala."
             },
             "missions": {
                 "yourNext": "Sıradaki görevin",
@@ -2342,6 +2350,23 @@
                     "previous": "Geri",
                     "close": "Kapat"
                 }
+            },
+            "match": {
+                "aboutLesson": "{name} hakkında",
+                "rightNow": "Şu anda",
+                "newConversationBody": "Bu, yeni bir sohbet başlatır. Bu sohbete “Geçmiş sohbetler” bölümünden geri dönebilirsin.",
+                "pastConversations": "Geçmiş sohbetler",
+                "pastNone": "Henüz geçmiş sohbet yok. Yeni bir sohbet başlattığında eskisi burada bekler.",
+                "pastLoadFailed": "Geçmiş sohbetlerin yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+                "pastOpenFailed": "Bu sohbet açılamadı.",
+                "pastDeleteTitle": "Bu sohbet silinsin mi?",
+                "pastDeleteBody": "Bu sohbet kalıcı olarak silinecek.",
+                "delete": "Sil",
+                "cancel": "İptal",
+                "done": "Bitti",
+                "tryAgain": "Tekrar dene",
+                "somethingWrong": "Bir şeyler ters gitti. Tekrar dene.",
+                "indexed": "{count} indekslendi"
             }
         }
     },

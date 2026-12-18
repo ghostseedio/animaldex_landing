@@ -52,7 +52,7 @@ function post(n: number, captureId: string, animalName: string): DiscoverCapture
         identityEvidenceGuidance: null,
         battleTier: "B",
         isEligibleCapture: true,
-        hasUncertaintyFallback: false,
+        hasUncertaintyFallback: false, hasUsableIdentityGuess: true,
         isZooComparisonBanned: false,
         isChallengeAnalysisEligible: true,
         hasChallengeGameStats: true,

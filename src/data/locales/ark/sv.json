@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Tillbaka till zoo",
                 "zooReturnBody": "Det lämnar det vilda och flyttar tillbaka till en inhägnad på zoo. Det betalar första månadens underhåll på zoo.",
                 "zooReturnBodyPro": "Det lämnar det vilda och flyttar tillbaka till en inhägnad på zoo. Underhållet på zoo är gratis med Pro.",
-                "zooReturnDone": "Tillbaka på zoo"
+                "zooReturnDone": "Tillbaka på zoo",
+                "placeLineCare": "I djurparkens vård · dess art har försvunnit i det vilda"
             },
             "appNav": {
                 "tabs": "Huvudnavigering",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP till nivå {next}",
                 "rowRead": "Läs dess lärdom",
                 "rowVideo": "Se videon om dess lärdom",
-                "rowTraining": "Klara dess Träning",
+                "rowTraining": "Kolla vad du har lärt dig",
                 "rowTrial": "Gör dess Prövning",
                 "rowPower": "Gör dess lärdom till din",
                 "rowArk": "Dess liv i Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Såg videon om dess lärdom",
                 "learnLesson": "Lär dig dess lärdom",
-                "tryTrial": "Testa dess Prövning",
-                "talk": "Prata med det"
+                "tryTrial": "Gör prövningen",
+                "talk": "Prata med det",
+                "checkLesson": "Kolla vad du har lärt dig",
+                "lessonLearned": "Lärdom inlärd",
+                "trialDone": "Prövning klar",
+                "maxLevel": "Maxnivå",
+                "checkNotReady": "Det här lärdomstestet är inte klart än.",
+                "checkLoadFailed": "Lärdomstestet kunde inte läsas in. Försök igen om en stund.",
+                "checkCapture": "Fånga det här djuret för att göra dess lärdomstest."
             },
             "missions": {
                 "yourNext": "Ditt nästa uppdrag",
@@ -2342,6 +2350,23 @@
                     "previous": "Tillbaka",
                     "close": "Stäng"
                 }
+            },
+            "match": {
+                "aboutLesson": "Om {name}",
+                "rightNow": "Just nu",
+                "newConversationBody": "Det här startar ett nytt samtal. Du kan ta upp det här igen under Tidigare samtal.",
+                "pastConversations": "Tidigare samtal",
+                "pastNone": "Inga tidigare samtal än. När du startar ett nytt samtal väntar det gamla här.",
+                "pastLoadFailed": "Dina tidigare samtal kunde inte läsas in. Kontrollera anslutningen och försök igen.",
+                "pastOpenFailed": "Samtalet kunde inte öppnas.",
+                "pastDeleteTitle": "Ta bort det här samtalet?",
+                "pastDeleteBody": "Det här samtalet tas bort för alltid.",
+                "delete": "Ta bort",
+                "cancel": "Avbryt",
+                "done": "Klar",
+                "tryAgain": "Försök igen",
+                "somethingWrong": "Något gick fel. Försök igen.",
+                "indexed": "{count} indexerade"
             }
         }
     },

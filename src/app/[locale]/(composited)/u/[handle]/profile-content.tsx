@@ -56,7 +56,7 @@ import {GUIDE_BAND, GuideBandHeader} from "@/components/wildlife-guides/guide-ui
 import type {GuideBought} from "@/lib/virtual-wildlife-guides";
 import type {VirtualGuideProfile} from "@/data/virtual-wildlife-guides";
 import StoreLink from "@/components/store/store-link";
-import ProfileAppRows from "@/app/[locale]/(composited)/u/[handle]/profile-app-rows";
+import ProfileOwnTopBar from "@/app/[locale]/(composited)/u/[handle]/profile-app-rows";
 import {entryHidden} from "@/lib/hidden-entry-points";
 import {ProfileDiaryTab} from "@/app/[locale]/(composited)/u/[handle]/profile-diary";
 import {PROBLEM_DIARY_WORDS_EN, type ProblemDiaryWords} from "@/lib/problem-diary";
@@ -1023,7 +1023,7 @@ export default function ProfileContent({
     ) : null;
     const header = (topBar: ReactNode, buttons: ReactNode) => (
         <header className={`flex flex-col gap-4 pb-2 pt-3 ${surface === "app" ? "px-4" : "px-4 md:px-0"}`} data-testid="profile-header">
-            <div className="flex min-h-11 items-center justify-end gap-2">{topBar}</div>
+            <div className="flex min-h-11 items-center justify-end gap-2" data-testid="profile-top-bar">{topBar}</div>
             <div className="flex items-center gap-4">
                 {avatar}
                 <div className="min-w-0 flex-1">
@@ -1064,7 +1064,11 @@ export default function ProfileContent({
         <div className="flex flex-col gap-5" data-testid="profile-34">
             {viewer.isOwner ? (
                 header(
-                    settingsButton,
+                    // Your own profile in the app (the owner, 2026-12-18, as iOS): the Ark chip top left, Messages and the ••• menu at the right;
+                    // Missions and your shop & earnings are in the menu. On the website the ••• goes to Settings.
+                    surface === "app"
+                        ? <ProfileOwnTopBar localePrefix={localePrefix} words={companionWords?.ark.appNav} profileWords={p34} settingsLabel={labels.settingsAndActivity} alive={arkLives?.alive ?? null} earnings={availableEarnings} locale={locale} />
+                        : settingsButton,
                     <>
                         <Link href={`${localePrefix}/app/profile/edit`} className={`${SECONDARY_CAPSULE} flex-1`} data-testid="profile-edit">{labels.editProfile}</Link>
                         {shareCapsule}
@@ -1094,8 +1098,6 @@ export default function ProfileContent({
                 />
             )}
 
-            {/* Own profile: Messages · The Ark · Missions · Your shop & earnings (CONTRACT §2.4). */}
-            {surface === "app" && viewer.isOwner ? <ProfileAppRows localePrefix={localePrefix} words={companionWords?.ark.appNav} profileWords={p34} alive={arkLives?.alive ?? null} earnings={availableEarnings} locale={locale} /> : null}
 
             {/* The segmented control: Cards · Stats (+ Shop on someone else's profile with a public guide). */}
             <nav aria-label={words.sectionsAria} className={`sticky top-0 z-20 bg-canvas-950/95 px-4 py-2 backdrop-blur-xl ${bleed}`}>

@@ -44,7 +44,7 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
     onSelect?: () => void;
     /** The animal whose chat is open: chrome under it, a neon edge. */
     isCurrent?: boolean;
-    /** The side menu's row (the owner, 2026-11-06): the face small, the line alone, no time, 44 tall. */
+    /** The side menu's row (the owner, 2026-12-18): the face small, the name alone, the Ark glyph, no line, no time. */
     compact?: boolean;
     /**
      * The compact row's alive tag (3.4 round 3, R3/R8: Talk's animal switcher and every list of their animals): the
@@ -54,28 +54,23 @@ export function CompanionRow({row, href, line, time, locale, words, onSelect, is
 }) {
     const unread = row.unreadCount > 0;
     if (compact && onSelect) {
+        // The side menu's and the search's row (owner 2026-12-18, as iOS): the animal's name alone, no last line, lesson or step
+        // under it; its Ark life is the glyph with no words (its word is the glyph's label); unread is the weight and the dot.
         return (
             <button
                 type="button"
                 onClick={onSelect}
                 aria-current={isCurrent ? "true" : undefined}
-                aria-label={`${row.displayName}${unread ? `, ${fillWords(words.tab.unread, {n: row.unreadCount})}` : ""}${line.text ? `, ${line.text}` : ""}`}
-                className={`relative flex min-h-[60px] w-full items-center gap-2.5 px-4 py-2 text-left transition-colors duration-150 ease-spring hover:bg-white/[0.04] active:bg-white/[0.07] ${isCurrent ? "bg-[#12351C]" : ""}`}
+                className={`relative flex min-h-[52px] w-full items-center gap-2.5 px-4 py-2 text-left transition-colors duration-150 ease-spring hover:bg-white/[0.04] active:bg-white/[0.07] ${isCurrent ? "bg-[#12351C]" : ""}`}
                 data-testid="companion-row"
             >
                 {isCurrent ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{backgroundColor: NEON}} /> : null}
                 <AskAnimalFace url={row.slug ? getSpeciesImageRoute(row.slug) : null} size={28} className={unread ? "ring-[1.5px] ring-primary-400/80" : ""} />
-                {/* The animal's name in bold, its last line under it (the owner, 2026-11-07: "Bold name + last line"); never talked to: its Power's name, or its kind under a nickname. White, read or not (the owner, 2026-11-06); unread is the weight and the dot. */}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className={`min-w-0 truncate text-[16px] leading-5 text-white ${unread ? "font-bold" : "font-semibold"}`}>{row.displayName}</span>
-                    {line.text || row.displayName !== row.animal ? (
-                        <span className={`flex min-w-0 items-center gap-1 text-[14px] leading-5 ${unread ? "font-medium text-white" : "text-white/80"}`}>
-                            {line.kind === "step" ? <AskWalkIcon className="h-3.5 w-3.5 shrink-0" /> : null}
-                            <span className="min-w-0 truncate">{line.text || row.animal}</span>
-                        </span>
-                    ) : null}
+                <span className={`min-w-0 flex-1 truncate text-[16px] leading-5 text-white ${unread ? "font-bold" : "font-semibold"}`}>
+                    {row.displayName}
+                    {unread ? <span className="sr-only">{`, ${fillWords(words.tab.unread, {n: row.unreadCount})}`}</span> : null}
                 </span>
-                {lifeCaptureId ? <ArkLifeTag captureId={lifeCaptureId} locale={locale} compact interactive={false} showHearts={false} className="max-w-[45%]" /> : null}
+                {lifeCaptureId ? <ArkLifeTag captureId={lifeCaptureId} locale={locale} compact iconOnly interactive={false} showHearts={false} /> : null}
                 {unread ? <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: row.muted ? "rgb(255 255 255 / 0.35)" : NEON}} /> : null}
             </button>
         );

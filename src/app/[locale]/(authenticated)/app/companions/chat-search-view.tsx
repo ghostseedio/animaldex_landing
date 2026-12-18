@@ -1,39 +1,42 @@
 "use client";
 
 /**
- * The chat's own Search view (the owner, 2026-12-18: "the search should open up its own view"). The side menu's search icon
- * opens it over the whole chat, no longer a field unfolding above the list: a close button, its own focused field, and the
- * results under it, their animals (matched on name, kind and last line) as the same rows the menu lists, alive first and the
- * gone under their quiet header. Empty field: every animal, as the menu lists them. A pick opens that animal's chat;
- * Escape or the close button goes back to the menu, with the search icon focused again.
+ * The chat's own Search view (the owner, 2026-12-18: "the search should open up its own view", as iOS's SideMenuSearchView). The
+ * side menu's search icon (or a pull down on its list) opens it over the whole chat: a close button, its own focused field, and
+ * the results under it. Never more than ten rows are built (the owner: "it pulls too many recent chats - do max 10"): with
+ * nothing typed, the ten most recent chats under "Recents" (the ones still here, then the gone ones); with a word, the ten best
+ * matches of all their animals (the name starts with it, a word of the name, the name has it, the kind, the last line; accents
+ * and case ignored). The roster is folded once, and a typed word waits 150 ms before it is matched, so fast typing runs one
+ * filter, not one a key. A pick opens that animal's chat; Escape or the close button goes back to the menu.
  *
- * It is a modal view of its own: focus moves into the field, Tab stays inside, reduced motion: no slide. Every word on it
- * is one the menu already has (no new string).
+ * It is a modal view of its own: focus moves into the field, Tab stays inside, reduced motion: no slide.
  */
 
-import {useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject} from "react";
+import {useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode} from "react";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import type {CompanionsChatEntry} from "@/app/[locale]/(authenticated)/app/companions/companions-chat";
-import type {ArkCaptureLifeStatus} from "@/lib/ark-capture-lives";
 import type {CompanionWords} from "@/lib/companion-bond";
-import {chatListMatches, splitChatList} from "@/lib/chat-list-order";
+import {CHAT_LIST_LIMIT, chatSearchEntries, rankChatSearch} from "@/lib/chat-list-order";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function ChatSearchView({entries, words, lifeStatusOf, rowFor, viewRef, onBack}: {
-    entries: CompanionsChatEntry[];
+export default function ChatSearchView({recents, all, words, rowFor, viewRef, onBack}: {
+    /** Their animals as the menu lists them (still here, then gone): the first ten are "Recents" while nothing is typed. */
+    recents: CompanionsChatEntry[];
+    /** Every animal of theirs: what a typed word is matched against. */
+    all: CompanionsChatEntry[];
     words: CompanionWords;
-    /** An entry's alive or gone status (the menu's own, from the Ark's lives). */
-    lifeStatusOf: (entry: CompanionsChatEntry) => ArkCaptureLifeStatus | null | undefined;
     /** One of the menu's rows; picking it opens that animal. */
     rowFor: (entry: CompanionsChatEntry) => ReactNode;
     /** The view's own container, so the menu's Tab trap can follow focus into it. */
-    viewRef: RefObject<HTMLDivElement | null>;
+    viewRef: MutableRefObject<HTMLDivElement | null>;
     onBack: () => void;
 }) {
     const nav = words.ark.appNav;
     const fieldRef = useRef<HTMLInputElement | null>(null);
     const [query, setQuery] = useState("");
+    // The word the results answer: the first letter at once, the rest after a short pause.
+    const [settled, setSettled] = useState("");
     const needle = query.trim();
 
     // Straight into the field, as a search page opens.
@@ -41,11 +44,24 @@ export default function ChatSearchView({entries, words, lifeStatusOf, rowFor, vi
         fieldRef.current?.focus();
     }, []);
 
-    const shown = useMemo(
-        () => (needle ? entries.filter(({row, line}) => chatListMatches(needle, {displayName: row.displayName, animal: row.animal, line: line.text})) : entries),
-        [entries, needle]
+    useEffect(() => {
+        if (!needle) {
+            setSettled("");
+            return;
+        }
+        const wait = settled ? 150 : 0;
+        const timer = window.setTimeout(() => setSettled(needle), wait);
+        return () => window.clearTimeout(timer);
+        // `settled` is read only to decide the first letter's wait.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [needle]);
+
+    // The roster folded once, off the keystroke path.
+    const index = useMemo(
+        () => chatSearchEntries(all, ({row, line}) => ({displayName: row.displayName, animal: row.animal, line: line.text})),
+        [all]
     );
-    const {alive, gone} = useMemo(() => splitChatList(shown, lifeStatusOf), [shown, lifeStatusOf]);
+    const shown = useMemo(() => (needle ? rankChatSearch(index, settled) : recents.slice(0, CHAT_LIST_LIMIT)), [needle, settled, index, recents]);
 
     const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
         // Everything typed here stays here: the menu behind it must not hear Escape or Tab.
@@ -75,10 +91,6 @@ export default function ChatSearchView({entries, words, lifeStatusOf, rowFor, vi
             first.focus();
         }
     };
-
-    const heading = (text: string, testId: string) => (
-        <h3 className="px-4 pb-1 pt-4 text-[15px] font-normal text-white/60" data-testid={testId}>{text}</h3>
-    );
 
     return (
         // Over the menu and the chat; on a desktop the app's own sidebar stays.
@@ -117,19 +129,14 @@ export default function ChatSearchView({entries, words, lifeStatusOf, rowFor, vi
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
                 <div className="mx-auto w-full max-w-[640px] px-2">
-                    {alive.length > 0 ? (
-                        <section aria-label={words.list.recents ?? "Recents"} data-testid="chat-search-alive">
-                            {heading(words.list.recents ?? "Recents", "chat-search-recents")}
-                            {alive.map(rowFor)}
+                    {!needle && shown.length > 0 ? (
+                        <section aria-label={words.list.recents ?? "Recents"} data-testid="chat-search-recents-list">
+                            <h3 className="px-4 pb-1 pt-4 text-[15px] font-normal text-white/60" data-testid="chat-search-recents">{words.list.recents ?? "Recents"}</h3>
+                            {shown.map(rowFor)}
                         </section>
                     ) : null}
-                    {gone.length > 0 ? (
-                        <section aria-label={words.ark.lives.goneShort} data-testid="chat-search-gone">
-                            {heading(words.ark.lives.goneShort, "chat-search-gone-header")}
-                            {gone.map(rowFor)}
-                        </section>
-                    ) : null}
-                    {needle && shown.length === 0 ? <p className="px-4 pt-4 text-[15px] text-white/60" role="status">{nav.nothingMatches}</p> : null}
+                    {needle && settled ? shown.map(rowFor) : null}
+                    {needle && settled && shown.length === 0 ? <p className="px-4 pt-4 text-[15px] text-white/60" role="status">{nav.nothingMatches}</p> : null}
                 </div>
             </div>
         </div>

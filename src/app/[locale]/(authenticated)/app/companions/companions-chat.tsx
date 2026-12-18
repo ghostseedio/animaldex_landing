@@ -6,9 +6,9 @@
  * the conversation the Talk page renders full-screen; the others a switch
  * away, like a model switcher. On a wide screen their animals are a column
  * beside the chat; on a phone the header's name (or its menu button) opens
- * them in the chat's one side menu (cards polish, 2026-12-18: the ••• at the top left opens it, an edge swipe too; the chat's
- * own options are its top rows, their animals' chats under them, those that are gone last). A tap puts that animal's own
- * conversation here.
+ * them in the chat's side menu (cards polish, 2026-12-18: the hamburger at the top left opens it, a swipe right too; it lists
+ * their animals' chats only, those that are gone last, and the chat's own options are the ⋯ popover at the top right). A tap
+ * puts that animal's own conversation here.
  * Nothing moves between conversations: what was said to one animal stays
  * with it. The chat stays on its animal while the tab lives, so a message
  * from another animal is a dot on the switch, never a chat that changes
@@ -36,7 +36,6 @@ import {CompanionRow} from "./companion-row";
 import ChatSideMenu from "./chat-side-menu";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
-import type {AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
 
 export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null};
 
@@ -130,8 +129,8 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     const othersUnread = current ? rows.filter((row) => row.speciesProfileId !== current.speciesProfileId && row.unreadCount > 0).length : 0;
     const captureId = current ? chatCaptureIdFor(cards, current.speciesProfileId, current.captureId) : null;
     const avatarUrl = current?.slug ? getSpeciesImageRoute(current.slug) : null;
-    // Their animals, with their alive tags (3.4 round 3, R8), and the chat's own options on top of them: the header's ••• (and
-    // an edge swipe, and the animal's pill in the composer) opens the one side menu, at every width.
+    // Their animals, with their alive tags (3.4 round 3, R8): the header's hamburger (and a swipe right, and the animal's pill in
+    // the composer) opens the side menu, at every width.
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const openSwitcher = useCallback(() => setSwitcherOpen(true), []);
     const closeSwitcher = useCallback(() => setSwitcherOpen(false), []);
@@ -143,17 +142,14 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     }, [rows]);
     const lifeCaptureIdFor = useCallback((entry: CompanionsChatEntry) => chatCaptureIdFor(cards, entry.row.speciesProfileId, entry.row.captureId), [cards]);
     const currentSpeciesId = current?.speciesProfileId ?? null;
-    // What the conversation hands over (the options it offers now) goes into the menu's top; the list is this tab's.
-    const renderMenu = useCallback((parts: {options: AskMenuItem[]; settings: AskMenuItem[]; settingsLabel: string}) => (
+    // The menu lists their animals' chats only; the chat's own options are the ⋯ popover in its bar.
+    const renderMenu = useCallback(() => (
         <ChatSideMenu
             entries={entries}
             currentId={currentSpeciesId}
             lifeCaptureIdFor={lifeCaptureIdFor}
             words={words}
             locale={locale}
-            options={parts.options}
-            settings={parts.settings}
-            settingsLabel={parts.settingsLabel}
             onPick={pickFromSwitcher}
             onClose={closeSwitcher}
         />

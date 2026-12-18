@@ -42,15 +42,18 @@ export const FMOVE_SLOT_SECONDS = 6;
 /** The hold plays while the act's roll is this far (rad) from its start and its end; nearer, the act's own roll as today. */
 export const FMOVE_ROLL_EDGE = 0.3;
 
-/** The scene switch (default off). */
+/**
+ * The scene switch. On by default (the owner, 2026-12-19: the Roblox game's attack moves are on the web Ark; `fmove-clips.json` is
+ * published); `?fmoves=0` turns it off, and `__arkFmoves` (true or false) wins over the address.
+ */
 export function arkFmovesOn(): boolean {
     const g = globalThis as {__arkFmoves?: boolean; location?: {search?: string}};
     if (g.__arkFmoves === true) return true;
     if (g.__arkFmoves === false) return false;
     try {
-        return new URLSearchParams(g.location?.search ?? "").get("fmoves") === "1";
+        return new URLSearchParams(g.location?.search ?? "").get("fmoves") !== "0";
     } catch {
-        return false;
+        return true;
     }
 }
 

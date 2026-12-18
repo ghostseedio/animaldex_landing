@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Tilbage i zoo",
                 "zooReturnBody": "Det forlader naturen og kommer tilbage i et anlæg i zoo. Det betaler den første måneds pleje i zoo.",
                 "zooReturnBodyPro": "Det forlader naturen og kommer tilbage i et anlæg i zoo. Pleje i zoo er gratis med Pro.",
-                "zooReturnDone": "Tilbage i zoo"
+                "zooReturnDone": "Tilbage i zoo",
+                "placeLineCare": "I zooens pleje · dens art er forsvundet i naturen"
             },
             "appNav": {
                 "tabs": "Hovednavigation",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP til level {next}",
                 "rowRead": "Læs dens lektion",
                 "rowVideo": "Se videoen med dens lektion",
-                "rowTraining": "Bestå dens Træning",
+                "rowTraining": "Tjek, hvad du har lært",
                 "rowTrial": "Tag dens Prøve",
                 "rowPower": "Gør dens lektion til din",
                 "rowArk": "Dens liv i Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Så videoen med dens lektion",
                 "learnLesson": "Lær dens lektion",
-                "tryTrial": "Giv dens Prøve et forsøg",
-                "talk": "Tal med det"
+                "tryTrial": "Tag prøven",
+                "talk": "Tal med det",
+                "checkLesson": "Tjek, hvad du har lært",
+                "lessonLearned": "Lektion lært",
+                "trialDone": "Prøve klaret",
+                "maxLevel": "Maks. level",
+                "checkNotReady": "Dette lektionstjek er ikke klar endnu.",
+                "checkLoadFailed": "Lektionstjekket kunne ikke indlæses. Prøv igen om et øjeblik.",
+                "checkCapture": "Fang dette dyr for at tage dets lektionstjek."
             },
             "missions": {
                 "yourNext": "Din næste mission",
@@ -2342,6 +2350,23 @@
                     "previous": "Tilbage",
                     "close": "Luk"
                 }
+            },
+            "match": {
+                "aboutLesson": "Om {name}",
+                "rightNow": "Lige nu",
+                "newConversationBody": "Det starter en ny samtale. Du kan tage denne op igen under Tidligere samtaler.",
+                "pastConversations": "Tidligere samtaler",
+                "pastNone": "Ingen tidligere samtaler endnu. Når du starter en ny samtale, venter den gamle her.",
+                "pastLoadFailed": "Dine tidligere samtaler kunne ikke indlæses. Tjek din forbindelse, og prøv igen.",
+                "pastOpenFailed": "Den samtale kunne ikke åbnes.",
+                "pastDeleteTitle": "Slet denne samtale?",
+                "pastDeleteBody": "Denne samtale slettes for altid.",
+                "delete": "Slet",
+                "cancel": "Annuller",
+                "done": "Udført",
+                "tryAgain": "Prøv igen",
+                "somethingWrong": "Noget gik galt. Prøv igen.",
+                "indexed": "{count} indekseret"
             }
         }
     },

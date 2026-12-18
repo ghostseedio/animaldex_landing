@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Späť do zoo",
                 "zooReturnBody": "Opustí divočinu a vráti sa do výbehu v zoo. Tým sa zaplatí prvý mesiac starostlivosti v zoo.",
                 "zooReturnBodyPro": "Opustí divočinu a vráti sa do výbehu v zoo. S Pro je starostlivosť v zoo zadarmo.",
-                "zooReturnDone": "Späť v zoo"
+                "zooReturnDone": "Späť v zoo",
+                "placeLineCare": "V starostlivosti zoo · jeho druh vo voľnej prírode vymizol"
             },
             "appNav": {
                 "tabs": "Hlavná navigácia",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP do úrovne {next}",
                 "rowRead": "Prečítaj si jeho lekciu",
                 "rowVideo": "Pozri si video s jeho lekciou",
-                "rowTraining": "Zvládni jeho Tréning",
+                "rowTraining": "Skontroluj, čo už vieš",
                 "rowTrial": "Splň jeho Skúšku",
                 "rowPower": "Urob si jeho lekciu svojou",
                 "rowArk": "Jeho život v Arku",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video s jeho lekciou pozreté",
                 "learnLesson": "Spoznaj jeho lekciu",
-                "tryTrial": "Vyskúšaj jeho Skúšku",
-                "talk": "Porozprávajte sa s ním"
+                "tryTrial": "Absolvovať skúšku",
+                "talk": "Porozprávajte sa s ním",
+                "checkLesson": "Skontroluj, čo už vieš",
+                "lessonLearned": "Lekcia spoznaná",
+                "trialDone": "Skúška splnená",
+                "maxLevel": "Max. úroveň",
+                "checkNotReady": "Tento test z lekcie ešte nie je pripravený.",
+                "checkLoadFailed": "Test z lekcie sa nepodarilo načítať. Skúste to o chvíľu znova.",
+                "checkCapture": "Odfoťte toto zviera, aby ste mohli absolvovať jeho test z lekcie."
             },
             "missions": {
                 "yourNext": "Tvoja ďalšia misia",
@@ -2342,6 +2350,23 @@
                     "previous": "Späť",
                     "close": "Zavrieť"
                 }
+            },
+            "match": {
+                "aboutLesson": "O lekcii: {name}",
+                "rightNow": "Práve teraz",
+                "newConversationBody": "Tým začneš nový rozhovor. K tomuto sa môžeš vrátiť v časti Predchádzajúce rozhovory.",
+                "pastConversations": "Predchádzajúce rozhovory",
+                "pastNone": "Zatiaľ žiadne predchádzajúce rozhovory. Keď začneš nový rozhovor, starý tu na teba počká.",
+                "pastLoadFailed": "Predchádzajúce rozhovory sa nepodarilo načítať. Skontroluj pripojenie a skús to znova.",
+                "pastOpenFailed": "Tento rozhovor sa nepodarilo otvoriť.",
+                "pastDeleteTitle": "Odstrániť tento rozhovor?",
+                "pastDeleteBody": "Tento rozhovor bude natrvalo odstránený.",
+                "delete": "Odstrániť",
+                "cancel": "Zrušiť",
+                "done": "Hotovo",
+                "tryAgain": "Skúsiť znova",
+                "somethingWrong": "Niečo sa pokazilo. Skúste to znova.",
+                "indexed": "{count} indexovaných"
             }
         }
     },

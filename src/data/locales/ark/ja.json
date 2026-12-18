@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "動物園に戻す",
                 "zooReturnBody": "野生を離れて、動物園の飼育エリアに戻ります。動物園の維持費1か月分の支払いになります。",
                 "zooReturnBodyPro": "野生を離れて、動物園の飼育エリアに戻ります。Proなら動物園の維持費は無料です。",
-                "zooReturnDone": "動物園に戻りました"
+                "zooReturnDone": "動物園に戻りました",
+                "placeLineCare": "動物園で保護中 · 野生では同じ種がいなくなりました"
             },
             "appNav": {
                 "tabs": "メインナビゲーション",
@@ -2253,7 +2254,7 @@
                 "toNext": "レベル{next}まであと{xp} XP",
                 "rowRead": "教訓を読む",
                 "rowVideo": "教訓の動画を見る",
-                "rowTraining": "トレーニングに合格する",
+                "rowTraining": "学んだことを確認する",
                 "rowTrial": "トライアルに挑戦する",
                 "rowPower": "その教訓を自分のものにする",
                 "rowArk": "Arkでの暮らし",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "教訓の動画を見ました",
                 "learnLesson": "教訓を学ぶ",
-                "tryTrial": "トライアルに挑む",
-                "talk": "話しかける"
+                "tryTrial": "トライアルを受ける",
+                "talk": "話しかける",
+                "checkLesson": "学んだことを確認する",
+                "lessonLearned": "教訓を学んだ",
+                "trialDone": "トライアル完了",
+                "maxLevel": "最大レベル",
+                "checkNotReady": "この理解度チェックはまだ準備できていません。",
+                "checkLoadFailed": "理解度チェックを読み込めませんでした。しばらくしてからもう一度お試しください。",
+                "checkCapture": "この動物をキャプチャすると、理解度チェックを受けられます。"
             },
             "missions": {
                 "yourNext": "次のミッション",
@@ -2342,6 +2350,23 @@
                     "previous": "戻る",
                     "close": "閉じる"
                 }
+            },
+            "match": {
+                "aboutLesson": "{name}について",
+                "rightNow": "いま",
+                "newConversationBody": "新しい会話を始めます。この会話は「過去の会話」からまた再開できます。",
+                "pastConversations": "過去の会話",
+                "pastNone": "過去の会話はまだありません。新しい会話を始めると、前の会話はここで待っています。",
+                "pastLoadFailed": "過去の会話を読み込めませんでした。接続を確認して、もう一度お試しください。",
+                "pastOpenFailed": "その会話を開けませんでした。",
+                "pastDeleteTitle": "この会話を削除しますか？",
+                "pastDeleteBody": "この会話は完全に削除されます。",
+                "delete": "削除",
+                "cancel": "キャンセル",
+                "done": "完了",
+                "tryAgain": "もう一度試す",
+                "somethingWrong": "問題が発生しました。もう一度お試しください。",
+                "indexed": "{count}登録済み"
             }
         }
     },

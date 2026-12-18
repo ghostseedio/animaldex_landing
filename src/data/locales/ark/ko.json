@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "다시 동물원으로",
                 "zooReturnBody": "야생을 떠나 동물원 우리로 돌아가요. 동물원 유지비 첫 달이 결제돼요.",
                 "zooReturnBodyPro": "야생을 떠나 동물원 우리로 돌아가요. Pro에서는 동물원 유지비가 무료예요.",
-                "zooReturnDone": "다시 동물원에 왔어요"
+                "zooReturnDone": "다시 동물원에 왔어요",
+                "placeLineCare": "동물원의 보살핌을 받는 중 · 야생에서 같은 종이 사라졌어요"
             },
             "appNav": {
                 "tabs": "주요 탐색",
@@ -2253,7 +2254,7 @@
                 "toNext": "레벨 {next}까지 {xp} XP",
                 "rowRead": "교훈 읽기",
                 "rowVideo": "교훈 영상 보기",
-                "rowTraining": "훈련 통과하기",
+                "rowTraining": "배운 내용 확인하기",
                 "rowTrial": "트라이얼 하기",
                 "rowPower": "교훈을 내 것으로 만들기",
                 "rowArk": "Ark에서의 삶",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "교훈 영상을 시청했어요",
                 "learnLesson": "교훈 배우기",
-                "tryTrial": "트라이얼 도전하기",
-                "talk": "말 걸기"
+                "tryTrial": "트라이얼 하기",
+                "talk": "말 걸기",
+                "checkLesson": "배운 내용 확인하기",
+                "lessonLearned": "교훈 배움",
+                "trialDone": "트라이얼 완료",
+                "maxLevel": "최대 레벨",
+                "checkNotReady": "이 교훈 퀴즈는 아직 준비되지 않았어요.",
+                "checkLoadFailed": "교훈 퀴즈를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "checkCapture": "이 동물을 캡처하면 교훈 퀴즈를 볼 수 있어요."
             },
             "missions": {
                 "yourNext": "다음 미션",
@@ -2342,6 +2350,23 @@
                     "previous": "뒤로",
                     "close": "닫기"
                 }
+            },
+            "match": {
+                "aboutLesson": "{name} 정보",
+                "rightNow": "지금",
+                "newConversationBody": "새 대화를 시작해요. 이 대화는 “이전 대화”에서 다시 이어갈 수 있어요.",
+                "pastConversations": "이전 대화",
+                "pastNone": "아직 이전 대화가 없어요. 새 대화를 시작하면 예전 대화가 여기서 기다려요.",
+                "pastLoadFailed": "이전 대화를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+                "pastOpenFailed": "그 대화를 열지 못했어요.",
+                "pastDeleteTitle": "이 대화를 삭제할까요?",
+                "pastDeleteBody": "이 대화는 영구적으로 삭제돼요.",
+                "delete": "삭제",
+                "cancel": "취소",
+                "done": "완료",
+                "tryAgain": "다시 시도",
+                "somethingWrong": "문제가 발생했습니다. 다시 시도해 주세요.",
+                "indexed": "{count}개 등록됨"
             }
         }
     },

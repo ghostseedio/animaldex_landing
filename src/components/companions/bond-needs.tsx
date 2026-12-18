@@ -75,6 +75,29 @@ export function NeedsStrip({card, words = ARK_CARD_WORDS_EN, open, onToggle, pan
     );
 }
 
+/** The need rows of the sheet: icon, label, three pips, the server's word and its one-line detail. Reused by the Ark pill's "Right now". */
+export function NeedsRows({card, locale = "en", now = Date.now(), edge = "px-4"}: {card: ArkNeedsCard; locale?: string; now?: number; /** The rows' side padding. */ edge?: string}) {
+    return (
+        <ul className="m-0 list-none p-0">
+            {card.items.map((item) => {
+                const Icon = ArkIcon[ICON[item.key]];
+                const detail = needDetail(item, locale, now);
+                return (
+                    <li key={item.key} className={`flex items-center gap-3 border-b border-[color:var(--ask-hairline)] ${edge} py-2.5 last:border-b-0`} aria-label={item.a11y} data-testid={`needs-row-${item.key}`}>
+                        <span aria-hidden="true" className="text-primary-400"><Icon size={18} /></span>
+                        <span aria-hidden="true" className="w-[76px] shrink-0 text-[12px] font-semibold leading-4 text-white">{item.label}</span>
+                        <Pips item={item} />
+                        <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col text-[12px] leading-4 text-ink-200">
+                            <span className="font-semibold">{item.word}</span>
+                            {detail ? <span className="text-ink-400">{detail}</span> : null}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
 export function NeedsSheet({card, words = ARK_CARD_WORDS_EN, id, locale = "en", now = Date.now(), offline = false, onTalk, onClose}: {
     card: ArkNeedsCard;
     words?: ArkCardWords;
@@ -97,23 +120,7 @@ export function NeedsSheet({card, words = ARK_CARD_WORDS_EN, id, locale = "en", 
                     {onClose ? <button type="button" onClick={onClose} aria-label={words.needs.close} className={`grid h-11 w-11 place-items-center text-ink-300 ${FOCUS}`}><ArkIcon.close size={14} /></button> : null}
                 </span>
             </div>
-            <ul className="m-0 list-none p-0">
-                {card.items.map((item) => {
-                    const Icon = ArkIcon[ICON[item.key]];
-                    const detail = needDetail(item, locale, now);
-                    return (
-                        <li key={item.key} className="flex items-center gap-3 border-b border-[color:var(--ask-hairline)] px-4 py-2.5 last:border-b-0" aria-label={item.a11y} data-testid={`needs-row-${item.key}`}>
-                            <span aria-hidden="true" className="text-primary-400"><Icon size={18} /></span>
-                            <span aria-hidden="true" className="w-[76px] shrink-0 text-[12px] font-semibold leading-4 text-white">{item.label}</span>
-                            <Pips item={item} />
-                            <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col text-[12px] leading-4 text-ink-200">
-                                <span className="font-semibold">{item.word}</span>
-                                {detail ? <span className="text-ink-400">{detail}</span> : null}
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
+            <NeedsRows card={card} locale={locale} now={now} />
             {talk && onTalk ? (
                 <div className="flex flex-wrap items-center gap-3 px-4 py-2">
                     <button type="button" onClick={() => onTalk(talk)} className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-ink-200 underline underline-offset-2" data-testid="needs-talk">{talk.label}</button>
