@@ -21,7 +21,8 @@
 import {readOrderReplayAnswer, type OrderReplayAnswer, type ReplayRosterRow} from "@/ark-scene/replay-order/answer";
 import type {ArkReplayKit} from "@/ark-scene/replay-order/kit";
 import {setReplayKit} from "@/ark-scene/replay-order/recorder-kit";
-import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
+import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, playMsAt, type DecodedOrderReplay, type OrderReplayPlan, type ReplayDrawn, type ReplayLabel} from "@/ark-scene/replay-order/plan";
+import {inStoryMoment, readReplayStory, type ReplayStory, STORY_SLOW, storyLineAt} from "@/ark-scene/replay-order/story";
 import {fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
 import type {OrderWire} from "@/ark-control/order-wire";
 import type {ArkAnimal, ArkCameraView, ArkPuppet, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
@@ -33,6 +34,7 @@ type ArkGlobal = {
     replayKit: () => Promise<ArkReplayKit>;
 };
 type HostMessage = {type?: string; [key: string]: unknown};
+
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -438,6 +440,13 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         if (clock.paused) return clock.play;
         return Math.min(plan.duration, clock.play + (performance.now() - clock.at) * clock.speed);
     };
+    // (lane ORDER-EXPERIENCE) The host's story (none: everything below is as it was).
+    let story: ReplayStory | null = null;
+    let slowmo = false;
+    let zoom = 1;
+    listeners.push((m) => {
+        if (m.type === "replay:story") story = readReplayStory(m, (f) => playMsAt(plan, f), plan.duration);
+    });
     const pin = () => kit.pinArkClock((plan.t0 + fileMsAt(plan, now())) / 1000);
     pin();
     const patch = params.get("patch") === "0" ? null : replayPatch(plan, Math.max(kit.abilitiesOf(subject.slug).D, 0.3));
@@ -504,7 +513,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
-    const ui = buildPlayer(plan, words, labels, animals);
+    const ui = buildPlayer(plan, words, labels, animals, () => story);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
     // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
@@ -578,8 +587,10 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         const turn = 1 - Math.exp(-dt * 1.2);
         az += Math.atan2(Math.sin(want.azimuth - az), Math.cos(want.azimuth - az)) * turn;
         polar += (want.polar - polar) * turn;
-        handle.setView({target, distance, polar, azimuth: az});
-        cone(distance);
+        // (Story: the camera eases a little closer through the moment, and back.)
+        zoom += ((slowmo ? STORY_SLOW.zoom : 1) - zoom) * (1 - Math.exp(-dt * 3));
+        handle.setView({target, distance: distance * zoom, polar, azimuth: az});
+        cone(distance * zoom);
     };
     {
         const focus = start ? {x: start.x, y: heightAt(start.x, start.z) + subjectLength * 0.4, z: start.z} : {x: 0, y: 0, z: 0};
@@ -621,6 +632,22 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     const tick = () => {
         requestAnimationFrame(tick);
         if (!shown) return;
+        // (Story: a short slow-down through the moment, unless the viewer chose 2x or calm motion.)
+        if (!reduced && !clock.paused) {
+            const p = now();
+            const inside = inStoryMoment(story, p);
+            if (inside && !slowmo && clock.speed === 1) {
+                clock.play = p;
+                clock.at = performance.now();
+                clock.speed = STORY_SLOW.rate;
+                slowmo = true;
+            } else if (!inside && slowmo) {
+                clock.play = p;
+                clock.at = performance.now();
+                clock.speed = 1;
+                slowmo = false;
+            }
+        }
         follow();
         const play = now();
         ui.update(play, clock, handle);
@@ -657,7 +684,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         speed: () => {
             clock.play = now();
             clock.at = performance.now();
-            clock.speed = clock.speed === 1 ? 2 : 1;
+            clock.speed = clock.speed === 2 ? 1 : 2;
+            slowmo = false;
             return clock.speed;
         }
     });
@@ -694,7 +722,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
 }
 
 /** The player's chrome (built in the page, drawn over the scene): controls, timeline with markers, labels, captions. */
-function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[]) {
+function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map<string, ReplayLabel>, animals: ArkAnimal[], storyOf: () => ReplayStory | null = () => null) {
     const root = $("rp")!;
     root.hidden = false;
     const btn = (cls: string, label: string, text: string) => {
@@ -783,7 +811,11 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
                 toggle.setAttribute("aria-label", state === "pause" ? words.pause : state === "again" ? words.again : words.play);
             }
             const b = beatAt(plan, play);
-            const line = captions && b ? beatLine(words, b.beat, plan.act, b.a) : "";
+            // (Story: the animal's own words for the beat when the host gave them; the moment's line stands out.)
+            const story = storyOf();
+            const told = captions ? storyLineAt(story, play) : null;
+            const line = told ?? (captions && b ? beatLine(words, b.beat, plan.act, b.a) : "");
+            caption.classList.toggle("moment", captions && inStoryMoment(story, play));
             if (line !== lastCaption) {
                 lastCaption = line;
                 caption.textContent = "";
