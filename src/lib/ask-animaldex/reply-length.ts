@@ -38,9 +38,9 @@ function words(text: string): number {
 
 // The tier a reply of this many words landed in.
 function tierOfWords(count: number): AskReplyLength {
-    if (count <= 8) return "few_words";
-    if (count <= 30) return "short";
-    if (count <= 60) return "medium";
+    if (count <= ASK_REPLY_TIER_WORDS.few_words) return "few_words";
+    if (count <= ASK_REPLY_TIER_WORDS.short) return "short";
+    if (count <= ASK_REPLY_TIER_WORDS.medium) return "medium";
     return "full";
 }
 
@@ -88,12 +88,17 @@ export function askRoomForAStory(tier: AskReplyLength): boolean {
     return tier === "medium" || tier === "full";
 }
 
+// The most words each tier allows (owner 2026-12-18: "reduce text in replies as much as possible"); the edge's twin
+// (animal-reply-length.ts REPLY_TIER_WORDS). A reply that carries a photo, view, film or replay is only its caption.
+export const ASK_REPLY_TIER_WORDS: Record<AskReplyLength, number> = {few_words: 8, short: 16, medium: 30, full: 60};
+export const ASK_CAPTION_WORDS = 12;
+
 export function askReplyLengthLine(tier: AskReplyLength): string {
     const room = {
-        few_words: "about a few words, or one short line",
-        short: "about a line or two",
-        medium: "two or three short sentences, at most about 50 words",
-        full: "short: your answer, then a few short sentences, no more than it takes; at most about 120 words, one phone screen"
+        few_words: "a few words, or one short line",
+        short: "one short sentence, two at most",
+        medium: `two short sentences, at most about ${ASK_REPLY_TIER_WORDS.medium} words`,
+        full: `your answer in a few short lines, no more than it takes; at most about ${ASK_REPLY_TIER_WORDS.full} words, well inside one phone screen`
     }[tier];
     const story = tier === "few_words" || tier === "short" ? "" : " A story of your own, if you tell one, may run a little longer.";
     // The animal judges the size of what was said; the tier only caps it.
@@ -102,5 +107,6 @@ export function askReplyLengthLine(tier: AskReplyLength): string {
     return `this_reply — length: ${room}. Match the size of what they said, the way a person would: a hello or a ` +
         `passing remark gets a short line back (no introduction, no facts about you, no story); a plain question gets ` +
         `the answer, not everything you know about it; if they ask for a full, detailed or long answer, or to go ` +
-        `deeper, give them a thorough one however long it takes. Never pad to fill space.${story}`;
+        `deeper, give them a thorough one however long it takes. Never pad to fill space. Show instead of telling: when a ` +
+        `photo, view, film, replay or drawing goes with your reply, your words are only its caption, one short line.${story}`;
 }

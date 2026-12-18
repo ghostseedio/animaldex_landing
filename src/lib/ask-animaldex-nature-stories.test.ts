@@ -296,7 +296,8 @@ test("an idea, a decision or a problem gets a few sentences at least, however sh
     assert.equal(len("ok thanks!", "chat"), "few_words");
     // Never less room than the message asked for, and the rhythm rule can't drop it below the floor.
     assert.equal(len("How do you decide when to strike?", "decision"), "full");
-    const medium = "word ".repeat(40);
+    // (A medium reply is 17 to 30 words since the lane SHOWCASE cut: the tiers are 8 / 16 / 30 / 60.)
+    const medium = "word ".repeat(25);
     const rhythm = [{role: "assistant", content: medium}, {role: "user", content: "and?"}, {role: "assistant", content: medium}];
     assert.equal(len("We went to the beach and saw a lot of crabs running sideways", "chat", rhythm), "short");
     assert.equal(len("We went to the beach and saw a lot of crabs running sideways", "idea", rhythm), "medium");
