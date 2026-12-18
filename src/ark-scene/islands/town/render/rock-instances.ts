@@ -276,7 +276,9 @@ float rkAbove(vec3 w) {
     vec3 r2 = cross(normal, bdx);
     float det = dot(bdx, r1);
     vec3 grad = sign(det) * (dFdx(rkRelief) * r1 + dFdy(rkRelief) * r2);
-    normal = normalize(abs(det) * normal - grad);
+    // (GPU-BLACK: zero screen derivatives leave the normal as it was: normalize(0) is a NaN, a black block on NVIDIA.)
+    vec3 rkBent = abs(det) * normal - grad;
+    normal = dot(rkBent, rkBent) > 0.0 ? normalize(rkBent) : normal;
 }
 #include <lights_fragment_begin>`
             );

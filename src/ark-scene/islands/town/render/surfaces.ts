@@ -347,7 +347,10 @@ const PAVING_COLOUR = `
         // grime and leaves in the gutters, and the odd rectangle of newer asphalt over a dug trench.
         float l = abs(across);
         float lane = abs(l - 0.5);
-        float wheel = exp(-pow((lane - 0.24) / 0.075, 2.0));
+        // (GPU-BLACK: squares as products: pow() of a negative base is undefined in GLSL, a NaN on an NVIDIA GPU, where
+        // Metal folds pow(x, 2.0) into x * x; one NaN pixel spreads through the bloom into a black block.)
+        float wheelD = (lane - 0.24) / 0.075;
+        float wheel = exp(-wheelD * wheelD);
         float oil = exp(-pow(lane / 0.05, 2.0)) * smoothstep(0.4, 0.8, townNoise(q * vec2(0.7, 1.9)));
         float gutter = smoothstep(0.82, 0.98, l);
         col *= 1.0 - 0.07 * wheel - 0.22 * oil - 0.16 * gutter;
@@ -367,7 +370,8 @@ const PAVING_COLOUR = `
         vec3 road = ${P.road} * (0.93 + 0.14 * townFbm(q * 0.06 + 1.0));
         if (townReady > 0.5) road *= mix(vec3(1.0), townLayer(townAlbedo, 0.0, q / ${f(TOWN_LAYER_METRES[0])}, 1.0).rgb / townMeans[0], fade);
         float l = abs(across);
-        float wear = 0.18 + 0.4 * exp(-pow((abs(l - 0.5) - 0.24) / 0.09, 2.0));
+        float wearD = (abs(l - 0.5) - 0.24) / 0.09;
+        float wear = 0.18 + 0.4 * exp(-wearD * wearD);
         float cover = smoothstep(wear - 0.08, wear + 0.08, townFbm(q * 3.1) * 0.6 + townNoise(q * 11.0) * 0.4 * near + 0.2 * (1.0 - near));
         col = mix(road, tint * (0.9 + 0.1 * townNoise(q * 5.0)), cover);
         rough = mix(rough, 0.55, cover);
@@ -387,7 +391,8 @@ const PAVING_COLOUR = `
         vec3 c = vec3(1.0);
         if (groundReady > 0.5) c = mix(vec3(1.0), townLayer(groundAlbedo, 2.0, q * 0.3, 1.0).rgb / groundMeans[2], fade);
         col = tint * c;
-        float rut = exp(-pow((abs(across) - 0.45) / 0.13, 2.0));
+        float rutD = (abs(across) - 0.45) / 0.13;
+        float rut = exp(-rutD * rutD);
         float crown = (1.0 - smoothstep(0.08, 0.22, abs(across))) * smoothstep(0.3, 0.6, townNoise(q * 2.2));
         if (groundReady > 0.5) col = mix(col, ${lin("#6f8c4a")} * townLayer(groundAlbedo, 0.0, q * 0.34, 1.0).rgb / groundMeans[0], crown * 0.8 * fade);
         float mud = max(rut * 0.8, smoothstep(0.55, 0.75, townFbm(q * 0.2 + 4.0)));

@@ -8,7 +8,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import {AdditiveBlending, BoxGeometry, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, ShaderMaterial, Sprite, type WebGLRenderer} from "three";
+import {AdditiveBlending, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Scene, ShaderMaterial, Sprite, type WebGLRenderer} from "three";
 import {gtaoLeavesOut} from "@/ark-scene/post";
 import {AnimalLook} from "@/ark-scene/animal-look";
 import {arkWorld, LAKE as V1_LAKE, sampleGround, setArkWorld, ZONE_SITES} from "@/ark-scene/world";
@@ -25,6 +25,11 @@ test("lake ghost: the occlusion's depth and normal pass leaves out the rigged an
     assert.equal(gtaoLeavesOut(new Mesh(new PlaneGeometry(), new MeshBasicMaterial({blending: AdditiveBlending, depthWrite: false}))), true, "a light shaft");
     const water = new ShaderMaterial({transparent: true, depthWrite: false});
     assert.equal(gtaoLeavesOut(new Mesh(new PlaneGeometry(), water)), false, "the water keeps its occlusion");
+    // GPU-BLACK: a mesh with no normals (surf, rain, wings, webs) would write normalize(0) = NaN into the pass: black blocks on NVIDIA.
+    const bare = new BufferGeometry();
+    bare.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, 1], 3));
+    assert.equal(gtaoLeavesOut(new Mesh(bare, new MeshBasicMaterial({transparent: true, depthWrite: false}))), true, "a layer with no normals");
+    assert.equal(gtaoLeavesOut(new Group()), false, "a group stays (hiding it would hide what it holds)");
 });
 
 test("lake ghost: v1's lake and the sea under an animal are as they were (the lake at its fixed 0, the sea at its level now)", () => {

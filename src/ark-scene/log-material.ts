@@ -66,7 +66,10 @@ float logNear = 0.0;`)
     vec3 r2 = cross(normal, bdx);
     float det = dot(bdx, r1);
     vec3 grad = sign(det) * (dFdx(logH) * r1 + dFdy(logH) * r2) * 0.03;
-    normal = normalize(mix(normal, normalize(abs(det) * normal - grad), logNear));
+    // (GPU-BLACK: a bump that cannot bend it leaves the normal as it was. After an alpha-cut neighbour's discard an NVIDIA GPU
+    // can give zero screen derivatives, the vector is 0 and normalize(0) a NaN, which the bloom spreads into a black block.)
+    vec3 logBent = abs(det) * normal - grad;
+    normal = normalize(mix(normal, dot(logBent, logBent) > 0.0 ? normalize(logBent) : normal, logNear));
 }
 #include <lights_fragment_begin>`);
     };

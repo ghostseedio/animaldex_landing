@@ -121,7 +121,9 @@ void main() {
             vec3 core = normalize(vec3(0.84, -0.12, -0.53));
             float bulge = exp(-dot(s - core, s - core) * 3.0);
             float mottle = 0.55 * skyNoise(s * 6.0) + 0.3 * skyNoise(s * 15.0) + 0.15 * skyNoise(s * 34.0);
-            float rift = 1.0 - 0.75 * exp(-pow(band - 0.06 * (skyNoise(s * 4.0) - 0.5), 2.0) * 900.0) * smoothstep(0.35, 0.75, mottle + 0.3 * bulge);
+            // (GPU-BLACK: the square as a product: pow() of a negative base is a NaN on an NVIDIA GPU.)
+            float riftD = band - 0.06 * (skyNoise(s * 4.0) - 0.5);
+            float rift = 1.0 - 0.75 * exp(-riftD * riftD * 900.0) * smoothstep(0.35, 0.75, mottle + 0.3 * bulge);
             float glow = near * (0.25 + 0.95 * mottle * mottle) * (1.0 + 1.6 * bulge) * rift;
             colour += mix(vec3(0.62, 0.68, 0.85), vec3(0.95, 0.85, 0.7), bulge) * glow * 0.085 * dark * (1.0 - 0.85 * moonLight);
         }

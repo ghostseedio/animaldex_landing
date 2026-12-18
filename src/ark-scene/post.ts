@@ -161,6 +161,10 @@ export function gtaoLeavesOut(object: Object3D): boolean {
     if ((object as Sprite).isSprite) return true;
     // p4 (waterfall): see-through layers drawn in their own shaders (the falls' water and mist) mark themselves.
     if (object.userData.gtaoSkip === true) return true;
+    // GPU-BLACK: a mesh with no normals (a layer drawn in its own shader: the surf round the sea stacks, the rain, insect
+    // wings, webs) has none for the pass's normal material, which reads (0,0,0) and writes normalize(0), a NaN. Metal folds
+    // it away; an NVIDIA GPU carries it through the occlusion, the bloom and the blurs into black blocks.
+    if ((object as Mesh).isMesh && !(object as Mesh).geometry.getAttribute("normal")) return true;
     const material = (object as Mesh).material as Material | Material[] | undefined;
     if (!!material && !Array.isArray(material) && material.blending === AdditiveBlending && !material.depthWrite) return true;
     return Boolean((object as InstancedMesh).isInstancedMesh && (object as InstancedMesh).geometry?.getAttribute("arkRigA"));
