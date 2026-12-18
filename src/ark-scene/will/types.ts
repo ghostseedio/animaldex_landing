@@ -292,13 +292,15 @@ export type DecisionKind = "accept" | "partial" | "own_way" | "refuse" | "cannot
 export type CannotReason =
   | "no_such_act" // not in its vocabulary
   | "body_cant" // locomotion / realm (a fish can't climb; a land animal can't go to the open ocean)
+  | "no_contact" // fight / approach / hunt a kind it can never meet (a fish and a land bear; a flyer and a deep-sea kind)
   | "too_young" // courting needs an adult
   | "asleep_season" // dormant
   | "steered"; // a person is steering it live
 
 export type RefuseReason =
   | "judged_dangerous" // the harm rule (smart + sees the risk)
-  | "too_far" // another zone / biome (DESIGN D4: real travel = Journeys)
+  | "too_far" // another zone / biome (DESIGN D4: real travel = Journeys); or a target kind of another region
+  | "not_a_rival" // a fight with a kind that is neither a threat, a rival nor its prey (an elephant and a mouse)
   | "not_now"
   | "not_interested"
   | "doesnt_trust" // T < 0.35

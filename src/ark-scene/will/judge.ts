@@ -16,6 +16,18 @@
 //   6 GIVE UP    counted routines: N_max = round(2 + 9P + 3E + 1.5b) for spin / roll / circle (dizzy), + 2·stamina
 //                class bonus (+2 a stamina Power) for the rest (tired; bored when P = 0)
 //   7 TRUST      followed harmless +0.02 (≤ +0.06 a day); harmful refused −0.05; danger claims settle later (trust.ts)
+// Lane will-tune (2026-12-18), constants in W:
+//   TARGET       fight / challenge / approach / hunt with a named kind: `cannot` no_contact when it can never meet it (its
+//                body cannot be where the kind lives, or no shared medium and no food link); `refuse` too_far when the
+//                kind lives in another region (the engine's predation region); a fight across a mass ratio > 50 without a
+//                sting or spray → refuse outmatched (the small one) / not_a_rival (the big one); a fight only with a real
+//                threat, rival or prey (relevantFoe), else not_a_rival
+//   PERCEIVED    a harmless act (R = 0) has no perceived risk (shyness lowers come's appeal instead)
+//   APPEAL       come 0.1 + 0.25·soc + 0.2·T + 0.1 domestic + 0.05·P − 0.15·shy; stay 0.25 + 0.2·T − 0.1·wander;
+//                look_out 0.3 + 0.4·danger + 0.1 prey + 0.05·soc; call 0.25 + 0.15·soc + 0.05·voice; approach a kind
+//                that eats it 0.05
+//   OWN NEEDS    hunt / eat when starving, rest when spent or asleep, drink in a drought, flee / hide in danger, a safe
+//                place in a hazard: trust counts at least the default 0.6 (it wanted to anyway)
 // No deaths or wounds from orders (D2): an accepted risky order runs to its first danger beat and turns back (lost_nerve);
 // an accepted fight is a display (FightBack: threaten / mock charge / mob).
 // Pure: no I/O, no Date, no Math.random.
@@ -23,8 +35,9 @@
 import { crossStrength, chance as contestChance } from "./contest";
 import { response as fightResponse } from "./fightback";
 import { STAMINA_BONUS } from "./endurance";
-import { biomeZone, zoneFit } from "./habitat";
+import { biomeZone, bodyFits, REGION_OF, zoneFit } from "./habitat";
 import { hashKey, hashUnit } from "./hash";
+import { namedKindNear } from "./kinds";
 import { believes, COME_REFUSE_BELOW, TRUST_DEFAULT, trustAfterJudge } from "./trust";
 import { ACTS, canDo, catalogInfo, isBuiltin, nearestAct, playLevel, type ActInfo } from "./vocab";
 import type {
@@ -86,7 +99,41 @@ export const W = {
   boredAfter: 3,
   /** woken from its sleep */
   wokenCost: 0.3,
+  // ---- lane will-tune (2026-12-18): a fight / approach / hunt must be with a kind it can meet; fights only with a
+  // real threat, rival or prey of a size that could matter; friendly harmless requests feel responsive.
+  /** a fight across this mass ratio (either way) is absurd unless the small one's weapon works at any size */
+  absurdRatio: 50,
+  /** a dangerous kind (danger ≥ this) is a threat to anything up to threatRatio × its mass */
+  threatDanger: 0.6,
+  threatRatio: 30,
+  /** rivals (same family, or two hunters) within this mass ratio */
+  rivalRatio: 8,
+  /** come: base + soc·social + T·trust + domestic + P·play − shy·max(0, −bold) */
+  comeBase: 0.1,
+  comeSoc: 0.25,
+  comeT: 0.2,
+  comeDomestic: 0.1,
+  comeP: 0.05,
+  comeShy: 0.15,
+  /** stay: base + T·trust − wander·max(0, w) */
+  stayBase: 0.25,
+  stayT: 0.2,
+  stayWander: 0.1,
+  /** look_out: base + danger + prey (not a hunter) + social */
+  lookBase: 0.3,
+  lookDanger: 0.4,
+  lookPrey: 0.1,
+  lookSoc: 0.05,
+  /** call: base + soc·social + voice·senses.call (0..3) */
+  callBase: 0.25,
+  callSoc: 0.15,
+  callVoice: 0.05,
+  /** go up to a kind that eats it: the appeal */
+  approachFear: 0.05,
 } as const;
+
+/** Weapons that work against a giant (a sting, a spray): a bee or a skunk still gets its point across to a bear. */
+const REACH_WEAPONS = new Set(["sting", "spray"]);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const clamp01 = (v: number) => clamp(v, 0, 1);
@@ -116,6 +163,51 @@ export function eatsMe(x: SpeciesRow, me: SpeciesRow): boolean {
   if (!x.eats.some((g) => me.foodOf.includes(g))) return false;
   const reach = x.social === "group" ? W.groupReach : W.eatReach;
   return me.massKg <= x.massKg * reach;
+}
+
+/** The media its body moves in (a paddler counts as water: a bear or a zebra wades and swims a river). */
+function mediaOf(x: SpeciesRow): Set<"water" | "land" | "air"> {
+  const m = new Set<"water" | "land" | "air">();
+  if (x.loco.gills || x.loco.canSwim || x.loco.paddles) m.add("water");
+  if (x.loco.land) m.add("land");
+  if (x.loco.canFly) m.add("air");
+  return m;
+}
+
+/**
+ * Can `me` (in `zone`) ever meet kind `x`? (lane will-tune; for fight / challenge / approach / hunt with a target)
+ *   realm  its body cannot be where x lives (a fish and a woodland bear: habitat.ts bodyFits), or they share no medium
+ *          and neither eats the other (an eagle and a deep-sea octopus); a food link means they do meet in life (an
+ *          osprey takes a fish at the surface)
+ *   far    x lives in another region: the engine's own predation region (rules.ts REGION_OF: a predator hunts only prey
+ *          of its region), so the two never cross paths on the Ark
+ *   ok     otherwise
+ */
+export function meets(me: SpeciesRow, x: SpeciesRow, zone: Zone = me.zone): "ok" | "realm" | "far" {
+  if (x.slug === me.slug) return "ok";
+  if (!bodyFits(me.loco, zone, x.zone)) return "realm";
+  const a = mediaOf(me);
+  const shared = [...mediaOf(x)].some((m) => a.has(m));
+  if (!shared && !eatsMe(x, me) && !eatsMe(me, x)) return "realm";
+  if ((REGION_OF[zone] ?? zone) !== (REGION_OF[x.zone] ?? x.zone)) return "far";
+  return "ok";
+}
+
+const hunterLike = (x: SpeciesRow) =>
+  x.predator || ((x.diet === "carnivore" || x.diet === "omnivore" || x.diet === "piscivore") && x.eats.length > 0);
+
+/**
+ * Is `x` a kind `me` would ever square up to? (lane will-tune) A real threat (it eats its kind, or it is a dangerous
+ * kind not too small to matter), its prey, or a rival of a comparable size (the same family, or two hunters that compete
+ * for food). `ratio` = x's mass / its own.
+ */
+export function relevantFoe(me: SpeciesRow, x: SpeciesRow, ratio: number): boolean {
+  if (x.slug === me.slug) return true;
+  if (eatsMe(x, me) || eatsMe(me, x)) return true;
+  if (x.danger >= W.threatDanger && ratio >= 1 / W.threatRatio) return true;
+  const close = ratio >= 1 / W.rivalRatio && ratio <= W.rivalRatio;
+  if (close && !!me.family && me.family === x.family) return true;
+  return close && hunterLike(me) && hunterLike(x);
 }
 
 const STAGE_MASS = { baby: 0.1, young: 0.45, adult: 1, old: 0.95 } as const;
@@ -261,6 +353,27 @@ export function judgeOrder(
     return finish("refuse", ["not_interested"], basePlan({ beat: "look_at_owner" }));
   }
 
+  // ---- a target it must meet (lane will-tune): fight / challenge / approach / hunt with a named kind
+  const fightish = act === "fight" || act === "challenge" || catAct?.kind === "challenge";
+  if (target && (fightish || act === "approach" || act === "hunt")) {
+    const m = meets(s, target, state.zone);
+    if (m === "realm") return finish("cannot", ["no_contact"], basePlan({ beat: "look_at_owner" }));
+    if (m === "far") return finish("refuse", ["too_far", "far_from_home"], basePlan({ beat: "look_at_owner" }));
+    if (fightish) {
+      const ratio = target.massKg / Math.max(s.massKg * STAGE_MASS[state.stage], 1e-6);
+      const threat = eatsMe(target, s);
+      if (ratio > W.absurdRatio && !REACH_WEAPONS.has(s.weapon)) {
+        // a mouse and an elephant: no contest at all; a smart one says it is dangerous, any one says no
+        numbers.R = 1;
+        return finish("refuse", [...(I >= W.harmI ? ["judged_dangerous" as const] : []), "outmatched", ...(threat ? ["eats_me" as const] : [])],
+          basePlan({ beat: "look_at_owner" }), { dangerRefusal: true });
+      }
+      if ((ratio < 1 / W.absurdRatio && !REACH_WEAPONS.has(target.weapon) && !threat) || !relevantFoe(s, target, ratio)) {
+        return finish("refuse", ["not_a_rival"], basePlan({ beat: "look_at_owner" }));
+      }
+    }
+  }
+
   // ---- danger: hunters here, a dangerous hazard in its zone
   const hz = hazardHere(state);
   const hazardDanger = hz.worst && DANGEROUS_HAZARD.has(hz.worst.kind) ? hz.sev : 0;
@@ -273,7 +386,8 @@ export function judgeOrder(
   let believed: boolean | undefined;
   let sensed = false;
   if (act === "warn_group" || (order.claim && (act === "look_out" || act === "flee" || act === "hide"))) {
-    sensed = state.hunters_here || (!!order.claim?.predator && state.predators_near.includes(order.claim.predator));
+    // (one key for both sides: the named kind vs the model slugs hunting near it, kinds.ts)
+    sensed = state.hunters_here || namedKindNear(order.claim?.predator, state.predators_near);
     believed = believes(T, sensed, sentinel);
     if (!believed) {
       return finish("refuse", ["doesnt_trust", "not_again"], basePlan({ beat: "look_at_owner" }), { believed, sensed, claim: true });
@@ -348,7 +462,9 @@ export function judgeOrder(
   }
   numbers.R = R;
   if (pWin !== undefined) numbers.pWin = pWin;
-  const Rhat = clamp01(R * (W.seeBase + W.seeI * I) - W.boldDiscount * b);
+  // (lane will-tune: a harmless act has no perceived risk at all; before, a shy one saw up to 0.15 in nothing and refused
+  // 'come here' a third of the time; shyness now lowers the appeal of going up to someone instead)
+  const Rhat = R > 0 ? clamp01(R * (W.seeBase + W.seeI * I) - W.boldDiscount * b) : 0;
   numbers.Rhat = Rhat;
 
   // ---- the harm rule
@@ -400,7 +516,7 @@ export function judgeOrder(
         if (state.group_n <= 0) ctx.push("no_group");
         break;
       case "look_out":
-        A = 0.3 + 0.4 * danger + (sentinel ? 0.15 : 0);
+        A = W.lookBase + W.lookDanger * danger + (sentinel ? 0.15 : 0) + (hunterLike(s) ? 0 : W.lookPrey) + W.lookSoc * soc;
         if (sensed) likes.push("senses_danger");
         else if (believed) likes.push("believes_you");
         break;
@@ -414,10 +530,13 @@ export function judgeOrder(
         A = 0.25 + 0.3 * w;
         break;
       case "come":
-        A = 0.3 * T;
+        // (lane will-tune) a friendly, harmless request: a social kind comes most of the time at neutral trust, a
+        // solitary or shy one less; a pet more; a playful one a little more
+        A = W.comeBase + W.comeSoc * soc + W.comeT * T + (s.domestic ? W.comeDomestic : 0) + W.comeP * P -
+          W.comeShy * Math.max(0, -b);
         break;
       case "stay":
-        A = 0.2 + 0.2 * T;
+        A = W.stayBase + W.stayT * T - W.stayWander * Math.max(0, w);
         break;
       case "join_group":
       case "follow_group":
@@ -434,10 +553,11 @@ export function judgeOrder(
         A = 0.1 + 0.4 * s.aggression;
         break;
       case "approach":
-        A = 0.2 + 0.2 * I;
+        // (lane will-tune) going up to a kind that eats it is the last thing it wants
+        A = target && eatsMe(target, s) ? W.approachFear : 0.2 + 0.2 * I;
         break;
       case "call":
-        A = 0.3 + 0.2 * soc;
+        A = W.callBase + W.callSoc * soc + W.callVoice * Math.max(0, s.call ?? 0);
         break;
       case "groom":
         A = 0.3;
@@ -498,7 +618,16 @@ export function judgeOrder(
   // ---- 5 SCORE
   // A warning about a danger it senses itself is its own instinct, not obedience: the user's low trust does not hold it
   // back (amendment: T counts at least the default 0.6 then).
-  const Tw = sensed && (act === "warn_group" || act === "look_out" || act === "flee" || act === "hide") ? Math.max(T, TRUST_DEFAULT) : T;
+  // (lane will-tune) The same for what its own body wants right now: a starving hunter hunts, a spent one rests, a
+  // thirsty one in a drought drinks, a frightened one hides, whoever asks.
+  const ownNeed = ((act === "eat" || act === "hunt") && Hn >= 0.6) ||
+    ((act === "rest" || act === "sleep") && (E < 0.4 || !!state.asleep)) ||
+    ((act === "drink" || act === "go_to_water") && !!hz.worst && (hz.worst.kind === "drought" || hz.worst.kind === "heatwave") && hz.sev >= 0.5) ||
+    ((act === "flee" || act === "hide" || act === "look_out") && danger >= 0.5) ||
+    (safePlace && hazardDanger >= 0.5);
+  const Tw = (sensed && (act === "warn_group" || act === "look_out" || act === "flee" || act === "hide")) || ownNeed
+    ? Math.max(T, TRUST_DEFAULT)
+    : T;
   const S = W.wT * Tw + A - W.wR * Rhat - K - W.bias;
   const C = 1 / (1 + Math.exp(-W.slope * S));
   numbers.S = S;

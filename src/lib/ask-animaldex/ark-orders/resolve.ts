@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/resolve.ts (app commit 41c7191be). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/resolve.ts (app commit ed31c83a9). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18): names the person typed, turned into the will engine's kinds. "a bear" is a kind
 // the judge can weigh (a brown bear, preferring one that lives where the animal does), "a lion" the predator a warning
@@ -49,13 +49,24 @@ function indexOf(): Index {
   return index;
 }
 
-/// Of several kinds a word could mean, the one a person most likely means: one that lives where the animal does, then the
-/// most common (lowest rarity), then by name (so the answer never changes between calls).
+/// Of several kinds a word could mean, the one a person most likely means (lane will-tune: before, "bear" was the water bear
+/// for an animal by a river and "lion" the California sea lion anywhere but the grassland, the most common kind of each):
+///   1 the plainest names: a bare word means the kinds named "<one word> <word>" ("lion" → African lion, not the three
+///     "<place> sea lion" kinds);
+///   2 among those, the family most of them belong to ("bear" → the Ursidae, not the water bear);
+///   3 one that lives where the animal does; 4 the most common (lowest rarity); 5 by slug (the answer never changes).
 function pick(slugs: string[], zone: Zone | null): WillSpecies | null {
+  const rows = slugs.map((slug) => speciesRow(slug)).filter((row): row is WillSpecies => row !== null);
+  if (rows.length === 0) return null;
+  const wordsIn = (row: WillSpecies) => norm(row.name).split(" ").length;
+  const fewest = Math.min(...rows.map(wordsIn));
+  let pool = rows.filter((row) => wordsIn(row) === fewest);
+  const families = new Map<string, number>();
+  for (const row of pool) if (row.family) families.set(row.family, (families.get(row.family) ?? 0) + 1);
+  const top = [...families.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  if (top && top[1] > 1) pool = pool.filter((row) => row.family === top[0]);
   let best: WillSpecies | null = null;
-  for (const slug of slugs) {
-    const row = speciesRow(slug);
-    if (!row) continue;
+  for (const row of pool) {
     if (!best) {
       best = row;
       continue;

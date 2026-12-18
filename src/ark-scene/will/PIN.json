@@ -4,7 +4,7 @@
     "repo": "lennybeadle/animaldex",
     "branch": "orders-will / orders-chat",
     "path": "supabase/functions/_shared/ark-will/",
-    "commit": "6af4fc0a2"
+    "commit": "6fd2ddea8"
   },
   "files": {
     "will/contest.ts": {
@@ -32,12 +32,16 @@
       "source": "0c4978b8697e7cd07181f96ae3e33bea275cb4b1e1eb83977f81a0c8bc0cb672"
     },
     "will/index.ts": {
-      "web": "ceaf2ccd955aa06f5a2d71caf78e782660642459deb7b5b39d0de6590663d90d",
-      "source": "ce78af45c9e8804932d48033ac51fefc1724f2faeb37897d5ec43329cf6a2c37"
+      "web": "91a67541613727cb50f0cf730ee0d87d495f4b91dc0148b0d6eb368395b150de",
+      "source": "0b3da719c3c3dfcf0dab61ac3b128007c59b3f601084fe09bb991b63468c0ee8"
     },
     "will/judge.ts": {
-      "web": "de41b3a68d2da03b3f0b2877fc3a6302f7a231e18914387b5bab6761d9e7a752",
-      "source": "7301465791651eda08749fd6978e46cb6283b91fc48f2a9451c1650674b10a16"
+      "web": "8436b6dd91ba9cab4ceb7f55e0149364c2a4e427be31b54d31da333038d8b88f",
+      "source": "ff4945243c8848901e553ad6f668f957d5afd74eba5db055490c41d317ed4dfa"
+    },
+    "will/kinds.ts": {
+      "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",
+      "source": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b"
     },
     "will/species-cols.ts": {
       "web": "81eb4e34e0a8f39ad33f869da8cd3fa3a7a60c14bb0911848b7db0d532ffe47f",
@@ -56,12 +60,12 @@
       "source": "a20796c4d20e03f0b4f14c713aa749fe416b3da9e47b4ae7f102347536e578ef"
     },
     "will/types.ts": {
-      "web": "6bf381c2b9a45a2fcf0d74ed31778cfad816109d552a3967e06231128aa7fa0b",
-      "source": "6bf381c2b9a45a2fcf0d74ed31778cfad816109d552a3967e06231128aa7fa0b"
+      "web": "e6561b9e4e3d96fc22a1663b683d47d0e52fa63d201fdfbee1a2d3d12d843183",
+      "source": "e6561b9e4e3d96fc22a1663b683d47d0e52fa63d201fdfbee1a2d3d12d843183"
     },
     "will/vocab.ts": {
-      "web": "8e585ab05b77d14649341bb3b677699bccbabd112b2a4db5bea11dbd9309b522",
-      "source": "f04cacdbdbb27b0b827c0024f4def0b64aeceb31cbe21b58a17606b5e8aff04b"
+      "web": "592331b3cdc4c0d9c49a1e57be2c4d2a504f740ba008c171b44fec476eb42421",
+      "source": "3889714c1ae310c18c390144ff4836e3fdd5fed959a81283ace0c0378bbab8fb"
     },
     "ark-ecology/rng.ts": {
       "web": "97927172dc8c14624aab79576f2e5244f3083109c5a2bc4c86e421ec45a5de4a",

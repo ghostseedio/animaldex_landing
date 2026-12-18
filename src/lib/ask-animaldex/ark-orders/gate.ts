@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/gate.ts (app commit 41c7191be). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/gate.ts (app commit ed31c83a9). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §13): who is let in. One rule, in the database: public.ark_orders_allowed(p_user)
 // = app flag `ark_orders` on AND (`ark_orders_testers_only` off OR the account is on the tester list, ark_talk_testers).
@@ -32,6 +32,21 @@ export function ordersAllowed(admin: OrdersAdmin, userId: string | null | undefi
   );
   cache.set(userId, { at: nowMs, value });
   return value;
+}
+
+/// Orders only in the OWNER's own card thread (lane will-tune): the gate's word AND the card is theirs. A visitor in someone
+/// else's card thread is never asked the order question in the turn read (about 350 tokens a turn saved; the read is
+/// main's byte for byte) and never has its read skipped for a quick order. Any failure is "no".
+export function ownerOrdersGate(
+  allowed: PromiseLike<boolean>,
+  cardOwner: PromiseLike<string | null | undefined>,
+  userId: string | null | undefined,
+): Promise<boolean> {
+  if (!userId) return Promise.resolve(false);
+  return Promise.all([
+    Promise.resolve(allowed).then((on) => on === true, () => false),
+    Promise.resolve(cardOwner).then((owner) => owner ?? null, () => null),
+  ]).then(([on, owner]) => on && owner === userId);
 }
 
 /// For tests: forget the cached answers.

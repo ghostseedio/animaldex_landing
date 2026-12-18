@@ -3,7 +3,7 @@ import {loadOrderSpeciesSlug, orderAskFor, orderVocabularyFor, resetOrderSlugCac
 import assert from "node:assert/strict";
 import test from "node:test";
 import { actInVocabulary, VOCABULARY_MOST, vocabularyOf } from "@/lib/ask-animaldex/ark-orders/acts";
-import { ordersAllowed, resetOrdersGateCache } from "@/lib/ask-animaldex/ark-orders/gate";
+import { ordersAllowed, ownerOrdersGate, resetOrdersGateCache } from "@/lib/ask-animaldex/ark-orders/gate";
 import { isKindName, resolveKind } from "@/lib/ask-animaldex/ark-orders/resolve";
 import { orderRequestId, putAct, putParams, putSlug } from "@/lib/ask-animaldex/ark-orders/store";
 import { speciesSlugs } from "@/ark-scene/will/species";
@@ -61,6 +61,21 @@ test("names: a kind, a group word, a qualifier; the nearest kind wins; nonsense 
   // Deterministic: the same word the same kind.
   assert.deepEqual(resolveKind("bear", "rainforest")?.slug, resolveKind("bear", "rainforest")?.slug);
   assert.ok(speciesSlugs().length > 2000);
+});
+
+test("names (lane will-tune): a bare group word means the plainest kinds of the main family, never the water bear or a sea lion", () => {
+  // before: "bear" by a river was the water bear (a tardigrade), "lion" anywhere but the grassland the California sea lion
+  for (const zone of [null, "river_lake", "farm_garden", "seashore", "grassland", "woodland"] as const) {
+    assert.deepEqual(resolveKind("bear", zone)?.family, "Ursidae", `bear in ${zone}`);
+    assert.deepEqual(resolveKind("lion", zone)?.slug, "african-lion", `lion in ${zone}`);
+    assert.deepEqual(resolveKind("lions", zone)?.slug, "african-lion");
+  }
+  assert.deepEqual(resolveKind("bear", "polar")?.slug, "polar-bear");
+  assert.deepEqual(resolveKind("bear", "rainforest")?.slug, "sun-bear");
+  // an exact name still wins
+  assert.deepEqual(resolveKind("water bear")?.slug, "water-bear");
+  assert.deepEqual(resolveKind("sea lion")?.family, "Otariidae");
+  assert.deepEqual(resolveKind("california sea lion")?.slug, "california-sea-lion");
 });
 
 test("the order for the judge: target and predator resolved to kinds, count and place kept", () => {
@@ -149,4 +164,14 @@ test("the put's shapes: act ids, slugs, params (closed keys), and a request id t
   assert.deepEqual(typeof (await orderRequestId("x")), "string");
   assert.deepEqual(await orderRequestId("x"), await orderRequestId("x"));
   assert.ok((await orderRequestId("x")) !== (await orderRequestId("y")));
+});
+
+test("the gate (lane will-tune): only the owner's own card thread; a visitor is never asked the order question", async () => {
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(true), Promise.resolve("owner"), "owner"), true);
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(true), Promise.resolve("owner"), "visitor"), false);
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(false), Promise.resolve("owner"), "owner"), false);
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(true), Promise.resolve(null), "owner"), false);
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(true), Promise.reject(new Error("down")), "owner"), false);
+  assert.deepEqual(await ownerOrdersGate(Promise.reject(new Error("down")), Promise.resolve("owner"), "owner"), false);
+  assert.deepEqual(await ownerOrdersGate(Promise.resolve(true), Promise.resolve("owner"), null), false);
 });

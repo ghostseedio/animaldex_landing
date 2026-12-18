@@ -4,11 +4,13 @@
 //   trust: newTrust, applyTrust, trustAfterClaim, trustDrift, trustBand, believes   (trust.ts)
 //   vocabulary: vocabularyOf, placesOf, canDo, nearestAct, ACTS              (vocab.ts)
 //   places: biomeZone, fit, zoneFit, REGION_OF                                (habitat.ts)
+//   one kind key for a named predator vs model slugs: kindKey, sameKind, namedKindNear (kinds.ts)
 //   herd alarm numbers: herdVigilance, alarmCatchFactor, huntAbandonChance, huntAbandoned (herd.ts)
 //   species rows (separate import): speciesRow, profileOf, speciesSlugs     (species.ts)
 //   ports of Roblox rules: contest.ts, fightback.ts, endurance.ts; draws: hash.ts
 export * from "./types";
-export { judgeOrder, eatsMe, W as WILL_CONSTANTS } from "./judge";
+export { judgeOrder, eatsMe, meets, relevantFoe, W as WILL_CONSTANTS } from "./judge";
+export { headWord, kindKey, namedKindNear, sameKind } from "./kinds";
 export {
   applyTrust,
   believes,
@@ -19,7 +21,7 @@ export {
   trustBand,
   trustDrift,
 } from "./trust";
-export { ACTS, canDo, isBuiltin, nearestAct, placesOf, playLevel, vocabularyOf } from "./vocab";
+export { ACTS, canDo, canJump, canRoll, canRun, isBuiltin, nearestAct, placesOf, playLevel, vocabularyOf } from "./vocab";
 export { biomeZone, fit, REGION_OF, zoneFit, ZONES } from "./habitat";
 export { hashUnit, temperamentOf } from "./hash";
 export { alarmCatchFactor, herdVigilance, huntAbandonChance, huntAbandoned } from "./herd";

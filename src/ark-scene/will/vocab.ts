@@ -98,6 +98,30 @@ export function catalogInfo(c: CatalogAct): ActInfo {
 const ADULT_ONLY = new Set<string>(["seek_mate", "court", "challenge", "build_nest", "not_now_mate"]);
 const BABY_CANT = new Set<string>(["hunt", "fight", "wander_off", "dig"]);
 
+/**
+ * Body plans with no legs to run, jump or roll on (lane will-tune): snails and slugs, bivalves, worms, sea stars and
+ * urchins, jellyfish and corals, sponges, sea squirts, octopuses and squid, hagfish, rotifers, water bears. Classes from
+ * the species export's `taxClass` (data), never a list of species.
+ */
+export const NO_LEGS_CLASSES: ReadonlySet<string> = new Set([
+  "Gastropoda", "Bivalvia", "Polyplacophora", "Polychaeta", "Clitellata", "Asteroidea", "Echinoidea", "Holothuroidea",
+  "Ophiuroidea", "Crinoidea", "Scyphozoa", "Cubozoa", "Hydrozoa", "Anthozoa", "Demospongiae", "Ascidiacea",
+  "Cephalopoda", "Tentaculata", "Pilidiophora", "Myxini", "Eurotatoria", "Eutardigrada",
+]);
+/** Below this speed stat (0..100) a land kind crawls: sloths, chameleons, snails, tortoises (none of them runs). */
+export const CRAWL_SPEED = 10;
+const noLegs = (s: SpeciesRow) => s.loco.sessile || NO_LEGS_CLASSES.has(s.taxClass ?? "");
+const crawls = (s: SpeciesRow) => s.stats.speed < CRAWL_SPEED;
+/** It can run (a snake's fast slither counts; a snail, a sloth, a tortoise cannot). */
+export const canRun = (s: SpeciesRow) => s.loco.land && !noLegs(s) && !crawls(s);
+/** It can jump: legs and some speed on land (no snakes, no tortoises), or a leap / breach from the water. */
+export const canJump = (s: SpeciesRow) =>
+  !noLegs(s) && !s.loco.slither && s.taxClass !== "Testudines" &&
+  (s.loco.land ? !crawls(s) : s.loco.gills || s.loco.canSwim);
+/** It can roll over: a legged land body (no shell, no fish, no snake). */
+export const canRoll = (s: SpeciesRow) =>
+  s.loco.land && !s.loco.gills && !noLegs(s) && !s.loco.slither && s.taxClass !== "Testudines";
+
 const isGroomer = (s: SpeciesRow) => s.taxClass === "Mammalia" || s.taxClass === "Aves" || (!s.taxClass && s.loco.land && !s.loco.slither);
 const calls = (s: SpeciesRow) => (s.call ?? -1) > 0 || ((s.call ?? -1) < 0 && s.taxClass !== "Actinopterygii" && !s.loco.gills);
 const eatsAnimals = (s: SpeciesRow) => s.predator || s.diet === "carnivore" || s.diet === "piscivore" || s.diet === "insectivore";
@@ -153,7 +177,9 @@ export function canDo(act: string, profile: AnimalProfile, state: AnimalState, p
     case "come":
       return placeOk("me", s) ? null : "body_cant";
     case "run":
-      return l.land ? null : "body_cant";
+      return canRun(s) ? null : "body_cant";
+    case "jump":
+      return canJump(s) ? null : "body_cant";
     case "climb":
       return l.canClimb ? null : "body_cant";
     case "swim":
@@ -165,7 +191,7 @@ export function canDo(act: string, profile: AnimalProfile, state: AnimalState, p
     case "dive":
       return l.canSwim || l.gills ? null : "body_cant";
     case "roll":
-      return l.land && !l.gills ? null : "body_cant";
+      return canRoll(s) ? null : "body_cant";
     case "groom":
       return isGroomer(s) ? null : "body_cant";
     case "call":
