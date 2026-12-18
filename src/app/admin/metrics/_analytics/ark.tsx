@@ -222,7 +222,7 @@ export function ArkMeasureView({ data }: { data: ArkMeasureResponse }) {
               <Badge tone={frameErrorSessions ? "warn" : "good"}>
                 {frameErrorSessions ? `${num(frameErrorSessions)} of ${num(frameMeasured)} sessions had frame errors` : `No frame errors in ${num(frameMeasured)} sessions`}
               </Badge>
-              {frameErrorSessions ? <span>{num(frameErrors)} errors caught in the scene's frame loop (each counted, the frame drawn on): open /ark?perf=1 and the console for the first one.</span> : null}
+              {frameErrorSessions ? <span>{num(frameErrors)} errors caught in the scene&apos;s frame loop (each counted, the frame drawn on): open /ark?perf=1 and the console for the first one.</span> : null}
             </p>
           ) : null}
         </CardContent>
