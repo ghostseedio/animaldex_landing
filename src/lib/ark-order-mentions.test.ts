@@ -71,20 +71,28 @@ test("readOrderPlan keeps travel_m only with a target (rounded, bounded)", () =>
 });
 
 test("a measured walk far off gets the time to arrive (running if walking would not make it); a short one or no measure: as before", () => {
-    const far = {x: -10, z: -30 - 160};
     const base = plan({kind: "goto", act: "befriend", target_animal_id: TARGET});
-    const walk0 = orderScript(base, ctx("plains-zebra", far))![0] as {most: number; gait: string};
-    assert.equal(walk0.most, 120, "no travel_m: today's cap");
-    const measured = orderScript({...base, travel_m: 158}, ctx("plains-zebra", far))![0] as {most: number; gait: string};
-    assert.ok(measured.most > 120 && measured.most <= AIMED_MOST_S, `most ${measured.most}`);
-    const a = abilitiesOf("plains-zebra");
-    if (measured.gait === "walk") assert.ok((160 / a.walk) * 1.2 + 4 <= AIMED_MOST_S);
-    else assert.equal(measured.gait, "run");
+    const duck = abilitiesOf("mallard");
+    const toOf = (step: unknown) => (step as {to: {x: number; z: number}}).to;
+    // 60 m for a mallard on foot (about half a metre a second): past today's 120 s cap, the walk gets its time
+    const mid = {x: -10, z: 30};
+    assert.equal((orderScript(base, ctx("mallard", mid))![0] as {most: number}).most, 120, "no travel_m: today's cap");
+    const walked = orderScript({...base, travel_m: 58}, ctx("mallard", mid))![0] as {most: number; gait: string};
+    const d = Math.hypot(toOf(walked).x - START.x, toOf(walked).z - START.z);
+    assert.equal(walked.gait, "walk");
+    assert.equal(walked.most, Math.ceil((d / duck.walk) * 1.2 + 4));
+    assert.ok(walked.most > 120 && walked.most <= AIMED_MOST_S, `most ${walked.most}`);
+    // too far to walk in AIMED_MOST_S: a kind that runs runs; one that cannot walks as long as the session allows
+    const far = {x: -40, z: 40};
+    const slow = orderScript({...base, travel_m: 74}, ctx("mallard", far))![0] as {most: number; gait: string};
+    assert.deepEqual([slow.gait, slow.most], ["walk", AIMED_MOST_S]);
+    const g = {...ctx("red-fox", far), a: {...abilitiesOf("red-fox"), walk: 0.3}};
+    assert.deepEqual(aimedWalk({...base, travel_m: 74}, g, far, 120, "walk"), {most: 120, gait: "run"});
     // a short walk its cap covers: identical with or without the measure
     const near = {x: -10, z: -45};
-    assert.equal(JSON.stringify(orderScript({...base, travel_m: 12}, ctx("plains-zebra", near))), JSON.stringify(orderScript(base, ctx("plains-zebra", near))));
+    assert.equal(JSON.stringify(orderScript({...base, travel_m: 12}, ctx("mallard", near))), JSON.stringify(orderScript(base, ctx("mallard", near))));
     // aimedWalk itself: nothing without the measure
-    assert.deepEqual(aimedWalk(base, ctx("plains-zebra", far), far, 120, "walk"), {most: 120, gait: "walk"});
+    assert.deepEqual(aimedWalk(base, ctx("mallard", far), far, 120, "walk"), {most: 120, gait: "walk"});
 });
 
 test("the replay roster: an NPC target stands where the room found it; a live one is drawn first from its own track", () => {
