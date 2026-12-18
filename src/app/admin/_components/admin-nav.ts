@@ -68,6 +68,7 @@ export const adminNavGroups: AdminNavGroup[] = [
         label: "Operations",
         items: [
             {href: "/admin/jobs", label: "Scheduled jobs", icon: Stopwatch, hint: "pg_cron scheduler health"},
+            {href: "/admin/ark-events", label: "Ark events", icon: Hourglass, hint: "Drought, wildfire, mast and emergence"},
             {href: "/admin/api-status", label: "API status", icon: Wallet, hint: "AI keys, credit and spend"},
             {href: "/admin/ai-spend", label: "AI spend", icon: Graph, hint: "Who is spending AI credits"},
             {href: "/admin/support", label: "Support", icon: ChatRound, hint: "Customer inbox"},
