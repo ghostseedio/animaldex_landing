@@ -64,7 +64,7 @@ test("written from the first change and uploaded by range: the drawn slots match
                 if (next.has(id)) next.delete(id);
                 else next.add(id);
             }
-            drawn = [...next].sort((a, b) => a - b);
+            drawn = Array.from(next).sort((a, b) => a - b);
         }
         const n = drawn.length;
         const next = Int32Array.from(drawn);

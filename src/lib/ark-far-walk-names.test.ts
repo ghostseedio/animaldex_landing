@@ -15,7 +15,9 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 function privateTopLevelNames(source: string): string[] {
     const names: string[] = [];
-    for (const match of source.matchAll(/^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)) names.push(match[1]);
+    const pattern = /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(source))) names.push(match[1]);
     return names;
 }
 
