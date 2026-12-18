@@ -1,0 +1,79 @@
+{
+  "about": "The web's copy of the Ark will engine (AnimalDex supabase/functions/_shared/ark-will/) and the two ark-ecology files it imports (rng.ts, temperament.ts; the web's types.ts beside them is a small stand-in, not a copy). The web's TypeScript is 4.9.5, which cannot read the Deno source's `.ts` import specifiers, `with { type: \"json\" }` or `export type *`, so scripts/sync-orders-from-app.sh rewrites exactly those three things and nothing else; `web` is the hash of this repo's file, `source` the hash of the Deno source. src/lib/ark-will-pin.test.ts undoes the rewrites and checks both. Change the source in AnimalDex, then re-run the script and commit.",
+  "source": {
+    "repo": "lennybeadle/animaldex",
+    "branch": "orders-will / orders-chat",
+    "path": "supabase/functions/_shared/ark-will/",
+    "commit": "81e8949de"
+  },
+  "files": {
+    "will/contest.ts": {
+      "web": "e181e21e5383696f830b6337c5d25816a11e103b4895a5579e0594b6de7cbf09",
+      "source": "e181e21e5383696f830b6337c5d25816a11e103b4895a5579e0594b6de7cbf09"
+    },
+    "will/endurance.ts": {
+      "web": "2b260669b1a039d8ddb4ca6f03b65d9f1fb9c073739102a902afe824b26f6ac9",
+      "source": "87dbf4d334d831f265c9bd321193d0e8f2b460e712d9207549a7ec94293da3c4"
+    },
+    "will/fightback.ts": {
+      "web": "e6d893996b05c00c4f0e8544c11c7f18333fc6af605d2682fef9cf42f2d0c71a",
+      "source": "bef33d96b26950d0c09053da717034ad80f572da3d0244bb93eac8005bed2edb"
+    },
+    "will/habitat.ts": {
+      "web": "7f5028fd91e4ea1a2831151a73a9b168565af8dd243f55c4a7498120d3c71d13",
+      "source": "a84912fd2cf91abfe2f19b3ce224334d232abbafb6682eeb9eece405dbea2402"
+    },
+    "will/hash.ts": {
+      "web": "b4d09e6aa79540f7132c8eb5162a22a7490718858ee3bfeed65808c077d8ae31",
+      "source": "b6e7b43fb1fa8b8b9524a063250328fa98dc475c365ede817e8e5fab5a97bd52"
+    },
+    "will/herd.ts": {
+      "web": "45d48fe5c485112bae1b50f886ccb2fcb3d5d4f8fc2488bb0e8c6c8eac58c0f5",
+      "source": "0c4978b8697e7cd07181f96ae3e33bea275cb4b1e1eb83977f81a0c8bc0cb672"
+    },
+    "will/index.ts": {
+      "web": "ce39d202e6944afd5a6e6a02c84669f06958c125d0dfd52273959e6c2dce7c8f",
+      "source": "e5cca902ea8a8a5cc1757ad50550aeda6494e4fc9e4ffd9b14009e5dd089c290"
+    },
+    "will/judge.ts": {
+      "web": "f9d72eae5b1e2a552c6e63c16365d369067e0a2da1688bb80cc2a9a198a40fcc",
+      "source": "9bf5f04387affae20259a1c17250ca32b77fdbab3500ceb7dd476c8085d71f8f"
+    },
+    "will/kinds.ts": {
+      "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",
+      "source": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b"
+    },
+    "will/species-cols.ts": {
+      "web": "4d9ee9a13cf2db2ce214b06d7e98a368574619d4241cf1460500f1f9f48f8f8c",
+      "source": "4d9ee9a13cf2db2ce214b06d7e98a368574619d4241cf1460500f1f9f48f8f8c"
+    },
+    "will/species.json": {
+      "web": "d07719290547e65074ace00efadff1ce61ecf58005922fbbe5bb2e64f4460888",
+      "source": "d07719290547e65074ace00efadff1ce61ecf58005922fbbe5bb2e64f4460888"
+    },
+    "will/species.ts": {
+      "web": "64eeab1bd9470920ab314791353e23682751d2234f10242b1782d81047c1f189",
+      "source": "2b8d7aa37ee55607bf87326edb5e9d9a229ab3c9077b701947f0d6fbd2bebdfe"
+    },
+    "will/trust.ts": {
+      "web": "bdbfa74afff18b7e41a305a708caac6665d1239eecc822ac47b1eac04a2b167d",
+      "source": "343b67c93a10eaa555c5135b3be81007055cf79df45f35ae157a675cf84d7cde"
+    },
+    "will/types.ts": {
+      "web": "3b899972f78907cab1737928b1d4e6656203f45def83388bba716ebdd46dc640",
+      "source": "3b899972f78907cab1737928b1d4e6656203f45def83388bba716ebdd46dc640"
+    },
+    "will/vocab.ts": {
+      "web": "592331b3cdc4c0d9c49a1e57be2c4d2a504f740ba008c171b44fec476eb42421",
+      "source": "3889714c1ae310c18c390144ff4836e3fdd5fed959a81283ace0c0378bbab8fb"
+    },
+    "ark-ecology/rng.ts": {
+      "web": "97927172dc8c14624aab79576f2e5244f3083109c5a2bc4c86e421ec45a5de4a",
+      "source": "97927172dc8c14624aab79576f2e5244f3083109c5a2bc4c86e421ec45a5de4a"
+    },
+    "ark-ecology/temperament.ts": {
+      "web": "d8f187aec02359a7f131229f72a35fa3ddf44a964424c6c1cc812ea4a44249c8",
+      "source": "0a76a502d7737c09c2b9559d52e988e4fcb7ca40d6ba891cf8c3dbdd56d3c1f7"
+    }
+  }
+}
