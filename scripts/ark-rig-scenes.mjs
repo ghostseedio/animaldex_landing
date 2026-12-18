@@ -125,6 +125,13 @@ const server = createServer(async (request, response) => {
         } else if (parts.length === 4 && SLUG.test(parts[2]) && /^[0-9a-f]{12}\.rig\.glb$/.test(parts[3])) {
             file = path.join(set, parts[2], parts[3]);
             type = "model/gltf-binary";
+        } else if (parts.length === 3 && /^(act|fmove)-clips\.json$/.test(parts[2])) {
+            // (ANIM-CLIPS: a local set's clip overlays beside it, when it has them: `act-clips.json`, `fmove-clips.json`.)
+            file = path.join(set, parts[2]);
+            type = "application/json";
+        } else if (parts.length === 4 && SLUG.test(parts[2]) && /^[0-9a-f]{12}\.(act|fmove)\.bin$/.test(parts[3])) {
+            file = path.join(set, parts[2], parts[3]);
+            type = "model/gltf-binary";
         }
     } else {
         const fromPublic = url.pathname.startsWith("/ark/");
