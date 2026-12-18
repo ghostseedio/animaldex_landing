@@ -17,6 +17,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libvulkan1 mesa-vulkan-drivers vulkan-tools libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 mesa-utils \
     && rm -rf /var/lib/apt/lists/*
 
+# Cloud Run's L4 mounts the NVIDIA user-space libraries in /usr/local/nvidia/lib64 (LD_LIBRARY_PATH) but no vendor file:
+# glvnd then picks Mesa's llvmpipe (CPU). This file makes ARK_GL=egl draw on the GPU ("NVIDIA L4/PCIe/SSE2"); without the
+# NVIDIA library present glvnd skips it and falls back to Mesa, so the same image still runs on a plain CPU.
+RUN mkdir -p /usr/share/glvnd/egl_vendor.d \
+    && printf '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}\n' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
