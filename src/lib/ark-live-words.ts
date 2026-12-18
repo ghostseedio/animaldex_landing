@@ -152,6 +152,19 @@ export type ArkLiveWords = {
     fireSpread?: string;
     fireOut?: string;
     fireBurned?: string;
+    /**
+     * Mast years, blooms and emergences (`src/ark-scene/live/bloom-lines.ts`, behind `ark_environment`): a zone's crop began
+     * (by its type: a mast year, a forest's general flowering, a desert's superbloom) and ended; a night's swarm (termite
+     * alates, mayflies). `{zone}` as the drought's.
+     */
+    mastBegan?: string;
+    bloomBegan?: string;
+    superbloomBegan?: string;
+    mastEnded?: string;
+    bloomEnded?: string;
+    superbloomEnded?: string;
+    alatesFlew?: string;
+    mayfliesRose?: string;
 };
 
 /** English, as `en.json` has it: the fallback when a reader's words lack `live`. */

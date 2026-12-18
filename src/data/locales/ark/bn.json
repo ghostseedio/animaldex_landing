@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: বজ্রপাতে দাবানল শুরু হয়েছে",
             "fireSpread": "{zone}: দাবানল ছড়িয়ে পড়ছে",
             "fireOut": "{zone}: দাবানল নিভে গেছে",
-            "fireBurned": "{aAnimal} দাবানলে আটকা পড়েছে"
+            "fireBurned": "{aAnimal} দাবানলে আটকা পড়েছে",
+            "mastBegan": "{zone}: ফলনের বছর, গাছগুলো বাদামে ভরা",
+            "bloomBegan": "{zone}: পুরো বন একসাথে ফুলে ভরে গেছে",
+            "superbloomBegan": "{zone}: মহাপুষ্পায়ন, মরুভূমি ফুলের গালিচায় ঢাকা",
+            "mastEnded": "{zone}: ফলনের বছর শেষ হয়েছে",
+            "bloomEnded": "{zone}: বনের ফুল আর ফল ধরার সময় শেষ",
+            "superbloomEnded": "{zone}: মহাপুষ্পায়ন মিলিয়ে গেছে",
+            "alatesFlew": "{zone}: ডানাওয়ালা উইপোকা ঝাঁকে উড়ছে, পাখিরা ভোজে মেতেছে",
+            "mayfliesRose": "{zone}: জলের ওপর মেঘের মতো মে-মাছি উড়ছে"
         },
         "card": {
             "now": "এখন: {activity}",

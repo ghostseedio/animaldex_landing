@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: ett blixtnedslag har startat en brand",
             "fireSpread": "{zone}: branden sprider sig",
             "fireOut": "{zone}: branden har slocknat",
-            "fireBurned": "{aAnimal} fångades av branden"
+            "fireBurned": "{aAnimal} fångades av branden",
+            "mastBegan": "{zone}: ett ollonår, träden dignar av nötter",
+            "bloomBegan": "{zone}: hela skogen blommar på en gång",
+            "superbloomBegan": "{zone}: en superblomning, öknen är en matta av blommor",
+            "mastEnded": "{zone}: ollonåret är över",
+            "bloomEnded": "{zone}: skogens blomning och fruktsättning är över",
+            "superbloomEnded": "{zone}: superblomningen har vissnat",
+            "alatesFlew": "{zone}: bevingade termiter svärmar, fåglarna frossar",
+            "mayfliesRose": "{zone}: dagsländor stiger upp över vattnet i moln"
         },
         "card": {
             "now": "Nu: {activity}",

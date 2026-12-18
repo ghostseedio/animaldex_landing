@@ -242,14 +242,139 @@ export function burnMapBytes(gridIn: FireGrid, fronts: ReadonlyArray<FireFront>,
     return out;
 }
 
-/** The weather at the view with a fire's smoke in it (`smoke`, 0-1, for the weather's fog). The same object with none. */
-export function fireWeather<W extends {fog: number; smoke?: number}>(env: W, smoke: number): W & {smoke?: number} {
+/**
+ * The weather at the view with a fire's smoke in it (`smoke`, 0-1, for the weather's fog), and the smoke's pall over the
+ * sky: a big fire's plume shades the sun as a thick overcast would (`cloud` raised; the light's sun and fill follow it).
+ * The same object with none.
+ */
+export function fireWeather<W extends {fog: number; cloud?: number; smoke?: number}>(env: W, smoke: number): W & {smoke?: number} {
     if (smoke <= 0.001) return env;
-    return {...env, smoke: Math.max(env.smoke ?? 0, smoke)};
+    return {...env, smoke: Math.max(env.smoke ?? 0, smoke), ...(env.cloud === undefined ? {} : {cloud: Math.max(env.cloud, 0.85 * smoke)})};
+}
+
+/** One Ark day in real seconds (365 Ark days are 14 real days: `ark-clock.ts` ARK_DAY_MS). */
+export const ARK_DAY_SECONDS = (86_400 * 14) / 365;
+
+/**
+ * How fast the front crossed a cell (m per Ark day): the fastest step from a neighbour it reached first (its arrival
+ * against theirs, the shared replay's own times), so the head reads fast, the flanks slower and the back slowest. The
+ * ignition cell: a third of the head's speed. Capped at the spec's own head speed.
+ */
+export function localSpread(gridIn: FireGrid, front: FireFront, c: number): number {
+    const t = front.at[c];
+    const i = c % gridIn.nx;
+    const j = (c - i) / gridIn.nx;
+    let best = 0;
+    // (The front module's own 16 neighbours: the 8 round and the knight's moves, the steps its arrivals were found along.)
+    for (let k = 0; k < NB_X.length; k++) {
+        const ni = i + NB_X[k];
+        const nj = j + NB_Z[k];
+        if (ni < 0 || nj < 0 || ni >= gridIn.nx || nj >= gridIn.nz) continue;
+        const tn = front.at[nj * gridIn.nx + ni];
+        if (tn < 0 || tn >= t) continue;
+        best = Math.max(best, (gridIn.cell * Math.sqrt(NB_X[k] * NB_X[k] + NB_Z[k] * NB_Z[k])) / (t - tn));
+    }
+    return Math.min(best > 0 ? best : front.spec.ros / 3, front.spec.ros);
+}
+const NB_X = [1, -1, 0, 0, 1, 1, -1, -1, 2, 2, -2, -2, 1, -1, 1, -1];
+const NB_Z = [0, 0, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 2, 2, -2, -2];
+
+/**
+ * A flaming cell's flame length (m): Byram's (1959) L = 0.0775 I^0.46 with the fireline intensity I = H w r (kW/m): heat
+ * of combustion H 18,000 kJ/kg, fuel w (kg/m²: a cured savanna sward 0.6, Trollope 1984's heavy grass fuels 0.4-0.8;
+ * forest litter up to 1.0, by the band's spread share), r the front's local speed (m/s, `localSpread`). A grass head fire at 0.4 m/s stands about 3.5 m, its flanks
+ * 2 m, its back about a metre (the field range of savanna head fires: Trollope 1984; Govender et al. 2006). 0.3-5 m.
+ */
+export function flameLength(gridIn: FireGrid, front: FireFront, c: number): number {
+    const spread = fireFierceness(gridIn, c);
+    const w = 0.6 + 0.4 * (1 - spread);
+    const r = localSpread(gridIn, front, c) / ARK_DAY_SECONDS;
+    const intensity = 18_000 * w * r;
+    return Math.min(Math.max(0.0775 * Math.pow(Math.max(intensity, 1e-6), 0.46), 0.3), 5);
+}
+
+/** A deterministic unit draw for a cell and a slot (the same on every page). */
+export function cellHash(c: number, k: number): number {
+    const v = Math.sin((c * 7.31 + k * 1.913) * 12.9898) * 43758.5453;
+    return v - Math.floor(v);
+}
+
+/**
+ * One drawn flame (`wildfire-look.ts`): where, when its cell caught, its own draw, its length (m); kind 0 a tongue of the
+ * flaming front, 1 the cell's glow, 2 the residual burning behind the front (low flames and smoulder in the cell's heavier
+ * fuel for AFTERBURN_DAYS after the front has passed: the "residence" zone behind a grass fire's flaming edge).
+ */
+export type FlameInstance = {x: number; z: number; at: number; seed: number; length: number; cell: number; kind: 0 | 1 | 2};
+
+/**
+ * How long a cell's flames stand on the drawn line (Ark days): twice the front module's FLAME_DAYS (its line for who flees,
+ * about 100 real seconds), so the flank's cells, reached a step apart, overlap into one burning edge.
+ */
+export const FLAME_DRAWN_DAYS = FLAME_DAYS * 2;
+/** How long a cell keeps burning low behind the front (Ark days; five times FLAME_DAYS, about 8 real minutes). */
+export const AFTERBURN_DAYS = FLAME_DAYS * 5;
+
+/** Flames per flaming cell by its distance from the eye: a dense wall near, a few far, a glow only beyond. */
+export function flamesPerCell(distance: number): number {
+    return distance < 70 ? 9 : distance < 150 ? 6 : distance < 300 ? 3 : distance < 600 ? 1 : 0;
+}
+
+/** The cells reached in (day - back, day], in arrival order (the front's own times: a binary search, then back). */
+export function cellsSince(front: FireFront, day: number, back: number): number[] {
+    const out: number[] = [];
+    let lo = 0;
+    let hi = front.burnt;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (front.times[mid] <= day) lo = mid + 1;
+        else hi = mid;
+    }
+    for (let k = lo - 1; k >= 0 && front.times[k] > day - back; k--) out.push(front.cells[k]);
+    return out.reverse();
+}
+
+/**
+ * The flames to draw at Ark day `day` (the flaming cells a moment `ahead`, so a cell is laid before it catches; then the
+ * residual burning behind them), nearest the eye first, at most `budget`: each flaming cell its LOD share of tongues
+ * (`flamesPerCell`) and a glow, each residual cell a quarter of that in low flames; each flame jittered in its cell by
+ * its own hash, catching a moment after the front by another, its length the cell's Byram length by a third. Where a
+ * flame stands and how it looks never depends on the eye: the eye only says how many of a cell's are drawn.
+ */
+export function flameLayout(gridIn: FireGrid, front: FireFront, day: number, eye: {x: number; z: number}, budget: number, ahead = 0.0006): FlameInstance[] {
+    const flaming = new Set(cellsSince(front, day + ahead, FLAME_DRAWN_DAYS));
+    const cells = fireBurning(front, day) ? cellsSince(front, day + ahead, AFTERBURN_DAYS) : [];
+    const near = cells.map((c) => {
+        const at = fireCellCentre(gridIn, c);
+        return {c, x: at.x, z: at.z, d: Math.hypot(at.x - eye.x, at.z - eye.z), front: flaming.has(c)};
+    }).sort((a, b) => Number(b.front) - Number(a.front) || a.d - b.d || a.c - b.c);
+    const out: FlameInstance[] = [];
+    for (const cell of near) {
+        if (out.length >= budget) break;
+        const length = flameLength(gridIn, front, cell.c);
+        if (!cell.front) {
+            // Behind the front: a few low flames and a smoulder, while the heavier fuel burns out.
+            const per = Math.ceil(flamesPerCell(cell.d) / 2);
+            for (let k = 0; k < per && out.length < budget; k++) {
+                const h1 = cellHash(cell.c, k + 101);
+                const h2 = cellHash(cell.c, k + 131);
+                out.push({x: cell.x + (h1 - 0.5) * gridIn.cell, z: cell.z + (h2 - 0.5) * gridIn.cell, at: front.at[cell.c] + h1 * FLAME_DAYS * 0.5, seed: (h1 * 3.7 + h2) % 1, length: Math.max(0.3, length * (0.2 + 0.22 * cellHash(cell.c, k + 161))), cell: cell.c, kind: 2});
+            }
+            continue;
+        }
+        const per = flamesPerCell(cell.d);
+        // The cell's glow (a soft light over its flames, filling the line between them), out to 900 m.
+        if (cell.d < 900) out.push({x: cell.x, z: cell.z, at: front.at[cell.c], seed: cellHash(cell.c, 99), length, cell: cell.c, kind: 1});
+        for (let k = 0; k < per && out.length < budget; k++) {
+            const h1 = cellHash(cell.c, k);
+            const h2 = cellHash(cell.c, k + 31);
+            out.push({x: cell.x + (h1 - 0.5) * gridIn.cell, z: cell.z + (h2 - 0.5) * gridIn.cell, at: front.at[cell.c] + h1 * FLAME_DRAWN_DAYS * 0.1, seed: (h1 + h2 * 7.31) % 1, length: length * (0.72 + 0.56 * cellHash(cell.c, k + 61)), cell: cell.c, kind: 0});
+        }
+    }
+    return out;
 }
 
 /** The fires' flames as the reactive layer's chasers: animals ahead of the front run from them (a chase's scatter). */
 export const FIRE_AGENT_LENGTH = 5;
-export const FIRE_FLAMES_MAX = 900;
+export const FIRE_FLAMES_MAX = 2600;
 export const FIRE_AGENTS_MAX = 10;
 export {FLAME_DAYS};

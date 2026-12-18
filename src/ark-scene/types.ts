@@ -941,23 +941,19 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** The grass where an animal of this zone lives ("wild" or "town"), in the card's words; null while vegetation is off. */
     grassAt?: (zone: string, island?: string | null) => string | null;
     /**
-     * The environment layer (lane ark-env-scene, behind the app switch `ark_environment`; `drought.ts`, `drought-look.ts`): the
-     * record's drought by wild zone (the vegetation read's `drought` / `droughtUntil`, decoded). Straw grass, cracked ground,
-     * shrunk pools and dust haze over a zone in drought, no rain over it (D-ENV-1), the returning rains' front and the green
-     * flush after. Never called with the switch off: the scene is then exactly as before. `pin.arkDay` (development): the
-     * Ark day the look is drawn at, instead of the shared clock's.
+     * The environment layer (lanes ark-env-scene and ark-env-scene2, behind the app switch `ark_environment`; `env/scene.ts`,
+     * a lazy chunk loaded on the first call): the record's vegetation read, raw (`/api/ark/vegetation`'s `vegetation`): each
+     * wild zone's drought (`drought`, `droughtUntil`: straw grass, cracked ground, shrunk pools, dust, no rain, the rains'
+     * front and the green flush), wildfire (`fire`, `burnt`, `flushUntil`: the flame front, sparks, smoke, the scar, the
+     * flush, the animals ahead of it running), crop (`mast`, `mastType`, `mastPhase`, `mastUntil`: a mast year's nuts, a
+     * forest's flowering then fruit, a desert's superbloom then seed heads) and emergence (`emergence`, `emergenceUntil`:
+     * alates rising from the mounds, mayflies over the water, birds hawking them). Never called with the switch off: the
+     * scene is then exactly as before. `pin.arkDay` (development): the Ark day the looks are drawn at, instead of the shared
+     * clock's. Resolves once drawn.
      */
-    setDrought?: (drought: import("@/ark-scene/drought").ArkDrought | null, pin?: {arkDay?: number | null} | null) => void;
-    /** The environment layer: the record's drought rows (`drought.ts` droughtRows), so the rains' front and flush go on after the read lets a zone go. */
-    droughtRows?: (rows: readonly import("@/ark-scene/drought").DroughtRow[]) => void;
-    /**
-     * The environment layer: the record's wildfires (the vegetation read's `zones["wild|<zone>"].fire` specs, decoded), replayed
-     * on the shared front module (`wildfire-scene.ts`, `wildfire-look.ts`): the flame line, smoke bent by the day's wind, the
-     * animals ahead of it running, the black scar, the green flush. Never called with `ark_environment` off.
-     */
-    setFires?: (fires: readonly import("@/ark-scene/wildfire-scene").SceneFire[], pin?: {arkDay?: number | null} | null) => void;
-    /** The environment layer: the record's fire rows (`wildfire-scene.ts` fireRows). */
-    fireRows?: (rows: readonly import("@/ark-scene/wildfire-scene").FireRow[]) => void;
+    setEnvLevels?: (raw: unknown, pin?: {arkDay?: number | null} | null) => Promise<void>;
+    /** The environment layer: a page of the record's rows (raw), so the rains' front, a crop's litter and a swarm's nights go on after the read lets them go. */
+    envRows?: (raw: unknown) => Promise<void>;
     /** p5 (humans): the record's forestry (`/api/ark/forestry`: `{fromDay, v}`, or null when off). */
     setForestry?: (record: {fromDay?: unknown; v?: unknown} | null) => void;
     /** Carers (decision 418): the server's carers (`/api/ark/carers`: `{v, keepers, farmers, homes}`, or null when off). */

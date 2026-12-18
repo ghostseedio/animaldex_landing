@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: વીજળીથી જંગલમાં આગ લાગી",
             "fireSpread": "{zone}: આગ ફેલાઈ રહી છે",
             "fireOut": "{zone}: આગ ઓલવાઈ ગઈ",
-            "fireBurned": "{aAnimal} આગમાં ફસાઈ ગયું"
+            "fireBurned": "{aAnimal} આગમાં ફસાઈ ગયું",
+            "mastBegan": "{zone}: ફળદ્રુપ વર્ષ, વૃક્ષો બદામથી લચી પડ્યાં",
+            "bloomBegan": "{zone}: આખું જંગલ એકસાથે ખીલ્યું છે",
+            "superbloomBegan": "{zone}: મહાફૂલવણી, રણ ફૂલોની જાજમથી છવાયું",
+            "mastEnded": "{zone}: ફળદ્રુપ વર્ષ પૂરું થયું",
+            "bloomEnded": "{zone}: જંગલનો ફૂલ અને ફળનો સમય પૂરો થયો",
+            "superbloomEnded": "{zone}: મહાફૂલવણી કરમાઈ ગઈ",
+            "alatesFlew": "{zone}: પાંખવાળી ઊધઈ ઝુંડમાં ઊડે છે, પક્ષીઓ મિજબાની કરે છે",
+            "mayfliesRose": "{zone}: પાણી પર વાદળની જેમ મે-માખીઓ ઊડે છે"
         },
         "card": {
             "now": "હમણાં: {activity}",

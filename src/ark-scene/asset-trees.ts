@@ -664,6 +664,11 @@ export class AssetTrees {
         return perchLevelsAt(tree.asset, assetAttachRows(tree.asset), (dx * c - dz * s) / scale, (y - e[13]) / scale, (dx * s + dz * c) / scale, PERCH_REACH / scale);
     }
 
+    /** The environment layer (lane ark-env-scene2, `drought-look.ts` hookEnvironment): the wild trees' materials, for the blooms. */
+    envMaterials(): MeshStandardMaterial[] {
+        return [...Object.values(this.materials), ...Object.values(this.coniferMaterials)];
+    }
+
     dispose() {
         clearTreeDetailResolver(this.holding);
         this.byAsset.forEach((entry) => {

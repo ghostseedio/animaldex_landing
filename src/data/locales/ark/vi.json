@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: sét đã gây ra cháy rừng",
             "fireSpread": "{zone}: đám cháy đang lan rộng",
             "fireOut": "{zone}: đám cháy đã tắt",
-            "fireBurned": "{aAnimal}: bị đám cháy bắt kịp"
+            "fireBurned": "{aAnimal}: bị đám cháy bắt kịp",
+            "mastBegan": "{zone}: một năm được mùa, cây trĩu hạt",
+            "bloomBegan": "{zone}: cả khu rừng nở hoa cùng một lúc",
+            "superbloomBegan": "{zone}: mùa hoa rộ, sa mạc phủ thảm hoa",
+            "mastEnded": "{zone}: năm được mùa đã qua",
+            "bloomEnded": "{zone}: mùa ra hoa kết trái của rừng đã qua",
+            "superbloomEnded": "{zone}: mùa hoa rộ đã tàn",
+            "alatesFlew": "{zone}: mối cánh bay thành đàn, chim chóc no nê",
+            "mayfliesRose": "{zone}: phù du bay lên như mây trên mặt nước"
         },
         "card": {
             "now": "Lúc này: đang {activity}",

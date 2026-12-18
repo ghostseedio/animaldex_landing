@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: blesk zapálil požár",
             "fireSpread": "{zone}: požár se šíří",
             "fireOut": "{zone}: požár uhasl",
-            "fireBurned": "{aAnimal}: zastižen požárem"
+            "fireBurned": "{aAnimal}: zastižen požárem",
+            "mastBegan": "{zone}: semenný rok, stromy obtěžkané plody",
+            "bloomBegan": "{zone}: celý les kvete najednou",
+            "superbloomBegan": "{zone}: velké kvetení, poušť pokrytá kobercem květů",
+            "mastEnded": "{zone}: semenný rok skončil",
+            "bloomEnded": "{zone}: kvetení a plodnost lesa skončily",
+            "superbloomEnded": "{zone}: velké kvetení odkvetlo",
+            "alatesFlew": "{zone}: rojí se okřídlení termiti, ptáci hodují",
+            "mayfliesRose": "{zone}: nad vodou stoupají mračna jepic"
         },
         "card": {
             "now": "Teď: {activity}",

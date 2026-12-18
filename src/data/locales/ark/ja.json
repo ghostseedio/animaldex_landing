@@ -525,7 +525,15 @@
             "fireStarted": "{zone}：落雷で野火が起きた",
             "fireSpread": "{zone}：野火が広がっている",
             "fireOut": "{zone}：野火が消えた",
-            "fireBurned": "{aAnimal}：野火に巻き込まれた"
+            "fireBurned": "{aAnimal}：野火に巻き込まれた",
+            "mastBegan": "{zone}：豊作の年、木々に実がたわわ",
+            "bloomBegan": "{zone}：森全体が一斉に花を咲かせている",
+            "superbloomBegan": "{zone}：スーパーブルーム、砂漠が花のじゅうたんに",
+            "mastEnded": "{zone}：豊作の年が終わった",
+            "bloomEnded": "{zone}：森の開花と結実の時期が終わった",
+            "superbloomEnded": "{zone}：スーパーブルームが終わった",
+            "alatesFlew": "{zone}：羽のあるシロアリが群れ飛び、鳥たちがごちそうに",
+            "mayfliesRose": "{zone}：水面にカゲロウが雲のように舞い上がる"
         },
         "card": {
             "now": "いま：{activity}",

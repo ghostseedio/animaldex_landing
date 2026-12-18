@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: yıldırım bir yangın başlattı",
             "fireSpread": "{zone}: yangın yayılıyor",
             "fireOut": "{zone}: yangın söndü",
-            "fireBurned": "{aAnimal}: yangına yakalandı"
+            "fireBurned": "{aAnimal}: yangına yakalandı",
+            "mastBegan": "{zone}: bol ürün yılı, ağaçlar yemişle dolu",
+            "bloomBegan": "{zone}: tüm orman aynı anda çiçek açtı",
+            "superbloomBegan": "{zone}: büyük çiçeklenme, çöl çiçek halısıyla kaplı",
+            "mastEnded": "{zone}: bol ürün yılı sona erdi",
+            "bloomEnded": "{zone}: ormanın çiçeklenme ve meyve dönemi sona erdi",
+            "superbloomEnded": "{zone}: büyük çiçeklenme soldu",
+            "alatesFlew": "{zone}: kanatlı termitler sürü halinde uçuyor, kuşlar ziyafet çekiyor",
+            "mayfliesRose": "{zone}: suyun üstünde bulut gibi mayıs sinekleri yükseliyor"
         },
         "card": {
             "now": "Şimdi: {activity}",

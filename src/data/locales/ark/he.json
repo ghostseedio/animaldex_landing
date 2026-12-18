@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: ברק הצית שריפה",
             "fireSpread": "{zone}: השריפה מתפשטת",
             "fireOut": "{zone}: השריפה כבתה",
-            "fireBurned": "{aAnimal}: נלכד בשריפה"
+            "fireBurned": "{aAnimal}: נלכד בשריפה",
+            "mastBegan": "{zone}: שנת שפע, העצים עמוסים באגוזים",
+            "bloomBegan": "{zone}: כל היער פורח בבת אחת",
+            "superbloomBegan": "{zone}: פריחת־על, המדבר מרופד בפרחים",
+            "mastEnded": "{zone}: שנת השפע הסתיימה",
+            "bloomEnded": "{zone}: הפריחה וההנבה של היער הסתיימו",
+            "superbloomEnded": "{zone}: פריחת־העל קמלה",
+            "alatesFlew": "{zone}: טרמיטים מכונפים נוחלים, והציפורים חוגגות",
+            "mayfliesRose": "{zone}: בני־יום עולים מעל המים כמו עננים"
         },
         "card": {
             "now": "עכשיו: {activity}",

@@ -15,8 +15,7 @@
 // (First: the world is chosen before any module samples it. D-ENV-6: the live world, v3.)
 import "@/ark-scene/golden-world-pick";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
-import {decodeDroughtLevels} from "@/ark-scene/drought";
-import {decodeFireLevels, wildFireGrid} from "@/ark-scene/wildfire-scene";
+import {wildFireGrid} from "@/ark-scene/wildfire-scene";
 import {fireCellCentre, fireFront, flamingCells, zoneFuelCells, type FireSpec} from "@/ark-scene/positions/wildfire";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import {GOLDEN_MICRO, GOLDEN_PLACES, GOLDEN_TIMES, GOLDEN_WEATHER, goldenView, type GoldenPlace, type GoldenTime, type GoldenWorld} from "@/ark-scene/golden-shots";
@@ -663,7 +662,7 @@ async function mountGolden(el: HTMLElement) {
             const zones = Object.fromEntries(Object.entries(spec?.zones ?? {}).map(([zone, entry]) => [`wild|${zone}`, {level: entry.level ?? 0.8, ...entry}]));
             const read = {day: spec?.arkDay !== null && spec?.arkDay !== undefined ? Math.floor(spec.arkDay) : null, zones};
             handle.setVegetation?.(spec ? read : null);
-            handle.setDrought?.(spec ? decodeDroughtLevels(read) : null, {arkDay: spec?.arkDay ?? null});
+            await handle.setEnvLevels?.(spec ? read : {day: read.day, zones: {}}, {arkDay: spec?.arkDay ?? null});
             for (let i = 0; i < 6; i++) await nextFrame();
             await settle(400, 15_000);
             return true;
@@ -716,7 +715,7 @@ async function mountGolden(el: HTMLElement) {
          */
         fire: async (asked: {zone: string; x: number; z: number; start: number; until: number; ros: number; lb: number; wx: number; wz: number; share: number; winds?: number[][]} | null, arkDay: number) => {
             if (!asked) {
-                handle.setFires?.([], {arkDay});
+                await handle.setEnvLevels?.({day: Math.floor(arkDay), zones: {}}, {arkDay});
                 return null;
             }
             const grid = wildFireGrid();
@@ -737,9 +736,28 @@ async function mountGolden(el: HTMLElement) {
             const flushUntil = front.out + 60;
             const read = {day: Math.floor(arkDay), zones: {[`wild|${asked.zone}`]: {level: 0.7, fire: {...spec, out: front.out, v: 1}, burnt: front.burnt / Math.max(1, zoneFuelCells(grid, asked.zone).length), ...(arkDay >= front.out ? {flushUntil} : {})}}};
             handle.setVegetation?.(read);
-            handle.setFires?.(decodeFireLevels(read), {arkDay});
+            await handle.setEnvLevels?.(read, {arkDay});
             for (let i = 0; i < 6; i++) await nextFrame();
             return {spec, out: front.out, burnt: front.burnt, reach: front.reach, flushUntil};
+        },
+        /**
+         * The environment layer's bloom and swarm stills (scripts/ark-bloom-shots.mjs): a fixture read of crops and
+         * emergences as the record's vegetation read carries them (`zones["wild|<zone>"]`: `mast`, `mastType`, `mastPhase`,
+         * `mastUntil`; `emergence`, `emergenceUntil`), drawn at Ark day `arkDay`. Returns what the layer draws.
+         */
+        bloom: async (zones: Record<string, Record<string, unknown>>, arkDay: number) => {
+            const read = {day: Math.floor(arkDay), zones: Object.fromEntries(Object.entries(zones).map(([zone, entry]) => [`wild|${zone}`, {level: 0.9, ...entry}]))};
+            handle.setVegetation?.(read);
+            await handle.setEnvLevels?.(read, {arkDay});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            await settle(400, 15_000);
+            return (window as unknown as {__arkEnv?: {state: () => unknown}}).__arkEnv?.state() ?? null;
+        },
+        /** The swarms' sites near a point (development: where to frame a swarm). */
+        swarmSitesNear: async (zone: string, x: number, z: number) => {
+            const {drawnMounds, swarmSites} = await import("@/ark-scene/emergence-look");
+            const {envWeights} = await import("@/ark-scene/drought-look");
+            return swarmSites(envWeights(), heightAt, drawnMounds(snapshot.animals.map((animal) => animal.model_slug))).filter((site) => site.zone === zone).map((site) => ({...site, d: Math.hypot(site.x - x, site.z - z)})).sort((a, b) => a.d - b.d).slice(0, 12);
         },
         /** A fixture fire's line at a day (development): the flaming cells' middle, and the burnt ground's (for framing). */
         fireFocus: (spec: FireSpec, day: number) => {

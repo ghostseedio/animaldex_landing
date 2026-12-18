@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: piorun wywołał pożar",
             "fireSpread": "{zone}: pożar się rozprzestrzenia",
             "fireOut": "{zone}: pożar wygasł",
-            "fireBurned": "{aAnimal}: dosięgnięty przez pożar"
+            "fireBurned": "{aAnimal}: dosięgnięty przez pożar",
+            "mastBegan": "{zone}: rok nasienny, drzewa uginają się od orzechów",
+            "bloomBegan": "{zone}: cały las kwitnie naraz",
+            "superbloomBegan": "{zone}: superkwitnienie, pustynia jak dywan kwiatów",
+            "mastEnded": "{zone}: rok nasienny się skończył",
+            "bloomEnded": "{zone}: kwitnienie i owocowanie lasu się skończyło",
+            "superbloomEnded": "{zone}: superkwitnienie przekwitło",
+            "alatesFlew": "{zone}: roją się uskrzydlone termity, ptaki ucztują",
+            "mayfliesRose": "{zone}: nad wodą wznoszą się chmury jętek"
         },
         "card": {
             "now": "Teraz: {activity}",

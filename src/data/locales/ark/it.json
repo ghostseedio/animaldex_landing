@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: un fulmine ha acceso un incendio",
             "fireSpread": "{zone}: l'incendio si sta estendendo",
             "fireOut": "{zone}: l'incendio si è spento",
-            "fireBurned": "{aAnimal}: raggiunto dall'incendio"
+            "fireBurned": "{aAnimal}: raggiunto dall'incendio",
+            "mastBegan": "{zone}: un anno di pasciona, gli alberi carichi di frutti",
+            "bloomBegan": "{zone}: tutta la foresta fiorisce insieme",
+            "superbloomBegan": "{zone}: una superfioritura, il deserto è un tappeto di fiori",
+            "mastEnded": "{zone}: l'anno di pasciona è finito",
+            "bloomEnded": "{zone}: la fioritura e la fruttificazione della foresta sono finite",
+            "superbloomEnded": "{zone}: la superfioritura è appassita",
+            "alatesFlew": "{zone}: sciamano le termiti alate, gli uccelli banchettano",
+            "mayfliesRose": "{zone}: nuvole di effimere si alzano sull'acqua"
         },
         "card": {
             "now": "Ora: {activity}",

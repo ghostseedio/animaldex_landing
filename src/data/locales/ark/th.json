@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: ฟ้าผ่าทำให้เกิดไฟป่า",
             "fireSpread": "{zone}: ไฟป่ากำลังลุกลาม",
             "fireOut": "{zone}: ไฟป่าดับแล้ว",
-            "fireBurned": "{aAnimal}: ติดอยู่ในไฟป่า"
+            "fireBurned": "{aAnimal}: ติดอยู่ในไฟป่า",
+            "mastBegan": "{zone}: ปีผลดก ต้นไม้ออกผลเต็มต้น",
+            "bloomBegan": "{zone}: ทั้งป่าออกดอกพร้อมกัน",
+            "superbloomBegan": "{zone}: ดอกไม้บานสะพรั่ง ทะเลทรายปูด้วยพรมดอกไม้",
+            "mastEnded": "{zone}: ปีผลดกสิ้นสุดแล้ว",
+            "bloomEnded": "{zone}: ช่วงออกดอกออกผลของป่าสิ้นสุดแล้ว",
+            "superbloomEnded": "{zone}: ดอกไม้ที่บานสะพรั่งร่วงโรยแล้ว",
+            "alatesFlew": "{zone}: แมลงเม่าบินออกมาเป็นฝูง นกได้กินกันอิ่มหนำ",
+            "mayfliesRose": "{zone}: แมลงชีปะขาวลอยขึ้นเหนือน้ำเป็นกลุ่มเมฆ"
         },
         "card": {
             "now": "ตอนนี้: กำลัง{activity}",

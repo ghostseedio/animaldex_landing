@@ -525,7 +525,15 @@
             "fireStarted": "{zone}：雷擊引發了野火",
             "fireSpread": "{zone}：野火正在蔓延",
             "fireOut": "{zone}：野火已經熄滅",
-            "fireBurned": "{aAnimal}：被野火困住了"
+            "fireBurned": "{aAnimal}：被野火困住了",
+            "mastBegan": "{zone}：豐年來了，樹上掛滿了堅果",
+            "bloomBegan": "{zone}：整片森林同時開花",
+            "superbloomBegan": "{zone}：超級花海，沙漠鋪滿了花毯",
+            "mastEnded": "{zone}：豐年結束了",
+            "bloomEnded": "{zone}：森林的花期和果期結束了",
+            "superbloomEnded": "{zone}：超級花海凋謝了",
+            "alatesFlew": "{zone}：有翅白蟻成群飛出，鳥兒大飽口福",
+            "mayfliesRose": "{zone}：蜉蝣像雲一樣從水面升起"
         },
         "card": {
             "now": "現在：{activity}",

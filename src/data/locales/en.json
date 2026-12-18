@@ -5419,7 +5419,15 @@
       "fireStarted": "{zone}: lightning has started a wildfire",
       "fireSpread": "{zone}: the wildfire is spreading",
       "fireOut": "{zone}: the wildfire is out",
-      "fireBurned": "{aAnimal} was caught by the wildfire"
+      "fireBurned": "{aAnimal} was caught by the wildfire",
+      "mastBegan": "{zone}: a mast year, the trees are heavy with nuts",
+      "bloomBegan": "{zone}: the whole forest is in flower at once",
+      "superbloomBegan": "{zone}: a superbloom, the desert is carpeted in flowers",
+      "mastEnded": "{zone}: the mast year is over",
+      "bloomEnded": "{zone}: the forest's flowering and fruiting is over",
+      "superbloomEnded": "{zone}: the superbloom has faded",
+      "alatesFlew": "{zone}: winged termites are swarming, the birds are feasting",
+      "mayfliesRose": "{zone}: mayflies are rising over the water in clouds"
     },
     "card": {
       "now": "Now: {activity}",

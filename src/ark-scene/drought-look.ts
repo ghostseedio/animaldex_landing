@@ -21,10 +21,12 @@
  */
 
 import {DataTexture, LinearFilter, RGBAFormat, Vector4, type Material, type ShaderMaterial} from "three";
-import {ARK_DROUGHT_DRY, ARK_DROUGHT_FLUSH, GRAZED_ZONES} from "@/ark-scene/grass-grazed";
+import {GRAZED_ZONES} from "@/ark-scene/grass-grazed";
 import {DROUGHT_ZONES, clamp01, droughtHash, droughtLooks, droughtShows, smoothstep, type ArkDrought, type DroughtLook} from "@/ark-scene/drought";
-import {sampleGround, TERRAIN_HALF} from "@/ark-scene/world";
-import {ARK_FIRE_CELLS, ARK_FIRE_CLOCK, ARK_FIRE_LIFE, ARK_FIRE_MAP, ARK_FIRE_RECT, FIRE_GLSL_COMMON} from "@/ark-scene/env-uniforms";
+import {arkWorld, sampleGround, TERRAIN_HALF} from "@/ark-scene/world";
+import {freshFrom, freshLevelFrom} from "@/ark-scene/water-level";
+import {ARK_BLOOM_MAP, ARK_BLOOM_RECT, ARK_DROUGHT_DRY, ARK_DROUGHT_FLUSH, ARK_FIRE_CELLS, ARK_FIRE_CLOCK, ARK_FIRE_LIFE, ARK_FIRE_MAP, ARK_FIRE_RECT, FIRE_GLSL_COMMON} from "@/ark-scene/env-uniforms";
+import {BLOOM_GRASS_GLSL, BLOOM_GROUND_GLSL, BLOOM_PARS, BLOOM_TREE_FRAGMENT, BLOOM_TREE_VERTEX} from "@/ark-scene/bloom-glsl";
 import type {ArkZone} from "@/ark-scene/types";
 
 /** The dry map's texels across the wild island (about 4 m each on v3's 528 m square). */
@@ -42,8 +44,8 @@ export const ARK_DRY_RECT = {value: new Vector4(0, 0, 1, 0)};
 export type DroughtHere = {severity: number; dry: number; rain: number; wet: number; flush: number};
 const NOTHING: DroughtHere = {severity: 0, dry: 0, rain: 0, wet: 0, flush: 0};
 
-/** The world's zone weights on the map's texels, for the drought zones (sampled once). */
-type Weights = {size: number; minX: number; minZ: number; span: number; zones: Map<ArkZone, Float32Array>};
+/** The world's zone weights on the map's texels, for the drought zones (sampled once), and where fresh water lies (its surface). */
+export type Weights = {size: number; minX: number; minZ: number; span: number; zones: Map<ArkZone, Float32Array>; /** 0-1 fresh water (0.5 and up: drawn water). */ fresh: Float32Array; /** The fresh water's surface there (m). */ freshLevel: Float32Array};
 
 /** Samples the world's zone weights over the wild island's square (`sampleGround`): the dry map's footing. Pure but for the world. */
 export function droughtWeights(size = DRY_MAP_SIZE, half = TERRAIN_HALF): Weights {
@@ -51,6 +53,8 @@ export function droughtWeights(size = DRY_MAP_SIZE, half = TERRAIN_HALF): Weight
     const minX = -half;
     const minZ = -half;
     const zones = new Map<ArkZone, Float32Array>(DROUGHT_ZONES.map((zone) => [zone, new Float32Array(size * size)]));
+    const fresh = new Float32Array(size * size);
+    const freshLevel = new Float32Array(size * size);
     for (let row = 0; row < size; row++) {
         for (let col = 0; col < size; col++) {
             const x = minX + ((col + 0.5) / size) * span;
@@ -62,9 +66,19 @@ export function droughtWeights(size = DRY_MAP_SIZE, half = TERRAIN_HALF): Weight
             zones.forEach((out, zone) => {
                 out[row * size + col] = (weights[zone] ?? 0) * land;
             });
+            fresh[row * size + col] = freshFrom(sample, x, z);
+            freshLevel[row * size + col] = freshLevelFrom(sample);
         }
     }
-    return {size, minX, minZ, span, zones};
+    return {size, minX, minZ, span, zones, fresh, freshLevel};
+}
+
+let sharedWeights: {world: unknown; weights: Weights} | null = null;
+/** The island's weights at the dry map's size, sampled once per world and shared by the drought, the blooms and the swarms. */
+export function envWeights(): Weights {
+    const world = arkWorld();
+    if (!sharedWeights || sharedWeights.world !== world) sharedWeights = {world, weights: droughtWeights()};
+    return sharedWeights.weights;
 }
 
 /** A zone's front: the direction it crosses the zone (hashed from the zone and the day its rains are back) and the zone's extent along it. */
@@ -215,6 +229,7 @@ function groundGlsl(fresh: string): string {
             arkWet *= 1.0 - arkScar * arkBurnIn;
         }
     }
+${BLOOM_GROUND_GLSL}
     // The calendar's wet dried by the drought; the returning rains' own wet and puddles.
     float arkDroughtWetness = max(envWetness * (1.0 - arkDryVis), arkFrontWet);
     float arkDroughtPuddles = max(envPuddles * (1.0 - arkDryVis), arkFrontWet * 0.65);
@@ -238,7 +253,7 @@ export function droughtGroundShader(fragment: string): string {
     const at = fragment.indexOf(GROUND_ANCHOR);
     if (at < 0 || !fragment.includes("uniform float envWetness;")) return fragment;
     const fresh = fragment.includes("varying float vArkFreshLevel;") ? "vArkFreshLevel" : "0.0";
-    const head = fragment.slice(0, at).replace("uniform float envWetness;", `uniform float envWetness;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;${FIRE_GLSL_COMMON}`);
+    const head = fragment.slice(0, at).replace("uniform float envWetness;", `uniform float envWetness;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;${FIRE_GLSL_COMMON}${BLOOM_PARS}`);
     const tail = fragment.slice(at).replace(/\benvWetness\b/g, "arkDroughtWetness").replace(/\benvPuddles\b/g, "arkDroughtPuddles");
     return head + groundGlsl(fresh) + tail;
 }
@@ -264,7 +279,7 @@ function hookGround(material: Material): void {
         base(shader, renderer);
         shader.uniforms.arkDryMap = ARK_DRY_MAP;
         shader.uniforms.arkDryRect = ARK_DRY_RECT;
-        Object.assign(shader.uniforms, {arkFireMap: ARK_FIRE_MAP, arkFireRect: ARK_FIRE_RECT, arkFireCells: ARK_FIRE_CELLS, arkFireClock: ARK_FIRE_CLOCK, arkFireLife: ARK_FIRE_LIFE});
+        Object.assign(shader.uniforms, FIRE_UNIFORMS, BLOOM_UNIFORMS);
         shader.fragmentShader = droughtGroundShader(shader.fragmentShader);
     };
     material.defines = {...(material.defines ?? {}), ARK_DROUGHT: 1};
@@ -282,11 +297,107 @@ function hookWater(material: ShaderMaterial): void {
 
 const hooked = new WeakSet<Material>();
 
+const FIRE_UNIFORMS = {arkFireMap: ARK_FIRE_MAP, arkFireRect: ARK_FIRE_RECT, arkFireCells: ARK_FIRE_CELLS, arkFireClock: ARK_FIRE_CLOCK, arkFireLife: ARK_FIRE_LIFE};
+const BLOOM_UNIFORMS = {arkBloomMap: ARK_BLOOM_MAP, arkBloomRect: ARK_BLOOM_RECT};
+
 /**
- * Each material takes the environment layer once (its one recompile): the ground and the fresh water (drought and
- * wildfire), the grass once grazing has given its tufts their zones. Shared by the drought and the fires.
+ * The environment layer's tufts (lane ark-env-scene; moved here from `grass-grazed.ts` by ark-env-scene2, so the scene's
+ * static code carries none of it): in a zone in drought the grass cures to straw (yellow, some tufts dead grey), shortens
+ * and thins (a share of tufts by a hash of where each stands, so the same ones go first); after the rains, a green flush;
+ * burnt to black stubble by a fire, regrowing; a superbloom's flowering clumps (`bloom-glsl.ts`). Before the grazing's own
+ * thinning, so both apply.
  */
-export function hookEnvironment(targets: SceneDroughtTargets): void {
+export const GRASS_GLSL = `#ifdef USE_INSTANCING
+{
+    int droughtZone = int(arkGrassZone + 0.5);
+    float droughtDry = arkDroughtDry[droughtZone];
+    float droughtFlush = arkDroughtFlush[droughtZone];
+    vec2 droughtRoot = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+    if (droughtDry > 0.001 || droughtFlush > 0.001) {
+        float droughtHash = fract(sin(dot(droughtRoot, vec2(41.31, 17.77))) * 23421.631);
+        // Up to half the tufts gone at the worst (cured, broken, grazed to the crown), the rest a third shorter.
+        transformed.y *= mix(1.0, 0.66, droughtDry);
+        if (droughtHash < droughtDry * 0.5) transformed = vec3(0.0);
+        #ifdef USE_COLOR
+        float droughtLuma = dot(vColor.rgb, vec3(0.299, 0.587, 0.114));
+        vec3 droughtStraw = vec3(droughtLuma) * vec3(1.62, 1.34, 0.6) + vec3(0.05, 0.035, 0.0);
+        vec3 droughtDead = vec3(droughtLuma) * vec3(1.2, 1.1, 0.92) + vec3(0.03);
+        vColor.rgb = mix(vColor.rgb, mix(droughtStraw, droughtDead, step(0.72, fract(droughtHash * 7.31))), droughtDry * 0.92);
+        vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(0.76, 1.18, 0.6) + vec3(0.0, 0.03, 0.0), droughtFlush * 0.7);
+        #endif
+    }
+    // A wildfire (\`wildfire-look.ts\`): burnt to black stubble as the front passes, regrowing green in the flush.
+    vec4 droughtFire = arkFireAt(droughtRoot);
+    if (droughtFire.x >= 0.0) {
+        float fireSpan = max(droughtFire.z - droughtFire.y, 1.0);
+        float fireRegrow = smoothstep(droughtFire.y + 0.3, droughtFire.y + fireSpan * 0.45, arkFireClock.x);
+        float fireBurnt = smoothstep(0.0, arkFireClock.z * 0.6, droughtFire.x);
+        transformed.y *= mix(1.0, mix(0.05, 1.0, fireRegrow), fireBurnt);
+        #ifdef USE_COLOR
+        vColor.rgb = mix(vColor.rgb, vec3(0.025, 0.022, 0.02), fireBurnt * (1.0 - fireRegrow));
+        float fireFlush = smoothstep(droughtFire.y + 0.5, droughtFire.y + 6.0, arkFireClock.x) * (1.0 - smoothstep(droughtFire.z - fireSpan * 0.3, droughtFire.z, arkFireClock.x));
+        vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(0.7, 1.2, 0.55) + vec3(0.0, 0.035, 0.0), fireFlush * 0.7);
+        #endif
+    }
+${BLOOM_GRASS_GLSL}
+}
+#endif
+`;
+
+/** Where the grass's environment goes: just before `grass-grazed.ts` withGrazing's own block (its first line). */
+export const GRASS_ANCHOR = "#ifdef USE_INSTANCING\n{\n    float grazedLevel";
+
+/** The grazed grass's vertex shader with the environment in (declarations after the grazing's, the block before it). Unchanged without the anchors. */
+export function envGrassShader(vertex: string): string {
+    const decl = "attribute float arkGrassZone;";
+    if (!vertex.includes(GRASS_ANCHOR) || !vertex.includes(decl)) return vertex;
+    return vertex.replace(decl, `${decl}\nuniform float arkDroughtDry[16];\nuniform float arkDroughtFlush[16];${FIRE_GLSL_COMMON}${BLOOM_PARS}`).replace(GRASS_ANCHOR, `${GRASS_GLSL}${GRASS_ANCHOR}`);
+}
+
+/** Hooks the grass (once grazing has given its tufts their zones, `ARK_GRAZED`): its shader takes the environment (one recompile). */
+function hookGrass(material: Material): void {
+    const base = material.onBeforeCompile.bind(material);
+    const key = material.customProgramCacheKey.bind(material);
+    material.customProgramCacheKey = () => `${key()}-env`;
+    material.onBeforeCompile = (shader, renderer) => {
+        base(shader, renderer);
+        if (!material.defines?.ARK_GRAZED) return;
+        Object.assign(shader.uniforms, {arkDroughtDry: ARK_DROUGHT_DRY, arkDroughtFlush: ARK_DROUGHT_FLUSH}, FIRE_UNIFORMS, BLOOM_UNIFORMS);
+        shader.vertexShader = envGrassShader(shader.vertexShader);
+    };
+    material.defines = {...material.defines, ARK_DROUGHT: 1};
+    material.needsUpdate = true;
+}
+
+/** Where the trees' blooms go (`asset-trees.ts` windMaterial): the vertex's local point, the fragment's colouring's end. */
+export const TREE_VERTEX_ANCHOR = "    vArkLocal = position;";
+export const TREE_FRAGMENT_ANCHOR = "#include <normal_fragment_begin>";
+
+/** A tree material's shaders with the blooms in (`bloom-glsl.ts`). Unchanged without the anchors. */
+export function envTreeShader(shader: {vertexShader: string; fragmentShader: string}): void {
+    if (!shader.vertexShader.includes(TREE_VERTEX_ANCHOR) || !shader.fragmentShader.includes(TREE_FRAGMENT_ANCHOR) || !shader.fragmentShader.includes("float arkLeafyF")) return;
+    shader.vertexShader = shader.vertexShader.replace("varying vec3 vArkLocal;", "varying vec3 vArkLocal;\nvarying vec3 vArkBloomRoot;\nvarying vec3 vArkBloomWorld;").replace(TREE_VERTEX_ANCHOR, `${TREE_VERTEX_ANCHOR}${BLOOM_TREE_VERTEX}`);
+    shader.fragmentShader = shader.fragmentShader.replace("varying vec3 vArkLocal;", `varying vec3 vArkLocal;\nvarying vec3 vArkBloomRoot;\nvarying vec3 vArkBloomWorld;${BLOOM_PARS}`).replace(TREE_FRAGMENT_ANCHOR, `${BLOOM_TREE_FRAGMENT}${TREE_FRAGMENT_ANCHOR}`);
+}
+
+/** Hooks a tree material (the asset trees' wind materials): the blooms (one recompile, the first bloom shown). */
+function hookTree(material: Material): void {
+    const base = material.onBeforeCompile.bind(material);
+    const key = material.customProgramCacheKey.bind(material);
+    material.customProgramCacheKey = () => `${key()}-env`;
+    material.onBeforeCompile = (shader, renderer) => {
+        base(shader, renderer);
+        Object.assign(shader.uniforms, BLOOM_UNIFORMS);
+        envTreeShader(shader);
+    };
+    material.needsUpdate = true;
+}
+
+/**
+ * Each material takes the environment layer once (its one recompile): the ground and the fresh water (drought, wildfire,
+ * blooms), the grass once grazing has given its tufts their zones, and (`trees`: only once a bloom is shown) the trees.
+ */
+export function hookEnvironment(targets: SceneDroughtTargets, trees = false): void {
     if (targets.ground && !hooked.has(targets.ground)) {
         hookGround(targets.ground);
         hooked.add(targets.ground);
@@ -297,9 +408,15 @@ export function hookEnvironment(targets: SceneDroughtTargets): void {
     }
     const grass = targets.grass();
     if (grass && !hooked.has(grass) && grass.defines?.ARK_GRAZED) {
-        grass.defines = {...grass.defines, ARK_DROUGHT: 1};
-        grass.needsUpdate = true;
+        hookGrass(grass);
         hooked.add(grass);
+    }
+    if (trees) {
+        for (const tree of targets.trees?.() ?? []) {
+            if (hooked.has(tree)) continue;
+            hookTree(tree);
+            hooked.add(tree);
+        }
     }
 }
 
@@ -310,6 +427,8 @@ export type SceneDroughtTargets = {
     water: ShaderMaterial | null;
     /** The grass tufts' material, once grazing has given them their zone (`ARK_GRAZED` defined). */
     grass: () => Material | null;
+    /** The asset trees' materials (`asset-trees.ts` AssetTrees.envMaterials), for the blooms. */
+    trees?: () => readonly Material[];
 };
 
 /**
@@ -336,7 +455,7 @@ export class SceneDrought {
         this.looks = looks;
         if (key === this.key) return shows;
         this.key = key;
-        this.weights ??= droughtWeights();
+        this.weights ??= envWeights();
         for (const zone of Array.from(looks.keys())) {
             const until = drought?.zones.get(zone)?.until ?? null;
             const id = `${zone}|${until}`;

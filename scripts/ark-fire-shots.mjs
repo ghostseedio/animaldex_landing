@@ -102,11 +102,13 @@ if (!lit) throw new Error("no burnable grassland cell");
 log("fire", JSON.stringify({x: lit.spec.x, z: lit.spec.z, out: lit.out, burnt: lit.burnt, reach: lit.reach}));
 const side = Math.atan2(FIRE.wx, FIRE.wz) + Math.PI / 2;
 const mid = START + (lit.out - START) * 0.5;
+// (ark-env-scene2: the front a little further in, so the head's wall, its smoke and its plume are all in the frame.)
+const late = START + (lit.out - START) * 0.62;
 const PHASES = [
-    {name: "before", label: "Before", day: START - 0.1, time: "day", frame: "ignition", distance: 40, polar: 1.12},
-    {name: "lit", label: "Lightning: the fire starts", day: START + 0.012, time: "day", frame: "line", distance: 30, polar: 1.2},
-    {name: "front", label: "The front mid-way", day: mid, time: "day", frame: "head", distance: 30, polar: 1.18},
-    {name: "front-night", label: "The front at night", day: mid, time: "night", frame: "head", distance: 30, polar: 1.18},
+    {name: "lit", label: "Lightning: the fire starts", day: START + 0.03, time: "day", frame: "line", distance: 34, polar: 1.2},
+    {name: "front", label: "The front mid-way (day): the line, its smoke and plume", day: late, time: "day", frame: "line", distance: 95, polar: 1.18, turn: Math.PI},
+    {name: "front-night", label: "The front mid-way (night)", day: late, time: "night", frame: "line", distance: 95, polar: 1.18, turn: Math.PI},
+    {name: "front-close", label: "The head up close (dusk)", day: late, time: "dusk", frame: "head", distance: 18, polar: 1.3, turn: -0.2},
     {name: "scar", label: "The scar after", day: lit.out + 0.6, time: "day", frame: "burnt", distance: 70, polar: 1.0, turn: Math.PI},
     {name: "flush", label: "The green flush", day: lit.out + 20, time: "day", frame: "burnt", distance: 70, polar: 1.0, turn: Math.PI}
 ];
@@ -128,7 +130,9 @@ for (const phase of PHASES) {
         const m = window.__arkDebug?.scene?.getObjectByName("ark-fire-flames");
         if (!m) return null;
         const arr = m.geometry.getAttribute("iArr").array;
-        return {count: m.geometry.instanceCount, visible: m.visible, now: m.material.uniforms.uNow.value, arr: Array.from(arr.slice(0, 5)), y: Array.from(m.geometry.getAttribute("iPos").array.slice(0, 6))};
+        const smoke = window.__arkDebug?.scene?.getObjectByName("ark-fire-smoke");
+        const sparks = window.__arkDebug?.scene?.getObjectByName("ark-fire-sparks");
+        return {count: m.geometry.instanceCount, visible: m.visible, now: m.material.uniforms.uNow.value, arr: Array.from(arr.slice(0, 5)), y: Array.from(m.geometry.getAttribute("iPos").array.slice(0, 6)), smoke: smoke ? {visible: smoke.visible, columns: smoke.material.uniforms.uBases.value.filter((c) => c.w > 0.01).map((c) => [Math.round(c.x), Math.round(c.y), Math.round(c.z), Math.round(c.w * 100) / 100])} : null, sparks: sparks ? {visible: sparks.visible, drawn: sparks.geometry.drawRange.count} : null, env: window.__arkEnv?.state?.().smoke ?? null};
     });
     report.phases.push({...phase, view, line: focus.line?.n ?? 0, flames});
     log(phase.name, path.basename(file));
@@ -143,6 +147,19 @@ await sharp({create: {width: tileW * 3, height: tileH * 2, channels: 3, backgrou
     .composite(tiles.map((input, i) => ({input, left: (i % 3) * tileW, top: Math.floor(i / 3) * tileH})))
     .jpeg({quality: 78, mozjpeg: true})
     .toFile(path.join(out, "fire-sheet.jpg"));
+// Before and after (ark-env-scene2): the previous sheet over the new one, when it is given.
+const previous = arg("previous", null);
+if (previous && existsSync(previous)) {
+    const w = tileW * 3;
+    const h = tileH * 2;
+    const label = (text) => Buffer.from(`<svg width="${w}" height="44"><rect width="${w}" height="44" fill="#111"/><text x="14" y="30" font-family="Helvetica, Arial" font-size="24" fill="#fff">${text}</text></svg>`);
+    const old = await sharp(previous).resize(w, h).toBuffer();
+    const now = await sharp(path.join(out, "fire-sheet.jpg")).resize(w, h).toBuffer();
+    await sharp({create: {width: w, height: h * 2 + 88, channels: 3, background: "#111"}})
+        .composite([{input: label("Before (ark-env-scene, c0529ff36)"), top: 0, left: 0}, {input: old, top: 44, left: 0}, {input: label("After (ark-env-scene2): the flame front, sparks, smoke and plume, the fire's glow"), top: h + 44, left: 0}, {input: now, top: h + 88, left: 0}])
+        .jpeg({quality: 78, mozjpeg: true})
+        .toFile(path.join(out, "fire-before-after.jpg"));
+}
 writeFileSync(path.join(out, "fire-shots.json"), JSON.stringify({report, errors: errors.slice(0, 20)}, null, 2));
 log("done", out, errors.length ? `${errors.length} page errors` : "no page errors");
 await browser.close();

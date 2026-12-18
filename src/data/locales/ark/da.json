@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: et lynnedslag har startet en naturbrand",
             "fireSpread": "{zone}: naturbranden breder sig",
             "fireOut": "{zone}: naturbranden er slukket",
-            "fireBurned": "{aAnimal} blev fanget af naturbranden"
+            "fireBurned": "{aAnimal} blev fanget af naturbranden",
+            "mastBegan": "{zone}: et oldenår, træerne bugner af nødder",
+            "bloomBegan": "{zone}: hele skoven blomstrer på én gang",
+            "superbloomBegan": "{zone}: en superblomstring, ørkenen er et tæppe af blomster",
+            "mastEnded": "{zone}: oldenåret er forbi",
+            "bloomEnded": "{zone}: skovens blomstring og frugtsætning er forbi",
+            "superbloomEnded": "{zone}: superblomstringen er visnet",
+            "alatesFlew": "{zone}: vingede termitter sværmer, fuglene holder gilde",
+            "mayfliesRose": "{zone}: døgnfluer stiger op over vandet i skyer"
         },
         "card": {
             "now": "Nu: {activity}",

@@ -13,10 +13,11 @@ import {flagOnce} from "@/ark-scene/intent-giveup";
 import {ARK_DROUGHT_ENGLISH, ARK_DROUGHT_ZONE_ENGLISH, droughtItems, droughtText} from "@/ark-scene/live/drought-lines";
 import {arkLiveTextOf} from "@/ark-scene/live/controller";
 import {recordItems} from "@/ark-scene/live/crisis-lines";
-import {decodeArkEvents, setArkEnvEvents} from "@/lib/ark-life";
+import {decodeArkEvents} from "@/lib/ark-life";
+import {setEnvKinds} from "@/ark-scene/env/lines";
 import {ARK_LIVE_ENGLISH} from "@/lib/ark-live-words";
 import {withGrazing} from "@/ark-scene/grass-grazed";
-import {GROUND_ANCHOR, WATER_ANCHOR, droughtGroundShader, droughtWaterShader, dryMapBytes} from "@/ark-scene/drought-look";
+import {GROUND_ANCHOR, WATER_ANCHOR, droughtGroundShader, droughtWaterShader, dryMapBytes, hookEnvironment} from "@/ark-scene/drought-look";
 import type {ArkLiveText} from "@/lib/ark-live-log";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -62,16 +63,16 @@ test("drought rows: the zone from the read, the payload, else the kind's wild zo
 
 test("the shared decoder: drought kinds only while ark_environment is on; no generic line from them", () => {
     const rows = [began({drought: {zone: "grassland", class: "severe", from: 1090, until: 1270}}), {id: 2, kind: "meal", at: AT}];
-    setArkEnvEvents(false);
+    setEnvKinds(false);
     assert.deepEqual(decodeArkEvents(rows, null), decodeArkEvents(rows.slice(1), null), "off: exactly as before");
-    setArkEnvEvents(true);
+    setEnvKinds(true);
     try {
         const decoded = decodeArkEvents(rows, null);
         assert.deepEqual(decoded.map((event) => event.kind), ["meal", "drought_began"]);
         assert.deepEqual(decoded[1].species, {id: ZEBRA, name: "Plains Zebra"});
         assert.deepEqual(recordItems(decoded), recordItems(decoded.slice(0, 1)), "said by drought-lines.ts, never by the record's generic lines");
     } finally {
-        setArkEnvEvents(false);
+        setEnvKinds(false);
     }
 });
 
@@ -189,22 +190,25 @@ test("the ark_environment gate: read only once a drought shows, once; off (or a 
 });
 
 test("flag off: the grass shader is exactly as before; on: the drought's block and uniforms", () => {
-    const compile = (defines: Record<string, unknown>) => {
-        const material = {defines, onBeforeCompile: () => undefined, customProgramCacheKey: () => "grass"} as never as {defines: Record<string, unknown>; onBeforeCompile: (s: unknown, r: unknown) => void; customProgramCacheKey: () => string};
+    // (The environment's grass is hooked by the lazy chunk, `drought-look.ts` hookEnvironment; `grass-grazed.ts` is main's.)
+    const compile = (env: boolean) => {
+        const material = {defines: {ARK_GRAZED: 1} as Record<string, unknown>, needsUpdate: false, onBeforeCompile: () => undefined, customProgramCacheKey: () => "grass"} as never as {defines: Record<string, unknown>; onBeforeCompile: (s: unknown, r: unknown) => void; customProgramCacheKey: () => string};
         withGrazing(material as never);
+        if (env) hookEnvironment({ground: null, water: null, grass: () => material as never});
         const shader = {uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\nvoid main() {\n#include <project_vertex>\n}"};
         material.onBeforeCompile(shader, null);
-        return {shader, key: material.customProgramCacheKey()};
+        return {shader, key: material.customProgramCacheKey(), defines: material.defines};
     };
-    const off = compile({ARK_GRAZED: 1});
+    const off = compile(false);
     assert.equal(off.key, "grass-grazed");
     assert.ok(!off.shader.vertexShader.includes("arkDrought"));
     assert.deepEqual(Object.keys(off.shader.uniforms), ["arkGrazed"]);
-    const on = compile({ARK_GRAZED: 1, ARK_DROUGHT: 1});
-    assert.equal(on.key, "grass-grazed-drought");
+    const on = compile(true);
+    assert.equal(on.key, "grass-grazed-env");
+    assert.equal(on.defines.ARK_DROUGHT, 1, "the WebGPU port's switch too");
     assert.ok(on.shader.vertexShader.includes("uniform float arkDroughtDry[16];"));
     assert.ok(on.shader.vertexShader.indexOf("droughtDry") < on.shader.vertexShader.indexOf("grazedLevel"), "before the grazing's own thinning");
-    assert.deepEqual(Object.keys(on.shader.uniforms).sort(), ["arkDroughtDry", "arkDroughtFlush", "arkFireCells", "arkFireClock", "arkFireLife", "arkFireMap", "arkFireRect", "arkGrazed"]);
+    assert.deepEqual(Object.keys(on.shader.uniforms).sort(), ["arkBloomMap", "arkBloomRect", "arkDroughtDry", "arkDroughtFlush", "arkFireCells", "arkFireClock", "arkFireLife", "arkFireMap", "arkFireRect", "arkGrazed"]);
 });
 
 test("the ground's and the water's hooks find their anchors in terrain.ts, and change nothing without them", () => {
@@ -227,7 +231,7 @@ test("the ground's and the water's hooks find their anchors in terrain.ts, and c
 test("determinism: the dry map's bytes are a function of the looks (the same on every page)", () => {
     const size = 8;
     const zone = (f: (i: number) => number) => Float32Array.from({length: size * size}, (_, i) => f(i));
-    const weights = {size, minX: -40, minZ: -40, span: 80, zones: new Map<ArkZone, Float32Array>([["grassland", zone((i) => (i % size < 4 ? 1 : 0))], ["desert", zone((i) => (i % size >= 4 ? 0.5 : 0))]])};
+    const weights = {size, minX: -40, minZ: -40, span: 80, zones: new Map<ArkZone, Float32Array>([["grassland", zone((i) => (i % size < 4 ? 1 : 0))], ["desert", zone((i) => (i % size >= 4 ? 0.5 : 0))]]), fresh: new Float32Array(size * size), freshLevel: new Float32Array(size * size)};
     const drought = {day: 1291, zones: new Map<ArkZone, {severity: number; until: number | null}>([["grassland", {severity: 0.3, until: 1300}], ["desert", {severity: 0.7, until: 1400}]])};
     const looks = droughtLooks(drought, 1290.2);
     const fronts = new Map([["grassland" as ArkZone, {cos: 1, sin: 0, from: -40, to: 0}]]);

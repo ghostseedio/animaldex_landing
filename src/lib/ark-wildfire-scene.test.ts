@@ -13,9 +13,10 @@ import {FLAME_DAYS, WILDFIRE_VERSION, fireCellCentre, fireFront, fireGridOf, fla
 import {FIRE_FLUSH_DAYS, FireRecord, burnMapBytes, decodeFireLevels, decodeFireSpec, fireLookAt, fireRows, fireWeather, fireWind, flamePoints, hasFireLevels, hasFireRows, wildFireGrid} from "@/ark-scene/wildfire-scene";
 import {ARK_FIRE_ENGLISH, fireItems, fireText} from "@/ark-scene/live/fire-lines";
 import {arkLiveTextOf} from "@/ark-scene/live/controller";
-import {decodeArkEvents, setArkEnvEvents} from "@/lib/ark-life";
+import {decodeArkEvents} from "@/lib/ark-life";
+import {setEnvKinds} from "@/ark-scene/env/lines";
 import {withGrazing} from "@/ark-scene/grass-grazed";
-import {GROUND_ANCHOR, droughtGroundShader} from "@/ark-scene/drought-look";
+import {GROUND_ANCHOR, droughtGroundShader, hookEnvironment} from "@/ark-scene/drought-look";
 
 const sha = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const PIN = JSON.parse(readFileSync("src/ark-scene/positions/PIN.json", "utf8")) as {wildfire: {sha256: Record<string, string>}};
@@ -142,13 +143,13 @@ test("fire rows: the zone from the read's fire, a burned animal's own zone; a bu
     const fr = JSON.parse(readFileSync("src/data/locales/ark/fr.json", "utf8")).ark;
     assert.equal(fireText({kind: "fire_spread", zone: "grassland", animal: null}, {live: fr.live, replay: fr.replay} as never, fr.zones), "Prairie : l'incendie s'étend");
     // The shared decoder: off, exactly as before; on, the four kinds.
-    setArkEnvEvents(false);
+    setEnvKinds(false);
     assert.deepEqual(decodeArkEvents(rows, null).map((e) => e.kind), ["meal"]);
-    setArkEnvEvents(true);
+    setEnvKinds(true);
     try {
         assert.deepEqual(decodeArkEvents(rows, null).map((e) => e.kind), ["fire_started", "burned", "burned", "fire_out", "meal"]);
     } finally {
-        setArkEnvEvents(false);
+        setEnvKinds(false);
     }
 });
 
@@ -168,15 +169,16 @@ test("flag-off identity and the shaders: no fire code without the define; the we
     const env = {fog: 0.2, rain: 0.1};
     assert.equal(fireWeather(env, 0), env);
     assert.equal(fireWeather(env, 0.5).smoke, 0.5);
-    const compile = (defines: Record<string, unknown>) => {
-        const material = {defines, onBeforeCompile: () => undefined, customProgramCacheKey: () => "grass"} as never as {onBeforeCompile: (s: unknown, r: unknown) => void};
+    const compile = (env: boolean) => {
+        const material = {defines: {ARK_GRAZED: 1}, needsUpdate: false, onBeforeCompile: () => undefined, customProgramCacheKey: () => "grass"} as never as {onBeforeCompile: (s: unknown, r: unknown) => void};
         withGrazing(material as never);
+        if (env) hookEnvironment({ground: null, water: null, grass: () => material as never});
         const shader = {uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\nvoid main() {\n#include <project_vertex>\n}"};
         material.onBeforeCompile(shader, null);
         return shader;
     };
-    assert.ok(!compile({ARK_GRAZED: 1}).vertexShader.includes("arkFire"));
-    const on = compile({ARK_GRAZED: 1, ARK_DROUGHT: 1});
+    assert.ok(!compile(false).vertexShader.includes("arkFire"));
+    const on = compile(true);
     assert.ok(on.vertexShader.includes("vec4 arkFireAt(vec2 xz)") && on.vertexShader.includes("arkFireAt(droughtRoot)"));
     assert.ok(["arkFireMap", "arkFireRect", "arkFireCells", "arkFireClock", "arkFireLife"].every((u) => u in on.uniforms));
     const ground = droughtGroundShader("uniform float envWetness;\nuniform float envPuddles;\nvoid main() {\n" + GROUND_ANCHOR + "\n}");

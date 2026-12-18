@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: बिजली गिरने से जंगल में आग लगी",
             "fireSpread": "{zone}: आग फैल रही है",
             "fireOut": "{zone}: आग बुझ गई",
-            "fireBurned": "{aAnimal} आग में फँस गया"
+            "fireBurned": "{aAnimal} आग में फँस गया",
+            "mastBegan": "{zone}: बंपर फल का साल, पेड़ मेवों से लदे हैं",
+            "bloomBegan": "{zone}: पूरा जंगल एक साथ खिल उठा है",
+            "superbloomBegan": "{zone}: महा-पुष्पन, रेगिस्तान फूलों के कालीन से ढका है",
+            "mastEnded": "{zone}: बंपर फल का साल खत्म हुआ",
+            "bloomEnded": "{zone}: जंगल के फूलने और फलने का समय खत्म हुआ",
+            "superbloomEnded": "{zone}: महा-पुष्पन मुरझा गया",
+            "alatesFlew": "{zone}: पंखों वाली दीमकें झुंड में उड़ रही हैं, पक्षी दावत उड़ा रहे हैं",
+            "mayfliesRose": "{zone}: पानी के ऊपर बादलों की तरह मेफ्लाई उठ रही हैं"
         },
         "card": {
             "now": "अभी: {activity}",

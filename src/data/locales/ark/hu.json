@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: villám gyújtott tüzet",
             "fireSpread": "{zone}: terjed a tűz",
             "fireOut": "{zone}: kialudt a tűz",
-            "fireBurned": "{aAnimal}: a tűz utolérte"
+            "fireBurned": "{aAnimal}: a tűz utolérte",
+            "mastBegan": "{zone}: makktermő év, a fák roskadoznak a terméstől",
+            "bloomBegan": "{zone}: az egész erdő egyszerre virágzik",
+            "superbloomBegan": "{zone}: szupervirágzás, a sivatag virágszőnyeg",
+            "mastEnded": "{zone}: véget ért a makktermő év",
+            "bloomEnded": "{zone}: véget ért az erdő virágzása és termése",
+            "superbloomEnded": "{zone}: elhervadt a szupervirágzás",
+            "alatesFlew": "{zone}: rajzanak a szárnyas termeszek, lakmároznak a madarak",
+            "mayfliesRose": "{zone}: kérészek szállnak fel felhőkben a víz fölött"
         },
         "card": {
             "now": "Most: {activity}",

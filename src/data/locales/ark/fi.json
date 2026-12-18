@@ -525,7 +525,15 @@
             "fireStarted": "{zone}: salama sytytti maastopalon",
             "fireSpread": "{zone}: maastopalo leviää",
             "fireOut": "{zone}: maastopalo on sammunut",
-            "fireBurned": "{aAnimal}: jäi maastopalon saartamaksi"
+            "fireBurned": "{aAnimal}: jäi maastopalon saartamaksi",
+            "mastBegan": "{zone}: siemenvuosi, puut notkuvat pähkinöitä",
+            "bloomBegan": "{zone}: koko metsä kukkii yhtä aikaa",
+            "superbloomBegan": "{zone}: superkukinta, aavikko on kukkamatto",
+            "mastEnded": "{zone}: siemenvuosi on ohi",
+            "bloomEnded": "{zone}: metsän kukinta ja hedelmöinti on ohi",
+            "superbloomEnded": "{zone}: superkukinta on lakastunut",
+            "alatesFlew": "{zone}: siivekkäät termiitit parveilevat, linnut herkuttelevat",
+            "mayfliesRose": "{zone}: päivänkorennot nousevat pilvinä veden ylle"
         },
         "card": {
             "now": "Nyt: {activity}",
