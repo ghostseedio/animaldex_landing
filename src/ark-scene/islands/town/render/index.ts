@@ -12,7 +12,7 @@ import {drawBeeHomes} from "@/ark-scene/bee-homes-draw";
 import {townBeeHomes} from "@/ark-scene/islands/town/bee-homes";
 import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
-import {sampleTownGround, TOWN_SURFACES, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
+import {sampleTownGround, TOWN_SURFACES, townHeight, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {TOWN_CHUNK_COUNT, TOWN_GRID, townChunkOf, type TownChunkSpan} from "@/ark-scene/islands/town/chunks";
 import {binSpots, launchEnclosures, zooLayout} from "@/ark-scene/islands/town/areas";
@@ -868,7 +868,8 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     const beeHomes = drawBeeHomes(beeHomesTown.homes, beeHomesTown.hives);
     root.add(beeHomes.group);
     const binColours = ["#2b4a2f", "#3a3d40", "#2a4a7a", "#7a4a2a"];
-    const ground = (x: number, z: number) => sampleTownGround(x, z).height;
+    // (Lane perf-ark-frame: by the exact point, `townHeight`: the scene asks the town's height of every animal there each frame.)
+    const ground = townHeight;
 
     yield;
     // The church's and the town hall's clock hands.

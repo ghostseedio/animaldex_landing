@@ -93,6 +93,10 @@ export type ArkMeasureProps = {
     seconds?: number;
     species_profile_id?: string;
     is_mine?: boolean;
+    /**
+     * `ark_replay_viewed`: the replay's events. `ark_session_seconds` (lane perf-ark-frame, 12-18): the errors the scene's
+     * frame loop caught in the session (`src/ark-scene/runtime/frame-errors.ts`), 0 when none; absent from older pages.
+     */
     events_count?: number;
     skipped?: boolean;
     outcome?: ArkStepOutcome;
@@ -107,7 +111,7 @@ export type ArkMeasureProps = {
 /** The properties each event may carry; anything else is dropped before it leaves the browser or reaches the table. */
 const ALLOWED: Record<ArkMeasureEvent, {required: Array<keyof ArkMeasureProps>; optional: Array<keyof ArkMeasureProps>}> = {
     ark_open: {required: ["source"], optional: ["gpu"]},
-    ark_session_seconds: {required: ["source", "seconds"], optional: []},
+    ark_session_seconds: {required: ["source", "seconds"], optional: ["events_count"]},
     ark_animal_tap: {required: [], optional: ["source", "species_profile_id", "is_mine"]},
     ark_follow_animal: {required: [], optional: ["source", "species_profile_id"]},
     ark_replay_viewed: {required: ["events_count", "skipped"], optional: []},
@@ -286,6 +290,8 @@ export type ArkWebEventRow = {
     created_at: string;
     /** Absent before landing migration 20261126120000; null on rows written before it. */
     visitor_id?: string | null;
+    /** `ark_session_seconds`: the session's frame-loop errors (null from pages before lane perf-ark-frame). */
+    events_count?: number | null;
     device?: string | null;
     internal?: boolean | null;
 };
@@ -344,6 +350,12 @@ export type ArkWeek = {
     didntWork: number;
     arrivals: number;
     arrivalsSeen: number;
+    /** Sessions ended this week that reported their frame-loop errors (pages from lane perf-ark-frame on). */
+    frameMeasuredSessions: number;
+    /** Of those, the sessions whose frames threw at least once (the frame drawn on: `runtime/frame-errors.ts`). */
+    frameErrorSessions: number;
+    /** Their errors, summed. */
+    frameErrors: number;
 };
 
 export type ArkPeriod = {
@@ -410,7 +422,10 @@ function emptyWeek(bucket: Bucket): ArkWeek {
         partly: 0,
         didntWork: 0,
         arrivals: 0,
-        arrivalsSeen: 0
+        arrivalsSeen: 0,
+        frameMeasuredSessions: 0,
+        frameErrorSessions: 0,
+        frameErrors: 0
     };
 }
 
@@ -465,6 +480,13 @@ export function summarizeArkMeasure(input: ArkMeasureInput): ArkMeasureSummary {
                 break;
             case "ark_session_seconds":
                 if (typeof row.seconds === "number" && row.seconds >= 0) seconds.set(week.key, [...(seconds.get(week.key) ?? []), Math.min(row.seconds, ARK_SESSION_MAX_SECONDS)]);
+                if (typeof row.events_count === "number" && row.events_count >= 0) {
+                    week.frameMeasuredSessions += 1;
+                    if (row.events_count > 0) {
+                        week.frameErrorSessions += 1;
+                        week.frameErrors += row.events_count;
+                    }
+                }
                 break;
             case "ark_animal_tap":
                 week.taps += 1;

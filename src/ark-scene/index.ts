@@ -172,6 +172,8 @@ import {gpuPort, gpuService, maxTextureSize} from "@/ark-scene/gpu/ports";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
+import {ArkFrameErrors} from "@/ark-scene/runtime/frame-errors";
+import {uploadDrawn} from "@/ark-scene/streaming/bounds";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
@@ -1464,6 +1466,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     renderer.setPixelRatio(drawRatio());
     // The frame profiler and its overlay (`?perf=1`, runtime/perf.ts): off, every mark is one early return.
     const perf = new ArkPerf(arkPerfAsked());
+    /**
+     * The frame loop's error alarm (`runtime/frame-errors.ts`, lane perf-ark-frame): an error thrown in a section of the
+     * frame or in one animal's update is counted and the rest of the frame goes on, the render included.
+     */
+    const frameErrors = new ArkFrameErrors();
     /** The shared collisions' time in the current `stepSchedule` call (the profiler's "collide"). */
     let collideCallMs = 0;
     const canvas = renderer.domElement;
@@ -9888,204 +9895,208 @@ const walkOf = (slug: string): number => {
             }
         }
         for (const entry of allEntries()) {
-            if (reviving.size) stepRevive(entry);
-            if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
-            const slug = entry.animal.model_slug;
-            // Lane STRUGGLE: the model it is drawn with (a female's own, `sex-models.ts`); its behaviour reads `slug`.
-            const drawn = drawSlug(entry);
-            const model = library.get(drawn);
-            if (entry.held || entry.act?.hidden) {
-                entry.middle = null;
-                continue;
-            }
-            // On the schedule, its world still building (the first moments): unseen until it can be where its schedule says
-            // (with reduced motion too: until the spacing is worked out, a predator's place could be among its prey).
-            if ((!world || !entry.sched?.wired) && entry.sched && !entry.visitor && !entry.act && !entry.moment) {
-                entry.middle = null;
-                continue;
-            }
-            // Part B: last seen past the render distance, and seen recently: skipped (its schedule is not stepped).
-            if (streaming && entry.streamAt && !pinnedNow(entry) && now - entry.streamAt.t < STREAM_RECHECK_SECONDS + entry.phase && streamedOut(entry, entry.streamAt)) {
-                skipStreamed(entry, entry.streamAt);
-                continue;
-            }
-            // Its schedule first (where it is and what it is doing now), then its one state from that. A first step waits
-            // for a frame with room for it (held where it was drawn; unseen if it never was).
-            // (Graphics and performance pass, 2026-11: so does a new trip. An animal's trip lasts one 80 s slot and the
-            // next is worked out in the frame that first needs it, a path search: when the camera arrives among animals
-            // whose slots have turned over since they were last drawn close, or a few slots end in the same frame, they
-            // were all worked out in it (frames of 0.3 to 0.8 s on the phone profiles, a third of the main thread in the
-            // second after arriving). Now one such frame's worth at most (`WARM_MS`), the rest held at the pose they
-            // were last drawn at, for half a second at most close by and a second and a half further off, then worked
-            // out whatever the frame: the same trips and poses, a few frames later. Never the animal being watched.)
-            const sched = scheduled(entry) && !entry.steered ? entry.sched! : null;
-            // (One whose pose is not its trip's for now, a predator on a foray: stepping it renews no trip, so it is never
-            // "due"; looked at again every two seconds.)
-            const tripOver = sched !== null && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start);
-            const offTrip = sched !== null && sched.offTripAt !== undefined && epochNow >= sched.offTripAt && epochNow - sched.offTripAt < 2;
-            const tripDue = sched !== null && sched.warm === true && sched.pose !== null && tripOver && !offTrip;
-            // (The one chosen or followed never waits: the camera is flying to where it is, and a first step taken after
-            // the flight had ended moved it out from in front of the camera, 1.9 m for a fish 8 cm long.)
-            if (sched && warmedFirst.has(entry)) {
-                // (Stepped already this frame, near-first: GLITCH-FIX A below.)
-            } else if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
-                if (process.env.NODE_ENV !== "production") entry.posePath = "warm-wait";
-                if (!sched.pose) {
-                    // (DRAG-3: one made with no pose waits unseen for its first step, its entrance with it: `first-pose.ts`.)
-                    if (sched.fresh) waitForArrival(entry, now, false);
+            try {
+                if (reviving.size) stepRevive(entry);
+                if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
+                const slug = entry.animal.model_slug;
+                // Lane STRUGGLE: the model it is drawn with (a female's own, `sex-models.ts`); its behaviour reads `slug`.
+                const drawn = drawSlug(entry);
+                const model = library.get(drawn);
+                if (entry.held || entry.act?.hidden) {
                     entry.middle = null;
                     continue;
                 }
-            } else if (sched && tripDue && warmFrameMs > WARM_MS && !options.recording && entry.animal.id !== selectedId && entry.animal.id !== followId && epochNow >= sched.at && epochNow - sched.at < (entry.level === "near" ? TRIP_HOLD_NEAR_SECONDS : TRIP_HOLD_SECONDS)) {
-                // (Held: drawn where it was this frame.)
-                tripsHeld++;
-                if (process.env.NODE_ENV !== "production") entry.posePath = "trip-hold";
-            } else if (sched) stepNow(entry, sched, tripDue);
-            // (DRAG-3: one made with no pose, at the step that first posed it: its air and rest from there, as had it been
-            // made posed, not from its hour's state (an awake flyer's is in the air); first drawn in an act, as it is.)
-            const firstStep = sched !== null && sched.fresh === true && sched.warm === true;
-            if (entry.sched?.fresh && (firstStep || !sched)) entry.sched.fresh = false;
-            if (firstStep) entry.air = firstAir(sched!.pose, entry.air);
-            // Its one state (its schedule, or the hour and its species, an act it is in) sets what it does: asleep eases in,
-            // a flyer takes to the air or comes down to its roost. Selecting or following it never changes this.
-            refreshState(entry);
-            const targets = animationTargets(entry.state);
-            if (firstStep) entry.rest = targets.rest;
-            // Grazing, drinking, pecking: the head goes down to bite (the material's droop), up again to look round.
-            const beat = scheduled(entry) && !entry.steered ? entry.sched!.pose?.beat : null;
-            const headDown = beat === "bite" || beat === "drink" || beat === "peck" ? 0.6 : beat === "chew" ? 0.3 : 0;
-            // Woken here by the reactive layer (a threat, an alarm, the camera close: `reactive.ts`), it is up though the
-            // shared layer has it asleep; then it lies down again (`sleep.ts`: the posture, the way down and up).
-            const woke = Boolean(entry.reactive?.woke);
-            const restWant = woke ? 0 : targets.rest;
-            if (snapNow) entry.rest = Math.max(restWant, headDown);
-            else if (!reducedMotion) entry.rest += (Math.max(restWant, headDown) - entry.rest) * Math.min(dt * (headDown ? 3 : woke ? 4 : 1.5), 1);
-            // (Its first frame with its schedule: as it is now, already lying if asleep; it never lies down on load.)
-            entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: entry.state.asleep && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
-            entry.sleepStarted = true;
-            if (entry.steered) entry.denIn = 0;
-            else stepDen(entry, dt);
-            // Loops (a swimmer's, a flyer's) slow almost to a stop asleep.
-            const plan = model?.behaviour?.plan ?? "";
-            // SEA-VISIBLE: the leap out of the water it is in now (its kind's own text; seeded by its id and the engine's
-            // tick), worked out once a frame for its culling, its pose and the camera. A sail holds it where it is: its
-            // loop all but stops (drifting in the wind) until it swims on.
-            entry.leapStep = !reducedMotion && !entry.act && !entry.moment && !entry.visitor && !entry.state.asleep && leapShown(slug) ? leapAt(entry.animal.id, slug, entry.trueLength, epochNow) : null;
-            const pace = (1 - 0.85 * entry.rest) * (entry.leapStep?.style === "sail" ? 0.04 : 1);
-            // Its speed sets the pace: a tuna laps the reef, a turtle drifts.
-            // (ARK-CONTACT: a sea star or an urchin creeps on the bed, centimetres a minute; a sessile one keeps still.)
-            const creep = entry.depth && waterMotion(entry.depth) === "walk" ? benthicCreep(behaviourProfile(slug, plan)) : null;
-            if (entry.depth && creep !== null) entry.loop += dt * creep * Math.max(entry.length, 0.02) / Math.max(waterLoopRadius("walk", entry.phase, entry.length), 0.1) * (entry.phase > 0.5 ? 1 : -1) * pace;
-            // (SEAHORSE: round its small loop at its own slow pace, only while it has let go: `wildDrifting`.)
-            else if (entry.depth && isSeahorse(slug) && waterMotion(entry.depth) === "swim") entry.loop += reducedMotion ? 0 : (dt * (seahorsePaces(entry.trueLength).cruise * WILD_SEAHORSE_PACE / Math.max(entry.trueLength, 0.01)) * entry.length / Math.max(wildLoopRadius(entry.phase, entry.length), 0.1)) * (entry.phase > 0.5 ? 1 : -1) * pace * wildDrifting(clockNow(), entry.phase);
-            else if (entry.depth) {
-                // (EATING gap B: a fish slows to a stop at each pick, `fish-feed.ts`.)
-                const feed = !reducedMotion && !entry.state.asleep && waterMotion(entry.depth) === "swim" ? feedOf(entry, plan) : null;
-                const picking = feed ? pickAt(feed, clockNow(), feedSeed(entry.animal.id)).pace : 1;
-                entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace * waterPace(waterMotion(entry.depth)) * picking;
-            }
-            else if (atSeaOf(entry) && SWIMMING_PLANS.has(plan)) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace;
-            else if (entry.air > 0.001) entry.loop += dt * (0.16 + entry.phase * 0.08) * pace * entry.pace;
-            // A flyer comes down to its roost to sleep and takes to the air again awake (an act flies its own path).
-            if (fliesOver(entry.animal) && !entry.act && !scheduled(entry)) entry.air += (targets.air - entry.air) * 0.02;
-            entry.lift += ((selectedId === entry.animal.id ? 1 : 0) - entry.lift) * 0.08;
-            let skip = false;
-            if (entry.micro && !entry.act) {
-                // A moth at the cottage goes to the porch light at night while it is awake (looked at or not).
-                if (entry.micro.moth && (entry.place.micro?.spot === "house" || entry.place.micro?.spot === "lamp")) {
-                    const want = entry.awake && night > 0.35 && !reducedMotion ? 1 : 0;
-                    entry.toLight = (entry.toLight ?? 0) + (want - (entry.toLight ?? 0)) * Math.min(dt * 0.5, 1);
-                }
-                // True to size at every distance (motion pass §3): its marker when it is a few pixels across.
-                const near = cameraPosition.distanceTo(position.set(entry.place.x, entry.place.ground, entry.place.z));
-                entry.length = entry.full;
-                const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
-                skip = near > MICRO_DRAW_WITHIN && !own && !entry.recipeAct;
-                if (!skip && library.has(drawn) && !model) library.request(drawn, "far");
-            }
-            const modelScale = model ? entry.length / model.bodyLength : 1;
-            const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
-            if (model && entry.rig) stepWander(entry, modelScale, dt, now);
-            entry.posedAt = now;
-            const posed = pose(entry, model, modelHeight, now);
-            // (SURFACES, owner 12-05: how far under the ground its pose itself is: a burrow's, a dive's; the guards' catch-up
-            // may take it no deeper, `groundFloor` below.)
-            entry.poseDepth = poseDepthOf(posed);
-            const where = soilPose(entry, guardContinuity(entry, posed, now), modelHeight, now);
-            // p2 (ocean): an open-ocean animal's shape on the water over it, seen from above (`ocean-shadows.ts`).
-            if (entry.ocean) {
-                const shadows = (oceanShadows ??= new OceanShadows(scene));
-                // (SEA-SURFACE: a ray in its own outline, its wings as wide as it is long or more, not a round disc.)
-                const ray = /(^|-)(manta|ray|stingray|skate)(-|$)/.test(slug);
-                const width = bodyShape(slug, entry.length).radius * 2;
-                shadows.add(where.x, where.z, where.yaw, entry.length, ray ? Math.max(width, entry.length * 1.3) : width, where.base + modelHeight, ray);
-                // (A whale's blow from its head as it breathes at the surface: cetaceans by their model's body plan.)
-                if (where.water?.breath && model?.behaviour?.plan === "cetacean") shadows.blow(where.x + Math.sin(where.yaw) * entry.length * 0.42, where.z + Math.cos(where.yaw) * entry.length * 0.42, entry.length, where.water.breath);
-            }
-            // SEA-SURFACE: the signs on the sea's surface where a real animal is at it (`surface-signs.ts`): rings and a
-            // splash or a blow as it comes up, a ring as it goes down or lands or takes off, a wake as it swims along the
-            // top. Sea water only, near enough to be seen, from above; a leap's own rings are its own.
-            if (!underwater && !entry.leapStep && !entry.act?.hidden && !entry.held) {
-                const sea = ARK_ENVIRONMENT.seaLevel.value;
-                if (where.base < sea + 1.5 && Math.abs(where.x - cameraPosition.x) < SIGN_RANGE && Math.abs(where.z - cameraPosition.z) < SIGN_RANGE && heightAt(where.x, where.z) < sea - 0.5 && waterTopAt(where.x, where.z) < sea + 0.02) {
-                    (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: sea, length: entry.length, breathes: Boolean(entry.depth?.breathes) && model?.behaviour?.plan !== "cetacean", shallow: where.water?.cruise ? CRUISE_SHALLOW : 0}, epochNow);
-                } else if (entry.air <= 0.001 && Math.abs(where.x - cameraPosition.x) < ENTRY_RANGE && Math.abs(where.z - cameraPosition.z) < ENTRY_RANGE) {
-                    // PERF 12-04 r3 (the owner: "splashing ... when animals go from land to water, like wolf running into
-                    // the water"): one on its feet near the camera, on dry ground or in any water (a lake, a river, the
-                    // town's canal and ponds, the sea's shallows): its going in and out of the water, from its pose as
-                    // drawn (the schedule's, or the steered one's), so every viewer sees the same.
-                    const ground = heightAt(where.x, where.z);
-                    const top = waterTopAt(where.x, where.z);
-                    const dry = !(top > ground + 0.05) || where.base > top + 0.3;
-                    // (Those the shake rule names, `water-shake.json`: the waterfowl, otters, a Labrador; and any furry quadruped.)
-                    const shakes = Boolean(waterShakeOf(slug)) || (model?.behaviour?.plan === "quadruped" && !HAIRLESS.test(slug));
-                    (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: dry ? ground : top, length: entry.length, breathes: false, dry, walker: true, shakes, strokes: entry.strokeSound !== undefined, deep: !dry && top - ground > modelHeight * 0.5, massKg: (entry.strokeMassKg ??= mealSideOf(entry, true).massKg)}, epochNow);
-                }
-            }
-            // Part B: where it is now, for the render distance; past it, not drawn (a marker in the map view).
-            if (streaming) {
-                const at = (entry.streamAt ??= {x: 0, y: 0, z: 0, t: 0});
-                at.x = where.x;
-                at.y = where.base;
-                at.z = where.z;
-                at.t = now;
-                if (!pinnedNow(entry) && streamedOut(entry, at)) {
-                    skipStreamed(entry, at);
+                // On the schedule, its world still building (the first moments): unseen until it can be where its schedule says
+                // (with reduced motion too: until the spacing is worked out, a predator's place could be among its prey).
+                if ((!world || !entry.sched?.wired) && entry.sched && !entry.visitor && !entry.act && !entry.moment) {
+                    entry.middle = null;
                     continue;
                 }
+                // Part B: last seen past the render distance, and seen recently: skipped (its schedule is not stepped).
+                if (streaming && entry.streamAt && !pinnedNow(entry) && now - entry.streamAt.t < STREAM_RECHECK_SECONDS + entry.phase && streamedOut(entry, entry.streamAt)) {
+                    skipStreamed(entry, entry.streamAt);
+                    continue;
+                }
+                // Its schedule first (where it is and what it is doing now), then its one state from that. A first step waits
+                // for a frame with room for it (held where it was drawn; unseen if it never was).
+                // (Graphics and performance pass, 2026-11: so does a new trip. An animal's trip lasts one 80 s slot and the
+                // next is worked out in the frame that first needs it, a path search: when the camera arrives among animals
+                // whose slots have turned over since they were last drawn close, or a few slots end in the same frame, they
+                // were all worked out in it (frames of 0.3 to 0.8 s on the phone profiles, a third of the main thread in the
+                // second after arriving). Now one such frame's worth at most (`WARM_MS`), the rest held at the pose they
+                // were last drawn at, for half a second at most close by and a second and a half further off, then worked
+                // out whatever the frame: the same trips and poses, a few frames later. Never the animal being watched.)
+                const sched = scheduled(entry) && !entry.steered ? entry.sched! : null;
+                // (One whose pose is not its trip's for now, a predator on a foray: stepping it renews no trip, so it is never
+                // "due"; looked at again every two seconds.)
+                const tripOver = sched !== null && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start);
+                const offTrip = sched !== null && sched.offTripAt !== undefined && epochNow >= sched.offTripAt && epochNow - sched.offTripAt < 2;
+                const tripDue = sched !== null && sched.warm === true && sched.pose !== null && tripOver && !offTrip;
+                // (The one chosen or followed never waits: the camera is flying to where it is, and a first step taken after
+                // the flight had ended moved it out from in front of the camera, 1.9 m for a fish 8 cm long.)
+                if (sched && warmedFirst.has(entry)) {
+                    // (Stepped already this frame, near-first: GLITCH-FIX A below.)
+                } else if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
+                    if (process.env.NODE_ENV !== "production") entry.posePath = "warm-wait";
+                    if (!sched.pose) {
+                        // (DRAG-3: one made with no pose waits unseen for its first step, its entrance with it: `first-pose.ts`.)
+                        if (sched.fresh) waitForArrival(entry, now, false);
+                        entry.middle = null;
+                        continue;
+                    }
+                } else if (sched && tripDue && warmFrameMs > WARM_MS && !options.recording && entry.animal.id !== selectedId && entry.animal.id !== followId && epochNow >= sched.at && epochNow - sched.at < (entry.level === "near" ? TRIP_HOLD_NEAR_SECONDS : TRIP_HOLD_SECONDS)) {
+                    // (Held: drawn where it was this frame.)
+                    tripsHeld++;
+                    if (process.env.NODE_ENV !== "production") entry.posePath = "trip-hold";
+                } else if (sched) stepNow(entry, sched, tripDue);
+                // (DRAG-3: one made with no pose, at the step that first posed it: its air and rest from there, as had it been
+                // made posed, not from its hour's state (an awake flyer's is in the air); first drawn in an act, as it is.)
+                const firstStep = sched !== null && sched.fresh === true && sched.warm === true;
+                if (entry.sched?.fresh && (firstStep || !sched)) entry.sched.fresh = false;
+                if (firstStep) entry.air = firstAir(sched!.pose, entry.air);
+                // Its one state (its schedule, or the hour and its species, an act it is in) sets what it does: asleep eases in,
+                // a flyer takes to the air or comes down to its roost. Selecting or following it never changes this.
+                refreshState(entry);
+                const targets = animationTargets(entry.state);
+                if (firstStep) entry.rest = targets.rest;
+                // Grazing, drinking, pecking: the head goes down to bite (the material's droop), up again to look round.
+                const beat = scheduled(entry) && !entry.steered ? entry.sched!.pose?.beat : null;
+                const headDown = beat === "bite" || beat === "drink" || beat === "peck" ? 0.6 : beat === "chew" ? 0.3 : 0;
+                // Woken here by the reactive layer (a threat, an alarm, the camera close: `reactive.ts`), it is up though the
+                // shared layer has it asleep; then it lies down again (`sleep.ts`: the posture, the way down and up).
+                const woke = Boolean(entry.reactive?.woke);
+                const restWant = woke ? 0 : targets.rest;
+                if (snapNow) entry.rest = Math.max(restWant, headDown);
+                else if (!reducedMotion) entry.rest += (Math.max(restWant, headDown) - entry.rest) * Math.min(dt * (headDown ? 3 : woke ? 4 : 1.5), 1);
+                // (Its first frame with its schedule: as it is now, already lying if asleep; it never lies down on load.)
+                entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: entry.state.asleep && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
+                entry.sleepStarted = true;
+                if (entry.steered) entry.denIn = 0;
+                else stepDen(entry, dt);
+                // Loops (a swimmer's, a flyer's) slow almost to a stop asleep.
+                const plan = model?.behaviour?.plan ?? "";
+                // SEA-VISIBLE: the leap out of the water it is in now (its kind's own text; seeded by its id and the engine's
+                // tick), worked out once a frame for its culling, its pose and the camera. A sail holds it where it is: its
+                // loop all but stops (drifting in the wind) until it swims on.
+                entry.leapStep = !reducedMotion && !entry.act && !entry.moment && !entry.visitor && !entry.state.asleep && leapShown(slug) ? leapAt(entry.animal.id, slug, entry.trueLength, epochNow) : null;
+                const pace = (1 - 0.85 * entry.rest) * (entry.leapStep?.style === "sail" ? 0.04 : 1);
+                // Its speed sets the pace: a tuna laps the reef, a turtle drifts.
+                // (ARK-CONTACT: a sea star or an urchin creeps on the bed, centimetres a minute; a sessile one keeps still.)
+                const creep = entry.depth && waterMotion(entry.depth) === "walk" ? benthicCreep(behaviourProfile(slug, plan)) : null;
+                if (entry.depth && creep !== null) entry.loop += dt * creep * Math.max(entry.length, 0.02) / Math.max(waterLoopRadius("walk", entry.phase, entry.length), 0.1) * (entry.phase > 0.5 ? 1 : -1) * pace;
+                // (SEAHORSE: round its small loop at its own slow pace, only while it has let go: `wildDrifting`.)
+                else if (entry.depth && isSeahorse(slug) && waterMotion(entry.depth) === "swim") entry.loop += reducedMotion ? 0 : (dt * (seahorsePaces(entry.trueLength).cruise * WILD_SEAHORSE_PACE / Math.max(entry.trueLength, 0.01)) * entry.length / Math.max(wildLoopRadius(entry.phase, entry.length), 0.1)) * (entry.phase > 0.5 ? 1 : -1) * pace * wildDrifting(clockNow(), entry.phase);
+                else if (entry.depth) {
+                    // (EATING gap B: a fish slows to a stop at each pick, `fish-feed.ts`.)
+                    const feed = !reducedMotion && !entry.state.asleep && waterMotion(entry.depth) === "swim" ? feedOf(entry, plan) : null;
+                    const picking = feed ? pickAt(feed, clockNow(), feedSeed(entry.animal.id)).pace : 1;
+                    entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace * waterPace(waterMotion(entry.depth)) * picking;
+                }
+                else if (atSeaOf(entry) && SWIMMING_PLANS.has(plan)) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace;
+                else if (entry.air > 0.001) entry.loop += dt * (0.16 + entry.phase * 0.08) * pace * entry.pace;
+                // A flyer comes down to its roost to sleep and takes to the air again awake (an act flies its own path).
+                if (fliesOver(entry.animal) && !entry.act && !scheduled(entry)) entry.air += (targets.air - entry.air) * 0.02;
+                entry.lift += ((selectedId === entry.animal.id ? 1 : 0) - entry.lift) * 0.08;
+                let skip = false;
+                if (entry.micro && !entry.act) {
+                    // A moth at the cottage goes to the porch light at night while it is awake (looked at or not).
+                    if (entry.micro.moth && (entry.place.micro?.spot === "house" || entry.place.micro?.spot === "lamp")) {
+                        const want = entry.awake && night > 0.35 && !reducedMotion ? 1 : 0;
+                        entry.toLight = (entry.toLight ?? 0) + (want - (entry.toLight ?? 0)) * Math.min(dt * 0.5, 1);
+                    }
+                    // True to size at every distance (motion pass §3): its marker when it is a few pixels across.
+                    const near = cameraPosition.distanceTo(position.set(entry.place.x, entry.place.ground, entry.place.z));
+                    entry.length = entry.full;
+                    const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
+                    skip = near > MICRO_DRAW_WITHIN && !own && !entry.recipeAct;
+                    if (!skip && library.has(drawn) && !model) library.request(drawn, "far");
+                }
+                const modelScale = model ? entry.length / model.bodyLength : 1;
+                const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
+                if (model && entry.rig) stepWander(entry, modelScale, dt, now);
+                entry.posedAt = now;
+                const posed = pose(entry, model, modelHeight, now);
+                // (SURFACES, owner 12-05: how far under the ground its pose itself is: a burrow's, a dive's; the guards' catch-up
+                // may take it no deeper, `groundFloor` below.)
+                entry.poseDepth = poseDepthOf(posed);
+                const where = soilPose(entry, guardContinuity(entry, posed, now), modelHeight, now);
+                // p2 (ocean): an open-ocean animal's shape on the water over it, seen from above (`ocean-shadows.ts`).
+                if (entry.ocean) {
+                    const shadows = (oceanShadows ??= new OceanShadows(scene));
+                    // (SEA-SURFACE: a ray in its own outline, its wings as wide as it is long or more, not a round disc.)
+                    const ray = /(^|-)(manta|ray|stingray|skate)(-|$)/.test(slug);
+                    const width = bodyShape(slug, entry.length).radius * 2;
+                    shadows.add(where.x, where.z, where.yaw, entry.length, ray ? Math.max(width, entry.length * 1.3) : width, where.base + modelHeight, ray);
+                    // (A whale's blow from its head as it breathes at the surface: cetaceans by their model's body plan.)
+                    if (where.water?.breath && model?.behaviour?.plan === "cetacean") shadows.blow(where.x + Math.sin(where.yaw) * entry.length * 0.42, where.z + Math.cos(where.yaw) * entry.length * 0.42, entry.length, where.water.breath);
+                }
+                // SEA-SURFACE: the signs on the sea's surface where a real animal is at it (`surface-signs.ts`): rings and a
+                // splash or a blow as it comes up, a ring as it goes down or lands or takes off, a wake as it swims along the
+                // top. Sea water only, near enough to be seen, from above; a leap's own rings are its own.
+                if (!underwater && !entry.leapStep && !entry.act?.hidden && !entry.held) {
+                    const sea = ARK_ENVIRONMENT.seaLevel.value;
+                    if (where.base < sea + 1.5 && Math.abs(where.x - cameraPosition.x) < SIGN_RANGE && Math.abs(where.z - cameraPosition.z) < SIGN_RANGE && heightAt(where.x, where.z) < sea - 0.5 && waterTopAt(where.x, where.z) < sea + 0.02) {
+                        (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: sea, length: entry.length, breathes: Boolean(entry.depth?.breathes) && model?.behaviour?.plan !== "cetacean", shallow: where.water?.cruise ? CRUISE_SHALLOW : 0}, epochNow);
+                    } else if (entry.air <= 0.001 && Math.abs(where.x - cameraPosition.x) < ENTRY_RANGE && Math.abs(where.z - cameraPosition.z) < ENTRY_RANGE) {
+                        // PERF 12-04 r3 (the owner: "splashing ... when animals go from land to water, like wolf running into
+                        // the water"): one on its feet near the camera, on dry ground or in any water (a lake, a river, the
+                        // town's canal and ponds, the sea's shallows): its going in and out of the water, from its pose as
+                        // drawn (the schedule's, or the steered one's), so every viewer sees the same.
+                        const ground = heightAt(where.x, where.z);
+                        const top = waterTopAt(where.x, where.z);
+                        const dry = !(top > ground + 0.05) || where.base > top + 0.3;
+                        // (Those the shake rule names, `water-shake.json`: the waterfowl, otters, a Labrador; and any furry quadruped.)
+                        const shakes = Boolean(waterShakeOf(slug)) || (model?.behaviour?.plan === "quadruped" && !HAIRLESS.test(slug));
+                        (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: dry ? ground : top, length: entry.length, breathes: false, dry, walker: true, shakes, strokes: entry.strokeSound !== undefined, deep: !dry && top - ground > modelHeight * 0.5, massKg: (entry.strokeMassKg ??= mealSideOf(entry, true).massKg)}, epochNow);
+                    }
+                }
+                // Part B: where it is now, for the render distance; past it, not drawn (a marker in the map view).
+                if (streaming) {
+                    const at = (entry.streamAt ??= {x: 0, y: 0, z: 0, t: 0});
+                    at.x = where.x;
+                    at.y = where.base;
+                    at.z = where.z;
+                    at.t = now;
+                    if (!pinnedNow(entry) && streamedOut(entry, at)) {
+                        skipStreamed(entry, at);
+                        continue;
+                    }
+                }
+                // Only the layer the camera is in is drawn in full: under the sea nothing of the land; above it not the deep;
+                // the underground only in the cutaway (or peeking out of its burrow).
+                const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
+                const atSea = atSeaOf(entry) || entry.depth?.water === "salt";
+                // The deep's are hidden from above while they are down there (an air-breather of the deep shows when it comes up).
+                const down = entry.depth ? entry.depth.band === "deep" && where.base < -2.5 : entry.layer.layer === "deep";
+                if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.soil !== undefined && entry.soil <= 0.02) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
+                    entry.middle = null;
+                    continue;
+                }
+                // (In the water at its own depth: a seabed animal is culled and loaded by where it is, not the surface over it.)
+                // (An act under the water, a sea kind's birth on its seabed: at its depth too, not at the surface, or the view
+                // from down there culls it. REAL-REPRODUCTION.)
+                position.set(where.x, where.water || (entry.act && where.base < -0.02) ? where.base : Math.max(where.base, 0), where.z);
+                // SEA-VISIBLE: a leap is culled and loaded where it is drawn, out over the water and a glide's run on (the open-ocean
+                // flyingfish, culled at the swim it had left behind, vanished as it broke out, even chosen).
+                const leapNow = entry.leapStep && where.water?.motion === "swim" ? entry.leapStep : null;
+                if (leapNow && where.water) {
+                    const shape = leapPose(leapNow, epochNow - leapNow.from, where.base, where.water.surface ?? ARK_ENVIRONMENT.seaLevel.value, modelHeight, entry.length, entry.length / Math.max(entry.trueLength, 0.01));
+                    position.set(where.x + Math.sin(where.yaw) * shape.ahead, Math.max(where.base, shape.base), where.z + Math.cos(where.yaw) * shape.ahead);
+                }
+                const distance = cameraPosition.distanceTo(position);
+                // 3.3 batch (E): bubbles from an air-breather's dive and a fast swimmer's wake, near the camera under the sea.
+                if (underwater && seaLook && where.water && distance < 28) seaLook.swimmer(entry.animal.id, where.x, where.base + modelHeight * 0.7, where.z, where.water.breath, entry.length, seaLookNow);
+                // (Or large on screen at true size: a whale or an elephant across the bay, motion pass §3.)
+                if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, FOV)) && library.has(drawn)) library.request(drawn, "near");
+                // A walker on the move with a rig: its near model too, from the island view (it is drawn rigged, near).
+                else if (moverGait && distance < MOVING_RIG_WITHIN && !reducedMotion && entry.air <= 0.001 && gaitMoving(entry.gait, entry.length) && rigs.available(drawn) && library.has(drawn)) library.request(drawn, "near");
+                sphere.center.copy(position);
+                sphere.radius = entry.length * 2 + 3;
+                candidates.push({entry, distance, model, visible: frustum.intersectsSphere(sphere), pose: where, modelHeight, modelScale, skip, rig: null});
+                runtime.see(drawn, distance, candidates[candidates.length - 1].visible);
+            } catch (error) {
+                frameErrors.note("animal:schedule", error);
             }
-            // Only the layer the camera is in is drawn in full: under the sea nothing of the land; above it not the deep;
-            // the underground only in the cutaway (or peeking out of its burrow).
-            const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
-            const atSea = atSeaOf(entry) || entry.depth?.water === "salt";
-            // The deep's are hidden from above while they are down there (an air-breather of the deep shows when it comes up).
-            const down = entry.depth ? entry.depth.band === "deep" && where.base < -2.5 : entry.layer.layer === "deep";
-            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.soil !== undefined && entry.soil <= 0.02) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
-                entry.middle = null;
-                continue;
-            }
-            // (In the water at its own depth: a seabed animal is culled and loaded by where it is, not the surface over it.)
-            // (An act under the water, a sea kind's birth on its seabed: at its depth too, not at the surface, or the view
-            // from down there culls it. REAL-REPRODUCTION.)
-            position.set(where.x, where.water || (entry.act && where.base < -0.02) ? where.base : Math.max(where.base, 0), where.z);
-            // SEA-VISIBLE: a leap is culled and loaded where it is drawn, out over the water and a glide's run on (the open-ocean
-            // flyingfish, culled at the swim it had left behind, vanished as it broke out, even chosen).
-            const leapNow = entry.leapStep && where.water?.motion === "swim" ? entry.leapStep : null;
-            if (leapNow && where.water) {
-                const shape = leapPose(leapNow, epochNow - leapNow.from, where.base, where.water.surface ?? ARK_ENVIRONMENT.seaLevel.value, modelHeight, entry.length, entry.length / Math.max(entry.trueLength, 0.01));
-                position.set(where.x + Math.sin(where.yaw) * shape.ahead, Math.max(where.base, shape.base), where.z + Math.cos(where.yaw) * shape.ahead);
-            }
-            const distance = cameraPosition.distanceTo(position);
-            // 3.3 batch (E): bubbles from an air-breather's dive and a fast swimmer's wake, near the camera under the sea.
-            if (underwater && seaLook && where.water && distance < 28) seaLook.swimmer(entry.animal.id, where.x, where.base + modelHeight * 0.7, where.z, where.water.breath, entry.length, seaLookNow);
-            // (Or large on screen at true size: a whale or an elephant across the bay, motion pass §3.)
-            if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, FOV)) && library.has(drawn)) library.request(drawn, "near");
-            // A walker on the move with a rig: its near model too, from the island view (it is drawn rigged, near).
-            else if (moverGait && distance < MOVING_RIG_WITHIN && !reducedMotion && entry.air <= 0.001 && gaitMoving(entry.gait, entry.length) && rigs.available(drawn) && library.has(drawn)) library.request(drawn, "near");
-            sphere.center.copy(position);
-            sphere.radius = entry.length * 2 + 3;
-            candidates.push({entry, distance, model, visible: frustum.intersectsSphere(sphere), pose: where, modelHeight, modelScale, skip, rig: null});
-            runtime.see(drawn, distance, candidates[candidates.length - 1].visible);
         }
 
         oceanShadows?.end(underwater); // p2 (ocean)
@@ -10304,56 +10315,60 @@ const walkOf = (slug: string): number => {
             return null;
         };
         for (const candidate of candidates) {
-            const {entry} = candidate;
-            let level: Level = nearIds.has(entry.animal.id) ? "near" : modelled.has(entry.animal.id) ? "far" : "token";
-            // The hand-over. A species' mesh is held back when it is first made, until its shader has compiled
-            // (`runtime.prepare`: a frame or two, up to seconds for the first rig on a slow phone). Until it can be
-            // drawn the animal stays one level down, as it was (the rig as its near model, the near model as its far
-            // one); before, it was not drawn at all for those frames, a blink at each first far to near to rig step.
-            if (level === "near" && candidate.visible && !candidate.skip && candidate.model) {
-                const meshes = speciesMeshes(candidate.model.slug);
-                if (candidate.rig && !drawable(meshes.rig)) {
-                    instancedRigFor(candidate.model, candidate.rig, 1);
-                    if (!drawable(meshes.rig)) {
-                        candidate.rig = null;
-                        // (Its rig fades in from nothing once it can be drawn.)
-                        if (entry.rig) entry.rig.weight = 0;
-                    }
-                }
-                if (!candidate.rig && !drawable(meshes.near) && candidate.model.far) {
-                    instancedFor(candidate.model, "near", 1);
-                    if (!drawable(meshes.near)) level = "far";
-                }
-            }
-            // Far walk cycles (`far-walk.ts`): a mover drawn far, or drawn near only to get its rig (a walker past the near
-            // distance, `walkerNear`) with no rig drawn or its rig going out, walks on its far model with its kind's walk
-            // bake. Out of a rig going out it takes the stride it was in (`seedFromRig`), once its walking mesh can be drawn.
-            let walk: WalkBake | null = null;
-            if (candidate.visible && !candidate.skip && candidate.model && (level === "far" || (level === "near" && candidate.distance > NEAR_DISTANCE + HYSTERESIS && !chosen(entry) && (!candidate.rig || entry.rigTarget === 0)))) {
-                walk = walkFor(candidate);
-                if (walk && level === "near") {
-                    const walkMesh = instancedFarRigFor(candidate.model, walk, 1);
-                    if (!drawable(walkMesh)) walk = null;
-                    else if (candidate.rig) {
-                        if (entry.rig && seedFromRig((entry.farWalk ??= newFarWalk(entry.phase)), entry.rig, walk)) {
-                            entry.rig.weight = 0;
-                            entry.rig.last = null;
+            try {
+                const {entry} = candidate;
+                let level: Level = nearIds.has(entry.animal.id) ? "near" : modelled.has(entry.animal.id) ? "far" : "token";
+                // The hand-over. A species' mesh is held back when it is first made, until its shader has compiled
+                // (`runtime.prepare`: a frame or two, up to seconds for the first rig on a slow phone). Until it can be
+                // drawn the animal stays one level down, as it was (the rig as its near model, the near model as its far
+                // one); before, it was not drawn at all for those frames, a blink at each first far to near to rig step.
+                if (level === "near" && candidate.visible && !candidate.skip && candidate.model) {
+                    const meshes = speciesMeshes(candidate.model.slug);
+                    if (candidate.rig && !drawable(meshes.rig)) {
+                        instancedRigFor(candidate.model, candidate.rig, 1);
+                        if (!drawable(meshes.rig)) {
                             candidate.rig = null;
-                        } else walk = null;
+                            // (Its rig fades in from nothing once it can be drawn.)
+                            if (entry.rig) entry.rig.weight = 0;
+                        }
                     }
-                    if (walk) level = "far";
+                    if (!candidate.rig && !drawable(meshes.near) && candidate.model.far) {
+                        instancedFor(candidate.model, "near", 1);
+                        if (!drawable(meshes.near)) level = "far";
+                    }
                 }
+                // Far walk cycles (`far-walk.ts`): a mover drawn far, or drawn near only to get its rig (a walker past the near
+                // distance, `walkerNear`) with no rig drawn or its rig going out, walks on its far model with its kind's walk
+                // bake. Out of a rig going out it takes the stride it was in (`seedFromRig`), once its walking mesh can be drawn.
+                let walk: WalkBake | null = null;
+                if (candidate.visible && !candidate.skip && candidate.model && (level === "far" || (level === "near" && candidate.distance > NEAR_DISTANCE + HYSTERESIS && !chosen(entry) && (!candidate.rig || entry.rigTarget === 0)))) {
+                    walk = walkFor(candidate);
+                    if (walk && level === "near") {
+                        const walkMesh = instancedFarRigFor(candidate.model, walk, 1);
+                        if (!drawable(walkMesh)) walk = null;
+                        else if (candidate.rig) {
+                            if (entry.rig && seedFromRig((entry.farWalk ??= newFarWalk(entry.phase)), entry.rig, walk)) {
+                                entry.rig.weight = 0;
+                                entry.rig.last = null;
+                                candidate.rig = null;
+                            } else walk = null;
+                        }
+                        if (walk) level = "far";
+                    }
+                }
+                entry.level = level;
+                if (!candidate.visible || level === "token" || candidate.skip) continue;
+                const drawnAs = candidate.model?.slug ?? entry.animal.model_slug;
+                const need = needs.get(drawnAs) ?? {near: 0, far: 0, rig: 0};
+                if (level === "near" && candidate.rig) need.rig++;
+                else need[level]++;
+                // (Counted on the far mesh too: it draws there until the walking one can be drawn.)
+                candidate.farRig = level === "far" ? walk : null;
+                if (candidate.farRig) need.farRig = (need.farRig ?? 0) + 1;
+                needs.set(drawnAs, need);
+            } catch (error) {
+                frameErrors.note("animal:models", error);
             }
-            entry.level = level;
-            if (!candidate.visible || level === "token" || candidate.skip) continue;
-            const drawnAs = candidate.model?.slug ?? entry.animal.model_slug;
-            const need = needs.get(drawnAs) ?? {near: 0, far: 0, rig: 0};
-            if (level === "near" && candidate.rig) need.rig++;
-            else need[level]++;
-            // (Counted on the far mesh too: it draws there until the walking one can be drawn.)
-            candidate.farRig = level === "far" ? walk : null;
-            if (candidate.farRig) need.farRig = (need.farRig ?? 0) + 1;
-            needs.set(drawnAs, need);
         }
         // The herds' members (A14): how many as the far model this frame, the rest as specks.
         roostFigures(); // p5 (rural)
@@ -10377,1161 +10392,1165 @@ const walkOf = (slug: string): number => {
 
         seat.begin(dt);
         for (const candidate of candidates) {
-            const {entry, model, pose: where} = candidate;
-            // A rider on its host: on the coat its host was drawn with this frame (hosts are drawn first: riders end the roster).
-            if (entry.ride?.on) rideLate(entry, where);
-            // (Grounding: the pose's own base before the offsets below, an idle's lift, a sleeper's drop, a den, a gait's bob.)
-            const poseBase = where.base;
-            // SEA-VISIBLE: a sail's flukes out of the water (their middle, and how far into the hold): its card, its ring and the camera's aim.
-            let sailShown: {x: number; y: number; z: number; k: number} | null = null;
-            const level = entry.level;
-            const animal = entry.animal;
-            const dim = mineOnly && !animal.mine ? 1 : 0;
-            // Big animals need less help to be seen: a whale isn't blown up like a sparrow.
-            // (Tiny animals seen, `tiny-lift.ts`: a beetle or a fly chosen or followed, near, is at least a few pixels long.)
-            const sizeUp = level !== "near" ? 1 + (exaggerate - 1) * Math.min(Math.max(1.6 / entry.length, 0.25), 1) : liftTiny(entry, candidate.distance, now);
-            const modelHeight = candidate.modelHeight * sizeUp;
-            entry.drawnHeight = modelHeight;
-            entry.trueHeight = candidate.modelHeight;
-            // In the water: fitted again at the height it is drawn at (from afar it is drawn larger), so its back never breaks the surface.
-            if (where.water) {
-                // A school drawn larger from afar spreads with it (never touching), and its depth is fitted again.
-                if (where.school && sizeUp !== 1) {
-                    where.x = where.school.x + (where.x - where.school.x) * sizeUp;
-                    where.z = where.school.z + (where.z - where.school.z) * sizeUp;
-                    where.water = {...where.water, floorY: heightAt(where.x, where.z)};
-                }
-                // (At the sea's level now: the column rises and falls with the tide, `tideFit`.)
-                where.base = tideFit(where.water, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
-                // ARK-FISH: a leap out of the water (only a kind whose own text says it leaves the water: `water-leaps.ts`),
-                // laid over its swim at the height it is drawn at. Seeded by its id and the engine's tick: every viewer
-                // sees the same leap. Behaviour only: nothing is caught, logged as a meal or changed in its bars.
-                if (where.water.motion === "swim" && entry.leapStep) {
-                    const epoch = worldMs() / 1000;
-                    const step = entry.leapStep;
-                    if (step) {
-                        const drawnLength = entry.length * sizeUp;
-                        const surface = where.water.surface ?? ARK_ENVIRONMENT.seaLevel.value;
-                        // (A sail: where its tail is as drawn, so its flukes clear the surface by a quarter of its length.)
-                        const body = step.style === "sail" && model ? leapBodyOf(model, animal.model_slug, candidate.rig ? "rig" : level === "far" ? "far" : "near", modelHeight / Math.max(model.height, 1e-6)) : undefined;
-                        const leap = leapPose(step, epoch - step.from, where.base, surface, modelHeight, drawnLength, drawnLength / Math.max(entry.trueLength, 0.01), body);
-                        if (body && leap.hold > 0) {
-                            const tip = sailTail({base: leap.base, pitch: leap.pitch, yaw: where.yaw}, body);
-                            sailShown = {x: where.x + tip.dx, y: (surface + Math.max(tip.y, surface)) / 2, z: where.z + tip.dz, k: leap.hold};
-                        }
-                        where.base = leap.base;
-                        where.pitch = leap.pitch;
-                        where.roll += leap.roll;
-                        where.x += Math.sin(where.yaw) * leap.ahead;
-                        where.z += Math.cos(where.yaw) * leap.ahead;
-                        leapSplashes(step).forEach((after, i) => {
-                            const key = `${animal.id}|${step.from}|${i}`;
-                            if (epoch < step.from + after || epoch > step.from + after + 2 || leapSplashed.has(key)) return;
-                            leapSplashed.add(key);
-                            if (leapSplashed.size > 400) leapSplashed.delete(leapSplashed.values().next().value as string);
-                            leapRings.push({x: where.x, y: surface, z: where.z, start: epoch, size: Math.max(drawnLength, 0.3)});
-                            const spray = step.style === "sail" || step.style === "roll" ? 3 : 6;
-                            for (let k = 0; k < spray; k++) dust.add({x: where.x + (k % 2 ? 1 : -1) * k * 0.05 * drawnLength, y: surface + 0.05, z: where.z, size: Math.max(drawnLength * 0.35, 0.4), kind: "bubble"}, now);
-                        });
-                    }
-                }
-            } else if (where.edge) {
-                // (Lane MA3: into the water or out of it, settled to its float line as far as its slide has gone, at the height it is drawn at.)
-                const fitted = tideFit(where.edge.spec, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
-                where.base = edgeBase(where.edge.stand, fitted, where.edge.k, Math.max(heightAt(where.x, where.z), standGround(where.x, where.z, where.edge.stand)));
-            }
-            if (!candidate.visible) {
-                entry.middle = null;
-                continue;
-            }
-            entry.yawNow = where.yaw;
-            // p2 (contact): no hover when it is chosen (it rose 12% of its height off the ground: a lion asleep on its side
-            // floated over its own shadow, the shadow "not on the surface"). The ring and the card mark the chosen one.
-            const lift = 0;
-            // Near and awake: now and then it looks round, startles, shakes, bobs or dozes (the talking models' idles, as root motion).
-            if (level === "near" && entry.awake && !entry.act && !entry.visitor && !entry.micro && model && !reducedMotion) {
-                // The sharper it is, the more different things it does (`arkIdleBehaviour`).
-                entry.director ??= new BehaviourDirector(arkIdleBehaviour(model.behaviour, entry.stats.intelligence), IDLE_ABILITIES, BehaviourRandom.seed(animal.id));
-                const idle = entry.director.pose(now, false);
-                where.yaw += idle.yaw * (where.water ? 0.4 : 1);
-                // In the water it swims level: no idle pitch, roll or lift (its depth is its band's).
-                if (!where.water) {
-                    where.pitch += idle.pitch;
-                    where.roll += idle.roll;
-                    where.base += idle.lift * candidate.modelScale;
-                }
-                // Calling (sound on): its head comes up for the call it is heard making (`liveliness-scene.ts`); lane
-                // CALLS: by the call's type (up for a howl or a song, low and forward for a growl).
-                const callPose = where.water ? null : liveliness.callPoseOf(animal.id);
-                if (callPose) where.pitch += callPose.body * callPose.lift;
-                // A camera close by: now and then it glances at it, more often the sharper it is.
-                // (With the reactive layer the head looks at the camera instead: `watch_camera`, `investigate_camera`.)
-                const looking = candidate.distance < GLANCE_WITHIN && !where.afloat && !entry.reactive ? glance(entry.stats.intelligence, now, entry.phase) : 0;
-                if (looking > 0) {
-                    let turn = Math.atan2(cameraPosition.x - where.x, cameraPosition.z - where.z) - where.yaw;
-                    while (turn > Math.PI) turn -= Math.PI * 2;
-                    while (turn < -Math.PI) turn += Math.PI * 2;
-                    where.yaw += Math.min(Math.max(turn, -1.1), 1.1) * 0.8 * looking;
-                    where.pitch -= 0.05 * looking;
-                }
-            }
-            // ARK-CONTACT (decision 447, the mangrove crab floating over its rock): on a rock's face or ledge, where the
-            // rock is drawn reached down to its ground, the face as drawn (`asset-rocks.ts` drawnFace), not as made.
-            const microTag = (entry.place.micro as {attach?: {tag?: string}} | null | undefined)?.attach?.tag;
-            const drawnFace = where.surface && where.surface !== entry.drawnFace && (microTag === "rock_face" || microTag === "ledge") ? assetRocks.drawnFace(where.surface, (entry.drawnFace ??= {...where.surface})) : null;
-            if (drawnFace && where.surface) {
-                where.x += drawnFace.x - where.surface.x;
-                where.base += drawnFace.y - where.surface.y;
-                where.z += drawnFace.z - where.surface.z;
-                where.surface = drawnFace;
-            }
-            // ARK-CONTACT (the coordinator, 2026-11-21: a wolf spider 4 m up a tree): a ground dweller (its microhabitat the
-            // leaf litter: a wolf spider, a ground beetle, a woodlouse) given a raised plant point (a tree's or a shrub's
-            // leaf, a branch, bark; not a flower head, which it visits) more than 30 cm up is drawn on the drawn ground straight below it, where
-            // it hunts, not up in the plant.
-            const groundDweller = entry.micro?.spot === "leaf_litter" && (microTag === "leaf" || microTag === "branch" || microTag === "bark" || microTag === "canopy_perch" || microTag === "limb");
-            if (groundDweller && where.surface && !where.water && entry.air <= 0.001 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkFlowerFixOff?: boolean}).__arkFlowerFixOff)) {
-                const p = where.surface;
-                const below = standGround(p.x, p.z, p.y);
-                if (p.y - below > 0.3) {
-                    where.base = below;
-                    where.surface = undefined;
-                }
-            }
-            // ARK-CONTACT (the owner, 2026-11-21: "a golden tortoise beetle is hovering above a daisy"): an insect at rest on
-            // a flower's head or a low leaf is drawn on the flower or the leaf as drawn there (the drawn floor plant under
-            // its point, as placed and scaled: `asset-rocks.ts` surfaceBelow), not at the height the point was made with
-            // (the flower's unscaled shape, the ground then). Where no flower is drawn at a flower's point (a thinner
-            // planting than the points were made for), it rests on the drawn ground, not in the air over it.
-            if (assetFloor && microTag && (microTag === "flower_head" || microTag === "leaf") && where.surface && where.surface.ny > 0.5 && entry.length <= SMALL_ON_ROCKS && !entry.sched?.pose?.moving && entry.air <= 0.001 && level !== "token" && candidate.distance < 40 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkFlowerFixOff?: boolean}).__arkFlowerFixOff)) {
-                const p = where.surface;
-                const floorTop = assetFloor.surfaceBelow(p.x, p.y, p.z, microTag === "flower_head" ? 0.3 : 0.08, 0.12);
-                // (A leaf on a shrub, a reed or a tree, or a flower no floor plant holds: any drawn plant under it, near.)
-                const plantTop = floorTop === null && candidate.distance < 20 ? plantBelow(p.x, p.y, p.z, microTag === "flower_head" ? 0.3 : 0.15, 0.25, renderer.info.render.frame) : null;
-                const top = floorTop ?? plantTop ?? null;
-                const groundHere = standGround(p.x, p.z, p.y);
-                const to = plantTop === undefined ? null : top !== null ? top : microTag === "flower_head" && p.y - groundHere < 0.8 && p.y - groundHere > 0.01 ? groundHere : null;
-                if (to !== null && Math.abs(to - p.y) > 0.002) {
-                    where.base += to - p.y;
-                    where.surface = entry.floorFace = Object.assign(entry.floorFace ?? {...p}, p, {y: to});
-                }
-            }
-            // ARK-CONTACT (the owner, 2026-11-21: "shield bugs and stink bugs are inside a rock"): a small animal (a bug, a
-            // beetle, an ant, a spider, a snail, a woodlouse) is never drawn inside a drawn rock: on its way over the ground
-            // (the schedule's walk knows the rock's place, not the rock as drawn on today's ground) or on a rock point the
-            // face cast left as made, it walks up and over the rock, on its top straight above (`asset-rocks.ts` insideRock).
-            if (assetRocks && entry.length <= SMALL_ON_ROCKS && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkRockFixOff?: boolean}).__arkRockFixOff) && !where.water && !where.afloat && entry.air <= 0.001 && level !== "token" && candidate.distance < 40) {
-                const inside = assetRocks.insideRock(where.x, where.base + Math.max(entry.length * 0.25, 0.01), where.z);
-                if (inside > 0.005) {
-                    where.base += inside + Math.max(entry.length * 0.25, 0.01);
-                    // (On the rock's top it stands upright on it, not along a face it was set on inside the rock.)
-                    if (where.surface && Math.abs(where.surface.ny) < 0.5) where.surface = undefined;
-                }
-            }
-            // ARK-CONTACT (ARK-SLEEP, 2026-11-21: a langur at limb:decor98:4 drawn inside its tree's trunk): an animal held on
-            // a tree's point (a limb's top) is never in a trunk: closer to a trunk's axis than the trunk's radius and half its
-            // length, it is drawn further out along its limb, on the limb's drawn wood there (`limbClearOf`).
-            const limbId = where.surface && !where.water ? entry.sched?.trip?.to.point ?? null : null;
-            if (limbId && world && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkLimbFixOff?: boolean}).__arkLimbFixOff)) {
-                const clear = limbClearOf(limbId, entry.length, renderer.info.render.frame, false);
-                const point = clear ? attachPoint(limbId) : null;
-                if (clear && point && Math.hypot(where.x - point.position.x, where.z - point.position.z) < 0.4) {
-                    where.x += clear.x;
-                    where.base += clear.y;
-                    where.z += clear.z;
-                    const face = where.surface!;
-                    where.surface = entry.limbFace = Object.assign(entry.limbFace ?? {...face}, face, {x: face.x + clear.x, y: face.y + clear.y, z: face.z + clear.z});
-                }
-            }
-            // ARK-CONTACT (the owner, 2026-11-21: the ground dove in mid-air beside a house's roof): resting on a town eave's
-            // perch, on the drawn roof's edge (`islands/town/eave-draw.ts`), not beside it.
-            if (island && !where.water && !where.afloat && !entry.sched?.pose?.moving && entry.air <= 0.001 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkEaveFixOff?: boolean}).__arkEaveFixOff)) {
-                const from = where.surface ?? {x: where.x, y: where.base, z: where.z};
-                // (SURFACES 12-04, the owner's tree sparrow brood: a young eave nester resting at its parent's eave is in
-                // the nest under it, where its brood's nest is drawn (`eave-draw.ts` eaveNestAt, `brood-sites.ts`), not up
-                // on the roof's edge.)
-                const nest = entry.sched?.animal.young ? youngEaveNest(entry, island, from) : null;
-                const eave = nest ?? island.drawnEave?.(from.x, from.y, from.z) ?? null;
-                if (eave) {
-                    where.x += eave.x - from.x;
-                    where.base += eave.y - from.y;
-                    where.z += eave.z - from.z;
-                    if (where.surface) where.surface = entry.eaveFace = Object.assign(entry.eaveFace ?? {...where.surface}, where.surface, {x: eave.x, y: eave.y, z: eave.z});
-                }
-            }
-            // LOCATION: the guard again on where it is drawn in the end: what was fitted after the pose (the water's height:
-            // tide, band, a leap; a rock's top, a flower, a limb, an eave) is held to the same rule (a kite taking off from an
-            // eave left the roof's edge 1.8 m in a frame; a band refit rose a turtle 0.6 m).
-            if (!continuityOff && !reducedMotion && !entry.riding && !mealActed(entry)) {
-                const face = where.surface;
-                const rx = face ? face.x : where.x, ry = face ? face.y : where.base, rz = face ? face.z : where.z;
-                const timedAt = perf.on ? performance.now() : 0;
-                const {state, step} = continuityStep(entry.continuityLate ?? null, rx, ry, rz, now, {top: fastestOf(animal.model_slug), walk: walkOf(animal.model_slug), length: entry.length});
-                if (perf.on) continuityMs += performance.now() - timedAt;
-                state.seen = !candidate.skip;
-                entry.continuityLate = state;
-                if (step.caught || step.closing) continuity.note(now, animal.id, animal.model_slug, step, `fitted ${where.water ? "water" : where.surface ? "surface" : "ground"}`, entry.length);
-                const dx = step.x - rx, dy = step.y - ry, dz = step.z - rz;
-                if (dx || dy || dz) {
-                    where.x += dx;
-                    where.base += dy;
-                    where.z += dz;
-                    if (face) where.surface = {...face, x: step.x, y: step.y, z: step.z};
-                }
-            } else entry.continuityLate = null;
-            groundFloor(entry, where);
-            const surface = where.surface;
-            // LOCATION (round 2): half its drawn height, eased across a level's swap (the token's height is not the far
-            // model's): the middle is where its token, its label, its ring and the follow camera are, and a water animal's
-            // rose or fell 0.1 to 0.4 m in a frame at a token>far swap, after the guards. Taken as it is when it was not
-            // drawn last frame (nobody saw it), and with the guard off.
-            const halfWant = modelHeight / 2;
-            let half = halfWant;
-            if (entry.middle && entry.halfShown !== undefined && !continuityOff && !reducedMotion && !halfEaseOff) {
-                const gap = halfWant - entry.halfShown;
-                const most = HALF_MOST_SPEED * Math.min(Math.max(dt, 1 / 120), 0.1);
-                const eased = gap * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) / HALF_EASE_S));
-                half = Math.abs(gap) < 0.001 ? halfWant : entry.halfShown + Math.max(-most, Math.min(most, eased));
-            }
-            entry.halfShown = half;
-            if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * half, where.base + surface.ny * half, where.z + surface.nz * half);
-            else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + half, where.z);
-            // (SEA-VISIBLE: a sailing whale's middle is what shows of it, its flukes over the water, as the hold comes in.)
-            if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
-            // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
-            if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
-            if (teleports) {
-                const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat), seatX: entry.seat && !seat.off ? entry.seat.x : 0, seatY: entry.seat && !seat.off ? entry.seat.y : 0, seatZ: entry.seat && !seat.off ? entry.seat.z : 0, half}});
-            }
-            // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
-            if (!candidate.skip && level !== "token") {
-                const reaction = (entry as {reactive?: {called?: boolean; alarmed?: number} | null}).reactive ?? null;
-                liveliness.drawn(
-                    entry,
-                    {x: where.x, base: where.base, z: where.z, yaw: where.yaw, afloat: where.afloat || Boolean(surface), inWater: Boolean(where.water) || Boolean(entry.place.water)},
-                    {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame, steered: Boolean(entry.steered), visible: Boolean(candidate.visible)},
-                    now
-                );
-            }
-            const rest = Math.max(entry.place.ground, 0);
-            // (Lane SIG10: not drawn sunk unless its body is drawn below, `buriedNow`: a marker, an icon or the talking model.)
-            entry.buriedDrawn = 0;
-            const marked = selectedId === animal.id ? 2 : mineOnly && animal.mine ? 1 : cast?.marks.has(animal.id) ? 3 : 0;
-            // Too small to find on its own (a few pixels across: from far, or a beetle a few metres off): a soft dot over it,
-            // and its icon once tapped. Close by it is drawn true to size, and found by looking. (True scale, motion pass §3.)
-            const fromAfar = !entry.micro || entry.length >= entry.full * 0.999;
-            const perPixel = 2 * Math.tan(FOV * Math.PI / 360) * candidate.distance / height;
-            const pixels = entry.length * sizeUp / perPixel;
-            // Past the model cap, one too small on screen for its icon to mean anything is its marker instead.
-            const dotNotIcon = level === "token" && markerNotIcon(pixels);
-            const dotted = (level !== "token" || candidate.skip || dotNotIcon) && !entry.act && fromAfar && (entry.floor || pixels < MARKER_BELOW_PIXELS || candidate.skip || dotNotIcon);
-            // Its entrance (the grow, the ripple ring under it) waits for its body to be drawn: a model still loading has
-            // no ring on the empty ground (`arrival-wait.ts`). Drawn: its marker, its icon, the talking model or its mesh.
-            let grow = 1;
-            if (entry.arrivedAt !== null) {
-                const meshesNow = species.get(model?.slug ?? animal.model_slug);
-                const talkingNow = Boolean(talking.actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && talking.actor.slug === animal.model_slug);
-                // (An icon counts only when it is the icon because of the model cap, never while its model is loading:
-                // close by, the icon is a speck in the middle of the ring and the model pops in after it.)
-                const bodyNow = level === "token" ? tokens.loaded(animal.model_slug) && (Boolean(model?.far) || !library.has(animal.model_slug)) : Boolean(model && drawable(level === "near" ? (candidate.rig ? meshesNow?.rig : meshesNow?.near) : meshesNow?.far));
-                waitForArrival(entry, now, dotted || talkingNow || bodyNow);
-            }
-            if (entry.arrivedAt !== null) {
-                const t = (now - entry.arrivedAt) / ENTRANCE_SECONDS;
-                if (t < 1 && !reducedMotion) grow = Math.max(easeOutBack(Math.max(t, 0)), 0.001);
-                const ripple = (now - entry.arrivedAt) / RIPPLE_SECONDS;
-                // (Still waiting for its body: no ring yet, not even its first frame's.)
-                if (ripple < 1 && !reducedMotion && entranceShowing(entry)) {
-                    ringList.push({x: where.x, y: Math.max(entry.place.ground, 0), z: where.z, radius: entry.length * (0.8 + 2.6 * ripple), color: ARRIVAL, alpha: 0.9 * (1 - ripple) ** 1.5});
-                }
-            }
-            if (dotted) {
-                const top = where.base + lift + modelHeight + Math.max(perPixel * 7, 0.08);
-                dotList.push({x: where.x, y: Math.max(top, rest + 0.1), z: where.z, pixels: marked === 2 ? 11 : 8, alpha: dim ? 0.35 : 1});
-                if (marked === 2) tokens.ensure(animal.model_slug);
-                if (marked === 2 && tokens.loaded(animal.model_slug)) tokenList.push({slug: animal.model_slug, x: where.x, y: Math.max(top, rest + 0.1) + perPixel * 20, z: where.z, size: 0.5, dim: 0, ring: 2, grow});
-            }
-
-            // A small animal far off: its marker only.
-            if (candidate.skip) continue;
-            if (level === "token") {
-                counts.token++;
-                if (!dotNotIcon) {
-                    tokens.ensure(animal.model_slug);
-                    tokenList.push({slug: animal.model_slug, x: where.x, y: Math.max(where.base + modelHeight * 0.75, rest + 0.4), z: where.z, size: iconSize(entry.length), dim, ring: marked, grow});
-                }
-                continue;
-            }
-
-            // The one talking: its full talking model stands in its place.
-            const actor = talking.actor;
-            if (actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && actor.slug === animal.model_slug) {
-                const as = (entry.length / Math.max(bodyAxisExtent(actor.slug, model?.behaviour?.plan, {x: actor.width, y: actor.height, z: actor.length}), 0.05)) * sizeUp;
-                const bob = talking.open * 0.06;
-                euler.set(where.pitch + bob, where.yaw + Math.sin(now * 1.1) * 0.05 * talking.weight, where.roll + Math.sin(now * 0.7) * 0.02 * talking.weight);
-                actor.root.rotation.copy(euler);
-                actor.root.position.set(where.x, where.base + lift - actor.minY * as, where.z);
-                actor.root.scale.setScalar(as);
-                actor.root.visible = true;
-                // Its shadow on the ground under it now (not its home spot's height), gone off the ground or in water.
-                const under = groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, where.base);
-                const touch = groundContact(where.base + lift, under.height, under.water, entry.drawnHeight || entry.length * 0.6);
-                if (touch) shadowList.push({x: where.x, y: touch.y, z: where.z, width: actor.width * as, length: actor.length * as, yaw: where.yaw, strength: touch.strength});
-                // (Afloat: on the water's surface there, the sea's 0, the v2 lake's 6 m: lane MA3 water 2, it was under the lake's bed.)
-                if (marked) ringList.push({x: where.x, y: where.afloat ? waterTopAt(where.x, where.z) : rest, z: where.z, radius: Math.max(entry.length * sizeUp * 0.8, 0.7), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
-                counts.near++;
-                continue;
-            }
-
-            const rig = level === "near" ? candidate.rig : null;
-            const meshes = species.get(model?.slug ?? animal.model_slug);
-            // Far walk cycles (`far-walk.ts`): a far mover on its far model skinned with its rig plays the rig's walk or
-            // run by the distance it covers (the owner: far movers "NODDING until I click on them").
-            const farRig = level === "far" && candidate.farRig && !surface && !where.afloat && drawable(meshes?.farRig) ? candidate.farRig : null;
-            const farAt = entry.farWalkAt;
-            if (farRig) {
-                const walk = (entry.farWalk ??= newFarWalk(entry.phase));
-                let moved = farAt ? Math.hypot(where.x - farAt.x, where.z - farAt.z) : 0;
-                // (A jump, a new spot or an act's cut, is no step.)
-                if (moved > Math.max(entry.length * 4, 2)) moved = 0;
-                stepFarWalk(walk, farRig, moved / Math.max(candidate.modelScale, 1e-6), dt, entry.trueLength, gaitMoving(entry.gait, entry.length));
-            } else if (entry.farWalk) entry.farWalk.weight = 0;
-            if (farAt) {
-                farAt.x = where.x;
-                farAt.z = where.z;
-            } else entry.farWalkAt = {x: where.x, z: where.z};
-            // Moving with no rig (past the rig caps, or no rig file): a cheap gait, the body bobbing and rocking with its
-            // steps, by the distance it covers, so nothing slides along still. (Gone as a far walk eases in.)
-            if (moverGait && !rig && !surface && !where.afloat && entry.air <= 0.001 && entry.gait && !reducedMotion) {
-                const g = gaitPose(entry.gait, entry.length, modelHeight);
-                const share = 1 - (farRig ? entry.farWalk?.weight ?? 0 : 0);
-                if (g.weight > 0 && share > 0) {
-                    where.base += g.bob * share;
-                    where.pitch += g.pitch * share;
-                    where.roll += g.roll * share;
-                }
-            }
-            const mesh = (level === "near" ? (rig ? meshes?.rig : meshes?.near) : farRig ? meshes?.farRig : meshes?.far) ?? null;
-            if (!mesh || !model) continue;
-            const index = perMesh.get(mesh) ?? 0;
-            perMesh.set(mesh, index + 1);
-            used.add(mesh);
-            if (level === "near") counts.near++;
-            else counts.far++;
-            if (farRig && mesh === meshes?.farRig) counts.farWalking++;
-            const act = entry.act;
-            const s = candidate.modelScale * sizeUp * grow * (act ? Math.max(act.scale, 0.001) : 1);
-            // Asleep (`sleep.ts`): its posture's body (lowered until its torso meets the ground, rolled onto a side, nosed
-            // down, on a new heading after a stir) and gone down into its burrow; its eyes, curl, breath and head go to the
-            // shader below. The same near and far (only the fine parts fade with distance), so a level change never pops.
-            const sn = entry.sleepNow ?? null;
-            const clipShare = sn && rig && entry.sleepClipped && entry.rig ? entry.rig.weight : 0;
-            // p2 (contact): the drawn ground a lying sleeper rests on (its contact shadow's), null otherwise.
-            let lyingOn: number | null = null;
-            // (Lane SIG10: how far a buried sleeper is drawn sunk this frame: on the ground, lying or on a ground-facing surface.)
-            let buriedNow = 0;
-            // (How far lower it is drawn for it (m): its middle, for the label, the ring and the follow camera, goes with it.)
-            let sunkBy = 0;
-            const slept = sn && !surface && !act ? sleepDraw(sn, {id: animal.id, slug: animal.model_slug, length: entry.length, epoch: epochNow, procedural: 1 - clipShare, reduced: reducedMotion}) : null;
-            // ARK-CONTACT (the owner, 2026-11-21, the farm at night: "cows and pigs are sunk into the ground, with the lower
-            // half of their legs cut off"): a sleeper whose legs are drawn standing (no lying clip plays: the four-legged
-            // rigs' lying clips are held, `QUADRUPED_LYING_HELD`, and the near and far meshes stand) is not lowered onto its
-            // belly with its legs through the ground; it sleeps on its feet, its head low and its eyes shut, its hooves on
-            // the drawn ground like any standing animal (`groundedStand`). A rig's own lying clip still lies it down.
-            const sleepsStanding = sleepsOnFeet({slept: Boolean(slept), rigged: Boolean(rig), sleepClipped: entry.sleepClipped === true, clipShare, water: Boolean(where.water), lying: Boolean(sn?.spec.lying), flat: sn?.posture === "flat" || sn?.posture === "buried", legsUnder: Boolean(slept) && legsUnder((level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null)});
-            if (slept && sleepsStanding) {
-                const stirTarget = entry.sched?.pose?.moving ? 0 : 1;
-                const stirWas = entry.stirShare ?? stirTarget;
-                entry.stirShare = reducedMotion ? stirTarget : stirWas + (stirTarget - stirWas) * Math.min(dt * 3, 1);
-                where.yaw += slept.yaw * entry.stirShare;
-            } else if (slept) {
-                // (Its stirred heading only while it keeps still: moving, a foal at its mother's heel say, it faces where
-                // it goes; eased out and in, so nothing snaps. 2026-11-12.)
-                const stirTarget = entry.sched?.pose?.moving ? 0 : 1;
-                const stirWas = entry.stirShare ?? stirTarget;
-                entry.stirShare = reducedMotion ? stirTarget : stirWas + (stirTarget - stirWas) * Math.min(dt * 3, 1);
-                where.yaw += slept.yaw * entry.stirShare;
-                where.pitch += slept.pitch;
-                const lyingGeometry = (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
-                const box = lyingGeometry?.boundingBox ?? null;
-                // p2 (contact): no deeper than its belly, a legless body flat (`sleep.ts` lyingBody), on the drawn ground.
-                const body = lyingBody(slept, sn!.spec.drop, lyingGeometry ? bellyOfGeometry(lyingGeometry) : 1);
-                // ARK-ANIM (the owner on batch 13: a sleeping elk's legs in the ground): a rig drawn standing (no lying clip
-                // of its own playing) cannot fold its legs, so lowering it to its belly put them through the ground: no
-                // more than 2 cm down.
-                if (rig && entry.rig && entry.rig.weight > 0.5 && clipShare < 0.5 && modelHeight > 0) body.legs = Math.min(body.legs, RIG_STANDING_SINK / modelHeight);
-                where.roll += body.roll;
+            try {
+                const {entry, model, pose: where} = candidate;
+                // A rider on its host: on the coat its host was drawn with this frame (hosts are drawn first: riders end the roster).
+                if (entry.ride?.on) rideLate(entry, where);
+                // (Grounding: the pose's own base before the offsets below, an idle's lift, a sleeper's drop, a den, a gait's bob.)
+                const poseBase = where.base;
+                // SEA-VISIBLE: a sail's flukes out of the water (their middle, and how far into the hold): its card, its ring and the camera's aim.
+                let sailShown: {x: number; y: number; z: number; k: number} | null = null;
+                const level = entry.level;
+                const animal = entry.animal;
+                const dim = mineOnly && !animal.mine ? 1 : 0;
+                // Big animals need less help to be seen: a whale isn't blown up like a sparrow.
+                // (Tiny animals seen, `tiny-lift.ts`: a beetle or a fly chosen or followed, near, is at least a few pixels long.)
+                const sizeUp = level !== "near" ? 1 + (exaggerate - 1) * Math.min(Math.max(1.6 / entry.length, 0.25), 1) : liftTiny(entry, candidate.distance, now);
+                const modelHeight = candidate.modelHeight * sizeUp;
+                entry.drawnHeight = modelHeight;
+                entry.trueHeight = candidate.modelHeight;
+                // In the water: fitted again at the height it is drawn at (from afar it is drawn larger), so its back never breaks the surface.
                 if (where.water) {
-                    // On the bottom: down to the floor under it as it settles.
-                    if (sn!.posture === "bottom") where.base += (where.water.floorY + modelHeight * 0.05 - where.base) * sleepStages(sn!.t).body;
-                    // (Lane SIG10: a buried sleeper whose bed is under water (a box turtle "buried in mud ... or on the bottom in
-                    // shallow water"): down to the bed as it settles, then into its mud, `buriedSink`. Not "buried in the ground"
-                    // on its card (`buriedNow` stays 0): it is asleep in the water.)
-                    else if (sn!.posture === "buried") {
-                        const was = where.base;
-                        where.base += (where.water.floorY - where.base) * sleepStages(sn!.t).body - buriedSink(sn, false) * modelHeight;
-                        sunkBy = was - where.base;
+                    // A school drawn larger from afar spreads with it (never touching), and its depth is fitted again.
+                    if (where.school && sizeUp !== 1) {
+                        where.x = where.school.x + (where.x - where.school.x) * sizeUp;
+                        where.z = where.school.z + (where.z - where.school.z) * sizeUp;
+                        where.water = {...where.water, floorY: heightAt(where.x, where.z)};
                     }
-                } else if (entry.place.water && !surface && where.base > heightAt(where.x, where.z) + 0.05) {
-                    // The owner, 2026-12-01 (a town pond at night): "ducks underwater completely submerged ... sleeping"; the
-                    // one followed drawn through the water, the others gone. A bird asleep on the water with no band of its
-                    // own (a town pond's float line, not a swimmer's column) was laid "onto the ground", the pond's bed.
-                    // Afloat over the bed, it sleeps where it floats: its tuck and closed eyes are its clip's and the shader's.
-                } else if (box && !surface && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) {
-                    const lyingGround = standGround(where.x, where.z, poseBase);
-                    const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
-                    where.pitch += lie.pitch;
-                    where.roll += lie.roll;
-                    where.base = lie.rootY + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
-                    lyingOn = lie.ground;
-                } else if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, body.legs, body.roll) * s;
-                // (Lane SIG10: a buried sleeper sunk part of its height into the litter or sand, `sleep.ts` buriedSink: its back
-                // still shows, for the tap and the follow camera.)
-                // (resume18 item 3: only into sand, soil, mud or litter, `bedDiggable`; on a floor, paving, ice or rock it lies on top.)
-                if (!where.water && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, poseBase, entry.place.micro?.spot ?? null)) {
-                    buriedNow = buriedSink(sn, false);
-                    where.base -= buriedNow * modelHeight;
-                    sunkBy = buriedNow * modelHeight;
+                    // (At the sea's level now: the column rises and falls with the tide, `tideFit`.)
+                    where.base = tideFit(where.water, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
+                    // ARK-FISH: a leap out of the water (only a kind whose own text says it leaves the water: `water-leaps.ts`),
+                    // laid over its swim at the height it is drawn at. Seeded by its id and the engine's tick: every viewer
+                    // sees the same leap. Behaviour only: nothing is caught, logged as a meal or changed in its bars.
+                    if (where.water.motion === "swim" && entry.leapStep) {
+                        const epoch = worldMs() / 1000;
+                        const step = entry.leapStep;
+                        if (step) {
+                            const drawnLength = entry.length * sizeUp;
+                            const surface = where.water.surface ?? ARK_ENVIRONMENT.seaLevel.value;
+                            // (A sail: where its tail is as drawn, so its flukes clear the surface by a quarter of its length.)
+                            const body = step.style === "sail" && model ? leapBodyOf(model, animal.model_slug, candidate.rig ? "rig" : level === "far" ? "far" : "near", modelHeight / Math.max(model.height, 1e-6)) : undefined;
+                            const leap = leapPose(step, epoch - step.from, where.base, surface, modelHeight, drawnLength, drawnLength / Math.max(entry.trueLength, 0.01), body);
+                            if (body && leap.hold > 0) {
+                                const tip = sailTail({base: leap.base, pitch: leap.pitch, yaw: where.yaw}, body);
+                                sailShown = {x: where.x + tip.dx, y: (surface + Math.max(tip.y, surface)) / 2, z: where.z + tip.dz, k: leap.hold};
+                            }
+                            where.base = leap.base;
+                            where.pitch = leap.pitch;
+                            where.roll += leap.roll;
+                            where.x += Math.sin(where.yaw) * leap.ahead;
+                            where.z += Math.cos(where.yaw) * leap.ahead;
+                            leapSplashes(step).forEach((after, i) => {
+                                const key = `${animal.id}|${step.from}|${i}`;
+                                if (epoch < step.from + after || epoch > step.from + after + 2 || leapSplashed.has(key)) return;
+                                leapSplashed.add(key);
+                                if (leapSplashed.size > 400) leapSplashed.delete(leapSplashed.values().next().value as string);
+                                leapRings.push({x: where.x, y: surface, z: where.z, start: epoch, size: Math.max(drawnLength, 0.3)});
+                                const spray = step.style === "sail" || step.style === "roll" ? 3 : 6;
+                                for (let k = 0; k < spray; k++) dust.add({x: where.x + (k % 2 ? 1 : -1) * k * 0.05 * drawnLength, y: surface + 0.05, z: where.z, size: Math.max(drawnLength * 0.35, 0.4), kind: "bubble"}, now);
+                            });
+                        }
+                    }
+                } else if (where.edge) {
+                    // (Lane MA3: into the water or out of it, settled to its float line as far as its slide has gone, at the height it is drawn at.)
+                    const fitted = tideFit(where.edge.spec, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
+                    where.base = edgeBase(where.edge.stand, fitted, where.edge.k, Math.max(heightAt(where.x, where.z), standGround(where.x, where.z, where.edge.stand)));
                 }
-            }
-            if (sunkBy > 0 && entry.middle) entry.middle.y -= sunkBy;
-            if (entry.denIn && headOutDen(entry)) {
-                // (Tail first down the hole, nose up at the way in, its head just over the ground (`HEAD_OUT_DEN`).)
-                const k = entry.denIn / HEAD_OUT_DEN;
-                where.pitch -= k * HEAD_OUT_PITCH;
-                where.base -= k * (Math.sin(HEAD_OUT_PITCH) * entry.length * 0.5 - modelHeight * 0.5);
-            } else if (entry.denIn) where.base -= entry.denIn * modelHeight * 1.1;
-            // A catch lying on its side (`meal-acts.ts`): its body turned by the roll, lowered so its side meets the ground.
-            if (act?.lying && !where.water) {
-                const box = (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry.boundingBox ?? null;
-                if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, 0, where.roll) * s;
-            }
-            // (Lane L2: a sidewinder's body lies across its way while it moves, `l2Sidewind`.)
-            if (entry.l2 && !where.water && !act) where.yaw += l2Sidewind(entry.l2, entry.phase);
-            let stand: Stand | null = null;
-            // (ARK-CANOPY: and always on its canopy route: swinging under a hold its back tilts past the half way at each end
-            // of the swing, and an upright body was turned onto its back there, head down, twice a swing.)
-            const uprightOn = surface && (Math.abs(surface.ny) < 0.5 || (surface as {canopy?: boolean}).canopy) ? uprightBody(animal.model_slug) : null; // p5 (monkeys)
-            if (surface && uprightOn) {
-                // p5 (monkeys): an upright-bodied model (a gibbon, an ape: taller than long) on a trunk, a wall, or hanging
-                // from a hold: its spine along the climb's heading, its front to the surface, its front's depth off it.
-                basisY.set(surface.tx, surface.ty, surface.tz).normalize();
-                basisZ.set(-surface.nx, -surface.ny, -surface.nz);
-                basisZ.addScaledVector(basisY, -basisZ.dot(basisY)).normalize();
-                basisX.crossVectors(basisY, basisZ);
-                rotation.setFromRotationMatrix(basisMatrix.makeBasis(basisX, basisY, basisZ));
-                const along = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
-                const out = uprightOn.front * s;
-                position.set(where.x + surface.nx * out + basisY.x * along, where.base + surface.ny * out + basisY.y * along, where.z + surface.nz * out + basisY.z * along);
-            } else if (surface) {
-                // On its surface: its back to the surface's normal, heading the way it crawls; its underside on the surface.
-                basisY.set(surface.nx, surface.ny, surface.nz).normalize();
-                basisZ.set(surface.tx, surface.ty, surface.tz);
-                basisZ.addScaledVector(basisY, -basisZ.dot(basisY)).normalize();
-                basisX.crossVectors(basisY, basisZ);
-                rotation.setFromRotationMatrix(basisMatrix.makeBasis(basisX, basisY, basisZ));
-                // (Lane SIG10: a small sleeper buried for the day on the ground (litter, sand, soil) sinks into it along the
-                // surface's normal, `buriedSink`: only on a face that looks up and lies on the drawn ground, never on a leaf,
-                // a flower, a rock top or a wall, where nothing could bury it, and its back always shows.)
-                // (Into the ground as drawn: a crawler's surface point can sit a few millimetres over the drawn ground, a
-                // mealworm beetle's 8 mm over it, more than its own height; it settles down onto the drawn ground first.)
-                let down = 0;
-                if (sn && !act && !where.water && entry.air <= 0.001 && surface.ny > 0.7 && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, where.base, entry.place.micro?.spot ?? null)) {
-                    const gap = where.base - standGround(where.x, where.z, where.base);
-                    if (Math.abs(gap) < Math.max(0.03, modelHeight)) {
+                if (!candidate.visible) {
+                    entry.middle = null;
+                    continue;
+                }
+                entry.yawNow = where.yaw;
+                // p2 (contact): no hover when it is chosen (it rose 12% of its height off the ground: a lion asleep on its side
+                // floated over its own shadow, the shadow "not on the surface"). The ring and the card mark the chosen one.
+                const lift = 0;
+                // Near and awake: now and then it looks round, startles, shakes, bobs or dozes (the talking models' idles, as root motion).
+                if (level === "near" && entry.awake && !entry.act && !entry.visitor && !entry.micro && model && !reducedMotion) {
+                    // The sharper it is, the more different things it does (`arkIdleBehaviour`).
+                    entry.director ??= new BehaviourDirector(arkIdleBehaviour(model.behaviour, entry.stats.intelligence), IDLE_ABILITIES, BehaviourRandom.seed(animal.id));
+                    const idle = entry.director.pose(now, false);
+                    where.yaw += idle.yaw * (where.water ? 0.4 : 1);
+                    // In the water it swims level: no idle pitch, roll or lift (its depth is its band's).
+                    if (!where.water) {
+                        where.pitch += idle.pitch;
+                        where.roll += idle.roll;
+                        where.base += idle.lift * candidate.modelScale;
+                    }
+                    // Calling (sound on): its head comes up for the call it is heard making (`liveliness-scene.ts`); lane
+                    // CALLS: by the call's type (up for a howl or a song, low and forward for a growl).
+                    const callPose = where.water ? null : liveliness.callPoseOf(animal.id);
+                    if (callPose) where.pitch += callPose.body * callPose.lift;
+                    // A camera close by: now and then it glances at it, more often the sharper it is.
+                    // (With the reactive layer the head looks at the camera instead: `watch_camera`, `investigate_camera`.)
+                    const looking = candidate.distance < GLANCE_WITHIN && !where.afloat && !entry.reactive ? glance(entry.stats.intelligence, now, entry.phase) : 0;
+                    if (looking > 0) {
+                        let turn = Math.atan2(cameraPosition.x - where.x, cameraPosition.z - where.z) - where.yaw;
+                        while (turn > Math.PI) turn -= Math.PI * 2;
+                        while (turn < -Math.PI) turn += Math.PI * 2;
+                        where.yaw += Math.min(Math.max(turn, -1.1), 1.1) * 0.8 * looking;
+                        where.pitch -= 0.05 * looking;
+                    }
+                }
+                // ARK-CONTACT (decision 447, the mangrove crab floating over its rock): on a rock's face or ledge, where the
+                // rock is drawn reached down to its ground, the face as drawn (`asset-rocks.ts` drawnFace), not as made.
+                const microTag = (entry.place.micro as {attach?: {tag?: string}} | null | undefined)?.attach?.tag;
+                const drawnFace = where.surface && where.surface !== entry.drawnFace && (microTag === "rock_face" || microTag === "ledge") ? assetRocks.drawnFace(where.surface, (entry.drawnFace ??= {...where.surface})) : null;
+                if (drawnFace && where.surface) {
+                    where.x += drawnFace.x - where.surface.x;
+                    where.base += drawnFace.y - where.surface.y;
+                    where.z += drawnFace.z - where.surface.z;
+                    where.surface = drawnFace;
+                }
+                // ARK-CONTACT (the coordinator, 2026-11-21: a wolf spider 4 m up a tree): a ground dweller (its microhabitat the
+                // leaf litter: a wolf spider, a ground beetle, a woodlouse) given a raised plant point (a tree's or a shrub's
+                // leaf, a branch, bark; not a flower head, which it visits) more than 30 cm up is drawn on the drawn ground straight below it, where
+                // it hunts, not up in the plant.
+                const groundDweller = entry.micro?.spot === "leaf_litter" && (microTag === "leaf" || microTag === "branch" || microTag === "bark" || microTag === "canopy_perch" || microTag === "limb");
+                if (groundDweller && where.surface && !where.water && entry.air <= 0.001 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkFlowerFixOff?: boolean}).__arkFlowerFixOff)) {
+                    const p = where.surface;
+                    const below = standGround(p.x, p.z, p.y);
+                    if (p.y - below > 0.3) {
+                        where.base = below;
+                        where.surface = undefined;
+                    }
+                }
+                // ARK-CONTACT (the owner, 2026-11-21: "a golden tortoise beetle is hovering above a daisy"): an insect at rest on
+                // a flower's head or a low leaf is drawn on the flower or the leaf as drawn there (the drawn floor plant under
+                // its point, as placed and scaled: `asset-rocks.ts` surfaceBelow), not at the height the point was made with
+                // (the flower's unscaled shape, the ground then). Where no flower is drawn at a flower's point (a thinner
+                // planting than the points were made for), it rests on the drawn ground, not in the air over it.
+                if (assetFloor && microTag && (microTag === "flower_head" || microTag === "leaf") && where.surface && where.surface.ny > 0.5 && entry.length <= SMALL_ON_ROCKS && !entry.sched?.pose?.moving && entry.air <= 0.001 && level !== "token" && candidate.distance < 40 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkFlowerFixOff?: boolean}).__arkFlowerFixOff)) {
+                    const p = where.surface;
+                    const floorTop = assetFloor.surfaceBelow(p.x, p.y, p.z, microTag === "flower_head" ? 0.3 : 0.08, 0.12);
+                    // (A leaf on a shrub, a reed or a tree, or a flower no floor plant holds: any drawn plant under it, near.)
+                    const plantTop = floorTop === null && candidate.distance < 20 ? plantBelow(p.x, p.y, p.z, microTag === "flower_head" ? 0.3 : 0.15, 0.25, renderer.info.render.frame) : null;
+                    const top = floorTop ?? plantTop ?? null;
+                    const groundHere = standGround(p.x, p.z, p.y);
+                    const to = plantTop === undefined ? null : top !== null ? top : microTag === "flower_head" && p.y - groundHere < 0.8 && p.y - groundHere > 0.01 ? groundHere : null;
+                    if (to !== null && Math.abs(to - p.y) > 0.002) {
+                        where.base += to - p.y;
+                        where.surface = entry.floorFace = Object.assign(entry.floorFace ?? {...p}, p, {y: to});
+                    }
+                }
+                // ARK-CONTACT (the owner, 2026-11-21: "shield bugs and stink bugs are inside a rock"): a small animal (a bug, a
+                // beetle, an ant, a spider, a snail, a woodlouse) is never drawn inside a drawn rock: on its way over the ground
+                // (the schedule's walk knows the rock's place, not the rock as drawn on today's ground) or on a rock point the
+                // face cast left as made, it walks up and over the rock, on its top straight above (`asset-rocks.ts` insideRock).
+                if (assetRocks && entry.length <= SMALL_ON_ROCKS && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkRockFixOff?: boolean}).__arkRockFixOff) && !where.water && !where.afloat && entry.air <= 0.001 && level !== "token" && candidate.distance < 40) {
+                    const inside = assetRocks.insideRock(where.x, where.base + Math.max(entry.length * 0.25, 0.01), where.z);
+                    if (inside > 0.005) {
+                        where.base += inside + Math.max(entry.length * 0.25, 0.01);
+                        // (On the rock's top it stands upright on it, not along a face it was set on inside the rock.)
+                        if (where.surface && Math.abs(where.surface.ny) < 0.5) where.surface = undefined;
+                    }
+                }
+                // ARK-CONTACT (ARK-SLEEP, 2026-11-21: a langur at limb:decor98:4 drawn inside its tree's trunk): an animal held on
+                // a tree's point (a limb's top) is never in a trunk: closer to a trunk's axis than the trunk's radius and half its
+                // length, it is drawn further out along its limb, on the limb's drawn wood there (`limbClearOf`).
+                const limbId = where.surface && !where.water ? entry.sched?.trip?.to.point ?? null : null;
+                if (limbId && world && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkLimbFixOff?: boolean}).__arkLimbFixOff)) {
+                    const clear = limbClearOf(limbId, entry.length, renderer.info.render.frame, false);
+                    const point = clear ? attachPoint(limbId) : null;
+                    if (clear && point && Math.hypot(where.x - point.position.x, where.z - point.position.z) < 0.4) {
+                        where.x += clear.x;
+                        where.base += clear.y;
+                        where.z += clear.z;
+                        const face = where.surface!;
+                        where.surface = entry.limbFace = Object.assign(entry.limbFace ?? {...face}, face, {x: face.x + clear.x, y: face.y + clear.y, z: face.z + clear.z});
+                    }
+                }
+                // ARK-CONTACT (the owner, 2026-11-21: the ground dove in mid-air beside a house's roof): resting on a town eave's
+                // perch, on the drawn roof's edge (`islands/town/eave-draw.ts`), not beside it.
+                if (island && !where.water && !where.afloat && !entry.sched?.pose?.moving && entry.air <= 0.001 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkEaveFixOff?: boolean}).__arkEaveFixOff)) {
+                    const from = where.surface ?? {x: where.x, y: where.base, z: where.z};
+                    // (SURFACES 12-04, the owner's tree sparrow brood: a young eave nester resting at its parent's eave is in
+                    // the nest under it, where its brood's nest is drawn (`eave-draw.ts` eaveNestAt, `brood-sites.ts`), not up
+                    // on the roof's edge.)
+                    const nest = entry.sched?.animal.young ? youngEaveNest(entry, island, from) : null;
+                    const eave = nest ?? island.drawnEave?.(from.x, from.y, from.z) ?? null;
+                    if (eave) {
+                        where.x += eave.x - from.x;
+                        where.base += eave.y - from.y;
+                        where.z += eave.z - from.z;
+                        if (where.surface) where.surface = entry.eaveFace = Object.assign(entry.eaveFace ?? {...where.surface}, where.surface, {x: eave.x, y: eave.y, z: eave.z});
+                    }
+                }
+                // LOCATION: the guard again on where it is drawn in the end: what was fitted after the pose (the water's height:
+                // tide, band, a leap; a rock's top, a flower, a limb, an eave) is held to the same rule (a kite taking off from an
+                // eave left the roof's edge 1.8 m in a frame; a band refit rose a turtle 0.6 m).
+                if (!continuityOff && !reducedMotion && !entry.riding && !mealActed(entry)) {
+                    const face = where.surface;
+                    const rx = face ? face.x : where.x, ry = face ? face.y : where.base, rz = face ? face.z : where.z;
+                    const timedAt = perf.on ? performance.now() : 0;
+                    const {state, step} = continuityStep(entry.continuityLate ?? null, rx, ry, rz, now, {top: fastestOf(animal.model_slug), walk: walkOf(animal.model_slug), length: entry.length});
+                    if (perf.on) continuityMs += performance.now() - timedAt;
+                    state.seen = !candidate.skip;
+                    entry.continuityLate = state;
+                    if (step.caught || step.closing) continuity.note(now, animal.id, animal.model_slug, step, `fitted ${where.water ? "water" : where.surface ? "surface" : "ground"}`, entry.length);
+                    const dx = step.x - rx, dy = step.y - ry, dz = step.z - rz;
+                    if (dx || dy || dz) {
+                        where.x += dx;
+                        where.base += dy;
+                        where.z += dz;
+                        if (face) where.surface = {...face, x: step.x, y: step.y, z: step.z};
+                    }
+                } else entry.continuityLate = null;
+                groundFloor(entry, where);
+                const surface = where.surface;
+                // LOCATION (round 2): half its drawn height, eased across a level's swap (the token's height is not the far
+                // model's): the middle is where its token, its label, its ring and the follow camera are, and a water animal's
+                // rose or fell 0.1 to 0.4 m in a frame at a token>far swap, after the guards. Taken as it is when it was not
+                // drawn last frame (nobody saw it), and with the guard off.
+                const halfWant = modelHeight / 2;
+                let half = halfWant;
+                if (entry.middle && entry.halfShown !== undefined && !continuityOff && !reducedMotion && !halfEaseOff) {
+                    const gap = halfWant - entry.halfShown;
+                    const most = HALF_MOST_SPEED * Math.min(Math.max(dt, 1 / 120), 0.1);
+                    const eased = gap * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) / HALF_EASE_S));
+                    half = Math.abs(gap) < 0.001 ? halfWant : entry.halfShown + Math.max(-most, Math.min(most, eased));
+                }
+                entry.halfShown = half;
+                if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * half, where.base + surface.ny * half, where.z + surface.nz * half);
+                else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + half, where.z);
+                // (SEA-VISIBLE: a sailing whale's middle is what shows of it, its flukes over the water, as the hold comes in.)
+                if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
+                // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
+                if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
+                if (teleports) {
+                    const m = entry.middle;
+                    teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat), seatX: entry.seat && !seat.off ? entry.seat.x : 0, seatY: entry.seat && !seat.off ? entry.seat.y : 0, seatZ: entry.seat && !seat.off ? entry.seat.z : 0, half}});
+                }
+                // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
+                if (!candidate.skip && level !== "token") {
+                    const reaction = (entry as {reactive?: {called?: boolean; alarmed?: number} | null}).reactive ?? null;
+                    liveliness.drawn(
+                        entry,
+                        {x: where.x, base: where.base, z: where.z, yaw: where.yaw, afloat: where.afloat || Boolean(surface), inWater: Boolean(where.water) || Boolean(entry.place.water)},
+                        {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame, steered: Boolean(entry.steered), visible: Boolean(candidate.visible)},
+                        now
+                    );
+                }
+                const rest = Math.max(entry.place.ground, 0);
+                // (Lane SIG10: not drawn sunk unless its body is drawn below, `buriedNow`: a marker, an icon or the talking model.)
+                entry.buriedDrawn = 0;
+                const marked = selectedId === animal.id ? 2 : mineOnly && animal.mine ? 1 : cast?.marks.has(animal.id) ? 3 : 0;
+                // Too small to find on its own (a few pixels across: from far, or a beetle a few metres off): a soft dot over it,
+                // and its icon once tapped. Close by it is drawn true to size, and found by looking. (True scale, motion pass §3.)
+                const fromAfar = !entry.micro || entry.length >= entry.full * 0.999;
+                const perPixel = 2 * Math.tan(FOV * Math.PI / 360) * candidate.distance / height;
+                const pixels = entry.length * sizeUp / perPixel;
+                // Past the model cap, one too small on screen for its icon to mean anything is its marker instead.
+                const dotNotIcon = level === "token" && markerNotIcon(pixels);
+                const dotted = (level !== "token" || candidate.skip || dotNotIcon) && !entry.act && fromAfar && (entry.floor || pixels < MARKER_BELOW_PIXELS || candidate.skip || dotNotIcon);
+                // Its entrance (the grow, the ripple ring under it) waits for its body to be drawn: a model still loading has
+                // no ring on the empty ground (`arrival-wait.ts`). Drawn: its marker, its icon, the talking model or its mesh.
+                let grow = 1;
+                if (entry.arrivedAt !== null) {
+                    const meshesNow = species.get(model?.slug ?? animal.model_slug);
+                    const talkingNow = Boolean(talking.actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && talking.actor.slug === animal.model_slug);
+                    // (An icon counts only when it is the icon because of the model cap, never while its model is loading:
+                    // close by, the icon is a speck in the middle of the ring and the model pops in after it.)
+                    const bodyNow = level === "token" ? tokens.loaded(animal.model_slug) && (Boolean(model?.far) || !library.has(animal.model_slug)) : Boolean(model && drawable(level === "near" ? (candidate.rig ? meshesNow?.rig : meshesNow?.near) : meshesNow?.far));
+                    waitForArrival(entry, now, dotted || talkingNow || bodyNow);
+                }
+                if (entry.arrivedAt !== null) {
+                    const t = (now - entry.arrivedAt) / ENTRANCE_SECONDS;
+                    if (t < 1 && !reducedMotion) grow = Math.max(easeOutBack(Math.max(t, 0)), 0.001);
+                    const ripple = (now - entry.arrivedAt) / RIPPLE_SECONDS;
+                    // (Still waiting for its body: no ring yet, not even its first frame's.)
+                    if (ripple < 1 && !reducedMotion && entranceShowing(entry)) {
+                        ringList.push({x: where.x, y: Math.max(entry.place.ground, 0), z: where.z, radius: entry.length * (0.8 + 2.6 * ripple), color: ARRIVAL, alpha: 0.9 * (1 - ripple) ** 1.5});
+                    }
+                }
+                if (dotted) {
+                    const top = where.base + lift + modelHeight + Math.max(perPixel * 7, 0.08);
+                    dotList.push({x: where.x, y: Math.max(top, rest + 0.1), z: where.z, pixels: marked === 2 ? 11 : 8, alpha: dim ? 0.35 : 1});
+                    if (marked === 2) tokens.ensure(animal.model_slug);
+                    if (marked === 2 && tokens.loaded(animal.model_slug)) tokenList.push({slug: animal.model_slug, x: where.x, y: Math.max(top, rest + 0.1) + perPixel * 20, z: where.z, size: 0.5, dim: 0, ring: 2, grow});
+                }
+
+                // A small animal far off: its marker only.
+                if (candidate.skip) continue;
+                if (level === "token") {
+                    counts.token++;
+                    if (!dotNotIcon) {
+                        tokens.ensure(animal.model_slug);
+                        tokenList.push({slug: animal.model_slug, x: where.x, y: Math.max(where.base + modelHeight * 0.75, rest + 0.4), z: where.z, size: iconSize(entry.length), dim, ring: marked, grow});
+                    }
+                    continue;
+                }
+
+                // The one talking: its full talking model stands in its place.
+                const actor = talking.actor;
+                if (actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && actor.slug === animal.model_slug) {
+                    const as = (entry.length / Math.max(bodyAxisExtent(actor.slug, model?.behaviour?.plan, {x: actor.width, y: actor.height, z: actor.length}), 0.05)) * sizeUp;
+                    const bob = talking.open * 0.06;
+                    euler.set(where.pitch + bob, where.yaw + Math.sin(now * 1.1) * 0.05 * talking.weight, where.roll + Math.sin(now * 0.7) * 0.02 * talking.weight);
+                    actor.root.rotation.copy(euler);
+                    actor.root.position.set(where.x, where.base + lift - actor.minY * as, where.z);
+                    actor.root.scale.setScalar(as);
+                    actor.root.visible = true;
+                    // Its shadow on the ground under it now (not its home spot's height), gone off the ground or in water.
+                    const under = groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, where.base);
+                    const touch = groundContact(where.base + lift, under.height, under.water, entry.drawnHeight || entry.length * 0.6);
+                    if (touch) shadowList.push({x: where.x, y: touch.y, z: where.z, width: actor.width * as, length: actor.length * as, yaw: where.yaw, strength: touch.strength});
+                    // (Afloat: on the water's surface there, the sea's 0, the v2 lake's 6 m: lane MA3 water 2, it was under the lake's bed.)
+                    if (marked) ringList.push({x: where.x, y: where.afloat ? waterTopAt(where.x, where.z) : rest, z: where.z, radius: Math.max(entry.length * sizeUp * 0.8, 0.7), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
+                    counts.near++;
+                    continue;
+                }
+
+                const rig = level === "near" ? candidate.rig : null;
+                const meshes = species.get(model?.slug ?? animal.model_slug);
+                // Far walk cycles (`far-walk.ts`): a far mover on its far model skinned with its rig plays the rig's walk or
+                // run by the distance it covers (the owner: far movers "NODDING until I click on them").
+                const farRig = level === "far" && candidate.farRig && !surface && !where.afloat && drawable(meshes?.farRig) ? candidate.farRig : null;
+                const farAt = entry.farWalkAt;
+                if (farRig) {
+                    const walk = (entry.farWalk ??= newFarWalk(entry.phase));
+                    let moved = farAt ? Math.hypot(where.x - farAt.x, where.z - farAt.z) : 0;
+                    // (A jump, a new spot or an act's cut, is no step.)
+                    if (moved > Math.max(entry.length * 4, 2)) moved = 0;
+                    stepFarWalk(walk, farRig, moved / Math.max(candidate.modelScale, 1e-6), dt, entry.trueLength, gaitMoving(entry.gait, entry.length));
+                } else if (entry.farWalk) entry.farWalk.weight = 0;
+                if (farAt) {
+                    farAt.x = where.x;
+                    farAt.z = where.z;
+                } else entry.farWalkAt = {x: where.x, z: where.z};
+                // Moving with no rig (past the rig caps, or no rig file): a cheap gait, the body bobbing and rocking with its
+                // steps, by the distance it covers, so nothing slides along still. (Gone as a far walk eases in.)
+                if (moverGait && !rig && !surface && !where.afloat && entry.air <= 0.001 && entry.gait && !reducedMotion) {
+                    const g = gaitPose(entry.gait, entry.length, modelHeight);
+                    const share = 1 - (farRig ? entry.farWalk?.weight ?? 0 : 0);
+                    if (g.weight > 0 && share > 0) {
+                        where.base += g.bob * share;
+                        where.pitch += g.pitch * share;
+                        where.roll += g.roll * share;
+                    }
+                }
+                const mesh = (level === "near" ? (rig ? meshes?.rig : meshes?.near) : farRig ? meshes?.farRig : meshes?.far) ?? null;
+                if (!mesh || !model) continue;
+                const index = perMesh.get(mesh) ?? 0;
+                perMesh.set(mesh, index + 1);
+                used.add(mesh);
+                if (level === "near") counts.near++;
+                else counts.far++;
+                if (farRig && mesh === meshes?.farRig) counts.farWalking++;
+                const act = entry.act;
+                const s = candidate.modelScale * sizeUp * grow * (act ? Math.max(act.scale, 0.001) : 1);
+                // Asleep (`sleep.ts`): its posture's body (lowered until its torso meets the ground, rolled onto a side, nosed
+                // down, on a new heading after a stir) and gone down into its burrow; its eyes, curl, breath and head go to the
+                // shader below. The same near and far (only the fine parts fade with distance), so a level change never pops.
+                const sn = entry.sleepNow ?? null;
+                const clipShare = sn && rig && entry.sleepClipped && entry.rig ? entry.rig.weight : 0;
+                // p2 (contact): the drawn ground a lying sleeper rests on (its contact shadow's), null otherwise.
+                let lyingOn: number | null = null;
+                // (Lane SIG10: how far a buried sleeper is drawn sunk this frame: on the ground, lying or on a ground-facing surface.)
+                let buriedNow = 0;
+                // (How far lower it is drawn for it (m): its middle, for the label, the ring and the follow camera, goes with it.)
+                let sunkBy = 0;
+                const slept = sn && !surface && !act ? sleepDraw(sn, {id: animal.id, slug: animal.model_slug, length: entry.length, epoch: epochNow, procedural: 1 - clipShare, reduced: reducedMotion}) : null;
+                // ARK-CONTACT (the owner, 2026-11-21, the farm at night: "cows and pigs are sunk into the ground, with the lower
+                // half of their legs cut off"): a sleeper whose legs are drawn standing (no lying clip plays: the four-legged
+                // rigs' lying clips are held, `QUADRUPED_LYING_HELD`, and the near and far meshes stand) is not lowered onto its
+                // belly with its legs through the ground; it sleeps on its feet, its head low and its eyes shut, its hooves on
+                // the drawn ground like any standing animal (`groundedStand`). A rig's own lying clip still lies it down.
+                const sleepsStanding = sleepsOnFeet({slept: Boolean(slept), rigged: Boolean(rig), sleepClipped: entry.sleepClipped === true, clipShare, water: Boolean(where.water), lying: Boolean(sn?.spec.lying), flat: sn?.posture === "flat" || sn?.posture === "buried", legsUnder: Boolean(slept) && legsUnder((level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null)});
+                if (slept && sleepsStanding) {
+                    const stirTarget = entry.sched?.pose?.moving ? 0 : 1;
+                    const stirWas = entry.stirShare ?? stirTarget;
+                    entry.stirShare = reducedMotion ? stirTarget : stirWas + (stirTarget - stirWas) * Math.min(dt * 3, 1);
+                    where.yaw += slept.yaw * entry.stirShare;
+                } else if (slept) {
+                    // (Its stirred heading only while it keeps still: moving, a foal at its mother's heel say, it faces where
+                    // it goes; eased out and in, so nothing snaps. 2026-11-12.)
+                    const stirTarget = entry.sched?.pose?.moving ? 0 : 1;
+                    const stirWas = entry.stirShare ?? stirTarget;
+                    entry.stirShare = reducedMotion ? stirTarget : stirWas + (stirTarget - stirWas) * Math.min(dt * 3, 1);
+                    where.yaw += slept.yaw * entry.stirShare;
+                    where.pitch += slept.pitch;
+                    const lyingGeometry = (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
+                    const box = lyingGeometry?.boundingBox ?? null;
+                    // p2 (contact): no deeper than its belly, a legless body flat (`sleep.ts` lyingBody), on the drawn ground.
+                    const body = lyingBody(slept, sn!.spec.drop, lyingGeometry ? bellyOfGeometry(lyingGeometry) : 1);
+                    // ARK-ANIM (the owner on batch 13: a sleeping elk's legs in the ground): a rig drawn standing (no lying clip
+                    // of its own playing) cannot fold its legs, so lowering it to its belly put them through the ground: no
+                    // more than 2 cm down.
+                    if (rig && entry.rig && entry.rig.weight > 0.5 && clipShare < 0.5 && modelHeight > 0) body.legs = Math.min(body.legs, RIG_STANDING_SINK / modelHeight);
+                    where.roll += body.roll;
+                    if (where.water) {
+                        // On the bottom: down to the floor under it as it settles.
+                        if (sn!.posture === "bottom") where.base += (where.water.floorY + modelHeight * 0.05 - where.base) * sleepStages(sn!.t).body;
+                        // (Lane SIG10: a buried sleeper whose bed is under water (a box turtle "buried in mud ... or on the bottom in
+                        // shallow water"): down to the bed as it settles, then into its mud, `buriedSink`. Not "buried in the ground"
+                        // on its card (`buriedNow` stays 0): it is asleep in the water.)
+                        else if (sn!.posture === "buried") {
+                            const was = where.base;
+                            where.base += (where.water.floorY - where.base) * sleepStages(sn!.t).body - buriedSink(sn, false) * modelHeight;
+                            sunkBy = was - where.base;
+                        }
+                    } else if (entry.place.water && !surface && where.base > heightAt(where.x, where.z) + 0.05) {
+                        // The owner, 2026-12-01 (a town pond at night): "ducks underwater completely submerged ... sleeping"; the
+                        // one followed drawn through the water, the others gone. A bird asleep on the water with no band of its
+                        // own (a town pond's float line, not a swimmer's column) was laid "onto the ground", the pond's bed.
+                        // Afloat over the bed, it sleeps where it floats: its tuck and closed eyes are its clip's and the shader's.
+                    } else if (box && !surface && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) {
+                        const lyingGround = standGround(where.x, where.z, poseBase);
+                        const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
+                        where.pitch += lie.pitch;
+                        where.roll += lie.roll;
+                        where.base = lie.rootY + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
+                        lyingOn = lie.ground;
+                    } else if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, body.legs, body.roll) * s;
+                    // (Lane SIG10: a buried sleeper sunk part of its height into the litter or sand, `sleep.ts` buriedSink: its back
+                    // still shows, for the tap and the follow camera.)
+                    // (resume18 item 3: only into sand, soil, mud or litter, `bedDiggable`; on a floor, paving, ice or rock it lies on top.)
+                    if (!where.water && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, poseBase, entry.place.micro?.spot ?? null)) {
                         buriedNow = buriedSink(sn, false);
-                        down = Math.max(gap, 0) * (buriedNow / BURIED_SINK) + buriedNow * modelHeight;
+                        where.base -= buriedNow * modelHeight;
+                        sunkBy = buriedNow * modelHeight;
                     }
                 }
-                const up = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s + (1 - Math.min(grow, 1)) * -modelHeight * 0.3 - down;
-                if (down > 0 && entry.middle) entry.middle.set(entry.middle.x - surface.nx * down, entry.middle.y - surface.ny * down, entry.middle.z - surface.nz * down);
-                position.set(where.x + surface.nx * up, where.base + surface.ny * up, where.z + surface.nz * up);
-            } else {
-                // Grounding: its true base on the drawn ground, leaning to the slope (the pose's own offsets carried over).
-                stand = !act && (!slept || sleepsStanding) && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))
-                    ? groundedStand({slug: model.slug, level: rig ? "rig" : level === "far" ? "far" : "near", x: where.x, z: where.z, yaw: where.yaw, pitch: 0, roll: 0, scale: s, minY: model.minY, clip: rig ? entry.rig?.now.name : null, clipWeight: entry.rig?.weight, ground: island ? (x, z) => standGround(x, z, poseBase) : standGround})
-                    : null;
-                if (stand) {
-                    where.pitch += stand.pitch;
-                    where.roll += stand.roll;
+                if (sunkBy > 0 && entry.middle) entry.middle.y -= sunkBy;
+                if (entry.denIn && headOutDen(entry)) {
+                    // (Tail first down the hole, nose up at the way in, its head just over the ground (`HEAD_OUT_DEN`).)
+                    const k = entry.denIn / HEAD_OUT_DEN;
+                    where.pitch -= k * HEAD_OUT_PITCH;
+                    where.base -= k * (Math.sin(HEAD_OUT_PITCH) * entry.length * 0.5 - modelHeight * 0.5);
+                } else if (entry.denIn) where.base -= entry.denIn * modelHeight * 1.1;
+                // A catch lying on its side (`meal-acts.ts`): its body turned by the roll, lowered so its side meets the ground.
+                if (act?.lying && !where.water) {
+                    const box = (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry.boundingBox ?? null;
+                    if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, 0, where.roll) * s;
                 }
-                // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
-                const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
-                // (ANIMATIONS item 2: as much as its rig's own toboggan clip is drawn, the clip lies it down instead.)
-                const tobState = rig ? entry.rig : null;
-                const clipLies = tobState && tobState.now.name.startsWith("toboggan") ? tobState.weight * (tobState.from ? Math.min(Math.max(tobState.fade, 0), 1) : 1) : 0;
-                const pitched = prone * (1 - clipLies);
-                if (pitched > 0.001) where.pitch += PRONE_PITCH * pitched;
-                const proneLift = pitched > 0.001 ? PRONE_LIFT * modelHeight * pitched : 0;
-                euler.set(where.pitch, where.yaw, where.roll);
-                rotation.setFromEuler(euler);
-                // (SIG3: a tortoise wallowing at the water's edge, `wallow~turtle`'s bury: its shell sunk a third of its
-                // height into the mud, settling in over its first seconds and up again at the end. Grounding stood it back
-                // on the bank, level as it walks: the pose's own sink is not carried over a stand.)
-                const wallowAct = stand ? (entry.sched?.pose as RecipePose | null | undefined)?.act : null;
-                const wallowSink = wallowAct && wallowAct.block === "bury" && recipeBase(wallowAct.recipe) === "wallow" ? WALLOW_SINK * modelHeight * Math.max(Math.min(wallowAct.u * 6, 1, (1 - wallowAct.u) * 14), 0) : 0;
-                const standY = (stand ? stand.rootY + where.base - poseBase : where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s) - wallowSink;
-                position.set(where.x, standY + lift + proneLift - (1 - Math.min(grow, 1)) * modelHeight * 0.3, where.z);
-                // 3.3 batch (D): the limp after an escape: an uneven dip and roll onto the leg it favours, on its feet only.
-                // (On the drawn body alone: the pose itself, which a still clock hands back again, is left as it is.)
-                if (escapeLimp && !where.water && !where.afloat && !slept && !act?.role && entry.air < 0.5 && escapeLimp(animal.id, epochNow, act ? (act.speed ?? 0) > 0.05 : Boolean(entry.sched?.pose?.moving), entry.length, limpNow)) {
-                    position.y -= limpNow.drop;
-                    rotation.setFromEuler(euler.set(where.pitch + limpNow.pitch, where.yaw, where.roll + limpNow.roll));
-                }
-            }
-            const state = rig ? entry.rig : null;
-            if (surface && rig && state && state.weight > 0.5 && rig.clips[state.now.name] && gripPoint(rig, clipRows(rig.clips[state.now.name], state.now.phase), rigGrip)) {
-                // On a branch, a trunk, a ledge or a wall: its grip (the rig's feet, hands, claws) on the surface, not its underside (`map/grip.ts`).
-                // (Grounding: the soles, not the grip bones' pivots: a percher's toes on the branch, not its ankles in it.)
-                if (groundingRules() === "grounded") rigGrip.y -= gripSoleDrop(model.slug);
-                rigGrip.multiplyScalar(s).applyQuaternion(rotation);
-                position.set(where.x - rigGrip.x, where.base - rigGrip.y, where.z - rigGrip.z);
-            }
-            if (rig && state) {
-                // A leap's clip carries the body forward itself: take that off the path's own motion.
-                const leap = state.now.name === "leap" ? rig.clips.leap : undefined;
-                if (leap) {
-                    rootOffset(rig, leap, state.now.phase, rigLift).multiplyScalar(s * state.weight).applyQuaternion(rotation);
-                    position.x -= rigLift.x;
-                    position.z -= rigLift.z;
-                }
-                // A take-off, a landing, into or out of the water: the path (and the depth band) already makes the rise and
-                // the sink, so the clip's own body offset from the rest pose comes off, in the share each clip is drawn.
-                const fromShare = state.from ? 1 - easeInOut(Math.min(state.fade, 1)) : 0;
-                for (const [play, share] of [[state.now, 1 - fromShare], [state.from, fromShare]] as const) {
-                    const carried = play && share > 0 && PATH_CARRIED_CLIPS.has(play.name) ? rig.clips[play.name] : undefined;
-                    if (!carried || !play) continue;
-                    rootOffset(rig, carried, play.phase, rigLift, true).multiplyScalar(s * state.weight * share).applyQuaternion(rotation);
-                    position.sub(rigLift);
-                }
-                // ARK-CONTACT (decision 447, the owner's hovering cat): a clip played in place on the ground (a pounce, a
-                // strike at play, a Power clip) lifted its root off its rest as if it leapt, with nothing under it carrying
-                // a leap: the body stood in the air over its shadow for the clip's length. On the ground its rise past a
-                // bob comes off (`grounding/contact.ts` inPlaceLift), as a standing clip's sole offset does.
-                if (stand && !state.flying) {
-                    for (const [play, share] of [[state.now, 1 - fromShare], [state.from, fromShare]] as const) {
-                        const inPlace = play && share > 0 && play.name !== "leap" && !PATH_CARRIED_CLIPS.has(play.name) && !feetCarryClip(play.name) ? rig.clips[play.name] : undefined;
-                        if (!inPlace || !play) continue;
-                        const rise = rootOffset(rig, inPlace, play.phase, rigLift, true).y * s * state.weight * share;
-                        position.y -= inPlaceLift(rise, modelHeight);
+                // (Lane L2: a sidewinder's body lies across its way while it moves, `l2Sidewind`.)
+                if (entry.l2 && !where.water && !act) where.yaw += l2Sidewind(entry.l2, entry.phase);
+                let stand: Stand | null = null;
+                // (ARK-CANOPY: and always on its canopy route: swinging under a hold its back tilts past the half way at each end
+                // of the swing, and an upright body was turned onto its back there, head down, twice a swing.)
+                const uprightOn = surface && (Math.abs(surface.ny) < 0.5 || (surface as {canopy?: boolean}).canopy) ? uprightBody(animal.model_slug) : null; // p5 (monkeys)
+                if (surface && uprightOn) {
+                    // p5 (monkeys): an upright-bodied model (a gibbon, an ape: taller than long) on a trunk, a wall, or hanging
+                    // from a hold: its spine along the climb's heading, its front to the surface, its front's depth off it.
+                    basisY.set(surface.tx, surface.ty, surface.tz).normalize();
+                    basisZ.set(-surface.nx, -surface.ny, -surface.nz);
+                    basisZ.addScaledVector(basisY, -basisZ.dot(basisY)).normalize();
+                    basisX.crossVectors(basisY, basisZ);
+                    rotation.setFromRotationMatrix(basisMatrix.makeBasis(basisX, basisY, basisZ));
+                    const along = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
+                    const out = uprightOn.front * s;
+                    position.set(where.x + surface.nx * out + basisY.x * along, where.base + surface.ny * out + basisY.y * along, where.z + surface.nz * out + basisY.z * along);
+                } else if (surface) {
+                    // On its surface: its back to the surface's normal, heading the way it crawls; its underside on the surface.
+                    basisY.set(surface.nx, surface.ny, surface.nz).normalize();
+                    basisZ.set(surface.tx, surface.ty, surface.tz);
+                    basisZ.addScaledVector(basisY, -basisZ.dot(basisY)).normalize();
+                    basisX.crossVectors(basisY, basisZ);
+                    rotation.setFromRotationMatrix(basisMatrix.makeBasis(basisX, basisY, basisZ));
+                    // (Lane SIG10: a small sleeper buried for the day on the ground (litter, sand, soil) sinks into it along the
+                    // surface's normal, `buriedSink`: only on a face that looks up and lies on the drawn ground, never on a leaf,
+                    // a flower, a rock top or a wall, where nothing could bury it, and its back always shows.)
+                    // (Into the ground as drawn: a crawler's surface point can sit a few millimetres over the drawn ground, a
+                    // mealworm beetle's 8 mm over it, more than its own height; it settles down onto the drawn ground first.)
+                    let down = 0;
+                    if (sn && !act && !where.water && entry.air <= 0.001 && surface.ny > 0.7 && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, where.base, entry.place.micro?.spot ?? null)) {
+                        const gap = where.base - standGround(where.x, where.z, where.base);
+                        if (Math.abs(gap) < Math.max(0.03, modelHeight)) {
+                            buriedNow = buriedSink(sn, false);
+                            down = Math.max(gap, 0) * (buriedNow / BURIED_SINK) + buriedNow * modelHeight;
+                        }
                     }
-                }
-                const clipNow = rig.clips[state.now.name];
-                const [a0, a1, at] = clipNow ? clipRows(clipNow, state.now.phase) : [0, 0, 0];
-                (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, a0, a1, at, clipNow ? state.weight : 0);
-                const clipFrom = state.from ? rig.clips[state.from.name] : undefined;
-                if (clipFrom && state.from) {
-                    const [b0, b1, bt] = clipRows(clipFrom, state.from.phase);
-                    (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, b0, b1, bt, 1 - easeInOut(Math.min(state.fade, 1)));
+                    const up = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s + (1 - Math.min(grow, 1)) * -modelHeight * 0.3 - down;
+                    if (down > 0 && entry.middle) entry.middle.set(entry.middle.x - surface.nx * down, entry.middle.y - surface.ny * down, entry.middle.z - surface.nz * down);
+                    position.set(where.x + surface.nx * up, where.base + surface.ny * up, where.z + surface.nz * up);
                 } else {
-                    (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, 0, 0, 0, 0);
-                }
-            }
-            if (farRig && entry.farWalk && mesh === meshes?.farRig) {
-                // (Development: `__arkFarWalkForce` holds every far walker of a kind at one clip and phase, for stills.)
-                const force = process.env.NODE_ENV !== "production" ? (globalThis as {__arkFarWalkForce?: {slug: string; clip: string; phase: number; weight?: number}}).__arkFarWalkForce : undefined;
-                if (force?.slug === model.slug && farRig.clips[force.clip]) Object.assign(entry.farWalk, {name: force.clip, phase: force.phase, weight: force.weight ?? 1, from: null});
-                farWalkRows(entry.farWalk, farRig, farRowsA, farRowsB);
-                (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, farRowsA[0], farRowsA[1], farRowsA[2], farRowsA[3]);
-                (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, farRowsB[0], farRowsB[1], farRowsB[2], farRowsB[3]);
-            }
-            // Grounding's runtime check (development, `?grounding=1`): its contacts against what it stands on.
-            if (groundingCheck.on && !slept && !act && !where.water && entry.air <= 0.001 && !entry.denIn) {
-                const checkLevel = rig ? "rig" : level === "far" ? "far" : "near";
-                if (!surface && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) groundingCheck.record(animal.id, animal.model_slug, "ground", drawnContactGap(animal.model_slug, checkLevel, model.minY, position, rotation, s, (x, z) => standGround(x, z, poseBase)) ?? 0, modelHeight);
-                else if (surface && !(rig && state && state.weight > 0.5)) groundingCheck.record(animal.id, animal.model_slug, "surface", surfaceContactGap(animal.model_slug, checkLevel, model.minY, position, rotation, s, {x: where.x, y: where.base, z: where.z}, surface), modelHeight);
-            }
-            // Powers you can see: its body down into cover, crouched, on its side, or up off the ground (`power-show.ts` drop).
-            // ARK-CONTACT (decision 447, the hovering cat): a lift (a negative drop: the climb Power's "up the slope's way",
-            // 45% of its height, the vigilance stand's 8%) only off the ground or for a flyer. On the ground a walker rose
-            // into the air with nothing under it, nose up like a pounce, its shadow left below: its climb is its shift,
-            // its attitude and its clip.
-            const powerFlies = entry.air > 0.001 || model.behaviour?.plan === "bird" || model.behaviour?.plan === "bat" || model.behaviour?.plan === "flying_insect";
-            if (entry.power?.drop && !reducedMotion) position.y -= entry.power.drop < 0 && stand && !powerFlies ? 0 : entry.power.drop;
-            // ARK-SEAT: what it is doing, for its seat, and the offset its last solve left it (eased in).
-            const facts = SEAT_FACTS;
-            facts.riding = Boolean(entry.ride?.on);
-            facts.carried = entry.riding === true;
-            facts.hanging = entry.hangFrom != null;
-            facts.onWeb = Boolean(surface) && Boolean(webNoted.get(animal.id));
-            // (Off the ground by its pose's own rule, with no surface under it: which rule. In a flock or laying on the wing,
-            // it flies; placed in the water, under it or with its base under the surface, it swims; in its burrow's mouth
-            // or held in a tank, a cage or a zoo house whose floor is its own, it is in its den. Anything else the scene
-            // only calls afloat (a bird resting at a pool's edge, 18 cm over the bank) is on its feet, and seated.)
-            const loose = where.afloat && !surface;
-            facts.flying = entry.air > 0.001 || Boolean(state?.flying) || Boolean(entry.sched?.pose?.aloft) || (loose && Boolean(entry.recipeAct || entry.recipeFlock));
-            facts.water = Boolean(where.water) || Boolean(where.edge) || Boolean((where as {underwater?: boolean}).underwater) || (loose && (Boolean(entry.place.water) || where.base < (groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, false, poseBase).water ?? -Infinity) - 0.02));
-            facts.afloat = false;
-            // (One the town holds in a tank, a cage, a vivarium or a room is on that container's own floor, which no ground
-            // knows and, at night, nothing draws: pets asleep in the tower's flats were 70 m 'over the ground'. Left to it.)
-            facts.den = Boolean(entry.denIn) || Boolean(entry.power?.drop) || (loose && Boolean(entry.place.burrow)) || Boolean(island?.held(animal.id))
-                // (Lane SIG10: buried for its sleep, in the litter or sand on purpose, `buriedSink`: left alone like one in its den.)
-                || buriedNow > 0.01;
-            entry.buriedDrawn = buriedNow;
-            facts.growing = grow < 1;
-            // (An act on its feet, a stalk, a run, a meal, is seated like any other; one in the air or the water, or fading out, is its own.)
-            facts.acting = Boolean(act) && (act!.hidden || act!.scale < 0.999 || SEAT_ACT_FREE.has(act!.state ?? ""));
-            facts.swinging = Boolean((surface as {canopy?: boolean} | undefined)?.canopy);
-            facts.hopping = Boolean(entry.hop?.hopping);
-            facts.surfaceNy = surface ? surface.ny : null;
-            // (Lane SIG6: a body the block turns over on its own clip, a roll, a dust bathe, a wallow, is its own act, left by the
-            // seat pass and rested on its back below: seated as "stand" it was put down by its soles, kicking up in the air, and
-            // the town's horses were thrown a body's height up and through the paddock rails; seated as "lie", its roll's own
-            // motion muted the seat, and the horse was left in the ground or over it after.)
-            const rolledAct = (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
-            // (Held so through the getting up that follows it too: a fresh seat on its feet put the horse getting up from its
-            // roll in to the knees for a second and a half.)
-            const rolledNow = Boolean(rig && ((ROLLED_ON_CLIP.has(rolledAct) && rig.clips[rolledAct]) || (entry.rollHeld && state && ROLL_GETS_UP.has(state.now.name))));
-            entry.rollHeld = rolledNow;
-            // (And its seat forgotten while it rolls: what held it on its feet before holds nothing after, and the horse up
-            // from its roll was put 1.6 m into the ground by its old seat's solve. It is seated afresh on its feet.)
-            if (rolledNow) {
-                facts.acting = true;
-                // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
-                seat.forget(entry, "act");
-            }
-            // (RATITE SIT: a posed clip set down on the ground row by row, a ratite sitting on its hocks, rests on its lowest,
-            // folded legs and keel, as lying: seated on its feet it was let 8% of its height into the ground, its soles
-            // spread up and down as they fold.)
-            const groundedClip = Boolean(rig && state && rig.clips[state.now.name]?.grounded);
-            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppetFor(entry.animal.id)?.at()?.lying) || groundedClip;
-            let seatAs = seatKind(facts);
-            // (Held where nothing is drawn, a trunk's side that is not there: upright, to come down onto what is under it.)
-            const seatFell = Boolean(surface) && seat.fallen(entry, seatAs, where.x, where.z);
-            if (seatFell) {
-                seatAs = "perch";
-                rotation.setFromEuler(euler.set(0, where.yaw, 0));
-                position.set(where.x, where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s, where.z);
-            }
-            // (PC-FEEL gap 4: the steered one at a height of its own (`puppetAt`: not grounded), up a tree, on its trunk or
-            // on the wing, is drawn where its mover has it, on the drawn places it holds: no seat, and none settled. Kept,
-            // the seat's rule for a big offset whose motion goes straight up held the drawn body where it took off: a great
-            // tit perched 20 m up was drawn 5.5 m under its branch, a capuchin starting up a trunk 5.4 m over its mover.)
-            const steeredAt = entry.steered ? puppetFor(entry.animal.id)?.at() ?? null : null;
-            // (MATING ACTS: one raised onto its mate by its act (`ActPose.raised`) is drawn where its act has it, as the
-            // steered one off the ground is: its seat kept it on the ground, a sparrow drawn inside his mate.)
-            const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water))) || Boolean(entry.act?.raised);
-            if (steeredOff) entry.seat = undefined;
-            const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
-            // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
-            // up a tower. Asked for by where the pass had moved it, that fed back, a floor at a time.)
-            const seatNear = position.y;
-            if (seated) {
-                position.x += seated.x;
-                position.y += seated.y;
-                position.z += seated.z;
-            }
-            // (A still rig in a clip of its own, no gait under it and nothing fading: kept level on its feet through the clip.)
-            // (Not one whose rise is its own, the big cats' posed leap_swipe: kept level, its 1.6 m leap sank it into the
-            // ground by as much: coordinator 70, 2026-12-05.)
-            if (rig && state && entry.seat) {
-                const clipOwn = rig.clips[state.now.name] as (RigClipData & {rise?: number}) | undefined;
-                // (Nor a posed clip set down on the ground row by row, the ratites' sit: `RigClipData.grounded`.)
-                const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving && !(clipOwn?.rise && clipOwn.rise > 0) && !clipOwn?.grounded ? clipOwn : undefined;
-                position.y += seat.clipLift(entry, seatAs, rig.geometry, rig.grips, rig.data, rig.bones, clipNow ? clipRows(clipNow, state.now.phase)[0] : -1, s, dt);
-            }
-            matrix.compose(position, rotation, scale.set(s, s, s));
-            // ARK-CONTACT round 4 (the town's cat asleep 4 to 14 cm over the lawn): a body lying on the ground in its
-            // rig's sleep or lying pose, settled (no fade from another clip), lowered until the pose's own lowest
-            // points (its clip's frame, skinned: `grounding/tips.ts`) meet the ground, by 15 cm at most.
-            if (rig && state && lyingOn !== null && entry.sleepClipped && state.weight >= 0.999 && !state.from && !reducedMotion) {
-                const clipNow = rig.clips[state.now.name];
-                if (clipNow) {
-                    const drop = seatDrop(lowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase));
-                    if (drop > 0) {
-                        position.y -= drop;
-                        matrix.setPosition(position);
+                    // Grounding: its true base on the drawn ground, leaning to the slope (the pose's own offsets carried over).
+                    stand = !act && (!slept || sleepsStanding) && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))
+                        ? groundedStand({slug: model.slug, level: rig ? "rig" : level === "far" ? "far" : "near", x: where.x, z: where.z, yaw: where.yaw, pitch: 0, roll: 0, scale: s, minY: model.minY, clip: rig ? entry.rig?.now.name : null, clipWeight: entry.rig?.weight, ground: island ? (x, z) => standGround(x, z, poseBase) : standGround})
+                        : null;
+                    if (stand) {
+                        where.pitch += stand.pitch;
+                        where.roll += stand.roll;
+                    }
+                    // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
+                    const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
+                    // (ANIMATIONS item 2: as much as its rig's own toboggan clip is drawn, the clip lies it down instead.)
+                    const tobState = rig ? entry.rig : null;
+                    const clipLies = tobState && tobState.now.name.startsWith("toboggan") ? tobState.weight * (tobState.from ? Math.min(Math.max(tobState.fade, 0), 1) : 1) : 0;
+                    const pitched = prone * (1 - clipLies);
+                    if (pitched > 0.001) where.pitch += PRONE_PITCH * pitched;
+                    const proneLift = pitched > 0.001 ? PRONE_LIFT * modelHeight * pitched : 0;
+                    euler.set(where.pitch, where.yaw, where.roll);
+                    rotation.setFromEuler(euler);
+                    // (SIG3: a tortoise wallowing at the water's edge, `wallow~turtle`'s bury: its shell sunk a third of its
+                    // height into the mud, settling in over its first seconds and up again at the end. Grounding stood it back
+                    // on the bank, level as it walks: the pose's own sink is not carried over a stand.)
+                    const wallowAct = stand ? (entry.sched?.pose as RecipePose | null | undefined)?.act : null;
+                    const wallowSink = wallowAct && wallowAct.block === "bury" && recipeBase(wallowAct.recipe) === "wallow" ? WALLOW_SINK * modelHeight * Math.max(Math.min(wallowAct.u * 6, 1, (1 - wallowAct.u) * 14), 0) : 0;
+                    const standY = (stand ? stand.rootY + where.base - poseBase : where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s) - wallowSink;
+                    position.set(where.x, standY + lift + proneLift - (1 - Math.min(grow, 1)) * modelHeight * 0.3, where.z);
+                    // 3.3 batch (D): the limp after an escape: an uneven dip and roll onto the leg it favours, on its feet only.
+                    // (On the drawn body alone: the pose itself, which a still clock hands back again, is left as it is.)
+                    if (escapeLimp && !where.water && !where.afloat && !slept && !act?.role && entry.air < 0.5 && escapeLimp(animal.id, epochNow, act ? (act.speed ?? 0) > 0.05 : Boolean(entry.sched?.pose?.moving), entry.length, limpNow)) {
+                        position.y -= limpNow.drop;
+                        rotation.setFromEuler(euler.set(where.pitch + limpNow.pitch, where.yaw, where.roll + limpNow.roll));
                     }
                 }
-            }
-            // (Lane SIG6: a body turned over on its own clip rests on its back or side as drawn, each frame: the lowest points of
-            // its pose as turned, onto the ground, down or up.)
-            if (rig && state && rolledNow && !reducedMotion) {
-                const clipNow = rig.clips[state.now.name];
-                if (clipNow) {
-                    const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST);
-                    if (move !== 0) {
-                        position.y -= move;
-                        matrix.setPosition(position);
+                const state = rig ? entry.rig : null;
+                if (surface && rig && state && state.weight > 0.5 && rig.clips[state.now.name] && gripPoint(rig, clipRows(rig.clips[state.now.name], state.now.phase), rigGrip)) {
+                    // On a branch, a trunk, a ledge or a wall: its grip (the rig's feet, hands, claws) on the surface, not its underside (`map/grip.ts`).
+                    // (Grounding: the soles, not the grip bones' pivots: a percher's toes on the branch, not its ankles in it.)
+                    if (groundingRules() === "grounded") rigGrip.y -= gripSoleDrop(model.slug);
+                    rigGrip.multiplyScalar(s).applyQuaternion(rotation);
+                    position.set(where.x - rigGrip.x, where.base - rigGrip.y, where.z - rigGrip.z);
+                }
+                if (rig && state) {
+                    // A leap's clip carries the body forward itself: take that off the path's own motion.
+                    const leap = state.now.name === "leap" ? rig.clips.leap : undefined;
+                    if (leap) {
+                        rootOffset(rig, leap, state.now.phase, rigLift).multiplyScalar(s * state.weight).applyQuaternion(rotation);
+                        position.x -= rigLift.x;
+                        position.z -= rigLift.z;
+                    }
+                    // A take-off, a landing, into or out of the water: the path (and the depth band) already makes the rise and
+                    // the sink, so the clip's own body offset from the rest pose comes off, in the share each clip is drawn.
+                    const fromShare = state.from ? 1 - easeInOut(Math.min(state.fade, 1)) : 0;
+                    for (const [play, share] of [[state.now, 1 - fromShare], [state.from, fromShare]] as const) {
+                        const carried = play && share > 0 && PATH_CARRIED_CLIPS.has(play.name) ? rig.clips[play.name] : undefined;
+                        if (!carried || !play) continue;
+                        rootOffset(rig, carried, play.phase, rigLift, true).multiplyScalar(s * state.weight * share).applyQuaternion(rotation);
+                        position.sub(rigLift);
+                    }
+                    // ARK-CONTACT (decision 447, the owner's hovering cat): a clip played in place on the ground (a pounce, a
+                    // strike at play, a Power clip) lifted its root off its rest as if it leapt, with nothing under it carrying
+                    // a leap: the body stood in the air over its shadow for the clip's length. On the ground its rise past a
+                    // bob comes off (`grounding/contact.ts` inPlaceLift), as a standing clip's sole offset does.
+                    if (stand && !state.flying) {
+                        for (const [play, share] of [[state.now, 1 - fromShare], [state.from, fromShare]] as const) {
+                            const inPlace = play && share > 0 && play.name !== "leap" && !PATH_CARRIED_CLIPS.has(play.name) && !feetCarryClip(play.name) ? rig.clips[play.name] : undefined;
+                            if (!inPlace || !play) continue;
+                            const rise = rootOffset(rig, inPlace, play.phase, rigLift, true).y * s * state.weight * share;
+                            position.y -= inPlaceLift(rise, modelHeight);
+                        }
+                    }
+                    const clipNow = rig.clips[state.now.name];
+                    const [a0, a1, at] = clipNow ? clipRows(clipNow, state.now.phase) : [0, 0, 0];
+                    (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, a0, a1, at, clipNow ? state.weight : 0);
+                    const clipFrom = state.from ? rig.clips[state.from.name] : undefined;
+                    if (clipFrom && state.from) {
+                        const [b0, b1, bt] = clipRows(clipFrom, state.from.phase);
+                        (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, b0, b1, bt, 1 - easeInOut(Math.min(state.fade, 1)));
+                    } else {
+                        (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, 0, 0, 0, 0);
                     }
                 }
-            }
-            // STRUGGLE: the darkened mark at the bite (`blood-marks.ts`), on the body as drawn now; behind `arkBlood`.
-            // (C34-ANIM's blood layer, when on, draws its own wet marks on the coat instead: `anim/blood.ts`.)
-            if (act?.blood && act.blood.amount > 0.01 && !act.hidden && !where.water && arkBloodOn() && !(rig && animOn("blood"))) {
-                // (The body as drawn: a rig's own (skinned) geometry, its origin not the static model's.)
-                const geometry = rig ? rig.geometry : (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
-                if (geometry && !model.facing) bloodMarks.add(matrix, geometry, s, act.blood, entry.seed >>> 0);
-            }
-            // Development (ARK-CONTACT's zoom probe, `scripts/ark-contact-shots.mjs`): where it is drawn, its base by
-            // the level it is drawn at, to measure any jump as the camera crosses a level's distance.
-            if (process.env.NODE_ENV !== "production") {
-                const drawn = ((entry as {drawn?: {x: number; y: number; z: number; level: string; root?: number; ground?: number; lying?: number | null; slept?: boolean; scale?: number}}).drawn ??= {x: 0, y: 0, z: 0, level: ""});
-                drawn.x = position.x;
-                drawn.y = position.y + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
-                drawn.z = position.z;
-                drawn.level = rig ? "rig" : level;
-                drawn.root = position.y;
-                drawn.ground = standGround(where.x, where.z, poseBase);
-                drawn.lying = lyingOn;
-                drawn.slept = Boolean(slept);
-                drawn.scale = s;
-                (drawn as {m?: number[]}).m = matrix.elements.slice();
-                // (MATING ACTS: the body as drawn, for the pair-overlap gate: the rig at its clip's frame, or the model.)
-                const clipDrawn = rig && state ? rig.clips[state.now.name] : null;
-                (drawn as {body?: unknown}).body = rig ? {rig, row: clipDrawn && state ? clipRows(clipDrawn, state.now.phase)[0] : 0} : {geometry: (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null};
-                Object.assign(drawn, {path: entry.posePath ?? null, frameDt: dt, wx: where.x, wz: where.z, yaw: where.yaw, react: entry.reactive ? {x: entry.reactive.dx, z: entry.reactive.dz} : null, apart: entry.apart ? {...entry.apart} : null, surfacePoint: surface ? {x: surface.x, y: surface.y, z: surface.z, nx: surface.nx, ny: surface.ny, nz: surface.nz} : null, faceFixed: Boolean(entry.drawnFace && surface === entry.drawnFace), inWater: Boolean(where.water), afloat: Boolean(where.afloat), waterTop: waterTopAt(where.x, where.z), height: heightAt(where.x, where.z), base: where.base, poseY: entry.sched?.pose?.y ?? null, clip: entry.rig?.now.name ?? null});
-            }
-            // ARK-RIDERS: the matrix as finally drawn (after the contact seat-drop above), for a rider to sit on.
-            if (riddenNow.has(animal.id)) {
-                (entry.drawnMatrix ??= new Matrix4()).copy(matrix);
-                entry.drawnFrame = rideFrame;
-                entry.drawnRig = rig && state && mesh ? {rig, mesh, index} : null;
-            }
-            // (ARK-SEAT: whether a gait of the locomotion layer poses it this frame, not a clip of its own.)
-            let seatGait = false;
-            // PETS-RIG stage 11: a near rigged snake's snout as posed (mesh space), for its tongue.
-            let snout: Float32Array | null = null;
-            if (rig && state && level === "near") {
-                // The locomotion layer (`locomotion/`, lane L1): gaits with planted feet, foot IK, the body's motion and
-                // the tail's, posed on the CPU into the species' live pose row (the baked rows when it is off).
-                const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
-                // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
-                // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
-                const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
-                // (Lane TB: one held in a cage, a vivarium or a zoo house keeps its clip's feet: its floor may be over another.)
-                // (On the ground only, by grounding's own test: a pose held up on something the drawn ground does not know, a
-                // rock's top, a log, a climb's ramp, is no ground for the feet; the legged driver would stand its body on the
-                // terrain under it, inside the rock. The komodo basking on a boulder, 2026-11-13; the film lane's 1c4ae4ce.)
-                const grounded = !surface && !where.water && !where.afloat && entry.air <= 0.001 && !entry.place.canopy && !entry.place.micro && !entry.place.burrow && !slept && !(island && island.held(animal.id)) && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase));
-                const locoAt = perf.on ? performance.now() : 0;
-                // (ARK-SEAT: on a rock's top or a roof its feet's ground is that top, not the terrain under it.)
-                const seatFloor = seated && entry.seat && entry.seat.floor !== null ? entry.seat.floor : null;
-                // (And elsewhere the ground the layer plants its feet on goes with its seat: the layer holds a standing body
-                // on its ground in the world whatever its instance says, so a seat that asked it 4 cm up was never answered,
-                // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
-                const seatLift = seated ? seated.y : 0;
-                const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null, surface: animOn("blood") ? rig.geometry : null, look: animOn("blood") ? bloodLookOf(rig, index) : null} : null}, index);
-                if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
-                seatGait = Boolean(live?.gait);
-                entry.snakeChain = live?.gait?.chain ?? null;
-                snout = live?.gait?.snout ?? null;
-                entry.seatGait = seatGait;
-                if (live) {
-                    (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, live.code, live.code, 0, state.weight);
-                    (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, 0, 0, 0, 0);
+                if (farRig && entry.farWalk && mesh === meshes?.farRig) {
+                    // (Development: `__arkFarWalkForce` holds every far walker of a kind at one clip and phase, for stills.)
+                    const force = process.env.NODE_ENV !== "production" ? (globalThis as {__arkFarWalkForce?: {slug: string; clip: string; phase: number; weight?: number}}).__arkFarWalkForce : undefined;
+                    if (force?.slug === model.slug && farRig.clips[force.clip]) Object.assign(entry.farWalk, {name: force.clip, phase: force.phase, weight: force.weight ?? 1, from: null});
+                    farWalkRows(entry.farWalk, farRig, farRowsA, farRowsB);
+                    (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, farRowsA[0], farRowsA[1], farRowsA[2], farRowsA[3]);
+                    (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, farRowsB[0], farRowsB[1], farRowsB[2], farRowsB[3]);
                 }
-            }
-            // ARK-SEAT: where its body, as posed and placed now, rests on what is drawn (worked out for a few a frame).
-            // (Its model or its rig, near: one drawn from afar is seated only while it carries an offset from when it was near,
-            // to keep that true or let it go; the far models' hulls and a seat for every animal in the island's whole view
-            // were 2 MB of a phone's heap for corrections of a pixel.)
-            const seatHeld = entry.seat;
-            // (In a clip that leaves the ground by its nature, a hop, a bound, a pounce: its feet's rise is the clip's.)
-            const seatLeaping = Boolean(rig && state && state.weight > 0.5 && SEAT_LEAP_CLIPS.test(state.now.name));
-            // (A clip whose rise is its own, the big cats' posed leap_swipe: the seat holds what it had and does not chase the
-            // arc: it followed it and left the lion 0.4 m over the ground after it landed.)
-            const seatOwnRise = Boolean(rig && state && state.weight > 0.01 && ((rig.clips[state.now.name] as {rise?: number} | undefined)?.rise ?? 0) > 0);
-            if (!steeredOff && !seatOwnRise && (level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
-                const rigA = rig && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute) : null;
-                const rigB = rig && state ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute) : null;
-                const liveRow = rigA && rigA.getX(index) < -0.5 ? Math.round(-rigA.getX(index)) - 1 : -1;
-                seat.settle({
-                    holder: entry,
-                    kind: seatAs,
-                    matrix,
-                    geometry: rig ? rig.geometry : mesh.geometry,
-                    pose: rig && rigA && rigB ? {bones: rig.bones, live: liveRow >= 0 ? rig.loco?.live.data ?? null : null, liveRow, baked: rig.data, row0: Math.max(rigA.getX(index), 0), row1: Math.max(rigA.getY(index), 0), t: rigA.getZ(index), from0: Math.max(rigB.getX(index), 0), from1: Math.max(rigB.getY(index), 0), fromT: rigB.getZ(index), fromWeight: rigB.getW(index), weight: rigA.getW(index), clip: !seatGait && !state!.from && state!.weight >= 0.99 && !entry.sched?.pose?.moving && rig.clips[state!.now.name] ? rig.clips[state!.now.name] : null} : null,
-                    height: modelHeight,
-                    length: entry.length * sizeUp,
-                    surface: seatFell ? null : surface ?? null,
-                    moving: Boolean(entry.sched?.pose?.moving),
-                    // (A moving rig in a clip of its own, no planted feet: its stride's moment in the air is its own.)
-                    bounce: seatLeaping ? Math.min(Math.max(0.35 * modelHeight, 0.03), 0.4) : rig && !seatGait && entry.sched?.pose?.moving ? Math.min(Math.max(0.25 * modelHeight, 0.02), 0.3) : 0,
-                    leaping: seatLeaping,
-                    grips: rig ? rig.grips : null,
-                    // (The floor its own motion has it by where floors are stacked; over water deeper than it wades, its float line.)
-                    ground: (x, z) => {
-                        // (Water over the ground there, not a level some lake has elsewhere: `waterTopAt` gave a duck on a
-                        // shore under the crater lake a float line 33 m over its head.)
-                        const wet = groundUnderAt(x, z, ARK_ENVIRONMENT.seaLevel.value, false, seatNear).water;
-                        const under = standGround(x, z, seatNear);
-                        return wet !== null && wet - 0.3 * modelHeight > under ? wet - 0.3 * modelHeight : under;
-                    },
-                    near: seatNear,
-                    focus: selectedId === animal.id,
-                    level
-                });
-            }
-            mesh.setMatrixAt(index, matrix);
-            if (snout) {
-                // PETS-RIG stage 11: its tongue flicked from the front of its mouth (`snake-tongue.ts`), within 15 m.
-                const m = matrix.elements;
-                const tx = m[0] * snout[0] + m[4] * snout[1] + m[8] * snout[2] + m[12];
-                const ty = m[1] * snout[0] + m[5] * snout[1] + m[9] * snout[2] + m[13];
-                const tz = m[2] * snout[0] + m[6] * snout[1] + m[10] * snout[2] + m[14];
-                // (Development: a recording's camera on the snout, `?snakecam=head`.)
-                const dev = globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null};
-                if (dev.__arkSnoutCam !== undefined) dev.__arkSnoutCam = {x: tx, y: ty, z: tz};
-                if (snout[9] > 0 && !reducedMotion && Math.hypot(tx - camera.position.x, ty - camera.position.y, tz - camera.position.z) < TONGUE_DRAW_M) {
-                    const flick = tongueAt(epochNow, entry.phase, entry.length, snout[9]);
-                    if (flick.out > 0.001) {
-                        const fx = m[0] * snout[3] + m[4] * snout[4] + m[8] * snout[5];
-                        const fy = m[1] * snout[3] + m[5] * snout[4] + m[9] * snout[5];
-                        const fz = m[2] * snout[3] + m[6] * snout[4] + m[10] * snout[5];
-                        const ux = m[0] * snout[6] + m[4] * snout[7] + m[8] * snout[8];
-                        const uy = m[1] * snout[6] + m[5] * snout[7] + m[9] * snout[8];
-                        const uz = m[2] * snout[6] + m[6] * snout[7] + m[10] * snout[8];
-                        // (Its root a little under the snout's middle, where the tongue leaves the mouth: 0.3% of the length.)
-                        const k = 0.003 * entry.length / Math.max(Math.hypot(ux, uy, uz), 1e-6);
-                        tongueList.push({x: tx - ux * k, y: ty - uy * k, z: tz - uz * k, fx, fy, fz, ux, uy, uz, reach: tongueReach(entry.length), out: flick.out, swing: flick.swing, slug: animal.model_slug});
+                // Grounding's runtime check (development, `?grounding=1`): its contacts against what it stands on.
+                if (groundingCheck.on && !slept && !act && !where.water && entry.air <= 0.001 && !entry.denIn) {
+                    const checkLevel = rig ? "rig" : level === "far" ? "far" : "near";
+                    if (!surface && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) groundingCheck.record(animal.id, animal.model_slug, "ground", drawnContactGap(animal.model_slug, checkLevel, model.minY, position, rotation, s, (x, z) => standGround(x, z, poseBase)) ?? 0, modelHeight);
+                    else if (surface && !(rig && state && state.weight > 0.5)) groundingCheck.record(animal.id, animal.model_slug, "surface", surfaceContactGap(animal.model_slug, checkLevel, model.minY, position, rotation, s, {x: where.x, y: where.base, z: where.z}, surface), modelHeight);
+                }
+                // Powers you can see: its body down into cover, crouched, on its side, or up off the ground (`power-show.ts` drop).
+                // ARK-CONTACT (decision 447, the hovering cat): a lift (a negative drop: the climb Power's "up the slope's way",
+                // 45% of its height, the vigilance stand's 8%) only off the ground or for a flyer. On the ground a walker rose
+                // into the air with nothing under it, nose up like a pounce, its shadow left below: its climb is its shift,
+                // its attitude and its clip.
+                const powerFlies = entry.air > 0.001 || model.behaviour?.plan === "bird" || model.behaviour?.plan === "bat" || model.behaviour?.plan === "flying_insect";
+                if (entry.power?.drop && !reducedMotion) position.y -= entry.power.drop < 0 && stand && !powerFlies ? 0 : entry.power.drop;
+                // ARK-SEAT: what it is doing, for its seat, and the offset its last solve left it (eased in).
+                const facts = SEAT_FACTS;
+                facts.riding = Boolean(entry.ride?.on);
+                facts.carried = entry.riding === true;
+                facts.hanging = entry.hangFrom != null;
+                facts.onWeb = Boolean(surface) && Boolean(webNoted.get(animal.id));
+                // (Off the ground by its pose's own rule, with no surface under it: which rule. In a flock or laying on the wing,
+                // it flies; placed in the water, under it or with its base under the surface, it swims; in its burrow's mouth
+                // or held in a tank, a cage or a zoo house whose floor is its own, it is in its den. Anything else the scene
+                // only calls afloat (a bird resting at a pool's edge, 18 cm over the bank) is on its feet, and seated.)
+                const loose = where.afloat && !surface;
+                facts.flying = entry.air > 0.001 || Boolean(state?.flying) || Boolean(entry.sched?.pose?.aloft) || (loose && Boolean(entry.recipeAct || entry.recipeFlock));
+                facts.water = Boolean(where.water) || Boolean(where.edge) || Boolean((where as {underwater?: boolean}).underwater) || (loose && (Boolean(entry.place.water) || where.base < (groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, false, poseBase).water ?? -Infinity) - 0.02));
+                facts.afloat = false;
+                // (One the town holds in a tank, a cage, a vivarium or a room is on that container's own floor, which no ground
+                // knows and, at night, nothing draws: pets asleep in the tower's flats were 70 m 'over the ground'. Left to it.)
+                facts.den = Boolean(entry.denIn) || Boolean(entry.power?.drop) || (loose && Boolean(entry.place.burrow)) || Boolean(island?.held(animal.id))
+                    // (Lane SIG10: buried for its sleep, in the litter or sand on purpose, `buriedSink`: left alone like one in its den.)
+                    || buriedNow > 0.01;
+                entry.buriedDrawn = buriedNow;
+                facts.growing = grow < 1;
+                // (An act on its feet, a stalk, a run, a meal, is seated like any other; one in the air or the water, or fading out, is its own.)
+                facts.acting = Boolean(act) && (act!.hidden || act!.scale < 0.999 || SEAT_ACT_FREE.has(act!.state ?? ""));
+                facts.swinging = Boolean((surface as {canopy?: boolean} | undefined)?.canopy);
+                facts.hopping = Boolean(entry.hop?.hopping);
+                facts.surfaceNy = surface ? surface.ny : null;
+                // (Lane SIG6: a body the block turns over on its own clip, a roll, a dust bathe, a wallow, is its own act, left by the
+                // seat pass and rested on its back below: seated as "stand" it was put down by its soles, kicking up in the air, and
+                // the town's horses were thrown a body's height up and through the paddock rails; seated as "lie", its roll's own
+                // motion muted the seat, and the horse was left in the ground or over it after.)
+                const rolledAct = (entry.sched?.pose as RecipePose | undefined)?.act?.state ?? "";
+                // (Held so through the getting up that follows it too: a fresh seat on its feet put the horse getting up from its
+                // roll in to the knees for a second and a half.)
+                const rolledNow = Boolean(rig && ((ROLLED_ON_CLIP.has(rolledAct) && rig.clips[rolledAct]) || (entry.rollHeld && state && ROLL_GETS_UP.has(state.now.name))));
+                entry.rollHeld = rolledNow;
+                // (And its seat forgotten while it rolls: what held it on its feet before holds nothing after, and the horse up
+                // from its roll was put 1.6 m into the ground by its old seat's solve. It is seated afresh on its feet.)
+                if (rolledNow) {
+                    facts.acting = true;
+                    // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
+                    seat.forget(entry, "act");
+                }
+                // (RATITE SIT: a posed clip set down on the ground row by row, a ratite sitting on its hocks, rests on its lowest,
+                // folded legs and keel, as lying: seated on its feet it was let 8% of its height into the ground, its soles
+                // spread up and down as they fold.)
+                const groundedClip = Boolean(rig && state && rig.clips[state.now.name]?.grounded);
+                facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppetFor(entry.animal.id)?.at()?.lying) || groundedClip;
+                let seatAs = seatKind(facts);
+                // (Held where nothing is drawn, a trunk's side that is not there: upright, to come down onto what is under it.)
+                const seatFell = Boolean(surface) && seat.fallen(entry, seatAs, where.x, where.z);
+                if (seatFell) {
+                    seatAs = "perch";
+                    rotation.setFromEuler(euler.set(0, where.yaw, 0));
+                    position.set(where.x, where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s, where.z);
+                }
+                // (PC-FEEL gap 4: the steered one at a height of its own (`puppetAt`: not grounded), up a tree, on its trunk or
+                // on the wing, is drawn where its mover has it, on the drawn places it holds: no seat, and none settled. Kept,
+                // the seat's rule for a big offset whose motion goes straight up held the drawn body where it took off: a great
+                // tit perched 20 m up was drawn 5.5 m under its branch, a capuchin starting up a trunk 5.4 m over its mover.)
+                const steeredAt = entry.steered ? puppetFor(entry.animal.id)?.at() ?? null : null;
+                // (MATING ACTS: one raised onto its mate by its act (`ActPose.raised`) is drawn where its act has it, as the
+                // steered one off the ground is: its seat kept it on the ground, a sparrow drawn inside his mate.)
+                const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water))) || Boolean(entry.act?.raised);
+                if (steeredOff) entry.seat = undefined;
+                const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
+                // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
+                // up a tower. Asked for by where the pass had moved it, that fed back, a floor at a time.)
+                const seatNear = position.y;
+                if (seated) {
+                    position.x += seated.x;
+                    position.y += seated.y;
+                    position.z += seated.z;
+                }
+                // (A still rig in a clip of its own, no gait under it and nothing fading: kept level on its feet through the clip.)
+                // (Not one whose rise is its own, the big cats' posed leap_swipe: kept level, its 1.6 m leap sank it into the
+                // ground by as much: coordinator 70, 2026-12-05.)
+                if (rig && state && entry.seat) {
+                    const clipOwn = rig.clips[state.now.name] as (RigClipData & {rise?: number}) | undefined;
+                    // (Nor a posed clip set down on the ground row by row, the ratites' sit: `RigClipData.grounded`.)
+                    const clipNow = !entry.seatGait && !state.from && state.weight >= 0.99 && !entry.sched?.pose?.moving && !(clipOwn?.rise && clipOwn.rise > 0) && !clipOwn?.grounded ? clipOwn : undefined;
+                    position.y += seat.clipLift(entry, seatAs, rig.geometry, rig.grips, rig.data, rig.bones, clipNow ? clipRows(clipNow, state.now.phase)[0] : -1, s, dt);
+                }
+                matrix.compose(position, rotation, scale.set(s, s, s));
+                // ARK-CONTACT round 4 (the town's cat asleep 4 to 14 cm over the lawn): a body lying on the ground in its
+                // rig's sleep or lying pose, settled (no fade from another clip), lowered until the pose's own lowest
+                // points (its clip's frame, skinned: `grounding/tips.ts`) meet the ground, by 15 cm at most.
+                if (rig && state && lyingOn !== null && entry.sleepClipped && state.weight >= 0.999 && !state.from && !reducedMotion) {
+                    const clipNow = rig.clips[state.now.name];
+                    if (clipNow) {
+                        const drop = seatDrop(lowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase));
+                        if (drop > 0) {
+                            position.y -= drop;
+                            matrix.setPosition(position);
+                        }
                     }
                 }
-            }
-            // 3.3 batch (A): its defence move (`defence-moves.ts`): stepped from the reactive layer's action, drawn by the
-            // shader from `arkInstance.w` in place of its sleep (a negative pack), said in the log in its species' words.
-            const defenceSpec = (entry.defenceSpec ??= defenceMoveOf(animal.model_slug) ?? false);
-            let defended = 0;
-            if (defenceSpec && !reducedMotion) {
-                const moveState = (entry.defence ??= newDefenceState());
-                const tail = model.behaviour?.tail?.length ?? 0;
-                const reacted = act ? null : entry.reactive;
-                const near = act || !entry.place.micro ? 0 : entry.defenceNear ?? 0;
-                // (SIG-DEFENCE: one that rears only when cornered does it at a predator very close; a deer's stamp at a
-                // disturbance the day's schedule gives now and then, awake and about its own day.)
-                const beside = defenceSpec.cornered && near < 2 ? 0 : near;
-                const disturbed = Boolean(defenceSpec.disturbance && !act && !slept && !entry.moment && !entry.visitor && disturbedNow(animal.id, epochNow));
-                stepDefence(moveState, defenceSpec, {action: beside ? "withdraw" : reacted?.action ?? null, alarmed: beside ? 1 : reacted?.alarmed ?? 0, pressed: near === 2 || Boolean(reacted?.pressed), moved: tail > 0 && moveState.shed >= 0 ? Math.hypot(where.x - (entry.defenceAt?.x ?? where.x), where.z - (entry.defenceAt?.z ?? where.z)) / (tail * s) : 0, disturbed}, dt);
-                (entry.defenceAt ??= {x: 0, z: 0}).x = where.x;
-                entry.defenceAt.z = where.z;
-                if (!slept) defended = defencePack(moveState, defenceSpec, model.behaviour?.plan);
-                const said = candidate.distance < 45 ? defenceSaid(moveState, defenceSpec, animal.id) : null;
-                if (said) defenceSeen.push({id: animal.id, name: animal.name, speciesId: animal.kind_species_profile_id || animal.species_profile_id || `slug:${animal.model_slug}`, zone: animal.zone, recipe: `defence_${defenceSpec.move}`, episode: said, block: "defend", fish: false, line: defenceSpec.line});
-            }
-            // p3 (shake): shaking off the water (`water-shake.ts`), drawn from w as the moves are (a move or sleep wins).
-            // Powers you can see: an armoured one's shape (a move of its own, or its sleep, wins).
-            // STRUGGLE: a constrictor's coils round its catch (`meal-acts.ts` subdueAt), the defence shader's flat coil.
-            if (!defended && act?.coil && act.coil > 0.001 && !reducedMotion) defended = packDefence(DEFENCE_KIND.coil, act.coil, 0);
-            if (!defended && !slept && !reducedMotion && entry.power?.pack) defended = entry.power.pack;
-            if (!defended && !slept && !reducedMotion) defended = shakePackOf(((entry.sched?.pose ?? null) as RecipePose | null)?.act, animal.model_slug, entry.length, entry.rig?.now.name === "shake_off" && entry.rig.weight > 0.5);
-            // (The duller sex a little greyer: `sexDim`, beside the per-instance variation `arkVary`.)
-            // (Lane STRUGGLE: none on a female drawn with her own model: it carries her coat.)
-            entry.sexDim ??= drawSlug(entry) !== entry.animal.model_slug ? 0 : sexDim(entry.animal.id, entry.animal.model_slug);
-            // Its sleep for the shader in w (`packSleep`): eyes shut, the curl (near only), a tail flick, its breaths a second.
-            // ARK-CONTACT (the owner's Cunner, 2026-11-21: chosen under the sea at night, 28 px and near black): the chosen
-            // animal under the sea's surface is lifted a little (a negative dim: its own colour lit and a soft rim, no
-            // outline), more at night.
-            const shownDim = Math.min((act ? act.dim : dim) + entry.sexDim, 1);
-            const lifted = selectedId === animal.id && shownDim <= 0.2 && where.water && entry.middle && entry.middle.y + modelHeight / 2 < waterSurfaceAt(entry.middle.x, entry.middle.z) - 0.05 && !swimFixOff();
-            // (PETS-RIG stage 11: a penguin standing about awake nods off for a few seconds at a time, its eyes shut:
-            // `microsleepEyes`, Libourel et al. 2023. Near, at its idle, not moving; never under reduced motion.)
-            const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
-            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(forcedFaces.size && level === "near" ? forcedFaces.get(animal.id)?.lids ?? nodding : nodding, 0, 0, 0)));
-            setVary(mesh.geometry, index, animal.id);
-            setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
-            if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
-            // The head look (near only; it fades out as the animal falls asleep).
-            const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
-            const looked = level === "near" ? entry.reactive : null;
-            // C34-ANIM (switch ark_anim_lookat): an asked-for look (`anim/look.ts`) counts as a forced one: the head's share,
-            // within its plan's limits; the spine's share is the body layer's.
-            const animLook = lookAttr && level === "near" && !slept && animOn("lookat") && !forcedLooks.has(entry.animal.id)
-                ? solveLook(entry.animal.id, headPointOf({x: (entry.middle ?? where).x, y: (entry.middle?.y ?? where.base), z: (entry.middle ?? where).z, length: entry.length, yaw: where.yaw, height: entry.drawnHeight}), where.yaw, intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug, frameDt, epochNow)
-                : null;
-            // (Orders, lane orders-polish: an order beat's head, `orderHeadLook`; null for every other animal.)
-            const orderLook = lookAttr && level === "near" && !slept && entry.steered && !forcedLooks.has(entry.animal.id) ? orderHeadLook(entry, where, frameDt) : null;
-            const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? orderLook ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
-            if (lookAttr && forcedLook) lookAttr.setXYZ(index, forcedLook[0], forcedLook[1], forcedLook[2] * (rig ? rigLookShare(rig, entry.rig) : 1));
-            else if (lookAttr && slept && slept.headWeight > 0.001 && level === "near") {
-                // Asleep: its posture's head (back to its flank, down, sunk), within its plan's limits, allowing for the
-                // material's own droop; a waking head goes over to the reactive layer's look.
-                const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
-                const hw = slept.headWeight;
-                const awakeW = looked ? looked.headWeight * (1 - entry.rest) * (1 - hw) : 0;
-                const yaw = Math.min(Math.max(slept.headYaw, -limits.yaw), limits.yaw);
-                const pitch = Math.min(Math.max(slept.headPitch + droopOf(model.behaviour?.plan) * entry.rest, -limits.down), limits.up);
-                // (ARK-POSE: the waking look no further than the clip it plays over lets it: a monkey's posed sit bows its neck already.)
-                const lookShare = rig ? rigLookShare(rig, entry.rig) : 1;
-                lookAttr.setXYZ(index, (looked?.headYaw ?? 0) * awakeW * lookShare + yaw * hw, (looked?.headPitch ?? 0) * awakeW * lookShare + pitch * hw, 1);
-            } else if (lookAttr) lookAttr.setXYZ(index, looked?.headYaw ?? 0, looked?.headPitch ?? 0, looked ? looked.headWeight * (1 - entry.rest) * (rig ? rigLookShare(rig, entry.rig) : 1) : 0);
-            // Powers you can see: head up in alarm, or a hunter's look at a prime one and away (`power-show.ts`).
-            const powerHead = level === "near" && !slept && !forcedLook && !reducedMotion ? entry.power?.head : null;
-            if (lookAttr && powerHead && powerHead[2] > 0.05) lookAttr.setXYZ(index, powerHead[0], powerHead[1], powerHead[2]);
-            // Lane CALLS: the head in its call (near, awake, sound on): raised for a howl, a roar, a song or an alarm, low
-            // for a growl or a hiss, on top of where it looks, within its plan's limits.
-            const callHead = lookAttr && level === "near" && !slept && !forcedLook && !reducedMotion ? liveliness.callPoseOf(animal.id) : null;
-            if (lookAttr && callHead && callHead.head !== 0) {
-                const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
-                const w0 = lookAttr.getZ(index);
-                const w = Math.max(w0, callHead.lift);
-                const pitch = (lookAttr.getY(index) * w0 + callHead.head * callHead.lift) / w;
-                lookAttr.setXYZ(index, (lookAttr.getX(index) * w0) / w, Math.min(Math.max(pitch, -limits.down), limits.up), w);
-            }
-            // Lane L2's body channel (w): a swimmer's or a crawler's wave by the distance it moved (near only).
-            if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
-            // EATING gap H (`trunk-feed.ts`, owner 12-05): an elephant at a bite or a meal plucks with its trunk and curls it up
-            // to its mouth (in the jaw's channel, before the jaw: it chews between trunkfuls).
-            const trunkShape = lookAttr && level === "near" && !reducedMotion && !entry.steered && lookAttr.getW(index) === 0 ? trunkShapeOf(animal.model_slug) : null;
-            if (trunkShape && lookAttr && trunkFeeding({beat: entry.sched?.pose?.beat, doing: entry.sched?.pose?.doing, meal: act?.meal, asleep: Boolean(slept) || Boolean(entry.state?.asleep)})) {
-                const curl = trunkCurlAt(worldMs() / 1000, (entry.chewSeed ??= chewSeed(animal.id)));
-                if (curl > 0.001 && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false) && setTrunk(mesh.material, trunkShape)) lookAttr.setW(index, trunkChannel(curl));
-            }
-            // EATING gap C (`chew.ts`, owner 12-05): its jaw chews (between bites as it grazes, at a meal, and a resting
-            // ruminant chewing its cud), in the body channel when nothing else uses it (near only).
-            if (lookAttr && level === "near" && !reducedMotion && lookAttr.getW(index) === 0) {
-                const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
-                if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, chew.style === "rasp")) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
-            }
-            // (Lane C34-TALES, development only: the talking films' jaw, over a chew: `talk-face.ts` talkChannel.)
-            const forcedFace = forcedFaces.size && lookAttr && level === "near" ? forcedFaces.get(animal.id) : undefined;
-            if (forcedFace && lookAttr && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false)) lookAttr.setW(index, talkChannel(forcedFace.jaw));
-            // EATING gap D (`feed-tongue.ts`, owner 12-05): a tongue feeder shows its tongue: a frog's or a toad's flip at a
-            // feeding pick or sitting in wait, a chameleon's shot, an agamid's lick, a pangolin's or an echidna's probing,
-            // and at a hunt's strike out to its prey (near, awake, standing, within the snakes' tongue distance).
-            const tongueStyle = entry.tongue === undefined ? (entry.tongue = feedTongueOf(animal.model_slug)) : entry.tongue;
-            if (tongueStyle && level === "near" && !reducedMotion && !entry.steered && !slept && !entry.state?.asleep) {
-                const pose = entry.sched?.pose;
-                const strike = act?.role === "hunter" && act.state === "strike" && act.with ? act : null;
-                const walking = Boolean(pose?.moving) || Boolean(entry.wander?.walking);
-                const mode: TongueMode | null = strike ? "strike" : act || walking ? null : pose?.beat === "peck" || (tongueStyle === "probe" && (state?.now.name === "dig" || state?.now.name === "root_dig")) ? "forage" : pose?.doing === "rest" || pose?.doing === "watch" || pose?.doing === "bask" || pose?.doing === "perch" ? "wait" : null;
-                const tongueSeed = (entry.chewSeed ??= chewSeed(animal.id));
-                const now = mode ? tongueStrikeAt(tongueStyle, mode, epochNow, tongueSeed) : null;
-                const tongueMouth = now ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
-                if (now && !tongueMouth) void loadMouths();
-                if (now && tongueMouth && Math.hypot(where.x - camera.position.x, where.base - camera.position.y, where.z - camera.position.z) < TONGUE_DRAW_M) {
-                    const mw = mouthWorld(tongueMouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, null);
-                    // (Its root at the front of its mouth.)
-                    const root = {x: mw.x + mw.fx * mw.half * 0.8, y: mw.y + mw.fy * mw.half * 0.8, z: mw.z + mw.fz * mw.half * 0.8};
-                    const preyPose = strike ? entryById.get(strike.with!)?.act ?? null : null;
-                    const prey = preyPose ? {x: preyPose.x, y: preyPose.base + 0.012, z: preyPose.z} : null;
-                    if (!strike || prey) {
-                        const aim = tongueTarget(tongueStyle, root, {x: mw.fx, y: mw.fy, z: mw.fz}, entry.length, where.water || where.afloat ? null : where.base, now.slot, tongueSeed, prey);
-                        feedTongueList.push({x: root.x, y: root.y, z: root.z, tx: aim.x, ty: aim.y, tz: aim.z, out: now.out, style: tongueStyle, length: entry.length});
+                // (Lane SIG6: a body turned over on its own clip rests on its back or side as drawn, each frame: the lowest points of
+                // its pose as turned, onto the ground, down or up.)
+                if (rig && state && rolledNow && !reducedMotion) {
+                    const clipNow = rig.clips[state.now.name];
+                    if (clipNow) {
+                        const move = restDrop(turnedLowestPoints(rig, clipRows(clipNow, state.now.phase)[0]), matrix.elements, (x, z) => standGround(x, z, poseBase), entry.length * ROLLED_REST_MOST);
+                        if (move !== 0) {
+                            position.y -= move;
+                            matrix.setPosition(position);
+                        }
                     }
                 }
-            }
-            // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
-            // (And a flamingo's filter_feed: a pitch would turn its upside-down head out of the water.)
-            if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse" || state.now.name === "filter_feed")) lookAttr.setY(index, 0);
-            // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
-            // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
-            const eatingNear = act?.meal === "eating" && level === "near";
-            const mouth = eatingNear ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
-            if (eatingNear && !mouth) void loadMouths();
-            // (Its head bone as its clip poses it now: the rows the shader reads for it, baked or live.)
-            const rigA = mouth && rig && rig.look && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined) : undefined;
-            const rigB = rigA ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined) : undefined;
-            const headBone: HeadBone | null = rig && rig.look && rigA && rigB ? (() => {
-                const data = rig.data;
-                const stride = rig.bones * 12;
-                const live = rig.loco?.live.data ?? null;
-                const at = rig.look.head * 12;
-                return {
-                    read: (row: number, k: number) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
-                    a: [rigA.getX(index), rigA.getY(index), rigA.getZ(index), rigA.getW(index)],
-                    b: [rigB.getX(index), rigB.getY(index), rigB.getZ(index), rigB.getW(index)],
-                    rest: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1
-                };
-            })() : null;
-            if (lookAttr && act?.head && level === "near" && !forcedLook && !reducedMotion) {
-                const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
-                let pitch = act.head.pitch;
-                // (Over food on the ground, its work is about the pitch that brings its drawn mouth down to the food's top.)
-                const food = act.head.atFood !== undefined && mouth && act.with && mealGhosts.length ? mealGhosts.find((g) => g.animal.id === act.with && !g.held) : undefined;
-                if (food?.act && !food.act.hidden && !food.act.atMouth && mouth && rig?.look) {
-                    const top = food.act.base + Math.min(0.3 * food.drawnHeight, 0.25 * food.length);
-                    const reach = reachPitch((p) => mouthWorld(mouth, matrix, [0, p, 1], rig.look!, headBone).y, top, limits.down, Math.min(limits.up, 0.2));
-                    pitch = reach + act.head.atFood!;
+                // STRUGGLE: the darkened mark at the bite (`blood-marks.ts`), on the body as drawn now; behind `arkBlood`.
+                // (C34-ANIM's blood layer, when on, draws its own wet marks on the coat instead: `anim/blood.ts`.)
+                if (act?.blood && act.blood.amount > 0.01 && !act.hidden && !where.water && arkBloodOn() && !(rig && animOn("blood"))) {
+                    // (The body as drawn: a rig's own (skinned) geometry, its origin not the static model's.)
+                    const geometry = rig ? rig.geometry : (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
+                    if (geometry && !model.facing) bloodMarks.add(matrix, geometry, s, act.blood, entry.seed >>> 0);
                 }
-                lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(pitch, -limits.down), limits.up), 1);
-            }
-            // (Lane C34-TALES, development only: an acting animal's mouth too, for the talking films' camera: `mouthDrawn`.)
-            if ((eatingNear || (forcedFaces.size && forcedFaces.has(animal.id) && level === "near")) && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
-            else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
-            // PEACOCK TRAIN FAN (`peacock-fan.ts`): a displaying peacock's wheel, on its raised train as its clip poses it now.
-            const train = level === "near" && rig?.train && state && TRAIN_FAN_KINDS[rig.slug] !== undefined ? rig.train : null;
-            const fanOpen = train ? peacockFans.openOf(animal.id, trainFanOpen(state) > 0.5, frameDt) : 0;
-            if (train && rig && state && fanOpen > 0.01) {
-                const fanA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
-                const fanB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
-                if (fanA && fanB) {
+                // Development (ARK-CONTACT's zoom probe, `scripts/ark-contact-shots.mjs`): where it is drawn, its base by
+                // the level it is drawn at, to measure any jump as the camera crosses a level's distance.
+                if (process.env.NODE_ENV !== "production") {
+                    const drawn = ((entry as {drawn?: {x: number; y: number; z: number; level: string; root?: number; ground?: number; lying?: number | null; slept?: boolean; scale?: number}}).drawn ??= {x: 0, y: 0, z: 0, level: ""});
+                    drawn.x = position.x;
+                    drawn.y = position.y + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
+                    drawn.z = position.z;
+                    drawn.level = rig ? "rig" : level;
+                    drawn.root = position.y;
+                    drawn.ground = standGround(where.x, where.z, poseBase);
+                    drawn.lying = lyingOn;
+                    drawn.slept = Boolean(slept);
+                    drawn.scale = s;
+                    (drawn as {m?: number[]}).m = matrix.elements.slice();
+                    // (MATING ACTS: the body as drawn, for the pair-overlap gate: the rig at its clip's frame, or the model.)
+                    const clipDrawn = rig && state ? rig.clips[state.now.name] : null;
+                    (drawn as {body?: unknown}).body = rig ? {rig, row: clipDrawn && state ? clipRows(clipDrawn, state.now.phase)[0] : 0} : {geometry: (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null};
+                    Object.assign(drawn, {path: entry.posePath ?? null, frameDt: dt, wx: where.x, wz: where.z, yaw: where.yaw, react: entry.reactive ? {x: entry.reactive.dx, z: entry.reactive.dz} : null, apart: entry.apart ? {...entry.apart} : null, surfacePoint: surface ? {x: surface.x, y: surface.y, z: surface.z, nx: surface.nx, ny: surface.ny, nz: surface.nz} : null, faceFixed: Boolean(entry.drawnFace && surface === entry.drawnFace), inWater: Boolean(where.water), afloat: Boolean(where.afloat), waterTop: waterTopAt(where.x, where.z), height: heightAt(where.x, where.z), base: where.base, poseY: entry.sched?.pose?.y ?? null, clip: entry.rig?.now.name ?? null});
+                }
+                // ARK-RIDERS: the matrix as finally drawn (after the contact seat-drop above), for a rider to sit on.
+                if (riddenNow.has(animal.id)) {
+                    (entry.drawnMatrix ??= new Matrix4()).copy(matrix);
+                    entry.drawnFrame = rideFrame;
+                    entry.drawnRig = rig && state && mesh ? {rig, mesh, index} : null;
+                }
+                // (ARK-SEAT: whether a gait of the locomotion layer poses it this frame, not a clip of its own.)
+                let seatGait = false;
+                // PETS-RIG stage 11: a near rigged snake's snout as posed (mesh space), for its tongue.
+                let snout: Float32Array | null = null;
+                if (rig && state && level === "near") {
+                    // The locomotion layer (`locomotion/`, lane L1): gaits with planted feet, foot IK, the body's motion and
+                    // the tail's, posed on the CPU into the species' live pose row (the baked rows when it is off).
+                    const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
+                    // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
+                    // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
+                    const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
+                    // (Lane TB: one held in a cage, a vivarium or a zoo house keeps its clip's feet: its floor may be over another.)
+                    // (On the ground only, by grounding's own test: a pose held up on something the drawn ground does not know, a
+                    // rock's top, a log, a climb's ramp, is no ground for the feet; the legged driver would stand its body on the
+                    // terrain under it, inside the rock. The komodo basking on a boulder, 2026-11-13; the film lane's 1c4ae4ce.)
+                    const grounded = !surface && !where.water && !where.afloat && entry.air <= 0.001 && !entry.place.canopy && !entry.place.micro && !entry.place.burrow && !slept && !(island && island.held(animal.id)) && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase));
+                    const locoAt = perf.on ? performance.now() : 0;
+                    // (ARK-SEAT: on a rock's top or a roof its feet's ground is that top, not the terrain under it.)
+                    const seatFloor = seated && entry.seat && entry.seat.floor !== null ? entry.seat.floor : null;
+                    // (And elsewhere the ground the layer plants its feet on goes with its seat: the layer holds a standing body
+                    // on its ground in the world whatever its instance says, so a seat that asked it 4 cm up was never answered,
+                    // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
+                    const seatLift = seated ? seated.y : 0;
+                    const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
+                    const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where), anim: anyAnimOn() ? {id: animal.id, slug: animal.model_slug, lengthM: entry.length, clips: clipSetOf(rig), blood: act?.blood ?? null, dead: Boolean(act?.dead), lying: Boolean(act?.lying) || lyingOn !== null, meal: act?.with && (act.role === "hunter" || act.role === "quarry") ? {with: act.with, role: act.role} : null, surface: animOn("blood") ? rig.geometry : null, look: animOn("blood") ? bloodLookOf(rig, index) : null} : null}, index);
+                    if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
+                    seatGait = Boolean(live?.gait);
+                    entry.snakeChain = live?.gait?.chain ?? null;
+                    snout = live?.gait?.snout ?? null;
+                    entry.seatGait = seatGait;
+                    if (live) {
+                        (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, live.code, live.code, 0, state.weight);
+                        (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).setXYZW(index, 0, 0, 0, 0);
+                    }
+                }
+                // ARK-SEAT: where its body, as posed and placed now, rests on what is drawn (worked out for a few a frame).
+                // (Its model or its rig, near: one drawn from afar is seated only while it carries an offset from when it was near,
+                // to keep that true or let it go; the far models' hulls and a seat for every animal in the island's whole view
+                // were 2 MB of a phone's heap for corrections of a pixel.)
+                const seatHeld = entry.seat;
+                // (In a clip that leaves the ground by its nature, a hop, a bound, a pounce: its feet's rise is the clip's.)
+                const seatLeaping = Boolean(rig && state && state.weight > 0.5 && SEAT_LEAP_CLIPS.test(state.now.name));
+                // (A clip whose rise is its own, the big cats' posed leap_swipe: the seat holds what it had and does not chase the
+                // arc: it followed it and left the lion 0.4 m over the ground after it landed.)
+                const seatOwnRise = Boolean(rig && state && state.weight > 0.01 && ((rig.clips[state.now.name] as {rise?: number} | undefined)?.rise ?? 0) > 0);
+                if (!steeredOff && !seatOwnRise && (level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
+                    const rigA = rig && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute) : null;
+                    const rigB = rig && state ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute) : null;
+                    const liveRow = rigA && rigA.getX(index) < -0.5 ? Math.round(-rigA.getX(index)) - 1 : -1;
+                    seat.settle({
+                        holder: entry,
+                        kind: seatAs,
+                        matrix,
+                        geometry: rig ? rig.geometry : mesh.geometry,
+                        pose: rig && rigA && rigB ? {bones: rig.bones, live: liveRow >= 0 ? rig.loco?.live.data ?? null : null, liveRow, baked: rig.data, row0: Math.max(rigA.getX(index), 0), row1: Math.max(rigA.getY(index), 0), t: rigA.getZ(index), from0: Math.max(rigB.getX(index), 0), from1: Math.max(rigB.getY(index), 0), fromT: rigB.getZ(index), fromWeight: rigB.getW(index), weight: rigA.getW(index), clip: !seatGait && !state!.from && state!.weight >= 0.99 && !entry.sched?.pose?.moving && rig.clips[state!.now.name] ? rig.clips[state!.now.name] : null} : null,
+                        height: modelHeight,
+                        length: entry.length * sizeUp,
+                        surface: seatFell ? null : surface ?? null,
+                        moving: Boolean(entry.sched?.pose?.moving),
+                        // (A moving rig in a clip of its own, no planted feet: its stride's moment in the air is its own.)
+                        bounce: seatLeaping ? Math.min(Math.max(0.35 * modelHeight, 0.03), 0.4) : rig && !seatGait && entry.sched?.pose?.moving ? Math.min(Math.max(0.25 * modelHeight, 0.02), 0.3) : 0,
+                        leaping: seatLeaping,
+                        grips: rig ? rig.grips : null,
+                        // (The floor its own motion has it by where floors are stacked; over water deeper than it wades, its float line.)
+                        ground: (x, z) => {
+                            // (Water over the ground there, not a level some lake has elsewhere: `waterTopAt` gave a duck on a
+                            // shore under the crater lake a float line 33 m over its head.)
+                            const wet = groundUnderAt(x, z, ARK_ENVIRONMENT.seaLevel.value, false, seatNear).water;
+                            const under = standGround(x, z, seatNear);
+                            return wet !== null && wet - 0.3 * modelHeight > under ? wet - 0.3 * modelHeight : under;
+                        },
+                        near: seatNear,
+                        focus: selectedId === animal.id,
+                        level
+                    });
+                }
+                mesh.setMatrixAt(index, matrix);
+                if (snout) {
+                    // PETS-RIG stage 11: its tongue flicked from the front of its mouth (`snake-tongue.ts`), within 15 m.
+                    const m = matrix.elements;
+                    const tx = m[0] * snout[0] + m[4] * snout[1] + m[8] * snout[2] + m[12];
+                    const ty = m[1] * snout[0] + m[5] * snout[1] + m[9] * snout[2] + m[13];
+                    const tz = m[2] * snout[0] + m[6] * snout[1] + m[10] * snout[2] + m[14];
+                    // (Development: a recording's camera on the snout, `?snakecam=head`.)
+                    const dev = globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null};
+                    if (dev.__arkSnoutCam !== undefined) dev.__arkSnoutCam = {x: tx, y: ty, z: tz};
+                    if (snout[9] > 0 && !reducedMotion && Math.hypot(tx - camera.position.x, ty - camera.position.y, tz - camera.position.z) < TONGUE_DRAW_M) {
+                        const flick = tongueAt(epochNow, entry.phase, entry.length, snout[9]);
+                        if (flick.out > 0.001) {
+                            const fx = m[0] * snout[3] + m[4] * snout[4] + m[8] * snout[5];
+                            const fy = m[1] * snout[3] + m[5] * snout[4] + m[9] * snout[5];
+                            const fz = m[2] * snout[3] + m[6] * snout[4] + m[10] * snout[5];
+                            const ux = m[0] * snout[6] + m[4] * snout[7] + m[8] * snout[8];
+                            const uy = m[1] * snout[6] + m[5] * snout[7] + m[9] * snout[8];
+                            const uz = m[2] * snout[6] + m[6] * snout[7] + m[10] * snout[8];
+                            // (Its root a little under the snout's middle, where the tongue leaves the mouth: 0.3% of the length.)
+                            const k = 0.003 * entry.length / Math.max(Math.hypot(ux, uy, uz), 1e-6);
+                            tongueList.push({x: tx - ux * k, y: ty - uy * k, z: tz - uz * k, fx, fy, fz, ux, uy, uz, reach: tongueReach(entry.length), out: flick.out, swing: flick.swing, slug: animal.model_slug});
+                        }
+                    }
+                }
+                // 3.3 batch (A): its defence move (`defence-moves.ts`): stepped from the reactive layer's action, drawn by the
+                // shader from `arkInstance.w` in place of its sleep (a negative pack), said in the log in its species' words.
+                const defenceSpec = (entry.defenceSpec ??= defenceMoveOf(animal.model_slug) ?? false);
+                let defended = 0;
+                if (defenceSpec && !reducedMotion) {
+                    const moveState = (entry.defence ??= newDefenceState());
+                    const tail = model.behaviour?.tail?.length ?? 0;
+                    const reacted = act ? null : entry.reactive;
+                    const near = act || !entry.place.micro ? 0 : entry.defenceNear ?? 0;
+                    // (SIG-DEFENCE: one that rears only when cornered does it at a predator very close; a deer's stamp at a
+                    // disturbance the day's schedule gives now and then, awake and about its own day.)
+                    const beside = defenceSpec.cornered && near < 2 ? 0 : near;
+                    const disturbed = Boolean(defenceSpec.disturbance && !act && !slept && !entry.moment && !entry.visitor && disturbedNow(animal.id, epochNow));
+                    stepDefence(moveState, defenceSpec, {action: beside ? "withdraw" : reacted?.action ?? null, alarmed: beside ? 1 : reacted?.alarmed ?? 0, pressed: near === 2 || Boolean(reacted?.pressed), moved: tail > 0 && moveState.shed >= 0 ? Math.hypot(where.x - (entry.defenceAt?.x ?? where.x), where.z - (entry.defenceAt?.z ?? where.z)) / (tail * s) : 0, disturbed}, dt);
+                    (entry.defenceAt ??= {x: 0, z: 0}).x = where.x;
+                    entry.defenceAt.z = where.z;
+                    if (!slept) defended = defencePack(moveState, defenceSpec, model.behaviour?.plan);
+                    const said = candidate.distance < 45 ? defenceSaid(moveState, defenceSpec, animal.id) : null;
+                    if (said) defenceSeen.push({id: animal.id, name: animal.name, speciesId: animal.kind_species_profile_id || animal.species_profile_id || `slug:${animal.model_slug}`, zone: animal.zone, recipe: `defence_${defenceSpec.move}`, episode: said, block: "defend", fish: false, line: defenceSpec.line});
+                }
+                // p3 (shake): shaking off the water (`water-shake.ts`), drawn from w as the moves are (a move or sleep wins).
+                // Powers you can see: an armoured one's shape (a move of its own, or its sleep, wins).
+                // STRUGGLE: a constrictor's coils round its catch (`meal-acts.ts` subdueAt), the defence shader's flat coil.
+                if (!defended && act?.coil && act.coil > 0.001 && !reducedMotion) defended = packDefence(DEFENCE_KIND.coil, act.coil, 0);
+                if (!defended && !slept && !reducedMotion && entry.power?.pack) defended = entry.power.pack;
+                if (!defended && !slept && !reducedMotion) defended = shakePackOf(((entry.sched?.pose ?? null) as RecipePose | null)?.act, animal.model_slug, entry.length, entry.rig?.now.name === "shake_off" && entry.rig.weight > 0.5);
+                // (The duller sex a little greyer: `sexDim`, beside the per-instance variation `arkVary`.)
+                // (Lane STRUGGLE: none on a female drawn with her own model: it carries her coat.)
+                entry.sexDim ??= drawSlug(entry) !== entry.animal.model_slug ? 0 : sexDim(entry.animal.id, entry.animal.model_slug);
+                // Its sleep for the shader in w (`packSleep`): eyes shut, the curl (near only), a tail flick, its breaths a second.
+                // ARK-CONTACT (the owner's Cunner, 2026-11-21: chosen under the sea at night, 28 px and near black): the chosen
+                // animal under the sea's surface is lifted a little (a negative dim: its own colour lit and a soft rim, no
+                // outline), more at night.
+                const shownDim = Math.min((act ? act.dim : dim) + entry.sexDim, 1);
+                const lifted = selectedId === animal.id && shownDim <= 0.2 && where.water && entry.middle && entry.middle.y + modelHeight / 2 < waterSurfaceAt(entry.middle.x, entry.middle.z) - 0.05 && !swimFixOff();
+                // (PETS-RIG stage 11: a penguin standing about awake nods off for a few seconds at a time, its eyes shut:
+                // `microsleepEyes`, Libourel et al. 2023. Near, at its idle, not moving; never under reduced motion.)
+                const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
+                (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(forcedFaces.size && level === "near" ? forcedFaces.get(animal.id)?.lids ?? nodding : nodding, 0, 0, 0)));
+                setVary(mesh.geometry, index, animal.id);
+                setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
+                if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
+                // The head look (near only; it fades out as the animal falls asleep).
+                const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
+                const looked = level === "near" ? entry.reactive : null;
+                // C34-ANIM (switch ark_anim_lookat): an asked-for look (`anim/look.ts`) counts as a forced one: the head's share,
+                // within its plan's limits; the spine's share is the body layer's.
+                const animLook = lookAttr && level === "near" && !slept && animOn("lookat") && !forcedLooks.has(entry.animal.id)
+                    ? solveLook(entry.animal.id, headPointOf({x: (entry.middle ?? where).x, y: (entry.middle?.y ?? where.base), z: (entry.middle ?? where).z, length: entry.length, yaw: where.yaw, height: entry.drawnHeight}), where.yaw, intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug, frameDt, epochNow)
+                    : null;
+                // (Orders, lane orders-polish: an order beat's head, `orderHeadLook`; null for every other animal.)
+                const orderLook = lookAttr && level === "near" && !slept && entry.steered && !forcedLooks.has(entry.animal.id) ? orderHeadLook(entry, where, frameDt) : null;
+                const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? orderLook ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
+                if (lookAttr && forcedLook) lookAttr.setXYZ(index, forcedLook[0], forcedLook[1], forcedLook[2] * (rig ? rigLookShare(rig, entry.rig) : 1));
+                else if (lookAttr && slept && slept.headWeight > 0.001 && level === "near") {
+                    // Asleep: its posture's head (back to its flank, down, sunk), within its plan's limits, allowing for the
+                    // material's own droop; a waking head goes over to the reactive layer's look.
+                    const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
+                    const hw = slept.headWeight;
+                    const awakeW = looked ? looked.headWeight * (1 - entry.rest) * (1 - hw) : 0;
+                    const yaw = Math.min(Math.max(slept.headYaw, -limits.yaw), limits.yaw);
+                    const pitch = Math.min(Math.max(slept.headPitch + droopOf(model.behaviour?.plan) * entry.rest, -limits.down), limits.up);
+                    // (ARK-POSE: the waking look no further than the clip it plays over lets it: a monkey's posed sit bows its neck already.)
+                    const lookShare = rig ? rigLookShare(rig, entry.rig) : 1;
+                    lookAttr.setXYZ(index, (looked?.headYaw ?? 0) * awakeW * lookShare + yaw * hw, (looked?.headPitch ?? 0) * awakeW * lookShare + pitch * hw, 1);
+                } else if (lookAttr) lookAttr.setXYZ(index, looked?.headYaw ?? 0, looked?.headPitch ?? 0, looked ? looked.headWeight * (1 - entry.rest) * (rig ? rigLookShare(rig, entry.rig) : 1) : 0);
+                // Powers you can see: head up in alarm, or a hunter's look at a prime one and away (`power-show.ts`).
+                const powerHead = level === "near" && !slept && !forcedLook && !reducedMotion ? entry.power?.head : null;
+                if (lookAttr && powerHead && powerHead[2] > 0.05) lookAttr.setXYZ(index, powerHead[0], powerHead[1], powerHead[2]);
+                // Lane CALLS: the head in its call (near, awake, sound on): raised for a howl, a roar, a song or an alarm, low
+                // for a growl or a hiss, on top of where it looks, within its plan's limits.
+                const callHead = lookAttr && level === "near" && !slept && !forcedLook && !reducedMotion ? liveliness.callPoseOf(animal.id) : null;
+                if (lookAttr && callHead && callHead.head !== 0) {
+                    const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
+                    const w0 = lookAttr.getZ(index);
+                    const w = Math.max(w0, callHead.lift);
+                    const pitch = (lookAttr.getY(index) * w0 + callHead.head * callHead.lift) / w;
+                    lookAttr.setXYZ(index, (lookAttr.getX(index) * w0) / w, Math.min(Math.max(pitch, -limits.down), limits.up), w);
+                }
+                // Lane L2's body channel (w): a swimmer's or a crawler's wave by the distance it moved (near only).
+                if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
+                // EATING gap H (`trunk-feed.ts`, owner 12-05): an elephant at a bite or a meal plucks with its trunk and curls it up
+                // to its mouth (in the jaw's channel, before the jaw: it chews between trunkfuls).
+                const trunkShape = lookAttr && level === "near" && !reducedMotion && !entry.steered && lookAttr.getW(index) === 0 ? trunkShapeOf(animal.model_slug) : null;
+                if (trunkShape && lookAttr && trunkFeeding({beat: entry.sched?.pose?.beat, doing: entry.sched?.pose?.doing, meal: act?.meal, asleep: Boolean(slept) || Boolean(entry.state?.asleep)})) {
+                    const curl = trunkCurlAt(worldMs() / 1000, (entry.chewSeed ??= chewSeed(animal.id)));
+                    if (curl > 0.001 && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false) && setTrunk(mesh.material, trunkShape)) lookAttr.setW(index, trunkChannel(curl));
+                }
+                // EATING gap C (`chew.ts`, owner 12-05): its jaw chews (between bites as it grazes, at a meal, and a resting
+                // ruminant chewing its cud), in the body channel when nothing else uses it (near only).
+                if (lookAttr && level === "near" && !reducedMotion && lookAttr.getW(index) === 0) {
+                    const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
+                    if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, chew.style === "rasp")) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
+                }
+                // (Lane C34-TALES, development only: the talking films' jaw, over a chew: `talk-face.ts` talkChannel.)
+                const forcedFace = forcedFaces.size && lookAttr && level === "near" ? forcedFaces.get(animal.id) : undefined;
+                if (forcedFace && lookAttr && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false)) lookAttr.setW(index, talkChannel(forcedFace.jaw));
+                // EATING gap D (`feed-tongue.ts`, owner 12-05): a tongue feeder shows its tongue: a frog's or a toad's flip at a
+                // feeding pick or sitting in wait, a chameleon's shot, an agamid's lick, a pangolin's or an echidna's probing,
+                // and at a hunt's strike out to its prey (near, awake, standing, within the snakes' tongue distance).
+                const tongueStyle = entry.tongue === undefined ? (entry.tongue = feedTongueOf(animal.model_slug)) : entry.tongue;
+                if (tongueStyle && level === "near" && !reducedMotion && !entry.steered && !slept && !entry.state?.asleep) {
+                    const pose = entry.sched?.pose;
+                    const strike = act?.role === "hunter" && act.state === "strike" && act.with ? act : null;
+                    const walking = Boolean(pose?.moving) || Boolean(entry.wander?.walking);
+                    const mode: TongueMode | null = strike ? "strike" : act || walking ? null : pose?.beat === "peck" || (tongueStyle === "probe" && (state?.now.name === "dig" || state?.now.name === "root_dig")) ? "forage" : pose?.doing === "rest" || pose?.doing === "watch" || pose?.doing === "bask" || pose?.doing === "perch" ? "wait" : null;
+                    const tongueSeed = (entry.chewSeed ??= chewSeed(animal.id));
+                    const now = mode ? tongueStrikeAt(tongueStyle, mode, epochNow, tongueSeed) : null;
+                    const tongueMouth = now ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
+                    if (now && !tongueMouth) void loadMouths();
+                    if (now && tongueMouth && Math.hypot(where.x - camera.position.x, where.base - camera.position.y, where.z - camera.position.z) < TONGUE_DRAW_M) {
+                        const mw = mouthWorld(tongueMouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, null);
+                        // (Its root at the front of its mouth.)
+                        const root = {x: mw.x + mw.fx * mw.half * 0.8, y: mw.y + mw.fy * mw.half * 0.8, z: mw.z + mw.fz * mw.half * 0.8};
+                        const preyPose = strike ? entryById.get(strike.with!)?.act ?? null : null;
+                        const prey = preyPose ? {x: preyPose.x, y: preyPose.base + 0.012, z: preyPose.z} : null;
+                        if (!strike || prey) {
+                            const aim = tongueTarget(tongueStyle, root, {x: mw.fx, y: mw.fy, z: mw.fz}, entry.length, where.water || where.afloat ? null : where.base, now.slot, tongueSeed, prey);
+                            feedTongueList.push({x: root.x, y: root.y, z: root.z, tx: aim.x, ty: aim.y, tz: aim.z, out: now.out, style: tongueStyle, length: entry.length});
+                        }
+                    }
+                }
+                // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
+                // (And a flamingo's filter_feed: a pitch would turn its upside-down head out of the water.)
+                if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse" || state.now.name === "filter_feed")) lookAttr.setY(index, 0);
+                // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
+                // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
+                const eatingNear = act?.meal === "eating" && level === "near";
+                const mouth = eatingNear ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
+                if (eatingNear && !mouth) void loadMouths();
+                // (Its head bone as its clip poses it now: the rows the shader reads for it, baked or live.)
+                const rigA = mouth && rig && rig.look && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined) : undefined;
+                const rigB = rigA ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined) : undefined;
+                const headBone: HeadBone | null = rig && rig.look && rigA && rigB ? (() => {
                     const data = rig.data;
                     const stride = rig.bones * 12;
                     const live = rig.loco?.live.data ?? null;
-                    const a4 = [fanA.getX(index), fanA.getY(index), fanA.getZ(index), fanA.getW(index)];
-                    const b4 = [fanB.getX(index), fanB.getY(index), fanB.getZ(index), fanB.getW(index)];
-                    const rest = bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1;
-                    const boneAt = (bone: number): HeadBone => {
-                        const at = bone * 12;
-                        return {read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)), a: a4, b: b4, rest};
-                    };
-                    const rattle = state.now.name === TRAIN_FAN_CLIP && !reducedMotion ? trainRattle(state.now.phase) : 0;
-                    peacockFans.add(matrix, boneAt(train.hips), train.rest, train.height, fanOpen, rattle, TRAIN_FAN_KINDS[rig.slug], entry.seed >>> 0);
-                }
-            }
-            // BEETLE FLIGHT (`beetle-wings.ts`): a flying beetle's raised elytra and beating hind wings, on its flight clips.
-            const beetle = level === "near" && rig?.beetle && state && (BEETLE_FLIGHT_CLIPS.has(state.now.name) || BEETLE_FLIGHT_CLIPS.has(state.from?.name ?? "")) ? rig.beetle : null;
-            if (beetle && rig && state) {
-                const bA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
-                const bB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
-                if (bA && bB) {
-                    const data = rig.data;
-                    const stride = rig.bones * 12;
-                    const live = rig.loco?.live.data ?? null;
-                    const at = beetle.hips * 12;
-                    const hipsBone: HeadBone = {
-                        read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
-                        a: [bA.getX(index), bA.getY(index), bA.getZ(index), bA.getW(index)],
-                        b: [bB.getX(index), bB.getY(index), bB.getZ(index), bB.getW(index)],
+                    const at = rig.look.head * 12;
+                    return {
+                        read: (row: number, k: number) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
+                        a: [rigA.getX(index), rigA.getY(index), rigA.getZ(index), rigA.getW(index)],
+                        b: [rigB.getX(index), rigB.getY(index), rigB.getZ(index), rigB.getW(index)],
                         rest: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1
                     };
-                    beetleWings.add(matrix, hipsBone, beetle, beetleOpen(state), entry.trueLength);
+                })() : null;
+                if (lookAttr && act?.head && level === "near" && !forcedLook && !reducedMotion) {
+                    const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
+                    let pitch = act.head.pitch;
+                    // (Over food on the ground, its work is about the pitch that brings its drawn mouth down to the food's top.)
+                    const food = act.head.atFood !== undefined && mouth && act.with && mealGhosts.length ? mealGhosts.find((g) => g.animal.id === act.with && !g.held) : undefined;
+                    if (food?.act && !food.act.hidden && !food.act.atMouth && mouth && rig?.look) {
+                        const top = food.act.base + Math.min(0.3 * food.drawnHeight, 0.25 * food.length);
+                        const reach = reachPitch((p) => mouthWorld(mouth, matrix, [0, p, 1], rig.look!, headBone).y, top, limits.down, Math.min(limits.up, 0.2));
+                        pitch = reach + act.head.atFood!;
+                    }
+                    lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(pitch, -limits.down), limits.up), 1);
                 }
-            }
-            // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
-            const sea = ARK_ENVIRONMENT.seaLevel.value;
-            look.instance(mesh, index, {
-                id: animal.id,
-                slug: animal.model_slug,
-                x: where.x,
-                y: where.base,
-                z: where.z,
-                distance: candidate.distance,
-                pixels: (entry.length * sizeUp * height) / (2 * Math.tan((FOV * Math.PI) / 360) * Math.max(candidate.distance, 0.01)),
-                inWater: where.afloat && !surface && where.base < sea + 0.1 && entry.place.ground < sea,
-                onSurface: Boolean(surface)
-            }, level === "near");
-            // Wet or muddy or dusty from its recent acts (a wallow, a dust bath, a dive): after the look pass wrote `arkCoat`,
-            // the larger of the two (`applyRecipeCoat`).
-            applyRecipeCoat(mesh.geometry, index, recipeNear.get(entry.animal.id)?.coat);
-            // 3.3 batch (C): a young one's own coat (a striped piglet, a banded hatchling: `young-coat.ts`), by its age.
-            if (animal.origin === "born") applyYoungCoat(mesh.geometry, index, youngCoatSteps(entry));
-            // 3.3 batch (C): its antlers this month (growing in velvet, shed): `antler-cycle.ts`.
-            // (Lane BAKEOFF: a peahen has no train: the same fold takes the male's off her, `antler-cycle.ts` trainCode.)
-            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? trainCode(animal.model_slug, sexLook(animal.id, animal.model_slug).sex));
-            // Lane SIG-OTHER: its look state (a season's colour, a display's swell: `look-state.ts`): after the bits below it in `arkCoat.y`.
-            const lookSpec = lookStateOf(animal.model_slug)?.state;
-            if (lookSpec && !reducedMotion) {
-                const ls = (entry.lookState ??= {k: -1, sex: sexLook(animal.id, animal.model_slug).sex});
-                const forcedK = forcedLookStates.get(animal.id);
-                if (forcedK !== undefined) ls.k = forcedK;
-                else {
-                    const nowS = worldMs() / 1000;
-                    const recipeNow = ((entry.sched?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
-                    const target = stateTarget(lookSpec.trigger, {month: forcedMonth ?? lookMonth(nowS), sex: ls.sex, block: recipeNow?.block ?? null, alarmed: entry.reactive?.alarmed ?? 0, beat: ((entry.sched?.pose ?? null) as TripPose | null)?.beat ?? null, clock: nowS, daylight: ARK_DAYLIGHT.value, seed: entry.phase, act: entry.act?.bite?.engorged});
-                    // (A season is there when it is first seen: nothing moults as the page opens.)
-                    ls.k = ls.k < 0 ? (lookSpec.trigger.kind === "season" ? target : 0) : stepStrength(lookSpec.trigger.kind, ls.k, target, frameDt);
+                // (Lane C34-TALES, development only: an acting animal's mouth too, for the talking films' camera: `mouthDrawn`.)
+                if ((eatingNear || (forcedFaces.size && forcedFaces.has(animal.id) && level === "near")) && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
+                else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
+                // PEACOCK TRAIN FAN (`peacock-fan.ts`): a displaying peacock's wheel, on its raised train as its clip poses it now.
+                const train = level === "near" && rig?.train && state && TRAIN_FAN_KINDS[rig.slug] !== undefined ? rig.train : null;
+                const fanOpen = train ? peacockFans.openOf(animal.id, trainFanOpen(state) > 0.5, frameDt) : 0;
+                if (train && rig && state && fanOpen > 0.01) {
+                    const fanA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
+                    const fanB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
+                    if (fanA && fanB) {
+                        const data = rig.data;
+                        const stride = rig.bones * 12;
+                        const live = rig.loco?.live.data ?? null;
+                        const a4 = [fanA.getX(index), fanA.getY(index), fanA.getZ(index), fanA.getW(index)];
+                        const b4 = [fanB.getX(index), fanB.getY(index), fanB.getZ(index), fanB.getW(index)];
+                        const rest = bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1;
+                        const boneAt = (bone: number): HeadBone => {
+                            const at = bone * 12;
+                            return {read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)), a: a4, b: b4, rest};
+                        };
+                        const rattle = state.now.name === TRAIN_FAN_CLIP && !reducedMotion ? trainRattle(state.now.phase) : 0;
+                        peacockFans.add(matrix, boneAt(train.hips), train.rest, train.height, fanOpen, rattle, TRAIN_FAN_KINDS[rig.slug], entry.seed >>> 0);
+                    }
                 }
-                applyLookState(mesh.geometry, index, stateSteps(ls.k));
-            }
+                // BEETLE FLIGHT (`beetle-wings.ts`): a flying beetle's raised elytra and beating hind wings, on its flight clips.
+                const beetle = level === "near" && rig?.beetle && state && (BEETLE_FLIGHT_CLIPS.has(state.now.name) || BEETLE_FLIGHT_CLIPS.has(state.from?.name ?? "")) ? rig.beetle : null;
+                if (beetle && rig && state) {
+                    const bA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
+                    const bB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
+                    if (bA && bB) {
+                        const data = rig.data;
+                        const stride = rig.bones * 12;
+                        const live = rig.loco?.live.data ?? null;
+                        const at = beetle.hips * 12;
+                        const hipsBone: HeadBone = {
+                            read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
+                            a: [bA.getX(index), bA.getY(index), bA.getZ(index), bA.getW(index)],
+                            b: [bB.getX(index), bB.getY(index), bB.getZ(index), bB.getW(index)],
+                            rest: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1
+                        };
+                        beetleWings.add(matrix, hipsBone, beetle, beetleOpen(state), entry.trueLength);
+                    }
+                }
+                // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
+                const sea = ARK_ENVIRONMENT.seaLevel.value;
+                look.instance(mesh, index, {
+                    id: animal.id,
+                    slug: animal.model_slug,
+                    x: where.x,
+                    y: where.base,
+                    z: where.z,
+                    distance: candidate.distance,
+                    pixels: (entry.length * sizeUp * height) / (2 * Math.tan((FOV * Math.PI) / 360) * Math.max(candidate.distance, 0.01)),
+                    inWater: where.afloat && !surface && where.base < sea + 0.1 && entry.place.ground < sea,
+                    onSurface: Boolean(surface)
+                }, level === "near");
+                // Wet or muddy or dusty from its recent acts (a wallow, a dust bath, a dive): after the look pass wrote `arkCoat`,
+                // the larger of the two (`applyRecipeCoat`).
+                applyRecipeCoat(mesh.geometry, index, recipeNear.get(entry.animal.id)?.coat);
+                // 3.3 batch (C): a young one's own coat (a striped piglet, a banded hatchling: `young-coat.ts`), by its age.
+                if (animal.origin === "born") applyYoungCoat(mesh.geometry, index, youngCoatSteps(entry));
+                // 3.3 batch (C): its antlers this month (growing in velvet, shed): `antler-cycle.ts`.
+                // (Lane BAKEOFF: a peahen has no train: the same fold takes the male's off her, `antler-cycle.ts` trainCode.)
+                applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? trainCode(animal.model_slug, sexLook(animal.id, animal.model_slug).sex));
+                // Lane SIG-OTHER: its look state (a season's colour, a display's swell: `look-state.ts`): after the bits below it in `arkCoat.y`.
+                const lookSpec = lookStateOf(animal.model_slug)?.state;
+                if (lookSpec && !reducedMotion) {
+                    const ls = (entry.lookState ??= {k: -1, sex: sexLook(animal.id, animal.model_slug).sex});
+                    const forcedK = forcedLookStates.get(animal.id);
+                    if (forcedK !== undefined) ls.k = forcedK;
+                    else {
+                        const nowS = worldMs() / 1000;
+                        const recipeNow = ((entry.sched?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
+                        const target = stateTarget(lookSpec.trigger, {month: forcedMonth ?? lookMonth(nowS), sex: ls.sex, block: recipeNow?.block ?? null, alarmed: entry.reactive?.alarmed ?? 0, beat: ((entry.sched?.pose ?? null) as TripPose | null)?.beat ?? null, clock: nowS, daylight: ARK_DAYLIGHT.value, seed: entry.phase, act: entry.act?.bite?.engorged});
+                        // (A season is there when it is first seen: nothing moults as the page opens.)
+                        ls.k = ls.k < 0 ? (lookSpec.trigger.kind === "season" ? target : 0) : stepStrength(lookSpec.trigger.kind, ls.k, target, frameDt);
+                    }
+                    applyLookState(mesh.geometry, index, stateSteps(ls.k));
+                }
 
-            // Contact shadows (the animal-look pass): on a broad surface the animal really is on (a small one on a wall,
-            // a leaf, a stone; a perch on bark, a rock face, a log), never on a limb, a post or a leap through the canopy,
-            // nor under water; everything else is projected down onto the ground under it now, and fades as it leaves
-            // the ground (a hop, a perch, flight), none where water covers the ground.
-            const broadSurface = Boolean(surface) && !entry.toLight && !where.water && !entry.place.canopy && (Boolean(entry.place.micro) || Boolean(entry.place.perch && SHADOW_SURFACE_TAGS.has(entry.place.perch.tag)));
-            // (Round 3: on a rock, a leaf or a wall its shadow is on that surface with the look pass off too; it fell back to
-            // the terrain under it, a metre down, and drew nothing: the crab on its rock with no shadow under it.)
-            // (ARK-SEAT: under the body where its seat drew it: moved out of a rock, or up onto one, its shadow goes with it.)
-            const seatX = seated?.x ?? 0;
-            const seatY = seated?.y ?? 0;
-            const seatZ = seated?.z ?? 0;
-            const seatOn = seated && entry.seat && entry.seat.floor !== null && entry.seat.solved ? entry.seat.floor : null;
-            const underFeet = broadSurface ? null : groundUnderAt(where.x + seatX, where.z + seatZ, ARK_ENVIRONMENT.seaLevel.value, level === "near", poseBase);
-            // (A sleeper lying on the ground touches it with its body, its legs folded into it: its shadow stays.)
-            const contact = underFeet ? groundContact(seatOn !== null ? underFeet.height : lyingOn !== null ? Math.max(lyingOn, underFeet.height) : where.base + seatY + lift, underFeet.height, underFeet.water, modelHeight) : null;
-            // (Lane SIG10: a buried sleeper casts none: its body is in the litter or sand, faded out as it sinks, back as it
-            // gets up; its seat is left alone like a denned one's, so a shadow put by the seat's offset floated beside it.)
-            const unburied = 1 - Math.min(buriedNow / BURIED_SINK, 1);
-            if ((broadSurface || contact) && unburied > 0.01) {
-                const box = (level === "near" ? model.near : model.far)!.geometry.boundingBox!;
-                // ARK-CONTACT (decision 447, "animal shadows don't match their body or size"): its own box as it lies now,
-                // turned by its pitch and roll (a lion on its side, a giraffe's long narrow body), at every level; no
-                // generic floor (from afar every shadow was at least 40 cm across: a sparrow's a fox's).
-                const foot = shadowFootprint(box, candidate.modelScale * sizeUp, where.pitch, where.roll);
-                const width = foot.width;
-                const length = foot.length;
-                if (broadSurface && surface) {
-                    // On a wall, a leaf, a flower or a stone: under its body (not its splayed legs), on that surface where it
-                    // touches it, long the way it crawls.
-                    setPlanar(mesh, index, surface.nx, surface.ny, surface.nz, where.x + seatX, where.base + seatY, where.z + seatZ, grow * unburied, entry.length * sizeUp, level === "near");
-                    shadowList.push({x: where.x + seatX, y: where.base + seatY, z: where.z + seatZ, width: width * 0.8, length: length * 0.9, yaw: where.yaw, strength: grow * unburied, nx: surface.nx, ny: surface.ny, nz: surface.nz, tx: surface.tx, ty: surface.ty, tz: surface.tz});
-                } else if (contact) {
-                    // On the ground under it: on its slope (near ones, with the pass on), under the body's middle (a
-                    // model's origin is not always there: a seal's is at its chest), turned with it.
-                    // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
-                    const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
-                    // SHADOWS lane round 2: its posed body's shadow on this ground (`planar-shadows.ts`), tilted to the slope close in.
-                    setPlanar(mesh, index, normal?.x ?? 0, normal?.y ?? 1, normal?.z ?? 0, where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, grow * contact.strength * unburied, entry.length * sizeUp, level === "near");
-                    const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
-                    if (chain) {
-                        // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
-                        // across its box: a small shadow on every other point of its chain, about two bodies' width
-                        // across (one body's width is hidden under the body itself; the soft rim shows on both sides).
-                        const m = matrix.elements;
-                        const n = chain.length / 2;
-                        const across = Math.max(0.11 * entry.length, 0.004);
-                        for (let k = 0; k < n; k += 2) {
-                            const a = Math.max(k - 1, 0);
-                            const b = Math.min(k + 1, n - 1);
-                            const px = chain[2 * k], pz = chain[2 * k + 1];
-                            const wx = m[0] * px + m[8] * pz + m[12];
-                            const wz = m[2] * px + m[10] * pz + m[14];
-                            const dx = m[0] * (chain[2 * b] - chain[2 * a]) + m[8] * (chain[2 * b + 1] - chain[2 * a + 1]);
-                            const dz = m[2] * (chain[2 * b] - chain[2 * a]) + m[10] * (chain[2 * b + 1] - chain[2 * a + 1]);
-                            if (shadowList.length >= 900) break;
-                            shadowList.push({x: wx, y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, z: wz, width: across * (k === 0 ? 0.8 : 1), length: Math.max(Math.hypot(dx, dz) * 1.4, across), yaw: Math.atan2(dx, dz), strength: grow * contact.strength * unburied, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                // Contact shadows (the animal-look pass): on a broad surface the animal really is on (a small one on a wall,
+                // a leaf, a stone; a perch on bark, a rock face, a log), never on a limb, a post or a leap through the canopy,
+                // nor under water; everything else is projected down onto the ground under it now, and fades as it leaves
+                // the ground (a hop, a perch, flight), none where water covers the ground.
+                const broadSurface = Boolean(surface) && !entry.toLight && !where.water && !entry.place.canopy && (Boolean(entry.place.micro) || Boolean(entry.place.perch && SHADOW_SURFACE_TAGS.has(entry.place.perch.tag)));
+                // (Round 3: on a rock, a leaf or a wall its shadow is on that surface with the look pass off too; it fell back to
+                // the terrain under it, a metre down, and drew nothing: the crab on its rock with no shadow under it.)
+                // (ARK-SEAT: under the body where its seat drew it: moved out of a rock, or up onto one, its shadow goes with it.)
+                const seatX = seated?.x ?? 0;
+                const seatY = seated?.y ?? 0;
+                const seatZ = seated?.z ?? 0;
+                const seatOn = seated && entry.seat && entry.seat.floor !== null && entry.seat.solved ? entry.seat.floor : null;
+                const underFeet = broadSurface ? null : groundUnderAt(where.x + seatX, where.z + seatZ, ARK_ENVIRONMENT.seaLevel.value, level === "near", poseBase);
+                // (A sleeper lying on the ground touches it with its body, its legs folded into it: its shadow stays.)
+                const contact = underFeet ? groundContact(seatOn !== null ? underFeet.height : lyingOn !== null ? Math.max(lyingOn, underFeet.height) : where.base + seatY + lift, underFeet.height, underFeet.water, modelHeight) : null;
+                // (Lane SIG10: a buried sleeper casts none: its body is in the litter or sand, faded out as it sinks, back as it
+                // gets up; its seat is left alone like a denned one's, so a shadow put by the seat's offset floated beside it.)
+                const unburied = 1 - Math.min(buriedNow / BURIED_SINK, 1);
+                if ((broadSurface || contact) && unburied > 0.01) {
+                    const box = (level === "near" ? model.near : model.far)!.geometry.boundingBox!;
+                    // ARK-CONTACT (decision 447, "animal shadows don't match their body or size"): its own box as it lies now,
+                    // turned by its pitch and roll (a lion on its side, a giraffe's long narrow body), at every level; no
+                    // generic floor (from afar every shadow was at least 40 cm across: a sparrow's a fox's).
+                    const foot = shadowFootprint(box, candidate.modelScale * sizeUp, where.pitch, where.roll);
+                    const width = foot.width;
+                    const length = foot.length;
+                    if (broadSurface && surface) {
+                        // On a wall, a leaf, a flower or a stone: under its body (not its splayed legs), on that surface where it
+                        // touches it, long the way it crawls.
+                        setPlanar(mesh, index, surface.nx, surface.ny, surface.nz, where.x + seatX, where.base + seatY, where.z + seatZ, grow * unburied, entry.length * sizeUp, level === "near");
+                        shadowList.push({x: where.x + seatX, y: where.base + seatY, z: where.z + seatZ, width: width * 0.8, length: length * 0.9, yaw: where.yaw, strength: grow * unburied, nx: surface.nx, ny: surface.ny, nz: surface.nz, tx: surface.tx, ty: surface.ty, tz: surface.tz});
+                    } else if (contact) {
+                        // On the ground under it: on its slope (near ones, with the pass on), under the body's middle (a
+                        // model's origin is not always there: a seal's is at its chest), turned with it.
+                        // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
+                        const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
+                        // SHADOWS lane round 2: its posed body's shadow on this ground (`planar-shadows.ts`), tilted to the slope close in.
+                        setPlanar(mesh, index, normal?.x ?? 0, normal?.y ?? 1, normal?.z ?? 0, where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, grow * contact.strength * unburied, entry.length * sizeUp, level === "near");
+                        const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
+                        if (chain) {
+                            // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
+                            // across its box: a small shadow on every other point of its chain, about two bodies' width
+                            // across (one body's width is hidden under the body itself; the soft rim shows on both sides).
+                            const m = matrix.elements;
+                            const n = chain.length / 2;
+                            const across = Math.max(0.11 * entry.length, 0.004);
+                            for (let k = 0; k < n; k += 2) {
+                                const a = Math.max(k - 1, 0);
+                                const b = Math.min(k + 1, n - 1);
+                                const px = chain[2 * k], pz = chain[2 * k + 1];
+                                const wx = m[0] * px + m[8] * pz + m[12];
+                                const wz = m[2] * px + m[10] * pz + m[14];
+                                const dx = m[0] * (chain[2 * b] - chain[2 * a]) + m[8] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                                const dz = m[2] * (chain[2 * b] - chain[2 * a]) + m[10] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                                if (shadowList.length >= 900) break;
+                                shadowList.push({x: wx, y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, z: wz, width: across * (k === 0 ? 0.8 : 1), length: Math.max(Math.hypot(dx, dz) * 1.4, across), yaw: Math.atan2(dx, dz), strength: grow * contact.strength * unburied, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                            }
+                        } else {
+                        const midX = foot.midX;
+                        const midZ = foot.midZ;
+                        shadowList.push({
+                            x: where.x + seatX + midX * Math.cos(where.yaw) + midZ * Math.sin(where.yaw),
+                            y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y,
+                            z: where.z + seatZ - midX * Math.sin(where.yaw) + midZ * Math.cos(where.yaw),
+                            width: Math.max(width, 0.004),
+                            length: Math.max(length, 0.004),
+                            yaw: where.yaw,
+                            strength: grow * contact.strength * unburied,
+                            ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
+                        });
+                        // SHADOWS lane (round 1's spots, drawn now only for a development before still: `marks.ts` retired; the
+                        // contact darkening is the body's own lowest centimetres, `planar-shadows.ts`).
+                        if (shadows.retired && level === "near" && shadowList.length < 890) {
+                            const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
+                            const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
+                            const strength = grow * contact.strength * unburied;
+                            const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, retired: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                            if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
+                            else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
                         }
-                    } else {
-                    const midX = foot.midX;
-                    const midZ = foot.midZ;
-                    shadowList.push({
-                        x: where.x + seatX + midX * Math.cos(where.yaw) + midZ * Math.sin(where.yaw),
-                        y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y,
-                        z: where.z + seatZ - midX * Math.sin(where.yaw) + midZ * Math.cos(where.yaw),
-                        width: Math.max(width, 0.004),
-                        length: Math.max(length, 0.004),
-                        yaw: where.yaw,
-                        strength: grow * contact.strength * unburied,
-                        ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
-                    });
-                    // SHADOWS lane (round 1's spots, drawn now only for a development before still: `marks.ts` retired; the
-                    // contact darkening is the body's own lowest centimetres, `planar-shadows.ts`).
-                    if (shadows.retired && level === "near" && shadowList.length < 890) {
-                        const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
-                        const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
-                        const strength = grow * contact.strength * unburied;
-                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, retired: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
-                        if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
-                        else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
-                    }
-                    if (lyingOn === null) standIn(where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, where.yaw, width, length, modelHeight, grow * contact.strength * unburied);
+                        if (lyingOn === null) standIn(where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, where.yaw, width, length, modelHeight, grow * contact.strength * unburied);
+                        }
                     }
                 }
-            }
-            if (marked === 3 && entry.length < 0.05) {
-                // V1: the last of a kind's ring round a speck is its own size, where it lies (a 0.7 m ring round an aphid or
-                // a water flea filmed from a centimetre is nowhere in the picture; the rings are drawn 8 cm up, `marks.ts`).
-                ringList.push({x: where.x, y: where.base + 0.0008 - 0.08, z: where.z, radius: Math.max(entry.length * 1.6, 0.004), color: LAST_OF_KIND, alpha: 1});
-            } else if (marked && !entry.micro) {
-                // On the ground under it now (its home spot's height floated the ring over one that had walked downhill); on the
-                // water's surface over a swimmer or a wader (lane MA3 water 2: the sea's 0 as before; the v2 lake's 6 m, where it
-                // was drawn at 0, under the lake's bed).
-                const ringY = where.afloat ? (island?.contains(where.x, where.z) ? where.base : waterTopAt(where.x, where.z)) : Math.max(underFeet?.height ?? groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, poseBase).height, island?.contains(where.x, where.z) ? 0 : waterTopAt(where.x, where.z));
-                ringList.push({x: where.x, y: ringY, z: where.z, radius: Math.max(entry.length * sizeUp * 0.8, 0.7), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
-            } else if (marked && surface && surface.ny > 0.8 && !entry.toLight) {
-                // A small one on level ground (the litter, a flower, the pond): a ring its own size.
-                ringList.push({x: where.x, y: where.base + 0.004, z: where.z, radius: Math.max(entry.length * 1.3, 0.025), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
-            }
-            // The stalking cue (2026-11-26): a hunter out on its forays now with a high chance of a catch in the next Ark day (its
-            // card's %, from the engine's two numbers): a faint warm ring under it that breathes. Real odds only; none when marked.
-            const stalk = !marked && stalkers.size && !entry.micro ? stalkers.get(animal.id) : undefined;
-            if (stalk !== undefined) {
-                const ringY = where.afloat ? (island?.contains(where.x, where.z) ? where.base : waterTopAt(where.x, where.z)) : Math.max(underFeet?.height ?? groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, poseBase).height, island?.contains(where.x, where.z) ? 0 : waterTopAt(where.x, where.z));
-                const breathe = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now * 2.4);
-                ringList.push({x: where.x, y: ringY, z: where.z, radius: Math.max(entry.length * sizeUp * 0.9, 0.7), color: STALKING, alpha: (0.2 + 0.3 * breathe) * (0.6 + 0.4 * stalk)});
+                if (marked === 3 && entry.length < 0.05) {
+                    // V1: the last of a kind's ring round a speck is its own size, where it lies (a 0.7 m ring round an aphid or
+                    // a water flea filmed from a centimetre is nowhere in the picture; the rings are drawn 8 cm up, `marks.ts`).
+                    ringList.push({x: where.x, y: where.base + 0.0008 - 0.08, z: where.z, radius: Math.max(entry.length * 1.6, 0.004), color: LAST_OF_KIND, alpha: 1});
+                } else if (marked && !entry.micro) {
+                    // On the ground under it now (its home spot's height floated the ring over one that had walked downhill); on the
+                    // water's surface over a swimmer or a wader (lane MA3 water 2: the sea's 0 as before; the v2 lake's 6 m, where it
+                    // was drawn at 0, under the lake's bed).
+                    const ringY = where.afloat ? (island?.contains(where.x, where.z) ? where.base : waterTopAt(where.x, where.z)) : Math.max(underFeet?.height ?? groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, poseBase).height, island?.contains(where.x, where.z) ? 0 : waterTopAt(where.x, where.z));
+                    ringList.push({x: where.x, y: ringY, z: where.z, radius: Math.max(entry.length * sizeUp * 0.8, 0.7), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
+                } else if (marked && surface && surface.ny > 0.8 && !entry.toLight) {
+                    // A small one on level ground (the litter, a flower, the pond): a ring its own size.
+                    ringList.push({x: where.x, y: where.base + 0.004, z: where.z, radius: Math.max(entry.length * 1.3, 0.025), color: marked === 2 ? SELECTED : marked === 3 ? LAST_OF_KIND : MINE, alpha: 1});
+                }
+                // The stalking cue (2026-11-26): a hunter out on its forays now with a high chance of a catch in the next Ark day (its
+                // card's %, from the engine's two numbers): a faint warm ring under it that breathes. Real odds only; none when marked.
+                const stalk = !marked && stalkers.size && !entry.micro ? stalkers.get(animal.id) : undefined;
+                if (stalk !== undefined) {
+                    const ringY = where.afloat ? (island?.contains(where.x, where.z) ? where.base : waterTopAt(where.x, where.z)) : Math.max(underFeet?.height ?? groundUnderAt(where.x, where.z, ARK_ENVIRONMENT.seaLevel.value, true, poseBase).height, island?.contains(where.x, where.z) ? 0 : waterTopAt(where.x, where.z));
+                    const breathe = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now * 2.4);
+                    ringList.push({x: where.x, y: ringY, z: where.z, radius: Math.max(entry.length * sizeUp * 0.9, 0.7), color: STALKING, alpha: (0.2 + 0.3 * breathe) * (0.6 + 0.4 * stalk)});
+                }
+            } catch (error) {
+                frameErrors.note("animal:instances", error);
             }
         }
 
@@ -11588,14 +11607,18 @@ const walkOf = (slug: string): number => {
                 mesh.count = count;
                 mesh.visible = count > 0;
                 if (count) {
-                    mesh.instanceMatrix.needsUpdate = true;
-                    (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).needsUpdate = true;
-                    const lookAttr = mesh.geometry.getAttribute("arkLook") as InstancedBufferAttribute | undefined;
-                    if (lookAttr) lookAttr.needsUpdate = true;
-                    AnimalLook.touch(mesh);
-                    if (mesh === meshes.rig || mesh === meshes.farRig) {
-                        (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).needsUpdate = true;
-                        (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute).needsUpdate = true;
+                    // (Lane perf-ark-frame: each instance attribute sent for the drawn instances, [0, count), not its whole
+                    // capacity: ~1 MB a frame was the capacity's. Every instance attribute of the mesh, the ones written
+                    // above (matrix, arkInstance, arkLook, arkCoat, arkRigA/B) and the ones their own writers flag whole
+                    // (arkVary `setVary`, arkPlane `setPlanar`/`beginPlanarFrame`), so every drawn frame's upload holds all
+                    // of [0, count) as the array has it: the GPU's drawn instances as a whole upload left them. Nothing
+                    // draws a species mesh's instances past its count (its planar twins take its count; the shells, the
+                    // reflections and the taps read the arrays): `streaming/bounds.ts` uploadDrawn.)
+                    uploadDrawn(mesh.instanceMatrix, count);
+                    const attributes = mesh.geometry.attributes;
+                    for (const name in attributes) {
+                        const attribute = attributes[name] as InstancedBufferAttribute;
+                        if (attribute.isInstancedBufferAttribute) uploadDrawn(attribute, count);
                     }
                 }
             }
@@ -17123,7 +17146,14 @@ const walkOf = (slug: string): number => {
         if (disposed) return;
         // Runtime: hidden, the loop stops until visible again (onWake); idle-capped or warming shaders, this display frame is skipped.
         // (The animation frame's own time: the runtime reads the display's refresh rate off it.)
-        const step = runtime.frame(performance.now(), stamp);
+        perf.tick(performance.now());
+        // (A throw here asked for no next frame: the loop stopped for good. Counted, and the frame drawn.)
+        let step: ReturnType<typeof runtime.frame> = "draw";
+        try {
+            step = runtime.frame(performance.now(), stamp);
+        } catch (error) {
+            frameErrors.note("step", error);
+        }
         if (step === "sleep") {
             raf = 0;
             return;
@@ -17138,413 +17168,495 @@ const walkOf = (slug: string): number => {
         arkServerClock.markShown(); // (LOCATION: from now on a clock correction is slewed, never stepped)
         const startedAt = performance.now();
         perf.begin(startedAt);
-        teleports?.beginFrame(startedAt / 1000, worldMs());
+        frameErrors.begin();
         const frameDt = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 0.1) : 1 / 60;
-        runtime.activity(Boolean(flight || followId || replay || opening || talking.target?.active || lastTracked), reducedMotion);
         const now = startedAt / 1000;
         const elapsed = (startedAt - started) / 1000;
-        // The behaviour schedule's world, a slice a frame until it is built.
-        // (A reader sent to an animal not drawable yet, the view standing still: longer slices, `ARRIVAL_BUILD_SLICE_MS`.)
-        // (PERF 12-05: at load too, until the first world and its spacing are in. No animal on the schedule is drawn before
-        // them, so 6 ms slices kept the mid phone's island empty ~20 s after it was shown, for ~4.7 s of work; the opening
-        // flight and a touch keep the short slices.)
-        if (firstBuild && world && !spacing && !pendingWire) firstBuild = false;
-        // (PERF panning 12-18: nor while the view is in the reader's hand by the wheel, a key or a drag's glide, not only a
-        // button or finger down: `runtime.input.interacting()`. The same world, to the bit, in shorter slices meanwhile.)
-        const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !runtime.input.interacting() && !options.recording;
-        const buildSlice = awaited ? ARRIVAL_BUILD_SLICE_MS : BUILD_SLICE_MS;
-        stepWorldBuild(buildSlice, awaited);
-        if (world) stepSpacing(buildSlice);
-        // Reduced motion: the water, the grass and the animals hold still (A18).
-        if (!reducedMotion) {
-            // The shared clock (shared-clock.ts): every viewer's water, wind, sway and idles in the same phase.
-            ARK_TIME.value = runtime.shaderTime();
-            ARK_CLOCK.value = runtime.animalClock();
+        try {
+            teleports?.beginFrame(startedAt / 1000, worldMs());
+            runtime.activity(Boolean(flight || followId || replay || opening || talking.target?.active || lastTracked), reducedMotion);
+            // The behaviour schedule's world, a slice a frame until it is built.
+            // (A reader sent to an animal not drawable yet, the view standing still: longer slices, `ARRIVAL_BUILD_SLICE_MS`.)
+            // (PERF 12-05: at load too, until the first world and its spacing are in. No animal on the schedule is drawn before
+            // them, so 6 ms slices kept the mid phone's island empty ~20 s after it was shown, for ~4.7 s of work; the opening
+            // flight and a touch keep the short slices.)
+            if (firstBuild && world && !spacing && !pendingWire) firstBuild = false;
+            // (PERF panning 12-18: nor while the view is in the reader's hand by the wheel, a key or a drag's glide, not only a
+            // button or finger down: `runtime.input.interacting()`. The same world, to the bit, in shorter slices meanwhile.)
+            const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !runtime.input.interacting() && !options.recording;
+            const buildSlice = awaited ? ARRIVAL_BUILD_SLICE_MS : BUILD_SLICE_MS;
+            stepWorldBuild(buildSlice, awaited);
+            if (world) stepSpacing(buildSlice);
+            // Reduced motion: the water, the grass and the animals hold still (A18).
+            if (!reducedMotion) {
+                // The shared clock (shared-clock.ts): every viewer's water, wind, sway and idles in the same phase.
+                ARK_TIME.value = runtime.shaderTime();
+                ARK_CLOCK.value = runtime.animalClock();
+            }
+            applyEnvironment();
+            if (landscape) landscape.water.position.y = ARK_ENVIRONMENT.seaLevel.value;
+        } catch (error) {
+            frameErrors.note("world", error);
         }
-        applyEnvironment();
-        if (landscape) landscape.water.position.y = ARK_ENVIRONMENT.seaLevel.value;
         perf.lap("world");
-        // Part C: the other island's people implied, its clocks and its zoo's day, on the world's clock.
-        // (A pinned hour, `?hour=` or `setHours`, pins the town's day too: its windows, bins and the zoo's feeding.)
-        // Decision 153: the town shown a few chunks a frame as it joins.
-        if (townRevealing && island) {
-            townRevealing = island.stepReveal(3);
-            if (!townRevealing && townJoin) townJoin();
-        }
-        if (island && trafficHooked !== island) {
-            island.setTrafficAnimals?.(trafficAnimals);
-            trafficHooked = island;
-        }
-        island?.update(pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000);
-        // p5 (humans): the town's people on their day (none drawn without humans aboard or the town).
-        if (island && (townHumans.count || carersOn)) {
-            const islandMs = pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000;
-            const traffic = island.movingCars?.();
-            townHumans.setArkDay(arkDayNow(current, worldMs())); // p5 (humans, couples): a child's age
-            syncHumanRooms(island); // humans visible
-            const people = townHumans.frame(islandMs, traffic?.cars ?? null, traffic?.count ?? 0);
-            const carers = stepCarers(island, hoursNow(), islandMs / 1000); // decision 418: the carers at work now
-            humanFigures.setFrame(carers.length ? [...people, ...carers] : people, camera.position, islandMs / 1000);
-            crossPeopleFrom(people, carers); // cross reactions: who is out of doors near the camera
-            humanTVs.setFrame(townHumans.tvs, islandMs / 1000); // humans visible
-            sleepCovers.setFrame(townHumans.covers, camera.position); // humans polish
-            stepPendingHuman(); // humans visible
-            stepHumanTrack(); // GROWTH: a chosen person out of doors kept in view
-            beachProps.setFrame(townHumans.beach); // p5 (humans, quality pass)
-            stepDogWalks(now); // p5 (humans, dogs)
-        } else if ((crossPeople.length = 0) || humanFigures.drawn.near + humanFigures.drawn.far + humanFigures.drawn.dots + sleepCovers.drawn) {
-            humanFigures.setFrame([], camera.position, 0);
-            humanTVs.setFrame([], 0); // humans visible
-            sleepCovers.setFrame([], camera.position); // humans polish
-            beachProps.setFrame([]); // p5 (humans, quality pass)
+        try {
+            // Part C: the other island's people implied, its clocks and its zoo's day, on the world's clock.
+            // (A pinned hour, `?hour=` or `setHours`, pins the town's day too: its windows, bins and the zoo's feeding.)
+            // Decision 153: the town shown a few chunks a frame as it joins.
+            if (townRevealing && island) {
+                townRevealing = island.stepReveal(3);
+                if (!townRevealing && townJoin) townJoin();
+            }
+            if (island && trafficHooked !== island) {
+                island.setTrafficAnimals?.(trafficAnimals);
+                trafficHooked = island;
+            }
+            island?.update(pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000);
+            // p5 (humans): the town's people on their day (none drawn without humans aboard or the town).
+            if (island && (townHumans.count || carersOn)) {
+                const islandMs = pinnedHours === null ? worldMs() : worldMs() + (pinnedHours - islandHours(worldMs(), ISLAND_OFFSET_HOURS)) * 3_600_000;
+                const traffic = island.movingCars?.();
+                townHumans.setArkDay(arkDayNow(current, worldMs())); // p5 (humans, couples): a child's age
+                syncHumanRooms(island); // humans visible
+                const people = townHumans.frame(islandMs, traffic?.cars ?? null, traffic?.count ?? 0);
+                const carers = stepCarers(island, hoursNow(), islandMs / 1000); // decision 418: the carers at work now
+                humanFigures.setFrame(carers.length ? [...people, ...carers] : people, camera.position, islandMs / 1000);
+                crossPeopleFrom(people, carers); // cross reactions: who is out of doors near the camera
+                humanTVs.setFrame(townHumans.tvs, islandMs / 1000); // humans visible
+                sleepCovers.setFrame(townHumans.covers, camera.position); // humans polish
+                stepPendingHuman(); // humans visible
+                stepHumanTrack(); // GROWTH: a chosen person out of doors kept in view
+                beachProps.setFrame(townHumans.beach); // p5 (humans, quality pass)
+                stepDogWalks(now); // p5 (humans, dogs)
+            } else if ((crossPeople.length = 0) || humanFigures.drawn.near + humanFigures.drawn.far + humanFigures.drawn.dots + sleepCovers.drawn) {
+                humanFigures.setFrame([], camera.position, 0);
+                humanTVs.setFrame([], 0); // humans visible
+                sleepCovers.setFrame([], camera.position); // humans polish
+                beachProps.setFrame([]); // p5 (humans, quality pass)
+            }
+        } catch (error) {
+            frameErrors.note("town", error);
         }
         perf.lap("town");
-        stepArrival(now);
-        stepFlight(now);
-        stepClearView(now);
-        stepInset();
-        stepIslandNear();
-        // 3.3 fix: the kept town animals around the look point out to move (`near-kept.ts`).
-        stepNearKept(now);
-        stepStalkers(now);
-        stepWatch(now);
-        // Idle: after a while untouched, the view drifts slowly round.
-        if (!reducedMotion && !options.recording && !flight && !selectedId && !followId && !opening && !replay && now - lastTouch > IDLE_DRIFT_AFTER) {
-            if (!controls.autoRotate) driftFrom = now;
-            controls.autoRotate = true;
-        }
-        // P6 (docs/ark/wild-island.md): on the bigger wild island with the town in the world (or coming: the view is the
-        // two-island view from the first frame), the drift sways about where the view was (± the frame's driftSway rad)
-        // instead of going round, so the town across the strait stays in the picture.
-        const sway = controls.autoRotate && (island || options.wildAnimals) ? wildFrame().driftSway : null;
-        if (sway) controls.autoRotateSpeed = DRIFT_SPEED * Math.cos((now - driftFrom) * ((DRIFT_SPEED * Math.PI) / 30 / sway));
-        runtime.controls(frameDt);
-        controls.update();
-        keepInWorld();
-        fitCloseUp();
-        if (!options.recording) {
-            runtime.collide(controls.target, frameDt, controls.minDistance < 1);
-            // A town building between the eye and what it looks at: the eye comes through toward it, nearer than the
-            // controls' minimum (`camera.ts` sightExit). Held there (`fitCloseUp` eases the minimum back up), or the
-            // next frame's controls put it back out to the minimum, in the wall, and it came to rest inside the building.
-            const held = camera.position.distanceTo(controls.target);
-            if (controls.minDistance >= 1 && held < controls.minDistance) controls.minDistance = Math.max(held, 1);
+        try {
+            stepArrival(now);
+            stepFlight(now);
+            stepClearView(now);
+            stepInset();
+            stepIslandNear();
+            // 3.3 fix: the kept town animals around the look point out to move (`near-kept.ts`).
+            stepNearKept(now);
+            stepStalkers(now);
+            stepWatch(now);
+            // Idle: after a while untouched, the view drifts slowly round.
+            if (!reducedMotion && !options.recording && !flight && !selectedId && !followId && !opening && !replay && now - lastTouch > IDLE_DRIFT_AFTER) {
+                if (!controls.autoRotate) driftFrom = now;
+                controls.autoRotate = true;
+            }
+            // P6 (docs/ark/wild-island.md): on the bigger wild island with the town in the world (or coming: the view is the
+            // two-island view from the first frame), the drift sways about where the view was (± the frame's driftSway rad)
+            // instead of going round, so the town across the strait stays in the picture.
+            const sway = controls.autoRotate && (island || options.wildAnimals) ? wildFrame().driftSway : null;
+            if (sway) controls.autoRotateSpeed = DRIFT_SPEED * Math.cos((now - driftFrom) * ((DRIFT_SPEED * Math.PI) / 30 / sway));
+            runtime.controls(frameDt);
+            controls.update();
+            keepInWorld();
+            fitCloseUp();
+            if (!options.recording) {
+                runtime.collide(controls.target, frameDt, controls.minDistance < 1);
+                // A town building between the eye and what it looks at: the eye comes through toward it, nearer than the
+                // controls' minimum (`camera.ts` sightExit). Held there (`fitCloseUp` eases the minimum back up), or the
+                // next frame's controls put it back out to the minimum, in the wall, and it came to rest inside the building.
+                const held = camera.position.distanceTo(controls.target);
+                if (controls.minDistance >= 1 && held < controls.minDistance) controls.minDistance = Math.max(held, 1);
+            }
+        } catch (error) {
+            frameErrors.note("camera", error);
         }
         perf.lap("camera");
-        // Part B: which chunks are drawn from here, the edge haze, the memory check; the ground's hidden tiles let go.
-        streamer.update(camera.position, camera.position.distanceTo(controls.target), FOV, width / Math.max(height, 1), now, controls.target);
-        if (viewCull?.update(camera)) applyDrawn(streamAll);
-        landscape?.tiles.release(now, controls.target);
-        streamCull.step(now);
+        try {
+            // Part B: which chunks are drawn from here, the edge haze, the memory check; the ground's hidden tiles let go.
+            streamer.update(camera.position, camera.position.distanceTo(controls.target), FOV, width / Math.max(height, 1), now, controls.target);
+            if (viewCull?.update(camera)) applyDrawn(streamAll);
+            landscape?.tiles.release(now, controls.target);
+            streamCull.step(now);
+        } catch (error) {
+            frameErrors.note("stream", error);
+        }
         perf.lap("stream");
-        stepLayers(elapsed);
-        oceanTraffic?.step(reducedMotion ? 0 : clockNow(), true); // p2 (ocean)
-        foldTrees(elapsed);
-        micro?.step(camera.position);
-        for (const sceneModule of modules) sceneModule.step(elapsed, camera, controls.target);
-        stepTalking(elapsed);
-        // The hour: read again every minute (who is asleep, the props' lights). The light itself every five seconds: at
-        // dawn and dusk a minute's step showed (the sun climbs a quarter of a degree a minute, the picture's brightness a
-        // seventieth of its range), and `lighting.step` eases the photographed sky in when it arrives.
-        if (now - lastClock > (clockScale > 1 ? 0.25 : 60) && !replay) {
-            lastClock = now;
-            lastLight = now;
-            setLight();
-        } else if (now - lastLight > 5 && !replay) {
-            lastLight = now;
-            lighting.setHours(hoursNow(), fog);
-            micro?.setNight(lighting.daylight.night);
+        try {
+            stepLayers(elapsed);
+            oceanTraffic?.step(reducedMotion ? 0 : clockNow(), true); // p2 (ocean)
+            foldTrees(elapsed);
+            micro?.step(camera.position);
+            for (const sceneModule of modules) sceneModule.step(elapsed, camera, controls.target);
+            stepTalking(elapsed);
+            // The hour: read again every minute (who is asleep, the props' lights). The light itself every five seconds: at
+            // dawn and dusk a minute's step showed (the sun climbs a quarter of a degree a minute, the picture's brightness a
+            // seventieth of its range), and `lighting.step` eases the photographed sky in when it arrives.
+            if (now - lastClock > (clockScale > 1 ? 0.25 : 60) && !replay) {
+                lastClock = now;
+                lastLight = now;
+                setLight();
+            } else if (now - lastLight > 5 && !replay) {
+                lastLight = now;
+                lighting.setHours(hoursNow(), fog);
+                micro?.setNight(lighting.daylight.night);
+            }
+            lighting.step(now);
+            stepReplay(now);
+            stepLiveMeals();
+            if (liveDeaths.size && !reducedMotion) liveDeaths.step(worldMs() / 1000); // 3.3 fix (log): the record's dead, lying where they died
+            if (departing.length) stepDeparting(performance.now() / 1000); // V1: the departed, fading
+            stepMealTraces();
+            stepScentTrail();
+            // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
+        } catch (error) {
+            frameErrors.note("scenery", error);
         }
-        lighting.step(now);
-        stepReplay(now);
-        stepLiveMeals();
-        if (liveDeaths.size && !reducedMotion) liveDeaths.step(worldMs() / 1000); // 3.3 fix (log): the record's dead, lying where they died
-        if (departing.length) stepDeparting(performance.now() / 1000); // V1: the departed, fading
-        stepMealTraces();
-        stepScentTrail();
-        // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
-        // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
-        if (!replay && runtime.rotationDue(animalsLite()) && !relayoutHeld(startedAt)) relayout(null, true);
-        else prewarmResting();
-        // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
-        if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
+        try {
+            // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
+            if (!replay && runtime.rotationDue(animalsLite()) && !relayoutHeld(startedAt)) relayout(null, true);
+            else prewarmResting();
+            // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
+            if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
+        } catch (error) {
+            frameErrors.note("resting", error);
+        }
         perf.lap("resting");
-        bloodMarks.begin();
-        peacockFans.begin(performance.now() / 1000);
-        beetleWings.begin(performance.now() / 1000);
-        if (animOn("blood")) animBlood.begin();
-        updateInstances(elapsed);
-        bloodMarks.end();
-        if (animOn("blood")) animBlood.end(worldMs() / 1000, frameDt);
-        if (animOn("burst")) {
-            animBurst.setView(renderer.domElement.height);
-            animBurst.step(worldMs() / 1000);
+        try {
+            bloodMarks.begin();
+            peacockFans.begin(performance.now() / 1000);
+            beetleWings.begin(performance.now() / 1000);
+            if (animOn("blood")) animBlood.begin();
+            // (Its own guard, so the marks', fans' and wings' frames above are closed below whatever it throws.)
+            try {
+                updateInstances(elapsed);
+            } catch (error) {
+                frameErrors.note("animals", error);
+            }
+            bloodMarks.end();
+            if (animOn("blood")) animBlood.end(worldMs() / 1000, frameDt);
+            if (animOn("burst")) {
+                animBurst.setView(renderer.domElement.height);
+                animBurst.step(worldMs() / 1000);
+            }
+            peacockFans.end();
+            beetleWings.end();
+            dust.step(now);
+            liveliness.step(elapsed, worldMs(), camera, controls.target, scene.fog === fog ? fog : null, lighting.horizon, width, height, hoursNow(), () => (world ? entries.filter((e) => Boolean(e.sched)) : []), routeOf);
+        } catch (error) {
+            frameErrors.note("particles", error);
         }
-        peacockFans.end();
-        beetleWings.end();
-        dust.step(now);
-        liveliness.step(elapsed, worldMs(), camera, controls.target, scene.fog === fog ? fog : null, lighting.horizon, width, height, hoursNow(), () => (world ? entries.filter((e) => Boolean(e.sched)) : []), routeOf);
         perf.lap("particles");
-        // p3 (shake): on the clock its particles are born on (`updateInstances(elapsed)`); the page's clock made every one
-        // older than its life at birth, so no splash, dust or drop was ever drawn.
-        recipeScene.step(elapsed);
-        stepLiveClutch(now); // 3.3 fix (breeding taps)
-        nests.step(now);
+        try {
+            // p3 (shake): on the clock its particles are born on (`updateInstances(elapsed)`); the page's clock made every one
+            // older than its life at birth, so no splash, dust or drop was ever drawn.
+            recipeScene.step(elapsed);
+            stepLiveClutch(now); // 3.3 fix (breeding taps)
+            nests.step(now);
+        } catch (error) {
+            frameErrors.note("recipes", error);
+        }
         perf.lap("recipes");
-        // (PC-FEEL: whatever took the view off the steered one (a Watch, a card, a replay's flight), it comes back to it as
-        // soon as the player moves it, with any other's card closed.)
-        if (puppet && followId !== puppet.id && !flight && pointers === 0 && findEntry(puppet.id) && puppet.at()?.moving) {
-            stopWatch();
-            if (selectedId && selectedId !== puppet.id) select(null, false);
-            follow(puppet.id);
-        }
-        // Following: the camera keeps the animal in the middle of the view, at the height it is (a flyer in the air).
-        const followed = followId ? findEntry(followId) : null;
-        // (PC-FEEL: the steered one out of the view for a frame is not drawn, so it had no middle and the view stopped
-        // following; up a tree it climbed out of the still view and was never drawn again (12-24 s of the ground in a
-        // capuchin's take). Followed where its puppet is meanwhile.)
-        const steeredAim = followed && !followed.middle && puppet && followId === puppet.id ? puppetMiddle(followed) : null;
-        const aim = followed?.middle ?? steeredAim;
-        if (followed && aim && !flight && pointers === 0) {
-            // Runtime: per second, a little ahead by its speed (no lag), the same at 30, 60 or 120 fps.
-            const {x: dx, y: dy, z: dz} = runtime.follow(controls.target, followAim.set(aim.x, aim.y - followed.drawnHeight * 0.1, aim.z), reducedMotion ? 0 : frameDt);
-            controls.target.x += dx;
-            controls.target.y += dy;
-            controls.target.z += dz;
-            camera.position.x += dx;
-            camera.position.y += dy;
-            camera.position.z += dz;
-            if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
-        }
-        if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
-        indoorCut(followed?.steered || !cutWatched ? followed : findEntry(cutWatched) ?? followed); // PC-FEEL item 1 (GROWTH: a replay's subject too)
-        // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
-        const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
-        if (pairNow) {
-            const dx = easeToward(controls.target.x, pairNow.at.x, frameDt) - controls.target.x;
-            const dy = easeToward(controls.target.y, pairNow.at.y, frameDt) - controls.target.y;
-            const dz = easeToward(controls.target.z, pairNow.at.z, frameDt) - controls.target.z;
-            controls.target.x += dx;
-            controls.target.y += dy;
-            controls.target.z += dz;
-            spherical.setFromVector3(offset.copy(camera.position).sub(controls.target).add(followAim.set(dx, dy, dz)));
-            spherical.radius = easeToward(spherical.radius, pairNow.distance, frameDt, 1.5);
-            camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
-            lastTracked = null;
-        }
-        // SEA-VISIBLE: the chosen animal begins a sail or a glide while the camera is under the sea with it: the camera comes
-        // up over the surface to it (its close-up from above the water, `swimmerFrame`), once a leap. From under the sea
-        // nothing of a whale's held-up flukes or a flyingfish's glide shows.
-        const leaping = selectedId && !followed && !pairNow && !flight && pointers === 0 ? findEntry(selectedId)?.leapStep : null;
-        if (leaping && (leaping.style === "sail" || leaping.style === "glide") && underwater && leapFramed !== `${selectedId}|${leaping.from}`) {
-            leapFramed = `${selectedId}|${leaping.from}`;
-            flyToChosen(selectedId!, true);
-        }
-        // Otherwise a selected animal that moves (a swimmer's loop) is kept in view.
-        const tracked = selectedId && !followed && !pairNow ? findEntry(selectedId)?.middle : null;
-        if (tracked && !flight && pointers === 0) {
-            if (lastTracked) {
-                const dx = tracked.x - lastTracked.x;
-                const dz = tracked.z - lastTracked.z;
-                if (Math.abs(dx) + Math.abs(dz) < 2) {
-                    controls.target.x += dx;
-                    controls.target.z += dz;
-                    camera.position.x += dx;
-                    camera.position.z += dz;
-                    // A small animal crawls up and down its wall or trunk, a flyer climbs and comes down: kept in view.
-                    const dy = tracked.y - lastTracked.y;
-                    const trackedEntry = findEntry(selectedId);
-                    // (And one above its ground, on a roof or a floor, or under the sea: its height is the view's too.)
-                    const offGround = Boolean(trackedEntry && (tracked.y < -0.3 || tracked.y - trackedEntry.drawnHeight / 2 > heightAt(tracked.x, tracked.z) + 0.3));
-                    if ((trackedEntry?.micro || offGround || (trackedEntry && trackedEntry.air > 0.001)) && Math.abs(dy) < 1) {
-                        controls.target.y += dy;
-                        camera.position.y += dy;
+        try {
+            // (PC-FEEL: whatever took the view off the steered one (a Watch, a card, a replay's flight), it comes back to it as
+            // soon as the player moves it, with any other's card closed.)
+            if (puppet && followId !== puppet.id && !flight && pointers === 0 && findEntry(puppet.id) && puppet.at()?.moving) {
+                stopWatch();
+                if (selectedId && selectedId !== puppet.id) select(null, false);
+                follow(puppet.id);
+            }
+            // Following: the camera keeps the animal in the middle of the view, at the height it is (a flyer in the air).
+            const followed = followId ? findEntry(followId) : null;
+            // (PC-FEEL: the steered one out of the view for a frame is not drawn, so it had no middle and the view stopped
+            // following; up a tree it climbed out of the still view and was never drawn again (12-24 s of the ground in a
+            // capuchin's take). Followed where its puppet is meanwhile.)
+            const steeredAim = followed && !followed.middle && puppet && followId === puppet.id ? puppetMiddle(followed) : null;
+            const aim = followed?.middle ?? steeredAim;
+            if (followed && aim && !flight && pointers === 0) {
+                // Runtime: per second, a little ahead by its speed (no lag), the same at 30, 60 or 120 fps.
+                const {x: dx, y: dy, z: dz} = runtime.follow(controls.target, followAim.set(aim.x, aim.y - followed.drawnHeight * 0.1, aim.z), reducedMotion ? 0 : frameDt);
+                controls.target.x += dx;
+                controls.target.y += dy;
+                controls.target.z += dz;
+                camera.position.x += dx;
+                camera.position.y += dy;
+                camera.position.z += dz;
+                if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
+            }
+            if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
+            indoorCut(followed?.steered || !cutWatched ? followed : findEntry(cutWatched) ?? followed); // PC-FEEL item 1 (GROWTH: a replay's subject too)
+            // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
+            const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
+            if (pairNow) {
+                const dx = easeToward(controls.target.x, pairNow.at.x, frameDt) - controls.target.x;
+                const dy = easeToward(controls.target.y, pairNow.at.y, frameDt) - controls.target.y;
+                const dz = easeToward(controls.target.z, pairNow.at.z, frameDt) - controls.target.z;
+                controls.target.x += dx;
+                controls.target.y += dy;
+                controls.target.z += dz;
+                spherical.setFromVector3(offset.copy(camera.position).sub(controls.target).add(followAim.set(dx, dy, dz)));
+                spherical.radius = easeToward(spherical.radius, pairNow.distance, frameDt, 1.5);
+                camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+                lastTracked = null;
+            }
+            // SEA-VISIBLE: the chosen animal begins a sail or a glide while the camera is under the sea with it: the camera comes
+            // up over the surface to it (its close-up from above the water, `swimmerFrame`), once a leap. From under the sea
+            // nothing of a whale's held-up flukes or a flyingfish's glide shows.
+            const leaping = selectedId && !followed && !pairNow && !flight && pointers === 0 ? findEntry(selectedId)?.leapStep : null;
+            if (leaping && (leaping.style === "sail" || leaping.style === "glide") && underwater && leapFramed !== `${selectedId}|${leaping.from}`) {
+                leapFramed = `${selectedId}|${leaping.from}`;
+                flyToChosen(selectedId!, true);
+            }
+            // Otherwise a selected animal that moves (a swimmer's loop) is kept in view.
+            const tracked = selectedId && !followed && !pairNow ? findEntry(selectedId)?.middle : null;
+            if (tracked && !flight && pointers === 0) {
+                if (lastTracked) {
+                    const dx = tracked.x - lastTracked.x;
+                    const dz = tracked.z - lastTracked.z;
+                    if (Math.abs(dx) + Math.abs(dz) < 2) {
+                        controls.target.x += dx;
+                        controls.target.z += dz;
+                        camera.position.x += dx;
+                        camera.position.z += dz;
+                        // A small animal crawls up and down its wall or trunk, a flyer climbs and comes down: kept in view.
+                        const dy = tracked.y - lastTracked.y;
+                        const trackedEntry = findEntry(selectedId);
+                        // (And one above its ground, on a roof or a floor, or under the sea: its height is the view's too.)
+                        const offGround = Boolean(trackedEntry && (tracked.y < -0.3 || tracked.y - trackedEntry.drawnHeight / 2 > heightAt(tracked.x, tracked.z) + 0.3));
+                        if ((trackedEntry?.micro || offGround || (trackedEntry && trackedEntry.air > 0.001)) && Math.abs(dy) < 1) {
+                            controls.target.y += dy;
+                            camera.position.y += dy;
+                        }
                     }
                 }
+                lastTracked = (lastTracked ?? new Vector3()).copy(tracked);
+            } else {
+                lastTracked = null;
             }
-            lastTracked = (lastTracked ?? new Vector3()).copy(tracked);
-        } else {
-            lastTracked = null;
+        } catch (error) {
+            frameErrors.note("camera", error);
         }
         perf.lap("camera");
-        const viewDistance = camera.position.distanceTo(controls.target);
-        nearDetail?.update(controls.target, viewDistance);
-        bugGround.update(controls.target, viewDistance); // p2 (ground)
-        climbStems.update(camera.position); // p3 (trees)
-        spiderWebs?.update(camera.position, hoursNow(), worldMs() / 1000, {width: renderer.domElement.width, height: renderer.domElement.height, pixelRatio: renderer.getPixelRatio()}, reducedMotion); // ARK-WEBS
-        stepAnts(controls.target, viewDistance); // ARK-ANTS
-        forest.step(arkDayNow(current, worldMs())); // p5 (humans): before the trees' re-sort
-        forest.draw(camera.position, worldMs() / 1000); // p5 (humans): the crews
-        assetTrees?.update(camera.position);
-        assetRocks?.update(camera.position);
-        assetFloor?.update(camera.position);
-        if (assetRocks?.ready && !assetRocksShown) {
-            assetRocksShown = true;
-            vegetation?.hideKinds(new Set(["rock"]));
-        }
-        vegetation?.update(camera);
-        if (assetTrees?.ready && !assetTreesShown) {
-            assetTreesShown = true;
-            vegetation?.hideKinds(ASSET_TREE_KINDS);
-        }
-        lighting.fitShadow(controls.target, viewDistance);
-        stepShadowMap();
-        // The miniature's soft top and bottom, gentler on a tall phone screen where it covers more of the picture.
-        post.setTiltShift(Math.min(Math.max((viewDistance - 110) / 260, 0), width < height ? 0.18 : 0.3));
-        perf.lap("plants");
-        renderer.info.reset();
-        if (canvasStale) sizeCanvas();
-        // Development only (the look-state lab): a bare stage, the plants and the floor's litter hidden so a close-up of a small animal is clear.
-        if (debugBareStage) {
-            if (vegetation) {
-                for (const mesh of vegetation.meshes) mesh.visible = false;
-                vegetation.grass.visible = false;
+        try {
+            const viewDistance = camera.position.distanceTo(controls.target);
+            nearDetail?.update(controls.target, viewDistance);
+            bugGround.update(controls.target, viewDistance); // p2 (ground)
+            climbStems.update(camera.position); // p3 (trees)
+            spiderWebs?.update(camera.position, hoursNow(), worldMs() / 1000, {width: renderer.domElement.width, height: renderer.domElement.height, pixelRatio: renderer.getPixelRatio()}, reducedMotion); // ARK-WEBS
+            stepAnts(controls.target, viewDistance); // ARK-ANTS
+            forest.step(arkDayNow(current, worldMs())); // p5 (humans): before the trees' re-sort
+            forest.draw(camera.position, worldMs() / 1000); // p5 (humans): the crews
+            assetTrees?.update(camera.position);
+            assetRocks?.update(camera.position);
+            assetFloor?.update(camera.position);
+            if (assetRocks?.ready && !assetRocksShown) {
+                assetRocksShown = true;
+                vegetation?.hideKinds(new Set(["rock"]));
             }
-            assetTrees.group.visible = false;
-            forest.group.visible = false;
-            assetFloor.group.visible = false;
-            nearDetail.group.visible = false;
-            bugGround.group.visible = false;
-            climbStems.mesh.visible = false;
-            micro?.group && (micro.group.visible = false);
+            vegetation?.update(camera);
+            if (assetTrees?.ready && !assetTreesShown) {
+                assetTreesShown = true;
+                vegetation?.hideKinds(ASSET_TREE_KINDS);
+            }
+            lighting.fitShadow(controls.target, viewDistance);
+            stepShadowMap();
+            // The miniature's soft top and bottom, gentler on a tall phone screen where it covers more of the picture.
+            post.setTiltShift(Math.min(Math.max((viewDistance - 110) / 260, 0), width < height ? 0.18 : 0.3));
+        } catch (error) {
+            frameErrors.note("plants", error);
         }
-        // Lane LOOK item 7: the low mist for the hour and the weather, over the local low surface round the view (`mist.ts`).
-        if (mistFrames++ % 20 === 0) mistBaseWant = mistBaseAround(controls.target.x, controls.target.z, (x, z) => Math.max(heightAt(x, z), waterTopAt(x, z)));
-        mistBase = Number.isNaN(mistBase) ? mistBaseWant : mistBase + (mistBaseWant - mistBase) * 0.04;
-        stepMist(mistAt(lighting.daylight, {wind: ARK_ENVIRONMENT.wind.value, rain: ARK_ENVIRONMENT.rain.value, wetness: ARK_ENVIRONMENT.wetness.value, fog: reactiveWeather.fog}), mistBase);
-        post.render();
-        teleports?.endFrame();
-        censusTick?.(startedAt);
-        drawnOnce = true;
+        perf.lap("plants");
+        try {
+            renderer.info.reset();
+            if (canvasStale) sizeCanvas();
+            // Development only (the look-state lab): a bare stage, the plants and the floor's litter hidden so a close-up of a small animal is clear.
+            if (debugBareStage) {
+                if (vegetation) {
+                    for (const mesh of vegetation.meshes) mesh.visible = false;
+                    vegetation.grass.visible = false;
+                }
+                assetTrees.group.visible = false;
+                forest.group.visible = false;
+                assetFloor.group.visible = false;
+                nearDetail.group.visible = false;
+                bugGround.group.visible = false;
+                climbStems.mesh.visible = false;
+                micro?.group && (micro.group.visible = false);
+            }
+            // Lane LOOK item 7: the low mist for the hour and the weather, over the local low surface round the view (`mist.ts`).
+            if (mistFrames++ % 20 === 0) mistBaseWant = mistBaseAround(controls.target.x, controls.target.z, (x, z) => Math.max(heightAt(x, z), waterTopAt(x, z)));
+            mistBase = Number.isNaN(mistBase) ? mistBaseWant : mistBase + (mistBaseWant - mistBase) * 0.04;
+            stepMist(mistAt(lighting.daylight, {wind: ARK_ENVIRONMENT.wind.value, rain: ARK_ENVIRONMENT.rain.value, wetness: ARK_ENVIRONMENT.wetness.value, fog: reactiveWeather.fog}), mistBase);
+        } catch (error) {
+            frameErrors.note("render", error);
+        }
+        // (Its own guard: what the passes before it threw never keeps the picture from being drawn, and a frame counts as
+        // drawn only when its render ran to its end, `perf.drawn`.)
+        try {
+            post.render();
+            perf.drawn();
+        } catch (error) {
+            frameErrors.note("render", error);
+        }
+        try {
+            teleports?.endFrame();
+            censusTick?.(startedAt);
+            drawnOnce = true;
+        } catch (error) {
+            frameErrors.note("render", error);
+        }
         perf.lap("render");
-        placeLabels();
-        placeVisitorLabel();
-        placeBadges();
+        try {
+            placeLabels();
+            placeVisitorLabel();
+            placeBadges();
+        } catch (error) {
+            frameErrors.note("labels", error);
+        }
         perf.lap("labels");
-        // Decision 240: the selected animal's status (about once a second) and its bars over it (every frame).
-        tellStatus(startedAt);
+        try {
+            // Decision 240: the selected animal's status (about once a second) and its bars over it (every frame).
+            tellStatus(startedAt);
+        } catch (error) {
+            frameErrors.note("status", error);
+        }
         perf.lap("status");
-        placeSelectionBars();
-        if (!options.recording) pollBarMoments(startedAt);
-        barTags?.place(tagSpot, startedAt);
-        placeMatingCues();
+        try {
+            placeSelectionBars();
+            if (!options.recording) pollBarMoments(startedAt);
+            barTags?.place(tagSpot, startedAt);
+            placeMatingCues();
+        } catch (error) {
+            frameErrors.note("labels", error);
+        }
         perf.lap("labels");
-        runtime.drawnFrame(startedAt, Math.max(inset, 0));
+        try {
+            runtime.drawnFrame(startedAt, Math.max(inset, 0));
+        } catch (error) {
+            frameErrors.note("runtime", error);
+        }
         perf.lap("runtime");
 
         const spent = performance.now() - startedAt;
-        perf.end(spent);
-        frameTimes.push(spent);
-        if (frameTimes.length > 60) frameTimes.shift();
-        if (lastDrawn) {
-            const interval = startedAt - lastDrawn;
-            // Long gaps (a tab in the background, a stall) stay out of the stats, but the tier check counts slow frames
-            // too: a device drawing at 5 fps must still drop to the low tier (only gaps over 2 s, a hidden page, are skipped).
-            if (interval < 250) {
-                frameIntervals.push(interval);
-                if (frameIntervals.length > 60) frameIntervals.shift();
-            }
-            if (pacer && Math.abs(pacer.scaleTop - scaleTop()) > 0.006) {
-                // (Battery saver or heat came or went, the lighter view was asked for: a scale over the top comes down now.)
-                pacer.setTop(scaleTop(), startedAt / 1000);
-                if (pacer.resolution !== resolutionScale) {
-                    resolutionScale = pacer.resolution;
-                    resize();
+        try {
+            frameTimes.push(spent);
+            if (frameTimes.length > 60) frameTimes.shift();
+            if (lastDrawn) {
+                const interval = startedAt - lastDrawn;
+                // Long gaps (a tab in the background, a stall) stay out of the stats, but the tier check counts slow frames
+                // too: a device drawing at 5 fps must still drop to the low tier (only gaps over 2 s, a hidden page, are skipped).
+                if (interval < 250) {
+                    frameIntervals.push(interval);
+                    if (frameIntervals.length > 60) frameIntervals.shift();
                 }
-            }
-            if (interval < 2000 && pacer && startedAt < tierJudgedFrom) {
-                // (PERF-WEB FRAME-1: a new budget's relayout waited in these frames, the layout before drawn and its
-                // answers asked: the pacing starts its measuring over after it.)
-                pacer.resume(startedAt / 1000);
-            } else if (interval < 2000 && pacer) {
-                // A touch device: the pacing (runtime/pace.ts) instead of the tier check. A tier pinned for measuring
-                // (`__arkQuality`) is never dropped; the start (the world being built, the first models) never judged for a drop.
-                const decision = pacer.step(startedAt / 1000, interval, spent, runtime.drawsFull(), !forced && paceSettled(startedAt / 1000));
-                if (decision.changed) {
-                    runtime.setPaceCap(decision.interval);
-                    if (decision.scale !== resolutionScale) {
-                        // (The canvas takes the new scale when the next frame is drawn, never after this one: `sizeCanvas`.)
-                        resolutionScale = decision.scale;
+                if (pacer && Math.abs(pacer.scaleTop - scaleTop()) > 0.006) {
+                    // (Battery saver or heat came or went, the lighter view was asked for: a scale over the top comes down now.)
+                    pacer.setTop(scaleTop(), startedAt / 1000);
+                    if (pacer.resolution !== resolutionScale) {
+                        resolutionScale = pacer.resolution;
                         resize();
                     }
-                    if (decision.dropTier && !forced && tier !== "low") {
-                        // (A tier on trial that the frames did not hold: the low tier from the start next time, `runtime/trial.ts`.)
-                        tierTrialFailed("pace");
-                        applyTier(lowerTier(tier));
-                    }
                 }
-            } else if (pacer) {
-                // (Back from a pause, the panel covered or the page hidden: the pacing starts its measuring over.)
-                pacer.resume(startedAt / 1000);
-            } else if (interval < 2000) {
-                // (A desktop: the tier check waits for the start to be over, as the phones' pacing does, then draws at the
-                // full rate for the few seconds it measures. Judged 1.5 s after the first frame, with the behaviour
-                // world's build slices and the first models' hand-over in every frame, a desktop that holds 60 on the
-                // high tier lost it every time: high → medium 3.5 s after the first frame, measured.)
-                if (!measureArmed && !options.recording && paceSettled(startedAt / 1000)) {
-                    measureArmed = true;
-                    measureFrom = performance.now() + 1500;
-                    runtime.busyFor(4);
-                }
-                // (PERF-WEB FRAME-1: frames a new budget's relayout waited in say nothing of the new tier: measured again after.)
-                if (startedAt < tierJudgedFrom && measureFrom) {
-                    measureFrom = Math.max(measureFrom, tierJudgedFrom);
-                    measured.length = 0;
-                }
-                // (WEBGPU: frames that built node materials (50-400 ms each) say nothing of the tier, and a drop then
-                // built every material again for the sun's shadow going (its lights' key): measured again after. The
-                // first view on the real snapshot dropped medium -> low at 48 s, 300 builds over again.)
-                const built = nodeBuilds ? nodeBuilds(renderer) : 0;
-                if (built !== builtBefore) {
-                    builtBefore = built;
-                    if (measureFrom) {
-                        measureFrom = Math.max(measureFrom, performance.now() + 600);
-                        measured.length = 0;
-                    }
-                }
-                if (!forced && tier !== "low" && measureFrom && startedAt > measureFrom && runtime.uncapped()) {
-                    measured.push(interval);
-                    if (startedAt - measureFrom > 2000) {
-                        const sorted = [...measured].sort((a, b) => a - b);
-                        const typical = sorted[Math.floor(sorted.length * 0.5)];
-                        measured.length = 0;
-                        if (typical > 21) {
+                if (interval < 2000 && pacer && startedAt < tierJudgedFrom) {
+                    // (PERF-WEB FRAME-1: a new budget's relayout waited in these frames, the layout before drawn and its
+                    // answers asked: the pacing starts its measuring over after it.)
+                    pacer.resume(startedAt / 1000);
+                } else if (interval < 2000 && pacer) {
+                    // A touch device: the pacing (runtime/pace.ts) instead of the tier check. A tier pinned for measuring
+                    // (`__arkQuality`) is never dropped; the start (the world being built, the first models) never judged for a drop.
+                    const decision = pacer.step(startedAt / 1000, interval, spent, runtime.drawsFull(), !forced && paceSettled(startedAt / 1000));
+                    if (decision.changed) {
+                        runtime.setPaceCap(decision.interval);
+                        if (decision.scale !== resolutionScale) {
+                            // (The canvas takes the new scale when the next frame is drawn, never after this one: `sizeCanvas`.)
+                            resolutionScale = decision.scale;
+                            resize();
+                        }
+                        if (decision.dropTier && !forced && tier !== "low") {
+                            // (A tier on trial that the frames did not hold: the low tier from the start next time, `runtime/trial.ts`.)
+                            tierTrialFailed("pace");
                             applyTier(lowerTier(tier));
-                            measureFrom = performance.now() + 600;
-                        } else {
-                            measureFrom = 0;
+                        }
+                    }
+                } else if (pacer) {
+                    // (Back from a pause, the panel covered or the page hidden: the pacing starts its measuring over.)
+                    pacer.resume(startedAt / 1000);
+                } else if (interval < 2000) {
+                    // (A desktop: the tier check waits for the start to be over, as the phones' pacing does, then draws at the
+                    // full rate for the few seconds it measures. Judged 1.5 s after the first frame, with the behaviour
+                    // world's build slices and the first models' hand-over in every frame, a desktop that holds 60 on the
+                    // high tier lost it every time: high → medium 3.5 s after the first frame, measured.)
+                    if (!measureArmed && !options.recording && paceSettled(startedAt / 1000)) {
+                        measureArmed = true;
+                        measureFrom = performance.now() + 1500;
+                        runtime.busyFor(4);
+                    }
+                    // (PERF-WEB FRAME-1: frames a new budget's relayout waited in say nothing of the new tier: measured again after.)
+                    if (startedAt < tierJudgedFrom && measureFrom) {
+                        measureFrom = Math.max(measureFrom, tierJudgedFrom);
+                        measured.length = 0;
+                    }
+                    // (WEBGPU: frames that built node materials (50-400 ms each) say nothing of the tier, and a drop then
+                    // built every material again for the sun's shadow going (its lights' key): measured again after. The
+                    // first view on the real snapshot dropped medium -> low at 48 s, 300 builds over again.)
+                    const built = nodeBuilds ? nodeBuilds(renderer) : 0;
+                    if (built !== builtBefore) {
+                        builtBefore = built;
+                        if (measureFrom) {
+                            measureFrom = Math.max(measureFrom, performance.now() + 600);
+                            measured.length = 0;
+                        }
+                    }
+                    if (!forced && tier !== "low" && measureFrom && startedAt > measureFrom && runtime.uncapped()) {
+                        measured.push(interval);
+                        if (startedAt - measureFrom > 2000) {
+                            const sorted = [...measured].sort((a, b) => a - b);
+                            const typical = sorted[Math.floor(sorted.length * 0.5)];
+                            measured.length = 0;
+                            if (typical > 21) {
+                                applyTier(lowerTier(tier));
+                                measureFrom = performance.now() + 600;
+                            } else {
+                                measureFrom = 0;
+                            }
                         }
                     }
                 }
             }
-        }
-        if (memoryDropAsked) {
-            memoryDropAsked = false;
-            if (!forced && tier !== "low") {
-                tierTrialFailed("memory");
-                applyTier(lowerTier(tier));
-                relayoutNow = true;
+            if (memoryDropAsked) {
+                memoryDropAsked = false;
+                if (!forced && tier !== "low") {
+                    tierTrialFailed("memory");
+                    applyTier(lowerTier(tier));
+                    relayoutNow = true;
+                }
             }
-        }
-        lastDrawn = startedAt;
-        if (!ready) {
-            ready = true;
-            readyAt = startedAt / 1000;
-            // (A recording is judged from its first frames, as it was; a live desktop once the start is over.)
-            if (options.recording) {
-                measureArmed = true;
-                measureFrom = performance.now() + 1500;
+            lastDrawn = startedAt;
+            if (!ready) {
+                ready = true;
+                readyAt = startedAt / 1000;
+                // (A recording is judged from its first frames, as it was; a live desktop once the start is over.)
+                if (options.recording) {
+                    measureArmed = true;
+                    measureFrom = performance.now() + 1500;
+                }
+                // (The low tier starts at a steady 30 on a touch device.)
+                if (pacer) runtime.setPaceCap(pacer.interval);
+                options.onReady?.();
             }
-            // (The low tier starts at a steady 30 on a touch device.)
-            if (pacer) runtime.setPaceCap(pacer.interval);
-            options.onReady?.();
+            if (openingPending && startedAt / 1000 - readyAt >= OPENING_AFTER_READY) {
+                const begin = openingPending;
+                openingPending = null;
+                begin();
+            }
+        } catch (error) {
+            frameErrors.note("pacing", error);
         }
-        if (openingPending && startedAt / 1000 - readyAt >= OPENING_AFTER_READY) {
-            const begin = openingPending;
-            openingPending = null;
-            begin();
-        }
+        perf.errors(frameErrors.end());
+        perf.end(spent);
     };
     runtime.onWake = () => {
         if (!raf && !disposed) raf = requestAnimationFrame(frame);
@@ -17560,7 +17672,8 @@ const walkOf = (slug: string): number => {
         drawn: counts.near + counts.far + counts.token,
         rigged: counts.rigged,
         mode: runtime.handle.runtime().mode,
-        inView: Boolean(world) && runtime.handle.runtime().viewComplete
+        inView: Boolean(world) && runtime.handle.runtime().viewComplete,
+        errors: frameErrors.summary()
     }));
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);

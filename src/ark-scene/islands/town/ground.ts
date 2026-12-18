@@ -13,6 +13,7 @@ import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, inland, MILLPOND, millpo
 import {canalOutfall, outfallMouth} from "@/ark-scene/islands/town/outfall";
 import {clipStreets, type ClipStreet} from "@/ark-scene/islands/town/street-clip";
 import {inSafari, safariDitch, safariWaterNorm, SAFARI_AREAS, SAFARI_WATERS, type SafariWater} from "@/ark-scene/islands/town/safari";
+import {exactPointMemo} from "@/ark-scene/point-memo";
 
 export type TownSurface =
     | "sea"
@@ -206,8 +207,14 @@ function landHeight(x: number, z: number, rough: number): number {
     return TOWN_LEVEL + hill + roll;
 }
 
+/**
+ * Lane perf-ark-frame (12-18): the town's height by the exact point (`point-memo.ts`): its animals at rest, its parked
+ * cars and its perches ask the same points frame after frame, each a whole town sample. The same numbers (the town's
+ * ground is its plan's alone, made once).
+ */
+const townHeightMemo = exactPointMemo(4096, (x, z) => sampleTownGround(x, z).height);
 export function townHeight(x: number, z: number): number {
-    return sampleTownGround(x, z).height;
+    return townHeightMemo.at(x, z);
 }
 
 /**
