@@ -69,22 +69,20 @@ type Props = {
     lite: ArkWorldToolsProps["lite"];
     lines: ArkWorldToolsProps["lines"];
     photo: ArkWorldToolsProps["photo"];
-    fullscreen: ArkWorldToolsProps["fullscreen"];
     words: ArkWords;
     /** An action: the menu closes, then it runs. */
     pick: (action: () => void) => () => void;
     close: () => void;
-    icons: {lite: React.ReactNode; lines: React.ReactNode; fullscreen: React.ReactNode; camera: React.ReactNode};
+    icons: {lite: React.ReactNode; lines: React.ReactNode; camera: React.ReactNode};
 };
 
-export default function ArkMorePanel({more, lite, lines, photo, fullscreen, words, pick, close, icons}: Props) {
+export default function ArkMorePanel({more, lite, lines, photo, words, pick, close, icons}: Props) {
     const t = more.words;
     return (
         <>
             <Group title={t.view}>
                 {lite ? <MenuRow icon={icons.lite} label={words.lite.label} hint={lite.auto ? `${words.lite.hint} (${words.lite.auto})` : words.lite.hint} on={lite.on} onPick={pick(lite.onToggle)} testId="ark-more-lite" /> : null}
                 {lines ? <MenuRow icon={icons.lines} label={lines.label} hint={lines.hint} on={lines.on} onPick={pick(lines.onToggle)} testId="ark-lines-toggle" /> : null}
-                {fullscreen ? <MenuRow icon={icons.fullscreen} label={fullscreen.label} hint={fullscreen.hint} onPick={pick(fullscreen.onToggle)} testId="ark-fullscreen" /> : null}
                 {photo ? <MenuRow icon={icons.camera} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onPick={pick(photo.onOpen)} testId="ark-photo-open" /> : null}
             </Group>
             <Group title={t.watch}>

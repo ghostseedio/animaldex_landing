@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Înapoi la zoo",
                 "zooReturnBody": "Părăsește sălbăticia și se întoarce într-un țarc de la zoo. Astfel plătești prima lună de întreținere la zoo.",
                 "zooReturnBodyPro": "Părăsește sălbăticia și se întoarce într-un țarc de la zoo. Cu Pro, întreținerea la zoo este gratuită.",
-                "zooReturnDone": "Din nou la zoo"
+                "zooReturnDone": "Din nou la zoo",
+                "placeLineCare": "În grija grădinii zoologice · specia lui a dispărut din sălbăticie"
             },
             "appNav": {
                 "tabs": "Navigare principală",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP până la nivelul {next}",
                 "rowRead": "Citește lecția lui",
                 "rowVideo": "Urmărește videoclipul cu lecția lui",
-                "rowTraining": "Treci de Antrenamentul lui",
+                "rowTraining": "Verifică ce ai învățat",
                 "rowTrial": "Fă Proba lui",
                 "rowPower": "Fă-ți a ta lecția lui",
                 "rowArk": "Viața lui în Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Videoclipul cu lecția lui a fost urmărit",
                 "learnLesson": "Învață lecția lui",
-                "tryTrial": "Încearcă Proba lui",
-                "talk": "Vorbește cu el"
+                "tryTrial": "Fă Proba",
+                "talk": "Vorbește cu el",
+                "checkLesson": "Verifică ce ai învățat",
+                "lessonLearned": "Lecție învățată",
+                "trialDone": "Probă făcută",
+                "maxLevel": "Nivel maxim",
+                "checkNotReady": "Acest test al lecției nu e gata încă.",
+                "checkLoadFailed": "Testul lecției nu s-a putut încărca. Încearcă din nou peste puțin timp.",
+                "checkCapture": "Capturează acest animal ca să dai testul lecției sale."
             },
             "missions": {
                 "yourNext": "Următoarea ta misiune",
@@ -2342,6 +2350,32 @@
                     "previous": "Înapoi",
                     "close": "Închide"
                 }
+            },
+            "match": {
+                "aboutLesson": "Despre {name}",
+                "rightNow": "Chiar acum",
+                "newConversationBody": "Aceasta începe o conversație nouă. Poți relua conversația aceasta din „Conversații anterioare”.",
+                "pastConversations": "Conversații anterioare",
+                "pastNone": "Încă nu există conversații anterioare. Când începi o conversație nouă, cea veche te așteaptă aici.",
+                "pastLoadFailed": "Conversațiile tale anterioare nu s-au putut încărca. Verifică conexiunea și încearcă din nou.",
+                "pastOpenFailed": "Conversația aceea nu s-a putut deschide.",
+                "pastDeleteTitle": "Ștergi această conversație?",
+                "pastDeleteBody": "Această conversație va fi ștearsă definitiv.",
+                "delete": "Șterge",
+                "cancel": "Anulează",
+                "done": "Gata",
+                "tryAgain": "Încearcă din nou",
+                "somethingWrong": "Ceva nu a mers bine. Încearcă din nou.",
+                "indexed": "{count} indexate",
+                "mention": "Menționează",
+                "mentionWhich": "Care dintre animalele tale ar trebui să menționeze {name}?",
+                "mentionNone": "Capturează mai întâi un animal al tău, apoi va putea să-l menționeze pe acesta.",
+                "mentionFriends": "împrietenește-te cu {token}",
+                "mentionFollow": "urmează-l pe {token}",
+                "mentionFlee": "fugi de {token}",
+                "mentionTry": "Încearcă o comandă",
+                "mentionAdds": "Adaugă aceste cuvinte în mesajul tău",
+                "mentionSearchMore": "Caută ca să-ți găsești celelalte animale"
             }
         }
     },

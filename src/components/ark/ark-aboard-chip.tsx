@@ -59,6 +59,46 @@ export function ArkAboardChipLink({animalId}: {animalId: string}) {
     );
 }
 
+/**
+ * The Discover post's "Aboard the Ark" mark (the owner, 2026-12-18, as iOS): the Ark glyph alone, left of the post's index number
+ * at the top of the post. Full colour and a link that opens the Ark on the post's animal when it is aboard and alive now; grey,
+ * and no link, once the server has said it is not aboard. Nothing at all until the server has answered: it never waits or spins.
+ * The words stay for a screen reader ("Aboard the Ark. Opens the Ark on this animal." / "Not aboard").
+ */
+export function ArkAboardGlyph({captureId, store}: {captureId: string; store?: ArkAboardStore}) {
+    const active = store ?? (typeof window === "undefined" ? null : arkAboardStore());
+    const {words} = useAppShellChrome();
+    useEffect(() => {
+        active?.request(captureId);
+    }, [active, captureId]);
+    const animalId = useSyncExternalStore(
+        (listener) => active?.subscribe(listener) ?? (() => undefined),
+        () => active?.get(captureId) ?? null,
+        () => null
+    );
+    const notAboard = useSyncExternalStore(
+        (listener) => active?.subscribe(listener) ?? (() => undefined),
+        () => active?.isNotAboard(captureId) ?? false,
+        () => false
+    );
+    const base = "pointer-events-auto inline-grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-black/[0.42] ring-1 ring-white/[0.08]";
+    if (animalId) {
+        return (
+            <Link href={arkAboardHref(animalId)} className={`${base} text-primary-200 transition-colors hover:bg-black/60`} data-testid="discover-aboard-glyph" aria-label={words.arkAboardLabel} title={words.arkAboard}>
+                <SailboatGlyph />
+            </Link>
+        );
+    }
+    if (notAboard) {
+        return (
+            <span role="img" className={`${base} text-white/35`} data-testid="discover-aboard-glyph-off" aria-label={words.arkNotAboard} title={words.arkNotAboard}>
+                <SailboatGlyph />
+            </span>
+        );
+    }
+    return null;
+}
+
 export default function ArkAboardChip({captureId, store}: {captureId: string; store?: ArkAboardStore}) {
     const active = store ?? (typeof window === "undefined" ? null : arkAboardStore());
     useEffect(() => {

@@ -17,6 +17,8 @@ test("on the screen: the islands, sound and More; the rest behind More, grouped"
     assert.match(withMore, /<IslandSwitch /);
     assert.match(withMore, /<SoundIcon /);
     assert.match(withMore, /<MoreMenu /);
+    // Full screen is its own icon button between sound and More (the owner, 2026-12-18), not a row of the menu.
+    assert.ok(withMore.indexOf("<SoundIcon ") < withMore.indexOf("{fullscreenButton}") && withMore.indexOf("{fullscreenButton}") < withMore.indexOf("<MoreMenu "), "sound, full screen, More");
     assert.doesNotMatch(withMore, /<LiteIcon|<CameraIcon|<FullscreenIcon|<LinesIcon/, "nothing else on the toolbar");
     const menu = tools.slice(tools.indexOf("function MoreMenu("), tools.indexOf("export function ArkWorldTools("));
     // The rows: a lazy chunk with the first opening (the page's first JS budget), the toolbar's icons handed in.
@@ -24,9 +26,10 @@ test("on the screen: the islands, sound and More; the rest behind More, grouped"
     assert.match(menu, /\{everOpen \? \(\n\s*<Suspense fallback=\{null\}>\n\s*<ArkMorePanel /);
     const panel = read(`${DIR}ark-more-panel.tsx`);
     assert.doesNotMatch(panel, /^import (?!type)[^\n]*ark-world-tools/m, "types only from the toolbar");
-    const order = ["<Group title={t.view}>", "icons.lite", "icons.lines", "icons.fullscreen", "icons.camera", "<Group title={t.watch}>", "<EyeIcon", "<ClipIcon />", "{more.footer}", "{t.about}"].map((part) => panel.indexOf(part));
+    const order = ["<Group title={t.view}>", "icons.lite", "icons.lines", "icons.camera", "<Group title={t.watch}>", "<EyeIcon", "<ClipIcon />", "{more.footer}", "{t.about}"].map((part) => panel.indexOf(part));
     assert.ok(order.every((at) => at > 0), `all in the menu: ${order}`);
     assert.deepEqual([...order].sort((a, b) => a - b), order, "in this order");
+    assert.doesNotMatch(panel, /fullscreen/i, "full screen is not hidden in the menu");
     // Opaque and square (no blur over the world's glass, the square-design rule), closed by Esc and a press outside.
     assert.match(menu, /data-testid="ark-more-panel"\n\s*className="absolute [^"]*bg-\[#0e140e\]/);
     assert.doesNotMatch(menu.slice(menu.indexOf('data-testid="ark-more-panel"')), /rounded|backdrop-blur/);

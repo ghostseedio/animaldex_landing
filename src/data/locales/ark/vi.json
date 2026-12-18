@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Trở lại sở thú",
                 "zooReturnBody": "Nó rời thiên nhiên và trở lại một chuồng trong sở thú. Khoản này trả tháng chăm sóc đầu tiên ở sở thú.",
                 "zooReturnBodyPro": "Nó rời thiên nhiên và trở lại một chuồng trong sở thú. Phí chăm sóc ở sở thú miễn phí với Pro.",
-                "zooReturnDone": "Đã trở lại sở thú"
+                "zooReturnDone": "Đã trở lại sở thú",
+                "placeLineCare": "Được sở thú chăm sóc · loài của nó đã không còn ngoài tự nhiên"
             },
             "appNav": {
                 "tabs": "Điều hướng chính",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP để lên cấp {next}",
                 "rowRead": "Đọc bài học của nó",
                 "rowVideo": "Xem video bài học của nó",
-                "rowTraining": "Vượt qua Huấn luyện của nó",
+                "rowTraining": "Kiểm tra những gì bạn đã học",
                 "rowTrial": "Làm Thử nghiệm của nó",
                 "rowPower": "Biến bài học của nó thành của bạn",
                 "rowArk": "Cuộc sống của nó trên Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Đã xem video bài học của nó",
                 "learnLesson": "Học bài học của nó",
-                "tryTrial": "Thử sức với Thử nghiệm của nó",
-                "talk": "Trò chuyện với nó"
+                "tryTrial": "Làm Thử nghiệm",
+                "talk": "Trò chuyện với nó",
+                "checkLesson": "Kiểm tra những gì bạn đã học",
+                "lessonLearned": "Đã học được bài học",
+                "trialDone": "Đã xong Thử nghiệm",
+                "maxLevel": "Cấp tối đa",
+                "checkNotReady": "Kiểm tra bài học này chưa sẵn sàng.",
+                "checkLoadFailed": "Không tải được Kiểm tra bài học. Hãy thử lại sau giây lát.",
+                "checkCapture": "Chụp con vật này để làm Kiểm tra bài học của nó."
             },
             "missions": {
                 "yourNext": "Nhiệm vụ tiếp theo của bạn",
@@ -2342,6 +2350,32 @@
                     "previous": "Quay lại",
                     "close": "Đóng"
                 }
+            },
+            "match": {
+                "aboutLesson": "Giới thiệu về {name}",
+                "rightNow": "Ngay lúc này",
+                "newConversationBody": "Thao tác này bắt đầu một cuộc trò chuyện mới. Bạn có thể tiếp tục cuộc trò chuyện này trong “Cuộc trò chuyện trước”.",
+                "pastConversations": "Cuộc trò chuyện trước",
+                "pastNone": "Chưa có cuộc trò chuyện trước nào. Khi bạn bắt đầu cuộc trò chuyện mới, cuộc trò chuyện cũ sẽ chờ ở đây.",
+                "pastLoadFailed": "Không tải được các cuộc trò chuyện trước của bạn. Hãy kiểm tra kết nối rồi thử lại.",
+                "pastOpenFailed": "Không mở được cuộc trò chuyện đó.",
+                "pastDeleteTitle": "Xóa cuộc trò chuyện này?",
+                "pastDeleteBody": "Cuộc trò chuyện này sẽ bị xóa vĩnh viễn.",
+                "delete": "Xóa",
+                "cancel": "Hủy",
+                "done": "Xong",
+                "tryAgain": "Thử lại",
+                "somethingWrong": "Đã xảy ra lỗi. Hãy thử lại.",
+                "indexed": "{count} đã lên danh mục",
+                "mention": "Nhắc đến",
+                "mentionWhich": "Con vật nào của bạn nên nhắc đến {name}?",
+                "mentionNone": "Hãy chụp một con vật của riêng bạn trước, rồi nó có thể nhắc đến con này.",
+                "mentionFriends": "kết bạn với {token}",
+                "mentionFollow": "đi theo {token}",
+                "mentionFlee": "chạy trốn khỏi {token}",
+                "mentionTry": "Thử một mệnh lệnh",
+                "mentionAdds": "Thêm những từ này vào tin nhắn của bạn",
+                "mentionSearchMore": "Hãy tìm kiếm để thấy những con vật khác của bạn"
             }
         }
     },

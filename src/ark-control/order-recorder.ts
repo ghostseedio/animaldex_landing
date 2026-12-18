@@ -93,9 +93,11 @@ export type ReplayFile = {
     end: ReplayEnd;
     /**
      * (lane SERVER-MENTIONS, additive) The animal the order was aimed at (an @mention): its id and kind, so a viewer draws it and the
-     * subject's beats read toward it (a live one is in `cast` too). Absent for every other order.
+     * subject's beats read toward it (a live one is in `cast` too). Absent for every other order. (lane ORDER-DISTANCE) `x`, `z`: where it
+     * was when the order began (m, cm-rounded; the room's live pose of it, else its atlas home), so a viewer draws an animal with no
+     * live session (an NPC) where the subject walked to.
      */
-    target?: {animal: string; slug?: string};
+    target?: {animal: string; slug?: string; x?: number; z?: number};
 };
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
@@ -379,6 +381,8 @@ type Rec = {
     superseded: boolean;
     /** The subject's last accepted pose (for the cast's distance). */
     at: Accepted;
+    /** (lane ORDER-DISTANCE) Where the animal the order is aimed at was at the start (the run's `toward`), or absent. */
+    toward?: {x: number; z: number};
 };
 
 const copy = (p: Accepted): Accepted => ({...p});
@@ -416,7 +420,8 @@ export class OrderRecorder implements OrderRecorderHooks {
             cast: new Map(),
             env: this.o.envAt?.(now) ?? null,
             superseded: false,
-            at: copy(s.motion.last)
+            at: copy(s.motion.last),
+            ...(order.run.toward ? {toward: {...order.run.toward}} : {})
         };
         this.recs.set(s.id, rec);
         this.counters.recorded++;
@@ -499,7 +504,9 @@ export class OrderRecorder implements OrderRecorderHooks {
                 : [],
             env: rec.env,
             end: {reason: result.end, ran_to_end: result.ran_to_end, by: result.by, did: result.did, planned: result.planned},
-            ...(plan.target_animal_id ? {target: {animal: plan.target_animal_id, ...(plan.target ? {slug: plan.target} : {})}} : {})
+            ...(plan.target_animal_id
+                ? {target: {animal: plan.target_animal_id, ...(plan.target ? {slug: plan.target} : {}), ...(rec.toward ? {x: Math.round(rec.toward.x * 100) / 100, z: Math.round(rec.toward.z * 100) / 100} : {})}}
+                : {})
         };
     }
 

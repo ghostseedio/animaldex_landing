@@ -2083,7 +2083,8 @@
                 "zooReturnTitle": "Kembali ke zoo",
                 "zooReturnBody": "Ia meninggalkan alam liar dan kembali ke kandang di zoo. Ini membayar bulan pertama penjagaannya di zoo.",
                 "zooReturnBodyPro": "Ia meninggalkan alam liar dan kembali ke kandang di zoo. Penjagaan zoo percuma dengan Pro.",
-                "zooReturnDone": "Kembali di zoo"
+                "zooReturnDone": "Kembali di zoo",
+                "placeLineCare": "Dalam jagaan zoo · spesiesnya sudah habis di alam liar"
             },
             "appNav": {
                 "tabs": "Navigasi utama",
@@ -2253,7 +2254,7 @@
                 "toNext": "{xp} XP ke tahap {next}",
                 "rowRead": "Baca pengajarannya",
                 "rowVideo": "Tonton video pengajarannya",
-                "rowTraining": "Lulus Latihannya",
+                "rowTraining": "Semak apa yang anda pelajari",
                 "rowTrial": "Jalani Percubaannya",
                 "rowPower": "Jadikan pengajarannya milik anda",
                 "rowArk": "Kehidupannya di Ark",
@@ -2273,8 +2274,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video pengajarannya sudah ditonton",
                 "learnLesson": "Pelajari pengajarannya",
-                "tryTrial": "Mulakan Percubaannya",
-                "talk": "Berbual dengannya"
+                "tryTrial": "Lakukan Percubaan",
+                "talk": "Berbual dengannya",
+                "checkLesson": "Semak apa yang anda pelajari",
+                "lessonLearned": "Pengajaran dipelajari",
+                "trialDone": "Percubaan selesai",
+                "maxLevel": "Tahap maksimum",
+                "checkNotReady": "Kuiz pengajaran ini belum sedia.",
+                "checkLoadFailed": "Kuiz pengajaran tidak dapat dimuatkan. Cuba lagi sebentar lagi.",
+                "checkCapture": "Tangkap haiwan ini untuk mengambil kuiz pengajarannya."
             },
             "missions": {
                 "yourNext": "Misi anda seterusnya",
@@ -2342,6 +2350,32 @@
                     "previous": "Kembali",
                     "close": "Tutup"
                 }
+            },
+            "match": {
+                "aboutLesson": "Tentang {name}",
+                "rightNow": "Sekarang",
+                "newConversationBody": "Ini memulakan perbualan baharu. Anda boleh menyambung semula perbualan ini di bawah Perbualan lepas.",
+                "pastConversations": "Perbualan lepas",
+                "pastNone": "Belum ada perbualan lepas. Apabila anda memulakan perbualan baharu, yang lama menunggu di sini.",
+                "pastLoadFailed": "Perbualan lepas anda tidak dapat dimuatkan. Semak sambungan anda dan cuba lagi.",
+                "pastOpenFailed": "Perbualan itu tidak dapat dibuka.",
+                "pastDeleteTitle": "Padam perbualan ini?",
+                "pastDeleteBody": "Perbualan ini akan dipadam selama-lamanya.",
+                "delete": "Padam",
+                "cancel": "Batal",
+                "done": "Selesai",
+                "tryAgain": "Cuba lagi",
+                "somethingWrong": "Sesuatu telah tidak kena. Cuba lagi.",
+                "indexed": "{count} diindeks",
+                "mention": "Sebut",
+                "mentionWhich": "Haiwan anda yang mana patut menyebut {name}?",
+                "mentionNone": "Tangkap haiwan anda sendiri dahulu, kemudian ia boleh menyebut haiwan ini.",
+                "mentionFriends": "berkawan dengan {token}",
+                "mentionFollow": "ikut {token}",
+                "mentionFlee": "lari daripada {token}",
+                "mentionTry": "Cuba satu arahan",
+                "mentionAdds": "Menambah perkataan ini pada mesej anda",
+                "mentionSearchMore": "Cari untuk menemui haiwan anda yang lain"
             }
         }
     },

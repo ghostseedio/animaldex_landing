@@ -5,6 +5,7 @@ import {
     resolveCaptureVariantDisplay
 } from "@/lib/species-life-stage-policy";
 import {sanitizedIdentityDisplayLabel, sanitizedRefinementDisplayLabel} from "@/lib/taxonomic-identity-labels";
+import {looksLikeGarbageDescriptiveIdentity} from "@/lib/garbage-identity";
 
 type CaptureHeadlineInput = {
     animalName?: string | null;
@@ -202,7 +203,8 @@ function preferredDisplayIdentityGuess(input: CaptureHeadlineInput) {
         ?? canonicalIdentityGuess(input);
 }
 
-function shouldShowUncertaintyFallback(input: CaptureHeadlineInput) {
+/** Grading, scoring and the retake still read this (confidence under 0.4, or "Unknown animal"). */
+export function shouldShowUncertaintyFallback(input: CaptureHeadlineInput) {
     const animalName = clean(input.animalName)?.toLowerCase();
     if (animalName === "unknown animal") return true;
     return clampConfidence(input.confidence) < 0.4;
@@ -213,20 +215,41 @@ function withConfidencePrefix(name: string, confidence: number | null | undefine
     return name;
 }
 
+/**
+ * The broad label the model gave, cleaned for display, or null when it is "Unknown animal" / "Uncertain animal", a garbage
+ * descriptive phrase (a body part, a pattern), or empty (iOS `usableBroadAnimalName`).
+ */
+function usableBroadAnimalName(input: CaptureHeadlineInput) {
+    const raw = clean(input.animalName);
+    if (!raw) return null;
+    const lowered = raw.toLowerCase();
+    if (lowered === "unknown animal" || lowered === "uncertain animal" || lowered === "unknown") return null;
+    if (looksLikeGarbageDescriptiveIdentity(raw)) return null;
+    return cleanIdentityName(raw);
+}
+
+/**
+ * The best name to show for a capture whatever its confidence (the owner, 2026-12-18, as iOS: "avoid showing uncertain if
+ * there's a guess"): the refined / canonical identity guess, else the cleaned model label. Null only when there is nothing
+ * identifiable at all.
+ */
+function usableIdentityGuess(input: CaptureHeadlineInput) {
+    return cleanIdentityName(preferredDisplayIdentityGuess(input)) ?? usableBroadAnimalName(input);
+}
+
+/** Whether the capture has anything to name it by: the Uncertain badge and frame show only without (grading is untouched). */
+export function hasUsableIdentityGuess(input: CaptureHeadlineInput): boolean {
+    return usableIdentityGuess(input) !== null;
+}
+
 function displayBroadAnimalName(input: CaptureHeadlineInput) {
-    const animalName = cleanIdentityName(input.animalName) ?? "Animal";
-    return withConfidencePrefix(animalName, input.confidence);
+    return withConfidencePrefix(usableBroadAnimalName(input) ?? "Uncertain animal", input.confidence);
 }
 
 function displayHeadlineTitle(input: CaptureHeadlineInput) {
-    if (shouldShowUncertaintyFallback(input)) {
-        return "Uncertain animal";
-    }
-
-    const baseName = cleanIdentityName(preferredDisplayIdentityGuess(input))
-        ?? cleanIdentityName(input.animalName)
-        ?? "Animal";
-    return withConfidencePrefix(baseName, input.confidence);
+    // Low confidence alone no longer hides the name; only a capture with nothing usable to name shows the placeholder.
+    const title = usableIdentityGuess(input);
+    return withConfidencePrefix(title ?? "Uncertain animal", input.confidence);
 }
 
 function resolveCanonicalDisplayName(input: CaptureHeadlineInput) {

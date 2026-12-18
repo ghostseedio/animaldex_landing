@@ -173,6 +173,7 @@ import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from 
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {loadMentionTargets, mentionPromptLines, mentionsFromRequest, type MentionAdmin} from "@/lib/ask-animaldex/ark-mentions-chat";
 import {arkCardsWanted, cardsExtras, loadTurnCards, type TurnCardsRpc} from "@/lib/ark-cards/turn";
 import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-orders/befriend";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
@@ -568,6 +569,17 @@ export async function POST(request: Request) {
         ? ordersAllowed(service, viewer.userId)
         : null;
     ordersGate?.catch(() => undefined);
+    // @mention (the web-match pass, 2026-12-19; CONTRACT-MENTIONS): the cards the person tagged in this message. Read only where Orders
+    // are (the owner's own card thread, a message, no hello or call), re-resolved by the database from the card ids alone (nothing the
+    // client says about a tag is trusted), and told to the animal as who each tag is and whether it can be reached. Off for this account
+    // (`ark_mentions`: the database answers `off`), or unreadable: no lines, the turn is what it was.
+    const mentionInputs = ordersGate && question ? mentionsFromRequest(body.mentions, question) : [];
+    const mentionLinesPending: Promise<string[]> = mentionInputs.length > 0 && service && viewer.userId && subject.captureId && ordersGate
+        ? ordersGate.then((on) => (on
+            ? loadMentionTargets(service as unknown as MentionAdmin, {userId: viewer.userId as string, actorCaptureId: subject.captureId as string, mentions: mentionInputs}).then((targets) => mentionPromptLines(targets ?? []))
+            : []), () => [])
+        : Promise.resolve([]);
+    mentionLinesPending.catch(() => undefined);
     // Friendship (`ark-orders/befriend.ts`): "go say hello to the crow", "make friends with the otter" are the act `befriend` only
     // while the app flag ark_befriend and the engine's ties and befriend switches are all on; asked only where Orders are, one
     // cached read a minute. Off (or unreadable), the animal's acts, the read's prompt and the words' parse are what they were.
@@ -1253,7 +1265,8 @@ export async function POST(request: Request) {
             offersSteps: settings.suggestSteps !== false,
             warmup: ownerWarmup(owner?.progress),
             readyTrials: species?.trials?.length ?? 0,
-            arkAlive: arkChat?.noted.self === "self",
+            // Owner 12-18: no "See my place on the Ark" chip (the island pill opens the Ark), so the `ark` kind is never offered.
+            arkAlive: false,
             letPass: await nextEventsPending
         })
         : [];
@@ -1314,8 +1327,9 @@ export async function POST(request: Request) {
     // (The one NEXT chip would hide the follow-ups on the apps: not this turn.)
     const nextGuide = drawsNext && showcaseChips.length === 0 ? nextOptionsLines(nextOptions) : [];
     const showcaseFollowUps = showcaseChips.length > 0 ? showcaseFallbackFollowUps(showcaseChips) : undefined;
+    const mentionLines = await mentionLinesPending.catch(() => [] as string[]);
     const userPromptWith = (withNext: boolean) => {
-        const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines];
+        const extra = [...arkStoryLines, ...(withNext ? nextGuide : []), ...arkSnapLines, ...showcaseLines, ...mentionLines];
         return isGreeting
             ? buildAskGreetingUserPrompt({packet, recordInSystem: true, referral: Boolean(referral), turnGuide: extra.length > 0 ? extra : null})
             : buildAskUserPrompt({

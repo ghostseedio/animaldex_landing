@@ -2630,7 +2630,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const signatureCues = new Map<string, Array<{animalId: string; recipe: string; from: number; to: number}>>();
     let powerLoading = false;
     // ANIM-PORT: the Roblox game's authored attack moves on the rigs (`fmove-clips.ts`), behind the scene switch
-    // (`fmove-pick.ts` arkFmovesOn: `?fmoves=1`, default off). Off, nothing is loaded and every clip is chosen as before.
+    // (`fmove-pick.ts` arkFmovesOn: default on, `?fmoves=0` turns it off). Off, nothing is loaded and every clip is chosen as before.
     let fmoves: ArkFmoveClips | null = null;
     if (arkFmovesOn())
         void import("@/ark-scene/fmove-clips")

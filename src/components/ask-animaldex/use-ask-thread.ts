@@ -10,6 +10,7 @@
  * in the thread.
  */
 
+import {mentionOutbox, mentionWire, type ArkMention} from "@/lib/ark-mention";
 import {isAnimalGoneResponse} from "@/lib/ark-capture-lives";
 import {decodeDebateRequest, type DebateRequest} from "@/lib/debates";
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
@@ -469,6 +470,11 @@ export function useAskThread(params: {
              * SPEC 6.3). Kept on it in their history as `meta.origin`.
              */
             origin?: "front_door" | "referral" | null;
+            /**
+             * The animals they tagged with @ in this message (CONTRACT-MENTIONS): only the ones whose token is still in the words.
+             * The server re-reads each card itself; a retry sends the same ones (`mentionOutbox`).
+             */
+            mentions?: readonly ArkMention[];
         } = {}
     ): Promise<string | null> => {
         const question = rawQuestion.replace(/\s+/g, " ").trim();
@@ -588,6 +594,9 @@ export function useAskThread(params: {
         };
 
         const payWithCredits = isPaying();
+        // The tags of this message, kept for its retry (the same request id is never charged twice).
+        const sentMentions = (options.mentions ?? mentionOutbox.mentions(requestId)).slice(0, 3);
+        mentionOutbox.remember(requestId, sentMentions);
         const requestBody = {
             question,
             locale,
@@ -601,6 +610,7 @@ export function useAskThread(params: {
             ...(options.onCallEvent ? {call: true} : {}),
             ...(options.stepReportId ? {step_report: {step_id: options.stepReportId}} : {}),
             ...(options.origin ? {origin: options.origin} : {}),
+            ...(sentMentions.length > 0 ? {mentions: sentMentions.map(mentionWire)} : {}),
             ...askTurnVisuals({
                 ownerVisuals: callbacks.current.ownerChat ? OWNER_CHAT_VISUALS : null,
                 richColumns: callbacks.current.richColumns,

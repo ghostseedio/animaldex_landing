@@ -1404,7 +1404,7 @@ export class Room {
                 // (A walk starts facing its goal; anything else turns from where it stands.)
                 const first = steps[0];
                 const yaw = first.do === "walk" ? facingGoal(start, first.to) : start.yaw;
-                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from), layer: c.layer, at: 0}})};
+                return {yaw, auto: (from) => ({intentId: c.orderId, intent: null, plan: null, order: {run: newOrderRun(c.orderId, c.plan, steps, from, toward), layer: c.layer, at: 0}})};
             });
         } finally {
             this.letGo(sessionId);

@@ -168,7 +168,7 @@ export default function OrderReplayEmbed({replay, beats, words, locale, startMs,
             role="group"
             aria-label={label}
             className="relative w-full overflow-hidden bg-black"
-            style={{borderRadius: "var(--r-panel)", maxWidth: FRAME_MAX_WIDTH, aspectRatio: "4 / 5"}}
+            style={{borderRadius: "var(--r-inline)", maxWidth: FRAME_MAX_WIDTH, aspectRatio: "4 / 5"}}
             data-testid="order-replay"
             data-state={state}
         >
