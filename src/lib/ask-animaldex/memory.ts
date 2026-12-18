@@ -30,6 +30,8 @@ export type AskChatSettings = {
     suggestSteps: boolean;
     /** False: the animal never offers to check back on something. */
     followUpsEnabled: boolean;
+    /** False: this person keeps no chat history on the server ("Keep my chats on all my devices" off); missing counts as on. */
+    historySync?: boolean;
 };
 
 const DEFAULT_SETTINGS: AskChatSettings = {personalisationEnabled: true, suggestSteps: true, followUpsEnabled: true};
@@ -50,7 +52,8 @@ export async function loadAskChatSettings(userId: string | null): Promise<AskCha
         return {
             personalisationEnabled: row.personalisation_enabled !== false,
             suggestSteps: row.suggest_steps !== false,
-            followUpsEnabled: row.follow_ups_enabled !== false
+            followUpsEnabled: row.follow_ups_enabled !== false,
+            historySync: row.history_sync !== false
         };
     } catch {
         return DEFAULT_SETTINGS;

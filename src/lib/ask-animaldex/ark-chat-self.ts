@@ -161,7 +161,25 @@ export type ArkSelfFacts = {
     /// Orders (`ark-orders/`): the two facts the judge reads beyond the above, present only when the read carries them
     /// (voyage_chat_self_facts_v2 for an account let in by ark_orders_allowed); absent, the facts are exactly main's.
     orders?: ArkSelfOrdersExtras;
+    /// Friendship (voyage_chat_self_facts_v2 while the app flag ark_ties_facts and the engine's ties are on): its strongest living friend
+    /// on the Ark, its KIND as people say it (never an animal, an owner or a user). Absent: the facts are exactly what they were.
+    bestFriend?: ArkSelfBestFriend;
 };
+
+export type ArkSelfBestFriend = { name: string; sinceDays: number | null; sharedEscapes: number | null };
+
+/// The best_friend fact of the read, or null when it carries none.
+export function parseArkSelfBestFriend(raw: unknown): ArkSelfBestFriend | null {
+    const row = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+    const friend = row?.best_friend && typeof row.best_friend === "object" && !Array.isArray(row.best_friend)
+        ? row.best_friend as Record<string, unknown>
+        : null;
+    const name = typeof friend?.name === "string" ? friend.name.replace(/[\r\n*_`[\]<>#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    if (!friend || !name) return null;
+    const since = typeof friend.since_days === "number" && Number.isFinite(friend.since_days) ? Math.max(0, Math.round(friend.since_days)) : null;
+    const escapes = typeof friend.shared_escapes === "number" && Number.isFinite(friend.shared_escapes) ? Math.max(0, Math.round(friend.shared_escapes)) : null;
+    return { name, sinceDays: since, sharedEscapes: escapes };
+}
 
 /// predators_near: the kinds (slugs) in its zone that may eat its kind; group_n: others of its kind in its slot.
 export type ArkSelfOrdersExtras = { predatorsNear: string[]; groupN: number };
@@ -261,6 +279,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
     const hearts = num(row.hearts);
     const bond = parseBondSelfExtras(row);
     const orders = parseArkSelfOrdersExtras(row);
+    const bestFriend = parseArkSelfBestFriend(row);
     return {
         enabled: true,
         aboard: true,
@@ -321,6 +340,7 @@ export function parseArkSelfFacts(data: unknown): ArkSelfFacts | null {
         lastTalkAt: text(row.last_talk_at),
         ...(bond ? { bond } : {}),
         ...(orders ? { orders } : {}),
+        ...(bestFriend ? { bestFriend } : {}),
     };
 }
 
@@ -579,6 +599,15 @@ export function arkSelfPromptLines(facts: ArkSelfFacts | null, turn: ArkSelfLine
             : {}),
         ...(facts.family.young > 0 ? { my_young: facts.family.young, my_young_still_living: facts.family.livingYoung } : {}),
         of_my_kind_near_me: facts.kind.nearMe,
+        ...(facts.bestFriend
+            ? {
+                my_best_friend: {
+                    kind: facts.bestFriend.name,
+                    ...(facts.bestFriend.sinceDays != null ? { friends_for_ark_days: facts.bestFriend.sinceDays } : {}),
+                    ...(facts.bestFriend.sharedEscapes ? { escapes_we_shared: facts.bestFriend.sharedEscapes } : {}),
+                },
+            }
+            : {}),
     };
     const lines = [
         `${identity} How you are there right now, true and theirs to know:\n${JSON.stringify(state)}\nUse it only when their message is about the Ark or about how you are (a "how are you" is); otherwise it is background and you do not bring it up. Say it in your own words, only what fits what they asked, never as a report or a list; "how_am_i.because" are the reasons for your mood. ${selfRules}`,
