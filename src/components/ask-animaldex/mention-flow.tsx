@@ -33,7 +33,7 @@ export type MentionSubject = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function AtIcon() {
+export function AtIcon() {
     return (
         <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="10" cy="10" r="3.2" />
@@ -48,23 +48,6 @@ function Glyph() {
             <path d="M3 14h18l-2.5 5h-13Z" />
             <path d="M7 14v-4h10v4M12 10V5m0 0 4 2.5" />
         </svg>
-    );
-}
-
-/** The card's second bottom button: quiet, so Talk stays the one that leads (half the width each). */
-export function MentionBarButton({onClick, className = ""}: {onClick: () => void; className?: string}) {
-    const words = useMatchWords();
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={words.mention}
-            className={`inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-[14px] border border-white/12 bg-white/[0.06] px-4 text-[15px] font-black leading-none text-primary-300 transition-colors hover:bg-white/10 active:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 ${className}`}
-            data-testid="card-mention"
-        >
-            <AtIcon />
-            <span className="min-w-0 truncate">{words.mention}</span>
-        </button>
     );
 }
 

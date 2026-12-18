@@ -93,3 +93,9 @@ test("the zoo's care: the Ark line says why, and no upkeep warning while it last
     assert.equal(arkInCare({...care, careUntil: new Date(Date.now() - 1000).toISOString()}), false, "the care has ended");
     assert.equal(arkInCare({...care, place: "wild"}), false);
 });
+
+test("no \"See my place on the Ark\" next chip: the web chat never offers the `ark` kind (the apps' server stopped too)", () => {
+    const route = readFileSync("src/app/api/ask/stream/route.ts", "utf8");
+    assert.match(route, /arkAlive: false,/);
+    assert.doesNotMatch(route, /arkAlive: arkChat\?\.noted\.self === "self"/);
+});

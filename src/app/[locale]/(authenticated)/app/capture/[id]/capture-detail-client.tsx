@@ -19,7 +19,8 @@ import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/sy
 import AnimalPowerBand, {useLearnMoreExpanded} from "@/components/animal-detail/animal-powers/animal-power-band";
 import LevelChip from "@/components/card-level/level-chip";
 import PrimaryStepButton, {PrimaryStepNote} from "@/components/card-level/primary-step-button";
-import {MentionBarButton, useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {MentionBarButton} from "@/components/card-level/mention-bar-button";
 import {mentionToken} from "@/lib/ark-mention";
 import {useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
 import CardLessonCheck from "@/components/card-level/card-lesson-check";
