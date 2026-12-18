@@ -461,3 +461,19 @@ export function storedArkCards(raw: unknown): unknown[] {
         }
     });
 }
+
+/** The cards that draw in the thread under a reply (not the strip, the Circle screen or the stack: those have their own hosts). */
+export function threadArkCards(raw: unknown): ArkCard[] {
+    return decodeArkCards(raw).filter((card) => card.variant !== "needs" && card.variant !== "circle" && card.variant !== "return_stack");
+}
+
+/** The newest card of a variant among stored cards (a reply's `arkCards`), newest message last: the strip a turn brought. */
+export function newestStoredCard<V extends ArkCard["variant"]>(messages: ReadonlyArray<{arkCards?: unknown[]}>, variant: V): Extract<ArkCard, {variant: V}> | null {
+    let best: Extract<ArkCard, {variant: V}> | null = null;
+    for (const message of messages) {
+        for (const card of decodeArkCards(message.arkCards ?? [])) {
+            if (card.variant === variant && (!best || card.seq >= best.seq)) best = card as Extract<ArkCard, {variant: V}>;
+        }
+    }
+    return best;
+}

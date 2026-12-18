@@ -233,6 +233,13 @@ import {askAnimalMessageDisplayText, mergeAskAnimalMessages, parseAskAnimalMessa
 import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
 import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
+import ArkMessageCards from "@/components/ask-animaldex/ark-message-cards";
+import ArkCircleBand from "@/components/ark/ark-circle-band";
+import {ArkReturnStack} from "@/components/ark/ark-return-stack";
+import {useArkCircle, useArkNeeds, useArkReturnStack} from "@/components/ark/use-ark-cards";
+import BondNeeds from "@/components/companions/bond-needs";
+import {newestStoredCard, threadArkCards} from "@/lib/ark-cards/decode";
+import type {ArkCard} from "@/lib/ark-cards/types";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
 import {askIntentAfterPut, askIntentCanTap, askIntentShown, resolveAskIntent, type AskIntentChip} from "@/lib/ask-animaldex/intent-chip";
 import {publishAskIntentAck} from "@/lib/ask-animaldex/intent-ack-publish";
@@ -1674,6 +1681,29 @@ function AskConversation({
         void send(question);
     }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate]);
     gatedSubmitRef.current = submit;
+
+    // 3.6 Ark cards (lane WEB-CARDS): the owner's own animal's chat only. A card's own button sends the person's message
+    // (a hint's "spin 2 times", a warning's "Freeze in the grass"); the Circle opens in place on the Bond screen; the needs strip
+    // and the return stack read their own RPCs and draw nothing while their switches are off. None of it is in the Ark page's bundle.
+    const arkCardCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
+    const pushedNeeds = useMemo(() => newestStoredCard(messages, "needs"), [messages]);
+    const arkNeeds = useArkNeeds({captureId: arkCardCaptureId, locale, enabled: Boolean(arkCardCaptureId), pushed: pushedNeeds});
+    const arkCircle = useArkCircle({captureId: arkCardCaptureId, locale, open: showingBond && ownerChat});
+    const [circleExpanded, setCircleExpanded] = useState(false);
+    const arkReturnStack = useArkReturnStack({locale, enabled: Boolean(arkCardCaptureId)});
+    const sendFromCard = useCallback((text: string) => submit(text, "chip"), [submit]);
+    const focusComposer = useCallback(() => {
+        setShowingBond(false);
+        requestAnimationFrame(() => composerRef.current?.focus());
+    }, []);
+    const openCircle = useCallback(() => {
+        setShowingMemory(false);
+        setCircleExpanded(true);
+        setShowingBond(true);
+        void animalBond.reload();
+        // The Circle band is below the top of the Bond screen: bring it into view once the screen is up.
+        window.setTimeout(() => document.getElementById("bond-circle")?.scrollIntoView({block: "start", behavior: "smooth"}), 150);
+    }, [animalBond]);
 
     const loadMemory = useCallback(async () => {
         setMemoryState("loading");
@@ -3189,7 +3219,7 @@ function AskConversation({
     // the icon are read by the blocks themselves, once a species. A snap (its
     // still from the Ark) needs only the reader's language for its age.
     const threadContent = (
-        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null}}>
+        <AnimalChatBlockContext.Provider value={{speciesProfileId: companionSpeciesProfileId ?? null, animalName: speakerName, locale, snapCaption: words.ark.snap?.caption ?? null, snapTaking: words.ark.snap?.taking ?? null, snapFilming: words.ark.snap?.filming ?? null, snapSound: words.ark.snap?.sound ?? null, cardWords: words.ark.cards ?? null, sendFromCard: ownerChat ? sendFromCard : null, openCircle: ownerChat && arkCircle.available ? openCircle : null, focusComposer}}>
                     <AskColumnsProbe probeRef={columnsProbeRef} />
                     {showingBond && ownerChat ? (
                         <div className="-mx-4 -my-4">
@@ -3228,6 +3258,24 @@ function AskConversation({
                                 locale={locale}
                                 closeLabel={labels.close}
                                 words={labels.companions}
+                                circle={arkCircle.available ? (
+                                    <ArkCircleBand
+                                        card={arkCircle.card}
+                                        load={arkCircle.load}
+                                        saved={arkCircle.saved}
+                                        available={arkCircle.available}
+                                        words={words.ark.cards}
+                                        locale={locale}
+                                        animalName={animalName ?? labels.title}
+                                        expanded={circleExpanded}
+                                        onToggle={() => setCircleExpanded((now) => !now)}
+                                        onRetry={arkCircle.reload}
+                                        onTalk={() => {
+                                            setShowingBond(false);
+                                            requestAnimationFrame(() => composerRef.current?.focus());
+                                        }}
+                                    />
+                                ) : null}
                             />
                         </div>
                     ) : showingMemory ? (
@@ -3263,6 +3311,28 @@ function AskConversation({
                     ) : messenger ? (
                         // The animal's card at the top, the messages resting on the composer.
                         <div className="flex min-h-full flex-1 flex-col">
+                            {/* 3.6: the return stack (good news from while they were away), then the needs strip: each nothing while its switch is off. */}
+                            {ownerChat && arkReturnStack.card ? (
+                                <div className="px-4 pt-3">
+                                    <ArkReturnStack
+                                        card={arkReturnStack.card}
+                                        name={speakerName}
+                                        words={words.ark.cards}
+                                        locale={locale}
+                                        onSeen={arkReturnStack.seen}
+                                        onClose={arkReturnStack.dismiss}
+                                        onTalk={() => {
+                                            arkReturnStack.dismiss();
+                                            requestAnimationFrame(() => composerRef.current?.focus());
+                                        }}
+                                    />
+                                </div>
+                            ) : null}
+                            {ownerChat && arkNeeds.card ? (
+                                <div className="sticky top-0 z-10 bg-canvas-950" data-testid="chat-needs">
+                                    <BondNeeds card={arkNeeds.card} words={words.ark.cards} locale={locale} stale={arkNeeds.stale} onTalk={() => requestAnimationFrame(() => composerRef.current?.focus())} />
+                                </div>
+                            ) : null}
                             <AskAnimalHero
                                 // An empty chat at the tab's root greets with the app's own words for the time of day, under the
                                 // animal's face, as the Claude app does (the owner, 2026-11-06); the animal's name is the line under it.
@@ -4308,6 +4378,7 @@ type AskRowActions = {
 };
 
 const IDLE_PHASE: AskSpeechPhase = {kind: "idle"};
+const NO_ARK_CARDS: ArkCard[] = [];
 const NO_PHASES: string[] = [];
 /** "N of M messages left today" shows under the message bar from this many left, not before (DESIGN.md section 3). */
 const ASK_REMAINING_SHOWN_FROM = 5;
@@ -4399,6 +4470,8 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
     const askAnother = askAnotherLabel ? {label: askAnotherLabel, onAsk: () => actions.onAskAnother(message), signUp: askAnotherSignUp} : null;
     const nextChip = nextOffer ? <AskNextChip next={nextOffer} onTap={() => actions.onNext(message)} /> : null;
     const intentChip = intent ? <AskIntentChipView chip={intent} locale={locale} onTap={() => actions.onIntent(message)} /> : null;
+    // 3.6 Ark cards (the order card, the Circle link, a friend, a warning): kept with the reply, drawn under it.
+    const arkCardList = message.arkCards?.length ? threadArkCards(message.arkCards) : NO_ARK_CARDS;
     if (message.role === "user") {
         return (
             <AskUserBubble
@@ -4540,8 +4613,9 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                         </>
                     }
                     special={special}
-                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || intentChip) ? (
+                    after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || intentChip || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
+                            {arkCardList.length ? <ArkMessageCards cards={arkCardList} /> : null}
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
                                 <p className="text-[11px] leading-4 text-ink-300">

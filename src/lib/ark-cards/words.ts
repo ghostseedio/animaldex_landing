@@ -40,6 +40,10 @@ export const ARK_CARD_WORDS_EN = {
         saved: "Saved copy",
         error: "Couldn't load {name}'s circle",
         tryAgain: "Try again",
+        /** The Bond screen's band: "Circle", "See all", "Show less". */
+        heading: "Circle",
+        seeAll: "See all",
+        showLess: "Show less",
         /** The closeness pips, for a screen reader when the server sent none: "Closeness: 3 of 4". */
         strength: "Closeness: {n} of {of}",
         back: "Back"

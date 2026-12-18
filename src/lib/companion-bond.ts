@@ -14,6 +14,7 @@ import {ARK_EARN_WORDS_EN, ARK_MOMENTS_WORDS_EN, ARK_NEARBY_WORDS_EN, ARK_VIDEOP
 import {ARK_LEVELS_WORDS_EN} from "@/lib/card-level-words";
 import {ARK_MISSIONS_WORDS_EN} from "@/lib/missions-words";
 import {ARK_SNAP_CAPTION_EN, ARK_SNAP_FILMING_EN, ARK_SNAP_SOUND_EN, ARK_SNAP_TAKING_EN} from "@/lib/ark-snap";
+import {ARK_CARD_WORDS_EN} from "@/lib/ark-cards/words";
 import {companionDisplayName} from "@/lib/ask-animaldex/companion-loop";
 import type {AnimalPowerRoute} from "@/lib/animal-powers";
 import {arkHeartsEscape, arkHeartsVariant, type ArkHeartsRules} from "@/lib/ark-hearts-rules";
@@ -517,7 +518,9 @@ export const ARK_COPY = {
     /** C34-MISSIONS (`lib/missions-words.ts`): the Missions screen's sections, reset lines and footer. */
     missions: ARK_MISSIONS_WORDS_EN,
     /** ARK-SNAPS (`lib/ark-snap.ts`): the caption under an animal's still or clip from the Ark in a chat ("On the Ark · 40 min. ago"), the placeholders while it is being taken ("Taking a photo…") or filmed ("Filming…"), and the clip player's sound switch ("Sound"). */
-    snap: {caption: ARK_SNAP_CAPTION_EN, taking: ARK_SNAP_TAKING_EN, filming: ARK_SNAP_FILMING_EN, sound: ARK_SNAP_SOUND_EN}
+    snap: {caption: ARK_SNAP_CAPTION_EN, taking: ARK_SNAP_TAKING_EN, filming: ARK_SNAP_FILMING_EN, sound: ARK_SNAP_SOUND_EN},
+    /** 3.6 Ark cards (`lib/ark-cards/words.ts`): only the client's own chrome (the replay player, offline and error states, the Circle band, the needs sheet, the return stack); what a card says is the server's, in the reader's language. */
+    cards: ARK_CARD_WORDS_EN
 } as const;
 
 export const ROSTER_COPY = {

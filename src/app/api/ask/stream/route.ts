@@ -160,6 +160,7 @@ import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from 
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {arkCardsWanted, cardsExtras, loadTurnCards, type TurnCardsRpc} from "@/lib/ark-cards/turn";
 import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-orders/befriend";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
@@ -1338,6 +1339,27 @@ export async function POST(request: Request) {
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {})
         };
 
+    // Ark cards v1 (`ark-cards/turn.ts`, CONTRACT-CARDS §1.1): only a build that lists `ark_card`, only the owner's own turn (never a visitor,
+    // a call or a hello). The database is asked ONCE, at `done`, for the cards the turn created: the order it wrote, the needs strip after an
+    // order or an Ark question, the Circle link after an Ark question. `{}` without the capability: `done` is exactly what it was.
+    const arkCardsOn = arkCardsWanted({advertised, ownerTurn: speaksAsAnimal && ownsCapture && !isVisit, call: isCall, greeting: isGreeting, captureId: subject.captureId});
+    const arkCardsAsked = turnRead?.ark === true && !turnRead.safety;
+    const arkTurnCards = async (): Promise<Record<string, unknown>> => {
+        if (!arkCardsOn || !service || !viewer.userId || !subject.captureId || arkChat?.noted.self !== "self") return {};
+        const judged = arkChat?.orderRequestId ?? null;
+        const rpc: TurnCardsRpc = (name, args) => (service as unknown as {rpc: TurnCardsRpc}).rpc(name, args);
+        const cards = await loadTurnCards(rpc, {
+            userId: viewer.userId,
+            captureId: subject.captureId,
+            orderRequestId: judged,
+            turnRequestId: resolveAskRequestId(body.requestId) ?? null,
+            languageName,
+            wantNeeds: judged !== null || arkCardsAsked,
+            wantCircleLink: judged === null && arkCardsAsked
+        });
+        return cardsExtras(cards);
+    };
+
     // Animal Bond (bond_chat_intents, `ark-bond-intent.ts`): the intents this turn offered; an INTENT line naming one
     // is taken out of the reply and sent as `intent_chip`. None offered (every Bond switch off): nothing is looked for.
     const bondIntents: BondIntentName[] = arkChat?.intents ?? [];
@@ -1385,7 +1407,7 @@ export async function POST(request: Request) {
                 afterAnswer(whole.answer);
                 recordTranscript(shownWhole(whole.answer));
                 rememberStory(cleanAskOwnStory(whole.ownStory));
-                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
+                return askJson({answer: shownWhole(whole.answer), follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards() : {})});
             }
         } catch (error) {
             console.error("[ask-animaldex] one-piece answer failed", error instanceof Error ? error.message.slice(0, 200) : "unknown");
@@ -1582,7 +1604,9 @@ export async function POST(request: Request) {
                 await speaker?.finish();
                 const next = answer.trim() ? nexted.next : null;
                 const intentChip = answer.trim() ? bondChipFor(intented.intent) : null;
-                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});
+                // Ark cards v1: the turn's cards ride in `done` (nothing added, byte for byte, when there are none).
+                const turnCards = answer.trim() && arkCardsOn ? await arkTurnCards().catch(() => ({})) : {};
+                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {}), ...turnCards});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {
@@ -1662,7 +1686,7 @@ export async function POST(request: Request) {
                     send({delta: shownWhole(whole.answer)});
                     speaker?.hear(shownWhole(whole.answer));
                     await speaker?.finish();
-                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {})});
+                    send({done: true, follow_up_prompts: whole.followUps, ...closing, ...(whole.intentChip ? {intent_chip: whole.intentChip} : {}), ...(arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})});
                     console.info(askTimingLine({answer: shownWhole(whole.answer), totalMs: performance.now() - startedMs, firstFrameMs, smallTalk, ...orderTimingFields}));
                     afterAnswer(whole.answer);
                     recordTranscript(shownWhole(whole.answer));

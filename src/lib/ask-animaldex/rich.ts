@@ -9,6 +9,7 @@ import {ASK_RICH_COLUMNS_MAX, ASK_RICH_COLUMNS_MIN, askRichColumns} from "@/lib/
 import {ASK_CHAT_BLOCK_VISUALS} from "@/lib/ask-animaldex/visuals";
 import {ASK_SNAP_VISUAL} from "@/lib/ark-snap";
 import {BOND_INTENT_VISUAL} from "@/lib/ask-animaldex/ark-bond-intent";
+import {ARK_CARD_VISUAL} from "@/lib/ark-cards/turn";
 
 /**
  * `supported_visuals` for one turn: the owner's cards (`ownerVisuals`) on
@@ -45,6 +46,8 @@ export function askTurnVisuals(params: {
     snap?: boolean;
     intent?: boolean;
     nextChip?: boolean;
+    /** 3.6 Ark cards (`ark_card`, lane WEB-CARDS): the owner's own chat draws them; the server drops the token for anyone else. */
+    arkCard?: boolean;
 }): {supported_visuals?: string[]; text_columns?: number} {
     const visuals = [...(params.ownerVisuals ?? [])];
     if (!params.call && !visuals.includes("step")) visuals.push("step");
@@ -56,6 +59,7 @@ export function askTurnVisuals(params: {
     }
     if (params.intent && !params.call && !visuals.includes(BOND_INTENT_VISUAL)) visuals.push(BOND_INTENT_VISUAL);
     if (params.nextChip && !params.call && !visuals.includes("next")) visuals.push("next");
+    if (params.arkCard && !params.call && !visuals.includes(ARK_CARD_VISUAL)) visuals.push(ARK_CARD_VISUAL);
     const rich = !params.call && typeof params.richColumns === "number" && Number.isFinite(params.richColumns);
     if (rich) visuals.push("rich");
     return {
