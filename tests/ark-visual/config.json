@@ -127,5 +127,8 @@
     "block": 0.35
   },
   "overrides": {},
-  "holds": {}
+  "holds": {
+    "desktop-coast_rocks-day": "HELD 2026-12-18 (visual-ci lane): the same scene code draws this shot two ways on CI and the harness cannot choose: in 7 of 20 runs since 12-04 evening the tree's shadows on the sand and grass differ (5-6 % changed, worst tile 90 %), always the runs with 9-11 animals on their rigs when the shot is taken; the other 13 (3-7 on their rigs, and every Mac run) agree with each other. The baseline is the second way (the horizon's haze, 24a6515cd, the only change in it). Held until the shot is made a function of its time only: what differs is not something the page's own wait (`loading()`) counts.",
+    "desktop-river_pond-day": "HELD 2026-12-18 (visual-ci lane): sits on the mean limit on CI (2.45, 2.70, 2.71 against 2.5 in three runs) from the same unchosen state as coast_rocks: capybaras on the bank and the tree shadows at the top right differ between runs (the water itself matches the 12-04 baseline, which was rendered on a Mac, a7d94e7c4 / 904c8eba8). No baseline taken: the diff is animals and shadows, not a change that was made."
+  }
 }

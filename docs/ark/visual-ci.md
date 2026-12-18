@@ -8,7 +8,7 @@ The golden shots (`docs/ark/graphics-step1.md`) as a regression check: a set of 
    - The golden-shot page itself (`src/ark-scene/golden-entry.ts`: the v2 fixture, every model preloaded, `recording: true`, calm weather at mean tide pinned), so the shots are the graphics lane's, by name.
    - WebGL on **SwiftShader** (software rendering), on the Mac and in CI alike: a GPU renders differently from another GPU, but SwiftShader is the same code everywhere, so a baseline taken on one machine holds on another (with the same Chromium build, the one `playwright-core` pins).
    - The **clock is frozen** per shot: `performance.now` and `Date.now` are the harness's; after a shot is framed, the clock is set to that shot's own fixed time and a few frames are drawn at it. Water, grass, clouds, light and the animals' schedules are then the same every run. Two more things make a shot a function of its time only (the `desktop-river_pond-day` flake, 2026-11-19: the elephant and a capybara in another pose on one run in two, worst tile 47-54 % against the 35 % limit, the water and ground identical):
-     - the animals the view draws on their rigs have their rigs in, and drawn, before the clock freezes (`settleRigs`, bounded: a rig is fetched when its animal comes into view and the scene's `loading()` does not count it, so a picture could be taken with some animals on their standing model when the bucket answered slowly);
+     - the animals the view draws on their rigs have their rigs in, and drawn, before the clock freezes (`settleRigs`, bounded: a rig is fetched when its animal comes into view and the scene's `loading()` does not count it, so a picture could be taken with some animals on their standing model when the bucket answered slowly). A rig the view wants that nothing is loading or queued for 15 s (`RIG_IDLE_MS`) is not waited for (the line of the shot says why: `not asked for (slug: the loader's state, its model's, the animal's)`); before, the check waited the whole `RIG_LOAD_MS` (120 s) for one such rig in most shots (about half of the 75 minutes a run took);
      - `resetTransients` drops what the real-clock frames carried into the frozen ones, and the harness freezes and resets in one evaluate (no frame between them): each animal's gait (the jump from where an elephant stood on the real clock to where its schedule has it at the frozen time counted as a step, and the ~1 m/s left of it after the 60 frames put the elephant on its rig, drawn near, on one run and a far model standing on the next: a walker is near only above a fifth of its length a second), and how far it is into lying down or up (its eased shares are set straight to where its schedule has it on the first frame, as on load: a capybara falling asleep during the frames was a different pose from one already asleep);
      What still differs between runs (an animal that loops on its own) stays inside the tolerances. To check a change did not bring a dependence back, run a few shots plain, with `--wait-before-freeze 7000` and with `--wait-before-freeze 17000` (and `--slow-rigs 8000`): the pictures must be the same (river_pond, island_far, coast_rocks and forest_floor are identical to the pixel; a 10 x 20 px bird on house_fields still moves).
    - The set (`tests/ark-visual/config.json`): 13 desktop shots at 800×500 on the medium tier (the seven places in day light, the house at dusk, the island at night, the four close-ups), 2 on the high tier (`desktophigh`: the island by day and the house at dusk, for its ambient occlusion, bloom and SMAA), and 4 phone shots at 360×800 on the medium tier. Smaller than the full golden run, and mostly the medium tier, because SwiftShader draws every pixel on the CPU: a high-tier frame at 960×600 took over 30 s on the shared Mac under load.
@@ -34,19 +34,20 @@ A shot fails when any measure passes its tolerance. Defaults are in `config.json
 
 ## Accepting new baselines
 
-A change that is meant to change the picture (a graphics batch, a new model set) fails the check until its baselines are accepted, in the same pull request:
+A change that is meant to change the picture (a graphics batch, a new model set) fails the check until its baselines are accepted, in the same pull request. **Both sets**: the golden shots (`tests/ark-visual/baselines`) and the town's four (`tests/ark-visual/town`, the `hooks` job's town visual check). A look change (light, sky, haze, grade, water) moves both; the LOOK series of 2026-12-04 re-accepted three golden shots and no town shot, and the check failed on main from that evening until 2026-12-18.
 
-1. **From CI** (the usual way, so the baselines come from the same Linux SwiftShader that checks them): download the run's `ark-visual` artifact, look at `diff/` and `actual/`, then
+**Baselines are CI's own render, never a Mac's.** A Mac's SwiftShader draws some things differently from the Linux runner's (the field tiles' colours: whole tiles flip), so a Mac-rendered baseline fails CI by 1-4 % at once while the Mac's own render matches it (2026-12-04, `f65e1a58e`: three goldens re-accepted from a Mac render, failing CI the same night; `scripts/ark-visual.mts accept` and `--update` now refuse a render made off CI, `--local-ok` to override).
+
+1. Run the workflow on your branch (Actions → Ark visual check → Run workflow). Download its `ark-visual` artifact (golden shots) and `ark-hooks` artifact (the town's pictures are in `town/visual/actual/`). Look at `diff/` and `actual/`, then
    ```
-   npx tsx scripts/ark-visual.mts accept --from <the unzipped artifact> [--only desktop-island_far-day,...]
-   git add tests/ark-visual/baselines && git commit
+   npx tsx scripts/ark-visual.mts accept --from <the unzipped ark-visual artifact> [--only desktop-island_far-day,...]
+   cp <ark-hooks>/town/visual/actual/<id>.webp tests/ark-visual/town/<id>.webp     # the town's, only those meant to change
+   git add tests/ark-visual && git commit
    ```
-   Running the workflow by hand (Actions → Ark visual check → Run workflow, `accept` on) renders straight into `actual/` without comparing, for a set with no baselines yet.
-2. **Locally** (a Mac; SwiftShader as in CI): `npx tsx scripts/ark-visual.mts --update [--only ...]` renders and writes the baselines directly. Look at them before committing.
+   Accept only the shots your change moved, and say in the commit which change moved each. Running the workflow by hand with `accept` on renders straight into `actual/` without comparing, for a set with no baselines yet.
+2. Run it again on the same commit: every shot passes. (A shot that passes on one run and fails on the next is a flake to fix or hold, not to accept.)
 
 Baselines are near-lossless WebP (every pixel within a few levels of the render), ~150–400 KB each; the 19 committed ones are 4.3 MB.
-
-**The committed baselines** were rendered on the Mac (SwiftShader, Chromium 1248 from playwright-core 1.63) at ark-runtime-web bd800309, under a load average of ~50 (about 2 minutes a shot). They have not yet been compared with a Linux CI render: if the first CI run differs beyond the tolerances everywhere by the same small amount, accept that run's pictures (step 1) and commit them. Every lane that changes the picture (graphics batch 4, props, animal look, the map) accepts its own new baselines in its merge.
 
 A new shot: add it to `config.json` → `shots`, then accept its baseline (a shot with no baseline reports `new` and does not fail).
 

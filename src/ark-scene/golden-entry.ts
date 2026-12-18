@@ -74,12 +74,31 @@ const GOLDEN_SEA_EPOCH = 1_794_391_200;
 const CALM_SHOT = {seaLevel: 0, wetness: 0, snow: 0, wind: 0.35, storm: 0, windDirection: 0.41, cloud: 0.35};
 
 /** What the scene's development hook (`__arkDebug`) gives of its rigs and animals (`rigState`). */
-type RigDebug = {rigs: {busy: boolean; available: (slug: string) => boolean; get: (slug: string) => unknown}; entries: () => Array<{animal: {id: string; model_slug: string}; rigOn?: boolean; rigTarget?: 0 | 1; rig?: {weight: number} | null}>};
+type RigDebug = {
+    rigs: {busy: boolean; available: (slug: string) => boolean; get: (slug: string) => {facingDeg?: number} | undefined; why?: (slug: string) => string};
+    library?: {get: (slug: string) => {placeholder?: boolean; facing?: number; near?: unknown; far?: unknown} | undefined};
+    entries: () => Array<{animal: {id: string; model_slug: string}; rigOn?: boolean; rigTarget?: 0 | 1; rig?: {weight: number} | null; level?: string; air?: number; visitor?: unknown; state?: {airborne?: boolean}; sleepNow?: {down?: boolean} | null}>;
+};
 
 type Debug = {scene: Scene; camera: PerspectiveCamera; controls: {minDistance: number}; lighting?: {sun?: {position: Vector3; target: {position: Vector3}}}};
 
 /** The micro shot on screen: its animal, the closest the camera may come, and how to stop it following its leaf. */
 type Holder = {current: Object3D | null; minDistance: number; stop: (() => void) | null; chosen: Map<string, {point: AttachPoint; out: Vector3; checked: string}>};
+
+/**
+ * Why an animal the scene wants on its rig is not drawn on it (the visual CI's line for a rig that never came, or came and
+ * is not drawn on, visual-ci lane 2026-12-18): the loader's state for its species, its near model's (a placeholder, its
+ * facing against the rig's) and the animal's own (level, in the air, a visitor, asleep).
+ */
+function rigWhy(debug: RigDebug, entry: ReturnType<RigDebug["entries"]>[number]): string {
+    const slug = entry.animal.model_slug;
+    const rig = debug.rigs.get(slug);
+    const model = debug.library?.get(slug);
+    const parts = [rig ? `rig in (facing ${rig.facingDeg})` : debug.rigs.why?.(slug) ?? ""];
+    parts.push(`model ${model ? `${model.placeholder ? "PLACEHOLDER " : ""}facing ${model.facing}, near ${model.near ? "y" : "n"} far ${model.far ? "y" : "n"}` : "none"}`);
+    parts.push(`animal level ${entry.level}, air ${entry.air}, airborne ${entry.state?.airborne}, visitor ${Boolean(entry.visitor)}, asleep ${Boolean(entry.sleepNow?.down)}, rigTarget ${entry.rigTarget}, weight ${entry.rig?.weight ?? "none"}`);
+    return parts.join("; ");
+}
 
 const nextFrames = async (count: number) => {
     for (let i = 0; i < count; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -671,7 +690,7 @@ async function mountGolden(el: HTMLElement) {
         rigState: () => {
             const debug = (window as unknown as {__arkDebug?: RigDebug}).__arkDebug;
             if (!debug) return {busy: false, wanted: []};
-            const wanted = debug.entries().filter((entry) => entry.rigOn && entry.rigTarget !== 0).map((entry) => ({id: entry.animal.id, slug: entry.animal.model_slug, available: debug.rigs.available(entry.animal.model_slug), loaded: Boolean(debug.rigs.get(entry.animal.model_slug)), weight: Math.round((entry.rig?.weight ?? 0) * 1000) / 1000}));
+            const wanted = debug.entries().filter((entry) => entry.rigOn && entry.rigTarget !== 0).map((entry) => ({id: entry.animal.id, slug: entry.animal.model_slug, available: debug.rigs.available(entry.animal.model_slug), loaded: Boolean(debug.rigs.get(entry.animal.model_slug)), weight: Math.round((entry.rig?.weight ?? 0) * 1000) / 1000, why: rigWhy(debug, entry)}));
             return {busy: debug.rigs.busy, wanted: wanted.sort((a, b) => a.id.localeCompare(b.id))};
         },
         /** The visual CI (scripts/ark-visual.mts): forget transient state when its clock freezes. */
