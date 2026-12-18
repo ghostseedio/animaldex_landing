@@ -64,12 +64,18 @@ export type WalkBake = WalkClips & {
     usedAt: number;
 };
 
-const moving = (clip: RigClipData | undefined): clip is RigClipData => Boolean(clip && clip.loop && (clip.ground_speed ?? 0) > 0);
+/**
+ * Whether a clip is a looping one that moves over the ground.
+ * (PERF panning 12-18: not named `moving`. Next's minifier inlines `seedRig` into the scene's `rigFor`, whose own later
+ * `const moving` then shadowed this one: "Cannot access 'moving' before initialization" thrown in most frames once far
+ * walkers were about, every such frame left undrawn. `far-walk-names.test.ts` keeps the names apart.)
+ */
+const walkClipMoves = (clip: RigClipData | undefined): clip is RigClipData => Boolean(clip && clip.loop && (clip.ground_speed ?? 0) > 0);
 
 /** Whether a rig's moving clips can play on its kind's far model. */
 export function farWalkRig(rig: RigModel): boolean {
     if (bakedGaitRig(rig.code)) return false;
-    return FAR_WALK_CLIPS.some((name) => moving(rig.clips[name]));
+    return FAR_WALK_CLIPS.some((name) => walkClipMoves(rig.clips[name]));
 }
 
 /**
@@ -80,7 +86,7 @@ export function bakeWalk(slug: string, rig: RigModel, far: BufferGeometry): Walk
     if (!farWalkRig(rig)) return null;
     const geometry = farSkin(far, rig);
     if (!geometry) return null;
-    const names = FAR_WALK_CLIPS.filter((name) => moving(rig.clips[name]));
+    const names = FAR_WALK_CLIPS.filter((name) => walkClipMoves(rig.clips[name]));
     const stride = rig.bones * 12;
     const total = names.reduce((sum, name) => sum + rig.clips[name].rows, 0);
     const data = new Uint16Array(total * stride);
@@ -105,7 +111,7 @@ export function bakeWalk(slug: string, rig: RigModel, far: BufferGeometry): Walk
 /** Why a rig and far model make no walk bake (development's probe): its stance, no moving clip, or the two apart. */
 export function whyNoWalk(rig: RigModel, far: BufferGeometry): string | null {
     if (bakedGaitRig(rig.code)) return `stance ${rig.code}`;
-    if (!FAR_WALK_CLIPS.some((name) => moving(rig.clips[name]))) return `no moving clip (${Object.entries(rig.clips).map(([n, c]) => `${n}${c.loop ? "" : "!"}:${c.ground_speed ?? "-"}`).join(" ")})`;
+    if (!FAR_WALK_CLIPS.some((name) => walkClipMoves(rig.clips[name]))) return `no moving clip (${Object.entries(rig.clips).map(([n, c]) => `${n}${c.loop ? "" : "!"}:${c.ground_speed ?? "-"}`).join(" ")})`;
     if (farSkin(far, rig)) return null;
     // (The numbers: how far apart the bounds are, and the far vertices from the rig's nearest, as shares of its extent.)
     if (!far.boundingBox) far.computeBoundingBox();
@@ -260,9 +266,9 @@ export function newFarWalk(phase = 0): FarWalk {
  */
 export function farWalkClip(walks: WalkClips, pace: number, current: string | null): RigClipData | null {
     const kept = current ? walks.clips[current] : undefined;
-    const walk = FAR_WALK_SLOW.map((name) => walks.clips[name]).find(moving) ?? null;
-    const run = FAR_WALK_FAST.map((name) => walks.clips[name]).find(moving) ?? null;
-    if (moving(kept) && kept !== walk && kept !== run && pace > kept.ground_speed! * 0.5 && pace < kept.ground_speed! * 2) return kept;
+    const walk = FAR_WALK_SLOW.map((name) => walks.clips[name]).find(walkClipMoves) ?? null;
+    const run = FAR_WALK_FAST.map((name) => walks.clips[name]).find(walkClipMoves) ?? null;
+    if (walkClipMoves(kept) && kept !== walk && kept !== run && pace > kept.ground_speed! * 0.5 && pace < kept.ground_speed! * 2) return kept;
     if (!walk) return run;
     if (!run) return walk;
     const edge = walk.ground_speed! * (current === run.name ? 1.3 : 1.6);
@@ -331,7 +337,7 @@ export function farWalkRows(state: FarWalk, walks: WalkClips, a: [number, number
  * and weight. False when the rig plays something the bake does not (an idle, a graze): the rig fades as before.
  */
 export function seedFromRig(walk: FarWalk, rig: Pick<RigState, "now" | "weight" | "pace">, walks: WalkClips): boolean {
-    if (!moving(walks.clips[rig.now.name]) || rig.weight <= 0) return false;
+    if (!walkClipMoves(walks.clips[rig.now.name]) || rig.weight <= 0) return false;
     walk.name = rig.now.name;
     walk.phase = rig.now.phase;
     walk.from = null;
@@ -346,7 +352,7 @@ export function seedFromRig(walk: FarWalk, rig: Pick<RigState, "now" | "weight" 
  * at its phase and weight, instead of easing in from the bind pose. False when there is nothing to carry.
  */
 export function seedRig(state: Pick<RigState, "now" | "from" | "fade" | "weight" | "pace" | "entering">, walk: FarWalk | null | undefined, rig: WalkClips): boolean {
-    if (!walk || walk.weight <= 0 || !walk.name || !moving(rig.clips[walk.name])) return false;
+    if (!walk || walk.weight <= 0 || !walk.name || !walkClipMoves(rig.clips[walk.name])) return false;
     state.now = {name: walk.name, phase: walk.phase};
     state.from = null;
     state.fade = 1;
