@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: el incendio se extiende",
             "fireOut": "{zone}: el incendio se ha apagado",
             "fireBurned": "{aAnimal}: atrapado por el incendio",
+            "fireWarning": "{zone}: humo en el viento, se acerca un incendio",
+            "fireLived": "{aAnimal}: a salvo del incendio",
             "mastBegan": "{zone}: un año de vecería, los árboles cargados de frutos secos",
             "bloomBegan": "{zone}: todo el bosque ha florecido a la vez",
             "superbloomBegan": "{zone}: una superfloración, el desierto alfombrado de flores",

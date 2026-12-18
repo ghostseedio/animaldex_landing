@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: الحريق البري ينتشر",
             "fireOut": "{zone}: خمد الحريق البري",
             "fireBurned": "{aAnimal}: حاصره الحريق البري",
+            "fireWarning": "{zone}: دخان في الريح، حريق بري قادم",
+            "fireLived": "{aAnimal}: نجا من الحريق البري",
             "mastBegan": "{zone}: عام وفرة، والأشجار مثقلة بالجوز",
             "bloomBegan": "{zone}: الغابة كلها تزهر في وقت واحد",
             "superbloomBegan": "{zone}: إزهار عظيم، والصحراء مفروشة بالزهور",

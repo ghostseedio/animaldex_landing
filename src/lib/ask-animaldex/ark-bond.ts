@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit d5ce1004e). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-bond.ts (app commit 562eb358a). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Animal Bond: the chat side (lane bond-chat, 2026-12-13; ~/AnimalDex-work/animal-bond/CONTRACT.md "Chat";
 // design: audits/animal-bond-audit-2026-12-13.md §2, animal-bond-addendum-conflicts.md §3-§5).
@@ -130,9 +130,12 @@ export type BondReason = typeof BOND_REASONS[number];
 /// only on those kinds, so every other row parses exactly as before.
 /// Order replays (lane R1-settle, append-only): the CAUSES of an interrupted order (the live room's `by`: predator, other_animal,
 /// steered, superseded, quota, timeout, engine, gone, server, weather) and `short` (it ran to its end but did fewer than planned).
+/// Fire and orders (lane SIM-EVENTS, append-only): `smoke` and `fire`, the engine cut the order short as a wildfire's smoke came or its
+/// flames neared (fire_orders).
 export const ORDER_REASONS = [
   "dizzy", "tired", "bored", "lost_nerve", "true_alarm", "false_alarm",
   "predator", "other_animal", "steered", "superseded", "quota", "timeout", "engine", "gone", "server", "weather", "short",
+  "smoke", "fire",
 ] as const;
 export type OrderReason = typeof ORDER_REASONS[number];
 
@@ -186,8 +189,9 @@ export type BondSocialFacts = {
   outcome?: "escaped" | "abandoned";
   /// befriended: through danger shared, or a befriend its human asked for.
   how?: "shared_danger" | "befriend";
-  /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew.
-  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour";
+  /// alarm_raised / friend_warned: after an escape, spotted before the strike, or an order's warning; gossiped: how the teller knew;
+  /// fire (lane SIM-EVENTS, fire_warning): the alarm at a wildfire's smoke.
+  source?: "escape" | "detect" | "order" | "first_hand" | "alarm" | "rumour" | "fire";
   /// gossiped: 1 = the friend saw it itself, 2 = the friend had heard it from another.
   depth?: 1 | 2;
   /// rumoured: how far the talk about the reader (a hunter) has gone.
@@ -210,9 +214,10 @@ export type BondPracticeBetterAt = typeof PRACTICE_BETTER_AT[number];
 export type BondPractice = { betterAt: BondPracticeBetterAt[]; howMuch: "a_little" | "clearly" };
 
 const KIND_RE = /^[a-z][a-z0-9_]{1,40}$/;
-const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught", "done", "partial", "own_way"] as const;
+// (lane SIM-EVENTS, append-only: `interrupted`, an order the engine cut short (a fire, fire_orders); only Orders kinds carry it.)
+const OUTCOMES = ["accepted", "declined", "followed", "blocked_by_other", "void", "won", "lost", "escaped", "caught", "done", "partial", "own_way", "interrupted"] as const;
 
-const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour"] as const;
+const SOCIAL_SOURCES = ["escape", "detect", "order", "first_hand", "alarm", "rumour", "fire"] as const;
 
 /// voyage_animal_diary_v1's `social` object (20270209120000), cut to the documented words; null when it is not an object.
 export function parseBondSocial(raw: unknown): BondSocialFacts | null {
@@ -419,7 +424,8 @@ export function bondDiaryWhat(row: Pick<BondDiaryRow, "kind" | "role" | "outcome
 ///   partial -> gave_up_dizzy | gave_up_tired | gave_up_bored | lost_my_nerve_and_turned_back (else did_part_of_what_you_asked);
 ///     interrupted (order replays: the room's truth that it was cut short) is told as partial, by its cause: stopped_when_a_predator_came |
 ///     stopped_when_another_animal_got_in_the_way | stopped_when_you_took_over_steering | stopped_for_your_newer_order |
-///     ran_out_of_time_for_it_today | took_too_long_so_i_stopped | had_to_leave_before_finishing | stopped_because_of_the_weather
+///     ran_out_of_time_for_it_today | took_too_long_so_i_stopped | had_to_leave_before_finishing | stopped_because_of_the_weather |
+///     smelled_smoke_so_i_stopped_and_got_away_from_the_fire | a_wildfire_came_so_i_stopped_and_fled_the_flames
 ///     (engine, server, short: did_part_of_what_you_asked);
 ///   own_way -> did_it_my_way; void -> could_not_do_what_you_asked_today; went_to -> did_what_you_asked;
 ///   hunt_abandoned -> the_hunter_gave_up (the reader's warned herd; `with` says which hunter) | i_gave_up_the_herd_was_alert.
@@ -461,6 +467,10 @@ export function orderDiaryWhat(kind: string, mine: boolean, outcome: string | nu
           return "had_to_leave_before_finishing";
         case "weather":
           return "stopped_because_of_the_weather";
+        case "smoke":
+          return "smelled_smoke_so_i_stopped_and_got_away_from_the_fire";
+        case "fire":
+          return "a_wildfire_came_so_i_stopped_and_fled_the_flames";
         default:
           return "did_part_of_what_you_asked";
       }

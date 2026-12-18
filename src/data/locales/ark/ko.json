@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: 들불이 번지고 있어요",
             "fireOut": "{zone}: 들불이 꺼졌어요",
             "fireBurned": "{aAnimal}: 들불에 휩쓸렸어요",
+            "fireWarning": "{zone}: 바람에 연기가, 들불이 다가와요",
+            "fireLived": "{aAnimal}: 들불에서 벗어났어요",
             "mastBegan": "{zone}: 풍작의 해, 나무마다 열매가 가득해요",
             "bloomBegan": "{zone}: 숲 전체가 한꺼번에 꽃을 피웠어요",
             "superbloomBegan": "{zone}: 슈퍼블룸, 사막이 꽃 융단으로 덮였어요",

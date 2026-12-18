@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: השריפה מתפשטת",
             "fireOut": "{zone}: השריפה כבתה",
             "fireBurned": "{aAnimal}: נלכד בשריפה",
+            "fireWarning": "{zone}: עשן ברוח, שריפה מתקרבת",
+            "fireLived": "{aAnimal}: נמלט מהשריפה",
             "mastBegan": "{zone}: שנת שפע, העצים עמוסים באגוזים",
             "bloomBegan": "{zone}: כל היער פורח בבת אחת",
             "superbloomBegan": "{zone}: פריחת־על, המדבר מרופד בפרחים",

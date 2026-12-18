@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: пожежа поширюється",
             "fireOut": "{zone}: пожежа згасла",
             "fireBurned": "{aAnimal}: наздогнала пожежа",
+            "fireWarning": "{zone}: дим на вітрі, наближається пожежа",
+            "fireLived": "{aAnimal}: врятувався від пожежі",
             "mastBegan": "{zone}: урожайний рік, дерева рясніють горіхами",
             "bloomBegan": "{zone}: увесь ліс цвіте разом",
             "superbloomBegan": "{zone}: суперцвітіння, пустеля вкрита килимом квітів",

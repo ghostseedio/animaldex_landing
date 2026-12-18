@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: brannen sprer seg",
             "fireOut": "{zone}: brannen er slukket",
             "fireBurned": "{aAnimal} ble tatt av brannen",
+            "fireWarning": "{zone}: røyk i vinden, en brann er på vei",
+            "fireLived": "{aAnimal} kom seg unna brannen",
             "mastBegan": "{zone}: et oldenår, trærne bugner av nøtter",
             "bloomBegan": "{zone}: hele skogen blomstrer på en gang",
             "superbloomBegan": "{zone}: en superblomstring, ørkenen er et teppe av blomster",

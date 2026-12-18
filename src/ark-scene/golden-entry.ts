@@ -790,7 +790,7 @@ async function mountGolden(el: HTMLElement) {
          * `zones["wild|<zone>"].fire`, lit at the burnable cell nearest (x, z)), drawn at Ark day `arkDay`. Null clears it.
          * Returns the spec and its front's out, burnt cells and reach (the shared module's replay).
          */
-        fire: async (asked: {zone: string; x: number; z: number; start: number; until: number; ros: number; lb: number; wx: number; wz: number; share: number; winds?: number[][]} | null, arkDay: number) => {
+        fire: async (asked: {zone: string; x: number; z: number; start: number; until: number; ros: number; lb: number; wx: number; wz: number; share: number; winds?: number[][]; warn?: number} | null, arkDay: number) => {
             if (!asked) {
                 await handle.setEnvLevels?.({day: Math.floor(arkDay), zones: {}}, {arkDay});
                 return null;
@@ -811,7 +811,7 @@ async function mountGolden(el: HTMLElement) {
             const spec: FireSpec = {id: `${asked.zone}:${Math.floor(asked.start / 365)}`, zone: asked.zone, start: asked.start, until: asked.until, x: at.x, z: at.z, ros: asked.ros, lb: asked.lb, wx: asked.wx, wz: asked.wz, share: asked.share, ...(asked.winds ? {winds: asked.winds} : {})};
             const front = fireFront(grid, spec);
             const flushUntil = front.out + 60;
-            const read = {day: Math.floor(arkDay), zones: {[`wild|${asked.zone}`]: {level: 0.7, fire: {...spec, out: front.out, v: 1}, burnt: front.burnt / Math.max(1, zoneFuelCells(grid, asked.zone).length), ...(arkDay >= front.out ? {flushUntil} : {})}}};
+            const read = {day: Math.floor(arkDay), zones: {[`wild|${asked.zone}`]: {level: 0.7, fire: {...spec, out: front.out, v: 1, ...(asked.warn !== undefined ? {warn: asked.warn} : {})}, burnt: front.burnt / Math.max(1, zoneFuelCells(grid, asked.zone).length), ...(arkDay >= front.out ? {flushUntil} : {})}}};
             handle.setVegetation?.(read);
             await handle.setEnvLevels?.(read, {arkDay});
             for (let i = 0; i < 6; i++) await nextFrame();

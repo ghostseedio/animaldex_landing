@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: দাবানল ছড়িয়ে পড়ছে",
             "fireOut": "{zone}: দাবানল নিভে গেছে",
             "fireBurned": "{aAnimal} দাবানলে আটকা পড়েছে",
+            "fireWarning": "{zone}: বাতাসে ধোঁয়া, দাবানল আসছে",
+            "fireLived": "{aAnimal} দাবানল থেকে রক্ষা পেয়েছে",
             "mastBegan": "{zone}: ফলনের বছর, গাছগুলো বাদামে ভরা",
             "bloomBegan": "{zone}: পুরো বন একসাথে ফুলে ভরে গেছে",
             "superbloomBegan": "{zone}: মহাপুষ্পায়ন, মরুভূমি ফুলের গালিচায় ঢাকা",

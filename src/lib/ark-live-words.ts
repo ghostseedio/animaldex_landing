@@ -156,6 +156,12 @@ export type ArkLiveWords = {
     fireOut?: string;
     fireBurned?: string;
     /**
+     * Fire parity (lane SIM-EVENTS, engine switch fire_warning): the smoke before a zone's flames (`fire_warning`); a carded
+     * animal the front reached that got away (`lived_through_fire`).
+     */
+    fireWarning?: string;
+    fireLived?: string;
+    /**
      * Mast years, blooms and emergences (`src/ark-scene/live/bloom-lines.ts`, behind `ark_environment`): a zone's crop began
      * (by its type: a mast year, a forest's general flowering, a desert's superbloom) and ended; a night's swarm (termite
      * alates, mayflies). `{zone}` as the drought's.

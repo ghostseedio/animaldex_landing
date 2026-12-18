@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: terjed a tűz",
             "fireOut": "{zone}: kialudt a tűz",
             "fireBurned": "{aAnimal}: a tűz utolérte",
+            "fireWarning": "{zone}: füst száll a szélben, közeleg a tűz",
+            "fireLived": "{aAnimal}: megmenekült a tűz elől",
             "mastBegan": "{zone}: makktermő év, a fák roskadoznak a terméstől",
             "bloomBegan": "{zone}: az egész erdő egyszerre virágzik",
             "superbloomBegan": "{zone}: szupervirágzás, a sivatag virágszőnyeg",

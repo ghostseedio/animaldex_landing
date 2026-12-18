@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: požár se šíří",
             "fireOut": "{zone}: požár uhasl",
             "fireBurned": "{aAnimal}: zastižen požárem",
+            "fireWarning": "{zone}: kouř ve větru, blíží se požár",
+            "fireLived": "{aAnimal}: unikl požáru",
             "mastBegan": "{zone}: semenný rok, stromy obtěžkané plody",
             "bloomBegan": "{zone}: celý les kvete najednou",
             "superbloomBegan": "{zone}: velké kvetení, poušť pokrytá kobercem květů",

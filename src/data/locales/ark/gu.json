@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: આગ ફેલાઈ રહી છે",
             "fireOut": "{zone}: આગ ઓલવાઈ ગઈ",
             "fireBurned": "{aAnimal} આગમાં ફસાઈ ગયું",
+            "fireWarning": "{zone}: પવનમાં ધુમાડો, જંગલની આગ આવી રહી છે",
+            "fireLived": "{aAnimal} આગમાંથી બચી ગયું",
             "mastBegan": "{zone}: ફળદ્રુપ વર્ષ, વૃક્ષો બદામથી લચી પડ્યાં",
             "bloomBegan": "{zone}: આખું જંગલ એકસાથે ખીલ્યું છે",
             "superbloomBegan": "{zone}: મહાફૂલવણી, રણ ફૂલોની જાજમથી છવાયું",

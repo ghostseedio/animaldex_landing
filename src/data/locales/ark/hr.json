@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: požar se širi",
             "fireOut": "{zone}: požar je ugašen",
             "fireBurned": "{aAnimal}: zahvaćen požarom",
+            "fireWarning": "{zone}: dim u vjetru, približava se požar",
+            "fireLived": "{aAnimal}: izbjegao požar",
             "mastBegan": "{zone}: godina obilnog uroda, stabla krcata plodovima",
             "bloomBegan": "{zone}: cijela šuma cvjeta odjednom",
             "superbloomBegan": "{zone}: supercvjetanje, pustinja je sag od cvijeća",

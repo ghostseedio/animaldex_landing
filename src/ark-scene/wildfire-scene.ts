@@ -22,8 +22,14 @@ import {clamp01, smoothstep} from "@/ark-scene/drought";
 export const FIRE_FLUSH_DAYS = 60;
 /** The scar's black fades into the flush over this share of the flush (charred stubble, then green). */
 export const SCAR_SHARE = 0.4;
-/** A fire is shown from its start until its flush is over. */
-export const FIRE_KINDS = ["fire_started", "fire_spread", "fire_out", "burned"] as const;
+/**
+ * A fire is shown from its smoke (its `warn`, the engine's fire_warning switch) or its start until its flush is over. Its rows:
+ * the four the fire always writes, then fire parity's smoke (`fire_warning`) and a carded animal it reached that got away
+ * (`lived_through_fire`, lane SIM-EVENTS).
+ */
+export const FIRE_KINDS = ["fire_started", "fire_spread", "fire_out", "burned", "fire_warning", "lived_through_fire"] as const;
+/** The fire kinds the environment's front door (`env/detect.ts`) does not list: the lazy lines chunk adds them to the decoder. */
+export const FIRE_LIFE_KINDS: readonly string[] = ["fire_warning", "lived_through_fire"];
 export type FireKind = (typeof FIRE_KINDS)[number];
 
 type GridFile = {x0: number; z0: number; cell: number; nx: number; nz: number; bands: string[]; runs: number[]};
@@ -43,8 +49,11 @@ const record = (value: unknown): Record<string, unknown> | null => (value && typ
 const finite = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const ZONE_SET = new Set<string>(ARK_ZONES);
 
-/** A fire as the scene keeps it: the engine's spec, the day it is out (the engine's, as the read says), its flush's end. */
-export type SceneFire = {spec: FireSpec; out: number | null; burnt: number | null; flushUntil: number | null};
+/**
+ * A fire as the scene keeps it: the engine's spec, the day it is out (the engine's, as the read says), its flush's end, and
+ * its smoke's moment (`warn`, before `spec.start`: fire_warning on), else null.
+ */
+export type SceneFire = {spec: FireSpec; out: number | null; burnt: number | null; flushUntil: number | null; warn?: number | null};
 
 /** A FireSpec from the read, checked (every number finite, the winds [wx, wz, lb, ros] rows), or null. */
 export function decodeFireSpec(raw: unknown): FireSpec | null {
@@ -76,7 +85,8 @@ export function decodeFireLevels(raw: unknown): SceneFire[] {
         const entry = record(zones[`wild|${zone}`]);
         const spec = entry ? decodeFireSpec(entry.fire) : null;
         if (!spec || spec.zone !== zone) continue;
-        out.push({spec, out: finite(record(entry!.fire)?.out), burnt: finite(entry!.burnt), flushUntil: finite(entry!.flushUntil)});
+        const warn = finite(record(entry!.fire)?.warn);
+        out.push({spec, out: finite(record(entry!.fire)?.out), burnt: finite(entry!.burnt), flushUntil: finite(entry!.flushUntil), ...(warn !== null && warn < spec.start ? {warn} : {})});
     }
     return out.sort((a, b) => a.spec.start - b.spec.start || (a.spec.id < b.spec.id ? -1 : 1));
 }
@@ -120,7 +130,7 @@ export function fireRows(raw: unknown, snapshot: Pick<ArkSnapshot, "animals"> | 
         if (!Number.isFinite(at) || !zone) continue;
         const a = record(row.animal);
         const animal = a && typeof a.id === "string" && typeof a.name === "string" && a.name ? {id: a.id, name: a.name.slice(0, 120), species_profile_id: typeof a.species_profile_id === "string" ? a.species_profile_id : null} : null;
-        if (kind === "burned" && !animal) continue;
+        if ((kind === "burned" || kind === "lived_through_fire") && !animal) continue;
         const said = record(row.fire) ?? record(row.payload);
         out.push({id: String(row.id ?? `${kind}:${zone}:${at}`), kind, at, day: finite(row.ark_day), zone, fire: typeof said?.fire === "string" ? said.fire : typeof said?.id === "string" ? said.id : null, species: typeof row.species === "string" ? row.species.slice(0, 120) : "", animal});
     }
@@ -157,13 +167,13 @@ export class FireRecord {
         return front;
     }
 
-    /** The fires showing at Ark day `day` (lit, flush not over), in start order. */
+    /** The fires showing at Ark day `day` (smoking or lit, flush not over), in start order. */
     showing(day: number): Array<{fire: SceneFire; front: FireFront; flushUntil: number}> {
         const out: Array<{fire: SceneFire; front: FireFront; flushUntil: number}> = [];
         Array.from(this.fires.values())
             .sort((a, b) => a.spec.start - b.spec.start || (a.spec.id < b.spec.id ? -1 : 1))
             .forEach((fire) => {
-                if (day < fire.spec.start) return;
+                if (day < (fire.warn ?? fire.spec.start)) return;
                 const front = this.front(fire);
                 const flushUntil = fire.flushUntil ?? front.out + FIRE_FLUSH_DAYS;
                 if (day >= flushUntil || front.burnt === 0) return;
@@ -178,11 +188,19 @@ export class FireRecord {
     }
 }
 
-/** A burning or recovering fire's look at Ark day `day`. */
-export type FireLook = {burning: boolean; scar: number; flush: number; smoke: number};
+/** A burning or recovering fire's look at Ark day `day`; `warning`: only its smoke so far (fire_warning). */
+export type FireLook = {burning: boolean; scar: number; flush: number; smoke: number; warning?: boolean};
 
-/** The fire's look: burning, the scar's black (fading into the flush), the flush's green, the smoke (gone soon after it is out). */
-export function fireLookAt(front: FireFront, flushUntil: number, day: number): FireLook {
+/** How thick the smoke is as the warning starts, rising to the fire's own as its flames come (the engine's hazard ramp, 0.3 -> 0.9). */
+export const WARN_SMOKE = 0.3;
+
+/**
+ * The fire's look: burning, the scar's black (fading into the flush), the flush's green, the smoke (gone soon after it is out).
+ * In its warning (`warn` <= day < start) only smoke, thickening from WARN_SMOKE toward the flames.
+ */
+export function fireLookAt(front: FireFront, flushUntil: number, day: number, warn: number | null = null): FireLook {
+    const start = front.spec.start;
+    if (warn !== null && day >= warn && day < start) return {burning: false, scar: 0, flush: 0, smoke: WARN_SMOKE + (1 - WARN_SMOKE) * smoothstep(warn, start, day), warning: true};
     const out = front.out;
     const span = Math.max(flushUntil - out, 1);
     const scar = day < front.spec.start ? 0 : 1 - smoothstep(out, out + span * SCAR_SHARE, day);
@@ -250,6 +268,21 @@ export function burnMapBytes(gridIn: FireGrid, fronts: ReadonlyArray<FireFront>,
 export function fireWeather<W extends {fog: number; cloud?: number; smoke?: number}>(env: W, smoke: number): W & {smoke?: number} {
     if (smoke <= 0.001) return env;
     return {...env, smoke: Math.max(env.smoke ?? 0, smoke), ...(env.cloud === undefined ? {} : {cloud: Math.max(env.cloud, 0.85 * smoke)})};
+}
+
+/**
+ * Where a fire's smoke rises during its warning (before any flame): its first cells, the ones the flames will reach first
+ * (the front's own arrival order), up to `max`; each with its arrival day. The same on every page.
+ */
+export function smokePoints(gridIn: FireGrid, front: FireFront, max: number): Array<{x: number; z: number; at: number}> {
+    const out: Array<{x: number; z: number; at: number}> = [];
+    const n = Math.min(max, front.burnt);
+    for (let k = 0; k < n; k++) {
+        const c = front.cells[Math.floor((k * Math.min(front.burnt, max * 6)) / n)];
+        const centre = fireCellCentre(gridIn, c);
+        out.push({x: centre.x, z: centre.z, at: front.at[c]});
+    }
+    return out;
 }
 
 /** One Ark day in real seconds (365 Ark days are 14 real days: `ark-clock.ts` ARK_DAY_MS). */

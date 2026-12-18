@@ -22,7 +22,7 @@
 
 import {AdditiveBlending, BufferAttribute, CustomBlending, DataTexture, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NearestFilter, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points, RGBAFormat, ShaderMaterial, BufferGeometry, Vector2, Vector4, type Scene} from "three";
 import {ARK_FIRE_CELLS, ARK_FIRE_CLOCK, ARK_FIRE_LIFE, ARK_FIRE_MAP, ARK_FIRE_RECT} from "@/ark-scene/env-uniforms";
-import {FIRE_AGENTS_MAX, FIRE_FLAMES_MAX, FLAME_DAYS, FLAME_DRAWN_DAYS, FireRecord, burnMapBytes, fireLookAt, fireWind, flameLayout, flamePoints, flameLength, wildFireGrid, type SceneFire} from "@/ark-scene/wildfire-scene";
+import {FIRE_AGENTS_MAX, FIRE_FLAMES_MAX, FLAME_DAYS, FLAME_DRAWN_DAYS, FireRecord, burnMapBytes, fireLookAt, fireWind, flameLayout, flamePoints, flameLength, smokePoints, wildFireGrid, type SceneFire} from "@/ark-scene/wildfire-scene";
 import {hookEnvironment, type SceneDroughtTargets} from "@/ark-scene/drought-look";
 import {smoothstep} from "@/ark-scene/drought";
 import {ARK_DAYLIGHT, ARK_TIME} from "@/ark-scene/glsl";
@@ -372,6 +372,7 @@ export class FireScene {
             this.sparks.visible = false;
             this.smoke.visible = false;
             this.points = [];
+            this.haze = [];
             this.smokeNow = 0;
             this.nearCells = 0;
             return;
@@ -411,6 +412,8 @@ export class FireScene {
     }
 
     private columnTargets: Array<Vector4 | null> = [];
+    /** Where the smoke rises (the flame line's points, and a warning's smoke spots): the haze at the view (`smokeAt`). */
+    private haze: Array<{x: number; z: number; at: number}> = [];
 
     /** The burn map for the fires showing: arrivals over the grid, each fire's out and flush. */
     private layMap() {
@@ -458,10 +461,22 @@ export class FireScene {
         const points: Array<{x: number; z: number; at: number}> = [];
         let smoke = 0;
         const targets: Array<Vector4 | null> = [];
+        const haze: Array<{x: number; z: number; at: number}> = [];
         for (const s of this.showing) {
-            const look = fireLookAt(s.front, s.flushUntil, day);
+            const look = fireLookAt(s.front, s.flushUntil, day, s.fire.warn ?? null);
             smoke = Math.max(smoke, look.smoke);
             if (!look.burning && look.smoke <= 0.001) continue;
+            if (look.warning) {
+                // Fire parity's warning (engine fire_warning): only smoke, rising where the flames will come first, leaning
+                // downwind; nothing burns and nothing runs yet. The haze reaches the view from the same spots.
+                for (const p of smokePoints(grid, s.front, Math.min(4, SMOKE_COLUMNS - targets.length))) {
+                    targets.push(new Vector4(p.x, Math.max(this.options.heightAt(p.x, p.z), 0), p.z, look.smoke * 0.7));
+                    haze.push(p);
+                }
+                const w = fireWind(s.fire.spec, day);
+                this.wind = {x: w.x, z: w.z};
+                continue;
+            }
             const laid = flameLayout(grid, s.front, day, eye, FIRE_FLAMES_MAX - count);
             const cellsSeen = new Set<number>();
             for (const f of laid) {
@@ -512,6 +527,7 @@ export class FireScene {
         this.flames.visible = count > 0;
         this.sparks.visible = sparks > 0;
         this.points = points;
+        this.haze = haze.length ? [...points, ...haze] : points;
         this.smokeNow = smoke;
         this.nearCells = nearCells;
         this.nearest = nearest;
@@ -527,9 +543,9 @@ export class FireScene {
 
     /** How smoky the air is at (x, z): near the line, and more downwind of it (0-1). */
     smokeAt(x: number, z: number): number {
-        if (!this.points.length || this.smokeNow <= 0.001) return 0;
+        if (!this.haze.length || this.smokeNow <= 0.001) return 0;
         let best = Infinity;
-        for (const p of this.points) {
+        for (const p of this.haze) {
             const d = Math.min(Math.hypot(x - p.x, z - p.z), Math.hypot(x - (p.x + this.wind.x * 80), z - (p.z + this.wind.z * 80)), Math.hypot(x - (p.x + this.wind.x * 180), z - (p.z + this.wind.z * 180)) + 40);
             if (d < best) best = d;
         }
