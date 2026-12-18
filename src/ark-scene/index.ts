@@ -483,6 +483,7 @@ import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {DRAG_ROLL_TURNS, FEED_REACH, groundedCarcass, limpSide, practiceCarcass, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {arkFmovesOn, FMOVE_REST, fmoveBeat, fmovePick, fmoveRollPhase} from "@/ark-scene/fmove-pick";
+import {arkActClipsOn, createArkActClips, type ArkActClips} from "@/ark-scene/act-clips";
 import type {ArkFmoveClips} from "@/ark-scene/fmove-clips";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
@@ -2648,6 +2649,18 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 });
             })
             .catch(() => undefined);
+    // ANIM-CLIPS: a rig's missing strike, graze or sleep from the Roblox game's clips (`act-clips.ts`), appended as each rig
+    // loads under the web's own names, never over a clip of its own (switch `arkActClipsOn`, default on; `?actclips=0` off).
+    const actClips: ArkActClips | null = arkActClipsOn()
+        ? createArkActClips({
+              base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
+              loaded: (slug) => {
+                  const rig = rigs.get(slug);
+                  return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+              },
+              add: (slug, set, rig, bin, clips) => rigs.addActClips(slug, set, rig, bin, clips)
+          })
+        : null;
     let width = 1;
     let height = 1;
     let onScreen = true;
@@ -9642,6 +9655,8 @@ const walkOf = (slug: string): number => {
     rigs.onLoad = (slug) => {
         const rig = rigs.get(slug);
         if (rig) rig.usedAt = lastUpdate;
+        // ANIM-CLIPS: the strike, graze or sleep this rig lacks, from the Roblox game's clips (`act-clips.ts`), asked for as it loads.
+        actClips?.onRig(slug);
         // Far walk cycles: a rig asked for only to bake a walk from is baked and let go, unless a drawn animal wants it now.
         if (rig && bakeAsked.delete(slug)) {
             const model = library.get(slug);
@@ -20012,6 +20027,7 @@ const walkOf = (slug: string): number => {
             broods?.draw.dispose(); // BROODS
             broods?.driveClips.dispose();
             fmoves?.dispose(); // ANIM-PORT
+            actClips?.dispose(); // ANIM-CLIPS
             document.removeEventListener("visibilitychange", syncSound);
             document.removeEventListener("visibilitychange", syncClock);
             window.clearInterval(clockTimer);
