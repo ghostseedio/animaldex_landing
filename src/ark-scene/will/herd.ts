@@ -9,7 +9,7 @@
 //     rest of the Ark day, no benefit.
 // Pure.
 
-import { hashUnit } from "./hash";
+import { keyedUnit } from "./hash";
 
 export const VIGILANCE_BASE = 0.2;
 export const VIGILANCE_GROUP = 0.25;
@@ -35,9 +35,21 @@ export function huntAbandonChance(v: number): number {
   return ABANDON_BASE + ABANDON_V * v;
 }
 
-/** The keyed draw for that (the same hunt on the same day gives the same answer): hashUnit("hunt_abandoned|day", hunter|alarm). */
-export function huntAbandoned(day: number, hunterId: string, alarmAnimalId: string, v: number): { abandoned: boolean; u: number; p: number } {
-  const u = hashUnit(`hunt_abandoned|${day}`, `${hunterId}|${alarmAnimalId}`);
+/**
+ * The keyed draw for that, exactly the engine's (ark-ecology/herd-alarm.ts herdAbandon): one draw per approach,
+ * rngFor(voyageId, seed, step, `hunt_abandoned:<hunter>:<alarm animal>`). `seed` is the engine's `seedAt(world, t)`: with
+ * anti-staging on it carries the Ark year's SECRET, so nobody can tell in advance when a hunter gives up (lane orders-prelive
+ * 2026-12-18; it was a public key). Passed in: this module never imports the engine.
+ */
+export function huntAbandoned(
+  voyageId: string,
+  seed: number | string,
+  step: number,
+  hunterId: string,
+  alarmAnimalId: string,
+  v: number,
+): { abandoned: boolean; u: number; p: number } {
+  const u = keyedUnit(voyageId, seed, step, `hunt_abandoned:${hunterId}:${alarmAnimalId}`);
   const p = huntAbandonChance(v);
   return { abandoned: u < p, u, p };
 }

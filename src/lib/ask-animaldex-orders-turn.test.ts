@@ -272,7 +272,10 @@ test("§12.3 a herd animal told of a lion tells its herd; it believes the warnin
         const put = run.calls.find((c) => c.name === "voyage_animal_order_put_v1")!;
         assert.equal(put.args.p_claim_true, true);
         assert.deepEqual((put.args.p_params as Record<string, unknown>).claim, {kind: "danger", predator: "african-lion"});
-        assert.equal(run.calls.some((c) => c.name === "apply_animal_order_trust_v1"), false, "a claim's trust is the database's, at settle");
+        // A claim's trust is the database's, at settle. (lane orders-prelive) Only the animal's wits k is stored on the trust row (a zebra 1.24),
+        // so the settle's false alarm, if it were one, costs this animal's k.
+        const applied = run.calls.filter((c) => c.name === "apply_animal_order_trust_v1");
+        assert.deepEqual(applied.map((c) => c.args.p_delta), data.decision === "accept" || data.decision === "partial" ? [{loss_scale: 1.24}] : []);
         if (data.decision === "accept") {
             accepted++;
             assert.equal((data.you_will as Record<string, unknown>).act, "warn_group");
@@ -300,27 +303,34 @@ test("§12.4 crying wolf: each false alarm costs more; once trust is spent a war
             });
             last = orderData(run.result.lines);
             seen.push(String(last.decision));
-            // The engine finds no lion in its zone that Ark hour: a false alarm (the database applies this at settle).
-            if (last.decision !== "refuse") trust = trustAfterClaim(trust, false, false).next;
+            // The engine finds no lion in its zone that Ark hour: a false alarm (the database applies this at settle, x the k the chat stored
+            // on the row: lane orders-prelive).
+            if (last.decision !== "refuse") {
+                const k = 1.24;
+                assert.deepEqual(run.calls.find((c) => c.name === "apply_animal_order_trust_v1")!.args.p_delta, {loss_scale: k});
+                trust = trustAfterClaim(trust, false, false, k).next;
+            }
             trusts.push(trust.trust);
         }
         return {seen, trusts, trust, last};
     };
-    let believedTwice = 0;
+    // (lane orders-prelive) A plains zebra is quick-witted (intelligence 42, k = 1 + 2.4 x (0.42 - 0.32) = 1.24): ONE false alarm costs it
+    // 0.225 x 1.24 = 0.279 (0.6 -> 0.321, under 0.35), so it does not believe a second one. (An average animal, I 0.32, keeps 0.6 -> 0.375 -> 0.075.)
+    let believedOnce = 0;
     for (let i = 0; i < 40; i++) {
         const {seen, trusts, trust, last} = await wolf(`zebra-${i}`);
-        if (seen[0] !== "refuse" && seen[1] !== "refuse") {
-            believedTwice++;
-            assert.deepEqual(trusts.slice(0, 3).map((t) => Math.round(t * 1000) / 1000), [0.6, 0.375, 0.075]);
-            assert.equal(seen[2], "refuse", `animal ${i}: ${seen}`);
+        if (seen[0] !== "refuse") {
+            believedOnce++;
+            assert.deepEqual(trusts.map((t) => Math.round(t * 1000) / 1000), [0.6, 0.321, 0.321, 0.321]);
+            assert.deepEqual(seen.slice(1), ["refuse", "refuse"], `animal ${i}: ${seen}`);
             assert.deepEqual((last.why as string[]).slice(0, 2), ["doesnt_trust", "not_again"]);
-            assert.equal(last.their_word_with_you, "distrust");
-            assert.equal((last.warnings_before as Record<string, number>).false, 2);
+            assert.equal(last.their_word_with_you, "wary");
+            assert.equal((last.warnings_before as Record<string, number>).false, 1);
             assert.equal(last.you_believe_their_warning, false);
-            assert.ok(trust.trust <= 0.2, `trust after two false alarms: ${trust.trust}`);
+            assert.ok(trust.trust < 0.35, `trust after one false alarm: ${trust.trust}`);
         }
     }
-    assert.ok(believedTwice >= 10, `herd animals that believed the first two: ${believedTwice}/40`);
+    assert.ok(believedOnce >= 20, `herd animals that believed the first: ${believedOnce}/40`);
     // A lion really in sight: it believes its own eyes, whatever it thinks of the user.
     let told = 0;
     for (let i = 0; i < 24; i++) {
@@ -366,7 +376,8 @@ test("lane will-data: a warning about a danger that cannot exist for it is not b
     const trust = run.calls.filter((c) => c.name === "apply_animal_order_trust_v1");
     assert.equal(trust.length, 1);
     // half a verified false alarm, exactly as will computed it, with the two counters (each added by the database): no `alarm` key
-    assert.deepEqual(trust[0].args.p_delta, {trust: -0.075, false_alarms: 1, false_streak: 1});
+    // (lane orders-prelive) x the goldfish's wits k (intelligence 28: 0.904), stored on the row too
+    assert.deepEqual(trust[0].args.p_delta, {trust: -0.0678, false_alarms: 1, false_streak: 1, loss_scale: 0.904});
     // a second one on a row that already has a streak of 1 costs 0.1125
     const again = await turn({
         slug: "goldfish",
@@ -376,7 +387,7 @@ test("lane will-data: a warning about a danger that cannot exist for it is not b
         trust: {trust: 0.525, false_alarms: 1, false_streak: 1},
         requestId: "req-again"
     });
-    assert.deepEqual(again.calls.find((c) => c.name === "apply_animal_order_trust_v1")!.args.p_delta, {trust: -0.1125, false_alarms: 1, false_streak: 1});
+    assert.deepEqual(again.calls.find((c) => c.name === "apply_animal_order_trust_v1")!.args.p_delta, {trust: -0.1017, false_alarms: 1, false_streak: 1, loss_scale: 0.904});
     // the same warning to a zebra on the grassland with nothing near: only unverified (no judge-time trust change; the Ark checks it)
     const zebra = await turn({
         slug: "plains-zebra",
@@ -384,7 +395,7 @@ test("lane will-data: a warning about a danger that cannot exist for it is not b
         order: {act: "warn_group", verb: "watch out", danger: "lion", tone: "kind"},
         facts: selfFacts({id: "zebra-x", zone: "grassland", group: 6})
     });
-    assert.equal(zebra.calls.some((c) => c.name === "apply_animal_order_trust_v1"), false);
+    assert.equal(zebra.calls.filter((c) => c.name === "apply_animal_order_trust_v1").every((c) => !("trust" in (c.args.p_delta as Record<string, unknown>))), true);
     assert.equal((orderData(zebra.result.lines).why as string[]).includes("no_such_danger"), false);
     // a name that is no kind ("watch out, a ghost") is unverified too, never impossible
     const ghost = await turn({

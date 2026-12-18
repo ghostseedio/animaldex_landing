@@ -298,6 +298,12 @@ export interface TrustUpdate {
    * so nothing is counted twice.
    */
   false_claim?: true;
+  /**
+   * Its wits k (trust.ts lossScale: clamp(1 + 2.4·(I − 0.32), 0.4, 1.6), 3 decimals; lane orders-prelive): every false-claim loss is
+   * × k, so a clever animal stops believing a liar sooner. judgeOrder always sets it; the chat stores it on the trust row
+   * (`apply_animal_order_trust_v1 {loss_scale}`) so the settle's verified false alarm uses the same k. Absent = 1.
+   */
+  loss_scale?: number;
 }
 
 /** The user's recent orders to this animal (chat-side counts, today = this Ark day). */
