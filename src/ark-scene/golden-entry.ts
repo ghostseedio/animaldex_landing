@@ -5,12 +5,15 @@
  *   golden.html                      the live scene on the v2 fixture, as `window.__arkGolden`
  *   golden.html?quality=high|medium|low   the tier pinned (`__arkQuality`); default: the device decides
  *   golden.html?study=<direction>    an art-direction study instead (`study/art-study.ts`)
+ *   golden.html?world=v1|v2          an older world (default v3, the live one: `golden-world-pick.ts`, D-ENV-6)
  *
  * The world adapter below is the one place that knows today's map modules:
  * when the map build changes them, update `goldenWorld` and the shots
  * (`golden-shots.ts`) keep their names and framing.
  */
 
+// (First: the world is chosen before any module samples it. D-ENV-6: the live world, v3.)
+import "@/ark-scene/golden-world-pick";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import {GOLDEN_MICRO, GOLDEN_PLACES, GOLDEN_TIMES, GOLDEN_WEATHER, goldenView, type GoldenPlace, type GoldenTime, type GoldenWorld} from "@/ark-scene/golden-shots";
