@@ -13,9 +13,13 @@
  *   - TRIGGER is validated here first (kind, zone for that kind, variant only for drought, and the typed confirm
  *     "<kind> <zone>"); a bad request is 400 and never reaches the database. Then ONE call to ark_env_force_v1.
  *   - Switch ON also needs the typed confirm "env_force". It is ONE call; there is no direct write for ON, ever.
- *   - The KILL (switch OFF) is always allowed to any operator, named or shared password. If the database function is missing (or
- *     refuses the actor, which a kill must never be refused for) it falls back to a direct PATCH of voyage_config env_force to
- *     false: OFF only, never ON.
+ *   - The KILL (switch OFF) is always allowed to any operator, named or shared password. It is ALWAYS the database function
+ *     (ark_env_force_switch_v1 OFF), because only the function also marks every forced trigger killed (without that mark a later
+ *     switch-on would revive them). The actor sent is always a name of 3+ characters, the one thing the function checks on an OFF.
+ *     If it still refuses the actor, the call is retried once as the fixed shared-password label; if that is refused too, the kill
+ *     is REFUSED with a clear error (502 kill_refused). It never falls back to a bare switch-off that would leave triggers
+ *     revivable. Only when the function does not exist at all (the migration is not applied, so there are no triggers to revive) is
+ *     there a direct PATCH of voyage_config env_force to false: OFF only, never ON.
  *   - The database's refusal comes straight back with its code and message (caps are 409, not a tester 403, anything else 400).
  *   - The user id and the email go to the database as RPC arguments and nowhere else: they are never echoed in a response.
  *   - No look-ahead (owner rule): what the page may show is live / ended / killed / over, who and when it was asked. This module
@@ -230,7 +234,7 @@ export type EnvForceRpcResult = {ok: boolean; status: number; data: unknown; mes
 
 export type EnvForceDeps = {
     rpc(fn: string, args: Record<string, unknown>): Promise<EnvForceRpcResult>;
-    /** OFF only: set voyage_config env_force to false directly (no key argument: this can only ever touch env_force). */
+    /** OFF only, and only when the database function does not exist (no migration, so no triggers to mark killed): set voyage_config env_force to false directly (no key argument: this can only ever touch env_force). */
     killFallback(): Promise<{ok: boolean; status: number}>;
 };
 
@@ -240,6 +244,21 @@ function isMissingFunction(r: EnvForceRpcResult): boolean {
     if (r.status === 404) return true;
     const m = `${r.message ?? ""} ${typeof r.data === "object" && r.data ? JSON.stringify(r.data) : ""}`;
     return /PGRST202|Could not find the function|does not exist/i.test(m);
+}
+
+/** The label a kill names when nobody usable is named: the function wants 3+ characters on an OFF and nothing else. */
+const KILL_FALLBACK_ACTOR = "shared-password-operator";
+
+/** Who a kill is asked as: the named operator when their email is 3+ characters, else the shared-password label (never shorter than the function accepts). */
+function killActor(actor: EnvForceActor): {label: string; userId: string | null} {
+    const email = typeof actor.email === "string" ? actor.email.trim() : "";
+    return email.length >= 3 ? {label: email, userId: actor.userId ?? null} : {label: KILL_FALLBACK_ACTOR, userId: null};
+}
+
+/** The function refused the asker (no usable name, or not a tester); on an OFF that is only ever about the name. */
+function refusedForActor(result: EnvForceRpcResult): boolean {
+    const answer = result.data && typeof result.data === "object" && !Array.isArray(result.data) ? (result.data as Record<string, unknown>) : null;
+    return answer?.ok === false && (answer.code === "actor_required" || answer.code === "not_a_tester");
 }
 
 const NOT_INSTALLED: EnvForceHandlerResult = {
@@ -371,17 +390,28 @@ async function setSwitch(deps: EnvForceDeps, actor: EnvForceActor, b: Record<str
         );
     }
 
-    // The kill: any operator, named or the shared password, no confirm. One call; the function ends every forced event it can.
-    const result = await deps.rpc("ark_env_force_switch_v1", {
-        p_on: false,
-        p_user: actor.userId ?? null,
-        p_actor: actor.email ?? "shared-password-operator",
-        p_confirm: null,
-    });
-    const answer = result.data && typeof result.data === "object" && !Array.isArray(result.data) ? (result.data as Record<string, unknown>) : null;
-    const refusedForActor = answer?.ok === false && (answer.code === "actor_required" || answer.code === "not_a_tester");
-    if (isMissingFunction(result) || refusedForActor) {
-        // A kill must work before the migration is applied (and must never be refused for who asked): OFF only, one key, value false.
+    // The kill: any operator, named or the shared password, no confirm. One call; the function ends every forced event it can
+    // AND marks every trigger killed, so switching on later never revives one.
+    const first = killActor(actor);
+    let result = await deps.rpc("ark_env_force_switch_v1", {p_on: false, p_user: first.userId, p_actor: first.label, p_confirm: null});
+    if (refusedForActor(result) && !(first.userId === null && first.label === KILL_FALLBACK_ACTOR)) {
+        // The function only ever checks that an OFF names who asked (3+ characters). Ask once more as the fixed shared label.
+        result = await deps.rpc("ark_env_force_switch_v1", {p_on: false, p_user: null, p_actor: KILL_FALLBACK_ACTOR, p_confirm: null});
+    }
+    if (refusedForActor(result)) {
+        // Never a bare PATCH here: it would turn the switch off WITHOUT marking the triggers killed, and a later switch-on would
+        // bring them back. Say so, and say what to do.
+        return {
+            status: 502,
+            body: {
+                ok: false,
+                code: "kill_refused",
+                error: "The database refused the kill, so nothing was changed. A direct switch-off is deliberately not used: it would leave forced events that a later switch-on brings back. Try again, and if it keeps refusing tell the developers.",
+            },
+        };
+    }
+    if (isMissingFunction(result)) {
+        // The migration is not applied: there is no trigger table, so nothing can be revived. OFF only, one key, value false.
         const direct = await deps.killFallback();
         return direct.ok
             ? {status: 200, body: {ok: true, on: false, changed: true, via: "direct"}}

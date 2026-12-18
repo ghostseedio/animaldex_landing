@@ -37,8 +37,10 @@ class FakeDb {
     on = true;
     testers = new Set<string>([NAMED.userId as string]);
     installed = true;
-    /** What the switch function does when asked to turn OFF (to test the refusal fallback). */
+    /** What the switch function does when asked to turn OFF, every time (to test a refusal that does not go away). */
     switchOffRefusal: string | null = null;
+    /** The same refusal on the FIRST OFF only (the retry as the fixed shared label then goes through). */
+    switchOffRefusalOnce: string | null = null;
     calls: Call[] = [];
     directWrites: Array<{key: string; value: unknown}> = [];
     nextId = 1;
@@ -116,6 +118,13 @@ class FakeDb {
     switchFn(args: Record<string, unknown>): Record<string, unknown> {
         if (!args.p_on) {
             if (this.switchOffRefusal) return {ok: false, code: this.switchOffRefusal, message: "refused"};
+            if (this.switchOffRefusalOnce) {
+                const code = this.switchOffRefusalOnce;
+                this.switchOffRefusalOnce = null;
+                return {ok: false, code, message: "refused"};
+            }
+            // The real function's one rule on an OFF: who asked is named (3+ characters).
+            if (String(args.p_actor ?? "").trim().length < 3) return {ok: false, code: "actor_required", message: "who is asking must be named (at least 3 characters)"};
             const killed = this.triggers.filter((t) => t.status === "live").length;
             for (const t of this.triggers) if (t.status === "live") t.status = "killed";
             const changed = this.on;
@@ -381,16 +390,71 @@ test("the kill falls back to a direct PATCH only when the function is missing, a
     assert.equal(missing.directWrites.length, 0);
 });
 
-test("a kill is never refused for who asked: a database refusal of the actor falls back to the direct off", async () => {
+test("a kill the database refuses for who asked is asked again as the shared label, still by the database function (triggers marked killed, no direct write)", async () => {
     for (const refusal of ["actor_required", "not_a_tester"]) {
         const db = new FakeDb();
-        db.switchOffRefusal = refusal;
-        const kill = await handleEnvForcePost(db.deps(), SHARED, {action: "switch", on: false});
+        db.triggers.push({id: 7, kind: "drought", zone: "desert", variant: "severe", actor: "someone@example.test", createdAt: "2026-12-18T10:00:00Z", status: "live", day: db.day});
+        db.switchOffRefusalOnce = refusal;
+        const kill = await handleEnvForcePost(db.deps(), NAMED, {action: "switch", on: false});
         assert.equal(kill.status, 200, refusal);
-        assert.equal(kill.body.via, "direct");
-        assert.deepEqual(db.directWrites, [{key: "env_force", value: false}]);
+        assert.equal(kill.body.killed, 1, "the function marked the trigger killed");
+        assert.equal(kill.body.via, undefined, "not the direct fallback");
+        assert.equal(db.directWrites.length, 0, "no bare PATCH, which would leave the trigger revivable");
         assert.equal(db.on, false);
+        assert.equal(db.triggers[0].status, "killed");
+        assert.deepEqual(db.calls.map((c) => c.fn), ["ark_env_force_switch_v1", "ark_env_force_switch_v1"]);
+        assert.equal(db.calls[0].args.p_actor, NAMED.email, "first as who asked");
+        assert.equal(db.calls[1].args.p_actor, "shared-password-operator");
+        assert.equal(db.calls[1].args.p_user, null);
+        assert.equal(db.calls[1].args.p_on, false);
+        // and switching on again later does not bring it back
+        const back = await handleEnvForcePost(db.deps(), NAMED, {action: "switch", on: true, confirm: "env_force"});
+        assert.equal(back.status, 200);
+        assert.equal(db.live("drought"), undefined, "a killed trigger is never revived by switching on");
     }
+});
+
+test("a kill the database keeps refusing is REFUSED with a clear error: never a silent half-kill by direct PATCH", async () => {
+    for (const refusal of ["actor_required", "not_a_tester"]) {
+        for (const actor of [SHARED, NAMED]) {
+            const db = new FakeDb();
+            db.triggers.push({id: 8, kind: "mast", zone: "woodland", variant: null, actor: "someone@example.test", createdAt: "2026-12-18T10:00:00Z", status: "live", day: db.day});
+            db.switchOffRefusal = refusal;
+            const kill = await handleEnvForcePost(db.deps(), actor, {action: "switch", on: false});
+            assert.equal(kill.status, 502, refusal);
+            assert.equal(kill.body.ok, false);
+            assert.equal(kill.body.code, "kill_refused");
+            assert.match(String(kill.body.error), /nothing was changed/);
+            assert.equal(db.directWrites.length, 0, "never a direct PATCH after a refusal");
+            assert.equal(db.on, true, "untouched");
+            assert.equal(db.triggers[0].status, "live", "untouched");
+        }
+    }
+    // The shared operator is refused once: no pointless identical second call.
+    const once = new FakeDb();
+    once.switchOffRefusal = "actor_required";
+    await handleEnvForcePost(once.deps(), SHARED, {action: "switch", on: false});
+    assert.equal(once.calls.length, 1);
+});
+
+test("a kill always names who asked with 3+ characters: a blank or tiny email is sent as the shared label, so the function never refuses it", async () => {
+    for (const email of ["ab", "  ", "x", ""]) {
+        const db = new FakeDb();
+        db.triggers.push({id: 9, kind: "wildfire", zone: "grassland", variant: null, actor: "someone@example.test", createdAt: "2026-12-18T10:00:00Z", status: "live", day: db.day});
+        const odd = {...NAMED, email};
+        const kill = await handleEnvForcePost(db.deps(), odd, {action: "switch", on: false});
+        assert.equal(kill.status, 200, JSON.stringify(email));
+        assert.equal(db.calls.length, 1, "one call, no retry needed");
+        assert.equal(db.calls[0].args.p_actor, "shared-password-operator");
+        assert.equal(db.calls[0].args.p_user, null);
+        assert.equal(db.directWrites.length, 0);
+        assert.equal(db.triggers[0].status, "killed");
+    }
+    // a usable named email is sent as it is
+    const named = new FakeDb();
+    await handleEnvForcePost(named.deps(), NAMED, {action: "switch", on: false});
+    assert.equal(named.calls[0].args.p_actor, NAMED.email);
+    assert.equal(named.calls[0].args.p_user, NAMED.userId);
     // any other refusal is passed through untouched (and nothing is written)
     const db = new FakeDb();
     db.switchOffRefusal = "something_else";
@@ -398,6 +462,7 @@ test("a kill is never refused for who asked: a database refusal of the actor fal
     assert.equal(other.status, 400);
     assert.equal(other.body.code, "something_else");
     assert.equal(db.directWrites.length, 0);
+    assert.equal(db.calls.length, 1);
 });
 
 // ------------------------------------------------------------------------------------------------ GET
