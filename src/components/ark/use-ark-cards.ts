@@ -18,10 +18,27 @@ export const RETURN_STACK_WAIT_MS = 1_000;
 /** The needs strip is read again when the tab comes back after this long. */
 export const NEEDS_REFRESH_MS = 120_000;
 
-function cached<T>(key: string): T | null {
+const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): boolean => typeof value === "string";
+
+/** Whether a copy kept on the device has the shape of the card it stands for (the copy is the DECODED card, as this build kept it). */
+function copyLooksRight(card: unknown, variant: "needs" | "circle"): boolean {
+    if (!isObject(card) || card.variant !== variant || !isText(card.id) || !isObject(card.animal) || !isText(card.animal.name) || !Array.isArray(card.actions)) return false;
+    if (variant === "needs") {
+        return Array.isArray(card.items) && card.items.every((item) => isObject(item) && isText(item.key) && isText(item.label) && isText(item.word) && isText(item.a11y));
+    }
+    return Array.isArray(card.bands) && card.bands.every((band) => isObject(band) && isText(band.key) && Array.isArray(band.entries) && band.entries.every((entry) => isObject(entry) && isObject(entry.other) && isText(entry.other.name) && Array.isArray(entry.lines) && Array.isArray(entry.actions)));
+}
+
+/**
+ * The device's last copy of a card. A copy kept by another build, or cut off, that does not have the card's shape is no copy
+ * (the components would throw on it while drawing).
+ */
+function cached<V extends "needs" | "circle">(key: string, variant: V): Extract<ArkNeedsCard | ArkCircleCard, {variant: V}> | null {
     try {
         const raw = window.localStorage.getItem(key);
-        return raw ? JSON.parse(raw) as T : null;
+        const card: unknown = raw ? JSON.parse(raw) : null;
+        return copyLooksRight(card, variant) ? card as Extract<ArkNeedsCard | ArkCircleCard, {variant: V}> : null;
     } catch {
         return null;
     }
@@ -38,7 +55,8 @@ function keep(key: string, value: unknown): void {
 let rpcPending: Promise<CardRpc | null> | null = null;
 /** The browser's RPC, once per page. */
 function rpc(): Promise<CardRpc | null> {
-    rpcPending ??= browserCardRpc();
+    // A client that cannot be made (a chunk that failed to load) is "no RPC", never a rejection the hooks would carry.
+    rpcPending ??= browserCardRpc().catch(() => null);
     return rpcPending;
 }
 
@@ -63,7 +81,7 @@ export function useArkNeeds({captureId, locale, enabled, pushed}: {
         if (!captureId || !key) return;
         const call = await rpc();
         if (!call) return;
-        const answer = await readNeeds(call, captureId, locale);
+        const answer = await readNeeds(call, captureId, locale).catch((): Awaited<ReturnType<typeof readNeeds>> => ({state: "error"}));
         readAt.current = Date.now();
         if (answer.state === "ok" && answer.card) {
             setCard((now) => (now && now.seq > answer.card!.seq ? now : answer.card));
@@ -83,8 +101,8 @@ export function useArkNeeds({captureId, locale, enabled, pushed}: {
             setCard(null);
             return undefined;
         }
-        const last = cached<ArkNeedsCard>(key);
-        if (last && last.variant === "needs") {
+        const last = cached(key, "needs");
+        if (last) {
             setCard(last);
             setStale(true);
         }
@@ -128,8 +146,8 @@ export function useArkCircle({captureId, locale, open}: {captureId: string | nul
     useEffect(() => {
         if (!on || !open || !captureId || !key) return undefined;
         let cancelled = false;
-        const last = cached<ArkCircleCard>(key);
-        if (last && last.variant === "circle") {
+        const last = cached(key, "circle");
+        if (last) {
             setCard(last);
             setSaved(true);
             setLoad("ok");
@@ -142,7 +160,7 @@ export function useArkCircle({captureId, locale, open}: {captureId: string | nul
                 setLoad((now) => (now === "loading" ? "error" : now));
                 return;
             }
-            const answer = await readCircle(call, captureId, locale);
+            const answer = await readCircle(call, captureId, locale).catch((): Awaited<ReturnType<typeof readCircle>> => ({state: "error"}));
             if (cancelled) return;
             if (answer.state === "ok" && answer.card) {
                 setCard(answer.card);
@@ -186,7 +204,7 @@ export function useArkReturnStack({locale, enabled}: {locale: string; enabled: b
         }, RETURN_STACK_WAIT_MS);
         void rpc().then(async (call) => {
             if (!call || cancelled) return;
-            const answer = await readReturnStack(call, locale);
+            const answer = await readReturnStack(call, locale).catch((): Awaited<ReturnType<typeof readReturnStack>> => ({state: "error"}));
             clearTimeout(slow);
             if (cancelled) return;
             if (answer.state === "ok" && answer.card) setCard(answer.card);

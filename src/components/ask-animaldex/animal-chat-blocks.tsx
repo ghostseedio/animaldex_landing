@@ -28,6 +28,7 @@
  * The web port of `AnimalChatBlocks.swift` (AnimalDex, 2026-11-07).
  */
 
+import SurfaceBoundary from "@/components/error-boundary";
 import {createContext, lazy, Suspense, useContext, useEffect, useMemo, useState} from "react";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
@@ -519,9 +520,13 @@ const ArkCardBlock = lazy(() => import("@/components/ask-animaldex/ark-card-bloc
  * all while its switch is off. The card's own words are the server's; the client's chrome is `cardWords`.
  */
 export function AnimalChatArkCardBlock({card}: {card: ArkCard}) {
+    // The boundary sits OUTSIDE the lazy chunk: a card that cannot load (a stale tab after a deploy) or draw is left out,
+    // never the reply it sits under.
     return (
-        <Suspense fallback={null}>
-            <ArkCardBlock card={card} />
-        </Suspense>
+        <SurfaceBoundary name={`ark-card-${card.variant}`} resetKey={`${card.id}:${card.seq}`}>
+            <Suspense fallback={null}>
+                <ArkCardBlock card={card} />
+            </Suspense>
+        </SurfaceBoundary>
     );
 }
