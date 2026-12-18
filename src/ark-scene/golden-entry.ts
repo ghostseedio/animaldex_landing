@@ -35,6 +35,8 @@ import type {createPropsModule} from "@/ark-scene/props";
 import {goldenCropField, goldenObstacles} from "@/ark-scene/golden-world";
 import {seaVents} from "@/ark-scene/sea-bubbles";
 import {seaCaves} from "@/ark-scene/sea-caves";
+import {herdLeader, herdOf, ordersFixture, playHunt, playOrder} from "@/ark-scene/golden-orders";
+import type {OrderDecision, OrderPlan} from "@/ark-control/order-plans";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
@@ -417,7 +419,8 @@ async function mountGolden(el: HTMLElement) {
     const decoded = decodeArkSnapshot(raw);
     if (!decoded) throw new Error("fixture did not decode");
     // The props lane's close-ups (`?props=1`): the props' species aboard, in the breeding season, clutches in.
-    const snapshot = params.get("props") ? propsFixture(decoded) : decoded;
+    // (Orders' picture check (`?orders=1`, scripts/ark-order-shots.mjs): an otter and an orangutan aboard as well.)
+    const snapshot = params.get("props") ? propsFixture(decoded) : params.get("orders") ? ordersFixture(decoded) : decoded;
     const timing: Record<string, number> = {fetchMs: decodeStarted - fetchStarted, decodeMs: performance.now() - decodeStarted};
     const mountStarted = performance.now();
     let ready = false;
@@ -480,6 +483,61 @@ async function mountGolden(el: HTMLElement) {
     return {
         /** The scene itself (the liveliness clips pin the weather, the tide and the camera through it). */
         handle,
+        /** Orders' picture check: act an order on a drawn animal as a viewer's page draws an order session (`golden-orders.ts`). */
+        playOrder: (id: string, slug: string, zone: string, plan: OrderPlan, decision: OrderDecision, orderId: string) => playOrder(handle, id, slug, zone, plan, decision, orderId),
+        /** Orders (lane orders-polish): the herd round an animal (its middle and count), and the hunter that backs off from it. */
+        herdOf: (id: string, slug: string, reach?: number) => herdOf(handle, id, slug, reach),
+        herdLeader: (slug: string, reach?: number) => herdLeader(slug, reach),
+        /**
+         * Orders' picture check (lane orders-polish): of these azimuths round `target`, the one with the least drawn in
+         * front of it (`clutterOf`), the camera over the ground; the view is left on it. Answers it and its clutter.
+         */
+        clearestView: async (centre: {x: number; y: number; z: number}, distance: number, polar: number | number[], azimuths: number[], spread = 0, path?: {turn: number; along: number[]; shift: number}) => {
+            const debug = debugOf();
+            let best: {azimuth: number; polar: number; clutter: number; hidden: number; target: {x: number; y: number; z: number}} | null = null;
+            // (Sight lines to the target and, for a group, to points round it at `spread` m: a crown over a herd hides it;
+            // and, for a way something walks (`path`: on the bearing `turn` round from the camera's), to points along it,
+            // the view held `shift` m along it.)
+            let marks: Array<{x: number; z: number}> = [];
+            let target = centre;
+            const hiddenFrom = (eye: Vector3): number => {
+                if (!debug) return 0;
+                const meshes: Object3D[] = [];
+                debug.scene.traverseVisible((object) => {
+                    if (!(object as Mesh).isMesh) return;
+                    // (Instance counts change with the camera: bound them afresh, as `clearSight`.)
+                    if ((object as InstancedMesh).isInstancedMesh) (object as InstancedMesh).boundingSphere = null;
+                    meshes.push(object);
+                });
+                let hidden = 0;
+                for (const m of marks) {
+                    const to = new Vector3(centre.x + m.x, heightAt(centre.x + m.x, centre.z + m.z) + 0.9, centre.z + m.z);
+                    const toward = to.clone().sub(eye);
+                    const length = toward.length();
+                    const hit = new Raycaster(eye, toward.normalize(), 0, Math.max(length - 2, 0)).intersectObjects(meshes, false)[0];
+                    if (hit) hidden++;
+                }
+                return hidden / marks.length;
+            };
+            for (const p of Array.isArray(polar) ? polar : [polar]) {
+                for (const azimuth of azimuths) {
+                    const bearing = azimuth + (path?.turn ?? 0);
+                    marks = [{x: 0, z: 0}, ...(spread > 0 ? Array.from({length: 6}, (_, k) => ({x: Math.sin((k * Math.PI) / 3) * spread, z: Math.cos((k * Math.PI) / 3) * spread})) : []), ...(path ? path.along.map((d) => ({x: Math.sin(bearing) * d, z: Math.cos(bearing) * d})) : [])];
+                    target = path ? {x: centre.x + Math.sin(bearing) * path.shift, y: centre.y, z: centre.z + Math.cos(bearing) * path.shift} : centre;
+                    const view: ArkCameraView = {target, distance, polar: p, azimuth};
+                    const eye = new Vector3().setFromSphericalCoords(distance, p, azimuth).add(new Vector3(target.x, target.y, target.z));
+                    if (eye.y < heightAt(eye.x, eye.z) + 0.3) continue;
+                    handle.setView(view);
+                    await nextFrames(3);
+                    const clutter = debug ? clutterOf(debug, view) : 0;
+                    const hidden = hiddenFrom(eye);
+                    if (!best || clutter + hidden < best.clutter + best.hidden - 1e-6) best = {azimuth, polar: p, clutter, hidden, target};
+                }
+            }
+            if (best) handle.setView({target: best.target, distance, polar: best.polar, azimuth: best.azimuth});
+            return best;
+        },
+        playHunt: (hunterId: string, hunterSlug: string, groupId: string, groupSlug: string, bearing: number, fromM?: number) => playHunt(handle, hunterId, hunterSlug, groupId, groupSlug, bearing, fromM),
         places: GOLDEN_PLACES,
         times: GOLDEN_TIMES,
         /** 3.3 batch (E): the sea's places for `scripts/ark-sea-shots.mjs` (the vents, the caves). */

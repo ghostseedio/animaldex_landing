@@ -20,6 +20,8 @@ export function askTimingLine(input: {
     /** When the first words were sent, since the request arrived; null if none were. */
     firstFrameMs: number | null;
     smallTalk?: boolean;
+    /** More notes for the line (Orders: `order`, `order_act`, `order_decision`, `order_prompt`); absent, the line is what it was. */
+    notes?: Record<string, unknown>;
 }): string {
     const report = {
         label: "ask_stream",
@@ -28,7 +30,8 @@ export function askTimingLine(input: {
         marks: input.firstFrameMs === null ? [] : [{name: "first_frame", at_ms: round(input.firstFrameMs)}],
         notes: {
             drew: replyDrawings(input.answer),
-            ...(input.smallTalk ? {small_talk: true} : {})
+            ...(input.smallTalk ? {small_talk: true} : {}),
+            ...(input.notes ?? {})
         }
     };
     return `animal_chat_timing ${JSON.stringify(report)}`;

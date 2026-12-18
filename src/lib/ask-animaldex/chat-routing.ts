@@ -154,6 +154,10 @@ export function routeChatTurn(params: {
     /// Ark snaps (`ark-snap.ts`): the turn carries the live snap block. The small-talk model does not keep to it, so
     /// the deep model answers, a hello too, at low effort for a hello (tester-only while the switch is off).
     liveMedia?: boolean;
+    /// Orders (`ark-orders/`): the turn is a command the animal's own rules already judged (the judge is code, not a model);
+    /// its reply only says the decision. The small-talk model answers, whatever the depth: a command turn costs less than
+    /// an ordinary one (DESIGN §8.3). A step report or a Trial question (`forceDeep`) and the live-media turn keep the deep model.
+    orderOnly?: boolean;
     /// Verified Pro (take_animal_chat_turn_v2), for the deep model.
     isPro: boolean;
     /// The animal's own effort (animal-persona.ts): a floor for the deep turn, never its ceiling.
@@ -181,6 +185,7 @@ export function routeChatTurn(params: {
         };
     }
     if (params.greeting && !params.liveMedia) return light("greeting", params.config.smallTalkModel);
+    if (params.orderOnly && !params.forceDeep && !params.liveMedia) return light("small_talk", params.config.smallTalkModel);
     if (params.depth === "light" && !params.forceDeep && !params.liveMedia) return light("small_talk", params.config.smallTalkModel);
     const model = deepModelFor(params.config, params.isPro);
     if (params.greeting || params.depth === "light") {

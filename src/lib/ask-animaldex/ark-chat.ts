@@ -32,13 +32,21 @@ import {BOND_FLAGS_OFF, type BondDiaryRow, type BondFlags, bondGuardOn, loadBond
 import {type BondProfileAdmin, type BondTone, bondTonePromptLines, loadBondTone} from "@/lib/ask-animaldex/ark-bond-profile";
 import {BOND_ENGINE_OFF, type BondConfigAdmin, bondActingPromptLines, bondClientDrawsIntent, type BondIntentName, bondIntentPromptLines, bondOfferedIntents, loadBondEngineSwitches} from "@/lib/ask-animaldex/ark-bond-intent";
 import {type ArkStepThriveFacts, arkStepThrivePromptLines, loadArkStepThrive} from "@/lib/ask-animaldex/ark-step-thrive";
+import {bondAwakeAt} from "@/lib/ask-animaldex/ark-bond-sleep";
+import {preParseOrder} from "@/lib/ask-animaldex/animal-order-words";
+import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
+import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {parseRawOrder, type RawOrder} from "@/lib/ask-animaldex/ark-orders/parse";
+import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
+import {loadOrdersState, type OrdersState} from "@/lib/ask-animaldex/ark-orders/store";
+import {arkOrdersOpenPromptLines, type OrderTurn, runOrderTurn} from "@/lib/ask-animaldex/ark-orders/turn";
 
 export type ArkChatAdmin = {
     rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: {message: string} | null}>;
 };
 
 /** What the turn read says about this turn, as far as the Ark is concerned. */
-export type ArkChatRead = {ark?: true; safety: boolean} | null;
+export type ArkChatRead = {ark?: true; safety: boolean; /** Orders: the read's own `order` object, when it was asked and found one. */ order?: Record<string, unknown>; /** The read's depth (an order-only turn is a light one). */ depth?: "light" | "full" | null} | null;
 
 export type ArkChatTurn = {
     userId: string;
@@ -61,6 +69,10 @@ export type ArkChatReads = {
     diary: Promise<BondDiaryRow[] | null>;
     /** bond_profile: this card's tone (animal_bond_profiles), for one line in the user turn. */
     tone: Promise<BondTone | null>;
+    /** Orders (`ark-orders/gate.ts`): on for this account, in the owner's own card thread; false when not asked. */
+    orders: Promise<boolean>;
+    /** Orders: the judge's state (trust, today's counts, the Ark day), read beside the facts when on. */
+    ordersState: Promise<OrdersState | null>;
 };
 
 const none = <T>() => Promise.resolve(null as T | null);
@@ -82,10 +94,24 @@ export function arkChatAsksArk(admin: ArkChatAdmin, params: {captureThread: bool
  * own turn (never a call). A question's kin facts wait for the turn read; a
  * hello's for the switch alone.
  */
-export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRead: Promise<ArkChatRead> | null): ArkChatReads {
-    if (turn.call) return {meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none()};
+export function startArkChatReads(
+    admin: ArkChatAdmin,
+    turn: ArkChatTurn,
+    turnRead: Promise<ArkChatRead> | null,
+    /** Orders: the gate, asked by the route in the owner's own card thread (null: not asked, so nothing about Orders happens). */
+    ordersGate: Promise<boolean> | null = null
+): ArkChatReads {
+    if (turn.call) {
+        return {
+            meal: none(), step: none(), kin: none(), self: none(), bond: Promise.resolve(BOND_FLAGS_OFF), diary: none(), tone: none(),
+            orders: Promise.resolve(false), ordersState: none()
+        };
+    }
     const ids = {userId: turn.userId, speciesProfileId: turn.speciesProfileId};
     const bond: Promise<BondFlags> = turn.captureId ? loadBondFlags(admin).catch(() => BOND_FLAGS_OFF) : Promise.resolve(BOND_FLAGS_OFF);
+    // Orders: on for this account (ark_orders and its tester list), only in a card's thread. On, the facts read is the v2 one
+    // (it also carries what the judge reads) and the judge's state is read beside it.
+    const orders: Promise<boolean> = turn.captureId && ordersGate ? ordersGate.catch(() => false) : Promise.resolve(false);
     const reads: ArkChatReads = {
         meal: turn.greeting ? loadArkChatMentionFacts(admin, ids) : none(),
         step: turn.greeting ? none() : loadArkStepThrive(admin, ids),
@@ -94,7 +120,11 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
             : (turnRead ?? Promise.resolve(null)).then((read) => (read?.ark === true ? loadArkKinFacts(admin, {...ids, asked: true}) : null)),
         self: turn.captureId
             ? loadArkSelfEnabled(admin).then((on) =>
-                on ? bond.then((flags) => loadArkSelfFacts(admin, {userId: turn.userId, captureId: turn.captureId!, ...(flags.bond_needs_v2 ? {v2: true} : {})})) : null
+                on
+                    ? Promise.all([bond, orders]).then(([flags, ordersOn]) =>
+                        loadArkSelfFacts(admin, {userId: turn.userId, captureId: turn.captureId!, ...(flags.bond_needs_v2 || ordersOn ? {v2: true} : {})})
+                    )
+                    : null
             )
             : none(),
         bond,
@@ -109,7 +139,9 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
             : none(),
         tone: turn.captureId
             ? bond.then((flags) => (flags.bond_profile ? loadBondTone(admin as unknown as BondProfileAdmin, {userId: turn.userId, captureId: turn.captureId!}) : null))
-            : none()
+            : none(),
+        orders,
+        ordersState: turn.captureId ? orders.then((on) => (on ? loadOrdersState(admin, {userId: turn.userId, captureId: turn.captureId!}) : null)) : none()
     };
     // Each is awaited only when the turn needs it: none may reject unheard.
     for (const read of Object.values(reads)) read.catch(() => undefined);
@@ -120,7 +152,9 @@ export function startArkChatReads(admin: ArkChatAdmin, turn: ArkChatTurn, turnRe
         self: reads.self.catch(() => null),
         bond: reads.bond.catch(() => BOND_FLAGS_OFF),
         diary: reads.diary.catch(() => null),
-        tone: reads.tone.catch(() => null)
+        tone: reads.tone.catch(() => null),
+        orders: reads.orders.catch(() => false),
+        ordersState: reads.ordersState.catch(() => null)
     };
 }
 
@@ -136,6 +170,24 @@ export type ArkChatLines = {
     bondGuard: boolean;
     /** bond_profile is on and the animal speaks as itself: the memory pass also returns a tone delta. */
     bondProfile: boolean;
+    /** Orders: a command the animal's own rules already judged is a short reply from the small model (`routeChatTurn`, `askReplyLengthFor`). */
+    orderOnly: boolean;
+    /** Orders: the turn's timing notes (`order`, `order_act`, `order_decision`), empty when no order was judged. */
+    orderNotes: Record<string, unknown>;
+};
+
+/** Orders, for one turn: what the route knows that the Ark reads do not. */
+export type ArkChatOrders = {
+    /** This animal's vocabulary (null: the will engine has no row for the kind, so nothing is judged). */
+    vocabulary: OrderVocabulary | null;
+    /** What they said, for the words' own read when no turn read was made. */
+    message: string;
+    /** The chat's language name ("Spanish"). */
+    language: string | null;
+    /** The animal's own names in this chat. */
+    names: Array<string | null | undefined>;
+    /** The chat turn's own request id: a retried turn is the same order. */
+    requestId: string;
 };
 
 /**
@@ -150,6 +202,8 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     now: Date;
     /** The request's `supported_visuals`: a wish is offered only to a build that says "intent" (it draws the chip). */
     visuals?: unknown;
+    /** Orders (`ark-orders/`): only with the gate on for this account; absent, nothing about Orders happens. */
+    orders?: ArkChatOrders;
 }): Promise<ArkChatLines> {
     const lines: string[] = [];
     const noted: ArkChatLines["noted"] = {self: null, meal: false, kin: null, step: false};
@@ -186,20 +240,76 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
     if (selfMode === "self" && bondFlags.bond_profile && !(turn.focusSensitive || turn.read?.safety === true)) {
         lines.push(...bondTonePromptLines(await reads.tone));
     }
+    // Orders (`ark-orders/`; ark_orders and its tester list): when they tell the animal to do something on the Ark, its own
+    // rules judge it (the will engine: no model), the order is written (the scene plays it now, the engine settles it at its
+    // tick) and the reply only says the decision (`ark_order`, in this user turn only, in place of `ark_no_acting`). The order
+    // is the turn read's (it was given this animal's own acts), or, when no read was made, the words' own
+    // (`animal-order-words.ts`). The edge's generate-applied-insight does the same, in the same order.
+    let orderTurn: OrderTurn | null = null;
+    let orderOnly = false;
+    let orderNotes: Record<string, unknown> = {};
+    // Orders can act this turn (on for this account, the animal aboard and alive, its kind judged, its state read).
+    let ordersReady = false;
+    if (
+        turn.orders?.vocabulary && selfMode === "self" && self?.status === "alive" && turn.captureId && !turn.greeting && !turn.call &&
+        !(turn.focusSensitive || turn.read?.safety === true) && await reads.orders
+    ) {
+        const vocabulary = turn.orders.vocabulary;
+        const ordersState = await reads.ordersState;
+        if (ordersState) {
+            ordersReady = true;
+            const fromRead = turn.read?.order ? parseRawOrder(turn.read.order, vocabulary) : null;
+            // A read that answered decided; the words only stand in when no read was made.
+            const fromWords = !turn.read && !fromRead
+                ? preParseOrder(turn.orders.message, {language: turn.orders.language, names: turn.orders.names, knownKind: isKindName, vocabulary})
+                : null;
+            const raw: RawOrder | null = fromRead ?? fromWords?.order ?? null;
+            if (raw) {
+                orderTurn = await runOrderTurn({
+                    admin,
+                    userId: turn.userId,
+                    captureId: turn.captureId,
+                    turnRequestId: turn.orders.requestId,
+                    raw,
+                    vocabulary,
+                    facts: self,
+                    state: ordersState,
+                    awake: bondAwakeAt({activity: self.activity, animalId: self.animalId, kindSpeciesProfileId: self.kindSpeciesProfileId}),
+                    now: turn.now
+                });
+            }
+            if (orderTurn) {
+                lines.push(...orderTurn.lines);
+                // A command the rules already judged is a short reply from the small model: a light read, or a plain
+                // imperative that needed no read (DESIGN §8.3).
+                orderOnly = turn.read?.depth === "light" || (fromWords?.confident === true && !turn.read);
+                orderNotes = {order: {...orderTurn.note, only: orderOnly}, order_act: orderTurn.note.act, order_decision: orderTurn.note.decision};
+                // The judge's own trust change, once, never waited on (the edge runs it after its response).
+                void orderTurn.commit().catch(() => undefined);
+            }
+        }
+    }
     // Animal Bond (bond_chat_intents): the wishes this animal may take today, in the user turn only; none on a hello, a
     // call or a quiet turn. Each needs its engine switch too (voyage_config, cached), so no chip is offered that the
     // engine would refuse as off.
     const bondQuiet = turn.focusSensitive || turn.read?.safety === true;
     let intents: BondIntentName[] = [];
-    if (selfMode === "self" && !turn.greeting && !bondQuiet && bondFlags.bond_chat_intents) {
+    if (selfMode === "self" && !turn.greeting && !bondQuiet && bondFlags.bond_chat_intents && !orderTurn) {
         if (!turn.call && bondClientDrawsIntent(turn.visuals)) {
             const engine = await loadBondEngineSwitches(admin as unknown as BondConfigAdmin).catch(() => BOND_ENGINE_OFF);
             intents = bondOfferedIntents(self, bondFlags, engine, turn.visuals);
             lines.push(...bondIntentPromptLines(intents));
         }
         // Whatever else they ask it to DO on the Ark, it is honest about (12-15): never acted out as done, the nearest
-        // wish offered when one fits, and to a client that draws no chip nothing is promised at all.
-        lines.push(...bondActingPromptLines(intents));
+        // wish offered when one fits, and to a client that draws no chip nothing is promised at all. (With Orders able to
+        // act this turn, the `ark_orders_open` line below says it instead: "nobody moves you by typing" would be untrue.)
+        if (!ordersReady) lines.push(...bondActingPromptLines(intents));
+    }
+    // Orders on and nothing ordered this turn (a question, a story, "what can I ask you?"): the animal is told it decides, and
+    // that nothing is acted out in the chat. It replaces ark_no_acting for this person (the edge does the same).
+    if (ordersReady && !orderTurn && !turn.greeting && !bondQuiet) {
+        lines.push(...arkOrdersOpenPromptLines());
+        orderNotes = {...orderNotes, orders_open: true};
     }
     // In the days after its card's animal died, that thread's hello carries no other Ark news.
     const quietAfterDeath = selfMode === "kin_after_death" && diedRecently(self, turn.now);
@@ -248,5 +358,5 @@ export async function arkChatPromptLines(admin: ArkChatAdmin, reads: ArkChatRead
             }
         }
     }
-    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile};
+    return {lines, afterReply, noted, intents, bondGuard: bondGuardOn(await reads.bond), bondProfile: selfMode === "self" && bondFlags.bond_profile, orderOnly, orderNotes};
 }

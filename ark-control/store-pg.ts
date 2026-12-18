@@ -19,8 +19,9 @@
  */
 
 import postgres from "postgres";
-import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {AutopilotClaim, Beat, BehaviourResult, EndReason, HeartbeatResult, OrderClaim, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
 import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
+import {ORDER_DECISIONS, readOrderPlan} from "@/ark-control/order-plans";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -184,6 +185,41 @@ export function readAutopilotClaims(r: unknown): AutopilotClaim[] {
     return out;
 }
 
+/**
+ * Orders (lane orders-scene): `ark_live_order_claim_v1`'s answer, `[{order_id, user_id, animal_id, island, nonce, slot,
+ * slot_rank, species_profile_id, decision, layer, plan}]` (the orders-scene amendment for orders-db). The order id is the
+ * table's bigint (a JSON number or its text). `plan` is lane will's Plan, checked (`readOrderPlan`). Every row checked; a
+ * bad row is dropped (its ticket expires unused). Anything that is not a list is no claims.
+ */
+export function readOrderClaims(r: unknown): OrderClaim[] {
+    if (!Array.isArray(r)) return [];
+    const out: OrderClaim[] = [];
+    const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : null);
+    for (const row of r) {
+        if (!isObj(row)) continue;
+        const ids = [row.user_id, row.animal_id, row.nonce];
+        if (!ids.every((v) => typeof v === "string" && UUID.test(v)) || !isIslandId(row.island)) continue;
+        const orderId = typeof row.order_id === "number" && Number.isSafeInteger(row.order_id) && row.order_id > 0 ? String(row.order_id) : typeof row.order_id === "string" && /^[1-9][0-9]{0,18}$/.test(row.order_id) ? row.order_id : null;
+        const plan = readOrderPlan(row.plan);
+        const decision = (ORDER_DECISIONS as readonly unknown[]).includes(row.decision) ? (row.decision as OrderClaim["decision"]) : null;
+        if (!orderId || !plan || !decision || (row.layer !== "engine" && row.layer !== "scene")) continue;
+        out.push({
+            orderId,
+            userId: row.user_id as string,
+            animalId: row.animal_id as string,
+            island: row.island,
+            nonce: row.nonce as string,
+            slot: int(row.slot),
+            slotRank: int(row.slot_rank),
+            speciesProfileId: typeof row.species_profile_id === "string" && UUID.test(row.species_profile_id) ? row.species_profile_id : null,
+            decision,
+            layer: row.layer,
+            plan
+        });
+    }
+    return out;
+}
+
 export class PgStore implements Store {
     /** Calls by outcome, and when one last answered (for /health and /stats). */
     readonly counters = {starts: 0, heartbeats: 0, ends: 0, behaviours: 0, failures: 0};
@@ -241,6 +277,12 @@ export class PgStore implements Store {
     async autopilotClaim(island: IslandId, limit: number): Promise<AutopilotClaim[]> {
         const r = await this.one("ark_live_autopilot_claim_v1", "select public.ark_live_autopilot_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
         return readAutopilotClaims(r);
+    }
+
+    /** Orders: claim this island's newly judged orders (none while `ark_orders` is off). A failed call throws. */
+    async orderClaim(island: IslandId, limit: number): Promise<OrderClaim[]> {
+        const r = await this.one("ark_live_order_claim_v1", "select public.ark_live_order_claim_v1($1::text, $2::int) as r", [island, Math.max(1, Math.min(20, Math.floor(limit)))]);
+        return readOrderClaims(r);
     }
 
     /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */

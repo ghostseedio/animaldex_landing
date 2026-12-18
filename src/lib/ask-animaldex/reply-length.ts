@@ -53,7 +53,10 @@ export function askReplyLengthFor(params: {
     turnKind?: TurnKind | null;
     // The read's depth (3.4): full is a few sentences at least, whatever it is about.
     depth?: "light" | "full" | null;
+    // Orders: the reply says a decision already made, in a line or two (DESIGN §8.3).
+    orderOnly?: boolean;
 }): AskReplyLength {
+    if (params.orderOnly) return "short";
     const message = params.message.trim();
     // Short messages only: the repeated pattern must never meet a long input.
     if (message.length <= 40 && ACKNOWLEDGEMENT.test(message)) return "few_words";

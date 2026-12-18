@@ -541,7 +541,7 @@ export type ArkPuppet = {
     /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
     /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
     /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; /** Lane SURFACES: its roll (the scene's), its body normal to a drawn rock it is on. */ roll?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null; /** PC-FEEL item 6: dead (0..1, how far over): lying on its flank like a meal's carcass (`LYING_ROLL`). */ lying?: number; /** PC-FEEL item 7: in a jump (its mover's clip `leap`): its rig's leap plays. */ leaping?: boolean; /** Lane SURFACES: on its belly, sliding (its mover's clip `slither`): a penguin toboggans (`locomotion/toboggan.ts`). */ sliding?: boolean; /** Lane SURFACES: hurrying (its mover's run or sprint): a snake on sand sidewinds (`locomotion/sidewind.ts`). */ hurrying?: boolean; /** PC-FEEL #10: a wall clinger held on a building's face at `base` (live: the scene finds the face by its own colliders). */ wall?: boolean; /** PC-FEEL #10: a spider on its dragline at `base`, head down: the height its line is made fast at (`silk-drop.ts`). */ silk?: number; /** PC-FEEL #9: climbing (its mover's mode `climb`): off its crown's wood, drawn on the trunk there (`trunk-hitch.ts`). */ climbing?: boolean} | null;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; /** Lane SURFACES: its roll (the scene's), its body normal to a drawn rock it is on. */ roll?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null; /** PC-FEEL item 6: dead (0..1, how far over): lying on its flank like a meal's carcass (`LYING_ROLL`). */ lying?: number; /** PC-FEEL item 7: in a jump (its mover's clip `leap`): its rig's leap plays. */ leaping?: boolean; /** Lane SURFACES: on its belly, sliding (its mover's clip `slither`): a penguin toboggans (`locomotion/toboggan.ts`). */ sliding?: boolean; /** Lane SURFACES: hurrying (its mover's run or sprint): a snake on sand sidewinds (`locomotion/sidewind.ts`). */ hurrying?: boolean; /** PC-FEEL #10: a wall clinger held on a building's face at `base` (live: the scene finds the face by its own colliders). */ wall?: boolean; /** PC-FEEL #10: a spider on its dragline at `base`, head down: the height its line is made fast at (`silk-drop.ts`). */ silk?: number; /** PC-FEEL #9: climbing (its mover's mode `climb`): off its crown's wood, drawn on the trunk there (`trunk-hitch.ts`). */ climbing?: boolean; /** Orders (lane orders-polish): its head's look, yaw (+ its left) and pitch (+ up) relative to its body, its weight (0..1); `camera`: at this page's camera. Near only, within its plan's limits, eased at its head's rate. */ head?: {yaw: number; pitch: number; weight: number; camera?: boolean; shake?: number} | null} | null;
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live (the shared Ark's engine decides where animals are): reactions stay narration, flights short. */
     live?: boolean;
@@ -638,6 +638,19 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * drawn, is steered or live elsewhere, is in the water or aloft, or motion is reduced. Gated by `ark_intent_autopilot`.
      */
     intentGiveUp?: (animalId: string) => boolean;
+    /**
+     * Orders (lane orders-scene, `order-beats.ts`): an animal raised the alarm at `atMs` (epoch ms, the shared clock: its
+     * order session's `alarm_call` beat). The others of its kind near it, as this scene lays them out, bunch round it facing
+     * out for `BUNCH_S`, then are let go. Once per `key`. False: nothing to bunch (not drawn, none near, too late, reduced motion).
+     * `threat` (lane orders-polish): where the danger is when the caller knows it (a hunter that gave up); else the
+     * scene looks for the nearest drawn hunter of the kind. Heads turn to it; a kind that faces its danger faces it.
+     */
+    orderBunch?: (animalId: string, key: string, atMs: number, threat?: {x: number; z: number} | null) => boolean;
+    /**
+     * Orders (`live/hunt-abandoned-lines.ts`): the engine's `hunt_abandoned` (DESIGN §6): each hunter breaks off, looks at
+     * the group (`group`'s animal, where drawn) and walks away; the group bunches facing it. Once per `key`. Scene only.
+     */
+    huntAbandoned?: (acts: Array<{key: string; hunter: string; group: string | null; atMs: number}>) => void;
     /** Animal Bond: where an animal is drawn now (the world frame), or null (`scene-watch.ts`: an autopilot puppet eases in from there). */
     drawnAt?: (animalId: string) => {x: number; z: number; yaw: number} | null;
     /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */

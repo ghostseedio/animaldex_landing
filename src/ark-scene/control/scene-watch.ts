@@ -18,9 +18,12 @@
  */
 
 import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
+import {orderClipsAt, orderLeanAt, BUNCH_S, type OrderLean} from "@/ark-control/order-plans";
+import {ORDER_STEP_BEATS, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import {onWallClip} from "@/ark-control/wall-cling";
 import type {SteeredAct} from "@/ark-scene/live/steered-lines";
-import {behaviourClipsAt, behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, wordsOf, type KindBehaviour} from "@/ark-control/behaviours";
 import type {ServerAct} from "@/ark-control/protocol";
 import {abilitiesOf} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
@@ -60,6 +63,12 @@ export type SceneForWatch = {
     steeredAct?: (r: SteeredActIn) => void;
     /** Animal Bond: where the scene draws an animal now (the world frame), or null: an autopilot puppet eases in from there (`AUTO_JOIN_S`). */
     drawnAt?: (id: string) => {x: number; z: number; yaw: number} | null;
+    /**
+     * Orders (lane orders-scene): an order's alarm call was heard (its `alarm_call` beat): the animal's own kind near it, as
+     * this scene lays them out, bunch round it and face out for `BUNCH_S` from `atMs` (the beat's moment on the shared
+     * clock, epoch ms), keyed `key` so every viewer draws the same once. Scene only.
+     */
+    orderBunch?: (animalId: string, key: string, atMs: number) => void;
 };
 
 /** A steered animal's act for the live log, as the watch hears it (`SceneForWatch.steeredAct`). */
@@ -90,7 +99,7 @@ export function relayedBehaviour(slug: string, id: string): KindBehaviour | null
 /** A remote on its feet this far (m) over the ground the scene draws is on something the scene does not stand it on: a storey, an apartment, a roof. */
 export const REMOTE_OVER_GROUND_M = 0.35;
 
-export type SceneWatchOptions = {url: string; tier: Tier; appVersion?: string; socket?: NetOptions["socket"]; visibility?: NetOptions["visibility"]; timers?: NetOptions["timers"]; now?: () => number};
+export type SceneWatchOptions = {url: string; tier: Tier; appVersion?: string; socket?: NetOptions["socket"]; visibility?: NetOptions["visibility"]; timers?: NetOptions["timers"]; now?: () => number; /** Orders: the shared clock (epoch ms) an order beat's age is read on. Default: the Ark's (`arkNowMs`). */ epochNow?: () => number};
 
 export type SceneWatch = {stop: () => void; /** For tests and the probe: the ids drawn from the feed now. */ drawn: () => string[]; /** For tests and the probe: the room watched, and the rooms open. */ rooms: () => {watched: IslandId | null; open: IslandId[]}};
 
@@ -116,6 +125,13 @@ export const REMOTE_WORDS = {
     /** Animal Bond (lane bond-live): an autopilot session's line, its intent's words and never a name ("Heading to water · Walking"). */
     goalLine: "{goal} · {doing}",
     goals: {rest: "Heading home", hide: "Heading for cover", go_to_water: "Heading to water", join_group: "Heading to its group", build_nest: "Heading to its nest"} as Record<AutopilotIntent, string>,
+    /** Orders (lane orders-scene): an order session's line by its beat, never a name ("Spinning round · Walking"). `acts`: its act's own words. */
+    orders: {
+        walk: "On its way", run: "Running", stalk: "Stalking", spin: "Spinning round", jump: "Jumping", acts: "{act}", dizzy: "Dizzy",
+        yawn: "Tired out", bored: "Bored of it", refuse: "Not doing that", cannot: "Can't do that", alert: "On alert",
+        alarm_call: "Raising the alarm", look: "Looking round", lost_nerve: "Lost its nerve", walk_back: "Heading back", threat: "Threat display",
+        settle: "Settling", face: "Not doing that", look_back: "Not doing that", wander_off: "Bored of it"
+    } as Record<OrderStepBeat, string>,
     aPlayer: "a player",
     moment: "stopping for a moment",
     doing: {
@@ -135,6 +151,12 @@ export function applyRemoteWords(remote: unknown): void {
         if (typeof value === "string" && value.trim() && (key !== "line" || (value.includes("{name}") && value.includes("{doing}")))) REMOTE_WORDS[key] = value;
     }
     if (typeof local.goalLine === "string" && local.goalLine.includes("{goal}")) REMOTE_WORDS.goalLine = local.goalLine;
+    const orders = local.orders;
+    if (orders && typeof orders === "object") {
+        for (const [key, value] of Object.entries(orders as Record<string, unknown>)) {
+            if ((ORDER_STEP_BEATS as readonly string[]).includes(key) && typeof value === "string" && value.trim() && (key !== "acts" || value.includes("{act}"))) REMOTE_WORDS.orders[key as OrderStepBeat] = value;
+        }
+    }
     const goals = local.goals;
     if (goals && typeof goals === "object") {
         for (const [key, value] of Object.entries(goals as Record<string, unknown>)) {
@@ -177,10 +199,45 @@ export function remoteDoing(d: Drawn): string {
  * A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). An autopilot session's
  * (`goal`, Animal Bond) says where it is heading and never a name ("Heading to water · Walking").
  */
-export function remoteLine(d: Drawn, name: string | null, goal?: AutopilotIntent | null): string {
+export function remoteLine(d: Drawn, name: string | null, goal?: AutopilotIntent | null, order?: Pick<OrderWire, "beat" | "act" | "a"> | null): string {
     const doing = remoteMoment(d) ? REMOTE_WORDS.moment : remoteDoing(d);
+    if (order) return REMOTE_WORDS.goalLine.replace("{goal}", () => orderWords(order)).replace("{doing}", () => doing);
     if (goal) return REMOTE_WORDS.goalLine.replace("{goal}", () => REMOTE_WORDS.goals[goal]).replace("{doing}", () => doing);
     return REMOTE_WORDS.line.replace("{name}", () => name ?? REMOTE_WORDS.aPlayer).replace("{doing}", () => doing);
+}
+
+/** Orders: an order session's words for its beat ("Spinning round"; an act's own words, "Cache food"). Never a name. */
+export function orderWords(order: Pick<OrderWire, "beat" | "act" | "a">): string {
+    const words = REMOTE_WORDS.orders[order.beat] ?? REMOTE_WORDS.orders.settle;
+    return order.beat === "acts" ? words.replace("{act}", () => wordsOf(order.a ?? order.act)) : words;
+}
+
+/**
+ * Orders: what an order session's puppet draws now from its beat alone (the same on every viewer's page): its clips
+ * (`orderClipsAt`, null: its gait), its lean and head (`orderLeanAt`), and whether its herd's bunch is due (its alarm
+ * call within `BUNCH_S`).
+ */
+export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {clips: readonly string[] | null; lean: OrderLean; bunch: boolean} {
+    const age = (epochMs - order.at) / 1000;
+    return {clips: orderClipsAt(order, slug, Math.max(age, 0)), lean: orderLeanAt(order, Math.max(age, 0)), bunch: order.beat === "alarm_call" && age < BUNCH_S};
+}
+
+/**
+ * Orders (lane orders-polish): a puppet's pose with its order beat's lean on it: roll and pitch added, its sway to its
+ * side (body lengths × `length`, to its left as +), and its head's look. Unchanged when the beat draws nothing. Pure.
+ */
+export function withOrderLean<T extends {x: number; z: number; yaw: number; pitch?: number; roll?: number}>(at: T, lean: OrderLean, length: number): T {
+    if (!lean.roll && !lean.pitch && !lean.side && !lean.head) return at;
+    const side = lean.side * length;
+    return {
+        ...at,
+        // (Its left, for a body facing +z at yaw 0: +x.)
+        x: at.x + Math.cos(at.yaw) * side,
+        z: at.z - Math.sin(at.yaw) * side,
+        ...(lean.roll ? {roll: (at.roll ?? 0) + lean.roll} : {}),
+        ...(lean.pitch ? {pitch: (at.pitch ?? 0) + lean.pitch} : {}),
+        ...(lean.head ? {head: lean.head} : {})
+    } as T;
 }
 
 /** Animal Bond: an autopilot puppet eases from where the scene drew the animal onto the room's track over this long (s). */
@@ -241,8 +298,11 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; join?: {from: {x: number; z: number; yaw: number}; at: number} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; goal?: AutopilotIntent; order?: OrderWire; join?: {from: {x: number; z: number; yaw: number}; at: number} | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
+    const epochNow = () => (o.epochNow ? o.epochNow() : arkNowMs());
+    /** Orders: the bunches already asked of the scene (one per order id). */
+    const bunched = new Set<string>();
     /**
      * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
      * puppet while it lasts, as its player sees them; Play brings its playmate too (`remotePlay`); Court's display (its
@@ -348,10 +408,10 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             seen.add(id);
             let rec = drawn.get(id);
             if (!rec) {
-                rec = {slug: who.slug, name: who.goal ? null : steererName(who), pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
-                // (Animal Bond: an autopilot puppet eases in from where this page drew the animal, never a snap.)
-                if (who.goal) {
-                    rec.goal = who.goal;
+                rec = {slug: who.slug, name: who.goal || who.order ? null : steererName(who), pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
+                // (Animal Bond: an autopilot puppet eases in from where this page drew the animal, never a snap. Orders: the same.)
+                if (who.goal || who.order) {
+                    if (who.goal) rec.goal = who.goal;
                     const from = scene.drawnAt?.(id) ?? null;
                     rec.join = from ? {from, at: performance.now() / 1000} : null;
                 }
@@ -365,19 +425,25 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     at: () => {
                         if (!r.pose) return null;
                         const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
-                        const at = r.join ? joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S) : placed;
+                        const joined = r.join ? joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S) : placed;
+                        // (Orders: a spin leans in, a dizzy one sways and staggers, a refusal looks at you and away, an alarm's
+                        // head snaps up: from its beat on the shared clock, `withOrderLean`.)
+                        const at = r.order ? withOrderLean(joined, orderDrawn(r.order, r.slug, epochNow()).lean, length) : joined;
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
                     },
                     clips: () => {
+                        // (Orders: its beat's clips, the same for every viewer; none (a walk, a spin): its gait as for any.)
+                        const ordered = r.order ? orderDrawn(r.order, r.slug, epochNow()).clips : null;
+                        if (ordered) return ordered;
                         const playing = r.acting ? behaviourClipsAt(r.acting.behaviour, (performance.now() - r.acting.since) / 1000) : null;
                         if (!playing) r.acting = null;
                         return playing ?? (r.pose && ACT_CLIPS.has(r.pose.clip) ? [r.pose.clip] : null);
                     },
                     // (Its card: who steers it and what it is doing, read as the card refreshes.)
                     get status() {
-                        return r.pose ? remoteLine(r.pose, r.name, r.goal ?? null) : undefined;
+                        return r.pose ? remoteLine(r.pose, r.name, r.goal ?? null, r.order ?? null) : undefined;
                     }
                 });
             }
@@ -385,7 +451,13 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             // (PC-FEEL #10: where a spider let itself down from: its last height on its feet before it hung on its line.)
             if (pose.mode === "ground" && pose.clip !== "hang") rec.lineTop = pose.y;
             else if (pose.mode !== "ground") rec.lineTop = null;
-            rec.name = who.goal ? null : steererName(who);
+            rec.name = who.goal || who.order ? null : steererName(who);
+            // (Orders: its beat as the room last told it; an alarm call bunches its own kind near it, once per order.)
+            rec.order = who.order;
+            if (who.order && !bunched.has(who.order.id) && orderDrawn(who.order, who.slug, epochNow()).bunch) {
+                bunched.add(who.order.id);
+                scene.orderBunch?.(id, `order:${who.order.id}`, who.order.at);
+            }
             if (rec.court && nowS() > rec.court.until) {
                 rec.court = undefined;
                 scene.liveCourtAnswer?.(id, null, false, []);

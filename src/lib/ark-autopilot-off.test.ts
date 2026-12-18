@@ -8,6 +8,7 @@
  * - no `autopilot` option (production today);
  * - the option present but the store's claim answering nothing (the DB flag `ark_intent_autopilot` off);
  * - the option present with no claim method on the store.
+ * Orders (lane orders-scene) adds the same three for the room's `orders` switch and the DB flag `ark_orders`.
  * Session ids and resume tokens are random, so they are replaced by placeholders before hashing.
  */
 
@@ -101,6 +102,33 @@ test("autopilot off: frames are byte-identical with the room's autopilot on and 
     const digest = await scenarioDigest((store) => {
         (store as unknown as {autopilotClaim?: unknown}).autopilotClaim = undefined;
         return {autopilot: true, autopilotOpen: () => true};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+});
+
+// Orders (lane orders-scene): the same scenario, the same digest, with the room's orders switch on but nothing to act.
+
+test("orders off: frames are byte-identical with the room's orders on but the DB flag ark_orders off (the claim answers nothing)", async () => {
+    const digest = await scenarioDigest((store) => {
+        store.ordersOn = false;
+        return {orders: true};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+});
+
+test("orders off: frames are byte-identical with the room's orders on and a store with no order claim (an older store)", async () => {
+    const digest = await scenarioDigest((store) => {
+        (store as unknown as {orderClaim?: unknown}).orderClaim = undefined;
+        return {orders: true, autopilotOpen: () => true};
+    });
+    assert.equal(digest, MAIN_DIGEST);
+});
+
+test("orders off: frames are byte-identical with autopilot and orders both on and both flags off", async () => {
+    const digest = await scenarioDigest((store) => {
+        store.autopilotOn = false;
+        store.ordersOn = false;
+        return {autopilot: true, orders: true, autopilotOpen: () => true};
     });
     assert.equal(digest, MAIN_DIGEST);
 });

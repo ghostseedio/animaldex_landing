@@ -54,6 +54,9 @@ export type ArkLiveWords = {
      * ("{aAnimal} lost its home: its forest was cut down"). Each takes "· 2 ♥ left" after it, as a death's line does.
      */
     escapedWounded?: string;
+    /** Orders (lane orders-scene, `src/ark-scene/live/hunt-abandoned-lines.ts`): a hunter that gave up on a herd on the alert. */
+    huntAbandoned?: string;
+    huntAbandonedAlone?: string;
     rescued?: string;
     lostHome?: string;
     /**

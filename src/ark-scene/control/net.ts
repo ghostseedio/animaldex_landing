@@ -18,6 +18,7 @@
  */
 
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
+import type {OrderWire} from "@/ark-control/order-wire";
 import {momentBits} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
 import {ClockSync} from "@/ark-control/clock";
@@ -108,7 +109,7 @@ export type NetStatus = "connecting" | "open" | "closed" | "slow" | "hidden";
 export type OwnSession = {animalId: string; slug: string; sessionId: string; idx: number; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (the server's `rangeAt`; absent from an older server). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its prey detection range (m), from the session check. */ searchM?: number; /** The server knows its hunger (control-ok's `hunger`): the METER's HUNGRY flag is its Fed. */ hunger?: boolean; /** Lane SURFACES: its energy on the island clock when the server knows its kind's activity (control-ok's `energy`). */ energy?: ArkEnergy; /** PLAY: not grown yet (control-ok's `young`). */ young?: boolean; /** CHALLENGE: its kind's males contest for females (control-ok's `contest`). */ contest?: ContestSystemName; /** SENSES (owner 12-04): the engine's sense switches (control-ok's `senses`); absent: all off. */ senses?: {wind: boolean; trails: boolean; calls: boolean}; /** BITE (app DECISIONS 639): control-ok's `bite` and a female's `hosts`. */ bite?: "female" | "male"; hosts?: string[]; /** SWAT (app DECISIONS 641): control-ok's `swat` and the island's mosquito kinds. */ swat?: boolean; swatKinds?: string[]};
 
 /** A controlled animal in this socket's area of interest, and who is exploring with it (contract §7). */
-export type ControlledAnimal = {idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean; /** Animal Bond: an autopilot session's intent ("Heading to water"); absent: a player steers it. */ goal?: AutopilotIntent};
+export type ControlledAnimal = {idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean; /** Animal Bond: an autopilot session's intent ("Heading to water"); absent: a player steers it. */ goal?: AutopilotIntent; /** Orders (lane orders-scene): an order session's beat now (`order-wire.ts`); absent: none. */ order?: OrderWire};
 
 export type NetEvents = {
     onStatus?: (status: NetStatus) => void;
@@ -338,7 +339,7 @@ export class ControlNet {
                 else if (this.pendingStart) this.sendText({t: "control", ticket: this.pendingStart.ticket, start: this.pendingStart.start});
                 return;
             case "joined": {
-                const animal: ControlledAnimal = {idx: m.idx, animalId: m.animalId, slug: m.slug, island: m.island, label: m.label, named: m.named, ...(m.goal ? {goal: m.goal} : {})};
+                const animal: ControlledAnimal = {idx: m.idx, animalId: m.animalId, slug: m.slug, island: m.island, label: m.label, named: m.named, ...(m.goal ? {goal: m.goal} : {}), ...(m.order ? {order: m.order} : {})};
                 this.byIdx.set(m.idx, animal);
                 this.byId.set(m.animalId, animal);
                 this.events.onControlled?.(this.byId);
@@ -357,7 +358,7 @@ export class ControlNet {
             case "presence": {
                 const who = this.byIdx.get(m.idx);
                 if (!who) return;
-                const next = {...who, label: m.label, named: m.named, ...(m.goal ? {goal: m.goal} : {})};
+                const next = {...who, label: m.label, named: m.named, ...(m.goal ? {goal: m.goal} : {}), ...(m.order ? {order: m.order} : {})};
                 this.byIdx.set(m.idx, next);
                 this.byId.set(next.animalId, next);
                 this.events.onControlled?.(this.byId);
