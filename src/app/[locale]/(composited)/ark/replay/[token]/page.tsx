@@ -18,7 +18,12 @@ import {getLocalePath} from "@/lib/site";
  * Nothing here is in /ark's own bundle: its own route, server-rendered, and the player loads only in the frame.
  */
 
-export const dynamic = "force-dynamic";
+// (Built on its first request and kept 5 minutes, as /ark/overheard: the same for everyone, no session read.)
+export const revalidate = 300;
+
+export function generateStaticParams(): Array<{locale: string; token: string}> {
+    return [];
+}
 
 type Props = {params: {locale: string; token: string}};
 
@@ -28,7 +33,7 @@ function pageLocale(locale: string) {
 
 async function readShare(params: Props["params"]) {
     const locale = pageLocale(params.locale);
-    const answer = await readSharedOrderReplay(params.token, locale).catch(() => null);
+    const answer = await readSharedOrderReplay(params.token, locale, {shareOnly: true}).catch(() => null);
     if (!answer || !answer.ok) return null;
     const words = orderReplayWords(answer.words);
     const subject = answer.roster[0] ?? null;

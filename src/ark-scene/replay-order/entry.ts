@@ -228,9 +228,40 @@ function rowOf(d: ReplayDrawn, roster: readonly ReplayRosterRow[], subjectZone: 
 
 type Clock = {play: number; at: number; speed: number; paused: boolean};
 
+/**
+ * Early (the apps' replay card while its order is still being acted, FLOWS.md §2.4 "WKWebView pool of 1"):
+ * `?early=1&order=<id>&animal=<uuid>&slug=<slug>&zone=<zone>&wild=v2|v3` mounts the island with the host's own animal at
+ * once, so the world is built (the slow part: seconds on a phone) while the room acts the order; the file, when it comes,
+ * only puts its poses on. Early draws the subject alone (its cast was not known when the scene was built: fewer drawn,
+ * never invented). A file of another animal or island starts over without `early`.
+ */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Early = {Ark: ArkGlobal; kit: ArkReplayKit; mounted: Mounted; animal: string; wild: string};
+function startEarly(): Promise<Early> | null {
+    const animal = params.get("animal") ?? "";
+    const slug = params.get("slug") ?? "";
+    const zone = params.get("zone") ?? "grassland";
+    const wild = params.get("wild") === "v2" ? "v2" : "v3";
+    if (params.get("early") !== "1" || !UUID_RE.test(animal) || !/^[a-z0-9-]{1,80}$/.test(slug) || !/^[a-z_]{2,24}$/.test(zone) || !webglOk() || params.get("view") === "text") return null;
+    w.__ARK_WORLD__ = wild;
+    w.__arkNoHamlet = true;
+    return (async () => {
+        const Ark = await loadScene();
+        performance.mark("replay:scene-code");
+        const kit = await Ark.replayKit();
+        setReplayKit(kit);
+        const row = rowOf({id: animal, slug, role: "subject", steered: false, poses: [], nearest: 0}, [], zone);
+        const mounted = mountScene(Ark, [row], {wild, started_at: null, voyage: {slug: "first", name: "The Ark"}}, Date.now(), null, "");
+        return {Ark, kit, mounted, animal: animal.toLowerCase(), wild};
+    })();
+}
+
 async function main(): Promise<void> {
     document.documentElement.dataset.mode = "loading";
+    const earlyStart = startEarly();
+    earlyStart?.catch(() => undefined);
     const answer = readOrderReplayAnswer(await readAnswer().catch(() => ({ok: false, code: "unavailable"})));
+    performance.mark("replay:answer");
     if (!answer) return fail("unavailable");
     if (!answer.ok) return fail(answer.code);
     const words = orderReplayWords(answer.words);
@@ -258,9 +289,18 @@ async function main(): Promise<void> {
         tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers});
         return;
     }
+    const early = earlyStart ? await earlyStart.catch(() => null) : null;
+    if (earlyStart && (!early || String(raw.animal).toLowerCase() !== early.animal || early.wild !== answer.world.wild)) {
+        // (The early scene is not this file's: start over without it.)
+        params.delete("early");
+        location.replace(`${location.pathname}?${params.toString()}`);
+        return;
+    }
     // The world it happened in, chosen before the scene's code runs (`world.ts` reads it as it loads).
-    if (answer.world.wild !== "v1") w.__ARK_WORLD__ = answer.world.wild;
-    w.__arkNoHamlet = true;
+    if (!early) {
+        if (answer.world.wild !== "v1") w.__ARK_WORLD__ = answer.world.wild;
+        w.__arkNoHamlet = true;
+    }
     let textShown = false;
     const textTimer = setTimeout(() => {
         textShown = true;
@@ -270,10 +310,11 @@ async function main(): Promise<void> {
     let Ark: ArkGlobal;
     let kit: ArkReplayKit;
     try {
-        Ark = await loadScene();
-        kit = await Ark.replayKit();
+        Ark = early?.Ark ?? (await loadScene());
+        if (!early) performance.mark("replay:scene-code");
+        kit = early?.kit ?? (await Ark.replayKit());
         setReplayKit(kit);
-    } catch (error) {
+    } catch {
         clearTimeout(textTimer);
         if (!textShown) showText(textPlan, words, null);
         tell({type: "replay:ready", mode: "text", duration: textPlan.duration, markers: textPlan.markers});
@@ -285,47 +326,73 @@ async function main(): Promise<void> {
         clearTimeout(textTimer);
         return fail(read.code);
     }
-    const plan = planOrderReplay(read.replay as DecodedOrderReplay, {events: answer.events});
+    const plan = planOrderReplay(read.replay as DecodedOrderReplay, {events: answer.events, ...(early ? {maxDrawn: 1} : {})});
     play3d(Ark, kit, plan, answer, words, () => {
         clearTimeout(textTimer);
         if (textShown) {
             const box = $("rp-text");
             if (box) box.hidden = true;
         }
-    });
+    }, early?.mounted ?? null);
 }
 
-function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void): void {
-    const el = $("ark")!;
-    const subject = plan.subject;
-    const subjectRow = answer.roster.find((r) => r.id === subject.id);
-    const animals = plan.drawn.map((d) => rowOf(d, answer.roster, subjectRow?.zone ?? "grassland"));
+type Mounted = {handle: ArkSceneHandle; snapshot: ArkSnapshot; ready: Promise<void>};
+
+/** The scene with only these animals, on the wild island chosen before its code ran; `ready` once two frames are drawn. */
+function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null, label: string): Mounted {
     const snapshot: ArkSnapshot = {
-        voyage: {slug: answer.world.voyage.slug, name: answer.world.voyage.name, started_at: answer.world.started_at},
+        voyage: {slug: world.voyage.slug, name: world.voyage.name, started_at: world.started_at},
         counts: {animals: animals.length, species: new Set(animals.map((a) => a.species_profile_id)).size, founders: 0},
         zones: [],
         animals,
-        as_of: new Date(plan.t0).toISOString(),
-        ark_day: plan.env?.ark_day ?? null
+        as_of: new Date(asOf).toISOString(),
+        ark_day: arkDay
     };
-    const clock: Clock = {play: 0, at: performance.now(), speed: 1, paused: reduced || params.get("autoplay") === "0"};
+    let readyNow: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => (readyNow = resolve));
+    performance.mark("replay:mount");
+    const handle = Ark.mountArchipelago($("ark")!, {
+        snapshot,
+        modelBase: params.get("models") || MODELS,
+        iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp",
+        // (Not `recording`: a recording builds the behaviour world all at once before its first frame, ~8 s of work the
+        // puppets never use. The camera is the player's: `setView` every frame drops any flight or drift.)
+        watchIdle: false,
+        // (The behaviour schedule is the ambient animals' day; every animal here is a puppet on its own recorded poses.
+        // Off, its world (~2-8 s of work at load on a phone) is never built.)
+        behaviour: false,
+        reducedMotion: reduced,
+        canvasLabel: label,
+        workers: {scenery: `./ark-prebuild-worker.js${w.ARK_CODE_V ?? ""}`, places: `./ark-prebuild-places-worker.js${w.ARK_CODE_V ?? ""}`, town: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`},
+        onReady: () => {
+            performance.mark("replay:scene-ready");
+            let frames = 0;
+            const wait = () => {
+                const drawn = (handle as {runtime?: () => {drawn: number}}).runtime?.().drawn ?? 0;
+                if (drawn >= 2 || ++frames > 120) readyNow();
+                else requestAnimationFrame(wait);
+            };
+            requestAnimationFrame(wait);
+        }
+    });
+    return {handle, snapshot, ready};
+}
+
+function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null): void {
+    const subject = plan.subject;
+    const subjectRow = answer.roster.find((r) => r.id === subject.id);
+    const animals = plan.drawn.map((d) => rowOf(d, answer.roster, subjectRow?.zone ?? "grassland"));
+    // (Held at 0 until the first frame is shown: a scene that takes seconds to build must not have played it meanwhile.)
+    const autoplay = !(reduced || params.get("autoplay") === "0");
+    const clock: Clock = {play: 0, at: performance.now(), speed: 1, paused: true};
     const now = (): number => {
         if (clock.paused) return clock.play;
         return Math.min(plan.duration, clock.play + (performance.now() - clock.at) * clock.speed);
     };
     const pin = () => kit.pinArkClock((plan.t0 + fileMsAt(plan, now())) / 1000);
     pin();
-    const handle = Ark.mountArchipelago(el, {
-        snapshot,
-        modelBase: params.get("models") || MODELS,
-        iconUrl: (slug: string) => ICONS + encodeURIComponent(slug) + ".webp",
-        recording: true,
-        watchIdle: false,
-        reducedMotion: reduced,
-        canvasLabel: fillWords(words.whatHappened, {}),
-        workers: {scenery: `./ark-prebuild-worker.js${w.ARK_CODE_V ?? ""}`, places: `./ark-prebuild-places-worker.js${w.ARK_CODE_V ?? ""}`, town: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`},
-        onReady: () => ready()
-    });
+    const mounted = early ?? mountScene(Ark, animals, answer.world, plan.t0, plan.env?.ark_day ?? null, fillWords(words.whatHappened, {}));
+    const {handle, snapshot} = mounted;
     const env = plan.env?.weather;
     if (env) handle.setEnvironment?.({cloud: env.cloud, rain: env.rain, wind: env.wind, fog: env.fog, storm: env.storm});
 
@@ -335,6 +402,12 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         const b = beatAt(plan, play);
         return b ? {id: plan.order, kind: plan.kind, act: plan.act, beat: b.beat, at: plan.t0 + b.at, ...(b.s !== undefined ? {s: b.s} : {}), ...(b.n !== undefined ? {n: b.n} : {}), ...(b.a !== undefined ? {a: b.a} : {})} : null;
     };
+    // (A replay's puppet is where its file says from its first frame. The scene holds a steered animal in its own pose at
+    // the press until it moves (`steer-hold.ts`: a player's steering, e.g. one asleep at the press); a replay's animal is
+    // never held at the place the scene laid it out, so while it is handed over its pose reads "aloft", which is never
+    // held (`holdsAtPress`). The hand-over is synchronous, and only that one read sees it.)
+    let arming = false;
+    const puppets = new Map<string, ArkPuppet>();
     for (const d of plan.drawn) {
         const a = kit.abilitiesOf(d.slug);
         const length = Math.max(a.D, 0.03);
@@ -347,6 +420,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
                 const p = drawnPoseAt(plan, d, play);
                 if (!p) return null;
                 const placed = kit.remoteAt({...p, phase: 0, flags: 0, extrapolated: false, stale: false}, {x: 0, z: 0}, clings, heightAt, null);
+                if (arming) return {...placed, aloft: true};
                 if (d.role !== "subject") return placed;
                 const wire = wireAt(play);
                 return wire ? kit.withOrderLean(placed, kit.orderDrawn(wire, d.slug, plan.t0 + fileMsAt(plan, play)).lean, length) : placed;
@@ -362,18 +436,35 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
                 return p && ACT_CLIPS.has(p.clip) ? [p.clip] : null;
             }
         };
-        handle.setRemotePuppet?.(d.id, puppet);
+        puppets.set(d.id, puppet);
     }
+    const handOver = () => {
+        arming = true;
+        try {
+            for (const [id, puppet] of puppets) handle.setRemotePuppet?.(id, puppet);
+        } finally {
+            arming = false;
+        }
+    };
+    // (Early: the scene is up already. Otherwise once it is mounted, before its first frame is shown.)
+    if (early) handOver();
+    else void ((handle as {mounted?: () => Promise<void>}).mounted?.() ?? Promise.resolve()).then(handOver);
 
     // The player's parts.
     const labels = labelsOf(plan, {labels: answer.labels, eats: kit.eats, mine: answer.mine});
     const ui = buildPlayer(plan, words, labels, animals);
     const subjectLength = Math.max(kit.abilitiesOf(subject.slug).D, 0.3);
 
-    // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once).
+    // The camera: follows the subject (reduced motion: one wide shot of its whole path, set once). Its bearing and angle
+    // are the scene's own clear view (`clearView`: clear of hills and trunks, as its replays choose), asked again when the
+    // subject has moved; the trees and leaf cards between the camera and the subject dissolve (`setNearCone`, the
+    // chase's own cone) and the ground's plants at its feet are drawn small (`setGroundClear`).
     const start = subject.poses[0];
+    const POLAR = 1.05;
     let az = start ? start.yaw + 0.9 : 0;
-    const distance = Math.min(Math.max(subjectLength * 5.5 + 2.5, 4.5), 40);
+    let polar = POLAR;
+    const distance = Math.min(Math.max(subjectLength * 5 + 3, 5), 40);
+    const body = Math.max(subjectLength * 0.5, 0.15);
     const wide = (): ArkCameraView => {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
         for (const p of subject.poses) {
@@ -384,13 +475,40 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         }
         const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
         const span = Math.max(maxX - minX, maxZ - minZ, 0);
-        return {target: {x: cx, y: heightAt(cx, cz) + subjectLength * 0.4, z: cz}, distance: Math.max(distance, span * 1.3 + distance * 0.6), polar: 1.0, azimuth: az};
+        return {target: {x: cx, y: heightAt(cx, cz) + subjectLength * 0.4, z: cz}, distance: Math.max(distance, span * 1.3 + distance * 0.6), polar, azimuth: az};
+    };
+    // (The ground's plants drawn small along its whole path: one spot a metre or so.)
+    {
+        const spots: Array<{x: number; z: number; r: number}> = [];
+        for (const p of subject.poses) if (!spots.length || Math.hypot(p.x - spots[spots.length - 1].x, p.z - spots[spots.length - 1].z) > 1) spots.push({x: p.x, z: p.z, r: Math.max(subjectLength * 0.9, 0.6)});
+        handle.setGroundClear?.(spots.slice(0, 200));
+    }
+    let clearAt: {x: number; z: number} | null = null;
+    let want = {polar, azimuth: az};
+    const askClear = (focus: {x: number; y: number; z: number}) => {
+        if (!handle.clearView || (clearAt && Math.hypot(focus.x - clearAt.x, focus.z - clearAt.z) < 2.5)) return;
+        try {
+            // (Before the scene is up the handle answers nothing: asked again next frame.)
+            const v = handle.clearView(focus, distance, POLAR, az, [focus]) as {polar: number; azimuth: number} | undefined;
+            if (v && Number.isFinite(v.polar) && Number.isFinite(v.azimuth)) {
+                want = v;
+                clearAt = {x: focus.x, z: focus.z};
+            }
+        } catch {
+            // (No clear view: the bearing as it is.)
+        }
+    };
+    const cone = (d: number) => {
+        const end = d - body;
+        handle.setNearCone?.(end < 0.3 ? null : {tan: Math.min(Math.max((body + 0.3) / d, 0.08), 0.45), end});
     };
     let target: {x: number; y: number; z: number} | null = null;
     let lastFrame = performance.now();
     const follow = () => {
         if (reduced) {
-            handle.setView(wide());
+            const v = wide();
+            handle.setView(v);
+            cone(v.distance);
             return;
         }
         const loc = handle.locate(subject.id);
@@ -401,40 +519,38 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         const t = performance.now();
         const dt = Math.min(0.1, (t - lastFrame) / 1000);
         lastFrame = t;
-        // (The target eases in a fraction of a second; the bearing turns slowly toward the side the subject walks on.)
+        // (The target eases in a fraction of a second; the bearing and the angle turn slowly to the clear view.)
         const k = target ? 1 - Math.exp(-dt * 6) : 1;
         target = target ? {x: target.x + (x - target.x) * k, y: target.y + (y - target.y) * k, z: target.z + (z - target.z) * k} : {x, y, z};
-        if (p && p.speed > 0.6) {
-            const want = p.yaw + 0.9;
-            const d = Math.atan2(Math.sin(want - az), Math.cos(want - az));
-            az += d * (1 - Math.exp(-dt * 0.35));
-        }
-        handle.setView({target, distance, polar: 1.13, azimuth: az});
+        askClear(target);
+        const turn = 1 - Math.exp(-dt * 1.2);
+        az += Math.atan2(Math.sin(want.azimuth - az), Math.cos(want.azimuth - az)) * turn;
+        polar += (want.polar - polar) * turn;
+        handle.setView({target, distance, polar, azimuth: az});
+        cone(distance);
     };
-    handle.setView(reduced ? wide() : {target: start ? {x: start.x, y: heightAt(start.x, start.z) + subjectLength * 0.4, z: start.z} : {x: 0, y: 0, z: 0}, distance, polar: 1.13, azimuth: az});
+    {
+        const focus = start ? {x: start.x, y: heightAt(start.x, start.z) + subjectLength * 0.4, z: start.z} : {x: 0, y: 0, z: 0};
+        askClear(focus);
+        az = want.azimuth;
+        polar = want.polar;
+        handle.setView(reduced ? wide() : {target: focus, distance, polar, azimuth: az});
+    }
 
     let shown = false;
     let endedTold = false;
-    function ready() {
-        const done = () => {
-            if (shown) return;
-            shown = true;
-            performance.mark("ark:load:frame");
-            document.documentElement.dataset.mode = "3d";
-            onFirstFrame();
-            clock.at = performance.now();
-            pin();
-            tell({type: "replay:ready", mode: "3d", duration: plan.duration, markers: plan.markers, refusal: plan.refusal});
-            if (params.get("poster") === "1") setTimeout(poster, 400);
-        };
-        let frames = 0;
-        const wait = () => {
-            const drawn = (handle as {runtime?: () => {drawn: number}}).runtime?.().drawn ?? 0;
-            if (drawn >= 2 || ++frames > 120) done();
-            else requestAnimationFrame(wait);
-        };
-        requestAnimationFrame(wait);
-    }
+    void mounted.ready.then(() => {
+        if (shown) return;
+        shown = true;
+        performance.mark("ark:load:frame");
+        document.documentElement.dataset.mode = "3d";
+        onFirstFrame();
+        clock.at = performance.now();
+        clock.paused = !autoplay;
+        pin();
+        tell({type: "replay:ready", mode: "3d", duration: plan.duration, markers: plan.markers, refusal: plan.refusal});
+        if (params.get("poster") === "1") setTimeout(poster, 400);
+    });
     function poster() {
         try {
             const shot = (handle as {photo?: () => {capture: (o: {aspect: number | null; scale: number}) => HTMLCanvasElement} | undefined}).photo?.()?.capture({aspect: 0.8, scale: 1});
@@ -515,6 +631,8 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
         seek,
         now,
         locate: (id: string) => handle.locate(id),
+        /** Where the puppet is told to stand now (the file's pose with the beat's lean: a dizzy sway, as a live page draws it). */
+        told: (id: string) => puppets.get(id)?.at() ?? null,
         expected: (id: string, play: number) => {
             const d = plan.drawn.find((x) => x.id === id);
             return d ? drawnPoseAt(plan, d, play) : null;
@@ -626,16 +744,30 @@ function buildPlayer(plan: OrderReplayPlan, words: OrderReplayWords, labels: Map
                 caption.hidden = !line;
             }
             const view = handle.relationView?.();
+            // (Each tag over its animal; tags that would overlap are stacked upward, nearest the animal first.)
+            const placed: Array<{tag: HTMLElement; x: number; y: number; w: number; h: number}> = [];
             for (const [id, tag] of tags) {
                 const loc = handle.locate(id);
                 if (!loc || !handle.screenOf) {
                     tag.hidden = true;
                     continue;
                 }
-                handle.screenOf(loc.x, loc.y + Math.max(loc.height, 0.2) * 0.75, loc.z, at);
+                handle.screenOf(loc.x, loc.y + Math.max(loc.height, 0.2) * 0.6, loc.z, at);
                 const inView = at.front && at.x > 4 && at.y > 4 && at.x < (view?.width ?? innerWidth) - 4 && at.y < (view?.height ?? innerHeight) - 60;
                 tag.hidden = !inView;
-                if (inView) tag.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -120%)`;
+                if (inView) placed.push({tag, x: at.x, y: at.y, w: tag.offsetWidth || 120, h: tag.offsetHeight || 22});
+            }
+            placed.sort((a, b) => b.y - a.y);
+            const taken: Array<{x: number; y: number; w: number; h: number}> = [];
+            for (const p of placed) {
+                let y = p.y;
+                for (let guard = 0; guard < 8; guard++) {
+                    const hit = taken.find((q) => Math.abs(q.x - p.x) < (q.w + p.w) / 2 && Math.abs(q.y - y) < (q.h + p.h) / 2 + 2);
+                    if (!hit) break;
+                    y = hit.y - (hit.h + p.h) / 2 - 3;
+                }
+                taken.push({x: p.x, y, w: p.w, h: p.h});
+                p.tag.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(y)}px) translate(-50%, -120%)`;
             }
         },
         bind(on: {toggle: () => void; seek: (ms: number) => void; skip: (by: number) => void; speed: () => number}) {

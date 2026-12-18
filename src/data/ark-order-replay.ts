@@ -47,15 +47,30 @@ async function wordsFor(lang: string | null): Promise<{words: Row | undefined; d
     return {words: words && typeof words === "object" ? (words as Row) : undefined, dir: arkDirection(language)};
 }
 
-/** A shared replay by its token (anyone): `ark_order_replay_shared_v1`. */
-export async function readSharedOrderReplay(token: string, lang: string | null): Promise<OrderReplayAnswer | OrderReplayRefusal> {
+/**
+ * A replay by a token (anyone; species only): the card's view token first (`ark_order_replay_by_token_v1`, CARDS-SERVER:
+ * the `token` of a card's Replay, its `viewer_url`), then a share token (`ark_order_replay_shared_v1`, R1: the link
+ * `/ark/replay/<token>`). `share` only: the share token alone (the public /ark/replay/<token> page).
+ */
+export async function readSharedOrderReplay(token: string, lang: string | null, o: {shareOnly?: boolean} = {}): Promise<OrderReplayAnswer | OrderReplayRefusal> {
     if (!REPLAY_UUID.test(token)) return {ok: false, code: "bad_request"};
     const client = createSupabasePublicClient();
     if (!client) return {ok: false, code: "unavailable"};
-    const {data, error} = await client.rpc("ark_order_replay_shared_v1", {p_token: token.toLowerCase()});
-    if (error) return {ok: false, code: "unavailable"};
-    const r = (data ?? {}) as Row;
-    if (r.ok !== true) return {ok: false, code: r.code === "off" ? "off" : "not_here"};
+    let r: Row | null = null;
+    let off = false;
+    if (!o.shareOnly) {
+        const view = await client.rpc("ark_order_replay_by_token_v1", {p_token: token.toLowerCase()});
+        const v = (view.data ?? null) as Row | null;
+        if (!view.error && v?.ok === true) r = v;
+        else if (!view.error && v?.code === "off") off = true;
+    }
+    if (!r) {
+        const shared = await client.rpc("ark_order_replay_shared_v1", {p_token: token.toLowerCase()});
+        if (shared.error) return {ok: false, code: off ? "off" : "unavailable"};
+        const v = (shared.data ?? {}) as Row;
+        if (v.ok !== true) return {ok: false, code: v.code === "off" || off ? "off" : "not_here"};
+        r = v;
+    }
     const body = text(r.body);
     const sha = text(r.sha256);
     if (!body || !sha) return {ok: false, code: "not_here"};
