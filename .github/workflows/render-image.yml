@@ -1,0 +1,106 @@
+# The Ark render image (render-worker/Dockerfile): Playwright Chromium + ffmpeg + the Ark scene bundle, built at the
+# pushed sha and put in Artifact Registry (animaldex-android, asia-northeast3, repo ark-render). Lane RENDER-CLOUD.
+# Auth is Workload Identity Federation (no key anywhere): the provider only trusts this repo on main and render-cloud.
+# Run by hand:  gh workflow run render-image.yml -R ghostseedio/animaldex_landing --ref <branch>
+name: Build Ark render image
+
+on:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image to Artifact Registry (false: build and self-test only)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "render-worker/**"
+      - "scripts/ark-snaps/**"
+      - "scripts/ark-moment-clips/**"
+      - "scripts/ark-render/**"
+      - "scripts/ark-replay-shots.mjs"
+      - "scripts/build-ark-bundle.mjs"
+      - "src/ark-scene/**"
+      - "package-lock.json"
+      - ".github/workflows/render-image.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: render-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: animaldex-android
+  REGION: asia-northeast3
+  REPO: ark-render
+  IMAGE: render
+  WIF_PROVIDER: projects/972222905962/locations/global/workloadIdentityPools/github/providers/landing
+  WIF_SA: ark-render-ci@animaldex-android.iam.gserviceaccount.com
+
+jobs:
+  build:
+    name: Build, self-test, push
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        if: ${{ inputs.push != false }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+
+      - if: ${{ inputs.push != false }}
+        uses: google-github-actions/setup-gcloud@v2
+
+      - if: ${{ inputs.push != false }}
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Tags
+        id: meta
+        run: |
+          SHORT="${GITHUB_SHA::12}"
+          BASE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/${IMAGE}"
+          {
+            echo "short=${SHORT}"
+            echo "image=${BASE}:sha-${SHORT}"
+            echo "latest=${BASE}:latest-${GITHUB_REF_NAME//\//-}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: render-worker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.image }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=render-image
+          cache-to: type=gha,scope=render-image,mode=max
+          provenance: false
+
+      - name: Self-test (Chromium + WebGL2 on SwiftShader + ffmpeg)
+        run: |
+          docker run --rm --platform linux/amd64 "${{ steps.meta.outputs.image }}" node render-worker/selftest.mjs | tee selftest.json
+          grep -q '"ok":true' selftest.json
+
+      - name: Image size
+        run: docker image inspect "${{ steps.meta.outputs.image }}" --format 'size {{.Size}}'
+
+      - name: Push
+        if: ${{ inputs.push != false }}
+        run: |
+          docker push "${{ steps.meta.outputs.image }}"
+          docker tag "${{ steps.meta.outputs.image }}" "${{ steps.meta.outputs.latest }}"
+          docker push "${{ steps.meta.outputs.latest }}"
+          echo "pushed ${{ steps.meta.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"

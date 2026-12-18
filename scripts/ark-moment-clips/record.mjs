@@ -25,6 +25,10 @@
  *   --keep-days <d>  storage folders older than this are deleted (default 10; moments expire in 3–7 days)
  *   --night film     film at the Ark's night too (default: defer, see NIGHT_AGE_H)
  *   --plan           print the picks in order and stop (nothing filmed, nothing read but the moments)
+ *   --plan-json      the same picks as one JSON object ({picks: [{key, ids, kinds, band, ...}]}) on stdout, then stop
+ *   --shadow         cloud render lane: film the picks as usual but upload under shadow/ in the bucket, never set a clip
+ *                    on a row, never prune, and keep a separate ledger (the Mac's picks and files are untouched)
+ *   --at <unix s>    pin the Ark's clock (default: now); --voyage <file> reads a saved /api/ark/voyage (a paired bench)
  *
  * Picks (at most 12 a run, none older than 48 h or with a clip already), in this order: an event with a published public
  * moment (Discover shows only moments with a clip, 20270122163000); then extinctions (a zone shot) and births,
@@ -48,6 +52,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
+import {launchArkBrowser} from "../ark-render/browser.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -55,7 +60,7 @@ const arg = (name, fallback) => {
     return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
 };
 const flag = (name) => process.argv.includes(`--${name}`);
-const HOME = "/Users/lennybeadle/AnimalDex-work/c34r3-clips";
+const HOME = process.env.ARK_RENDER_HOME || "/Users/lennybeadle/AnimalDex-work/c34r3-clips";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = path.resolve(arg("out", path.join(HOME, "runs", stamp)));
 const max = Math.min(Math.max(Math.round(Number(arg("max", "12"))) || 12, 1), 12);
@@ -63,6 +68,9 @@ const hours = Math.min(Math.max(Number(arg("hours", "48")) || 48, 1), 48);
 const seconds = Math.min(Math.max(Number(arg("seconds", "8")) || 8, 6), 10);
 const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean);
 const dry = flag("dry");
+const shadow = flag("shadow");
+const pinAt = Number(arg("at", "0")) || 0;
+const voyageFile = arg("voyage", "");
 const keepDays = Math.max(Number(arg("keep-days", "10")) || 10, 4);
 const MAX_BYTES = 3 * 1024 * 1024;
 /** Room kept for the sound track (128 kb/s AAC: ~16 KB a second; a 12 s death clip ~190 KB). */
@@ -74,7 +82,7 @@ const WIDE = new Set(["ark_milestone"]);
 const DEATH = new Set(["extinction"]);
 const DEATHS_PER_RUN = 3;
 const WITH_YOUNG = new Set(["your_young", "first_young"]);
-const LEDGER = path.join(HOME, "ledger.json");
+const LEDGER = path.join(HOME, shadow ? "ledger-shadow.json" : "ledger.json");
 /** At the Ark's night, moments younger than this wait for daylight (the oldest wait is about 12 h; the window is 48 h). */
 const NIGHT_AGE_H = 30;
 
@@ -171,6 +179,10 @@ const ordered = usable
         || Date.parse(b.at) - Date.parse(a.at));
 const bands = [0, 1, 2, 3].map((band) => ordered.filter((group) => group.band === band).length);
 log(`${rows.length} moments without a clip in ${hours} h → ${groups.size} events, ${ordered.length} to film (${ordered.filter((g) => g.published).length} published; ${bands[0]} action, ${bands[1]} aboard ≥50 g, ${bands[2]} tiny action, ${bands[3]} tiny aboard); filming up to ${max}`);
+if (flag("plan-json")) {
+    console.log(JSON.stringify({at: new Date().toISOString(), hours, picks: ordered.map((group) => ({key: group.key, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], band: group.band, death: Boolean(group.death), own: group.own, published: group.published, mass: group.mass ?? null, at: group.at}))}));
+    process.exit(0);
+}
 if (flag("plan")) {
     for (const group of ordered.slice(0, 40)) log(`  ${group.published ? "P" : group.own ? "O" : "c"} band ${group.band} ${group.mass ?? "?"} kg ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(",")} ${group.at}`);
     process.exit(0);
@@ -235,7 +247,7 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
     const lead = group.rows[0];
     const entry = {name, ids: group.rows.map((r) => r.id), kinds: [...new Set(group.rows.map((r) => r.kind))], tier: group.own ? "own" : "public", happened: lead.happened_at, ...about, seconds: Math.round(duration * 100) / 100, bytes, video: file, poster: posterFile, url: null, rows: 0};
     if (!dry) {
-        const day = new Date().toISOString().slice(0, 10);
+        const day = (shadow ? "shadow/" : "") + new Date().toISOString().slice(0, 10);
         // (A new name every time: a public URL is cached, never written over: `blog-share-images`.)
         const stem = `${day}/${lead.id}-${createHash("sha1").update(`${group.key}|${Date.now()}`).digest("hex").slice(0, 8)}`;
         const upload = async (local, objectName, type) => {
@@ -245,7 +257,7 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
         };
         const videoUrl = await upload(file, `${stem}.mp4`, "video/mp4");
         const posterUrl = await upload(posterFile, `${stem}.jpg`, "image/jpeg");
-        const changed = await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
+        const changed = shadow ? 0 : await rest("rpc/ark_moment_set_clip_v1", {method: "POST", body: JSON.stringify({p_moment_ids: entry.ids, p_video_url: videoUrl, p_poster_url: posterUrl, p_video_seconds: entry.seconds})});
         entry.url = videoUrl;
         entry.posterUrl = posterUrl;
         entry.rows = changed;
@@ -259,14 +271,19 @@ async function finish(group, name, file, posterFile, posterBytes, about, note) {
 // ---------------------------------------------------------------- the Ark, as production has it now
 const data = path.join(out, ".data");
 mkdirSync(data, {recursive: true});
-const voyageResponse = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-moment-clips"}});
-if (!voyageResponse.ok) throw new Error(`${SITE}/api/ark/voyage ${voyageResponse.status}`);
-writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.arrayBuffer()));
+if (voyageFile) {
+    writeFileSync(path.join(data, "voyage.json"), readFileSync(voyageFile));
+} else {
+    const voyageResponse = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-moment-clips"}});
+    if (!voyageResponse.ok) throw new Error(`${SITE}/api/ark/voyage ${voyageResponse.status}`);
+    writeFileSync(path.join(data, "voyage.json"), Buffer.from(await voyageResponse.arrayBuffer()));
+}
 
 // ---------------------------------------------------------------- deaths first (`death.mjs`: the death itself, replayed)
 const made = [];
 const skipped = [];
 const started = Date.now();
+let mountMs = null;
 const noteFor = (group) => (why) => {
     skipped.push({key: group.key, ids: group.rows.map((r) => r.id), why});
     ledger[group.key] = {fails: (ledger[group.key]?.fails ?? 0) + 1, last: new Date().toISOString(), why};
@@ -321,17 +338,22 @@ const server = createServer((request, response) => {
     response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=${arg("quality", "high")}`;
+const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=${arg("quality", "high")}${pinAt ? `&at=${pinAt}` : ""}`;
 
 const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
 const flags = ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
 let browser;
-try {
-    const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-    const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
-    browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
-} catch {
-    browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
+if (process.platform !== "darwin" || process.env.ARK_GL || process.env.ARK_CHROMIUM) {
+    // The cloud render image (Linux) or an explicit choice: scripts/ark-render/browser.mjs.
+    browser = await launchArkBrowser(chromium);
+} else {
+    try {
+        const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+        const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
+        browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
+    } catch {
+        browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
+    }
 }
 try {
     const page = await (await browser.newContext({viewport: {width: 1080, height: 1920}, deviceScaleFactor: 1})).newPage();
@@ -340,11 +362,13 @@ try {
     });
     page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
     log(`opening ${pageUrl}`);
+    const mountStart = Date.now();
     await page.goto(pageUrl, {waitUntil: "domcontentloaded", timeout: 180_000});
     await page.waitForFunction(() => window.__clips?.ready || window.__clipsError, null, {timeout: 600_000, polling: 500});
     const failed = await page.evaluate(() => window.__clipsError ?? null);
     if (failed) throw new Error(`the page failed: ${failed}`);
-    log("mounted:", JSON.stringify(await page.evaluate(() => window.__clips.counts())));
+    mountMs = Date.now() - mountStart;
+    log(`mounted in ${(mountMs / 1000).toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => window.__clips.counts())));
 
     // The Ark's light is the real clock's (UTC): at its night a clip is a dark screen. Then only moments that would
     // otherwise age out are filmed (with the camera's own lift of the dark); the rest wait for the next daylight run.
@@ -364,6 +388,7 @@ try {
         }
         log(`— ${name}: ${group.rows.length} row(s), ${group.rows.map((r) => `${r.kind}/${r.tier}`).join(", ")}, at ${lead.happened_at}`);
         const note = noteFor(group);
+        const clipStart = Date.now();
         try {
             const wide = WIDE.has(lead.kind);
             const withIds = !wide && lead.subject_animal_id && group.rows.some((r) => WITH_YOUNG.has(r.kind)) ? await youngOf(lead.subject_animal_id) : [];
@@ -417,6 +442,8 @@ try {
             }
             const entry = await finish(group, name, file, path.join(out, `${name}.jpg`), poster, {shot: {mode: shot.mode, why: shot.why, subject: shot.subject, young: shot.with.length, zone: shot.zone, island: shot.island}, world: prepared.world, hour: prepared.hour, dark: prepared.dark, seen: Math.round(share * 100) / 100, visible: visible === null ? null : Math.round(visible * 100) / 100}, note);
             if (!entry) continue;
+            entry.key = group.key;
+            entry.ms = Date.now() - clipStart;
             delete ledger[group.key];
             made.push(entry);
         } catch (error) {
@@ -429,8 +456,8 @@ try {
     server.close();
 }
 
-// Storage kept small: day folders older than `keepDays` go (their moments expired days ago).
-if (!dry) {
+// Storage kept small: day folders older than `keepDays` go (their moments expired days ago). (Never in shadow mode.)
+if (!dry && !shadow) {
     try {
         const folders = await (await fetch(`${supabaseUrl}/storage/v1/object/list/${BUCKET}`, {method: "POST", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefix: "", limit: 1000})})).json();
         const cutoff = new Date(Date.now() - keepDays * 86_400_000).toISOString().slice(0, 10);
@@ -448,6 +475,6 @@ if (!dry) {
 }
 if (!dry) writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
 const wall = Math.round((Date.now() - started) / 1000);
-writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, hours, max, seconds, wallSeconds: wall, made, skipped}, null, 2));
+writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, shadow, hours, max, seconds, wallSeconds: wall, mountMs, made, skipped}, null, 2));
 log(`${made.length} clip(s), ${skipped.length} skipped, ${wall} s. ${path.join(out, "summary.json")}`);
 process.exit(0);

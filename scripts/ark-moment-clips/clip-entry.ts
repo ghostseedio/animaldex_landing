@@ -154,7 +154,9 @@ async function main() {
     const debug = () => (window as unknown as {__arkDebug?: {camera: PerspectiveCamera; controls: {minDistance: number; maxDistance: number}}}).__arkDebug ?? null;
     // (The page's frames run only on the recorder's ticks: while the Ark loads, a frame every 40 ms of real time, the
     // world at the real time.)
-    pinArkClock(realNow() / 1000);
+    // (?at=<unix s>: a paired bench pins the Ark's clock to one instant, so two machines draw the same scene.)
+    const pinned = Number(params.get("at"));
+    pinArkClock(Number.isFinite(pinned) && pinned > 1e9 ? pinned : realNow() / 1000);
     let mounted = false;
     void handle.mounted().then(() => (mounted = true));
     const until = realNow() + 420_000;

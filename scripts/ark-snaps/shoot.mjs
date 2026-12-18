@@ -17,6 +17,8 @@
  *   --only <a:c[:pov|clip],…> these Ark animals only (voyage animal id : capture id [: pov, a photo from its eyes;
  *                       clip, a 7 s film with sound]), once
  *   --dry               nothing uploaded, no row changed (the queue is not read unless --fake-queue)
+ *   --shadow            cloud render lane: uploads go to shadow/<path> in the same bucket, no row is written or failed
+ *   --at <unix s>       pin the Ark's clock to this instant (default: now); --voyage <file> reads a saved /api/ark/voyage
  *   --out <dir>         where stills, timings and the summary go (default ~/AnimalDex-work/ark-snaps/runs/<time>)
  *   --copy-to <dir>     also copy each still there
  *   --keep-tries        also save every angle tried (<animal>-try<n>.jpg) beside the stills
@@ -39,6 +41,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {build} from "esbuild";
 import {addSound} from "../ark-moment-clips/sound.mjs";
+import {launchArkBrowser} from "../ark-render/browser.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -46,7 +49,7 @@ const arg = (name, fallback) => {
     return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
 };
 const flag = (name) => process.argv.includes(`--${name}`);
-const HOME = path.join(os.homedir(), "AnimalDex-work", "ark-snaps");
+const HOME = process.env.ARK_RENDER_HOME || path.join(os.homedir(), "AnimalDex-work", "ark-snaps");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const out = path.resolve(arg("out", path.join(HOME, "runs", stamp)));
 const watch = flag("watch");
@@ -59,6 +62,11 @@ const only = arg("only", "").split(",").map((s) => s.trim()).filter(Boolean).map
     return {voyage_animal_id: animal, capture_id: capture, kind: kind === "pov" || kind === "clip" ? kind : "self", event_id: kind === "clip" && /^[0-9]+$/.test(event ?? "") ? event : null};
 });
 const dry = flag("dry");
+// --shadow (cloud render lane): film as usual, upload under shadow/ in the bucket (never the served path), touch no row
+// (no record, no fail, no tidy). --at <unix s> pins the Ark's clock, --voyage <file> uses a saved read: a paired bench.
+const shadow = flag("shadow");
+const pinAt = Number(arg("at", "0")) || 0;
+const voyageFile = arg("voyage", "");
 const keepTries = flag("keep-tries");
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -96,7 +104,7 @@ function run(command, args) {
 
 /** Storage objects removed (older stills, gone animals). Best effort: a failure is logged, never fatal. */
 async function removeObjects(paths) {
-    if (!paths.length) return;
+    if (!paths.length || shadow) return;
     const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {method: "DELETE", headers: {...authHeaders, "Content-Type": "application/json"}, body: JSON.stringify({prefixes: paths})}).catch((error) => ({ok: false, status: String(error)}));
     log(response.ok ? `  removed ${paths.length} old file(s)` : `  could not remove ${paths.length} old file(s): ${response.status}`);
 }
@@ -122,6 +130,10 @@ const data = path.join(out, ".data");
 mkdirSync(site, {recursive: true});
 mkdirSync(data, {recursive: true});
 async function fetchVoyage() {
+    if (voyageFile) {
+        copyFileSync(voyageFile, path.join(data, "voyage.json"));
+        return;
+    }
     const response = await fetch(`${SITE}/api/ark/voyage`, {headers: {"User-Agent": "AnimalDex-ark-snaps"}});
     if (!response.ok) throw new Error(`${SITE}/api/ark/voyage ${response.status}`);
     writeFileSync(path.join(data, "voyage.json"), Buffer.from(await response.arrayBuffer()));
@@ -147,7 +159,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {"Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store"}).end(readFileSync(file));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=high`;
+const pageUrl = `http://127.0.0.1:${server.address().port}/clips.html?quality=high${pinAt ? `&at=${pinAt}` : ""}`;
 
 /** The frame as a JPEG of at most 300 KB at 1080×1350 (re-encoded, the quality stepped down until it fits). */
 async function fit(bytes, file) {
@@ -169,22 +181,29 @@ async function fit(bytes, file) {
 const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
 const flags = ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"];
 let browser;
-try {
-    const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-    const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
-    browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
-} catch {
-    browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
+if (process.platform !== "darwin" || process.env.ARK_GL || process.env.ARK_CHROMIUM) {
+    // The cloud render image (Linux) or an explicit choice: scripts/ark-render/browser.mjs.
+    browser = await launchArkBrowser(chromium);
+} else {
+    try {
+        const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+        const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
+        browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
+    } catch {
+        browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
+    }
 }
 const started = Date.now();
 
 /** The page, mounted (or mounted again on a fresh read). */
+const mounts = [];
 async function openArk(page) {
     const t0 = Date.now();
     await page.goto(pageUrl, {waitUntil: "domcontentloaded", timeout: 180_000});
     await page.waitForFunction(() => window.__clips?.ready || window.__clipsError, null, {timeout: 600_000, polling: 500});
     const failed = await page.evaluate(() => window.__clipsError ?? null);
     if (failed) throw new Error(`the page failed: ${failed}`);
+    mounts.push(Date.now() - t0);
     log(`mounted in ${((Date.now() - t0) / 1000).toFixed(1)} s:`, JSON.stringify(await page.evaluate(() => window.__clips.counts())));
 }
 
@@ -272,12 +291,12 @@ async function shootClip(page, item, t0) {
         const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind: "clip", file: posterFile, video: file, seconds, bytes, seen: Math.round(share * 100) / 100, visible, acts: Object.fromEntries(acts), sound, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
         log(`  clip ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s, in ${(entry.shoot_ms / 1000).toFixed(1)} s; seen ${(share * 100).toFixed(0)}%; acts ${JSON.stringify(entry.acts)}; ${JSON.stringify(state)}`);
         if (!dry) {
-            const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|clip|${Date.now()}`).digest("hex").slice(0, 8)}`;
+            const stem = `${shadow ? "shadow/" : ""}${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|clip|${Date.now()}`).digest("hex").slice(0, 8)}`;
             for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
                 const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
                 if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
             }
-            const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds});
+            const recorded = shadow ? null : await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds});
             entry.id = recorded?.id ?? null;
             entry.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${stem}.mp4`;
             await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
@@ -340,13 +359,14 @@ async function shootReplay(item, t0) {
     const result = {voyage_animal_id: id, capture_id: item.capture_id, kind: "clip", event_id: String(eventId), file: posterFile, video: file, seconds, bytes, seen: Math.round(share * 100) / 100, sound, taken_at: takenAt, state, shoot_ms: Date.now() - t0, id: null, url: null};
     log(`  replay of ${event.kind} ${eventId}: ${(bytes / 1048576).toFixed(2)} MB, ${seconds} s (${start}–${end} of the act), drawn ${(share * 100).toFixed(0)}%, in ${(result.shoot_ms / 1000).toFixed(0)} s`);
     if (!dry) {
-        const stem = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|replay|${eventId}|${Date.now()}`).digest("hex").slice(0, 8)}`;
+        const stem = `${shadow ? "shadow/" : ""}${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|replay|${eventId}|${Date.now()}`).digest("hex").slice(0, 8)}`;
         for (const [local, objectName, type] of [[file, `${stem}.mp4`, "video/mp4"], [posterFile, `${stem}.jpg`, "image/jpeg"]]) {
             const up = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": type, "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(local)});
             if (!up.ok) throw new Error(`upload ${objectName} ${up.status}: ${(await up.text()).slice(0, 200)}`);
         }
-        const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds, p_event: eventId});
+        const recorded = shadow ? null : await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: `${stem}.jpg`, p_width: 1080, p_height: 1920, p_state: state, p_kind: "clip", p_video_path: `${stem}.mp4`, p_seconds: seconds, p_event: eventId});
         result.id = recorded?.id ?? null;
+        result.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${stem}.mp4`;
         await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
     }
     return result;
@@ -408,11 +428,11 @@ async function shoot(page, item) {
     const entry = {voyage_animal_id: id, capture_id: item.capture_id, kind, look_at: kind === "pov" ? seen.lookAt : null, file, bytes, angle: pick.index, hidden: pick.hidden, tries: triesLog, taken_at: takenAt, world: prepared.world, state, about, shoot_ms: Date.now() - t0, id: null, url: null};
     log(`  still ${(bytes / 1024).toFixed(0)} KB in ${(entry.shoot_ms / 1000).toFixed(1)} s, angle ${pick.index}, ${JSON.stringify(state)}`);
     if (!dry) {
-        const objectName = `${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|${Date.now()}`).digest("hex").slice(0, 8)}.jpg`;
+        const objectName = `${shadow ? "shadow/" : ""}${takenAt.slice(0, 10)}/${id}-${createHash("sha1").update(`${id}|${Date.now()}`).digest("hex").slice(0, 8)}.jpg`;
         const response = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${objectName}`, {method: "POST", headers: {...authHeaders, "Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000", "x-upsert": "false"}, body: readFileSync(file)});
         if (!response.ok) throw new Error(`upload ${objectName} ${response.status}: ${(await response.text()).slice(0, 200)}`);
         // One still per animal and kind: this row replaces the last one, whose file goes in the same step.
-        const recorded = await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: objectName, p_width: WIDTH, p_height: HEIGHT, p_state: state, p_kind: kind});
+        const recorded = shadow ? null : await rpc("ark_snap_record_v1", {p_capture: item.capture_id, p_animal: id, p_taken_at: takenAt, p_image_path: objectName, p_width: WIDTH, p_height: HEIGHT, p_state: state, p_kind: kind});
         entry.id = recorded?.id ?? null;
         entry.url = `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${objectName}`;
         await removeObjects(Array.isArray(recorded?.pruned) ? recorded.pruned : []);
@@ -428,7 +448,7 @@ async function claim() {
         const seen = new Set();
         return readFake().filter((r) => r.status === "queued" && !seen.has(`${r.voyage_animal_id}|${r.kind ?? "self"}`) && seen.add(`${r.voyage_animal_id}|${r.kind ?? "self"}`));
     }
-    if (dry) return [];
+    if (dry || shadow) return [];
     const rows = await rpc("ark_snap_requests_claim_v1", {p_max: 4});
     return Array.isArray(rows) ? rows : [];
 }
@@ -448,7 +468,7 @@ async function answer(item, entry, why) {
         writeFileSync(fakeQueue, JSON.stringify(queue, null, 2));
         return;
     }
-    if (!entry && !dry) await rpc("ark_snap_requests_fail_v1", {p_animal: item.voyage_animal_id, p_error: String(why).slice(0, 300), p_kind: item.kind === "pov" || item.kind === "clip" ? item.kind : "self"}).catch(() => undefined);
+    if (!entry && !dry && !shadow) await rpc("ark_snap_requests_fail_v1", {p_animal: item.voyage_animal_id, p_error: String(why).slice(0, 300), p_kind: item.kind === "pov" || item.kind === "clip" ? item.kind : "self"}).catch(() => undefined);
     if (entry && item.requested_at) timings.push({voyage_animal_id: item.voyage_animal_id, ready_ms: Date.now() - Date.parse(item.requested_at), shoot_ms: entry.shoot_ms});
 }
 
@@ -491,7 +511,7 @@ try {
     } else {
         log(`watching the ${fakeQueue ? `local queue ${fakeQueue}` : "queue"} every ${poll} s`);
         while (!stopping) {
-            if (!dry && !fakeQueue && Date.now() - tidiedAt > 3_600_000) {
+            if (!dry && !shadow && !fakeQueue && Date.now() - tidiedAt > 3_600_000) {
                 tidiedAt = Date.now();
                 const gone = await rpc("ark_snaps_gone_v1", {p_max: 500}).catch((error) => (log(`gone: ${error.message}`), []));
                 await removeObjects(Array.isArray(gone) ? gone : []);
@@ -512,6 +532,6 @@ try {
     server.close();
 }
 const wall = Math.round((Date.now() - started) / 1000);
-writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, watch, wallSeconds: wall, made, skipped, timings}, null, 2));
+writeFileSync(path.join(out, "summary.json"), JSON.stringify({at: new Date().toISOString(), dry, shadow, watch, wallSeconds: wall, mountMs: mounts, made, skipped, timings}, null, 2));
 log(`${made.length} still(s), ${skipped.length} skipped, ${wall} s. ${path.join(out, "summary.json")}`);
 process.exit(0);

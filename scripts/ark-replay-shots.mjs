@@ -85,12 +85,18 @@ const base = `http://127.0.0.1:${server.address().port}/replay.html`;
 const {chromium} = createRequire(path.join(root, "node_modules", "x.js"))("playwright-core");
 const flags = ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"];
 let browser;
-try {
-    browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
-} catch {
-    const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-    const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
-    browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
+if (process.platform !== "darwin" || process.env.ARK_GL || process.env.ARK_CHROMIUM) {
+    // The cloud render image (Linux) or an explicit choice: scripts/ark-render/browser.mjs.
+    const {launchArkBrowser} = await import("./ark-render/browser.mjs");
+    browser = await launchArkBrowser(chromium);
+} else {
+    try {
+        browser = await chromium.launch({channel: "chrome", headless: true, args: flags});
+    } catch {
+        const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
+        const dir = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()[0];
+        browser = await chromium.launch({executablePath: path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"), headless: true, args: flags});
+    }
 }
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts);
 const slugOf = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
