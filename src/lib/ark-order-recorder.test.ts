@@ -406,7 +406,7 @@ test("recorder size: each kind of order's file is within the bound (a walk past 
     t.diagnostic(`replay sizes (gzip bytes): ${JSON.stringify(sizes)}`);
 });
 
-test("recorder size: the worst case (a 3-minute session, the full cast moving every pose) stays within the bound", async () => {
+test("recorder size: the worst case (a 3-minute session, the full cast moving every pose) stays within the bound", async (t) => {
     const sink = new FakeSink();
     const outs: Written[] = [];
     const rec = new OrderRecorder({island: "wild", sink, onWritten: (w) => outs.push(w)});
@@ -435,6 +435,7 @@ test("recorder size: the worst case (a 3-minute session, the full cast moving ev
     assert.ok(out.packed!.bytes.length <= REPLAY_MAX_BYTES, `${out.packed!.bytes.length} bytes`);
     assert.ok(out.file!.cast.length <= CAST_MAX, "the cast is capped");
     assert.ok(decodeReplay(out.file)!.poses.length <= REPLAY_MAX_MS / 100 + 3);
+    t.diagnostic(`worst case: ${out.packed!.bytes.length} gzip bytes, ${JSON.stringify(out.file).length} raw, cast ${out.file!.cast.length}`);
 });
 
 // MARK: Switch-off identity and the account path
