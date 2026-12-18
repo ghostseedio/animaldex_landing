@@ -178,8 +178,8 @@ test("the chat draws it in the thread and pins nothing above it", () => {
     // Inside the thread's list, at its place, and after the last message when that is where it goes.
     assert.match(drawer, /index === threadStepAt \? threadStepMessage : null/);
     assert.match(drawer, /threadStepAt === messages\.length \? threadStepMessage : null/);
-    // The same section as the reply's, in the animal's special bubble with its face.
-    assert.match(drawer, /<AskSpecialBubble avatarUrl=\{faceUrl\}>\{stepSection\(threadStep, false\)\}<\/AskSpecialBubble>/);
+    // The same section as the reply's, in the animal's special bubble; blended into the thread, with no face beside it (the owner, 2026-12-18, as iOS).
+    assert.match(drawer, /<AskSpecialBubble avatarUrl=\{faceUrl\} blended>\{stepSection\(threadStep, false\)\}<\/AskSpecialBubble>/);
     const views = readFileSync(join(process.cwd(), "src/components/companions/step-views.tsx"), "utf8");
     assert.doesNotMatch(views, /"pinned"/);
 });

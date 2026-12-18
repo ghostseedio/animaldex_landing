@@ -2085,7 +2085,8 @@
                 "zooReturnTitle": "Vissza az állatkertbe",
                 "zooReturnBody": "Elhagyja a vadont, és visszakerül egy állatkerti kifutóba. Ezzel kifizeted az első hónap állatkerti fenntartását.",
                 "zooReturnBodyPro": "Elhagyja a vadont, és visszakerül egy állatkerti kifutóba. A Pro mellett az állatkerti fenntartás ingyenes.",
-                "zooReturnDone": "Újra az állatkertben"
+                "zooReturnDone": "Újra az állatkertben",
+                "placeLineCare": "Az állatkert gondozásában · a faja kihalt a vadonban"
             },
             "appNav": {
                 "tabs": "Fő navigáció",
@@ -2255,7 +2256,7 @@
                 "toNext": "{xp} XP a(z) {next}. szintig",
                 "rowRead": "Olvasd el a leckéjét",
                 "rowVideo": "Nézd meg a leckéjének videóját",
-                "rowTraining": "Teljesítsd az Edzését",
+                "rowTraining": "Ellenőrizd, mit tanultál",
                 "rowTrial": "Teljesítsd a Próbáját",
                 "rowPower": "Tedd a magadévá a leckéjét",
                 "rowArk": "Az élete az Arkban",
@@ -2275,8 +2276,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Megnézted a leckéjének videóját",
                 "learnLesson": "Tanuld meg a leckéjét",
-                "tryTrial": "Próbáld ki a Próbáját",
-                "talk": "Beszélgess vele"
+                "tryTrial": "Végezd el a Próbát",
+                "talk": "Beszélgess vele",
+                "checkLesson": "Ellenőrizd, mit tanultál",
+                "lessonLearned": "Lecke megtanulva",
+                "trialDone": "Próba kész",
+                "maxLevel": "Maximális szint",
+                "checkNotReady": "Ez a leckekvíz még nem áll készen.",
+                "checkLoadFailed": "A leckekvízt nem sikerült betölteni. Próbáld újra egy pillanat múlva.",
+                "checkCapture": "Kapd el ezt az állatot, hogy kitölthesd a leckekvízét."
             },
             "missions": {
                 "yourNext": "A következő küldetésed",
@@ -2344,6 +2352,32 @@
                     "previous": "Vissza",
                     "close": "Bezárás"
                 }
+            },
+            "match": {
+                "aboutLesson": "Tudnivalók: {name}",
+                "rightNow": "Most",
+                "newConversationBody": "Ezzel új beszélgetés indul. Ezt később a Korábbi beszélgetések alatt folytathatod.",
+                "pastConversations": "Korábbi beszélgetések",
+                "pastNone": "Még nincsenek korábbi beszélgetések. Ha új beszélgetést indítasz, a régi itt vár majd.",
+                "pastLoadFailed": "A korábbi beszélgetéseid nem tölthetők be. Ellenőrizd a kapcsolatot, és próbáld újra.",
+                "pastOpenFailed": "Ezt a beszélgetést nem sikerült megnyitni.",
+                "pastDeleteTitle": "Törlöd ezt a beszélgetést?",
+                "pastDeleteBody": "Ez a beszélgetés végleg törlődik.",
+                "delete": "Törlés",
+                "cancel": "Mégse",
+                "done": "Kész",
+                "tryAgain": "Próbáld újra",
+                "somethingWrong": "Valami hiba történt. Próbáld újra.",
+                "indexed": "{count} indexelve",
+                "mention": "Megemlítés",
+                "mentionWhich": "Melyik állatod említse meg ezt: {name}?",
+                "mentionNone": "Előbb kapj el egy saját állatot, utána ő megemlítheti ezt.",
+                "mentionFriends": "barátkozz össze vele: {token}",
+                "mentionFollow": "kövesd őt: {token}",
+                "mentionFlee": "menekülj el tőle: {token}",
+                "mentionTry": "Próbálj ki egy parancsot",
+                "mentionAdds": "Hozzáadja ezeket a szavakat az üzenetedhez",
+                "mentionSearchMore": "Keress, hogy megtaláld a többi állatodat"
             }
         }
     },

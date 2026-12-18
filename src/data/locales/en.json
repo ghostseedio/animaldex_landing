@@ -3437,7 +3437,8 @@
         "zooReturnTitle": "Back into the zoo",
         "zooReturnBody": "It leaves the wild and goes back into a zoo enclosure. This pays its first month of zoo upkeep.",
         "zooReturnBodyPro": "It leaves the wild and goes back into a zoo enclosure. Zoo upkeep is free with Pro.",
-        "zooReturnDone": "Back in the zoo"
+        "zooReturnDone": "Back in the zoo",
+        "placeLineCare": "In the zoo's care · its kind ran out in the wild"
       },
       "appNav": {
         "tabs": "Main navigation",
@@ -3607,7 +3608,7 @@
         "toNext": "{xp} XP to level {next}",
         "rowRead": "Read its lesson",
         "rowVideo": "Watch its lesson video",
-        "rowTraining": "Pass its Training",
+        "rowTraining": "Check what you learned",
         "rowTrial": "Do its Trial",
         "rowPower": "Make its lesson yours",
         "rowArk": "Its life in the Ark",
@@ -3627,8 +3628,15 @@
         "toastXp": "+{xp} XP",
         "watchedToast": "Watched its lesson video",
         "learnLesson": "Learn its lesson",
-        "tryTrial": "Try its Trial",
-        "talk": "Talk to it"
+        "tryTrial": "Do the Trial",
+        "talk": "Talk to it",
+        "checkLesson": "Check what you learned",
+        "lessonLearned": "Lesson learned",
+        "trialDone": "Trial done",
+        "maxLevel": "Max level",
+        "checkNotReady": "This lesson check isn't ready yet.",
+        "checkLoadFailed": "The lesson check couldn't load. Try again in a moment.",
+        "checkCapture": "Capture this animal to take its lesson check."
       },
       "missions": {
         "yourNext": "Your next mission",
@@ -3696,6 +3704,32 @@
           "previous": "Back",
           "close": "Close"
         }
+      },
+      "match": {
+        "aboutLesson": "About {name}",
+        "rightNow": "Right now",
+        "newConversationBody": "This starts a fresh conversation. You can pick this one up again under Past conversations.",
+        "pastConversations": "Past conversations",
+        "pastNone": "No earlier conversations yet. When you start a new conversation, the old one waits here.",
+        "pastLoadFailed": "Couldn't load your past conversations. Check your connection and try again.",
+        "pastOpenFailed": "Couldn't open that conversation.",
+        "pastDeleteTitle": "Delete this conversation?",
+        "pastDeleteBody": "This conversation will be gone for good.",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "done": "Done",
+        "tryAgain": "Try again",
+        "somethingWrong": "Something went wrong. Try again.",
+        "indexed": "{count} indexed",
+        "mention": "Mention",
+        "mentionWhich": "Which of your animals should mention {name}?",
+        "mentionNone": "Capture an animal of your own first, then it can mention this one.",
+        "mentionFriends": "make friends with {token}",
+        "mentionFollow": "follow {token}",
+        "mentionFlee": "run away from {token}",
+        "mentionTry": "Try an order",
+        "mentionAdds": "Adds these words to your message",
+        "mentionSearchMore": "Search to find your other animals"
       }
     },
     "displayName": "{nickname} the {animal}",
@@ -4326,7 +4360,8 @@
     "timelineQuiet": "Timeline is quiet",
     "timelineQuietDetail": "Check back soon, or make one of your animals public.",
     "noCollectors": "No collectors yet",
-    "noCollectorsDetail": "Public collector profiles will appear here as the community grows."
+    "noCollectorsDetail": "Public collector profiles will appear here as the community grows.",
+    "arkNotAboard": "Not aboard"
   },
   "appMessages": {
     "title": "Messages",

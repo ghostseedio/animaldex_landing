@@ -37,7 +37,7 @@ export default function ArkSnapFrame({snap, caption, label, href, link: LinkTag,
             <span
                 aria-hidden="true"
                 className="relative block w-full overflow-hidden bg-black/20"
-                style={{borderRadius: "var(--r-panel)", maxWidth: ARK_SNAP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_ASPECT)}}
+                style={{borderRadius: "var(--r-inline)", maxWidth: ARK_SNAP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_ASPECT)}}
             >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={snap.imageUrl} alt="" width={snap.width} height={snap.height} decoding="async" className="block h-full w-full object-cover" />
@@ -59,7 +59,7 @@ export function ArkSnapPending({label, panelStyle, clip = false}: {label: string
         <div className="flex w-full flex-col gap-2" style={panelStyle} role="status" aria-live="polite" aria-label={label} data-testid="chat-snap-pending">
             <div
                 className="grid w-full place-items-center bg-black/20"
-                style={{borderRadius: "var(--r-panel)", maxWidth: clip ? ARK_SNAP_CLIP_MAX_WIDTH : ARK_SNAP_MAX_WIDTH, aspectRatio: String(clip ? ARK_SNAP_CLIP_ASPECT : ARK_SNAP_ASPECT)}}
+                style={{borderRadius: "var(--r-inline)", maxWidth: clip ? ARK_SNAP_CLIP_MAX_WIDTH : ARK_SNAP_MAX_WIDTH, aspectRatio: String(clip ? ARK_SNAP_CLIP_ASPECT : ARK_SNAP_ASPECT)}}
             >
                 <span aria-hidden="true" className="px-4 text-center text-[13px] font-medium leading-5 text-ink-400 motion-safe:animate-pulse">{label}</span>
             </div>

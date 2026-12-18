@@ -36,6 +36,7 @@ import {
     replayPoseAt,
     sha256Hex,
     type OrderResult,
+    type LiveBeat,
     type RecSession,
     type ReplayFile,
     type ReplaySink,
@@ -70,6 +71,14 @@ class FakeSink implements ReplaySink {
         if (this.mode === "throw") throw new Error("store call timed out");
         this.sent.push({sessionId, orderId, result, replay});
         return this.mode === "off" ? {ok: false, code: "off"} : {ok: true, outcome: "done", replay: replay ? "ready" : "none"};
+    }
+    /** (lane ORDER-EXPERIENCE) live beats, as `ark_live_order_beat_v1` would take them. */
+    readonly beats: Array<{sessionId: string; orderId: string; beat: LiveBeat}> = [];
+    beatMode: "ok" | "off" | "throw" = "ok";
+    async liveBeat(sessionId: string, orderId: string, beat: LiveBeat): Promise<SinkAnswer> {
+        if (this.beatMode === "throw") throw new Error("store call timed out");
+        this.beats.push({sessionId, orderId, beat});
+        return this.beatMode === "off" ? {ok: false, code: "off"} : {ok: true};
     }
 }
 
@@ -307,6 +316,65 @@ test("recorder: the zebra gives up at 5 (did 5 of 5, its judged give-up); a refu
     const [aout] = await written(a.written);
     assert.equal(aout.result.did, 1);
     assert.equal(aout.result.ran_to_end, true);
+});
+
+test("live beats (ORDER-EXPERIENCE): each new beat goes to the sink as it happens, in order, on the file's clock; settle and refusal looks are not sent; a repeat is not sent", async () => {
+    const z = world();
+    const id = order(z.store, ZEBRA, ZEBRA_SPIN_10, {decision: "partial"});
+    await launch(z.room, z.clock);
+    const sessionId = z.room.sessionFor(ZEBRA)!.id;
+    await run(z.room, z.clock, 60, () => z.room.sessionCount() === 0);
+    const [zout] = await written(z.written);
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(z.sink.beats.map((b) => b.beat.k), ["spin", "dizzy"], "spin, then the give-up beat (no settle)");
+    assert.ok(z.sink.beats.every((b) => b.sessionId === sessionId && b.orderId === id));
+    const file = decodeReplay(zout.file)!;
+    // (The file's beats are ms from t0; the live ones are the same moments on the same clock, epoch ms.)
+    assert.equal(z.sink.beats[0].beat.at - file.t0, file.beats[0].at);
+    assert.equal(z.sink.beats[1].beat.at - file.t0, file.beats.find((b) => b.beat === "dizzy")!.at);
+    assert.equal(z.sink.beats[0].beat.n, 5, "the spin's turns ride along");
+    for (const b of z.sink.beats) assert.deepEqual(Object.keys(b.beat).filter((k) => !["k", "at", "n", "a"].includes(k)), [], "closed keys");
+
+    const o = world();
+    order(o.store, ORANG, ORANG_REFUSE, {decision: "refuse"});
+    await launch(o.room, o.clock);
+    await run(o.room, o.clock, 30, () => o.room.sessionCount() === 0);
+    await written(o.written);
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(o.sink.beats.map((b) => b.beat.k), ["refuse"], "a refusal: its one refusal beat (the looks and the repeat are not sent)");
+});
+
+test("live beats: once the database answers off, none are sent for a minute; a failing call changes nothing in the file", async () => {
+    const z = world();
+    z.sink.beatMode = "off";
+    order(z.store, ZEBRA, ZEBRA_SPIN_10, {decision: "partial"});
+    await launch(z.room, z.clock);
+    await run(z.room, z.clock, 60, () => z.room.sessionCount() === 0);
+    const [first] = await written(z.written);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(z.sink.beats.length, 1, "the first answer was off: the rest of this order's beats are not sent");
+    const t = world();
+    t.sink.beatMode = "throw";
+    order(t.store, ZEBRA, ZEBRA_SPIN_10, {decision: "partial"});
+    await launch(t.room, t.clock);
+    await run(t.room, t.clock, 60, () => t.room.sessionCount() === 0);
+    const [second] = await written(t.written);
+    assert.deepEqual(decodeReplay(second.file)!.beats.map((b) => b.beat), decodeReplay(first.file)!.beats.map((b) => b.beat));
+    assert.equal(second.result.did, 5);
+});
+
+test("store-pg: ark_live_order_beat_v1 is called with the session, the order and the beat as jsonb; its answers read", async () => {
+    const calls: Array<{text: string; params: Param[]}> = [];
+    const pg = new PgStore(async (text, params) => {
+        calls.push({text, params});
+        return [{r: calls.length === 1 ? {ok: true, kept: true} : {ok: false, code: "off"}}];
+    });
+    const beat: LiveBeat = {k: "dizzy", at: 1_700_000_000_000};
+    assert.deepEqual(await pg.liveBeat("00000000-0000-4000-8000-0000000000ee", "812", beat), {ok: true});
+    assert.match(calls[0].text, /ark_live_order_beat_v1\(\$1::uuid, \$2::bigint, \$3::jsonb\)/);
+    assert.deepEqual(calls[0].params.slice(0, 2), ["00000000-0000-4000-8000-0000000000ee", "812"]);
+    assert.deepEqual((calls[0].params[2] as unknown as {value: unknown}).value, beat);
+    assert.deepEqual(await pg.liveBeat("00000000-0000-4000-8000-0000000000ee", "812", beat), {ok: false, code: "off"});
 });
 
 test("recorder: cut short: a person taking over is steered; its owner's newer order is superseded; the day's limit is quota; the engine's void is engine", async () => {

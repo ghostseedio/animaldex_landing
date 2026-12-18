@@ -33,7 +33,20 @@ export type ArkCapturePlace = {
     /** `ark_capture_place_v2` (C34-LEVELS): set while this card's living WILD animal came out of the zoo by a release. Null from v1. */
     releasedAt: string | null;
     releasedFrom: "zoo" | null;
+    /**
+     * `ark_capture_place_v2` (AnimalDex migration 20270225100000, the owner's DECISIONS 684): "extinct_wild" when the Ark itself moved this
+     * animal into the zoo because its kind's last wild animal died; null for every other animal and from an older server.
+     */
+    careReason: string | null;
+    /** When that care ends: until then its upkeep is covered, nothing to pay. */
+    careUntil: string | null;
 };
+
+/** In the zoo's care right now: the Ark put it there (its kind ran out in the wild), not its owner, and the care has not ended. */
+export function arkInCare(place: Pick<ArkCapturePlace, "place" | "careReason" | "careUntil"> | null | undefined, now = Date.now()): boolean {
+    if (!place || place.place !== "zoo" || place.careReason !== "extinct_wild") return false;
+    return place.careUntil === null || Date.parse(place.careUntil) > now;
+}
 
 const REASONS: readonly ArkNotAboardReason[] = ["upkeep_lapsed", "photo_rule", "pair_full", "no_model", "released_never", "unknown"];
 
@@ -86,7 +99,9 @@ export function decodeArkCapturePlace(raw: unknown): ArkCapturePlace | null {
         pro: row.pro === true,
         arkDaysPerRealDay: Number.isFinite(clock) && clock > 1 ? clock : ARK_DAYS_PER_REAL_DAY,
         releasedAt: iso(field("released_at", "releasedAt")),
-        releasedFrom: field("released_from", "releasedFrom") === "zoo" ? "zoo" : null
+        releasedFrom: field("released_from", "releasedFrom") === "zoo" ? "zoo" : null,
+        careReason: typeof field("care_reason", "careReason") === "string" ? String(field("care_reason", "careReason")).trim().toLowerCase() || null : null,
+        careUntil: iso(field("care_until", "careUntil"))
     };
 }
 
@@ -189,7 +204,7 @@ export function arkSheetLines(life: ArkCaptureLife, place: ArkCapturePlace | nul
 // Pro): nothing is hard-coded. Same wording and rules as the iOS and Android lines (DESIGN.md of the lane).
 
 export type ArkPlaceWords = Pick<ArkLifeWords,
-    "placeLineZoo" | "placeLineHome" | "placeLineFarm" | "placeLineWild" | "freeForDays" | "creditsPerMonth" | "creditsEveryDays"
+    "placeLineZoo" | "placeLineHome" | "placeLineFarm" | "placeLineWild" | "placeLineCare" | "freeForDays" | "creditsPerMonth" | "creditsEveryDays"
     | "upkeepFreeWithPro" | "freeThenPrice" | "keptUntilThen" | "priceNext" | "tileUpkeepIn" | "tileLeavesIn" | "tileAlive" | "tileZoo" | "tileWild" | "zooToWild">;
 
 /** A fresh capture (its free week, no date) or a card / a chat (with its next date). */
@@ -226,6 +241,8 @@ export function arkPlacePrefix(area: ArkCapturePlace["area"], words: Pick<ArkPla
 export function arkPlaceLine(place: ArkCapturePlace | null | undefined, words: ArkPlaceWords, locale: string, moment: ArkPlaceMoment): string | null {
     if (!place?.place) return null;
     if (place.place === "wild") return words.placeLineWild;
+    // The Ark moved it into the zoo (its kind's last wild animal died): say why, and no price while the care runs.
+    if (arkInCare(place)) return words.placeLineCare;
     const prefix = arkPlacePrefix(place.area, words);
     if (arkUpkeepIsFree(place) && (place.upkeepCredits !== null || place.pro)) return `${prefix} · ${words.upkeepFreeWithPro}`;
     if (place.upkeepCredits === null) return prefix;
@@ -281,7 +298,7 @@ export function arkPlaceTile(place: ArkCapturePlace | null | undefined, status: 
     if (status !== "alive" || !place?.place) return null;
     // A released animal says where it came from (C34-LEVELS): "Alive · Zoo → Wild".
     if (arkIsReleased(place)) return {text: `${words.tileAlive} · ${words.zooToWild}`, warns: false};
-    if (place.place === "zoo" && !arkUpkeepIsFree(place) && place.upkeepCredits !== null && place.upkeepDueAt) {
+    if (place.place === "zoo" && !arkInCare(place) && !arkUpkeepIsFree(place) && place.upkeepCredits !== null && place.upkeepDueAt) {
         const ms = Date.parse(place.upkeepDueAt) - now;
         if (ms <= ARK_TILE_WARN_DAYS * 86_400_000) {
             const days = Math.max(1, Math.ceil(ms / 86_400_000));
@@ -299,7 +316,7 @@ export function arkZooUpkeepSummary(places: readonly ArkCapturePlace[]): ArkZooU
     let animals = 0;
     let next: string | null = null;
     for (const place of places) {
-        if (place.place !== "zoo" || arkUpkeepIsFree(place) || place.upkeepCredits === null || !place.upkeepDueAt) continue;
+        if (place.place !== "zoo" || arkInCare(place) || arkUpkeepIsFree(place) || place.upkeepCredits === null || !place.upkeepDueAt) continue;
         animals += 1;
         if (next === null || Date.parse(place.upkeepDueAt) < Date.parse(next)) next = place.upkeepDueAt;
     }

@@ -24,7 +24,7 @@ import {isAutopilotIntent} from "@/ark-control/autopilot-intents";
 import {ORDER_DECISIONS, readOrderPlan} from "@/ark-control/order-plans";
 import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
-import type {OrderResult, ReplaySink, ReplayUpload, SinkAnswer} from "@/ark-control/order-recorder";
+import type {LiveBeat, OrderResult, ReplaySink, ReplayUpload, SinkAnswer} from "@/ark-control/order-recorder";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** A call with no answer by then is cancelled (above the role's 8 s statement timeout, so the server's answer comes first). */
@@ -320,6 +320,16 @@ export class PgStore implements Store, ReplaySink {
     async orderResult(sessionId: string, orderId: string, result: OrderResult, replay: ReplayUpload | null): Promise<SinkAnswer> {
         const r = await this.one("ark_live_order_result_v1", "select public.ark_live_order_result_v1($1::uuid, $2::bigint, $3::jsonb, $4::text, $5::text) as r", [sessionId, orderId, new Json(result), replay?.base64 ?? null, replay?.sha256 ?? null]);
         return readOrderResult(r);
+    }
+
+    /**
+     * (lane ORDER-EXPERIENCE) One beat of an order session as it happens, for the owner's card (`ark_live_order_beat_v1`; `off` while
+     * the app switch `ark_order_story` is off). The database checks the session holds this order. A failed call throws.
+     */
+    async liveBeat(sessionId: string, orderId: string, beat: LiveBeat): Promise<SinkAnswer> {
+        const r = await this.one("ark_live_order_beat_v1", "select public.ark_live_order_beat_v1($1::uuid, $2::bigint, $3::jsonb) as r", [sessionId, orderId, new Json(beat)]);
+        if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_order_beat_v1: not its shape");
+        return r.ok ? {ok: true} : {ok: false, code: (str(r.code) ?? "refused").slice(0, 40)};
     }
 
     /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */

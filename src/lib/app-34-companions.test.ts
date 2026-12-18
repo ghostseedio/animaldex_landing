@@ -42,14 +42,17 @@ test("3.4 S4 on the web: the lock is checked before the turn is taken", () => {
 test("3.4 C3-C5: the tag, the dead chat and the Ark messages are in the chat", () => {
     const chat = read("src/components/ask-animaldex/ask-conversation.tsx");
     assert.match(chat, /<ArkDeadChatBar/);
-    assert.match(chat, /<ArkLifeTagView /);
+    assert.match(chat, /<ArkLifeTagView\b/);
     assert.match(chat, /<ArkMessageLabel /);
     assert.match(read("src/components/ask-animaldex/use-ask-thread.ts"), /throw new AskAnimalGoneError\(\)/);
     for (const file of [`${APP}/collection/collection-catalog.tsx`, `${APP}/capture/[id]/capture-detail-client.tsx`, `${APP}/collection/species/[slug]/species-view-client.tsx`]) {
         assert.match(read(file), /<ArkLifeTag captureId=/, file);
     }
-    // Round 2: the chat header's tag is the short form (tap for the full line), never cut off.
-    assert.match(chat, /<ArkLifeTagView life=\{arkLife\} words=\{lifeWords\} locale=\{locale\} className="ml-0\.5" compact name=\{speakerName\} kind=\{animalName \?\? speakerName\} released=\{arkIsReleased\(chatPlace\)\} \/>/);
+    // Round 2: the chat header's tag is the short form (tap for the full line), never cut off. Cards polish (2026-12-18): it is the
+    // Ark glyph and the hearts alone (`pill`); the level and the zoo / upkeep line are rows of its sheet.
+    assert.match(chat, /<ArkLifeTagView\s+life=\{arkLife\}\s+words=\{lifeWords\}\s+locale=\{locale\}\s+className="ml-0\.5"\s+compact\s+pill\b[^>]*released=\{arkIsReleased\(chatPlace\)\}/);
+    assert.doesNotMatch(chat, /<ArkPlaceLine[^>]*variant="header"/, "the zoo / upkeep line is a row of the pill's sheet, not under the bar");
+    assert.doesNotMatch(chat, /<LevelChip\b/, "the level chip is a row of the pill's sheet, not in the bar");
     // The Profile history grid: the short form on the owner's own tiles in the app.
     const profile = read("src/app/[locale]/(composited)/u/[handle]/profile-content.tsx");
     assert.match(profile, /<ArkLifeTag captureId=\{capture\.id\} compact interactive=\{false\}/);

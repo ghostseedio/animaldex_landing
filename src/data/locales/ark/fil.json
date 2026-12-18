@@ -2085,7 +2085,8 @@
                 "zooReturnTitle": "Ibalik sa zoo",
                 "zooReturnBody": "Aalis ito sa gubat at babalik sa isang kulungan sa zoo. Bayad na nito ang unang buwan ng pag-aalaga sa zoo.",
                 "zooReturnBodyPro": "Aalis ito sa gubat at babalik sa isang kulungan sa zoo. Libre ang pag-aalaga sa zoo kapag may Pro.",
-                "zooReturnDone": "Nasa zoo na ulit"
+                "zooReturnDone": "Nasa zoo na ulit",
+                "placeLineCare": "Inaalagaan ng zoo · naubos na ang uri nito sa kalikasan"
             },
             "appNav": {
                 "tabs": "Pangunahing nabigasyon",
@@ -2255,7 +2256,7 @@
                 "toNext": "{xp} XP para sa level {next}",
                 "rowRead": "Basahin ang aral nito",
                 "rowVideo": "Panoorin ang video ng aral nito",
-                "rowTraining": "Ipasa ang Training nito",
+                "rowTraining": "Suriin ang natutunan mo",
                 "rowTrial": "Gawin ang Pagsubok nito",
                 "rowPower": "Gawing iyo ang aral nito",
                 "rowArk": "Ang buhay nito sa Ark",
@@ -2275,8 +2276,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Napanood ang video ng aral nito",
                 "learnLesson": "Pag-aralan ang aral nito",
-                "tryTrial": "Subukan ang Pagsubok nito",
-                "talk": "Kausapin ito"
+                "tryTrial": "Gawin ang Pagsubok",
+                "talk": "Kausapin ito",
+                "checkLesson": "Suriin ang natutunan mo",
+                "lessonLearned": "Natutunan ang aral",
+                "trialDone": "Tapos na ang Pagsubok",
+                "maxLevel": "Max na level",
+                "checkNotReady": "Hindi pa handa ang quiz sa aral na ito.",
+                "checkLoadFailed": "Hindi ma-load ang quiz sa aral. Subukan ulit sa ilang sandali.",
+                "checkCapture": "Kunan ang hayop na ito para masagutan ang quiz sa aral nito."
             },
             "missions": {
                 "yourNext": "Ang susunod mong misyon",
@@ -2344,6 +2352,32 @@
                     "previous": "Bumalik",
                     "close": "Isara"
                 }
+            },
+            "match": {
+                "aboutLesson": "Tungkol sa {name}",
+                "rightNow": "Ngayon",
+                "newConversationBody": "Magsisimula ito ng bagong usapan. Maaari mong ipagpatuloy ang isang ito sa ilalim ng Mga nakaraang usapan.",
+                "pastConversations": "Mga nakaraang usapan",
+                "pastNone": "Wala pang mga nakaraang usapan. Kapag nagsimula ka ng bagong usapan, maghihintay rito ang luma.",
+                "pastLoadFailed": "Hindi ma-load ang mga nakaraang usapan mo. Tingnan ang iyong koneksyon at subukan ulit.",
+                "pastOpenFailed": "Hindi mabuksan ang usapang iyon.",
+                "pastDeleteTitle": "Burahin ang usapang ito?",
+                "pastDeleteBody": "Permanenteng mabubura ang usapang ito.",
+                "delete": "Burahin",
+                "cancel": "Kanselahin",
+                "done": "Tapos",
+                "tryAgain": "Subukan Ulit",
+                "somethingWrong": "May Nangyaring Mali. Subukan Ulit.",
+                "indexed": "{count} naka-index",
+                "mention": "I-mention",
+                "mentionWhich": "Alin sa iyong mga hayop ang dapat mag-mention kay {name}?",
+                "mentionNone": "Kumuha muna ng sarili mong hayop, saka nito mababanggit ang isang ito.",
+                "mentionFriends": "makipagkaibigan kay {token}",
+                "mentionFollow": "sundan si {token}",
+                "mentionFlee": "tumakbo palayo kay {token}",
+                "mentionTry": "Subukan ang isang utos",
+                "mentionAdds": "Idinaragdag ang mga salitang ito sa mensahe mo",
+                "mentionSearchMore": "Maghanap para makita ang iba mo pang hayop"
             }
         }
     },

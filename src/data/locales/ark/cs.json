@@ -2085,7 +2085,8 @@
                 "zooReturnTitle": "Zpátky do zoo",
                 "zooReturnBody": "Opustí divočinu a vrátí se do výběhu v zoo. Tím se zaplatí první měsíc péče v zoo.",
                 "zooReturnBodyPro": "Opustí divočinu a vrátí se do výběhu v zoo. S Pro je péče v zoo zdarma.",
-                "zooReturnDone": "Zpátky v zoo"
+                "zooReturnDone": "Zpátky v zoo",
+                "placeLineCare": "V péči zoo · jeho druh ve volné přírodě vymizel"
             },
             "appNav": {
                 "tabs": "Hlavní navigace",
@@ -2255,7 +2256,7 @@
                 "toNext": "{xp} XP do úrovně {next}",
                 "rowRead": "Přečti si jeho poučení",
                 "rowVideo": "Podívej se na video s jeho poučením",
-                "rowTraining": "Zvládni jeho Trénink",
+                "rowTraining": "Zkontroluj, co už víš",
                 "rowTrial": "Splň jeho Zkoušku",
                 "rowPower": "Udělej si jeho poučení svým",
                 "rowArk": "Jeho život v Arku",
@@ -2275,8 +2276,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Video s jeho poučením zhlédnuto",
                 "learnLesson": "Poznej jeho poučení",
-                "tryTrial": "Zkus jeho Zkoušku",
-                "talk": "Promluv si s ním"
+                "tryTrial": "Absolvovat zkoušku",
+                "talk": "Promluv si s ním",
+                "checkLesson": "Zkontroluj, co už víš",
+                "lessonLearned": "Poučení poznáno",
+                "trialDone": "Zkouška splněna",
+                "maxLevel": "Max. úroveň",
+                "checkNotReady": "Tento test z poučení ještě není připravený.",
+                "checkLoadFailed": "Test z poučení se nepodařilo načíst. Zkuste to za chvíli znovu.",
+                "checkCapture": "Ulovte toto zvíře, abyste mohli složit jeho test z poučení."
             },
             "missions": {
                 "yourNext": "Tvoje další mise",
@@ -2344,6 +2352,32 @@
                     "previous": "Zpět",
                     "close": "Zavřít"
                 }
+            },
+            "match": {
+                "aboutLesson": "O lekci: {name}",
+                "rightNow": "Právě teď",
+                "newConversationBody": "Tím začneš nový rozhovor. K tomuto se můžeš vrátit v části Dřívější rozhovory.",
+                "pastConversations": "Dřívější rozhovory",
+                "pastNone": "Zatím žádné dřívější rozhovory. Když začneš nový rozhovor, ten starý tu na tebe počká.",
+                "pastLoadFailed": "Dřívější rozhovory se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.",
+                "pastOpenFailed": "Tento rozhovor se nepodařilo otevřít.",
+                "pastDeleteTitle": "Smazat tento rozhovor?",
+                "pastDeleteBody": "Tento rozhovor bude nenávratně smazán.",
+                "delete": "Smazat",
+                "cancel": "Zrušit",
+                "done": "Hotovo",
+                "tryAgain": "Zkusit znovu",
+                "somethingWrong": "Něco se pokazilo. Zkuste to znovu.",
+                "indexed": "{count} v katalogu",
+                "mention": "Zmínit",
+                "mentionWhich": "Které z tvých zvířat má zmínit {name}?",
+                "mentionNone": "Nejdřív ulov vlastní zvíře, pak bude moct zmínit toto.",
+                "mentionFriends": "skamarád se s {token}",
+                "mentionFollow": "následuj {token}",
+                "mentionFlee": "utíkej před {token}",
+                "mentionTry": "Zkus příkaz",
+                "mentionAdds": "Přidá tato slova do tvé zprávy",
+                "mentionSearchMore": "Hledej a najdi své další zvířata"
             }
         }
     },

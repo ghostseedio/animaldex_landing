@@ -3439,7 +3439,8 @@
         "zooReturnTitle": "Kembali ke kebun binatang",
         "zooReturnBody": "Ia meninggalkan alam liar dan kembali ke kandang di kebun binatang. Ini membayar bulan pertama perawatannya di kebun binatang.",
         "zooReturnBodyPro": "Ia meninggalkan alam liar dan kembali ke kandang di kebun binatang. Perawatan kebun binatang gratis dengan Pro.",
-        "zooReturnDone": "Kembali di kebun binatang"
+        "zooReturnDone": "Kembali di kebun binatang",
+        "placeLineCare": "Dirawat kebun binatang · jenisnya sudah habis di alam liar"
       },
       "appNav": {
         "tabs": "Navigasi utama",
@@ -3609,7 +3610,7 @@
         "toNext": "{xp} XP ke level {next}",
         "rowRead": "Baca pelajarannya",
         "rowVideo": "Tonton video pelajarannya",
-        "rowTraining": "Lulus Pelatihannya",
+        "rowTraining": "Periksa apa yang kamu pelajari",
         "rowTrial": "Jalani Uji Cobanya",
         "rowPower": "Jadikan pelajarannya milikmu",
         "rowArk": "Kehidupannya di Ark",
@@ -3629,8 +3630,15 @@
         "toastXp": "+{xp} XP",
         "watchedToast": "Video pelajarannya sudah ditonton",
         "learnLesson": "Pelajari pelajarannya",
-        "tryTrial": "Mulai Uji Cobanya",
-        "talk": "Ajak bicara"
+        "tryTrial": "Jalani Uji Coba",
+        "talk": "Ajak bicara",
+        "checkLesson": "Periksa apa yang kamu pelajari",
+        "lessonLearned": "Pelajaran dipelajari",
+        "trialDone": "Uji Coba selesai",
+        "maxLevel": "Level maks",
+        "checkNotReady": "Kuis pelajaran ini belum siap.",
+        "checkLoadFailed": "Kuis pelajaran tidak dapat dimuat. Coba lagi sebentar lagi.",
+        "checkCapture": "Tangkap hewan ini untuk mengerjakan kuis pelajarannya."
       },
       "missions": {
         "yourNext": "Misi berikutnya",
@@ -3698,6 +3706,32 @@
           "previous": "Kembali",
           "close": "Tutup"
         }
+      },
+      "match": {
+        "aboutLesson": "Tentang {name}",
+        "rightNow": "Saat ini",
+        "newConversationBody": "Ini memulai percakapan baru. Kamu bisa melanjutkan percakapan ini lagi di bagian Percakapan sebelumnya.",
+        "pastConversations": "Percakapan sebelumnya",
+        "pastNone": "Belum ada percakapan sebelumnya. Saat kamu memulai percakapan baru, yang lama menunggu di sini.",
+        "pastLoadFailed": "Percakapan sebelumnya tidak dapat dimuat. Periksa koneksimu dan coba lagi.",
+        "pastOpenFailed": "Percakapan itu tidak dapat dibuka.",
+        "pastDeleteTitle": "Hapus percakapan ini?",
+        "pastDeleteBody": "Percakapan ini akan dihapus selamanya.",
+        "delete": "Hapus",
+        "cancel": "Batal",
+        "done": "Selesai",
+        "tryAgain": "Coba lagi",
+        "somethingWrong": "Terjadi kesalahan. Coba lagi.",
+        "indexed": "{count} terindeks",
+        "mention": "Sebut",
+        "mentionWhich": "Hewan mana milikmu yang harus menyebut {name}?",
+        "mentionNone": "Tangkap hewanmu sendiri dulu, lalu dia bisa menyebut hewan ini.",
+        "mentionFriends": "berteman dengan {token}",
+        "mentionFollow": "ikuti {token}",
+        "mentionFlee": "lari dari {token}",
+        "mentionTry": "Coba beri perintah",
+        "mentionAdds": "Menambahkan kata-kata ini ke pesanmu",
+        "mentionSearchMore": "Cari untuk menemukan hewan kamu yang lain"
       }
     },
     "displayName": "{nickname} sang {animal}",
@@ -4328,7 +4362,8 @@
     "timelineQuiet": "Linimasa masih sepi",
     "timelineQuietDetail": "Kembali lagi nanti, atau jadikan salah satu hewanmu publik.",
     "noCollectors": "Belum ada kolektor",
-    "noCollectorsDetail": "Profil kolektor publik akan muncul di sini seiring komunitas tumbuh."
+    "noCollectorsDetail": "Profil kolektor publik akan muncul di sini seiring komunitas tumbuh.",
+    "arkNotAboard": "Di luar Ark"
   },
   "appMessages": {
     "title": "Pesan",

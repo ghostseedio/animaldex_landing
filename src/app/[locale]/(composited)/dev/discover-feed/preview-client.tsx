@@ -74,7 +74,7 @@ function capture(n: number, animalName: string, image: string): DiscoverCaptureI
         activityBadge: "NEW", activityLine: null, title: null, notes: null, cardStyle: null, animalName, headlineSupportingName: null,
         lifeStageChip: null, sameSpeciesHelper: null, speciesSlug: "gray-wolf", speciesProfileId: null, normalizedIdentityKey: "gray-wolf",
         identityKind: null, identityKindLabel: null, identityExplanation: null, identityEvidenceGuidance: null, battleTier: "B",
-        isEligibleCapture: true, hasUncertaintyFallback: false, isZooComparisonBanned: false, isChallengeAnalysisEligible: true,
+        isEligibleCapture: true, hasUncertaintyFallback: false, hasUsableIdentityGuess: true, isZooComparisonBanned: false, isChallengeAnalysisEligible: true,
         hasChallengeGameStats: true, score: 100, captureGrade: 8, gradeBreakdown: null, isUncertain: false, endorsementCount: 3,
         viewerEndorsementStat: null, rarity: 40, contextLabel: null, settingTag: "wild", humanContext: null, locationLabel: null,
         locationLat: null, locationLng: null, lifeStage: null, genderGuess: null, confidence: 0.95, typeTags: [],

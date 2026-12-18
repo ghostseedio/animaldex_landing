@@ -14,8 +14,8 @@ import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {coverFirstMediaOrder, timelineMediaOrder} from "@/lib/capture-media-order";
 import {toCaptureCardThumbnailRoute} from "@/lib/capture-card-thumbnail";
 import {getCaptureImageRoute} from "@/lib/capture-storage-image";
-import {resolveCaptureHeadlineDisplay, resolveChallengeAnalysisHeadlineDisplay} from "@/lib/capture-headline-display";
-import {shouldSuppressGradeOneUncertainty, type CaptureGradeBreakdown, type CaptureGradeSource} from "@/lib/capture-grade";
+import {hasUsableIdentityGuess, resolveCaptureHeadlineDisplay, resolveChallengeAnalysisHeadlineDisplay} from "@/lib/capture-headline-display";
+import {type CaptureGradeBreakdown, type CaptureGradeSource} from "@/lib/capture-grade";
 import {storedGradeFields} from "@/lib/stored-capture-grade";
 import {getCatalogLandingPageIndex} from "@/data/catalog-landing-pages";
 import {animalTrialEvidenceRoute} from "@/lib/discover-animal-trial";
@@ -64,6 +64,12 @@ export type DiscoverCollectorRef = {
     username: string | null;
     avatarUrl: string | null;
     href: string | null;
+    /**
+     * How many species they have indexed: the number their profile shows as Indexed (`user_profile_stats.indexed_species_count`),
+     * read by `discover_feed_items_v2` in the same call as the post (`profile_indexed_species_count`, AnimalDex migration
+     * 20270223100000). Null before that migration, on a post that did not carry it, or for a peer.
+     */
+    indexedCount?: number | null;
 };
 
 export type DiscoverMediaAsset = {
@@ -111,6 +117,8 @@ export type DiscoverCaptureItem = {
     battleTier: "E" | "D" | "C" | "B" | "A" | "S";
     isEligibleCapture: boolean;
     hasUncertaintyFallback: boolean;
+    /** Something to name it by: the badge shows only without one. */
+    hasUsableIdentityGuess: boolean;
     isZooComparisonBanned: boolean;
     isChallengeAnalysisEligible: boolean;
     hasChallengeGameStats: boolean;
@@ -451,7 +459,8 @@ function collectorFromRow(row: QueryRow, prefix = "profile"): DiscoverCollectorR
         name: displayName || (username ? `@${username}` : "AnimalDex collector"),
         username,
         avatarUrl,
-        href: username ? `/u/${encodeURIComponent(username)}` : null
+        href: username ? `/u/${encodeURIComponent(username)}` : null,
+        indexedCount: prefix === "profile" ? readNullableNumber(row, "profile_indexed_species_count") : null
     };
 }
 
@@ -515,50 +524,10 @@ function parseDate(value: string | null) {
 }
 
 
-function isBroadCollectionIdentityToken(token: string) {
-    const normalized = token.toLowerCase();
-    return normalized === "animal"
-        || normalized === "unknown_animal"
-        || normalized === "unknown"
-        || normalized.endsWith("_animal");
-}
-
 function shouldShowUncertaintyFallback(row: QueryRow) {
     const animalName = readString(row, "animal_name")?.toLowerCase();
     if (animalName === "unknown animal") return true;
     return Number(readNullableNumber(row, "confidence") ?? 0) < 0.4;
-}
-
-function scientificNameLooksBinomial(value: string | null) {
-    const parts = value?.trim().split(/\s+/) ?? [];
-    if (parts.length < 2) return false;
-    return /^[A-Z][a-z-]+$/.test(parts[0]) && /^[a-z][a-z-]+$/.test(parts[1]);
-}
-
-function isBroadIdentity(row: QueryRow) {
-    const kind = readString(row, "identity_kind")?.toLowerCase();
-    if (kind === "group" || kind === "broad_fallback" || kind === "generic_parent") return true;
-
-    // A proper binomial is species-level evidence, so a broad animal-name token
-    // (e.g. "Fish") must not downgrade a stored species/subspecies ID.
-    if (
-        (kind === "species" || kind === "subspecies")
-        && scientificNameLooksBinomial(readString(row, "scientific_name"))
-    ) {
-        return false;
-    }
-
-    const tokens = [readString(row, "normalized_identity_key"), readString(row, "animal_name")]
-        .map((value) => value?.trim().toLowerCase().replace(/[\s-]+/g, "_"))
-        .filter((value): value is string => Boolean(value));
-
-    return tokens.some(isBroadCollectionIdentityToken);
-}
-
-function showsBroadIdentityAtModerateConfidence(row: QueryRow) {
-    return Number(readNullableNumber(row, "confidence") ?? 0) < 0.75
-        && isBroadIdentity(row)
-        && !shouldShowUncertaintyFallback(row);
 }
 
 function captureGradeSourceFromRow(row: QueryRow): CaptureGradeSource {
@@ -591,19 +560,6 @@ function captureGradeSourceFromRow(row: QueryRow): CaptureGradeSource {
 /** The stored grade and what explains it; both null when the row carries no capture_grade. */
 function storedGradeFieldsForRow(row: QueryRow) {
     return storedGradeFields(captureGradeSourceFromRow(row));
-}
-
-function shouldShowUncertaintyVisualWarning(row: QueryRow) {
-    if (shouldShowUncertaintyFallback(row)) return true;
-    if (showsBroadIdentityAtModerateConfidence(row)) return true;
-    // Grade 1 is the server's "could not grade this as an animal" figure; a row with no stored grade is not one.
-    if (storedGradeFieldsForRow(row).captureGrade !== 1) return false;
-
-    return !shouldSuppressGradeOneUncertainty({
-        confidence: readNullableNumber(row, "confidence"),
-        identityKind: readString(row, "identity_kind") ?? readString(row, "refined_identity_kind"),
-        signals: captureGradeSourceFromRow(row).signals
-    });
 }
 
 function mediaKind(value: unknown) {
@@ -1023,7 +979,7 @@ function mapCaptureRow(
     const premiumDetails = row.premium_details && typeof row.premium_details === "object" && !Array.isArray(row.premium_details)
         ? row.premium_details as Record<string, unknown>
         : null;
-    const headline = resolveCaptureHeadlineDisplay({
+    const headlineInput = {
         animalName: readString(row, "animal_name"),
         scientificName: readString(row, "scientific_name"),
         breedGuess: readString(row, "breed_guess"),
@@ -1036,7 +992,9 @@ function mapCaptureRow(
         humanContext: readString(row, "human_context"),
         zooOrWild: readString(row, "zoo_or_wild"),
         premiumDetails
-    });
+    };
+    const headline = resolveCaptureHeadlineDisplay(headlineInput);
+    const usableGuess = hasUsableIdentityGuess(headlineInput);
     const animalName = headline.animalName;
     const catalogBestFor = catalogPrinciple?.bestUseCases ?? [];
     const learnedTags = learnedBestForTags(row);
@@ -1060,7 +1018,9 @@ function mapCaptureRow(
         ])
     );
     const identityKind = readString(row, "identity_kind") ?? readString(row, "refined_identity_kind");
-    const isUncertain = shouldShowUncertaintyVisualWarning(row);
+    // The Uncertain badge and frame show only when there is no usable guess to name (the owner, 2026-12-18, as iOS); grade and
+    // scoring are untouched (`hasUncertaintyFallback`, the stored grade).
+    const isUncertain = !usableGuess;
     const hasUncertaintyFallback = shouldShowUncertaintyFallback(row);
     const captureValidity = analysisToken(row, "capture_validity", "captureValidity")
         ?? (readString(row, "animal_name")?.toLowerCase() === "unknown animal" ? "no_animal_detected" : "unclear_capture");
@@ -1105,6 +1065,7 @@ function mapCaptureRow(
         battleTier: captureBattleTier({serverTier: row.battle_tier, baseStats: stats, effectiveStats}),
         isEligibleCapture,
         hasUncertaintyFallback,
+        hasUsableIdentityGuess: usableGuess,
         isZooComparisonBanned,
         isChallengeAnalysisEligible,
         hasChallengeGameStats,

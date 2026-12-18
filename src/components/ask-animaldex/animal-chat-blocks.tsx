@@ -116,7 +116,7 @@ export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue 
 
 /** The loop's width cap: the reply column's width up to this, at 16:9. */
 const LOOP_MAX_WIDTH = 360;
-const STAGE_RADIUS = {borderRadius: "var(--r-panel)"} as const;
+const STAGE_RADIUS = {borderRadius: "var(--r-inline)"} as const;
 
 // MARK: - The Trials a loop is drawn from
 

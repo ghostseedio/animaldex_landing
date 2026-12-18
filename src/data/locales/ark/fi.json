@@ -2085,7 +2085,8 @@
                 "zooReturnTitle": "Takaisin eläintarhaan",
                 "zooReturnBody": "Se jättää luonnon ja palaa eläintarhan aitaukseen. Tämä maksaa sen ensimmäisen kuukauden ylläpidon eläintarhassa.",
                 "zooReturnBodyPro": "Se jättää luonnon ja palaa eläintarhan aitaukseen. Eläintarhan ylläpito on ilmaista Prolla.",
-                "zooReturnDone": "Taas eläintarhassa"
+                "zooReturnDone": "Taas eläintarhassa",
+                "placeLineCare": "Eläintarhan hoidossa · sen laji katosi luonnosta"
             },
             "appNav": {
                 "tabs": "Päänavigointi",
@@ -2255,7 +2256,7 @@
                 "toNext": "{xp} XP tasolle {next}",
                 "rowRead": "Lue sen opetus",
                 "rowVideo": "Katso sen opetusvideo",
-                "rowTraining": "Läpäise sen Harjoittelu",
+                "rowTraining": "Tarkista, mitä opit",
                 "rowTrial": "Tee sen Koettelemus",
                 "rowPower": "Tee sen opetus omaksesi",
                 "rowArk": "Sen elämä Arkissa",
@@ -2275,8 +2276,15 @@
                 "toastXp": "+{xp} XP",
                 "watchedToast": "Opetusvideo katsottu",
                 "learnLesson": "Opi sen opetus",
-                "tryTrial": "Kokeile sen Koettelemusta",
-                "talk": "Juttele sen kanssa"
+                "tryTrial": "Suorita koettelemus",
+                "talk": "Juttele sen kanssa",
+                "checkLesson": "Tarkista, mitä opit",
+                "lessonLearned": "Opetus opittu",
+                "trialDone": "Koettelemus suoritettu",
+                "maxLevel": "Maksimitaso",
+                "checkNotReady": "Tämä opetustesti ei ole vielä valmis.",
+                "checkLoadFailed": "Opetustestiä ei voitu ladata. Yritä hetken päästä uudelleen.",
+                "checkCapture": "Kuvaa tämä eläin, niin voit tehdä sen opetustestin."
             },
             "missions": {
                 "yourNext": "Seuraava tehtäväsi",
@@ -2344,6 +2352,32 @@
                     "previous": "Takaisin",
                     "close": "Sulje"
                 }
+            },
+            "match": {
+                "aboutLesson": "Tietoa: {name}",
+                "rightNow": "Juuri nyt",
+                "newConversationBody": "Tämä aloittaa uuden keskustelun. Voit jatkaa tätä myöhemmin kohdasta Aiemmat keskustelut.",
+                "pastConversations": "Aiemmat keskustelut",
+                "pastNone": "Ei vielä aiempia keskusteluja. Kun aloitat uuden keskustelun, vanha odottaa täällä.",
+                "pastLoadFailed": "Aiempia keskustelujasi ei voitu ladata. Tarkista yhteytesi ja yritä uudelleen.",
+                "pastOpenFailed": "Keskustelua ei voitu avata.",
+                "pastDeleteTitle": "Poistetaanko tämä keskustelu?",
+                "pastDeleteBody": "Tämä keskustelu poistetaan pysyvästi.",
+                "delete": "Poista",
+                "cancel": "Peruuta",
+                "done": "Valmis",
+                "tryAgain": "Yritä uudelleen",
+                "somethingWrong": "Jokin meni pieleen. Yritä uudelleen.",
+                "indexed": "{count} indeksoitu",
+                "mention": "Mainitse",
+                "mentionWhich": "Minkä eläimistäsi pitäisi mainita {name}?",
+                "mentionNone": "Kuvaa ensin oma eläin, niin se voi mainita tämän.",
+                "mentionFriends": "ystävysty tämän kanssa: {token}",
+                "mentionFollow": "seuraa tätä: {token}",
+                "mentionFlee": "juokse karkuun: {token}",
+                "mentionTry": "Kokeile käskyä",
+                "mentionAdds": "Lisää nämä sanat viestiisi",
+                "mentionSearchMore": "Hae löytääksesi muut eläimesi"
             }
         }
     },
