@@ -17095,7 +17095,9 @@ const walkOf = (slug: string): number => {
         // them, so 6 ms slices kept the mid phone's island empty ~20 s after it was shown, for ~4.7 s of work; the opening
         // flight and a touch keep the short slices.)
         if (firstBuild && world && !spacing && !pendingWire) firstBuild = false;
-        const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !options.recording;
+        // (PERF panning 12-18: nor while the view is in the reader's hand by the wheel, a key or a drag's glide, not only a
+        // button or finger down: `runtime.input.interacting()`. The same world, to the bit, in shorter slices meanwhile.)
+        const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !runtime.input.interacting() && !options.recording;
         const buildSlice = awaited ? ARRIVAL_BUILD_SLICE_MS : BUILD_SLICE_MS;
         stepWorldBuild(buildSlice, awaited);
         if (world) stepSpacing(buildSlice);
