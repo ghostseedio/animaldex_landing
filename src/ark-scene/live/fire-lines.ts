@@ -2,7 +2,9 @@
  * Wildfire in the live log (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §12, behind the app switch
  * `ark_environment`): the record's `fire_started` ("Grassland: lightning has started a wildfire"), `fire_spread`
  * ("Grassland: the wildfire is spreading"), `fire_out` ("Grassland: the wildfire is out") and `burned` ("A Leopard
- * Tortoise was caught by the wildfire": an uncarded animal the front reached with no refuge; carded animals always escape).
+ * Tortoise was caught by the wildfire": an uncarded animal the front reached with no refuge; carded animals always escape);
+ * with fire parity (lane SIM-EVENTS, engine fire_warning) `fire_warning` ("Grassland: smoke on the wind, a wildfire is coming")
+ * and `lived_through_fire` ("Your zebra got away from the wildfire": a carded animal the front reached).
  * The zone from the read's `fire` (or the raw payload), a burned animal's own zone, else the row's kind's wild zone.
  *
  * Words: the reader's `ark.live.fireStarted` / `fireSpread` / `fireOut` / `fireBurned` (45 languages) and the zone's name
@@ -21,10 +23,12 @@ export const ARK_FIRE_ENGLISH = {
     fireStarted: "{zone}: lightning has started a wildfire",
     fireSpread: "{zone}: the wildfire is spreading",
     fireOut: "{zone}: the wildfire is out",
-    fireBurned: "{aAnimal} was caught by the wildfire"
+    fireBurned: "{aAnimal} was caught by the wildfire",
+    fireWarning: "{zone}: smoke on the wind, a wildfire is coming",
+    fireLived: "{aAnimal} got away from the wildfire"
 } as const;
 type FireKey = keyof typeof ARK_FIRE_ENGLISH;
-const KEY: Record<FireRow["kind"], FireKey> = {fire_started: "fireStarted", fire_spread: "fireSpread", fire_out: "fireOut", burned: "fireBurned"};
+const KEY: Record<FireRow["kind"], FireKey> = {fire_started: "fireStarted", fire_spread: "fireSpread", fire_out: "fireOut", burned: "fireBurned", fire_warning: "fireWarning", lived_through_fire: "fireLived"};
 
 /** One fire line's words: the reader's over English. */
 export function fireText(row: Pick<FireRow, "kind" | "zone" | "animal">, words: ArkLiveText, zones?: Partial<Record<string, string | null>> | null): string {
@@ -44,10 +48,10 @@ export function fireItems(raw: unknown, snapshot: ArkSnapshot | null, from: numb
         const animal = row.animal;
         items.push({
             id,
-            // (Its dot: a fire and a death are hard news, the fire out is good news.)
-            kind: row.kind === "fire_out" ? "revived" : "gone",
+            // (Its dot: a fire, its smoke and a death are hard news; the fire out and an animal that got away are good news.)
+            kind: row.kind === "fire_out" || row.kind === "lived_through_fire" ? "revived" : "gone",
             source: "server",
-            key: row.kind === "burned" ? `burned:${animal?.species_profile_id ?? animal?.name}` : `${row.kind}:${row.fire ?? row.zone}`,
+            key: row.kind === "burned" ? `burned:${animal?.species_profile_id ?? animal?.name}` : row.kind === "lived_through_fire" ? `lived:${animal?.id}` : `${row.kind}:${row.fire ?? row.zone}`,
             animal: animal?.name ?? (row.species || row.zone),
             other: null,
             count: 1,

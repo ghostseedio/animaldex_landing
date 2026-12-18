@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: आग फैल रही है",
             "fireOut": "{zone}: आग बुझ गई",
             "fireBurned": "{aAnimal} आग में फँस गया",
+            "fireWarning": "{zone}: हवा में धुआँ, जंगल की आग आ रही है",
+            "fireLived": "{aAnimal} आग से बच निकला",
             "mastBegan": "{zone}: बंपर फल का साल, पेड़ मेवों से लदे हैं",
             "bloomBegan": "{zone}: पूरा जंगल एक साथ खिल उठा है",
             "superbloomBegan": "{zone}: महा-पुष्पन, रेगिस्तान फूलों के कालीन से ढका है",

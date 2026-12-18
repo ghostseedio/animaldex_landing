@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: Der Brand breitet sich aus",
             "fireOut": "{zone}: Der Brand ist erloschen",
             "fireBurned": "{aAnimal}: vom Feuer eingeholt",
+            "fireWarning": "{zone}: Rauch im Wind, ein Flächenbrand kommt",
+            "fireLived": "{aAnimal}: dem Feuer entkommen",
             "mastBegan": "{zone}: Ein Mastjahr, die Bäume hängen voller Nüsse",
             "bloomBegan": "{zone}: Der ganze Wald blüht auf einmal",
             "superbloomBegan": "{zone}: Eine Superblüte, die Wüste ist ein Blütenteppich",

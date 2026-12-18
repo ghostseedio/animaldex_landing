@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: пожар распространяется",
             "fireOut": "{zone}: пожар потух",
             "fireBurned": "{aAnimal}: застигнут пожаром",
+            "fireWarning": "{zone}: дым на ветру, приближается пожар",
+            "fireLived": "{aAnimal}: спасся от пожара",
             "mastBegan": "{zone}: урожайный год, деревья усыпаны орехами",
             "bloomBegan": "{zone}: весь лес цветёт разом",
             "superbloomBegan": "{zone}: суперцветение, пустыня покрыта ковром цветов",

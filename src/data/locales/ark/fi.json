@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: maastopalo leviää",
             "fireOut": "{zone}: maastopalo on sammunut",
             "fireBurned": "{aAnimal}: jäi maastopalon saartamaksi",
+            "fireWarning": "{zone}: savua tuulessa, maastopalo on tulossa",
+            "fireLived": "{aAnimal}: pääsi pakoon maastopaloa",
             "mastBegan": "{zone}: siemenvuosi, puut notkuvat pähkinöitä",
             "bloomBegan": "{zone}: koko metsä kukkii yhtä aikaa",
             "superbloomBegan": "{zone}: superkukinta, aavikko on kukkamatto",

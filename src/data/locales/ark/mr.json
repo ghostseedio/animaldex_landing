@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: वणवा पसरत आहे",
             "fireOut": "{zone}: वणवा विझला",
             "fireBurned": "{aAnimal} वणव्यात सापडले",
+            "fireWarning": "{zone}: वाऱ्यात धूर, वणवा येत आहे",
+            "fireLived": "{aAnimal} वणव्यातून बचावले",
             "mastBegan": "{zone}: भरघोस फळांचे वर्ष, झाडे फळांनी लगडली",
             "bloomBegan": "{zone}: संपूर्ण जंगल एकाच वेळी फुलले",
             "superbloomBegan": "{zone}: महाबहर, वाळवंट फुलांच्या गालिच्याने झाकले",

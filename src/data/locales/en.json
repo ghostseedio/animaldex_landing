@@ -5465,6 +5465,8 @@
       "fireSpread": "{zone}: the wildfire is spreading",
       "fireOut": "{zone}: the wildfire is out",
       "fireBurned": "{aAnimal} was caught by the wildfire",
+      "fireWarning": "{zone}: smoke on the wind, a wildfire is coming",
+      "fireLived": "{aAnimal} got away from the wildfire",
       "mastBegan": "{zone}: a mast year, the trees are heavy with nuts",
       "bloomBegan": "{zone}: the whole forest is in flower at once",
       "superbloomBegan": "{zone}: a superbloom, the desert is carpeted in flowers",

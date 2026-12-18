@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: incendiul se extinde",
             "fireOut": "{zone}: incendiul s-a stins",
             "fireBurned": "{aAnimal}: prins de incendiu",
+            "fireWarning": "{zone}: fum în vânt, se apropie un incendiu",
+            "fireLived": "{aAnimal}: a scăpat de incendiu",
             "mastBegan": "{zone}: un an de belșug, copacii încărcați de nuci",
             "bloomBegan": "{zone}: toată pădurea înflorește deodată",
             "superbloomBegan": "{zone}: o superînflorire, deșertul e un covor de flori",

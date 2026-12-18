@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: đám cháy đang lan rộng",
             "fireOut": "{zone}: đám cháy đã tắt",
             "fireBurned": "{aAnimal}: bị đám cháy bắt kịp",
+            "fireWarning": "{zone}: khói theo gió, cháy rừng đang tới",
+            "fireLived": "{aAnimal}: đã thoát khỏi đám cháy",
             "mastBegan": "{zone}: một năm được mùa, cây trĩu hạt",
             "bloomBegan": "{zone}: cả khu rừng nở hoa cùng một lúc",
             "superbloomBegan": "{zone}: mùa hoa rộ, sa mạc phủ thảm hoa",

@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: kebakaran sedang merebak",
             "fireOut": "{zone}: kebakaran sudah padam",
             "fireBurned": "{aAnimal} terperangkap dalam kebakaran",
+            "fireWarning": "{zone}: asap dibawa angin, kebakaran hutan semakin hampir",
+            "fireLived": "{aAnimal} terselamat daripada kebakaran",
             "mastBegan": "{zone}: tahun berbuah lebat, pokok-pokok sarat dengan kekacang",
             "bloomBegan": "{zone}: seluruh hutan berbunga serentak",
             "superbloomBegan": "{zone}: mekar raya, gurun diselimuti hamparan bunga",

@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: de natuurbrand breidt zich uit",
             "fireOut": "{zone}: de natuurbrand is uit",
             "fireBurned": "{aAnimal}: ingehaald door de brand",
+            "fireWarning": "{zone}: rook in de wind, er komt een natuurbrand aan",
+            "fireLived": "{aAnimal}: ontsnapt aan de brand",
             "mastBegan": "{zone}: een mastjaar, de bomen hangen vol noten",
             "bloomBegan": "{zone}: het hele bos bloeit tegelijk",
             "superbloomBegan": "{zone}: een superbloei, de woestijn is een bloementapijt",

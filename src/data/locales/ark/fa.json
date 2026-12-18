@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: آتش‌سوزی در حال گسترش است",
             "fireOut": "{zone}: آتش‌سوزی خاموش شد",
             "fireBurned": "{aAnimal} در آتش‌سوزی گرفتار شد",
+            "fireWarning": "{zone}: دود در باد، آتش‌سوزی در راه است",
+            "fireLived": "{aAnimal} از آتش‌سوزی جان سالم به در برد",
             "mastBegan": "{zone}: سال پربار، درختان پر از دانه و میوه",
             "bloomBegan": "{zone}: همه جنگل یکباره شکوفه داده است",
             "superbloomBegan": "{zone}: شکوفایی بزرگ، بیابان فرشی از گل شده",

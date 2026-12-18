@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: yangın yayılıyor",
             "fireOut": "{zone}: yangın söndü",
             "fireBurned": "{aAnimal}: yangına yakalandı",
+            "fireWarning": "{zone}: rüzgârda duman var, yangın yaklaşıyor",
+            "fireLived": "{aAnimal}: yangından kurtuldu",
             "mastBegan": "{zone}: bol ürün yılı, ağaçlar yemişle dolu",
             "bloomBegan": "{zone}: tüm orman aynı anda çiçek açtı",
             "superbloomBegan": "{zone}: büyük çiçeklenme, çöl çiçek halısıyla kaplı",

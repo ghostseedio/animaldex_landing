@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: pożar się rozprzestrzenia",
             "fireOut": "{zone}: pożar wygasł",
             "fireBurned": "{aAnimal}: dosięgnięty przez pożar",
+            "fireWarning": "{zone}: dym na wietrze, nadchodzi pożar",
+            "fireLived": "{aAnimal}: uszedł przed pożarem",
             "mastBegan": "{zone}: rok nasienny, drzewa uginają się od orzechów",
             "bloomBegan": "{zone}: cały las kwitnie naraz",
             "superbloomBegan": "{zone}: superkwitnienie, pustynia jak dywan kwiatów",

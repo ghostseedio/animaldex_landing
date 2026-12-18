@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: kumakalat ang sunog",
             "fireOut": "{zone}: patay na ang sunog",
             "fireBurned": "{aAnimal}: naabutan ng sunog",
+            "fireWarning": "{zone}: may usok sa hangin, paparating ang sunog",
+            "fireLived": "{aAnimal}: nakatakas sa sunog",
             "mastBegan": "{zone}: taon ng masaganang bunga, hitik sa mani ang mga puno",
             "bloomBegan": "{zone}: sabay-sabay na namumulaklak ang buong gubat",
             "superbloomBegan": "{zone}: malawakang pamumulaklak, nalatagan ng bulaklak ang disyerto",

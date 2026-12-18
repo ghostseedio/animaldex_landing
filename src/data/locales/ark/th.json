@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: ไฟป่ากำลังลุกลาม",
             "fireOut": "{zone}: ไฟป่าดับแล้ว",
             "fireBurned": "{aAnimal}: ติดอยู่ในไฟป่า",
+            "fireWarning": "{zone}: มีควันลอยมากับลม ไฟป่ากำลังมา",
+            "fireLived": "{aAnimal}: หนีพ้นไฟป่า",
             "mastBegan": "{zone}: ปีผลดก ต้นไม้ออกผลเต็มต้น",
             "bloomBegan": "{zone}: ทั้งป่าออกดอกพร้อมกัน",
             "superbloomBegan": "{zone}: ดอกไม้บานสะพรั่ง ทะเลทรายปูด้วยพรมดอกไม้",

@@ -526,6 +526,8 @@
             "fireSpread": "{zone}: moto wa nyika unasambaa",
             "fireOut": "{zone}: moto wa nyika umezimika",
             "fireBurned": "{aAnimal} amekumbwa na moto wa nyika",
+            "fireWarning": "{zone}: moshi angani, moto wa nyika unakuja",
+            "fireLived": "{aAnimal} amenusurika moto wa nyika",
             "mastBegan": "{zone}: mwaka wa mavuno makubwa, miti imesheheni njugu",
             "bloomBegan": "{zone}: msitu mzima unachanua maua kwa pamoja",
             "superbloomBegan": "{zone}: maua mengi ajabu, jangwa limetandikwa zulia la maua",

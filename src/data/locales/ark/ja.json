@@ -526,6 +526,8 @@
             "fireSpread": "{zone}：野火が広がっている",
             "fireOut": "{zone}：野火が消えた",
             "fireBurned": "{aAnimal}：野火に巻き込まれた",
+            "fireWarning": "{zone}：風に煙、野火が近づいている",
+            "fireLived": "{aAnimal}：野火から逃げ切った",
             "mastBegan": "{zone}：豊作の年、木々に実がたわわ",
             "bloomBegan": "{zone}：森全体が一斉に花を咲かせている",
             "superbloomBegan": "{zone}：スーパーブルーム、砂漠が花のじゅうたんに",

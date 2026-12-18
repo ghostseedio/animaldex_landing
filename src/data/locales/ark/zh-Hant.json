@@ -526,6 +526,8 @@
             "fireSpread": "{zone}：野火正在蔓延",
             "fireOut": "{zone}：野火已經熄滅",
             "fireBurned": "{aAnimal}：被野火困住了",
+            "fireWarning": "{zone}：風中有煙，野火要來了",
+            "fireLived": "{aAnimal}：逃過了野火",
             "mastBegan": "{zone}：豐年來了，樹上掛滿了堅果",
             "bloomBegan": "{zone}：整片森林同時開花",
             "superbloomBegan": "{zone}：超級花海，沙漠鋪滿了花毯",
