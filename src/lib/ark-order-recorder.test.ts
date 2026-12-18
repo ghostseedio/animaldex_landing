@@ -7,6 +7,7 @@
 
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import test from "node:test";
 import {homeRadius, Room, type RoomOptions} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
@@ -533,4 +534,26 @@ test("store-pg: ark_live_order_result_v1 is called with the session, the order, 
     assert.deepEqual(calls[1].params.slice(3), [null, null], "no file: nulls");
     assert.deepEqual(readOrderResult({ok: false, code: "off"}), {ok: false, code: "off"});
     assert.throws(() => readOrderResult("nope"));
+});
+
+// MARK: Wiring: the recorder is only there when asked for, and only ever observes
+
+test("wiring: the server builds a recorder only with ARK_CONTROL_ORDER_REPLAYS=1, orders on and a database; the room only calls it through optional chaining; the recorder holds no network or timer", () => {
+    const server = readFileSync(new URL("../../ark-control/server.mts", import.meta.url), "utf8");
+    // Unset (the production default) means no recorder at all: every hook in the room is then a no-op.
+    assert.match(server, /const replays = orders && process\.env\.ARK_CONTROL_ORDER_REPLAYS === "1" && pg !== null;/);
+    assert.match(server, /\.\.\.\(replays && pg \? \{orderRecorder: new OrderRecorder\(\{island, sink: pg, envAt: replayEnv, log\}\)\} : \{\}\)/);
+    assert.equal(server.match(/new OrderRecorder\(/g)?.length, 1, "built in exactly one place");
+    const room = readFileSync(new URL("../ark-control/room.ts", import.meta.url), "utf8");
+    const hooks = room.match(/\borderRecorder\b/g) ?? [];
+    const optional = room.match(/\borderRecorder\?\./g) ?? [];
+    // (One mention is the option's declaration; every other is a call through `?.`, so no recorder, no call.)
+    assert.equal(hooks.length, optional.length + 1, "the room never calls the recorder without `?.`");
+    const recorder = readFileSync(new URL("../ark-control/order-recorder.ts", import.meta.url), "utf8");
+    for (const banned of [/\bfetch\(/, /\bsetTimeout\(/, /\bsetInterval\(/, /\.send\(/, /Math\.random/, /process\.env/]) assert.doesNotMatch(recorder, banned, String(banned));
+    // The Ark page's static bundle never imports it (page weight budget; it is the live server's).
+    for (const page of ["src/ark-scene/index.ts", "src/ark-scene/golden-entry.ts"]) {
+        const src = readFileSync(new URL(`../../${page}`, import.meta.url), "utf8");
+        assert.doesNotMatch(src, /order-recorder/, page);
+    }
 });
