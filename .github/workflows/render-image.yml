@@ -12,7 +12,8 @@ on:
         type: boolean
         default: true
   push:
-    branches: [main]
+    # (render-cloud: a new workflow file cannot be dispatched by name until it is on the default branch; a push runs it.)
+    branches: [main, render-cloud]
     paths:
       - "render-worker/**"
       - "scripts/ark-snaps/**"
