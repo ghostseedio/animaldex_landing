@@ -39,7 +39,7 @@ const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;
-const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-text-400 ${FOCUS}`;
+const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-400 ${FOCUS}`;
 
 export type OrderCardViewProps = {
     card: ArkOrderCard;
@@ -139,7 +139,7 @@ export function OrderCardView({
                             <OrderReplayEmbed replay={replay} beats={result.beats} words={words} locale={locale} startMs={replayStartMs} seekNonce={replaySeekNonce} onClose={onCloseReplay ?? (() => undefined)} />
                         </Suspense>
                     ) : (
-                        <Poster url={poster} name={card.animal.name} canPlay={canPlay} durationMs={replay?.durationMs ?? null} playLabel={words.replay.play} onOpen={() => onOpenReplay?.(0)} />
+                        <Poster url={poster} artUrl={card.animal.iconUrl} name={card.animal.name} canPlay={canPlay} durationMs={replay?.durationMs ?? null} playLabel={words.replay.play} onOpen={() => onOpenReplay?.(0)} />
                     )}
                     {replay?.state === "pending" ? <GettingReplay label={replay.label ?? words.replay.loading} /> : null}
                     {result.account ? <p className="m-0 text-[13px] italic leading-5 text-ink-200" data-testid="order-account">{result.account}</p> : null}
@@ -180,11 +180,14 @@ export function OrderCardView({
 }
 
 /** The 4:5 still (or the replay's poster) with its play button and length; a still alone when there is nothing to play; nothing when there is neither. */
-function Poster({url, name, canPlay, durationMs, playLabel, onOpen}: {url: string | null; name: string; canPlay: boolean; durationMs: number | null; playLabel: string; onOpen: () => void}) {
+function Poster({url, artUrl, name, canPlay, durationMs, playLabel, onOpen}: {url: string | null; /** The species' icon art: the poster until the render worker makes one (CONTRACT-CARDS §2). */ artUrl: string | null; name: string; canPlay: boolean; durationMs: number | null; playLabel: string; onOpen: () => void}) {
     if (!url && !canPlay) return null;
     const picture = url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />
+    ) : artUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={artUrl} alt="" loading="lazy" decoding="async" className="block h-full w-full object-contain p-[18%] opacity-90" data-testid="order-poster-art" />
     ) : null;
     const frame = {borderRadius: "var(--r-panel)", maxWidth: STILL_MAX_WIDTH, aspectRatio: "4 / 5"} as const;
     if (!canPlay) {
@@ -220,6 +223,8 @@ export default function OrderCard({
     read = null,
     replaysOn = false,
     onSend = null,
+    now,
+    netOverride
 }: {
     initial: ArkOrderCard;
     words?: ArkCardWords;
@@ -227,6 +232,10 @@ export default function OrderCard({
     read?: OrderRead | null;
     replaysOn?: boolean;
     onSend?: ((text: string) => void) | null;
+    /** A pinned clock (a fixture page); left out: now. */
+    now?: number;
+    /** A fixture page's offline / error picture; left out: what the reads say. */
+    netOverride?: OrderNet;
 }) {
     const root = useRef<HTMLDivElement | null>(null);
     const onScreen = useOnScreen(root);
@@ -266,7 +275,8 @@ export default function OrderCard({
                 card={card}
                 words={words}
                 locale={locale}
-                net={net}
+                now={now}
+                net={netOverride ?? net}
                 replaysOn={replaysOn}
                 replayOpen={replayOpen}
                 replayStartMs={startMs}

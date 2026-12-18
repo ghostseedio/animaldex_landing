@@ -69,7 +69,7 @@ export function ArkFaceRow({entry, band, words, locale, now, link: LinkTag = Anc
                     {entry.other.ownerLabel ? <span className="text-ink-400" data-testid="circle-owner">{entry.other.ownerLabel}</span> : null}
                 </span>
                 {entry.strength ? (
-                    <span className="flex items-center gap-2 text-[11px] font-bold leading-4 text-primary-text-400">
+                    <span className="flex items-center gap-2 text-[11px] font-bold leading-4 text-primary-400">
                         <span aria-hidden="true"><Icon size={14} /></span>
                         <span>{entry.strength.label}</span>
                         <Pips strength={entry.strength} words={words} />
@@ -182,7 +182,7 @@ export function ArkCircleLink({card, onOpen}: {
                                 <Face other={face} size={40} />
                                 <span className="flex flex-col text-[12px] leading-4">
                                     <span className="font-semibold text-white">{face.name}{face.ownerLabel ? <span className="font-normal text-ink-400"> {face.ownerLabel}</span> : null}</span>
-                                    {face.strength ? <span className="flex items-center gap-1 font-bold text-primary-text-400"><span aria-hidden="true"><Icon size={12} /></span>{face.strength.label}</span> : null}
+                                    {face.strength ? <span className="flex items-center gap-1 font-bold text-primary-400"><span aria-hidden="true"><Icon size={12} /></span>{face.strength.label}</span> : null}
                                 </span>
                             </li>
                         );
@@ -191,7 +191,7 @@ export function ArkCircleLink({card, onOpen}: {
             ) : null}
             {open && onOpen ? (
                 <div>
-                    <button type="button" onClick={onOpen} className="inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-text-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="circle-card-open">
+                    <button type="button" onClick={onOpen} className="inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="circle-card-open">
                         {open.label}<ArkIcon.chevron size={12} />
                     </button>
                 </div>

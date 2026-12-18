@@ -34,7 +34,7 @@ export default function ArkCircleBand({card, load, saved, available, words = ARK
             <div className="flex items-center justify-between px-5 pb-1 pt-4">
                 <h3 className="m-0 text-[10px] font-bold uppercase tracking-[0.12em] text-white/55">{heading}</h3>
                 {card && !card.empty && (hasMore || expanded) ? (
-                    <button type="button" onClick={onToggle} aria-expanded={expanded} className="inline-flex min-h-[44px] items-center text-[12px] font-bold text-primary-text-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="bond-circle-toggle">
+                    <button type="button" onClick={onToggle} aria-expanded={expanded} className="inline-flex min-h-[44px] items-center text-[12px] font-bold text-primary-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-testid="bond-circle-toggle">
                         {expanded ? words.circle.showLess : words.circle.seeAll}
                     </button>
                 ) : null}

@@ -1597,16 +1597,16 @@ export async function POST(request: Request) {
                     send({delta: answer.slice(emitted)});
                     speaker?.hear(answer.slice(emitted));
                 }
-                const companionFields = answer.trim() && onCompanion
-                    ? await onCompanion(hidden.lines, answer).catch(() => ({}))
-                    : {};
+                // Ark cards v1: the turn's cards ride in `done` beside the companion's fields (nothing added, byte for byte, when there are none).
+                const companionFields = {
+                    ...(answer.trim() && onCompanion ? await onCompanion(hidden.lines, answer).catch(() => ({})) : {}),
+                    ...(answer.trim() && arkCardsOn ? await arkTurnCards().catch(() => ({})) : {})
+                };
                 // On a call, `done` waits until all of it has been spoken.
                 await speaker?.finish();
                 const next = answer.trim() ? nexted.next : null;
                 const intentChip = answer.trim() ? bondChipFor(intented.intent) : null;
-                // Ark cards v1: the turn's cards ride in `done` (nothing added, byte for byte, when there are none).
-                const turnCards = answer.trim() && arkCardsOn ? await arkTurnCards().catch(() => ({})) : {};
-                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {}), ...turnCards});
+                send({done: true, follow_up_prompts: followUps, ...closing, ...companionFields, ...(next ? {next} : {}), ...(intentChip ? {intent_chip: intentChip} : {})});
                 // What was shown is kept, so an offer they let pass is not made again (never fails the turn).
                 if (next && viewer.userId && speciesId && service) {
                     void recordNextShown(service, {

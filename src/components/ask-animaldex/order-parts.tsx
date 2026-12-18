@@ -11,7 +11,7 @@ import type {ArkBeat, ArkMarker, ArkOrderResult, ArkTrackStep} from "@/lib/ark-c
  */
 
 /** The accent as text/fill in either theme: neon on the dark page, the readable green on the light one. */
-export const ACCENT_TEXT = "text-primary-text-400";
+export const ACCENT_TEXT = "text-primary-400";
 export const ACCENT_FILL = "bg-[rgb(var(--c-primary-text-400))]";
 const ACCENT_BORDER = "border-[rgb(var(--c-primary-text-400))]";
 

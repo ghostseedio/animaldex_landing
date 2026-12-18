@@ -28,9 +28,9 @@ export function needDetail(item: ArkNeedItem, locale: string, now: number): stri
 function Pips({item}: {item: ArkNeedItem}) {
     if (item.pips === null || item.of === null) return null;
     return (
-        <span aria-hidden="true" className="inline-flex items-center gap-[2px] text-primary-text-400" data-n={item.pips}>
+        <span aria-hidden="true" className="inline-flex items-center gap-[2px] text-primary-400" data-n={item.pips}>
             {Array.from({length: item.of}, (_, index) => (
-                <i key={index} className={`block h-[9px] w-[5px] rounded-[1px] border border-current ${index < item.pips! ? "bg-current" : ""}`} />
+                <i key={index} className={`block h-[9px] w-[5px] rounded-full border border-current ${index < item.pips! ? "bg-current" : ""}`} />
             ))}
         </span>
     );
@@ -61,11 +61,11 @@ export function NeedsStrip({card, words = ARK_CARD_WORDS_EN, open, onToggle, pan
                             aria-expanded={open}
                             aria-controls={panelId}
                             aria-label={item.a11y}
-                            className={`flex min-h-[44px] items-center gap-1.5 rounded-md px-1 text-[11px] font-semibold leading-4 text-ink-300 hover:text-white ${FOCUS}`}
+                            className={`flex min-h-[44px] items-center gap-1.5 rounded-pill px-1 text-[11px] font-semibold leading-4 text-ink-300 hover:text-white ${FOCUS}`}
                             data-testid={`need-${item.key}`}
                             data-tone={item.tone ?? ""}
                         >
-                            <span aria-hidden="true" className="text-primary-text-400"><Icon size={16} /></span>
+                            <span aria-hidden="true" className="text-primary-400"><Icon size={16} /></span>
                             <span aria-hidden="true">{item.word}</span>
                         </button>
                     </li>
@@ -103,7 +103,7 @@ export function NeedsSheet({card, words = ARK_CARD_WORDS_EN, id, locale = "en", 
                     const detail = needDetail(item, locale, now);
                     return (
                         <li key={item.key} className="flex items-center gap-3 border-b border-[color:var(--ask-hairline)] px-4 py-2.5 last:border-b-0" aria-label={item.a11y} data-testid={`needs-row-${item.key}`}>
-                            <span aria-hidden="true" className="text-primary-text-400"><Icon size={18} /></span>
+                            <span aria-hidden="true" className="text-primary-400"><Icon size={18} /></span>
                             <span aria-hidden="true" className="w-[76px] shrink-0 text-[12px] font-semibold leading-4 text-white">{item.label}</span>
                             <Pips item={item} />
                             <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col text-[12px] leading-4 text-ink-200">
@@ -124,20 +124,24 @@ export function NeedsSheet({card, words = ARK_CARD_WORDS_EN, id, locale = "en", 
 }
 
 /** The strip with its sheet: one tap opens the sheet in place, another (or Close) puts it away. Nothing when there is no card. */
-export default function BondNeeds({card, words = ARK_CARD_WORDS_EN, locale = "en", stale = false, onTalk = null}: {
+export default function BondNeeds({card, words = ARK_CARD_WORDS_EN, locale = "en", stale = false, onTalk = null, defaultOpen = false, now}: {
     card: ArkNeedsCard | null;
+    /** The sheet starts open (a fixture page's picture). */
+    defaultOpen?: boolean;
+    /** A pinned clock (a fixture page); left out: now. */
+    now?: number;
     words?: ArkCardWords;
     locale?: string;
     stale?: boolean;
     onTalk?: ((action: ArkCardAction) => void) | null;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const id = useId();
     if (!card || card.items.length === 0) return null;
     return (
         <div data-testid="needs">
             <NeedsStrip card={card} words={words} open={open} onToggle={() => setOpen((now) => !now)} panelId={id} stale={stale} />
-            {open ? <NeedsSheet card={card} words={words} id={id} locale={locale} offline={stale} onTalk={onTalk} onClose={() => setOpen(false)} /> : null}
+            {open ? <NeedsSheet card={card} words={words} id={id} locale={locale} now={now} offline={stale} onTalk={onTalk} onClose={() => setOpen(false)} /> : null}
         </div>
     );
 }

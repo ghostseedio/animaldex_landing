@@ -22,12 +22,14 @@ import type {ArkReturnStackCard} from "@/lib/ark-cards/types";
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1";
 
-export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = "en", now = Date.now(), onSeen, onClose, onTalk}: {
+export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = "en", now = Date.now(), startAt = 0, onSeen, onClose, onTalk}: {
     card: ArkReturnStackCard;
     name: string;
     words?: ArkCardWords;
     locale?: string;
     now?: number;
+    /** The card it opens on (a fixture page's picture of the last one); 0 for the first. */
+    startAt?: number;
     /** Finished or dismissed: tell the server (`ark_return_stack_seen_v1`). Called once. */
     onSeen: () => void;
     onClose: () => void;
@@ -37,7 +39,7 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
     const items = card.items;
     const total = items.length;
     // The index `total` is the closing card ("That's everything.").
-    const [index, setIndex] = useState(0);
+    const [index, setIndex] = useState(Math.max(0, Math.min(total, startAt)));
     const root = useRef<HTMLElement | null>(null);
     const seen = useRef(false);
 
@@ -101,9 +103,9 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
                         <div className="flex items-center gap-2.5" aria-hidden="true">
                             {item.posterUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img src={item.posterUrl} alt="" loading="lazy" decoding="async" className="block h-14 w-14 rounded-xl object-cover" />
+                                <img src={item.posterUrl} alt="" loading="lazy" decoding="async" className="block h-14 w-14 rounded-panel object-cover" />
                             ) : <ArkCardFace url={item.animal?.iconUrl ?? null} size={44} />}
-                            {item.kindLabel ? <span className="text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-text-400">{item.kindLabel}</span> : null}
+                            {item.kindLabel ? <span className="text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-400">{item.kindLabel}</span> : null}
                         </div>
                         <p aria-hidden="true" className="m-0 text-[15px] font-semibold leading-[21px] text-white">{item.text}</p>
                         <p aria-hidden="true" className="m-0 text-[11px] leading-4 text-ink-400">{[item.animal?.name ?? name, when].filter(Boolean).join(" · ")}</p>
@@ -123,12 +125,12 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
                             <button type="button" onClick={() => {
                                 markSeen();
                                 onTalk();
-                            }} className={`inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold text-primary-text-400 ${FOCUS}`} data-testid="return-talk">
+                            }} className={`inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold text-primary-400 ${FOCUS}`} data-testid="return-talk">
                                 {talk.label}<ArkIcon.chevron size={12} />
                             </button>
                         ) : null
                     ) : (
-                        <button type="button" onClick={next} className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[13px] font-bold text-primary-text-400 ${FOCUS}`} data-testid="return-next">
+                        <button type="button" onClick={next} className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[13px] font-bold text-primary-400 ${FOCUS}`} data-testid="return-next">
                             {words.stack.next}<ArkIcon.chevron size={12} />
                         </button>
                     )}

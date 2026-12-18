@@ -105,6 +105,10 @@ export type AnimalChatBlockContextValue = {
     /** A `talk` action: focuses the composer. */
     focusComposer?: (() => void) | null;
     cardFlags?: Partial<Record<"cards" | "replays" | "circle", boolean>>;
+    /** The clock the cards' relative times read (a fixture page pins it); left out: now. */
+    cardNow?: number;
+    /** The connection state an order card shows (a fixture page's offline and error pictures); left out: what its reads say. */
+    cardNet?: "offline" | "error";
 };
 
 export const AnimalChatBlockContext = createContext<AnimalChatBlockContextValue | null>(null);

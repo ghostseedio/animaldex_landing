@@ -48,7 +48,7 @@ export default function ArkCardBlock({card}: {card: ArkCard}) {
 
     switch (card.variant) {
         case "order":
-            return <OrderCard initial={card} words={words} locale={locale} read={read} replaysOn={replaysOn} onSend={send} />;
+            return <OrderCard initial={card} words={words} locale={locale} read={read} replaysOn={replaysOn} onSend={send} now={context.cardNow} netOverride={context.cardNet} />;
         case "circle_link":
             return circleOn ? <ArkCircleLink card={card} onOpen={context.openCircle ?? null} /> : null;
         case "circle":

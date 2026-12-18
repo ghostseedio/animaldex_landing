@@ -20,7 +20,7 @@ const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-rep
 
 const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", padding: 14};
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
-const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-text-400 ${FOCUS}`;
+const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-400 ${FOCUS}`;
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;
 
 type LinkLike = React.ComponentType<{href: string; className?: string; children: React.ReactNode; "aria-label"?: string}>;
@@ -78,11 +78,11 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
             case "play_replay":
                 return canPlay ? <button key={action.label} type="button" className={ACCENT_BUTTON} onClick={() => setReplayOpen(true)}><ArkIcon.play size={12} />{action.label}</button> : null;
             case "open_url":
-                return action.url ? <LinkTag key={action.label} href={action.url} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-text-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
+                return action.url ? <LinkTag key={action.label} href={action.url} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
             case "open_animal":
             case "open_ark": {
                 const href = handlers.arkHref?.(action) ?? null;
-                return href ? <LinkTag key={action.label} href={href} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-text-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
+                return href ? <LinkTag key={action.label} href={href} className={`inline-flex min-h-[44px] items-center gap-1 text-[13px] font-bold text-primary-400 ${FOCUS}`}>{action.label}<ArkIcon.chevron size={12} /></LinkTag> : null;
             }
             default:
                 // share_replay needs the replay's share read; a build that does not draw it leaves it out.
@@ -97,7 +97,7 @@ export default function ArkStoryCardView({card, words = ARK_CARD_WORDS_EN, local
     return (
         <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2" style={PANEL} data-testid="ark-story-card" data-variant={card.variant} data-state={card.state ?? ""}>
             {card.label ? (
-                <p className="m-0 flex items-center gap-1.5 text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-text-400">
+                <p className="m-0 flex items-center gap-1.5 text-[11px] font-bold uppercase leading-4 tracking-[0.1em] text-primary-400">
                     <span aria-hidden="true"><Icon size={14} /></span>
                     <span>{card.label}</span>
                 </p>
