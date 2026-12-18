@@ -20,6 +20,7 @@ import {REGION_ZONES} from "@/ark-scene/types";
 import {sampleGroundV2, wildWorldV2} from "@/ark-scene/islands/wild/world-v2";
 import {setWildLayout} from "@/ark-scene/islands/wild/layout";
 import {onHamletSwitch, setNoHamlet} from "@/ark-scene/no-hamlet";
+import {exactPointMemo} from "@/ark-scene/point-memo";
 
 // MARK: - Which world (Part C, docs/ark/wild-island.md §Integration)
 
@@ -555,35 +556,56 @@ export function sampleGround(x: number, z: number): GroundSample {
  * `onHamletSwitch`). `fn` must depend on (x, z) and those switches only.
  */
 const pointMemos: Array<() => void> = [];
-const memoBits = new Float64Array(2);
-const memoWords = new Uint32Array(memoBits.buffer);
+const touched = () => {
+    worldState.touched = true;
+};
 export function pointMemo(slots: number, fn: (x: number, z: number) => number): (x: number, z: number) => number {
-    const keys = new Float64Array(slots * 2).fill(Number.NaN);
-    const values = new Float64Array(slots);
-    const shift = 32 - Math.log2(slots);
-    pointMemos.push(() => keys.fill(Number.NaN));
-    return (x, z) => {
-        if (x === 0 || z === 0) return fn(x, z);
-        memoBits[0] = x;
-        memoBits[1] = z;
-        const slot = (Math.imul(memoWords[0] ^ memoWords[1], 0x9e3779b1) ^ Math.imul(memoWords[2] ^ memoWords[3], 0x85ebca6b)) >>> shift;
-        if (keys[slot * 2] === x && keys[slot * 2 + 1] === z) {
-            worldState.touched = true;
-            return values[slot];
-        }
-        const value = fn(x, z);
-        keys[slot * 2] = x;
-        keys[slot * 2 + 1] = z;
-        values[slot] = value;
-        return value;
-    };
+    const memo = exactPointMemo(slots, fn, touched);
+    pointMemos.push(memo.forget);
+    return memo.at;
 }
 const forgetPointMemos = () => {
     for (const forget of pointMemos) forget();
 };
 onHamletSwitch(forgetPointMemos);
 
-const heightMemo = pointMemo(4096, (x, z) => sampleGround(x, z).height);
+/**
+ * Lane perf-ark-frame (12-18): the last few whole samples by their exact point, for the memos that only read them
+ * (`heightAt`'s, and the fresh water's in `water-level.ts`). Both asked the same new point one after the other (the
+ * rain's ring mask, cell by cell; an animal's pose and its water) and each made the whole sample again: ~half the
+ * wild ground's time a frame. The same object for the same (x, z), never 0 (its sign is read), and forgotten with the
+ * memos. Only for callers that never change the sample.
+ */
+const SHARED_SAMPLES = 4;
+const sharedX = new Float64Array(SHARED_SAMPLES).fill(Number.NaN);
+const sharedZ = new Float64Array(SHARED_SAMPLES).fill(Number.NaN);
+const sharedSamples: Array<GroundSample | null> = new Array(SHARED_SAMPLES).fill(null);
+let sharedNext = 0;
+pointMemos.push(() => {
+    sharedX.fill(Number.NaN);
+    sharedZ.fill(Number.NaN);
+    sharedSamples.fill(null);
+});
+export function sampleGroundShared(x: number, z: number): GroundSample {
+    if (x !== 0 && z !== 0) {
+        for (let i = 0; i < SHARED_SAMPLES; i++) {
+            if (sharedX[i] === x && sharedZ[i] === z) {
+                worldState.touched = true;
+                return sharedSamples[i]!;
+            }
+        }
+    }
+    const sample = sampleGround(x, z);
+    sharedX[sharedNext] = x;
+    sharedZ[sharedNext] = z;
+    sharedSamples[sharedNext] = sample;
+    sharedNext = (sharedNext + 1) % SHARED_SAMPLES;
+    return sample;
+}
+
+// (Lane perf-ark-frame: 16,384 points, was 4,096. The rain's ring mask asks 2,304 new points four times a second while
+// the view moves, and each pass pushed out about half the points the resting animals ask every frame.)
+const heightMemo = pointMemo(16384, (x, z) => sampleGroundShared(x, z).height);
 export function heightAt(x: number, z: number): number {
     return heightMemo(x, z);
 }
