@@ -71,6 +71,49 @@ export function useArkZoneLabel(animalId: string | null | undefined, locale: str
     return label;
 }
 
+/** What the server says the animal is doing now (`ark-animal-now`: asleep, dormant, resting, hunting or awake, in the reader's language), kept 45 s. */
+const NOW_KEEP_MS = 45_000;
+const activities = new Map<string, {value: {activity: string; word: string} | null; at: number}>();
+
+export function useArkActivityNow(captureId: string | null | undefined, locale: string): {activity: string; word: string} | null {
+    const key = captureId ? `${captureId.toLowerCase()}|${locale}` : null;
+    const [value, setValue] = useState<{activity: string; word: string} | null>(() => (key ? activities.get(key)?.value ?? null : null));
+    useEffect(() => {
+        if (!key || !captureId) {
+            setValue(null);
+            return undefined;
+        }
+        const kept = activities.get(key);
+        if (kept && Date.now() - kept.at < NOW_KEEP_MS) {
+            setValue(kept.value);
+            return undefined;
+        }
+        let cancelled = false;
+        void fetch(`/api/ark/animal-now?capture=${encodeURIComponent(captureId)}&locale=${encodeURIComponent(locale)}`, {credentials: "same-origin", cache: "no-store"})
+            .then((response) => (response.ok ? response.json() as Promise<{ok?: boolean; activity?: string; word?: string}> : null))
+            .then((body) => {
+                const found = body?.ok && body.word ? {activity: body.activity ?? "", word: body.word} : null;
+                activities.set(key, {value: found, at: Date.now()});
+                if (!cancelled) setValue(found);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [key, captureId, locale]);
+    return value;
+}
+
+/** A shape for it beside the word (colour is never the only signal); the place pin when only the place is known. */
+function ActivityIcon({activity}: {activity: string | null}) {
+    const common = {viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true, focusable: "false" as const};
+    if (activity === "asleep" || activity === "dormant") return <svg {...common}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" /></svg>;
+    if (activity === "resting") return <svg {...common}><path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /></svg>;
+    if (activity === "hunting") return <svg {...common}><circle cx="6.5" cy="10" r="1.6" /><circle cx="11" cy="6.5" r="1.6" /><circle cx="16" cy="7.5" r="1.6" /><circle cx="19" cy="12" r="1.6" /><path d="M8.5 19c0-3 2-5.2 4.2-5.2s4.2 2.2 4.2 5.2c0 1.2-1 1.8-2.1 1.5-1-.3-1.5-.4-2.1-.4s-1.1.1-2.1.4c-1.1.3-2.1-.3-2.1-1.5Z" /></svg>;
+    if (activity === "awake") return <svg {...common}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="2.8" /></svg>;
+    return <PinIcon />;
+}
+
 function PinIcon() {
     return (
         <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -80,11 +123,13 @@ function PinIcon() {
     );
 }
 
-export default function ArkRightNow({title, placeText, card, stale, words = ARK_CARD_WORDS_EN, locale}: {
+export default function ArkRightNow({title, placeText, activity = null, card, stale, words = ARK_CARD_WORDS_EN, locale}: {
     /** "Right now". */
     title: string;
     /** "The grassland · Wild": the habitat, then the place the card knows; null while neither is known. */
     placeText: string | null;
+    /** What it is doing now, when the server knows ("Resting"): the first words of the line, with its own icon. */
+    activity?: {activity: string; word: string} | null;
     /** The needs read; null where there is none (the switch is off, or it has nothing for this animal). */
     card: ArkNeedsCard | null;
     stale: boolean;
@@ -92,14 +137,15 @@ export default function ArkRightNow({title, placeText, card, stale, words = ARK_
     locale: string;
 }) {
     const rows = card && card.items.length > 0 ? card : null;
-    if (!placeText && !rows) return null;
+    const line = [activity?.word, placeText].filter((part): part is string => Boolean(part)).join(" \u00b7 ") || null;
+    if (!line && !rows) return null;
     return (
         <section aria-label={title} className="mt-4" data-testid="ark-right-now">
             <h3 className="font-display text-[15px] font-extrabold leading-5 text-white">{title}</h3>
-            {placeText ? (
-                <p className="mt-2.5 flex items-start gap-3 text-[15px] font-semibold leading-5 text-white" data-testid="ark-right-now-place">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center text-white/60"><PinIcon /></span>
-                    <span>{placeText}</span>
+            {line ? (
+                <p className="mt-2.5 flex items-start gap-3 text-[15px] font-semibold leading-5 text-white" data-testid="ark-right-now-place" data-activity={activity?.activity ?? undefined}>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center text-white/60"><ActivityIcon activity={activity?.activity ?? null} /></span>
+                    <span>{line}</span>
                 </p>
             ) : null}
             {rows ? (

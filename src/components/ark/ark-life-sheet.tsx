@@ -6,7 +6,7 @@ import {useOptionalAppCredits} from "@/app/[locale]/(authenticated)/app/_compone
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import ArkDeadChatBar from "@/components/ark/ark-dead-chat-bar";
 import LevelChip, {type LevelActions} from "@/components/card-level/level-chip";
-import ArkRightNow, {useArkZoneLabel} from "@/components/ark/ark-right-now";
+import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
 import type {ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkNeedsCard} from "@/lib/ark-cards/types";
 import {arkLifeTag, arkRevivedNote, type ArkCaptureLife, type ArkLifeWords} from "@/lib/ark-capture-lives";
@@ -242,6 +242,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
     const chatLine = chatRows && living ? arkPlaceLine(place, words, locale, "dated") : null;
     // "The grassland · Wild": the habitat the Ark's header gives, then the place the card knows.
     const zoneLabel = useArkZoneLabel(chatRows?.rightNow && living ? life.animalId : null, locale);
+    const activityNow = useArkActivityNow(chatRows?.rightNow && living ? life.captureId : null, locale);
     const rightNowPlace = [zoneLabel, place?.place === "wild" ? words.tileWild : place?.place === "zoo" ? words.tileZoo : null].filter((part): part is string => Boolean(part)).join(" · ") || null;
     const who = name || kind;
     const releaseCredits = place?.releaseCredits ?? null;
@@ -412,6 +413,7 @@ export default function ArkLifeSheet({life, words, locale, name, kind, startAt, 
                             <ArkRightNow
                                 title={chatRows.rightNow.title}
                                 placeText={rightNowPlace}
+                                activity={activityNow}
                                 card={chatRows.rightNow.card}
                                 stale={chatRows.rightNow.stale}
                                 words={chatRows.rightNow.words}
