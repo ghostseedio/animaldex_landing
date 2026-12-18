@@ -24,6 +24,62 @@ export type AskChatAudioLabels = {
     settings: string;
 };
 
+/** What the chat's menu holds, whether it is the ••• dropdown or the side menu's top rows (cards polish, 2026-12-18). */
+export type AskChatMenuParts = {
+    /** The top-level choices: name it, start a debate, ask another animal. */
+    options: AskMenuItem[];
+    /** How the two of you talk: its messages, what it remembers, its sounds. One Settings page. */
+    settings: AskMenuItem[];
+};
+
+/** The chat's menu from what applies to it: four things a newcomer understands at the top, the rest under Settings (as iOS). */
+export function buildAskChatMenu({
+    labels,
+    bank,
+    soundsOn,
+    onSounds,
+    onHearCall,
+    onCredits,
+    extraItems = [],
+    settingsItems = []
+}: {
+    labels: AskChatAudioLabels;
+    bank: AskSoundBank | null;
+    soundsOn: boolean;
+    onSounds: (on: boolean) => void;
+    onHearCall: () => void;
+    onCredits: () => void;
+    extraItems?: AskMenuItem[];
+    settingsItems?: AskMenuItem[];
+}): AskChatMenuParts {
+    const soundItems: AskMenuItem[] = bank
+        ? [
+            // Its own call only; the sounds of where it lives play by themselves (AnimalDex ae2bec96).
+            ...(soundsOn && bank.kind === "species" ? [{label: labels.hearCall, icon: <CallIcon />, onSelect: onHearCall, keepsOpen: true}] : []),
+            {label: labels.animalSounds, icon: <SoundIcon />, checked: soundsOn, onSelect: () => onSounds(!soundsOn)},
+            ...(bank.credits.length > 0 ? [{label: labels.soundCredits, icon: <CreditIcon />, onSelect: onCredits}] : [])
+        ]
+        : [];
+    return {options: extraItems, settings: [...settingsItems, ...soundItems]};
+}
+
+/** The header's speaker: replies speak by themselves while it is on. A signed-in reader's only (the voice is per account). */
+export function AskChatSpeaker({labels, autoplay, onAutoplay, className = "grid h-8 w-8 place-items-center rounded-full text-ink-300 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12"}: {labels: Pick<AskChatAudioLabels, "voiceOn" | "voiceOff">; autoplay: boolean; onAutoplay: (on: boolean) => void; className?: string}) {
+    return (
+        <button
+            type="button"
+            onClick={() => onAutoplay(!autoplay)}
+            aria-label={autoplay ? labels.voiceOff : labels.voiceOn}
+            title={autoplay ? labels.voiceOff : labels.voiceOn}
+            aria-pressed={autoplay}
+            className={className}
+            data-testid="chat-speaker"
+        >
+            {autoplay ? <SpeakerIcon /> : <SpeakerOffIcon />}
+        </button>
+    );
+}
+
 /** The header's speaker and the chat's ••• menu, side by side. */
 export function AskChatOptions({
     labels,
@@ -54,35 +110,14 @@ export function AskChatOptions({
     /** Under Settings, before the sounds: its messages, what it remembers, what you are working on (design pass, 2026-11-06). */
     settingsItems?: AskMenuItem[];
 }) {
-    const soundItems: AskMenuItem[] = bank
-        ? [
-            // Its own call only; the sounds of where it lives play by themselves (AnimalDex ae2bec96).
-            ...(soundsOn && bank.kind === "species" ? [{label: labels.hearCall, icon: <CallIcon />, onSelect: onHearCall}] : []),
-            {label: labels.animalSounds, icon: <SoundIcon />, checked: soundsOn, onSelect: () => onSounds(!soundsOn)},
-            ...(bank.credits.length > 0 ? [{label: labels.soundCredits, icon: <CreditIcon />, onSelect: onCredits}] : [])
-        ]
-        : [];
-    // Four things a newcomer understands at the top; everything about how
-    // the two of you talk under one Settings page of the same menu (as iOS).
-    const settings = [...settingsItems, ...soundItems];
+    const {options, settings} = buildAskChatMenu({labels, bank, soundsOn, onSounds, onHearCall, onCredits, extraItems, settingsItems});
     const items: AskMenuItem[] = [
-        ...extraItems,
+        ...options,
         ...(settings.length > 0 ? [{label: labels.settings, icon: <SettingsIcon />, submenu: settings, onSelect: () => {}}] : [])
     ];
     return (
         <>
-            {voiceAvailable ? (
-                <button
-                    type="button"
-                    onClick={() => onAutoplay(!autoplay)}
-                    aria-label={autoplay ? labels.voiceOff : labels.voiceOn}
-                    title={autoplay ? labels.voiceOff : labels.voiceOn}
-                    aria-pressed={autoplay}
-                    className="grid h-8 w-8 place-items-center rounded-full text-ink-300 transition-colors hover:bg-white/8 hover:text-white active:bg-white/12"
-                >
-                    {autoplay ? <SpeakerIcon /> : <SpeakerOffIcon />}
-                </button>
-            ) : null}
+            {voiceAvailable ? <AskChatSpeaker labels={labels} autoplay={autoplay} onAutoplay={onAutoplay} /> : null}
             {items.length > 0 ? (
                 <AskMenu
                     label={labels.chatOptions}
@@ -95,6 +130,8 @@ export function AskChatOptions({
         </>
     );
 }
+
+export const AskSettingsIcon = () => <SettingsIcon />;
 
 const SettingsIcon = () => (
     <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

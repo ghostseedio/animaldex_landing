@@ -648,8 +648,13 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
    panel         tables, diagram panels, a special section's inner blocks,
                  the debate roster rows, the call transcript box
    card          picker cards, tiles, sidebar hover rows, sheet top corners
+   inline        a card inside the conversation and the picture in it: the Ark's
+                 order, replay, story and circle cards, the return stack, the
+                 step, Trial and Warmup cards, an Ark snap's frame (cards polish,
+                 2026-12-18: the cards were too round next to the rest of the app;
+                 10, the same as Android's AnimalDexShapes.Inline)
    Every avatar and icon button is a circle (rounded-full on a square).
-   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card.
+   Tailwind: rounded-pill / -bubble / -bubble-tight / -panel / -card / -inline.
    The guard test (src/lib/app-design-guards.test.ts) allows nothing else
    in the chat, Talk, debates and Companions folders.
    ========================================================================== */
@@ -660,6 +665,7 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     --r-bubble-tight: 6px;
     --r-panel: 14px;
     --r-card: 16px;
+    --r-inline: 10px;
     /* The state-change curve (DECISIONS section 3): 200–280 ms, never linear. */
     --ease-spring: cubic-bezier(.2, .8, .2, 1);
 }
@@ -675,6 +681,29 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
 
 @media (prefers-reduced-motion: reduce) {
     .rows-in { animation: none; }
+}
+
+/* The chat's side menu (cards polish, 2026-12-18): it slides out of the left edge, its scrim and the search field fade in;
+   reduced motion shows them at once. */
+@keyframes sideMenuIn {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+}
+@keyframes sideMenuFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes sideMenuSearchIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.side-menu-in { animation: sideMenuIn 240ms var(--ease-spring) both; }
+.side-menu-scrim-in { animation: sideMenuFade 200ms ease-out both; }
+.side-menu-search-in { animation: sideMenuSearchIn 180ms var(--ease-spring) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .side-menu-in, .side-menu-scrim-in, .side-menu-search-in { animation: none; }
 }
 
 /* /ark's island switch over the world (decision 239): on a phone the islands' names keep the room and their counts

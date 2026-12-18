@@ -90,7 +90,7 @@ export default function ArkSnapClipFrame({snap, caption, label, soundLabel, href
             <div
                 ref={wrapRef}
                 className="relative block w-full overflow-hidden bg-black"
-                style={{borderRadius: "var(--r-panel)", maxWidth: ARK_SNAP_CLIP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_CLIP_ASPECT)}}
+                style={{borderRadius: "var(--r-inline)", maxWidth: ARK_SNAP_CLIP_MAX_WIDTH, aspectRatio: String(ARK_SNAP_CLIP_ASPECT)}}
             >
                 <video
                     ref={videoRef}

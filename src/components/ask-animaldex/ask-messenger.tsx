@@ -481,7 +481,8 @@ export function AskSpecialShell({children, testId = "special-message"}: {childre
     return (
         <div
             className="ask-special flex w-full min-w-0 flex-col gap-2.5 break-words py-2.5 px-3.5 text-[15px] leading-6 text-white"
-            style={{backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: bubbleRadius({fromAnimal: true, groupStart: true, groupEnd: true})}}
+            // A card in the thread, not a bubble (cards polish, 2026-12-18): the inline-card radius, as the Ark's cards.
+            style={{backgroundColor: ASK_BUBBLE_INCOMING, borderRadius: "var(--r-inline)"}}
             data-testid={testId}
         >
             {children}
@@ -685,6 +686,8 @@ export type AskMenuItem = {
     checked?: boolean;
     /** A page of its own inside the menu (the chat's Settings): the menu stays open and shows these, with a way back. */
     submenu?: AskMenuItem[];
+    /** The side menu keeps itself open after this one (it plays or flips something right there); the dropdown always closes. */
+    keepsOpen?: boolean;
 };
 
 /**
