@@ -24,7 +24,7 @@ RUN npm ci --no-audit --no-fund
 RUN npx playwright-core install --with-deps chromium && rm -rf /var/lib/apt/lists/* \
     && chmod -R a+rX /ms-playwright
 
-COPY tsconfig.json globals.d.ts .nvmrc ./
+COPY tsconfig.json globals.d.ts .nvmrc tailwind.config.js postcss.config.js ./
 COPY data ./data
 COPY src ./src
 COPY scripts ./scripts
