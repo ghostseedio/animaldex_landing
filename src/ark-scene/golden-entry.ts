@@ -15,6 +15,7 @@
 // (First: the world is chosen before any module samples it. D-ENV-6: the live world, v3.)
 import "@/ark-scene/golden-world-pick";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
+import {decodeDroughtLevels} from "@/ark-scene/drought";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import {GOLDEN_MICRO, GOLDEN_PLACES, GOLDEN_TIMES, GOLDEN_WEATHER, goldenView, type GoldenPlace, type GoldenTime, type GoldenWorld} from "@/ark-scene/golden-shots";
 import * as arkSampler from "@/ark-scene/sampler";
@@ -651,6 +652,66 @@ async function mountGolden(el: HTMLElement) {
         },
         /** Clips (development): hold the camera on this view. */
         setView: (view: ArkCameraView) => handle.setView(view),
+        /**
+         * The environment layer (lane ark-env-scene): a fixture drought, as the record's vegetation read would carry it
+         * (`{zone: {level, drought, droughtUntil}}` for the wild island), drawn at Ark day `arkDay` (null: the shared clock's).
+         * Null clears it. Returns the looks drawn, by zone.
+         */
+        drought: async (spec: {zones: Record<string, {level?: number; drought?: number; droughtUntil?: number; droughtEnded?: number}>; arkDay: number | null} | null) => {
+            const zones = Object.fromEntries(Object.entries(spec?.zones ?? {}).map(([zone, entry]) => [`wild|${zone}`, {level: entry.level ?? 0.8, ...entry}]));
+            const read = {day: spec?.arkDay !== null && spec?.arkDay !== undefined ? Math.floor(spec.arkDay) : null, zones};
+            handle.setVegetation?.(spec ? read : null);
+            handle.setDrought?.(spec ? decodeDroughtLevels(read) : null, {arkDay: spec?.arkDay ?? null});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            await settle(400, 15_000);
+            return true;
+        },
+        /**
+         * The environment layer's stills (scripts/ark-drought-shots.mjs): this view in the named light and calm weather (or
+         * `weather`'s), held over the ground and drawn; as `shoot`, for a view of the shot's own.
+         */
+        shootAt: async (view: ArkCameraView, time: GoldenTime, weather: Partial<typeof CALM_SHOT> & {rain?: number} = {}) => {
+            handle.setHours(GOLDEN_TIMES[time]);
+            handle.setEnvironment({...CALM_SHOT, ...weather});
+            pinSeaClock(GOLDEN_SEA_EPOCH);
+            for (let i = 0; i < 20; i++) {
+                await nextFrame();
+                if (i < 6) handle.setView(view);
+            }
+            await settle(700, 30_000);
+            return {actual: handle.view() as ArkCameraView};
+        },
+        /**
+         * The environment layer's stills: a point well inside a zone (its own ground 18 m round on every side), on land,
+         * the nearest such to the zone's site; else the site.
+         */
+        zoneHeart: (zone: string) => {
+            const site = (ZONE_SITES as Record<string, {x: number; z: number}>)[zone];
+            if (!site) return null;
+            const weight = (x: number, z: number) => {
+                const sample = sampleGround(x, z);
+                return sample.height > 0.3 ? ((sample.weights as Record<string, number>)[zone] ?? 0) : 0;
+            };
+            let best: {x: number; z: number; d: number} | null = null;
+            for (let r = 0; r <= 160; r += 8) {
+                for (let k = 0; k < Math.max(1, Math.round(r / 4)); k++) {
+                    const a = (k / Math.max(1, Math.round(r / 4))) * Math.PI * 2;
+                    const x = site.x + Math.cos(a) * r;
+                    const z = site.z + Math.sin(a) * r;
+                    if (weight(x, z) < 0.97) continue;
+                    if ([[18, 0], [-18, 0], [0, 18], [0, -18], [13, 13], [-13, -13], [13, -13], [-13, 13]].some(([dx, dz]) => weight(x + dx, z + dz) < 0.9)) continue;
+                    if (!best || r < best.d) best = {x, z, d: r};
+                }
+                if (best) break;
+            }
+            const at = best ?? site;
+            return {x: at.x, z: at.z, y: heightAt(at.x, at.z)};
+        },
+        /** The zones' centres (development): where to frame a zone's ground. */
+        zoneSite: (zone: string) => {
+            const at = (ZONE_SITES as Record<string, {x: number; z: number}>)[zone];
+            return at ? {x: at.x, z: at.z, y: heightAt(at.x, at.z)} : null;
+        },
         /** Clips (development): run the sea's clock from this epoch second. */
         pinSea: (epochSeconds: number) => pinSeaClock(epochSeconds),
         /** Clips: a school now (by id), at the sea's clock. */

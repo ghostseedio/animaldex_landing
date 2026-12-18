@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} anachumbia",
                 "playing": "{who} anacheza"
             },
-            "powerShown": "{aAnimal} anaonyesha somo lake: {power}"
+            "powerShown": "{aAnimal} anaonyesha somo lake: {power}",
+            "droughtBegan": "{zone}: mvua hazikunyesha, ukame umeanza",
+            "droughtEnded": "{zone}: mvua zimerudi, ukame umekwisha"
         },
         "card": {
             "now": "Sasa: {activity}",

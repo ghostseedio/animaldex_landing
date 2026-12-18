@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} kurtiserer",
                 "playing": "{who} leger"
             },
-            "powerShown": "{aAnimal} viser sin lektion: {power}"
+            "powerShown": "{aAnimal} viser sin lektion: {power}",
+            "droughtBegan": "{zone}: regnen er udeblevet, en tørke er begyndt",
+            "droughtEnded": "{zone}: regnen er tilbage, tørken er forbi"
         },
         "card": {
             "now": "Nu: {activity}",

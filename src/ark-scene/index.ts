@@ -207,6 +207,8 @@ import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
 import {buildVegetation} from "@/ark-scene/vegetation";
 import {decodeVegetation, grassKey, type ArkVegetation} from "@/ark-scene/grass-grazed";
+import {DroughtRecord, droughtWeather} from "@/ark-scene/drought"; // the environment layer (ark-env-scene)
+import {SceneDrought} from "@/ark-scene/drought-look";
 import {seaEpochSeconds} from "@/ark-scene/fish-schools";
 // 3.3 batch (E): the sea's own look from under the surface (the water by depth, marine snow).
 import {seaClockSeconds} from "@/ark-scene/fish-schools";
@@ -1491,11 +1493,35 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let lookWeather: LookWeather = {wetness: 0, rain: 0, wind: 0.35};
     let environmentAt = 0;
     const voyageStart = Date.parse(options.snapshot.voyage.started_at ?? "") || null;
+    // The environment layer (lane ark-env-scene, `drought.ts`, `drought-look.ts`): built on the first drought the page hands
+    // in (only with the app switch `ark_drought` on); until then null, and the weather, ground, water and grass are as before.
+    let droughtLook: SceneDrought | null = null;
+    const droughtRecord = new DroughtRecord();
+    let droughtDayPin: number | null = null;
+    /** The Ark day the drought is looked at: the shared clock's (every viewer the same), else the record's day. */
+    const droughtDayNow = () => droughtDayPin ?? (voyageStart !== null ? arkDayAt(worldMs(), voyageStart) : (droughtRecord.state().day ?? Number.NaN));
+    /** The first drought (or rains' return) the page hands in: the look built, the weather's override set; then drawn now. */
+    const startDrought = () => {
+        if (!droughtLook) {
+            const fresh = landscape?.ground.getObjectByName("ark-fresh-water") as (Mesh & {material: ShaderMaterial}) | undefined;
+            droughtLook = new SceneDrought({
+                ground: landscape?.groundMaterial ?? null,
+                water: fresh && (fresh.material as ShaderMaterial).isShaderMaterial ? fresh.material : null,
+                grass: () => (vegetation?.grass.material as Material | undefined) ?? null
+            });
+            const look = droughtLook;
+            // D-ENV-1 (c): the drought over the calendar's weather where the camera looks (its key: the wild island's view).
+            liveliness.environmentOver = (env, nowMs) => droughtWeather(env, look.here(controls.target.x, controls.target.z), nowMs, "wild");
+        }
+        applyEnvironment(true);
+    };
     const applyEnvironment = (force = false) => {
         const realMs = Date.now();
         // Every 2 s (a fast clock for a recording: every frame, so a tide's turn is smooth).
         if (!force && realMs - environmentAt < (clockScale > 1 ? 0 : 2000)) return;
         environmentAt = realMs;
+        // (The environment layer: the drought's looks on the shared Ark day before the weather reads them.)
+        droughtLook?.update(droughtRecord.state(), droughtDayNow());
         // The world's time (the island clock, run faster for a recording): weather, tide, young, shelter (`liveliness-scene.ts`).
         const env = liveliness.environmentAt(worldMs(), pinnedEnvironment);
         reactiveWeather = {rain: env.rain, wind: env.wind, windDirection: env.windDirection, fog: env.fog, storm: env.storm};
@@ -18850,6 +18876,16 @@ const walkOf = (slug: string): number => {
             // (And the sward at bug scale round the point looked at: `bug-ground.ts`.)
             const levels = grazing?.levels;
             setBugGrazing(levels ? (zone) => levels.get(`wild|${zone}`) ?? 1 : null);
+        },
+        // The environment layer (lane ark-env-scene; behind `ark_drought`, so never called with it off): the record's drought.
+        setDrought: (drought, pin) => {
+            droughtRecord.setLevels(drought);
+            if (pin && "arkDay" in pin) droughtDayPin = typeof pin.arkDay === "number" && Number.isFinite(pin.arkDay) ? pin.arkDay : null;
+            startDrought();
+        },
+        droughtRows: (rows) => {
+            droughtRecord.addRows(rows);
+            startDrought();
         },
         grassAt: (zone, island) => {
             const level = grazing?.levels.get(`${island === "town" ? "town" : "wild"}|${zone}`);

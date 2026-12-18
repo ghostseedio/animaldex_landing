@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} رجھا رہا ہے",
                 "playing": "{who} کھیل رہا ہے"
             },
-            "powerShown": "{aAnimal} نے اپنا سبق دکھایا: {power}"
+            "powerShown": "{aAnimal} نے اپنا سبق دکھایا: {power}",
+            "droughtBegan": "{zone}: بارشیں نہیں ہوئیں، خشک سالی شروع ہو گئی",
+            "droughtEnded": "{zone}: بارشیں لوٹ آئیں، خشک سالی ختم ہو گئی"
         },
         "card": {
             "now": "ابھی: {activity}",

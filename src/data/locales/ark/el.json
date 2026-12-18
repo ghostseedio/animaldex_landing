@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} φλερτάρει",
                 "playing": "{who} παίζει"
             },
-            "powerShown": "{aAnimal} δείχνει το μάθημά του: {power}"
+            "powerShown": "{aAnimal} δείχνει το μάθημά του: {power}",
+            "droughtBegan": "{zone}: οι βροχές δεν ήρθαν, άρχισε ξηρασία",
+            "droughtEnded": "{zone}: οι βροχές επέστρεψαν, η ξηρασία τελείωσε"
         },
         "card": {
             "now": "Τώρα: {activity}",

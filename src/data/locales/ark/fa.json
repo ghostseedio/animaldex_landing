@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} در حال خواستگاری است",
                 "playing": "{who} در حال بازی است"
             },
-            "powerShown": "{aAnimal} درس خود را نشان می‌دهد: {power}"
+            "powerShown": "{aAnimal} درس خود را نشان می‌دهد: {power}",
+            "droughtBegan": "{zone}: باران‌ها نیامد و خشکسالی آغاز شد",
+            "droughtEnded": "{zone}: باران‌ها بازگشت و خشکسالی پایان یافت"
         },
         "card": {
             "now": "اکنون: {activity}",

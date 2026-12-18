@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} festeja",
                 "playing": "{who} juga"
             },
-            "powerShown": "{aAnimal} mostra la seva lliçó: {power}"
+            "powerShown": "{aAnimal} mostra la seva lliçó: {power}",
+            "droughtBegan": "{zone}: les pluges no han arribat, ha començat una sequera",
+            "droughtEnded": "{zone}: han tornat les pluges, la sequera s'ha acabat"
         },
         "card": {
             "now": "Ara: {activity}",

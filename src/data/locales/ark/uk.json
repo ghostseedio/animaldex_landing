@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} залицяється",
                 "playing": "{who} грається"
             },
-            "powerShown": "{aAnimal} показує свій урок: {power}"
+            "powerShown": "{aAnimal} показує свій урок: {power}",
+            "droughtBegan": "{zone}: дощів не було, почалася посуха",
+            "droughtEnded": "{zone}: дощі повернулися, посуха скінчилася"
         },
         "card": {
             "now": "Зараз: {activity}",

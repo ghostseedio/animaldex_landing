@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} balzt",
                 "playing": "{who} spielt"
             },
-            "powerShown": "{aAnimal} zeigt eine Lektion: {power}"
+            "powerShown": "{aAnimal} zeigt eine Lektion: {power}",
+            "droughtBegan": "{zone}: Der Regen ist ausgeblieben, eine Dürre hat begonnen",
+            "droughtEnded": "{zone}: Der Regen ist zurück, die Dürre ist vorbei"
         },
         "card": {
             "now": "Jetzt: {activity}",

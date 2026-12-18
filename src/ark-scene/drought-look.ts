@@ -1,0 +1,366 @@
+/**
+ * Drought drawn (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §3.4, D-ENV-1 (c)): the record's drought
+ * (`drought.ts`, behind the app switch `ark_drought`) on the wild island's ground, water and grass.
+ *
+ *   - The dry map: one small texture over the wild island (DRY_MAP_SIZE² texels; R how dry, G the green flush, B the
+ *     ground the returning rains have wet), each texel its drought zones' looks by how much of each zone it is (the
+ *     world's own zone weights, sampled once on the first drought). Rewritten only when a look changes (the rains' front
+ *     moves with the shared Ark clock).
+ *   - The ground (`terrain.ts`, WebGL): parched colour, pale cracked clay on open ground, banks and wet mud (a cell
+ *     pattern, its cracks fading out where a pixel is bigger than a crack), the shrunk pools' exposed beds with a pale
+ *     mineral line at the old waterline; the calendar's wetness and puddles dried by the drought, the returning rains'
+ *     own wet; the green flush after.
+ *   - The fresh water (`terrain.ts`'s lake, river and pools): the shallowest margin drawn back by the drought (a pool
+ *     shrinks, a lake's edge recedes); the floaters stay on the water, which keeps its level.
+ *   - The grass tufts (`grass-grazed.ts`, WebGL and the WebGPU port): straw, sparser and shorter; the flush after.
+ *   - The weather at the view (`drought.ts` droughtWeather, through the liveliness layer): rain thinned to the drought's
+ *     share, the returning rains' spell, dust haze.
+ *
+ * Lazy: nothing is built and no material changes until a drought is shown. With the switch off, `setDrought` is never
+ * called and the scene is exactly as before.
+ */
+
+import {DataTexture, LinearFilter, RGBAFormat, Vector4, type Material, type ShaderMaterial} from "three";
+import {ARK_DROUGHT_DRY, ARK_DROUGHT_FLUSH, GRAZED_ZONES} from "@/ark-scene/grass-grazed";
+import {DROUGHT_ZONES, clamp01, droughtHash, droughtLooks, droughtShows, smoothstep, type ArkDrought, type DroughtLook} from "@/ark-scene/drought";
+import {sampleGround, TERRAIN_HALF} from "@/ark-scene/world";
+import type {ArkZone} from "@/ark-scene/types";
+
+/** The dry map's texels across the wild island (about 4 m each on v3's 528 m square). */
+export const DRY_MAP_SIZE = 128;
+
+/** The map shared by the ground and the water: its texture and its square (x, z of its corner, its size, 1 once on). */
+export const ARK_DRY_MAP = {value: new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat)};
+export const ARK_DRY_RECT = {value: new Vector4(0, 0, 1, 0)};
+
+/** What the view's ground is, of the drought's looks (each zone's by how much of it the ground there is). */
+export type DroughtHere = {severity: number; dry: number; rain: number; wet: number; flush: number};
+const NOTHING: DroughtHere = {severity: 0, dry: 0, rain: 0, wet: 0, flush: 0};
+
+/** The world's zone weights on the map's texels, for the drought zones (sampled once). */
+type Weights = {size: number; minX: number; minZ: number; span: number; zones: Map<ArkZone, Float32Array>};
+
+/** Samples the world's zone weights over the wild island's square (`sampleGround`): the dry map's footing. Pure but for the world. */
+export function droughtWeights(size = DRY_MAP_SIZE, half = TERRAIN_HALF): Weights {
+    const span = half * 2;
+    const minX = -half;
+    const minZ = -half;
+    const zones = new Map<ArkZone, Float32Array>(DROUGHT_ZONES.map((zone) => [zone, new Float32Array(size * size)]));
+    for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+            const x = minX + ((col + 0.5) / size) * span;
+            const z = minZ + ((row + 0.5) / size) * span;
+            const sample = sampleGround(x, z);
+            // (Only land: the sea round the island is no zone's ground to dry.)
+            const land = clamp01(sample.land ?? 1) * (sample.height > -0.5 ? 1 : 0);
+            const weights = sample.weights as Partial<Record<ArkZone, number>>;
+            for (const [zone, out] of zones) out[row * size + col] = (weights[zone] ?? 0) * land;
+        }
+    }
+    return {size, minX, minZ, span, zones};
+}
+
+/** A zone's front: the direction it crosses the zone (hashed from the zone and the day its rains are back) and the zone's extent along it. */
+function frontLine(weights: Weights, zone: ArkZone, until: number | null): {cos: number; sin: number; from: number; to: number} {
+    const angle = droughtHash(`drought-front|${zone}|${until ?? 0}`) * Math.PI * 2;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const w = weights.zones.get(zone)!;
+    let from = Infinity;
+    let to = -Infinity;
+    for (let row = 0; row < weights.size; row++) {
+        for (let col = 0; col < weights.size; col++) {
+            if (w[row * weights.size + col] < 0.3) continue;
+            const x = weights.minX + ((col + 0.5) / weights.size) * weights.span;
+            const z = weights.minZ + ((row + 0.5) / weights.size) * weights.span;
+            const s = x * cos + z * sin;
+            from = Math.min(from, s);
+            to = Math.max(to, s);
+        }
+    }
+    return Number.isFinite(from) ? {cos, sin, from, to} : {cos, sin, from: 0, to: 0};
+}
+
+/** How far the front has passed a point at `s` along its line (1 behind it, 0 ahead), its progress `front` (0-1). */
+function passed(line: {from: number; to: number}, front: number, s: number): number {
+    const edge = line.from - 20 + (line.to - line.from + 40) * front;
+    return smoothstep(edge + 14, edge - 14, s);
+}
+
+/**
+ * The dry map's texels (RGBA bytes) for the zones' looks: R dry, G flush, B the returning rains' wet, A 255. Pure, so a
+ * test can hold it: the same looks give the same bytes on every page.
+ */
+export function dryMapBytes(weights: Weights, looks: ReadonlyMap<ArkZone, DroughtLook>, fronts: ReadonlyMap<ArkZone, {cos: number; sin: number; from: number; to: number}>, out = new Uint8Array(weights.size * weights.size * 4)): Uint8Array {
+    const n = weights.size * weights.size;
+    const dry = new Float32Array(n);
+    const flush = new Float32Array(n);
+    const wet = new Float32Array(n);
+    for (const [zone, look] of looks) {
+        const w = weights.zones.get(zone);
+        if (!w) continue;
+        const line = fronts.get(zone);
+        for (let i = 0; i < n; i++) {
+            const k = w[i];
+            if (k <= 0) continue;
+            dry[i] += k * look.dry;
+            flush[i] += k * look.flush;
+            if (look.wet > 0 && line) {
+                const col = i % weights.size;
+                const row = (i - col) / weights.size;
+                const x = weights.minX + ((col + 0.5) / weights.size) * weights.span;
+                const z = weights.minZ + ((row + 0.5) / weights.size) * weights.span;
+                wet[i] += k * look.wet * passed(line, look.front, x * line.cos + z * line.sin);
+            }
+        }
+    }
+    for (let i = 0; i < n; i++) {
+        out[i * 4] = Math.round(clamp01(dry[i]) * 255);
+        out[i * 4 + 1] = Math.round(clamp01(flush[i]) * 255);
+        out[i * 4 + 2] = Math.round(clamp01(wet[i]) * 255);
+        out[i * 4 + 3] = 255;
+    }
+    return out;
+}
+
+/** The ground's drought (GLSL, after the sea and fresh-water beds, before the meadow's gusts and the rain's wet). */
+function groundGlsl(fresh: string): string {
+    return `
+    // The environment layer (\`drought-look.ts\`): a zone in drought, its pools shrunk, its ground cracked; the flush after.
+    vec2 arkDryUv = (world.xz - arkDryRect.xy) / arkDryRect.z;
+    vec4 arkDryAt = texture2D(arkDryMap, clamp(arkDryUv, 0.0, 1.0)) * step(0.0, arkDryUv.x) * step(arkDryUv.x, 1.0) * step(0.0, arkDryUv.y) * step(arkDryUv.y, 1.0);
+    float arkDryVis = arkDryAt.r;
+    float arkFrontWet = arkDryAt.b;
+    float arkAboveWater = smoothstep(0.02, 0.25, world.y - mix(envSeaLevel, ${fresh}, step(0.5, vArkRock.z)));
+    if (arkDryVis > 0.002) {
+        // A pool's margin the drought has drawn back from (the water is not drawn there: fresh under 0.5 + 0.45 dry).
+        float arkShrink = ${SHRINK.toFixed(2)} * arkDryVis;
+        float arkRim = step(0.5, vArkRock.z) * (1.0 - smoothstep(0.5 + arkShrink - 0.04, 0.5 + arkShrink, vArkRock.z));
+        float arkExposed = max(arkAboveWater, arkRim);
+        float arkOpen = clamp(vArkLayers2.y + vArkLayers2.z + mudW + arkRim, 0.0, 1.0) * (1.0 - snowW) * (1.0 - 0.6 * sandW);
+        // Parched: the living green gone out of everything on dry land.
+        float arkLuma = dot(ground, vec3(0.299, 0.587, 0.114));
+        ground = mix(ground, vec3(arkLuma) * vec3(1.36, 1.12, 0.72) + vec3(0.025, 0.018, 0.0), arkDryVis * 0.55 * arkExposed * (1.0 - snowW));
+        // Pale dry clay on the open ground, the banks and the wet mud; the exposed bed most of all.
+        vec3 arkClay = vec3(0.47, 0.35, 0.2) * (0.82 + 0.34 * arkFbm(p * 0.21 + 3.0));
+        ground = mix(ground, arkClay, clamp(arkDryVis * arkOpen * 0.55 + arkRim * 0.85, 0.0, 1.0) * arkExposed);
+        // Mud cracks: plates about half a metre across, their cracks dark; never thinner than a pixel and a half, fading
+        // out where the plates themselves are only a few pixels across.
+        float arkCrackFade = 1.0 - smoothstep(0.03, 0.12, arkPixel);
+        float arkCracksW = smoothstep(0.25, 0.65, arkDryVis) * max(arkOpen, arkRim) * arkExposed * arkCrackFade;
+        if (arkCracksW > 0.01) {
+            vec2 q = p * 1.9;
+            vec2 ci = floor(q);
+            vec2 cf = fract(q);
+            float d1 = 8.0;
+            float d2 = 8.0;
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                    vec2 g = vec2(float(x), float(y));
+                    vec2 o = vec2(arkHash(ci + g + 2.7), arkHash(ci + g + 31.1)) * 0.85 + 0.075;
+                    vec2 r = g + o - cf;
+                    float d = dot(r, r);
+                    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+                }
+            }
+            float arkEdge = sqrt(d2) - sqrt(d1);
+            float arkCrackW = max(0.035 + 0.05 * (1.0 - arkDryVis), 3.0 * arkPixel);
+            float arkCrack = 1.0 - smoothstep(arkCrackW * 0.45, arkCrackW, arkEdge);
+            // (Some cracks deeper and darker than others, in broad patches, so the plates never read as tiles.)
+            ground *= 1.0 - 0.62 * arkCrack * arkCracksW * (0.5 + 0.5 * arkNoise(p * 0.6 + 4.2));
+            // Each plate's top a little lighter, its edges curled up and pale.
+            ground = mix(ground, ground * 1.1 + 0.015, (1.0 - arkCrack) * smoothstep(0.06, 0.2, arkEdge) * arkCracksW * 0.35);
+        }
+        // The old waterline: a pale band of dried scum and salts where the pool's edge stood.
+        float arkLine = step(0.5, vArkRock.z) * smoothstep(0.5 + arkShrink - 0.09, 0.5 + arkShrink - 0.03, vArkRock.z) * (1.0 - smoothstep(0.5 + arkShrink - 0.03, 0.5 + arkShrink, vArkRock.z));
+        ground = mix(ground, vec3(0.62, 0.58, 0.5), arkLine * arkDryVis * 0.3);
+        // Dry banks are not dark and wet.
+        arkWet = mix(arkWet, arkWet * 0.15, arkDryVis * arkExposed);
+    }
+    if (arkDryAt.g > 0.002) {
+        // The flush after the rains: new shoots, a vivid green over the land that was straw.
+        float arkFlushLuma = dot(ground, vec3(0.299, 0.587, 0.114));
+        ground = mix(ground, vec3(arkFlushLuma) * vec3(0.66, 1.08, 0.44) + vec3(0.0, 0.014, 0.0), arkDryAt.g * 0.55 * (1.0 - 0.7 * sandW) * (1.0 - snowW) * arkAboveWater);
+    }
+    // The calendar's wet dried by the drought; the returning rains' own wet and puddles.
+    float arkDroughtWetness = max(envWetness * (1.0 - arkDryVis), arkFrontWet);
+    float arkDroughtPuddles = max(envPuddles * (1.0 - arkDryVis), arkFrontWet * 0.65);
+    arkWet = max(arkWet, arkFrontWet * 0.6 * arkAboveWater);
+`;
+}
+
+/** How far into the fresh water's margin (its 0.5-1 ramp) a full drought draws the water back. */
+export const SHRINK = 0.32;
+
+/** The anchor in the ground's fragment shader (`terrain.ts`): the drought goes in just before it. */
+export const GROUND_ANCHOR = "    // LOOK brief 3 item 4: a gust running over a meadow";
+/** The fresh water's discard (`terrain.ts` WATER_FRAGMENT): the shrink goes in just after it. */
+export const WATER_ANCHOR = "if (freshMode * (fresh - 0.5) < 0.0) discard;";
+
+/**
+ * The ground's shader with the drought in (`ARK_DROUGHT` defined): the GLSL before the anchor, and after it every read of
+ * the calendar's wetness and puddles the drought's local ones. Returns the shader unchanged when an anchor is missing.
+ */
+export function droughtGroundShader(fragment: string): string {
+    const at = fragment.indexOf(GROUND_ANCHOR);
+    if (at < 0 || !fragment.includes("uniform float envWetness;")) return fragment;
+    const fresh = fragment.includes("varying float vArkFreshLevel;") ? "vArkFreshLevel" : "0.0";
+    const head = fragment.slice(0, at).replace("uniform float envWetness;", "uniform float envWetness;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;");
+    const tail = fragment.slice(at).replace(/\benvWetness\b/g, "arkDroughtWetness").replace(/\benvPuddles\b/g, "arkDroughtPuddles");
+    return head + groundGlsl(fresh) + tail;
+}
+
+/** The fresh water's shader with the drought's shrink in. Unchanged when the anchor is missing. */
+export function droughtWaterShader(fragment: string): string {
+    if (!fragment.includes(WATER_ANCHOR) || !fragment.includes("uniform float freshMode;")) return fragment;
+    return fragment.replace("uniform float freshMode;", "uniform float freshMode;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;").replace(WATER_ANCHOR, `${WATER_ANCHOR}
+    // The environment layer (\`drought-look.ts\`): in a drought the shallowest margin of the pool is gone.
+    if (freshMode > 0.0) {
+        vec2 arkDryUv = (vWorld.xz - arkDryRect.xy) / arkDryRect.z;
+        float arkDryHere = texture2D(arkDryMap, clamp(arkDryUv, 0.0, 1.0)).r;
+        if (fresh < 0.5 + ${SHRINK.toFixed(2)} * arkDryHere) discard;
+    }`);
+}
+
+/** Hooks the ground material: once `ARK_DROUGHT` is defined, its shader takes the drought (one recompile). */
+function hookGround(material: Material): void {
+    const base = material.onBeforeCompile.bind(material);
+    const key = material.customProgramCacheKey.bind(material);
+    material.customProgramCacheKey = () => `${key()}-drought`;
+    material.onBeforeCompile = (shader, renderer) => {
+        base(shader, renderer);
+        shader.uniforms.arkDryMap = ARK_DRY_MAP;
+        shader.uniforms.arkDryRect = ARK_DRY_RECT;
+        shader.fragmentShader = droughtGroundShader(shader.fragmentShader);
+    };
+    material.defines = {...(material.defines ?? {}), ARK_DROUGHT: 1};
+    material.needsUpdate = true;
+}
+
+/** Hooks the fresh water (a ShaderMaterial): its own text takes the shrink. */
+function hookWater(material: ShaderMaterial): void {
+    material.uniforms.arkDryMap = ARK_DRY_MAP;
+    material.uniforms.arkDryRect = ARK_DRY_RECT;
+    material.fragmentShader = droughtWaterShader(material.fragmentShader);
+    material.defines = {...(material.defines ?? {}), ARK_DROUGHT: 1};
+    material.needsUpdate = true;
+}
+
+export type SceneDroughtTargets = {
+    /** The wild island's ground material (`Landscape.groundMaterial`). */
+    ground: Material | null;
+    /** The lake's, river's and pools' water (`ark-fresh-water`). */
+    water: ShaderMaterial | null;
+    /** The grass tufts' material, once grazing has given them their zone (`ARK_GRAZED` defined). */
+    grass: () => Material | null;
+};
+
+/**
+ * The scene's drought: the record kept (`drought.ts` DroughtRecord, fed by the page), looked at on the shared Ark day, laid
+ * into the dry map and the grass's uniforms, and asked by the weather what the view's ground is.
+ */
+export class SceneDrought {
+    private weights: Weights | null = null;
+    private fronts = new Map<ArkZone, {cos: number; sin: number; from: number; to: number}>();
+    private looks = new Map<ArkZone, DroughtLook>();
+    private bytes: Uint8Array | null = null;
+    private texture: DataTexture | null = null;
+    private hooked = {ground: false, water: false, grass: false};
+    private key = "";
+
+    constructor(private readonly targets: SceneDroughtTargets) {}
+
+    /** The looks at Ark day `day` (the shared clock), drawn; true when anything shows. */
+    update(drought: ArkDrought | null, day: number): boolean {
+        const looks = droughtLooks(drought, day);
+        const shows = droughtShows(looks);
+        if (!shows && !this.texture) return false;
+        // Rewritten only when a look moves by more than a texel's step.
+        const key = [...looks].map(([zone, l]) => `${zone}:${Math.round(l.dry * 255)},${Math.round(l.flush * 255)},${Math.round(l.wet * 255)},${Math.round(l.front * 255)},${Math.round(l.rain * 255)}`).join("|");
+        this.looks = looks;
+        if (key === this.key) return shows;
+        this.key = key;
+        this.weights ??= droughtWeights();
+        for (const [zone] of looks) {
+            const until = drought?.zones.get(zone)?.until ?? null;
+            const id = `${zone}|${until}`;
+            const known = this.fronts.get(zone) as ({cos: number; sin: number; from: number; to: number; id?: string} | undefined);
+            if (!known || known.id !== id) this.fronts.set(zone, {...frontLine(this.weights, zone, until), id} as never);
+        }
+        this.bytes = dryMapBytes(this.weights, looks, this.fronts, this.bytes ?? undefined);
+        if (!this.texture) {
+            this.texture = new DataTexture(this.bytes, this.weights.size, this.weights.size, RGBAFormat);
+            this.texture.magFilter = LinearFilter;
+            this.texture.minFilter = LinearFilter;
+            this.texture.flipY = false;
+            ARK_DRY_MAP.value = this.texture;
+            ARK_DRY_RECT.value.set(this.weights.minX, this.weights.minZ, this.weights.span, 1);
+        }
+        this.texture.needsUpdate = true;
+        // The grass's uniforms, by zone.
+        ARK_DROUGHT_DRY.value.fill(0);
+        ARK_DROUGHT_FLUSH.value.fill(0);
+        for (const [zone, look] of looks) {
+            const i = GRAZED_ZONES.indexOf(zone);
+            if (i < 0 || i >= 16) continue;
+            ARK_DROUGHT_DRY.value[i] = look.dry;
+            ARK_DROUGHT_FLUSH.value[i] = look.flush;
+        }
+        this.hook();
+        return shows;
+    }
+
+    /** Each material takes the drought once (its one recompile), the grass once grazing has given it its zones. */
+    private hook() {
+        if (!this.hooked.ground && this.targets.ground) {
+            hookGround(this.targets.ground);
+            this.hooked.ground = true;
+        }
+        if (!this.hooked.water && this.targets.water) {
+            hookWater(this.targets.water);
+            this.hooked.water = true;
+        }
+        if (!this.hooked.grass) {
+            const grass = this.targets.grass();
+            if (grass?.defines?.ARK_GRAZED) {
+                grass.defines = {...grass.defines, ARK_DROUGHT: 1};
+                grass.needsUpdate = true;
+                this.hooked.grass = true;
+            }
+        }
+    }
+
+    /** What the ground at (x, z) is of the drought's looks now (the weather at the view). */
+    here(x: number, z: number): DroughtHere {
+        const weights = this.weights;
+        if (!weights || !this.looks.size) return NOTHING;
+        const u = (x - weights.minX) / weights.span;
+        const v = (z - weights.minZ) / weights.span;
+        if (u < 0 || u > 1 || v < 0 || v > 1) return NOTHING;
+        const col = Math.min(Math.max(Math.floor(u * weights.size), 0), weights.size - 1);
+        const row = Math.min(Math.max(Math.floor(v * weights.size), 0), weights.size - 1);
+        const i = row * weights.size + col;
+        const out = {severity: 0, dry: 0, rain: 0, wet: 0, flush: 0};
+        for (const [zone, look] of this.looks) {
+            const k = weights.zones.get(zone)?.[i] ?? 0;
+            if (k <= 0) continue;
+            const line = this.fronts.get(zone);
+            const behind = line ? passed(line, look.front, x * line.cos + z * line.sin) : 1;
+            out.severity += k * look.severity;
+            out.dry += k * look.dry;
+            out.rain += k * look.rain * behind;
+            out.wet += k * look.wet * behind;
+            out.flush += k * look.flush;
+        }
+        return out;
+    }
+
+    /** The looks drawn now (tests, the golden page). */
+    current(): ReadonlyMap<ArkZone, DroughtLook> {
+        return this.looks;
+    }
+
+    dispose() {
+        this.texture?.dispose();
+    }
+}

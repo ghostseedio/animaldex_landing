@@ -940,6 +940,16 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setVegetation?: (raw: unknown, words?: Partial<Record<GrassKey, string | null>> | null) => void;
     /** The grass where an animal of this zone lives ("wild" or "town"), in the card's words; null while vegetation is off. */
     grassAt?: (zone: string, island?: string | null) => string | null;
+    /**
+     * The environment layer (lane ark-env-scene, behind the app switch `ark_drought`; `drought.ts`, `drought-look.ts`): the
+     * record's drought by wild zone (the vegetation read's `drought` / `droughtUntil`, decoded). Straw grass, cracked ground,
+     * shrunk pools and dust haze over a zone in drought, no rain over it (D-ENV-1), the returning rains' front and the green
+     * flush after. Never called with the switch off: the scene is then exactly as before. `pin.arkDay` (development): the
+     * Ark day the look is drawn at, instead of the shared clock's.
+     */
+    setDrought?: (drought: import("@/ark-scene/drought").ArkDrought | null, pin?: {arkDay?: number | null} | null) => void;
+    /** The environment layer: the record's drought rows (`drought.ts` droughtRows), so the rains' front and flush go on after the read lets a zone go. */
+    droughtRows?: (rows: readonly import("@/ark-scene/drought").DroughtRow[]) => void;
     /** p5 (humans): the record's forestry (`/api/ark/forestry`: `{fromDay, v}`, or null when off). */
     setForestry?: (record: {fromDay?: unknown; v?: unknown} | null) => void;
     /** Carers (decision 418): the server's carers (`/api/ark/carers`: `{v, keepers, farmers, homes}`, or null when off). */

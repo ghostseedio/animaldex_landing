@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} ఆకర్షిస్తోంది",
                 "playing": "{who} ఆడుకుంటోంది"
             },
-            "powerShown": "{aAnimal} తన పాఠాన్ని చూపిస్తోంది: {power}"
+            "powerShown": "{aAnimal} తన పాఠాన్ని చూపిస్తోంది: {power}",
+            "droughtBegan": "{zone}: వర్షాలు కురవలేదు, కరువు మొదలైంది",
+            "droughtEnded": "{zone}: వర్షాలు తిరిగి వచ్చాయి, కరువు ముగిసింది"
         },
         "card": {
             "now": "ఇప్పుడు: {activity}",

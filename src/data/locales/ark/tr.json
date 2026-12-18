@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} kur yapıyor",
                 "playing": "{who} oynuyor"
             },
-            "powerShown": "{aAnimal} dersini gösteriyor: {power}"
+            "powerShown": "{aAnimal} dersini gösteriyor: {power}",
+            "droughtBegan": "{zone}: yağmurlar gelmedi, kuraklık başladı",
+            "droughtEnded": "{zone}: yağmurlar geri döndü, kuraklık sona erdi"
         },
         "card": {
             "now": "Şimdi: {activity}",

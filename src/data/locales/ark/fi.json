@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} kosiskelee",
                 "playing": "{who} leikkii"
             },
-            "powerShown": "{aAnimal} näyttää opetuksensa: {power}"
+            "powerShown": "{aAnimal} näyttää opetuksensa: {power}",
+            "droughtBegan": "{zone}: sateet jäivät tulematta, kuivuus on alkanut",
+            "droughtEnded": "{zone}: sateet ovat palanneet, kuivuus on ohi"
         },
         "card": {
             "now": "Nyt: {activity}",

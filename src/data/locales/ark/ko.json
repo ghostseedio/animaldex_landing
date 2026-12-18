@@ -519,7 +519,9 @@
                 "courtingAlone": "{who}이(가) 구애하고 있어요",
                 "playing": "{who}이(가) 놀고 있어요"
             },
-            "powerShown": "{aAnimal}이(가) 교훈을 보여줘요: {power}"
+            "powerShown": "{aAnimal}이(가) 교훈을 보여줘요: {power}",
+            "droughtBegan": "{zone}: 비가 내리지 않아 가뭄이 시작됐어요",
+            "droughtEnded": "{zone}: 비가 다시 내려 가뭄이 끝났어요"
         },
         "card": {
             "now": "지금: {activity}",

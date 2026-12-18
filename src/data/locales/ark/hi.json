@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} रिझा रहा है",
                 "playing": "{who} खेल रहा है"
             },
-            "powerShown": "{aAnimal} ने अपना सबक दिखाया: {power}"
+            "powerShown": "{aAnimal} ने अपना सबक दिखाया: {power}",
+            "droughtBegan": "{zone}: बारिश नहीं हुई, सूखा शुरू हो गया है",
+            "droughtEnded": "{zone}: बारिश लौट आई है, सूखा खत्म हो गया"
         },
         "card": {
             "now": "अभी: {activity}",

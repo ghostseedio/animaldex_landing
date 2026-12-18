@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} curtează",
                 "playing": "{who} se joacă"
             },
-            "powerShown": "{aAnimal} își arată lecția: {power}"
+            "powerShown": "{aAnimal} își arată lecția: {power}",
+            "droughtBegan": "{zone}: ploile nu au venit, a început o secetă",
+            "droughtEnded": "{zone}: ploile au revenit, seceta s-a încheiat"
         },
         "card": {
             "now": "Acum: {activity}",

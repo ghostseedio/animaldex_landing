@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} يتودّد",
                 "playing": "{who} يلعب"
             },
-            "powerShown": "أظهر {aAnimal} درسه: {power}"
+            "powerShown": "أظهر {aAnimal} درسه: {power}",
+            "droughtBegan": "{zone}: انحبست الأمطار وبدأ الجفاف",
+            "droughtEnded": "{zone}: عادت الأمطار وانتهى الجفاف"
         },
         "card": {
             "now": "الآن: {activity}",

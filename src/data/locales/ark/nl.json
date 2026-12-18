@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} baltst",
                 "playing": "{who} speelt"
             },
-            "powerShown": "{aAnimal} toont zijn les: {power}"
+            "powerShown": "{aAnimal} toont zijn les: {power}",
+            "droughtBegan": "{zone}: de regen is uitgebleven, er is een droogte begonnen",
+            "droughtEnded": "{zone}: de regen is terug, de droogte is voorbij"
         },
         "card": {
             "now": "Nu: {activity}",

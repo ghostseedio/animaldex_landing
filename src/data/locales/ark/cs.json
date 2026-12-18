@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} se dvoří",
                 "playing": "{who} si hraje"
             },
-            "powerShown": "{aAnimal} ukazuje své poučení: {power}"
+            "powerShown": "{aAnimal} ukazuje své poučení: {power}",
+            "droughtBegan": "{zone}: deště nepřišly, začalo sucho",
+            "droughtEnded": "{zone}: deště se vrátily, sucho skončilo"
         },
         "card": {
             "now": "Teď: {activity}",

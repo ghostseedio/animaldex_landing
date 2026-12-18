@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} கவர்கிறது",
                 "playing": "{who} விளையாடுகிறது"
             },
-            "powerShown": "{aAnimal} தன் பாடத்தைக் காட்டுகிறது: {power}"
+            "powerShown": "{aAnimal} தன் பாடத்தைக் காட்டுகிறது: {power}",
+            "droughtBegan": "{zone}: மழை பெய்யவில்லை, வறட்சி தொடங்கியது",
+            "droughtEnded": "{zone}: மழை திரும்பியது, வறட்சி முடிந்தது"
         },
         "card": {
             "now": "இப்போது: {activity}",

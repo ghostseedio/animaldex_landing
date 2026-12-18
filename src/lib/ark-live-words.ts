@@ -139,6 +139,14 @@ export type ArkLiveWords = {
     antRaid?: string;
     antBivouac?: string;
     antWeave?: string;
+    /**
+     * The environment layer (lane ark-env-scene, `src/ark-scene/live/drought-lines.ts`, behind `ark_drought`): a zone's rains
+     * failed, and they are back. `{zone}` is the zone's name (`ark.zones`); the zone, a colon, then what happened, with no
+     * verb that agrees with the zone's gender or number. (Their English is `drought-lines.ts`'s, with the scene: the Ark page's
+     * static JavaScript is at its budget.)
+     */
+    droughtBegan?: string;
+    droughtEnded?: string;
 };
 
 /** English, as `en.json` has it: the fallback when a reader's words lack `live`. */

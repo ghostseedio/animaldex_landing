@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} está cortejando",
                 "playing": "{who} está brincando"
             },
-            "powerShown": "{aAnimal} mostra sua lição: {power}"
+            "powerShown": "{aAnimal} mostra sua lição: {power}",
+            "droughtBegan": "{zone}: as chuvas falharam, começou uma seca",
+            "droughtEnded": "{zone}: as chuvas voltaram, a seca acabou"
         },
         "card": {
             "now": "Agora: {activity}",

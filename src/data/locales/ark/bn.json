@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} আকর্ষণ করছে",
                 "playing": "{who} খেলছে"
             },
-            "powerShown": "{aAnimal} তার পাঠ দেখাচ্ছে: {power}"
+            "powerShown": "{aAnimal} তার পাঠ দেখাচ্ছে: {power}",
+            "droughtBegan": "{zone}: বৃষ্টি হয়নি, খরা শুরু হয়েছে",
+            "droughtEnded": "{zone}: বৃষ্টি ফিরে এসেছে, খরা শেষ হয়েছে"
         },
         "card": {
             "now": "এখন: {activity}",

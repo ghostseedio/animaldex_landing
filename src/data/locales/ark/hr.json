@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} se udvara",
                 "playing": "{who} se igra"
             },
-            "powerShown": "{aAnimal} pokazuje svoju lekciju: {power}"
+            "powerShown": "{aAnimal} pokazuje svoju lekciju: {power}",
+            "droughtBegan": "{zone}: kiše su izostale, počela je suša",
+            "droughtEnded": "{zone}: kiše su se vratile, suša je završila"
         },
         "card": {
             "now": "Sada: {activity}",

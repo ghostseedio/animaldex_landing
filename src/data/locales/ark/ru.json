@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} ухаживает",
                 "playing": "{who} играет"
             },
-            "powerShown": "{aAnimal} показывает свой урок: {power}"
+            "powerShown": "{aAnimal} показывает свой урок: {power}",
+            "droughtBegan": "{zone}: дождей не было, началась засуха",
+            "droughtEnded": "{zone}: дожди вернулись, засуха закончилась"
         },
         "card": {
             "now": "Сейчас: {activity}",

@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} fait sa cour",
                 "playing": "{who} joue"
             },
-            "powerShown": "{aAnimal} montre sa leçon : {power}"
+            "powerShown": "{aAnimal} montre sa leçon : {power}",
+            "droughtBegan": "{zone} : les pluies ne sont pas venues, une sécheresse a commencé",
+            "droughtEnded": "{zone} : les pluies sont revenues, la sécheresse est finie"
         },
         "card": {
             "now": "Maintenant : {activity}",

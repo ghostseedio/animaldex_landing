@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} מחזר",
                 "playing": "{who} משחק"
             },
-            "powerShown": "{aAnimal} מראה את הלקח שלו: {power}"
+            "powerShown": "{aAnimal} מראה את הלקח שלו: {power}",
+            "droughtBegan": "{zone}: הגשמים לא הגיעו, החלה בצורת",
+            "droughtEnded": "{zone}: הגשמים חזרו, הבצורת הסתיימה"
         },
         "card": {
             "now": "עכשיו: {activity}",

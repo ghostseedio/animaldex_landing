@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} udvarol",
                 "playing": "{who} játszik"
             },
-            "powerShown": "{aAnimal} megmutatja a leckéjét: {power}"
+            "powerShown": "{aAnimal} megmutatja a leckéjét: {power}",
+            "droughtBegan": "{zone}: elmaradtak az esők, aszály kezdődött",
+            "droughtEnded": "{zone}: visszatértek az esők, vége az aszálynak"
         },
         "card": {
             "now": "Most: {activity}",

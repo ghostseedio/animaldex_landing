@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} กำลังเกี้ยว",
                 "playing": "{who} กำลังเล่น"
             },
-            "powerShown": "{aAnimal} แสดงบทเรียนของมัน: {power}"
+            "powerShown": "{aAnimal} แสดงบทเรียนของมัน: {power}",
+            "droughtBegan": "{zone}: ฝนไม่ตก ภัยแล้งเริ่มขึ้นแล้ว",
+            "droughtEnded": "{zone}: ฝนกลับมาแล้ว ภัยแล้งสิ้นสุดลง"
         },
         "card": {
             "now": "ตอนนี้: กำลัง{activity}",

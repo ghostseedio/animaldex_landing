@@ -519,7 +519,9 @@
                 "courtingAlone": "Nanliligaw ang {who}",
                 "playing": "Naglalaro ang {who}"
             },
-            "powerShown": "Ipinapakita ng {aAnimal} ang aral nito: {power}"
+            "powerShown": "Ipinapakita ng {aAnimal} ang aral nito: {power}",
+            "droughtBegan": "{zone}: hindi dumating ang ulan, nagsimula ang tagtuyot",
+            "droughtEnded": "{zone}: bumalik na ang ulan, tapos na ang tagtuyot"
         },
         "card": {
             "now": "Ngayon: {activity}",

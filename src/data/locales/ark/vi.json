@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} đang tán tỉnh",
                 "playing": "{who} đang chơi đùa"
             },
-            "powerShown": "{aAnimal} thể hiện bài học của nó: {power}"
+            "powerShown": "{aAnimal} thể hiện bài học của nó: {power}",
+            "droughtBegan": "{zone}: mưa không đến, hạn hán đã bắt đầu",
+            "droughtEnded": "{zone}: mưa đã trở lại, hạn hán đã kết thúc"
         },
         "card": {
             "now": "Lúc này: đang {activity}",

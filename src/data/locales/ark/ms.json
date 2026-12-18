@@ -519,7 +519,9 @@
                 "courtingAlone": "{who} sedang memikat",
                 "playing": "{who} sedang bermain"
             },
-            "powerShown": "{aAnimal} menunjukkan pengajarannya: {power}"
+            "powerShown": "{aAnimal} menunjukkan pengajarannya: {power}",
+            "droughtBegan": "{zone}: hujan tidak turun, kemarau bermula",
+            "droughtEnded": "{zone}: hujan telah kembali, kemarau berakhir"
         },
         "card": {
             "now": "Sekarang: {activity}",

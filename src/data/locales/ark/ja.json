@@ -519,7 +519,9 @@
                 "courtingAlone": "{who}が求愛しています",
                 "playing": "{who}が遊んでいます"
             },
-            "powerShown": "{aAnimal}が教訓を見せました：{power}"
+            "powerShown": "{aAnimal}が教訓を見せました：{power}",
+            "droughtBegan": "{zone}：雨が降らず、干ばつが始まった",
+            "droughtEnded": "{zone}：雨が戻り、干ばつが終わった"
         },
         "card": {
             "now": "いま：{activity}",

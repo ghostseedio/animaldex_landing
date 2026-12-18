@@ -27,7 +27,7 @@ import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
 import {biteActs, biteItems, biteText, swatActs} from "@/ark-scene/live/bite-lines";
-import {arkEventRows, decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
+import {arkEventRows, decodeArkEvents, planArkReplay, setArkDroughtEvents, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
@@ -52,6 +52,9 @@ import {releaseItems, releaseText} from "@/ark-scene/live/release-lines"; // Rel
 import {journeysOf, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // MATE-FINDING (decision 432)
 import {isEnglish, signatureItems, signatureText} from "@/ark-scene/live/signature-lines";
 import {antItems} from "@/ark-scene/live/ant-lines";
+import {droughtItems} from "@/ark-scene/live/drought-lines"; // the environment layer (ark-env-scene)
+import {decodeDroughtLevels, droughtRows, hasDroughtLevels, hasDroughtRows} from "@/ark-scene/drought";
+import {droughtGate, readArkDroughtFlag} from "@/ark-scene/drought-flag";
 import {ARK_LIVE_ENGLISH} from "@/lib/ark-live-words";
 import {ARK_ACTIVITY_ENGLISH, arkRecordNotesFromEvents, type ArkActivityWords} from "@/lib/ark-animal-status";
 import {arkPickAnimal, arkSpeciesKey} from "@/lib/ark-population";
@@ -64,7 +67,7 @@ import {arkTwoIslands} from "@/lib/ark-islands";
 import {sexLook} from "@/ark-scene/behaviour-recipes";
 
 /** The words the log needs (the Ark's `live` and `replay`, and "Show me"), as the page or `/api/ark/words` has them. */
-export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay?: Partial<ArkLiveText["replay"]> | null; showMe?: string | null; /** The schedule's moments' words (`ark.activity`). */ activity?: Partial<ArkActivityWords> | null; /** V1: the marks' words (`ark.endangered`'s "Last one" and "Critical", `ark.life.lone`) and the states' (`ark.seen`). */ endangered?: {last?: string | null; critical?: string | null} | null; life?: ({lone?: string | null} & Partial<Record<GrassKey, string | null>>) | null; seen?: Partial<Record<string, string | null>> | null; /** ARK-MATING-SHOWN: a clutch's countdown's (`ark.eggs`). */ eggs?: Partial<Record<string, string | null>> | null; /** MATE-FINDING: the far mate's lines (`ark.mate`). */ mate?: Partial<Record<string, string | null>> | null; /** BROODS: the broods' lines (`ark.broods`). */ broods?: Partial<Record<string, string>> | null; /** KILLCAM: the replay's clip (`ark.clip`). */ clip?: Partial<Record<string, string | null>> | null} | null;
+export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay?: Partial<ArkLiveText["replay"]> | null; showMe?: string | null; /** The schedule's moments' words (`ark.activity`). */ activity?: Partial<ArkActivityWords> | null; /** V1: the marks' words (`ark.endangered`'s "Last one" and "Critical", `ark.life.lone`) and the states' (`ark.seen`). */ endangered?: {last?: string | null; critical?: string | null} | null; life?: ({lone?: string | null} & Partial<Record<GrassKey, string | null>>) | null; seen?: Partial<Record<string, string | null>> | null; /** ARK-MATING-SHOWN: a clutch's countdown's (`ark.eggs`). */ eggs?: Partial<Record<string, string | null>> | null; /** MATE-FINDING: the far mate's lines (`ark.mate`). */ mate?: Partial<Record<string, string | null>> | null; /** BROODS: the broods' lines (`ark.broods`). */ broods?: Partial<Record<string, string>> | null; /** KILLCAM: the replay's clip (`ark.clip`). */ clip?: Partial<Record<string, string | null>> | null; /** The zones' names (`ark.zones`): the drought lines (`drought-lines.ts`). */ zones?: Partial<Record<string, string | null>> | null} | null;
 
 /** V1: the server's kinds that are acted with a cast (`seen/live-cast.ts` ARK_SEEN_KINDS; here so nothing of `seen/` loads until one comes). */
 // (ARK-MATING-SHOWN: and `laid`, for its clutch's countdown on the mother: `seen/index.ts` eggs.)
@@ -175,6 +178,12 @@ export type ArkLiveOptions = {
      * (every page but the Ark's), the rows are not looked at. The page gates them by `ark_intent_autopilot`.
      */
     onIntentVoids?: (voids: IntentVoid[]) => void;
+    /**
+     * The environment layer (lane ark-env-scene): the app switch `ark_drought`, read only the first time the record shows a
+     * drought (a vegetation read with one, or a drought row; `drought-flag.ts` by default; tests pass their own). Off:
+     * nothing of a drought is said or drawn.
+     */
+    droughtFlag?: () => Promise<boolean>;
     /** The frame clock, the next frame and the acts' clock for `seen/` (the harness steps them itself). */
     seenClock?: {now?: () => number; frame?: (step: () => void) => void; epochMs?: () => number};
 };
@@ -691,6 +700,43 @@ export class ArkLive {
     }
 
     /** The record's dormancy events in the rows (`dormancy-lines.ts`): said once, and the scene asked to look again. */
+    /** The environment layer: the app switch `ark_drought`, read once, the first time the record shows a drought. */
+    private droughtOn = droughtGate(() => (this.options.droughtFlag ?? readArkDroughtFlag)());
+
+    /**
+     * The environment layer (lane ark-env-scene): a vegetation read's drought (each zone's `drought`, `droughtUntil`), handed to
+     * the scene with `ark_drought` on (`drought-look.ts` draws it). Every read after the first drought goes on, so the scene
+     * lets the zone go when the rains are back. Before one, and with the switch off, nothing.
+     */
+    private droughtLevels(raw: unknown) {
+        this.droughtOn(hasDroughtLevels(raw), () => {
+            if (this.disposed) return;
+            try {
+                this.options.scene()?.setDrought?.(decodeDroughtLevels(raw));
+            } catch {
+                // (A scene without it: nothing is drawn; the log says the rows all the same.)
+            }
+        });
+    }
+
+    /** The environment layer: the rows' `drought_began` / `drought_ended`, with `ark_drought` on: said once, and handed to the scene. */
+    private droughtLines(raw: unknown, from: number) {
+        if (!hasDroughtRows(raw)) return;
+        this.droughtOn(true, () => {
+            if (this.disposed) return;
+            setArkDroughtEvents(true);
+            const items = droughtItems(raw, this.current, from, (key) => this.said.has(key), this.text, this.options.words?.zones ?? null);
+            for (const item of items) this.remember(item.id);
+            if (items.length) this.push(items);
+            try {
+                const rows = droughtRows(raw, this.current);
+                if (rows.length) this.options.scene()?.droughtRows?.(rows);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        });
+    }
+
     private dormancy(raw: unknown, from: number) {
         const items = dormancyItems(raw, from, (key) => this.said.has(key));
         // (And the record's escapes, `escape-lines.ts`: a prey animal that got away.)
@@ -708,6 +754,7 @@ export class ArkLive {
         const rich = richItems(raw, from, (key) => this.said.has(key), this.text, this.locale);
         for (const item of rich) this.remember(item.id);
         if (rich.length) this.push(rich);
+        this.droughtLines(raw, from); // the environment layer (ark-env-scene), behind `ark_drought`
         try {
             const notes = richNotes(raw, this.text, this.locale);
             if (notes.length) this.options.scene()?.noteRecord?.(notes);
@@ -890,7 +937,10 @@ export class ArkLive {
         fetch(url.replace(/\/dormant$/, "/vegetation"))
             .then((response) => (response.ok ? response.json() : null))
             .then((body: {vegetation?: unknown} | null) => {
-                if (!this.disposed && body) this.options.scene()?.setVegetation?.(body.vegetation ?? null, this.options.words?.life);
+                if (!this.disposed && body) {
+                    this.options.scene()?.setVegetation?.(body.vegetation ?? null, this.options.words?.life);
+                    this.droughtLevels(body.vegetation ?? null);
+                }
             })
             .catch(() => {
                 // (No answer: the grass as it stands; asked again later.)

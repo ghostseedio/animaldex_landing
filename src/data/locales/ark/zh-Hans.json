@@ -519,7 +519,9 @@
                 "courtingAlone": "{who}正在求偶",
                 "playing": "{who}正在玩耍"
             },
-            "powerShown": "{aAnimal}展现了它的启示：{power}"
+            "powerShown": "{aAnimal}展现了它的启示：{power}",
+            "droughtBegan": "{zone}：雨季没有到来，旱灾开始了",
+            "droughtEnded": "{zone}：雨水回来了，旱灾结束了"
         },
         "card": {
             "now": "现在：{activity}",
