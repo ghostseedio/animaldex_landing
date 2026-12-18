@@ -153,7 +153,7 @@ async function runMoments(jobs, shadow) {
         const made = summary.made.find((m) => m.key === j.payload.key || m.ids?.some((x) => idset.has(x)));
         const skipped = summary.skipped.find((s) => s.key === j.payload.key || s.ids?.some((x) => idset.has(x)));
         if (made) outcomes.set(j.id, {ok: true, result: {url: made.url ?? null, posterUrl: made.posterUrl ?? null, bytes: made.bytes ?? null, seconds: made.seconds ?? null, seen: made.seen ?? null, visible: made.visible ?? null, shot: made.shot ?? null, clip_ms: made.ms ?? null, death: made.death ?? null, sound: made.sound ?? null}});
-        else outcomes.set(j.id, {ok: false, error: skipped?.why ?? "no result", permanent: Boolean(skipped)});
+        else outcomes.set(j.id, skipped ? {ok: false, error: skipped.why ?? "skipped", permanent: true} : {ok: false, error: "not attempted in this run", requeue: true});
     }
     const mountS = summary?.mountMs ? summary.mountMs / 1000 : null;
     rmSync(out, {recursive: true, force: true});
@@ -226,6 +226,9 @@ const mirror = {
         if (outcome.ok) {
             s.queue = s.queue.filter((j) => j.id !== job.id);
             await gcs.put(`shadow/jobs/${job.id}.json`, row);
+        } else if (outcome.requeue) {
+            job.attempts = Math.max(0, job.attempts - 1);
+            job.runAfter = Date.now() + 10_000;
         } else if (outcome.permanent || job.attempts >= MAX_TRIES) {
             s.queue = s.queue.filter((j) => j.id !== job.id);
             await gcs.put(`shadow/jobs/${job.id}.json`, {...row, status: job.attempts >= MAX_TRIES && !outcome.permanent ? "dead" : "failed"});

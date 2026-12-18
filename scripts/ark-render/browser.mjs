@@ -29,6 +29,10 @@ export function arkChromiumFlags() {
     else if (gl === "vulkan") flags.push("--enable-gpu", "--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan,DefaultANGLEVulkan,VulkanFromANGLE", "--disable-vulkan-surface", "--disable-gpu-sandbox");
     else throw new Error(`ARK_GL=${gl}: expected metal, swiftshader, egl or vulkan`);
     if (process.platform === "linux") flags.push("--no-sandbox", "--disable-dev-shm-usage");
+    // ARK_DISABLE_GL_EXTENSIONS="GL_EXT_texture_compression_bptc ...": GL extensions Chromium must not expose (a GPU whose
+    // compressed-texture path draws black can be sent down the RGBA fallback the loaders already have).
+    const off = (process.env.ARK_DISABLE_GL_EXTENSIONS || "").trim();
+    if (off) flags.push(`--disable-gl-extensions=${off}`);
     const extra = (process.env.ARK_BROWSER_ARGS || "").trim();
     if (extra) flags.push(...extra.split(/\s+/));
     return flags;

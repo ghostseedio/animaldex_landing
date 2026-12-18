@@ -444,8 +444,9 @@ try {
             if (!entry) continue;
             entry.key = group.key;
             entry.ms = Date.now() - clipStart;
+            // (finish() already pushed the entry to `made`: a second push here counted every clip twice, so a run stopped at
+            // half of --max and the summary listed each clip twice. Cloud render lane, 12-18.)
             delete ledger[group.key];
-            made.push(entry);
         } catch (error) {
             note(error instanceof Error ? error.message.slice(0, 300) : String(error));
             await page.evaluate(() => window.__clips?.end?.()).catch(() => undefined);

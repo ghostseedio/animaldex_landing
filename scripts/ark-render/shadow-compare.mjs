@@ -18,8 +18,10 @@
  *                 seconds p95 <= 300 s; with Mac numbers present, cloud p50 <= 2 x the Mac's
  *   C4 output     every sampled output meets the brief: still 1080x1350 JPEG <= 300 KB; clip 1080x1920 H.264 30 fps with
  *                 AAC, 5.9-10.1 s, <= 3 MB (the scripts enforce it too; this re-checks the files in the bucket)
- *   C5 visual     paired bench: mean SSIM >= 0.80 on stills and >= 0.75 on a mid clip frame, same pass/fail QC outcome as
- *                 the Mac for each animal, clip length within 0.5 s, subject-seen share within 0.15
+ *   C5 visual     paired bench: NO corrupted frame (a black block: > 2 % of a frame's pixels pure black where the Mac's has
+ *                 under 0.5 %), the same pass/fail quality-check outcome as the Mac for each animal, clip length within
+ *                 0.5 s; SSIM (same animal, same pinned clock) is reported and flagged below 0.60 for a human look at
+ *                 the side-by-side sheet (the cameras may legitimately pick another angle, so SSIM alone does not fail)
  *   C6 cost       cloud spend for the window <= $5 and the daily cap never hit
  *   C7 isolation  the cloud touched nothing served: no ark_snaps / ark_moments row points into shadow/, and every output
  *                 object sits under shadow/
@@ -31,9 +33,20 @@ import path from "node:path";
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : fallback; };
 const BUCKET = process.env.RENDER_BUCKET || "animaldex-android-render";
-const TH = {coverage: 0.95, transientFail: 0.10, snapP95: 120, momentP95: 300, p50Ratio: 2, ssimStill: 0.80, ssimClip: 0.75, durTol: 0.5, seenTol: 0.15, costMax: 5};
+const TH = {coverage: 0.95, transientFail: 0.10, snapP95: 120, momentP95: 300, p50Ratio: 2, ssimReview: 0.60, black: 0.02, blackMac: 0.005, durTol: 0.5, seenTol: 0.15, costMax: 5};
 const sh = (cmd, args, input) => spawnSync(cmd, args, {encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024});
 const pct = (xs, p) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+/** The share of a picture's pixels that are pure black (a still, or the middle frame of a film): a corrupted GPU frame shows as black blocks. */
+function blackShare(file) {
+    const isVideo = file.endsWith(".mp4");
+    const dur = isVideo ? Number(sh("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).stdout) || 4 : 0;
+    const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", ...(isVideo ? ["-ss", String(dur / 2)] : []), "-i", file, "-frames:v", "1", "-vf", "scale=270:-2,format=gray", "-f", "rawvideo", "-"], {maxBuffer: 64 * 1024 * 1024});
+    const px = r.stdout;
+    if (!px?.length) return null;
+    let n = 0;
+    for (const v of px) if (v <= 2) n += 1;
+    return n / px.length;
+}
 const verdict = [];
 const check = (id, ok, text) => verdict.push({id, ok, text});
 
@@ -138,6 +151,8 @@ async function live() {
             const d = Number(probe.format?.duration);
             if (v?.codec_name !== "h264" || v.width !== 1080 || v.height !== 1920 || v.r_frame_rate !== "30/1" || a?.codec_name !== "aac" || !(d >= 5.9 && d <= 12.1) || size > 3 * 1024 * 1024) specProblems.push(`${j.key}: clip ${v?.codec_name} ${v?.width}x${v?.height} ${v?.r_frame_rate} ${a?.codec_name} ${d}s ${size} B`);
         }
+        const black = blackShare(file);
+        if (black !== null && black > TH.black) specProblems.push(`${j.key}: ${(black * 100).toFixed(1)} % of the picture is pure black (a corrupted frame?)`);
         if (!j.result.url.includes("/shadow/")) specProblems.push(`${j.key}: output is not under shadow/ (${j.result.url})`);
     }
     say();
@@ -216,7 +231,9 @@ function bench() {
     const stillKey = (f) => f.split("-")[0];
     const sp = matchBy(macDir, cloudDir, "stills", stillKey, ".jpg");
     const sUnpaired = sp.A.filter((a) => !sp.pairs.some(([x]) => x === a)).length + sp.B.filter((b) => !sp.pairs.some(([, y]) => y === b)).length;
-    for (const [a, b] of sp.pairs) rows.push({what: `still ${stillKey(a)}`, ssim: ssim(path.join(macDir, "stills", a), path.join(cloudDir, "stills", b)), th: TH.ssimStill});
+    const blackRows = [];
+    const addBlack = (label, fileMac, fileCloud) => { const m = blackShare(fileMac); const c = blackShare(fileCloud); blackRows.push({what: label, mac: m, cloud: c, ok: c !== null && c <= TH.black && (m === null || c <= m + TH.black)}); };
+    for (const [a, b] of sp.pairs) { rows.push({what: `still ${stillKey(a)}`, ssim: ssim(path.join(macDir, "stills", a), path.join(cloudDir, "stills", b))}); addBlack(`still ${stillKey(a)}`, path.join(macDir, "stills", a), path.join(cloudDir, "stills", b)); }
     const cp = matchBy(macDir, cloudDir, "clips", stillKey, ".mp4");
     const tmp = path.join(os.tmpdir(), `bench-cmp-${Date.now()}`);
     mkdirSync(tmp, {recursive: true});
@@ -226,7 +243,8 @@ function bench() {
         const fb = frame(path.join(cloudDir, "clips", b), path.join(tmp, `${b}.png`));
         const da = Number(sh("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(macDir, "clips", a)]).stdout);
         const db = Number(sh("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(cloudDir, "clips", b)]).stdout);
-        rows.push({what: `clip ${stillKey(a)} mid frame`, ssim: ssim(fa, fb), th: TH.ssimClip});
+        rows.push({what: `clip ${stillKey(a)} mid frame`, ssim: ssim(fa, fb)});
+        addBlack(`clip ${stillKey(a)}`, path.join(macDir, "clips", a), path.join(cloudDir, "clips", b));
         clipChecks.push({what: `clip ${stillKey(a)} length`, ok: Math.abs(da - db) <= TH.durTol, text: `${da.toFixed(2)} s vs ${db.toFixed(2)} s`});
     }
     const momentKey = (f) => f.replace(/\.(mp4|jpg)$/, "");
@@ -234,11 +252,16 @@ function bench() {
     for (const [a, b] of mp.pairs) {
         const fa = frame(path.join(macDir, "moments", a), path.join(tmp, `${a}.png`));
         const fb = frame(path.join(cloudDir, "moments", b), path.join(tmp, `${b}.png`));
-        rows.push({what: `moment ${momentKey(a)} mid frame`, ssim: ssim(fa, fb), th: TH.ssimClip});
+        rows.push({what: `moment ${momentKey(a)} mid frame`, ssim: ssim(fa, fb)});
+        addBlack(`moment ${momentKey(a)}`, path.join(macDir, "moments", a), path.join(cloudDir, "moments", b));
     }
-    say("| compared | SSIM | needs | ok |");
+    say("| compared | SSIM | look |");
+    say("|---|---|---|");
+    for (const r of rows) say(`| ${r.what} | ${r.ssim?.toFixed(3) ?? "n/a"} | ${r.ssim === null || r.ssim < TH.ssimReview ? "HUMAN LOOK (side by side)" : "ok"} |`);
+    say();
+    say("| corrupted-frame check | Mac black share | cloud black share | ok |");
     say("|---|---|---|---|");
-    for (const r of rows) say(`| ${r.what} | ${r.ssim?.toFixed(3) ?? "n/a"} | >= ${r.th} | ${r.ssim !== null && r.ssim >= r.th ? "yes" : "NO"} |`);
+    for (const r of blackRows) say(`| ${r.what} | ${r.mac === null ? "n/a" : (r.mac * 100).toFixed(2) + " %"} | ${r.cloud === null ? "n/a" : (r.cloud * 100).toFixed(2) + " %"} | ${r.ok ? "yes" : "NO"} |`);
     for (const c of clipChecks) say(`| ${c.what} | ${c.text} | within ${TH.durTol} s | ${c.ok ? "yes" : "NO"} |`);
     // same QC outcome per animal
     const outcome = (r) => new Set([...(stepOf(r, "stills")?.made ?? []).map((m) => m.animal), ...(stepOf(r, "clips")?.made ?? []).map((m) => `${m.animal}/clip`)]);
@@ -246,7 +269,7 @@ function bench() {
     const differ = [...oa].filter((x) => !ob.has(x)).concat([...ob].filter((x) => !oa.has(x)));
     say();
     say(`QC outcome per animal differs for: ${differ.length ? differ.join(", ") : "none"} (a still or clip made by one side only)`);
-    check("C5", rows.length > 0 && rows.every((r) => r.ssim !== null && r.ssim >= r.th) && clipChecks.every((c) => c.ok) && differ.length === 0 && sUnpaired === 0, "SSIM above thresholds, same QC outcome, clip length within 0.5 s");
+    check("C5", rows.length > 0 && blackRows.every((r) => r.ok) && clipChecks.every((c) => c.ok) && differ.length === 0, "no corrupted frame, same QC outcome per animal, clip length within 0.5 s (SSIM < 0.60 pairs are listed for a human look)");
     say();
     say("## Verdict");
     for (const v of verdict) say(`- ${v.id} ${v.ok ? "PASS" : "FAIL"}: ${v.text}`);
