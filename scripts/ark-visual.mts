@@ -65,6 +65,8 @@ const config = JSON.parse(readFileSync(path.join(visualDir, "config.json"), "utf
 // both desktop tiers. Its pictures are compared only with baselines drawn on the same tier.)
 const tierOverride = arg("tier", "");
 if (tierOverride) for (const device of Object.values(config.devices)) device.quality = tierOverride as Device["quality"];
+/** The golden page's world for every shot (`--world v3` to render the live one; the baselines are v1: see the goto below). */
+const VISUAL_WORLD = arg("world", "v1");
 const idOf = (shot: Shot) => `${shot.device}-${shot.place}-${shot.time}`;
 const only = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
 const log = (...parts: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...parts);
@@ -323,7 +325,9 @@ for (const deviceName of devices) {
         if (/\.rig\.glb(\?|$)|\/manifest\.json/.test(response.url()) && !response.ok()) rigWarnings.add(`HTTP ${response.status()} ${response.url().replace(/^.*\/talking-models\//, "")}`);
     });
     // (Not "load": the scene's mount holds the page's load event for seconds on SwiftShader.)
-    await page.goto(`${base}/golden.html?quality=${device.quality}${webgl2 ? "&gpu=webgl2" : ""}`, {waitUntil: "commit", timeout: 120_000});
+    // (`world=v1`: the baselines were all taken on v1; the golden page's default became the live v3 on 12-18 (c43b84b3b, D-ENV-6),
+    // which redraws every shot. Pinned until the set is re-baselined on v3, a lane-sized change: the cottage shots have no house there.)
+    await page.goto(`${base}/golden.html?quality=${device.quality}&world=${VISUAL_WORLD}${webgl2 ? "&gpu=webgl2" : ""}`, {waitUntil: "commit", timeout: 120_000});
     await page.waitForFunction(() => (window as unknown as GoldenWindow).__arkGolden || (window as unknown as GoldenWindow).__arkGoldenError, null, {timeout: 300_000, polling: 1000});
     const failed = await page.evaluate(() => (window as unknown as GoldenWindow).__arkGoldenError);
     if (failed) throw new Error(failed);
