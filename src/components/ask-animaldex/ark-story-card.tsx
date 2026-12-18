@@ -18,7 +18,7 @@ import type {ArkCardAction, ArkStoryCard} from "@/lib/ark-cards/types";
 
 const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-replay"));
 
-const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", padding: 14};
+const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14};
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-400 ${FOCUS}`;
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;

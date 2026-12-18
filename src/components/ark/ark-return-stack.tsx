@@ -85,7 +85,7 @@ export function ArkReturnStack({card, name, words = ARK_CARD_WORDS_EN, locale = 
             aria-roledescription="carousel"
             aria-label={card.a11y || fillCardWords(words.stack.label, {name})}
             className="relative flex w-full flex-col gap-2 overflow-hidden"
-            style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", padding: 12}}
+            style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 12}}
             data-testid="return-stack"
             data-index={index}
         >

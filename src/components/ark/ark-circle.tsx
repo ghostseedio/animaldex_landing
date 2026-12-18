@@ -27,9 +27,13 @@ function Anchor({href, className, children, ...rest}: {href: string; className?:
 const GLYPH_ICON: Record<NonNullable<ArkStrength["glyph"]>, ArkIconName> = {heart: "heart", diamond: "rival", claw: "feared"};
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2";
 
-/** The shape that goes with a strength: the server's glyph, else a ring. */
-export function strengthIcon(strength: Pick<ArkStrength, "glyph"> | null): ArkIconName {
-    return strength?.glyph ? GLYPH_ICON[strength.glyph] : "friend";
+/** The shape that goes with a strength: the server's glyph, else by its key (the link card's faces carry none): a heart for a friend, a diamond for a rival, a claw for a feared one. */
+export function strengthIcon(strength: Pick<ArkStrength, "glyph" | "key"> | null): ArkIconName {
+    if (!strength) return "heart";
+    if (strength.glyph) return GLYPH_ICON[strength.glyph];
+    if (strength.key.startsWith("rival")) return "rival";
+    if (strength.key === "feared") return "feared";
+    return "heart";
 }
 
 /** Closeness pips: shape and count, never a number on screen; the label says it for a screen reader. */
@@ -171,7 +175,7 @@ export function ArkCircleLink({card, onOpen}: {
 }) {
     const open = card.actions.find((action) => action.type === "open_circle");
     return (
-        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2.5" style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", padding: 14}} data-testid="circle-card">
+        <section role="group" aria-label={card.a11y} className="flex w-full flex-col gap-2.5" style={{borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14}} data-testid="circle-card">
             <p className="m-0 text-[13px] font-semibold leading-5 text-white">{card.title}</p>
             {card.faces.length ? (
                 <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">

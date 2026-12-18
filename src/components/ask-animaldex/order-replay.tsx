@@ -184,15 +184,15 @@ export default function OrderReplayEmbed({replay, beats, words, locale, startMs,
                 />
             ) : null}
             {state !== "playing" ? (
-                <div role="status" aria-live="polite" className="pointer-events-none absolute inset-0 grid place-items-center bg-black/55 text-[13px] font-medium text-white">
+                <div role="status" aria-live="polite" className="pointer-events-none absolute inset-0 grid place-items-center bg-black/55 text-[13px] font-medium text-[#ffffff]">
                     <span className="motion-safe:animate-pulse">{words.replay.loading}</span>
                 </div>
             ) : null}
             <div className="pointer-events-none absolute left-2 right-2 top-2 flex items-center justify-between">
-                <button type="button" onClick={goFull} aria-label={words.replay.full} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                <button type="button" onClick={goFull} aria-label={words.replay.full} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-[#ffffff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     <ArkIcon.full size={16} />
                 </button>
-                <button type="button" onClick={onClose} aria-label={words.replay.close} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                <button type="button" onClick={onClose} aria-label={words.replay.close} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-[#ffffff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     <ArkIcon.close size={16} />
                 </button>
             </div>
