@@ -108,6 +108,14 @@ export class MapPoints {
         this.water = new WaterCells(sampler);
     }
 
+    /**
+     * PERF 12-18: whether the lists one placing builds the first time are built (the launch lists, their cells, the attach
+     * points and their tags): after that one animal is placed in milliseconds; before, 2-3 s on a fast desktop.
+     */
+    built(): boolean {
+        return this.launched && this.listPoints !== null && this.attachPools.size > 0;
+    }
+
     /** The ground on a grid: each cell's zone and tags (dry cells clear of trunks, rocks and buildings; water half a metre deep). */
     private grid(): Cell[] {
         if (this.cells) return this.cells;

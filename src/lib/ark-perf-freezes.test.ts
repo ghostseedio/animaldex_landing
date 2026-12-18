@@ -18,6 +18,8 @@ import {LiveBroods, type BroodPlace, type BroodSink, type LiveBroodsHost} from "
 import {decodeArkBroods} from "@/lib/ark-broods";
 import {rawBrood, rawBroodsRead} from "@/ark-scene/fixtures/broods";
 import {firstTownJoin, nextTownJoin, TOWN_JOIN_BUDGET_MS, TOWN_JOIN_LEAST, TOWN_JOIN_MOST} from "@/ark-scene/runtime/town-join";
+import {LiveDeaths, type DeathRecord, type DeathSpot} from "@/ark-scene/live-deaths";
+import type {ActPose} from "@/ark-scene/acts";
 import type {ArkAnimal} from "@/ark-scene/types";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 
@@ -108,6 +110,50 @@ test("B1: nests placed in the worker and primed for that very list are the place
     assert.deepEqual(lists.map((list) => placesPrimedFor(list)), [false, false, true, true, true, true]);
     for (const list of lists.slice(2)) placeAnimals(list);
     assert.equal(lists.some((list) => placesPrimedFor(list)), false);
+});
+
+test("after B1: one stand-in's home (a carcass, a meal's prey, a death) from the worker, primed for [it], is the page's own", () => {
+    const snapshot = decodeArkSnapshot(fixture)!;
+    // (A stand-in is the record's animal by itself: `placeAll([animal], true)`, as `standInHome` asks it.)
+    for (const animal of snapshot.animals.slice(40, 52)) {
+        const one = [{...animal}];
+        const reference = Array.from(placeAnimals(one.map((a) => ({...a}))).entries());
+        primePlacesFor(one, new Map(structuredClone(Array.from(placeAnimals(structuredClone(one)).entries()))));
+        assert.ok(placesPrimedFor(one));
+        assert.deepEqual(Array.from(placeAnimals(one).entries()), reference, animal.model_slug);
+        assert.equal(placesPrimedFor(one), false);
+    }
+});
+
+test("after B1: a death whose home is being worked out aside (spotOf undefined) is asked again each step, then lies where it died", () => {
+    const SPOT: DeathSpot = {x: 12, z: -4, base: 0.3, yaw: 1.1};
+    const T = 1_700_000_000;
+    const who = {id: "a", species_profile_id: "s", name: "Roadside Hawk", model_slug: "roadside-hawk", zone: "woodland", arrived_at: null, origin: "arrived", generation: 0, slot: 3, slot_rank: 0, activity: "diurnal", sociality: null, status: null} as unknown as DeathRecord["animal"];
+    const run = (comingFor: number) => {
+        let asked = 0;
+        const acts = new Map<string, ActPose | null>();
+        const deaths = new LiveDeaths<string>({
+            spotOf: () => (++asked <= comingFor ? undefined : SPOT),
+            ghost: (d) => d.key,
+            drop: () => undefined,
+            setAct: (g, pose) => acts.set(g, pose)
+        });
+        deaths.add([{key: "death:1", animal: who, t0: T}]);
+        const shown: Array<ActPose | null> = [];
+        for (const t of [T + 20, T + 21, T + 22, T + 40]) {
+            acts.clear();
+            deaths.step(t);
+            shown.push(acts.get("death:1") ?? null);
+        }
+        return {asked, shown, spot: deaths.spot("death:1")};
+    };
+    const now = run(0);
+    const later = run(2);
+    assert.equal(now.asked, 1, "a place known at once is asked once, as before");
+    assert.equal(later.asked, 3, "asked again while its home was coming, then no more");
+    assert.deepEqual(later.shown.slice(0, 2), [null, null], "no body before its place is known");
+    assert.deepEqual(later.shown.slice(2), now.shown.slice(2), "then the same body, posed the same");
+    assert.deepEqual(later.spot, SPOT);
 });
 
 // MARK: B1, the brood layer waits for nests placed aside

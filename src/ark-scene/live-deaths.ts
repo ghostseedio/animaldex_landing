@@ -123,8 +123,11 @@ export function deathBodyPose(spot: DeathSpot, key: string, t0: number, epoch: n
 }
 
 export type LiveDeathsHost<E> = {
-    /** Where it was at the death's time (its schedule's place), or null when the scene cannot know. */
-    spotOf: (death: DeathRecord) => DeathSpot | null;
+    /**
+     * Where it was at the death's time (its schedule's place), or null when the scene cannot know. Undefined (PERF 12-18):
+     * not known yet (its home being worked out aside, a places worker): asked again at the next step.
+     */
+    spotOf: (death: DeathRecord) => DeathSpot | null | undefined;
     /** A stand-in for it to draw (it has left the roster), or null. */
     ghost: (death: DeathRecord, spot: DeathSpot) => E | null;
     drop: (ghost: E) => void;
@@ -170,7 +173,10 @@ export class LiveDeaths<E> {
 
     private place(d: Live<E>, epoch: number = Infinity): DeathSpot | null {
         if (!d.asked) {
-            d.spot = this.host.spotOf(d);
+            const spot = this.host.spotOf(d);
+            // (Not known yet: nothing drawn, asked again at the next step.)
+            if (spot === undefined) return (d.spot = null);
+            d.spot = spot;
             // (SWATTED: asked again for a few seconds while its fall's rest is not known yet: its bite's plan may come
             // after the death's record.)
             d.asked = !(d.cause === "swatted" && typeof d.spot?.lieFrom !== "number" && epoch < d.t0 + SWAT_REST_WAIT);

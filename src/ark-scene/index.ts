@@ -165,7 +165,7 @@ import {placeAnimals, placesPrimedFor, type Placement} from "@/ark-scene/placeme
 import {gripPoint} from "@/ark-scene/map/grip";
 import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident} from "@/ark-scene/map/hamlet";
 import type {HomePlot} from "@/ark-scene/props/home-layout";
-import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
+import {mapHabitatAt, mapPointsBuilt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
 import {gpuPort, gpuService, maxTextureSize} from "@/ark-scene/gpu/ports";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {DEPTH_PROBES} from "@/ark-scene/photo-post";
@@ -1311,6 +1311,42 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         else townIds = new Set(town.map((animal) => animal.id));
         return places;
     };
+    /**
+     * PERF 12-18 (perf audit 12-17, after B1): one stand-in's home (a carcass, a meal's prey, a death's body) as
+     * `placeAll([animal], true)` gives it. The page's map points are not built (the mount's and the nests' places come from
+     * the places worker): the first stand-in of the wild island built them, one task of 2-3 s. Until they are built here,
+     * a wild one's home is worked out in the places worker (`prepareReadPlaces`, kept from the mount, else a new one),
+     * taken by `placeAll` for that very animal at once (the same home), and remembered for that very record. Undefined:
+     * coming (`again` is called once it is in; the layer asks again). A failed worker: worked out here, as before.
+     */
+    const standInHomes = new Map<string, {state: "coming" | "in" | "failed"; place: Placement | null}>();
+    const STAND_IN_HOMES_MOST = 400;
+    const standInHome = (animal: ArkAnimal, again?: () => void): Placement | null | undefined => {
+        const isl = island;
+        if ((isl && isl.has(animal)) || options.recording || typeof Worker === "undefined" || mapPointsBuilt()) return placeAll([animal], true).get(animal.id) ?? null;
+        const key = JSON.stringify(animal);
+        const known = standInHomes.get(key);
+        if (known?.state === "in") return known.place;
+        if (known?.state === "coming") return undefined;
+        if (known) standInHomes.delete(key);
+        if (known?.state === "failed") return placeAll([animal], true).get(animal.id) ?? null;
+        const job: {state: "coming" | "in" | "failed"; place: Placement | null} = {state: "coming", place: null};
+        standInHomes.set(key, job);
+        while (standInHomes.size > STAND_IN_HOMES_MOST) standInHomes.delete(standInHomes.keys().next().value as string);
+        const done = (ok: boolean) => {
+            if (disposed) return;
+            // (The worker's answer, primed for `[animal]`, taken now: a later ask for the same id never finds it stale.)
+            if (ok && placesPrimedFor([animal])) {
+                job.place = placeAll([animal], true).get(animal.id) ?? null;
+                job.state = "in";
+            } else job.state = "failed";
+            again?.();
+        };
+        void prepareReadPlaces([animal]).then(done, () => done(false));
+        return undefined;
+    };
+    /** Whether a stand-in's home is being worked out aside now (`standInHome` answered undefined). */
+    const standInComing = (animal: ArkAnimal): boolean => standInHomes.get(JSON.stringify(animal))?.state === "coming";
     // L1's foot IK on the drawn ground (L3's request, docs/ark/grounding.md): feet plant on the drawn triangles, not the
     // analytic surface (they differ by metres at the cliff bands). On the town, its own ground (`island.heightAt`, the
     // normal from its slope), never the wild island's.
@@ -14427,7 +14463,10 @@ const walkOf = (slug: string): number => {
     };
     /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
     const fellAt = new Map<string, {x: number; z: number}>();
+    /** The carcasses last read (laid again once a stand-in's home worked out aside is in: `standInHome`). */
+    let carcassRows: ArkCarcass[] = [];
     const setCarcassRows = (rows: ArkCarcass[]) => {
+        carcassRows = rows;
         const keep = new Set<string>();
         for (const row of rows) {
             // (Still on this view's roster (an older snapshot) or acted by a meal now: not drawn twice.)
@@ -14439,7 +14478,10 @@ const walkOf = (slug: string): number => {
             let had = carcassGhosts.get(row.id);
             if (!had) {
                 const animal: ArkAnimal = {id: row.id, species_profile_id: row.species, name: "", scientific_name: null, model_slug: row.modelSlug, zone: row.zone as ArkAnimal["zone"], arrived_at: "", brought_by: {label: "", named: false}, mine: false, slot: row.slot, slot_rank: row.slotRank, sociality: null, activity: "any" as ArkAnimal["activity"], island: row.island};
-                const placed = placeAll([animal], true).get(animal.id);
+                // (PERF 12-18: its home from the places worker while this page's map is not built; laid once it is in.)
+                const placed = standInHome(animal, () => {
+                    if (carcassRows === rows) setCarcassRows(rows);
+                });
                 if (!placed) continue;
                 // (The record's spot (engine 3631bcff, `carcass {x, z, r}`): where a kill drawn here fell when inside its
                 // disc, else its centre; without it, its home as every viewer places it.)
@@ -14497,7 +14539,8 @@ const walkOf = (slug: string): number => {
         find: (id) => entryById.get(id) ?? null,
         ghost: (act) => {
             const animal = ghostAnimalOf(act.prey);
-            const place = placeAll([animal], true).get(animal.id);
+            // (PERF 12-18: its home from the places worker while this page's map is not built; the meal asks again.)
+            const place = standInHome(animal);
             if (!place) return null;
             const ghost = Object.assign(newEntry(animal, place, null), {ghost: true});
             ghost.leader = null;
@@ -14516,6 +14559,7 @@ const walkOf = (slug: string): number => {
             if (alive) alive.held = true;
             return ghost;
         },
+        ghostComing: (act) => standInComing(ghostAnimalOf(act.prey)),
         drop: (ghost) => {
             if (ghost.act && !ghost.act.hidden) {
                 fellAt.set(ghost.animal.id, {x: ghost.act.x, z: ghost.act.z});
@@ -14581,19 +14625,23 @@ const walkOf = (slug: string): number => {
         arkDayAt: (epoch) => (voyageStart ? (epoch * 1000 - voyageStart) / ARK_DAY_MS : null)
     });
     // 3.3 fix (log): the record's deaths (owner 2026-11-16: "i should see its corpse"): where it died, its body there.
-    const deathEntryOf = (death: DeathRecord): Entry | null => {
+    const deathEntryOf = (death: DeathRecord): Entry | null | undefined => {
         const known = entryById.get(death.animal.id) ?? departed.get(death.animal.id);
         // ARK-LOG-FOOD: the one drawn now only while it is where it died (the record's place); one that has moved since
         // (a return to care, a release, a heart back in the zoo) lies at the place of its death, not its home now.
         const there = !known || !death.animal.island || (islandOfAnimal(known.animal) === death.animal.island && (known.animal.area ?? null) === (death.animal.area ?? null));
         if (known && there) return known;
         const animal: ArkAnimal = {...ghostAnimalOf(death.animal), area: death.animal.area ?? null, thrive: death.animal.thrive ?? null};
-        const place = placeAll([animal], true).get(animal.id);
+        // (PERF 12-18: its home from the places worker while this page's map is not built: undefined until it is in.)
+        const place = standInHome(animal);
+        if (place === undefined) return undefined;
         return place ? newEntry(animal, place, null) : null;
     };
     const liveDeaths = new LiveDeaths<Entry>({
         spotOf: (death) => {
             const e = deathEntryOf(death);
+            // (PERF 12-18: its home still being worked out aside: asked again at the next step.)
+            if (e === undefined) return undefined;
             if (!e) return null;
             // SWATTED: a swatted mosquito's body lies where her fall in her host's blow ended (`live-bites.ts` swatRest).
             const swatted = liveBites.swatRestOf(death.animal.id);

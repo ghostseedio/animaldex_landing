@@ -165,6 +165,11 @@ export function setArkMapSampler(sampler: ArkMapSampler): void {
     points = new MapPoints(sampler);
 }
 
+/** PERF 12-18: whether this page's map points are built (`MapPoints.built`); false until something here placed on the map. */
+export function mapPointsBuilt(): boolean {
+    return points?.built() ?? false;
+}
+
 export function mapPoints(): MapPoints {
     points ??= new MapPoints(worldSampler());
     return points;
