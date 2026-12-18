@@ -100,3 +100,16 @@ async function launchRaw(chromium) {
     // Linux: the full Chromium of this playwright-core (installed with `playwright-core install chromium`), new headless mode.
     return chromium.launch({channel: "chromium", headless: true, args});
 }
+
+/** Logs (once per URL, at most 40) every request the page makes that fails or answers 4xx/5xx: a texture or model that never arrived draws black. */
+export function watchFailedRequests(page, log = console.log) {
+    const seen = new Set();
+    const note = (kind, url, extra) => {
+        const key = `${kind} ${url.replace(/\?.*$/, "")}`;
+        if (seen.size >= 40 || seen.has(key)) return;
+        seen.add(key);
+        log(`  [request ${kind}] ${url.slice(0, 200)} ${extra ?? ""}`);
+    };
+    page.on("requestfailed", (r) => note("failed", r.url(), r.failure()?.errorText));
+    page.on("response", (r) => { if (r.status() >= 400) note(String(r.status()), r.url()); });
+}

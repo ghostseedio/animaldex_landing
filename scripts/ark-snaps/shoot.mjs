@@ -41,7 +41,7 @@ import {createRequire} from "node:module";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {build} from "esbuild";
 import {addSound} from "../ark-moment-clips/sound.mjs";
-import {launchArkBrowser} from "../ark-render/browser.mjs";
+import {launchArkBrowser, watchFailedRequests} from "../ark-render/browser.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -502,6 +502,7 @@ try {
         if (m.text().startsWith("[clips]") || (m.type() === "error" && !/Failed to load resource/.test(m.text()))) log("page:", m.text().slice(0, 300));
     });
     page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
+    if (process.env.ARK_LOG_REQUESTS) watchFailedRequests(page, log);
     log(`opening ${pageUrl}`);
     await openArk(page);
     let mountedAt = Date.now();

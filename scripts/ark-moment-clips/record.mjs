@@ -52,7 +52,7 @@ import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
 import {deathClip} from "./death.mjs";
 import {addSound} from "./sound.mjs";
-import {launchArkBrowser} from "../ark-render/browser.mjs";
+import {launchArkBrowser, watchFailedRequests} from "../ark-render/browser.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const arg = (name, fallback) => {
@@ -361,6 +361,7 @@ try {
         if (m.text().startsWith("[clips]") || (m.type() === "error" && !/Failed to load resource/.test(m.text()))) log("page:", m.text().slice(0, 300));
     });
     page.on("pageerror", (e) => log("page error:", e.message.slice(0, 300)));
+    if (process.env.ARK_LOG_REQUESTS) watchFailedRequests(page, log);
     log(`opening ${pageUrl}`);
     const mountStart = Date.now();
     await page.goto(pageUrl, {waitUntil: "domcontentloaded", timeout: 180_000});
