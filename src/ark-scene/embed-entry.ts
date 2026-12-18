@@ -108,6 +108,11 @@ declare global {
             arkProgressMessage: typeof arkProgressMessage;
             arkWhenSettled: typeof arkWhenSettled;
             markArkLoad: typeof markArkLoad;
+            /**
+             * Order replays (lane R2, `public/ark/replay.html`): the scene's pieces a replay file is played with (the file's
+             * reader, the clock's pin, a live page's order puppet), loaded only when a replay page asks.
+             */
+            replayKit: () => Promise<import("@/ark-scene/replay-order/kit").ArkReplayKit>;
         };
     }
 }
@@ -162,5 +167,6 @@ window.AnimalDexArk = {
     arkAgoText,
     arkProgressMessage,
     arkWhenSettled,
-    markArkLoad
+    markArkLoad,
+    replayKit: () => import("@/ark-scene/replay-order/kit").then((kit) => kit.arkReplayKit)
 };

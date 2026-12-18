@@ -53,6 +53,7 @@ next-env.d.ts
 /public/ark/ark-scene.js.map
 /public/ark/ark-scene-webgpu.js
 /public/ark/ark-ui.js
+/public/ark/ark-replay.js
 /public/ark/ark-ui.css
 /public/ark/ark-prebuild-worker.js
 # The world's builds as data (scripts/ark-world-data.mjs, made in the image build).
