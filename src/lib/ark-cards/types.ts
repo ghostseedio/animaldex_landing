@@ -73,11 +73,14 @@ export type ArkOrderCard = {
     updatedAt: string | null;
     a11y: string;
     animal: ArkCardAnimal;
-    order: {orderId: string; createdAt: string | null; startedAt: string | null; layer: "scene" | "engine" | null; theirWords: string | null};
+    order: {orderId: string; turnRequestId: string | null; createdAt: string | null; startedAt: string | null; layer: "scene" | "engine" | null; theirWords: string | null};
     state: "sent" | "on_it" | "waiting" | "result";
     title: string;
     statusLine: string | null;
-    track: ArkTrackStep[];
+    /** Null for a refusal: the judge answered at once, nothing was "on it". */
+    track: ArkTrackStep[] | null;
+    /** "Order: Going to the water. Step 2 of 3: On it." for the track element; null for a refusal. */
+    trackA11y: string | null;
     actions: ArkCardAction[];
     result: ArkOrderResult | null;
 };
@@ -86,7 +89,8 @@ export type ArkStrength = {key: string; label: string; pips: number | null; of: 
 
 export type ArkCircleOther = {animalId: string | null; name: string; kind: string | null; iconUrl: string | null; ownerLabel: string | null};
 
-export type ArkCircleEntry = {other: ArkCircleOther; strength: ArkStrength | null; lines: string[]; sinceDay: number | null; a11y: string; actions: ArkCardAction[]};
+/** `since` is when the pair first met (ISO): shown with the OS relative-date formatter, the server sends no date words. */
+export type ArkCircleEntry = {other: ArkCircleOther; strength: ArkStrength | null; lines: string[]; since: string | null; a11y: string; actions: ArkCardAction[]};
 
 export type ArkCircleBandKey = "friends" | "rivals" | "feared" | "owes" | "missed";
 export type ArkCircleBand = {key: ArkCircleBandKey; label: string; count: number; entries: ArkCircleEntry[]};

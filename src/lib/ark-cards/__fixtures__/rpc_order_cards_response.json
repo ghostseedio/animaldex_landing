@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "locale": "en",
+  "server_time": "2026-12-18T09:38:20Z",
+  "poll": {
+    "next_ms": 3000
+  },
+  "cards": [
+    {
+      "v": 1,
+      "id": "order:48213",
+      "variant": "order",
+      "placement": "thread",
+      "seq": 2,
+      "updated_at": "2026-12-18T09:40:00Z",
+      "locale": "en",
+      "a11y": "Going to the water. Started.",
+      "animal": {
+        "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+        "name": "Luna",
+        "kind": "plains-zebra",
+        "icon": {
+          "bucket": "animals",
+          "path": "plains-zebra.webp",
+          "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+        }
+      },
+      "order": {
+        "order_id": "48213",
+        "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+        "created_at": "2026-12-18T09:38:12Z",
+        "started_at": "2026-12-18T09:38:14Z",
+        "layer": "scene",
+        "act": "go_to",
+        "their_words": "go drink at the river"
+      },
+      "state": "on_it",
+      "title": "Going to the water",
+      "status_line": "Started",
+      "track": [
+        {
+          "key": "sent",
+          "label": "Sent",
+          "state": "done"
+        },
+        {
+          "key": "on_it",
+          "label": "On it",
+          "state": "current"
+        },
+        {
+          "key": "done",
+          "label": "Done",
+          "state": "todo"
+        }
+      ],
+      "track_a11y": "Order: Going to the water. Step 2 of 3: On it.",
+      "actions": [
+        {
+          "type": "open_ark",
+          "label": "Watch live",
+          "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10"
+        }
+      ],
+      "result": null
+    }
+  ]
+}

@@ -43,7 +43,7 @@ import Link from "@/app/[locale]/_components/link";
 import ArkSnapFrame, {ArkSnapPending} from "@/components/ask-animaldex/ark-snap-frame";
 import ArkSnapClipFrame from "@/components/ask-animaldex/ark-snap-clip";
 import {createSupabaseBrowserClient} from "@/lib/supabase/client";
-import type {OrderRead} from "@/components/ask-animaldex/use-ark-order";
+import type {OrderRead} from "@/lib/ark-cards/reads";
 import type {ArkCardWords} from "@/lib/ark-cards/words";
 import type {ArkCard} from "@/lib/ark-cards/types";
 import {
@@ -102,6 +102,8 @@ export type AnimalChatBlockContextValue = {
     readOrder?: OrderRead | null;
     sendFromCard?: ((say: string) => void) | null;
     openCircle?: (() => void) | null;
+    /** A `talk` action: focuses the composer. */
+    focusComposer?: (() => void) | null;
     cardFlags?: Partial<Record<"cards" | "replays" | "circle", boolean>>;
 };
 

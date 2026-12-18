@@ -37,6 +37,8 @@ export const ArkIcon = {
     energy: (p: IconProps) => <Svg {...p}><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" /></Svg>,
     /** Listening: an ear. */
     listening: (p: IconProps) => <Svg {...p}><path d="M7 9.5a5 5 0 1 1 9.4 2.4c-1 1.6-2.4 2.2-2.4 4a2.6 2.6 0 0 1-5 .8" /><path d="M10.5 9.5a1.6 1.6 0 1 1 3 .8" /></Svg>,
+    /** Friend (the server's glyph "heart"): a heart. */
+    heart: (p: IconProps) => <Svg {...p}><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" /></Svg>,
     /** Friend: two linked rings. */
     friend: (p: IconProps) => <Svg {...p}><circle cx="8.5" cy="12" r="4.5" /><circle cx="15.5" cy="12" r="4.5" /></Svg>,
     /** Rival: a diamond. */

@@ -232,6 +232,7 @@ function decodeOrder(raw: Json): ArkOrderCard | null {
         animal,
         order: {
             orderId,
+            turnRequestId: str(order.turn_request_id, 64),
             createdAt: str(order.created_at, 40),
             startedAt: str(order.started_at, 40),
             layer: order.layer === "engine" ? "engine" : order.layer === "scene" ? "scene" : null,
@@ -240,7 +241,8 @@ function decodeOrder(raw: Json): ArkOrderCard | null {
         state,
         title,
         statusLine: str(raw.status_line, 160),
-        track: decodeTrack(raw.track),
+        track: raw.track === null || raw.track === undefined ? null : decodeTrack(raw.track),
+        trackA11y: str(raw.track_a11y, 300),
         actions: decodeActions(raw.actions),
         result
     };
@@ -256,7 +258,7 @@ function decodeEntry(raw: unknown): ArkCircleEntry | null {
         other,
         strength: decodeStrength(raw.strength),
         lines: list(raw.lines, 4).map((line) => str(line, 200)).filter((line): line is string => line !== null),
-        sinceDay: int(raw.since_day),
+        since: str(raw.since, 40),
         a11y: str(raw.a11y, 500) ?? other.name,
         actions: decodeActions(raw.actions, 2)
     };

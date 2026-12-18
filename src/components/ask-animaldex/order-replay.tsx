@@ -1,36 +1,67 @@
 "use client";
 
 /**
- * The replay inside the order card (lane WEB-CARDS, FLOWS 2.4): the slim `public/ark/replay.html` (lane R2-VIEWER; it
- * mounts only the cast, never the 2,400-animal world) in a frame the card grows into, one player at a time. Until that
- * page exists on the deployed site, or when the browser has no WebGL, or when the first frame has not come in 10 s, the
- * card shows the beat list instead: never a blank box (FLOWS 2.4 "Loading", 2.5 "failure"). Captions are the page's own
- * (on by default); reduced motion asks it for a fixed wide shot and no auto-play (`motion=reduced`).
+ * The replay inside a card (lane WEB-CARDS, FLOWS 2.4, CONTRACT-CARDS §5 and "Replay player"): the slim
+ * `public/ark/replay.html` (lane R2-VIEWER; it mounts only the cast, never the 2,400-animal world) in a frame the card
+ * grows into, one player at a time. The page owns its controls (skip 5 s, 2x, captions on by default, full screen); this
+ * frame adds a close button and a full-screen button, and never a blank box: when the page is not on this site yet, the
+ * browser has no WebGL (the page then draws the words replay itself), the page says it failed (`replay:failed`), or it says
+ * nothing for 15 s, the card shows what happened as a beat list instead. Reduced motion needs nothing from us: the page
+ * reads the same media query and never auto-plays.
  *
- * It lives in a chat chunk, loaded when a replay is first opened; nothing here reaches the Ark page's static bundle.
+ * Page -> us (web: `parent.postMessage`): `replay:ready` {mode "3d"|"text", late?}, `replay:ended`, `replay:failed` {code},
+ * `replay:state`, `replay:poster`. Us -> page: `replay:seek` {ms}, `replay:play`. It lives in a chat chunk, loaded when a
+ * replay is first opened; nothing here reaches the Ark page's static bundle.
  */
 
-import React, {useEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {BeatList} from "@/components/ask-animaldex/order-parts";
 import type {ArkCardWords} from "@/lib/ark-cards/words";
 import {fillCardWords} from "@/lib/ark-cards/words";
 import type {ArkBeat, ArkReplay} from "@/lib/ark-cards/types";
 
-/** The player's page and what it is asked (the contract between this card and R2-VIEWER's `replay.html`). */
+/** The player's page, on THIS site (the card's `viewer_url` is the public address of the same page). */
 export const ARK_REPLAY_PAGE = "/ark/replay.html";
-/** No first frame by then: the beat list instead. */
-export const ARK_REPLAY_FIRST_FRAME_MS = 10_000;
+/** The page posts `replay:ready` itself (late, in words, after 10 s); this is only for a page that says nothing at all. */
+export const ARK_REPLAY_SILENCE_MS = 15_000;
 const FRAME_MAX_WIDTH = 360;
 
-/** The iframe's address: the page on THIS site (the server's `viewer_url` is the public one), with the token it plays. */
-export function arkReplaySrc(replay: Pick<ArkReplay, "token" | "orderId">, opts: {startMs: number; locale: string; reducedMotion: boolean}): string {
-    const params = new URLSearchParams({embed: "1", lang: opts.locale || "en", captions: "1"});
+/** The iframe's address: the page on this site with the card's view token and the reader's language; captions on by default. */
+export function arkReplaySrc(replay: Pick<ArkReplay, "token" | "orderId">, locale: string): string {
+    const params = new URLSearchParams({lang: locale || "en"});
     if (replay.token) params.set("token", replay.token);
     else if (replay.orderId) params.set("order", replay.orderId);
-    if (opts.startMs > 0) params.set("t", String(Math.round(opts.startMs / 1000)));
-    if (opts.reducedMotion) params.set("motion", "reduced");
     return `${ARK_REPLAY_PAGE}?${params.toString()}`;
+}
+
+/** What the page tells the host, read leniently: a message that is not ours is nothing. */
+export type ReplayPageMessage =
+    | {type: "ready"; mode: "3d" | "text"; late: boolean}
+    | {type: "ended"}
+    | {type: "failed"; code: string}
+    | {type: "state"; playing: boolean}
+    | {type: "poster"}
+    | null;
+
+export function decodeReplayMessage(data: unknown): ReplayPageMessage {
+    if (!data || typeof data !== "object") return null;
+    const row = data as Record<string, unknown>;
+    const type = typeof row.type === "string" ? row.type : "";
+    switch (type) {
+        case "replay:ready":
+            return {type: "ready", mode: row.mode === "text" ? "text" : "3d", late: row.late === true};
+        case "replay:ended":
+            return {type: "ended"};
+        case "replay:failed":
+            return {type: "failed", code: typeof row.code === "string" ? row.code : "unavailable"};
+        case "replay:state":
+            return {type: "state", playing: row.playing === true};
+        case "replay:poster":
+            return {type: "poster"};
+        default:
+            return null;
+    }
 }
 
 let pageKnown: Promise<boolean> | null = null;
@@ -43,66 +74,75 @@ export function replayPageAvailable(get: typeof fetch = fetch): Promise<boolean>
     return pageKnown;
 }
 
-function hasWebGL(): boolean {
-    try {
-        const canvas = document.createElement("canvas");
-        return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
-    } catch {
-        return false;
-    }
-}
-
-export default function OrderReplayEmbed({replay, beats, words, locale, startMs, onClose, fullScreen}: {
+export default function OrderReplayEmbed({replay, beats, words, locale, startMs, seekNonce = 0, onClose}: {
     replay: ArkReplay;
     /** What happened, shown instead when the player cannot run. */
     beats: readonly ArkBeat[];
     words: ArkCardWords;
     locale: string;
+    /** Where the replay starts (a key moment's tap), in ms. */
     startMs: number;
+    /** A new value asks the open player to jump to `startMs` (a key moment tapped while it plays). */
+    seekNonce?: number;
     onClose: () => void;
-    /** Opens the player as a sheet (the card's own full-screen button). */
-    fullScreen?: boolean;
 }) {
     const [state, setState] = useState<"checking" | "loading" | "playing" | "text">("checking");
     const frame = useRef<HTMLIFrameElement | null>(null);
     const box = useRef<HTMLDivElement | null>(null);
+    const ready = useRef(false);
     const seconds = replay.durationMs ? replay.durationMs / 1000 : 0;
+    const label = fillCardWords(words.replay.label, {seconds: Math.round(seconds)});
+
+    const post = useCallback((message: Record<string, unknown>) => {
+        frame.current?.contentWindow?.postMessage(message, window.location.origin);
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
         void replayPageAvailable().then((ok) => {
-            if (cancelled) return;
-            setState(ok && hasWebGL() ? "loading" : "text");
+            if (!cancelled) setState(ok ? "loading" : "text");
         });
         return () => {
             cancelled = true;
         };
     }, []);
 
-    // The page says when its first frame is up (`postMessage {source:"ark-replay", type:"ready"}`); silence for 10 s is the text.
+    // The page says when its first frame (or its words replay) is up; silence is the text, a failure is the text.
     useEffect(() => {
         if (state !== "loading") return undefined;
         const onMessage = (event: MessageEvent) => {
-            if (event.origin !== window.location.origin) return;
-            const data = event.data as {source?: unknown; type?: unknown} | null;
-            if (!data || data.source !== "ark-replay") return;
-            if (data.type === "ready") setState("playing");
-            if (data.type === "error") setState("text");
-            if (data.type === "ended") setState("playing");
+            if (event.source !== frame.current?.contentWindow) return;
+            const message = decodeReplayMessage(event.data);
+            if (!message) return;
+            if (message.type === "ready") {
+                ready.current = true;
+                setState("playing");
+                if (startMs > 0) post({type: "replay:seek", ms: startMs});
+            }
+            if (message.type === "failed") setState("text");
         };
         window.addEventListener("message", onMessage);
-        const timer = setTimeout(() => setState((now) => (now === "loading" ? "text" : now)), ARK_REPLAY_FIRST_FRAME_MS);
+        const timer = setTimeout(() => setState((now) => (now === "loading" ? "text" : now)), ARK_REPLAY_SILENCE_MS);
         return () => {
             window.removeEventListener("message", onMessage);
             clearTimeout(timer);
         };
-    }, [state]);
+        // `startMs` is only read when the page reports ready.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state, post]);
+
+    // A key moment tapped while the player is open: jump there.
+    useEffect(() => {
+        if (seekNonce > 0 && ready.current) {
+            post({type: "replay:seek", ms: startMs});
+            post({type: "replay:play"});
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [seekNonce, post]);
 
     useEffect(() => {
         box.current?.focus();
     }, []);
-
-    const reducedMotion = typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
     const goFull = () => {
         const element = box.current;
@@ -126,7 +166,7 @@ export default function OrderReplayEmbed({replay, beats, words, locale, startMs,
             ref={box}
             tabIndex={-1}
             role="group"
-            aria-label={fillCardWords(words.replay.label, {seconds: Math.round(seconds)})}
+            aria-label={label}
             className="relative w-full overflow-hidden bg-black"
             style={{borderRadius: "var(--r-panel)", maxWidth: FRAME_MAX_WIDTH, aspectRatio: "4 / 5"}}
             data-testid="order-replay"
@@ -135,8 +175,8 @@ export default function OrderReplayEmbed({replay, beats, words, locale, startMs,
             {state !== "checking" ? (
                 <iframe
                     ref={frame}
-                    title={fillCardWords(words.replay.label, {seconds: Math.round(seconds)})}
-                    src={arkReplaySrc(replay, {startMs, locale, reducedMotion})}
+                    title={label}
+                    src={arkReplaySrc(replay, locale)}
                     className="absolute inset-0 h-full w-full border-0"
                     allow="fullscreen"
                     // The page is ours (same origin); nothing it opens leaves it.
@@ -148,13 +188,11 @@ export default function OrderReplayEmbed({replay, beats, words, locale, startMs,
                     <span className="motion-safe:animate-pulse">{words.replay.loading}</span>
                 </div>
             ) : null}
-            <div className="absolute left-2 right-2 top-2 flex items-center justify-between">
-                {fullScreen !== false ? (
-                    <button type="button" onClick={goFull} aria-label={words.replay.full} className="grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                        <ArkIcon.full size={16} />
-                    </button>
-                ) : <span />}
-                <button type="button" onClick={onClose} aria-label={words.replay.close} className="grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            <div className="pointer-events-none absolute left-2 right-2 top-2 flex items-center justify-between">
+                <button type="button" onClick={goFull} aria-label={words.replay.full} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                    <ArkIcon.full size={16} />
+                </button>
+                <button type="button" onClick={onClose} aria-label={words.replay.close} className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                     <ArkIcon.close size={16} />
                 </button>
             </div>

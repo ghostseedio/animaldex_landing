@@ -15,7 +15,8 @@
 import React, {lazy, Suspense, useCallback, useRef, useState, type CSSProperties} from "react";
 import {ArkIcon} from "@/components/ark/ark-card-icons";
 import {BeatList, GettingReplay, KeyMoments, OrderTrack, OutcomeRow} from "@/components/ask-animaldex/order-parts";
-import {useArkOrder, useOnScreen, type OrderNet, type OrderRead} from "@/components/ask-animaldex/use-ark-order";
+import {useArkOrder, useOnScreen, type OrderNet} from "@/components/ask-animaldex/use-ark-order";
+import type {OrderRead} from "@/lib/ark-cards/reads";
 import {ARK_CARD_WORDS_EN, type ArkCardWords} from "@/lib/ark-cards/words";
 import {
     clock,
@@ -36,12 +37,6 @@ const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-rep
 const STILL_MAX_WIDTH = 360;
 const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", padding: 14};
 
-type LinkLike = React.ComponentType<{href: string; className?: string; children: React.ReactNode; "aria-label"?: string}>;
-
-function PlainLink({href, className, children, ...rest}: {href: string; className?: string; children: React.ReactNode; "aria-label"?: string}) {
-    return <a href={href} className={className} {...rest}>{children}</a>;
-}
-
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;
 const ACCENT_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[rgb(var(--c-primary-text-400))] px-4 text-[13px] font-bold leading-4 text-primary-text-400 ${FOCUS}`;
@@ -56,6 +51,8 @@ export type OrderCardViewProps = {
     replaysOn?: boolean;
     replayOpen?: boolean;
     replayStartMs?: number;
+    /** A new value asks the open player to jump to `replayStartMs`. */
+    replaySeekNonce?: number;
     onOpenReplay?: (ms?: number) => void;
     onCloseReplay?: () => void;
     /** A button that sends the person's own message (a hint's "spin 2 times"). Null: no such button. */
@@ -63,9 +60,6 @@ export type OrderCardViewProps = {
     onShare?: (() => void) | null;
     shareState?: "idle" | "copied" | "failed";
     onRetry?: () => void;
-    /** Where "Watch live" goes (the Ark on the animal). Null: no link. */
-    watchHref?: string | null;
-    link?: LinkLike;
 };
 
 export function OrderCardView({
@@ -77,14 +71,13 @@ export function OrderCardView({
     replaysOn = false,
     replayOpen = false,
     replayStartMs = 0,
+    replaySeekNonce = 0,
     onOpenReplay,
     onCloseReplay,
     onSend = null,
     onShare = null,
     shareState = "idle",
-    onRetry,
-    watchHref = null,
-    link: LinkTag = PlainLink
+    onRetry
 }: OrderCardViewProps) {
     const result = card.result;
     const refusal = orderIsRefusal(card);
@@ -95,7 +88,6 @@ export function OrderCardView({
     const status = orderStatusLine(card, words, now);
     const started = card.state === "on_it" && !stillOnIt ? startedLine(card, words, locale, now) : null;
     const line = outcomeLine(card);
-    const watch = card.actions.find((action) => action.type === "open_ark");
     const shareAction = result?.actions.find((action) => action.type === "share_replay") ?? null;
     const moments = canPlay && replay ? markedMoments(replay.markers) : [];
     const poster = result?.stillUrl ?? replay?.posterUrl ?? null;
@@ -136,13 +128,6 @@ export function OrderCardView({
                         {started ? <span className="text-ink-400"> · {started}</span> : null}
                     </p>
                     {!started && status ? <p className="m-0 text-[12px] leading-4 text-ink-400" data-testid="order-status">{status}</p> : null}
-                    {watch && watchHref ? (
-                        <div>
-                            <LinkTag href={watchHref} className={`inline-flex min-h-[44px] items-center gap-1 text-[12px] font-bold leading-4 text-primary-text-400 ${FOCUS}`}>
-                                {watch.label}<ArkIcon.chevron size={12} />
-                            </LinkTag>
-                        </div>
-                    ) : null}
                 </>
             ) : result ? (
                 <>
@@ -151,7 +136,7 @@ export function OrderCardView({
                     <OutcomeRow outcome={result.outcome} line={line ?? result.outcomeLabel} />
                     {replayOpen && replay?.state === "ready" && replay.token ? (
                         <Suspense fallback={<GettingReplay label={words.replay.loading} />}>
-                            <OrderReplayEmbed replay={replay} beats={result.beats} words={words} locale={locale} startMs={replayStartMs} onClose={onCloseReplay ?? (() => undefined)} />
+                            <OrderReplayEmbed replay={replay} beats={result.beats} words={words} locale={locale} startMs={replayStartMs} seekNonce={replaySeekNonce} onClose={onCloseReplay ?? (() => undefined)} />
                         </Suspense>
                     ) : (
                         <Poster url={poster} name={card.animal.name} canPlay={canPlay} durationMs={replay?.durationMs ?? null} playLabel={words.replay.play} onOpen={() => onOpenReplay?.(0)} />
@@ -235,8 +220,6 @@ export default function OrderCard({
     read = null,
     replaysOn = false,
     onSend = null,
-    watchHref = null,
-    link
 }: {
     initial: ArkOrderCard;
     words?: ArkCardWords;
@@ -244,19 +227,20 @@ export default function OrderCard({
     read?: OrderRead | null;
     replaysOn?: boolean;
     onSend?: ((text: string) => void) | null;
-    watchHref?: string | null;
-    link?: LinkLike;
 }) {
     const root = useRef<HTMLDivElement | null>(null);
     const onScreen = useOnScreen(root);
     const {card, net, retry} = useArkOrder({initial, read, active: onScreen});
     const [replayOpen, setReplayOpen] = useState(false);
     const [startMs, setStartMs] = useState(0);
+    const [seekNonce, setSeekNonce] = useState(0);
     const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle");
     const token = card.result?.replay?.token ?? null;
 
     const open = useCallback((ms = 0) => {
         setStartMs(ms);
+        // Already playing: the key moment jumps the open player; otherwise it opens at that time.
+        setSeekNonce((n) => n + 1);
         setReplayOpen(true);
     }, []);
 
@@ -286,14 +270,13 @@ export default function OrderCard({
                 replaysOn={replaysOn}
                 replayOpen={replayOpen}
                 replayStartMs={startMs}
+                replaySeekNonce={seekNonce}
                 onOpenReplay={open}
                 onCloseReplay={() => setReplayOpen(false)}
                 onSend={onSend}
                 onShare={share}
                 shareState={shareState}
                 onRetry={retry}
-                watchHref={watchHref}
-                link={link}
             />
         </div>
     );

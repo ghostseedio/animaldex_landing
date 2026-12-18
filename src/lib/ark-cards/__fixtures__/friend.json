@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "id": "friend:5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10:1a2b",
+  "variant": "friend",
+  "placement": "thread",
+  "seq": 1,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "tone": "good",
+  "lines": [
+    "Luna and a crow got away from the same hunter and became friends."
+  ],
+  "media": null,
+  "actions": [
+    {
+      "type": "open_circle",
+      "label": "See Luna's circle",
+      "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10"
+    }
+  ],
+  "deep_link": {
+    "type": "open_circle",
+    "label": "See Luna's circle",
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10"
+  },
+  "label": "New friend",
+  "title": "Luna made a friend",
+  "a11y": "New friend. Luna made a friend: a crow."
+}

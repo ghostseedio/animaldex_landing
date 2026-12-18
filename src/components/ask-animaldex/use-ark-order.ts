@@ -10,13 +10,12 @@
  */
 
 import {useCallback, useEffect, useRef, useState} from "react";
-import {orderIsSettled} from "@/lib/ark-cards/order-text";
+import {isNewerOrderCard, mergeOrderCard, orderIsSettled} from "@/lib/ark-cards/order-text";
 import {orderPollDelay, orderRetryDelay} from "@/lib/ark-cards/order-poll";
 import type {ArkOrderCard} from "@/lib/ark-cards/types";
 
-/** One read of an order: its newest card and the server's wait (a number of ms, null: no more reads, undefined: not said). */
-export type OrderReadResult = {card: ArkOrderCard; nextMs: number | null | undefined};
-export type OrderRead = (orderId: string) => Promise<OrderReadResult | null>;
+import type {OrderRead} from "@/lib/ark-cards/reads";
+
 export type OrderNet = "ok" | "offline" | "error";
 
 const CACHE_PREFIX = "ark-order:";
@@ -43,13 +42,6 @@ function remember(card: ArkOrderCard): void {
     } catch {
         // Private mode or a full store: this page's copy is enough.
     }
-}
-
-/** Whether `next` is newer than `shown` (a higher seq; the same seq replaces only to move forward in state). */
-export function isNewerOrderCard(shown: ArkOrderCard, next: ArkOrderCard): boolean {
-    if (next.seq !== shown.seq) return next.seq > shown.seq;
-    if (orderIsSettled(shown) && !orderIsSettled(next)) return false;
-    return true;
 }
 
 /** True while the element is on screen (or where there is no observer: always). */
@@ -132,7 +124,7 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
                 setNet("offline");
                 return; // resumed by `online`
             }
-            void read(latest.current.order.orderId).then((result) => {
+            void read(latest.current).then((result) => {
                 if (cancelled) return;
                 if (!result) {
                     fail();
@@ -141,9 +133,10 @@ export function useArkOrder({initial, read, active, now = Date.now}: {
                 failures.current = 0;
                 setNet("ok");
                 if (isNewerOrderCard(latest.current, result.card)) {
-                    remember(result.card);
-                    latest.current = result.card;
-                    setCard(result.card);
+                    const merged = mergeOrderCard(latest.current, result.card);
+                    remember(merged);
+                    latest.current = merged;
+                    setCard(merged);
                 }
                 schedule(orderPollDelay(pollState(), result.nextMs));
             }, fail);

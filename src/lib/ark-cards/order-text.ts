@@ -79,3 +79,17 @@ export function orderSummary(card: ArkOrderCard): string {
     if (card.a11y) return card.a11y;
     return [card.title, orderIsSettled(card) ? outcomeLine(card) : card.statusLine, card.result?.account].filter(Boolean).join(". ");
 }
+
+/** Whether `next` replaces `shown`: a lower `seq` is a stale copy and is dropped; the same or a higher one replaces (CONTRACT-CARDS §0.3). */
+export function isNewerOrderCard(shown: ArkOrderCard, next: ArkOrderCard): boolean {
+    if (next.seq !== shown.seq) return next.seq > shown.seq;
+    return !(orderIsSettled(shown) && !orderIsSettled(next));
+}
+
+/** The card to keep when `next` replaces `shown`: never overwrite a stored `turn_request_id` with a null one (§4.3). */
+export function mergeOrderCard(shown: ArkOrderCard, next: ArkOrderCard): ArkOrderCard {
+    if (next.order.turnRequestId === null && shown.order.turnRequestId !== null) {
+        return {...next, order: {...next.order, turnRequestId: shown.order.turnRequestId}};
+    }
+    return next;
+}

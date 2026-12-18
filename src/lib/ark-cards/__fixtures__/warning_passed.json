@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "id": "warning:5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10:ark-day-4412",
+  "variant": "warning",
+  "placement": "thread",
+  "seq": 2,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "tone": "neutral",
+  "lines": [
+    "It's over. Luna is safe for now."
+  ],
+  "media": null,
+  "actions": [],
+  "deep_link": null,
+  "label": "Warning",
+  "title": "Something's in the grass",
+  "state": "passed",
+  "a11y": "Warning. It's over. Luna is safe for now."
+}

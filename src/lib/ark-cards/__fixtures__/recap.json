@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "id": "recap:drought:77",
+  "variant": "recap",
+  "placement": "thread",
+  "seq": 1,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "tone": "good",
+  "lines": [
+    "Luna made it through 18 days of drought.",
+    "The crow warned her twice."
+  ],
+  "media": {
+    "poster_url": null,
+    "replay": null,
+    "mp4_url": null
+  },
+  "actions": [
+    {
+      "type": "open_url",
+      "label": "See the Ark's history",
+      "url": "https://animaldex.app/ark/history"
+    }
+  ],
+  "deep_link": {
+    "type": "open_url",
+    "label": "See the Ark's history",
+    "url": "https://animaldex.app/ark/history"
+  },
+  "label": "Recap",
+  "title": "The drought is over",
+  "a11y": "Recap. The drought is over. Luna made it through 18 days of drought."
+}

@@ -1,0 +1,82 @@
+{
+  "v": 1,
+  "id": "order:41002",
+  "variant": "order",
+  "placement": "thread",
+  "seq": 5,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "Going to the water. Done. I went to the water.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "order": {
+    "order_id": "41002",
+    "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+    "created_at": "2026-11-01T08:00:00Z",
+    "started_at": null,
+    "layer": "scene",
+    "act": "go_to",
+    "their_words": "go drink at the river"
+  },
+  "state": "result",
+  "title": "Going to the water",
+  "status_line": null,
+  "track": [
+    {
+      "key": "sent",
+      "label": "Sent",
+      "state": "done"
+    },
+    {
+      "key": "on_it",
+      "label": "On it",
+      "state": "done"
+    },
+    {
+      "key": "done",
+      "label": "Done",
+      "state": "done"
+    }
+  ],
+  "track_a11y": "Order: Going to the water. Step 3 of 3: Done.",
+  "actions": [],
+  "result": {
+    "refusal_kind": null,
+    "reason": null,
+    "hint": null,
+    "account": "I went to the water.",
+    "did": 1,
+    "planned": 1,
+    "settled_at": "2026-11-01T08:00:20Z",
+    "beats": [],
+    "still": {
+      "url": null
+    },
+    "next": null,
+    "actions": [],
+    "outcome": "done",
+    "outcome_label": "Done",
+    "replay": {
+      "state": "expired",
+      "order_id": "41002",
+      "token": null,
+      "format": 1,
+      "duration_ms": null,
+      "bytes": null,
+      "poster_url": null,
+      "mp4_url": null,
+      "viewer_url": null,
+      "markers": [],
+      "label": "Replay no longer kept",
+      "expires_at": null
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "v": 1,
+  "id": "warning:5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10:ark-day-4412",
+  "variant": "warning",
+  "placement": "thread",
+  "seq": 1,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "tone": "alert",
+  "lines": [
+    "A wolf may be near Luna."
+  ],
+  "media": null,
+  "actions": [
+    {
+      "type": "send_message",
+      "label": "Freeze in the grass",
+      "text": "freeze in the grass"
+    },
+    {
+      "type": "send_message",
+      "label": "Run to the herd",
+      "text": "run to the herd"
+    },
+    {
+      "type": "let_decide",
+      "label": "Let Luna decide"
+    }
+  ],
+  "deep_link": null,
+  "label": "Warning",
+  "title": "Something's in the grass",
+  "state": "live",
+  "a11y": "Warning. Something's in the grass. A wolf may be near Luna."
+}

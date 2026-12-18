@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "locale": "en",
+  "card": {
+    "v": 1,
+    "id": "needs:5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "variant": "needs",
+    "placement": "header",
+    "seq": 1766050800,
+    "updated_at": "2026-12-18T09:40:00Z",
+    "locale": "en",
+    "a11y": "How Luna is. Hunger: Hungry. Last ate. Fear: Uneasy. wolf is near. Energy: Rested. Listening: Believes your warnings.",
+    "animal": {
+      "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+      "name": "Luna",
+      "kind": "plains-zebra",
+      "icon": {
+        "bucket": "animals",
+        "path": "plains-zebra.webp",
+        "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+      }
+    },
+    "title": "How Luna is",
+    "items": [
+      {
+        "key": "hunger",
+        "icon": "hunger",
+        "label": "Hunger",
+        "word": "Hungry",
+        "pips": 1,
+        "of": 3,
+        "tone": "bad",
+        "detail": {
+          "text": "Last ate",
+          "at": "2026-12-18T05:40:00Z"
+        },
+        "a11y": "Hunger: Hungry. Last ate"
+      },
+      {
+        "key": "fear",
+        "icon": "fear",
+        "label": "Fear",
+        "word": "Uneasy",
+        "pips": 2,
+        "of": 3,
+        "tone": "ok",
+        "detail": {
+          "text": "wolf is near",
+          "at": null
+        },
+        "a11y": "Fear: Uneasy. wolf is near"
+      },
+      {
+        "key": "energy",
+        "icon": "energy",
+        "label": "Energy",
+        "word": "Rested",
+        "pips": 3,
+        "of": 3,
+        "tone": "good",
+        "detail": null,
+        "a11y": "Energy: Rested."
+      },
+      {
+        "key": "trust",
+        "icon": "trust",
+        "label": "Listening",
+        "word": "Believes your warnings",
+        "pips": null,
+        "of": null,
+        "tone": "good",
+        "detail": null,
+        "a11y": "Listening: Believes your warnings."
+      }
+    ],
+    "actions": [
+      {
+        "type": "talk",
+        "label": "Talk to Luna",
+        "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10"
+      }
+    ]
+  }
+}

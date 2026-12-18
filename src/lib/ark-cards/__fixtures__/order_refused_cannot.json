@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "id": "order:48231",
+  "variant": "order",
+  "placement": "thread",
+  "seq": 5,
+  "updated_at": "2026-12-18T09:40:00Z",
+  "locale": "en",
+  "a11y": "“fly to the top of the tree”. Can't do that, its body can't. Luna's body can't do that. Ask for something it can.",
+  "animal": {
+    "capture_id": "5c0b3f2e-7d41-4f0a-9a52-1d3c8e7a9b10",
+    "name": "Luna",
+    "kind": "plains-zebra",
+    "icon": {
+      "bucket": "animals",
+      "path": "plains-zebra.webp",
+      "url": "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/plains-zebra.webp"
+    }
+  },
+  "order": {
+    "order_id": "48231",
+    "turn_request_id": "0b2c8e5a-31f4-4c8e-8f3d-6a1d9a7c2e44",
+    "created_at": "2026-12-18T09:50:00Z",
+    "started_at": null,
+    "layer": "scene",
+    "act": "climb",
+    "their_words": "fly to the top of the tree"
+  },
+  "state": "result",
+  "title": "“fly to the top of the tree”",
+  "status_line": null,
+  "track": null,
+  "track_a11y": null,
+  "actions": [],
+  "result": {
+    "refusal_kind": "cannot",
+    "reason": {
+      "code": "body_cant",
+      "label": "its body can't"
+    },
+    "hint": {
+      "text": "Luna's body can't do that. Ask for something it can.",
+      "action": null
+    },
+    "account": null,
+    "did": 0,
+    "planned": null,
+    "settled_at": "2026-12-18T09:50:00Z",
+    "beats": [],
+    "still": {
+      "url": null
+    },
+    "next": null,
+    "actions": [],
+    "outcome": "refused",
+    "outcome_label": "Can't do that",
+    "replay": {
+      "state": "none",
+      "order_id": "48231",
+      "token": null,
+      "format": 1,
+      "duration_ms": null,
+      "bytes": null,
+      "poster_url": null,
+      "mp4_url": null,
+      "viewer_url": null,
+      "markers": [],
+      "label": null,
+      "expires_at": null
+    }
+  }
+}
