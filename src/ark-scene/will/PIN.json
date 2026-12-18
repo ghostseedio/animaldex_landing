@@ -4,7 +4,7 @@
     "repo": "lennybeadle/animaldex",
     "branch": "orders-will / orders-chat",
     "path": "supabase/functions/_shared/ark-will/",
-    "commit": "6fd2ddea8"
+    "commit": "28a3d5f05"
   },
   "files": {
     "will/contest.ts": {
@@ -36,8 +36,8 @@
       "source": "0b3da719c3c3dfcf0dab61ac3b128007c59b3f601084fe09bb991b63468c0ee8"
     },
     "will/judge.ts": {
-      "web": "8436b6dd91ba9cab4ceb7f55e0149364c2a4e427be31b54d31da333038d8b88f",
-      "source": "ff4945243c8848901e553ad6f668f957d5afd74eba5db055490c41d317ed4dfa"
+      "web": "867f00c27dc9587347f6ba68b1af46c132be22f3ea9405ff6502b1f8793f2fa4",
+      "source": "a63cb0915b23438ad2330dce0527743f39c944a000b84b56a0090f2cce5ef2ce"
     },
     "will/kinds.ts": {
       "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",

@@ -25,7 +25,7 @@
 //   PERCEIVED    a harmless act (R = 0) has no perceived risk (shyness lowers come's appeal instead)
 //   APPEAL       come 0.1 + 0.25·soc + 0.2·T + 0.1 domestic + 0.05·P − 0.15·shy; stay 0.25 + 0.2·T − 0.1·wander;
 //                look_out 0.3 + 0.4·danger + 0.1 prey + 0.05·soc; call 0.25 + 0.15·soc + 0.05·voice; approach a kind
-//                that eats it 0.05
+//                that eats it, or a dangerous kind (danger ≥ 0.6) at least its size: appeal 0.05, risk 0.8
 //   OWN NEEDS    hunt / eat when starving, rest when spent or asleep, drink in a drought, flee / hide in danger, a safe
 //                place in a hazard: trust counts at least the default 0.6 (it wanted to anyway)
 // No deaths or wounds from orders (D2): an accepted risky order runs to its first danger beat and turns back (lost_nerve);
@@ -354,6 +354,8 @@ export function judgeOrder(
   }
 
   // ---- a target it must meet (lane will-tune): fight / challenge / approach / hunt with a named kind
+  /** A dangerous kind (danger ≥ threatDanger) at least its own size. */
+  const bigDanger = (x: SpeciesRow) => x.slug !== s.slug && x.danger >= W.threatDanger && x.massKg >= s.massKg * STAGE_MASS[state.stage];
   const fightish = act === "fight" || act === "challenge" || catAct?.kind === "challenge";
   if (target && (fightish || act === "approach" || act === "hunt")) {
     const m = meets(s, target, state.zone);
@@ -440,6 +442,11 @@ export function judgeOrder(
     if (target && eatsMe(target, s)) {
       R = 0.8;
       why.push("eats_me");
+    } else if (target && act === "approach" && bigDanger(target)) {
+      // (lane will-tune) a dangerous kind bigger than it is no safer for not eating its kind: a meerkat does not stroll up
+      // to a lion
+      R = 0.8;
+      why.push("outmatched");
     } else if (target) {
       // its blow back (FightBack.risky as a risk): the target's answer to it as an attacker
       const r = fightResponse(target.weapon, target.fighter, {
@@ -554,7 +561,7 @@ export function judgeOrder(
         break;
       case "approach":
         // (lane will-tune) going up to a kind that eats it is the last thing it wants
-        A = target && eatsMe(target, s) ? W.approachFear : 0.2 + 0.2 * I;
+        A = target && (eatsMe(target, s) || bigDanger(target)) ? W.approachFear : 0.2 + 0.2 * I;
         break;
       case "call":
         A = W.callBase + W.callSoc * soc + W.callVoice * Math.max(0, s.call ?? 0);
