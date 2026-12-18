@@ -41,7 +41,7 @@ test("the vegetation read's drought: wild drought zones only, checked; a plain r
     assert.equal(hasDroughtLevels(dry), true);
     const read = decodeDroughtLevels(dry);
     assert.equal(read.day, 1100);
-    assert.deepEqual([...read.zones], [["desert", {severity: 1, until: null}], ["grassland", {severity: 0.52, until: 1180}]]);
+    assert.deepEqual(Array.from(read.zones), [["desert", {severity: 1, until: null}], ["grassland", {severity: 0.52, until: 1180}]]);
     // (The amendment's droughtEnded: the day the rains came back, for the flush after.)
     assert.deepEqual(decodeDroughtLevels(vegetation({"wild|grassland": {level: 0.3, droughtEnded: 1180}})).zones.get("grassland"), {severity: 0, until: 1180});
 });

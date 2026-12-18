@@ -54,7 +54,9 @@ export function droughtWeights(size = DRY_MAP_SIZE, half = TERRAIN_HALF): Weight
             // (Only land: the sea round the island is no zone's ground to dry.)
             const land = clamp01(sample.land ?? 1) * (sample.height > -0.5 ? 1 : 0);
             const weights = sample.weights as Partial<Record<ArkZone, number>>;
-            for (const [zone, out] of zones) out[row * size + col] = (weights[zone] ?? 0) * land;
+            zones.forEach((out, zone) => {
+                out[row * size + col] = (weights[zone] ?? 0) * land;
+            });
         }
     }
     return {size, minX, minZ, span, zones};
@@ -96,9 +98,9 @@ export function dryMapBytes(weights: Weights, looks: ReadonlyMap<ArkZone, Drough
     const dry = new Float32Array(n);
     const flush = new Float32Array(n);
     const wet = new Float32Array(n);
-    for (const [zone, look] of looks) {
+    looks.forEach((look, zone) => {
         const w = weights.zones.get(zone);
-        if (!w) continue;
+        if (!w) return;
         const line = fronts.get(zone);
         for (let i = 0; i < n; i++) {
             const k = w[i];
@@ -113,7 +115,7 @@ export function dryMapBytes(weights: Weights, looks: ReadonlyMap<ArkZone, Drough
                 wet[i] += k * look.wet * passed(line, look.front, x * line.cos + z * line.sin);
             }
         }
-    }
+    });
     for (let i = 0; i < n; i++) {
         out[i * 4] = Math.round(clamp01(dry[i]) * 255);
         out[i * 4 + 1] = Math.round(clamp01(flush[i]) * 255);
@@ -276,12 +278,12 @@ export class SceneDrought {
         const shows = droughtShows(looks);
         if (!shows && !this.texture) return false;
         // Rewritten only when a look moves by more than a texel's step.
-        const key = [...looks].map(([zone, l]) => `${zone}:${Math.round(l.dry * 255)},${Math.round(l.flush * 255)},${Math.round(l.wet * 255)},${Math.round(l.front * 255)},${Math.round(l.rain * 255)}`).join("|");
+        const key = Array.from(looks).map(([zone, l]) => `${zone}:${Math.round(l.dry * 255)},${Math.round(l.flush * 255)},${Math.round(l.wet * 255)},${Math.round(l.front * 255)},${Math.round(l.rain * 255)}`).join("|");
         this.looks = looks;
         if (key === this.key) return shows;
         this.key = key;
         this.weights ??= droughtWeights();
-        for (const [zone] of looks) {
+        for (const zone of Array.from(looks.keys())) {
             const until = drought?.zones.get(zone)?.until ?? null;
             const id = `${zone}|${until}`;
             const known = this.fronts.get(zone) as ({cos: number; sin: number; from: number; to: number; id?: string} | undefined);
@@ -300,12 +302,12 @@ export class SceneDrought {
         // The grass's uniforms, by zone.
         ARK_DROUGHT_DRY.value.fill(0);
         ARK_DROUGHT_FLUSH.value.fill(0);
-        for (const [zone, look] of looks) {
+        looks.forEach((look, zone) => {
             const i = GRAZED_ZONES.indexOf(zone);
-            if (i < 0 || i >= 16) continue;
+            if (i < 0 || i >= 16) return;
             ARK_DROUGHT_DRY.value[i] = look.dry;
             ARK_DROUGHT_FLUSH.value[i] = look.flush;
-        }
+        });
         this.hook();
         return shows;
     }
@@ -341,9 +343,9 @@ export class SceneDrought {
         const row = Math.min(Math.max(Math.floor(v * weights.size), 0), weights.size - 1);
         const i = row * weights.size + col;
         const out = {severity: 0, dry: 0, rain: 0, wet: 0, flush: 0};
-        for (const [zone, look] of this.looks) {
+        this.looks.forEach((look, zone) => {
             const k = weights.zones.get(zone)?.[i] ?? 0;
-            if (k <= 0) continue;
+            if (k <= 0) return;
             const line = this.fronts.get(zone);
             const behind = line ? passed(line, look.front, x * line.cos + z * line.sin) : 1;
             out.severity += k * look.severity;
@@ -351,7 +353,7 @@ export class SceneDrought {
             out.rain += k * look.rain * behind;
             out.wet += k * look.wet * behind;
             out.flush += k * look.flush;
-        }
+        });
         return out;
     }
 

@@ -195,14 +195,13 @@ export function droughtLookAt(zone: DroughtZone | undefined, day: number): Droug
 export function droughtLooks(drought: ArkDrought | null, day: number): Map<ArkZone, DroughtLook> {
     const out = new Map<ArkZone, DroughtLook>();
     if (!drought) return out;
-    for (const [zone, state] of drought.zones) out.set(zone, droughtLookAt(state, day));
+    drought.zones.forEach((state, zone) => out.set(zone, droughtLookAt(state, day)));
     return out;
 }
 
 /** Whether any zone shows anything at this look (a page with none draws nothing). */
 export function droughtShows(looks: ReadonlyMap<ArkZone, DroughtLook>): boolean {
-    for (const look of looks.values()) if (look.dry > 0.001 || look.flush > 0.001 || look.rain > 0.001 || look.wet > 0.001) return true;
-    return false;
+    return Array.from(looks.values()).some((look) => look.dry > 0.001 || look.flush > 0.001 || look.rain > 0.001 || look.wet > 0.001);
 }
 
 /**
@@ -217,7 +216,9 @@ export class DroughtRecord {
     /** A vegetation read (decoded). */
     setLevels(drought: ArkDrought | null): void {
         this.read = drought;
-        for (const [zone, state] of drought?.zones ?? []) if (state.until !== null) this.remembered.set(zone, state.until);
+        drought?.zones.forEach((state, zone) => {
+            if (state.until !== null) this.remembered.set(zone, state.until);
+        });
     }
 
     /** The record's drought rows: an ended row is the day its zone's rains came back; a began row, its `until` when said. */
@@ -258,7 +259,7 @@ export type DroughtWeather = {rain: number; wetness: number; puddles?: number; s
  * Wetness and puddles stay the calendar's (the ground shader dries them per point, `drought-look.ts`), except the wet the
  * returning rains leave at the view. Returns the same object when nothing changes.
  */
-export function droughtWeather<W extends DroughtWeather>(env: W, here: {severity: number; dry: number; rain: number; wet: number}, nowMs: number, key = "view"): W {
+export function droughtWeather<W extends DroughtWeather>(env: W, here: {severity: number; dry: number; rain: number; wet: number}, nowMs: number, key = "view"): W & {dust?: number} {
     if (here.severity <= 0.001 && here.dry <= 0.001 && here.rain <= 0.001 && here.wet <= 0.001) return env;
     const window = Math.floor(nowMs / RAIN_WINDOW_MS);
     const draw = droughtHash(`drought-rain|${window}|${key}`);
