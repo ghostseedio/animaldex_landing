@@ -56,7 +56,7 @@ export const GOAL_SEARCH_M = 120;
 /** Stick held at a walk: the mover's walk gait, not a run. */
 const WALK_AMOUNT = 0.8;
 
-export type AutoGoal = {intent: AutopilotIntent; x: number; z: number; /** Arrived within (m). */ r: number};
+export type AutoGoal = {/** The intent it walks for, or "order" (an Orders walk: `order-plans.ts`). */ intent: AutopilotIntent | "order"; x: number; z: number; /** Arrived within (m). */ r: number};
 export type AutoOutcome = "arrived" | "stuck" | "timeout" | "void";
 export type AutoPlan = {
     goal: AutoGoal;

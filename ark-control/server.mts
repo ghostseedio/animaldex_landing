@@ -204,12 +204,17 @@ const activityOn = (island: IslandId) => (slug: string): string | null => (sheet
 const autopilot = process.env.ARK_CONTROL_AUTOPILOT === "1";
 const autopilotCancels = new Map<string, (reason: EndReason) => Promise<void>>();
 const autopilotOpen = () => meter.bytes() < meter.capBytes() * 0.8;
-const autopilotHome = (island: IslandId) => (claim: AutopilotClaim, facts: AnimalFacts): {x: number; z: number} | null => {
+const autopilotHome = (island: IslandId) => (claim: Pick<AutopilotClaim, "slot" | "slotRank" | "speciesProfileId">, facts: AnimalFacts): {x: number; z: number} | null => {
     if (claim.slot === null) return null;
     const home = atlasHomeOf(positionsAtlas, {island, zone: facts.zone, slug: facts.slug, speciesId: claim.speciesProfileId ?? "", slot: claim.slot, rank: claim.slotRank ?? 0});
     return home ? {x: home.x, z: home.z} : null;
 };
 log(autopilot ? "autopilot on (still gated by ark_intent_autopilot)" : "autopilot off (ARK_CONTROL_AUTOPILOT)");
+// Orders (lane orders-scene): off unless ARK_CONTROL_ORDERS=1, and then still nothing until the app switch ark_orders is on (the
+// claim answers nothing while it is off, and only for the users ark_orders_allowed lets in). Shares the autopilot's egress gate,
+// atlas home and cancels.
+const orders = process.env.ARK_CONTROL_ORDERS === "1";
+log(orders ? "orders on (still gated by ark_orders)" : "orders off (ARK_CONTROL_ORDERS)");
 
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
@@ -217,7 +222,7 @@ const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {})}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {})}));
 }
 
 const app = new ControlApp({

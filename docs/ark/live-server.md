@@ -42,6 +42,10 @@ CI's "Smoke-test ark-control" boots it with a production configuration and the d
    - optional, Animal Bond: `ARK_CONTROL_AUTOPILOT=1` lets each room claim and walk physical-goal intents
      (`ark_live_autopilot_claim_v1`, bond-db 20270129140000). Even then nothing runs until app_feature_flags
      `ark_intent_autopilot` is on. Unset is today's server, frame for frame (`src/lib/ark-autopilot-off.test.ts`).
+   - optional, Orders: `ARK_CONTROL_ORDERS=1` lets each room claim the orders the chat judged and act each out as an
+     autopilot session (`ark_live_order_claim_v1`, orders-db; `src/ark-control/order-plans.ts`). Even then nothing runs
+     until app_feature_flags `ark_orders` is on (and only for users `ark_orders_allowed` lets in). Unset is today's
+     server, frame for frame (the same off test).
    - `ARK_WORLD=v3` and `ARK_TOWN_LAYOUT=v3` while voyage_config.world_layout is 'v3' (live since 2026-12-02): the server
      then loads `atlas-<island>-v3.bin` (baked in the image beside v2's). Without them it judges walking on the v2 terrain.
    - Never set `ARK_CONTROL_HOST`, `_PORT` or `_METER_FILE` here: the script sets them (and refuses a file that does).

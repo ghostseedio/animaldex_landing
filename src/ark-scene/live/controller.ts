@@ -24,6 +24,8 @@
  */
 
 import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
+import {huntAbandonedActs, huntAbandonedGate, huntAbandonedItems, huntAbandonedText} from "@/ark-scene/live/hunt-abandoned-lines";
+import {readArkOrdersFlag} from "@/ark-scene/orders-flag";
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
 import {biteActs, biteItems, biteText, swatActs} from "@/ark-scene/live/bite-lines";
@@ -175,6 +177,11 @@ export type ArkLiveOptions = {
      * (every page but the Ark's), the rows are not looked at. The page gates them by `ark_intent_autopilot`.
      */
     onIntentVoids?: (voids: IntentVoid[]) => void;
+    /**
+     * Orders (lane orders-scene): the app switch `ark_orders`, read only the first time a `hunt_abandoned` row arrives
+     * (`orders-flag.ts` by default; tests pass their own). Off: those rows are neither said nor acted.
+     */
+    ordersFlag?: () => Promise<boolean>;
     /** The frame clock, the next frame and the acts' clock for `seen/` (the harness steps them itself). */
     seenClock?: {now?: () => number; frame?: (step: () => void) => void; epochMs?: () => number};
 };
@@ -282,7 +289,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? biteText(line, this.text) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? huntAbandonedText(line, this.text) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -690,6 +697,29 @@ export class ArkLive {
         if (items.length) this.push(items);
     }
 
+    /** Orders: the app switch `ark_orders`, read once, the first time a hunt given up arrives. */
+    private ordersGate = huntAbandonedGate(() => (this.options.ordersFlag ?? readArkOrdersFlag)());
+
+    /**
+     * Orders (lane orders-scene): the rows' hunts given up (`hunt_abandoned`), with `ark_orders` on: said once, and handed to
+     * the scene to act (the hunter breaks off and walks away; the herd bunches facing it).
+     */
+    private huntsAbandoned(raw: unknown, from: number) {
+        this.ordersGate(raw, () => {
+            if (this.disposed) return;
+            const items = huntAbandonedItems(raw, from, (key) => this.said.has(key));
+            for (const item of items) this.remember(item.id);
+            if (items.length) this.push(items);
+            const acts = huntAbandonedActs(raw, from, this.options.seenClock?.epochMs?.() ?? arkNowMs());
+            if (!acts.length) return;
+            try {
+                this.options.scene()?.huntAbandoned?.(acts);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        });
+    }
+
     /** The record's dormancy events in the rows (`dormancy-lines.ts`): said once, and the scene asked to look again. */
     private dormancy(raw: unknown, from: number) {
         const items = dormancyItems(raw, from, (key) => this.said.has(key));
@@ -774,6 +804,8 @@ export class ArkLive {
                 // (A scene without it: the log says it all the same.)
             }
         }
+        // Orders (lane orders-scene, `hunt-abandoned-lines.ts`): a hunter that gave up on a herd on the alert.
+        this.huntsAbandoned(raw, from);
         // COURTSHIP and CONTESTS (lane STRUGGLE, `court-lines.ts`): said, and acted in the live world (`live-courts.ts`).
         const courts = this.staying(courtItems(raw, from, (key) => this.said.has(key)), (id) => Date.parse(String(rowsIn.find((row) => row && `event:${String(row.id)}` === id)?.at ?? "")));
         for (const item of courts) this.remember(item.id);
