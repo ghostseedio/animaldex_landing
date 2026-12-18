@@ -57,15 +57,17 @@ test("R15: the shell draws the tab bar in D1 order with Capture the big round on
     assert.match(shell, /variant="sidebar"/);
 });
 
-test("R8: no hamburger on Discover; Talk's menu button opens the animal switcher with alive tags", () => {
+test("R8: no hamburger on Discover; Talk's ••• opens the chat's one side menu, its animals with alive tags", () => {
     const discover = read(`${APP}/discover-home.tsx`);
     assert.doesNotMatch(discover, /explore-menu-button|toggleMenu|useAppShellMenuOpen/);
     assert.match(discover, /<CollectorsButton /);
     const chat = read(`${APP}/companions/companions-chat.tsx`);
     assert.match(chat, /const openSwitcher = useCallback\(\(\) => setSwitcherOpen\(true\), \[\]\);/);
-    assert.match(chat, /<AnimalSwitcher/);
+    // Cards polish (2026-12-18): the animal switcher became the chat's side menu (options on top, chats under them).
+    assert.match(chat, /<ChatSideMenu/);
+    assert.doesNotMatch(chat, /<AnimalSwitcher/);
     assert.doesNotMatch(chat, /setBottomNavHidden\(true\)/);
-    assert.match(read(`${APP}/companions/animal-switcher.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
+    assert.match(read(`${APP}/companions/chat-side-menu.tsx`), /lifeCaptureId=\{lifeCaptureIdFor\(entry\)\}/);
     assert.match(read(`${APP}/companions/companion-row.tsx`), /<ArkLifeTag captureId=\{lifeCaptureId\}[^>]*compact interactive=\{false\}/);
     assert.doesNotMatch(read(`${APP}/_components/app-shell-chrome.tsx`), /toggleMenu/);
 });

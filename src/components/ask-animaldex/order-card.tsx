@@ -35,7 +35,7 @@ import type {ArkCardAction, ArkOrderCard} from "@/lib/ark-cards/types";
 const OrderReplayEmbed = lazy(() => import("@/components/ask-animaldex/order-replay"));
 
 const STILL_MAX_WIDTH = 360;
-const PANEL: CSSProperties = {borderRadius: "var(--r-panel)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14};
+const PANEL: CSSProperties = {borderRadius: "var(--r-inline)", backgroundColor: "var(--ask-panel)", boxShadow: "inset 0 0 0 1px var(--ask-hairline)", padding: 14};
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const QUIET_BUTTON = `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[color:var(--ask-hairline)] px-3.5 text-[12px] font-semibold leading-4 text-ink-200 hover:text-white ${FOCUS}`;
@@ -189,7 +189,7 @@ function Poster({url, artUrl, name, canPlay, durationMs, playLabel, onOpen}: {ur
         // eslint-disable-next-line @next/next/no-img-element
         <img src={artUrl} alt="" loading="lazy" decoding="async" className="block h-full w-full object-contain p-[18%] opacity-90" data-testid="order-poster-art" />
     ) : null;
-    const frame = {borderRadius: "var(--r-panel)", maxWidth: STILL_MAX_WIDTH, aspectRatio: "4 / 5"} as const;
+    const frame = {borderRadius: "var(--r-inline)", maxWidth: STILL_MAX_WIDTH, aspectRatio: "4 / 5"} as const;
     if (!canPlay) {
         return (
             <div role="img" aria-label={name} className="relative w-full overflow-hidden bg-white/10" style={frame} data-testid="order-still">

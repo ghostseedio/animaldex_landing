@@ -14,9 +14,9 @@ function sourceFiles(match: (path: string) => boolean, extensions = [".tsx"]) {
 const ANY_ROUNDED = /(?<![\w-])(?:[a-z0-9]+:)*rounded(?:-[\w[\]./-]+)?(?![\w[-])/g;
 /**
  * The one radius scale (globals.css, DESIGN.md section 2): rounded-full for
- * circles and capsules, and the five tokens, on any corner set.
+ * circles and capsules, and the six tokens, on any corner set.
  */
-const TOKEN_ROUNDED = /^(?:[a-z0-9]+:)*rounded(?:-(?:t|b|l|r|tl|tr|bl|br|s|e|ss|se|ee|es))?-(?:full|pill|bubble|bubble-tight|panel|card)$/;
+const TOKEN_ROUNDED = /^(?:[a-z0-9]+:)*rounded(?:-(?:t|b|l|r|tl|tr|bl|br|s|e|ss|se|ee|es))?-(?:full|pill|bubble|bubble-tight|panel|card|inline)$/;
 /** An inline radius written as a number or a length (`borderRadius: 12`, `"19px"`, `border-radius: 50%`). */
 const INLINE_RADIUS = /border-?[Rr]adius\s*[:=]\s*(?:\{\s*)?["'`]?\s*-?\d[\w.%]*/g;
 
@@ -63,11 +63,11 @@ test("the radius guard catches an ad-hoc value", () => {
 
 test("the radius tokens are declared once, in globals.css and the Tailwind theme", () => {
     const css = readFileSync("src/app/[locale]/_assets/globals.css", "utf8");
-    for (const token of ["--r-pill", "--r-bubble", "--r-bubble-tight", "--r-panel", "--r-card", "--ease-spring"]) {
+    for (const token of ["--r-pill", "--r-bubble", "--r-bubble-tight", "--r-panel", "--r-card", "--r-inline", "--ease-spring"]) {
         assert.match(css, new RegExp(`${token}:`), `${token} in globals.css`);
     }
     const tailwind = readFileSync("tailwind.config.js", "utf8");
-    for (const name of ["pill", "bubble", "bubble-tight", "panel", "card"]) {
+    for (const name of ["pill", "bubble", "bubble-tight", "panel", "card", "inline"]) {
         assert.match(tailwind, new RegExp(`'${name}': 'var\\(--r-${name}\\)'`), `rounded-${name} in the Tailwind theme`);
     }
 });

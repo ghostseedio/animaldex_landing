@@ -6,7 +6,9 @@
  * the conversation the Talk page renders full-screen; the others a switch
  * away, like a model switcher. On a wide screen their animals are a column
  * beside the chat; on a phone the header's name (or its menu button) opens
- * them as a slide-over. A tap puts that animal's own conversation here.
+ * them in the chat's one side menu (cards polish, 2026-12-18: the ••• at the top left opens it, an edge swipe too; the chat's
+ * own options are its top rows, their animals' chats under them, those that are gone last). A tap puts that animal's own
+ * conversation here.
  * Nothing moves between conversations: what was said to one animal stays
  * with it. The chat stays on its animal while the tab lives, so a message
  * from another animal is a dot on the switch, never a chat that changes
@@ -31,9 +33,10 @@ import {pickCompanionToOpen, rememberCompanion, rememberedCompanion, type Compan
 import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {referAnimal} from "@/components/debates/use-debates";
 import {CompanionRow} from "./companion-row";
-import AnimalSwitcher from "./animal-switcher";
+import ChatSideMenu from "./chat-side-menu";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
 import {ArkPanelButton, ArkSplit} from "@/components/ark/ark-panel";
+import type {AskMenuItem} from "@/components/ask-animaldex/ask-messenger";
 
 export type CompanionsChatEntry = {row: CompanionTabRow; line: ReturnType<typeof rosterLine>; time: number | null};
 
@@ -127,8 +130,8 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
     const othersUnread = current ? rows.filter((row) => row.speciesProfileId !== current.speciesProfileId && row.unreadCount > 0).length : 0;
     const captureId = current ? chatCaptureIdFor(cards, current.speciesProfileId, current.captureId) : null;
     const avatarUrl = current?.slug ? getSpeciesImageRoute(current.slug) : null;
-    // Their animals, with their alive tags (3.4 round 3, R8): on a phone the header's button opens the switcher; on a
-    // wide screen the sidebar lists them.
+    // Their animals, with their alive tags (3.4 round 3, R8), and the chat's own options on top of them: the header's ••• (and
+    // an edge swipe, and the animal's pill in the composer) opens the one side menu, at every width.
     const [switcherOpen, setSwitcherOpen] = useState(false);
     const openSwitcher = useCallback(() => setSwitcherOpen(true), []);
     const closeSwitcher = useCallback(() => setSwitcherOpen(false), []);
@@ -139,6 +142,22 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
         startTransition(() => setSwitchedTo(speciesProfileId));
     }, [rows]);
     const lifeCaptureIdFor = useCallback((entry: CompanionsChatEntry) => chatCaptureIdFor(cards, entry.row.speciesProfileId, entry.row.captureId), [cards]);
+    const currentSpeciesId = current?.speciesProfileId ?? null;
+    // What the conversation hands over (the options it offers now) goes into the menu's top; the list is this tab's.
+    const renderMenu = useCallback((parts: {options: AskMenuItem[]; settings: AskMenuItem[]; settingsLabel: string}) => (
+        <ChatSideMenu
+            entries={entries}
+            currentId={currentSpeciesId}
+            lifeCaptureIdFor={lifeCaptureIdFor}
+            words={words}
+            locale={locale}
+            options={parts.options}
+            settings={parts.settings}
+            settingsLabel={parts.settingsLabel}
+            onPick={pickFromSwitcher}
+            onClose={closeSwitcher}
+        />
+    ), [entries, currentSpeciesId, lifeCaptureIdFor, words, locale, pickFromSwitcher, closeSwitcher]);
     // Another of their animals, in this tab, on the problem it was sent (the inline-chat rule:
     // nothing in a conversation opens a window). False when it is not one of theirs here.
     const openAnimalInPlace = useCallback((target: {speciesProfileId: string | null; captureId: string | null}, referralId: string | null) => {
@@ -214,6 +233,7 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                 label: words.ark.appNav.yourAnimals,
                 othersUnread,
                 onOpen: openSwitcher,
+                menu: {open: switcherOpen, render: renderMenu},
                 // The person's name, for the fixed greeting under the animal's face (the owner, 2026-11-06).
                 personName: profileName ?? null,
                 // The "+" by the composer: a new animal (the Claude app's "+").
@@ -229,7 +249,7 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                 }
             }
         }
-        : null), [currentId, subject, openSwitcher, talk, avatarUrl, words.ark.appNav.yourAnimals, words.list.captureAnAnimal, words.list.takePhoto, words.list.uploadFromRoll, othersUnread, coarsePointer, onCaptureFile, profileName, rows.length, askAnotherAnimal, openAnimalInPlace]);
+        : null), [currentId, subject, openSwitcher, switcherOpen, renderMenu, talk, avatarUrl, words.ark.appNav.yourAnimals, words.list.captureAnAnimal, words.list.takePhoto, words.list.uploadFromRoll, othersUnread, coarsePointer, onCaptureFile, profileName, rows.length, askAnotherAnimal, openAnimalInPlace]);
 
     const arkSubject = useMemo(() => ({slug: currentSlug, name: currentAnimal, speciesProfileId: currentId}), [currentSlug, currentAnimal, currentId]);
     if (!current || !page) return null;
@@ -267,17 +287,6 @@ export default function CompanionsChat({entries, cards, words, labels, talk, loc
                         </div>
                     </div>
                 </div>
-            ) : null}
-            {switcherOpen ? (
-                <AnimalSwitcher
-                    entries={entries}
-                    currentId={current.speciesProfileId}
-                    lifeCaptureIdFor={lifeCaptureIdFor}
-                    words={words}
-                    locale={locale}
-                    onPick={pickFromSwitcher}
-                    onClose={closeSwitcher}
-                />
             ) : null}
         </div>
     );
