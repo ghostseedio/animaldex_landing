@@ -12,6 +12,10 @@
  *   db      the queue table public.ark_render_jobs (migration 20270222100000): enqueue is idempotent, claims are SKIP LOCKED
  *           with a lease, 3 tries then dead + alert, seconds and dollars per job, a daily cost cap. RENDER_MODE=shadow|live.
  *
+ * Two ways to run it:
+ *   node render-worker/worker.mjs drain    a Cloud Run JOB: one cycle, then exit (billed only while it runs: no idle minutes;
+ *                                          GPU jobs are started by Cloud Scheduler on a cron or by the dispatcher on an enqueue)
+ *   node render-worker/worker.mjs          a Cloud Run SERVICE (below), for a database wake (pg_net) or a CPU tick
  * HTTP: GET /healthz; POST /wake (Authorization: Bearer $RENDER_WAKE_TOKEN) runs one cycle (until the queue is empty or
  * CYCLE_MAX_MS) and answers its summary. The request stays open for the whole cycle, so Cloud Run keeps the instance.
  * Logs are one JSON object per line (Cloud Logging); severity ERROR lines are the alerts (dead jobs, budget reached).
@@ -36,6 +40,7 @@ const DAILY_BUDGET = Number(env("RENDER_DAILY_BUDGET_USD", "3"));
 const HARD_CAP = Number(env("RENDER_HARD_CAP_USD", "6"));
 const CYCLE_MAX_MS = Number(env("CYCLE_MAX_MS", String(25 * 60_000)));
 const BATCH = Math.max(1, Number(env("RENDER_BATCH", "4")));
+const LINGER_MS = Number(env("RENDER_LINGER_S", "0")) * 1000; // after the queue empties, look again this long (a burst of requests shares one page mount)
 const MAX_TRIES = 3;
 const WORKER = `${env("K_REVISION", "local")}:${os.hostname().slice(-8)}`;
 const SB_URL = env("SUPABASE_URL").replace(/\/$/, "");
@@ -187,7 +192,7 @@ const mirror = {
             const {code, out, err} = await runNode(["scripts/ark-moment-clips/record.mjs", "--plan-json", "--hours", "48"], arkEnv(true), 120_000);
             s.momentsPassAt = Date.now();
             if (code === 0) {
-                const plan = JSON.parse(out.slice(out.indexOf("{")));
+                const plan = JSON.parse(out.trim().split("\n").pop());
                 for (const pick of plan.picks.slice(0, 12)) await add("moment_clip", `moment:${pick.key}`, {key: pick.key, ids: pick.ids, kinds: pick.kinds, band: pick.band, death: pick.death, at: pick.at});
             } else log("WARNING", "plan_failed", {err: err.slice(-200)});
         }
@@ -257,9 +262,17 @@ async function cycle() {
     const shadow = QUEUE === "mirror" || MODE === "shadow";
     const t0 = Date.now();
     const summary = {done: 0, failed: 0, batches: 0, spentUsd: 0};
+    let idleSince = 0;
     while (Date.now() - t0 < CYCLE_MAX_MS) {
         const jobs = await q.next(BATCH);
-        if (!jobs.length) break;
+        if (!jobs.length) {
+            if (!LINGER_MS) break;
+            idleSince ||= Date.now();
+            if (Date.now() - idleSince >= LINGER_MS) break;
+            await sleep(5000);
+            continue;
+        }
+        idleSince = 0;
         summary.batches += 1;
         const moments = jobs[0].kind === "moment_clip";
         const {outcomes, wallS, mountS} = await (moments ? runMoments(jobs, shadow) : runSnaps(jobs, shadow));
@@ -277,6 +290,17 @@ async function cycle() {
     }
     summary.seconds = Math.round((Date.now() - t0) / 1000);
     return summary;
+}
+
+if (process.argv[2] === "drain") {
+    try {
+        const summary = await cycle();
+        log("INFO", "drained", summary);
+        process.exit(0);
+    } catch (error) {
+        log("ERROR", "drain_failed", {error: String(error).slice(0, 400)});
+        process.exit(1);
+    }
 }
 
 createServer(async (req, res) => {
