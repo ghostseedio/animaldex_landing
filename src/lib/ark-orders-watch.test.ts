@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import {applyRemoteWords, orderDrawn, orderWords, remoteLine, REMOTE_WORDS} from "@/ark-scene/control/scene-watch";
+import {applyRemoteWords, orderDrawn, orderWords, remoteLine, REMOTE_WORDS, withOrderLean} from "@/ark-scene/control/scene-watch";
 import type {OrderWire} from "@/ark-control/order-wire";
 import type {Drawn} from "@/ark-control/interp";
 import {BUNCH_S} from "@/ark-control/order-plans";
@@ -56,4 +56,24 @@ test("orders watch: the herd's bunch is asked only while an alarm call is fresh"
     assert.equal(orderDrawn(call, "plains-zebra", AT + 500).bunch, true);
     assert.equal(orderDrawn(call, "plains-zebra", AT + (BUNCH_S + 1) * 1000).bunch, false, "a page that comes late does not start it");
     assert.equal(orderDrawn(w({beat: "alert", kind: "alarm", act: "warn_group"}), "plains-zebra", AT + 500).bunch, false);
+});
+
+test("orders watch (polish): the lean goes on the puppet's pose the same on every page: roll, pitch, a sway to its side, its head", () => {
+    const base = {x: 5, z: -2, yaw: 0.7, moving: false};
+    // (Nothing to draw: the very same pose.)
+    assert.equal(withOrderLean(base, orderDrawn(w({beat: "walk"}), "plains-zebra", AT + 500).lean, 2.1), base);
+    // (A dizzy lurch: rolled, swayed to its side by up to ~0.07 of its length, square to its heading, its head low.)
+    const lurch = orderDrawn(w({beat: "dizzy", s: 5.6}), "plains-zebra", AT + 1_000).lean;
+    const p = withOrderLean(base, lurch, 2.1);
+    const moved = Math.hypot(p.x - base.x, p.z - base.z);
+    assert.ok(moved > 0.05 && moved <= 0.07 * 2.1 + 1e-9, `swayed ${moved.toFixed(3)} m`);
+    assert.ok(Math.abs((p.x - base.x) * Math.sin(base.yaw) + (p.z - base.z) * Math.cos(base.yaw)) < 1e-9, "sideways, not forward");
+    assert.equal((p as {roll?: number}).roll, lurch.roll);
+    assert.deepEqual((p as {head?: unknown}).head, lurch.head);
+    assert.deepEqual(withOrderLean(base, lurch, 2.1), withOrderLean(JSON.parse(JSON.stringify(base)), orderDrawn(JSON.parse(JSON.stringify(w({beat: "dizzy", s: 5.6}))) as OrderWire, "plains-zebra", AT + 1_000).lean, 2.1), "the same on every page");
+    // (A refusal's look at you: the page's own camera, the one per-viewer part.)
+    const face = withOrderLean(base, orderDrawn(w({beat: "face", kind: "none", act: "fight", s: 1.3, n: 1}), "bornean-orangutan", AT + 700).lean, 1.3) as {head?: {camera?: boolean}};
+    assert.equal(face.head?.camera, true);
+    assert.equal(orderWords(w({beat: "face", kind: "none"})), "Not doing that");
+    assert.equal(orderWords(w({beat: "wander_off"})), "Bored of it");
 });

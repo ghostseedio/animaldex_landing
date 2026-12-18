@@ -8,7 +8,9 @@ export type OrderPlanKind = (typeof ORDER_PLAN_KINDS)[number];
 /** An act id as the orders table holds it (`^[a-z][a-z0-9_]{0,39}$`), or a catalog id with its dot (`defence.rear_threat`). */
 export const ORDER_ACT = /^[a-z][a-z0-9_.]{0,47}$/;
 /** A step's beat on the wire: what every viewer draws (its clips: `orderClipsAt`; its card words: the scene's). */
-export const ORDER_STEP_BEATS = ["walk", "run", "stalk", "spin", "jump", "acts", "dizzy", "yawn", "bored", "refuse", "cannot", "alert", "alarm_call", "look", "lost_nerve", "walk_back", "threat", "settle"] as const;
+// (orders-polish: `face` (a refusal's look at you before it turns away), `look_back` (a sharp mind's look back over its
+// shoulder), `wander_off` (bored: a few steps off to do its own thing).)
+export const ORDER_STEP_BEATS = ["walk", "run", "stalk", "spin", "jump", "acts", "dizzy", "yawn", "bored", "refuse", "cannot", "alert", "alarm_call", "look", "lost_nerve", "walk_back", "threat", "settle", "face", "look_back", "wander_off"] as const;
 export type OrderStepBeat = (typeof ORDER_STEP_BEATS)[number];
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === "string" && (list as readonly string[]).includes(v);

@@ -43,7 +43,8 @@
 
 import {ACK_S, ackGoal, ackPlan, ackPose} from "@/ark-scene/intent-ack";
 import {GIVE_UP_S, giveUpPose} from "@/ark-scene/intent-giveup";
-import {ABANDON_S, abandonClips, abandonPose, BUNCH_MOST, BUNCH_REACH_M, BUNCH_S, bunchClips, bunchPlan, bunchPose, walkPace} from "@/ark-scene/order-beats";
+import {ABANDON_S, abandonClips, abandonPose, BUNCH_FREEZE_S, BUNCH_MOST, BUNCH_REACH_M, BUNCH_RELAX_S, BUNCH_S, bunchClips, bunchPlan, bunchPose, walkPace} from "@/ark-scene/order-beats";
+import {ALARM_CALL_S} from "@/ark-control/order-plans";
 import type {AutopilotIntent} from "@/ark-control/autopilot-intents";
 import {hasRole} from "@/ark-scene/cross-reactions";
 import {BEE_HOME_FORM, beeHomeOf, beeTripPose} from "@/ark-scene/bee-colonies";
@@ -93,7 +94,7 @@ import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIV
 import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
 import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
-import {headLimits} from "@/ark-scene/head-look";
+import {headLimits, lookAngles, stepHead, type HeadState} from "@/ark-scene/head-look";
 import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
@@ -974,6 +975,8 @@ type Entry = {
     defenceNear?: 0 | 1 | 2;
     /** A young one's parent for the reactive layer (its group's adult leader, `ark-age.ts` for whether it is young), and when that was worked out. */
     youngOf?: {parent: string | null; play: number; at: number};
+    /** Orders (lane orders-polish): its order head's look as last drawn (eased at its head's rate; `orderHeadLook`). */
+    orderHead?: HeadState;
     /** 3.3 batch (C): how strongly it wears its species' young coat (`young-coat.ts`, 0-15), worked out again now and then. */
     youngCoat?: {steps: number; at: number};
     /** ARK-JUNGLE: a young one carried on its mother now (`carriedPose`): nothing pushes it off her. */
@@ -2287,7 +2290,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Orders (`order-beats.ts`): the bunches played (by key), each alarm animal's bunch's end (world ms), and the hunters' give-ups played. */
     const bunchKeys = new Set<string>();
     const bunchUntil = new Map<string, number>();
+    /** Orders (lane orders-polish): each alarm animal's last bunch's members (ids). */
+    const bunchMembers = new Map<string, string[]>();
     const abandonKeys = new Set<string>();
+    /** Orders (lane orders-polish): where an alarm's danger is (the world frame), by the animal whose head turns to it, until when (world ms). */
+    const threatLooks = new Map<string, {x: number; z: number; until: number}>();
     /**
      * MATING ACTS STAGE 2 (item 3): a steered animal's Court answered yes, played as its kind's own mating act
      * (`steered-mating.ts`), by the steered one's id: its drawn body is the act's while it lasts (`puppetFor`), its partner's
@@ -3405,6 +3412,41 @@ const walkOf = (slug: string): number => {
     const sharedPins = new Map<string, (epoch: number) => Partial<TripPose & {doing: ArkDoing}>>();
     /** Development only (the head-look probe): a fixed `arkLook` (yaw, pitch, weight) for an animal, over the reactive layer's. */
     const forcedLooks = new Map<string, [number, number, number]>();
+    /**
+     * Orders (lane orders-polish): the head's look (`arkLook` yaw, pitch, weight) of an animal an order beat puppets: its
+     * puppet's `head` (`order-plans.ts` orderLeanAt, `order-beats.ts`), toward this page's camera for a `camera` look,
+     * toward an alarm's danger where the scene knows it (`threatLooks`); eased at three times its head's rate within its
+     * plan's limits (no snap between beats), a head shake added on top. Once the beat lets go of the head, it eases back
+     * to rest, then null (the reactive layer's look again). Null for any other animal: nothing changes for them.
+     */
+    const orderHeadLook = (entry: Entry, where: {x: number; z: number; yaw: number; base: number}, dt: number): [number, number, number] | null => {
+        if (!entry.steered) return null;
+        const head = puppetFor(entry.animal.id)?.at()?.head ?? null;
+        const danger = threatLooks.get(entry.animal.id);
+        const now = worldMs();
+        if (danger && danger.until <= now) threatLooks.delete(entry.animal.id);
+        const threat = danger && danger.until > now ? danger : null;
+        if (!head && !threat && !entry.orderHead) return null;
+        const limits = headLimits(intelProfile(entry.animal.model_slug, null, entry.stats.intelligence).plan, entry.animal.model_slug);
+        const quick = {...limits, rate: limits.rate * 3};
+        const state = (entry.orderHead ??= {yaw: 0, pitch: 0});
+        if (!head && !threat) {
+            // (Let go: back to rest, then the reactive layer's look.)
+            entry.orderHead = stepHead(state, {yaw: 0, pitch: 0}, dt, quick);
+            if (Math.abs(entry.orderHead.yaw) + Math.abs(entry.orderHead.pitch) < 0.02) entry.orderHead = undefined;
+            return entry.orderHead ? [entry.orderHead.yaw, entry.orderHead.pitch, 1] : null;
+        }
+        const mid = entry.middle ?? {x: where.x, y: where.base + entry.drawnHeight * 0.5, z: where.z};
+        const headAt = {x: mid.x + Math.sin(where.yaw) * entry.length * 0.45, y: mid.y + entry.drawnHeight * 0.3, z: mid.z + Math.cos(where.yaw) * entry.length * 0.45};
+        let want = {yaw: head?.yaw ?? 0, pitch: head?.pitch ?? 0};
+        if (head?.camera) {
+            const at = lookAngles(headAt, where.yaw, camera.position);
+            want = {yaw: at.yaw, pitch: at.pitch + head.pitch};
+        } else if (threat) want = {yaw: lookAngles(headAt, where.yaw, {x: threat.x, y: headAt.y, z: threat.z}).yaw, pitch: Math.max(want.pitch, 0.15)};
+        entry.orderHead = stepHead(state, want, dt, quick);
+        const yaw = Math.min(Math.max(entry.orderHead.yaw + (head?.shake ?? 0), -limits.yaw), limits.yaw);
+        return [yaw, entry.orderHead.pitch, threat ? 1 : head!.weight];
+    };
     /** Development only (lane C34-TALES, the talking films: `talk-face.ts`): a fixed face for an animal: its jaw open (0-1) and its lids (0 open, 1 shut). */
     const forcedFaces = new Map<string, {jaw: number; lids: number}>();
     /** EATING: each eater's mouth as last drawn near (`meal-mouth.ts`, world; `t` its world ms), for its catch (`atMouth`). */
@@ -11057,7 +11099,9 @@ const walkOf = (slug: string): number => {
             const animLook = lookAttr && level === "near" && !slept && animOn("lookat") && !forcedLooks.has(entry.animal.id)
                 ? solveLook(entry.animal.id, headPointOf({x: (entry.middle ?? where).x, y: (entry.middle?.y ?? where.base), z: (entry.middle ?? where).z, length: entry.length, yaw: where.yaw, height: entry.drawnHeight}), where.yaw, intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug, frameDt, epochNow)
                 : null;
-            const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
+            // (Orders, lane orders-polish: an order beat's head, `orderHeadLook`; null for every other animal.)
+            const orderLook = lookAttr && level === "near" && !slept && entry.steered && !forcedLooks.has(entry.animal.id) ? orderHeadLook(entry, where, frameDt) : null;
+            const forcedLook = (forcedLooks.size && level === "near" ? forcedLooks.get(entry.animal.id) : undefined) ?? orderLook ?? (animLook && animLook.weight > 0.005 ? ([animLook.head.yaw, animLook.head.pitch, animLook.weight] as [number, number, number]) : undefined);
             if (lookAttr && forcedLook) lookAttr.setXYZ(index, forcedLook[0], forcedLook[1], forcedLook[2] * (rig ? rigLookShare(rig, entry.rig) : 1));
             else if (lookAttr && slept && slept.headWeight > 0.001 && level === "near") {
                 // Asleep: its posture's head (back to its flank, down, sunk), within its plan's limits, allowing for the
@@ -18118,10 +18162,13 @@ const walkOf = (slug: string): number => {
             }));
             return true;
         },
-        orderBunch: (id: string, key: string, atMs: number): boolean => {
+        orderBunch: (id: string, key: string, atMs: number, threat?: {x: number; z: number} | null): boolean => {
             // (Orders, lane orders-scene: an animal raised the alarm. The others of its kind near it, as this scene lays
-            // them out, walk into a ring round the group and stand facing out for BUNCH_S, then are let go where they stand
-            // (they walk back to their day). Keyed on the shared clock: two viewers at the same moment draw the same.)
+            // them out, hear it, heads up, trot into a ring round the group and stand facing out for BUNCH_S, then are let
+            // go where they stand (they walk back to their day). Keyed on the shared clock: two viewers at the same moment
+            // draw the same. Lane orders-polish: the young in the middle (as the record ages them), every head turned to the
+            // danger where this scene knows it (`threat`, else the nearest drawn hunter of the kind), and a kind whose
+            // defence is to face its danger faces it.)
             if (disposed || reducedMotion || bunchKeys.has(key)) return false;
             const age0 = (worldMs() - atMs) / 1000;
             if (!(age0 < BUNCH_S) || age0 < -5) return false;
@@ -18137,9 +18184,33 @@ const walkOf = (slug: string): number => {
                 .sort((a, b) => a.d - b.d || (a.e.animal.id < b.e.animal.id ? -1 : a.e.animal.id > b.e.animal.id ? 1 : 0))
                 .slice(0, BUNCH_MOST);
             if (!near.length) return false;
+            // (The danger: the caller's, else the nearest drawn hunter of this kind within its sight, ties by id.)
+            const sight = Math.max(intelProfile(slug, null, alarmEntry.stats.intelligence).sight, 30);
+            const hunter = threat
+                ? null
+                : entries
+                      .filter((e) => e.middle && e.animal.model_slug !== slug && eats(e.animal.model_slug, slug))
+                      .map((e) => ({e, d: Math.hypot(e.middle!.x - alarm.x, e.middle!.z - alarm.z)}))
+                      .filter((r) => r.d <= sight)
+                      .sort((a, b) => a.d - b.d || (a.e.animal.id < b.e.animal.id ? -1 : 1))[0]?.e ?? null;
+            const danger = threat ?? (hunter?.middle ? {x: hunter.middle.x, z: hunter.middle.z} : null);
+            const facesThreat = intelProfile(slug, null, alarmEntry.stats.intelligence).defence.includes("threat");
+            const young = (e: Entry) => e.animal.origin === "born" && liveliness.ageOf(e)?.stage === "young";
             bunchKeys.add(key);
             bunchUntil.set(id, atMs + BUNCH_S * 1000);
-            const plan = bunchPlan(alarm, near.map(({e}) => ({id: e.animal.id, x: e.middle!.x, z: e.middle!.z, yaw: e.yawNow ?? e.place.yaw, length: e.length})), key, Math.max(0, age0));
+            bunchMembers.set(id, near.map(({e}) => e.animal.id));
+            const plan = bunchPlan(alarm, near.map(({e}) => ({id: e.animal.id, x: e.middle!.x, z: e.middle!.z, yaw: e.yawNow ?? e.place.yaw, length: e.length, young: young(e)})), key, Math.max(0, age0), {threat: danger, facesThreat});
+            if (danger) {
+                // (Heads turn to it once each stands in its place, the caller's from its call; until the bunch lets go.)
+                const until = atMs + (BUNCH_S - BUNCH_RELAX_S) * 1000;
+                threatLooks.set(id, {...danger, until: atMs + ALARM_CALL_S * 1000 + 4000});
+                for (const m of plan) {
+                    const from = atMs + (m.startS + m.reactS + BUNCH_FREEZE_S + m.moveS) * 1000;
+                    setTimeout(() => {
+                        if (!disposed && remotes.has(m.id)) threatLooks.set(m.id, {...danger, until});
+                    }, Math.max(0, from - worldMs()));
+                }
+            }
             for (const m of plan) {
                 const t = () => (worldMs() - atMs) / 1000;
                 const bunch: ArkPuppet = {
@@ -18147,7 +18218,7 @@ const walkOf = (slug: string): number => {
                     live: true,
                     at: () => {
                         const p = bunchPose(m, t());
-                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                        return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving, head: p.head ?? null};
                     },
                     clips: () => bunchClips(m, t())
                 };
@@ -18171,7 +18242,13 @@ const walkOf = (slug: string): number => {
                 const groupEntry = act.group ? findEntry(act.group) : null;
                 const groupRemote = act.group ? remotes.get(act.group)?.at() ?? null : null;
                 const groupAt = groupRemote ? {x: groupRemote.x, z: groupRemote.z} : groupEntry?.middle ? {x: groupEntry.middle.x, z: groupEntry.middle.z} : null;
-                if (act.group && (bunchUntil.get(act.group) ?? 0) <= worldMs()) sceneHandle.orderBunch?.(act.group, `abandon:${act.key}`, act.atMs);
+                // (Lane orders-polish: the group bunches with the hunter as its known danger; one bunching already turns its heads to it.)
+                const hunterAt = {x: entry.middle.x, z: entry.middle.z};
+                if (act.group && (bunchUntil.get(act.group) ?? 0) <= worldMs()) sceneHandle.orderBunch?.(act.group, `abandon:${act.key}`, act.atMs, hunterAt);
+                else if (act.group) {
+                    const until = (bunchUntil.get(act.group) ?? 0) - BUNCH_RELAX_S * 1000;
+                    for (const member of [act.group, ...(bunchMembers.get(act.group) ?? [])]) if (until > worldMs()) threatLooks.set(member, {...hunterAt, until});
+                }
                 // (Its speed and heading as drawn: its middle across two frames, so a runner coasts on and a stander stays.)
                 const a = {x: entry.middle.x, z: entry.middle.z, t: performance.now() / 1000};
                 requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -18190,7 +18267,7 @@ const walkOf = (slug: string): number => {
                         live: true,
                         at: () => {
                             const p = abandonPose(from, groupAt, t(), act.key, walk);
-                            return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving};
+                            return {x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, base: heightAt(p.x, p.z), moving: p.moving, head: p.head ?? null};
                         },
                         clips: () => abandonClips(t())
                     };

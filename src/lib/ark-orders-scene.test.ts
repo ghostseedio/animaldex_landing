@@ -19,6 +19,21 @@ import type {AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
 import {
     ALARM_CALL_S,
+    BORED_TURN_S,
+    DIZZY_DOWN_AT,
+    DIZZY_LURCH_S,
+    DIZZY_LURCHES,
+    DIZZY_OVERRUN_S,
+    DIZZY_S,
+    DIZZY_SHAKE_AT,
+    LOOK_BACK_STAT,
+    orderSide,
+    SPIN_HEAD,
+    SPIN_LEAN,
+    spinDir,
+    spinRate,
+    YAWN_DOZE_AT,
+    YAWN_SLUMP_S,
     beatOf,
     newOrderRun,
     orderClipsAt,
@@ -159,7 +174,13 @@ test("orders: each plan kind makes only valid poses (validatePose accepts every 
         ["red-fox", plan({kind: "own_way", act: "rest", engine: true}), "own_way"],
         ["red-fox", plan({kind: "own_way", act: "look_out"}), "own_way"],
         ["red-fox", plan({kind: "display", act: "fight", display: "mock_charge", beat: "threat_display", engine: true, target: "red-fox"}), "accept"],
-        ["red-fox", plan({kind: "display", act: "fight", display: "threaten", beat: "threat_display", engine: true}), "accept"]
+        ["red-fox", plan({kind: "display", act: "fight", display: "threaten", beat: "threat_display", engine: true}), "accept"],
+        // (Lane orders-polish: every give-up beat, and the refusals of a sharp and a plain mind.)
+        ["sea-otter", plan({kind: "routine", act: "spin", asked: 10, count: 4, give_up_at: 4, beat: "dizzy"}), "partial"],
+        ["plains-zebra", plan({kind: "routine", act: "spin", asked: 10, count: 3, give_up_at: 3, beat: "bored"}), "partial"],
+        ["african-lion", plan({kind: "routine", act: "spin", asked: 6, count: 2, give_up_at: 2, beat: "yawn"}), "partial"],
+        ["plains-zebra", plan({kind: "none", act: "fight", count: 0, beat: "look_at_owner"}), "refuse"],
+        ["bornean-orangutan", plan({kind: "none", act: "fly", count: 0}), "cannot"]
     ];
     for (const [slug, p, decision] of kinds) {
         const r = drive(slug, p, decision);
@@ -196,7 +217,7 @@ test("orders: lost nerve walks out short of the goal, freezes, and walks back to
 test("orders wire: the beat round-trips through the frame reader; malformed ones are dropped", () => {
     const run = newOrderRun("123", ZEBRA_ALARM, orderScript(ZEBRA_ALARM, {terrain, a: abilitiesOf("plains-zebra"), facts: factsOf("plains-zebra"), from: START, home: {...HOME, r: 20}, slug: "plains-zebra", orderId: "123", decision: "accept", yaw: 0})!, START);
     const w = wireOrder(run, 1_000);
-    assert.deepEqual(w, {id: "123", kind: "alarm", act: "warn_group", beat: "alert", at: 1_000, s: 1.2, n: 1});
+    assert.deepEqual(w, {id: "123", kind: "alarm", act: "warn_group", beat: "alert", at: 1_000, s: 1, n: 1});
     assert.deepEqual(readOrderWire(JSON.parse(JSON.stringify(w))), w);
     const joined = parseServerText(JSON.stringify({t: "joined", idx: 3, animalId: ZEBRA, slug: "plains-zebra", island: "wild", label: "Voyager", named: false, order: w}));
     assert.ok(joined && joined.t === "joined" && joined.order?.beat === "alert");
@@ -209,10 +230,16 @@ test("orders wire: the beat round-trips through the frame reader; malformed ones
 
 test("orders clips: each beat's clips from the wire alone (the same for every viewer), with graceful fallbacks", () => {
     const at = (w: Partial<OrderWire>, slug: string, age: number) => orderClipsAt({beat: "acts", act: "spin", ...w}, slug, age);
-    assert.deepEqual(at({beat: "dizzy", s: 3.2}, "plains-zebra", 0.5), ["stagger", "wobble"]);
-    assert.deepEqual(at({beat: "dizzy", s: 3.2}, "plains-zebra", 3), ["shake", "shake_off"], "it shakes it off at the end");
-    assert.deepEqual(at({beat: "yawn"}, "red-fox", 0.5), ["yawn", "stretch", "rest"]);
-    assert.deepEqual(at({beat: "alarm_call"}, "plains-zebra", 1), ["alarm", "call", "display"]);
+    assert.deepEqual(at({beat: "dizzy", s: DIZZY_S}, "plains-zebra", 0.5), ["stagger", "wobble"]);
+    assert.deepEqual(at({beat: "dizzy", s: DIZZY_S}, "plains-zebra", DIZZY_DOWN_AT + 0.5), ["stumble", "sit", "lie"], "down a moment: a sit or a flop where its rig has one");
+    assert.deepEqual(at({beat: "dizzy", s: DIZZY_S}, "plains-zebra", DIZZY_SHAKE_AT + 0.2), ["shake_off", "shake"], "it shakes it off at the end");
+    assert.equal(at({beat: "yawn"}, "red-fox", 0.5), null, "a slump first (drawn)");
+    assert.deepEqual(at({beat: "yawn"}, "red-fox", YAWN_SLUMP_S + 0.5), ["yawn", "stretch"]);
+    assert.deepEqual(at({beat: "yawn"}, "plains-zebra", YAWN_DOZE_AT + 0.5), ["lie", "sleep_stand", "rest", "sleep"], "then dozes (a zebra on its feet)");
+    assert.deepEqual(at({beat: "alarm_call"}, "plains-zebra", 1), ["alarm", "call"]);
+    assert.deepEqual(at({beat: "alert"}, "plains-zebra", 0.5), ["alert", "idle"], "frozen: no scan wagging its head");
+    assert.equal(at({beat: "bored"}, "plains-zebra", 0.5), null, "its look away is its turn");
+    assert.deepEqual(at({beat: "bored", n: 1}, "plains-zebra", 0.5), ["graze", "browse", "eat", "groom", "idle"], "then it gets on with its own day");
     assert.equal(at({beat: "spin"}, "sea-otter", 1), null, "a spin's clip is its gait, from the pose");
     assert.equal(at({beat: "walk"}, "red-fox", 1), null);
     // (A catalog act plays its kind's own steps, n reps, then nothing.)
@@ -221,10 +248,9 @@ test("orders clips: each beat's clips from the wire alone (the same for every vi
     assert.equal(at({beat: "acts", act: "rest", n: 2}, "red-fox", 12.5), null, "done after its reps");
     assert.ok(at({beat: "threat"}, "plains-zebra", 0.5)?.length, "a threat display from today's clips");
     // (A dizzy one sways, less as it comes out of it.)
-    const lean0 = Math.abs(orderLeanAt({beat: "dizzy", s: 3.2}, 0.3).roll);
-    const lean1 = Math.abs(orderLeanAt({beat: "dizzy", s: 3.2}, 2.9).roll);
-    assert.ok(lean0 > 0.05 && lean1 < lean0, `sways ${lean0.toFixed(3)} then ${lean1.toFixed(3)}`);
-    assert.deepEqual(orderLeanAt({beat: "walk"}, 1), {roll: 0, pitch: 0});
+    const lurch = (k: number) => Math.abs(orderLeanAt({beat: "dizzy", s: DIZZY_S}, DIZZY_OVERRUN_S + (k + 0.45) * DIZZY_LURCH_S).roll);
+    assert.ok(lurch(0) > 0.15 && lurch(2) < lurch(0), `sways ${lurch(0).toFixed(3)} then ${lurch(2).toFixed(3)}`);
+    assert.deepEqual(orderLeanAt({beat: "walk"}, 1), {roll: 0, pitch: 0, side: 0, head: null});
     assert.ok(ALARM_CALL_S >= 2);
 });
 
@@ -240,6 +266,128 @@ test("orders void: it stops where it is and looks round, then ends", () => {
         ticks++;
     }
     assert.ok(ticks <= 30, "it settles within its look");
+});
+
+// MARK: Lane orders-polish: the beats read at a glance
+
+const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const yawOf = (line: string) => Number(line.split(",")[2]);
+const xzOf = (line: string) => line.split(",").slice(0, 2).map(Number);
+
+test("polish spin: at its kind's full turn rate (a zebra a turn in under 3 s, an otter under 2 s), every pose valid, the count exact", () => {
+    for (const [slug, most] of [["plains-zebra", 3], ["sea-otter", 2]] as const) {
+        const a = abilitiesOf(slug);
+        assert.equal(spinRate(a.turnRate), Math.min(a.turnRate, 2 * Math.PI), `${slug}: its own turn rate`);
+        const r = drive(slug, plan({kind: "routine", act: "spin", asked: 4, count: 4}));
+        assert.equal(r.rejected, 0);
+        assert.equal(r.run.did[0], 4, `${slug}: four, exactly`);
+        // (The spin's ticks: until its settle.)
+        const spinTicks = r.trace.length - Math.round(1 / AUTO_DT) - 1;
+        const perTurn = (spinTicks * AUTO_DT) / 4;
+        assert.ok(perTurn <= most, `${slug}: ${perTurn.toFixed(2)} s a turn`);
+        // (Each pose's turn within the validator's cap: the mover's own rate.)
+        for (let i = 1; i < r.trace.length; i++) assert.ok(Math.abs(wrapA(yawOf(r.trace[i]) - yawOf(r.trace[i - 1]))) <= a.turnRate * AUTO_DT * 1.3 + 0.15 + 1e-6);
+    }
+});
+
+test("polish spin: it leans into the turn and its head turns in (the same way its yaw goes), from the wire alone", () => {
+    for (const id of ["4242", "777", "9001"]) {
+        const dir = spinDir(id);
+        // (Its script turns the same way the viewers lean.)
+        const r = drive("plains-zebra", plan({kind: "routine", act: "spin", asked: 1, count: 1}), "accept", id);
+        assert.ok(Math.sign(wrapA(yawOf(r.trace[3]) - yawOf(r.trace[0]))) === dir, `${id}: turns ${dir}`);
+        const l = orderLeanAt({beat: "spin", id}, 1);
+        assert.ok(Math.abs(l.roll + dir * SPIN_LEAN) < 1e-9, "rolled into the turn (+roll is its right side down; +yaw turns it left)");
+        assert.ok(l.pitch > 0 && l.head && Math.abs(l.head.yaw - dir * SPIN_HEAD) < 1e-9, "head turned into the turn, a little down");
+        assert.deepEqual(orderLeanAt({beat: "spin", id}, 1), orderLeanAt(JSON.parse(JSON.stringify({beat: "spin", id})), 1), "the same on every page");
+    }
+});
+
+test("polish dizzy: it overruns, lurches either way (a misstep each), stumbles, shakes it off; stays near; every pose valid", () => {
+    const r = drive("plains-zebra", ZEBRA_SPIN_10, "partial");
+    assert.equal(r.run.did[0], 5);
+    assert.equal(r.rejected, 0);
+    const wob = r.steps[1];
+    assert.ok(wob.do === "wobble" && wob.s === DIZZY_S);
+    // (Its lurches: the poses during the wobble swing its heading both ways off its line.)
+    const start = r.trace.length - Math.round((DIZZY_S + 1) / AUTO_DT);
+    const lurches = r.trace.slice(start, start + Math.round(DIZZY_DOWN_AT / AUTO_DT) + 2).map(yawOf);
+    const swing = lurches.map((y) => wrapA(y - lurches[0]));
+    assert.ok(Math.max(...swing) - Math.min(...swing) > 0.8, `swings off its line (${Math.min(...swing).toFixed(2)}..${Math.max(...swing).toFixed(2)})`);
+    let reversals = 0;
+    let way = 0;
+    for (let i = 1; i < swing.length; i++) {
+        const d = Math.sign(Math.round((swing[i] - swing[i - 1]) * 100));
+        if (d && way && d !== way) reversals++;
+        if (d) way = d;
+    }
+    assert.ok(reversals >= 2, `this way, that way, and back (${reversals} reversals)`);
+    const [x0, z0] = xzOf(r.trace[start]);
+    const moved = Math.max(...r.trace.slice(start).map((l) => Math.hypot(xzOf(l)[0] - x0, xzOf(l)[1] - z0)));
+    assert.ok(moved > 0.15 && moved < 1.5, `missteps, not a walk away (${moved.toFixed(2)} m)`);
+    // (Drawn: lurch k rolls toward its side, the next the other way; the stumble buckles nose down; the shake shakes.)
+    const at = (age: number) => orderLeanAt({beat: "dizzy", s: DIZZY_S, id: "4242"}, age);
+    const mid = (k: number) => DIZZY_OVERRUN_S + (k + 0.45) * DIZZY_LURCH_S;
+    for (let k = 0; k + 1 < DIZZY_LURCHES; k++) {
+        assert.ok(Math.sign(at(mid(k)).roll) === -Math.sign(at(mid(k + 1)).roll), `lurch ${k} and ${k + 1} lean opposite ways`);
+        assert.ok(Math.sign(at(mid(k)).side) === -Math.sign(at(mid(k)).roll), "swayed out the way it rolls down");
+        assert.ok(at(mid(k)).head!.pitch < -0.2, "head low");
+    }
+    assert.ok(at(DIZZY_DOWN_AT + 0.35).pitch > 0.2, "the stumble: forequarters buckle, nose down");
+    assert.ok(Math.abs(at(DIZZY_SHAKE_AT + 0.07).head!.shake ?? 0) > 0.2, "a head shake");
+    assert.deepEqual(at(DIZZY_S), {roll: 0, pitch: 0, side: 0, head: null}, "over");
+});
+
+test("polish bored: it looks away, wanders off a few steps (2-5 m) and gets on with its day; tired slumps, yawns, dozes", () => {
+    const r = drive("plains-zebra", plan({kind: "routine", act: "spin", asked: 10, count: 3, give_up_at: 3, beat: "bored"}), "partial");
+    assert.equal(r.rejected, 0);
+    assert.deepEqual(r.steps.slice(1).map((s) => s.beat), ["bored", "wander_off", "bored"]);
+    assert.deepEqual(r.beats.slice(-4), ["bored", "wander_off", "bored", "settle"]);
+    const amble = r.steps[2];
+    assert.ok(amble.do === "amble" && amble.m >= 2 && amble.m <= 5);
+    assert.ok(Math.hypot(r.last.x - START.x, r.last.z - START.z) >= 1.5, "walked off a few steps");
+    const away = orderLeanAt({beat: "bored", s: BORED_TURN_S, id: "4242"}, 1);
+    assert.ok(Math.sign(away.head!.yaw) === orderSide("4242"), "its head away, the way it turns");
+    // (Tired: nose down and head low, then head up for the yawn, then down again.)
+    const tired = (age: number) => orderLeanAt({beat: "yawn", s: 6}, age);
+    assert.ok(tired(1).pitch > 0.05 && tired(1).head!.pitch < -0.25, "slumped");
+    assert.ok(tired((YAWN_SLUMP_S + YAWN_DOZE_AT) / 2).head!.pitch > 0.3, "the yawn: head up");
+    assert.ok(tired(YAWN_DOZE_AT + 1.5).head!.pitch < -0.3, "dozing");
+});
+
+test("polish refusal: it looks at you, turns deliberately away; a sharp mind looks back; cannot looks round, puzzled", () => {
+    const orang = drive("bornean-orangutan", ORANG_REFUSE, "refuse");
+    assert.ok(orang.steps.length === 4 && orang.steps[0].beat === "face" && orang.steps[2].beat === "look_back", "a sharp mind looks back");
+    const zebra = drive("plains-zebra", plan({kind: "none", act: "fight", count: 0, beat: "look_at_owner"}), "refuse");
+    assert.deepEqual(zebra.steps.map((s) => s.beat), ["face", "refuse", "refuse"], "a plain one just turns away");
+    assert.ok(LOOK_BACK_STAT > 42, "a zebra's 42 is not sharp enough to look back");
+    for (const r of [orang, zebra]) {
+        assert.equal(r.rejected, 0);
+        const turned = Math.abs(wrapA(r.last.yaw - START.yaw));
+        assert.ok(turned > 1.8, `turned well away (${turned.toFixed(2)} rad)`);
+    }
+    const face = orderLeanAt({beat: "face", s: 1.3, n: 1, id: "4242"}, 0.6);
+    assert.ok(face.head?.camera === true && face.head.weight > 0.9, "the look at you: each page's own camera");
+    const back = orderLeanAt({beat: "look_back", s: 1.2, n: 1, id: "4242"}, 0.6);
+    assert.ok(Math.sign(back.head!.yaw) === -orderSide("4242") && Math.abs(back.head!.yaw) > 1, "over its shoulder, back the way it turned from");
+    const cannot = drive("bornean-orangutan", plan({kind: "none", act: "fly", count: 0}), "cannot");
+    assert.deepEqual(cannot.steps.map((s) => s.beat), ["cannot", "cannot", "cannot", "cannot"]);
+    const first = orderLeanAt({beat: "cannot", s: 0.8, n: 1, id: "4242"}, 0.6);
+    assert.ok(Math.abs(first.roll) > 0.05 && first.head!.pitch < 0, "a puzzled tilt, looking down");
+    const one = orderLeanAt({beat: "cannot", s: 0.8, id: "4242"}, 0.3).head!.yaw;
+    const two = orderLeanAt({beat: "cannot", s: 1.3, id: "4242"}, 0.3).head!.yaw;
+    assert.ok(Math.sign(one) === -Math.sign(two), "its head leads each look round");
+});
+
+test("polish alarm: the head snaps up in 0.15 s, nose up, frozen on its idle; head up through the call and the stare", () => {
+    const at = (beat: "alert" | "alarm_call" | "look", age: number) => orderLeanAt({beat, s: 1, n: 1, id: "1"}, age);
+    assert.ok(at("alert", 0.15).head!.pitch >= 0.39, "snapped up");
+    assert.ok(at("alert", 0.05).head!.pitch < at("alert", 0.15).head!.pitch);
+    assert.ok(at("alert", 0.5).pitch < 0, "nose up (+pitch is nose down)");
+    for (const beat of ["alarm_call", "look"] as const) assert.ok(at(beat, 1).head!.pitch > 0.15 && at(beat, 1).pitch < 0, `${beat}: head up`);
+    const r = drive("plains-zebra", ZEBRA_ALARM);
+    assert.equal(r.rejected, 0);
+    assert.ok(Math.hypot(r.last.x - START.x, r.last.z - START.z) < 0.5, "where it stands");
 });
 
 // MARK: The room (claims, sessions, viewers, limits)
@@ -348,7 +496,7 @@ test("orders session: the zebra's alarm tells viewers its beats in order (alert,
     await launch(room, clock);
     await run(room, clock, 30, () => room.sessionCount() === 0);
     const beats = [(watcher.last("joined")!.order as OrderWire).beat, ...watcher.all("presence").map((m) => (m.order as OrderWire).beat)];
-    assert.deepEqual(beats, ["alert", "alarm_call", "look", "look", "settle"]);
+    assert.deepEqual(beats, ["alert", "alarm_call", "look", "look", "look", "settle"], "head up and frozen, the call, a turn to look, a stare, back round");
     const call = watcher.all("presence").find((m) => (m.order as OrderWire).beat === "alarm_call")!.order as OrderWire;
     assert.ok(call.at > 0 && call.s === 3, "the call's moment on the shared clock: the herd's bunch keys on it");
 });

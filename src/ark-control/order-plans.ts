@@ -9,15 +9,22 @@
  *   display | none) turned into a short list of steps, each a stick the planner holds:
  *   - `walk` to a goal (the intents' goals: water, den, cover, high ground, open ground, its group; `me` and the town's
  *     edge have no goal the room knows: none);
- *   - `spin` turns in place in circles (a yaw ramp at its own gait clip, slow), counted from the server's accepted poses;
+ *   - `spin` turns in place in circles at its kind's full turn rate (the mover's and the validator's bound: a small
+ *     animal a turn a second, a zebra one in under 3 s), its feet stepping round (the scene's `turnSteps`), counted from
+ *     the server's accepted poses;
  *   - `jump` its kind's standing jump (`jump.ts`), counted by its landings;
  *   - `hold` stands where it is while every viewer plays the beat's clips (`orderClipsAt`), for a catalog act its steps
  *     (`behaviours.ts`), counted reps;
- *   - `turn` turns in place by an angle (a refusal's turn-away, a bored look-away, an alarm's look round);
- *   - `wobble` a dizzy stagger: short lurches either side;
+ *   - `turn` turns in place by an angle (a refusal's turn-away, a bored look-away, an alarm's look toward it);
+ *   - `wobble` a dizzy stagger: it overruns its spin, then lurches either side (a misstep each), then stands;
+ *   - `amble` a few slow steps on the way it faces (bored: it wanders off to do its own thing);
  *   - `back` walks back to where the order began (lost nerve).
- *   A counted routine stops at `give_up_at` EXACTLY (the will's number) with its give-up beat: dizzy (a stagger),
- *   yawn (tired: a yawn, then down), bored (a look away).
+ *   A counted routine stops at `give_up_at` EXACTLY (the will's number) with its give-up beat: dizzy (a stagger, a
+ *   stumble or a sit, shaking it off), yawn (tired: a slump, a yawn, then dozing), bored (a look away, a wander off).
+ * - **What viewers draw on top** (`orderLeanAt`, lane orders-polish): from the beat and its age alone, the body's lean
+ *   (roll, pitch; nose down is +pitch), a drawn sway (in body lengths), and the head's look (`head`: yaw/pitch
+ *   relative to the body, +pitch up; `camera` = toward the viewer's own camera, the one per-viewer part: a refusal looks
+ *   at whoever watches). Every viewer's body pose is the same at the same shared moment.
  * - **The beats on the wire** (`OrderWire`, on the session's `joined` and `presence` frames): the order's id, kind, act,
  *   the step's beat, when it began (the room's clock, epoch ms) and its length and reps. Every viewer draws the beat's
  *   clips from these alone (`orderClipsAt`, `orderLeanAt`), so every viewer draws the same thing at the same moment;
@@ -34,6 +41,7 @@ import {jumpOf} from "@/ark-control/jump";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import type {IslandId} from "@/ark-control/islands";
 import {CELL, type TerrainCell} from "@/ark-control/terrain";
+import {intelProfile} from "@/ark-scene/intelligence-profile";
 
 // MARK: The will's plan (lane will, `_shared/ark-will/types.ts` Plan), as the claim hands it over
 
@@ -167,13 +175,17 @@ export type OrderStep =
     | {do: "jump"; reps: number; beat: "jump"}
     | {do: "hold"; s: number; reps: number; beat: OrderStepBeat; act?: string}
     | {do: "turn"; by: number; s: number; beat: OrderStepBeat}
-    | {do: "wobble"; s: number; beat: "dizzy"}
+    | {do: "wobble"; s: number; dir: 1 | -1; rate: number; beat: "dizzy"}
+    | {do: "amble"; m: number; amount: number; most: number; beat: OrderStepBeat}
     | {do: "back"; most: number; beat: "walk_back"};
 
 /** Seconds at most a counted routine runs in all (the session's own cap is `AUTOPILOT_MAX_S`). */
 export const ORDER_ROUTINE_MOST_S = 120;
-/** A spin's turn: about this long a turn at most (s), never faster than its kind's turn rate allows. */
-export const SPIN_TURN_S = 1.4;
+/**
+ * A spin's turn: never quicker than this (s) however small the animal, else at its kind's full turn rate (the mover's
+ * own cap; the validator allows 1.3 times it): an otter a turn in ~1.6 s, a zebra in ~2.8 s (was 0.85 of it: 3.3 s).
+ */
+export const SPIN_TURN_S = 1.0;
 /** The stick a spin holds: just over the mover's "moving" bar, so it turns at its gait clip almost in place. */
 export const SPIN_AMOUNT = 0.06;
 /** A spin's own speed over the ground at least (m/s): its walk clip plays (the scene's "moving" bar is 0.05). */
@@ -182,13 +194,52 @@ export const SPIN_SPEED_M_S = 0.1;
 export const CIRCLE_AMOUNT = 0.3;
 /** A turn in place's stick (as `SPIN_AMOUNT`). */
 const TURN_AMOUNT = 0.055;
-export const DIZZY_S = 3.2;
-export const YAWN_S = 4.5;
-export const BORED_S = 3.5;
-export const REFUSE_S = 3;
-export const ALARM_ALERT_S = 1.2;
+/**
+ * Dizzy (lane orders-polish): it overruns its spin (`DIZZY_OVERRUN_S`), lurches `DIZZY_LURCHES` times either side (each
+ * `DIZZY_LURCH_S`, a misstep and a catch), goes down a moment (`DIZZY_DOWN_S`: a stumble, a sit or a flop where its rig
+ * has one), then shakes it off (the rest of `DIZZY_S`).
+ */
+export const DIZZY_OVERRUN_S = 0.6;
+export const DIZZY_LURCH_S = 0.8;
+export const DIZZY_LURCHES = 3;
+export const DIZZY_DOWN_AT = DIZZY_OVERRUN_S + DIZZY_LURCH_S * DIZZY_LURCHES;
+export const DIZZY_DOWN_S = 1.4;
+export const DIZZY_SHAKE_AT = DIZZY_DOWN_AT + DIZZY_DOWN_S;
+export const DIZZY_S = DIZZY_SHAKE_AT + 1.2;
+/** Its lurch's heading off its line (rad), and the stick a lurch holds for its first part. */
+const LURCH_TURN = 0.6;
+const LURCH_AMOUNT = 0.22;
+/** Tired: a slump (`YAWN_SLUMP_S`), the yawn (to `YAWN_DOZE_AT`), then dozing off (to `YAWN_S`). */
+export const YAWN_SLUMP_S = 1.2;
+export const YAWN_DOZE_AT = 3.2;
+export const YAWN_S = 6;
+/** Bored: it looks away (`BORED_TURN_S`), wanders off a few steps, then stands doing its own thing (`BORED_HOLD_S`). */
+export const BORED_TURN_S = 1.5;
+export const BORED_HOLD_S = 2.5;
+export const BORED_S = BORED_TURN_S + BORED_HOLD_S;
+/** Bored's wander off: about this many body lengths, within these metres, at a slow walk. */
+const WANDER_OFF_L = 1.6;
+const WANDER_OFF_M = [2, 5] as const;
+const WANDER_OFF_AMOUNT = 0.45;
+/**
+ * A refusal (lane orders-polish): it looks at you (`FACE_S`), turns deliberately away (`REFUSE_TURN` rad over
+ * `REFUSE_TURN_S`), a sharp mind (intelligence stat at least `LOOK_BACK_STAT`) looks back over its shoulder
+ * (`LOOK_BACK_S`), and it stands turned away (`REFUSE_HOLD_S`).
+ */
+export const FACE_S = 1.3;
+export const REFUSE_TURN = 2.4;
+export const REFUSE_TURN_S = 1.6;
+export const LOOK_BACK_STAT = 55;
+export const LOOK_BACK_S = 1.2;
+export const REFUSE_HOLD_S = 0.7;
+export const REFUSE_S = FACE_S + REFUSE_TURN_S + REFUSE_HOLD_S;
+/** Cannot: a puzzled look down (`CANNOT_HOLD_S`), then round one way, the other way, and back. */
+export const CANNOT_HOLD_S = 0.8;
+/** The alarm: head snaps up and it freezes, the call, a turn to look, a stare, and back round. */
+export const ALARM_ALERT_S = 1;
 export const ALARM_CALL_S = 3;
-export const ALARM_LOOK_S = 3;
+export const ALARM_STARE_S = 2;
+export const ALARM_LOOK_S = 0.9 + ALARM_STARE_S + 1;
 export const LOST_NERVE_S = 2.2;
 export const SETTLE_S = 1;
 /** How far a wander goes (m), and a lost nerve's walk out at most. */
@@ -282,16 +333,33 @@ function holdAct(slug: string, act: string, reps: number): OrderStep | null {
     return {do: "hold", s: steps.seconds, reps: n, beat: "acts", act};
 }
 
-/** The give-up beat at `give_up_at` (the will's): dizzy staggers, tired yawns and goes down, bored looks away. */
+/** Which way its spin goes (+1: its yaw rises, a turn to its left), seeded by the order id: the room's and every viewer's. */
+export function spinDir(orderId: string): 1 | -1 {
+    return orderUnit(`spin|${orderId}`) < 0.5 ? -1 : 1;
+}
+
+/** Its seeded side (+1: its left) for a turn away, a look round, a wander: the room's and every viewer's. */
+export function orderSide(orderId: string): 1 | -1 {
+    return orderUnit(`side|${orderId}`) < 0.5 ? -1 : 1;
+}
+
+/** A spin's rate (rad/s): its kind's full turn rate, never quicker than a turn in `SPIN_TURN_S`. */
+export function spinRate(turnRate: number): number {
+    return Math.min(turnRate, (2 * Math.PI) / SPIN_TURN_S);
+}
+
+/** The give-up beat at `give_up_at` (the will's): dizzy staggers, tired slumps, yawns and dozes, bored looks away and wanders off. */
 function giveUpBeat(plan: OrderPlan, g: ScriptContext): OrderStep[] {
-    const side = orderUnit(`side|${g.orderId}`) < 0.5 ? -1 : 1;
+    const side = orderSide(g.orderId);
     switch (plan.beat) {
         case "dizzy":
-            return [{do: "wobble", s: DIZZY_S, beat: "dizzy"}];
+            return [{do: "wobble", s: DIZZY_S, dir: spinDir(g.orderId), rate: spinRate(g.a.turnRate), beat: "dizzy"}];
         case "yawn":
             return [{do: "hold", s: YAWN_S, reps: 1, beat: "yawn"}];
-        case "bored":
-            return [{do: "turn", by: side * 1.6, s: 1.5, beat: "bored"}, {do: "hold", s: BORED_S - 1.5, reps: 1, beat: "bored"}];
+        case "bored": {
+            const m = Math.min(WANDER_OFF_M[1], Math.max(WANDER_OFF_M[0], WANDER_OFF_L * g.a.D));
+            return [{do: "turn", by: side * 1.6, s: BORED_TURN_S, beat: "bored"}, {do: "amble", m, amount: WANDER_OFF_AMOUNT, most: 8, beat: "wander_off"}, {do: "hold", s: BORED_HOLD_S, reps: 1, beat: "bored"}];
+        }
         default:
             return [];
     }
@@ -299,8 +367,8 @@ function giveUpBeat(plan: OrderPlan, g: ScriptContext): OrderStep[] {
 
 /** A counted routine: spin (in place), circle (a small ring), jump (its standing jump), or any act's clips n times. */
 function routineSteps(plan: OrderPlan, g: ScriptContext, act: string, n: number): OrderStep[] | null {
-    const dir: 1 | -1 = orderUnit(`spin|${g.orderId}`) < 0.5 ? -1 : 1;
-    const rate = Math.min(g.a.turnRate * 0.85, (2 * Math.PI) / SPIN_TURN_S);
+    const dir = spinDir(g.orderId);
+    const rate = spinRate(g.a.turnRate);
     // (Its stick just over what makes it move at its gait (~0.1 m/s, over the scene's 0.05 "moving" bar), so it turns at
     // its walk clip almost on the spot: a 0.03 m ring for an otter, 0.09 m for a zebra.)
     const amount = act === "circle" ? CIRCLE_AMOUNT : Math.min(0.5, Math.max(SPIN_AMOUNT, SPIN_SPEED_M_S / Math.max(g.a.walk, 0.05)));
@@ -317,15 +385,18 @@ function routineSteps(plan: OrderPlan, g: ScriptContext, act: string, n: number)
 export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | null {
     if (g.a.canFly && !g.a.walk) return null;
     if (!(g.a.walk > 0)) return null;
-    const side = orderUnit(`side|${g.orderId}`) < 0.5 ? -1 : 1;
+    const side = orderSide(g.orderId);
     const reps = Math.max(1, plan.count || 1);
     switch (plan.kind) {
         case "none": {
-            // (A refusal: no walking. Tired, it yawns; else it turns away from the one asking (the owner's marker is not
-            // the room's to know), holds, and looks back a little. Cannot: it looks round, at a loss.)
-            if (g.decision === "cannot") return [{do: "turn", by: side * 0.6, s: 0.8, beat: "cannot"}, {do: "turn", by: -side * 1.2, s: 1.2, beat: "cannot"}, {do: "turn", by: side * 0.6, s: 0.8, beat: "cannot"}];
+            // (A refusal: no walking. Tired, it slumps, yawns and dozes. Else a clear "no": it looks at you (every viewer's
+            // page turns its head to its own camera: the owner's marker is not the room's to know), turns deliberately
+            // away, a sharp mind looks back over its shoulder, and it stands turned away. Cannot: a puzzled look down,
+            // then round one way and the other, at a loss. The turns' lengths tell a viewer which way its head leads.)
+            if (g.decision === "cannot") return [{do: "hold", s: CANNOT_HOLD_S, reps: 1, beat: "cannot"}, {do: "turn", by: side * 0.6, s: 0.8, beat: "cannot"}, {do: "turn", by: -side * 1.2, s: 1.3, beat: "cannot"}, {do: "turn", by: side * 0.6, s: 0.8, beat: "cannot"}];
             if (plan.beat === "yawn") return [{do: "hold", s: YAWN_S, reps: 1, beat: "yawn"}];
-            return [{do: "turn", by: side * 1.7, s: 1.2, beat: "refuse"}, {do: "hold", s: REFUSE_S - 1.2, reps: 1, beat: "refuse"}, {do: "turn", by: -side * 0.5, s: 0.8, beat: "refuse"}];
+            const sharp = intelProfile(g.slug).stat >= LOOK_BACK_STAT;
+            return [{do: "hold", s: FACE_S, reps: 1, beat: "face"}, {do: "turn", by: side * REFUSE_TURN, s: REFUSE_TURN_S, beat: "refuse"}, ...(sharp ? [{do: "hold", s: LOOK_BACK_S, reps: 1, beat: "look_back"} as const] : []), {do: "hold", s: REFUSE_HOLD_S, reps: 1, beat: "refuse"}];
         }
         case "routine": {
             // (It does `count` reps (the will's: at most its give-up point), then its give-up beat when it stopped short.)
@@ -345,8 +416,9 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
             return hold ? [hold] : null;
         }
         case "alarm":
-            // (Alert, its kind's call to the others, a look round: the herd's bunch is the scene's, keyed on this beat.)
-            return [{do: "hold", s: ALARM_ALERT_S, reps: 1, beat: "alert"}, {do: "hold", s: ALARM_CALL_S, reps: 1, beat: "alarm_call"}, {do: "turn", by: side * 0.9, s: ALARM_LOOK_S / 2, beat: "look"}, {do: "turn", by: -side * 0.9, s: ALARM_LOOK_S / 2, beat: "look"}];
+            // (Head snaps up and it freezes, its kind's call to the others, a turn to look, a stare, and back round: the
+            // herd's bunch is the scene's, keyed on the call. Where the scene knows the danger, every head turns to it.)
+            return [{do: "hold", s: ALARM_ALERT_S, reps: 1, beat: "alert"}, {do: "hold", s: ALARM_CALL_S, reps: 1, beat: "alarm_call"}, {do: "turn", by: side * 0.8, s: 0.9, beat: "look"}, {do: "hold", s: ALARM_STARE_S, reps: 1, beat: "look"}, {do: "turn", by: -side * 0.8, s: 1, beat: "look"}];
         case "display": {
             const threat = threatSteps(g.slug);
             const hold: OrderStep = {do: "hold", s: threat.seconds, reps: 1, beat: "threat"};
@@ -392,7 +464,7 @@ export function orderScript(plan: OrderPlan, g: ScriptContext): OrderStep[] | nu
 export function scriptMostS(steps: readonly OrderStep[]): number {
     let s = 0;
     for (const step of steps) {
-        if (step.do === "walk" || step.do === "back") s += step.most;
+        if (step.do === "walk" || step.do === "back" || step.do === "amble") s += step.most;
         else if (step.do === "spin") s += (step.turns * 2 * Math.PI) / step.rate + 2;
         else if (step.do === "jump") s += step.reps * 2.5;
         else if (step.do === "hold") s += step.s * step.reps;
@@ -414,6 +486,8 @@ export type OrderRun = {
     /** When the step began (tick), and where the order began (for `back`). */
     stepFrom: number;
     start: {x: number; z: number};
+    /** Where the step began (an amble's few steps are measured from it). */
+    stepAt: {x: number; z: number};
     /** The yaw at the step's start, the last pose's yaw (a spin counts its turning from the accepted poses). */
     yaw0: number;
     yawPrev: number;
@@ -434,7 +508,7 @@ export type OrderRun = {
 };
 
 export function newOrderRun(orderId: string, plan: OrderPlan, steps: readonly OrderStep[], from: {x: number; z: number; yaw: number}): OrderRun {
-    return {orderId, plan, steps, i: 0, tick: 0, stepFrom: 0, start: {x: from.x, z: from.z}, yaw0: from.yaw, yawPrev: from.yaw, spun: 0, done: 0, aloft: false, landedAt: -1, walk: null, phase: "run", settleFrom: 0, outcome: null, changed: true, did: []};
+    return {orderId, plan, steps, i: 0, tick: 0, stepFrom: 0, start: {x: from.x, z: from.z}, stepAt: {x: from.x, z: from.z}, yaw0: from.yaw, yawPrev: from.yaw, spun: 0, done: 0, aloft: false, landedAt: -1, walk: null, phase: "run", settleFrom: 0, outcome: null, changed: true, did: []};
 }
 
 const wrap = (v: number) => Math.atan2(Math.sin(v), Math.cos(v));
@@ -465,6 +539,7 @@ function nextStep(p: OrderRun, pose: {x: number; z: number; yaw: number}): void 
     p.did = [...p.did, step && step.do === "hold" ? step.reps : p.done];
     p.i++;
     p.stepFrom = p.tick;
+    p.stepAt = {x: pose.x, z: pose.z};
     p.yaw0 = pose.yaw;
     p.yawPrev = pose.yaw;
     p.spun = 0;
@@ -569,13 +644,29 @@ export function orderInput(run: OrderRun, pose: {x: number; z: number; yaw: numb
                 nextStep(p, pose);
                 return {input: NO_INPUT, run: p};
             }
-            // (Lurches either way, each ~0.6 s, slower as it comes out of it; the last 0.8 s it stands.)
-            if (age < step.s - 0.8) {
-                const k = Math.floor(age / 0.6);
-                const side = k % 2 === 0 ? 1 : -1;
-                const amount = 0.16 * (1 - age / step.s) + 0.06;
-                input = toward(wrap(p.yaw0 + side * 0.55), amount);
+            // (It cannot stop at once: the spin runs on, slowing, for `DIZZY_OVERRUN_S`. Then lurches: the first out of the
+            // turn (flung wide), each a misstep off its line and a catch, smaller as it comes out of it. Then it stands:
+            // the stumble or the sit and the shake are drawn, `orderLeanAt`.)
+            if (age < DIZZY_OVERRUN_S) {
+                const u = age / DIZZY_OVERRUN_S;
+                input = toward(wrap(pose.yaw + step.dir * step.rate * AUTO_DT * (1 - u)), 0.08);
+            } else if (age < DIZZY_DOWN_AT) {
+                const k = Math.floor((age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S);
+                const u = (age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S - k;
+                const lurch = k % 2 === 0 ? -step.dir : step.dir;
+                const line = p.yaw0 + step.dir * step.rate * DIZZY_OVERRUN_S * 0.5;
+                if (u < 0.55) input = toward(wrap(line + lurch * LURCH_TURN), LURCH_AMOUNT * (1 - 0.2 * k));
             }
+            break;
+        }
+        case "amble": {
+            // (A few slow steps the way it faces now: measured from where the step began; a refused step ends it.)
+            const gone = Math.hypot(pose.x - p.stepAt.x, pose.z - p.stepAt.z);
+            if (gone >= step.m || age >= step.most || (refused && age > 0.5)) {
+                nextStep(p, pose);
+                return {input: NO_INPUT, run: p};
+            }
+            input = toward(p.yaw0, step.amount);
             break;
         }
     }
@@ -607,8 +698,10 @@ const cycle = (steps: ReadonlyArray<{clips: readonly string[]; seconds: number}>
 
 /**
  * What its rig plays `age` seconds into the beat (the first clip it has of the list; none: its gait and idle, so a rig
- * that lacks one falls back gracefully), or null: its gait from the pose (walks, spins, jumps). Pure: the wire, the
- * kind and the age. Every viewer draws the same.
+ * that lacks one falls back gracefully), or null: its gait from the pose (walks, spins, turns, lurches, jumps). Pure:
+ * the wire, the kind and the age. Every viewer draws the same. (The scene's rigs have few of these: a zebra `call`,
+ * `scan`, `graze`, `sleep_stand`; an otter `lie`, `shake_off`; a dog or a lion `sit`, `lie`; a lion `yawn`. The rest
+ * of each beat is drawn by `orderLeanAt`, on every rig.)
  */
 export function orderClipsAt(w: Pick<OrderWire, "beat" | "act" | "s" | "n" | "a">, slug: string, age: number): readonly string[] | null {
     if (age < 0) return null;
@@ -624,22 +717,26 @@ export function orderClipsAt(w: Pick<OrderWire, "beat" | "act" | "s" | "n" | "a"
             return age < t.seconds ? cycle(t.steps, t.seconds, age) : null;
         }
         case "dizzy":
-            // (A stagger where the rig has one; the last of it a shake: shaking it off.)
-            return age < (w.s ?? DIZZY_S) * 0.72 ? ["stagger", "wobble"] : ["shake", "shake_off"];
+            // (Its stagger is its gait under the lurches; then down a moment (a sit or a flop where its rig has one),
+            // then shaking it off (a wet-dog shake where it has one).)
+            if (age < DIZZY_DOWN_AT) return ["stagger", "wobble"];
+            if (age < DIZZY_SHAKE_AT) return ["stumble", "sit", "lie"];
+            return ["shake_off", "shake"];
         case "yawn":
-            return age < 1.8 ? ["yawn", "stretch", "rest"] : ["lie_down", "lie", "rest"];
+            if (age < YAWN_SLUMP_S) return null;
+            if (age < YAWN_DOZE_AT) return ["yawn", "stretch"];
+            return ["lie", "sleep_stand", "rest", "sleep"];
         case "bored":
-            return ["scan", "look", "idle"];
-        case "refuse":
-            return ["scan", "look", "idle"];
+            // (The look away is its turn; once it has wandered off, it gets on with its own day: grazing, grooming.)
+            return w.n !== undefined ? ["graze", "browse", "eat", "groom", "idle"] : null;
         case "cannot":
-            return ["scan", "look"];
+            return w.n !== undefined ? ["idle"] : null;
         case "alert":
-            return ["alert", "scan", "freeze"];
-        case "alarm_call":
-            return ["alarm", "call", "display"];
         case "look":
-            return ["scan", "alert", "look"];
+            // (Frozen, head up: its idle under the head's look, never a scan that would wag the head about.)
+            return ["alert", "idle"];
+        case "alarm_call":
+            return ["alarm", "call"];
         case "lost_nerve":
             return ["freeze", "crouch", "scan"];
         default:
@@ -648,20 +745,131 @@ export function orderClipsAt(w: Pick<OrderWire, "beat" | "act" | "s" | "n" | "a"
 }
 
 /**
- * Its body's lean `age` seconds into the beat (rad, added to the drawn pose): a dizzy one sways side to side, less as it
- * comes out of it; a refusal drops its head a little. Zero otherwise. Pure.
+ * A head's look for an order beat: yaw (+ its left) and pitch (+ up) relative to its body, its weight; `camera`: at the
+ * viewer. The scene eases the look at its head's rate (no snap between beats); `shake` (rad of yaw) is added on top
+ * unsmoothed: a head shake is quicker than any look.
  */
-export function orderLeanAt(w: Pick<OrderWire, "beat" | "s">, age: number): {roll: number; pitch: number} {
-    if (age < 0) return {roll: 0, pitch: 0};
-    if (w.beat === "dizzy") {
-        const s = w.s ?? DIZZY_S;
-        if (age >= s) return {roll: 0, pitch: 0};
-        const fade = 1 - ease(age / s);
-        return {roll: Math.sin(age * 2 * Math.PI * 0.85) * 0.22 * fade, pitch: Math.sin(age * 2 * Math.PI * 0.6 + 1) * 0.06 * fade};
+export type OrderHead = {yaw: number; pitch: number; weight: number; camera?: boolean; shake?: number};
+
+/**
+ * What a viewer draws on the body for an order beat: its roll (rad, + its right side down), pitch (rad, + nose down),
+ * a drawn sway to its side (body lengths, + its left), and its head's look (null: its own).
+ */
+export type OrderLean = {roll: number; pitch: number; side: number; head: OrderHead | null};
+
+const STILL: OrderLean = Object.freeze({roll: 0, pitch: 0, side: 0, head: null}) as OrderLean;
+const bump = (t: number) => (t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t));
+const lean = (roll: number, pitch: number, head: OrderHead | null, side = 0): OrderLean => ({roll, pitch, side, head});
+
+/** Spin: its lean into the turn (rad) and its head's turn into it (rad, a tail chase's look). */
+export const SPIN_LEAN = 0.1;
+export const SPIN_HEAD = 0.5;
+
+/**
+ * Its body's lean and head `age` seconds into the beat (added to the drawn pose), from the wire alone (its id seeds which
+ * way it spins and turns, as the room's script). Pure; every viewer draws the same body (a `camera` look is the head's
+ * only per-viewer part).
+ * - spin: leaning into the turn, head turned in and a little down;
+ * - dizzy: the spin's lean running out, then a lurch each side (rolled toward it, swayed out, head low and swinging the
+ *   other way), a stumble (the forequarters buckle: nose down, rolled), head hanging, then a head shake;
+ * - yawn: a slump (nose down, a sag), the head lifted for the yawn, then down for a doze;
+ * - face: looks at you; refuse: head leads the turn away, then low; look_back: over its shoulder (the scene clamps it);
+ * - cannot: a puzzled tilt looking down, then its head leading each look round;
+ * - bored: head away further than the body; wander_off: head low;
+ * - alert: head snaps up (in ~0.15 s), nose up; alarm_call, look: head up.
+ */
+export function orderLeanAt(w: Pick<OrderWire, "beat" | "s" | "n"> & {id?: string}, age: number): OrderLean {
+    if (age < 0) return STILL;
+    const id = w.id ?? "";
+    switch (w.beat) {
+        case "spin": {
+            const dir = spinDir(id);
+            const k = ease(age / 0.6);
+            return lean(-dir * SPIN_LEAN * k, 0.04 * k, {yaw: dir * SPIN_HEAD * k, pitch: -0.12 * k, weight: 1});
+        }
+        case "dizzy": {
+            const s = w.s ?? DIZZY_S;
+            if (age >= s) return STILL;
+            const dir = spinDir(id);
+            if (age < DIZZY_OVERRUN_S) {
+                const u = age / DIZZY_OVERRUN_S;
+                return lean(-dir * SPIN_LEAN * (1 - u), 0.04 + 0.02 * u, {yaw: dir * SPIN_HEAD * (1 - u), pitch: -0.12 - 0.18 * u, weight: 1});
+            }
+            if (age < DIZZY_DOWN_AT) {
+                const k = Math.floor((age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S);
+                const u = (age - DIZZY_OVERRUN_S) / DIZZY_LURCH_S - k;
+                const side = k % 2 === 0 ? -dir : dir;
+                const fall = bump(Math.min(u / 0.8, 0.999));
+                const amp = 1 - 0.18 * k;
+                return lean(-side * 0.24 * amp * fall, 0.06, {yaw: -side * 0.32 * fall, pitch: -0.3, weight: 1}, side * 0.07 * amp * fall);
+            }
+            if (age < DIZZY_SHAKE_AT) {
+                // (The last lurch's side: the stumble goes down that way.)
+                const last = (DIZZY_LURCHES - 1) % 2 === 0 ? -dir : dir;
+                const t = age - DIZZY_DOWN_AT;
+                const b = bump(t / 0.7);
+                return lean(-last * 0.18 * b, 0.06 + 0.16 * b, {yaw: -last * 0.2 * b, pitch: -0.25, weight: 1}, last * 0.05 * b);
+            }
+            const t = age - DIZZY_SHAKE_AT;
+            const f = 1 - ease(t / Math.max(s - DIZZY_SHAKE_AT, 0.1));
+            const osc = Math.sin(t * 2 * Math.PI * 3.5);
+            return lean(0.05 * osc * f, 0.04 * f, {yaw: 0, pitch: -0.2 * f, weight: 1, shake: 0.4 * osc * f});
+        }
+        case "yawn": {
+            const s = w.s ?? YAWN_S;
+            if (age >= s) return STILL;
+            if (age < YAWN_SLUMP_S) {
+                const k = ease(age / 0.8);
+                return lean(0, 0.08 * k, {yaw: 0, pitch: -0.35 * k, weight: 1});
+            }
+            if (age < YAWN_DOZE_AT) {
+                const up = bump((age - YAWN_SLUMP_S) / (YAWN_DOZE_AT - YAWN_SLUMP_S));
+                return lean(0, 0.08 - 0.12 * up, {yaw: 0, pitch: -0.35 + 0.8 * up, weight: 1});
+            }
+            const k = ease((age - YAWN_DOZE_AT) / 1.2);
+            return lean(0, 0.06 * k + 0.08 * (1 - k), {yaw: 0, pitch: -0.35 - 0.1 * k, weight: 1});
+        }
+        case "face":
+            return lean(0, -0.03 * ease(age / 0.35), {yaw: 0, pitch: 0.05, weight: ease(age / 0.35), camera: true});
+        case "refuse": {
+            const side = orderSide(id);
+            if (w.n !== undefined) return lean(0, 0.04, {yaw: side * 0.2, pitch: -0.15, weight: 1});
+            return lean(0, 0.03, {yaw: side * 0.5 * ease(age / 0.5), pitch: -0.12, weight: 1});
+        }
+        case "look_back": {
+            const side = orderSide(id);
+            const s = w.s ?? LOOK_BACK_S;
+            const e = ease(age / 0.35) * (1 - ease((age - (s - 0.35)) / 0.35));
+            return lean(0, 0.02, {yaw: -side * 1.5 * e, pitch: 0.05, weight: 1});
+        }
+        case "cannot": {
+            const side = orderSide(id);
+            if (w.n !== undefined) return lean(side * 0.07 * ease(age / 0.4), 0.02, {yaw: 0, pitch: -0.3, weight: 1});
+            const way = (w.s ?? 1) < 1 ? side : -side;
+            return lean(way * 0.05, 0, {yaw: way * 0.55, pitch: 0.05, weight: 1});
+        }
+        case "bored": {
+            const side = orderSide(id);
+            if (w.n !== undefined) return STILL;
+            return lean(0, 0.02, {yaw: side * 0.45 * ease(age / 0.6), pitch: -0.05, weight: 1});
+        }
+        case "wander_off": {
+            const side = orderSide(id);
+            return lean(0, 0.03, {yaw: side * 0.2, pitch: -0.12, weight: 1});
+        }
+        case "alert": {
+            const snap = Math.min(age / 0.15, 1);
+            return lean(0, -0.06 * snap, {yaw: 0, pitch: 0.4 * snap, weight: 1});
+        }
+        case "alarm_call":
+            return lean(0, -0.05, {yaw: 0, pitch: 0.3, weight: 0.7});
+        case "look":
+            return lean(0, -0.04, {yaw: 0, pitch: 0.2, weight: 1});
+        case "lost_nerve":
+            return lean(0, 0.05 * ease(age / 0.3), {yaw: 0, pitch: -0.1, weight: 1});
+        default:
+            return STILL;
     }
-    if (w.beat === "refuse" || w.beat === "bored") return {roll: 0, pitch: -0.08 * ease(age / 0.8)};
-    if (w.beat === "alert" || w.beat === "alarm_call") return {roll: 0, pitch: 0.12 * ease(age / 0.5)};
-    return {roll: 0, pitch: 0};
 }
 
 /** The scene-only herd bunch lasts this long from the alarm call (s). */

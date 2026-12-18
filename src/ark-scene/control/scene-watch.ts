@@ -18,7 +18,7 @@
  */
 
 import {isAutopilotIntent, type AutopilotIntent} from "@/ark-control/autopilot-intents";
-import {orderClipsAt, orderLeanAt, BUNCH_S} from "@/ark-control/order-plans";
+import {orderClipsAt, orderLeanAt, BUNCH_S, type OrderLean} from "@/ark-control/order-plans";
 import {ORDER_STEP_BEATS, type OrderStepBeat, type OrderWire} from "@/ark-control/order-wire";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import {onWallClip} from "@/ark-control/wall-cling";
@@ -130,7 +130,7 @@ export const REMOTE_WORDS = {
         walk: "On its way", run: "Running", stalk: "Stalking", spin: "Spinning round", jump: "Jumping", acts: "{act}", dizzy: "Dizzy",
         yawn: "Tired out", bored: "Bored of it", refuse: "Not doing that", cannot: "Can't do that", alert: "On alert",
         alarm_call: "Raising the alarm", look: "Looking round", lost_nerve: "Lost its nerve", walk_back: "Heading back", threat: "Threat display",
-        settle: "Settling"
+        settle: "Settling", face: "Not doing that", look_back: "Not doing that", wander_off: "Bored of it"
     } as Record<OrderStepBeat, string>,
     aPlayer: "a player",
     moment: "stopping for a moment",
@@ -214,11 +214,30 @@ export function orderWords(order: Pick<OrderWire, "beat" | "act" | "a">): string
 
 /**
  * Orders: what an order session's puppet draws now from its beat alone (the same on every viewer's page): its clips
- * (`orderClipsAt`, null: its gait), its lean, and whether its herd's bunch is due (its alarm call within `BUNCH_S`).
+ * (`orderClipsAt`, null: its gait), its lean and head (`orderLeanAt`), and whether its herd's bunch is due (its alarm
+ * call within `BUNCH_S`).
  */
-export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {clips: readonly string[] | null; lean: {roll: number; pitch: number}; bunch: boolean} {
+export function orderDrawn(order: OrderWire, slug: string, epochMs: number): {clips: readonly string[] | null; lean: OrderLean; bunch: boolean} {
     const age = (epochMs - order.at) / 1000;
     return {clips: orderClipsAt(order, slug, Math.max(age, 0)), lean: orderLeanAt(order, Math.max(age, 0)), bunch: order.beat === "alarm_call" && age < BUNCH_S};
+}
+
+/**
+ * Orders (lane orders-polish): a puppet's pose with its order beat's lean on it: roll and pitch added, its sway to its
+ * side (body lengths × `length`, to its left as +), and its head's look. Unchanged when the beat draws nothing. Pure.
+ */
+export function withOrderLean<T extends {x: number; z: number; yaw: number; pitch?: number; roll?: number}>(at: T, lean: OrderLean, length: number): T {
+    if (!lean.roll && !lean.pitch && !lean.side && !lean.head) return at;
+    const side = lean.side * length;
+    return {
+        ...at,
+        // (Its left, for a body facing +z at yaw 0: +x.)
+        x: at.x + Math.cos(at.yaw) * side,
+        z: at.z - Math.sin(at.yaw) * side,
+        ...(lean.roll ? {roll: (at.roll ?? 0) + lean.roll} : {}),
+        ...(lean.pitch ? {pitch: (at.pitch ?? 0) + lean.pitch} : {}),
+        ...(lean.head ? {head: lean.head} : {})
+    } as T;
 }
 
 /** Animal Bond: an autopilot puppet eases from where the scene drew the animal onto the room's track over this long (s). */
@@ -407,9 +426,9 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                         if (!r.pose) return null;
                         const placed = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
                         const joined = r.join ? joinBlend(r.join.from, placed, (performance.now() / 1000 - r.join.at) / AUTO_JOIN_S) : placed;
-                        // (Orders: a dizzy one sways, a refusal drops its head a little: from its beat on the shared clock.)
-                        const lean = r.order ? orderDrawn(r.order, r.slug, epochNow()).lean : null;
-                        const at = lean && (lean.roll || lean.pitch) ? {...joined, roll: (joined.roll ?? 0) + lean.roll, pitch: (joined.pitch ?? 0) + lean.pitch} : joined;
+                        // (Orders: a spin leans in, a dizzy one sways and staggers, a refusal looks at you and away, an alarm's
+                        // head snaps up: from its beat on the shared clock, `withOrderLean`.)
+                        const at = r.order ? withOrderLean(joined, orderDrawn(r.order, r.slug, epochNow()).lean, length) : joined;
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
