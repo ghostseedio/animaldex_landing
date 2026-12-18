@@ -4,7 +4,7 @@
     "repo": "lennybeadle/animaldex",
     "branch": "orders-will / orders-chat",
     "path": "supabase/functions/_shared/ark-will/",
-    "commit": "3638d552c"
+    "commit": "9eccc6afa"
   },
   "files": {
     "will/contest.ts": {
@@ -32,12 +32,12 @@
       "source": "ff780d987441a17bd3068c7db76018c250b7f862831c5e92a4a69e813e9a4af6"
     },
     "will/index.ts": {
-      "web": "db9185035d741b6256f75e443ae771bb12c321bf0c1ae39d5f8018cc3a0387cd",
-      "source": "59834c9362f7c07789c9b2542408a128061e922fda7a4440b91e5990a5c23e48"
+      "web": "52ed7ccebb104beafe5a4b88c0b17b059491283229d2588d01598dd250cda02c",
+      "source": "c7645df993fc61f8867ae5c93b88e4cb349b43c690f1d33fba6b54c39a8c630a"
     },
     "will/judge.ts": {
-      "web": "060effcfd84a9d52530f648df81d3f9f9c1d55fa6095bfc10dfd813cdbc129b9",
-      "source": "b9fe49be594e406d6bdf00af4a3ad3527248c183e355649baf2a53c5133c4c04"
+      "web": "e0095337881f0abe1206d54e8cd56e4f6bc1c511054d9e7d7cf208319f84eff3",
+      "source": "221128c859100224f03c05490adf73a0f8e858e16e55204ef993e889b0cac527"
     },
     "will/kinds.ts": {
       "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",
@@ -56,12 +56,12 @@
       "source": "2b8d7aa37ee55607bf87326edb5e9d9a229ab3c9077b701947f0d6fbd2bebdfe"
     },
     "will/trust.ts": {
-      "web": "a746fbd3932a40a948703c6d253c40972d16075d92c2e9fe42e6d1018f85401b",
-      "source": "55bef1824e518b30d5c914eda6bab0bc897d819dfc26ba110c4a09f07b93316a"
+      "web": "2f8a129faf8b182468460deee6e5cf10b6c84bfc8f6d7edde4c2345a428de009",
+      "source": "a9f493204d1b2623bf2e593c65887d7f10d36de63bf0a8a341e5566267fb5214"
     },
     "will/types.ts": {
-      "web": "d5e91bc2029a150a75652688568bafae298b8e829a4ddb4789b0cd779d0f6239",
-      "source": "d5e91bc2029a150a75652688568bafae298b8e829a4ddb4789b0cd779d0f6239"
+      "web": "74987232d11a7a7b32bb01e39df5c501c0262bf3818671cac1f0c02b07583044",
+      "source": "74987232d11a7a7b32bb01e39df5c501c0262bf3818671cac1f0c02b07583044"
     },
     "will/vocab.ts": {
       "web": "592331b3cdc4c0d9c49a1e57be2c4d2a504f740ba008c171b44fec476eb42421",

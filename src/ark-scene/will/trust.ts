@@ -8,6 +8,11 @@
 //           numbers exactly (0.6 → 0.375 → 0.075 → 0; impossible claims 0.6 → 0.525 → 0.4125 …); an orangutan (I 0.94, k 1.6)
 //           stops believing after the 1st lie, a snail (k 0.4) after the 3rd. Gains, harm, thresholds and drift are unchanged.
 //           The database keeps k on the trust row (`loss_scale`) so the settle's verified false alarm uses the same k.
+//           "Eventually" (coordinator tuning 12-18): a FIRST false claim (no false alarm before it in a row) never takes trust from
+//           at or above the belief threshold to below it unless the animal is SHARP (I ≥ 0.70, it sees through it at once): the floor
+//           is 0.35. So a plains zebra (I 0.42, k 1.24) believes a liar once more (0.6 → 0.35 → 0, stops after 2), an orangutan
+//           (I 0.94) stops after 1, I 0.05 after 3, and the average animal's numbers are untouched (0.375 is above the floor).
+//           The database keeps the flag on the row too (`sharp`).
 //   belief: it believes a warning when T ≥ 0.35 (a sentinel kind 0.3) or it senses the danger itself.
 //   come / follow: below 0.2 it refuses most.
 //   drift:  toward 0.5 by 0.02 per real day with no orders (forgiveness), never past 0.5.
@@ -36,6 +41,8 @@ export const WITS_MEDIAN_I = 0.32;
 export const WITS_SLOPE = 2.4;
 export const WITS_MIN = 0.4;
 export const WITS_MAX = 1.6;
+/** Sharp (sees through a lie at once): intelligence ≥ 0.70; anyone else keeps believing after a first lie (floor BELIEVE_AT). */
+export const SHARP_I = 0.7;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
@@ -49,6 +56,19 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 export function lossScale(intelligence01: number): number {
   const I = Number.isFinite(intelligence01) ? clamp01(intelligence01) : WITS_MEDIAN_I;
   return r3(Math.min(WITS_MAX, Math.max(WITS_MIN, 1 + WITS_SLOPE * (I - WITS_MEDIAN_I))));
+}
+
+/** Is it sharp (I ≥ 0.70: a first lie may take it straight past the belief threshold)? */
+export function isSharp(intelligence01: number): boolean {
+  return Number.isFinite(intelligence01) && intelligence01 >= SHARP_I;
+}
+
+/**
+ * The first-lie floor: a false claim with no false alarm before it in a row never takes a not-sharp animal from at or above
+ * BELIEVE_AT to below it (it stops at BELIEVE_AT). Already below, or a later lie, or sharp: no floor.
+ */
+function floorFirstLie(T: number, t: number, streakBefore: number, sharp: boolean): number {
+  return !sharp && streakBefore === 0 && T >= BELIEVE_AT ? Math.max(t, BELIEVE_AT) : t;
 }
 
 /** A valid k (anything else counts as an average animal, 1). */
@@ -76,13 +96,20 @@ export function believes(t: number, sensed: boolean, sentinel = false): boolean 
 export function trustAfterJudge(
   trust: TrustState,
   day: number,
-  o: { followedHarmless: boolean; harmfulRefused: boolean; claim?: TrustUpdate["pending_claim"]; impossibleClaim?: boolean; lossScale?: number },
+  o: {
+    followedHarmless: boolean;
+    harmfulRefused: boolean;
+    claim?: TrustUpdate["pending_claim"];
+    impossibleClaim?: boolean;
+    lossScale?: number;
+    sharp?: boolean;
+  },
 ): TrustUpdate {
   const T = clamp01(trust.trust);
   if (o.impossibleClaim) {
     // (lane will-data) a warning about a danger that cannot exist for this animal counts against the user NOW: nothing will settle
     // it (a refused order never reaches the engine), and it is not merely unverified. Half a verified false alarm (× its wits k).
-    const c = trustAfterImpossibleClaim(trust, o.lossScale);
+    const c = trustAfterImpossibleClaim(trust, o.lossScale, o.sharp);
     const out: TrustUpdate = {
       delta: c.delta,
       next: c.next.trust,
@@ -93,6 +120,7 @@ export function trustAfterJudge(
     };
     if (o.claim) out.pending_claim = o.claim;
     if (o.lossScale !== undefined) out.loss_scale = scaleOf(o.lossScale);
+    if (o.sharp !== undefined) out.sharp = o.sharp;
     return out;
   }
   const gainedBefore = trust.gained_on === day ? trust.gained_today : 0;
@@ -116,6 +144,7 @@ export function trustAfterJudge(
   const out: TrustUpdate = { delta: r4(next - T), next, reasons, harmful_inc, gained_today: r4(gained) };
   if (o.claim) out.pending_claim = o.claim;
   if (o.lossScale !== undefined) out.loss_scale = scaleOf(o.lossScale);
+  if (o.sharp !== undefined) out.sharp = o.sharp;
   return out;
 }
 
@@ -132,14 +161,16 @@ export function applyTrust(trust: TrustState, u: TrustUpdate, day: number): Trus
 /**
  * A danger claim verified at settle: `claimTrue` = a hunter of it (or the named predator) was in its zone that Ark hour;
  * `namedRight` = the user named the predator that was there; `lossScale` = its wits k (lossScale; 1 = an average animal): a
- * false alarm costs 0.15 × (1 + 0.5·min(streak, 4)) × k. Returns the new row and the change. (The database applies the same
- * arithmetic at settle, apply_animal_order_trust_v1 `alarm`, with the k stored on the row.)
+ * false alarm costs 0.15 × (1 + 0.5·min(streak, 4)) × k; `sharp` = I ≥ 0.70 (isSharp): without it a FIRST false alarm stops at
+ * the belief threshold (floorFirstLie). Returns the new row and the change. (The database applies the same arithmetic at settle,
+ * apply_animal_order_trust_v1 `alarm`, with the k and the flag stored on the row.)
  */
 export function trustAfterClaim(
   trust: TrustState,
   claimTrue: boolean,
   namedRight = false,
   lossScale = 1,
+  sharp = false,
 ): { next: TrustState; delta: number; reason: TrustReason } {
   const T = clamp01(trust.trust);
   if (claimTrue) {
@@ -152,7 +183,7 @@ export function trustAfterClaim(
   }
   const streak = trust.false_streak + 1;
   const loss = FALSE_ALARM_LOSS * (1 + FALSE_STREAK_STEP * Math.min(streak, FALSE_STREAK_CAP)) * scaleOf(lossScale);
-  const t = r4(clamp01(T - loss));
+  const t = r4(floorFirstLie(T, clamp01(T - loss), trust.false_streak, sharp));
   return {
     next: { ...trust, trust: t, false_alarms: trust.false_alarms + 1, false_streak: streak },
     delta: r4(t - T),
@@ -163,14 +194,14 @@ export function trustAfterClaim(
 /**
  * A danger claim that is IMPOSSIBLE for this animal (judge time, `no_such_danger`): half a verified false alarm,
  * −0.075 × (1 + 0.5·min(streak, 4)) × k with `streak` = the false alarms in a row before this one and k its wits (lossScale; 1 =
- * an average animal), and the same counters (one shared streak: a verified false alarm after it counts one more). The caller
- * writes it to the database as `{trust: delta, false_alarms: 1, false_streak: 1, loss_scale: k}` (apply_animal_order_trust_v1
- * adds each exactly).
+ * an average animal), the first-lie floor unless `sharp` (floorFirstLie), and the same counters (one shared streak: a verified
+ * false alarm after it counts one more). The caller writes it to the database as
+ * `{trust: delta, false_alarms: 1, false_streak: 1, loss_scale: k, sharp}` (apply_animal_order_trust_v1 adds each exactly).
  */
-export function trustAfterImpossibleClaim(trust: TrustState, lossScale = 1): { next: TrustState; delta: number; reason: TrustReason } {
+export function trustAfterImpossibleClaim(trust: TrustState, lossScale = 1, sharp = false): { next: TrustState; delta: number; reason: TrustReason } {
   const T = clamp01(trust.trust);
   const loss = IMPOSSIBLE_CLAIM_LOSS * (1 + FALSE_STREAK_STEP * Math.min(trust.false_streak, FALSE_STREAK_CAP)) * scaleOf(lossScale);
-  const t = r4(clamp01(T - loss));
+  const t = r4(floorFirstLie(T, clamp01(T - loss), trust.false_streak, sharp));
   return {
     next: { ...trust, trust: t, false_alarms: trust.false_alarms + 1, false_streak: trust.false_streak + 1 },
     delta: r4(t - T),
