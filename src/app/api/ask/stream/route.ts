@@ -1253,7 +1253,8 @@ export async function POST(request: Request) {
             offersSteps: settings.suggestSteps !== false,
             warmup: ownerWarmup(owner?.progress),
             readyTrials: species?.trials?.length ?? 0,
-            arkAlive: arkChat?.noted.self === "self",
+            // Owner 12-18: no "See my place on the Ark" chip (the island pill opens the Ark), so the `ark` kind is never offered.
+            arkAlive: false,
             letPass: await nextEventsPending
         })
         : [];
