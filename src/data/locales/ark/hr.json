@@ -2366,7 +2366,16 @@
                 "done": "Gotovo",
                 "tryAgain": "Pokušaj ponovno",
                 "somethingWrong": "Nešto je pošlo po zlu. Pokušaj ponovno.",
-                "indexed": "{count} indeksirano"
+                "indexed": "{count} indeksirano",
+                "mention": "Spomeni",
+                "mentionWhich": "Koja od tvojih životinja treba spomenuti {name}?",
+                "mentionNone": "Prvo ulovi vlastitu životinju, pa će ona moći spomenuti ovu.",
+                "mentionFriends": "sprijatelji se s {token}",
+                "mentionFollow": "prati {token}",
+                "mentionFlee": "bježi od {token}",
+                "mentionTry": "Isprobaj naredbu",
+                "mentionAdds": "Dodaje ove riječi u tvoju poruku",
+                "mentionSearchMore": "Pretraži da pronađeš svoje ostale životinje"
             }
         }
     },

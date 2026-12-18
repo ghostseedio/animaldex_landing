@@ -2366,7 +2366,16 @@
                 "done": "Fertig",
                 "tryAgain": "Erneut versuchen",
                 "somethingWrong": "Etwas ist schiefgelaufen. Versuch es erneut.",
-                "indexed": "{count} indexiert"
+                "indexed": "{count} indexiert",
+                "mention": "Erwähnen",
+                "mentionWhich": "Welches deiner Tiere soll {name} erwähnen?",
+                "mentionNone": "Fang zuerst ein eigenes Tier, dann kann es dieses hier erwähnen.",
+                "mentionFriends": "freunde dich mit {token} an",
+                "mentionFollow": "folge {token}",
+                "mentionFlee": "lauf vor {token} weg",
+                "mentionTry": "Probier einen Befehl",
+                "mentionAdds": "Fügt diese Worte deiner Nachricht hinzu",
+                "mentionSearchMore": "Suche, um deine anderen Tiere zu finden"
             }
         }
     },

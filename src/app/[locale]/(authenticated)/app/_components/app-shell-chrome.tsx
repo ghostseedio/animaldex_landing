@@ -1,6 +1,7 @@
 "use client";
 
 import {MATCH_WORDS_EN, type MatchWords} from "@/lib/match-words";
+import type {CompanionWords} from "@/lib/companion-bond";
 import {ARK_PHASE2_WORDS_EN, type ArkPhase2Words} from "@/lib/ark-phase2-words";
 import {usePathname} from "next/navigation";
 import {createContext, useContext} from "react";
@@ -33,6 +34,8 @@ export type AppShellChrome = {
     navWords?: AppNavWords;
     /** The web-match pass (2026-12-19): what the chat, card and profile took from iOS (`companions.ark.match`, all 45 languages). */
     matchWords?: MatchWords;
+    /** The Companions' words (names, the roster's lines): what a list of their animals needs wherever it opens. */
+    companionWords?: CompanionWords;
 };
 
 const noopChrome: AppShellChrome = {

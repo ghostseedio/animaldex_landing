@@ -2366,7 +2366,16 @@
                 "done": "Gata",
                 "tryAgain": "Încearcă din nou",
                 "somethingWrong": "Ceva nu a mers bine. Încearcă din nou.",
-                "indexed": "{count} indexate"
+                "indexed": "{count} indexate",
+                "mention": "Menționează",
+                "mentionWhich": "Care dintre animalele tale ar trebui să menționeze {name}?",
+                "mentionNone": "Capturează mai întâi un animal al tău, apoi va putea să-l menționeze pe acesta.",
+                "mentionFriends": "împrietenește-te cu {token}",
+                "mentionFollow": "urmează-l pe {token}",
+                "mentionFlee": "fugi de {token}",
+                "mentionTry": "Încearcă o comandă",
+                "mentionAdds": "Adaugă aceste cuvinte în mesajul tău",
+                "mentionSearchMore": "Caută ca să-ți găsești celelalte animale"
             }
         }
     },

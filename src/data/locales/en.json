@@ -3720,7 +3720,16 @@
         "done": "Done",
         "tryAgain": "Try again",
         "somethingWrong": "Something went wrong. Try again.",
-        "indexed": "{count} indexed"
+        "indexed": "{count} indexed",
+        "mention": "Mention",
+        "mentionWhich": "Which of your animals should mention {name}?",
+        "mentionNone": "Capture an animal of your own first, then it can mention this one.",
+        "mentionFriends": "make friends with {token}",
+        "mentionFollow": "follow {token}",
+        "mentionFlee": "run away from {token}",
+        "mentionTry": "Try an order",
+        "mentionAdds": "Adds these words to your message",
+        "mentionSearchMore": "Search to find your other animals"
       }
     },
     "displayName": "{nickname} the {animal}",

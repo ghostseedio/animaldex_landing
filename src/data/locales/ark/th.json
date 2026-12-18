@@ -2366,7 +2366,16 @@
                 "done": "เสร็จ",
                 "tryAgain": "ลองอีกครั้ง",
                 "somethingWrong": "เกิดข้อผิดพลาด ลองอีกครั้ง",
-                "indexed": "ลงดัชนีแล้ว {count}"
+                "indexed": "ลงดัชนีแล้ว {count}",
+                "mention": "กล่าวถึง",
+                "mentionWhich": "สัตว์ตัวไหนของคุณควรกล่าวถึง {name}?",
+                "mentionNone": "แคปเจอร์สัตว์ของคุณเองก่อน แล้วมันจะกล่าวถึงตัวนี้ได้",
+                "mentionFriends": "ผูกมิตรกับ {token}",
+                "mentionFollow": "ตาม {token} ไป",
+                "mentionFlee": "วิ่งหนี {token}",
+                "mentionTry": "ลองสั่งดู",
+                "mentionAdds": "เพิ่มคำเหล่านี้ลงในข้อความของคุณ",
+                "mentionSearchMore": "ค้นหาเพื่อหาสัตว์ตัวอื่น ๆ ของคุณ"
             }
         }
     },

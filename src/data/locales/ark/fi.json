@@ -2366,7 +2366,16 @@
                 "done": "Valmis",
                 "tryAgain": "Yritä uudelleen",
                 "somethingWrong": "Jokin meni pieleen. Yritä uudelleen.",
-                "indexed": "{count} indeksoitu"
+                "indexed": "{count} indeksoitu",
+                "mention": "Mainitse",
+                "mentionWhich": "Minkä eläimistäsi pitäisi mainita {name}?",
+                "mentionNone": "Kuvaa ensin oma eläin, niin se voi mainita tämän.",
+                "mentionFriends": "ystävysty tämän kanssa: {token}",
+                "mentionFollow": "seuraa tätä: {token}",
+                "mentionFlee": "juokse karkuun: {token}",
+                "mentionTry": "Kokeile käskyä",
+                "mentionAdds": "Lisää nämä sanat viestiisi",
+                "mentionSearchMore": "Hae löytääksesi muut eläimesi"
             }
         }
     },

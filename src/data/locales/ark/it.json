@@ -2366,7 +2366,16 @@
                 "done": "Fine",
                 "tryAgain": "Riprova",
                 "somethingWrong": "Qualcosa è andato storto. Riprova.",
-                "indexed": "{count} indicizzati"
+                "indexed": "{count} indicizzati",
+                "mention": "Menziona",
+                "mentionWhich": "Quale dei tuoi animali dovrebbe menzionare {name}?",
+                "mentionNone": "Cattura prima un animale tuo, poi potrà menzionare questo.",
+                "mentionFriends": "fai amicizia con {token}",
+                "mentionFollow": "segui {token}",
+                "mentionFlee": "scappa da {token}",
+                "mentionTry": "Prova un ordine",
+                "mentionAdds": "Aggiunge queste parole al tuo messaggio",
+                "mentionSearchMore": "Cerca per trovare i tuoi altri animali"
             }
         }
     },

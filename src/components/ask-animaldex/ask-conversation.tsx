@@ -81,6 +81,9 @@ import ArkDeadChatBar, {ArkMessageLabel} from "@/components/ark/ark-dead-chat-ba
 import {ArkLifeTagView, arkLivesStore, useArkCaptureLife} from "@/components/ark/ark-life-tag";
 import ChatLessonInfo, {type ChatLessonTopic} from "@/components/ask-animaldex/chat-lesson-info";
 import PastConversationsSheet, {usePastConversations} from "@/components/ask-animaldex/past-conversations";
+import {addMentionIdea, mentionsToSend, reconcileMentions, type ArkMention, type ArkMentionHint} from "@/lib/ark-mention";
+import {takePendingMention} from "@/lib/ark-mention-handoff";
+import {COMPANIONS_SWITCH_EVENT} from "@/components/companions/use-companion-roster";
 import {useArkCapturePlace} from "@/components/ark/ark-places";
 import {arkIsReleased, arkPlaceTile} from "@/lib/ark-capture-place";
 import {readCardLevel} from "@/lib/card-level-client";
@@ -1099,6 +1102,20 @@ function AskConversation({
     /** Their earlier conversations with this animal (the owner's own animal only), and whether a sheet of them is open. */
     const [pastReload, setPastReload] = useState(0);
     const [showingPast, setShowingPast] = useState(false);
+    /**
+     * "@ Mention" (CONTRACT-MENTIONS; the web-match pass, 2026-12-19): the animals tagged in the message bar, the ideas under it, and the
+     * server's note when the two cannot meet now. A chat opened from a card's or a post's "@ Mention" takes what that hand-off holds,
+     * once; the chat of that animal is the one that is on screen, on its own card.
+     */
+    const [mentions, setMentions] = useState<ArkMention[]>([]);
+    const [mentionHints, setMentionHints] = useState<ArkMentionHint[]>([]);
+    const [mentionNote, setMentionNote] = useState<string | null>(null);
+    const [mentionTick, setMentionTick] = useState(0);
+    useEffect(() => {
+        const onSwitch = () => setMentionTick((value) => value + 1);
+        window.addEventListener(COMPANIONS_SWITCH_EVENT, onSwitch);
+        return () => window.removeEventListener(COMPANIONS_SWITCH_EVENT, onSwitch);
+    }, []);
     useEffect(() => {
         if (!historyKey) return;
         let cancelled = false;
@@ -1700,8 +1717,15 @@ function AskConversation({
         speech.stop();
         speech.prime();
         noteFunnelMessage(source === "form" ? "typed" : "suggested");
-        void send(question);
-    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate]);
+        // The tags still in the words go with the message (one per card); the ideas under the bar are done with.
+        const tagged = mentionsToSend(mentions, question);
+        if (mentions.length > 0) {
+            setMentions([]);
+            setMentionHints([]);
+            setMentionNote(null);
+        }
+        void send(question, tagged.length > 0 ? {mentions: tagged} : undefined);
+    }, [close, isSending, greetingState, locale, resolvedSubject.slug, send, speech, dictationActive, dictationStop, aiGate, mentions]);
     gatedSubmitRef.current = submit;
 
     // 3.6 Ark cards (lane WEB-CARDS): the owner's own animal's chat only. A card's own button sends the person's message
@@ -3681,6 +3705,39 @@ function AskConversation({
         </AnimalChatBlockContext.Provider>
     );
 
+    const mentionActorCaptureId = ownerChat ? resolvedSubject.captureId ?? null : null;
+    useEffect(() => {
+        if (!rootSwitcher || !ownerChat || !companionSpeciesProfileId) return;
+        const taken = takePendingMention(companionSpeciesProfileId);
+        if (!taken) return;
+        const {mention, hints} = taken.opening;
+        setMentions([mention]);
+        setMentionHints(hints);
+        setMentionNote(null);
+        setComposer(`${mention.token} `);
+        requestAnimationFrame(() => composerRef.current?.focus());
+        // What the two kinds can do about each other (their own species data, in the person's language), or why they cannot meet now.
+        const actor = mentionActorCaptureId ?? taken.captureId;
+        if (!actor) return;
+        let cancelled = false;
+        void fetch("/api/ask/mention-suggestions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({actor_capture_id: actor, target_capture_id: mention.captureId, token: mention.token})
+        })
+            .then((response) => (response.ok ? response.json() as Promise<{ok?: boolean; hints?: ArkMentionHint[]; note?: string | null}> : null))
+            .then((payload) => {
+                if (cancelled || !payload?.ok) return;
+                setMentionHints(Array.isArray(payload.hints) ? payload.hints : []);
+                setMentionNote(typeof payload.note === "string" ? payload.note : null);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+        // The hand-off is taken once, when this animal's chat is on screen (or the tab switches to it).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rootSwitcher, ownerChat, companionSpeciesProfileId, mentionTick]);
     const pastThreadKey = ownerChat && context?.signedIn ? historyKey : null;
     const past = usePastConversations(pastThreadKey, pastReload, words.ark.match);
     /**
@@ -4310,7 +4367,39 @@ function AskConversation({
                                     <p className="text-[15px] font-semibold leading-6 text-white">{labels.under13Title}</p>
                                     <p className="mt-0.5 text-[13px] leading-5 text-ink-300">{labels.under13Body}</p>
                                 </div>
-                            ) : <form
+                            ) : <>
+                            {mentions.length > 0 && !reporting && !debateEdit ? (
+                                // The ideas under the message bar (the tag is already in it): tap one to add its words; or, when the two animals
+                                // cannot meet now, the server says why, in words (CONTRACT-MENTIONS "hints").
+                                <div className="mb-2 px-2" data-testid="mention-hints">
+                                    {mentionHints.length === 0 && mentionNote ? (
+                                        <p className="text-[12px] leading-4 text-white/60" role="status">{mentionNote}</p>
+                                    ) : (
+                                        <>
+                                            <p role="heading" aria-level={3} className="mb-1.5 text-[11px] font-semibold leading-4 text-white/45">{words.ark.match.mentionTry}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {mentionHints.map((hint) => (
+                                                    <button
+                                                        key={hint.id}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setComposer(addMentionIdea(hint.words, composer, mentions));
+                                                            requestAnimationFrame(() => composerRef.current?.focus());
+                                                        }}
+                                                        title={words.ark.match.mentionAdds}
+                                                        aria-label={`${hint.words}. ${words.ark.match.mentionAdds}`}
+                                                        className="min-h-8 rounded-full bg-white/[0.06] px-2.5 py-1 text-left text-[12px] font-semibold leading-4 text-white transition-colors hover:bg-white/10"
+                                                        data-testid="mention-hint"
+                                                    >
+                                                        {hint.words}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            ) : null}
+                            <form
                                 onSubmit={(event) => {
                                     event.preventDefault();
                                     if (debateEdit) saveDebateEdit();
@@ -4374,7 +4463,14 @@ function AskConversation({
                                     placeholder={fieldPlaceholder}
                                     readOnly={reporting?.sending === true}
                                     onChange={(event) => {
-                                        setComposer(event.target.value);
+                                        // A tag is one piece: deleting into it takes it, typing inside it drops the mention (the words stay).
+                                        const edited = reconcileMentions(composer, event.target.value, mentions);
+                                        if (edited.mentions.length !== mentions.length) setMentions(edited.mentions);
+                                        if (edited.mentions.length === 0 && mentions.length > 0) {
+                                            setMentionHints([]);
+                                            setMentionNote(null);
+                                        }
+                                        setComposer(edited.text);
                                         const node = event.target;
                                         node.style.height = "auto";
                                         // One to six lines, as the app's composer does.
@@ -4445,7 +4541,8 @@ function AskConversation({
                                         {showStop ? <StopIcon /> : reporting?.sending ? <span aria-hidden="true" className="text-sm font-black">…</span> : <ArrowUpIcon />}
                                     </button>
                                 )}
-                            </form>}
+                            </form>
+                            </>}
                         </>
                     )}
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-400">

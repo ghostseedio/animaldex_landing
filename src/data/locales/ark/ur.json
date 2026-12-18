@@ -2366,7 +2366,16 @@
                 "done": "ہو گیا",
                 "tryAgain": "دوبارہ کوشش کریں",
                 "somethingWrong": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔",
-                "indexed": "{count} انڈیکس شدہ"
+                "indexed": "{count} انڈیکس شدہ",
+                "mention": "ذکر کریں",
+                "mentionWhich": "آپ کا کون سا جانور {name} کا ذکر کرے؟",
+                "mentionNone": "پہلے اپنا ایک جانور کیپچر کریں، پھر وہ اس کا ذکر کر سکے گا۔",
+                "mentionFriends": "{token} سے دوستی کرو",
+                "mentionFollow": "{token} کے پیچھے چلو",
+                "mentionFlee": "{token} سے بھاگ جاؤ",
+                "mentionTry": "کوئی حکم آزمائیں",
+                "mentionAdds": "یہ الفاظ آپ کے پیغام میں شامل کرتا ہے",
+                "mentionSearchMore": "اپنے دوسرے جانور تلاش کرنے کے لیے تلاش کریں"
             }
         }
     },

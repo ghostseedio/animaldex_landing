@@ -2366,7 +2366,16 @@
                 "done": "Xong",
                 "tryAgain": "Thử lại",
                 "somethingWrong": "Đã xảy ra lỗi. Hãy thử lại.",
-                "indexed": "{count} đã lên danh mục"
+                "indexed": "{count} đã lên danh mục",
+                "mention": "Nhắc đến",
+                "mentionWhich": "Con vật nào của bạn nên nhắc đến {name}?",
+                "mentionNone": "Hãy chụp một con vật của riêng bạn trước, rồi nó có thể nhắc đến con này.",
+                "mentionFriends": "kết bạn với {token}",
+                "mentionFollow": "đi theo {token}",
+                "mentionFlee": "chạy trốn khỏi {token}",
+                "mentionTry": "Thử một mệnh lệnh",
+                "mentionAdds": "Thêm những từ này vào tin nhắn của bạn",
+                "mentionSearchMore": "Hãy tìm kiếm để thấy những con vật khác của bạn"
             }
         }
     },

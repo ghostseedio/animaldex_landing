@@ -2366,7 +2366,16 @@
                 "done": "완료",
                 "tryAgain": "다시 시도",
                 "somethingWrong": "문제가 발생했습니다. 다시 시도해 주세요.",
-                "indexed": "{count}개 등록됨"
+                "indexed": "{count}개 등록됨",
+                "mention": "멘션",
+                "mentionWhich": "내 동물 중 어느 동물이 {name}을(를) 멘션할까요?",
+                "mentionNone": "먼저 내 동물을 캡처하면, 그 동물이 이 동물을 멘션할 수 있어요.",
+                "mentionFriends": "{token}와(과) 친구가 돼",
+                "mentionFollow": "{token}을(를) 따라가",
+                "mentionFlee": "{token}에게서 도망쳐",
+                "mentionTry": "명령을 내려 보세요",
+                "mentionAdds": "이 말을 메시지에 추가합니다",
+                "mentionSearchMore": "검색해서 다른 동물을 찾아보세요"
             }
         }
     },

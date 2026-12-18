@@ -2366,7 +2366,16 @@
                 "done": "Gotowe",
                 "tryAgain": "Spróbuj ponownie",
                 "somethingWrong": "Coś poszło nie tak. Spróbuj ponownie.",
-                "indexed": "{count} zindeksowano"
+                "indexed": "{count} zindeksowano",
+                "mention": "Wspomnij",
+                "mentionWhich": "Które z twoich zwierząt ma wspomnieć o {name}?",
+                "mentionNone": "Najpierw sfotografuj własne zwierzę, a wtedy będzie mogło wspomnieć o tym.",
+                "mentionFriends": "zaprzyjaźnij się z {token}",
+                "mentionFollow": "podążaj za {token}",
+                "mentionFlee": "uciekaj przed {token}",
+                "mentionTry": "Wypróbuj polecenie",
+                "mentionAdds": "Dodaje te słowa do twojej wiadomości",
+                "mentionSearchMore": "Szukaj, aby znaleźć swoje pozostałe zwierzęta"
             }
         }
     },

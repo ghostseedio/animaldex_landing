@@ -2366,7 +2366,16 @@
                 "done": "تمام",
                 "tryAgain": "دوباره امتحان کنید",
                 "somethingWrong": "مشکلی پیش آمد. دوباره امتحان کنید.",
-                "indexed": "{count} ثبت‌شده"
+                "indexed": "{count} ثبت‌شده",
+                "mention": "اشاره",
+                "mentionWhich": "کدام‌یک از حیوانات شما باید به {name} اشاره کند؟",
+                "mentionNone": "ابتدا یک حیوان از خودتان شکار کنید؛ بعد می‌تواند به این یکی اشاره کند.",
+                "mentionFriends": "با {token} دوست شو",
+                "mentionFollow": "{token} را دنبال کن",
+                "mentionFlee": "از {token} فرار کن",
+                "mentionTry": "یک فرمان امتحان کنید",
+                "mentionAdds": "این کلمات را به پیام شما اضافه می‌کند",
+                "mentionSearchMore": "برای یافتن حیوانات دیگرتان جست‌وجو کنید"
             }
         }
     },

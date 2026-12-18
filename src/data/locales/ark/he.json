@@ -2366,7 +2366,16 @@
                 "done": "סיום",
                 "tryAgain": "נסה שוב",
                 "somethingWrong": "משהו השתבש. נסה שוב.",
-                "indexed": "{count} מקוטלגים"
+                "indexed": "{count} מקוטלגים",
+                "mention": "אזכור",
+                "mentionWhich": "איזו מהחיות שלך צריכה להזכיר את {name}?",
+                "mentionNone": "צלם קודם חיה משלך, ואז היא תוכל להזכיר את זו.",
+                "mentionFriends": "תתיידד עם {token}",
+                "mentionFollow": "עקוב אחרי {token}",
+                "mentionFlee": "ברח מ־{token}",
+                "mentionTry": "נסו פקודה",
+                "mentionAdds": "מוסיף את המילים האלה להודעה שלך",
+                "mentionSearchMore": "חפש כדי למצוא את שאר החיות שלך"
             }
         }
     },

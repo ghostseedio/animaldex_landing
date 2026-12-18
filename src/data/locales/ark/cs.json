@@ -2366,7 +2366,16 @@
                 "done": "Hotovo",
                 "tryAgain": "Zkusit znovu",
                 "somethingWrong": "Něco se pokazilo. Zkuste to znovu.",
-                "indexed": "{count} v katalogu"
+                "indexed": "{count} v katalogu",
+                "mention": "Zmínit",
+                "mentionWhich": "Které z tvých zvířat má zmínit {name}?",
+                "mentionNone": "Nejdřív ulov vlastní zvíře, pak bude moct zmínit toto.",
+                "mentionFriends": "skamarád se s {token}",
+                "mentionFollow": "následuj {token}",
+                "mentionFlee": "utíkej před {token}",
+                "mentionTry": "Zkus příkaz",
+                "mentionAdds": "Přidá tato slova do tvé zprávy",
+                "mentionSearchMore": "Hledej a najdi své další zvířata"
             }
         }
     },

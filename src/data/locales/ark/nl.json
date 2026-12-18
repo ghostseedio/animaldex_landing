@@ -2366,7 +2366,16 @@
                 "done": "Klaar",
                 "tryAgain": "Probeer opnieuw",
                 "somethingWrong": "Er is iets misgegaan. Probeer het opnieuw.",
-                "indexed": "{count} geïndexeerd"
+                "indexed": "{count} geïndexeerd",
+                "mention": "Vermelden",
+                "mentionWhich": "Welk van je dieren moet {name} vermelden?",
+                "mentionNone": "Leg eerst een eigen dier vast, dan kan het dit dier vermelden.",
+                "mentionFriends": "word vrienden met {token}",
+                "mentionFollow": "volg {token}",
+                "mentionFlee": "ren weg van {token}",
+                "mentionTry": "Probeer een opdracht",
+                "mentionAdds": "Voegt deze woorden toe aan je bericht",
+                "mentionSearchMore": "Zoek om je andere dieren te vinden"
             }
         }
     },

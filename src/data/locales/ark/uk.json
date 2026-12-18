@@ -2366,7 +2366,16 @@
                 "done": "Готово",
                 "tryAgain": "Спробувати ще раз",
                 "somethingWrong": "Щось пішло не так. Спробуйте ще раз.",
-                "indexed": "{count} у каталозі"
+                "indexed": "{count} у каталозі",
+                "mention": "Згадати",
+                "mentionWhich": "Яка з ваших тварин має згадати {name}?",
+                "mentionNone": "Спочатку зніміть власну тварину, і тоді вона зможе згадати цю.",
+                "mentionFriends": "потоваришуй з {token}",
+                "mentionFollow": "іди за {token}",
+                "mentionFlee": "тікай від {token}",
+                "mentionTry": "Спробуйте наказ",
+                "mentionAdds": "Додає ці слова до вашого повідомлення",
+                "mentionSearchMore": "Шукай, щоб знайти решту своїх тварин"
             }
         }
     },

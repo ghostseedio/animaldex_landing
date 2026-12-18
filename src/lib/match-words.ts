@@ -22,7 +22,17 @@ export const MATCH_WORDS_EN = {
     tryAgain: "Try again",
     somethingWrong: "Something went wrong. Try again.",
     /** A Discover post's poster: "142 indexed" after the username. */
-    indexed: "{count} indexed"
+    indexed: "{count} indexed",
+    /** "@ Mention": the card's second button, a Discover post's @ icon, the picker's question, and the ideas under the message bar. */
+    mention: "Mention",
+    mentionWhich: "Which of your animals should mention {name}?",
+    mentionNone: "Capture an animal of your own first, then it can mention this one.",
+    mentionFriends: "make friends with {token}",
+    mentionFollow: "follow {token}",
+    mentionFlee: "run away from {token}",
+    mentionTry: "Try an order",
+    mentionAdds: "Adds these words to your message",
+    mentionSearchMore: "Search to find your other animals"
 };
 
 export type MatchWords = typeof MATCH_WORDS_EN;

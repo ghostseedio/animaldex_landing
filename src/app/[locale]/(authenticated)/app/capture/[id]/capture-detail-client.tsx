@@ -19,6 +19,9 @@ import SystemDynamicsSection from "@/components/animal-detail/system-dynamics/sy
 import AnimalPowerBand, {useLearnMoreExpanded} from "@/components/animal-detail/animal-powers/animal-power-band";
 import LevelChip from "@/components/card-level/level-chip";
 import PrimaryStepButton, {PrimaryStepNote} from "@/components/card-level/primary-step-button";
+import {MentionBarButton, useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {mentionToken} from "@/lib/ark-mention";
+import {useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
 import CardLessonCheck from "@/components/card-level/card-lesson-check";
 import {TRAINING_COPY} from "@/lib/species-training";
 import {useCardLevelRead, useCardXp} from "@/components/card-level/use-card-level";
@@ -369,6 +372,22 @@ export default function CaptureDetailClient({
     // Claimed once, so reopening or reloading the card plays nothing again.
     // S1 answered for the owner's own card (round 3 R5): the old hearts band and the "was aboard" band step aside.
     const ownArkLife = useArkCaptureLife(viewer.isOwner ? capture.id : null);
+    // "@ Mention" (the owner, 2026-12-18, as iOS): the bottom bar splits Talk | @ Mention; a tap asks which of their animals should mention this one.
+    const mentionFlow = useMentionFlow();
+    const aboardAnimalId = useArkAboardAnimal(viewer.isOwner ? null : capture.id);
+    const beginMention = useCallback(() => {
+        mentionFlow.begin({
+            displayName: companionName,
+            mention: {
+                token: mentionToken(nickname, speciesName),
+                captureId: capture.id,
+                arkAnimalId: ownArkLife?.animalId ?? aboardAnimalId ?? null,
+                speciesProfileId: speciesProfileId ?? null,
+                owner: viewer.isOwner ? "own" : "other"
+            }
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mentionFlow.begin, companionName, nickname, speciesName, capture.id, ownArkLife?.animalId, aboardAnimalId, speciesProfileId, viewer.isOwner]);
     const arkLifeKnown = Boolean(ownArkLife);
     const arkLifeWordsShell = useArkLifeWords();
     const [reveal, setReveal] = useState<CaptureReveal | null>(null);
@@ -615,17 +634,23 @@ export default function CaptureDetailClient({
                     {resolvedPowerProfile || speciesProfileId ? (
                         viewer.isOwner ? (
                             <span className="hidden flex-col gap-1 lg:flex">
-                                <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex" />
+                                <span className="flex gap-2.5">
+                                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                                    <MentionBarButton onClick={beginMention} />
+                                </span>
                                 <PrimaryStepNote note={doneNote} />
                             </span>
                         ) : (
-                            <button
-                                type="button"
-                                onClick={() => talk()}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
-                            >
-                                {words.bond.talkToIt}
-                            </button>
+                            <span className="inline-flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => talk()}
+                                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-400 px-4 text-sm font-black text-black transition-colors hover:bg-primary-300"
+                                >
+                                    {words.bond.talkToIt}
+                                </button>
+                                <MentionBarButton onClick={beginMention} className="!min-h-11 !flex-none !rounded-full" />
+                            </span>
                         )
                     ) : null}
                 </div>
@@ -978,10 +1003,14 @@ export default function CaptureDetailClient({
             {/* The one primary step, on a phone: a bar above the tab bar (the toolbar carries it on a desktop). */}
             {viewer.isOwner && (resolvedPowerProfile || speciesProfileId) && !reveal ? (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[var(--app-tabbar-h,0px)] z-30 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pb-3 pt-8 lg:hidden" data-testid="card-primary-bar">
-                    <PrimaryStepButton step={nextStep} onClick={runNextStep} className="pointer-events-auto flex w-full" />
+                    <div className="pointer-events-auto flex gap-2.5">
+                        <PrimaryStepButton step={nextStep} onClick={runNextStep} className="flex flex-1" />
+                        <MentionBarButton onClick={beginMention} />
+                    </div>
                     <PrimaryStepNote note={doneNote} className="pointer-events-auto mt-1.5" />
                 </div>
             ) : null}
+            {mentionFlow.picker}
             {checkingLesson && speciesProfileId ? (
                 <CardLessonCheck
                     speciesProfileId={speciesProfileId}

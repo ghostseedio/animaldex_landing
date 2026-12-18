@@ -2366,7 +2366,16 @@
                 "done": "完成",
                 "tryAgain": "再試一次",
                 "somethingWrong": "發生錯誤，請再試一次。",
-                "indexed": "已收錄 {count}"
+                "indexed": "已收錄 {count}",
+                "mention": "提及",
+                "mentionWhich": "你的哪隻動物要提及{name}？",
+                "mentionNone": "先捕獲一隻你自己的動物，牠才能提及這一隻。",
+                "mentionFriends": "和{token}交朋友",
+                "mentionFollow": "跟著{token}",
+                "mentionFlee": "從{token}身邊逃開",
+                "mentionTry": "試試下達指令",
+                "mentionAdds": "把這些話加到你的訊息裡",
+                "mentionSearchMore": "搜尋即可找到你的其他動物"
             }
         }
     },

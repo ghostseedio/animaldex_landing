@@ -2366,7 +2366,16 @@
                 "done": "Τέλος",
                 "tryAgain": "Δοκίμασε ξανά",
                 "somethingWrong": "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
-                "indexed": "{count} καταχωρισμένα"
+                "indexed": "{count} καταχωρισμένα",
+                "mention": "Αναφορά",
+                "mentionWhich": "Ποιο από τα ζώα σου να αναφέρει {name};",
+                "mentionNone": "Σύλλαβε πρώτα ένα δικό σου ζώο και μετά θα μπορεί να αναφέρει αυτό εδώ.",
+                "mentionFriends": "γίνε φίλος με {token}",
+                "mentionFollow": "ακολούθησε {token}",
+                "mentionFlee": "φύγε μακριά από {token}",
+                "mentionTry": "Δοκίμασε μια εντολή",
+                "mentionAdds": "Προσθέτει αυτές τις λέξεις στο μήνυμά σου",
+                "mentionSearchMore": "Αναζήτησε για να βρεις τα άλλα ζώα σου"
             }
         }
     },

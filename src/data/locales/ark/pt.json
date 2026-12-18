@@ -2366,7 +2366,16 @@
                 "done": "Concluído",
                 "tryAgain": "Tentar novamente",
                 "somethingWrong": "Algo deu errado. Tente novamente.",
-                "indexed": "{count} indexados"
+                "indexed": "{count} indexados",
+                "mention": "Mencionar",
+                "mentionWhich": "Qual dos teus animais deve mencionar {name}?",
+                "mentionNone": "Capture primeiro um animal teu e depois ele poderá mencionar este.",
+                "mentionFriends": "faz amizade com {token}",
+                "mentionFollow": "segue {token}",
+                "mentionFlee": "foge de {token}",
+                "mentionTry": "Experimenta uma ordem",
+                "mentionAdds": "Adiciona estas palavras à tua mensagem",
+                "mentionSearchMore": "Pesquise para encontrar seus outros animais"
             }
         }
     },

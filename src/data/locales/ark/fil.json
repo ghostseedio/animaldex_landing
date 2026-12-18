@@ -2366,7 +2366,16 @@
                 "done": "Tapos",
                 "tryAgain": "Subukan Ulit",
                 "somethingWrong": "May Nangyaring Mali. Subukan Ulit.",
-                "indexed": "{count} naka-index"
+                "indexed": "{count} naka-index",
+                "mention": "I-mention",
+                "mentionWhich": "Alin sa iyong mga hayop ang dapat mag-mention kay {name}?",
+                "mentionNone": "Kumuha muna ng sarili mong hayop, saka nito mababanggit ang isang ito.",
+                "mentionFriends": "makipagkaibigan kay {token}",
+                "mentionFollow": "sundan si {token}",
+                "mentionFlee": "tumakbo palayo kay {token}",
+                "mentionTry": "Subukan ang isang utos",
+                "mentionAdds": "Idinaragdag ang mga salitang ito sa mensahe mo",
+                "mentionSearchMore": "Maghanap para makita ang iba mo pang hayop"
             }
         }
     },

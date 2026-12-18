@@ -3722,7 +3722,16 @@
         "done": "Selesai",
         "tryAgain": "Coba lagi",
         "somethingWrong": "Terjadi kesalahan. Coba lagi.",
-        "indexed": "{count} terindeks"
+        "indexed": "{count} terindeks",
+        "mention": "Sebut",
+        "mentionWhich": "Hewan mana milikmu yang harus menyebut {name}?",
+        "mentionNone": "Tangkap hewanmu sendiri dulu, lalu dia bisa menyebut hewan ini.",
+        "mentionFriends": "berteman dengan {token}",
+        "mentionFollow": "ikuti {token}",
+        "mentionFlee": "lari dari {token}",
+        "mentionTry": "Coba beri perintah",
+        "mentionAdds": "Menambahkan kata-kata ini ke pesanmu",
+        "mentionSearchMore": "Cari untuk menemukan hewan kamu yang lain"
       }
     },
     "displayName": "{nickname} sang {animal}",

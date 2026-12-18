@@ -166,7 +166,8 @@ export default function AppShell({
         lifeWords: (companionWords ?? COMPANION_WORDS_EN).ark.lives,
         phase2Words: phase2WordsOf((companionWords ?? COMPANION_WORDS_EN).ark),
         navWords: (companionWords ?? COMPANION_WORDS_EN).ark.appNav,
-        matchWords: (companionWords ?? COMPANION_WORDS_EN).ark.match
+        matchWords: (companionWords ?? COMPANION_WORDS_EN).ark.match,
+        companionWords: companionWords ?? COMPANION_WORDS_EN
     }), [resolvedAuthenticated, unreadCount, unreadMessageCount, words, profileName, profileId, companionWords]);
     const navWords = chrome.navWords;
     // The phone's tab bar (R15): not where a screen sent it away, not on a screen with a composer or camera of its own,

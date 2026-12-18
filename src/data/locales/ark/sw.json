@@ -2366,7 +2366,16 @@
                 "done": "Imekamilika",
                 "tryAgain": "Jaribu tena",
                 "somethingWrong": "Hitilafu imetokea. Jaribu tena.",
-                "indexed": "{count} zimeorodheshwa"
+                "indexed": "{count} zimeorodheshwa",
+                "mention": "Taja",
+                "mentionWhich": "Ni mnyama yupi kati ya wanyama wako anapaswa kumtaja {name}?",
+                "mentionNone": "Kwanza mpige picha mnyama wako mwenyewe, kisha ataweza kumtaja huyu.",
+                "mentionFriends": "fanya urafiki na {token}",
+                "mentionFollow": "mfuate {token}",
+                "mentionFlee": "kimbia kutoka kwa {token}",
+                "mentionTry": "Jaribu amri",
+                "mentionAdds": "Huongeza maneno haya kwenye ujumbe wako",
+                "mentionSearchMore": "Tafuta ili kupata wanyama wako wengine"
             }
         }
     },

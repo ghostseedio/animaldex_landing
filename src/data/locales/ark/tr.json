@@ -2366,7 +2366,16 @@
                 "done": "Bitti",
                 "tryAgain": "Tekrar dene",
                 "somethingWrong": "Bir şeyler ters gitti. Tekrar dene.",
-                "indexed": "{count} indekslendi"
+                "indexed": "{count} indekslendi",
+                "mention": "Bahset",
+                "mentionWhich": "Hayvanlarından hangisi {name} hakkında söz etmeli?",
+                "mentionNone": "Önce kendi hayvanını yakala, sonra bu hayvandan söz edebilir.",
+                "mentionFriends": "{token} ile arkadaş ol",
+                "mentionFollow": "takip et: {token}",
+                "mentionFlee": "kaç: {token}",
+                "mentionTry": "Bir emir dene",
+                "mentionAdds": "Bu sözcükleri mesajına ekler",
+                "mentionSearchMore": "Diğer hayvanlarını bulmak için ara"
             }
         }
     },

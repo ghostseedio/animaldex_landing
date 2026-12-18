@@ -34,7 +34,9 @@ import { getAbsoluteUrl } from "@/lib/site";
 import { formatAppShortDate } from "@/lib/app-dates";
 import IdentityKindChip from "@/app/[locale]/(composited)/animals/identity-kind-chip";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
-import {ArkAboardGlyph} from "@/components/ark/ark-aboard-chip";
+import {ArkAboardGlyph, useArkAboardAnimal} from "@/components/ark/ark-aboard-chip";
+import {useMentionFlow} from "@/components/ask-animaldex/mention-flow";
+import {mentionToken} from "@/lib/ark-mention";
 import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import LevelChip from "@/components/card-level/level-chip";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
@@ -866,6 +868,15 @@ function FeedRailButton({
 }
 
 /** iOS `bubble.left.and.bubble.right.fill`: two speech bubbles, filled. */
+function AtIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.6" />
+      <path d="M15.6 8.4v4.8a2.3 2.3 0 0 0 4.6 0V12A8.2 8.2 0 1 0 17 18.6" />
+    </svg>
+  );
+}
+
 function TalkIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
@@ -1233,6 +1244,20 @@ function CaptureCard({
   }, [rankedItems, activeItem.collector]);
 
   const isOwnPost = Boolean(viewerUserId && activeItem.collector.userId && viewerUserId === activeItem.collector.userId);
+  // "@ Mention": the post's card, as the token's animal ("Luna the Gray Wolf" is the post's name; its Ark animal when it is aboard).
+  const match = useMatchWords();
+  const mentionFlow = useMentionFlow();
+  const aboardAnimalId = useArkAboardAnimal(activeItem.captureId);
+  const beginMention = () => mentionFlow.begin({
+    displayName: activeItem.animalName,
+    mention: {
+      token: mentionToken(null, activeItem.animalName),
+      captureId: activeItem.captureId,
+      arkAnimalId: aboardAnimalId,
+      speciesProfileId: activeItem.speciesProfileId,
+      owner: isOwnPost ? "own" : "other"
+    }
+  });
   // Trades paused (shared SPEC section 3.2): no Offer, as iOS hides it.
   // 3.4 R9: trades hidden (no Offer on a post).
   const tradesOn = useAppFeatureFlag("trades") && !entryHidden("trades");
@@ -1313,6 +1338,12 @@ function CaptureCard({
           <FeedBottomOverlay item={activeItem} isOwn={isOwnPost} titleHref={discoverCaptureTitleHref(activeItem, viewerUserId)} />
           {/* iOS `actionRail` order: Talk, Gift, Offer, Share, Info (3.2: no battle Compare). */}
           <div className="flex w-[46px] shrink-0 flex-col items-center gap-1 [@media(max-height:760px)]:w-10 [@media(max-height:760px)]:gap-0.5">
+            {viewerUserId && activeItem.speciesProfileId ? (
+              // "@ Mention" (the owner, 2026-12-18, as iOS): an @ icon above Talk; a tap asks which of their animals should mention this one.
+              <FeedRailButton label={match.mention} onClick={beginMention}>
+                <AtIcon />
+              </FeedRailButton>
+            ) : null}
             {canTalk ? (
               // iOS `showsSpeakPill` (784c9b44): talk to someone else's animal,
               // at the top of the rail above Gift; its card opens with the chat.
@@ -1357,6 +1388,7 @@ function CaptureCard({
       </div>
     </article>
     {showsInfo ? <PostInformation item={activeItem} locale={locale} isOwn={isOwnPost} onClose={() => setShowsInfo(false)} /> : null}
+    {mentionFlow.picker}
     </>
   );
 }

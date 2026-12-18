@@ -2366,7 +2366,16 @@
                 "done": "完成",
                 "tryAgain": "重试",
                 "somethingWrong": "出了点问题。请重试。",
-                "indexed": "已收录 {count}"
+                "indexed": "已收录 {count}",
+                "mention": "提及",
+                "mentionWhich": "你的哪只动物要提及{name}？",
+                "mentionNone": "先拍摄一只你自己的动物，它才能提及这一只。",
+                "mentionFriends": "和{token}交朋友",
+                "mentionFollow": "跟着{token}",
+                "mentionFlee": "从{token}身边逃开",
+                "mentionTry": "试试下达指令",
+                "mentionAdds": "把这些话加到你的消息里",
+                "mentionSearchMore": "搜索即可找到你的其他动物"
             }
         }
     },

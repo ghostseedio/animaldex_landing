@@ -2366,7 +2366,16 @@
                 "done": "ਹੋ ਗਿਆ",
                 "tryAgain": "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
                 "somethingWrong": "ਕੁਝ ਗਲਤ ਹੋਇਆ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
-                "indexed": "{count} ਇੰਡੈਕਸ ਕੀਤੇ"
+                "indexed": "{count} ਇੰਡੈਕਸ ਕੀਤੇ",
+                "mention": "ਜ਼ਿਕਰ ਕਰੋ",
+                "mentionWhich": "ਤੁਹਾਡਾ ਕਿਹੜਾ ਜਾਨਵਰ {name} ਦਾ ਜ਼ਿਕਰ ਕਰੇ?",
+                "mentionNone": "ਪਹਿਲਾਂ ਆਪਣਾ ਇੱਕ ਜਾਨਵਰ ਕੈਪਚਰ ਕਰੋ, ਫਿਰ ਉਹ ਇਸਦਾ ਜ਼ਿਕਰ ਕਰ ਸਕੇਗਾ।",
+                "mentionFriends": "{token} ਨਾਲ ਦੋਸਤੀ ਕਰੋ",
+                "mentionFollow": "{token} ਦੇ ਪਿੱਛੇ ਚੱਲੋ",
+                "mentionFlee": "{token} ਤੋਂ ਭੱਜ ਜਾਓ",
+                "mentionTry": "ਕੋਈ ਹੁਕਮ ਅਜ਼ਮਾਓ",
+                "mentionAdds": "ਇਹ ਸ਼ਬਦ ਤੁਹਾਡੇ ਸੁਨੇਹੇ ਵਿੱਚ ਜੋੜਦਾ ਹੈ",
+                "mentionSearchMore": "ਆਪਣੇ ਹੋਰ ਜਾਨਵਰ ਲੱਭਣ ਲਈ ਖੋਜੋ"
             }
         }
     },

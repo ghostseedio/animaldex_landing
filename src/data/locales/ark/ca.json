@@ -2366,7 +2366,16 @@
                 "done": "Fet",
                 "tryAgain": "Torna-ho a provar",
                 "somethingWrong": "Alguna cosa ha anat malament. Torna-ho a provar.",
-                "indexed": "{count} indexats"
+                "indexed": "{count} indexats",
+                "mention": "Menciona",
+                "mentionWhich": "Quin dels teus animals ha de mencionar {name}?",
+                "mentionNone": "Captura primer un animal propi i després podrà mencionar aquest.",
+                "mentionFriends": "fes amistat amb {token}",
+                "mentionFollow": "segueix {token}",
+                "mentionFlee": "fuig de {token}",
+                "mentionTry": "Prova una ordre",
+                "mentionAdds": "Afegeix aquestes paraules al teu missatge",
+                "mentionSearchMore": "Cerca per trobar els teus altres animals"
             }
         }
     },

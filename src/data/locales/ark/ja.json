@@ -2366,7 +2366,16 @@
                 "done": "完了",
                 "tryAgain": "もう一度試す",
                 "somethingWrong": "問題が発生しました。もう一度お試しください。",
-                "indexed": "{count}登録済み"
+                "indexed": "{count}登録済み",
+                "mention": "メンション",
+                "mentionWhich": "あなたのどの動物が{name}をメンションしますか？",
+                "mentionNone": "まず自分の動物をキャプチャすると、その動物がこの動物をメンションできます。",
+                "mentionFriends": "{token}と友達になって",
+                "mentionFollow": "{token}についていって",
+                "mentionFlee": "{token}から逃げて",
+                "mentionTry": "命令を試してみよう",
+                "mentionAdds": "この言葉をメッセージに追加します",
+                "mentionSearchMore": "検索して、ほかの動物を見つけましょう"
             }
         }
     },

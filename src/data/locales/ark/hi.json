@@ -2366,7 +2366,16 @@
                 "done": "हो गया",
                 "tryAgain": "फिर से कोशिश करें",
                 "somethingWrong": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
-                "indexed": "{count} इंडेक्स किया गया"
+                "indexed": "{count} इंडेक्स किया गया",
+                "mention": "उल्लेख करें",
+                "mentionWhich": "आपका कौन सा जानवर {name} का उल्लेख करे?",
+                "mentionNone": "पहले अपना खुद का एक जानवर कैप्चर करें, फिर वह इसका उल्लेख कर सकेगा।",
+                "mentionFriends": "{token} से दोस्ती करो",
+                "mentionFollow": "{token} के पीछे चलो",
+                "mentionFlee": "{token} से भाग जाओ",
+                "mentionTry": "कोई आदेश आज़माएँ",
+                "mentionAdds": "ये शब्द आपके संदेश में जोड़ता है",
+                "mentionSearchMore": "अपने दूसरे जानवर ढूँढने के लिए खोजें"
             }
         }
     },

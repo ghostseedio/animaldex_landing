@@ -2366,7 +2366,16 @@
                 "done": "Hotovo",
                 "tryAgain": "Skúsiť znova",
                 "somethingWrong": "Niečo sa pokazilo. Skúste to znova.",
-                "indexed": "{count} indexovaných"
+                "indexed": "{count} indexovaných",
+                "mention": "Spomenúť",
+                "mentionWhich": "Ktoré z tvojich zvierat má spomenúť {name}?",
+                "mentionNone": "Najprv odfoť vlastné zviera, potom bude môcť spomenúť toto.",
+                "mentionFriends": "skamarát sa s {token}",
+                "mentionFollow": "nasleduj {token}",
+                "mentionFlee": "uteč pred {token}",
+                "mentionTry": "Skús príkaz",
+                "mentionAdds": "Pridá tieto slová do tvojej správy",
+                "mentionSearchMore": "Hľadaj a nájdi svoje ďalšie zvieratá"
             }
         }
     },

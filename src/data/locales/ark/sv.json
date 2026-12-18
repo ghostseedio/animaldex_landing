@@ -2366,7 +2366,16 @@
                 "done": "Klar",
                 "tryAgain": "Försök igen",
                 "somethingWrong": "Något gick fel. Försök igen.",
-                "indexed": "{count} indexerade"
+                "indexed": "{count} indexerade",
+                "mention": "Nämn",
+                "mentionWhich": "Vilket av dina djur ska nämna {name}?",
+                "mentionNone": "Fånga först ett eget djur, så kan det nämna det här.",
+                "mentionFriends": "bli vän med {token}",
+                "mentionFollow": "följ {token}",
+                "mentionFlee": "spring bort från {token}",
+                "mentionTry": "Prova en order",
+                "mentionAdds": "Lägger till de här orden i ditt meddelande",
+                "mentionSearchMore": "Sök för att hitta dina andra djur"
             }
         }
     },

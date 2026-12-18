@@ -2366,7 +2366,16 @@
                 "done": "Selesai",
                 "tryAgain": "Cuba lagi",
                 "somethingWrong": "Sesuatu telah tidak kena. Cuba lagi.",
-                "indexed": "{count} diindeks"
+                "indexed": "{count} diindeks",
+                "mention": "Sebut",
+                "mentionWhich": "Haiwan anda yang mana patut menyebut {name}?",
+                "mentionNone": "Tangkap haiwan anda sendiri dahulu, kemudian ia boleh menyebut haiwan ini.",
+                "mentionFriends": "berkawan dengan {token}",
+                "mentionFollow": "ikut {token}",
+                "mentionFlee": "lari daripada {token}",
+                "mentionTry": "Cuba satu arahan",
+                "mentionAdds": "Menambah perkataan ini pada mesej anda",
+                "mentionSearchMore": "Cari untuk menemui haiwan anda yang lain"
             }
         }
     },

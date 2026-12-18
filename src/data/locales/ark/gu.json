@@ -2366,7 +2366,16 @@
                 "done": "થઈ ગયું",
                 "tryAgain": "ફરી પ્રયાસ કરો",
                 "somethingWrong": "કંઈક ખોટું થયું. ફરી પ્રયાસ કરો.",
-                "indexed": "{count} ઇન્ડેક્સ કર્યું"
+                "indexed": "{count} ઇન્ડેક્સ કર્યું",
+                "mention": "ઉલ્લેખ",
+                "mentionWhich": "તમારા કયા પ્રાણીએ {name}નો ઉલ્લેખ કરવો જોઈએ?",
+                "mentionNone": "પહેલા તમારું પોતાનું પ્રાણી કેપ્ચર કરો, પછી તે આનો ઉલ્લેખ કરી શકશે.",
+                "mentionFriends": "{token} સાથે મિત્રતા કરો",
+                "mentionFollow": "{token} ને અનુસરો",
+                "mentionFlee": "{token} થી દૂર ભાગો",
+                "mentionTry": "એક આદેશ અજમાવો",
+                "mentionAdds": "આ શબ્દો તમારા સંદેશમાં ઉમેરે છે",
+                "mentionSearchMore": "તમારાં બીજાં પ્રાણીઓ શોધવા સર્ચ કરો"
             }
         }
     },

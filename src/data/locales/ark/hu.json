@@ -2366,7 +2366,16 @@
                 "done": "Kész",
                 "tryAgain": "Próbáld újra",
                 "somethingWrong": "Valami hiba történt. Próbáld újra.",
-                "indexed": "{count} indexelve"
+                "indexed": "{count} indexelve",
+                "mention": "Megemlítés",
+                "mentionWhich": "Melyik állatod említse meg ezt: {name}?",
+                "mentionNone": "Előbb kapj el egy saját állatot, utána ő megemlítheti ezt.",
+                "mentionFriends": "barátkozz össze vele: {token}",
+                "mentionFollow": "kövesd őt: {token}",
+                "mentionFlee": "menekülj el tőle: {token}",
+                "mentionTry": "Próbálj ki egy parancsot",
+                "mentionAdds": "Hozzáadja ezeket a szavakat az üzenetedhez",
+                "mentionSearchMore": "Keress, hogy megtaláld a többi állatodat"
             }
         }
     },

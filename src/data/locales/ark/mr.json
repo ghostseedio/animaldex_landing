@@ -2366,7 +2366,16 @@
                 "done": "पूर्ण झाले",
                 "tryAgain": "पुन्हा प्रयत्न करा",
                 "somethingWrong": "काहीतरी चुकले. पुन्हा प्रयत्न करा.",
-                "indexed": "{count} इंडेक्स केले"
+                "indexed": "{count} इंडेक्स केले",
+                "mention": "उल्लेख करा",
+                "mentionWhich": "तुमच्या कोणत्या प्राण्याने {name} चा उल्लेख करावा?",
+                "mentionNone": "आधी तुमचा स्वतःचा एक प्राणी कॅप्चर करा, मग तो याचा उल्लेख करू शकेल.",
+                "mentionFriends": "{token} शी मैत्री कर",
+                "mentionFollow": "{token} च्या मागे जा",
+                "mentionFlee": "{token} पासून पळ",
+                "mentionTry": "एखादा आदेश करून पहा",
+                "mentionAdds": "हे शब्द तुमच्या संदेशात जोडते",
+                "mentionSearchMore": "तुमचे इतर प्राणी शोधण्यासाठी शोधा"
             }
         }
     },

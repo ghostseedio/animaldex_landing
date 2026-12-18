@@ -2366,7 +2366,16 @@
                 "done": "تم",
                 "tryAgain": "حاول مرة أخرى",
                 "somethingWrong": "حدث خطأ ما. حاول مرة أخرى.",
-                "indexed": "{count} مُفهرَس"
+                "indexed": "{count} مُفهرَس",
+                "mention": "إشارة",
+                "mentionWhich": "أي من حيواناتك يجب أن يشير إلى {name}؟",
+                "mentionNone": "التقط حيوانًا خاصًا بك أولًا، ثم يمكنه الإشارة إلى هذا الحيوان.",
+                "mentionFriends": "كوّن صداقة مع {token}",
+                "mentionFollow": "اتبع {token}",
+                "mentionFlee": "اهرب من {token}",
+                "mentionTry": "جرّب أمرًا",
+                "mentionAdds": "يضيف هذه الكلمات إلى رسالتك",
+                "mentionSearchMore": "ابحث للعثور على حيواناتك الأخرى"
             }
         }
     },

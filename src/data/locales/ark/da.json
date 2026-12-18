@@ -2366,7 +2366,16 @@
                 "done": "Udført",
                 "tryAgain": "Prøv igen",
                 "somethingWrong": "Noget gik galt. Prøv igen.",
-                "indexed": "{count} indekseret"
+                "indexed": "{count} indekseret",
+                "mention": "Nævn",
+                "mentionWhich": "Hvilket af dine dyr skal nævne {name}?",
+                "mentionNone": "Fang først et dyr selv, så kan det nævne dette.",
+                "mentionFriends": "bliv venner med {token}",
+                "mentionFollow": "følg {token}",
+                "mentionFlee": "løb væk fra {token}",
+                "mentionTry": "Prøv en ordre",
+                "mentionAdds": "Tilføjer disse ord til din besked",
+                "mentionSearchMore": "Søg for at finde dine andre dyr"
             }
         }
     },
