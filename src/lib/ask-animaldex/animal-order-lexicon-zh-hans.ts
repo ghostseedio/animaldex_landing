@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-zh-hans.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-zh-hans.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Simplified Chinese (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Written without spaces, so the engine reads a phrase anywhere in the text and has no lead check: bare verbs that sit in ordinary
@@ -196,6 +196,11 @@ export const ZH_HANS: Lexicon = {
       "找个伴儿", "配对", "去配对", "找个对象吧", "找个配偶吧",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    ...combine(["去问候", "去打招呼", "去结交", "去交朋友", "问候", "结交", "交朋友", "去认识", "去结识", "去会会"], DET.flatMap((d) => ["只", "头", "匹"].map((m) => `${d}${m}`))),
+    "去问候", "去打招呼", "去结交", "去交朋友", "结交", "交朋友", "问候",
+  ],
   moveVerbs: [
     "去", "去到", "走到", "走去", "走向", "走过去", "跑到", "跑去", "跑向", "跑过去", "游到", "游去", "游向", "游过去", "飞到", "飞去", "飞向", "飞过去",
     "爬到", "爬去", "爬向", "爬上", "爬过去", "前往", "前去", "赶往", "赶去", "赶到", "奔向", "奔去", "奔赴", "移动到", "移到", "移向", "挪到", "回到",
