@@ -547,6 +547,16 @@ def fill_footage(srcs, t0, t1, grade, start_i=0):
     return shots, i
 
 
+ARK_PAYOFF_CLIPS = ("ark-heron-tall", "ark-otter-rest", "island-fly", "wild-above", "ark-peacock-fan")
+
+
+def pick_ark_payoff(cl, used_clips):
+    """The Ark payoff shot: the first of ARK_PAYOFF_CLIPS in the bank that this edit has not used; else one it has used
+    (a repeat of a closing shot beats no promo); else None (the caller falls back to the tail footage)."""
+    fresh = [c for c in ARK_PAYOFF_CLIPS if c in cl and c not in used_clips]
+    return (fresh or [c for c in ARK_PAYOFF_CLIPS if c in cl] or [None])[0]
+
+
 def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
     ang = ANGLES[angle]
     lines = script["lines"]
@@ -601,9 +611,17 @@ def build_edit(run, angle, script, words, foot_head, foot_tail, cl, voice_dur):
     # payoff
     t0 = bounds[pay]
     if ang["payoff"] == "ark":
-        spare = [c for c in ("ark-heron-tall", "ark-otter-rest", "island-fly", "wild-above", "ark-peacock-fan") if c in cl and c not in used_clips]
-        shots.append(clip_shot(cl[spare[0]], round(card_at - t0, 3)))
-        used_clips.append(spare[0])
+        pick = pick_ark_payoff(cl, used_clips)
+        if pick:
+            shots.append(clip_shot(cl[pick], round(card_at - t0, 3)))
+            used_clips.append(pick)
+        elif foot_tail:
+            # (12-18: with every payoff shot gone from the clip bank the next line was `spare[0]` on an empty list, an IndexError
+            # that ended every promo run since 12-17; the tail footage the other payoffs use is the honest fallback)
+            sh, _ = fill_footage(foot_tail, t0, card_at, ang["grade"])
+            shots += sh
+        else:
+            raise RuntimeError("no payoff shot: none of the Ark payoff clips is in the clip bank and there is no tail footage")
     else:
         sh, _ = fill_footage(foot_tail, t0, card_at, ang["grade"])
         shots += sh

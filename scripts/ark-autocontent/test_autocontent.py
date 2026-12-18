@@ -70,6 +70,23 @@ class PromoScript(unittest.TestCase):
         self.assertTrue(any("hook line" in p for p in probs))
 
 
+class ArkPayoff(unittest.TestCase):
+    """promo.py:605 raised IndexError when no unused Ark payoff clip was left (12-18); the pick now falls back, never raises."""
+
+    def test_first_unused_payoff(self):
+        cl = {c: {"feature": "ark"} for c in P.ARK_PAYOFF_CLIPS}
+        self.assertEqual(P.pick_ark_payoff(cl, []), "ark-heron-tall")
+        self.assertEqual(P.pick_ark_payoff(cl, ["ark-heron-tall"]), "ark-otter-rest")
+
+    def test_all_used_repeats_one_instead_of_failing(self):
+        cl = {c: {"feature": "ark"} for c in P.ARK_PAYOFF_CLIPS}
+        self.assertEqual(P.pick_ark_payoff(cl, list(P.ARK_PAYOFF_CLIPS)), "ark-heron-tall")
+
+    def test_none_in_the_bank_is_none_for_the_tail_footage_fallback(self):
+        self.assertIsNone(P.pick_ark_payoff({"dog-discovered": {"feature": "identify"}}, []))
+        self.assertIsNone(P.pick_ark_payoff({}, ["island-fly"]))
+
+
 class WordTimes(unittest.TestCase):
     def test_tags_skipped_and_gaps_filled(self):
         lines = [{"text": "[softly] Hi there."}, {"text": "Bye now."}]
