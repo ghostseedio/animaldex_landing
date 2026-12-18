@@ -6,6 +6,7 @@ import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkNewArrivals, 
 import {ArkLiveFixtureFeed} from "./ark-live-fixture";
 import {ARK_LIVE_ENGLISH} from "./ark-live-words";
 import {STEERED_LINES_ENGLISH} from "@/ark-scene/live/steered-lines";
+import {ARK_DROUGHT_ENGLISH} from "@/ark-scene/live/drought-lines";
 import {decodeArkEvents} from "./ark-life";
 import {arkPopulation} from "./ark-population";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -20,10 +21,12 @@ function item(partial: Partial<ArkLiveItem> & Pick<ArkLiveItem, "id" | "key">): 
 }
 
 test("English: the live words in en.json are the ones the embed falls back to", () => {
-    // (ark.live.steered, the named steered lines, keeps its English in `live/steered-lines.ts`, a lazy chunk's: not the page's.)
-    const {steered, ...live} = english.live as typeof english.live & {steered?: unknown};
+    // (ark.live.steered, the named steered lines, keeps its English in `live/steered-lines.ts`, a lazy chunk's: not the page's.
+    // So do the environment layer's drought lines, in `live/drought-lines.ts`.)
+    const {steered, droughtBegan, droughtEnded, ...live} = english.live as typeof english.live & {steered?: unknown; droughtBegan?: unknown; droughtEnded?: unknown};
     assert.deepEqual(live, ARK_LIVE_ENGLISH);
     assert.deepEqual(steered, {...STEERED_LINES_ENGLISH});
+    assert.deepEqual({droughtBegan, droughtEnded}, {...ARK_DROUGHT_ENGLISH});
 });
 
 test("the Ark's record: a meal names the predator and is one line with its eaten row; a litter is one line", () => {
