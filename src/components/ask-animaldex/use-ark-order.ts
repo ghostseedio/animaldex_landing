@@ -21,6 +21,18 @@ export type OrderNet = "ok" | "offline" | "error";
 const CACHE_PREFIX = "ark-order:";
 const known = new Map<string, ArkOrderCard>();
 
+const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+/** Whether a copy kept on the device has the shape of an order card (the copy is the DECODED card; one of another build, or cut off, is no copy). */
+export function orderCopyLooksRight(card: unknown, orderId: string): card is ArkOrderCard {
+    if (!isObject(card) || card.variant !== "order" || typeof card.state !== "string" || typeof card.title !== "string" || typeof card.seq !== "number") return false;
+    if (!isObject(card.order) || card.order.orderId !== orderId || !isObject(card.animal) || typeof card.animal.name !== "string" || !Array.isArray(card.actions)) return false;
+    if (card.track !== null && !Array.isArray(card.track)) return false;
+    const result = card.result;
+    if (result === null || result === undefined) return card.state !== "result";
+    return isObject(result) && typeof result.outcome === "string" && typeof result.outcomeLabel === "string" && Array.isArray(result.beats) && Array.isArray(result.actions);
+}
+
 /** The last read of an order, from this page or (a reload, no connection) the device. */
 export function cachedOrder(orderId: string): ArkOrderCard | null {
     const here = known.get(orderId);
@@ -28,8 +40,8 @@ export function cachedOrder(orderId: string): ArkOrderCard | null {
     try {
         const raw = window.localStorage.getItem(`${CACHE_PREFIX}${orderId}`);
         if (!raw) return null;
-        const card = JSON.parse(raw) as ArkOrderCard;
-        return card && card.variant === "order" && card.order?.orderId === orderId ? card : null;
+        const card: unknown = JSON.parse(raw);
+        return orderCopyLooksRight(card, orderId) ? card : null;
     } catch {
         return null;
     }
