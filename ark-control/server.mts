@@ -34,6 +34,9 @@
  *                                          on by default, as voyage_config.canopy_range is: the page crosses only while it is)
  *   ARK_FORESTRY_FROM_DAY, ARK_VOYAGE_START  voyage_config's forestry_from_day and the voyage's start (ISO): the wild island's
  *                                          logging on the terrain as the page draws it (lane SURFACES); either unset: off
+ *   ARK_CONTROL_ORDER_REPLAYS=1            order replays (lane R1): with ARK_CONTROL_ORDERS=1, each order session's accepted poses
+ *                                          and beats are recorded and its real result written (ark_live_order_result_v1); still
+ *                                          nothing until the app switch ark_order_replays is on (the call answers off)
  *   ARK_CONTROL_STAMP                      the build stamp /health carries (default: the one baked in by build.mjs)
  *   ARK_CONTROL_DEV=1                      development only: memory store, GET /dev/ticket, no-Origin sockets, localhost
  *                                          origins; ARK_CONTROL_DEV_ENGINE=accept passes session checks and refuses every
@@ -64,7 +67,8 @@ import canopyGraphV2 from "@/ark-scene/positions/canopy-graph.json";
 import canopyGraphV3 from "@/ark-scene/positions/canopy-graph-v3.json";
 import canopyWays from "@/ark-scene/positions/canopy-ways.json";
 import {forestAt} from "@/ark-control/forest-live";
-import {arkDayAt} from "@/lib/ark-clock";
+import {arkDayAt, weatherAt} from "@/lib/ark-clock";
+import {OrderRecorder, type ReplayEnv} from "@/ark-control/order-recorder";
 import forestStands from "@/ark-scene/positions/forest-stands.json";
 import type {StandTable} from "@/ark-scene/positions/forestry";
 import {decodeAtlas, homeOf as atlasHomeOf, sheetOf} from "@/ark-scene/positions/positions";
@@ -216,13 +220,25 @@ log(autopilot ? "autopilot on (still gated by ark_intent_autopilot)" : "autopilo
 const orders = process.env.ARK_CONTROL_ORDERS === "1";
 log(orders ? "orders on (still gated by ark_orders)" : "orders off (ARK_CONTROL_ORDERS)");
 
+// Order replays (lane R1): off unless ARK_CONTROL_ORDER_REPLAYS=1 with orders on and a database (the result goes through the
+// ark_live role), and then still nothing written until the app switch ark_order_replays is on. The recorder only observes the room.
+const replays = orders && process.env.ARK_CONTROL_ORDER_REPLAYS === "1" && pg !== null;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const replayEnv = Number.isFinite(voyageStart)
+    ? (ms: number): ReplayEnv => {
+          const w = weatherAt(ms, {voyageStartMs: voyageStart, offsetHours: 0});
+          return {ark_day: Math.round(arkDayAt(ms, voyageStart) * 1000) / 1000, weather: {kind: w.kind, cloud: r2(w.cloud), rain: r2(w.rain), wind: r2(w.wind), fog: r2(w.fog), storm: r2(w.storm)}};
+      }
+    : undefined;
+log(replays ? `order replays on (still gated by ark_order_replays)${replayEnv ? "" : "; no ARK_VOYAGE_START: no weather in the files"}` : "order replays off (ARK_CONTROL_ORDER_REPLAYS)");
+
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
 const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
     const terrain = loadTerrain(island);
     const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
-    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {})}));
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, arkDay: (ms) => arkDayAt(ms, voyageStart), watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry, activityOf: activityOn(island), ...(autopilot ? {autopilot, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(orders ? {orders, autopilotOpen, autopilotHome: autopilotHome(island), autopilotCancels} : {}), ...(replays && pg ? {orderRecorder: new OrderRecorder({island, sink: pg, envAt: replayEnv, log})} : {})}));
 }
 
 const app = new ControlApp({
