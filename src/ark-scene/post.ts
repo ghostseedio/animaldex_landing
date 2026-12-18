@@ -10,7 +10,7 @@
  * The scene picks the tier (`tierFor`, then drops one if frames run long).
  */
 
-import {AdditiveBlending, HalfFloatType, Vector2, WebGLRenderTarget, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
+import {AdditiveBlending, HalfFloatType, ShaderChunk, Vector2, WebGLRenderTarget, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
 import {EffectComposer} from "three/examples/jsm/postprocessing/EffectComposer.js";
 import {RenderPass} from "three/examples/jsm/postprocessing/RenderPass.js";
 import {GTAOPass} from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -31,6 +31,16 @@ import {ARK_SUN} from "@/ark-scene/glsl";
 import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
 import {MIST_TIER} from "@/ark-scene/mist";
 import {gpuService, type NodePostChain, type NodePostFactory} from "@/ark-scene/gpu/ports";
+
+/**
+ * GPU-BLACK: on an NVIDIA GPU the environment map's cube-UV lookup (three's PMREM blur and every material's
+ * reflections) can come out NaN or infinite; the NaN texels it leaves in the map turn whole frames black through the
+ * bloom. Such a lookup reads the face's first texel instead (Metal never gets there).
+ */
+ShaderChunk.cube_uv_reflection_fragment = ShaderChunk.cube_uv_reflection_fragment.replace(
+    "uv = getUV( direction, face ) * ( faceSize - 2.0 ) + 1.0;",
+    "$&\n\t\tif ( any( isnan( uv ) ) || any( isinf( uv ) ) ) uv = vec2( 1.0 );"
+);
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -245,6 +255,8 @@ export class ArkPost {
             const gtao = new GTAOPass(this.scene, this.camera, this.width, this.height);
             gtao.blendIntensity = 0.85;
             gtao.updateGtaoMaterial({radius: 1.2, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12});
+            // (GPU-BLACK: the horizons' cosines can round past 1, and sqrt / acos of that is an NVIDIA NaN: held in range.)
+            gtao.gtaoMaterial.fragmentShader = gtao.gtaoMaterial.fragmentShader.replace("vec2 sinHorizons =", "cosHorizons = clamp(cosHorizons, -1., 1.);\n\t\t\t\tvec2 sinHorizons =");
             // Its depth and normal pass draws every visible object with one opaque material: what that material cannot
             // draw as it is seen stays out (`gtaoLeavesOut`). The water stays in, so its surface keeps the occlusion it had.
             // (The pass caches every object's visibility before hiding points and lines, and restores them all after.)
