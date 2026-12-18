@@ -16,7 +16,8 @@
 //   6 GIVE UP    counted routines: N_max = round(2 + 9P + 3E + 1.5b) for spin / roll / circle (dizzy), + 2·stamina
 //                class bonus (+2 a stamina Power) for the rest (tired; bored when P = 0)
 //   7 TRUST      followed harmless +0.02 (≤ +0.06 a day); harmful refused −0.05; danger claims settle later (trust.ts);
-//                a lie's cost × its wits k = clamp(1 + 2.4·(I − 0.32), 0.4, 1.6) (trust.ts lossScale; TrustUpdate.loss_scale)
+//                a lie's cost × its wits k = clamp(1 + 2.4·(I − 0.32), 0.4, 1.6) (trust.ts lossScale; TrustUpdate.loss_scale); a first lie
+//                stops at the belief threshold unless it is sharp, I ≥ 0.70 (isSharp; TrustUpdate.sharp)
 // Lane will-tune (2026-12-18), constants in W:
 //   TARGET       fight / challenge / approach / hunt with a named kind: `cannot` no_contact when it can never meet it (its
 //                body cannot be where the kind lives, or no shared medium and no food link); `refuse` too_far when the
@@ -39,7 +40,7 @@ import { STAMINA_BONUS } from "./endurance";
 import { biomeZone, bodyFits, REGION_OF, zoneFit } from "./habitat";
 import { hashKey, hashUnit } from "./hash";
 import { namedKindNear } from "./kinds";
-import { believes, COME_REFUSE_BELOW, lossScale, TRUST_DEFAULT, trustAfterJudge } from "./trust";
+import { believes, COME_REFUSE_BELOW, isSharp, lossScale, TRUST_DEFAULT, trustAfterJudge } from "./trust";
 import { ACTS, canDo, catalogInfo, isBuiltin, nearestAct, playLevel, type ActInfo } from "./vocab";
 import type {
   AnimalProfile,
@@ -356,6 +357,7 @@ export function judgeOrder(
       claim,
       impossibleClaim: !!o.impossibleClaim && !!claim,
       lossScale: lossScale(I),
+      sharp: isSharp(I),
     });
     const facts = [...(o.facts ?? [])];
     if (harmfulRefused && reasons[0] === "judged_dangerous") facts.push("refused_harm");

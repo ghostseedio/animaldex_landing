@@ -304,6 +304,12 @@ export interface TrustUpdate {
    * (`apply_animal_order_trust_v1 {loss_scale}`) so the settle's verified false alarm uses the same k. Absent = 1.
    */
   loss_scale?: number;
+  /**
+   * Sharp (trust.ts isSharp: I ≥ 0.70; coordinator tuning 12-18): only a sharp animal can stop believing after a FIRST lie; anyone else
+   * stops at the belief threshold 0.35 on its first. judgeOrder always sets it; the chat stores it on the trust row beside loss_scale.
+   * Absent = false.
+   */
+  sharp?: boolean;
 }
 
 /** The user's recent orders to this animal (chat-side counts, today = this Ark day). */

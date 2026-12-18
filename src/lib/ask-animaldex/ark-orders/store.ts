@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 3638d552c). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 9eccc6afa). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -201,7 +201,8 @@ export async function applyJudgeTrust(
   // verified false alarm (the database's `alarm` key, applied by the outcome write-back) costs the same k. A warning the Ark will
   // check (a claim on an accepted or partial order, exactly the orders the write-back checks: delta 0 at judge time) is therefore
   // written too, carrying only the scale, so the row has it before the settle; nothing else is written for it.
-  const scale = typeof trust.loss_scale === "number" ? { loss_scale: trust.loss_scale } : {};
+  // (and its `sharp` flag beside it: only a sharp animal's first verified lie may take it below the belief threshold)
+  const scale = typeof trust.loss_scale === "number" ? { loss_scale: trust.loss_scale, sharp: trust.sharp === true } : {};
   const kind = params.decision.decision;
   const settles = !!trust.pending_claim && (kind === "accept" || kind === "partial") && "loss_scale" in scale;
   if (trust.delta === 0 && trust.harmful_inc === 0 && !trust.false_claim && !settles) return true;
