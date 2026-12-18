@@ -124,7 +124,7 @@ const SHOTS = [
     ...(mound ? [
         {sheet: "emergence", name: "alates-before", label: "A termite mound at dusk", zones: {}, view: {target: at(mound, 6), distance: 34, polar: 1.3, azimuth: 0.3}, time: "dusk"},
         {sheet: "emergence", name: "alates", label: "Alates rising after the rain, birds hawking them", zones: ALATES, view: {target: at(mound, 6), distance: 34, polar: 1.3, azimuth: 0.3}, time: "dusk"},
-        {sheet: "emergence", name: "alates-close", label: "The swarm up close", zones: ALATES, view: {target: at(mound, 4), distance: 14, polar: 1.38, azimuth: 3.44}, time: "dusk"}
+        {sheet: "emergence", name: "alates-close", label: "The swarm from the other side, nearer", zones: ALATES, view: {target: at(mound, 7), distance: 24, polar: 1.36, azimuth: 3.44}, time: "dusk"}
     ] : []),
     ...(pool ? [
         {sheet: "emergence", name: "mayflies-before", label: "The river at dusk", zones: {}, view: {target: at(pool, 2), distance: 26, polar: 1.36, azimuth: 1.9}, time: "dusk"},
