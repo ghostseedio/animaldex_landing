@@ -53,11 +53,9 @@ function Glyph() {
 
 type Candidate = {entry: CompanionRosterEntry; aboard: boolean};
 
-function MentionPicker({subject, onPick, onClose}: {subject: MentionSubject; onPick: (entry: CompanionRosterEntry) => void; onClose: () => void}) {
+function MentionPicker({subject, entries, onPick, onClose}: {subject: MentionSubject; entries: CompanionRosterEntry[]; onPick: (entry: CompanionRosterEntry) => void; onClose: () => void}) {
     const words = useMatchWords();
     const chrome = useAppShellChrome();
-    const companionWords = chrome.companionWords ?? COMPANION_WORDS_EN;
-    const {entries} = useCompanionRoster(companionWords, true);
     const panelRef = useRef<HTMLDivElement | null>(null);
     const [query, setQuery] = useState("");
     const needle = query.trim();
@@ -166,58 +164,57 @@ function MentionPicker({subject, onPick, onClose}: {subject: MentionSubject; onP
     );
 }
 
-/**
- * The flow for a card or a post: `begin(subject)` is the tap; `picker` is what to render (nothing until it is needed). With one animal of
- * their own it opens that chat at once; with none, the picker says to capture one first.
- */
-export function useMentionFlow(): {begin: (subject: MentionSubject) => void; picker: ReactNode} {
+/** Mounted only while a mention is being started: it reads their animals (the roster is not read for a post nobody tapped on). */
+function MentionHost({subject, onClose}: {subject: MentionSubject; onClose: () => void}) {
     const router = useRouter();
     const locale = useShellLocale();
     const words = useMatchWords();
-    const [subject, setSubject] = useState<MentionSubject | null>(null);
     const chrome = useAppShellChrome();
-    const companionWords = chrome.companionWords ?? COMPANION_WORDS_EN;
-    const {entries} = useCompanionRoster(companionWords, subject !== null);
+    const {entries} = useCompanionRoster(chrome.companionWords ?? COMPANION_WORDS_EN, true);
 
-    const open = useCallback((entry: CompanionRosterEntry, of: MentionSubject) => {
+    const open = useCallback((entry: CompanionRosterEntry) => {
         const row = entry.row;
         trackEvent("mention_animal_picked", {surface: "web"});
         setPendingMention({
             speciesProfileId: row.speciesProfileId,
             captureId: row.captureId,
             opening: {
-                mention: of.mention,
-                hints: mentionFallbackHints(of.mention.token, {friends: words.mentionFriends, follow: words.mentionFollow, flee: words.mentionFlee})
+                mention: subject.mention,
+                hints: mentionFallbackHints(subject.mention.token, {friends: words.mentionFriends, follow: words.mentionFollow, flee: words.mentionFlee})
             }
         });
         rememberCompanion(row.speciesProfileId, Date.now(), {captureId: row.captureId, animal: row.animal, displayName: row.displayName, slug: row.slug});
         // On the Talk tab already, its chat takes the switch itself; anywhere else the tab opens on that animal.
         window.dispatchEvent(new CustomEvent(COMPANIONS_SWITCH_EVENT, {detail: row.speciesProfileId}));
         if (!window.location.pathname.replace(/^\/[a-z]{2}(?=\/)/, "").startsWith("/app/companions")) router.push(getLocalePath(locale, "/app/companions"));
-        setSubject(null);
-    }, [locale, router, words.mentionFlee, words.mentionFollow, words.mentionFriends]);
+        onClose();
+    }, [locale, onClose, router, subject.mention, words.mentionFlee, words.mentionFollow, words.mentionFriends]);
 
     // One animal of their own: its chat opens at once, with no question asked.
     const only = useMemo(() => {
-        if (!subject) return null;
         const mine = entries.filter(({row}) => row.captureId && row.captureId.toLowerCase() !== subject.mention.captureId.toLowerCase());
         return mine.length === 1 ? mine[0] : null;
-    }, [entries, subject]);
-    const openedFor = useRef<MentionSubject | null>(null);
+    }, [entries, subject.mention.captureId]);
+    const opened = useRef(false);
     useEffect(() => {
-        if (subject && only && openedFor.current !== subject) {
-            openedFor.current = subject;
-            open(only, subject);
+        if (only && !opened.current) {
+            opened.current = true;
+            open(only);
         }
-    }, [subject, only, open]);
+    }, [only, open]);
+    return only ? null : <MentionPicker subject={subject} entries={entries} onPick={open} onClose={onClose} />;
+}
 
+/**
+ * The flow for a card or a post: `begin(subject)` is the tap; `picker` is what to render (nothing until it is needed). With one animal of
+ * their own it opens that chat at once; with none, the picker says to capture one first.
+ */
+export function useMentionFlow(): {begin: (subject: MentionSubject) => void; picker: ReactNode} {
+    const [subject, setSubject] = useState<MentionSubject | null>(null);
     const begin = useCallback((next: MentionSubject) => {
         trackEvent("mention_tapped", {surface: "web", owner: next.mention.owner});
-        openedFor.current = null;
         setSubject(next);
     }, []);
-    const picker = subject && !only
-        ? <MentionPicker subject={subject} onPick={(entry) => open(entry, subject)} onClose={() => setSubject(null)} />
-        : null;
-    return {begin, picker};
+    const close = useCallback(() => setSubject(null), []);
+    return {begin, picker: subject ? <MentionHost key={subject.mention.captureId} subject={subject} onClose={close} /> : null};
 }
