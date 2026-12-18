@@ -13,11 +13,11 @@ import type {ArkAnimal} from "@/ark-scene/types";
 import {placeAnimals} from "@/ark-scene/placement";
 import {zoneCapacities} from "@/ark-scene/map/capacity";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
-import {arkWorldDataEncode, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
+import {arkWorldDataCachePut, arkWorldDataEncode, arkWorldDataFile, arkWorldDataVersion, loadArkWorldData, produceArkWorldData} from "@/ark-scene/runtime/world-data";
 import {scheduleSamplerPoints, worldSampler} from "@/ark-scene/world-sampler";
 import {navCellsNow} from "@/ark-scene/behaviour-nav";
 
-type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string; scheduleSampler?: boolean};
+type Job = {animals: ArkAnimal[]; noHamlet?: boolean; placesOnly?: boolean; produceWorldData?: string; scheduleSampler?: boolean; cacheWorldData?: boolean};
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<Job>) => void) | null; postMessage: (data: unknown) => void; location: {href: string}};
 
@@ -65,4 +65,16 @@ scope.onmessage = async (event) => {
     // the next read, so its sampler is built once.)
     const capacities = event.data.placesOnly ? [] : Array.from(zoneCapacities().entries());
     scope.postMessage({places, capacities, ms: Date.now() - started, worldData: {primed: data.primed, skipped: data.skipped, ms: data.ms}});
+    // PERF 12-18: where this engine has no file, keep the builds this job has just made (the same modules, warm) on the
+    // device for the next visit: `world-data.ts` (the cache). After the answer, so the mount never waits for it.
+    if (event.data.cacheWorldData === true && data.primed.length === 0 && arkWorldDataFile() !== null) {
+        const version = arkWorldDataVersion(new URL(scope.location.href).search);
+        if (version) {
+            try {
+                await arkWorldDataCachePut(version, arkWorldDataEncode(produceArkWorldData(version)));
+            } catch {
+                // (Not kept: the next visit builds as before.)
+            }
+        }
+    }
 };

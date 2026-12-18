@@ -205,7 +205,7 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     // nests and the next read are placed in it at once, not in a new one that builds the map again first.)
     const placesUrl = forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js");
     const places = big
-        ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(placesUrl), {animals, noHamlet: wild}, timeout, (worker) => keepReadWorker(placesUrl, worker))
+        ? ask<{places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>}>(() => new Worker(placesUrl), {animals, noHamlet: wild, cacheWorldData: true}, timeout, (worker) => keepReadWorker(placesUrl, worker))
         : Promise.resolve({data: null as {places: Array<[string, Placement]>; capacities?: Array<[ArkZone, number]>} | null, error: undefined});
     // PERF 12-05: and beside it a second instance for the wild schedule world's sampler points (`world-sampler.ts`), so the
     // page's build of that world (the prewarm's, then the mount's) makes none of them; then its walk grid's cells.
