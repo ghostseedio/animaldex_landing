@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 4a535b5ed). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 32f983935). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -197,12 +197,15 @@ export async function applyJudgeTrust(
   params: { userId: string; captureId: string; decision: Decision; arkDay: number },
 ): Promise<boolean> {
   const { trust } = params.decision;
-  if (trust.delta === 0 && trust.harmful_inc === 0) return true;
+  if (trust.delta === 0 && trust.harmful_inc === 0 && !trust.false_claim) return true;
   try {
     const { error } = await admin.rpc("apply_animal_order_trust_v1", {
       p_user: params.userId,
       p_capture: params.captureId,
-      p_delta: {
+      // (lane will-data) A warning about a danger that cannot exist for this animal (`no_such_danger`) is a false alarm NOW: the
+      // database applies DESIGN §5's false-alarm numbers itself (the streak counted first), exactly what will's judge computed
+      // in `delta` (so `trust` is not sent as well: it would count twice). The refused order never reaches the engine.
+      p_delta: trust.false_claim ? { alarm: "false" } : {
         trust: trust.delta,
         ...(trust.harmful_inc > 0 ? { harmful: trust.harmful_inc } : {}),
         // A followed harmless order gains at most 0.06 an Ark day (the database holds the count too).

@@ -141,6 +141,8 @@ const r4 = (v: number) => Math.round(v * 10000) / 10000;
 
 const SOC: Readonly<Record<string, number>> = { solitary: 0, pair: 0.3, group: 1 };
 const SAFE_ACTS = new Set(["flee", "hide", "warn_group", "look_out"]);
+/** The acts a danger claim rides on (a warning is verified against the world). */
+const claimActs = new Set(["warn_group", "look_out", "flee", "hide"]);
 const PLAY_ACTS = new Set(["spin", "jump", "roll", "circle", "play"]);
 /** Where each hazard is safe from (DESIGN §11). */
 const HAZARD_SAFE: Readonly<Record<string, readonly PlaceId[]>> = {
@@ -190,7 +192,32 @@ export function meets(me: SpeciesRow, x: SpeciesRow, zone: Zone = me.zone): "ok"
   const shared = [...mediaOf(x)].some((m) => a.has(m));
   if (!shared && !eatsMe(x, me) && !eatsMe(me, x)) return "realm";
   if ((REGION_OF[zone] ?? zone) !== (REGION_OF[x.zone] ?? x.zone)) return "far";
+  // (lane will-data) one polar zone, two poles: a polar bear and a penguin live at opposite ends of the world, and the zone cannot
+  // tell them apart. Kinds of the polar zone carry the pole the web's native-range keys put them at (`pole`: n / s; absent =
+  // both or unknown, no restriction).
+  if (zone === "polar" && x.zone === "polar" && me.pole && x.pole && me.pole !== x.pole) return "far";
   return "ok";
+}
+
+/**
+ * Could a warning about kind `x` be true for `me` (lane will-data)? null = it could; else why it is IMPOSSIBLE:
+ *   realm     the two can never meet (its body cannot be where x lives, or no shared medium and no food link)
+ *   far       x lives in another region (or at the other pole): the engine's predation region says it never hunts here
+ *   harmless  they could meet, but x could not hurt it: it does not eat its kind, is not a dangerous kind of a size that matters,
+ *             not a hunter of a comparable size, and has no sting, spray or poison
+ * The test is the same `meets` / food-link logic the fights use. A kind it cannot tell apart from a real danger answers null:
+ * the verdict "impossible" is only for what the data rules out (an unknown kind, a bare "watch out!" is unverified, not impossible).
+ */
+export function dangerImpossible(me: SpeciesRow, x: SpeciesRow, zone: Zone = me.zone, massFactor = 1): "realm" | "far" | "harmless" | null {
+  if (x.slug === me.slug) return null;
+  const m = meets(me, x, zone);
+  if (m !== "ok") return m;
+  if (eatsMe(x, me)) return null;
+  const ratio = x.massKg / Math.max(me.massKg * massFactor, 1e-6);
+  if (x.danger >= W.threatDanger && ratio >= 1 / W.threatRatio) return null;
+  if (hunterLike(x) && ratio >= 1 / W.rivalRatio) return null;
+  if (REACH_WEAPONS.has(x.weapon) || x.defence.includes("chemical")) return null;
+  return "harmless";
 }
 
 const hunterLike = (x: SpeciesRow) =>
@@ -315,14 +342,14 @@ export function judgeOrder(
     decision: DecisionKind,
     reasons: ReasonCode[],
     plan: Plan,
-    o: { dangerRefusal?: boolean; facts?: string[]; believed?: boolean; claim?: boolean; sensed?: boolean } = {},
+    o: { dangerRefusal?: boolean; facts?: string[]; believed?: boolean; claim?: boolean; sensed?: boolean; impossibleClaim?: boolean } = {},
   ): Decision => {
     const followed = (decision === "accept" || decision === "partial") && !order.claim && !harmful && numbers.R < W.harmlessR;
     const harmfulRefused = harmful && (decision === "refuse" || decision === "cannot") && !!o.dangerRefusal;
-    const claim = order.claim && (act === "warn_group" || act === "look_out" || act === "flee" || act === "hide")
+    const claim = order.claim && claimActs.has(act)
       ? { ...(order.claim.predator ? { predator: order.claim.predator } : {}), sensed: !!o.sensed, believed: !!o.believed }
       : undefined;
-    const t = trustAfterJudge(trust, day, { followedHarmless: followed, harmfulRefused, claim });
+    const t = trustAfterJudge(trust, day, { followedHarmless: followed, harmfulRefused, claim, impossibleClaim: !!o.impossibleClaim && !!claim });
     const facts = [...(o.facts ?? [])];
     if (harmfulRefused && reasons[0] === "judged_dangerous") facts.push("refused_harm");
     const d: Decision = {
@@ -390,6 +417,22 @@ export function judgeOrder(
   if (act === "warn_group" || (order.claim && (act === "look_out" || act === "flee" || act === "hide"))) {
     // (one key for both sides: the named kind vs the model slugs hunting near it, kinds.ts)
     sensed = state.hunters_here || namedKindNear(order.claim?.predator, state.predators_near);
+    // (lane will-data) A named predator that could not meet or hurt it is no danger HERE: it says it is not afraid of that, and
+    // the warning counts against the user as a false alarm at once (it is impossible, not merely unverified). Only when it senses
+    // nothing itself: a real hunter near is real whatever name the user gave it.
+    const named = order.claim?.predator_row;
+    if (!sensed && named && claimActs.has(act)) {
+      const why = dangerImpossible(s, named, state.zone, STAGE_MASS[state.stage]);
+      if (why) {
+        const cause: ReasonCode = why === "realm" ? "no_contact" : why === "far" ? "far_from_home" : "harmless";
+        return finish("refuse", ["no_such_danger", cause], basePlan({ beat: "look_at_owner" }), {
+          believed: false,
+          sensed: false,
+          claim: true,
+          impossibleClaim: true,
+        });
+      }
+    }
     believed = believes(T, sensed, sentinel);
     if (!believed) {
       return finish("refuse", ["doesnt_trust", "not_again"], basePlan({ beat: "look_at_owner" }), { believed, sensed, claim: true });

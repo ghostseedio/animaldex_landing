@@ -9,7 +9,7 @@
 //   species rows (separate import): speciesRow, profileOf, speciesSlugs     (species.ts)
 //   ports of Roblox rules: contest.ts, fightback.ts, endurance.ts; draws: hash.ts
 export * from "./types";
-export { judgeOrder, eatsMe, meets, relevantFoe, W as WILL_CONSTANTS } from "./judge";
+export { dangerImpossible, eatsMe, judgeOrder, meets, relevantFoe, W as WILL_CONSTANTS } from "./judge";
 export { headWord, kindKey, namedKindNear, sameKind } from "./kinds";
 export {
   applyTrust,

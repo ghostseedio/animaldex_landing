@@ -117,7 +117,8 @@ pin = {"files": {}}
 will_dir = os.path.join(SRC, "ark-will")
 copies = []
 for f in sorted(os.listdir(will_dir)):
-    if f.endswith(".test.ts") or f == "golden-roblox.json":
+    # (the snapshot of every Ark kind's slug is for the app's generator and its coverage test: the web has no use for it)
+    if f.endswith(".test.ts") or f == "golden-roblox.json" or f == "voyage-species-slugs.json":
         continue
     copies.append((os.path.join(will_dir, f), f"src/ark-scene/will/{f}", f"will/{f}"))
 for f in ["rng.ts", "temperament.ts"]:

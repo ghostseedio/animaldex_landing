@@ -38,6 +38,7 @@ export function speciesRow(slug: string): WillSpecies | null {
   const g = <V>(c: string) => r[IDX[c]] as V;
   const [size, speed, dominance, intelligence, rarity] = g<number[]>("stats");
   const play = g<string>("play");
+  const pole = g<string>("pole");
   const row: WillSpecies = {
     slug,
     name: g<string>("name"),
@@ -71,6 +72,7 @@ export function speciesRow(slug: string): WillSpecies | null {
     domestic: g<number>("domestic") === 1,
     call: g<number>("call"),
     atoms: g<string[]>("atoms"),
+    ...(pole === "n" || pole === "s" ? { pole } : {}),
   };
   cache.set(slug, row);
   return row;

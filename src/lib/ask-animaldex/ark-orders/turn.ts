@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit c34f99f10). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/turn.ts (app commit 32f983935). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; DESIGN.md §2): one chat turn's order, from what was read to what the animal is told.
 //
@@ -50,8 +50,15 @@ export function buildOrder(raw: RawOrder, zone: Zone | null): Order {
     ...(raw.place && act === raw.act ? { place: raw.place } : {}),
     ...(raw.biome ? { biome: raw.biome } : {}),
     ...(target ? { target_kind: target.slug, target } : raw.target ? { target_kind: raw.target.toLowerCase() } : {}),
+    // (lane will-data) The named kind's own row rides on the claim: with it the judge can tell a warning that is IMPOSSIBLE for this
+    // animal (a lion to a goldfish) from one that is merely unverified; an unresolved name stays unverified.
     ...(claim
-      ? { claim: { kind: "danger" as const, ...(predator ? { predator: predator.slug } : claim.predator ? { predator: claim.predator } : {}) } }
+      ? {
+        claim: {
+          kind: "danger" as const,
+          ...(predator ? { predator: predator.slug, predator_row: predator } : claim.predator ? { predator: claim.predator } : {}),
+        },
+      }
       : {}),
     tone: raw.tone,
   };
@@ -173,7 +180,7 @@ export function arkOrderPromptLines(params: {
   return [
     `ark_order — they asked you to do something on the Ark, and your own judgement has already settled it: the Ark acts it out now, with no button for them to press, so never offer it or ask them to confirm it. The settled decision, as data: ${
       JSON.stringify(data)
-    }. Say it the way you would, in your own voice and your own words, in one or two sentences (more only if they also asked or said something else): what you will do, or will not, and why in your own terms, from how your kind lives and how you are right now, never from these codes. Never claim more than "you_will": if it is less than they asked (stop_after), say you will stop there and why (dizzy, tired, bored) the way you would feel it; if the decision is refuse or cannot, you do not do it and you do not promise it later; if it is own_way, say what you do instead; if the_ark_did_not_take_it is set, say honestly that it cannot happen right now. Never a stage direction: no asterisks or italics, no "Spinning." as if it had happened, no sound effects; you are telling them, not performing it in the chat. Never mention numbers, scores, trust, rules, the engine or the reason codes. If "why" holds doesnt_trust or not_again, you no longer take their word or their warnings lightly: let it show plainly, without scolding or insulting them. If it holds judged_dangerous, say the danger from your own knowledge of your kind (what a bear, the cold or the heat would do to you). A warning you believe is one you act on: you tell your group.`,
+    }. Say it the way you would, in your own voice and your own words, in one or two sentences (more only if they also asked or said something else): what you will do, or will not, and why in your own terms, from how your kind lives and how you are right now, never from these codes. Never claim more than "you_will": if it is less than they asked (stop_after), say you will stop there and why (dizzy, tired, bored) the way you would feel it; if the decision is refuse or cannot, you do not do it and you do not promise it later; if it is own_way, say what you do instead; if the_ark_did_not_take_it is set, say honestly that it cannot happen right now. Never a stage direction: no asterisks or italics, no "Spinning." as if it had happened, no sound effects; you are telling them, not performing it in the chat. Never mention numbers, scores, trust, rules, the engine or the reason codes. If "why" holds doesnt_trust or not_again, you no longer take their word or their warnings lightly: let it show plainly, without scolding or insulting them. If "why" holds no_such_danger, what they warned you of could not reach or hurt you where you live (the next code says why: it never comes near your kind, it lives somewhere else, or it could do you no harm): say from your own life and body that you are not afraid of that here, gently and never as a lesson, and do not warn anyone. If it holds judged_dangerous, say the danger from your own knowledge of your kind (what a bear, the cold or the heat would do to you). A warning you believe is one you act on: you tell your group.`,
   ];
 }
 

@@ -49,9 +49,24 @@ export function believes(t: number, sensed: boolean, sentinel = false): boolean 
 export function trustAfterJudge(
   trust: TrustState,
   day: number,
-  o: { followedHarmless: boolean; harmfulRefused: boolean; claim?: TrustUpdate["pending_claim"] },
+  o: { followedHarmless: boolean; harmfulRefused: boolean; claim?: TrustUpdate["pending_claim"]; impossibleClaim?: boolean },
 ): TrustUpdate {
   const T = clamp01(trust.trust);
+  if (o.impossibleClaim) {
+    // (lane will-data) a warning about a danger that cannot exist for this animal is a false alarm NOW: nothing will settle it
+    // (a refused order never reaches the engine), and it is not merely unverified
+    const c = trustAfterClaim(trust, false);
+    const out: TrustUpdate = {
+      delta: c.delta,
+      next: c.next.trust,
+      reasons: [c.reason],
+      harmful_inc: 0,
+      gained_today: r4(trust.gained_on === day ? trust.gained_today : 0),
+      false_claim: true,
+    };
+    if (o.claim) out.pending_claim = o.claim;
+    return out;
+  }
   const gainedBefore = trust.gained_on === day ? trust.gained_today : 0;
   let delta = 0;
   const reasons: TrustReason[] = [];
@@ -77,7 +92,12 @@ export function trustAfterJudge(
 
 /** Applies a judge-time update to the row (the chat writes it back). */
 export function applyTrust(trust: TrustState, u: TrustUpdate, day: number): TrustState {
-  return { ...trust, trust: u.next, harmful: trust.harmful + u.harmful_inc, gained_today: u.gained_today, gained_on: day };
+  const out = { ...trust, trust: u.next, harmful: trust.harmful + u.harmful_inc, gained_today: u.gained_today, gained_on: day };
+  if (u.false_claim) {
+    out.false_alarms = trust.false_alarms + 1;
+    out.false_streak = trust.false_streak + 1;
+  }
+  return out;
 }
 
 /**

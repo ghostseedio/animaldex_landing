@@ -3,7 +3,7 @@
 export const COLS = [
   "name", "stats", "power", "aggression", "danger", "massKg", "zone", "habitats", "loco", "social", "socialRaw", "diet",
   "predator", "eats", "foodOf", "hunt", "defence", "endurance", "sprintS", "weapon", "fighter", "play", "playStyles",
-  "activity", "family", "order", "genus", "taxClass", "domestic", "call", "atoms",
+  "activity", "family", "order", "genus", "taxClass", "domestic", "call", "atoms", "pole",
 ] as const;
 
 /**

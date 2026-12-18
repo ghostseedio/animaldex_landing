@@ -129,6 +129,11 @@ export interface SpeciesRow {
   call?: number;
   /** Its Power in machine form (Roblox PowerRecipes atoms, the kept subset: sentinel, herd, stamina, bluff ...). */
   atoms?: string[];
+  /**
+   * Which pole a `polar`-zone kind lives at: "n" Arctic, "s" Antarctic / sub-Antarctic. Absent = both, or not known (no
+   * restriction). The zone cannot tell a polar bear from a penguin; the web's native-range keys can (lane will-data).
+   */
+  pole?: "n" | "s";
 }
 
 // --------------------------------------------------------------------------------------------------------------- orders
@@ -158,6 +163,12 @@ export interface DangerClaim {
   kind: "danger";
   /** The predator the user named (a slug, resolved server-side; or a common name when unresolved). */
   predator?: string;
+  /**
+   * The named predator's species row, when the caller could resolve the name (like `Order.target`). With it the judge can tell a
+   * warning that is IMPOSSIBLE for this animal (a lion to a goldfish: the two can never meet, or the named kind could not hurt
+   * it) from one that is merely unverified. Absent (an unknown name, "watch out!") = unverified, as before.
+   */
+  predator_row?: SpeciesRow;
 }
 
 /**
@@ -277,6 +288,13 @@ export interface TrustUpdate {
   pending_claim?: { predator?: string; sensed: boolean; believed: boolean };
   /** The gained_today counter after this judge (for the per-day cap). */
   gained_today: number;
+  /**
+   * The warning named a danger that is impossible for this animal (`no_such_danger`): trust counts it as a FALSE ALARM now, at
+   * judge time (DESIGN §5's numbers: trustAfterClaim(row, false)); `delta` / `next` already hold that change. The caller writes
+   * it with `apply_animal_order_trust_v1` `{alarm: "false"}` (the database applies the same arithmetic and the counters), never
+   * `{trust: delta}`; the engine never sees a refused order, so nothing is counted twice.
+   */
+  false_claim?: true;
 }
 
 /** The user's recent orders to this animal (chat-side counts, today = this Ark day). */
@@ -304,7 +322,8 @@ export type RefuseReason =
   | "not_now"
   | "not_interested"
   | "doesnt_trust" // T < 0.35
-  | "not_again"; // a warning from a user it no longer believes
+  | "not_again" // a warning from a user it no longer believes
+  | "no_such_danger"; // a warning about a kind that could not meet or hurt it here (a lion to a goldfish)
 
 export type PartialReason =
   | "dizzy" // spin / roll / circle past its give-up point
@@ -331,7 +350,8 @@ export type ContextReason =
   | "nagged" // too many orders today
   | "trusts_you"
   | "danger_near"
-  | "no_group"; // a group act with nobody to tell
+  | "no_group" // a group act with nobody to tell
+  | "harmless"; // the kind it was warned about could not hurt it (no food link, not dangerous, not a hunter of its size)
 
 export type ReasonCode = CannotReason | RefuseReason | PartialReason | ChoiceReason | ContextReason;
 

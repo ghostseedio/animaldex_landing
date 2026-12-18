@@ -342,6 +342,49 @@ test("§12.4 crying wolf: each false alarm costs more; once trust is spent a war
     assert.equal(trustAfterClaim({trust: 0.075, false_alarms: 2, true_alarms: 0, harmful: 0, false_streak: 2, gained_today: 0}, true, true).delta, 0.14);
 });
 
+test("lane will-data: a warning about a danger that cannot exist for it is not believed, and counts as a false alarm now", async () => {
+    // a lion to a goldfish: the kinds can never meet. It says it is not afraid of that here; trust takes a false alarm (the database's
+    // own arithmetic: `alarm: "false"`, not a delta as well); the write is a refusal with the cause.
+    const run = await turn({
+        slug: "goldfish",
+        message: "watch out, a lion is coming!",
+        order: {act: "warn_group", verb: "watch out", danger: "lion", tone: "kind"},
+        facts: selfFacts({zone: "farm_garden", group: 4})
+    });
+    const data = orderData(run.result.lines);
+    assert.equal(data.decision, "refuse");
+    assert.deepEqual((data.why as string[]).slice(0, 2), ["no_such_danger", "no_contact"]);
+    assert.equal(data.you_will, undefined);
+    assert.equal(data.you_believe_their_warning, false);
+    assert.equal(data.you_sense_the_danger_yourself, false);
+    assert.ok(run.result.lines.join("\n").includes("no_such_danger"));
+    const put = run.calls.find((c) => c.name === "voyage_animal_order_put_v1")!;
+    assert.equal(put.args.p_decision, "refuse");
+    assert.deepEqual((put.args.p_reasons as string[]).slice(0, 2), ["no_such_danger", "no_contact"]);
+    assert.equal(put.args.p_claim_true, false);
+    assert.deepEqual((put.args.p_params as Record<string, unknown>).claim, {kind: "danger", predator: "african-lion"});
+    const trust = run.calls.filter((c) => c.name === "apply_animal_order_trust_v1");
+    assert.equal(trust.length, 1);
+    assert.deepEqual(trust[0].args.p_delta, {alarm: "false"});
+    // the same warning to a zebra on the grassland with nothing near: only unverified (no judge-time trust change; the Ark checks it)
+    const zebra = await turn({
+        slug: "plains-zebra",
+        message: "watch out, a lion is coming!",
+        order: {act: "warn_group", verb: "watch out", danger: "lion", tone: "kind"},
+        facts: selfFacts({id: "zebra-x", zone: "grassland", group: 6})
+    });
+    assert.equal(zebra.calls.some((c) => c.name === "apply_animal_order_trust_v1"), false);
+    assert.equal((orderData(zebra.result.lines).why as string[]).includes("no_such_danger"), false);
+    // a name that is no kind ("watch out, a ghost") is unverified too, never impossible
+    const ghost = await turn({
+        slug: "goldfish",
+        message: "watch out, a ghost!",
+        order: {act: "warn_group", verb: "watch out", danger: "ghost", tone: "kind"},
+        facts: selfFacts({id: "fish-d", zone: "farm_garden", group: 4})
+    });
+    assert.equal((orderData(ghost.result.lines).why as string[]).includes("no_such_danger"), false);
+});
+
 test("§12.5 the same order the same Ark day is the same answer, and a retried turn is the same write", async () => {
     const same = async (requestId: string) => turn({
         slug: "plains-zebra",
