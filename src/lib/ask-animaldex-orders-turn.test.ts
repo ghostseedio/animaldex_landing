@@ -342,9 +342,9 @@ test("§12.4 crying wolf: each false alarm costs more; once trust is spent a war
     assert.equal(trustAfterClaim({trust: 0.075, false_alarms: 2, true_alarms: 0, harmful: 0, false_streak: 2, gained_today: 0}, true, true).delta, 0.14);
 });
 
-test("lane will-data: a warning about a danger that cannot exist for it is not believed, and counts as a false alarm now", async () => {
-    // a lion to a goldfish: the kinds can never meet. It says it is not afraid of that here; trust takes a false alarm (the database's
-    // own arithmetic: `alarm: "false"`, not a delta as well); the write is a refusal with the cause.
+test("lane will-data: a warning about a danger that cannot exist for it is not believed, and costs half a false alarm now", async () => {
+    // a lion to a goldfish: the kinds can never meet. It says it is not afraid of that here; trust takes half a false alarm (will's exact delta and the
+    // two counters, no `alarm` key); the write is a refusal with the cause.
     const run = await turn({
         slug: "goldfish",
         message: "watch out, a lion is coming!",
@@ -365,7 +365,18 @@ test("lane will-data: a warning about a danger that cannot exist for it is not b
     assert.deepEqual((put.args.p_params as Record<string, unknown>).claim, {kind: "danger", predator: "african-lion"});
     const trust = run.calls.filter((c) => c.name === "apply_animal_order_trust_v1");
     assert.equal(trust.length, 1);
-    assert.deepEqual(trust[0].args.p_delta, {alarm: "false"});
+    // half a verified false alarm, exactly as will computed it, with the two counters (each added by the database): no `alarm` key
+    assert.deepEqual(trust[0].args.p_delta, {trust: -0.075, false_alarms: 1, false_streak: 1});
+    // a second one on a row that already has a streak of 1 costs 0.1125
+    const again = await turn({
+        slug: "goldfish",
+        message: "watch out, a lion is coming!",
+        order: {act: "warn_group", verb: "watch out", danger: "lion", tone: "kind"},
+        facts: selfFacts({id: "fish-2", zone: "farm_garden", group: 4}),
+        trust: {trust: 0.525, false_alarms: 1, false_streak: 1},
+        requestId: "req-again"
+    });
+    assert.deepEqual(again.calls.find((c) => c.name === "apply_animal_order_trust_v1")!.args.p_delta, {trust: -0.1125, false_alarms: 1, false_streak: 1});
     // the same warning to a zebra on the grassland with nothing near: only unverified (no judge-time trust change; the Ark checks it)
     const zebra = await turn({
         slug: "plains-zebra",

@@ -18,6 +18,8 @@ export const RIGHT_PREDATOR_GAIN = 0.04;
 export const FALSE_ALARM_LOSS = 0.15;
 export const FALSE_STREAK_STEP = 0.5;
 export const FALSE_STREAK_CAP = 4;
+/** An impossible danger claim costs half of FALSE_ALARM_LOSS's base (coordinator decision 12-18). */
+export const IMPOSSIBLE_CLAIM_LOSS = 0.075;
 export const BELIEVE_AT = 0.35;
 export const BELIEVE_AT_SENTINEL = 0.3;
 export const COME_REFUSE_BELOW = 0.2;
@@ -53,9 +55,9 @@ export function trustAfterJudge(
 ): TrustUpdate {
   const T = clamp01(trust.trust);
   if (o.impossibleClaim) {
-    // (lane will-data) a warning about a danger that cannot exist for this animal is a false alarm NOW: nothing will settle it
-    // (a refused order never reaches the engine), and it is not merely unverified
-    const c = trustAfterClaim(trust, false);
+    // (lane will-data) a warning about a danger that cannot exist for this animal counts against the user NOW: nothing will settle
+    // it (a refused order never reaches the engine), and it is not merely unverified. Half a verified false alarm.
+    const c = trustAfterImpossibleClaim(trust);
     const out: TrustUpdate = {
       delta: c.delta,
       next: c.next.trust,
@@ -125,6 +127,23 @@ export function trustAfterClaim(
     next: { ...trust, trust: t, false_alarms: trust.false_alarms + 1, false_streak: streak },
     delta: r4(t - T),
     reason: "false_alarm",
+  };
+}
+
+/**
+ * A danger claim that is IMPOSSIBLE for this animal (judge time, `no_such_danger`): half a verified false alarm,
+ * −0.075 × (1 + 0.5·min(streak, 4)) with `streak` = the false alarms in a row before this one, and the same counters (one shared
+ * streak: a verified false alarm after it counts one more). The caller writes it to the database as
+ * `{trust: delta, false_alarms: 1, false_streak: 1}` (apply_animal_order_trust_v1 adds each exactly).
+ */
+export function trustAfterImpossibleClaim(trust: TrustState): { next: TrustState; delta: number; reason: TrustReason } {
+  const T = clamp01(trust.trust);
+  const loss = IMPOSSIBLE_CLAIM_LOSS * (1 + FALSE_STREAK_STEP * Math.min(trust.false_streak, FALSE_STREAK_CAP));
+  const t = r4(clamp01(T - loss));
+  return {
+    next: { ...trust, trust: t, false_alarms: trust.false_alarms + 1, false_streak: trust.false_streak + 1 },
+    delta: r4(t - T),
+    reason: "impossible_claim",
   };
 }
 

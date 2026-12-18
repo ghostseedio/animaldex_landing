@@ -275,6 +275,7 @@ export type TrustReason =
   | "harmful_refused" // −0.05
   | "true_alarm" // +0.10 (+0.04 the right predator)
   | "false_alarm" // −0.15 × (1 + 0.5·min(streak,4))
+  | "impossible_claim" // a warning about a danger that cannot exist here: −0.075 × (1 + 0.5·min(streak before,4))
   | "drift"; // toward 0.5, 0.02 per real day of no orders
 
 /** What the judge (or settle) does to trust. `next` is the new trust; apply the counters to the row. */
@@ -289,10 +290,12 @@ export interface TrustUpdate {
   /** The gained_today counter after this judge (for the per-day cap). */
   gained_today: number;
   /**
-   * The warning named a danger that is impossible for this animal (`no_such_danger`): trust counts it as a FALSE ALARM now, at
-   * judge time (DESIGN §5's numbers: trustAfterClaim(row, false)); `delta` / `next` already hold that change. The caller writes
-   * it with `apply_animal_order_trust_v1` `{alarm: "false"}` (the database applies the same arithmetic and the counters), never
-   * `{trust: delta}`; the engine never sees a refused order, so nothing is counted twice.
+   * The warning named a danger that is impossible for this animal (`no_such_danger`): trust counts it against the user NOW, at
+   * judge time, as HALF a verified false alarm (trustAfterImpossibleClaim: −0.075 × (1 + 0.5·min(streak before, 4)), coordinator
+   * decision 12-18); `delta` / `next` already hold that change. The caller writes it with `apply_animal_order_trust_v1`
+   * `{trust: delta, false_alarms: 1, false_streak: 1}` (each key is ADDED exactly by the database; no `alarm` key, which would
+   * apply the full §5 cost). The false alarm and the streak are shared with verified ones. The engine never sees a refused order,
+   * so nothing is counted twice.
    */
   false_claim?: true;
 }
