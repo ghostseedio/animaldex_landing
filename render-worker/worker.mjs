@@ -66,7 +66,7 @@ const gcs = {
         return r.json();
     },
     async put(name, value) {
-        const r = await fetch(`https://storage.googleapis.com/upload/storage/v1/b/${BUCKET}/o?uploadType=media&name=${encodeURIComponent(name)}`, {method: "POST", headers: {Authorization: `Bearer ${await gToken()}`, "Content-Type": "application/json"}, body: JSON.stringify(value)});
+        const r = await fetch(`https://storage.googleapis.com/upload/storage/v1/b/${BUCKET}/o?uploadType=media&name=${encodeURIComponent(name)}`, {method: "POST", headers: {Authorization: `Bearer ${await gToken()}`, "Content-Type": "application/json"}, body: JSON.stringify(value) + "\n"});
         if (!r.ok) throw new Error(`gcs put ${name} ${r.status}: ${(await r.text()).slice(0, 200)}`);
     }
 };

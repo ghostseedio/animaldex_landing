@@ -18,7 +18,8 @@
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
-const ROOT = "/Users/lennybeadle/AnimalDex-work/social-queue";
+// (SOCIAL_QUEUE_ROOT: the cloud posting job keeps the queue in a bucket and works on a copy; on the Mac it is unset.)
+const ROOT = process.env.SOCIAL_QUEUE_ROOT || "/Users/lennybeadle/AnimalDex-work/social-queue";
 const qi = process.argv.indexOf("--queue");
 const Q = qi > 0 ? process.argv[qi + 1] : "ark-story";
 if (!/^[a-z0-9-]+$/.test(Q)) throw new Error(`bad queue name ${Q}`);
