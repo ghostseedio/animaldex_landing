@@ -5,6 +5,7 @@ import {
     arkHowAmI,
     arkSelfMode,
     arkSelfPromptLines,
+    type ArkSelfLineTurn,
     type ArkSelfTurn,
     diedRecently,
     loadArkSelfEnabled,
@@ -308,4 +309,21 @@ test("reads fail closed", async () => {
     const facts = await loadArkSelfFacts(ok, { userId: "u", captureId: "c" });
     assertEquals(facts?.status, "alive");
     assertEquals(asked, [{ p_user_id: "u", p_capture_id: "c" }]);
+});
+
+test("best friend (friendship facts, voyage_chat_self_facts_v2 while ark_ties_facts is on): read, told to the animal, and absent leaves the lines as they were", () => {
+    const turn: ArkSelfLineTurn = {mode: "self", greeting: false, quiet: false, asked: false, now: NOW};
+    const plain = parseArkSelfFacts(glider())!;
+    assertEquals(plain.bestFriend, undefined);
+    const before = arkSelfPromptLines(plain, turn);
+    const withFriend = parseArkSelfFacts({...glider(), best_friend: {name: "Great *Egret*\n", species: "great-egret", since_days: 12.4, shared_escapes: 2}})!;
+    assertEquals(withFriend.bestFriend, {name: "Great Egret", sinceDays: 12, sharedEscapes: 2});
+    const after = arkSelfPromptLines(withFriend, turn);
+    assert(after[0].includes('"my_best_friend":{"kind":"Great Egret","friends_for_ark_days":12,"escapes_we_shared":2}'));
+    assert(!before[0].includes("my_best_friend"));
+    // Only that one line differs.
+    assertEquals(after[0].replace(/,"my_best_friend":\{[^}]*\}/, ""), before[0]);
+    // A malformed or empty friend is none.
+    assertEquals(parseArkSelfFacts({...glider(), best_friend: {name: "  "}})!.bestFriend, undefined);
+    assertEquals(parseArkSelfFacts({...glider(), best_friend: "x"})!.bestFriend, undefined);
 });

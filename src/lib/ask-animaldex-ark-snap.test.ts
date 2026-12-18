@@ -72,7 +72,7 @@ test("arkSnapAutoRequest: at a chat's start only, when the newest still is over 
 });
 
 test("arkSnapPrompt: the real ids and state, the rules, and nothing without an offer", () => {
-  assertEquals(arkSnapPrompt(null, { greeting: false, sent: false, requestId: REQ }), { lines: [], allowed: { snap: null, request: null, pov: null, clip: null } });
+  assertEquals(arkSnapPrompt(null, { greeting: false, sent: false, requestId: REQ }), { lines: [], allowed: { snap: null, request: null, pov: null, clip: null }, ensure: null });
   // A 40-minute-old still: send it, or take a new one when asked.
   const old = arkSnapPrompt(parseArkSnapOffer(ROW), { greeting: true, sent: false, requestId: REQ });
   const text = old.lines.join("\n");
@@ -163,8 +163,13 @@ test("arkSnapPrompt: the recorded events a film can replay, and the offer rule",
   const text = turn.lines.join("\n");
   assertStringIncludes(text, "139119: you caught and ate a Field Mouse, 20 hours ago");
   assertStringIncludes(text, '"event":"139119"');
-  assertStringIncludes(text, "offer it in a few words instead");
+  const flat = text.replace(/\s+/g, " ");
+  assertStringIncludes(flat, "offer it in a few words instead");
+  assertStringIncludes(flat, "it shows it better than words");
   assertStringIncludes(text, "always comes LAST");
+  // Showing beats telling, and the words with any picture are its caption.
+  assertStringIncludes(text, "Showing beats telling");
+  assertStringIncludes(flat, "are its caption: one short line, at most about 12 words");
   assertEquals(turn.allowed.events, ["139119"]);
 });
 
