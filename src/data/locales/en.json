@@ -5415,7 +5415,11 @@
       },
       "powerShown": "{aAnimal} shows its lesson: {power}",
       "droughtBegan": "{zone}: the rains have failed, a drought has begun",
-      "droughtEnded": "{zone}: the rains are back, the drought is over"
+      "droughtEnded": "{zone}: the rains are back, the drought is over",
+      "fireStarted": "{zone}: lightning has started a wildfire",
+      "fireSpread": "{zone}: the wildfire is spreading",
+      "fireOut": "{zone}: the wildfire is out",
+      "fireBurned": "{aAnimal} was caught by the wildfire"
     },
     "card": {
       "now": "Now: {activity}",

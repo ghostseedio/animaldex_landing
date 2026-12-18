@@ -31,12 +31,13 @@ import {arkLabelHasFounderKey, arkLabelText, decodeArkFounder, decodeArkFounderS
  * (A3): the step that brought an animal was revised after it arrived; the
  * animal stays. Counted in its life story, never acted out.
  */
-export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "swatted", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care", "drought_began", "drought_ended"] as const;
-/* The environment layer (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §3, engine `drought.ts`): `drought_began` (a
- * zone's rains failed) and `drought_ended` (they are back), zone-level rows carried by the kind most affected (`species`, no
- * animal). Decoded only while the app switch `ark_drought` is on (`setArkDroughtEvents`, the live log turns it on when its
- * flag reads yes): off, the decoded events are exactly as before. Their zone and words: `src/ark-scene/drought.ts` and
- * `live/drought-lines.ts`, from the raw rows (the read's `drought`, else the row's kind's zone), with the scene. */
+export const ARK_EVENT_KINDS = ["arrival", "milestone", "meal", "birth", "laid", "death_old", "starved", "swatted", "eaten", "extinction", "hungry", "fed", "revised", "mated", "revived", "revive_failed", "crisis", "saved", "extinct_wild", "returned_to_care", "drought_began", "drought_ended", "fire_started", "fire_spread", "fire_out", "burned"] as const;
+/* The environment layer (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §3, §12): `drought_began` / `drought_ended`
+ * (a zone's rains failed / are back) and `fire_started` / `fire_spread` / `fire_out` (a zone's wildfire), zone-level rows
+ * carried by a kind of the zone (`species`, no animal), and `burned` (an uncarded animal the front caught: a death). Decoded
+ * only while the app switch `ark_environment` is on (`setArkEnvEvents`, the live log turns it on when its flag reads yes):
+ * off, the decoded events are exactly as before. Their zones and words: `src/ark-scene/drought.ts`, `wildfire-scene.ts`
+ * and `live/drought-lines.ts`, `live/fire-lines.ts`, from the raw rows, with the scene. */
 /* `revived` / `revive_failed` (hearts are lives, AnimalDex docs/ark/HEARTS-LIVES-DESIGN.md section 6): an animal back
  * from recovering at its home spot (`payload {cause, heartsLeft, ageReset, revive}`), or one whose revive could not
  * happen (`{reason, cause}`): said in the live log; the scene walks a revived one out of its home. */
@@ -276,12 +277,12 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
 
 const ZONES = new Set<string>(ARK_ZONES);
 const KINDS = new Set<string>(ARK_EVENT_KINDS);
-/** The environment layer's kinds: decoded only while `ark_drought` is on (`setArkDroughtEvents`). */
-const DROUGHT_KINDS: ReadonlySet<string> = new Set(["drought_began", "drought_ended"]);
-let droughtEvents = false;
-/** The environment layer: decode `drought_began` and `drought_ended` rows (the app switch `ark_drought` read yes). Off by default. */
-export function setArkDroughtEvents(on: boolean): void {
-    droughtEvents = on;
+/** The environment layer's kinds: decoded only while `ark_environment` is on (`setArkEnvEvents`). */
+const ENV_KINDS: ReadonlySet<string> = new Set(["drought_began", "drought_ended", "fire_started", "fire_spread", "fire_out", "burned"]);
+let envEvents = false;
+/** The environment layer: decode its rows (drought, fire, burned; the app switch `ark_environment` read yes). Off by default. */
+export function setArkEnvEvents(on: boolean): void {
+    envEvents = on;
 }
 
 function text(value: unknown, max = 200): string | null {
@@ -381,7 +382,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
         if (!row) return;
         const kind = text(row.kind, 20);
         const at = text(row.at, 40);
-        if (!kind || !KINDS.has(kind) || (!droughtEvents && DROUGHT_KINDS.has(kind)) || !at || Number.isNaN(Date.parse(at))) return;
+        if (!kind || !KINDS.has(kind) || (!envEvents && ENV_KINDS.has(kind)) || !at || Number.isNaN(Date.parse(at))) return;
         const serial = whole(row.id);
         const speciesId = text(row.species_profile_id, 80);
         const speciesName = text(row.species, 120);

@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} তার পাঠ দেখাচ্ছে: {power}",
             "droughtBegan": "{zone}: বৃষ্টি হয়নি, খরা শুরু হয়েছে",
-            "droughtEnded": "{zone}: বৃষ্টি ফিরে এসেছে, খরা শেষ হয়েছে"
+            "droughtEnded": "{zone}: বৃষ্টি ফিরে এসেছে, খরা শেষ হয়েছে",
+            "fireStarted": "{zone}: বজ্রপাতে দাবানল শুরু হয়েছে",
+            "fireSpread": "{zone}: দাবানল ছড়িয়ে পড়ছে",
+            "fireOut": "{zone}: দাবানল নিভে গেছে",
+            "fireBurned": "{aAnimal} দাবানলে আটকা পড়েছে"
         },
         "card": {
             "now": "এখন: {activity}",

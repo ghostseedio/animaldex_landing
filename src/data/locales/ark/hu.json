@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} megmutatja a leckéjét: {power}",
             "droughtBegan": "{zone}: elmaradtak az esők, aszály kezdődött",
-            "droughtEnded": "{zone}: visszatértek az esők, vége az aszálynak"
+            "droughtEnded": "{zone}: visszatértek az esők, vége az aszálynak",
+            "fireStarted": "{zone}: villám gyújtott tüzet",
+            "fireSpread": "{zone}: terjed a tűz",
+            "fireOut": "{zone}: kialudt a tűz",
+            "fireBurned": "{aAnimal}: a tűz utolérte"
         },
         "card": {
             "now": "Most: {activity}",

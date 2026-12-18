@@ -1,6 +1,6 @@
 /**
  * Drought drawn (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §3.4, D-ENV-1 (c)): the record's drought
- * (`drought.ts`, behind the app switch `ark_drought`) on the wild island's ground, water and grass.
+ * (`drought.ts`, behind the app switch `ark_environment`) on the wild island's ground, water and grass.
  *
  *   - The dry map: one small texture over the wild island (DRY_MAP_SIZE² texels; R how dry, G the green flush, B the
  *     ground the returning rains have wet), each texel its drought zones' looks by how much of each zone it is (the
@@ -24,13 +24,18 @@ import {DataTexture, LinearFilter, RGBAFormat, Vector4, type Material, type Shad
 import {ARK_DROUGHT_DRY, ARK_DROUGHT_FLUSH, GRAZED_ZONES} from "@/ark-scene/grass-grazed";
 import {DROUGHT_ZONES, clamp01, droughtHash, droughtLooks, droughtShows, smoothstep, type ArkDrought, type DroughtLook} from "@/ark-scene/drought";
 import {sampleGround, TERRAIN_HALF} from "@/ark-scene/world";
+import {ARK_FIRE_CELLS, ARK_FIRE_CLOCK, ARK_FIRE_LIFE, ARK_FIRE_MAP, ARK_FIRE_RECT, FIRE_GLSL_COMMON} from "@/ark-scene/env-uniforms";
 import type {ArkZone} from "@/ark-scene/types";
 
 /** The dry map's texels across the wild island (about 4 m each on v3's 528 m square). */
 export const DRY_MAP_SIZE = 128;
 
 /** The map shared by the ground and the water: its texture and its square (x, z of its corner, its size, 1 once on). */
-export const ARK_DRY_MAP = {value: new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat)};
+export const ARK_DRY_MAP = {value: (() => {
+    const t = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat);
+    t.needsUpdate = true;
+    return t;
+})()};
 export const ARK_DRY_RECT = {value: new Vector4(0, 0, 1, 0)};
 
 /** What the view's ground is, of the drought's looks (each zone's by how much of it the ground there is). */
@@ -184,6 +189,32 @@ function groundGlsl(fresh: string): string {
         float arkFlushLuma = dot(ground, vec3(0.299, 0.587, 0.114));
         ground = mix(ground, vec3(arkFlushLuma) * vec3(0.66, 1.08, 0.44) + vec3(0.0, 0.014, 0.0), arkDryAt.g * 0.55 * (1.0 - 0.7 * sandW) * (1.0 - snowW) * arkAboveWater);
     }
+    // A wildfire (\`wildfire-look.ts\`): the flames' glow and embers as the front passes, the black scar with its grey ash,
+    // fading into the green flush. (Its cell edges softened: the map read a metre or so off, by the ground's own noise.)
+    {
+        vec4 arkFire = arkFireAt(world.xz + (vec2(arkFbm(p * 0.35), arkFbm(p * 0.35 + 7.1)) - 0.5) * 2.2);
+        if (arkFire.x >= 0.0) {
+            float arkNow = arkFireClock.x;
+            float arkFlame = arkFireClock.z;
+            float arkFireSpan = max(arkFire.z - arkFire.y, 1.0);
+            float arkScar = 1.0 - smoothstep(arkFire.y, arkFire.y + arkFireSpan * 0.4, arkNow);
+            float arkBurnIn = smoothstep(0.0, arkFlame * 0.5, arkFire.x);
+            // Black char, with white-grey ash where the fuel lay thickest (soft drifts, never blocks).
+            float arkAsh = smoothstep(0.55, 0.8, arkFbm(p * 0.7 + 2.0)) * 0.55 + smoothstep(0.7, 0.9, arkFbm(p * 3.1 - 1.0)) * 0.25;
+            vec3 arkChar = mix(vec3(0.02, 0.018, 0.016), vec3(0.2, 0.19, 0.18), arkAsh);
+            ground = mix(ground, arkChar, arkScar * arkBurnIn * 0.94 * (1.0 - snowW) * arkAboveWater);
+            float arkFireFlush = smoothstep(arkFire.y + 0.5, arkFire.y + 6.0, arkNow) * (1.0 - smoothstep(arkFire.z - arkFireSpan * 0.3, arkFire.z, arkNow));
+            float arkFireLuma = dot(ground, vec3(0.299, 0.587, 0.114));
+            ground = mix(ground, vec3(arkFireLuma) * vec3(0.6, 1.12, 0.42) + vec3(0.0, 0.03, 0.0), arkFireFlush * 0.6 * arkAboveWater);
+            // The burning band just behind the flames, and embers (round, a few per square metre) glowing a while after.
+            float arkGlow = (1.0 - smoothstep(0.0, arkFlame * 0.5, arkFire.x)) * step(arkNow, arkFire.y + arkFlame);
+            vec2 arkEmberCell = floor(p * 2.5);
+            float arkEmberDot = 1.0 - smoothstep(0.12, 0.28, length(fract(p * 2.5) - 0.5 - (vec2(arkHash(arkEmberCell + 1.7), arkHash(arkEmberCell + 5.9)) - 0.5) * 0.4));
+            float arkEmber = step(0.9, arkHash(arkEmberCell)) * arkEmberDot * (1.0 - smoothstep(arkFlame, arkFlame * 6.0, arkFire.x)) * (0.55 + 0.45 * sin(arkTime * 6.0 + arkHash(arkEmberCell + 3.3) * 40.0));
+            totalEmissiveRadiance += vec3(1.0, 0.3, 0.05) * (arkGlow * 1.1 + arkEmber * 1.3) * arkAboveWater;
+            arkWet *= 1.0 - arkScar * arkBurnIn;
+        }
+    }
     // The calendar's wet dried by the drought; the returning rains' own wet and puddles.
     float arkDroughtWetness = max(envWetness * (1.0 - arkDryVis), arkFrontWet);
     float arkDroughtPuddles = max(envPuddles * (1.0 - arkDryVis), arkFrontWet * 0.65);
@@ -207,7 +238,7 @@ export function droughtGroundShader(fragment: string): string {
     const at = fragment.indexOf(GROUND_ANCHOR);
     if (at < 0 || !fragment.includes("uniform float envWetness;")) return fragment;
     const fresh = fragment.includes("varying float vArkFreshLevel;") ? "vArkFreshLevel" : "0.0";
-    const head = fragment.slice(0, at).replace("uniform float envWetness;", "uniform float envWetness;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;");
+    const head = fragment.slice(0, at).replace("uniform float envWetness;", `uniform float envWetness;\nuniform sampler2D arkDryMap;\nuniform vec4 arkDryRect;${FIRE_GLSL_COMMON}`);
     const tail = fragment.slice(at).replace(/\benvWetness\b/g, "arkDroughtWetness").replace(/\benvPuddles\b/g, "arkDroughtPuddles");
     return head + groundGlsl(fresh) + tail;
 }
@@ -233,6 +264,7 @@ function hookGround(material: Material): void {
         base(shader, renderer);
         shader.uniforms.arkDryMap = ARK_DRY_MAP;
         shader.uniforms.arkDryRect = ARK_DRY_RECT;
+        Object.assign(shader.uniforms, {arkFireMap: ARK_FIRE_MAP, arkFireRect: ARK_FIRE_RECT, arkFireCells: ARK_FIRE_CELLS, arkFireClock: ARK_FIRE_CLOCK, arkFireLife: ARK_FIRE_LIFE});
         shader.fragmentShader = droughtGroundShader(shader.fragmentShader);
     };
     material.defines = {...(material.defines ?? {}), ARK_DROUGHT: 1};
@@ -246,6 +278,29 @@ function hookWater(material: ShaderMaterial): void {
     material.fragmentShader = droughtWaterShader(material.fragmentShader);
     material.defines = {...(material.defines ?? {}), ARK_DROUGHT: 1};
     material.needsUpdate = true;
+}
+
+const hooked = new WeakSet<Material>();
+
+/**
+ * Each material takes the environment layer once (its one recompile): the ground and the fresh water (drought and
+ * wildfire), the grass once grazing has given its tufts their zones. Shared by the drought and the fires.
+ */
+export function hookEnvironment(targets: SceneDroughtTargets): void {
+    if (targets.ground && !hooked.has(targets.ground)) {
+        hookGround(targets.ground);
+        hooked.add(targets.ground);
+    }
+    if (targets.water && !hooked.has(targets.water)) {
+        hookWater(targets.water);
+        hooked.add(targets.water);
+    }
+    const grass = targets.grass();
+    if (grass && !hooked.has(grass) && grass.defines?.ARK_GRAZED) {
+        grass.defines = {...grass.defines, ARK_DROUGHT: 1};
+        grass.needsUpdate = true;
+        hooked.add(grass);
+    }
 }
 
 export type SceneDroughtTargets = {
@@ -267,7 +322,6 @@ export class SceneDrought {
     private looks = new Map<ArkZone, DroughtLook>();
     private bytes: Uint8Array | null = null;
     private texture: DataTexture | null = null;
-    private hooked = {ground: false, water: false, grass: false};
     private key = "";
 
     constructor(private readonly targets: SceneDroughtTargets) {}
@@ -312,24 +366,8 @@ export class SceneDrought {
         return shows;
     }
 
-    /** Each material takes the drought once (its one recompile), the grass once grazing has given it its zones. */
     private hook() {
-        if (!this.hooked.ground && this.targets.ground) {
-            hookGround(this.targets.ground);
-            this.hooked.ground = true;
-        }
-        if (!this.hooked.water && this.targets.water) {
-            hookWater(this.targets.water);
-            this.hooked.water = true;
-        }
-        if (!this.hooked.grass) {
-            const grass = this.targets.grass();
-            if (grass?.defines?.ARK_GRAZED) {
-                grass.defines = {...grass.defines, ARK_DROUGHT: 1};
-                grass.needsUpdate = true;
-                this.hooked.grass = true;
-            }
-        }
+        hookEnvironment(this.targets);
     }
 
     /** What the ground at (x, z) is of the drought's looks now (the weather at the view). */

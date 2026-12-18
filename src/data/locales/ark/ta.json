@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} தன் பாடத்தைக் காட்டுகிறது: {power}",
             "droughtBegan": "{zone}: மழை பெய்யவில்லை, வறட்சி தொடங்கியது",
-            "droughtEnded": "{zone}: மழை திரும்பியது, வறட்சி முடிந்தது"
+            "droughtEnded": "{zone}: மழை திரும்பியது, வறட்சி முடிந்தது",
+            "fireStarted": "{zone}: மின்னலால் காட்டுத்தீ மூண்டது",
+            "fireSpread": "{zone}: காட்டுத்தீ பரவுகிறது",
+            "fireOut": "{zone}: காட்டுத்தீ அணைந்தது",
+            "fireBurned": "{aAnimal} காட்டுத்தீயில் சிக்கியது"
         },
         "card": {
             "now": "இப்போது: {activity}",

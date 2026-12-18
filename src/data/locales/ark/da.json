@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} viser sin lektion: {power}",
             "droughtBegan": "{zone}: regnen er udeblevet, en tørke er begyndt",
-            "droughtEnded": "{zone}: regnen er tilbage, tørken er forbi"
+            "droughtEnded": "{zone}: regnen er tilbage, tørken er forbi",
+            "fireStarted": "{zone}: et lynnedslag har startet en naturbrand",
+            "fireSpread": "{zone}: naturbranden breder sig",
+            "fireOut": "{zone}: naturbranden er slukket",
+            "fireBurned": "{aAnimal} blev fanget af naturbranden"
         },
         "card": {
             "now": "Nu: {activity}",

@@ -5465,7 +5465,11 @@
       },
       "powerShown": "{aAnimal} menunjukkan pelajarannya: {power}",
       "droughtBegan": "{zone}: hujan tidak turun, kemarau panjang dimulai",
-      "droughtEnded": "{zone}: hujan telah kembali, kemarau berakhir"
+      "droughtEnded": "{zone}: hujan telah kembali, kemarau berakhir",
+      "fireStarted": "{zone}: petir memicu kebakaran liar",
+      "fireSpread": "{zone}: kebakaran liar sedang meluas",
+      "fireOut": "{zone}: kebakaran liar sudah padam",
+      "fireBurned": "{aAnimal} terjebak kebakaran liar"
     },
     "card": {
       "now": "Sekarang: {activity}",

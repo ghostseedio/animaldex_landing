@@ -208,7 +208,9 @@ import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
 import {buildVegetation} from "@/ark-scene/vegetation";
 import {decodeVegetation, grassKey, type ArkVegetation} from "@/ark-scene/grass-grazed";
 import {DroughtRecord, droughtWeather} from "@/ark-scene/drought"; // the environment layer (ark-env-scene)
-import {SceneDrought} from "@/ark-scene/drought-look";
+import {SceneDrought, type SceneDroughtTargets} from "@/ark-scene/drought-look";
+import {FireScene} from "@/ark-scene/wildfire-look"; // the environment layer: wildfire
+import {FIRE_AGENT_LENGTH, fireWeather} from "@/ark-scene/wildfire-scene";
 import {seaEpochSeconds} from "@/ark-scene/fish-schools";
 // 3.3 batch (E): the sea's own look from under the surface (the water by depth, marine snow).
 import {seaClockSeconds} from "@/ark-scene/fish-schools";
@@ -1494,24 +1496,46 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let environmentAt = 0;
     const voyageStart = Date.parse(options.snapshot.voyage.started_at ?? "") || null;
     // The environment layer (lane ark-env-scene, `drought.ts`, `drought-look.ts`): built on the first drought the page hands
-    // in (only with the app switch `ark_drought` on); until then null, and the weather, ground, water and grass are as before.
+    // in (only with the app switch `ark_environment` on); until then null, and the weather, ground, water and grass are as before.
     let droughtLook: SceneDrought | null = null;
     const droughtRecord = new DroughtRecord();
     let droughtDayPin: number | null = null;
     /** The Ark day the drought is looked at: the shared clock's (every viewer the same), else the record's day. */
     const droughtDayNow = () => droughtDayPin ?? (voyageStart !== null ? arkDayAt(worldMs(), voyageStart) : (droughtRecord.state().day ?? Number.NaN));
     /** The first drought (or rains' return) the page hands in: the look built, the weather's override set; then drawn now. */
+    /** The materials the environment layer hooks (once each, on its first drought or fire). */
+    const envTargets = (): SceneDroughtTargets => {
+        const fresh = landscape?.ground.getObjectByName("ark-fresh-water") as (Mesh & {material: ShaderMaterial}) | undefined;
+        return {
+            ground: landscape?.groundMaterial ?? null,
+            water: fresh && (fresh.material as ShaderMaterial).isShaderMaterial ? fresh.material : null,
+            grass: () => (vegetation?.grass.material as Material | undefined) ?? null
+        };
+    };
+    // The wildfire (lane ark-env-scene, `wildfire-look.ts`): built on the first fire the page hands in (`ark_environment` on).
+    let fireLook: FireScene | null = null;
+    /**
+     * D-ENV-1 (c): the engine's hazards over the calendar's weather where the camera looks (its key: the wild island's view):
+     * the drought's rain, rains and dust, and a fire's smoke.
+     */
+    const environmentOver = () => {
+        liveliness.environmentOver = (env, nowMs) => {
+            const t = controls.target;
+            const dry = droughtLook ? droughtWeather(env, droughtLook.here(t.x, t.z), nowMs, "wild") : env;
+            return fireLook ? fireWeather(dry, fireLook.smokeAt(t.x, t.z)) : dry;
+        };
+    };
     const startDrought = () => {
         if (!droughtLook) {
-            const fresh = landscape?.ground.getObjectByName("ark-fresh-water") as (Mesh & {material: ShaderMaterial}) | undefined;
-            droughtLook = new SceneDrought({
-                ground: landscape?.groundMaterial ?? null,
-                water: fresh && (fresh.material as ShaderMaterial).isShaderMaterial ? fresh.material : null,
-                grass: () => (vegetation?.grass.material as Material | undefined) ?? null
-            });
-            const look = droughtLook;
-            // D-ENV-1 (c): the drought over the calendar's weather where the camera looks (its key: the wild island's view).
-            liveliness.environmentOver = (env, nowMs) => droughtWeather(env, look.here(controls.target.x, controls.target.z), nowMs, "wild");
+            droughtLook = new SceneDrought(envTargets());
+            environmentOver();
+        }
+        applyEnvironment(true);
+    };
+    const startFire = () => {
+        if (!fireLook) {
+            fireLook = new FireScene({scene, targets: envTargets(), heightAt: (x, z) => heightAt(x, z)});
+            environmentOver();
         }
         applyEnvironment(true);
     };
@@ -6508,6 +6532,12 @@ const walkOf = (slug: string): number => {
         reactiveQueries ??= reactiveWorldQueries(island ? composedSampler(sampler, island.sampler(), island.contains) : sampler, budget.sightSamples);
         reactiveQueries.samples = budget.sightSamples;
         const queries = reactiveQueries;
+        // The environment layer: a wildfire's flames as chasers (a chase's scatter): what is near the line runs from it.
+        if (fireLook) {
+            fireLook.chasers().forEach((c, k) => {
+                inputs.push({id: `fire:${k}`, slug: "wildfire", plan: "other", length: FIRE_AGENT_LENGTH, size: 100, dominance: 100, speed: 50, social: "solitary", diet: "none", intel: intelProfile("wildfire", "other", 50), asleep: false, acting: true, chasing: true, shared: {x: c.x, y: Math.max(heightAt(c.x, c.z), 0), z: c.z, yaw: c.yaw, moving: true, aloft: false, doing: "walk", spot: null}});
+            });
+        }
         const out = reactive.step(inputs, {
             now: worldMs() / 1000,
             dt,
@@ -17158,6 +17188,8 @@ const walkOf = (slug: string): number => {
         spiderWebs?.update(camera.position, hoursNow(), worldMs() / 1000, {width: renderer.domElement.width, height: renderer.domElement.height, pixelRatio: renderer.getPixelRatio()}, reducedMotion); // ARK-WEBS
         stepAnts(controls.target, viewDistance); // ARK-ANTS
         forest.step(arkDayNow(current, worldMs())); // p5 (humans): before the trees' re-sort
+        // The environment layer: a wildfire's line, smoke and scar on the shared Ark clock (`wildfire-look.ts`).
+        fireLook?.frame(droughtDayNow(), renderer.domElement.height, camera.fov);
         forest.draw(camera.position, worldMs() / 1000); // p5 (humans): the crews
         assetTrees?.update(camera.position);
         assetRocks?.update(camera.position);
@@ -18877,7 +18909,7 @@ const walkOf = (slug: string): number => {
             const levels = grazing?.levels;
             setBugGrazing(levels ? (zone) => levels.get(`wild|${zone}`) ?? 1 : null);
         },
-        // The environment layer (lane ark-env-scene; behind `ark_drought`, so never called with it off): the record's drought.
+        // The environment layer (lane ark-env-scene; behind `ark_environment`, so never called with it off): the record's drought.
         setDrought: (drought, pin) => {
             droughtRecord.setLevels(drought);
             if (pin && "arkDay" in pin) droughtDayPin = typeof pin.arkDay === "number" && Number.isFinite(pin.arkDay) ? pin.arkDay : null;
@@ -18887,6 +18919,14 @@ const walkOf = (slug: string): number => {
             droughtRecord.addRows(rows);
             startDrought();
         },
+        setFires: (fires, pin) => {
+            if (pin && "arkDay" in pin) droughtDayPin = typeof pin.arkDay === "number" && Number.isFinite(pin.arkDay) ? pin.arkDay : null;
+            if (!fires.length && !fireLook) return;
+            startFire();
+            fireLook!.setLevels(fires);
+        },
+        // (A fire row carries no spec: the read's levels do. The rows are the log's; the scene waits for the levels.)
+        fireRows: () => undefined,
         grassAt: (zone, island) => {
             const level = grazing?.levels.get(`${island === "town" ? "town" : "wild"}|${zone}`);
             return level === undefined ? null : (grassWords?.[grassKey(level)] ?? null);

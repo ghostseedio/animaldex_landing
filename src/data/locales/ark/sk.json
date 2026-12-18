@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} ukazuje svoju lekciu: {power}",
             "droughtBegan": "{zone}: dažde neprišli, začalo sucho",
-            "droughtEnded": "{zone}: dažde sa vrátili, sucho sa skončilo"
+            "droughtEnded": "{zone}: dažde sa vrátili, sucho sa skončilo",
+            "fireStarted": "{zone}: blesk zapálil požiar",
+            "fireSpread": "{zone}: požiar sa šíri",
+            "fireOut": "{zone}: požiar vyhasol",
+            "fireBurned": "{aAnimal}: zastihnutý požiarom"
         },
         "card": {
             "now": "Teraz: {activity}",

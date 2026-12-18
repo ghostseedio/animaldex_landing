@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} ने अपना सबक दिखाया: {power}",
             "droughtBegan": "{zone}: बारिश नहीं हुई, सूखा शुरू हो गया है",
-            "droughtEnded": "{zone}: बारिश लौट आई है, सूखा खत्म हो गया"
+            "droughtEnded": "{zone}: बारिश लौट आई है, सूखा खत्म हो गया",
+            "fireStarted": "{zone}: बिजली गिरने से जंगल में आग लगी",
+            "fireSpread": "{zone}: आग फैल रही है",
+            "fireOut": "{zone}: आग बुझ गई",
+            "fireBurned": "{aAnimal} आग में फँस गया"
         },
         "card": {
             "now": "अभी: {activity}",

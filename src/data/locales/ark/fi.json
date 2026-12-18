@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} näyttää opetuksensa: {power}",
             "droughtBegan": "{zone}: sateet jäivät tulematta, kuivuus on alkanut",
-            "droughtEnded": "{zone}: sateet ovat palanneet, kuivuus on ohi"
+            "droughtEnded": "{zone}: sateet ovat palanneet, kuivuus on ohi",
+            "fireStarted": "{zone}: salama sytytti maastopalon",
+            "fireSpread": "{zone}: maastopalo leviää",
+            "fireOut": "{zone}: maastopalo on sammunut",
+            "fireBurned": "{aAnimal}: jäi maastopalon saartamaksi"
         },
         "card": {
             "now": "Nyt: {activity}",

@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} δείχνει το μάθημά του: {power}",
             "droughtBegan": "{zone}: οι βροχές δεν ήρθαν, άρχισε ξηρασία",
-            "droughtEnded": "{zone}: οι βροχές επέστρεψαν, η ξηρασία τελείωσε"
+            "droughtEnded": "{zone}: οι βροχές επέστρεψαν, η ξηρασία τελείωσε",
+            "fireStarted": "{zone}: κεραυνός άναψε πυρκαγιά",
+            "fireSpread": "{zone}: η πυρκαγιά εξαπλώνεται",
+            "fireOut": "{zone}: η πυρκαγιά έσβησε",
+            "fireBurned": "{aAnimal}: παγιδεύτηκε στην πυρκαγιά"
         },
         "card": {
             "now": "Τώρα: {activity}",

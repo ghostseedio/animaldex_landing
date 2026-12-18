@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} తన పాఠాన్ని చూపిస్తోంది: {power}",
             "droughtBegan": "{zone}: వర్షాలు కురవలేదు, కరువు మొదలైంది",
-            "droughtEnded": "{zone}: వర్షాలు తిరిగి వచ్చాయి, కరువు ముగిసింది"
+            "droughtEnded": "{zone}: వర్షాలు తిరిగి వచ్చాయి, కరువు ముగిసింది",
+            "fireStarted": "{zone}: పిడుగుతో కార్చిచ్చు రేగింది",
+            "fireSpread": "{zone}: కార్చిచ్చు వ్యాపిస్తోంది",
+            "fireOut": "{zone}: కార్చిచ్చు ఆరిపోయింది",
+            "fireBurned": "{aAnimal} కార్చిచ్చులో చిక్కుకుంది"
         },
         "card": {
             "now": "ఇప్పుడు: {activity}",

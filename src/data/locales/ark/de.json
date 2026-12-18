@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} zeigt eine Lektion: {power}",
             "droughtBegan": "{zone}: Der Regen ist ausgeblieben, eine Dürre hat begonnen",
-            "droughtEnded": "{zone}: Der Regen ist zurück, die Dürre ist vorbei"
+            "droughtEnded": "{zone}: Der Regen ist zurück, die Dürre ist vorbei",
+            "fireStarted": "{zone}: Ein Blitz hat einen Flächenbrand entfacht",
+            "fireSpread": "{zone}: Der Brand breitet sich aus",
+            "fireOut": "{zone}: Der Brand ist erloschen",
+            "fireBurned": "{aAnimal}: vom Feuer eingeholt"
         },
         "card": {
             "now": "Jetzt: {activity}",

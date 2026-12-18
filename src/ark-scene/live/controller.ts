@@ -27,7 +27,7 @@ import {intentVoidsFrom, type IntentVoid} from "@/ark-scene/intent-giveup";
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
 import {biteActs, biteItems, biteText, swatActs} from "@/ark-scene/live/bite-lines";
-import {arkEventRows, decodeArkEvents, planArkReplay, setArkDroughtEvents, type ArkAct, type ArkEvent} from "@/lib/ark-life";
+import {arkEventRows, decodeArkEvents, planArkReplay, setArkEnvEvents, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
@@ -53,8 +53,11 @@ import {journeysOf, mateItems, mateText} from "@/ark-scene/live/mate-lines"; // 
 import {isEnglish, signatureItems, signatureText} from "@/ark-scene/live/signature-lines";
 import {antItems} from "@/ark-scene/live/ant-lines";
 import {droughtItems} from "@/ark-scene/live/drought-lines"; // the environment layer (ark-env-scene)
+import {fireItems} from "@/ark-scene/live/fire-lines";
+import {decodeFireLevels, fireRows, hasFireLevels, hasFireRows} from "@/ark-scene/wildfire-scene";
 import {decodeDroughtLevels, droughtRows, hasDroughtLevels, hasDroughtRows} from "@/ark-scene/drought";
-import {droughtGate, readArkDroughtFlag} from "@/ark-scene/drought-flag";
+import {envGate, readArkEnvFlag} from "@/ark-scene/env-flag";
+import {flagOnce} from "@/ark-scene/intent-giveup";
 import {ARK_LIVE_ENGLISH} from "@/lib/ark-live-words";
 import {ARK_ACTIVITY_ENGLISH, arkRecordNotesFromEvents, type ArkActivityWords} from "@/lib/ark-animal-status";
 import {arkPickAnimal, arkSpeciesKey} from "@/lib/ark-population";
@@ -179,11 +182,11 @@ export type ArkLiveOptions = {
      */
     onIntentVoids?: (voids: IntentVoid[]) => void;
     /**
-     * The environment layer (lane ark-env-scene): the app switch `ark_drought`, read only the first time the record shows a
-     * drought (a vegetation read with one, or a drought row; `drought-flag.ts` by default; tests pass their own). Off:
-     * nothing of a drought is said or drawn.
+     * The environment layer (lane ark-env-scene): the app switch `ark_environment`, read only the first time the record shows
+     * a drought or a fire (a vegetation read with one, or such a row; `env-flag.ts` by default; tests pass their own). Off:
+     * nothing of either is said or drawn.
      */
-    droughtFlag?: () => Promise<boolean>;
+    envFlag?: () => Promise<boolean>;
     /** The frame clock, the next frame and the acts' clock for `seen/` (the harness steps them itself). */
     seenClock?: {now?: () => number; frame?: (step: () => void) => void; epochMs?: () => number};
 };
@@ -700,37 +703,60 @@ export class ArkLive {
     }
 
     /** The record's dormancy events in the rows (`dormancy-lines.ts`): said once, and the scene asked to look again. */
-    /** The environment layer: the app switch `ark_drought`, read once, the first time the record shows a drought. */
-    private droughtOn = droughtGate(() => (this.options.droughtFlag ?? readArkDroughtFlag)());
+    /** The environment layer: the app switch `ark_environment`, read once, the first time the record shows a drought or a fire. */
+    private envFlag = flagOnce(() => (this.options.envFlag ?? readArkEnvFlag)());
+    private droughtOn = envGate(this.envFlag);
 
     /**
      * The environment layer (lane ark-env-scene): a vegetation read's drought (each zone's `drought`, `droughtUntil`), handed to
-     * the scene with `ark_drought` on (`drought-look.ts` draws it). Every read after the first drought goes on, so the scene
+     * the scene with `ark_environment` on (`drought-look.ts` draws it). Every read after the first drought goes on, so the scene
      * lets the zone go when the rains are back. Before one, and with the switch off, nothing.
      */
     private droughtLevels(raw: unknown) {
-        this.droughtOn(hasDroughtLevels(raw), () => {
+        this.droughtOn(hasDroughtLevels(raw) || hasFireLevels(raw), () => {
             if (this.disposed) return;
             try {
                 this.options.scene()?.setDrought?.(decodeDroughtLevels(raw));
+                // (And its fires: the stored specs the scene replays, `wildfire-scene.ts`.)
+                this.options.scene()?.setFires?.(decodeFireLevels(raw));
             } catch {
                 // (A scene without it: nothing is drawn; the log says the rows all the same.)
             }
         });
     }
 
-    /** The environment layer: the rows' `drought_began` / `drought_ended`, with `ark_drought` on: said once, and handed to the scene. */
+    /** The environment layer: the rows' `drought_began` / `drought_ended` with `ark_environment` on: said once, and handed to the scene. */
     private droughtLines(raw: unknown, from: number) {
+        this.fireLines(raw, from);
         if (!hasDroughtRows(raw)) return;
         this.droughtOn(true, () => {
             if (this.disposed) return;
-            setArkDroughtEvents(true);
+            setArkEnvEvents(true);
             const items = droughtItems(raw, this.current, from, (key) => this.said.has(key), this.text, this.options.words?.zones ?? null);
             for (const item of items) this.remember(item.id);
             if (items.length) this.push(items);
             try {
                 const rows = droughtRows(raw, this.current);
                 if (rows.length) this.options.scene()?.droughtRows?.(rows);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        });
+    }
+
+    /** The environment layer: the rows' fire_started / fire_spread / fire_out / burned, with `ark_environment` on: said once, handed to the scene. */
+    private fireOn = envGate(this.envFlag);
+    private fireLines(raw: unknown, from: number) {
+        if (!hasFireRows(raw)) return;
+        this.fireOn(true, () => {
+            if (this.disposed) return;
+            setArkEnvEvents(true);
+            const items = fireItems(raw, this.current, from, (key) => this.said.has(key), this.text, this.options.words?.zones ?? null);
+            for (const item of items) this.remember(item.id);
+            if (items.length) this.push(items);
+            try {
+                const rows = fireRows(raw, this.current);
+                if (rows.length) this.options.scene()?.fireRows?.(rows);
             } catch {
                 // (A scene without it: the log says it all the same.)
             }
@@ -754,7 +780,7 @@ export class ArkLive {
         const rich = richItems(raw, from, (key) => this.said.has(key), this.text, this.locale);
         for (const item of rich) this.remember(item.id);
         if (rich.length) this.push(rich);
-        this.droughtLines(raw, from); // the environment layer (ark-env-scene), behind `ark_drought`
+        this.droughtLines(raw, from); // the environment layer (ark-env-scene), behind `ark_environment`
         try {
             const notes = richNotes(raw, this.text, this.locale);
             if (notes.length) this.options.scene()?.noteRecord?.(notes);

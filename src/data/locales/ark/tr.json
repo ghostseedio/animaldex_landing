@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} dersini gösteriyor: {power}",
             "droughtBegan": "{zone}: yağmurlar gelmedi, kuraklık başladı",
-            "droughtEnded": "{zone}: yağmurlar geri döndü, kuraklık sona erdi"
+            "droughtEnded": "{zone}: yağmurlar geri döndü, kuraklık sona erdi",
+            "fireStarted": "{zone}: yıldırım bir yangın başlattı",
+            "fireSpread": "{zone}: yangın yayılıyor",
+            "fireOut": "{zone}: yangın söndü",
+            "fireBurned": "{aAnimal}: yangına yakalandı"
         },
         "card": {
             "now": "Şimdi: {activity}",

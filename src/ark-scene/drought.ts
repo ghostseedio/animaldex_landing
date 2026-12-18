@@ -15,7 +15,7 @@
  *   - the weather at the view (D-ENV-1 (c)): the calendar's rain thinned by the drought (rain days × (1 − severity): a
  *     deterministic share of the calendar's rain windows stays dry), the rains' front, dust haze over dry ground.
  *
- * Behind the app switch `ark_drought` (`drought-flag.ts`): with it off nothing here is ever called.
+ * Behind the app switch `ark_environment` (`env-flag.ts`): with it off nothing here is ever called.
  */
 
 import {ARK_ZONES, type ArkSnapshot, type ArkZone} from "@/ark-scene/types";

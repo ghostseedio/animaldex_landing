@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} ತನ್ನ ಪಾಠವನ್ನು ತೋರಿಸುತ್ತಿದೆ: {power}",
             "droughtBegan": "{zone}: ಮಳೆ ಬರಲಿಲ್ಲ, ಬರ ಆರಂಭವಾಗಿದೆ",
-            "droughtEnded": "{zone}: ಮಳೆ ಮರಳಿದೆ, ಬರ ಮುಗಿದಿದೆ"
+            "droughtEnded": "{zone}: ಮಳೆ ಮರಳಿದೆ, ಬರ ಮುಗಿದಿದೆ",
+            "fireStarted": "{zone}: ಸಿಡಿಲಿನಿಂದ ಕಾಡ್ಗಿಚ್ಚು ಹತ್ತಿದೆ",
+            "fireSpread": "{zone}: ಕಾಡ್ಗಿಚ್ಚು ಹರಡುತ್ತಿದೆ",
+            "fireOut": "{zone}: ಕಾಡ್ಗಿಚ್ಚು ಆರಿದೆ",
+            "fireBurned": "{aAnimal} ಕಾಡ್ಗಿಚ್ಚಿನಲ್ಲಿ ಸಿಲುಕಿತು"
         },
         "card": {
             "now": "ಈಗ: {activity}",

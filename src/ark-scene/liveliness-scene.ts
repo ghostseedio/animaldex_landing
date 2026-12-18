@@ -206,12 +206,12 @@ export class ArkLiveliness {
     shore: ArkShore;
     seaLevel = 0;
     /** The environment the shaders and the sampler read (after any pin). */
-    environment: ArkEnvironment & {windDirection: number; cloud: number; rain: number; fog: number; rainbow?: number; puddles?: number; /** The environment layer: dust over dry ground (`drought.ts`). */ dust?: number};
+    environment: ArkEnvironment & {windDirection: number; cloud: number; rain: number; fog: number; rainbow?: number; puddles?: number; /** The environment layer: dust over dry ground (`drought.ts`), a fire's smoke (`wildfire-scene.ts`). */ dust?: number; smoke?: number};
     /**
      * The environment layer (lane ark-env-scene): the engine's hazards over the calendar's weather (`drought.ts` droughtWeather),
-     * set only once the record shows one with the app switch `ark_drought` on; null: the calendar's weather as it is.
+     * set only once the record shows one with the app switch `ark_environment` on; null: the calendar's weather as it is.
      */
-    environmentOver: (<E extends {rain: number; wetness: number; puddles?: number; storm: number; cloud: number; wind: number; fog: number; dust?: number}>(env: E, nowMs: number) => E) | null = null;
+    environmentOver: (<E extends {rain: number; wetness: number; puddles?: number; storm: number; cloud: number; wind: number; fog: number; dust?: number; smoke?: number}>(env: E, nowMs: number) => E) | null = null;
     private readonly flips: WeatherFlips;
     private pinnedCover: FlipState | null = null;
     private readonly shelters = new Map<string, Shelter>();
@@ -359,12 +359,12 @@ export class ArkLiveliness {
             rainbow: this.weather.rainbow,
             puddles: this.weather.puddles
         };
-        let env: typeof live & {dust?: number} = {...live, ...(pin ?? {})};
+        let env: typeof live & {dust?: number; smoke?: number} = {...live, ...(pin ?? {})};
         // A pin with no rain of its own: rain follows a pinned storm (a storm pinned is a wet one).
         if (pin && pin.rain === undefined && pin.storm !== undefined) env.rain = Math.min(1, pin.storm);
         if (pin && pin.fog === undefined && (pin.storm !== undefined || pin.rain !== undefined)) env.fog = 0.1 * env.rain;
         // The environment layer (lane ark-env-scene, D-ENV-1 (c)): an engine hazard over the calendar's weather at the view
-        // (`drought.ts` droughtWeather). Absent (the app switch `ark_drought` off, or no drought): exactly as before.
+        // (`drought.ts` droughtWeather). Absent (the app switch `ark_environment` off, or no drought): exactly as before.
         if (this.environmentOver) env = this.environmentOver(env, nowMs);
         this.environment = env;
         this.seaLevel = env.seaLevel;
@@ -1144,7 +1144,7 @@ export class ArkLiveliness {
         const underwater = camera.position.y < waterLevelAt(camera.position.x, camera.position.z, this.seaLevel) - 0.02;
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
-        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt, ...(this.environment.dust ? {dust: this.environment.dust} : {})}, camera, target, fog, this.horizon, this.options.renderer, width, height);
+        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt, ...(this.environment.dust ? {dust: this.environment.dust} : {}), ...(this.environment.smoke ? {smoke: this.environment.smoke} : {})}, camera, target, fog, this.horizon, this.options.renderer, width, height);
         const fireflies = underwater ? 0 : firefliesAtHour({hours, cold: this.weather.cold, insects: this.weather.insects, wind: this.environment.wind, rain: this.environment.rain});
         this.fireflies.update(fireflies, target, this.fireflyHabitat, elapsed, this.options.renderer.domElement.height);
         // SMALL LIFE: the zone at the view (its seasons) every second or so; the fields found again when the ground's wetness moves.

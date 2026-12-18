@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} درس خود را نشان می‌دهد: {power}",
             "droughtBegan": "{zone}: باران‌ها نیامد و خشکسالی آغاز شد",
-            "droughtEnded": "{zone}: باران‌ها بازگشت و خشکسالی پایان یافت"
+            "droughtEnded": "{zone}: باران‌ها بازگشت و خشکسالی پایان یافت",
+            "fireStarted": "{zone}: صاعقه آتش‌سوزی به راه انداخت",
+            "fireSpread": "{zone}: آتش‌سوزی در حال گسترش است",
+            "fireOut": "{zone}: آتش‌سوزی خاموش شد",
+            "fireBurned": "{aAnimal} در آتش‌سوزی گرفتار شد"
         },
         "card": {
             "now": "اکنون: {activity}",

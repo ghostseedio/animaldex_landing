@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} ने आपला धडा दाखवला: {power}",
             "droughtBegan": "{zone}: पाऊस पडला नाही, दुष्काळ सुरू झाला",
-            "droughtEnded": "{zone}: पाऊस परत आला, दुष्काळ संपला"
+            "droughtEnded": "{zone}: पाऊस परत आला, दुष्काळ संपला",
+            "fireStarted": "{zone}: वीज पडून वणवा लागला",
+            "fireSpread": "{zone}: वणवा पसरत आहे",
+            "fireOut": "{zone}: वणवा विझला",
+            "fireBurned": "{aAnimal} वणव्यात सापडले"
         },
         "card": {
             "now": "आत्ता: {activity}",

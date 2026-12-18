@@ -1,18 +1,19 @@
 /**
  * The environment layer's drought in the scene (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §2.4, §2.6, §3.4):
  * the vegetation read's and the rows' decoding, the look's math, the weather over the view (D-ENV-1 (c)), the log's lines
- * in every language, the `ark_drought` gate, flag-off identity (decoder, grass shader, weather) and determinism.
+ * in every language, the `ark_environment` gate, flag-off identity (decoder, grass shader, weather) and determinism.
  */
 
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import test from "node:test";
 import {BREAK_DAYS, DroughtRecord, decodeDroughtLevels, droughtHash, droughtLookAt, droughtLooks, droughtRowZone, droughtRows, droughtShows, droughtWeather, hasDroughtLevels, hasDroughtRows, RAIN_WINDOW_MS} from "@/ark-scene/drought";
-import {droughtGate} from "@/ark-scene/drought-flag";
+import {envGate} from "@/ark-scene/env-flag";
+import {flagOnce} from "@/ark-scene/intent-giveup";
 import {ARK_DROUGHT_ENGLISH, ARK_DROUGHT_ZONE_ENGLISH, droughtItems, droughtText} from "@/ark-scene/live/drought-lines";
 import {arkLiveTextOf} from "@/ark-scene/live/controller";
 import {recordItems} from "@/ark-scene/live/crisis-lines";
-import {decodeArkEvents, setArkDroughtEvents} from "@/lib/ark-life";
+import {decodeArkEvents, setArkEnvEvents} from "@/lib/ark-life";
 import {ARK_LIVE_ENGLISH} from "@/lib/ark-live-words";
 import {withGrazing} from "@/ark-scene/grass-grazed";
 import {GROUND_ANCHOR, WATER_ANCHOR, droughtGroundShader, droughtWaterShader, dryMapBytes} from "@/ark-scene/drought-look";
@@ -59,18 +60,18 @@ test("drought rows: the zone from the read, the payload, else the kind's wild zo
     assert.deepEqual(rows.map((row) => [row.id, row.kind, row.zone, row.until]), [["901", "drought_began", "grassland", null], ["903", "drought_ended", "grassland", 1180]]);
 });
 
-test("the shared decoder: drought kinds only while ark_drought is on; no generic line from them", () => {
+test("the shared decoder: drought kinds only while ark_environment is on; no generic line from them", () => {
     const rows = [began({drought: {zone: "grassland", class: "severe", from: 1090, until: 1270}}), {id: 2, kind: "meal", at: AT}];
-    setArkDroughtEvents(false);
+    setArkEnvEvents(false);
     assert.deepEqual(decodeArkEvents(rows, null), decodeArkEvents(rows.slice(1), null), "off: exactly as before");
-    setArkDroughtEvents(true);
+    setArkEnvEvents(true);
     try {
         const decoded = decodeArkEvents(rows, null);
         assert.deepEqual(decoded.map((event) => event.kind), ["meal", "drought_began"]);
         assert.deepEqual(decoded[1].species, {id: ZEBRA, name: "Plains Zebra"});
         assert.deepEqual(recordItems(decoded), recordItems(decoded.slice(0, 1)), "said by drought-lines.ts, never by the record's generic lines");
     } finally {
-        setArkDroughtEvents(false);
+        setArkEnvEvents(false);
     }
 });
 
@@ -154,13 +155,13 @@ test("every language has both lines with the zone, and the English zones match e
     }
 });
 
-test("the ark_drought gate: read only once a drought shows, once; off (or a failed read) plays nothing; on, every read after", async () => {
+test("the ark_environment gate: read only once a drought shows, once; off (or a failed read) plays nothing; on, every read after", async () => {
     let reads = 0;
     let on = false;
-    const gate = droughtGate(async () => {
+    const gate = envGate(flagOnce(async () => {
         reads++;
         return on;
-    });
+    }));
     let played = 0;
     gate(false, () => played++);
     await new Promise((r) => setTimeout(r, 0));
@@ -174,14 +175,14 @@ test("the ark_drought gate: read only once a drought shows, once; off (or a fail
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(reads, 1, "read once, kept");
     assert.equal(played, 0);
-    const yes = droughtGate(async () => true);
+    const yes = envGate(flagOnce(async () => true));
     yes(true, () => played++);
     yes(false, () => played++);
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(played, 2, "on: the read that lets the drought go plays too");
-    const failing = droughtGate(async () => {
+    const failing = envGate(flagOnce(async () => {
         throw new Error("down");
-    });
+    }));
     failing(true, () => played++);
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(played, 2, "a failed read is off");
@@ -203,7 +204,7 @@ test("flag off: the grass shader is exactly as before; on: the drought's block a
     assert.equal(on.key, "grass-grazed-drought");
     assert.ok(on.shader.vertexShader.includes("uniform float arkDroughtDry[16];"));
     assert.ok(on.shader.vertexShader.indexOf("droughtDry") < on.shader.vertexShader.indexOf("grazedLevel"), "before the grazing's own thinning");
-    assert.deepEqual(Object.keys(on.shader.uniforms).sort(), ["arkDroughtDry", "arkDroughtFlush", "arkGrazed"]);
+    assert.deepEqual(Object.keys(on.shader.uniforms).sort(), ["arkDroughtDry", "arkDroughtFlush", "arkFireCells", "arkFireClock", "arkFireLife", "arkFireMap", "arkFireRect", "arkGrazed"]);
 });
 
 test("the ground's and the water's hooks find their anchors in terrain.ts, and change nothing without them", () => {

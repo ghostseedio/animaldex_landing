@@ -941,7 +941,7 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** The grass where an animal of this zone lives ("wild" or "town"), in the card's words; null while vegetation is off. */
     grassAt?: (zone: string, island?: string | null) => string | null;
     /**
-     * The environment layer (lane ark-env-scene, behind the app switch `ark_drought`; `drought.ts`, `drought-look.ts`): the
+     * The environment layer (lane ark-env-scene, behind the app switch `ark_environment`; `drought.ts`, `drought-look.ts`): the
      * record's drought by wild zone (the vegetation read's `drought` / `droughtUntil`, decoded). Straw grass, cracked ground,
      * shrunk pools and dust haze over a zone in drought, no rain over it (D-ENV-1), the returning rains' front and the green
      * flush after. Never called with the switch off: the scene is then exactly as before. `pin.arkDay` (development): the
@@ -950,6 +950,14 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setDrought?: (drought: import("@/ark-scene/drought").ArkDrought | null, pin?: {arkDay?: number | null} | null) => void;
     /** The environment layer: the record's drought rows (`drought.ts` droughtRows), so the rains' front and flush go on after the read lets a zone go. */
     droughtRows?: (rows: readonly import("@/ark-scene/drought").DroughtRow[]) => void;
+    /**
+     * The environment layer: the record's wildfires (the vegetation read's `zones["wild|<zone>"].fire` specs, decoded), replayed
+     * on the shared front module (`wildfire-scene.ts`, `wildfire-look.ts`): the flame line, smoke bent by the day's wind, the
+     * animals ahead of it running, the black scar, the green flush. Never called with `ark_environment` off.
+     */
+    setFires?: (fires: readonly import("@/ark-scene/wildfire-scene").SceneFire[], pin?: {arkDay?: number | null} | null) => void;
+    /** The environment layer: the record's fire rows (`wildfire-scene.ts` fireRows). */
+    fireRows?: (rows: readonly import("@/ark-scene/wildfire-scene").FireRow[]) => void;
     /** p5 (humans): the record's forestry (`/api/ark/forestry`: `{fromDay, v}`, or null when off). */
     setForestry?: (record: {fromDay?: unknown; v?: unknown} | null) => void;
     /** Carers (decision 418): the server's carers (`/api/ark/carers`: `{v, keepers, farmers, homes}`, or null when off). */

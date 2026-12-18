@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal}が教訓を見せました：{power}",
             "droughtBegan": "{zone}：雨が降らず、干ばつが始まった",
-            "droughtEnded": "{zone}：雨が戻り、干ばつが終わった"
+            "droughtEnded": "{zone}：雨が戻り、干ばつが終わった",
+            "fireStarted": "{zone}：落雷で野火が起きた",
+            "fireSpread": "{zone}：野火が広がっている",
+            "fireOut": "{zone}：野火が消えた",
+            "fireBurned": "{aAnimal}：野火に巻き込まれた"
         },
         "card": {
             "now": "いま：{activity}",

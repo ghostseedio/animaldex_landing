@@ -50,5 +50,12 @@
       "canopy-ways.json": "507a01d8ca4cd29514c3d8f289ec1119e41fc8ebca264a45347d5c03e36069ec",
       "canopy-graph-v3.json": "b1abfc1255b579ff97d11d024040270e7a3185f3216c22519fc6cfa01911bbc2"
     }
+  },
+  "wildfire": {
+    "about": "The environment layer (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §12): wildfire.ts is byte-identical to AnimalDex supabase/functions/_shared/ark-positions/wildfire.ts (branch ark-env a2670013c..8785baa72, WILDFIRE_VERSION 1); fire-grid-v3.json is generated here from atlas-v3.json (scripts/ark-fire-grid.mts). src/lib/ark-wildfire-scene.test.ts checks these hashes and that the grid is the atlas's. Change wildfire.ts in both repos together.",
+    "sha256": {
+      "wildfire.ts": "35a61085e9df300d6437e4adf5a84b1cde372a2a90a060bab8579bef90b35f4e",
+      "fire-grid-v3.json": "b83d785d294229b527bcec2ad12bf8469630a3c2ad37e0cc2df5b3517941efa0"
+    }
   }
 }

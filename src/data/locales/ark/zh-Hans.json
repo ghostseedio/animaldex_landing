@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal}展现了它的启示：{power}",
             "droughtBegan": "{zone}：雨季没有到来，旱灾开始了",
-            "droughtEnded": "{zone}：雨水回来了，旱灾结束了"
+            "droughtEnded": "{zone}：雨水回来了，旱灾结束了",
+            "fireStarted": "{zone}：雷击引发了野火",
+            "fireSpread": "{zone}：野火正在蔓延",
+            "fireOut": "{zone}：野火已经熄灭",
+            "fireBurned": "{aAnimal}：被野火困住了"
         },
         "card": {
             "now": "现在：{activity}",

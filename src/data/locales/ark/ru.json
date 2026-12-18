@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} показывает свой урок: {power}",
             "droughtBegan": "{zone}: дождей не было, началась засуха",
-            "droughtEnded": "{zone}: дожди вернулись, засуха закончилась"
+            "droughtEnded": "{zone}: дожди вернулись, засуха закончилась",
+            "fireStarted": "{zone}: молния вызвала пожар",
+            "fireSpread": "{zone}: пожар распространяется",
+            "fireOut": "{zone}: пожар потух",
+            "fireBurned": "{aAnimal}: застигнут пожаром"
         },
         "card": {
             "now": "Сейчас: {activity}",

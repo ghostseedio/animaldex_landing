@@ -1,6 +1,6 @@
 /**
  * Drought in the live log (lane ark-env-scene; ~/AnimalDex-work/ark-env/DESIGN.md §3.4, behind the app switch
- * `ark_drought`): the record's `drought_began` ("Grassland: the rains have failed, a drought has begun") and
+ * `ark_environment`): the record's `drought_began` ("Grassland: the rains have failed, a drought has begun") and
  * `drought_ended` ("Grassland: the rains are back, the drought is over"). Zone-level rows: the engine writes them with the
  * zone's most numerous plant eater as their kind and no animal; the zone comes from the read's `drought` (or the raw
  * `payload`), else from where that kind lives in the snapshot (`drought.ts` droughtRowZone). A row whose zone cannot be

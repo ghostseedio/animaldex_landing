@@ -16,6 +16,8 @@
 import "@/ark-scene/golden-world-pick";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import {decodeDroughtLevels} from "@/ark-scene/drought";
+import {decodeFireLevels, wildFireGrid} from "@/ark-scene/wildfire-scene";
+import {fireCellCentre, fireFront, flamingCells, zoneFuelCells, type FireSpec} from "@/ark-scene/positions/wildfire";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import {GOLDEN_MICRO, GOLDEN_PLACES, GOLDEN_TIMES, GOLDEN_WEATHER, goldenView, type GoldenPlace, type GoldenTime, type GoldenWorld} from "@/ark-scene/golden-shots";
 import * as arkSampler from "@/ark-scene/sampler";
@@ -706,6 +708,62 @@ async function mountGolden(el: HTMLElement) {
             }
             const at = best ?? site;
             return {x: at.x, z: at.z, y: heightAt(at.x, at.z)};
+        },
+        /**
+         * The environment layer's wildfire stills: a fixture fire as the record's vegetation read carries it (a FireSpec on
+         * `zones["wild|<zone>"].fire`, lit at the burnable cell nearest (x, z)), drawn at Ark day `arkDay`. Null clears it.
+         * Returns the spec and its front's out, burnt cells and reach (the shared module's replay).
+         */
+        fire: async (asked: {zone: string; x: number; z: number; start: number; until: number; ros: number; lb: number; wx: number; wz: number; share: number; winds?: number[][]} | null, arkDay: number) => {
+            if (!asked) {
+                handle.setFires?.([], {arkDay});
+                return null;
+            }
+            const grid = wildFireGrid();
+            let best = -1;
+            let bestD = Infinity;
+            for (const c of zoneFuelCells(grid, asked.zone)) {
+                const at = fireCellCentre(grid, c);
+                const d = Math.hypot(at.x - asked.x, at.z - asked.z);
+                if (d < bestD) {
+                    bestD = d;
+                    best = c;
+                }
+            }
+            if (best < 0) return null;
+            const at = fireCellCentre(grid, best);
+            const spec: FireSpec = {id: `${asked.zone}:${Math.floor(asked.start / 365)}`, zone: asked.zone, start: asked.start, until: asked.until, x: at.x, z: at.z, ros: asked.ros, lb: asked.lb, wx: asked.wx, wz: asked.wz, share: asked.share, ...(asked.winds ? {winds: asked.winds} : {})};
+            const front = fireFront(grid, spec);
+            const flushUntil = front.out + 60;
+            const read = {day: Math.floor(arkDay), zones: {[`wild|${asked.zone}`]: {level: 0.7, fire: {...spec, out: front.out, v: 1}, burnt: front.burnt / Math.max(1, zoneFuelCells(grid, asked.zone).length), ...(arkDay >= front.out ? {flushUntil} : {})}}};
+            handle.setVegetation?.(read);
+            handle.setFires?.(decodeFireLevels(read), {arkDay});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            return {spec, out: front.out, burnt: front.burnt, reach: front.reach, flushUntil};
+        },
+        /** A fixture fire's line at a day (development): the flaming cells' middle, and the burnt ground's (for framing). */
+        fireFocus: (spec: FireSpec, day: number) => {
+            const grid = wildFireGrid();
+            const front = fireFront(grid, spec);
+            const mean = (cells: number[]) => {
+                if (!cells.length) return null;
+                let x = 0;
+                let z = 0;
+                for (const c of cells) {
+                    const at = fireCellCentre(grid, c);
+                    x += at.x;
+                    z += at.z;
+                }
+                return {x: x / cells.length, z: z / cells.length, y: heightAt(x / cells.length, z / cells.length), n: cells.length};
+            };
+            // (The head: the flaming cell furthest downwind, where the fire runs fastest.)
+            const flaming = flamingCells(front, day);
+            let head: number | null = null;
+            for (const c of flaming) {
+                const at = fireCellCentre(grid, c);
+                if (head === null || at.x * spec.wx + at.z * spec.wz > fireCellCentre(grid, head).x * spec.wx + fireCellCentre(grid, head).z * spec.wz) head = c;
+            }
+            return {line: mean(flaming), head: head === null ? null : mean([head]), burnt: mean(front.cells.slice(0, front.burnt))};
         },
         /** The zones' centres (development): where to frame a zone's ground. */
         zoneSite: (zone: string) => {

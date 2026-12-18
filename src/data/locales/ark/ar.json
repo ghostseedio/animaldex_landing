@@ -521,7 +521,11 @@
             },
             "powerShown": "أظهر {aAnimal} درسه: {power}",
             "droughtBegan": "{zone}: انحبست الأمطار وبدأ الجفاف",
-            "droughtEnded": "{zone}: عادت الأمطار وانتهى الجفاف"
+            "droughtEnded": "{zone}: عادت الأمطار وانتهى الجفاف",
+            "fireStarted": "{zone}: أشعل البرق حريقًا بريًا",
+            "fireSpread": "{zone}: الحريق البري ينتشر",
+            "fireOut": "{zone}: خمد الحريق البري",
+            "fireBurned": "{aAnimal}: حاصره الحريق البري"
         },
         "card": {
             "now": "الآن: {activity}",

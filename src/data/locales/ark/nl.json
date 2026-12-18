@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} toont zijn les: {power}",
             "droughtBegan": "{zone}: de regen is uitgebleven, er is een droogte begonnen",
-            "droughtEnded": "{zone}: de regen is terug, de droogte is voorbij"
+            "droughtEnded": "{zone}: de regen is terug, de droogte is voorbij",
+            "fireStarted": "{zone}: de bliksem heeft een natuurbrand aangestoken",
+            "fireSpread": "{zone}: de natuurbrand breidt zich uit",
+            "fireOut": "{zone}: de natuurbrand is uit",
+            "fireBurned": "{aAnimal}: ingehaald door de brand"
         },
         "card": {
             "now": "Nu: {activity}",

@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} pokazuje svoju lekciju: {power}",
             "droughtBegan": "{zone}: kiše su izostale, počela je suša",
-            "droughtEnded": "{zone}: kiše su se vratile, suša je završila"
+            "droughtEnded": "{zone}: kiše su se vratile, suša je završila",
+            "fireStarted": "{zone}: munja je zapalila požar",
+            "fireSpread": "{zone}: požar se širi",
+            "fireOut": "{zone}: požar je ugašen",
+            "fireBurned": "{aAnimal}: zahvaćen požarom"
         },
         "card": {
             "now": "Sada: {activity}",

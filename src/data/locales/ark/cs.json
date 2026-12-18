@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} ukazuje své poučení: {power}",
             "droughtBegan": "{zone}: deště nepřišly, začalo sucho",
-            "droughtEnded": "{zone}: deště se vrátily, sucho skončilo"
+            "droughtEnded": "{zone}: deště se vrátily, sucho skončilo",
+            "fireStarted": "{zone}: blesk zapálil požár",
+            "fireSpread": "{zone}: požár se šíří",
+            "fireOut": "{zone}: požár uhasl",
+            "fireBurned": "{aAnimal}: zastižen požárem"
         },
         "card": {
             "now": "Teď: {activity}",

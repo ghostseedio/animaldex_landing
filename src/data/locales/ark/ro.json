@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} își arată lecția: {power}",
             "droughtBegan": "{zone}: ploile nu au venit, a început o secetă",
-            "droughtEnded": "{zone}: ploile au revenit, seceta s-a încheiat"
+            "droughtEnded": "{zone}: ploile au revenit, seceta s-a încheiat",
+            "fireStarted": "{zone}: un fulger a aprins un incendiu",
+            "fireSpread": "{zone}: incendiul se extinde",
+            "fireOut": "{zone}: incendiul s-a stins",
+            "fireBurned": "{aAnimal}: prins de incendiu"
         },
         "card": {
             "now": "Acum: {activity}",

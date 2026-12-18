@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} mostra la seva lliçó: {power}",
             "droughtBegan": "{zone}: les pluges no han arribat, ha començat una sequera",
-            "droughtEnded": "{zone}: han tornat les pluges, la sequera s'ha acabat"
+            "droughtEnded": "{zone}: han tornat les pluges, la sequera s'ha acabat",
+            "fireStarted": "{zone}: un llamp ha encès un incendi forestal",
+            "fireSpread": "{zone}: l'incendi s'estén",
+            "fireOut": "{zone}: l'incendi s'ha apagat",
+            "fireBurned": "{aAnimal}: atrapat per l'incendi"
         },
         "card": {
             "now": "Ara: {activity}",

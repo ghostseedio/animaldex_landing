@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} anaonyesha somo lake: {power}",
             "droughtBegan": "{zone}: mvua hazikunyesha, ukame umeanza",
-            "droughtEnded": "{zone}: mvua zimerudi, ukame umekwisha"
+            "droughtEnded": "{zone}: mvua zimerudi, ukame umekwisha",
+            "fireStarted": "{zone}: radi imeanzisha moto wa nyika",
+            "fireSpread": "{zone}: moto wa nyika unasambaa",
+            "fireOut": "{zone}: moto wa nyika umezimika",
+            "fireBurned": "{aAnimal} amekumbwa na moto wa nyika"
         },
         "card": {
             "now": "Sasa: {activity}",

@@ -521,7 +521,11 @@
             },
             "powerShown": "Ipinapakita ng {aAnimal} ang aral nito: {power}",
             "droughtBegan": "{zone}: hindi dumating ang ulan, nagsimula ang tagtuyot",
-            "droughtEnded": "{zone}: bumalik na ang ulan, tapos na ang tagtuyot"
+            "droughtEnded": "{zone}: bumalik na ang ulan, tapos na ang tagtuyot",
+            "fireStarted": "{zone}: nagsimula ang sunog dahil sa kidlat",
+            "fireSpread": "{zone}: kumakalat ang sunog",
+            "fireOut": "{zone}: patay na ang sunog",
+            "fireBurned": "{aAnimal}: naabutan ng sunog"
         },
         "card": {
             "now": "Ngayon: {activity}",

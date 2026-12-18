@@ -521,7 +521,11 @@
             },
             "powerShown": "{aAnimal} thể hiện bài học của nó: {power}",
             "droughtBegan": "{zone}: mưa không đến, hạn hán đã bắt đầu",
-            "droughtEnded": "{zone}: mưa đã trở lại, hạn hán đã kết thúc"
+            "droughtEnded": "{zone}: mưa đã trở lại, hạn hán đã kết thúc",
+            "fireStarted": "{zone}: sét đã gây ra cháy rừng",
+            "fireSpread": "{zone}: đám cháy đang lan rộng",
+            "fireOut": "{zone}: đám cháy đã tắt",
+            "fireBurned": "{aAnimal}: bị đám cháy bắt kịp"
         },
         "card": {
             "now": "Lúc này: đang {activity}",

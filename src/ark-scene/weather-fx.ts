@@ -59,9 +59,11 @@ export type WeatherFxInput = {
     groundAt?: (x: number, z: number) => number;
     /**
      * The environment layer (lane ark-env-scene, `drought.ts` droughtWeather): dust in the air over ground in a drought, 0-1:
-     * a warm haze that closes the fog in a little. Absent or 0 (always, with the app switch `ark_drought` off): as before.
+     * a warm haze that closes the fog in a little. Absent or 0 (always, with the app switch `ark_environment` off): as before.
      */
     dust?: number;
+    /** The environment layer: a wildfire's smoke at the view, 0-1 (`wildfire-scene.ts` fireWeather): a grey-brown haze. Absent or 0: as before. */
+    smoke?: number;
 };
 
 /** The water mask's cells across the ring box (each about 1 m). */
@@ -274,6 +276,7 @@ export class WeatherFx {
     private readonly grey = new Color("#8f969c");
     private readonly fogColour = new Color();
     private readonly dustColour = new Color();
+    private readonly smokeColour = new Color();
     /** This frame's rain, haze and flash (for stats and tests). */
     readonly now = {rain: 0, haze: 0, flash: 0, drops: 0};
 
@@ -426,7 +429,9 @@ export class WeatherFx {
             this.fogColour.lerpColors(horizon, this.fogColour, 0.45 * haze);
             fog.color.copy(this.fogColour);
             // The environment layer: dust over dry ground (drought), a warm haze, never so thick the ground looked at is lost.
-            const dust = Math.min(Math.max(input.dust ?? 0, 0), 1);
+            const dustOnly = Math.min(Math.max(input.dust ?? 0, 0), 1);
+            const smoke = Math.min(Math.max(input.smoke ?? 0, 0), 1);
+            const dust = Math.max(dustOnly, smoke);
             if (dust > 0.001) {
                 const near = fog.near;
                 const far = fog.far;
@@ -436,6 +441,8 @@ export class WeatherFx {
                     if ((reach - fog.near) / Math.max(fog.far - fog.near, 1) <= 0.4 || k <= 0) break;
                 }
                 this.dustColour.setRGB(0.8, 0.64, 0.42).multiplyScalar(Math.min(Math.max(ARK_DAYLIGHT.value, 0.2), 1));
+                // (A fire's smoke: grey-brown, darker; mixed with any dust by how much of each.)
+                if (smoke > 0.001) this.dustColour.lerp(this.smokeColour.setRGB(0.4, 0.36, 0.33).multiplyScalar(Math.min(Math.max(ARK_DAYLIGHT.value, 0.15), 1)), smoke / (smoke + dustOnly));
                 fog.color.lerp(this.dustColour, 0.55 * dust);
             }
         }
