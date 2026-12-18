@@ -45,8 +45,48 @@ function macCachedChromium() {
     return dir ? path.join(cache, dir, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing") : null;
 }
 
+/**
+ * ARK_HIDE_GL_EXTENSIONS="WEBGL_compressed_texture_astc WEBGL_compressed_texture_etc ...": WebGL extensions the page must not see
+ * (an init script on every context). On an NVIDIA GPU, ANGLE offers ASTC and ETC by emulation and the scene's KTX2 loader picks them;
+ * hiding them sends the loader to a format the GPU really has (or to RGBA).
+ */
+function hideExtensionsInit(names) {
+    return (hidden) => {
+        const gone = new Set(hidden);
+        for (const proto of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
+            if (!proto) continue;
+            const get = proto.getExtension;
+            proto.getExtension = function (name) { return gone.has(name) ? null : get.call(this, name); };
+            const list = proto.getSupportedExtensions;
+            proto.getSupportedExtensions = function () { return (list.call(this) || []).filter((n) => !gone.has(n)); };
+        }
+    };
+}
+
+function withHides(browser) {
+    const hide = (process.env.ARK_HIDE_GL_EXTENSIONS || "").trim().split(/[\s,]+/).filter(Boolean);
+    if (!hide.length) return browser;
+    const make = browser.newContext.bind(browser);
+    browser.newContext = async (...a) => {
+        const context = await make(...a);
+        await context.addInitScript(hideExtensionsInit(hide), hide);
+        return context;
+    };
+    const makePage = browser.newPage.bind(browser);
+    browser.newPage = async (...a) => {
+        const page = await makePage(...a);
+        await page.addInitScript(hideExtensionsInit(hide), hide);
+        return page;
+    };
+    return browser;
+}
+
 /** `chromium` is playwright-core's export. Returns the browser. */
 export async function launchArkBrowser(chromium) {
+    return withHides(await launchRaw(chromium));
+}
+
+async function launchRaw(chromium) {
     const args = arkChromiumFlags();
     const explicit = (process.env.ARK_CHROMIUM || "").trim();
     if (explicit) return chromium.launch({executablePath: explicit, headless: true, args});
