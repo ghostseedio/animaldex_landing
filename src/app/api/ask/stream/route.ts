@@ -160,6 +160,7 @@ import {askKindVerdictEnabled, askOrderPromptLines, askStanceMemoryConfig} from 
 import {preParseOrder, type PreParse} from "@/lib/ask-animaldex/animal-order-words";
 import type {OrderVocabulary} from "@/lib/ask-animaldex/ark-orders/acts";
 import {ordersAllowed} from "@/lib/ask-animaldex/ark-orders/gate";
+import {type BefriendAdmin, befriendOffered} from "@/lib/ask-animaldex/ark-orders/befriend";
 import {isKindName} from "@/lib/ask-animaldex/ark-orders/resolve";
 import {orderAskFor, orderVocabularyFor, type OrderSlugAdmin} from "@/lib/ask-animaldex/ark-orders-chat";
 import {askVerdictModel, loadAskHeldStances, rememberAskStance, requestAskTurnRead} from "@/lib/ask-animaldex/kind-verdict-server";
@@ -553,13 +554,20 @@ export async function POST(request: Request) {
         ? ordersAllowed(service, viewer.userId)
         : null;
     ordersGate?.catch(() => undefined);
+    // Friendship (`ark-orders/befriend.ts`): "go say hello to the crow", "make friends with the otter" are the act `befriend` only
+    // while the app flag ark_befriend and the engine's ties and befriend switches are all on; asked only where Orders are, one
+    // cached read a minute. Off (or unreadable), the animal's acts, the read's prompt and the words' parse are what they were.
+    const befriendGate: Promise<boolean> | null = ordersGate && service
+        ? ordersGate.then((on) => (on ? befriendOffered(service as unknown as BefriendAdmin) : false), () => false)
+        : null;
+    befriendGate?.catch(() => undefined);
     // A plain imperative ("spin 10 times", "come here") is read by its words alone (`animal-order-words.ts`): with Orders on,
     // the turn read is then not asked at all and the reply starts at once.
     const quickOrder: PreParse | null = ordersGate && question ? preParseOrder(question, {language: askLanguageName(body.locale), knownKind: isKindName}) : null;
     // This animal's own acts (the will engine's, by its body, and its kind's catalog), when Orders are on: the read's order question.
     const orderVocabularyPending: Promise<OrderVocabulary | null> = ordersGate && service && verdictSpecies
-        ? Promise.all([ordersGate, speciesIdPending]).then(([on, speciesId]) =>
-            on && speciesId ? orderVocabularyFor(service as unknown as OrderSlugAdmin, speciesId, verdictSpecies.slug) : null
+        ? Promise.all([ordersGate, speciesIdPending, befriendGate ?? Promise.resolve(false)]).then(([on, speciesId, befriend]) =>
+            on && speciesId ? orderVocabularyFor(service as unknown as OrderSlugAdmin, speciesId, verdictSpecies.slug, {befriend: befriend === true}) : null
         ).catch(() => null)
         : Promise.resolve(null);
     orderVocabularyPending.catch(() => undefined);
@@ -826,6 +834,8 @@ export async function POST(request: Request) {
     const arkReads = await arkReadsPending;
     // Orders: this animal's own acts (resolved beside the turn read; null when they are off for this account).
     const orderVocabulary = ordersGate && await ordersGate.catch(() => false) ? await orderVocabularyPending : null;
+    // Friendship: whether `befriend` is one of its acts this turn (the same answer the vocabulary was built with).
+    const orderBefriend = orderVocabulary && befriendGate ? await befriendGate.catch(() => false) : false;
     const arkChat: ArkChatLines | null = loop && arkReads && service && viewer.userId && ownerSpeciesId
         ? await arkChatPromptLines(service, arkReads, {
             userId: viewer.userId,
@@ -843,7 +853,7 @@ export async function POST(request: Request) {
             visuals: body.supported_visuals,
             // Orders (`ark-orders/`): only with the gate on for this account, in the owner's own card thread.
             ...(ordersGate && orderVocabulary
-                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID()}}
+                ? {orders: {vocabulary: orderVocabulary, message: question ?? "", language: languageName, names: [card?.nickname, basePacket.species?.name], requestId: rate?.requestId ?? resolveAskRequestId(body.requestId) ?? crypto.randomUUID(), ...(orderBefriend ? {befriend: true} : {})}}
                 : {})
         }).catch(() => null)
         : null;

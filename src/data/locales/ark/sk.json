@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} sa dvorí",
                 "playing": "{who} sa hrá"
             },
-            "powerShown": "{aAnimal} ukazuje svoju lekciu: {power}"
+            "powerShown": "{aAnimal} ukazuje svoju lekciu: {power}",
+            "droughtBegan": "{zone}: dažde neprišli, začalo sucho",
+            "droughtEnded": "{zone}: dažde sa vrátili, sucho sa skončilo",
+            "fireStarted": "{zone}: blesk zapálil požiar",
+            "fireSpread": "{zone}: požiar sa šíri",
+            "fireOut": "{zone}: požiar vyhasol",
+            "fireBurned": "{aAnimal}: zastihnutý požiarom",
+            "mastBegan": "{zone}: semenný rok, stromy obťažkané plodmi",
+            "bloomBegan": "{zone}: celý les kvitne naraz",
+            "superbloomBegan": "{zone}: veľké kvitnutie, púšť pokrytá kobercom kvetov",
+            "mastEnded": "{zone}: semenný rok sa skončil",
+            "bloomEnded": "{zone}: kvitnutie a plodenie lesa sa skončilo",
+            "superbloomEnded": "{zone}: veľké kvitnutie odkvitlo",
+            "alatesFlew": "{zone}: rojia sa okrídlené termity, vtáky hodujú",
+            "mayfliesRose": "{zone}: nad vodou stúpajú mračná podeniek"
         },
         "card": {
             "now": "Teraz: {activity}",

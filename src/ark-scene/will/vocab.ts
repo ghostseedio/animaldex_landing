@@ -67,6 +67,9 @@ export const ACTS: Readonly<Record<BuiltinAct, ActInfo>> = {
   seek_mate: { group: "social", gloss: "look for a mate", counted: false, engine: true, plan: "goto", rank: 16 },
   not_now_mate: { group: "social", gloss: "turn suitors away", counted: false, engine: true, plan: "stay", rank: 34 },
   play: { group: "social", gloss: "play with others", counted: false, engine: false, plan: "stay", rank: 6 },
+  // (lane F-BEFRIEND: "go say hello to the crow", "make friends with the otter": the engine settles it behind voyage_config `befriend`
+  // with ties; listed for the parse only when the caller says the chat offers it, vocabularyOf's `befriend` option)
+  befriend: { group: "social", gloss: "make friends with another animal", counted: false, engine: true, plan: "goto", rank: 14 },
   // routines
   spin: { group: "routine", gloss: "spin round", counted: true, vestibular: true, engine: false, plan: "routine", rank: 8 },
   jump: { group: "routine", gloss: "jump", counted: true, engine: false, plan: "routine", rank: 8 },
@@ -225,8 +228,19 @@ export function playLevel(s: SpeciesRow, stage: AgeStage): number {
   return 0;
 }
 
+/**
+ * Acts that exist only while their own switch is on: never listed for the parse unless the caller says so (so with the switch off
+ * the vocabulary, and the prompt built from it, is exactly what it was before the act existed).
+ */
+const SWITCHED_ACTS: ReadonlySet<string> = new Set(["befriend"]);
+
+export interface VocabularyOptions {
+  /** The chat offers `befriend` (app flag ark_befriend with ties on; ark-orders/befriend.ts). Default false. */
+  befriend?: boolean;
+}
+
 /** The acts a caller may list for the parse prompt: catalog first, then builtins it can do, ≤ `most` ids. */
-export function vocabularyOf(profile: AnimalProfile, state: AnimalState, most = 40): Array<{ id: string; gloss: string }> {
+export function vocabularyOf(profile: AnimalProfile, state: AnimalState, most = 40, options: VocabularyOptions = {}): Array<{ id: string; gloss: string }> {
   const out: Array<{ id: string; gloss: string }> = [];
   const seen = new Set<string>();
   for (const c of profile.catalog) {
@@ -235,7 +249,7 @@ export function vocabularyOf(profile: AnimalProfile, state: AnimalState, most = 
     out.push({ id: c.id, gloss: catalogInfo(c).gloss });
   }
   const builtins = (Object.keys(ACTS) as BuiltinAct[])
-    .filter((a) => !seen.has(a) && canDo(a, profile, { ...state, steered: false, dormant: false }) === null)
+    .filter((a) => !seen.has(a) && (options.befriend || !SWITCHED_ACTS.has(a)) && canDo(a, profile, { ...state, steered: false, dormant: false }) === null)
     .sort((a, b) => ACTS[a].rank - ACTS[b].rank || (a < b ? -1 : 1));
   for (const a of builtins) out.push({ id: a, gloss: ACTS[a].gloss });
   return out.slice(0, most);

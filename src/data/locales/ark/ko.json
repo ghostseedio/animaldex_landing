@@ -519,7 +519,21 @@
                 "courtingAlone": "{who}이(가) 구애하고 있어요",
                 "playing": "{who}이(가) 놀고 있어요"
             },
-            "powerShown": "{aAnimal}이(가) 교훈을 보여줘요: {power}"
+            "powerShown": "{aAnimal}이(가) 교훈을 보여줘요: {power}",
+            "droughtBegan": "{zone}: 비가 내리지 않아 가뭄이 시작됐어요",
+            "droughtEnded": "{zone}: 비가 다시 내려 가뭄이 끝났어요",
+            "fireStarted": "{zone}: 번개로 들불이 났어요",
+            "fireSpread": "{zone}: 들불이 번지고 있어요",
+            "fireOut": "{zone}: 들불이 꺼졌어요",
+            "fireBurned": "{aAnimal}: 들불에 휩쓸렸어요",
+            "mastBegan": "{zone}: 풍작의 해, 나무마다 열매가 가득해요",
+            "bloomBegan": "{zone}: 숲 전체가 한꺼번에 꽃을 피웠어요",
+            "superbloomBegan": "{zone}: 슈퍼블룸, 사막이 꽃 융단으로 덮였어요",
+            "mastEnded": "{zone}: 풍작의 해가 끝났어요",
+            "bloomEnded": "{zone}: 숲의 꽃과 열매의 시기가 끝났어요",
+            "superbloomEnded": "{zone}: 슈퍼블룸이 시들었어요",
+            "alatesFlew": "{zone}: 날개 달린 흰개미 떼가 날아오르고 새들이 포식해요",
+            "mayfliesRose": "{zone}: 물 위로 하루살이가 구름처럼 피어올라요"
         },
         "card": {
             "now": "지금: {activity}",

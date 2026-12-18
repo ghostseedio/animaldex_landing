@@ -5,13 +5,18 @@
  *   golden.html                      the live scene on the v2 fixture, as `window.__arkGolden`
  *   golden.html?quality=high|medium|low   the tier pinned (`__arkQuality`); default: the device decides
  *   golden.html?study=<direction>    an art-direction study instead (`study/art-study.ts`)
+ *   golden.html?world=v1|v2          an older world (default v3, the live one: `golden-world-pick.ts`, D-ENV-6)
  *
  * The world adapter below is the one place that knows today's map modules:
  * when the map build changes them, update `goldenWorld` and the shots
  * (`golden-shots.ts`) keep their names and framing.
  */
 
+// (First: the world is chosen before any module samples it. D-ENV-6: the live world, v3.)
+import "@/ark-scene/golden-world-pick";
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
+import {wildFireGrid} from "@/ark-scene/wildfire-scene";
+import {fireCellCentre, fireFront, flamingCells, zoneFuelCells, type FireSpec} from "@/ark-scene/positions/wildfire";
 import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import {GOLDEN_MICRO, GOLDEN_PLACES, GOLDEN_TIMES, GOLDEN_WEATHER, goldenView, type GoldenPlace, type GoldenTime, type GoldenWorld} from "@/ark-scene/golden-shots";
 import * as arkSampler from "@/ark-scene/sampler";
@@ -725,6 +730,141 @@ async function mountGolden(el: HTMLElement) {
         },
         /** Clips (development): hold the camera on this view. */
         setView: (view: ArkCameraView) => handle.setView(view),
+        /**
+         * The environment layer (lane ark-env-scene): a fixture drought, as the record's vegetation read would carry it
+         * (`{zone: {level, drought, droughtUntil}}` for the wild island), drawn at Ark day `arkDay` (null: the shared clock's).
+         * Null clears it. Returns the looks drawn, by zone.
+         */
+        drought: async (spec: {zones: Record<string, {level?: number; drought?: number; droughtUntil?: number; droughtEnded?: number}>; arkDay: number | null} | null) => {
+            const zones = Object.fromEntries(Object.entries(spec?.zones ?? {}).map(([zone, entry]) => [`wild|${zone}`, {level: entry.level ?? 0.8, ...entry}]));
+            const read = {day: spec?.arkDay !== null && spec?.arkDay !== undefined ? Math.floor(spec.arkDay) : null, zones};
+            handle.setVegetation?.(spec ? read : null);
+            await handle.setEnvLevels?.(spec ? read : {day: read.day, zones: {}}, {arkDay: spec?.arkDay ?? null});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            await settle(400, 15_000);
+            return true;
+        },
+        /**
+         * The environment layer's stills (scripts/ark-drought-shots.mjs): this view in the named light and calm weather (or
+         * `weather`'s), held over the ground and drawn; as `shoot`, for a view of the shot's own.
+         */
+        shootAt: async (view: ArkCameraView, time: GoldenTime, weather: Partial<typeof CALM_SHOT> & {rain?: number} = {}) => {
+            handle.setHours(GOLDEN_TIMES[time]);
+            handle.setEnvironment({...CALM_SHOT, ...weather});
+            pinSeaClock(GOLDEN_SEA_EPOCH);
+            for (let i = 0; i < 20; i++) {
+                await nextFrame();
+                if (i < 6) handle.setView(view);
+            }
+            await settle(700, 30_000);
+            return {actual: handle.view() as ArkCameraView};
+        },
+        /**
+         * The environment layer's stills: a point well inside a zone (its own ground 18 m round on every side), on land,
+         * the nearest such to the zone's site; else the site.
+         */
+        zoneHeart: (zone: string) => {
+            const site = (ZONE_SITES as Record<string, {x: number; z: number}>)[zone];
+            if (!site) return null;
+            const weight = (x: number, z: number) => {
+                const sample = sampleGround(x, z);
+                return sample.height > 0.3 ? ((sample.weights as Record<string, number>)[zone] ?? 0) : 0;
+            };
+            let best: {x: number; z: number; d: number} | null = null;
+            for (let r = 0; r <= 160; r += 8) {
+                for (let k = 0; k < Math.max(1, Math.round(r / 4)); k++) {
+                    const a = (k / Math.max(1, Math.round(r / 4))) * Math.PI * 2;
+                    const x = site.x + Math.cos(a) * r;
+                    const z = site.z + Math.sin(a) * r;
+                    if (weight(x, z) < 0.97) continue;
+                    if ([[18, 0], [-18, 0], [0, 18], [0, -18], [13, 13], [-13, -13], [13, -13], [-13, 13]].some(([dx, dz]) => weight(x + dx, z + dz) < 0.9)) continue;
+                    if (!best || r < best.d) best = {x, z, d: r};
+                }
+                if (best) break;
+            }
+            const at = best ?? site;
+            return {x: at.x, z: at.z, y: heightAt(at.x, at.z)};
+        },
+        /**
+         * The environment layer's wildfire stills: a fixture fire as the record's vegetation read carries it (a FireSpec on
+         * `zones["wild|<zone>"].fire`, lit at the burnable cell nearest (x, z)), drawn at Ark day `arkDay`. Null clears it.
+         * Returns the spec and its front's out, burnt cells and reach (the shared module's replay).
+         */
+        fire: async (asked: {zone: string; x: number; z: number; start: number; until: number; ros: number; lb: number; wx: number; wz: number; share: number; winds?: number[][]} | null, arkDay: number) => {
+            if (!asked) {
+                await handle.setEnvLevels?.({day: Math.floor(arkDay), zones: {}}, {arkDay});
+                return null;
+            }
+            const grid = wildFireGrid();
+            let best = -1;
+            let bestD = Infinity;
+            for (const c of zoneFuelCells(grid, asked.zone)) {
+                const at = fireCellCentre(grid, c);
+                const d = Math.hypot(at.x - asked.x, at.z - asked.z);
+                if (d < bestD) {
+                    bestD = d;
+                    best = c;
+                }
+            }
+            if (best < 0) return null;
+            const at = fireCellCentre(grid, best);
+            const spec: FireSpec = {id: `${asked.zone}:${Math.floor(asked.start / 365)}`, zone: asked.zone, start: asked.start, until: asked.until, x: at.x, z: at.z, ros: asked.ros, lb: asked.lb, wx: asked.wx, wz: asked.wz, share: asked.share, ...(asked.winds ? {winds: asked.winds} : {})};
+            const front = fireFront(grid, spec);
+            const flushUntil = front.out + 60;
+            const read = {day: Math.floor(arkDay), zones: {[`wild|${asked.zone}`]: {level: 0.7, fire: {...spec, out: front.out, v: 1}, burnt: front.burnt / Math.max(1, zoneFuelCells(grid, asked.zone).length), ...(arkDay >= front.out ? {flushUntil} : {})}}};
+            handle.setVegetation?.(read);
+            await handle.setEnvLevels?.(read, {arkDay});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            return {spec, out: front.out, burnt: front.burnt, reach: front.reach, flushUntil};
+        },
+        /**
+         * The environment layer's bloom and swarm stills (scripts/ark-bloom-shots.mjs): a fixture read of crops and
+         * emergences as the record's vegetation read carries them (`zones["wild|<zone>"]`: `mast`, `mastType`, `mastPhase`,
+         * `mastUntil`; `emergence`, `emergenceUntil`), drawn at Ark day `arkDay`. Returns what the layer draws.
+         */
+        bloom: async (zones: Record<string, Record<string, unknown>>, arkDay: number) => {
+            const read = {day: Math.floor(arkDay), zones: Object.fromEntries(Object.entries(zones).map(([zone, entry]) => [`wild|${zone}`, {level: 0.9, ...entry}]))};
+            handle.setVegetation?.(read);
+            await handle.setEnvLevels?.(read, {arkDay});
+            for (let i = 0; i < 6; i++) await nextFrame();
+            await settle(400, 15_000);
+            return (window as unknown as {__arkEnv?: {state: () => unknown}}).__arkEnv?.state() ?? null;
+        },
+        /** The swarms' sites near a point (development: where to frame a swarm). */
+        swarmSitesNear: async (zone: string, x: number, z: number) => {
+            const {drawnMounds, swarmSites} = await import("@/ark-scene/emergence-look");
+            const {envWeights} = await import("@/ark-scene/drought-look");
+            return swarmSites(envWeights(), heightAt, drawnMounds(snapshot.animals.map((animal) => animal.model_slug))).filter((site) => site.zone === zone).map((site) => ({...site, d: Math.hypot(site.x - x, site.z - z)})).sort((a, b) => a.d - b.d).slice(0, 12);
+        },
+        /** A fixture fire's line at a day (development): the flaming cells' middle, and the burnt ground's (for framing). */
+        fireFocus: (spec: FireSpec, day: number) => {
+            const grid = wildFireGrid();
+            const front = fireFront(grid, spec);
+            const mean = (cells: number[]) => {
+                if (!cells.length) return null;
+                let x = 0;
+                let z = 0;
+                for (const c of cells) {
+                    const at = fireCellCentre(grid, c);
+                    x += at.x;
+                    z += at.z;
+                }
+                return {x: x / cells.length, z: z / cells.length, y: heightAt(x / cells.length, z / cells.length), n: cells.length};
+            };
+            // (The head: the flaming cell furthest downwind, where the fire runs fastest.)
+            const flaming = flamingCells(front, day);
+            let head: number | null = null;
+            for (const c of flaming) {
+                const at = fireCellCentre(grid, c);
+                if (head === null || at.x * spec.wx + at.z * spec.wz > fireCellCentre(grid, head).x * spec.wx + fireCellCentre(grid, head).z * spec.wz) head = c;
+            }
+            return {line: mean(flaming), head: head === null ? null : mean([head]), burnt: mean(front.cells.slice(0, front.burnt))};
+        },
+        /** The zones' centres (development): where to frame a zone's ground. */
+        zoneSite: (zone: string) => {
+            const at = (ZONE_SITES as Record<string, {x: number; z: number}>)[zone];
+            return at ? {x: at.x, z: at.z, y: heightAt(at.x, at.z)} : null;
+        },
         /** Clips (development): run the sea's clock from this epoch second. */
         pinSea: (epochSeconds: number) => pinSeaClock(epochSeconds),
         /** Clips: a school now (by id), at the sea's clock. */

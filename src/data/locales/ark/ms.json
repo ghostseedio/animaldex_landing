@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} sedang memikat",
                 "playing": "{who} sedang bermain"
             },
-            "powerShown": "{aAnimal} menunjukkan pengajarannya: {power}"
+            "powerShown": "{aAnimal} menunjukkan pengajarannya: {power}",
+            "droughtBegan": "{zone}: hujan tidak turun, kemarau bermula",
+            "droughtEnded": "{zone}: hujan telah kembali, kemarau berakhir",
+            "fireStarted": "{zone}: kilat mencetuskan kebakaran hutan",
+            "fireSpread": "{zone}: kebakaran sedang merebak",
+            "fireOut": "{zone}: kebakaran sudah padam",
+            "fireBurned": "{aAnimal} terperangkap dalam kebakaran",
+            "mastBegan": "{zone}: tahun berbuah lebat, pokok-pokok sarat dengan kekacang",
+            "bloomBegan": "{zone}: seluruh hutan berbunga serentak",
+            "superbloomBegan": "{zone}: mekar raya, gurun diselimuti hamparan bunga",
+            "mastEnded": "{zone}: tahun berbuah lebat sudah berakhir",
+            "bloomEnded": "{zone}: musim berbunga dan berbuah hutan sudah berakhir",
+            "superbloomEnded": "{zone}: mekar raya sudah layu",
+            "alatesFlew": "{zone}: kelkatu berterbangan berkawan, burung-burung berpesta",
+            "mayfliesRose": "{zone}: lalat sehari naik di atas air seperti awan"
         },
         "card": {
             "now": "Sekarang: {activity}",

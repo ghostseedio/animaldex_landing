@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-fr.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-fr.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: French (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // The engine drops apostrophes ("s'il" -> "sil", "l'eau" -> "leau") and turns hyphens into spaces ("lave-toi" -> "lave toi"):
@@ -175,6 +175,15 @@ export const FR: Lexicon = {
       "fonde une famille", "fais des petits", "fais des bébés", "fais des bebes", "aie des petits", "aie des bébés",
       "aie des bebes", "fais toi une copine"],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "fais toi ami avec", "fais toi amie avec", "fais toi un ami de", "fais toi une amie de", "fais toi des amis avec", "fais ami avec",
+    "deviens ami avec", "deviens amie avec", "deviens ami de", "deviens amie de", "sois ami avec", "sois amie avec",
+    "lie amitié avec", "lie amitie avec", "va te lier d'amitié avec", "va te lier d'amitie avec", "lie toi d'amitié avec",
+    "lie toi d'amitie avec", "va te faire un ami de", "va te faire des amis avec", "va faire connaissance avec", "fais connaissance avec",
+    "va saluer", "va dire bonjour à", "va dire bonjour a", "va dire salut à", "va dire salut a", "dis bonjour à", "dis bonjour a",
+    "dis salut à", "dis salut a", "salue", "présente toi à", "presente toi a", "va te présenter à", "va te presenter a",
+  ],
   moveVerbs: [
     "va à", "va a", "va au", "va aux", "va vers", "va dans", "va sur", "va jusquà", "va jusqua", "va près de", "va pres de",
     "va chez", "va jusquau", "va jusquaux", "marche jusquau", "cours jusquau", "nage jusquau", "vole jusquau", "avance jusquau",

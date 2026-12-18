@@ -142,6 +142,32 @@ export type ArkLiveWords = {
     antRaid?: string;
     antBivouac?: string;
     antWeave?: string;
+    /**
+     * The environment layer (lane ark-env-scene, `src/ark-scene/live/drought-lines.ts`, behind `ark_environment`): a zone's rains
+     * failed, and they are back. `{zone}` is the zone's name (`ark.zones`); the zone, a colon, then what happened, with no
+     * verb that agrees with the zone's gender or number. (Their English is `drought-lines.ts`'s, with the scene: the Ark page's
+     * static JavaScript is at its budget.)
+     */
+    droughtBegan?: string;
+    droughtEnded?: string;
+    /** Wildfire (`src/ark-scene/live/fire-lines.ts`, behind `ark_environment`): a zone's fire lit, spreading, out; an animal it caught. */
+    fireStarted?: string;
+    fireSpread?: string;
+    fireOut?: string;
+    fireBurned?: string;
+    /**
+     * Mast years, blooms and emergences (`src/ark-scene/live/bloom-lines.ts`, behind `ark_environment`): a zone's crop began
+     * (by its type: a mast year, a forest's general flowering, a desert's superbloom) and ended; a night's swarm (termite
+     * alates, mayflies). `{zone}` as the drought's.
+     */
+    mastBegan?: string;
+    bloomBegan?: string;
+    superbloomBegan?: string;
+    mastEnded?: string;
+    bloomEnded?: string;
+    superbloomEnded?: string;
+    alatesFlew?: string;
+    mayfliesRose?: string;
 };
 
 /** English, as `en.json` has it: the fallback when a reader's words lack `live`. */

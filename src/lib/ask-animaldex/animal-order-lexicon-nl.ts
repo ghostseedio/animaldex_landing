@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-nl.ts (app commit 0a81edb81). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-nl.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: Dutch (see animal-order-lexicon.ts for the shape; animal-order-lexicon-en.ts is the reference). Data only.
 // Imperative (draai), infinitive (draaien), polite "kun je ...", separable verbs (val ... aan, ren weg), je/jij/u forms. Negation words
@@ -163,6 +163,13 @@ export const NL: Lexicon = {
       "ga een partner zoeken", "ga de liefde zoeken", "ga een vrouwtje zoeken", "ga een mannetje zoeken", "zoek een partner",
     ],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (animal-order-lexicon.ts); the greetings `approach` also holds move here when it is on.
+  befriend: [
+    "word vrienden met", "wordt vrienden met", "maak vrienden met", "ga vrienden maken met", "ga vriendschap sluiten met",
+    "sluit vriendschap met", "ga bevriend raken met", "raak bevriend met", "bevriend je met", "zeg hallo tegen", "zeg hoi tegen",
+    "ga hallo zeggen tegen", "ga hoi zeggen tegen", "begroet*", "ga begroeten", "ga kennismaken met", "maak kennis met",
+    "kennismaken met", "kennis maken met", "stel je voor aan", "ga je voorstellen aan",
+  ],
   moveVerbs: [
     "ga", "loop", "lopen", "loopt", "ren", "rennen", "zwem*", "vlieg*", "wandel*", "klim*", "kruip*", "sluip*", "duik*", "beweeg je naar",
     "beweeg naar", "begeef je naar", "begeef je", "trek naar", "keer terug", "ga terug", "terug naar", "ga heen", "marcheer*", "draf",

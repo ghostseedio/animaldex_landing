@@ -519,7 +519,21 @@
                 "courtingAlone": "Nanliligaw ang {who}",
                 "playing": "Naglalaro ang {who}"
             },
-            "powerShown": "Ipinapakita ng {aAnimal} ang aral nito: {power}"
+            "powerShown": "Ipinapakita ng {aAnimal} ang aral nito: {power}",
+            "droughtBegan": "{zone}: hindi dumating ang ulan, nagsimula ang tagtuyot",
+            "droughtEnded": "{zone}: bumalik na ang ulan, tapos na ang tagtuyot",
+            "fireStarted": "{zone}: nagsimula ang sunog dahil sa kidlat",
+            "fireSpread": "{zone}: kumakalat ang sunog",
+            "fireOut": "{zone}: patay na ang sunog",
+            "fireBurned": "{aAnimal}: naabutan ng sunog",
+            "mastBegan": "{zone}: taon ng masaganang bunga, hitik sa mani ang mga puno",
+            "bloomBegan": "{zone}: sabay-sabay na namumulaklak ang buong gubat",
+            "superbloomBegan": "{zone}: malawakang pamumulaklak, nalatagan ng bulaklak ang disyerto",
+            "mastEnded": "{zone}: tapos na ang taon ng masaganang bunga",
+            "bloomEnded": "{zone}: tapos na ang pamumulaklak at pamumunga ng gubat",
+            "superbloomEnded": "{zone}: nalanta na ang malawakang pamumulaklak",
+            "alatesFlew": "{zone}: nagkukumpulang lumilipad ang mga gamugamo, nagpipiyesta ang mga ibon",
+            "mayfliesRose": "{zone}: parang ulap na umaakyat ang mga mayfly sa ibabaw ng tubig"
         },
         "card": {
             "now": "Ngayon: {activity}",

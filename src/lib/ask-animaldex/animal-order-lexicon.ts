@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon.ts (app commit 8600d9f34). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18): the pre-parser's lexicon shape and its registry. One Lexicon per language;
 // English is the reference (animal-order-lexicon-en.ts); the other shipped languages are filled in beside it, one file
@@ -90,6 +90,11 @@ export type Lexicon = {
   clauseBreaks: string[];
   /// Words for the acts only some kinds have (play, hunt, court, challenge): used when the animal's own list has them.
   catalog?: Partial<Record<"play" | "hunt" | "court" | "challenge", string[]>>;
+  /// Lane F-BEFRIEND: phrases for the act `befriend` ("make friends with the crow", "go say hello to the otter"), kept apart from
+  /// `acts` and read ONLY when the chat offers the act (app flag ark_befriend with ties on; parse option `befriend`). Off, nothing
+  /// here is read and "go say hello to" stays `approach`. A greeting phrase that `approach` also holds wins as `befriend` when on
+  /// (the same words at the same place: befriend is tried first). A target kind must follow the phrase, as for `approach`.
+  befriend?: string[];
 };
 
 const REGISTRY = new Map<string, Lexicon>();

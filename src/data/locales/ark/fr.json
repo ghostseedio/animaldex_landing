@@ -519,7 +519,21 @@
                 "courtingAlone": "{who} fait sa cour",
                 "playing": "{who} joue"
             },
-            "powerShown": "{aAnimal} montre sa leçon : {power}"
+            "powerShown": "{aAnimal} montre sa leçon : {power}",
+            "droughtBegan": "{zone} : les pluies ne sont pas venues, une sécheresse a commencé",
+            "droughtEnded": "{zone} : les pluies sont revenues, la sécheresse est finie",
+            "fireStarted": "{zone} : la foudre a déclenché un incendie",
+            "fireSpread": "{zone} : l'incendie s'étend",
+            "fireOut": "{zone} : l'incendie est éteint",
+            "fireBurned": "{aAnimal} : rattrapé par l'incendie",
+            "mastBegan": "{zone} : une année de glandée, les arbres croulent sous les fruits",
+            "bloomBegan": "{zone} : toute la forêt fleurit en même temps",
+            "superbloomBegan": "{zone} : une superfloraison, le désert est un tapis de fleurs",
+            "mastEnded": "{zone} : l'année de glandée est finie",
+            "bloomEnded": "{zone} : la floraison et la fructification de la forêt sont finies",
+            "superbloomEnded": "{zone} : la superfloraison est fanée",
+            "alatesFlew": "{zone} : les termites ailés essaiment, les oiseaux se régalent",
+            "mayfliesRose": "{zone} : des nuées d'éphémères s'élèvent au-dessus de l'eau"
         },
         "card": {
             "now": "Maintenant : {activity}",

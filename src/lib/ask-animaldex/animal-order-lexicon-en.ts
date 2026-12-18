@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-en.ts (app commit 0da9a982e). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/animal-order-lexicon-en.ts (app commit 5c0f83cf0). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders pre-parser lexicon: English (the reference; see animal-order-lexicon.ts for the shape). Data only.
 
@@ -74,6 +74,14 @@ export const EN: Lexicon = {
       "find a girlfriend", "find a boyfriend", "find a wife", "find a husband", "go find a mate", "go court",
       "find someone to mate with", "start a family", "have babies", "have young"],
   },
+  // Lane F-BEFRIEND: read only while the chat offers `befriend` (app flag ark_befriend with ties on). The greetings `approach` also
+  // holds ("go say hello to") are moved here when it is on.
+  befriend: [
+    "befriend*", "go befriend", "make friends with", "make friends", "go make friends with", "go make friends", "make a friend of",
+    "make pals with", "become friends with", "become friends", "be friends with", "get to know", "go get to know", "hang out with",
+    "go hang out with", "buddy up with", "introduce yourself to", "go introduce yourself to", "say hello to", "say hi to", "say hey to",
+    "go say hello to", "go say hi to", "go say hey to", "go greet", "greet",
+  ],
   moveVerbs: [
     "go", "walk*", "run*", "head*", "travel*", "move*", "swim*", "fly*", "trot*", "gallop*", "march*", "stroll*", "make your way",
     "take me", "take yourself", "get yourself", "hurry", "dash*", "sprint*", "climb*", "wade", "waddle*", "crawl*", "slither*",
