@@ -47,6 +47,7 @@ import {mountainPieceMatrix} from "@/ark-scene/rock-assets";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 import {wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {unpatched} from "@/ark-scene/world-patch";
 
 export type Areas = {
     group: Group;
@@ -461,7 +462,8 @@ function* mountain(): Generator<void, {rocks: RockPiece[]; drifts: PropInstance[
         const d = polar.clearing + 2 + random() * 16;
         const x = polar.x + Math.cos(a) * d;
         const z = polar.z + Math.sin(a) * d;
-        const ground = sampleGround(x, z);
+        // (REPLAY-FAST: one seeded stream, read from the real ground, as the meadow's below.)
+        const ground = unpatched(() => sampleGround(x, z));
         if (ground.land < 0.9 || zoneAt(ground) !== "polar") continue;
         // Not across the cave's mouth.
         if (Math.hypot(x - cave.x, z - cave.z) < 9) continue;
@@ -500,7 +502,9 @@ function* grassland(): Generator<void, {tussocks: PropInstance[][]; flowers: Pro
         if (k % 600 === 0) yield;
         const x = site.x + (random() * 2 - 1) * 46;
         const z = site.z + (random() * 2 - 1) * 46;
-        const ground = sampleGround(x, z);
+        // (REPLAY-FAST: one seeded stream round the zone's ground, so read from the real ground, the replay page's patch
+        // lifted (`world-patch.ts`): those in the patch are the live Ark's.)
+        const ground = unpatched(() => sampleGround(x, z));
         if (ground.land < 0.9 || ground.height < 0.4 || riverDistance(x, z) < 3) continue;
         const zone = zoneAt(ground);
         if (!meadow.has(zone)) continue;

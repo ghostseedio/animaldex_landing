@@ -23,7 +23,7 @@ import {primeTreePlacements} from "@/ark-scene/tree-pick";
 import {primeWheatStands} from "@/ark-scene/near-detail";
 import {primeWildScenery} from "@/ark-scene/islands/wild/scenery";
 import type {ArkZone} from "@/ark-scene/types";
-import {arkWildWorld, arkWorld} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld, sampleGround} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
 import {expectScheduleSamplerPoints, primeScheduleSamplerPoints, type ScheduleSamplerPoints} from "@/ark-scene/world-sampler";
 import {expectNavCells, primeNavCells, type NavCells} from "@/ark-scene/behaviour-nav";
@@ -49,7 +49,17 @@ import {setNavGroundWorkerUrl} from "@/ark-scene/nav-ground";
 import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
-import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
+import {ARK_ZONES, type ArkAnimal, type ArkSnapshot} from "@/ark-scene/types";
+import {alignArkPatch, setArkPatch, unpatched, validArkPatch, type ArkPatch} from "@/ark-scene/world-patch";
+import {primeWildJungle} from "@/ark-scene/islands/wild/jungle";
+import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
+
+/**
+ * REPLAY-FAST: the order replay page's world (`world-patch.ts`): the wild island built in a square round its animals
+ * alone, and the animals' places its file's own first poses (each a puppet on its recorded poses from its first frame),
+ * so neither the places worker nor the behaviour's sampler worker is asked for.
+ */
+export type ArkReplayPatch = {square: ArkPatch; places: Array<{id: string; x: number; z: number; yaw: number}>};
 
 export {packGrass, unpackGrass};
 
@@ -183,12 +193,16 @@ function askScheduleWorld(url: string, wild: boolean, waitMs: number): void {
  * run by `npm run build`'s prebuild; the same files the apps' embed loads). Missing (`next dev` without
  * `npm run build:ark`): the worker fails and the mount computes as before. Resolves (never rejects).
  */
-export async function prepareArk(options: {snapshot?: ArkSnapshot | null; workerUrl?: string; placesWorkerUrl?: string; timeoutMs?: number; prewarm?: boolean} = {}): Promise<ArkPrepared> {
+export async function prepareArk(options: {snapshot?: ArkSnapshot | null; workerUrl?: string; placesWorkerUrl?: string; timeoutMs?: number; prewarm?: boolean; patch?: ArkReplayPatch | null} = {}): Promise<ArkPrepared> {
     const started = performance.now();
     // Islands mode (`no-hamlet.ts`, decision 148): the wild island without its hamlet when the read has two islands
     // (T3's `arkTwoIslands`). Set here first, so what is primed is the world `mountArk` (which sets the same) builds.
     const wild = noHamletFor(arkTwoIslands(options.snapshot));
     setNoHamlet(wild);
+    // REPLAY-FAST: the replay page's patch, set before anything is built from the ground (only that page passes one).
+    const asked = options.patch ? validArkPatch(options.patch.square) : null;
+    let patch = asked && arkWildWorld() ? alignArkPatch(asked, WILD_GRID.size) : null;
+    if (patch) setArkPatch(patch);
     if (typeof Worker === "undefined") return {where: "skipped", ms: 0, error: "no workers"};
     // WORLD-LAYOUT streaming (a): the ground worker beside the scenery's (the v3 ground's tiles by view).
     setGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-ground-worker.js")));
@@ -199,8 +213,19 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     // PERF 12-05: the world's builds as data (`world-data.ts`), fetched while the workers start; primed before the prewarm
     // (whatever it holds the mount then finds built). Never fails: without it everything is built as before.
     const worldData = loadArkWorldData(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js"));
-    const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild}, timeout);
-    const big = Boolean(animals && animals.length >= PLACES_IN_WORKER_FROM);
+    // REPLAY-FAST: a patch with no jungle near it has none (`jungle.ts` primeWildJungle); one with jungle near it the
+    // world data's whole jungle, as the live Ark draws it, or, where this page has no world data (another engine's math),
+    // no patch at all: the whole island, as before (its jungle is made from the whole island's scenery).
+    if (patch) {
+        if (!patchNearJungle(patch)) primeWildJungle({trees: [], gaps: []});
+        else if (!(await worldData).primed.includes("jungle")) {
+            patch = null;
+            setArkPatch(null);
+        }
+    }
+    const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild, ...(patch ? {patch} : {})}, timeout);
+    if (patch && animals) primeReplayPlaces(animals, options.patch!.places);
+    const big = Boolean(animals && animals.length >= PLACES_IN_WORKER_FROM) && !patch;
     // (PERF 12-18, B1: the places worker, its map built by now, is kept as the read worker, `keepReadWorker`: the broods'
     // nests and the next read are placed in it at once, not in a new one that builds the map again first.)
     const placesUrl = forWorld(options.placesWorkerUrl ?? "/ark/ark-prebuild-places-worker.js");
@@ -253,6 +278,34 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
         worldData: primedWorld,
         ...(prewarm ? {prewarm} : {})
     };
+}
+
+/** REPLAY-FAST: rainforest (the jungle's ground) within a crown's and a liana's reach of the patch (the real ground, 8 m apart). */
+function patchNearJungle(patch: ArkPatch): boolean {
+    const REACH = 40;
+    return unpatched(() => {
+        for (let z = patch.z0 - REACH; z <= patch.z1 + REACH; z += 8) {
+            for (let x = patch.x0 - REACH; x <= patch.x1 + REACH; x += 8) if ((sampleGround(x, z).weights.rainforest ?? 0) > 0.2) return true;
+        }
+        return false;
+    });
+}
+
+/**
+ * REPLAY-FAST: the replay's animals where its file has them first (each a puppet on its recorded poses from its first
+ * frame); one the file does not place stands at the first one's place. Every zone's capacity is past the replay's few
+ * animals, so all are drawn (`map/capacity.ts`, else built from the map's whole sampler on the page).
+ */
+function primeReplayPlaces(animals: ArkAnimal[], places: ArkReplayPatch["places"]): void {
+    if (!places.length) return;
+    const out = new Map<string, Placement>();
+    for (const animal of animals) {
+        const p = places.find((q) => q.id === animal.id) ?? places[0];
+        const ground = sampleGround(p.x, p.z).height;
+        out.set(animal.id, {x: p.x, z: p.z, ground, yaw: p.yaw, water: ground < 0});
+    }
+    primePlaces(animals, out);
+    primeZoneCapacities(ARK_ZONES.map((zone) => [zone, Math.max(64, animals.length)]));
 }
 
 /**

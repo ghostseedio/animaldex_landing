@@ -25,6 +25,8 @@ import {beatAt, clockText, drawnPoseAt, fileMsAt, labelsOf, planOrderReplay, typ
 import {fillWords, orderReplayWords, type OrderReplayWords} from "@/ark-scene/replay-order/words";
 import type {OrderWire} from "@/ark-control/order-wire";
 import type {ArkAnimal, ArkCameraView, ArkPuppet, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
+import type {ArkReplayPatch} from "@/ark-scene/runtime/prebuild";
+import {arkPatchAround} from "@/ark-scene/world-patch";
 
 type ArkGlobal = {
     mountArchipelago: (el: HTMLElement, options: Record<string, unknown>) => ArkSceneHandle & {mounted?: () => Promise<void>};
@@ -339,7 +341,7 @@ async function main(): Promise<void> {
 type Mounted = {handle: ArkSceneHandle; snapshot: ArkSnapshot; ready: Promise<void>};
 
 /** The scene with only these animals, on the wild island chosen before its code ran; `ready` once two frames are drawn. */
-function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null, label: string): Mounted {
+function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnswer["world"], asOf: number, arkDay: number | null, label: string, patch: ArkReplayPatch | null = null): Mounted {
     const snapshot: ArkSnapshot = {
         voyage: {slug: world.voyage.slug, name: world.voyage.name, started_at: world.started_at},
         counts: {animals: animals.length, species: new Set(animals.map((a) => a.species_profile_id)).size, founders: 0},
@@ -364,6 +366,8 @@ function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnsw
         reducedMotion: reduced,
         canvasLabel: label,
         workers: {scenery: `./ark-prebuild-worker.js${w.ARK_CODE_V ?? ""}`, places: `./ark-prebuild-places-worker.js${w.ARK_CODE_V ?? ""}`, town: `./ark-town-worker.js${w.ARK_CODE_V ?? ""}`},
+        // REPLAY-FAST: the island built in a square round the replay's animals alone (`world-patch.ts`; `?patch=0`: whole).
+        ...(patch ? {patch} : {}),
         onReady: () => {
             performance.mark("replay:scene-ready");
             let frames = 0;
@@ -376,6 +380,29 @@ function mountScene(Ark: ArkGlobal, animals: ArkAnimal[], world: OrderReplayAnsw
         }
     });
     return {handle, snapshot, ready};
+}
+
+/**
+ * REPLAY-FAST: the patch the island is built in (`world-patch.ts`): the square round every drawn animal's poses, grown by
+ * the follow camera's reach and a margin past it (60 to 120 m: what the phone's frame can hold, with the haze over its
+ * far edge), and each drawn animal's place its first pose. (The camera's distance is the follow camera's own, below.)
+ */
+const PATCH_MARGIN = {least: 60, most: 120};
+function replayPatch(plan: OrderReplayPlan, subjectLength: number): ArkReplayPatch | null {
+    const points = plan.drawn.flatMap((d) => d.poses);
+    const distance = Math.min(Math.max(subjectLength * 5 + 3, 5), 40);
+    let span = 0;
+    if (reduced && plan.subject.poses.length) {
+        const xs = plan.subject.poses.map((p) => p.x), zs = plan.subject.poses.map((p) => p.z);
+        span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) * 1.3;
+    }
+    const square = arkPatchAround(points, Math.min(Math.max(PATCH_MARGIN.least + 1.5 * distance + span, PATCH_MARGIN.least), PATCH_MARGIN.most));
+    if (!square) return null;
+    const places = plan.drawn.flatMap((d) => {
+        const p = drawnPoseAt(plan, d, 0) ?? d.poses[0];
+        return p ? [{id: d.id, x: p.x, z: p.z, yaw: p.yaw}] : [];
+    });
+    return {square, places};
 }
 
 function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer: OrderReplayAnswer, words: OrderReplayWords, onFirstFrame: () => void, early: Mounted | null = null): void {
@@ -391,7 +418,7 @@ function play3d(Ark: ArkGlobal, kit: ArkReplayKit, plan: OrderReplayPlan, answer
     };
     const pin = () => kit.pinArkClock((plan.t0 + fileMsAt(plan, now())) / 1000);
     pin();
-    const mounted = early ?? mountScene(Ark, animals, answer.world, plan.t0, plan.env?.ark_day ?? null, fillWords(words.whatHappened, {}));
+    const mounted = early ?? mountScene(Ark, animals, answer.world, plan.t0, plan.env?.ark_day ?? null, fillWords(words.whatHappened, {}), params.get("patch") === "0" ? null : replayPatch(plan, Math.max(kit.abilitiesOf(subject.slug).D, 0.3)));
     const {handle, snapshot} = mounted;
     const env = plan.env?.weather;
     if (env) handle.setEnvironment?.({cloud: env.cloud, rain: env.rain, wind: env.wind, fog: env.fog, storm: env.storm});

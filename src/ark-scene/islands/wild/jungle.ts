@@ -19,6 +19,7 @@
  * - Pure: the terrain, the scenery and fixed seeds; the same on every device.
  */
 
+import {arkPatch} from "@/ark-scene/world-patch";
 import {hostName} from "@/ark-scene/host-ids";
 import manifest from "@/ark-scene/assets-manifest.json";
 import {addMoundsTo, addRockTo, forestFill, tone, worldDecor, type DecorItem, type FillItem} from "@/ark-scene/decor";
@@ -359,7 +360,13 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
  * engine): the mount and the places worker then find it built. Off the wild island, nothing.
  */
 export function primeWildJungle(value: {trees: FillItem[]; gaps: JungleGap[]}): void {
-    if (arkWildWorld()) cached = value;
+    if (!arkWildWorld()) return;
+    // REPLAY-FAST (`world-patch.ts`): a replay page's patch with no jungle in it (nor within a crown's and a liana's reach)
+    // has none at all; one with jungle in it has the whole jungle, as the live Ark (its art is drawn tree by tree in the
+    // list's order, with caps over the whole band: a part of the list would draw other vines and leaves).
+    const p = arkPatch();
+    const REACH = 40;
+    cached = p && !value.trees.some((t) => t.x > p.x0 - REACH && t.x < p.x1 + REACH && t.z > p.z0 - REACH && t.z < p.z1 + REACH) ? {trees: [], gaps: []} : value;
 }
 
 /** The jungle's trees, as the forest fill's are listed (`decor.ts` jungleFill). */

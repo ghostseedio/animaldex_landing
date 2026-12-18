@@ -13,6 +13,7 @@ import type {ArkIsland, ArkSceneHandle, ArkSceneOptions, ArkSnapshot} from "@/ar
 import {arkIslandOf, arkIslandSnapshot, arkTwoIslands} from "@/lib/ark-islands";
 import type {ArkIslandScene} from "@/ark-scene/islands/scene";
 import type {TownPrepared, TownStart} from "@/ark-scene/islands/town/prebuild";
+import type {ArkReplayPatch} from "@/ark-scene/runtime/prebuild";
 import {setArkWorld} from "@/ark-scene/world";
 import {arkChooseWorlds} from "@/ark-scene/islands/wild-default";
 
@@ -31,6 +32,11 @@ export type ArkArchipelagoOptions = ArkSceneOptions & {
      * site's `/ark/…` files.
      */
     workers?: {scenery?: string; places?: string; town?: string};
+    /**
+     * REPLAY-FAST: the order replay page's patch (`world-patch.ts`, `prebuild.ts` ArkReplayPatch): the wild island built in
+     * a square round its animals alone, its animals placed where its file has them first. Only that page passes one.
+     */
+    patch?: ArkReplayPatch | null;
 };
 
 export type ArkArchipelagoHandle = ArkSceneHandle & {
@@ -230,7 +236,7 @@ export function mountArchipelago(el: HTMLElement, options: ArkArchipelagoOptions
         }
         // The wild island's heavy seeded work (decor, forest, grass, places) in the runtime's worker first (runtime.md §7).
         // (PERF audit 12-04: and the world's cached builds while it waits for the places, `runtime/prewarm.ts`.)
-        await prepareArk({snapshot: wild, prewarm: true, ...(options.workers?.scenery ? {workerUrl: options.workers.scenery} : {}), ...(options.workers?.places ? {placesWorkerUrl: options.workers.places} : {})}).catch(() => undefined);
+        await prepareArk({snapshot: wild, prewarm: true, ...(options.workers?.scenery ? {workerUrl: options.workers.scenery} : {}), ...(options.workers?.places ? {placesWorkerUrl: options.workers.places} : {}), ...(options.patch ? {patch: options.patch} : {})}).catch(() => undefined);
         wildPrepared = true;
         wildPreparedAt = performance.now();
         if (disposed) return;

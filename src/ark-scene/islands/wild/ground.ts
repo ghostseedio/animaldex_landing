@@ -12,6 +12,8 @@ import {RIVER_BARS, bearingOf, cliffAt, dropOffOf, elevationOf, iceShelf, ICE_HE
 import {topZone, zoneWeights, type WildLandZone, type ZoneWeights} from "@/ark-scene/islands/wild/biomes";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {CRATER, craterAt, craterWarmth, outletAt, PLUNGE_POOL, PLUNGE_SPILL, type CraterShape, type OutletHit} from "@/ark-scene/islands/wild/crater";
+import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
+import {outsideArkPatch} from "@/ark-scene/world-patch";
 
 export type WildGroundSample = {
     height: number;
@@ -56,6 +58,24 @@ export type WildGroundSample = {
 };
 
 export function sampleWildGround(x: number, z: number): WildGroundSample {
+    // REPLAY-FAST (`world-patch.ts`): the replay page's patch only; outside it, the open sea far out (no patch: never).
+    if (outsideArkPatch(x, z)) return patchSea();
+    return realWildGround(x, z);
+}
+
+/** The sea far out off the island's corner, as the patch's outside answers (one real sample, kept). */
+let farSea: {half: number; sample: WildGroundSample} | null = null;
+function patchSea(): WildGroundSample {
+    if (farSea && farSea.half === WILD_HALF) return farSea.sample;
+    const s = realWildGround(-WILD_HALF + 2, -WILD_HALF + 2);
+    // (Deep water with nothing in it, whatever the corner holds: no land, shore, reef, kelp, ice, cliff or fresh water.)
+    const sample: WildGroundSample = {...s, height: Math.min(s.height, -40), land: 0, inland: Math.min(s.inland, -200), river: Math.max(s.river, 1000), reef: 0, cliff: 0, freshLevel: null, fresh: 0, ice: 0, lagoon: 0, dropOff: 0, kelp: 0, estuary: 0};
+    farSea = {half: WILD_HALF, sample};
+    return sample;
+}
+
+/** The ground's own answer at any point, the patch or none (the ground's mesh outside the replay's patch). */
+export function realWildGround(x: number, z: number): WildGroundSample {
     const b = bearingOf(x, z);
     const {inland} = inlandOf(x, z);
     const ice = iceShelf(x, z);
