@@ -19,6 +19,7 @@
  * - Pure: the terrain, the scenery and fixed seeds; the same on every device.
  */
 
+import {arkPatchView} from "@/ark-scene/world-patch";
 import {hostName} from "@/ark-scene/host-ids";
 import manifest from "@/ark-scene/assets-manifest.json";
 import {addMoundsTo, addRockTo, forestFill, tone, worldDecor, type DecorItem, type FillItem} from "@/ark-scene/decor";
@@ -358,8 +359,17 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
  * The jungle as built elsewhere by this very code (`runtime/world-data.ts`: the build's world data, made in the same
  * engine): the mount and the places worker then find it built. Off the wild island, nothing.
  */
+/** REPLAY-FAST: how far a jungle tree's art reaches (m): its crown, its lianas (`prebuild.ts` patchNearJungle too). */
+export const JUNGLE_REACH = 40;
+
 export function primeWildJungle(value: {trees: FillItem[]; gaps: JungleGap[]}): void {
-    if (arkWildWorld()) cached = value;
+    if (!arkWildWorld()) return;
+    // REPLAY-FAST (`world-patch.ts`): a replay page whose frame can show no jungle tree (none within a crown's and a
+    // liana's reach of what it can show) has none at all; one that can has the whole jungle, as the live Ark (its art is
+    // drawn tree by tree in the list's order, with caps over the whole band: a part of it would draw other vines).
+    const v = arkPatchView();
+    const R = JUNGLE_REACH;
+    cached = v && !value.trees.some((t) => t.x > v.x0 - R && t.x < v.x1 + R && t.z > v.z0 - R && t.z < v.z1 + R) ? {trees: [], gaps: []} : value;
 }
 
 /** The jungle's trees, as the forest fill's are listed (`decor.ts` jungleFill). */

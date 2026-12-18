@@ -234,6 +234,7 @@ import type {AskReportChoice} from "@/lib/ask-animaldex/report";
 import {createAskMessage, newAskMessageId, type AskFollowUpResolution} from "@/lib/ask-animaldex/thread";
 import {AskIntentChipView, fetchAskIntentRows, putAskIntent} from "@/components/ask-animaldex/ask-intent-chip";
 import ArkMessageCards from "@/components/ask-animaldex/ark-message-cards";
+import SurfaceBoundary from "@/components/error-boundary";
 import ArkCircleBand from "@/components/ark/ark-circle-band";
 import {ArkReturnStack} from "@/components/ark/ark-return-stack";
 import {useArkCircle, useArkNeeds, useArkReturnStack} from "@/components/ark/use-ark-cards";
@@ -3259,6 +3260,7 @@ function AskConversation({
                                 closeLabel={labels.close}
                                 words={labels.companions}
                                 circle={arkCircle.available ? (
+                                    <SurfaceBoundary name="ark-circle-band" resetKey={arkCardCaptureId}>
                                     <ArkCircleBand
                                         card={arkCircle.card}
                                         load={arkCircle.load}
@@ -3275,6 +3277,7 @@ function AskConversation({
                                             requestAnimationFrame(() => composerRef.current?.focus());
                                         }}
                                     />
+                                    </SurfaceBoundary>
                                 ) : null}
                             />
                         </div>
@@ -3314,6 +3317,7 @@ function AskConversation({
                             {/* 3.6: the return stack (good news from while they were away), then the needs strip: each nothing while its switch is off. */}
                             {ownerChat && arkReturnStack.card ? (
                                 <div className="px-4 pt-3">
+                                    <SurfaceBoundary name="ark-return-stack" resetKey={arkReturnStack.card.id}>
                                     <ArkReturnStack
                                         card={arkReturnStack.card}
                                         name={speakerName}
@@ -3326,11 +3330,14 @@ function AskConversation({
                                             requestAnimationFrame(() => composerRef.current?.focus());
                                         }}
                                     />
+                                    </SurfaceBoundary>
                                 </div>
                             ) : null}
                             {ownerChat && arkNeeds.card ? (
                                 <div className="sticky top-0 z-10 bg-canvas-950" data-testid="chat-needs">
-                                    <BondNeeds card={arkNeeds.card} words={words.ark.cards} locale={locale} stale={arkNeeds.stale} onTalk={() => requestAnimationFrame(() => composerRef.current?.focus())} />
+                                    <SurfaceBoundary name="ark-needs-strip" resetKey={arkNeeds.card.id}>
+                                        <BondNeeds card={arkNeeds.card} words={words.ark.cards} locale={locale} stale={arkNeeds.stale} onTalk={() => requestAnimationFrame(() => composerRef.current?.focus())} />
+                                    </SurfaceBoundary>
                                 </div>
                             ) : null}
                             <AskAnimalHero
@@ -4615,7 +4622,7 @@ const AnimalMessageRow = memo(function AnimalMessageRow({
                     special={special}
                     after={!isLive && (checkIn || event || voice?.notice || voiceBackup || askAnother || nextChip || intentChip || arkCardList.length) ? (
                         <div className="flex flex-col items-start gap-2.5">
-                            {arkCardList.length ? <ArkMessageCards cards={arkCardList} /> : null}
+                            {arkCardList.length ? <SurfaceBoundary name="ark-message-cards"><ArkMessageCards cards={arkCardList} /></SurfaceBoundary> : null}
                             {voice?.notice ? (
                                 // Why its voice could not play, under the reply it was for.
                                 <p className="text-[11px] leading-4 text-ink-300">

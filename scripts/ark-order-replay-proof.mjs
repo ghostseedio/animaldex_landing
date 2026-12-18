@@ -121,7 +121,9 @@ async function sampleAt(page, play) {
             await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
             const off = r.plan.drawn.some((d) => {
                 const a = r.locate(d.id), w = r.told(d.id);
-                return a && w && Math.hypot(a.x - w.x, a.z - w.z) > 0.01;
+                // (REPLAY-FAST: arrived to half a millimetre, as the determinism check compares to the millimetre: with
+                // the patch's faster frames a sample within a centimetre of its pose came a few millimetres apart.)
+                return a && w && Math.hypot(a.x - w.x, a.z - w.z) > 0.0005;
             });
             if (!off || performance.now() - t0 > 2500) break;
         }

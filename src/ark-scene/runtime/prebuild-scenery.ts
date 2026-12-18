@@ -72,10 +72,18 @@ export function unpackGrass(grass: ArkPackedGrass): GrassTuft[] {
     return tufts;
 }
 
-export function computeScenery(grass: number, tier: "high" | "medium" | "low" = "high"): ArkSceneryPrebuild {
+/**
+ * REPLAY-FAST: a part of the answer, for the replay page's patch, whose scenery workers share it out (`prebuild.ts`
+ * prepareArk): the ground's arrays, the grass (each tuft's place in the whole island's list counted on the real ground),
+ * and the rest (the reserves' whole-island choices first). Each part is what the whole answer holds of it.
+ */
+export type ArkSceneryPart = "ground" | "grass" | "rest";
+
+export function computeScenery(grass: number, tier: "high" | "medium" | "low" = "high", part?: ArkSceneryPart): ArkSceneryPrebuild {
     const started = Date.now();
-    const ground = groundApi.groundArrays ? groundApi.groundArrays(tier) : null;
-    const scenery: ArkSceneryPrebuild = {decor: worldDecor(), fill: forestFill(), grass: packGrass(grassTufts(grass), grass), ground, reef: reefGrowth(), floor: floorPlacements(), wheat: wheatStands(), ms: 0};
+    const ground = (!part || part === "ground") && groundApi.groundArrays ? groundApi.groundArrays(tier) : null;
+    if (part === "ground" || part === "grass") return {decor: [], fill: [], grass: part === "grass" ? packGrass(grassTufts(grass), grass) : packGrass([], grass), ground, ms: Date.now() - started};
+    const scenery: ArkSceneryPrebuild = {decor: worldDecor(), fill: forestFill(), grass: packGrass(part === "rest" ? [] : grassTufts(grass), grass), ground, reef: reefGrowth(), floor: floorPlacements(), wheat: wheatStands(), ms: 0};
     // The bigger wild island (P3): its mountain's rocks and its savanna's mounds are built here too, off the main thread;
     // and (P7) the generator's scenery itself, which the map's sampler reads.
     if (arkWildWorld()) {
@@ -90,3 +98,4 @@ export function computeScenery(grass: number, tier: "high" | "medium" | "low" = 
     scenery.ms = Date.now() - started;
     return scenery;
 }
+

@@ -17,6 +17,7 @@
 
 import type {ArkZone} from "@/ark-scene/types";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
+import {unpatched} from "@/ark-scene/world-patch";
 import {arkWildWorld, LAKE, onArkWorld, riverDistance, sampleGround, seeded, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
 /** The cottage: its middle on the ground, its size (m), turned to face +z (the default camera). */
@@ -163,6 +164,12 @@ let cached: MicroDecorItem[] | null = null;
 /** Every microhabitat prop, from a fixed seed. */
 export function microDecor(): MicroDecorItem[] {
     if (cached) return cached;
+    // (REPLAY-FAST: one seeded stream through every zone's corners, so drawn over the real ground everywhere, the replay
+    // page's patch lifted (`world-patch.ts`): a corner in the patch is the live Ark's.)
+    return unpatched(buildMicroDecor);
+}
+
+function buildMicroDecor(): MicroDecorItem[] {
     const random = seeded(20261111);
     const items: MicroDecorItem[] = [];
     const ground = (x: number, z: number) => sampleGround(x, z).height;
