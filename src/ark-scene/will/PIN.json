@@ -4,7 +4,7 @@
     "repo": "lennybeadle/animaldex",
     "branch": "orders-will / orders-chat",
     "path": "supabase/functions/_shared/ark-will/",
-    "commit": "81e8949de"
+    "commit": "3638d552c"
   },
   "files": {
     "will/contest.ts": {
@@ -24,20 +24,20 @@
       "source": "a84912fd2cf91abfe2f19b3ce224334d232abbafb6682eeb9eece405dbea2402"
     },
     "will/hash.ts": {
-      "web": "b4d09e6aa79540f7132c8eb5162a22a7490718858ee3bfeed65808c077d8ae31",
-      "source": "b6e7b43fb1fa8b8b9524a063250328fa98dc475c365ede817e8e5fab5a97bd52"
+      "web": "f6dc3f3e90db858e7a8c4a76b18a993941d704460c40cbdcd41954da49ef9899",
+      "source": "f6dc3f3e90db858e7a8c4a76b18a993941d704460c40cbdcd41954da49ef9899"
     },
     "will/herd.ts": {
-      "web": "45d48fe5c485112bae1b50f886ccb2fcb3d5d4f8fc2488bb0e8c6c8eac58c0f5",
-      "source": "0c4978b8697e7cd07181f96ae3e33bea275cb4b1e1eb83977f81a0c8bc0cb672"
+      "web": "4e273104d5ab8274407fccf2633cb440ec79a9c995017a4c7c2db98e99b6f463",
+      "source": "ff780d987441a17bd3068c7db76018c250b7f862831c5e92a4a69e813e9a4af6"
     },
     "will/index.ts": {
-      "web": "ce39d202e6944afd5a6e6a02c84669f06958c125d0dfd52273959e6c2dce7c8f",
-      "source": "e5cca902ea8a8a5cc1757ad50550aeda6494e4fc9e4ffd9b14009e5dd089c290"
+      "web": "db9185035d741b6256f75e443ae771bb12c321bf0c1ae39d5f8018cc3a0387cd",
+      "source": "59834c9362f7c07789c9b2542408a128061e922fda7a4440b91e5990a5c23e48"
     },
     "will/judge.ts": {
-      "web": "f9d72eae5b1e2a552c6e63c16365d369067e0a2da1688bb80cc2a9a198a40fcc",
-      "source": "9bf5f04387affae20259a1c17250ca32b77fdbab3500ceb7dd476c8085d71f8f"
+      "web": "060effcfd84a9d52530f648df81d3f9f9c1d55fa6095bfc10dfd813cdbc129b9",
+      "source": "b9fe49be594e406d6bdf00af4a3ad3527248c183e355649baf2a53c5133c4c04"
     },
     "will/kinds.ts": {
       "web": "437ad24a4093068cceb8f9dbcc94e6f0179226177a7a06d89d1a035e1e26337b",
@@ -56,12 +56,12 @@
       "source": "2b8d7aa37ee55607bf87326edb5e9d9a229ab3c9077b701947f0d6fbd2bebdfe"
     },
     "will/trust.ts": {
-      "web": "bdbfa74afff18b7e41a305a708caac6665d1239eecc822ac47b1eac04a2b167d",
-      "source": "343b67c93a10eaa555c5135b3be81007055cf79df45f35ae157a675cf84d7cde"
+      "web": "a746fbd3932a40a948703c6d253c40972d16075d92c2e9fe42e6d1018f85401b",
+      "source": "55bef1824e518b30d5c914eda6bab0bc897d819dfc26ba110c4a09f07b93316a"
     },
     "will/types.ts": {
-      "web": "3b899972f78907cab1737928b1d4e6656203f45def83388bba716ebdd46dc640",
-      "source": "3b899972f78907cab1737928b1d4e6656203f45def83388bba716ebdd46dc640"
+      "web": "d5e91bc2029a150a75652688568bafae298b8e829a4ddb4789b0cd779d0f6239",
+      "source": "d5e91bc2029a150a75652688568bafae298b8e829a4ddb4789b0cd779d0f6239"
     },
     "will/vocab.ts": {
       "web": "592331b3cdc4c0d9c49a1e57be2c4d2a504f740ba008c171b44fec476eb42421",

@@ -1,7 +1,7 @@
 // The Will engine (Orders): an animal judges an open-ended order from chat by rules, not by a model.
 // ~/AnimalDex-work/animal-commands/DESIGN.md §4 (lane will, 2026-12-18). Pure: no I/O, no Date, no Math.random.
 //   judgeOrder(order, profile, state, trust, recent, day) → Decision        (judge.ts)
-//   trust: newTrust, applyTrust, trustAfterClaim, trustAfterImpossibleClaim, trustDrift, trustBand, believes   (trust.ts)
+//   trust: newTrust, applyTrust, trustAfterClaim, trustAfterImpossibleClaim, trustDrift, trustBand, believes, lossScale (trust.ts)
 //   vocabulary: vocabularyOf, placesOf, canDo, nearestAct, ACTS              (vocab.ts)
 //   places: biomeZone, fit, zoneFit, REGION_OF                                (habitat.ts)
 //   one kind key for a named predator vs model slugs: kindKey, sameKind, namedKindNear (kinds.ts)
@@ -14,6 +14,7 @@ export { headWord, kindKey, namedKindNear, sameKind } from "./kinds";
 export {
   applyTrust,
   believes,
+  lossScale,
   newTrust,
   TRUST_DEFAULT,
   trustAfterClaim,

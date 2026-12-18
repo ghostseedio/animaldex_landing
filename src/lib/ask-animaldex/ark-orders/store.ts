@@ -1,4 +1,4 @@
-// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 4299c5794). Written by scripts/sync-orders-from-app.sh:
+// Web twin of AnimalDex supabase/functions/_shared/ark-orders/store.ts (app commit 3638d552c). Written by scripts/sync-orders-from-app.sh:
 // import specifiers rewritten, nothing else. Re-run the script after the source changes; never edit this copy by hand.
 // Orders (lane orders-chat, 2026-12-18; orders-db's contract, DESIGN.md "Amendments"): what the chat reads and writes in the
 // database, as small adapters over the service-role RPCs. Reads: voyage_animal_orders_state_v1 (trust, today's counts, the
@@ -197,20 +197,28 @@ export async function applyJudgeTrust(
   params: { userId: string; captureId: string; decision: Decision; arkDay: number },
 ): Promise<boolean> {
   const { trust } = params.decision;
-  if (trust.delta === 0 && trust.harmful_inc === 0 && !trust.false_claim) return true;
+  // (lane orders-prelive) Its wits k (will's TrustUpdate.loss_scale) is stored on the trust row with every write, so the settle's
+  // verified false alarm (the database's `alarm` key, applied by the outcome write-back) costs the same k. A warning the Ark will
+  // check (a claim on an accepted or partial order, exactly the orders the write-back checks: delta 0 at judge time) is therefore
+  // written too, carrying only the scale, so the row has it before the settle; nothing else is written for it.
+  const scale = typeof trust.loss_scale === "number" ? { loss_scale: trust.loss_scale } : {};
+  const kind = params.decision.decision;
+  const settles = !!trust.pending_claim && (kind === "accept" || kind === "partial") && "loss_scale" in scale;
+  if (trust.delta === 0 && trust.harmful_inc === 0 && !trust.false_claim && !settles) return true;
   try {
     const { error } = await admin.rpc("apply_animal_order_trust_v1", {
       p_user: params.userId,
       p_capture: params.captureId,
       // (lane will-data) A warning about a danger that cannot exist for this animal (`no_such_danger`) counts against the user NOW, as
       // half a verified false alarm (coordinator decision 12-18): will's judge already computed the cost in `delta` (it needs the
-      // streak), so the database is sent exactly that delta and the two counters, each ADDED (no `alarm` key: that is the full
-      // §5 cost, applied at settle for verified claims). The refused order never reaches the engine, so nothing is counted twice.
-      p_delta: trust.false_claim ? { trust: trust.delta, false_alarms: 1, false_streak: 1 } : {
-        trust: trust.delta,
+      // streak and the wits k), so the database is sent exactly that delta and the two counters, each ADDED (no `alarm` key: that is
+      // the full §5 cost, applied at settle for verified claims). The refused order never reaches the engine, so nothing is counted twice.
+      p_delta: trust.false_claim ? { trust: trust.delta, false_alarms: 1, false_streak: 1, ...scale } : {
+        ...(trust.delta !== 0 || !settles ? { trust: trust.delta } : {}),
         ...(trust.harmful_inc > 0 ? { harmful: trust.harmful_inc } : {}),
         // A followed harmless order gains at most 0.06 an Ark day (the database holds the count too).
         ...(trust.delta > 0 ? { gain_cap: 0.06, ark_day: params.arkDay } : {}),
+        ...scale,
       },
     });
     if (error) console.warn("apply_animal_order_trust_v1 failed", error.message);
