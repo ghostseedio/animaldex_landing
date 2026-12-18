@@ -505,6 +505,23 @@ export class RigLibrary {
         return !this.failed.has(slug) && Boolean(this.choices?.get(slug)?.length);
     }
 
+    /**
+     * Why a species' rig is not in, in a line (the visual CI's report of a rig that never came, visual-ci lane 2026-12-18):
+     * loaded, queued (its place, the loads in flight), failed, waiting out a retry, held out by the caps, or never asked.
+     */
+    why(slug: string): string {
+        if (this.models.has(slug)) return "loaded";
+        const parts: string[] = [];
+        parts.push(`sets ${(this.choices?.get(slug) ?? []).map((set) => `v${set.version}`).join(">") || "none"}`);
+        if (this.failed.has(slug)) parts.push("failed for good");
+        const retry = this.retries.get(slug);
+        if (retry) parts.push(`retry #${retry.count} ${Math.round(retry.until - performance.now())} ms away`);
+        if (this.queued.has(slug)) parts.push(`queued at ${this.queue.indexOf(slug)} (${this.active} in flight)`);
+        else parts.push("not queued");
+        parts.push(`held ${this.heldSpecies}/${this.caps.species} species, ${Math.round(this.heldBytes / 1000)}/${Math.round(this.caps.bytes / 1000)} kB, ${this.models.size} loaded`);
+        return parts.join("; ");
+    }
+
     /** A loaded rig's clip (only clips that passed `rigClip`'s rule are kept at load). */
     clip(slug: string, name: string): RigClipData | null {
         return this.models.get(slug)?.clips[name] ?? null;

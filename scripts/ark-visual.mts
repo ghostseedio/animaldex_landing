@@ -222,7 +222,7 @@ const STEPPED = (from: number, n: number) => `new Promise((resolve) => { let k =
 const FRAMES = (n: number) => `new Promise((resolve) => { let k = 0; const step = () => (++k >= ${n} ? resolve(true) : requestAnimationFrame(step)); requestAnimationFrame(step); })`;
 
 /** `rigState` of the golden page: a rig still on its way, and every animal drawn on its rig (listed, in, how far faded in). */
-type RigState = {busy: boolean; wanted: Array<{id: string; slug: string; available: boolean; loaded: boolean; weight: number}>};
+type RigState = {busy: boolean; wanted: Array<{id: string; slug: string; available: boolean; loaded: boolean; weight: number; why?: string}>};
 
 type GoldenWindow = Window & {
     __arkGolden?: {prepare: () => Promise<{settled: boolean; stats: {tier: string}}>; shoot: (place: string, time: string) => Promise<{anchor: string}>; rigState: () => RigState};
@@ -256,7 +256,7 @@ async function settleRigs(page: Page): Promise<string> {
         const undrawn = listed.filter((rig) => rig.loaded && !drawn.has(rig.id));
         if (loadedAt && !undrawn.length) return `${listed.length} rigs in`;
         if (loadedAt && now - loadedAt > RIG_DRAW_MS) return `${listed.length} rigs in, ${undrawn.length} not drawn on them (${undrawn.map((rig) => rig.slug).join(", ")})`;
-        if (!loadedAt && now - started > RIG_LOAD_MS) return `${listed.length - waiting.length} rigs in, ${waiting.length} never came (${waiting.map((rig) => rig.slug).join(", ")})`;
+        if (!loadedAt && now - started > RIG_LOAD_MS) return `${listed.length - waiting.length} rigs in, ${waiting.length} never came (${waiting.map((rig) => `${rig.slug}: ${rig.why || "?"}`).join(" | ")})`;
         await page.evaluate(FRAMES(3));
     }
 }
@@ -268,6 +268,9 @@ const shots = config.shots.filter((shot) => devices.includes(shot.device) && (!o
 const update = flag("update");
 const waitBeforeFreeze = Number(arg("wait-before-freeze", "0"));
 const errors: string[] = [];
+// (The rig loader's own console.warn when a species' rig file fails: told in the shot's line, so a rig that never comes is
+// named with its reason, visual-ci lane 2026-12-18. Every distinct line once.)
+const rigWarnings = new Set<string>();
 
 for (const deviceName of devices) {
     const device = config.devices[deviceName];
@@ -286,6 +289,10 @@ for (const deviceName of devices) {
     page.on("pageerror", (error) => errors.push(`${deviceName}: ${String(error)}`));
     page.on("console", (message) => {
         if (message.type() === "error" && !/Failed to load resource/.test(message.text())) errors.push(`${deviceName}: ${message.text()}`);
+        if (message.type() === "warning" && /^\[ark\] rig /.test(message.text())) rigWarnings.add(message.text().slice(0, 300));
+    });
+    page.on("response", (response) => {
+        if (/\.rig\.glb(\?|$)|\/manifest\.json/.test(response.url()) && !response.ok()) rigWarnings.add(`HTTP ${response.status()} ${response.url().replace(/^.*\/talking-models\//, "")}`);
     });
     // (Not "load": the scene's mount holds the page's load event for seconds on SwiftShader.)
     await page.goto(`${base}/golden.html?quality=${device.quality}${webgl2 ? "&gpu=webgl2" : ""}`, {waitUntil: "commit", timeout: 120_000});
@@ -336,6 +343,10 @@ for (const deviceName of devices) {
             }
         }
         rows.push({id, device: deviceName, place: shot.place, time: shot.time, anchor: framed.anchor, status, diff, tolerance, ms: Date.now() - started});
+        if (rigWarnings.size) {
+            log(id, "rig warnings:", Array.from(rigWarnings).join(" | "));
+            rigWarnings.clear();
+        }
         log(deviceName, id, `[${rigs}]`, update ? "written as baseline" : status, diff ? `changed ${(diff.changed * 100).toFixed(2)}%, mean ${diff.mean}, worst tile ${(diff.block * 100).toFixed(1)}%` : "", `${((Date.now() - started) / 1000).toFixed(1)} s`);
     }
     await context.close();
