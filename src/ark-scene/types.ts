@@ -947,6 +947,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      */
     setDormant?: (kinds: string[]) => void;
     /**
+     * INJURIES (lane INJURIES): the animals aboard with an open injury (`/api/ark/injured`'s `injured`, raw: `voyage_injured_v1`'s rows
+     * `{animal_id, region, perm, pace}`): one hurt in a leg, a wing, a fin or a tail moves with a limp by its `pace` (`injury-limp.ts`).
+     * An empty list ends every limp.
+     */
+    setInjured?: (raw: unknown) => void;
+    /**
      * Vegetation (AnimalDex decision 417 (1)): the record's grass and browse by island and zone (`/api/ark/vegetation`:
      * the server's levels, or null while off): the grass thins where it is overgrazed (`grass-grazed.ts`).
      */

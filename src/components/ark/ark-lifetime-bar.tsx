@@ -8,7 +8,7 @@
  * `ArkLifetime` only; hidden by its callers for an animal that is gone. Colour is never the only signal: the words say it.
  */
 
-import {arkAroundSay, arkLifeIsOld, arkLifeLeft, type ArkLifetime} from "@/lib/ark-around-me";
+import {arkAroundSay, arkLifeIsOld, arkLifeLeft, arkLifeSegments, type ArkLifetime} from "@/lib/ark-around-me";
 import type {MatchWords} from "@/lib/match-words";
 
 const NEON = "#A7F432";
@@ -30,7 +30,10 @@ export function ArkLifetimeBar({life, words, locale}: {life: ArkLifetime; words:
         : arkAroundSay(words.lifeAge, {n: Math.floor(life.ageRealDays).toLocaleString(locale)});
     const note = life.wild ? words.lifeWildNote : words.lifeEstimate;
     const now = life.barNow * 100;
-    const from = life.barFrom * 100;
+    // INJURIES: with lasting injuries the likely end stops short (`barEnd`) and the rest is the life they took, hatched grey.
+    const segments = arkLifeSegments(life);
+    const from = segments.likely.from * 100;
+    const likelyEnd = segments.likely.to * 100;
     return (
         <div data-testid="ark-lifetime-bar" role="group" aria-label={`${words.lifeTitle}: ${ageText}. ${leftText}. ${note}`}>
             <div aria-hidden="true" className="relative h-[10px] w-full">
@@ -40,11 +43,24 @@ export function ArkLifetimeBar({life, words, locale}: {life: ArkLifetime; words:
                     className="absolute inset-y-0 min-w-[6px] overflow-hidden rounded-full"
                     style={{
                         left: `min(${from}%, calc(100% - 6px))`,
-                        right: 0,
+                        right: `${100 - likelyEnd}%`,
                         backgroundColor: `${tint}38`,
                         backgroundImage: `repeating-linear-gradient(135deg, ${tint}73 0 1.5px, transparent 1.5px 5px)`
                     }}
                 />
+                {segments.taken ? (
+                    // The life its lasting injuries took: grey, cross-hatched, from the likely end's new edge to the bar's end.
+                    <span
+                        className="absolute inset-y-0 overflow-hidden rounded-full"
+                        data-testid="ark-lifetime-taken"
+                        style={{
+                            left: `${segments.taken.from * 100}%`,
+                            right: 0,
+                            backgroundColor: "rgba(255,255,255,0.08)",
+                            backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px), repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px)"
+                        }}
+                    />
+                ) : null}
                 {/* Lived so far. */}
                 <span className="absolute inset-y-0 left-0 min-w-[6px] rounded-full" style={{width: `${now}%`, backgroundImage: `linear-gradient(90deg, ${tint}99, ${tint})`}} />
                 {/* Now. */}

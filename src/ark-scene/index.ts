@@ -448,6 +448,7 @@ import {Mobbing, mobFoeFits, type MobHost} from "@/ark-scene/mobbing";
 // Group life (lane SIG-GROUP): species that live in groups by their own text though their profile says otherwise.
 import {groupLives} from "@/ark-scene/behaviour-group";
 import {BrokenWing} from "@/ark-scene/broken-wing";
+import {arkLimps, decodeArkInjured, limpBody, limpRate, limpShare, limpWarp, type ArkLimp, type LimpMedium} from "@/ark-scene/injury-limp";
 import {waysOf} from "@/ark-scene/young-ways";
 /** How deep the water is to swim in, where a young one's ride is on the water only (m). */
 const DEEP_WATER = 0.3;
@@ -8621,6 +8622,8 @@ const walkOf = (slug: string): number => {
         if (!geometry.boundingBox) geometry.computeBoundingBox();
         return bellyOfGeometry(geometry) >= LEGLESS_BELLY;
     };
+    /** INJURIES: the hurt animals' limps (`setInjured`, `/api/ark/injured`), by lowercased animal id; empty: nobody limps. */
+    let injuredLimps = new Map<string, ArkLimp>();
     const rigFor = (entry: Entry, model: SpeciesModel, where: Pose, modelScale: number, dt: number): RigModel | null => {
         // (Lane STRUGGLE: the rig of the model it is drawn with: a female's own (`sex-models.ts`), else its kind's.)
         const slug = model.slug;
@@ -9401,11 +9404,27 @@ const walkOf = (slug: string): number => {
         // (SEE-IT: dead, its clips held where they are (a dead cottontail's mouth chewed on in its idle); a held pose, the
         // limp side pose (STRUGGLE), at its own frame.)
         const dead = Boolean(entry.act?.dead);
-        if (mode === "sync") state.now.phase = sync;
+        // INJURIES (lane INJURIES, `injury-limp.ts`): an open injury of a leg, a wing, a fin or a tail shows in its looping gait, by
+        // how much of its pace it costs now: a walker's hitch (its stride's halves uneven, a dip onto the sound leg, a lean off the
+        // hurt side), a flier's uneven beat and list, a swimmer's weaker beat. Nobody hurt (or no such injury): exactly as before.
+        const limpMedium: LimpMedium | null = !injuredLimps.size || dead || !playing.loop
+            ? null
+            : state.flying
+                ? "air"
+                : (want === "swim" || want === "paddle" || want === "slither") && (afloat || where.water || where.underwater)
+                    ? "water"
+                    : mode === "distance" && grounded && !afloat ? "ground" : null;
+        const limp = limpMedium ? limpShare(injuredLimps.get(entry.animal.id.toLowerCase()), limpMedium) : 0;
+        if (mode === "sync") state.now.phase = limp > 0 && limpMedium ? limpWarp(sync, limp, limpMedium) : sync;
         else if (dead) {
             // (held)
-        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
-        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
+        } else if (mode === "distance") state.now.phase += Math.min(strideM && want === "bound" ? (moved * modelScale) / strideM : cyclesFor(playing, moved) * (want === "toboggan" ? tobogganPushes : 1), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1) * (limp > 0 && limpMedium ? limpRate(state.now.phase, limp, limpMedium) : 1);
+        else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate) * (limp > 0 && limpMedium ? limpRate(state.now.phase, limp, limpMedium) : 1);
+        if (limp > 0 && limpMedium) {
+            const body = limpBody(state.now.phase, limp, limpMedium, entry.length);
+            where.base -= body.dip * state.weight;
+            where.roll += body.roll * state.weight;
+        }
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
         // (ANIMATIONS: a posed dog paddle's wake, a ring off its chest at each stroke of a foreleg.)
         if (want === "paddle" && (playing as {posed?: boolean}).posed && !reducedMotion && dt > 0) {
@@ -19411,6 +19430,9 @@ const walkOf = (slug: string): number => {
         setHumanBonds: (raw) => townHumans.setBonds(decodeHumanBonds(raw)), // p5 (humans, couples)
         setDormant: (kinds) => {
             dormantKinds = new Set(kinds);
+        },
+        setInjured: (raw) => {
+            injuredLimps = arkLimps(decodeArkInjured(raw));
         },
         liveHunt: () => liveHuntNow(),
         setSound: (on) => liveliness.setSound(on),

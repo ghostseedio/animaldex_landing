@@ -961,6 +961,15 @@ export class ArkLive {
             .catch(() => {
                 // (No answer: no forestry drawn; asked again later.)
             });
+        // INJURIES: and who is hurt (a leg, a wing, a fin or a tail: a limp), as often; a missing route or none hurt: nobody limps.
+        fetch(url.replace(/\/dormant$/, "/injured"))
+            .then((response) => (response.ok ? response.json() : {injured: []}))
+            .then((body: {injured?: unknown} | null) => {
+                if (!this.disposed && body) this.options.scene()?.setInjured?.(Array.isArray(body.injured) ? body.injured : []);
+            })
+            .catch(() => {
+                // (No answer: the limps as they were; asked again later.)
+            });
         // Decision 418: and the record's carers (keepers, farmers, pet owners at work), as often.
         fetch(url.replace(/\/dormant$/, "/carers"))
             .then((response) => (response.ok ? response.json() : null))

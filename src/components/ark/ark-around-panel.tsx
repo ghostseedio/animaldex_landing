@@ -26,6 +26,7 @@ import {useMemo, type ReactNode} from "react";
 import {useMatchWords, useShellLocale} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {ArkAroundRadar} from "@/components/ark/ark-around-radar";
 import {ArkDayTrack} from "@/components/ark/ark-day-track";
+import {ArkInjuryChips} from "@/components/ark/ark-injuries";
 import {ArkLifetimeBar} from "@/components/ark/ark-lifetime-bar";
 import {useArkAround} from "@/components/ark/use-ark-around";
 import type {ArkAroundAction, ArkAroundDot, ArkAroundMentionRequest, ArkAroundSubject} from "@/lib/ark-around-me";
@@ -72,6 +73,8 @@ export function ArkAroundPanel({captureId, subject, focus, className = "", compa
     const reason = read.aroundReason;
     return (
         <div className={`flex w-full flex-col gap-4 ${className}`} data-testid="ark-around-panel" data-focus={focus ?? "all"}>
+            {/* INJURIES: the drawer's Right now (all three, compact) leads with its open injuries, each chip and its line. */}
+            {focus === undefined && read.injuries?.open.length ? <ArkInjuryChips injuries={read.injuries} /> : null}
             {show.life && read.life ? (
                 <Section title={words.lifeTitle} testId="ark-around-life">
                     <ArkLifetimeBar life={read.life} words={words} locale={locale} />
@@ -90,6 +93,7 @@ export function ArkAroundPanel({captureId, subject, focus, className = "", compa
                             onAction={onAction}
                             words={words}
                             locale={locale}
+                            hurtWord={read.injuries?.radarWord ?? null}
                         />
                     </Section>
                 ) : reason && (!small || focus === "around") ? (

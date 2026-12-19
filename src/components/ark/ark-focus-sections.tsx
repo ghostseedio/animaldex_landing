@@ -7,6 +7,7 @@
  *
  *   Survival       (its own animal) its chance of surviving the next Ark day, what a Trial today adds, and "Do a Trial" (SURVIVAL-ODDS)
  *   Right now      what it is doing, where, its needs (its own card's reads); someone else's animal: its condition from its life story
+ *   Injuries       INJURIES: its open injuries (chip, line, who), the life its lasting ones took, "Look after it" for its own card
  *   Dangers nearby the hunters of its kind and the animals it fears around it, nearest first, with "Run away"; then the radar (Around me)
  *   Its goals      its orders today with their ETA, when it hunts, and the server's order ideas ("Try asking")
  *   Its lesson     its kind's Lesson and how well it is working for this animal (its condition band), its level; "Learn its lesson"
@@ -40,6 +41,7 @@ import {useArkCapturePlace} from "@/components/ark/ark-places";
 import ArkRightNow, {useArkActivityNow, useArkZoneLabel} from "@/components/ark/ark-right-now";
 import {FocusGlyph as Glyph, FocusRow as Row, FocusSection as Section, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
 import ArkFocusPeril from "@/components/ark/ark-focus-peril";
+import {ArkFocusInjuries} from "@/components/ark/ark-injuries";
 import {FocusBroodSection, FocusCare, FocusGainsRow, FocusLivesRow, FocusOriginSection, FocusOverheard, FocusPractise, FocusRarityNote} from "@/components/ark/ark-focus-extras";
 import {ArkFocusLiveRhythm} from "@/components/ark/ark-focus-live-rhythm";
 import {ArkSurvivalSection} from "@/components/ark/ark-survival-card";
@@ -507,6 +509,9 @@ export function ArkFocusSections({subject, onLearn = null, onTaken, className = 
                         {own ? <FocusLivesRow animalId={subject.animalId} locale={locale} bundle={bundle} /> : null}
                     </div>
                 );
+            case "injuries":
+                // INJURIES: its open injuries, the life they took and, for its own card, "Look after it" (the server's words; none: nothing).
+                return <ArkFocusInjuries key={section} subject={around} captureId={own ? own.captureId : null} locale={locale} />;
             case "dangers":
                 return <Dangers key={section} subject={around} locale={locale} words={words} onMention={onMention} />;
             case "peril":

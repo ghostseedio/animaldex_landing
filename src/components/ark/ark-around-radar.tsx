@@ -53,6 +53,19 @@ const TIE_BADGE: Record<ArkAroundTie, {fill: string; glyph: string}> = {
 
 type Words = MatchWords;
 
+/** INJURIES: the mark on a hurt animal's dot (top left): a small plaster, amber, with the legend's word beside the radar. */
+const HURT_FILL = "#FFB454";
+const HURT_GLYPH = "M4.5 9.5l5-5a3 3 0 0 1 4.2 4.2l-5 5a3 3 0 0 1-4.2-4.2zM8 8l2 2";
+
+function HurtMark({x, y, r = 6.5}: {x: number; y: number; r?: number}) {
+    return (
+        <g transform={`translate(${x} ${y})`} data-testid="ark-around-hurt" aria-hidden="true">
+            <circle r={r} fill={HURT_FILL} stroke="#1b1b1b" strokeOpacity={0.35} strokeWidth={0.8} />
+            <path d={HURT_GLYPH} transform={`translate(${-r * 0.75} ${-r * 0.75}) scale(${r / 12})`} fill="none" stroke="#1b1b1b" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+    );
+}
+
 function relationWord(relation: ArkAroundRelation, words: Words): string {
     switch (relation) {
         case "predator": return words.aroundRelPredator;
@@ -118,11 +131,12 @@ export function arkAroundDotLine(dot: ArkAroundDot, words: Words, locale: string
 }
 
 /** The spoken label of a dot: who, what it is to it, its tie, how many, how far, which way, and whether an order reaches. */
-export function arkAroundDotSpoken(dot: ArkAroundDot, words: Words, locale: string): string {
+export function arkAroundDotSpoken(dot: ArkAroundDot, words: Words, locale: string, hurtWord: string | null = null): string {
     const parts = [arkAroundDisplayName(dot, {named: words.aroundNamed, animal: words.aroundAnimal}), relationWord(dot.relation, words)];
     if (dot.tie) parts.push(arkAroundTieWord(dot.tie, words));
     const helped = arkAroundHelpedWord(dot.helpedCount ?? 0, words);
     if (helped) parts.push(helped);
+    if (dot.hurt && hurtWord) parts.push(hurtWord);
     if (dot.count > 1) parts.push(arkAroundSay(words.aroundMany, {count: dot.count}));
     parts.push(arkAroundMetres(dot.distanceM, locale));
     if (dot.distanceM > 0) parts.push(arkAroundDirectionWord(dot.bearingDeg, words));
@@ -130,7 +144,7 @@ export function arkAroundDotSpoken(dot: ArkAroundDot, words: Words, locale: stri
     return parts.join(", ");
 }
 
-function Canvas({around, centreName, centreArt, side, selected, onSelect, focus, words, locale}: {
+function Canvas({around, centreName, centreArt, side, selected, onSelect, focus, words, locale, hurtWord}: {
     around: ArkAround;
     centreName: string;
     centreArt: string | null;
@@ -140,6 +154,7 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
     focus: ArkAroundRelation | null;
     words: Words;
     locale: string;
+    hurtWord: string | null;
 }) {
     const clip = useId().replace(/:/g, "");
     const radius = arkAroundRadius(side);
@@ -241,10 +256,11 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                         opacity={dimmed ? 0.28 : dot.isFar ? 0.7 : 1}
                         role="button"
                         tabIndex={0}
-                        aria-label={arkAroundDotSpoken(dot, words, locale)}
+                        aria-label={arkAroundDotSpoken(dot, words, locale, hurtWord)}
                         aria-pressed={isSelected}
                         data-testid="ark-around-dot"
                         data-relation={dot.relation}
+                        data-hurt={dot.hurt ? "1" : undefined}
                         className="group cursor-pointer outline-none"
                         onClick={() => onSelect(isSelected ? null : dot.id)}
                         onKeyDown={(event) => {
@@ -265,6 +281,7 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                                     <path d={badge.glyph} transform="translate(-4.5 -4.5) scale(0.375)" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
                                 </g>
                             ) : null}
+                            {dot.hurt ? <HurtMark x={-size / 2 + 1} y={-size / 2 + 1} /> : null}
                             {dot.count > 1 ? (
                                 <g transform={`translate(${size / 2 + 1} ${size / 2 - 1})`}>
                                     <rect x={-11} y={-6.5} width={22} height={13} rx={6.5} fill={tint} />
@@ -294,8 +311,9 @@ function FarDistance({text, y}: {text: string; y: number}) {
     );
 }
 
-function Legend({dots, focus, onFocus, words}: {dots: ArkAroundDot[]; focus: ArkAroundRelation | null; onFocus: (relation: ArkAroundRelation | null) => void; words: Words}) {
+function Legend({dots, focus, onFocus, words, hurtWord}: {dots: ArkAroundDot[]; focus: ArkAroundRelation | null; onFocus: (relation: ArkAroundRelation | null) => void; words: Words; hurtWord: string | null}) {
     const present = arkAroundLegend(dots);
+    const hurt = hurtWord ? dots.filter((dot) => dot.hurt).length : 0;
     return (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={words.aroundTitle}>
             {present.map(({relation, count}) => {
@@ -315,11 +333,18 @@ function Legend({dots, focus, onFocus, words}: {dots: ArkAroundDot[]; focus: Ark
                     </button>
                 );
             })}
+            {hurt > 0 ? (
+                // INJURIES: what the plaster on a dot means (the server's word), not a filter.
+                <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-2.5 text-[12px] font-semibold text-white/80" data-testid="ark-around-legend-hurt">
+                    <svg viewBox="-7 -7 14 14" width={13} height={13} aria-hidden="true" focusable="false"><HurtMark x={0} y={0} r={6.2} /></svg>
+                    {hurtWord} {hurt.toLocaleString()}
+                </span>
+            ) : null}
         </div>
     );
 }
 
-function Detail({dot, words, locale, canMention, onAction, onClose}: {dot: ArkAroundDot; words: Words; locale: string; canMention: boolean; onAction?: (dot: ArkAroundDot, action: ArkAroundAction) => void; onClose: () => void}) {
+function Detail({dot, words, locale, canMention, onAction, onClose, hurtWord}: {dot: ArkAroundDot; words: Words; locale: string; canMention: boolean; onAction?: (dot: ArkAroundDot, action: ArkAroundAction) => void; onClose: () => void; hurtWord: string | null}) {
     const tint = ARK_AROUND_TINT[dot.relation];
     const showButtons = canMention && Boolean(dot.captureId) && dot.count === 1 && Boolean(onAction);
     const button = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 text-[12.5px] font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300 motion-reduce:transition-none";
@@ -329,6 +354,7 @@ function Detail({dot, words, locale, canMention, onAction, onClose}: {dot: ArkAr
                 <svg viewBox="-20 -20 40 40" width={38} height={38} className="shrink-0" aria-hidden="true" focusable="false">
                     <Art src={dotSrc(dot)} size={36} />
                     <circle r={18} fill="none" stroke={tint} strokeWidth={2} />
+                    {dot.hurt ? <HurtMark x={-12} y={12} r={6} /> : null}
                 </svg>
                 <div className="min-w-0 flex-1">
                     <p className="flex min-w-0 items-center gap-1.5 text-[14px] font-semibold leading-5 text-white">
@@ -336,7 +362,7 @@ function Detail({dot, words, locale, canMention, onAction, onClose}: {dot: ArkAr
                         {dot.count > 1 ? <span className="shrink-0 text-[11.5px] font-bold text-white/60">{arkAroundSay(words.aroundMany, {count: dot.count})}</span> : null}
                         {dot.isOwn ? <span className="shrink-0 text-[11.5px] font-bold" style={{color: NEON}}>{words.aroundYours}</span> : null}
                     </p>
-                    <p className="text-[12.5px] leading-4 text-white/65">{arkAroundDotLine(dot, words, locale)}</p>
+                    <p className="text-[12.5px] leading-4 text-white/65">{dot.hurt && hurtWord ? `${arkAroundDotLine(dot, words, locale)} · ${hurtWord}` : arkAroundDotLine(dot, words, locale)}</p>
                 </div>
                 <button type="button" onClick={onClose} aria-label={words.aroundClose} title={words.aroundClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-300">
                     <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -360,7 +386,7 @@ function Detail({dot, words, locale, canMention, onAction, onClose}: {dot: ArkAr
     );
 }
 
-export function ArkAroundRadar({around, centreName = "", centreArt = null, asOf = null, compact = false, canMention = false, onAction, words, locale}: {
+export function ArkAroundRadar({around, centreName = "", centreArt = null, asOf = null, compact = false, canMention = false, onAction, words, locale, hurtWord = null}: {
     around: ArkAround;
     /** The animal at the centre: its name (for the spoken label) and its art url (a neutral disc when none). */
     centreName?: string;
@@ -375,6 +401,8 @@ export function ArkAroundRadar({around, centreName = "", centreArt = null, asOf 
     onAction?: (dot: ArkAroundDot, action: ArkAroundAction) => void;
     words: Words;
     locale: string;
+    /** INJURIES: the server's word for a hurt animal (`injuries.radar_word`): the legend's entry and the spoken label. The plaster is drawn either way. */
+    hurtWord?: string | null;
 }) {
     const [selected, setSelected] = useState<string | null>(null);
     const [focus, setFocus] = useState<ArkAroundRelation | null>(null);
@@ -385,10 +413,10 @@ export function ArkAroundRadar({around, centreName = "", centreArt = null, asOf 
     const dot = around.dots.find((one) => one.id === selected) ?? null;
     return (
         <div className="flex flex-col gap-2.5" data-testid="ark-around-radar">
-            <Canvas around={around} centreName={centreName} centreArt={centreArt} side={side} selected={selected} onSelect={setSelected} focus={focus} words={words} locale={locale} />
+            <Canvas around={around} centreName={centreName} centreArt={centreArt} side={side} selected={selected} onSelect={setSelected} focus={focus} words={words} locale={locale} hurtWord={hurtWord} />
             {arkAroundAllFar(around.dots) ? <p className="text-[11.5px] leading-4 text-white/65">{words.aroundFarNote}</p> : null}
-            <Legend dots={around.dots} focus={focus} onFocus={setFocus} words={words} />
-            {dot ? <Detail dot={dot} words={words} locale={locale} canMention={canMention} onAction={onAction} onClose={() => setSelected(null)} /> : null}
+            <Legend dots={around.dots} focus={focus} onFocus={setFocus} words={words} hurtWord={hurtWord} />
+            {dot ? <Detail dot={dot} words={words} locale={locale} canMention={canMention} onAction={onAction} onClose={() => setSelected(null)} hurtWord={hurtWord} /> : null}
             {asOf !== null ? <p className="text-end text-[11px] leading-4 text-white/45">{arkAroundSay(words.aroundAsOf, {time: arkAroundClock(asOf, locale)})}</p> : null}
         </div>
     );

@@ -8,7 +8,7 @@ import {
 // The Ark's focus panel on the web (2026-12-19; iOS ArkFocusPanel): the owner's order of sections, the decoders of its reads and the panel's heights.
 
 test("the sections come in iOS's order (FOCUS-GAPS; SURVIVAL-ODDS first): survival, then rarity, its life last, care and brood before life so far and its origin", () => {
-    assert.deepEqual([...ARK_FOCUS_SECTIONS], ["survival", "rarity", "rightNow", "dangers", "peril", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"]);
+    assert.deepEqual([...ARK_FOCUS_SECTIONS], ["survival", "rarity", "rightNow", "injuries", "dangers", "peril", "around", "goals", "lesson", "rhythm", "day", "care", "brood", "lifeSoFar", "origin", "overheard", "life"]);
     assert.equal(new Set(ARK_FOCUS_SECTIONS).size, ARK_FOCUS_SECTIONS.length);
 });
 

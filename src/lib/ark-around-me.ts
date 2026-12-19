@@ -62,6 +62,8 @@ export type ArkAroundDot = {
     isFar: boolean;
     /** A cluster of one kind sharing one home spot. */
     count: number;
+    /** INJURIES: that animal has an open injury (`around.animals[].hurt`; a cluster never says). Absent: not hurt, or an older server. */
+    hurt?: true;
 };
 
 /** A point on the radar, from its home now: metres and bearing (clockwise from the island's north). */
@@ -129,6 +131,58 @@ export type ArkLifetime = {
     overdue: boolean;
     /** Free-living: hunters, hunger and the wild can end it sooner. */
     wild: boolean;
+    /**
+     * INJURIES: with lasting injuries (`life.bar.end` < 1), the likely end runs from `barFrom` to here; the rest of the bar is the life
+     * its injuries took. Absent: no cut (the likely end runs to the bar's end, as before).
+     */
+    barEnd?: number;
+    /** INJURIES (`life.cut`): what its lasting injuries took, in real days, and where the likely end started before them. */
+    cut?: {lostRealDays: number; wasFrom: number};
+};
+
+/** INJURIES: how bad one is, the server's band of its severity. */
+export type ArkInjuryBand = "minor" | "serious" | "severe";
+
+/** One open injury, as the server words it in the reader's language (`injuries.open[]`). */
+export type ArkInjury = {
+    /** Its place in the list ("i0"). */
+    id: string;
+    /** leg, wing, fin, tail, eye, face, neck, back, flank or skin (the engine's word, for the icon; the chip says it in words). */
+    region: string;
+    /** hunt, fought_back, fight, flood or fire. */
+    cause: string | null;
+    /** Lasting (it will not fully heal). */
+    perm: boolean;
+    band: ArkInjuryBand | null;
+    /** The other animal's kind and its card name, where there was one and the reader may see it. */
+    bySpecies: string | null;
+    byName: string | null;
+    /** "Leg · healing" / "Eye · lasting". */
+    chip: string;
+    /** "Heals in about 3 real days" / "Won't fully heal"; null when the server has no words for it. */
+    line: string | null;
+    /** Real days until it heals (null: lasting). */
+    healsRealDays: number | null;
+    /** What it takes (shares 0..1). */
+    effects: {pace: number; vision: number; hunt: number; life: number};
+};
+
+/** "Look after it" (the reader's own card only). */
+export type ArkInjurySupport = {can: boolean; done: boolean; button: string | null; doneText: string | null; note: string | null};
+
+/** INJURIES (`ark-around-me`'s `injuries`): its open injuries, the ones healed lately, the life they took and "Look after it". */
+export type ArkInjuries = {
+    title: string | null;
+    /** The radar legend's word for a hurt animal ("Hurt"). */
+    radarWord: string | null;
+    open: ArkInjury[];
+    /** Regions healed in the last 3 Ark days. */
+    healed: string[];
+    /** Combined now (0..1). */
+    now: {pace: number; vision: number; hunt: number; fear: number};
+    /** "Its injuries took about 2.4 real days off its life."; null without a lasting cut. */
+    lifeLine: string | null;
+    support: ArkInjurySupport | null;
 };
 
 /** Its own last 24 hours (the server's `rhythm`: its body clock and its record, 48 half hours, oldest first); null from an older server. */
@@ -254,6 +308,8 @@ export type ArkAroundRead = {
     dangers?: ArkDangerHunter[] | null;
     /** SURVIVAL-ODDS: the person's own card animal's chance of surviving the next Ark day (null otherwise, and from an older server). */
     survival?: ArkSurvival | null;
+    /** INJURIES: its open and lately healed injuries (absent: none, or an older server). */
+    injuries?: ArkInjuries;
 };
 
 // -- Decoding ---------------------------------------------------------------------------------------------------------------
@@ -312,7 +368,8 @@ function decodeAround(raw: unknown): ArkAround | null {
             bearingDeg: bearing,
             withinReach: a.within_reach === true,
             isFar: a.far === true,
-            count: Math.max(1, whole(a.count) ?? 1)
+            count: Math.max(1, whole(a.count) ?? 1),
+            ...(a.hurt === true ? {hurt: true as const} : {})
         });
     }
     const trips = decodeTrips(o.trips);
@@ -400,14 +457,73 @@ function decodeLife(raw: unknown): ArkLifetime | null {
     const low = left ? num(left.low) : null;
     const high = left ? num(left.high) : null;
     if (!o || now === null || from === null || low === null || high === null) return null;
+    const barFrom = clamp(from, 0, 1);
+    // INJURIES: the likely end's far edge, only when lasting injuries cut it short (and never before its start).
+    const end = num(bar?.end);
+    const cut = obj(o.cut);
+    const lost = cut ? num(cut.lost_real_days) : null;
+    const wasFrom = cut ? num(cut.was_from) : null;
     return {
         barNow: clamp(now, 0, 1),
-        barFrom: clamp(from, 0, 1),
+        barFrom,
         leftLow: Math.max(0, low),
         leftHigh: Math.max(low, high),
         ageRealDays: Math.max(0, num(o.age_real_days) ?? 0),
         overdue: o.overdue === true,
-        wild: o.wild === true
+        wild: o.wild === true,
+        ...(end !== null && end < 1 ? {barEnd: clamp(end, barFrom, 1)} : {}),
+        ...(lost !== null && lost > 0 && wasFrom !== null ? {cut: {lostRealDays: lost, wasFrom: clamp(wasFrom, 0, 1)}} : {})
+    };
+}
+
+const INJURY_BANDS: ReadonlySet<string> = new Set<ArkInjuryBand>(["minor", "serious", "severe"]);
+const share01 = (value: unknown): number => clamp(num(value) ?? 0, 0, 1);
+
+/** `injuries` (INJURIES contract, docs/ark/injuries.md): null for an absent or broken block, or one with nothing open and nothing healed. */
+export function decodeArkInjuries(raw: unknown): ArkInjuries | null {
+    const o = obj(raw);
+    if (!o) return null;
+    const open: ArkInjury[] = [];
+    (Array.isArray(o.open) ? o.open : []).slice(0, 12).forEach((row, index) => {
+        const r = obj(row);
+        const region = r ? text(r.region, 16) : null;
+        const chip = r ? text(r.chip, 80) : null;
+        if (!r || !region || !chip) return;
+        const band = text(r.band, 12);
+        const fx = obj(r.effects);
+        const heals = num(r.heals_real_days);
+        open.push({
+            id: `i${index}`,
+            region,
+            cause: text(r.cause, 20),
+            perm: r.perm === true,
+            band: band && INJURY_BANDS.has(band) ? band as ArkInjuryBand : null,
+            bySpecies: text(r.by_species, 80),
+            byName: text(r.by_name, 80),
+            chip,
+            line: text(r.line, 160),
+            healsRealDays: r.perm === true || heals === null ? null : Math.max(0, heals),
+            effects: {pace: share01(fx?.pace), vision: share01(fx?.vision), hunt: share01(fx?.hunt), life: share01(fx?.life)}
+        });
+    });
+    const healed: string[] = [];
+    for (const row of Array.isArray(o.healed) ? o.healed : []) {
+        const region = text(obj(row)?.region, 16);
+        if (region) healed.push(region);
+    }
+    if (!open.length && !healed.length) return null;
+    const now = obj(o.now);
+    const support = obj(o.support);
+    return {
+        title: text(o.title, 60),
+        radarWord: text(o.radar_word, 40),
+        open,
+        healed,
+        now: {pace: share01(now?.pace), vision: share01(now?.vision), hunt: share01(now?.hunt), fear: share01(now?.fear)},
+        lifeLine: text(o.life_line, 200),
+        support: support
+            ? {can: support.can === true, done: support.done === true, button: text(support.button, 60), doneText: text(support.done_text, 160), note: text(support.note, 200)}
+            : null
     };
 }
 
@@ -542,9 +658,12 @@ export function decodeArkAroundMe(raw: unknown): ArkAroundRead | null {
         broods: decodeBroods(root.broods),
         arkDay: num(root.ark_day),
         dangers: decodeArkDangers(root.dangers),
-        survival: decodeArkSurvival(root.survival)
+        survival: decodeArkSurvival(root.survival),
+        ...withInjuries(decodeArkInjuries(root.injuries))
     };
 }
+
+const withInjuries = (injuries: ArkInjuries | null): {injuries?: ArkInjuries} => (injuries ? {injuries} : {});
 
 // -- The radar's layout -----------------------------------------------------------------------------------------------------
 
@@ -688,6 +807,33 @@ export function arkLifeLeft(life: Pick<ArkLifetime, "overdue" | "leftLow" | "lef
     const high = Math.round(life.leftHigh);
     if (high < 1) return {kind: "underDay"};
     return {kind: "range", low: Math.max(low, 0), high: Math.max(high, low)};
+}
+
+/**
+ * INJURIES: the life bar's two end stretches, as shares of its longest life: the likely end (striped, `from` to its end) and, with
+ * lasting injuries, the part they took (from the likely end's new edge to the bar's end, hatched grey). Without `barEnd`: as before.
+ */
+export function arkLifeSegments(life: Pick<ArkLifetime, "barFrom" | "barEnd">): {likely: {from: number; to: number}; taken: {from: number; to: number} | null} {
+    const from = clamp(life.barFrom, 0, 1);
+    const end = life.barEnd === undefined ? 1 : clamp(life.barEnd, from, 1);
+    return {likely: {from, to: end}, taken: end < 1 ? {from: end, to: 1} : null};
+}
+
+/** INJURIES: the chip's tone: a healing one amber, a lasting one red. */
+export function arkInjuryTone(injury: Pick<ArkInjury, "perm">): "healing" | "lasting" {
+    return injury.perm ? "lasting" : "healing";
+}
+
+/** INJURIES: "Look after it" is offered (its own card, an open temporary injury, not yet today, and the server has the button's words). */
+export function arkInjuryCanSupport(injuries: Pick<ArkInjuries, "support"> | null | undefined): boolean {
+    return Boolean(injuries?.support?.can && !injuries.support.done && injuries.support.button);
+}
+
+/** INJURIES: `ark_injury_support_v1`'s answer: `{ok: true, new}`, or `{ok: false, code}` (not_yours, nothing_to_heal, age); anything else a failure. */
+export function decodeArkInjurySupport(raw: unknown): {ok: boolean; code: string | null} {
+    const o = obj(raw);
+    if (!o) return {ok: false, code: null};
+    return o.ok === true ? {ok: true, code: null} : {ok: false, code: text(o.code, 40)};
 }
 
 /** Old, or nearly: the bar and the line turn amber. */
