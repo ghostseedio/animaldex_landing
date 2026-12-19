@@ -10,13 +10,14 @@
  * - The bar (`ark-guide-bar.tsx`): the "Practice · doesn't count" toggle (the same animal, live <-> practice), practising its lesson
  *   inside practice, Stop guiding, an order's wait.
  * - Seamless talk: the chat's `guided` (`lib/ark-guide.ts`), and the open chat stepping aside while guiding (SPEECH-BUBBLES'
- *   `setArkTalkCollapsed`, where that build has it).
+ *   `setArkTalkCollapsed`: the words go over the animal's head).
  * - A typed order of the guided animal (its card in the chat): the live session ends so the room can act it, then guiding resumes.
  * - `?focus=<own animal>&guide=1` (the peril card's "Guide {name}"): its animal in danger, guided at once when the room offers it.
  */
 
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
-import * as arkTalkStore from "@/components/ark/ark-talk-store";
+import {arkTalkNow} from "@/components/ark/ark-talk-store";
+import {arkTalkCollapsedNow, setArkTalkCollapsed} from "@/components/ark/ark-talk-bubbles";
 import {arkGuideDanger, onArkGuideRequest, setArkGuide, setArkGuideDanger, setArkGuideWaiting, type ArkGuideMode, type ArkGuideRequest} from "@/lib/ark-guide";
 import {ARK_STEER_AWAY_EVENT} from "@/ark-scene/control/steer-chrome";
 import type {ArkControlNote} from "@/ark-scene/control/scene-live";
@@ -144,14 +145,12 @@ export default function ArkGuideHost({api, sceneRef, snapshot, liveConfig, contr
     // Seamless talk: the open chat steps aside while guiding (put back as it was when guiding stops).
     const collapsed = useRef(false);
     useEffect(() => {
-        const collapse = (arkTalkStore as {setArkTalkCollapsed?: (on: boolean) => void}).setArkTalkCollapsed;
-        if (!collapse) return;
-        if (guidedId && !collapsed.current && arkTalkStore.arkTalkNow().target) {
+        if (guidedId && !collapsed.current && arkTalkNow().target && !arkTalkCollapsedNow()) {
             collapsed.current = true;
-            collapse(true);
+            setArkTalkCollapsed(true);
         } else if (!guidedId && collapsed.current) {
             collapsed.current = false;
-            collapse(false);
+            setArkTalkCollapsed(false);
         }
     }, [guidedId]);
 
