@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    arkAroundAllFar, arkAroundArtSlug, arkAroundBroodAsBrood, arkAroundSubjectKey, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
+    arkAroundAllFar, arkAroundArtSlug, arkAroundDangerRows, arkSurvivalTone, decodeArkDangers, decodeArkSurvival, arkAroundBroodAsBrood, arkAroundSubjectKey, arkLiveRhythmAsleepAllDay, arkLiveRhythmGeometry, arkWaveformTransform, arkAroundDangers, arkAroundDirectionIndex, arkAroundDisplayName, arkAroundDotSize, arkAroundLegend, arkAroundPlace,
     arkAroundRadius, arkAroundSay, arkAroundScale, arkAroundSide, arkDayBands, arkDayHuntMark, arkDayMarkPercent, arkDayPercent, arkDayRows, arkLifeIsOld, arkLifeLeft,
     decodeArkAroundMe, type ArkAroundDot, type ArkDayPlan
 } from "@/lib/ark-around-me";
@@ -370,4 +370,114 @@ test("a brood from the any-animal read says what the card's own brood line says"
     assert.equal(mapped.losses[0].hunter?.name, "Red Fox");
     assert.equal(mapped.losses[0].cause, "taken");
     assert.equal(mapped.outcome, null);
+});
+
+// -- SURVIVAL-ODDS (2026-12-19): `dangers` and `survival`, the server's two new keys, as iOS ArkSurvival.swift reads them ------------------------
+
+const survivalWire = {
+    now: 0.9991,
+    with_trial: 0.9941,
+    gain: 0.006,
+    cut: 0.29,
+    decimals: 1,
+    reaching: 2,
+    trial_counts: true,
+    text: {
+        title: "Chance of surviving the next Ark day",
+        now: "About 99.9%",
+        with_trial: "About 99.4% with a Trial today",
+        reach: "Saltwater Crocodile, American Crocodile can reach it",
+        cut: "A Trial today makes it about 29% harder for a hunter to catch it.",
+        button: "Do a Trial \u00b7 29% safer",
+        how: "Worked out from its stats and the hunters that can reach it.",
+        ask: "Let's do a Trial together, so you're safer on the Ark."
+    }
+};
+
+const dangersWire = {
+    hunters: [
+        {key: "a7", species_profile_id: SPECIES, kind_name: "Saltwater Crocodile", distance_m: 41.6, bearing_deg: 120, can_reach: true, leaning: true, due: true, live: false},
+        {key: "a2", kind_name: "Golden Eagle", distance_m: 80, bearing_deg: 200},
+        {kind_name: "No key", distance_m: 5, bearing_deg: 0},
+        {key: "a9", distance_m: "near", bearing_deg: 0}
+    ]
+};
+
+test("SURVIVAL-ODDS: the survival card decodes with every word the server sent", () => {
+    const survival = decodeArkSurvival(survivalWire);
+    assert.deepEqual(survival, {
+        now: 0.9991, withTrial: 0.9941, trialCounts: true, reaching: 2,
+        title: "Chance of surviving the next Ark day", nowText: "About 99.9%", withTrialText: "About 99.4% with a Trial today",
+        reachText: "Saltwater Crocodile, American Crocodile can reach it",
+        cutText: "A Trial today makes it about 29% harder for a hunter to catch it.",
+        button: "Do a Trial \u00b7 29% safer", how: "Worked out from its stats and the hunters that can reach it.",
+        ask: "Let's do a Trial together, so you're safer on the Ark."
+    });
+});
+
+test("SURVIVAL-ODDS: words the server leaves out are null, numbers stay inside 0-1, and a card without its title, chance, button or message is nothing", () => {
+    const bare = decodeArkSurvival({now: 1.4, text: {title: "T", now: " About 100% ", button: "Do a Trial", ask: "Let's do a Trial", with_trial: "", reach: null, cut: 3}});
+    assert.equal(bare?.now, 1);
+    assert.equal(bare?.withTrial, 1, "no with_trial: the same as now");
+    assert.equal(bare?.nowText, "About 100%");
+    assert.equal(bare?.withTrialText, null);
+    assert.equal(bare?.reachText, null);
+    assert.equal(bare?.cutText, null);
+    assert.equal(bare?.how, null);
+    assert.equal(bare?.trialCounts, false);
+    assert.equal(bare?.reaching, 0);
+    for (const gone of ["title", "now", "button", "ask"]) {
+        const text = {...survivalWire.text, [gone]: gone === "now" ? "  " : undefined};
+        assert.equal(decodeArkSurvival({...survivalWire, text}), null, `no ${gone}`);
+    }
+    assert.equal(decodeArkSurvival({...survivalWire, now: "high"}), null);
+    assert.equal(decodeArkSurvival({now: 0.9}), null, "no text at all");
+    assert.equal(decodeArkSurvival(null), null);
+    assert.equal(decodeArkSurvival([]), null);
+});
+
+test("SURVIVAL-ODDS: the card's tint is green from 95%, amber from 80%, else red", () => {
+    assert.equal(arkSurvivalTone(1), "good");
+    assert.equal(arkSurvivalTone(0.95), "good");
+    assert.equal(arkSurvivalTone(0.9499), "caution");
+    assert.equal(arkSurvivalTone(0.8), "caution");
+    assert.equal(arkSurvivalTone(0.79), "bad");
+    assert.equal(arkSurvivalTone(0), "bad");
+});
+
+test("SURVIVAL-ODDS: the danger list keeps the server's order, drops a hunter with no key or distance, and none at all is not an empty list", () => {
+    const hunters = decodeArkDangers(dangersWire);
+    assert.deepEqual(hunters?.map((h) => h.id), ["a7", "a2"]);
+    assert.deepEqual(hunters?.[0], {id: "a7", speciesProfileId: SPECIES, kindName: "Saltwater Crocodile", distanceM: 42, bearingDeg: 120, canReach: true, leaning: true, due: true, live: false});
+    assert.deepEqual({reach: hunters?.[1].canReach, leaning: hunters?.[1].leaning, due: hunters?.[1].due, live: hunters?.[1].live}, {reach: false, leaning: false, due: false, live: false});
+    // An older server: no `dangers`, so the old list is drawn. A server that says there are none: an empty list.
+    assert.equal(decodeArkDangers(undefined), null);
+    assert.equal(decodeArkDangers({}), null);
+    assert.equal(decodeArkDangers({hunters: "a7"}), null);
+    assert.deepEqual(decodeArkDangers({hunters: []}), []);
+});
+
+test("SURVIVAL-ODDS: the read carries dangers and survival, and an older server's read carries neither", () => {
+    const read = decodeArkAroundMe({...wire, dangers: dangersWire, survival: survivalWire});
+    assert.equal(read?.dangers?.length, 2);
+    assert.equal(read?.survival?.nowText, "About 99.9%");
+    const older = decodeArkAroundMe(wire);
+    assert.equal(older?.dangers, null);
+    assert.equal(older?.survival, null);
+    // A hunter on the rim (`far: true`) is still a radar dot with its distance.
+    const far = decodeArkAroundMe({...wire, around: {...wire.around, animals: [{key: "a7", kind_name: "Saltwater Crocodile", relation: "predator", distance_m: 520, bearing_deg: 120, within_reach: false, far: true}]}, dangers: dangersWire});
+    assert.equal(far?.around?.dots[0].isFar, true);
+    assert.equal(far?.around?.dots[0].distanceM, 520);
+});
+
+test("SURVIVAL-ODDS: each listed hunter is drawn with its radar dot (found by key); one the radar does not hold is left out; at most four", () => {
+    const read = decodeArkAroundMe({
+        ...wire,
+        around: {...wire.around, animals: ["a7", "a2", "a3", "a4", "a5", "a6"].map((key, i) => ({key, kind_name: key, relation: "predator", distance_m: 10 + i, bearing_deg: 0, far: false}))},
+        dangers: {hunters: ["a7", "zz", "a2", "a3", "a4", "a5", "a6"].map((key) => ({key, distance_m: 5, bearing_deg: 0, can_reach: key === "a2"}))}
+    });
+    const rows = arkAroundDangerRows(read!.dangers!, read!.around!.dots);
+    assert.deepEqual(rows.map((row) => row.dot.id), ["a7", "a2", "a3", "a4"]);
+    assert.deepEqual(rows.map((row) => row.hunter.canReach), [false, true, false, false]);
+    assert.deepEqual(arkAroundDangerRows([], read!.around!.dots), []);
 });

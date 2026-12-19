@@ -1,0 +1,173 @@
+"use client";
+
+/**
+ * SURVIVAL-ODDS on the web (owner 2026-12-19, his Great Egret: "it needs to be clearer that completing Trials improves its chance of survival
+ * ... show its current rate of surviving another Ark day, then how much doing a Trial would increase its chances ... it's the main thing we
+ * want the users to do"; iOS `ArkSurvival.swift`): the person's own animal's chance of surviving the next Ark day and what a Trial today
+ * adds, with one button, "Do a Trial". Every word is the server's (`ark-around-me`'s `survival.text`, in the person's language, numbers in);
+ * nothing is worded here. The read is the Ark's one shared around-me read (`use-ark-around.ts`), so the card, the radar and the danger list
+ * say the same thing, and nothing is drawn while the server sends no `survival` (an older server, someone else's animal, perils off).
+ *
+ *   ArkSurvivalCard      the card: small title, a heart and the chance, the chance with a Trial in the accent, who can reach it (warm
+ *                        while a hunter can), how a Trial helps, the button, how it is worked out in small print. Tinted green from 95%,
+ *                        amber from 80%, else red.
+ *   ArkSurvivalSection   the card for one of the person's own cards (the focus panel's first section, the drawer's Right now): the button
+ *                        hands the server's "Let's do a Trial together..." to the animal's chat, which sends it as the person's own message
+ *                        (`lib/ark-focus.ts`'s `send`). The button is drawn only while that chat is listening: nothing that cannot work.
+ *   ArkSurvivalNote      the one line on the Ark animal card ("Chance of surviving the next Ark day  About 99.9%") with the same button;
+ *                        with no chat listening the button opens its chat, then sends.
+ */
+
+import {useSyncExternalStore} from "react";
+import {FOCUS_HEADING, FOCUS_NEON} from "@/components/ark/ark-focus-parts";
+import {arkAroundCard, useArkAround} from "@/components/ark/use-ark-around";
+import {arkSurvivalTone, type ArkSurvival, type ArkSurvivalTone} from "@/lib/ark-around-me";
+import {arkChatRequestsAccepted, emitArkChatRequest, watchArkChatRequests} from "@/lib/ark-focus";
+import {trackEvent} from "@/lib/analytics";
+
+const TINT: Record<ArkSurvivalTone, string> = {good: FOCUS_NEON, caution: "#FFD36B", bad: "#FF6B5E"};
+const WARM = "#FFB454";
+
+/** True while a chat is listening for requests (a button that needs it is drawn only then). */
+function useChatListening(): boolean {
+    return useSyncExternalStore(watchArkChatRequests, arkChatRequestsAccepted, () => false);
+}
+
+function Icon({d, className = "h-4 w-4", fill = false}: {d: string; className?: string; fill?: boolean}) {
+    return (
+        <svg viewBox="0 0 24 24" className={className} fill={fill ? "currentColor" : "none"} stroke={fill ? "none" : "currentColor"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d={d} />
+        </svg>
+    );
+}
+
+const HEART = "M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z";
+const UP_RIGHT = "M7 17L17 7M9 7h8v8";
+const PAW = "M8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4.5 15a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM19.5 15a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM12 12.5c-3 0-5.5 2.6-5.5 5 0 1.6 1.4 2.2 2.8 1.8.9-.3 1.8-.5 2.7-.5s1.8.2 2.7.5c1.4.4 2.8-.2 2.8-1.8 0-2.4-2.5-5-5.5-5z";
+const SHIELD = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5L16 9.5";
+const BOLT = "M13 3L5 14h6l-1 7 8-11h-6z";
+
+function track(survival: ArkSurvival, where: string) {
+    trackEvent("ark_survival_trial", {counts: survival.trialCounts ? "true" : "false", where});
+}
+
+/** "Do a Trial · 29% safer": the primary pill. */
+function TrialButton({label, onClick}: {label: string; onClick: () => void}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary-400 px-4 text-center text-[14px] font-extrabold leading-[18px] text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-300 motion-reduce:transition-none"
+            data-testid="ark-survival-trial"
+        >
+            <Icon d={BOLT} className="h-4 w-4 shrink-0" fill />
+            <span>{label}</span>
+        </button>
+    );
+}
+
+export function ArkSurvivalCard({survival, onTrial}: {survival: ArkSurvival; /** Sends `survival.ask` as the person's own message in its chat; absent: no button. */ onTrial: ((ask: string) => void) | null}) {
+    const tone = arkSurvivalTone(survival.now);
+    const tint = TINT[tone];
+    return (
+        <section
+            aria-label={survival.title}
+            className="flex flex-col gap-2.5 rounded-[18px] bg-white/[0.06] p-3.5"
+            style={{boxShadow: `inset 0 0 0 1px ${tint}59`}}
+            data-testid="ark-survival"
+            data-tone={tone}
+        >
+            <h3 className={FOCUS_HEADING}>{survival.title}</h3>
+            <p className="flex items-baseline gap-2.5">
+                <span className="grid h-[22px] w-[22px] shrink-0 translate-y-1 place-items-center" style={{color: tint}}><Icon d={HEART} className="h-[18px] w-[18px]" fill /></span>
+                <span className="min-w-0 font-display text-[22px] font-extrabold leading-7 text-white" data-testid="ark-survival-now">{survival.nowText}</span>
+            </p>
+            {survival.withTrialText ? (
+                <p className="flex items-start gap-2 text-[15px] font-semibold leading-5" style={{color: FOCUS_NEON}} data-testid="ark-survival-with-trial">
+                    <span className="mt-0.5 shrink-0"><Icon d={UP_RIGHT} className="h-4 w-4" /></span>
+                    <span className="min-w-0">{survival.withTrialText}</span>
+                </p>
+            ) : null}
+            {survival.reachText ? (
+                <p className="flex items-start gap-2 text-[13px] font-semibold leading-[18px]" style={survival.reaching > 0 ? {color: WARM} : undefined} data-testid="ark-survival-reach" data-reaching={survival.reaching > 0 ? "1" : "0"}>
+                    <span className={`mt-px shrink-0 ${survival.reaching > 0 ? "" : "text-white/60"}`}><Icon d={survival.reaching > 0 ? PAW : SHIELD} className="h-3.5 w-3.5" fill={survival.reaching > 0} /></span>
+                    <span className={`min-w-0 ${survival.reaching > 0 ? "" : "text-white/65"}`}>{survival.reachText}</span>
+                </p>
+            ) : null}
+            {survival.cutText ? <p className="text-[13px] leading-[18px] text-white/65" data-testid="ark-survival-cut">{survival.cutText}</p> : null}
+            {onTrial ? <TrialButton label={survival.button} onClick={() => onTrial(survival.ask)} /> : null}
+            {survival.how ? <p className="text-[11.5px] leading-4 text-white/45" data-testid="ark-survival-how">{survival.how}</p> : null}
+        </section>
+    );
+}
+
+/**
+ * The card for one of the person's own cards, from the Ark's shared around-me read (asked once per 30 s however many views use it).
+ * `onTaken`: the chat took the request, so a panel that covers the chat (a phone) or the drawer steps aside.
+ */
+export function ArkSurvivalSection({captureId, locale, onTaken, className = ""}: {captureId: string; locale: string; onTaken?: () => void; className?: string}) {
+    const {read} = useArkAround(arkAroundCard(captureId), locale);
+    const listening = useChatListening();
+    const survival = read?.survival ?? null;
+    if (!survival) return null;
+    const onTrial = listening
+        ? (ask: string) => {
+            track(survival, "panel");
+            if (emitArkChatRequest({kind: "send", captureId, text: ask})) onTaken?.();
+        }
+        : null;
+    return (
+        <div className={className} data-testid="ark-survival-section">
+            <ArkSurvivalCard survival={survival} onTrial={onTrial} />
+        </div>
+    );
+}
+
+let sending = false;
+
+/** Hands a request to the chat, and while its chat is only just opening asks again for a few seconds (once at a time). */
+function sendWhenListening(captureId: string, text: string): void {
+    if (sending) return;
+    sending = true;
+    let tries = 0;
+    const attempt = () => {
+        if (emitArkChatRequest({kind: "send", captureId, text}) || ++tries >= 12) {
+            sending = false;
+            return;
+        }
+        window.setTimeout(attempt, 500);
+    };
+    attempt();
+}
+
+/**
+ * The Ark animal card's one line for its own animal: the title and the chance, with the same button under it. With a chat listening the
+ * button sends; with none it opens the animal's chat (`openChat`, the page's own way) and sends once the chat is there. Draws nothing while
+ * the server sends no `survival`.
+ */
+export function ArkSurvivalNote({captureId, locale, openChat = null}: {captureId: string; locale: string; openChat?: (() => void) | null}) {
+    const {read} = useArkAround(arkAroundCard(captureId), locale);
+    const listening = useChatListening();
+    const survival = read?.survival ?? null;
+    if (!survival) return null;
+    const tone = arkSurvivalTone(survival.now);
+    const onTrial = listening || openChat
+        ? () => {
+            track(survival, "card");
+            if (!listening) openChat?.();
+            sendWhenListening(captureId, survival.ask);
+        }
+        : null;
+    return (
+        <div className="mt-2 space-y-1.5" data-testid="ark-card-survival" data-tone={tone}>
+            <p className="flex min-w-0 items-center justify-between gap-3 text-[12.5px] font-semibold leading-tight text-ink-100">
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0" style={{color: TINT[tone]}}><Icon d={HEART} className="h-3.5 w-3.5" fill /></span>
+                    <span className="truncate">{survival.title}</span>
+                </span>
+                <span className="shrink-0 font-extrabold text-white" data-testid="ark-card-survival-now">{survival.nowText}</span>
+            </p>
+            {onTrial ? <TrialButton label={survival.button} onClick={onTrial} /> : null}
+        </div>
+    );
+}

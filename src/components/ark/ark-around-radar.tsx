@@ -230,10 +230,25 @@ function Canvas({around, centreName, centreArt, side, selected, onSelect, focus,
                                 </g>
                             ) : null}
                         </g>
+                        {dot.isFar ? <FarDistance text={arkAroundMetres(dot.distanceM, locale)} y={size / 2 - 1} /> : null}
                     </g>
                 );
             })}
         </svg>
+    );
+}
+
+/**
+ * SURVIVAL-ODDS (iOS ArkAroundDotView): a dot on the rim, past the picture, carries its real distance ("520 m") on a small dark pill over its
+ * lower edge (kept inside the canvas), so a hunter far off is not read as near.
+ */
+function FarDistance({text, y}: {text: string; y: number}) {
+    const width = Math.max(26, text.length * 5.4 + 8);
+    return (
+        <g transform={`translate(0 ${y})`} aria-hidden="true" data-testid="ark-around-far-distance" pointerEvents="none">
+            <rect x={-width / 2} y={-6} width={width} height={12} rx={6} fill="#000" fillOpacity={0.62} />
+            <text textAnchor="middle" y={3} fontSize={8} fontWeight={800} fill="#fff" style={{fontVariantNumeric: "tabular-nums"}}>{text}</text>
+        </g>
     );
 }
 

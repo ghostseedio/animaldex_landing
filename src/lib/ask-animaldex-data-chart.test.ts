@@ -20,6 +20,7 @@ import {
     filterChartFences,
     lessonChart,
     modesChart,
+    plainAxisLabel,
     parseDataChartFence,
     percentileOf,
     statsChart
@@ -53,6 +54,30 @@ test("the lesson's stored chart comes through as it is stored, never made up", (
     assert.equal(lessonChart({...egret, type: "PIE"}), null);
     assert.equal(lessonChart({...egret, series: []}), null);
     assert.equal(lessonChart(null), null);
+});
+
+// CHAT-TUNE (owner 2026-12-19): the stored subtitle is a technical English sentence; the chart says it in plain, short words.
+test("a lesson chart's technical subtitle becomes one plain note in the reader's language; a plain one stays; axes lose 'Conceptual'", () => {
+    const chart = lessonChart(egret)!;
+    assert.equal(chart.subtitle, "An idea, not a measurement");
+    assert.equal(chart.y_label, "Conspicuousness");
+    assert.equal(chart.x_label, "Viewing direction");
+    const de = chartWordsFrom({"chart.lesson.note": "Eine Idee, keine Messung"});
+    assert.equal(lessonChart(egret, de)!.subtitle, "Eine Idee, keine Messung");
+    assert.equal(lessonChart(egret, chartWordsFrom({"chart.lesson.note": "  "}))!.subtitle, "An idea, not a measurement");
+    for (const subtitle of [
+        "Conceptual AnimalDex model of hoof function, not measured biomechanical data.",
+        "Conceptual states from buried larva to attached adult in flowing water",
+        "Conceptual framework values for one foraging bout, not measurements",
+        "Conceptual AnimalDex model of population against intervention, not a measured programme record.",
+    ]) assert.equal(lessonChart({...egret, subtitle})!.subtitle, "An idea, not a measurement", subtitle);
+    assert.equal(lessonChart({...egret, subtitle: "The cat alternates long controlled states with short decisive bursts."})!.subtitle, "The cat alternates long controlled states with short decisive bursts.");
+    assert.equal(lessonChart({...egret, subtitle: undefined})!.subtitle, "An idea, not a measurement");
+    assert.equal(plainAxisLabel("Conceptual share of skull volume"), "Share of skull volume");
+    assert.equal(plainAxisLabel("Share of exploratory attempts (conceptual)"), "Share of exploratory attempts");
+    assert.equal(plainAxisLabel("Conceptual"), "Conceptual");
+    assert.equal(plainAxisLabel(null), null);
+    assert.equal(buildAnimalCharts({visualization: egret, dynamics: null, stats: null, quantiles: null, words: de}).lesson!.subtitle, "Eine Idee, keine Messung");
 });
 
 test("modes become a ring of where its energy goes; stats sit beside the middle animal", () => {

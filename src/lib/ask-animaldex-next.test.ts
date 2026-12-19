@@ -251,3 +251,54 @@ test("SHOWCASE: a let-pass lesson, domain or chart is not made again in the conv
     assert.equal(showcaseCapped(three, now), true);
     assert.equal(showcaseCapped([...three.slice(0, 2), {type: "ask", event: "shown", created_at: at(1)}], now), false);
 });
+
+// CHAT-TUNE (owner 2026-12-19, after his Great Egret chat): the one offer may be a real order from the animal's own act list.
+const orders = [
+    {act: "wade_spear", words: "wade and spear fish"},
+    {act: "stay", words: "stay put"},
+    {act: "go_to:cover", words: "go into cover"}
+];
+
+test("CHAT-TUNE: a real order is offered from its own act list, for the owner's own animal, with the acts it may name", () => {
+    const option = buildNextOptions({...owner, showcase: {...show, orders}}).find((o) => o.type === "order")!;
+    assert.ok(option);
+    assert.deepEqual(option.acts, ["wade_spear", "stay", "go_to:cover"]);
+    assert.ok(option.about.includes('"act":"wade_spear"') && option.about.includes("go into cover"));
+    assert.equal(types({...owner, audience: "visitor", showcase: {...show, orders}}).includes("order"), false);
+    assert.equal(types({...owner, showcase: {...show, orders: []}}).includes("order"), false);
+    assert.equal(types({...owner, showcase: show}).includes("order"), false);
+    assert.equal(types({...owner, sensitive: true, showcase: {...show, orders}}).includes("order"), false);
+    assert.equal(types({...owner, greeting: true, showcase: {...show, orders}}).includes("order"), false);
+    assert.equal(types({...owner, showcase: {...show, capped: true, orders}}).includes("order"), false);
+    assert.equal(types({...owner, letPass: ["order"], showcase: {...show, orders}}).includes("order"), false);
+    assert.equal(nextOptionsLines([option])[0].includes('"acts"'), false);
+});
+
+test("CHAT-TUNE: the order chip names an act from the list; an act it was never given, or none, is no chip", () => {
+    const options = buildNextOptions({...owner, showcase: {...show, orders}});
+    const taken = extractNextLine("Not yet. I am hiding.\nNEXT: order | go_to:cover | Hide in the reeds", options);
+    assert.deepEqual(taken.next, {type: "order", label: "Hide in the reeds", act: "go_to:cover"});
+    assert.equal(taken.raw, "Not yet. I am hiding.");
+    assert.deepEqual(extractNextLine("Hi.\nNEXT: order | wade_spear | Go fishing", options).next, {type: "order", label: "Go fishing", act: "wade_spear"});
+    for (const line of ["NEXT: order | hunt | Go hunting", "NEXT: order | Go fishing", "NEXT: order | stay |", "NEXT: order"]) {
+        const result = extractNextLine(`Hi.\n${line}`, options);
+        assert.equal(result.next, null, line);
+        assert.equal(result.raw, "Hi.", line);
+    }
+    assert.equal(extractNextLine("Hi.\nNEXT: order | stay | Wait", buildNextOptions({...owner, showcase: show})).next, null);
+});
+
+test("CHAT-TUNE: an order let pass is muted in the conversation like the other feature offers; a tapped one is not", () => {
+    const now = new Date("2026-12-19T12:00:00Z");
+    const at = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
+    assert.deepEqual(offersLetPass([{type: "order", event: "shown", created_at: at(2)}], now), ["order"]);
+    assert.deepEqual(offersLetPass([{type: "order", event: "shown", created_at: at(40)}], now), []);
+    assert.deepEqual(offersLetPass([{type: "order", event: "tapped", created_at: at(1)}, {type: "order", event: "shown", created_at: at(2)}], now), []);
+    const three = [1, 2, 3].map((h) => ({type: "order", event: "shown", created_at: at(h)}));
+    assert.equal(showcaseCapped(three, now), true);
+});
+
+test("CHAT-TUNE: the rule and the hidden line teach the order chip", () => {
+    assert.ok(NEXT_RULES.join("\n").includes("a real order in next_options fits"));
+    assert.ok(buildAskStreamingSystemPrompt({scope: "species", animalName: "African Lion", mode: "auto", next: true}).includes("NEXT: order | <the act id you picked>"));
+});
