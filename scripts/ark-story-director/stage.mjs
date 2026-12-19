@@ -342,6 +342,12 @@ function viewOf(shot, u, fix) {
     }
     if (fix.dpol) v.polar += fix.dpol;
     // (headroom: the aim lifted by a share of its size, so the head sits lower in the picture)
+    if (fix.shift) {
+        // (screen right is (cos az, 0, -sin az) for a view at azimuth az; the picture's half width and height at its distance)
+        const halfW = v.distance * Math.tan(hfov / 2);
+        const halfH = v.distance * Math.tan(vfov / 2);
+        v.target = {x: v.target.x + Math.cos(v.azimuth) * fix.shift[0] * halfW, y: v.target.y + fix.shift[1] * halfH, z: v.target.z - Math.sin(v.azimuth) * fix.shift[0] * halfW};
+    }
     const tdy = (shot.tdy ?? 0) + (fix.tdy ?? 0);
     if (tdy) v.target = {...v.target, y: v.target.y + tdy * b.S};
     return v;
@@ -499,6 +505,10 @@ for (let pass = 1; pass <= passes; pass++) {
                     fx.dpol = (fx.dpol ?? 0) - 0.1;
                     fx.ds = (fx.ds ?? 1) * 0.85;
                 }
+                if (/off-centre|too small|cut off/.test(p) && r.stats.drawnCentre) {
+                    // (re-aimed on where it is drawn: the aim moved by its drawn centre's offset in the picture)
+                    fx.shift = [(fx.shift?.[0] ?? 0) + r.stats.drawnCentre[0], (fx.shift?.[1] ?? 0) + r.stats.drawnCentre[1] * 0.5];
+                }
                 if (/headroom/.test(p)) {
                     fx.ds = (fx.ds ?? 1) * 1.2;
                     fx.tdy = (fx.tdy ?? 0) + 0.2;
@@ -559,6 +569,13 @@ function checkShot(s, rows, frameDir) {
             inFrame = c.filter((x) => x.head && Math.abs(x.head[0]) < 0.92 && Math.abs(x.head[1]) < 0.92 && x.head[2] < 1).length / c.length;
             const fills = c.map((x) => (x.span ? Math.max((x.span[1] - x.span[0]) / 2, (x.span[3] - x.span[2]) / 2) : 0)).sort((a, b) => a - b);
             fill = fills[Math.floor(fills.length / 2)];
+        }
+        const mids = d.filter((x) => x.box).map((x) => [(x.box[0] + x.box[1]) / 2, (x.box[2] + x.box[3]) / 2]);
+        if (mids.length && (s.kind === "close" || s.kind === "medium" || s.kind === "low")) {
+            const mx = mids.map((m) => m[0]).sort((a, b) => a - b)[Math.floor(mids.length / 2)];
+            const my = mids.map((m) => m[1]).sort((a, b) => a - b)[Math.floor(mids.length / 2)];
+            stats.drawnCentre = [+mx.toFixed(3), +my.toFixed(3)];
+            if (Math.abs(mx) > 0.35) problems.push(`speaker ${l.speaker} drawn off-centre for line ${l.k} (x ${mx.toFixed(2)})`);
         }
         stats[`line${l.k}`] = {speaker: l.speaker, drawnSamples: d.length, onScreen: +inFrame.toFixed(2), fill: +fill.toFixed(2), cutAtTop: +headroom.toFixed(2), jawSd: +sd.toFixed(3), jawMax: +Math.max(...jaws).toFixed(2)};
         if (inFrame < 0.9) problems.push(`speaker ${l.speaker} not drawn on screen for line ${l.k} (${(inFrame * 100).toFixed(0)}%)`);
