@@ -1633,7 +1633,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             lite={{on: liteChoice ?? liteOn, auto: liteChoice === null && liteOn, onToggle: toggleLite}}
                             sound={{on: soundOn, onToggle: () => setSound(!soundOn)}}
                             photo={ready && sceneRef.current?.photo?.() ? {onOpen: () => setPhotoOn(true)} : null}
-                            fullscreen={{on: Boolean(full), onToggle: toggleFull, label: full ? words.fullscreen?.exit ?? "Exit full screen" : words.fullscreen?.label ?? "Full screen", hint: words.fullscreen?.hint ?? "The Ark alone on your screen (Esc to leave)."}}
+                            fullscreen={{on: Boolean(full), onToggle: toggleFull, label: full ? words.fullscreen?.exit ?? "Exit full screen" : words.fullscreen?.label ?? "Full screen", hint: words.fullscreen?.hint ?? ""}}
                             lines={selected || controlling || practiceSteering ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                             more={{
                                 words: {label: words.more?.label ?? "More", view: words.more?.view ?? "View", watch: words.watch?.start ?? "Watch", about: words.seo.aboutEyebrow},

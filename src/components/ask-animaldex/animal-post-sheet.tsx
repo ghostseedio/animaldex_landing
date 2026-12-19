@@ -140,7 +140,7 @@ export default function AnimalPostSheet({captureId, name, words, data, onSetting
                         // The first step: the switch that lets animals carry messages at all.
                         <div className="flex flex-col gap-2 pt-1" data-testid="animal-post-enable">
                             <div className="border-b border-white/10">
-                                <AnimalPostSwitch title={words.enableTitle} detail={words.enableDetail} value={false} disabled={busy} onChange={(value) => void turnOn(value)} />
+                                <AnimalPostSwitch title={words.enableTitle} detail={words.enableSheetDetail} value={false} disabled={busy} onChange={(value) => void turnOn(value)} />
                             </div>
                             {problem ? <p className="px-4 text-xs font-semibold leading-5 text-amber-300" role="alert">{problem}</p> : null}
                         </div>
@@ -180,7 +180,7 @@ export default function AnimalPostSheet({captureId, name, words, data, onSetting
                     ) : (
                         <div className="flex flex-col gap-1 pt-3">
                             {friends.length === 0 ? (
-                                <p className="px-4 pb-2 text-sm leading-6 text-ink-300" data-testid="animal-post-no-friends">{words.noFriends}</p>
+                                <p className="px-4 pb-2 text-sm leading-6 text-ink-300" data-testid="animal-post-no-friends">{fillWords(words.noFriends, {name})}</p>
                             ) : (
                                 <>
                                     <p className="px-4 pb-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-400">{words.pickFriend}</p>

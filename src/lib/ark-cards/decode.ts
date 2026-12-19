@@ -140,7 +140,7 @@ function decodeStrength(raw: unknown): ArkStrength | null {
     return {key, label, pips: pips === null ? null : Math.max(0, Math.min(8, pips)), of: of === null ? null : Math.max(1, Math.min(8, of)), glyph};
 }
 
-const MARKER_KINDS = new Set(["warning", "escape", "catch", "arrived", "hunter_left"]);
+const MARKER_KINDS = new Set(["warning", "escape", "catch", "arrived", "hunter_left", "friend"]);
 
 function decodeMarker(raw: unknown): ArkMarker | null {
     if (!isRecord(raw)) return null;
@@ -341,6 +341,7 @@ function decodeOrder(raw: Json): ArkOrderCard | null {
             startedAt: str(order.started_at, 40),
             layer: order.layer === "engine" ? "engine" : order.layer === "scene" ? "scene" : null,
             theirWords: str(order.their_words, 240),
+            act: str(order.act, 40),
             // What only an open card has (a settled one says it in its result), as iOS reads it.
             stakes: state === "result" ? null : decodeStoryChips(order.stakes),
             live: state === "on_it" ? decodeOrderLive(order.live) : null,

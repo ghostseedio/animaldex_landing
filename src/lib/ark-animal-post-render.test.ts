@@ -42,8 +42,8 @@ test("the friends: icon and who they belong to, a waiting one disabled with why,
     const rows = html.split("animal-post-friend-row").length - 1;
     assert.equal(rows, 2);
     assert.equal((html.match(/disabled=""/g) ?? []).length, 1, "only the waiting friend is disabled");
-    assert.match(text(html), /Not read yet/);
-    assert.match(text(html), /They have not read your last note yet\./);
+    assert.match(text(html), /Waiting for them to read your last one/);
+    assert.match(text(html), /Your last message hasn't been read yet\./);
     assert.match(html, /data-testid="animal-post-left"/);
     assert.match(text(html), /4 left today/);
 });
@@ -51,9 +51,9 @@ test("the friends: icon and who they belong to, a waiting one disabled with why,
 test("no friends yet says so kindly; no notes left today says that, and the friends cannot be picked", () => {
     const none = sheet({settings: settings(), animalId: null, friends: []});
     assert.match(none, /data-testid="animal-post-no-friends"/);
-    assert.match(text(none), /No friends to write to yet\./);
+    assert.match(text(none), /None of Luna's friends can get messages yet\./);
     const spent = sheet({settings: settings({sentToday: 5}), animalId: null, friends: [friend(1)]});
-    assert.match(text(spent), /That is all the notes for today\. Come back tomorrow\./);
+    assert.match(text(spent), /That's today's messages\. Come back tomorrow\./);
     assert.equal((spent.match(/disabled=""/g) ?? []).length, 1);
 });
 

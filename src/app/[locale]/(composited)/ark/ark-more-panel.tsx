@@ -4,6 +4,7 @@ import React from "react";
 import Link from "@/app/[locale]/_components/link";
 import type {ArkMoreMenu, ArkWorldToolsProps} from "@/app/[locale]/(composited)/ark/ark-world-tools";
 import type {ArkWords} from "@/lib/ark-words";
+import {toggleArkTalkBubbles, useArkTalkBubbles} from "@/components/ark/ark-talk-bubbles";
 
 /**
  * The toolbar's "More" panel's rows (the owner's UI clean-up, 12-05; `ark-world-tools.tsx` MoreMenu): View, Watch and
@@ -64,6 +65,16 @@ function Group({title, children}: {title: string; children: React.ReactNode}) {
     );
 }
 
+/** SPEECH-BUBBLES: a speech bubble with its tail. */
+function BubbleIcon() {
+    return (
+        <svg viewBox="0 0 20 20" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" aria-hidden="true">
+            <path d="M4.5 4h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H10l-3.5 3v-3h-2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+            <path d="M6.5 8.5h7M6.5 11h4.5" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 type Props = {
     more: ArkMoreMenu;
     lite: ArkWorldToolsProps["lite"];
@@ -78,11 +89,14 @@ type Props = {
 
 export default function ArkMorePanel({more, lite, lines, photo, words, pick, close, icons}: Props) {
     const t = more.words;
+    // SPEECH-BUBBLES: the setting, from the chat's store (the page's own chunk sets it: `ark-speech-host.tsx`).
+    const bubbles = useArkTalkBubbles();
     return (
         <>
             <Group title={t.view}>
                 {lite ? <MenuRow icon={icons.lite} label={words.lite.label} hint={lite.auto ? `${words.lite.hint} (${words.lite.auto})` : words.lite.hint} on={lite.on} onPick={pick(lite.onToggle)} testId="ark-more-lite" /> : null}
                 {lines ? <MenuRow icon={icons.lines} label={lines.label} hint={lines.hint} on={lines.on} onPick={pick(lines.onToggle)} testId="ark-lines-toggle" /> : null}
+                {bubbles ? <MenuRow icon={<BubbleIcon />} label={bubbles.words.label} hint={bubbles.words.hint} on={bubbles.on} onPick={pick(toggleArkTalkBubbles)} testId="ark-bubbles-toggle" /> : null}
                 {photo ? <MenuRow icon={icons.camera} label={photo.label ?? "Photo"} hint={photo.hint ?? "Hold the moment, frame it and share a photo (P)."} onPick={pick(photo.onOpen)} testId="ark-photo-open" /> : null}
             </Group>
             <Group title={t.watch}>

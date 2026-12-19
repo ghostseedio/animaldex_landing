@@ -14,7 +14,9 @@ import type {MatchWords} from "@/lib/match-words";
 const NEON = "#A7F432";
 const AMBER = "#FFB454";
 
-export function ArkLifetimeBar({life, words, locale}: {life: ArkLifetime; words: MatchWords; locale: string}) {
+const TAKEN = "#FF6B5E";
+
+export function ArkLifetimeBar({life, words, locale, cutLine = null}: {life: ArkLifetime; words: MatchWords; locale: string; /** INJURIES: the server's line for the stretch its lasting injuries took, said after the bar's own words. */ cutLine?: string | null}) {
     const old = arkLifeIsOld(life);
     const tint = old ? AMBER : NEON;
     const left = arkLifeLeft(life);
@@ -34,8 +36,12 @@ export function ArkLifetimeBar({life, words, locale}: {life: ArkLifetime; words:
     const segments = arkLifeSegments(life);
     const from = segments.likely.from * 100;
     const likelyEnd = segments.likely.to * 100;
+    // (Where the likely end began before the injuries, only where it lies inside the taken stretch.)
+    const was = life.cut?.wasFrom ?? null;
+    const wasTick = segments.taken && was !== null && was > segments.taken.from && was < 0.995 ? was * 100 : null;
+    const cutSpoken = segments.taken && cutLine ? ` ${cutLine}` : "";
     return (
-        <div data-testid="ark-lifetime-bar" role="group" aria-label={`${words.lifeTitle}: ${ageText}. ${leftText}. ${note}`}>
+        <div data-testid="ark-lifetime-bar" role="group" aria-label={`${words.lifeTitle}: ${ageText}. ${leftText}. ${note}${cutSpoken}`}>
             <div aria-hidden="true" className="relative h-[10px] w-full">
                 <span className="absolute inset-0 rounded-full bg-white/10" />
                 {/* The likely end, from `from` to the far end, striped. */}
@@ -57,10 +63,12 @@ export function ArkLifetimeBar({life, words, locale}: {life: ArkLifetime; words:
                             left: `${segments.taken.from * 100}%`,
                             right: 0,
                             backgroundColor: "rgba(255,255,255,0.08)",
-                            backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px), repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px)"
+                            backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px), repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 1px, transparent 1px 4px)",
+                            boxShadow: `inset 0 0 0 1px ${TAKEN}b3`
                         }}
                     />
                 ) : null}
+                {wasTick !== null ? <span className="absolute inset-y-0 w-px" data-testid="ark-lifetime-was" style={{left: `${wasTick}%`, backgroundColor: `${TAKEN}cc`}} /> : null}
                 {/* Lived so far. */}
                 <span className="absolute inset-y-0 left-0 min-w-[6px] rounded-full" style={{width: `${now}%`, backgroundImage: `linear-gradient(90deg, ${tint}99, ${tint})`}} />
                 {/* Now. */}

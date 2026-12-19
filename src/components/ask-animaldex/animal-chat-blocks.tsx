@@ -34,6 +34,7 @@
  */
 
 import SurfaceBoundary from "@/components/error-boundary";
+import {useMatchWords} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
 import {createContext, lazy, Suspense, useContext, useEffect, useMemo, useState} from "react";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionCaptionLanguage} from "@/components/trial-motion/use-trial-motion-storyboard";
@@ -511,9 +512,12 @@ const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel"
 export function AnimalChatAroundBlock({spec}: {spec: AskAroundSpec}) {
     const context = useContext(AnimalChatBlockContext);
     const captureId = context?.captureId ?? null;
+    const matchWords = useMatchWords();
     if (!context || !captureId) return null;
     return (
         <div
+            role="group"
+            aria-label={spec.show === "day" ? matchWords.chatAroundDay : matchWords.chatAroundWho}
             className="flex w-full max-w-[380px] flex-col border border-white/[0.06]"
             style={ASK_DIAGRAM_PANEL_STYLE}
             data-testid="chat-around"

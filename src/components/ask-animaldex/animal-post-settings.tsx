@@ -58,6 +58,7 @@ export function AnimalPostSettingsRows({words, failed}: {words: ArkPostWords; fa
     };
     return (
         <div data-testid="animal-post-settings">
+            <p className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.06em] text-ink-400" data-testid="animal-post-settings-title">{words.settingsSection}</p>
             <AnimalPostSwitch title={words.enableTitle} detail={words.enableDetail} value={settings.enabled} disabled={saving} onChange={(value) => void set({enabled: value})} />
             <AnimalPostSwitch title={words.directSettingTitle} detail={words.directSettingDetail} value={settings.directOk} disabled={saving} onChange={(value) => void set({directOk: value})} />
             <AnimalPostSwitch title={words.interestsTitle} detail={words.interestsDetail} value={settings.interests} disabled={saving} onChange={(value) => void set({interests: value})} />

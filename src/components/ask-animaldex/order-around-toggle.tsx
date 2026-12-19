@@ -14,9 +14,12 @@ import type {ArkOrderCard} from "@/lib/ark-cards/types";
 
 const ArkAroundPanelLazy = lazy(() => import("@/components/ark/ark-around-panel").then((module) => ({default: module.ArkAroundPanel})));
 
-/** Whether an order's card is one that can show who is around: it names what is near (stakes), or it walks to the animal it is aimed at. */
-export function orderShowsAround(order: Pick<ArkOrderCard["order"], "stakes" | "awayM">): boolean {
-    return Boolean(order.stakes) || (typeof order.awayM === "number" && order.awayM > 0);
+/** The acts an order can aim at one animal (ark-will judge.ts TARGET_ACTS; iOS `ArkOrderAroundToggle.aimedActs`). */
+const AIMED_ACTS = new Set(["befriend", "approach", "follow", "play", "flee", "hunt", "warn_group", "fight", "challenge"]);
+
+/** Whether an order's card is one that can show who is around: it names what is near (stakes), or its act is one aimed at an animal (iOS). */
+export function orderShowsAround(order: Pick<ArkOrderCard["order"], "stakes"> & {act?: string | null}): boolean {
+    return Boolean(order.stakes) || AIMED_ACTS.has(order.act ?? "");
 }
 
 export default function OrderAroundToggle() {

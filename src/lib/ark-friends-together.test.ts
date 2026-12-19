@@ -60,7 +60,8 @@ test("the radar draws a bond line to each friend only, thicker the more they hel
     const html = renderToStaticMarkup(createElement(ArkAroundRadar, {around, words, locale: "en"}));
     assert.equal((html.match(/data-testid="ark-around-bond"/g) ?? []).length, 2);
     assert.match(html, /data-why="friend"[^>]*>(?:(?!<\/g>).)*stroke="#FF5C8A"/);
-    assert.match(html, /data-reason="flood">(?:(?!<\/g>).)*stroke="#FFD27A"/);
+    // (A flood path is blue and a food path green, as on iOS; a flight stays amber.)
+    assert.match(html, /data-reason="flood">(?:(?!<\/g>).)*stroke="#4FC3F7"/);
     assert.deepEqual(arkBondLineStyle(0), {width: 1.2, opacity: 0.45});
     assert.deepEqual(arkBondLineStyle(2), {width: 2.2, opacity: 0.75});
     assert.equal(arkBondLineStyle(9).width, 3.2);
@@ -94,5 +95,5 @@ test("the day track tells a friend's help by how it went; a lookout's call, or n
 
 test("the focus rows' heart (a home move near a friend, or with one) draws a heart", () => {
     assert.equal(arkPerilFocusIcon("heart.fill"), "heart");
-    assert.equal(arkPerilFocusIcon("figure.run"), "flag");
+    assert.equal(arkPerilFocusIcon("figure.run"), "run");
 });
