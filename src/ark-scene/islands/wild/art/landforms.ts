@@ -35,7 +35,7 @@ import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
 import {COVE, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
-import {barrelCactusGeometry, grassTuftGeometry, nestGeometry, sageLeafTexture, sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, snagGeometry, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS, topDressingOf, type TopItem, type TopKind, yuccaGeometry} from "@/ark-scene/islands/wild/art/sandstone";
+import {barrelCactusGeometry, grassTuftGeometry, nestGeometry, rubbleMaterial, sageLeafTexture, sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, snagGeometry, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS, topDressingOf, type TopItem, type TopKind, yuccaGeometry} from "@/ark-scene/islands/wild/art/sandstone";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
 type KitAsset = {height: number; radius: number};
@@ -896,13 +896,13 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     if (on) {
         const blocks = columnTalus();
         if (blocks.length) {
-            talusMaterial = sandstoneMaterial(SANDSTONE, 1, 0);
+            // (SMALL-FIXES 2026-12-19: weathered rock drawn for a block seen close, not the butte's bed paint, which was one flat
+            // peach tone a face. No foot blend: a block lies on the scree, it does not grow from it.)
+            talusMaterial = rubbleMaterial();
             for (let v = 0; v < TALUS_VARIANTS; v++) {
                 const mine = blocks.filter((b) => b.block.variant === v);
                 if (!mine.length) continue;
                 const geometry = talusGeometry(v);
-                // (No foot blend: a block lies on the scree, it does not grow from it.)
-                geometry.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(mine.length * 4), 4));
                 const mesh = new InstancedMesh(geometry, talusMaterial, mine.length);
                 mesh.name = "landform:talus";
                 mesh.castShadow = true;
@@ -975,12 +975,11 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         // (The stones and the rim's slabs: the fallen blocks' own shapes and paint, small.)
         const rocks = items.filter((it) => it.kind === "stone" || it.kind === "slab");
         if (rocks.length) {
-            talusMaterial ??= sandstoneMaterial(SANDSTONE, 1, 0);
+            talusMaterial ??= rubbleMaterial();
             for (let v = 0; v < TALUS_VARIANTS; v++) {
                 const mine = rocks.filter((_, i) => i % TALUS_VARIANTS === v);
                 if (!mine.length) continue;
                 const geometry = talusGeometry(v);
-                geometry.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(mine.length * 4), 4));
                 const mesh = new InstancedMesh(geometry, talusMaterial, mine.length);
                 mesh.name = "canyon-top:stones";
                 mesh.castShadow = false;
