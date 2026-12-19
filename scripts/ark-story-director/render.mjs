@@ -55,7 +55,7 @@ const timeline = JSON.parse(readFileSync(path.join(voiceDir, "timeline.json"), "
 // ------------------------------------------------------------------ 2. the shot list
 /** A beat's camera as the clip page's `look` (turn, tilt, distance; size in the picture). */
 const LOOKS = {
-    wide: {scale: 2.6, polar: 1.12, fill: {least: 0.05, most: 0.1}},
+    wide: {scale: 2.0, polar: 1.12, fill: {least: 0.12, most: 0.2}},
     two: {scale: 1.4, fill: {least: 0.16, most: 0.28}},
     single: {scale: 1.0},
     close: {scale: 0.6, fill: {least: 0.5, most: 0.62}},
@@ -162,14 +162,35 @@ if (!flag("skip-film")) {
             const file = path.join(shotDir, `shot-${String(shot.i).padStart(2, "0")}.mp4`);
             if (only && !only.has(shot.i) && existsSync(file)) continue;
             const filmSeconds = shot.slowmo ? Math.max(shot.seconds / 2, 0.8) : shot.seconds;
-            const target = {animalId: shot.subject, withIds: shot.with, speciesProfileId: shot.species, zone: cut.zone, wide: false};
+            // (the speaker, else, when it is gone from the Ark and none of its kind is aboard, the other one's reaction: a
+            // voice over the listener, never an empty landscape)
+            const targets = [{animalId: shot.subject, withIds: shot.with, speciesProfileId: shot.species, zone: cut.zone, wide: false},
+                ...shot.with.map((id) => ({animalId: id, withIds: [], speciesProfileId: null, zone: cut.zone, wide: false}))];
+            let target = targets[0];
             // (a leaf, a trunk or a bank between the lens and the animal: the shot is taken again from round the other side)
             let entry = null;
             for (const turn of [0, 2.1, -2.1, Math.PI]) {
-                const world = await page.evaluate((ms) => window.__clips.worldAt(ms), shot.worldMs);
+                // (a beat in the Ark's dark (18:30-06:00 UTC) is filmed in that day's late-afternoon light, each animal at its
+                // home: a story film needs to be seen; the words still tell what happened when)
+                let worldMs = shot.worldMs;
+                await page.evaluate((ms) => window.__clips.worldAt(ms), worldMs);
+                if ((await page.evaluate(() => window.__clips.darkNow())) > 0.4) {
+                    const d = new Date(worldMs);
+                    const day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+                    const hour = d.getUTCHours();
+                    worldMs = (hour < 6 ? day - 86_400_000 : day) + (16 * 3600 + 30 * 60 + shot.i * 20) * 1000;
+                }
+                const world = await page.evaluate((ms) => window.__clips.worldAt(ms), worldMs);
                 const base = LOOKS[shot.camera] ?? LOOKS.single;
                 const look = {...base, azimuth: (base.azimuth ?? 0) + turn, cone: 0.75};
-                const prepared = await page.evaluate(([t, s, l]) => window.__clips.prepare(t, s, {look: l, shownWait: 15000}), [target, filmSeconds, look]);
+                let prepared = await page.evaluate(([t, s, l]) => window.__clips.prepare(t, s, {look: l, shownWait: 15000}), [target, filmSeconds, look]);
+                for (const alt of targets.slice(1)) {
+                    if (prepared.shot.mode !== "zone") break;
+                    await page.evaluate(() => window.__clips.end());
+                    await page.evaluate((ms) => window.__clips.worldAt(ms), worldMs);
+                    target = alt;
+                    prepared = await page.evaluate(([t, s, l]) => window.__clips.prepare(t, s, {look: l, shownWait: 15000}), [alt, filmSeconds, {...LOOKS.close, azimuth: turn, cone: 0.75}]);
+                }
                 const encoder = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(FPS), file], {stdio: ["pipe", "ignore", "pipe"]});
                 const done = new Promise((resolve, reject) => encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ${code}`)))));
                 let frames = 0;
@@ -195,7 +216,7 @@ if (!flag("skip-film")) {
                 await done;
                 await page.evaluate(() => window.__clips.end());
                 const visible = looked ? clear / looked : 1;
-                entry = {i: shot.i, camera: shot.camera, turn, mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100};
+                entry = {i: shot.i, camera: shot.camera, turn, relit: worldMs !== shot.worldMs, reaction: target !== targets[0], mode: prepared.shot.mode, why: prepared.shot.why, world, hour: prepared.hour, dark: prepared.dark, frames, seen: Math.round((seen / Math.max(frames, 1)) * 100) / 100, visible: Math.round(visible * 100) / 100, clutter: Math.round(clutter * 100) / 100};
                 log(`  shot ${shot.i} ${shot.camera}${turn ? ` (turned ${turn.toFixed(1)})` : ""} ${castBy.get(shot.speaker)?.name}: ${prepared.shot.mode}, world ${world.slice(5, 16)} hour ${prepared.hour}, in picture ${(entry.seen * 100).toFixed(0)}%, not hidden ${(visible * 100).toFixed(0)}%, leaves at the lens ${(clutter * 100).toFixed(0)}%`);
                 if (entry.seen >= 0.7 && visible >= 0.7 && clutter <= 0.08) break;
             }
