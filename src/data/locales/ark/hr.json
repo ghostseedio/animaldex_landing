@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Traje minutama",
                 "hours": "Traje satima"
+            },
+            "panel": {
+                "tag": "Vježba",
+                "close": "Zatvori",
+                "controls": "Kontrole igrača",
+                "tryAny": "Pokušaj upravljati bilo kojom životinjom u blizini. Vidiš samo ti: ništa se ne šalje niti sprema.",
+                "mine": "Vježba: upravljaj jednom od svojih životinja. Ništa ovdje ne utječe na zajednički Ark.",
+                "noneNow": "Trenutačno se nijednom tvojom životinjom ne može upravljati: svaka kaže zašto. Dodirni onu izvan ekrana da doletiš do nje.",
+                "noneNear": "Nema kopnenih životinja blizu kamere: priđi bliže nekima.",
+                "yours": "Tvoje",
+                "nearby": "U tvojoj blizini"
             }
         },
         "ripple": {

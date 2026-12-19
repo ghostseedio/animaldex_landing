@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Trvá minúty",
                 "hours": "Trvá hodiny"
+            },
+            "panel": {
+                "tag": "Cvičenie",
+                "close": "Zavrieť",
+                "controls": "Ovládanie hráča",
+                "tryAny": "Skús ovládať ľubovoľné zviera vo svojej blízkosti. Vidíš to len ty: nič sa neposiela ani nezaznamenáva.",
+                "mine": "Cvičenie: ovládaj jedno zo svojich zvierat. Nič z toho neovplyvní spoločný Ark.",
+                "noneNow": "Žiadne z tvojich zvierat sa teraz nedá ovládať: pri každom je uvedený dôvod. Ťukni na zviera mimo obrazovky a preletíš k nemu.",
+                "noneNear": "V blízkosti kamery nie sú vidieť žiadne suchozemské zvieratá: priblíž sa k nim.",
+                "yours": "Vaše",
+                "nearby": "Blízko vás"
             }
         },
         "ripple": {

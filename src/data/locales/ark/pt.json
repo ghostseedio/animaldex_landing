@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dura minutos",
                 "hours": "Dura horas"
+            },
+            "panel": {
+                "tag": "Prática",
+                "close": "Fechar",
+                "controls": "Controles do jogador",
+                "tryAny": "Tente controlar qualquer animal perto de você. Só você vê: nada é enviado nem registrado.",
+                "mine": "Prática: controle um dos seus animais. Nada aqui afeta o Ark compartilhado.",
+                "noneNow": "Nenhum dos seus pode ser controlado agora: cada um diz o motivo. Toque em um animal fora da tela para voar até ele.",
+                "noneNear": "Nenhum animal terrestre desenhado perto da câmera: chegue mais perto de alguns.",
+                "yours": "Seu",
+                "nearby": "Perto de você"
             }
         },
         "ripple": {

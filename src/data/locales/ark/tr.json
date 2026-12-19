@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dakikalarca sürer",
                 "hours": "Saatlerce sürer"
+            },
+            "panel": {
+                "tag": "Alıştırma",
+                "close": "Kapat",
+                "controls": "Oyuncu kontrolleri",
+                "tryAny": "Yakınındaki herhangi bir hayvanı yönlendirmeyi dene. Bunu yalnızca sen görürsün: hiçbir şey gönderilmez veya kaydedilmez.",
+                "mine": "Alıştırma: hayvanlarından birini yönlendir. Burada yaptıkların ortak Ark'ı etkilemez.",
+                "noneNow": "Şu anda hayvanlarından hiçbiri yönlendirilemiyor: her biri nedenini söylüyor. Ekran dışındakilerden birine dokun, ona uç.",
+                "noneNear": "Kameranın yakınında kara hayvanı yok: bazılarına yaklaş.",
+                "yours": "Senin",
+                "nearby": "Yakınında"
             }
         },
         "ripple": {

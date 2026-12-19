@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Durează minute",
                 "hours": "Durează ore"
+            },
+            "panel": {
+                "tag": "Exercițiu",
+                "close": "Închide",
+                "controls": "Comenzile jucătorului",
+                "tryAny": "Încearcă să conduci orice animal din apropiere. Doar tu vezi asta: nu se trimite și nu se înregistrează nimic.",
+                "mine": "Exercițiu: condu unul dintre animalele tale. Nimic de aici nu afectează Ark-ul comun.",
+                "noneNow": "Niciunul dintre animalele tale nu poate fi condus acum: fiecare spune de ce. Atinge unul din afara ecranului ca să zbori la el.",
+                "noneNear": "Nu sunt animale terestre lângă cameră: apropie-te de unele.",
+                "yours": "Al tău",
+                "nearby": "Aproape de tine"
             }
         },
         "ripple": {

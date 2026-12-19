@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Dura minutos",
                 "hours": "Dura horas"
+            },
+            "panel": {
+                "tag": "Práctica",
+                "close": "Cerrar",
+                "controls": "Controles del jugador",
+                "tryAny": "Prueba a dirigir cualquier animal cercano. Solo tú lo ves: no se envía ni se guarda nada.",
+                "mine": "Práctica: dirige uno de tus animales. Nada de lo que hagas aquí afecta al Ark compartido.",
+                "noneNow": "Ninguno de los tuyos se puede dirigir ahora: cada uno dice por qué. Toca uno fuera de la pantalla para volar hasta él.",
+                "noneNear": "No hay animales terrestres cerca de la cámara: acércate a algunos.",
+                "yours": "Tuyo",
+                "nearby": "Cerca de ti"
             }
         },
         "ripple": {

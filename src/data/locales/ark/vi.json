@@ -1723,6 +1723,17 @@
             "matingCue": {
                 "minutes": "Kéo dài vài phút",
                 "hours": "Kéo dài hàng giờ"
+            },
+            "panel": {
+                "tag": "Luyện tập",
+                "close": "Đóng",
+                "controls": "Điều khiển người chơi",
+                "tryAny": "Hãy thử điều khiển bất kỳ con vật nào gần bạn. Chỉ mình bạn thấy, không có gì được gửi hay ghi lại.",
+                "mine": "Luyện tập: điều khiển một con vật của bạn. Mọi thứ ở đây không ảnh hưởng đến Ark chung.",
+                "noneNow": "Hiện không con nào của bạn điều khiển được: mỗi con đều cho biết lý do. Chạm vào con nằm ngoài màn hình để bay đến chỗ nó.",
+                "noneNear": "Không có động vật trên cạn nào gần camera: hãy lại gần một vài con.",
+                "yours": "Của bạn",
+                "nearby": "Gần bạn"
             }
         },
         "ripple": {
