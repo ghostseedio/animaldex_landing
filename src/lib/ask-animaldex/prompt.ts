@@ -27,6 +27,7 @@
  */
 
 import {ASK_MEMORY_RULES} from "@/lib/ask-animaldex/memory-prompt";
+import {replyScriptNote} from "@/lib/ask-animaldex/reply-language";
 import {
     ANIMAL_AUTO_MODE_RULES,
     ANIMAL_AUTO_MODE_RULES_WITHOUT_CARDS,
@@ -800,8 +801,12 @@ export type AskPromptOptions = {
     scope: AskScope;
     /// Visual mediums this surface can render; empty means prose and tables only.
     supportedVisuals?: AskVisualMedium[];
-    /// Reader's language, when the site is not being read in English.
+    /// The language to answer in: the site's, else the one their latest message settles (reply-language.ts), when it is not English.
     languageName?: string | null;
+    /// A script they write in whose language is not settled ("Arabic script"), when `languageName` is empty.
+    languageScript?: string | null;
+    /// `languageName` came from their message or the thread, not from the site's language.
+    languageFromMessage?: boolean;
     /// Species scope: how this animal talks (its voice card, or the record-derived fallback).
     voice?: AskCompanionVoice | null;
     /// Species scope: the animal's display name, for the voice section.
@@ -868,11 +873,19 @@ export type AskPromptOptions = {
     next?: boolean;
 };
 
-function localeRules(languageName: string | null | undefined): string[] {
+function localeRules(languageName: string | null | undefined, languageScript?: string | null, fromMessage?: boolean): string[] {
     const language = languageName?.trim();
-    if (!language || /^english$/i.test(language)) return [];
+    if (!language || /^english$/i.test(language)) {
+        // A script they write in whose language is not settled ("Arabic script"): the animal stays with their words, never with where it lives.
+        const note = replyScriptNote(languageScript);
+        return note ? [note, "Every formatting rule above still applies."] : [];
+    }
     return [
-        `Answer in ${language}, because that is the language the reader is reading the site in.`,
+        // (The site's language: exactly what it always said. The language their message settled: the same, and that it is not the place the animal
+        // lives in or was met in; app 2026-12-19, an Arabic speaker on an English app got Hebrew replies.)
+        fromMessage
+            ? `Answer in ${language}, because that is the language the person is writing in. Stay in ${language} even when the place you live in, or were met in, speaks another language.`
+            : `Answer in ${language}, because that is the language the reader is reading the site in.`,
         "Keep species names, lesson names, operating-state names, Trial titles and failure-mode titles exactly as they were supplied,",
         `even when the rest of the sentence is in ${language} — they are the labels the reader sees elsewhere on the page.`,
         "Every formatting rule above still applies."
@@ -1149,7 +1162,7 @@ export function askSharedRuleLines(): string[] {
 function speciesBody(options: AskPromptOptions, formattingLead: string): string[] {
     const mode = speciesMode(options);
     const character = characterLines(options);
-    const locale = localeRules(options.languageName);
+    const locale = localeRules(options.languageName, options.languageScript, options.languageFromMessage);
     const rich = richFormat(options);
     return [
         ...(character.length > 0 ? [...character, ""] : []),
@@ -1171,7 +1184,7 @@ function generalSections(options: AskPromptOptions) {
     return {
         formattingLead: "Formatting — your reply is rendered as markdown blocks (headings, lists, tables, quotes), so format it properly:",
         medium: mediumRules(options.supportedVisuals ?? []),
-        locale: localeRules(options.languageName)
+        locale: localeRules(options.languageName, options.languageScript, options.languageFromMessage)
     };
 }
 

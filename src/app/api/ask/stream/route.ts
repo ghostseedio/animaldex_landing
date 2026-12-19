@@ -131,6 +131,7 @@ import {
 } from "@/lib/ask-animaldex/ark-showcase";
 import {diedRecently} from "@/lib/ask-animaldex/ark-chat-self";
 import {chatMessageId} from "@/lib/ask-animaldex/chat-history";
+import {resolveReplyLanguage} from "@/lib/ask-animaldex/reply-language";
 import {
     ASK_CRISIS_PATTERN,
     askHistoryAsTurns,
@@ -883,7 +884,12 @@ export async function POST(request: Request) {
     // How the animal talks is read from each message, as in the apps since
     // 2026-10-28; a Trial thread is training, as the apps force it.
     const mode = aboutTrial ? "training" as const : "auto" as const;
-    const languageName = askLanguageName(body.locale);
+    // The site's language, else the one their message settles, else the thread's (reply-language.ts): never the place an animal lives in
+    // (app 2026-12-19: an Arabic speaker on an English app got Hebrew replies from the place the animal was met).
+    const replyLanguage = resolveReplyLanguage({localeName: askLanguageName(body.locale), message: question ?? "", history});
+    const languageName = replyLanguage.name;
+    const languageScript = replyLanguage.script;
+    const languageFromMessage = replyLanguage.source === "message" || replyLanguage.source === "thread";
 
     // On a visit: what it may say about its owner, and whether it passes the
     // visit on (the visitor has been told, by a fixed line in their language).
@@ -1296,6 +1302,8 @@ export async function POST(request: Request) {
         // its record (`chart_options`, data-chart.ts).
         supportedVisuals: drawsShowcase ? supportedVisuals.filter((name) => name !== "chart") : supportedVisuals,
         languageName,
+        languageScript,
+        languageFromMessage,
         aboutTrial,
         voice: companion?.voice ?? null,
         animalName: packet.species?.name ?? null,
