@@ -272,8 +272,12 @@ async function main() {
         for (const point of points) on += (handle.drawnHidden([point]) ?? 0) > 0.5 ? 1 : 0;
         return on / points.length;
     };
-    /** How far in front of a body point a drawn surface counts as hiding it (`drawnHidden`'s slack past its own half): 2 cm, or in a macro view a share of its length. */
-    const hideSlack = (at: ArkLocated) => Math.min(at.length, at.height) * 0.5 + (macro !== null ? Math.max(macro * 0.3, 0.001) : 0.02);
+    /**
+     * How far in front of a body point a drawn surface counts as hiding it (`drawnHidden`'s slack past its own half): 2 cm,
+     * or in a macro view a share of its length; in a film's frames (the world moving: a tick on its walking host, a fly)
+     * a body length, at least 4 mm, as the place it is drawn at and the one `locate` gives are a frame apart.
+     */
+    const hideSlack = (at: ArkLocated, film = false) => Math.min(at.length, at.height) * 0.5 + (macro === null ? 0.02 : film ? Math.max(macro, 0.004) : Math.max(macro * 0.3, 0.001));
 
     /**
      * Who to film, best first (the honest fallbacks): the moment's animal (with its young), else ones of its kind aboard
@@ -358,7 +362,9 @@ async function main() {
             const w = parts.map((at, i) => (i === 0 ? 2 : 1));
             const sum = w.reduce((a, b) => a + b, 0);
             const want = {x: parts.reduce((s, at, i) => s + middle(at).x * w[i], 0) / sum, y: parts.reduce((s, at, i) => s + middle(at).y * w[i], 0) / sum, z: parts.reduce((s, at, i) => s + middle(at).z * w[i], 0) / sum};
-            tracked = tracked ? {x: lerp(tracked.x, want.x, 0.18), y: lerp(tracked.y, want.y, 0.18), z: lerp(tracked.z, want.z, 0.18)} : want;
+            // (CLIP-MACRO: a tiny one crosses its own picture in a moment: followed more tightly.)
+            const follow = macro !== null ? 0.45 : 0.18;
+            tracked = tracked ? {x: lerp(tracked.x, want.x, follow), y: lerp(tracked.y, want.y, follow), z: lerp(tracked.z, want.z, follow)} : want;
             // Its size in the picture held at 30–50% (measured through the lens, `replay/fill.ts`), the others kept in.
             const view: ArkCameraView = {target: tracked, distance, polar: base.polar, azimuth: base.azimuth + 0.045 * u * (total / FPS)};
             // (CLIP-MACRO: a tiny one as big in the film as in its macro still.)
@@ -563,7 +569,7 @@ async function main() {
                 const star = handle.locate(shot.subject);
                 if (star) {
                     const along = (k: number) => ({x: star.x + Math.sin(star.yaw) * star.length * k, z: star.z + Math.cos(star.yaw) * star.length * k});
-                    const slack = hideSlack(star);
+                    const slack = hideSlack(star, true);
                     const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: star.y + star.height * 0.15, slack}));
                     points.push({x: star.x, y: star.y + star.height * 0.4, z: star.z, slack});
                     hidden = handle.drawnHidden(points);
