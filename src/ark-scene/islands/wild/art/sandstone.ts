@@ -1049,3 +1049,92 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
     material.customProgramCacheKey = () => "ark-sandstone-v6";
     return gpuPort("look:sandstone", material, {uniforms});
 }
+
+/** The fallen blocks' paint: weathered buff and rust-brown (the butte's own bands, aged), pale dust, dark varnish, grey-green lichen. */
+export const RUBBLE = {body: "#ac8b69", band: "#8f6042", dust: "#cdb994", varnish: "#4a372b", lichen: "#8f9677"} as const;
+
+/**
+ * The blocks fallen from a butte or a hoodoo, drawn as weathered rock (SMALL-FIXES 2026-12-19: the headless Ark's snaps and
+ * the live /ark drew them as large smooth peach slabs: `sandstoneMaterial`'s bed paint at a few metres is one flat tone
+ * per face, so a 3 m block read as a flat, untextured, pink-tan box beside the grass and gravel of the ground). Same
+ * flat shading and world-space noise as the sandstone, but made for a block seen close: bedding lines, grain at the size
+ * of a fist and of a grit, pits, iron stains streaking down the steep faces, pale dust and lichen on what faces up, a
+ * dark foot where it meets the ground, and a bump of the same grain. Each variant keeps its own tone (vertex colour r).
+ * The fine layers fade out with distance before they can alias. The foot is dark, not the ground's colour: a block lies
+ * on the scree, it does not grow from it.
+ */
+export function rubbleMaterial(): MeshStandardMaterial {
+    const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true});
+    const uniforms = {
+        uBody: {value: new Color(RUBBLE.body)}, uBand: {value: new Color(RUBBLE.band)}, uDust: {value: new Color(RUBBLE.dust)},
+        uVarnish: {value: new Color(RUBBLE.varnish)}, uLichen: {value: new Color(RUBBLE.lichen)}
+    };
+    material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying float vBlockY;\nvarying vec3 vRockW;")
+            .replace(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\nvBlockY = position.y;\n#ifdef USE_INSTANCING\nvRockW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif"
+            );
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>\nuniform vec3 uBody, uBand, uDust, uVarnish, uLichen;\nvarying float vBlockY;\nvarying vec3 vRockW;\n${NOISE}`)
+            .replace(
+                "#include <color_fragment>",
+                `#include <color_fragment>
+                {
+                    vec3 wp = vRockW;
+                    vec3 cr = cross(dFdx(wp), dFdy(wp));
+                    // (A face seen edge on has no derivatives: normalize(0) is a NaN on some GPUs, as in the sandstone.)
+                    vec3 fn = dot(cr, cr) > 1e-20 ? normalize(cr) : vec3(0.0, 1.0, 0.0);
+                    if (dot(fn, cameraPosition - wp) < 0.0) fn = -fn;
+                    float tone = vColor.r;
+                    // (Fine detail fades out with distance before it can alias.)
+                    float aa = clamp(1.6 - 6.0 * length(fwidth(wp)), 0.0, 1.0);
+                    float n0 = snoise3(wp * 0.45);
+                    float n1 = snoise3(wp * 1.7);
+                    float n2 = snoise3(wp * 6.5);
+                    float n3 = snoise3(wp * 22.0);
+                    // (Weathered buff to rust-brown, each variant and each patch its own.)
+                    vec3 c = mix(uBody, uBand, smoothstep(0.2, 0.8, tone + 0.55 * (n0 - 0.5)));
+                    c *= 0.86 + 0.28 * n1 + aa * (0.1 * (n2 - 0.5) + 0.06 * (n3 - 0.5));
+                    // (Thin bedding, a little bent by the noise.)
+                    float lam = sin(wp.y * 9.0 + 2.5 * n0 + 1.2 * n1);
+                    c *= 1.0 - 0.07 * aa * smoothstep(0.35, 1.0, lam);
+                    // (Pits, where a softer grain weathered out.)
+                    c *= 1.0 - 0.18 * aa * smoothstep(0.7, 0.8, snoise3(wp * 9.0 + 3.1));
+                    // (Iron and manganese stains streaking down the steep faces.)
+                    float steep = 1.0 - smoothstep(0.3, 0.65, abs(fn.y));
+                    float streak = snoise3(vec3(wp.x * 0.8, wp.y * 0.08, wp.z * 0.8));
+                    c = mix(c, uVarnish, 0.3 * steep * smoothstep(0.55, 0.8, streak));
+                    // (Pale dust and lichen where it faces up.)
+                    float up = smoothstep(0.5, 0.85, fn.y);
+                    c = mix(c, uDust * (0.94 + 0.12 * n2), 0.42 * up);
+                    float lichen = smoothstep(0.58, 0.72, snoise3(wp * 2.3 + 7.7)) * up;
+                    c = mix(c, uLichen * (0.9 + 0.2 * n3), 0.4 * lichen);
+                    // (Dark where it meets the ground.)
+                    c *= mix(0.74, 1.0, smoothstep(0.0, 0.3, vBlockY));
+                    diffuseColor.rgb = c;
+                }`
+            )
+            .replace(
+                "#include <normal_fragment_maps>",
+                `#include <normal_fragment_maps>
+                {
+                    // (The grain bumped into the flat normal, as three's bump map does it; zero derivatives leave it as it was.)
+                    vec3 wp = vRockW;
+                    float aa = clamp(1.6 - 6.0 * length(fwidth(wp)), 0.0, 1.0);
+                    float bh = (0.05 * snoise3(wp * 6.0) + 0.02 * snoise3(wp * 19.0)) * aa;
+                    vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+                    float dhx = dFdx(bh) * 0.3, dhy = dFdy(bh) * 0.3;
+                    vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+                    float det = dot(dpx, r1);
+                    vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+                    vec3 ssBent = abs(det) * normal - grad;
+                    normal = dot(ssBent, ssBent) > 0.0 ? normalize(ssBent) : normal;
+                }`
+            );
+    };
+    material.customProgramCacheKey = () => "ark-rubble-v1";
+    return gpuPort("look:rubble", material, {uniforms});
+}
