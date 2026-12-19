@@ -137,6 +137,8 @@ const trip = (journey: Record<string, unknown> = {}, over: Record<string, unknow
     ...over
 });
 type E = {id: string; act: ActPose | null};
+/** What its card says it is doing (read through a function, so an earlier `assert.equal(e.act, null)` does not narrow it to never). */
+const mealOf = (entry: E) => entry.act?.meal;
 const host = (e: E, over: {walk?: number} = {}) => {
     const lj = new LiveJourneys<E>({
         find: (id) => (id === e.id ? e : null),
@@ -203,7 +205,7 @@ test("live-journeys: a journey row's trip lasts the engine's seconds, not the sc
     lj.add(journeysOf([trip()]), T0);
     lj.step(T0 + 50);
     assert.ok(e.act && Math.abs(e.act.x - 15) < 1e-6 && Math.abs(e.act.z - 20) < 1e-6, "half way at half the seconds");
-    assert.equal(e.act?.meal, "toFood");
+    assert.equal(mealOf(e), "toFood");
     lj.step(T0 + 99);
     assert.ok(e.act && Math.hypot(e.act.x - 30, e.act.z - 40) < 1, "still on its way near the end");
     lj.step(T0 + 101);
@@ -212,7 +214,7 @@ test("live-journeys: a journey row's trip lasts the engine's seconds, not the sc
     // Not hungry: the generic card.
     lj.add(journeysOf([trip({reason: "flood"}, {id: 93})]), T0);
     lj.step(T0 + 10);
-    assert.equal(e.act?.meal, "travelling");
+    assert.equal(mealOf(e), "travelling");
 });
 
 test("live-journeys: the seconds have a floor and a cap; a trip long over when read is judged by its own length", () => {
@@ -278,7 +280,7 @@ test("live-journeys: the camera director's travellers are mate trips only; a mat
     const mate = host(e);
     mate.add(journeysOf([row()]), M0);
     mate.step(M0 + 5);
-    assert.equal(e.act?.meal, "toMate");
+    assert.equal(mealOf(e), "toMate");
     assert.equal(mate.travellers().length, 1);
 });
 
