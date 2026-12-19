@@ -2699,6 +2699,12 @@
         "meet": "Kutana na wanyama wa kwenye Ark",
         "intro": "Kile ambacho wanyama wawili wanaweza kuambiana baada ya kukutana kwenye Ark. Matukio ni ya kweli. Maneno ni ya kubuni. Kila mnyama ana somo.",
         "metaTitle": "Yaliyosikika kwenye Ark: wanyama wakizungumza wao kwa wao",
-        "metaDescription": "Mazungumzo mafupi ya kubuni kati ya wanyama kwenye Ark ya AnimalDex, kila moja likitokana na tukio la kweli au majirani wawili halisi, kila moja likiwa na somo."
+        "metaDescription": "Mazungumzo mafupi ya kubuni kati ya wanyama kwenye Ark ya AnimalDex, kila moja likitokana na tukio la kweli au majirani wawili halisi, kila moja likiwa na somo.",
+        "yours": "{kind} wako",
+        "yoursOther": "{kind} wako mwingine",
+        "another": "{kind} mwingine",
+        "wild": "{kind} wa porini",
+        "anotherWild": "{kind} mwingine wa porini",
+        "possessive": "{kind} ({owner})"
     }
 }

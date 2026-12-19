@@ -2699,6 +2699,12 @@
         "meet": "Gặp các con vật trên Ark",
         "intro": "Hai con vật có thể nói gì với nhau sau khi gặp nhau trên Ark. Khoảnh khắc là thật. Lời nói là tưởng tượng. Mỗi con vật đều có một bài học.",
         "metaTitle": "Nghe lỏm trên Ark: các con vật nói chuyện với nhau",
-        "metaDescription": "Những cuộc trò chuyện ngắn tưởng tượng giữa các con vật trên Ark của AnimalDex, mỗi cuộc dựa trên một khoảnh khắc thật hoặc hai người hàng xóm có thật, mỗi cuộc có một bài học."
+        "metaDescription": "Những cuộc trò chuyện ngắn tưởng tượng giữa các con vật trên Ark của AnimalDex, mỗi cuộc dựa trên một khoảnh khắc thật hoặc hai người hàng xóm có thật, mỗi cuộc có một bài học.",
+        "yours": "{kind} của bạn",
+        "yoursOther": "{kind} khác của bạn",
+        "another": "một {kind} khác",
+        "wild": "một {kind} hoang dã",
+        "anotherWild": "một {kind} hoang dã khác",
+        "possessive": "{kind} của {owner}"
     }
 }

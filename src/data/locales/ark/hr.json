@@ -2699,6 +2699,12 @@
         "meet": "Upoznaj životinje na Ark",
         "intro": "Što bi dvije životinje mogle reći jedna drugoj kad se sretnu na Ark. Trenuci su stvarni. Riječi su izmišljene. Svaka životinja ima lekciju.",
         "metaTitle": "Načuto na Ark: životinje razgovaraju jedna s drugom",
-        "metaDescription": "Kratki izmišljeni razgovori životinja na Ark u AnimalDex, svaki utemeljen na stvarnom trenutku ili dvama stvarnim susjedima, a u svakome je lekcija."
+        "metaDescription": "Kratki izmišljeni razgovori životinja na Ark u AnimalDex, svaki utemeljen na stvarnom trenutku ili dvama stvarnim susjedima, a u svakome je lekcija.",
+        "yours": "Tvoj {kind}",
+        "yoursOther": "Tvoj drugi {kind}",
+        "another": "drugi {kind}",
+        "wild": "divlji {kind}",
+        "anotherWild": "drugi divlji {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

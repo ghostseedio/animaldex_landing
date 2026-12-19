@@ -10182,7 +10182,13 @@
     "meet": "Meet the animals on the Ark",
     "intro": "What two animals might say to each other after they cross paths on the Ark. The moments are real. The words are imagined. Every animal has a lesson.",
     "metaTitle": "Overheard on the Ark: animals talking to each other",
-    "metaDescription": "Short imagined conversations between animals on the AnimalDex Ark, each based on a real moment or two real neighbours, each with a lesson."
+    "metaDescription": "Short imagined conversations between animals on the AnimalDex Ark, each based on a real moment or two real neighbours, each with a lesson.",
+    "yours": "Your {kind}",
+    "yoursOther": "Your other {kind}",
+    "another": "another {kind}",
+    "wild": "a wild {kind}",
+    "anotherWild": "another wild {kind}",
+    "possessive": "{owner}’s {kind}"
   },
   "arkGathering": {
     "gather": "Gather nearby animals",

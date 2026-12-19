@@ -2699,6 +2699,12 @@
         "meet": "Møt dyrene på Ark",
         "intro": "Hva to dyr kan si til hverandre etter at de har krysset hverandres vei på Ark. Øyeblikkene er ekte. Ordene er innbilte. Hvert dyr har en leksjon.",
         "metaTitle": "Oppsnappet på Ark: dyr som snakker med hverandre",
-        "metaDescription": "Korte, innbilte samtaler mellom dyr på AnimalDex Ark, hver basert på et ekte øyeblikk eller to virkelige naboer, hver med en leksjon."
+        "metaDescription": "Korte, innbilte samtaler mellom dyr på AnimalDex Ark, hver basert på et ekte øyeblikk eller to virkelige naboer, hver med en leksjon.",
+        "yours": "Din {kind}",
+        "yoursOther": "Din andre {kind}",
+        "another": "en annen {kind}",
+        "wild": "en vill {kind}",
+        "anotherWild": "en annen vill {kind}",
+        "possessive": "{owner}s {kind}"
     }
 }

@@ -2699,6 +2699,12 @@
         "meet": "Lerne die Tiere auf der Ark kennen",
         "intro": "Was zwei Tiere einander sagen könnten, nachdem sie sich auf der Ark begegnet sind. Die Momente sind echt. Die Worte sind ausgedacht. Jedes Tier hat eine Lektion.",
         "metaTitle": "Belauscht auf der Ark: Tiere reden miteinander",
-        "metaDescription": "Kurze ausgedachte Gespräche zwischen Tieren auf der AnimalDex Ark, jedes beruhend auf einem echten Moment oder zwei echten Nachbarn, jedes mit einer Lektion."
+        "metaDescription": "Kurze ausgedachte Gespräche zwischen Tieren auf der AnimalDex Ark, jedes beruhend auf einem echten Moment oder zwei echten Nachbarn, jedes mit einer Lektion.",
+        "yours": "Dein {kind}",
+        "yoursOther": "Dein anderer {kind}",
+        "another": "ein anderer {kind}",
+        "wild": "ein wilder {kind}",
+        "anotherWild": "ein anderer wilder {kind}",
+        "possessive": "{kind} von {owner}"
     }
 }

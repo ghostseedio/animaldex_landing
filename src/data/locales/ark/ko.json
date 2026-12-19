@@ -2699,6 +2699,12 @@
         "meet": "Ark의 동물들 만나기",
         "intro": "Ark에서 마주친 두 동물이 서로에게 이런 말을 할지도 몰라요. 순간은 진짜이고, 말은 상상이에요. 모든 동물에게는 배울 점이 있어요.",
         "metaTitle": "Ark에서 엿들은 이야기: 서로 이야기하는 동물들",
-        "metaDescription": "AnimalDex Ark의 동물들이 나누는 짧은 상상 대화예요. 하나하나 실제 순간이나 실제 이웃 두 마리를 바탕으로 하고, 각각 배울 점이 담겨 있어요."
+        "metaDescription": "AnimalDex Ark의 동물들이 나누는 짧은 상상 대화예요. 하나하나 실제 순간이나 실제 이웃 두 마리를 바탕으로 하고, 각각 배울 점이 담겨 있어요.",
+        "yours": "내 {kind}",
+        "yoursOther": "내 다른 {kind}",
+        "another": "다른 {kind}",
+        "wild": "야생 {kind}",
+        "anotherWild": "다른 야생 {kind}",
+        "possessive": "{owner}의 {kind}"
     }
 }

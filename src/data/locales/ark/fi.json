@@ -2699,6 +2699,12 @@
         "meet": "Tapaa Arkin eläimet",
         "intro": "Mitä kaksi eläintä voisi sanoa toisilleen, kun ne ovat kohdanneet Arkissa. Hetket ovat oikeita. Sanat ovat kuviteltuja. Jokaisella eläimellä on opetus.",
         "metaTitle": "Sivusta kuultua Arkissa: eläimet juttelevat keskenään",
-        "metaDescription": "Lyhyitä kuviteltuja keskusteluja eläinten välillä AnimalDexin Arkissa, jokainen perustuu oikeaan hetkeen tai kahteen oikeaan naapuriin, jokaisessa on opetus."
+        "metaDescription": "Lyhyitä kuviteltuja keskusteluja eläinten välillä AnimalDexin Arkissa, jokainen perustuu oikeaan hetkeen tai kahteen oikeaan naapuriin, jokaisessa on opetus.",
+        "yours": "{kind}-eläimesi",
+        "yoursOther": "toinen {kind}-eläimesi",
+        "another": "toinen {kind}",
+        "wild": "villi {kind}",
+        "anotherWild": "toinen villi {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

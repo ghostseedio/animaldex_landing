@@ -2699,6 +2699,12 @@
         "meet": "Zoznám sa so zvieratami na Ark",
         "intro": "Čo si môžu povedať dve zvieratá, keď sa stretnú na Ark. Chvíle sú skutočné. Slová sú vymyslené. Každé zviera má lekciu.",
         "metaTitle": "Započuté na Ark: zvieratá sa rozprávajú",
-        "metaDescription": "Krátke vymyslené rozhovory zvierat na Ark v AnimalDex, každý podľa skutočnej chvíle alebo dvoch skutočných susedov, a v každom je lekcia."
+        "metaDescription": "Krátke vymyslené rozhovory zvierat na Ark v AnimalDex, každý podľa skutočnej chvíle alebo dvoch skutočných susedov, a v každom je lekcia.",
+        "yours": "Tvoj {kind}",
+        "yoursOther": "Tvoj druhý {kind}",
+        "another": "iný {kind}",
+        "wild": "divoký {kind}",
+        "anotherWild": "iný divoký {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

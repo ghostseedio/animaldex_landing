@@ -2699,6 +2699,12 @@
         "meet": "Ark’taki hayvanlarla tanış",
         "intro": "İki hayvanın Ark’ta yolları kesiştikten sonra birbirine ne diyebileceği. Anlar gerçek. Sözler hayal ürünü. Her hayvanın bir dersi var.",
         "metaTitle": "Ark’ta duyuldu: hayvanlar birbiriyle konuşuyor",
-        "metaDescription": "AnimalDex’teki Ark’ta hayvanlar arasında geçen kısa, hayal edilmiş konuşmalar. Her biri gerçek bir ana ya da iki gerçek komşuya dayanır ve her birinin bir dersi var."
+        "metaDescription": "AnimalDex’teki Ark’ta hayvanlar arasında geçen kısa, hayal edilmiş konuşmalar. Her biri gerçek bir ana ya da iki gerçek komşuya dayanır ve her birinin bir dersi var.",
+        "yours": "Senin {kind}",
+        "yoursOther": "Senin diğer {kind}",
+        "another": "başka bir {kind}",
+        "wild": "vahşi bir {kind}",
+        "anotherWild": "başka bir vahşi {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

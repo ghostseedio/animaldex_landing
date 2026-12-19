@@ -2699,6 +2699,12 @@
         "meet": "Arkの動物たちに会う",
         "intro": "Arkですれちがった2匹の動物が、このあとお互いに何を言うかもしれません。出来事は本物で、ことばは想像です。どの動物にも学びがあります。",
         "metaTitle": "Arkで聞こえてきた会話：動物たちのおしゃべり",
-        "metaDescription": "AnimalDexのArkにいる動物どうしの、短い想像の会話です。どれも本当にあった出来事、または本当のご近所さん2匹をもとにしていて、それぞれに学びがあります。"
+        "metaDescription": "AnimalDexのArkにいる動物どうしの、短い想像の会話です。どれも本当にあった出来事、または本当のご近所さん2匹をもとにしていて、それぞれに学びがあります。",
+        "yours": "あなたの{kind}",
+        "yoursOther": "あなたのもう1匹の{kind}",
+        "another": "別の{kind}",
+        "wild": "野生の{kind}",
+        "anotherWild": "別の野生の{kind}",
+        "possessive": "{owner}の{kind}"
     }
 }

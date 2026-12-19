@@ -2699,6 +2699,12 @@
         "meet": "认识 Ark 上的动物",
         "intro": "两只动物在 Ark 上擦肩而过后，可能会对彼此说些什么。时刻是真的，话语是想象的。每只动物都有一堂课。",
         "metaTitle": "Ark 上偷听到的话：动物们彼此聊天",
-        "metaDescription": "AnimalDex Ark 上动物之间简短的想象对话，每段都基于一个真实时刻或两位真实的邻居，每段都带着一堂课。"
+        "metaDescription": "AnimalDex Ark 上动物之间简短的想象对话，每段都基于一个真实时刻或两位真实的邻居，每段都带着一堂课。",
+        "yours": "你的{kind}",
+        "yoursOther": "你的另一只{kind}",
+        "another": "另一只{kind}",
+        "wild": "一只野生{kind}",
+        "anotherWild": "另一只野生{kind}",
+        "possessive": "{owner}的{kind}"
     }
 }

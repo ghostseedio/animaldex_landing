@@ -2699,6 +2699,12 @@
         "meet": "Poznaj zwierzęta na Ark",
         "intro": "Co mogą sobie powiedzieć dwa zwierzęta, gdy ich drogi skrzyżują się na Ark. Chwile są prawdziwe. Słowa są wymyślone. Każde zwierzę ma lekcję.",
         "metaTitle": "Podsłuchane na Ark: zwierzęta rozmawiają ze sobą",
-        "metaDescription": "Krótkie wymyślone rozmowy zwierząt na Ark w AnimalDex, każda oparta na prawdziwej chwili albo na dwóch prawdziwych sąsiadach, a w każdej jest lekcja."
+        "metaDescription": "Krótkie wymyślone rozmowy zwierząt na Ark w AnimalDex, każda oparta na prawdziwej chwili albo na dwóch prawdziwych sąsiadach, a w każdej jest lekcja.",
+        "yours": "Twój {kind}",
+        "yoursOther": "Twój drugi {kind}",
+        "another": "inny {kind}",
+        "wild": "dziki {kind}",
+        "anotherWild": "inny dziki {kind}",
+        "possessive": "{kind} ({owner})"
     }
 }

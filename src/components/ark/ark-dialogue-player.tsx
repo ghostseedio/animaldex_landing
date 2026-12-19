@@ -17,10 +17,11 @@ import {useDialoguePlayer} from "@/components/ark/use-dialogue-player";
 import {
     arkDialogueArtSlug,
     arkDialogueAskable,
-    arkDialoguePair,
+    arkDialogueHeading,
     arkDialoguePlayable,
     arkDialoguePrice,
     arkDialogueRefusal,
+    arkDialogueSpeakerNames,
     decodeArkDialogue,
     decodeArkDialogueQuote,
     decodeArkDialogueUnlock,
@@ -182,7 +183,9 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
     // In the Ark's full screen only what is inside its frame is drawn.
     const frame = typeof document === "undefined" ? null : document.fullscreenElement ?? document.body;
     if (!frame) return null;
-    const pair = dialogue ? arkDialoguePair(dialogue.speakers.map((speaker) => speaker.species), words) : words.title;
+    // Who is who: "Your Great Egret", "Great Egret · Sam", "another Great Egret", "a wild Great Egret", so two of one kind never read as one.
+    const pair = dialogue ? arkDialogueHeading(dialogue, words) : words.title;
+    const names: Partial<Record<"a" | "b", string>> = dialogue ? arkDialogueSpeakerNames(dialogue, words) : {};
     const button = "w-full bg-primary-400 px-4 py-3 text-sm font-bold text-canvas-950 transition-colors hover:bg-primary-300 disabled:opacity-60";
 
     return createPortal(
@@ -223,12 +226,12 @@ export default function ArkDialoguePlayer({id, locale, words, hear, onClose}: {
 
                 <ol className="min-h-0 flex-1 overflow-y-auto">
                     {dialogue ? dialogue.lines.map((one, index) => (
-                        <li key={one.n} data-line={index} data-speaker={one.speaker} aria-current={index === line && status === "playing" ? "true" : undefined} className={`flex gap-3 px-4 py-2.5 transition-colors ${index === line && status !== "done" ? "bg-white/[0.06]" : ""}`}>
-                            <span aria-hidden="true" className="h-10 w-10 shrink-0">
+                        <li key={one.n} data-line={index} data-speaker={one.speaker} data-mine={one.who.mine ? "" : undefined} aria-current={index === line && status === "playing" ? "true" : undefined} className={`flex gap-3 px-4 py-2.5 transition-colors ${index === line && status !== "done" ? "bg-white/[0.06]" : one.who.mine ? "bg-primary-300/[0.07]" : one.speaker === "b" ? "bg-white/[0.025]" : ""}`}>
+                            <span aria-hidden="true" className={`h-10 w-10 shrink-0 rounded-full ${one.who.mine ? "ring-2 ring-primary-300" : ""}`}>
                                 <ArkSpeciesIcon src={arkIconUrl(arkDialogueArtSlug(one.species))} size={40} className="h-10 w-10 object-contain" />
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className={`text-[11px] font-bold uppercase tracking-wide ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{one.species}</p>
+                                <p className={`text-[11px] font-bold uppercase tracking-wide ${one.speaker === "a" ? "text-primary-300" : "text-[#9fb0ff]"}`}>{names[one.speaker] ?? one.species}</p>
                                 <p lang="en" className="text-[15px] leading-6">
                                     {index === line && status !== "done" && one.words.length
                                         ? one.words.map((token, at) => (
